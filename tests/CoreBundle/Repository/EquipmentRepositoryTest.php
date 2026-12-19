@@ -47,7 +47,7 @@ final class EquipmentRepositoryTest extends AbstractRepositoryTestCase
 
     public function testEmptyDatabase(): void
     {
-        $this->assertEmpty($this->EquipmentRepository->findForTypeId(1, new Account()));
+        $this->assertEmpty($this->EquipmentRepository->findForTypeId(1, new Account(1_700_000_000)));
     }
 
     public function testFindForPanelScopesResultsToTheAccount(): void

@@ -26,6 +26,7 @@ use Runalyze\Parser\Activity\Common\Data\Round\RoundCollection;
 use Runalyze\Plugins\Panels\Rechenspiele\RechenspieleShapeDailyAggregator;
 use Runalyze\Plugins\Panels\Rechenspiele\RechenspieleShapeDataProvider;
 use Runalyze\Tests\Fake\FakeTranslator;
+use Symfony\Component\Clock\MockClock;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresDoctrine')]
 final class TrainingRepositoryTest extends AbstractRepositoryTestCase
@@ -45,8 +46,8 @@ final class TrainingRepositoryTest extends AbstractRepositoryTestCase
 
     public function testEmptyDatabase(): void
     {
-        $this->assertFalse($this->TrainingRepository->accountHasLockedTrainings(new Account()));
-        $this->assertSame(0, $this->TrainingRepository->getNumberOfActivitiesFor(new Account()));
+        $this->assertFalse($this->TrainingRepository->accountHasLockedTrainings(new Account(1_700_000_000)));
+        $this->assertSame(0, $this->TrainingRepository->getNumberOfActivitiesFor(new Account(1_700_000_000)));
     }
 
     public function testTrainingTotalsSinceAreScopedByAccountSportAndInclusiveStart(): void
@@ -653,20 +654,32 @@ final class TrainingRepositoryTest extends AbstractRepositoryTestCase
 
     public function testThatCreatedAndEditedTimestampsAreUpdatedAutomatically(): void
     {
-        $activity = $this->insertActivityForDefaultAccount();
+        $clock = new MockClock('2026-06-15 12:00:00 UTC');
+        $initialTimestamp = $clock->now()->getTimestamp();
+        $expectedEditedTimestamp = $initialTimestamp + 3600;
+        self::getContainer()->set('test.activity_timestamp_clock', $clock);
 
+        $activity = $this->getActivityForDefaultAccount(1_700_000_000);
+        $activity->setCreated(1_500_000_000);
         $this->TrainingRepository->save($activity);
+        $id = $activity->getId();
+        $this->assertNotNull($id);
 
-        $this->assertEqualsWithDelta(time(), $activity->getCreated(), 1);
+        $this->assertSame($initialTimestamp, $activity->getCreated());
         $this->assertNull($activity->getEdited());
 
-        $createdAt = mktime(12, 0, 0, 3, 14, 2017);
-        $activity->setCreated($createdAt);
+        $clock->sleep(3600);
+        $this->TrainingRepository->save($activity);
+        $this->assertNull($activity->getEdited());
 
+        $activity->setCreated(1_500_000_000);
         $this->TrainingRepository->save($activity);
 
-        $this->assertEquals($createdAt, $activity->getCreated());
-        $this->assertEqualsWithDelta(time(), $activity->getEdited(), 1);
+        $this->getEntityManager()->clear();
+        $persisted = $this->TrainingRepository->find($id);
+        $this->assertInstanceOf(Training::class, $persisted);
+        $this->assertSame(1_500_000_000, $persisted->getCreated());
+        $this->assertSame($expectedEditedTimestamp, $persisted->getEdited());
     }
 
     public function testThatActivityCanExistWithoutRelatedObjects(): void

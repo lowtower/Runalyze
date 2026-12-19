@@ -23,7 +23,7 @@ final class AccountMailerTest extends TestCase
 {
     private function createAccount(string $username = 'johndoe', string $mail = 'john@example.com', string $language = 'de'): Account
     {
-        $account = new Account();
+        $account = new Account(1_700_000_000);
         $account->setUsername($username);
         $account->setMail($mail);
         $account->setLanguage($language);
@@ -318,7 +318,7 @@ final class AccountMailerTest extends TestCase
 
         $service = $this->createMailerService($mailer, $twig, $this->createTranslator());
         $account = $this->createAccount(username: 'janedoe', language: 'en');
-        $account->setNewChangePasswordHash();
+        $account->setNewChangePasswordHash(1_700_000_000);
 
         $service->sendRecoverPasswordLinkTo($account);
 

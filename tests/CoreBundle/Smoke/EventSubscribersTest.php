@@ -95,7 +95,7 @@ final class EventSubscribersTest extends KernelTestCase
         $listener->onTerminate();
 
         $this->assertTrue($reflection->isUninitializedLazyObject($manager));
-        $this->assertSame(0, $manager->getNumberOfScheduledTasksFor(new Account()));
+        $this->assertSame(0, $manager->getNumberOfScheduledTasksFor(new Account(1_700_000_000)));
         $this->assertFalse($reflection->isUninitializedLazyObject($manager));
 
         $updater = new ReflectionProperty(RecalculationManager::class, 'ConfigurationUpdater')->getValue($manager);

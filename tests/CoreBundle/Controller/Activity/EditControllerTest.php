@@ -40,7 +40,7 @@ final class EditControllerTest extends AbstractFixturesAwareWebTestCase
 
     private function registerUniqueAccount(): Account
     {
-        $account = new Account()
+        $account = new Account(1_700_000_000)
             ->setUsername('edit_test_' . uniqid('', true))
             ->setMail('edit_test_' . uniqid('', true) . '@example.test');
 

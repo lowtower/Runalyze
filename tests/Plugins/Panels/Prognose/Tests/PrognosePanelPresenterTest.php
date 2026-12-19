@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Plugins\Panels\Prognose\Tests;
 
 use InvalidArgumentException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
@@ -19,9 +20,10 @@ use Runalyze\Bundle\CoreBundle\Services\PluginConfigurationStorageInterface;
 use Runalyze\Metrics\Distance\Unit\AbstractDistanceUnit;
 use Runalyze\Metrics\Distance\Unit\Kilometer;
 use Runalyze\Metrics\Distance\Unit\Miles;
+use Runalyze\Parameter\Application\Timezone;
 use Runalyze\Plugins\Panels\Prognose\PrognosePanelPresenter;
 use Runalyze\Tests\Fake\FakeTranslator;
-use Runalyze\Util\LocalTime;
+use Symfony\Component\Clock\MockClock;
 
 #[Group('plugin')]
 final class PrognosePanelPresenterTest extends TestCase
@@ -100,11 +102,12 @@ final class PrognosePanelPresenterTest extends TestCase
         );
     }
 
-    public function testMarathonShapeUsesStoredValueOrAccountSpecificCalculation(): void
+    #[DataProvider('provideAccountLocalDayBoundaries')]
+    public function testMarathonShapeUsesStoredValueOrAccountSpecificCalculation(int $timezone, string $instant, string $expectedCutoff): void
     {
         $translator = new FakeTranslator();
         $owner = $this->account(12);
-        $viewer = $this->account(13);
+        $viewer = $this->account(13, $timezone);
         $ownerConfiguration = new RunalyzeConfigurationList($translator, [
             'data.BASIC_ENDURANCE' => '82',
         ]);
@@ -122,7 +125,7 @@ final class PrognosePanelPresenterTest extends TestCase
                 $viewerConfiguration->getBasicEndurance(),
                 55.0,
                 7,
-                LocalTime::fromServerTime(time())->setTime(23, 59, 59)->getTimestamp(),
+                strtotime($expectedCutoff),
                 1700000000
             )
             ->willReturn(47);
@@ -131,13 +134,25 @@ final class PrognosePanelPresenterTest extends TestCase
             $this->createStub(RaceresultRepository::class),
             $this->createStub(ConfigurationManager::class),
             $this->createStub(PluginConfigurationStorageInterface::class),
-            $translator
+            $translator,
+            new MockClock($instant)
         );
 
         $this->assertSame(82, $presenter->getMarathonShape($owner, $ownerConfiguration));
         $this->assertSame(47, $presenter->getMarathonShape($viewer, $viewerConfiguration));
         $this->assertSame(82, $presenter->getMarathonShape($owner, $ownerConfiguration));
         $this->assertSame('0', $viewerConfiguration->get('data.BASIC_ENDURANCE'));
+    }
+
+    /**
+     * @return iterable<string, array{int, string, string}>
+     */
+    public static function provideAccountLocalDayBoundaries(): iterable
+    {
+        yield 'Auckland next day' => [Timezone::AUCKLAND, '2026-11-22 12:00:00 UTC', '2026-11-23 23:59:59 UTC'];
+        yield 'Los Angeles same UTC day' => [Timezone::LOS_ANGELES, '2026-11-22 12:00:00 UTC', '2026-11-22 23:59:59 UTC'];
+        yield 'Berlin summer time' => [Timezone::BERLIN, '2026-03-29 22:30:00 UTC', '2026-03-30 23:59:59 UTC'];
+        yield 'Berlin winter time' => [Timezone::BERLIN, '2026-10-25 22:30:00 UTC', '2026-10-25 23:59:59 UTC'];
     }
 
     public function testPredictionDistancesRejectAnotherAccountsInstallationWithoutReadingStorage(): void
@@ -268,13 +283,14 @@ final class PrognosePanelPresenterTest extends TestCase
         $configurationManager = $this->createStub(ConfigurationManager::class);
         $configurationManager->method('getList')->willReturn($list);
 
-        return new PrognosePanelPresenter($this->createStub(TrainingRepository::class), $this->createStub(RaceresultRepository::class), $configurationManager, $storage, new \Runalyze\Tests\Fake\FakeTranslator());
+        return new PrognosePanelPresenter($this->createStub(TrainingRepository::class), $this->createStub(RaceresultRepository::class), $configurationManager, $storage, new \Runalyze\Tests\Fake\FakeTranslator(), new MockClock('2026-11-22 12:00:00 UTC'));
     }
 
-    private function account(int $id): Account
+    private function account(int $id, int $timezone = Timezone::UTC): Account
     {
         $account = $this->createStub(Account::class);
         $account->method('getId')->willReturn($id);
+        $account->method('getTimezone')->willReturn($timezone);
 
         return $account;
     }

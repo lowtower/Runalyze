@@ -62,7 +62,7 @@ final class RechenspieleExplanationWindowProviderTest extends TestCase
         $result = $this->provider($repository, [
             'data.MAX_ATL' => '100',
             'data.MAX_CTL' => '100',
-        ])->getTrimpOverview(new Account());
+        ])->getTrimpOverview(new Account(1_700_000_000));
 
         $this->assertFalse($result['has_history']);
         $this->assertSame(0, $result['atl']);
@@ -218,7 +218,7 @@ final class RechenspieleExplanationWindowProviderTest extends TestCase
 
         $result = $this->provider($repository, [
             'general.RUNNINGSPORT' => '7',
-        ])->getBasicEnduranceOverview(new Account());
+        ])->getBasicEnduranceOverview(new Account(1_700_000_000));
 
         $this->assertSame('0.00', $result['vo2max']);
         $this->assertFalse($result['has_vo2max']);
@@ -235,7 +235,7 @@ final class RechenspieleExplanationWindowProviderTest extends TestCase
 
         $result = $this->provider($repository, [
             'general.RUNNINGSPORT' => '7',
-        ])->getWindowData(new Account());
+        ])->getWindowData(new Account(1_700_000_000));
 
         $this->assertSame(['trimp', 'vo2max', 'basic_endurance'], array_keys($result));
     }
@@ -271,7 +271,7 @@ final class RechenspieleExplanationWindowProviderTest extends TestCase
 
     private function account(): Account
     {
-        $account = new Account();
+        $account = new Account(1_700_000_000);
         $account->setTimezone(Timezone::UTC);
 
         return $account;

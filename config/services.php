@@ -79,6 +79,7 @@ use Runalyze\Service\WeatherForecast\Strategy\DatabaseCache;
 use Runalyze\Service\WeatherForecast\Strategy\MeteostatNet;
 use Runalyze\Service\WeatherForecast\Strategy\OpenWeatherMap;
 use Runalyze\Sports\ClimbQuantification\FietsIndex;
+use Symfony\Component\Cache\Adapter\FilesystemAdapter;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 
 use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
@@ -170,7 +171,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $parameters->set('app.sqlite_mod_spatialite', '%env(string:SQLITE_MOD_SPATIALITE)%');
 
     $parameters->set('app.data_directory', '%kernel.project_dir%/data');
-    $parameters->set('app.legacy_cache_directory', LegacyCache::PATH);
+    $parameters->set('app.legacy_cache_directory', '%kernel.project_dir%/var/cache/legacy');
 
     $parameters->set('redis.default.dsn', '%env(string:REDIS_URL)%');
 
@@ -264,7 +265,12 @@ return static function (ContainerConfigurator $containerConfigurator): void {
 
     $services->set(SearchFormOptions::class);
 
-    $services->set(LegacyCache::class);
+    $services->set('app.cache.legacy', FilesystemAdapter::class)
+        ->arg('$namespace', 'legacy')
+        ->arg('$directory', '%app.legacy_cache_directory%');
+
+    $services->set(LegacyCache::class)
+        ->arg('$cache', service('app.cache.legacy'));
 
     $services->set(EquipmentStatisticsUpdater::class)
         ->arg('$databasePrefix', '%app.database_prefix%');

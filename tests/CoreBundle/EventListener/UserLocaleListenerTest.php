@@ -75,7 +75,7 @@ final class UserLocaleListenerTest extends TestCase
 
     private function createAccount(string $language): Account
     {
-        return new Account()->setLanguage($language);
+        return new Account(1_700_000_000)->setLanguage($language);
     }
 
     private function login(UserInterface $user): void

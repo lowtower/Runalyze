@@ -20,7 +20,7 @@ final class PrognoseTrendDataProviderTest extends TestCase
 {
     public function testReturnsEmptySeriesForAccountWithoutTrainingHistory(): void
     {
-        $account = new Account();
+        $account = new Account(1_700_000_000);
         $repository = $this->createMock(TrainingRepository::class);
         $repository->expects($this->once())
             ->method('findPrognosisTrendHistory')
@@ -42,7 +42,7 @@ final class PrognoseTrendDataProviderTest extends TestCase
 
     public function testUsesAccountConfigurationForVO2maxPrediction(): void
     {
-        $account = new Account();
+        $account = new Account(1_700_000_000);
         $today = date('Y-m-d');
         $repository = $this->createMock(TrainingRepository::class);
         $repository->expects($this->once())

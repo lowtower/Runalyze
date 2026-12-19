@@ -7,6 +7,7 @@ use Runalyze\Bundle\CoreBundle\Form\RecoverPasswordType;
 use Runalyze\Bundle\CoreBundle\Repository\AccountRepository;
 use Runalyze\Bundle\CoreBundle\Services\AccountMailer;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\HttpFoundation\Request;
@@ -22,7 +23,8 @@ class AccountController extends AbstractController
     public function __construct(
         private readonly AccountRepository $accountRepository,
         private readonly TokenStorageInterface $tokenStorage,
-        private readonly AccountMailer $accountMailer
+        private readonly AccountMailer $accountMailer,
+        private readonly ClockInterface $clock
     ) {}
 
     #[Route(path: '/delete/{hash}/confirmed', name: 'account_delete_confirmed', requirements: [
@@ -84,7 +86,7 @@ class AccountController extends AbstractController
                 'changepwHash' => $hash,
             ]);
 
-        if (! $account instanceof Account) {
+        if (! $account instanceof Account || ! $account->hasValidChangePasswordHashAt($this->clock->now()->getTimestamp())) {
             return $this->render('account/recover/hash_invalid.html.twig', [
                 'recoverHash' => $hash,
             ]);
@@ -135,7 +137,7 @@ class AccountController extends AbstractController
                 $form->get('username')
                     ->addError(new FormError($translator->trans('The username is not known.')));
             } else {
-                $account->setNewChangePasswordHash();
+                $account->setNewChangePasswordHash($this->clock->now()->getTimestamp());
                 $this->accountRepository
                     ->save($account);
 

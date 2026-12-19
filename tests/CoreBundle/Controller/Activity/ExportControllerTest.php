@@ -36,7 +36,7 @@ final class ExportControllerTest extends AbstractFixturesAwareWebTestCase
 
     private function registerUniqueAccount(): Account
     {
-        $account = new Account()
+        $account = new Account(1_700_000_000)
             ->setUsername('export_test_' . uniqid('', true))
             ->setMail('export_test_' . uniqid('', true) . '@example.test');
 

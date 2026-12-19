@@ -60,11 +60,11 @@ final readonly class DataBrowserFactory
             $metadata,
             $configuration->getDataBrowser(),
             $configuration->getGeneral()->getWeekStart(),
+            $this->localNow($account),
             $configuration,
             $athleteUrl,
             $athleteUrl !== null,
-            $showPrivateActivities,
-            $athleteUrl !== null ? $this->localNow($account) : null
+            $showPrivateActivities
         );
     }
 

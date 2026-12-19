@@ -71,7 +71,7 @@ final class SwimdataTest extends TestCase
 
     public function testSetAccountGetAccount(): void
     {
-        $account = new Account();
+        $account = new Account(1_700_000_000);
         $this->swimdata->setAccount($account);
 
         $this->assertSame($account, $this->swimdata->getAccount());

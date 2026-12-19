@@ -42,6 +42,8 @@ final class DataBrowserSharedTest extends KernelTestCase
 {
     private const int ACCOUNT_ID = 123456;
 
+    private const int OWNER_ACCOUNT_ID = 123457;
+
     private const string USERNAME = 'databrowser_shared_test';
 
     private const string ATHLETE_URL = '/runalyze/athlete/' . self::USERNAME;
@@ -63,7 +65,7 @@ final class DataBrowserSharedTest extends KernelTestCase
         $this->connection = $connection;
         $this->connection->beginTransaction();
 
-        $this->insertAccount();
+        $this->insertAccount(self::ACCOUNT_ID, self::USERNAME);
         $this->insertSport();
         $this->insertTraining(self::PUBLIC_TRAINING_ID, '2020-01-15 10:00:00', true);
         $this->insertTraining(self::PRIVATE_TRAINING_ID, '2020-01-16 10:00:00', false);
@@ -252,14 +254,14 @@ final class DataBrowserSharedTest extends KernelTestCase
             'data-browser.DB_DISPLAY_MODE' => DataBrowserMode::MONTH,
         ])->templateData();
 
-        $this->assertSame(LocalTime::fromString('first day of this month 00:00:00')->getTimestamp(), $data['timestamp_start']);
-        $this->assertSame(LocalTime::fromString('last day of this month 23:59:59')->getTimestamp(), $data['timestamp_end']);
+        $this->assertSame(LocalTime::fromString('2026-12-01 00:00:00 UTC')->getTimestamp(), $data['timestamp_start']);
+        $this->assertSame(LocalTime::fromString('2026-12-31 23:59:59 UTC')->getTimestamp(), $data['timestamp_end']);
     }
 
     public function testPrivateBrowserUsesTheRequestedDaysForCreationLinksAndReverseOrder(): void
     {
-        $yesterday = LocalTime::fromString('yesterday 00:00:00');
-        $tomorrow = LocalTime::fromString('tomorrow 23:59:59');
+        $yesterday = LocalTime::fromString('2026-12-30 00:00:00 UTC');
+        $tomorrow = LocalTime::fromString('2027-01-01 23:59:59 UTC');
         $data = $this->createBrowser([
             'start' => $yesterday->getTimestamp(),
             'end' => $tomorrow->getTimestamp(),
@@ -273,6 +275,8 @@ final class DataBrowserSharedTest extends KernelTestCase
         $this->assertCount(3, $dates);
         $this->assertStringStartsWith($tomorrow->format('d.m.'), $dates[0]);
         $this->assertStringNotContainsString('href=', (string) $dates[0]);
+        $this->assertStringContainsString('activity/new?date=31.12.2026', (string) $dates[1]);
+        $this->assertStringContainsString('<strong>', (string) $dates[1]);
         $this->assertStringContainsString('<a data-size="small" class="window" href="activity/new?date=' . $yesterday->format('d.m.Y') . '"', (string) $dates[2]);
     }
 
@@ -310,7 +314,8 @@ final class DataBrowserSharedTest extends KernelTestCase
         $this->assertSame('#Viewer tag ', Keys::get(Keys::TAGS, $translator)->stringFor($viewer));
         $this->assertStringContainsString('Viewer shoes', (string) Keys::get(Keys::COMPLETE_EQUIPMENT, $translator)->stringFor($viewer));
 
-        $owner = $this->metadataContext(1, 'Owner', true);
+        $this->insertAccount(self::OWNER_ACCOUNT_ID, 'databrowser_shared_owner');
+        $owner = $this->metadataContext(self::OWNER_ACCOUNT_ID, 'Owner', true);
         $translator = new FakeTranslator();
         $table = new DatasetTable(DatasetConfiguration::fromRows([], $translator), $translator);
         $this->assertSame('#Owner tag ', Keys::get(Keys::TAGS, $translator)->stringFor($owner));
@@ -383,9 +388,13 @@ final class DataBrowserSharedTest extends KernelTestCase
         return $factory->create($account, $query, $athleteUrl, $showPrivateActivities);
     }
 
-    private function insertAccount(): void
+    private function insertAccount(int $accountId, string $username): void
     {
-        $this->connection->executeStatement('INSERT INTO `runalyze_account` (`id`, `username`, `mail`) VALUES (' . self::ACCOUNT_ID . ', "' . self::USERNAME . '", "' . self::USERNAME . '@example.test")');
+        $this->connection->insert('runalyze_account', [
+            'id' => $accountId,
+            'username' => $username,
+            'mail' => $username . '@example.test',
+        ]);
     }
 
     private function insertSport(): void

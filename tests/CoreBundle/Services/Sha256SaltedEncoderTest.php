@@ -103,7 +103,7 @@ final class Sha256SaltedEncoderTest extends TestCase
 
     public function testLegacyEncoderPasswordOfAccountIsItsSalt(): void
     {
-        $account = new Account();
+        $account = new Account(1_700_000_000);
         $account->setSalt('the salt of the account');
 
         $this->assertSame('the salt of the account', $this->Encoder->getLegacyEncoderPassword($account));

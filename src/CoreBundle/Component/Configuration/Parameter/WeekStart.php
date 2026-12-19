@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter;
 
 use Runalyze\Parameter\Select;
@@ -80,25 +82,20 @@ class WeekStart extends Select
         return $this->value();
     }
 
+    /**
+     * With $transformToServerTime, the supplied timestamp represents a local date encoded in UTC.
+     * Otherwise, interpret the timestamp in the process timezone for legacy callers.
+     */
     public function phpWeek(int|bool $now = false, bool $transformToServerTime = false): int
     {
         if ($now === false) {
             $now = time();
-        } elseif ($transformToServerTime) {
-            $now = new LocalTime((int) $now)->toServerTimestamp();
+            $transformToServerTime = false;
         }
 
-        $now = (int) $now;
+        $timestamp = $transformToServerTime ? (int) $now : LocalTime::fromServerTime((int) $now)->getTimestamp();
 
-        if ($this->isSunday() && date('w', $now) == 0) {
-            if (date('W', $now) == 53 || date('W', $now) === date('W', mktime(0, 0, 0, 12, 28, (int) date('Y', $now)))) {
-                return 1;
-            }
-
-            return date('W', $now) + 1;
-        }
-
-        return (int) date('W', $now);
+        return (int) gmdate('W', $timestamp + ($this->isSunday() ? 86400 : 0));
     }
 
     /**

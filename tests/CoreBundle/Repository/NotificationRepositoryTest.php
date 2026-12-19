@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Repository;
 
+use Doctrine\Persistence\ManagerRegistry;
 use Runalyze\Bundle\CoreBundle\Component\Notifications\Message\TemplateBasedMessage;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Notification;
 use Runalyze\Bundle\CoreBundle\Repository\NotificationRepository;
+use Symfony\Component\Clock\MockClock;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresDoctrine')]
 final class NotificationRepositoryTest extends AbstractRepositoryTestCase
@@ -26,20 +28,17 @@ final class NotificationRepositoryTest extends AbstractRepositoryTestCase
     }
 
     /**
-     * @param ?int $createdAt [timestamp]
+     * @param int $createdAt [timestamp]
      * @param ?int $expirationAt [timestamp]
      */
-    protected function insertMessageFor(Account $account, ?int $createdAt = null, ?int $expirationAt = null): int
+    protected function insertMessageFor(Account $account, int $createdAt = 1_700_000_000, ?int $expirationAt = null): int
     {
         $notification = Notification::createFromMessage(
             new TemplateBasedMessage('../../../tests/CoreBundle/DataFixtures/messages/test-message.yml'),
-            $account
+            $account,
+            $createdAt
         );
-
-        if ($createdAt !== null) {
-            $notification->setCreatedAt($createdAt);
-            $notification->setExpirationAt($expirationAt);
-        }
+        $notification->setExpirationAt($expirationAt);
 
         $this->NotificationRepository->save($notification);
 
@@ -127,16 +126,39 @@ final class NotificationRepositoryTest extends AbstractRepositoryTestCase
 
     public function testRemovingExpiredNotifications(): void
     {
-        $idFirst = $this->insertMessageFor($this->Account, 0, time() - 3600);
-        $idSecond = $this->insertMessageFor($this->Account, 0, time() - 3600);
-        $idRecent = $this->insertMessageFor($this->Account, 0, time() + 3600);
-        $idOtherAccount = $this->insertMessageFor($this->getEmptyAccount(), 0, time() - 3600);
+        $clock = new MockClock('2026-03-29 10:00:00 Europe/Berlin');
+        $registry = self::getContainer()->get('doctrine');
+        $this->assertInstanceOf(ManagerRegistry::class, $registry);
+        $repository = new NotificationRepository($registry, $clock);
+        $now = $clock->now()->getTimestamp();
 
-        $this->assertSame(3, $this->NotificationRepository->removeExpiredNotifications());
+        $idFirst = $this->insertMessageFor($this->Account, 0, $now - 1);
+        $idZero = $this->insertMessageFor($this->Account, 0, 0);
+        $idAtCutoff = $this->insertMessageFor($this->Account, 0, $now);
+        $idRecent = $this->insertMessageFor($this->Account, 0, $now + 1);
+        $idWithoutExpiration = $this->insertMessageFor($this->Account, 0);
+        $idOtherAccount = $this->insertMessageFor($this->getEmptyAccount(), 0, $now - 1);
 
-        $this->assertNull($this->NotificationRepository->find($idFirst));
-        $this->assertNull($this->NotificationRepository->find($idSecond));
-        $this->assertInstanceOf(Notification::class, $this->NotificationRepository->find($idRecent));
-        $this->assertNull($this->NotificationRepository->find($idOtherAccount));
+        $this->assertSame(3, $repository->removeExpiredNotifications());
+
+        $this->assertNull($repository->find($idFirst));
+        $this->assertNull($repository->find($idZero));
+        $this->assertNull($repository->find($idOtherAccount));
+        $this->assertInstanceOf(Notification::class, $repository->find($idAtCutoff));
+        $this->assertInstanceOf(Notification::class, $repository->find($idRecent));
+        $this->assertInstanceOf(Notification::class, $repository->find($idWithoutExpiration));
+
+        $clock->sleep(1);
+
+        $this->assertSame(1, $repository->removeExpiredNotifications());
+        $this->assertNull($repository->find($idAtCutoff));
+        $this->assertInstanceOf(Notification::class, $repository->find($idRecent));
+        $this->assertInstanceOf(Notification::class, $repository->find($idWithoutExpiration));
+
+        $clock->sleep(1);
+
+        $this->assertSame(1, $repository->removeExpiredNotifications());
+        $this->assertNull($repository->find($idRecent));
+        $this->assertInstanceOf(Notification::class, $repository->find($idWithoutExpiration));
     }
 }

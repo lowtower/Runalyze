@@ -89,8 +89,6 @@ abstract class SumChartData
 
     protected SumChartRange $range;
 
-    protected readonly DateTimeImmutable $now;
-
     /**
      * @param InputBag<covariant string|int|float|bool|null> $query
      */
@@ -103,9 +101,9 @@ abstract class SumChartData
         private readonly DbalDatasetMetadata $metadata,
         private readonly SumChartQuery $queryData,
         protected readonly RunalyzeConfigurationList $configuration,
+        protected readonly DateTimeImmutable $now,
         private readonly bool $onlyPublic = false
     ) {
-        $this->now = new DateTimeImmutable('@' . time());
         $this->startYear = $this->yearForTimestamp($startTime ?? $this->now->getTimestamp());
         $this->ParamSportId = $query->getString('sportid');
         $this->ParamYear = $query->getString('y', self::LAST_12_MONTHS);

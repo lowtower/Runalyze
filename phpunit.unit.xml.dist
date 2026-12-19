@@ -10,6 +10,8 @@
 >
     <testsuites>
         <testsuite name="Unit">
+            <file>tests/Fixture/MariaDbAccountFixtureTest.php</file>
+            <file>tests/Fixture/TestBootstrapTest.php</file>
             <directory suffix="Test.php">tests/inc/core/Mathematics</directory>
             <file>tests/inc/core/Data/RPETest.php</file>
             <file>tests/inc/core/Fake/FakeTranslatorTest.php</file>
@@ -127,6 +129,16 @@
             <file>tests/CoreBundle/Component/Activity/Value/TrainingEffectLevelTest.php</file>
             <file>tests/CoreBundle/Component/Activity/Value/VerticalRatioTest.php</file>
             <file>tests/CoreBundle/Entity/SportTest.php</file>
+            <file>tests/CoreBundle/Entity/NotificationTest.php</file>
+            <file>tests/CoreBundle/Entity/AccountTest.php</file>
+            <file>tests/CoreBundle/Services/AccountMailerTest.php</file>
+            <file>tests/CoreBundle/EventListener/AccountLastActionListenerTest.php</file>
+            <file>tests/CoreBundle/EventListener/RecalculationTasksPerformerListenerTest.php</file>
+            <file>tests/CoreBundle/Services/Recalculation/RecalculationManagerTest.php</file>
+            <file>tests/CoreBundle/Command/CleanupRegistrationsCommandTest.php</file>
+            <file>tests/CoreBundle/Command/DeleteExpiredNotificationsCommandTest.php</file>
+            <file>tests/CoreBundle/MessageHandler/PosterGenerationMessageHandlerTest.php</file>
+            <file>tests/CoreBundle/Services/LegacyCacheTest.php</file>
             <file>tests/inc/core/Util/TimeTest.php</file>
             <file>tests/inc/core/Util/LocalTimeTest.php</file>
             <file>tests/inc/core/Model/Trackdata/LoopTest.php</file>
@@ -225,6 +237,17 @@
             <file>src/CoreBundle/Component/Activity/Value/TrainingEffectLevel.php</file>
             <file>src/CoreBundle/Component/Activity/Value/VerticalRatio.php</file>
             <file>src/CoreBundle/Entity/Sport.php</file>
+            <file>src/CoreBundle/Entity/Notification.php</file>
+            <file>src/CoreBundle/Entity/Account.php</file>
+            <file>src/CoreBundle/Services/AccountMailer.php</file>
+            <file>src/CoreBundle/EventListener/AccountLastActionListener.php</file>
+            <file>src/CoreBundle/EventListener/RecalculationTasksPerformerListener.php</file>
+            <file>src/CoreBundle/Component/Account/AccountLocalDate.php</file>
+            <directory suffix=".php">src/CoreBundle/Services/Recalculation</directory>
+            <file>src/CoreBundle/Command/CleanupRegistrationsCommand.php</file>
+            <file>src/CoreBundle/Command/DeleteExpiredNotificationsCommand.php</file>
+            <file>src/CoreBundle/MessageHandler/PosterGenerationMessageHandler.php</file>
+            <file>src/CoreBundle/Services/LegacyCache.php</file>
             <file>src/CoreBundle/Component/Activity/AccountActivityViewSettings.php</file>
             <file>src/CoreBundle/Component/Activity/ActivityCalculator.php</file>
             <file>src/CoreBundle/Component/Activity/ElevationDistanceModifier.php</file>

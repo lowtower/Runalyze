@@ -102,14 +102,14 @@ final class ActivityCacheTest extends TestCase
         $activityToCache = new Training();
         $activityToCache->setDistance(10.0);
         $activityToCache->setElapsedTime(3625);
-        $activityToCache->setAccount(new Account()->setName('tester'));
+        $activityToCache->setAccount(new Account(1_700_000_000)->setName('tester'));
         $activityToCache->setRoute(new Route()->setDistance(10.0));
         $activityToCache->setTrackdata(new Trackdata()->setDistance([0.0, 5.0, 10.0]));
         $activityToCache->setSwimdata(new Swimdata()->setPoolLength(5000));
         $activityToCache->setHrv(new Hrv()->setData([820, 800, 850]));
         $activityToCache->setRaceresult(new Raceresult()->setName('Foobar event'));
 
-        $mergerAccount = new Account()->setName('merger');
+        $mergerAccount = new Account(1_700_000_000)->setName('merger');
         $activityToMerge = new Training();
         $activityToMerge->setAccount($mergerAccount);
         $activityToMerge->setDistance(12.3);

@@ -49,7 +49,7 @@ final class SportSelectionFactoryTest extends TestCase
     {
         $factory = $this->createFactory();
 
-        $selection = $factory->getSelection(SportSelectionFactory::ALL, account: new Account());
+        $selection = $factory->getSelection(SportSelectionFactory::ALL, account: new Account(1_700_000_000));
 
         $this->assertSame([
             SportSelectionFactory::ALL => 'Alle',
@@ -65,7 +65,7 @@ final class SportSelectionFactoryTest extends TestCase
     {
         $factory = $this->createFactory();
 
-        $selection = $factory->getSelection('1', false, new Account());
+        $selection = $factory->getSelection('1', false, new Account(1_700_000_000));
 
         $this->assertSame([
             1 => 'All',
@@ -77,7 +77,7 @@ final class SportSelectionFactoryTest extends TestCase
     {
         $factory = $this->createFactory();
 
-        $selection = $factory->getSelection('unknown', account: new Account());
+        $selection = $factory->getSelection('unknown', account: new Account(1_700_000_000));
 
         $this->assertSame('1', $selection->getCurrentKey());
         $this->assertSame('All', $selection->getCurrentLabel());

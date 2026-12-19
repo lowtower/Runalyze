@@ -29,10 +29,10 @@ final class UserRepositoryTest extends AbstractRepositoryTestCase
 
     public function testEmptyDatabase(): void
     {
-        $this->assertNull($this->UserRepository->getCurrentRestingHeartRate(new Account()));
-        $this->assertNull($this->UserRepository->getCurrentMaximalHeartRate(new Account()));
-        $this->assertNull($this->UserRepository->getLatestEntryFor(new Account()));
-        $this->assertEmpty($this->UserRepository->findAllFor(new Account()));
+        $this->assertNull($this->UserRepository->getCurrentRestingHeartRate(new Account(1_700_000_000)));
+        $this->assertNull($this->UserRepository->getCurrentMaximalHeartRate(new Account(1_700_000_000)));
+        $this->assertNull($this->UserRepository->getLatestEntryFor(new Account(1_700_000_000)));
+        $this->assertEmpty($this->UserRepository->findAllFor(new Account(1_700_000_000)));
     }
 
     public function testFindBodyValueHistoryForAccountWithLimit(): void

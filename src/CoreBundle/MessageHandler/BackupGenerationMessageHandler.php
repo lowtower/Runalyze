@@ -15,6 +15,7 @@ use Runalyze\Bundle\CoreBundle\Message\BackupGenerationMessage;
 use Runalyze\Bundle\CoreBundle\Repository\AccountRepository;
 use Runalyze\Bundle\CoreBundle\Repository\NotificationRepository;
 use Runalyze\Bundle\CoreBundle\Services\AccountMailer;
+use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 #[\Symfony\Component\Messenger\Attribute\AsMessageHandler]
@@ -32,7 +33,8 @@ class BackupGenerationMessageHandler
         #[Autowire(param: 'app.database_prefix')]
         private readonly string $databasePrefix,
         #[Autowire(param: 'RUNALYZE_VERSION')]
-        private readonly string $runalyzeVersion
+        private readonly string $runalyzeVersion,
+        private readonly ClockInterface $clock
     ) {
         $this->dataDirectory = realpath($dataDirectory);
     }
@@ -72,7 +74,7 @@ class BackupGenerationMessageHandler
         $backup->run();
 
         $this->notificationRepository->save(
-            Notification::createFromMessage(new BackupReadyMessage(), $account)
+            Notification::createFromMessage(new BackupReadyMessage(), $account, $this->clock->now()->getTimestamp())
         );
 
         $this->accountMailer->sendBackupGeneratedTo($account);

@@ -6,14 +6,17 @@ use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Notification;
+use Symfony\Component\Clock\ClockInterface;
 
 /**
  * @extends ServiceEntityRepository<Notification>
  */
 class NotificationRepository extends ServiceEntityRepository
 {
-    public function __construct(ManagerRegistry $registry)
-    {
+    public function __construct(
+        ManagerRegistry $registry,
+        private readonly ClockInterface $clock
+    ) {
         parent::__construct($registry, Notification::class);
     }
 
@@ -70,7 +73,7 @@ class NotificationRepository extends ServiceEntityRepository
         $numDeleted = $this->createQueryBuilder('n')
             ->delete()
             ->where('n.expirationAt < :time')
-            ->setParameter('time', time())
+            ->setParameter('time', $this->clock->now()->getTimestamp())
             ->getQuery()
             ->execute();
 
