@@ -426,6 +426,8 @@ final class AccountTest extends TestCase
         $this->assertSame('en', $account->getLanguage());
         $this->assertSame(['ROLE_USER'], $account->getRoles());
         $this->assertFalse($account->getAllowSupport());
+        $this->assertFalse($account->isSuspended());
+        $this->assertSame(0, $account->getAuthenticationVersion());
     }
 
     public function testUnserializedAccountHasInitializedCollections(): void
@@ -442,7 +444,7 @@ final class AccountTest extends TestCase
     public function testSerializationContainsOnlyDataNeededToIdentifyAndAuthenticate(): void
     {
         $this->assertSame(
-            ['id', 'username', 'mail', 'password', 'salt', 'activationHash', 'language', 'role', 'allowSupport'],
+            ['id', 'username', 'mail', 'password', 'salt', 'activationHash', 'language', 'role', 'allowSupport', 'suspended', 'authenticationVersion'],
             array_keys($this->Account->__serialize())
         );
     }
