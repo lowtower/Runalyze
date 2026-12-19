@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Account;
 
+use Doctrine\DBAL\Schema\Name\OptionallyQualifiedName;
+use Doctrine\DBAL\Schema\View;
 use Doctrine\ORM\EntityManagerInterface;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Installation;
@@ -30,15 +32,19 @@ final readonly class FirstAdministrator
     public function hasEmptyDatabase(): bool
     {
         $schema = $this->entityManager->getConnection()->createSchemaManager();
-        $schemaObjects = array_merge($schema->listTableNames(), $schema->introspectViews());
+        $tableNames = array_map(
+            static fn (OptionallyQualifiedName $name): string => $name->toString(),
+            $schema->introspectTableNames(),
+        );
+        $viewNames = array_map(
+            static fn (View $view): string => $view->getObjectName()->toString(),
+            $schema->introspectViews(),
+        );
 
-        foreach ($schemaObjects as $schemaObject) {
-            if (str_starts_with($schemaObject, $this->databasePrefix)) {
-                return false;
-            }
-        }
-
-        return true;
+        return array_all(
+            array_merge($tableNames, $viewNames),
+            fn (string $schemaObject): bool => ! str_starts_with($schemaObject, $this->databasePrefix),
+        );
     }
 
     public function isPending(): bool
