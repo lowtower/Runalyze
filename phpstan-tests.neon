@@ -8,3 +8,5 @@ parameters:
     level: 6
     paths:
         - tests/
+    scanFiles:
+        - .github/scripts/coverage-comparison.php
