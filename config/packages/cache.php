@@ -13,6 +13,10 @@ return static function (ContainerConfigurator $containerConfigurator): void {
                     'public' => true,
                     'default_lifetime' => 86400,
                 ],
+                'app.cache.password_recovery' => [
+                    'adapter' => 'cache.app',
+                    'public' => $containerConfigurator->env() === 'test',
+                ],
                 'doctrine.system_cache_pool' => [
                     'adapter' => 'cache.system',
                 ],
