@@ -4,6 +4,7 @@ namespace Runalyze\Bundle\CoreBundle\Controller\Internal\Service;
 
 use DateTime;
 use GuzzleHttp\Exception\BadResponseException;
+use Symfony\Contracts\HttpClient\Exception\HttpExceptionInterface;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\Import\WeatherForecast;
@@ -159,8 +160,10 @@ class WeatherController extends AbstractController
             return 'too_old';
         }
 
-        if ($exception instanceof BadResponseException) {
-            $statusCode = $exception->getResponse()->getStatusCode();
+        if ($exception instanceof BadResponseException || $exception instanceof HttpExceptionInterface) {
+            $statusCode = $exception instanceof BadResponseException
+                ? $exception->getResponse()->getStatusCode()
+                : $exception->getResponse()->getStatusCode();
 
             if (in_array($statusCode, [401, 403], true)) {
                 return 'auth_failed';
