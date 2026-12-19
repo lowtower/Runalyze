@@ -52,7 +52,7 @@ final class MaxZoneHRTest extends TestCase
         return $activity;
     }
 
-    private function createContainer(?int $maxHeartRateUser, int $timestamp): ActivityDataContainer
+    private function createContainer(?int $maxHeartRateUser, ?int $timestamp): ActivityDataContainer
     {
         $container = new ActivityDataContainer();
         $container->ActivityData->MaxHeartRateUser = $maxHeartRateUser;
@@ -147,6 +147,51 @@ final class MaxZoneHRTest extends TestCase
         $this->assertTrue($maxZoneHR->isCollected());
         $this->assertSame(195, $maxZoneHR->MaxHR);
         $this->assertSame(1_700_000_000, $maxZoneHR->Time);
+    }
+
+    public function testMissingMetadataTimestampUsesConvertedActivityTime(): void
+    {
+        $maxZoneHR = $this->createMaxZoneHRWithImportFlag(true);
+        $activity = $this->createMainSportActivity(true);
+        $activity->method('getTime')->willReturn(1_700_000_000);
+
+        $maxZoneHR->collect($activity, $this->createContainer(195, null));
+
+        $this->assertSame(195, $maxZoneHR->MaxHR);
+        $this->assertSame(1_700_000_000, $maxZoneHR->Time);
+    }
+
+    public function testExplicitZeroTimestampIsNotReplacedByActivityTime(): void
+    {
+        $maxZoneHR = $this->createMaxZoneHRWithImportFlag(true);
+        $activity = $this->createMainSportActivity(true);
+        $activity->method('getTime')->willReturn(1_700_000_000);
+
+        $maxZoneHR->collect($activity, $this->createContainer(195, 0));
+
+        $this->assertSame(0, $maxZoneHR->Time);
+    }
+
+    public function testCannotCollectHeartRateWithoutAnyTimestamp(): void
+    {
+        $maxZoneHR = $this->createMaxZoneHRWithImportFlag(true);
+        $sport = $this->createStub(Sport::class);
+        $sport->method('isMain')->willReturn(true);
+        $activity = new readonly class($sport) {
+            public function __construct(
+                private Sport $sport
+            ) {}
+
+            public function getSport(): Sport
+            {
+                return $this->sport;
+            }
+        };
+
+        $maxZoneHR->collect($activity, $this->createContainer(195, null));
+
+        $this->assertFalse($maxZoneHR->isCollected());
+        $this->assertNull($maxZoneHR->Time);
     }
 
     public function testCollectKeepsOnlyTheHighestHeartRateAcrossMultipleCalls(): void
@@ -246,7 +291,7 @@ final class ActivityBulkImportCommandAdditionalTest extends TestCase
         $oldUser = $this->createMock(User::class);
         $oldUser->method('getPulseMax')
             ->willReturn(190);
-        $oldUser->expects($this->never())->method('cloneObjectForForm');
+        $oldUser->expects($this->never())->method('copyForNewEntry');
 
         $userRepository = $this->createMock(UserRepository::class);
         $userRepository->method('getLatestEntryFor')
@@ -261,36 +306,66 @@ final class ActivityBulkImportCommandAdditionalTest extends TestCase
         $this->invokeCheckStoreMaxZoneHR($command, $account, new BufferedOutput(), $maxZoneHR);
     }
 
-    public function testCheckStoreMaxZoneHRClonesAndSavesNewUserWhenPulseDiffers(): void
+    public function testCheckStoreMaxZoneHRDoesNothingWithoutTimestamp(): void
     {
-        $newUser = $this->createMock(User::class);
-        $newUser->expects($this->once())->method('setTime')->with(1700000000);
-        $newUser->expects($this->once())->method('setPulseMax')->with(200);
-        $newUser->expects($this->once())->method('setNotes')->with(
-            'New max pulse is set while importing main-sports activity.'
+        $userRepository = $this->createMock(UserRepository::class);
+        $userRepository->expects($this->never())->method('getLatestEntryFor');
+        $userRepository->expects($this->never())->method('save');
+
+        $this->invokeCheckStoreMaxZoneHR(
+            $this->createCommand($userRepository),
+            new Account(1_700_000_000),
+            new BufferedOutput(),
+            $this->createMaxZoneHRWithValues(200, null)
         );
+    }
 
-        // Only returns values, so a stub is enough
-        $oldUser = $this->createStub(User::class);
-        $oldUser->method('getPulseMax')
-            ->willReturn(190);
-        $oldUser->method('cloneObjectForForm')
-            ->willReturn($newUser);
-
-        $account = $this->createStub(Account::class);
+    public function testCheckStoreMaxZoneHRCopiesAndSavesNewUserWhenPulseDiffers(): void
+    {
+        $account = new Account(1_700_000_000);
+        $oldUser = new User()
+            ->setAccount($account)
+            ->setTime(1_600_000_000)
+            ->setPulseMax(190)
+            ->setPulseRest(50)
+            ->setWeight(80.0)
+            ->setFat(20.0)
+            ->setMuscles(40.0)
+            ->setWater(55.0)
+            ->setSleepDuration(480)
+            ->setNotes('Previous entry');
 
         $userRepository = $this->createMock(UserRepository::class);
         $userRepository->method('getLatestEntryFor')
             ->willReturn($oldUser);
-        $userRepository->expects($this->once())->method('save')->with($newUser, $account);
+        $userRepository->expects($this->once())->method('save')
+            ->with($this->callback(function (User $newUser) use ($account, $oldUser): bool {
+                $this->assertNotSame($oldUser, $newUser);
+                $this->assertSame($account, $newUser->getAccount());
+                $this->assertNull($newUser->getId());
+                $this->assertSame(1_700_000_000, $newUser->getTime());
+                $this->assertSame(200, $newUser->getPulseMax());
+                $this->assertSame(50, $newUser->getPulseRest());
+                $this->assertSame(80.0, $newUser->getWeight());
+                $this->assertSame(20.0, $newUser->getFat());
+                $this->assertSame(40.0, $newUser->getMuscles());
+                $this->assertSame(55.0, $newUser->getWater());
+                $this->assertNull($newUser->getSleepDuration());
+                $this->assertSame('New max pulse is set while importing main-sports activity.', $newUser->getNotes());
+
+                return true;
+            }), $account);
 
         $command = $this->createCommand($userRepository);
-
         $maxZoneHR = $this->createMaxZoneHRWithValues(200, 1_700_000_000);
 
         $output = new BufferedOutput();
         $this->invokeCheckStoreMaxZoneHR($command, $account, $output, $maxZoneHR);
 
+        $this->assertSame(190, $oldUser->getPulseMax());
+        $this->assertSame(1_600_000_000, $oldUser->getTime());
+        $this->assertSame(480, $oldUser->getSleepDuration());
+        $this->assertSame('Previous entry', $oldUser->getNotes());
         $this->assertStringContainsString('Max heart-rate of user is changed from 190 to 200', $output->fetch());
     }
 
