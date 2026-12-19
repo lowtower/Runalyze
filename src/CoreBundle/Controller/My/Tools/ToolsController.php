@@ -33,11 +33,14 @@ use Runalyze\Sports\Running\Prognosis\VO2max;
 use Runalyze\Sports\Running\VO2max\VO2maxVelocity;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\DependencyInjection\Attribute\Target;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
 use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Requirement\Requirement;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
@@ -295,10 +298,15 @@ class ToolsController extends AbstractController
 
     /**
      * @throws AccessDeniedException if the user is not logged in
+     * @throws TooManyRequestsHttpException if the account's poster generation quota is exhausted
      */
     #[Route(path: '/my/tools/poster', name: 'poster', methods: ['GET', 'POST'])]
-    public function posterAction(Request $request, ?Account $account = null): Response
-    {
+    public function posterAction(
+        Request $request,
+        #[Target('poster_generation_account')]
+        RateLimiterFactoryInterface $limiter,
+        ?Account $account = null
+    ): Response {
         $this->denyAccessUnlessGranted('ROLE_USER');
 
         $form = $this->createForm(PosterType::class, [
@@ -315,6 +323,12 @@ class ToolsController extends AbstractController
             if ($numberOfActivities <= 1) {
                 $this->addFlash('error', $this->translator->trans('There are not enough activities to generate a poster. Please change your selection.'));
             } else {
+                $limit = $limiter->create((string) $account->getId())->consume();
+
+                if (! $limit->isAccepted()) {
+                    throw new TooManyRequestsHttpException(gmdate(DATE_RFC7231, $limit->getRetryAfter()->getTimestamp()));
+                }
+
                 $this->messageBus->dispatch(new PosterGenerationMessage(
                     $account->getId(),
                     (int) $formdata['year'],

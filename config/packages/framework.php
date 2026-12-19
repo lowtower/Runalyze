@@ -23,6 +23,24 @@ return static function (ContainerConfigurator $containerConfigurator): void {
         'form' => null,
         'rate_limiter' => [
             'limiters' => [
+                'registration_ip' => [
+                    'policy' => 'sliding_window',
+                    'limit' => 10,
+                    'interval' => '15 minutes',
+                    'cache_pool' => 'app.cache.registration',
+                ],
+                'backup_generation_account' => [
+                    'policy' => 'sliding_window',
+                    'limit' => 3,
+                    'interval' => '1 hour',
+                    'cache_pool' => 'app.cache.generation',
+                ],
+                'poster_generation_account' => [
+                    'policy' => 'sliding_window',
+                    'limit' => 10,
+                    'interval' => '15 minutes',
+                    'cache_pool' => 'app.cache.generation',
+                ],
                 'password_recovery_ip' => [
                     'policy' => 'sliding_window',
                     'limit' => 10,
