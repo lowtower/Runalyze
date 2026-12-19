@@ -156,6 +156,9 @@ final class AdminController extends AbstractController
         return $this->redirectToRoute('dashboard', status: Response::HTTP_SEE_OTHER);
     }
 
+    /**
+     * @return FormInterface<null>
+     */
     private function createAccessForm(int $id, bool $suspend): FormInterface
     {
         $action = $suspend ? 'suspend' : 'restore';
