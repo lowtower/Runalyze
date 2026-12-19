@@ -103,9 +103,7 @@ final class WeatherForecastTest extends \PHPUnit\Framework\TestCase
 
     public function testNoResultAtAllIsNeverCached(): void
     {
-        $openWeatherMap = new OpenWeatherMap('dummy-api-key', null, $this->getMockForResponses([
-            new Response(200, [], ''),
-        ]));
+        $openWeatherMap = new OpenWeatherMap('dummy-api-key', null, new MockHttpClient([\n            new MockResponse(''),\n        ]));
 
         $databaseCache = $this->getDatabaseCacheMock();
         $databaseCache->expects($this->never())
