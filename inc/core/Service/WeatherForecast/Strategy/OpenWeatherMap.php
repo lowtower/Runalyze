@@ -2,8 +2,6 @@
 
 namespace Runalyze\Service\WeatherForecast\Strategy;
 
-use Symfony\Contracts\HttpClient\Exception\ExceptionInterface;
-use Symfony\Contracts\HttpClient\HttpClientInterface;
 use Monolog\Attribute\WithMonologChannel;
 use Psr\Log\LoggerAwareInterface;
 use Psr\Log\LoggerAwareTrait;
@@ -15,6 +13,8 @@ use Runalyze\Profile\Weather\Source\WeatherSourceProfile;
 use Runalyze\Profile\Weather\WeatherConditionProfile;
 use Runalyze\Service\WeatherForecast\Exception\TooOldForCurrentConditionsException;
 use Runalyze\Service\WeatherForecast\Location;
+use Symfony\Contracts\HttpClient\Exception\ExceptionInterface;
+use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
  * Forecast-strategy for using openweathermap.org
