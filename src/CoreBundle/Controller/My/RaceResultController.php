@@ -18,9 +18,10 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Csrf\CsrfToken;
+use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
-use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
-use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 #[Route(path: '/my/raceresult')]
 class RaceResultController extends AbstractController
@@ -31,6 +32,7 @@ class RaceResultController extends AbstractController
         private readonly TrainingRepository $trainingRepository,
         private readonly LegacyCache $legacyCache,
         private readonly AgeGradeLookup $ageGradeLookup
+        private readonly CsrfTokenManagerInterface $csrfTokenManager,
     ) {}
 
     /**
@@ -95,10 +97,17 @@ class RaceResultController extends AbstractController
     #[Route(path: '/{activityId}/delete', name: 'raceresult-delete', requirements: [
         'activityId' => '\d+',
     ], methods: ['POST'])]
-    #[IsGranted('ROLE_USER')]
-    #[IsCsrfTokenValid('raceresult-delete', tokenKey: '_token')]
-    public function raceresultDeleteAction(int $activityId, ?Account $account = null): Response
+    /**
+     * @throws AccessDeniedHttpException if the request does not contain a valid CSRF token
+     */
+    public function raceresultDeleteAction(Request $request, int $activityId, ?Account $account = null): Response
     {
+        $this->denyAccessUnlessGranted('ROLE_USER');
+
+        if (!$this->csrfTokenManager->isTokenValid(new CsrfToken('raceresult-delete', $request->request->getString('_token')))) {
+            throw new AccessDeniedHttpException();
+        }
+
         $raceResult = $this->raceresultRepository
             ->findForAccount($activityId, $account->getId());
 

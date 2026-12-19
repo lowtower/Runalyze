@@ -16,8 +16,9 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
-use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
-use Symfony\Component\Security\Http\Attribute\IsGranted;
+use Symfony\Component\Security\Csrf\CsrfToken;
+use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
 #[Route(path: '/my/body-values')]
 class BodyValuesController extends AbstractController
@@ -27,6 +28,7 @@ class BodyValuesController extends AbstractController
         public AutomaticReloadFlagSetter $reloadFlagSetter,
         private readonly UserRepository $userRepository,
         private readonly ClockInterface $clock
+        private readonly CsrfTokenManagerInterface $csrfTokenManager,
     ) {}
 
     #[Route(path: '/add', name: 'body-values-add', methods: ['GET', 'POST'])]
@@ -94,10 +96,17 @@ class BodyValuesController extends AbstractController
      * @throws NotFoundHttpException if the entry does not belong to the account or does not exist
      */
     #[Route(path: '/{id}/delete', name: 'body-values-delete', methods: ['POST'])]
-    #[IsGranted('ROLE_USER')]
-    #[IsCsrfTokenValid('body-values-delete', tokenKey: '_token')]
-    public function deleteAction(int $id, ?Account $account = null): RedirectResponse
+    /**
+     * @throws AccessDeniedHttpException if the request does not contain a valid CSRF token
+     */
+    public function deleteAction(Request $request, int $id, ?Account $account = null): RedirectResponse
     {
+        $this->denyAccessUnlessGranted('ROLE_USER');
+
+        if (!$this->csrfTokenManager->isTokenValid(new CsrfToken('body-values-delete', $request->request->getString('_token')))) {
+            throw new AccessDeniedHttpException();
+        }
+
         $user = $this->userRepository->find($id);
         if ($user === null || $user->getAccount()->getId() != $account->getId()) {
             throw $this->createNotFoundException('No user entry found.');
