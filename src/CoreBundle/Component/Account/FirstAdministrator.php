@@ -33,11 +33,11 @@ final readonly class FirstAdministrator
     {
         $schema = $this->entityManager->getConnection()->createSchemaManager();
         $tableNames = array_map(
-            static fn (OptionallyQualifiedName $name): string => $name->toString(),
+            static fn (OptionallyQualifiedName $name): string => $name->getUnqualifiedName()->toString(),
             $schema->introspectTableNames(),
         );
         $viewNames = array_map(
-            static fn (View $view): string => $view->getObjectName()->toString(),
+            static fn (View $view): string => $view->getObjectName()->getUnqualifiedName()->toString(),
             $schema->introspectViews(),
         );
 
