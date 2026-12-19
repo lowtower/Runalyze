@@ -178,10 +178,10 @@ final class OpenWeatherMapTest extends \PHPUnit\Framework\TestCase
 
     public function testProxyIsPassedAsHttpClientOption(): void
     {
-        $requestOptions = null;
         $httpClient = new MockHttpClient(
-            static function (string $method, string $url, array $options) use (&$requestOptions): MockResponse {
-                $requestOptions = $options;
+            static function (string $method, string $url, array $options): MockResponse {
+                self::assertSame('GET', $method);
+                self::assertSame('http://proxy.example:8080', $options['proxy']);
 
                 return new MockResponse('{"cod":200}');
             }
@@ -194,6 +194,5 @@ final class OpenWeatherMapTest extends \PHPUnit\Framework\TestCase
 
         $openWeatherMap->loadForecast($location);
 
-        self::assertSame('http://proxy.example:8080', $requestOptions['proxy']);
     }
 }
