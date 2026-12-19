@@ -156,9 +156,9 @@ final class OpenWeatherMapTest extends \PHPUnit\Framework\TestCase
         $location->setPosition(49.45, 7.75);
         $location->setDateTime(new \DateTime());
 
-        self::assertNull($openWeatherMap->loadForecast($location));
-        self::assertInstanceOf(\Throwable::class, $openWeatherMap->getLastException());
-        self::assertStringContainsString('401', $openWeatherMap->getLastException()->getMessage());
+        $this->assertNull($openWeatherMap->loadForecast($location));
+        $this->assertInstanceOf(\Throwable::class, $openWeatherMap->getLastException());
+        $this->assertStringContainsString('401', $openWeatherMap->getLastException()->getMessage());
     }
 
     public function testTransportErrorReturnsNullAndRecordsException(): void
@@ -171,9 +171,9 @@ final class OpenWeatherMapTest extends \PHPUnit\Framework\TestCase
         $location->setPosition(49.45, 7.75);
         $location->setDateTime(new \DateTime());
 
-        self::assertNull($openWeatherMap->loadForecast($location));
-        self::assertInstanceOf(\Throwable::class, $openWeatherMap->getLastException());
-        self::assertStringContainsString('Connection failed', $openWeatherMap->getLastException()->getMessage());
+        $this->assertNull($openWeatherMap->loadForecast($location));
+        $this->assertInstanceOf(\Throwable::class, $openWeatherMap->getLastException());
+        $this->assertStringContainsString('Connection failed', $openWeatherMap->getLastException()->getMessage());
     }
 
     public function testProxyIsPassedAsHttpClientOption(): void
