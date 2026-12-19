@@ -178,7 +178,9 @@ final class MaxZoneHRTest extends TestCase
         $sport = $this->createStub(Sport::class);
         $sport->method('isMain')->willReturn(true);
         $activity = new readonly class($sport) {
-            public function __construct(private Sport $sport) {}
+            public function __construct(
+                private Sport $sport
+            ) {}
 
             public function getSport(): Sport
             {
