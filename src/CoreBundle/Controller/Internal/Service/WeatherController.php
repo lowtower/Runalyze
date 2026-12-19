@@ -19,7 +19,7 @@ use Runalyze\Service\WeatherForecast\Strategy\MeteostatNet;
 use Runalyze\Service\WeatherForecast\Strategy\OpenWeatherMap;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
-use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -38,11 +38,22 @@ class WeatherController extends AbstractController
      * @throws AccessDeniedException
      */
     #[Route(path: '', name: 'internal-service-weather', methods: ['GET'])]
-    public function fetchWeatherDataAction(Request $request, ?Account $account = null): JsonResponse
-    {
+    public function fetchWeatherDataAction(
+        #[MapQueryParameter(flags: \FILTER_NULL_ON_FAILURE)]
+        ?string $geohash = null,
+        #[MapQueryParameter(flags: \FILTER_NULL_ON_FAILURE)]
+        ?string $latlng = null,
+        #[MapQueryParameter(flags: \FILTER_NULL_ON_FAILURE)]
+        ?string $city = null,
+        #[MapQueryParameter(flags: \FILTER_NULL_ON_FAILURE)]
+        ?string $time = null,
+        #[MapQueryParameter(flags: \FILTER_NULL_ON_FAILURE)]
+        ?string $date = null,
+        ?Account $account = null
+    ): JsonResponse {
         $this->denyAccessUnlessGranted('ROLE_USER');
 
-        $location = $this->getLocationForRequest($request, $account);
+        $location = $this->getLocationForRequest($geohash, $latlng, $city, $time, $date, $account);
 
         // #TSC: if no location is given, cancel.
         if (! $location->hasPosition()) {
@@ -165,32 +176,36 @@ class WeatherController extends AbstractController
         return 'request_failed';
     }
 
-    private function getLocationForRequest(Request $request, ?Account $account = null): Location
-    {
+    private function getLocationForRequest(
+        ?string $geohash,
+        ?string $latlng,
+        ?string $city,
+        ?string $time,
+        ?string $date,
+        ?Account $account = null
+    ): Location {
         $location = new Location();
 
-        if ($request->query->has('geohash')) {
-            $location->setGeohash($request->query->get('geohash'));
-        } elseif ($request->query->has('latlng')) {
-            $latLng = explode(',', $request->query->get('latlng'));
+        if ($geohash !== null) {
+            $location->setGeohash($geohash);
+        } elseif ($latlng !== null) {
+            $coordinates = explode(',', $latlng);
 
-            if (count($latLng) === 2) {
-                $location->setPosition((float) $latLng[0], (float) $latLng[1]);
+            if (count($coordinates) === 2) {
+                $location->setPosition((float) $coordinates[0], (float) $coordinates[1]);
             }
         }
 
-        if ($request->query->has('city')) {
-            $location->setLocationName($request->query->get('city'));
+        if ($city !== null) {
+            $location->setLocationName($city);
         } elseif (! $location->hasPosition()) {
             $location->setLocationName($this->configurationManager->getList($account)->get('activity-form.PLZ'));
         }
 
-        if ($request->query->has('time') && is_numeric($request->query->get('time'))) {
-            $location->setDateTime(new DateTime('@' . $request->query->get('time')));
-        } elseif ($request->query->has('date')) {
-            if (strtotime($request->query->get('date')) !== false) {
-                $location->setDateTime(new DateTime($request->query->get('date')));
-            }
+        if ($time !== null && is_numeric($time)) {
+            $location->setDateTime(new DateTime('@' . $time));
+        } elseif ($date !== null && strtotime($date) !== false) {
+            $location->setDateTime(new DateTime($date));
         }
 
         // #TSC set also the timezone for fetch historical time based data
