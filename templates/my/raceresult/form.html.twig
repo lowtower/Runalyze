@@ -42,7 +42,8 @@
         {{ form_end(form) }}
 
         {% if not isNew %}
-        <form action="{{ url('raceresult-delete', {'activityId': activity.id}) }}" method="post" class="ajax no-automatic-reload">
+        <form action="{{ url('raceresult-delete', {'activityId': activity.id}) }}" method="post" class="ajax no-automatic-reload" data-confirm="{% trans %}Do you really want to delete this?{% endtrans %}">
+            <input type="hidden" name="_token" value="{{ csrf_token('raceresult-delete') }}">
             <div class="c">
                 <input type="submit" class="danger" value="{% trans %}Delete{% endtrans %}" />
             </div>

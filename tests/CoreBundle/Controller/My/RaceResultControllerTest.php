@@ -13,6 +13,8 @@ use Runalyze\Bundle\CoreBundle\Repository\RaceresultRepository;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationUpdater;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
 use Runalyze\Metrics\Velocity\Unit\PaceEnum;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Component\DomCrawler\Crawler;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
 #[\PHPUnit\Framework\Attributes\Group('requiresClient')]
@@ -195,18 +197,50 @@ final class RaceResultControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertSame(42, $saved->getPlaceTotal());
     }
 
+    private function deleteForm(KernelBrowser $client, Training $activity): Crawler
+    {
+        $activityId = $activity->getId();
+        $this->assertNotNull($activityId);
+        $page = $client->request('GET', '/my/raceresult/' . $activityId);
+        $this->assertStatusCode(200, $client);
+
+        $form = $page->filter('form[action$="/my/raceresult/' . $activityId . '/delete"]');
+        $this->assertCount(1, $form);
+        $this->assertSame('post', $form->attr('method'));
+
+        return $form;
+    }
+
+    private function deleteToken(KernelBrowser $client, Training $activity): string
+    {
+        $token = $this->deleteForm($client, $activity)->filter('input[name="_token"]')->attr('value');
+        $this->assertNotNull($token);
+
+        return $token;
+    }
+
     public function testRaceresultDeleteActionRequiresAuthentication(): void
     {
+        $activity = $this->insertActivityFor($this->Account);
+        $this->insertRaceResultFor($activity, $this->Account);
+        $activityId = $activity->getId();
+        $this->assertNotNull($activityId);
         $client = $this->makeClient();
-        $client->request('GET', '/my/raceresult/1/delete');
+        $client->request('POST', '/my/raceresult/' . $activityId . '/delete');
 
         $this->isSuccessful($client->getResponse(), false);
+        $this->assertNotNull($this->reloadRaceresult($activityId, $this->Account));
     }
 
     public function testRaceresultDeleteActionThrowsAccessDeniedForUnknownActivity(): void
     {
+        $activity = $this->insertActivityFor($this->Account);
+        $this->insertRaceResultFor($activity, $this->Account);
         $client = $this->makeAuthenticatedClient();
-        $client->request('GET', '/my/raceresult/314159/delete');
+        $token = $this->deleteToken($client, $activity);
+        $client->request('POST', '/my/raceresult/314159/delete', [
+            '_token' => $token,
+        ]);
 
         $this->assertStatusCode(403, $client);
     }
@@ -214,22 +248,71 @@ final class RaceResultControllerTest extends AbstractFixturesAwareWebTestCase
     public function testRaceresultDeleteActionThrowsAccessDeniedWhenNoRaceResultExistsForActivity(): void
     {
         $activity = $this->insertActivityFor($this->Account);
+        $withRace = $this->insertActivityFor($this->Account);
+        $this->insertRaceResultFor($withRace, $this->Account);
 
         $client = $this->makeAuthenticatedClient();
-        $client->request('GET', '/my/raceresult/' . $activity->getId() . '/delete');
+        $token = $this->deleteToken($client, $withRace);
+        $client->request('POST', '/my/raceresult/' . $activity->getId() . '/delete', [
+            '_token' => $token,
+        ]);
 
         $this->assertStatusCode(403, $client);
     }
 
     public function testRaceresultDeleteActionThrowsAccessDeniedWhenRaceResultBelongsToOtherAccount(): void
     {
-        $activity = $this->insertActivityFor($this->getEmptyAccount());
-        $this->insertRaceResultFor($activity, $this->getEmptyAccount());
+        $otherAccount = $this->getEmptyAccount();
+        $activity = $this->insertActivityFor($otherAccount);
+        $this->insertRaceResultFor($activity, $otherAccount);
+        $ownActivity = $this->insertActivityFor($this->Account);
+        $this->insertRaceResultFor($ownActivity, $this->Account);
 
         $client = $this->makeAuthenticatedClient();
-        $client->request('GET', '/my/raceresult/' . $activity->getId() . '/delete');
+        $token = $this->deleteToken($client, $ownActivity);
+        $client->request('POST', '/my/raceresult/' . $activity->getId() . '/delete', [
+            '_token' => $token,
+        ]);
 
         $this->assertStatusCode(403, $client);
+        $activityId = $activity->getId();
+        $ownActivityId = $ownActivity->getId();
+        $this->assertNotNull($activityId);
+        $this->assertNotNull($ownActivityId);
+        $this->assertNotNull($this->reloadRaceresult($activityId, $otherAccount));
+        $this->assertNotNull($this->reloadRaceresult($ownActivityId, $this->Account));
+    }
+
+    public function testRaceresultDeleteActionRejectsSafeMethodsAndMissingInvalidOrQueryTokens(): void
+    {
+        $activity = $this->insertActivityFor($this->Account);
+        $this->insertRaceResultFor($activity, $this->Account);
+        $activityId = $activity->getId();
+        $this->assertNotNull($activityId);
+        $client = $this->makeAuthenticatedClient();
+        $token = $this->deleteToken($client, $activity);
+        $path = '/my/raceresult/' . $activityId . '/delete';
+        $query = $path . '?_token=' . rawurlencode($token);
+
+        foreach (['GET', 'HEAD'] as $method) {
+            $client->request($method, $query);
+            $this->assertStatusCode(405, $client);
+            $this->assertNotNull($this->reloadRaceresult($activityId, $this->Account));
+        }
+
+        $client->request('POST', $path);
+        $this->assertStatusCode(403, $client);
+        $this->assertNotNull($this->reloadRaceresult($activityId, $this->Account));
+
+        $client->request('POST', $path, [
+            '_token' => 'invalid',
+        ]);
+        $this->assertStatusCode(403, $client);
+        $this->assertNotNull($this->reloadRaceresult($activityId, $this->Account));
+
+        $client->request('POST', $query);
+        $this->assertStatusCode(403, $client);
+        $this->assertNotNull($this->reloadRaceresult($activityId, $this->Account));
     }
 
     public function testRaceresultDeleteActionRemovesRaceResultForCorrectAccount(): void
@@ -237,9 +320,10 @@ final class RaceResultControllerTest extends AbstractFixturesAwareWebTestCase
         $activity = $this->insertActivityFor($this->Account);
         $this->insertRaceResultFor($activity, $this->Account);
         $activityId = $activity->getId();
+        $this->assertNotNull($activityId);
 
         $client = $this->makeAuthenticatedClient();
-        $client->request('GET', '/my/raceresult/' . $activityId . '/delete');
+        $client->submit($this->deleteForm($client, $activity)->form());
 
         $this->assertStatusCode(200, $client);
         $this->assertNull($this->reloadRaceresult($activityId, $this->Account));
