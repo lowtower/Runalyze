@@ -27,8 +27,14 @@ class UploadController extends AbstractController
         $this->denyAccessUnlessGranted('ROLE_USER');
 
         if ($request->files->has('qqfile')) {
-            /** @var UploadedFile $file */
             $file = $request->files->get('qqfile');
+
+            if (! $file instanceof UploadedFile) {
+                return new JsonResponse([
+                    'error' => 'No file given.',
+                ]);
+            }
+
             $newFileName = basename(str_replace('\\', '/', str_replace(';', '_-_', $file->getClientOriginalName())));
 
             if (! $this->isValidFileName($newFileName)) {
@@ -78,8 +84,8 @@ class UploadController extends AbstractController
     {
         $this->denyAccessUnlessGranted('ROLE_USER');
 
-        $activityId = $request->request->get('activityId');
-        $data = $request->request->get('data');
+        $activityId = $request->request->all()['activityId'] ?? null;
+        $data = $request->request->all()['data'] ?? null;
 
         if (! is_string($activityId) || ! is_string($data) || $activityId === '' || $data === '') {
             return new JsonResponse([
