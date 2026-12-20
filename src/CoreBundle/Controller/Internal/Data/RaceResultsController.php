@@ -10,6 +10,8 @@ use Runalyze\Util\LocalTime;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 #[Route(path: '/_internal/data/race-results')]
 class RaceResultsController extends AbstractController
@@ -21,10 +23,9 @@ class RaceResultsController extends AbstractController
     ) {}
 
     #[Route(path: '/all', name: 'internal-data-race-results-all', methods: ['GET'])]
-    public function allRaceResultsAction(?Account $account = null): JsonResponse
+    #[IsGranted('ROLE_USER')]
+    public function allRaceResultsAction(#[CurrentUser] Account $account): JsonResponse
     {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-
         $result = [];
         $races = $this->raceresultRepository
             ->findAllWithActivityStats($account);
