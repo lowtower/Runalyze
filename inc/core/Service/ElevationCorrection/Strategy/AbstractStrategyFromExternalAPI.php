@@ -2,8 +2,6 @@
 
 namespace Runalyze\Service\ElevationCorrection\Strategy;
 
-use GuzzleHttp\Client;
-use GuzzleHttp\Exception\RequestException;
 use Psr\Http\Message\UriInterface;
 use Psr\Log\LoggerAwareInterface;
 use Psr\Log\LoggerAwareTrait;
@@ -12,6 +10,8 @@ use Psr\Log\NullLogger;
 use Runalyze\Service\ElevationCorrection\Exception\InvalidResponseException;
 use Runalyze\Service\ElevationCorrection\Exception\NoResponseException;
 use Runalyze\Service\ElevationCorrection\Exception\StrategyException;
+use Symfony\Contracts\HttpClient\Exception\ExceptionInterface;
+use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 abstract class AbstractStrategyFromExternalAPI extends AbstractStrategy implements LoggerAwareInterface, LastExceptionAwareInterface
 {
@@ -22,7 +22,7 @@ abstract class AbstractStrategyFromExternalAPI extends AbstractStrategy implemen
     protected ?\Throwable $LastException = null;
 
     public function __construct(
-        protected Client $HttpClient,
+        protected HttpClientInterface $HttpClient,
         ?LoggerInterface $logger = null
     ) {
         $this->logger = $logger ?: new NullLogger();
@@ -94,16 +94,19 @@ abstract class AbstractStrategyFromExternalAPI extends AbstractStrategy implemen
         return $altitudes;
     }
 
-    protected function tryToLoadJsonFromUrl(string|UriInterface $url)
+    /**
+     * @throws StrategyException
+     */
+    protected function tryToLoadJsonFromUrl(string|UriInterface $url): array
     {
         try {
-            $response = $this->HttpClient->get($url);
-            $result = json_decode($response->getBody()->getContents(), true);
+            $response = $this->HttpClient->request('GET', (string) $url);
+            $result = json_decode($response->getContent(), true);
 
             if (is_array($result) && $this->checkApiResult($result)) {
                 return $result;
             }
-        } catch (RequestException $requestException) {
+        } catch (ExceptionInterface $requestException) {
             $this->logger->warning('Elevation request failed.', [
                 'exception' => $requestException,
             ]);

@@ -3,7 +3,6 @@
 namespace Runalyze\Bundle\CoreBundle\Controller\Internal\Service;
 
 use DateTime;
-use GuzzleHttp\Exception\BadResponseException;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\Import\WeatherForecast;
@@ -13,7 +12,6 @@ use Runalyze\Profile\Weather\Source\SourceInterface;
 use Runalyze\Profile\Weather\Source\WeatherSourceProfile;
 use Runalyze\Service\WeatherForecast\Exception\TooOldForCurrentConditionsException;
 use Runalyze\Service\WeatherForecast\Location;
-use Runalyze\Service\WeatherForecast\Strategy\DarkSky;
 use Runalyze\Service\WeatherForecast\Strategy\DatabaseCache;
 use Runalyze\Service\WeatherForecast\Strategy\MeteostatNet;
 use Runalyze\Service\WeatherForecast\Strategy\OpenWeatherMap;
@@ -123,7 +121,6 @@ class WeatherController extends AbstractController
 
         $sourceKeys = [
             DatabaseCache::class => 'cache',
-            DarkSky::class => 'darksky',
             OpenWeatherMap::class => 'openweathermap',
             MeteostatNet::class => 'meteostatnet',
         ];
@@ -160,15 +157,11 @@ class WeatherController extends AbstractController
             return 'too_old';
         }
 
-        if ($exception instanceof HttpExceptionInterface) {
-            $statusCode = $exception->getResponse()->getStatusCode();
-        } elseif ($exception instanceof BadResponseException) {
-            $response = $exception->getResponse();
-
-            $statusCode = $response->getStatusCode();
-        } else {
+        if (! $exception instanceof HttpExceptionInterface) {
             return 'request_failed';
         }
+
+        $statusCode = $exception->getResponse()->getStatusCode();
 
         if (in_array($statusCode, [401, 403], true)) {
             return 'auth_failed';
