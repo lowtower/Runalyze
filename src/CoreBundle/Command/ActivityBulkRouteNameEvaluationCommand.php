@@ -94,7 +94,7 @@ class ActivityBulkRouteNameEvaluationCommand extends Command
 
             $activityId = $this->getTrainingRepository()
                 ->getIdOfNextActivity($activity);
-        } while ($nexted === 1 && $activityId != null);
+        } while ($activityId !== null);
 
         $output->writeln('');
         $output->writeln('Done.');
