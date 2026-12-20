@@ -80,7 +80,7 @@ final class CreateControllerTest extends AbstractFixturesAwareWebTestCase
 
     private function importDirectory(): string
     {
-        return self::getContainer()->getParameter('app.data_directory') . '/import/';
+        return self::getContainer()->getParameter('app.data_directory') . '/import/accounts/' . $this->Account->getId() . '/';
     }
 
     private function copyFixtureIntoImportDirectory(string $clientFileName, string $fixture = self::FIXTURE_FIT_FILE): string
@@ -99,7 +99,7 @@ final class CreateControllerTest extends AbstractFixturesAwareWebTestCase
     {
         $targetPath = $this->importDirectory() . $clientFileName;
 
-        file_put_contents($targetPath, 'this file has an extension no parser is registered for');
+        new Filesystem()->dumpFile($targetPath, 'this file has an extension no parser is registered for');
 
         $this->temporaryImportCopies[] = $targetPath;
 
@@ -376,6 +376,21 @@ final class CreateControllerTest extends AbstractFixturesAwareWebTestCase
         yield 'nested selection' => [[
             'activity' => [['unexpected']],
         ]];
+    }
+
+    public function testUploadActionCannotConsumeAnotherAccountsFile(): void
+    {
+        $foreignAccount = $this->getDefaultAccount();
+        $fileName = 'foreign_' . uniqid('', true) . '.fit';
+        $foreignPath = self::getContainer()->getParameter('app.data_directory') . '/import/accounts/' . $foreignAccount->getId() . '/' . $fileName;
+        new Filesystem()->copy(__DIR__ . '/../../../testfiles/' . self::FIXTURE_FIT_FILE, $foreignPath);
+        $this->temporaryImportCopies[] = $foreignPath;
+
+        $this->loginClient($this->Client, $this->Account, 'default');
+        $this->Client->request('GET', '/activity/upload?file=' . $fileName);
+
+        $this->assertFileExists($foreignPath);
+        $this->assertStringNotContainsString('id="activity"', $this->responseContent());
     }
 
     public function testUploadActionRejectsFileNamesWithPathTraversal(): void
