@@ -4,18 +4,16 @@ declare(strict_types=1);
 
 namespace Runalyze\Tests\Service\ElevationCorrection\Strategy;
 
-use GuzzleHttp\Psr7\Response;
+use Symfony\Component\HttpClient\MockHttpClient;
+use Symfony\Component\HttpClient\Response\MockResponse;
 use Runalyze\Service\ElevationCorrection\Strategy\Geonames;
-use Runalyze\Tests\Service\HttpClientAwareTestCaseTrait;
 
 final class GeonamesTest extends \PHPUnit\Framework\TestCase
 {
-    use HttpClientAwareTestCaseTrait;
-
     public function testEmptyResponse(): void
     {
-        $geonames = new Geonames('foobar', $this->getMockForResponses([
-            new Response(200, [], ''),
+        $geonames = new Geonames('foobar', new MockHttpClient([
+            new MockResponse(''),
         ]));
 
         $this->assertNull($geonames->loadAltitudeData([49.444], [7.769]));
