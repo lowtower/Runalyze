@@ -4,18 +4,16 @@ declare(strict_types=1);
 
 namespace Runalyze\Tests\Service\ElevationCorrection\Strategy;
 
-use GuzzleHttp\Psr7\Response;
+use Symfony\Component\HttpClient\MockHttpClient;
+use Symfony\Component\HttpClient\Response\MockResponse;
 use Runalyze\Service\ElevationCorrection\Strategy\GoogleMaps;
-use Runalyze\Tests\Service\HttpClientAwareTestCaseTrait;
 
 final class GoogleMapsTest extends \PHPUnit\Framework\TestCase
 {
-    use HttpClientAwareTestCaseTrait;
-
     public function testEmptyResponse(): void
     {
-        $google = new GoogleMaps($this->getMockForResponses([
-            new Response(200, [], ''),
+        $google = new GoogleMaps(new MockHttpClient([
+            new MockResponse(''),
         ]));
 
         $this->assertNull($google->loadAltitudeData([49.444], [7.769]));
