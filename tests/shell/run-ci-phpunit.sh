@@ -39,4 +39,5 @@ docker run --rm --network host --shm-size=512m \
         composer test:setup
         mkdir -p var/log var/coverage
         composer test:coverage-clover
+        XDEBUG_MODE=off php tests/Performance/measure.php
     '

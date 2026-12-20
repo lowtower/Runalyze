@@ -7,6 +7,7 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Component\Tool\Backup;
 use App\Tests\Fixture\MariaDbAccountFixture;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Result;
+use JsonException;
 use PDOException;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\AbstractBackup;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\JsonBackup;
@@ -49,7 +50,10 @@ final class AbstractBackupTest extends KernelTestCase
     public function testThatBackupQueriesDoWork(): void
     {
         $backup = new class($this->filename, 1, $this->connection(), 'runalyze_', '3.2.0') extends AbstractBackup {
-            protected function saveRowsFromStatement(string $tableName, array $columnInfo, Result $statement): void {}
+            protected function saveTableRows(string $tableName): void
+            {
+                iterator_count($this->rows($tableName));
+            }
         };
 
         $backup->run();
@@ -61,7 +65,18 @@ final class AbstractBackupTest extends KernelTestCase
     public function testJsonBackupPublishesArchiveAndRemovesTemporaryFile(): void
     {
         $connection = $this->connection();
-        $backup = new JsonBackup($this->filename, 1, $connection, 'runalyze_', '3.2.0');
+        $queries = $this->createMock(Connection::class);
+        $queries->expects($this->never())->method('fetchAllAssociative');
+        $queries->expects($this->exactly(20))
+            ->method('executeQuery')
+            ->willReturnCallback(function (string $query, array $params) use ($connection): Result {
+                $this->assertStringStartsWith('SELECT * FROM `runalyze_', $query);
+                $this->assertStringNotContainsString('`runalyze_account`', $query);
+                $this->assertSame([1], $params);
+
+                return $connection->executeQuery($query, $params);
+            });
+        $backup = new JsonBackup($this->filename, 1, $queries, 'runalyze_', '3.2.0');
 
         $this->assertFileDoesNotExist($this->filename);
 
@@ -248,6 +263,23 @@ final class AbstractBackupTest extends KernelTestCase
         return 'INSERT INTO ' . $table . ' VALUES("' . implode('","', $row) . '");';
     }
 
+    public function testInvalidUtf8CannotReplaceTheLastValidArchive(): void
+    {
+        file_put_contents($this->filename, 'existing archive');
+        $connection = $this->createMock(Connection::class);
+        $connection->expects($this->once())
+            ->method('executeQuery')
+            ->willReturn($this->connection()->executeQuery("SELECT 1 AS id, 42 AS accountid, UNHEX('FF') AS value"));
+
+        try {
+            $this->expectException(JsonException::class);
+            new JsonBackup($this->filename, 42, $connection, 'runalyze_', '3.2.0')->run();
+        } finally {
+            $this->assertSame('existing archive', file_get_contents($this->filename));
+            $this->assertSame(['.', '..', 'backup.json.gz'], scandir($this->directory));
+        }
+    }
+
     public function testFailedBackupPreservesExistingArchive(): void
     {
         file_put_contents($this->filename, 'existing archive');
@@ -258,7 +290,7 @@ final class AbstractBackupTest extends KernelTestCase
             ->with('SHOW COLUMNS FROM runalyze_account')
             ->willThrowException($failure);
 
-        $backup = new JsonBackup($this->filename, 1, $connection, 'runalyze_', '3.2.0');
+        $backup = new SqlBackup($this->filename, 1, $connection, 'runalyze_', '3.2.0');
 
         try {
             $backup->run();

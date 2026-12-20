@@ -79,7 +79,7 @@ final class BackupGenerationMessageHandlerTest extends KernelTestCase
             ->method('sendBackupGeneratedTo');
 
         $connection = $this->createMock(Connection::class);
-        $connection->expects($this->never())->method('fetchAllAssociative');
+        $connection->expects($this->never())->method('executeQuery');
 
         $handler = $this->createHandler($accountRepository, $notificationRepository, $accountMailer, $connection);
         $message = new BackupGenerationMessage(42, 'json');
@@ -92,7 +92,7 @@ final class BackupGenerationMessageHandlerTest extends KernelTestCase
         $this->accountRepositoryMock->method('find')->willReturn(new Account(1_700_000_000));
         $connection = $this->createMock(Connection::class);
         $connection->expects($this->never())->method('getNativeConnection');
-        $connection->expects($this->once())->method('fetchAllAssociative')->willThrowException(new PDOException('Backup query failed'));
+        $connection->expects($this->once())->method('executeQuery')->willThrowException(new PDOException('Backup query failed'));
 
         $notificationRepository = $this->createMock(NotificationRepository::class);
         $notificationRepository->expects($this->never())->method('save');
