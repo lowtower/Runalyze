@@ -322,6 +322,10 @@ final class RaceResultControllerTest extends AbstractFixturesAwareWebTestCase
         $token = $this->deleteToken($client, $activity);
         $client->request('POST', $path . '?_token=' . rawurlencode($token));
         $this->assertStatusCode(403, $client);
+        $client->jsonRequest('POST', $path, [
+            '_token' => $token,
+        ]);
+        $this->assertStatusCode(403, $client);
         $this->assertInstanceOf(Raceresult::class, $this->reloadRaceresult($activityId, $this->Account));
     }
 
