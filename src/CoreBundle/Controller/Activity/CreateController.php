@@ -3,6 +3,7 @@
 namespace Runalyze\Bundle\CoreBundle\Controller\Activity;
 
 use LogicException;
+use Runalyze\Bundle\CoreBundle\Component\Account\AccountLocalDate;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPreview;
 use Runalyze\Bundle\CoreBundle\Component\Tool\UploadFilename;
@@ -28,6 +29,7 @@ use Runalyze\Parser\Activity\Common\Data\ActivityDataContainer;
 use Runalyze\Util\LocalTime;
 use Runalyze\Util\ServerParams;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -53,14 +55,15 @@ class CreateController extends AbstractController
         private readonly TranslatorInterface $translator,
         private readonly ActivityContextAdapterFactory $activityContextAdapterFactory,
         private readonly AutomaticReloadFlagSetter $automaticReloadFlagSetter,
-        private readonly ActivityUploadDirectory $uploadDirectory
+        private readonly ActivityUploadDirectory $uploadDirectory,
+        private readonly ClockInterface $clock
     ) {}
 
     #[Route(path: '/activity/add', name: 'activity-add', methods: ['GET'])]
-    public function createAction(): Response
+    public function createAction(#[CurrentUser] Account $account): Response
     {
         $defaultUploadMode = $this->configurationManager
-            ->getList()
+            ->getList($account)
             ->getActivityForm()
             ->get('TRAINING_CREATE_MODE');
 
@@ -235,7 +238,7 @@ class CreateController extends AbstractController
             }
 
             $defaultLocation = $this->configurationManager
-                ->getList()
+                ->getList($account)
                 ->getActivityForm()
                 ->getDefaultLocationForWeatherForecast();
             $activityIds = [];
@@ -361,11 +364,11 @@ class CreateController extends AbstractController
         }
     }
 
-    protected function getDefaultNewActivity(?Account $account = null, ?int $time = null): Training
+    protected function getDefaultNewActivity(Account $account, ?int $time = null): Training
     {
         $activity = new Training();
         $activity->setAccount($account);
-        $activity->setTime($time ?: LocalTime::now());
+        $activity->setTime($time ?? AccountLocalDate::localTimeFromInstant($account, $this->clock->now())->getTimestamp());
         $activity->setSport($this->getMainSport($account));
         $activity->setPublic(! $activity->getSport()->getDefaultPrivacy());
         $activity->setType($activity->getSport()->getDefaultType());
@@ -373,10 +376,10 @@ class CreateController extends AbstractController
         return $activity;
     }
 
-    protected function getMainSport(?Account $account = null): ?Sport
+    protected function getMainSport(Account $account): ?Sport
     {
         $mainSportId = $this->configurationManager
-            ->getList()
+            ->getList($account)
             ->getGeneral()
             ->getMainSport();
         $sport = $this->sportRepository->findThisOrAny($mainSportId, $account);

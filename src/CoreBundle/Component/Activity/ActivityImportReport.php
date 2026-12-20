@@ -8,10 +8,14 @@ use Closure;
 
 final class ActivityImportReport
 {
-    /** @var array<string, ActivityImportStatus> */
+    /**
+     * @var array<string, ActivityImportStatus>
+     */
     private array $statuses = [];
 
-    /** @param (Closure(string): void)|null $progress */
+    /**
+     * @param (Closure(string): void)|null $progress
+     */
     public function __construct(
         private readonly ?Closure $progress = null
     ) {}

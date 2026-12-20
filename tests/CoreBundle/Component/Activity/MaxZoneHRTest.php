@@ -199,12 +199,6 @@ final class MaxZoneHRTest extends TestCase
         $this->assertSame(1_700_100_000, $maxZoneHR->Time);
     }
 
-    /**
-     * The comment on MaxZoneHR::$Time says "timestamp of the first
-     * highest HR". Since the production condition is a strict `>` (not
-     * `>=`), a second activity with an EQUAL (not higher) heart rate must
-     * NOT overwrite the timestamp of the first occurrence.
-     */
     public function testCollectKeepsTimestampOfTheFirstOccurrenceWhenHeartRatesAreEqual(): void
     {
         $maxZoneHR = $this->createMaxZoneHRWithImportFlag(true);

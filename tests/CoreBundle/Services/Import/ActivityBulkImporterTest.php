@@ -31,7 +31,9 @@ use Runalyze\Tests\Fake\FakeTranslator;
 #[Group('default')]
 final class ActivityBulkImporterTest extends TestCase
 {
-    /** @return iterable<string, array{int, bool, ActivityImportStatus}> */
+    /**
+     * @return iterable<string, array{int, bool, ActivityImportStatus}>
+     */
     public static function sessionCases(): iterable
     {
         yield 'duplicate first' => [0, false, ActivityImportStatus::Duplicate];

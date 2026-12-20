@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Controller\My\Tools;
 
 use Doctrine\DBAL\Connection;
+use Runalyze\Bundle\CoreBundle\Component\Account\AccountLocalDate;
 use Runalyze\Bundle\CoreBundle\Component\Chart\ChartUnitFormatter;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Anova\AnovaDataQuery;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Anova\QueryGroup\QueryGroupFactory;
@@ -32,6 +33,7 @@ use Runalyze\Bundle\CoreBundle\Services\Recalculation\RecalculationManager;
 use Runalyze\Sports\Running\Prognosis\VO2max;
 use Runalyze\Sports\Running\VO2max\VO2maxVelocity;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\DependencyInjection\Attribute\Target;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -288,6 +290,7 @@ class ToolsController extends AbstractController
     #[Route(path: '/my/tools/poster', name: 'poster', methods: ['GET', 'POST'])]
     public function posterAction(
         Request $request,
+        ClockInterface $clock,
         #[Target('poster_generation_account')]
         RateLimiterFactoryInterface $limiter,
         #[CurrentUser]
@@ -295,7 +298,7 @@ class ToolsController extends AbstractController
     ): Response {
         $form = $this->createForm(PosterType::class, [
             'postertype' => ['heatmap'],
-            'year' => date('Y') - 1,
+            'year' => (int) AccountLocalDate::fromInstant($account, $clock->now())->format('Y') - 1,
             'title' => ' ',
         ]);
         $form->handleRequest($request);
