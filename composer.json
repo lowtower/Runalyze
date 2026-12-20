@@ -15,7 +15,6 @@
         "doctrine/doctrine-migrations-bundle": "^4.0",
         "doctrine/orm": "^3.8",
         "egulias/email-validator": "^4.0",
-        "guzzlehttp/guzzle": "^8.8",
         "league/geotools": "v2.x-dev",
         "monolog/monolog": "^3.14",
         "predis/predis": "^3.8.1",
