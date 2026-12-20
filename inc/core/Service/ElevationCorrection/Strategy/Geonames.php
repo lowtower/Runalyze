@@ -2,7 +2,7 @@
 
 namespace Runalyze\Service\ElevationCorrection\Strategy;
 
-use GuzzleHttp\Client;
+use Symfony\Contracts\HttpClient\HttpClientInterface;
 use Monolog\Attribute\WithMonologChannel;
 use Psr\Log\LoggerInterface;
 use Runalyze\Service\ElevationCorrection\Exception\InvalidResponseException;
@@ -27,7 +27,7 @@ class Geonames extends AbstractStrategyFromExternalAPI
 
     public function __construct(
         protected string $GeonamesUsername,
-        Client $client,
+        HttpClientInterface $client,
         ?LoggerInterface $logger = null
     ) {
         parent::__construct($client, $logger);
