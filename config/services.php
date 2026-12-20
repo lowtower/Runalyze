@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use Runalyze\Bundle\CoreBundle\ArgumentResolver\AccountValueResolver;
 use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\ClimbFinder;
 use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\ClimbScoreCalculator;
 use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
@@ -231,8 +230,6 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $services->set(ClimbFinder::class);
     $services->set(ClimbScoreCalculator::class);
     $services->set(FietsIndex::class);
-
-    $services->set(AccountValueResolver::class);
 
     $services->load('Runalyze\Bundle\CoreBundle\EventListener\\', __DIR__ . '/../src/CoreBundle/EventListener/*.php')
         ->exclude(__DIR__ . '/../src/CoreBundle/EventListener/{ConsoleErrorStatusListener.php,SecurityExceptionListener.php,SwitchUserListener.php,WorkerReadinessListener.php}');

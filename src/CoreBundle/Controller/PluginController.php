@@ -29,6 +29,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Throwable;
 
+#[IsGranted('ROLE_USER')]
 class PluginController extends AbstractPluginsAwareController
 {
     public function __construct(
@@ -47,7 +48,6 @@ class PluginController extends AbstractPluginsAwareController
      * @throws Throwable if plugin installation throws
      */
     #[Route(path: '/call/call.Plugin.install.php', methods: ['GET', 'POST'])]
-    #[IsGranted('ROLE_USER')]
     public function pluginInstallAction(Request $request, PluginDiscovery $pluginDiscovery, LegacyPluginOutputRenderer $outputRenderer): Response
     {
         $legacyContent = $outputRenderer->render(function () use ($request, $pluginDiscovery): void {
@@ -102,7 +102,6 @@ class PluginController extends AbstractPluginsAwareController
     #[Route(path: '/my/plugin/{id}', name: 'plugin-display', requirements: [
         'id' => '\d+',
     ], methods: ['GET'])]
-    #[IsGranted('ROLE_USER')]
     public function pluginDisplayAction(int $id, Request $request, #[CurrentUser] Account $account): Response
     {
         return $this->legacyContentResponseFactory->create(
@@ -116,7 +115,6 @@ class PluginController extends AbstractPluginsAwareController
      * @throws Throwable if a plugin configuration handler throws
      */
     #[Route(path: '/call/call.Plugin.config.php', name: 'plugin-config', methods: ['GET', 'POST'])]
-    #[IsGranted('ROLE_USER')]
     public function pluginConfigAction(Request $request, #[CurrentUser] Account $account): Response
     {
         $id = $request->query->get('id');

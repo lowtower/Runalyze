@@ -140,7 +140,7 @@ class DefaultController extends AbstractPluginsAwareController
      * @throws Throwable if a dashboard plugin throws
      */
     #[Route(path: '/', name: 'base_url', methods: ['GET'])]
-    public function indexAction(Request $request, DashboardStatisticsProvider $dashboardStatisticsProvider, ?Account $account = null): Response
+    public function indexAction(Request $request, DashboardStatisticsProvider $dashboardStatisticsProvider, #[CurrentUser] ?Account $account = null): Response
     {
         if ($this->authorizationChecker->isGranted('IS_AUTHENTICATED_FULLY') || $this->authorizationChecker->isGranted('IS_AUTHENTICATED_REMEMBERED')) {
             if ($request->isXmlHttpRequest()) {

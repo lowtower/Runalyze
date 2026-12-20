@@ -27,6 +27,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Throwable;
 use Twig\Environment;
 
+#[IsGranted('ROLE_USER')]
 final class RechenspieleWindowController extends AbstractController
 {
     public function __construct(
@@ -39,7 +40,6 @@ final class RechenspieleWindowController extends AbstractController
      * @throws \Symfony\Component\HttpKernel\Exception\NotFoundHttpException if the Rechenspiele panel is not installed
      */
     #[Route(path: '/plugin/RunalyzePluginPanel_Rechenspiele/window.php', name: 'rechenspiele-explanation-window', methods: ['GET', 'POST'], priority: 10)]
-    #[IsGranted('ROLE_USER')]
     public function rechenspieleWindowAction(
         Request $request,
         Environment $twig,
@@ -60,7 +60,6 @@ final class RechenspieleWindowController extends AbstractController
      * @throws Throwable if the calculations plot throws
      */
     #[Route(path: '/plugin/RunalyzePluginPanel_Rechenspiele/window.plot.php', name: 'rechenspiele-shape-window', methods: ['GET'], priority: 10)]
-    #[IsGranted('ROLE_USER')]
     public function rechenspielePlotWindowAction(
         Request $request,
         Environment $twig,

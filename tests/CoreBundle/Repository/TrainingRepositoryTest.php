@@ -6,6 +6,7 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Repository;
 
 use DateTimeImmutable;
 use DateTimeZone;
+use Doctrine\Persistence\ManagerRegistry;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Category\BasicEndurance;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Category\VO2max;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
@@ -409,28 +410,31 @@ final class TrainingRepositoryTest extends AbstractRepositoryTestCase
         $early->setVO2max(45.0)->setVO2maxWithElevation(50.0)->setUseVO2max(true);
         $this->getEntityManager()->flush();
 
-        $today = new DateTimeImmutable('today', new DateTimeZone('UTC'));
-        $earlyAge = (int) $today->diff(new DateTimeImmutable('2026-01-10', new DateTimeZone('UTC')))->format('%r%a');
-        $laterAge = (int) $today->diff(new DateTimeImmutable('2026-01-11', new DateTimeZone('UTC')))->format('%r%a');
+        $clock = new MockClock('2026-01-11T00:59:59+01:00');
+        $registry = self::getContainer()->get('doctrine');
+        $this->assertInstanceOf(ManagerRegistry::class, $registry);
+        $repository = new TrainingRepository($registry, $clock);
 
         $this->assertSame([
             [
-                'date_age' => $earlyAge,
+                'date_age' => 0,
                 'date' => '2026-01-10',
                 'distance' => 10.0,
                 'vo2max_weighted' => 162000.0,
                 'vo2max_sum_time' => 3600.0,
             ],
             [
-                'date_age' => $laterAge,
+                'date_age' => 1,
                 'date' => '2026-01-11',
                 'distance' => 12.0,
                 'vo2max_weighted' => 0.0,
                 'vo2max_sum_time' => 0.0,
             ],
-        ], $this->TrainingRepository->findPrognosisTrendHistory($this->Account, $runningSport->getId(), false));
+        ], $repository->findPrognosisTrendHistory($this->Account, $runningSport->getId(), false));
 
-        $elevationHistory = $this->TrainingRepository->findPrognosisTrendHistory($this->Account, $runningSport->getId(), true);
+        $clock->sleep(1);
+        $elevationHistory = $repository->findPrognosisTrendHistory($this->Account, $runningSport->getId(), true);
+        $this->assertSame([-1, 0], array_column($elevationHistory, 'date_age'));
         $this->assertEqualsWithDelta(180000.0, $elevationHistory[0]['vo2max_weighted'], PHP_FLOAT_EPSILON);
         $this->assertEqualsWithDelta(3600.0, $elevationHistory[0]['vo2max_sum_time'], PHP_FLOAT_EPSILON);
         $this->assertEqualsWithDelta(0.0, $elevationHistory[1]['vo2max_weighted'], PHP_FLOAT_EPSILON);

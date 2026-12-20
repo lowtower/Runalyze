@@ -37,6 +37,7 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
+#[IsGranted('ROLE_USER')]
 class SettingsController extends AbstractController
 {
     public function __construct(
@@ -63,7 +64,6 @@ class SettingsController extends AbstractController
      * @throws BadRequestHttpException
      */
     #[Route(path: '/settings/activity-form/field-visibility', name: 'settings-activity-form-field-visibility', methods: ['POST'])]
-    #[IsGranted('ROLE_USER')]
     public function activityFormFieldVisibilityAction(Request $request, #[CurrentUser] Account $account): Response
     {
         if (! $this->isCsrfTokenValid('activity-form-field-visibility', $request->request->getString('_token'))) {
@@ -90,7 +90,6 @@ class SettingsController extends AbstractController
      * @throws BadRequestHttpException
      */
     #[Route(path: '/settings/activity-view/map-layer', name: 'settings-activity-view-map-layer', methods: ['POST'])]
-    #[IsGranted('ROLE_USER')]
     public function activityViewMapLayerAction(Request $request, #[CurrentUser] Account $account): Response
     {
         if (! $this->isCsrfTokenValid('activity-view-map-layer', $request->request->getString('_token'))) {
@@ -111,7 +110,6 @@ class SettingsController extends AbstractController
      * @throws AccessDeniedException
      */
     #[Route(path: '/settings/account', name: 'settings-account', methods: ['GET', 'POST'])]
-    #[IsGranted('ROLE_USER')]
     public function settingsAccountAction(Request $request, #[CurrentUser] Account $account): Response
     {
         $currentLanguage = $account->getLanguage();
@@ -154,7 +152,6 @@ class SettingsController extends AbstractController
      * @throws AccessDeniedException
      */
     #[Route(path: '/settings/password', name: 'settings-password', methods: ['GET', 'POST'])]
-    #[IsGranted('ROLE_USER')]
     public function settingsPasswordAction(Request $request, #[CurrentUser] Account $account): Response
     {
         $form = $this->createForm(ChangePasswordType::class, $account, [
@@ -181,7 +178,6 @@ class SettingsController extends AbstractController
      * @throws AccessDeniedException
      */
     #[Route(path: '/settings/mail', name: 'settings-mail', methods: ['GET', 'POST'])]
-    #[IsGranted('ROLE_USER')]
     public function settingsMailAction(Request $request, #[CurrentUser] Account $account): Response
     {
         $form = $this->createForm(ChangeMailType::class, $account, [
@@ -210,7 +206,6 @@ class SettingsController extends AbstractController
      * @throws AccessDeniedException
      */
     #[Route(path: '/settings/account/delete', name: 'settings-account-delete', methods: ['GET', 'POST'])]
-    #[IsGranted('ROLE_USER')]
     public function windowDeleteAction(#[CurrentUser] Account $account): Response
     {
         $account->setNewDeletionHash();
@@ -226,7 +221,6 @@ class SettingsController extends AbstractController
      * @throws AccessDeniedException
      */
     #[Route(path: '/settings/dataset', name: 'settings-dataset-update', methods: ['POST'])]
-    #[IsGranted('ROLE_USER')]
     public function datasetPostAction(#[CurrentUser] Account $account, Request $request): RedirectResponse
     {
         $dataset = $this->datasetRepository
@@ -255,7 +249,6 @@ class SettingsController extends AbstractController
      * @throws AccessDeniedException
      */
     #[Route(path: '/settings/dataset', name: 'settings-dataset', methods: ['GET'])]
-    #[IsGranted('ROLE_USER')]
     public function datasetAction(#[CurrentUser] Account $account, Request $request): Response
     {
         $dataset = $this->datasetRepository

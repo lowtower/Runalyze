@@ -39,6 +39,7 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
+#[IsGranted('ROLE_USER')]
 class CreateController extends AbstractController
 {
     public function __construct(
@@ -56,7 +57,6 @@ class CreateController extends AbstractController
     ) {}
 
     #[Route(path: '/activity/add', name: 'activity-add', methods: ['GET'])]
-    #[IsGranted('ROLE_USER')]
     public function createAction(): Response
     {
         $defaultUploadMode = $this->configurationManager
@@ -76,7 +76,6 @@ class CreateController extends AbstractController
      * @throws BadRequestHttpException
      */
     #[Route(path: '/activity/upload', name: 'activity-upload', methods: ['GET', 'POST'])]
-    #[IsGranted('ROLE_USER')]
     public function uploadAction(Request $request, #[CurrentUser] Account $account): Response
     {
         if ($request->query->has('file') && $request->query->has('files')) {
@@ -210,7 +209,6 @@ class CreateController extends AbstractController
      * @throws BadRequestHttpException if a staged import is invalid or expired
      */
     #[Route(path: '/activity/multi-import', name: 'activity-multi-importer', methods: ['POST'])]
-    #[IsGranted('ROLE_USER')]
     public function multiImporterAction(Request $request, #[CurrentUser] Account $account): RedirectResponse|Response
     {
         $form = $this->createForm(MultiImporterType::class, [], [
@@ -272,7 +270,6 @@ class CreateController extends AbstractController
     }
 
     #[Route(path: '/activity/new', name: 'activity-new', methods: ['GET', 'POST'])]
-    #[IsGranted('ROLE_USER')]
     public function newAction(Request $request, #[CurrentUser] Account $account): Response
     {
         if ($request->query->has('date')) {

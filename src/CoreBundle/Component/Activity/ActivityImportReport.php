@@ -18,7 +18,7 @@ final class ActivityImportReport
 
     public function log(string $message): void
     {
-        if ($this->progress !== null) {
+        if ($this->progress instanceof Closure) {
             ($this->progress)($message);
         }
     }
