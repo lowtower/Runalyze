@@ -234,6 +234,13 @@ final class MailingCommandTest extends TestCase
         $this->assertFalse($this->command->validateTemplatePublic(''));
     }
 
+    public function testValidateTemplateRejectsFileOutsideCustomDirectory(): void
+    {
+        file_put_contents($this->dataDirectory . '/views/mail/private.html.twig', 'Private');
+
+        $this->assertFalse($this->command->validateTemplatePublic('../private.html.twig'));
+    }
+
     public function testValidateTemplateReturnsFalseForDirectory(): void
     {
         mkdir($this->dataDirectory . '/views/mail/custom/subdirectory');
@@ -450,6 +457,14 @@ final class MailingCommandTest extends TestCase
                 '--exclude-lang' => ['de-DE'],
             ],
             'Language keys to exclude must be alphabetic strings.',
+        ];
+        yield 'invalid timestamp' => [
+            'newsletter.html.twig',
+            [
+                '--subject' => 'Subject',
+                '--last-action-after' => 'invalid',
+            ],
+            'Option --last-action-after must be a timestamp.',
         ];
         yield 'invalid account id' => [
             'newsletter.html.twig',

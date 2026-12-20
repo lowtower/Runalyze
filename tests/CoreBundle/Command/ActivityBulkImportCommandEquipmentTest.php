@@ -25,16 +25,19 @@ use Runalyze\Bundle\CoreBundle\Services\Import\ActivityDataContainerFilter;
 use Runalyze\Bundle\CoreBundle\Services\Import\ActivityDataContainerToActivityContextConverter;
 use Runalyze\Bundle\CoreBundle\Services\Import\FileImporter;
 use Runalyze\Util\LocalTime;
+use RuntimeException;
 use Symfony\Component\Console\Output\BufferedOutput;
 use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\Filesystem\Filesystem;
+use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorage;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
+use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 
 final class ActivityBulkImportCommandEquipmentTest extends TestCase
 {
-    private function createCommand(?AccountRepository $accountRepository = null): ActivityBulkImportCommand
+    private function createCommand(?AccountRepository $accountRepository = null, ?TokenStorageInterface $tokenStorage = null, ?Filesystem $filesystem = null, ?FileImporter $fileImporter = null, ?string $dataDirectory = null): ActivityBulkImportCommand
     {
-        return new ActivityBulkImportCommand(sys_get_temp_dir(), $accountRepository ?? $this->createStub(AccountRepository::class), $this->createStub(TrainingRepository::class), $this->createStub(ConfRepository::class), $this->createStub(UserRepository::class), $this->createStub(TokenStorageInterface::class), $this->createStub(Filesystem::class), $this->createStub(FileImporter::class), $this->createStub(ActivityDataContainerFilter::class), $this->createStub(ActivityDataContainerToActivityContextConverter::class), $this->createStub(ActivityContextAdapterFactory::class), $this->createStub(ConfigurationManager::class));
+        return new ActivityBulkImportCommand($dataDirectory ?? sys_get_temp_dir(), $accountRepository ?? $this->createStub(AccountRepository::class), $this->createStub(TrainingRepository::class), $this->createStub(ConfRepository::class), $this->createStub(UserRepository::class), $tokenStorage ?? $this->createStub(TokenStorageInterface::class), $filesystem ?? $this->createStub(Filesystem::class), $fileImporter ?? $this->createStub(FileImporter::class), $this->createStub(ActivityDataContainerFilter::class), $this->createStub(ActivityDataContainerToActivityContextConverter::class), $this->createStub(ActivityContextAdapterFactory::class), $this->createStub(ConfigurationManager::class));
     }
 
     #[\PHPUnit\Framework\Attributes\Group('default')]
@@ -62,6 +65,56 @@ final class ActivityBulkImportCommandEquipmentTest extends TestCase
             'path' => sys_get_temp_dir(),
         ]));
         $this->assertStringContainsString('Unknown User', $tester->getDisplay());
+    }
+
+    #[\PHPUnit\Framework\Attributes\Group('default')]
+    public function testImportFailureRestoresTokenAndRemovesStagedFiles(): void
+    {
+        $filesystem = new Filesystem();
+        $directory = sys_get_temp_dir() . '/bulk-import-test-' . bin2hex(random_bytes(8));
+        $filesystem->mkdir($directory . '/source');
+        $filesystem->dumpFile($directory . '/source/activity.fit', 'activity');
+
+        $account = $this->createStub(Account::class);
+        $account->method('getEquipment')->willReturn(new ArrayCollection());
+        $repository = $this->createStub(AccountRepository::class);
+        $repository->method('loadUserByUsername')->willReturn($account);
+
+        $tokenStorage = new TokenStorage();
+        $previousToken = new UsernamePasswordToken($this->createStub(Account::class), 'main');
+        $tokenStorage->setToken($previousToken);
+
+        $importer = $this->createMock(FileImporter::class);
+        $importer->expects($this->once())
+            ->method('importFiles')
+            ->willReturnCallback(function (array $files) use ($account, $tokenStorage, $directory): never {
+                $this->assertSame($account, $tokenStorage->getToken()?->getUser());
+                $this->assertCount(1, $files);
+                $this->assertSame('activity.fit', basename($files[0]));
+                $this->assertStringStartsWith($directory . '/import/bulk-', $files[0]);
+                $this->assertSame('activity', file_get_contents($files[0]));
+
+                throw new RuntimeException('Import failed');
+            });
+
+        $tester = new CommandTester($this->createCommand($repository, $tokenStorage, $filesystem, $importer, $directory));
+
+        try {
+            $this->expectException(RuntimeException::class);
+            $this->expectExceptionMessageIsOrContains('Import failed');
+            $tester->execute([
+                'username' => 'runner',
+                'path' => $directory . '/source',
+            ]);
+        } finally {
+            try {
+                $this->assertSame($previousToken, $tokenStorage->getToken());
+                $this->assertSame([], glob($directory . '/import/bulk-*'));
+                $this->assertFileExists($directory . '/source/activity.fit');
+            } finally {
+                $filesystem->remove($directory);
+            }
+        }
     }
 
     private function invokeCreateEquiqmentArray(ActivityBulkImportCommand $command, Account $account, BufferedOutput $output): void
