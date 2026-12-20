@@ -6,12 +6,17 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Config;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use Runalyze\Bundle\CoreBundle\Message\BackupGenerationMessage;
+use Runalyze\Bundle\CoreBundle\Message\BackupReadyMail;
 use Runalyze\Bundle\CoreBundle\Message\PosterGenerationMessage;
+use Runalyze\Bundle\CoreBundle\Message\PosterReadyMail;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
+use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\Event\WorkerMessageFailedEvent;
 use Symfony\Component\Messenger\EventListener\SendFailedMessageToFailureTransportListener;
+use Symfony\Component\Messenger\Exception\UnrecoverableMessageHandlingException;
 use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\SentToFailureTransportStamp;
 use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
@@ -79,6 +84,36 @@ final class MessengerTransportsTest extends KernelTestCase
         );
 
         $this->assertContains(SendFailedMessageToFailureTransportListener::class, $listenerClasses);
+    }
+
+    public function testDeliveryFailuresKeepOnlyTheMailOnTheFailedTransport(): void
+    {
+        $bus = self::getContainer()->get(MessageBusInterface::class);
+        $this->assertInstanceOf(MessageBusInterface::class, $bus);
+        $dispatcher = self::getContainer()->get('event_dispatcher');
+        $this->assertInstanceOf(EventDispatcherInterface::class, $dispatcher);
+
+        foreach (['backup' => new BackupReadyMail(1), 'poster' => new PosterReadyMail(2, 1)] as $queue => $mail) {
+            $this->transport($queue)->reset();
+            $failed = $this->transport('failed');
+            $failed->reset();
+            $bus->dispatch($mail);
+            $sent = $this->transport($queue)->getSent();
+            $this->assertCount(1, $sent);
+            $this->assertEquals($mail, $sent[0]->getMessage());
+
+            $dispatcher->dispatch(new WorkerMessageFailedEvent(
+                new Envelope($mail),
+                $queue,
+                new UnrecoverableMessageHandlingException('Permanent failure')
+            ));
+
+            $this->assertCount(1, $failed->getSent());
+            $envelope = $failed->getSent()[0];
+            $this->assertEquals($mail, $envelope->getMessage());
+            $this->assertSame($queue, $envelope->last(SentToFailureTransportStamp::class)?->getOriginalReceiverName());
+            $this->assertCount(1, $this->transport($queue)->getSent());
+        }
     }
 
     public function testPosterMessageIsSentToThePosterTransportAndNowhereElse(): void

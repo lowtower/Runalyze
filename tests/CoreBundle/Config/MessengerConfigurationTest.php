@@ -7,7 +7,9 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Config;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Message\BackupGenerationMessage;
+use Runalyze\Bundle\CoreBundle\Message\BackupReadyMail;
 use Runalyze\Bundle\CoreBundle\Message\PosterGenerationMessage;
+use Runalyze\Bundle\CoreBundle\Message\PosterReadyMail;
 
 #[\PHPUnit\Framework\Attributes\Group('default')]
 final class MessengerConfigurationTest extends TestCase
@@ -138,7 +140,9 @@ final class MessengerConfigurationTest extends TestCase
     public static function routedMessages(): iterable
     {
         yield 'backup' => [BackupGenerationMessage::class, 'backup'];
+        yield 'backup mail' => [BackupReadyMail::class, 'backup'];
         yield 'poster' => [PosterGenerationMessage::class, 'poster'];
+        yield 'poster mail' => [PosterReadyMail::class, 'poster'];
     }
 
     public function testEveryRoutedTransportExists(): void

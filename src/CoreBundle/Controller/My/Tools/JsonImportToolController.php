@@ -12,6 +12,7 @@ use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
 use SplFileInfo;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Filesystem\Exception\IOException;
 use Symfony\Component\Filesystem\Filesystem;
@@ -41,7 +42,8 @@ class JsonImportToolController extends AbstractController
         private readonly Filesystem $filesystem,
         private readonly LoggerInterface $logger,
         private readonly TranslatorInterface $translator,
-        private readonly Connection $connection
+        private readonly Connection $connection,
+        private readonly ClockInterface $clock
     ) {}
 
     protected function getImportFilePath(): string
@@ -100,7 +102,7 @@ class JsonImportToolController extends AbstractController
         // collide with another account's pending import in the shared import
         // directory. Uploads are stored under a server-generated,
         // account-prefixed filename instead.
-        $filename = new FilenameHandler($account->getId())->generateImportFilename();
+        $filename = new FilenameHandler($account->getId(), $this->clock)->generateImportFilename();
 
         try {
             $backupFile->move($this->getImportFilePath(), $filename);

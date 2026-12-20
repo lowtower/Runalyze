@@ -5,9 +5,19 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Tool\Backup;
 
 use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\FilenameHandler;
+use Symfony\Component\Clock\MockClock;
 
 final class FilenameHandlerTest extends \PHPUnit\Framework\TestCase
 {
+    public function testGeneratedFilenamesUseTheInjectedClock(): void
+    {
+        $clock = new MockClock('2026-12-31 23:59:59 UTC');
+        $handler = new FilenameHandler(42, $clock);
+        $this->assertStringStartsWith('42-runalyze-backup-20261231-2359-', $handler->generateInternalFilename('json.gz'));
+        $clock->sleep(1);
+        $this->assertStringStartsWith('42-import-20270101-0000-', $handler->generateImportFilename());
+    }
+
     public function testThatCreatedFilenamesAreUnique(): void
     {
         $Handler = new FilenameHandler(42);
