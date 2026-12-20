@@ -24,6 +24,8 @@ use Symfony\Component\HttpFoundation\Session\SessionInterface;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[Route(path: '/my/tools/backup-import')]
@@ -68,14 +70,9 @@ class JsonImportToolController extends AbstractController
      * @throws AccessDeniedException
      */
     #[Route(path: '/upload', name: 'tools-backup-json-upload', methods: ['GET', 'POST'])]
-    public function backupUploadAction(Request $request, ?Account $account = null): JsonResponse
+    #[IsGranted('ROLE_USER')]
+    public function backupUploadAction(Request $request, #[CurrentUser] Account $account): JsonResponse
     {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-
-        if (! $account instanceof Account) {
-            throw $this->createAccessDeniedException();
-        }
-
         $backupFile = $request->files->get('qqfile');
 
         if (! $backupFile instanceof UploadedFile) {
@@ -133,14 +130,9 @@ class JsonImportToolController extends AbstractController
      * @throws AccessDeniedException
      */
     #[Route(path: '/import', name: 'tools-backup-json-import', methods: ['GET', 'POST'])]
-    public function backupImportAction(Request $request, ?Account $account = null): Response
+    #[IsGranted('ROLE_USER')]
+    public function backupImportAction(Request $request, #[CurrentUser] Account $account): Response
     {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-
-        if (! $account instanceof Account) {
-            throw $this->createAccessDeniedException();
-        }
-
         $session = $request->getSession();
         $filename = $this->getStoredImportFilename($session, $account);
 
@@ -170,14 +162,9 @@ class JsonImportToolController extends AbstractController
      * @throws AccessDeniedHttpException
      */
     #[Route(path: '/import/do', name: 'tools-backup-json-import-do', methods: ['POST'])]
-    public function backupImportDoAction(Request $request, LegacyCache $legacyCache, ?Account $account = null): Response
+    #[IsGranted('ROLE_USER')]
+    public function backupImportDoAction(Request $request, LegacyCache $legacyCache, #[CurrentUser] Account $account): Response
     {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-
-        if (! $account instanceof Account) {
-            throw $this->createAccessDeniedException();
-        }
-
         $session = $request->getSession();
         $filename = $this->getStoredImportFilename($session, $account);
 
@@ -254,10 +241,9 @@ class JsonImportToolController extends AbstractController
     }
 
     #[Route(path: '', name: 'tools-backup-json', methods: ['GET'])]
+    #[IsGranted('ROLE_USER')]
     public function uploadFormAction(): Response
     {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-
         return $this->render('tools/backup/upload_form.html.twig', [
             'runalyzeVersion' => $this->runalyzeVersion,
         ]);
