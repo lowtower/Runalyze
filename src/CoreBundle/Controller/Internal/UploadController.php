@@ -16,6 +16,8 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 #[Route(path: '/_internal/upload')]
 class UploadController extends AbstractController
@@ -29,14 +31,9 @@ class UploadController extends AbstractController
      * @throws AccessDeniedException
      */
     #[Route(path: '', name: 'internal-activity-upload', methods: ['GET', 'POST'])]
-    public function uploadAction(Request $request, ?Account $account = null): JsonResponse
+    #[IsGranted('ROLE_USER')]
+    public function uploadAction(Request $request, #[CurrentUser] Account $account): JsonResponse
     {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-
-        if (! $account instanceof Account) {
-            throw $this->createAccessDeniedException();
-        }
-
         $file = $request->files->get('qqfile');
 
         if (! $file instanceof UploadedFile) {
