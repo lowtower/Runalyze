@@ -140,7 +140,6 @@ return static function (ContainerConfigurator $containerConfigurator): void {
 
     $parameters->set('app.meteostatnet_api_key', '%env(string:METEOSTAT_API_KEY)%');
 
-
     $parameters->set('app.nokia_here_appid', '%env(string:NOKIA_HERE_APPID)%');
 
     $parameters->set('app.nokia_here_token', '%env(string:NOKIA_HERE_TOKEN)%');
