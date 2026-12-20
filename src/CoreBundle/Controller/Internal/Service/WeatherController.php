@@ -41,6 +41,8 @@ class WeatherController extends AbstractController
     #[Route(path: '', name: 'internal-service-weather', methods: ['GET'])]
     #[IsGranted('ROLE_USER')]
     public function fetchWeatherDataAction(
+        #[CurrentUser]
+        Account $account,
         #[MapQueryParameter(flags: \FILTER_NULL_ON_FAILURE)]
         ?string $geohash = null,
         #[MapQueryParameter(flags: \FILTER_NULL_ON_FAILURE)]
@@ -50,11 +52,9 @@ class WeatherController extends AbstractController
         #[MapQueryParameter(flags: \FILTER_NULL_ON_FAILURE)]
         ?string $time = null,
         #[MapQueryParameter(flags: \FILTER_NULL_ON_FAILURE)]
-        ?string $date = null,
-        #[CurrentUser]
-        Account $account
+        ?string $date = null
     ): JsonResponse {
-        $location = $this->getLocationForRequest($geohash, $latlng, $city, $time, $date, $account);
+        $location = $this->getLocationForRequest($account, $geohash, $latlng, $city, $time, $date);
 
         // #TSC: if no location is given, cancel.
         if (! $location->hasPosition()) {
@@ -173,12 +173,12 @@ class WeatherController extends AbstractController
     }
 
     private function getLocationForRequest(
+        Account $account,
         ?string $geohash,
         ?string $latlng,
         ?string $city,
         ?string $time,
-        ?string $date,
-        Account $account
+        ?string $date
     ): Location {
         $location = new Location();
 
