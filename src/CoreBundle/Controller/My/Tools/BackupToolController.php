@@ -98,7 +98,8 @@ class BackupToolController extends AbstractController
         Request $request,
         #[Target('backup_generation_account')]
         RateLimiterFactoryInterface $limiter,
-        #[CurrentUser] Account $account
+        #[CurrentUser]
+        Account $account
     ): RedirectResponse|Response {
         $form = $this->createForm(BackupExportType::class);
         $form->handleRequest($request);
