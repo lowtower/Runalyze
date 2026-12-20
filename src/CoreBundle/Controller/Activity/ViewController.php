@@ -89,10 +89,9 @@ class ViewController extends AbstractController
     #[Route(path: '/activity/{id}', name: 'ActivityShow', requirements: [
         'id' => '\d+',
     ], methods: ['GET'])]
-    public function displayAction(Request $request, int $id, ActivityShareMenu $shareMenu, AgeGradeLookup $ageGradeLookup, ?Account $account = null): Response
+    #[IsGranted('ROLE_USER')]
+    public function displayAction(Request $request, int $id, ActivityShareMenu $shareMenu, AgeGradeLookup $ageGradeLookup, #[CurrentUser] Account $account): Response
     {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-
         if (in_array($request->query->get('action'), ['changePrivacy', 'delete'], true)) {
             throw new BadRequestHttpException('Use the dedicated activity write endpoint.');
         }
@@ -164,10 +163,9 @@ class ViewController extends AbstractController
      * @throws NotFoundHttpException
      */
     #[Route(path: '/activity/{id}/vo2max-info', methods: ['GET'])]
-    public function vo2maxInfoAction(int $id, ?Account $account = null): Response
+    #[IsGranted('ROLE_USER')]
+    public function vo2maxInfoAction(int $id, #[CurrentUser] Account $account): Response
     {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-
         $activity = $this->getTraining($id);
 
         if (! $activity instanceof Training) {
@@ -193,10 +191,9 @@ class ViewController extends AbstractController
     #[Route(path: '/activity/{id}/splits-info', requirements: [
         'id' => '\d+',
     ], methods: ['GET', 'POST'])]
-    public function splitsInfoAction(int $id, Request $request, ?Account $account = null): Response
+    #[IsGranted('ROLE_USER')]
+    public function splitsInfoAction(int $id, Request $request, #[CurrentUser] Account $account): Response
     {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-
         $context = $this->getPresentationContext($id, $account);
 
         if (! $context->hasTrackdata()) {
@@ -222,10 +219,9 @@ class ViewController extends AbstractController
     #[Route(path: '/activity/{id}/elevation-info', requirements: [
         'id' => '\d+',
     ], methods: ['GET'])]
-    public function elevationInfoAction(int $id, Request $request, TerrainChartFactory $terrainCharts, ElevationInfoPresenter $presenter, ?Account $account = null): Response
+    #[IsGranted('ROLE_USER')]
+    public function elevationInfoAction(int $id, Request $request, TerrainChartFactory $terrainCharts, ElevationInfoPresenter $presenter, #[CurrentUser] Account $account): Response
     {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-
         if ($request->query->get('use-calculated-value') == 'true') {
             $activity = $this->getTraining($id);
 
@@ -265,10 +261,9 @@ class ViewController extends AbstractController
     #[Route(path: '/activity/{id}/time-series-info', name: 'activity-tool-time-series-info', requirements: [
         'id' => '\d+',
     ], methods: ['GET'])]
-    public function timeSeriesInfoAction(int $id, ?Account $account = null): Response
+    #[IsGranted('ROLE_USER')]
+    public function timeSeriesInfoAction(int $id, #[CurrentUser] Account $account): Response
     {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-
         $trackdata = $this->trackdataRepository
             ->findForActivity($id, $account);
 
@@ -295,10 +290,9 @@ class ViewController extends AbstractController
     #[Route(path: '/activity/{id}/sub-segments-info', name: 'activity-tool-sub-segments-info', requirements: [
         'id' => '\d+',
     ], methods: ['GET'])]
-    public function subSegmentInfoAction(int $id, ?Account $account = null): Response
+    #[IsGranted('ROLE_USER')]
+    public function subSegmentInfoAction(int $id, #[CurrentUser] Account $account): Response
     {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-
         $trackdata = $this->trackdataRepository
             ->findForActivity($id, $account);
 
