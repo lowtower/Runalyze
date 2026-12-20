@@ -204,8 +204,12 @@ final class BackupGenerationMessageHandlerTest extends KernelTestCase
 
     public function testConsecutiveAccountsAreHandledIndependently(): void
     {
-        $accountA = $this->createConfiguredMock(Account::class, ['getId' => 1]);
-        $accountB = $this->createConfiguredMock(Account::class, ['getId' => 2]);
+        $accountA = $this->createConfiguredMock(Account::class, [
+            'getId' => 1,
+        ]);
+        $accountB = $this->createConfiguredMock(Account::class, [
+            'getId' => 2,
+        ]);
 
         $accountRepository = $this->createMock(AccountRepository::class);
         $accountRepository->expects($this->exactly(2))
@@ -215,20 +219,21 @@ final class BackupGenerationMessageHandlerTest extends KernelTestCase
                 [2, $accountB],
             ]);
 
-        $result = $this->createStub(\Doctrine\DBAL\Result::class);
-        $result->method('iterateAssociative')->willReturn((static function (): \Generator {
-            yield [
-                'id' => 1,
-                'accountid' => 1,
-                'value' => 'test',
-            ];
-        })());
-        $result->method('free');
-
         $connection = $this->createMock(Connection::class);
         $connection->expects($this->exactly(40))
             ->method('executeQuery')
-            ->willReturn($result);
+            ->willReturnCallback(function (): \Doctrine\DBAL\Result {
+                $result = $this->createStub(\Doctrine\DBAL\Result::class);
+                $result->method('iterateAssociative')->willReturn((static function (): \Generator {
+                    yield [
+                        'id' => 1,
+                        'accountid' => 1,
+                        'value' => 'test',
+                    ];
+                })());
+
+                return $result;
+            });
 
         $notificationRepository = $this->createMock(NotificationRepository::class);
         $notificationRepository->expects($this->exactly(2))->method('save');
@@ -260,27 +265,34 @@ final class BackupGenerationMessageHandlerTest extends KernelTestCase
 
     public function testFailureDoesNotPreventSubsequentSuccessfulInvocation(): void
     {
-        $account = $this->createConfiguredMock(Account::class, ['getId' => 1]);
+        $account = $this->createConfiguredMock(Account::class, [
+            'getId' => 1,
+        ]);
 
         $accountRepository = $this->createStub(AccountRepository::class);
         $accountRepository->method('find')->willReturn($account);
 
+        $callCount = 0;
         $connection = $this->createMock(Connection::class);
         $connection->expects($this->exactly(21))
             ->method('executeQuery')
-            ->willReturnOnConsecutiveCalls(
-                $this->throwException(new PDOException('First run fails')),
-                $this->createConfiguredMock(\Doctrine\DBAL\Result::class, [
-                    'iterateAssociative' => (static function (): \Generator {
-                        yield [
-                            'id' => 1,
-                            'accountid' => 1,
-                            'value' => 'test',
-                        ];
-                    })(),
-                    'free' => null,
-                ])
-            );
+            ->willReturnCallback(function () use (&$callCount): \Doctrine\DBAL\Result {
+                ++$callCount;
+                if ($callCount === 1) {
+                    throw new PDOException('First run fails');
+                }
+
+                $result = $this->createStub(\Doctrine\DBAL\Result::class);
+                $result->method('iterateAssociative')->willReturn((static function (): \Generator {
+                    yield [
+                        'id' => 1,
+                        'accountid' => 1,
+                        'value' => 'test',
+                    ];
+                })());
+
+                return $result;
+            });
 
         $notificationRepository = $this->createMock(NotificationRepository::class);
         $notificationRepository->expects($this->once())->method('save');
