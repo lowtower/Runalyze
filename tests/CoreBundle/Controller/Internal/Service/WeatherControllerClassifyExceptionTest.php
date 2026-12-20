@@ -83,7 +83,9 @@ final class WeatherControllerClassifyExceptionTest extends TestCase
 
     private function httpExceptionWithStatus(int $statusCode): HttpExceptionInterface
     {
-        $mockResponse = new MockResponse('', ['http_code' => $statusCode]);
+        $mockResponse = new MockResponse('', [
+            'http_code' => $statusCode,
+        ]);
 
         try {
             $mockResponse->getContent();
