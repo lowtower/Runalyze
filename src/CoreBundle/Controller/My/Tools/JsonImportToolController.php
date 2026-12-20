@@ -14,6 +14,7 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpFoundation\File\Exception\FileException;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -70,13 +71,13 @@ class JsonImportToolController extends AbstractController
     {
         $this->denyAccessUnlessGranted('ROLE_USER');
 
-        if (! $account instanceof \Runalyze\Bundle\CoreBundle\Entity\Account) {
+        if (! $account instanceof Account) {
             throw $this->createAccessDeniedException();
         }
 
         $backupFile = $request->files->get('qqfile');
 
-        if ($backupFile === null) {
+        if (! $backupFile instanceof UploadedFile) {
             return $this->json([
                 'error' => 'File upload did not work.',
             ]);
