@@ -39,4 +39,8 @@ docker run --rm --network host --shm-size=512m \
         composer test:setup
         mkdir -p var/log var/coverage
         composer test:coverage-clover
+        # Older baseline revisions may not contain the performance benchmark.
+        if [[ -f tests/Performance/measure.php ]]; then
+            XDEBUG_MODE=off php tests/Performance/measure.php
+        fi
     '

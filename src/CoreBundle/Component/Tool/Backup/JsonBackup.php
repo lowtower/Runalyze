@@ -4,12 +4,10 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Tool\Backup;
 
-use Doctrine\DBAL\Result;
+use JsonException;
 
 class JsonBackup extends AbstractBackup
 {
-    protected bool $TablesStarted = false;
-
     protected function startBackup(): void
     {
         $this->Writer->addToFile('version=' . $this->RunalyzeVersion . "\n\n");
@@ -17,7 +15,7 @@ class JsonBackup extends AbstractBackup
 
     protected function startTableRows(string $tableName): void
     {
-        $tableName = str_replace($this->Prefix, 'runalyze_', $tableName);
+        $tableName = 'runalyze_' . substr($tableName, strlen($this->Prefix));
         $this->Writer->addToFile('{"TABLE":"' . $tableName . '"}' . "\n");
     }
 
@@ -27,23 +25,19 @@ class JsonBackup extends AbstractBackup
     }
 
     /**
-     * @param list<array<array-key, mixed>> $columnInfo
+     * @throws JsonException
      */
-    protected function saveRowsFromStatement(string $tableName, array $columnInfo, Result $statement): void
+    protected function saveTableRows(string $tableName): void
     {
         if ($tableName === $this->Prefix . 'account') {
             return;
         }
 
-        while ($row = $statement->fetchAssociative()) {
+        foreach ($this->rows($tableName) as $row) {
             $id = $row['id'] ?? '';
-            unset($row['id']);
+            unset($row['id'], $row['accountid']);
 
-            if (isset($row['accountid'])) {
-                unset($row['accountid']);
-            }
-
-            $this->Writer->addToFile('{"' . $id . '":' . json_encode($row) . '}' . "\n");
+            $this->Writer->addToFile('{"' . $id . '":' . json_encode($row, JSON_THROW_ON_ERROR) . '}' . "\n");
         }
     }
 }
