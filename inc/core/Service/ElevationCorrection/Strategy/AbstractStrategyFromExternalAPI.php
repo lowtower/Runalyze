@@ -94,7 +94,10 @@ abstract class AbstractStrategyFromExternalAPI extends AbstractStrategy implemen
         return $altitudes;
     }
 
-    protected function tryToLoadJsonFromUrl(string|UriInterface $url)
+    /**
+     * @throws StrategyException
+     */
+    protected function tryToLoadJsonFromUrl(string|UriInterface $url): array
     {
         try {
             $response = $this->HttpClient->request('GET', (string) $url);
