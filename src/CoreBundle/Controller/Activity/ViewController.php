@@ -35,6 +35,8 @@ use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Throwable;
 
@@ -137,10 +139,9 @@ class ViewController extends AbstractController
     #[Route(path: '/activity/{id}/privacy', name: 'activity-privacy', requirements: [
         'id' => '\d+',
     ], methods: ['POST'])]
-    public function changePrivacyAction(Request $request, int $id, ?Account $account = null): Response
+    #[IsGranted('ROLE_USER')]
+    public function changePrivacyAction(Request $request, int $id, #[CurrentUser] Account $account): Response
     {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-
         if (! $this->isCsrfTokenValid('activity-privacy', $request->request->getString('_token'))) {
             throw $this->createAccessDeniedException('Invalid CSRF token.');
         }

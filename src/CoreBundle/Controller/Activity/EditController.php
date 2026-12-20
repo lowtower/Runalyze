@@ -30,6 +30,8 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 class EditController extends AbstractController
@@ -186,10 +188,9 @@ class EditController extends AbstractController
     #[Route(path: '/activity/{id}/delete', name: 'activity-delete', requirements: [
         'id' => '\d+',
     ], methods: ['POST'])]
-    public function deleteAction(Request $request, int $id, ?Account $account = null): Response
+    #[IsGranted('ROLE_USER')]
+    public function deleteAction(Request $request, int $id, #[CurrentUser] Account $account): Response
     {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-
         if (! $this->isCsrfTokenValid('activity-delete', $request->request->getString('_token'))) {
             throw $this->createAccessDeniedException('Invalid CSRF token.');
         }

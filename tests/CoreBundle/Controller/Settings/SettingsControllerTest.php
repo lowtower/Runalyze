@@ -196,6 +196,43 @@ final class SettingsControllerTest extends AbstractFixturesAwareWebTestCase
         return $token;
     }
 
+    public function testActivitySettingsAcceptOnlyFormTokensForTheMatchingAction(): void
+    {
+        $repository = self::getContainer()->get(ConfRepository::class);
+        $repository->updateOrInsert($this->Account, 'activity-form', 'FORMULAR_SHOW_SPORT', 'true');
+        $repository->updateOrInsert($this->Account, 'activity-view', 'TRAINING_LEAFLET_LAYER', 'OpenStreetMap');
+
+        $this->loginClient($this->Client, $this->Account, 'default');
+        $fieldToken = $this->fieldVisibilityToken();
+        $layerToken = $this->mapLayerToken();
+        foreach ([
+            [
+                '/settings/activity-form/field-visibility', $fieldToken, $layerToken, [
+                    'key' => 'SPORT',
+                    'value' => 'false',
+                ]],
+            [
+                '/settings/activity-view/map-layer', $layerToken, $fieldToken, [
+                    'value' => 'MapboxOutdoor',
+                ]],
+        ] as [$url, $token, $otherToken, $fields]) {
+            $this->Client->request('POST', $url . '?_token=' . rawurlencode($token), $fields);
+            $this->assertStatusCode(403, $this->Client);
+            $this->Client->jsonRequest('POST', $url, $fields + [
+                '_token' => $token,
+            ]);
+            $this->assertStatusCode(403, $this->Client);
+            $this->Client->request('POST', $url, $fields + [
+                '_token' => $otherToken,
+            ]);
+            $this->assertStatusCode(403, $this->Client);
+        }
+
+        $repository = self::getContainer()->get(ConfRepository::class);
+        $this->assertSame('true', $repository->findForAccountAndKey($this->Account, 'FORMULAR_SHOW_SPORT')?->getValue());
+        $this->assertSame('OpenStreetMap', $repository->findForAccountAndKey($this->Account, 'TRAINING_LEAFLET_LAYER')?->getValue());
+    }
+
     public function testMapLayerRequiresAuthentication(): void
     {
         $this->Client->request('POST', '/settings/activity-view/map-layer', [
