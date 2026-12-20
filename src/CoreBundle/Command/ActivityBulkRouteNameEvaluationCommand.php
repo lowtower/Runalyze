@@ -8,6 +8,7 @@ use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Repository\AccountRepository;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Import\ActivityContextAdapterFactory;
+use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
@@ -18,11 +19,9 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 /**
  * Command to update activities with details of a route.
  */
-#[\Symfony\Component\Console\Attribute\AsCommand(name: 'runalyze:activity:bulk-routeval', description: 'Bulk update of trainings route-name evaluation')]
+#[AsCommand(name: 'runalyze:activity:bulk-routeval', description: 'Bulk update of trainings route-name evaluation')]
 class ActivityBulkRouteNameEvaluationCommand extends Command
 {
-    private bool $override = false;
-
     public function __construct(
         private readonly AccountRepository $accountRepository,
         #[Autowire(param: 'app.osm_overpass_url')]
@@ -50,9 +49,16 @@ class ActivityBulkRouteNameEvaluationCommand extends Command
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $user = $this->accountRepository->loadUserByUsername($input->getArgument('username'));
-        $activityId = (int) $input->getArgument('id');
+        $activityId = filter_var($input->getArgument('id'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+
+        if ($activityId === false) {
+            $output->writeln('<fg=red>Invalid activity ID</>');
+
+            return Command::FAILURE;
+        }
+
         $nexted = $input->getOption('nexted') ? 1 : 0;
-        $this->override = (bool) $input->getOption('override');
+        $override = (bool) $input->getOption('override');
 
         if (! $user instanceof Account) {
             $output->writeln('<fg=red>Unknown User</>');
@@ -66,15 +72,19 @@ class ActivityBulkRouteNameEvaluationCommand extends Command
             return Command::FAILURE;
         }
 
-        $output->writeln('Start route-name evaluation with id=' . $activityId . ' and nexted=' . $nexted . ', override=' . $this->override);
+        $output->writeln('Start route-name evaluation with id=' . $activityId . ' and nexted=' . $nexted . ', override=' . $override);
 
         $exitCode = 0;
 
         do {
-            $activity = $this->processActivity($output, $activityId, $user);
+            $activity = $this->processActivity($output, $activityId, $user, $override);
 
             if (! $activity instanceof Training) {
                 $exitCode = 1;
+                break;
+            }
+
+            if ($nexted === 0) {
                 break;
             }
 
@@ -88,7 +98,7 @@ class ActivityBulkRouteNameEvaluationCommand extends Command
         return $exitCode;
     }
 
-    protected function processActivity(OutputInterface $output, int $activityId, Account $user): ?Training
+    protected function processActivity(OutputInterface $output, int $activityId, Account $user, bool $override): ?Training
     {
         $activity = $this->getTrainingRepository()
             ->findForAccount($activityId, $user->getId());
@@ -100,7 +110,7 @@ class ActivityBulkRouteNameEvaluationCommand extends Command
         }
 
         if ($activity->hasRoute()) {
-            if (empty($activity->getRouteName()) || $this->override) {
+            if (empty($activity->getRouteName()) || $override) {
                 $context = new ActivityContext($activity, Route: $activity->getRoute());
                 $contextAdapter = $this->activityContextAdapterFactory->getAdapterFor($context);
 
