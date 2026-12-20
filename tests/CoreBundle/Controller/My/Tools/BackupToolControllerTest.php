@@ -230,6 +230,7 @@ final class BackupToolControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStatusCode(429, $client);
         $retryAfter = $client->getResponse()->headers->get('Retry-After');
         $this->assertNotNull($retryAfter);
+        $this->assertStringEndsWith(' GMT', $retryAfter);
         $this->assertGreaterThan(time(), strtotime($retryAfter));
         $transport = self::getContainer()->get('messenger.transport.backup');
         $this->assertInstanceOf(InMemoryTransport::class, $transport);
