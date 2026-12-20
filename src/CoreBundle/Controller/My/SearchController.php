@@ -17,6 +17,8 @@ use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 class SearchController extends AbstractController
@@ -31,18 +33,16 @@ class SearchController extends AbstractController
     ) {}
 
     #[Route(path: '/my/search', name: 'my-search', methods: ['GET', 'POST'])]
+    #[IsGranted('ROLE_USER')]
     public function searchAction(
         Request $request,
         SharedActivityUrlGenerator $sharedActivityUrls,
         SearchFormOptions $searchFormOptions,
         TrainingRepository $trainingRepository,
-        ?Account $account = null
+        #[CurrentUser]
+        Account $account
     ): RedirectResponse|Response {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-        $accountId = $account?->getId();
-        if ($accountId === null) {
-            throw $this->createAccessDeniedException();
-        }
+        $accountId = $account->getId();
 
         $configuration = $this->configurationManager->getList($account);
 

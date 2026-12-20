@@ -44,6 +44,8 @@ use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Requirement\Requirement;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 class ToolsController extends AbstractController
@@ -67,14 +69,9 @@ class ToolsController extends AbstractController
      * @throws AccessDeniedException if the user is not logged in
      */
     #[Route(path: '/my/tools/cleanup', name: 'tools-cleanup', methods: ['GET', 'POST'])]
-    public function cleanupAction(Request $request, RecalculationManager $recalculationManager, EquipmentStatisticsUpdater $equipmentStatisticsUpdater, HeartRateStatisticsUpdater $heartRateStatisticsUpdater, LegacyCache $legacyCache, ?Account $account = null): Response
+    #[IsGranted('ROLE_USER')]
+    public function cleanupAction(Request $request, RecalculationManager $recalculationManager, EquipmentStatisticsUpdater $equipmentStatisticsUpdater, HeartRateStatisticsUpdater $heartRateStatisticsUpdater, LegacyCache $legacyCache, #[CurrentUser] Account $account): Response
     {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-
-        if (! $account instanceof Account || $account->getId() === null) {
-            throw $this->createAccessDeniedException();
-        }
-
         $defaultData = [];
         $form = $this->createForm(DatabaseCleanupType::class, $defaultData);
         $form->handleRequest($request);
@@ -123,10 +120,9 @@ class ToolsController extends AbstractController
      * @throws AccessDeniedException if the user is not logged in
      */
     #[Route(path: '/my/tools/tables/vo2max-pace', name: 'tools-tables-vo2max-pace', methods: ['GET'])]
-    public function tableVo2maxPaceAction(?Account $account = null): Response
+    #[IsGranted('ROLE_USER')]
+    public function tableVo2maxPaceAction(#[CurrentUser] Account $account): Response
     {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-
         $config = $this->configurationManager
             ->getList($account);
         $running = $this->sportRepository
@@ -148,10 +144,9 @@ class ToolsController extends AbstractController
      * @throws AccessDeniedException if the user is not logged in
      */
     #[Route(path: '/my/tools/tables/general-pace', name: 'tools-tables-general-pace', methods: ['GET'])]
+    #[IsGranted('ROLE_USER')]
     public function tableGeneralPaceAction(): Response
     {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-
         return $this->render('tools/tables/general_paces.html.twig', [
             'activeTable' => 3,
         ]);
@@ -162,10 +157,9 @@ class ToolsController extends AbstractController
      */
     #[Route(path: '/my/tools/tables/vo2max', name: 'tools-tables-vo2max', methods: ['GET'])]
     #[Route(path: '/my/tools/tables', name: 'tools-tables', methods: ['GET'])]
+    #[IsGranted('ROLE_USER')]
     public function tableVo2maxRaceResultAction(): Response
     {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-
         return $this->render('tools/tables/vo2max.html.twig', [
             'activeTable' => 1,
             'currentVo2max' => $this->configurationManager
@@ -181,10 +175,9 @@ class ToolsController extends AbstractController
      * @throws AccessDeniedException if the user is not logged in
      */
     #[Route(path: '/my/tools/vo2max-analysis', name: 'tools-vo2max-analysis', methods: ['GET'])]
-    public function vo2maxAnalysisAction(?Account $account = null): Response
+    #[IsGranted('ROLE_USER')]
+    public function vo2maxAnalysisAction(#[CurrentUser] Account $account): Response
     {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-
         $configuration = $this->configurationManager
             ->getList();
         $correctionFactor = $configuration->getVO2maxCorrectionFactor();
@@ -211,10 +204,9 @@ class ToolsController extends AbstractController
      * @throws AccessDeniedException if the user is not logged in
      */
     #[Route(path: '/my/tools/anova', name: 'tools-anova', methods: ['GET', 'POST'])]
-    public function anovaAction(Request $request, QueryGroupFactory $queryGroups, ?Account $account = null): JsonResponse|Response
+    #[IsGranted('ROLE_USER')]
+    public function anovaAction(Request $request, QueryGroupFactory $queryGroups, #[CurrentUser] Account $account): JsonResponse|Response
     {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-
         $data = AnovaData::getDefault($this->sportRepository->findAllFor($account), []);
 
         $form = $this->createForm(AnovaType::class, $data, [
@@ -254,10 +246,9 @@ class ToolsController extends AbstractController
      * @throws AccessDeniedException if the user is not logged in
      */
     #[Route(path: '/my/tools/trend-analysis', name: 'tools-trend-analysis', methods: ['GET', 'POST'])]
-    public function trendAnalysisAction(Request $request, ?Account $account = null): JsonResponse|Response
+    #[IsGranted('ROLE_USER')]
+    public function trendAnalysisAction(Request $request, #[CurrentUser] Account $account): JsonResponse|Response
     {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-
         $data = TrendAnalysisData::getDefault($this->sportRepository->findAllFor($account), []);
 
         $form = $this->createForm(TrendAnalysisType::class, $data, [
@@ -301,14 +292,14 @@ class ToolsController extends AbstractController
      * @throws TooManyRequestsHttpException if the account's poster generation quota is exhausted
      */
     #[Route(path: '/my/tools/poster', name: 'poster', methods: ['GET', 'POST'])]
+    #[IsGranted('ROLE_USER')]
     public function posterAction(
         Request $request,
         #[Target('poster_generation_account')]
         RateLimiterFactoryInterface $limiter,
-        ?Account $account = null
+        #[CurrentUser]
+        Account $account
     ): Response {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-
         $form = $this->createForm(PosterType::class, [
             'postertype' => ['heatmap'],
             'year' => date('Y') - 1,
@@ -366,10 +357,9 @@ class ToolsController extends AbstractController
     #[Route(path: '/my/tools/poster/{name}', name: 'poster-download', requirements: [
         'name' => Requirement::CATCH_ALL,
     ], methods: ['GET', 'POST'])]
-    public function posterDownloadAction(?Account $account = null, string $name = ''): Response
+    #[IsGranted('ROLE_USER')]
+    public function posterDownloadAction(#[CurrentUser] Account $account, string $name = ''): Response
     {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-
         return $this->fileHandler->getPosterDownloadResponse($account, $name);
     }
 
@@ -377,10 +367,9 @@ class ToolsController extends AbstractController
      * @throws AccessDeniedException if the user is not logged in
      */
     #[Route(path: '/my/tools', name: 'tools', methods: ['GET'])]
+    #[IsGranted('ROLE_USER')]
     public function overviewAction(): Response
     {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-
         return $this->render('tools/tools_list.html.twig', [
             'posterAvailable' => $this->posterAvailability->isAvailable(),
         ]);
