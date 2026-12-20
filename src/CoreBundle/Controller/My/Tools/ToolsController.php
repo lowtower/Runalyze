@@ -317,9 +317,11 @@ class ToolsController extends AbstractController
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            $formdata = $request->request->all($form->getName());
+            $formdata = $form->getData();
+            $year = (int) $formdata['year'];
+            $sportId = $formdata['sport']->getId();
 
-            $numberOfActivities = $this->trainingRepository->getNumberOfActivitiesFor($account, (int) $formdata['year'], (int) $formdata['sport']);
+            $numberOfActivities = $this->trainingRepository->getNumberOfActivitiesFor($account, $year, $sportId);
             if ($numberOfActivities <= 1) {
                 $this->addFlash('error', $this->translator->trans('There are not enough activities to generate a poster. Please change your selection.'));
             } else {
@@ -331,11 +333,11 @@ class ToolsController extends AbstractController
 
                 $this->messageBus->dispatch(new PosterGenerationMessage(
                     $account->getId(),
-                    (int) $formdata['year'],
+                    $year,
                     $formdata['postertype'],
-                    (int) $formdata['sport'],
+                    $sportId,
                     $formdata['title'],
-                    $formdata['size'],
+                    (string) $formdata['size'],
                     $formdata['backgroundColor'],
                     $formdata['trackColor'],
                     $formdata['textColor'],

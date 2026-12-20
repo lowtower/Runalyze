@@ -74,9 +74,9 @@ final class ImportActivityControllerTest extends AbstractFixturesAwareWebTestCas
             ->getRepository(Account::class)->find($registeredAccount->getId());
     }
 
-    private function makeUploadedFitFile(?string $clientFileName = null): UploadedFile
+    private function makeUploadedFitFile(?string $clientFileName = null, string $fixture = self::FIXTURE_FIT_FILE): UploadedFile
     {
-        $fixtureFitFile = __DIR__ . '/../../../testfiles/' . self::FIXTURE_FIT_FILE;
+        $fixtureFitFile = __DIR__ . '/../../../testfiles/' . $fixture;
 
         $temporaryPath = rtrim(sys_get_temp_dir(), DIRECTORY_SEPARATOR)
             . DIRECTORY_SEPARATOR . 'import_test_' . uniqid('', true) . '.fit';
@@ -101,7 +101,7 @@ final class ImportActivityControllerTest extends AbstractFixturesAwareWebTestCas
     }
 
     /**
-     * @param UploadedFile[] $files
+     * @param array<string, UploadedFile|array<string, UploadedFile>> $files
      * @param string|null $password null sends no credentials at all
      */
     private function requestImport(array $files = [], ?string $password = self::PASSWORD): void
@@ -180,7 +180,7 @@ final class ImportActivityControllerTest extends AbstractFixturesAwareWebTestCas
 
     public function testPostImportActivityReturns202WhenTheSameFileIsImportedTwice(): void
     {
-        $sharedClientFileName = 'shared-within-this-test-' . uniqid('', true) . '.fit';
+        $sharedClientFileName = 'successfully imported.fit';
 
         $this->requestImport([
             'file1' => $this->makeUploadedFitFile($sharedClientFileName),
@@ -195,6 +195,29 @@ final class ImportActivityControllerTest extends AbstractFixturesAwareWebTestCas
         $this->assertStatusCode(202, $this->Client);
         $this->assertStringContainsString('is a duplicate', (string) $this->Client->getResponse()->getContent());
         $this->assertStringContainsString('NOT imported successfully', (string) $this->Client->getResponse()->getContent());
+    }
+
+    public function testMultipleSessionsCountOnceWithoutExposingConsoleOrDirectoryDetails(): void
+    {
+        $this->requestImport([
+            'file' => $this->makeUploadedFitFile('sessions.fit', 'fit/Multisession.fit'),
+        ]);
+
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertSame('sessions.fit ... successfully imported' . PHP_EOL, $this->Client->getResponse()->getContent());
+    }
+
+    public function testMixedUploadCountsTheDuplicateOnceRegardlessOfItsName(): void
+    {
+        $this->requestImport([
+            'first' => $this->makeUploadedFitFile('a.fit'),
+            'second' => $this->makeUploadedFitFile('successfully imported.fit'),
+        ]);
+
+        $this->assertStatusCode(202, $this->Client);
+        $content = (string) $this->Client->getResponse()->getContent();
+        $this->assertStringContainsString('successfully imported.fit ... is a duplicate', $content);
+        $this->assertStringContainsString('WARNING: 1 of 2 files', $content);
     }
 
     public function testPostImportActivityReturns500ForTwoFilesWithTheSameClientFileName(): void
@@ -249,6 +272,19 @@ final class ImportActivityControllerTest extends AbstractFixturesAwareWebTestCas
         $this->requestImportOfTwoFilesWithTheSameName();
 
         $this->assertStatusCode(500, $this->Client);
+        $this->assertSame([], $this->findTemporaryUploadDirectoriesOfAccount());
+    }
+
+    public function testPostImportActivityRejectsNestedUploads(): void
+    {
+        $this->requestImport([
+            'files' => [
+                'activity' => $this->makeUploadedFitFile(),
+            ],
+        ]);
+
+        $this->assertStatusCode(400, $this->Client);
+        $this->assertStringContainsString('Invalid uploaded file', (string) $this->Client->getResponse()->getContent());
         $this->assertSame([], $this->findTemporaryUploadDirectoriesOfAccount());
     }
 

@@ -153,7 +153,6 @@ final class RouteSmokeTest extends WebTestCase
         yield ['internal-plugin-all-panels', '/_internal/plugin/all-panels', 'GET', 302, true];
         yield ['internal-service-weather', '/_internal/service/weather', 'GET', 302, true];
         yield ['internal-activity-upload', '/_internal/upload', 'GET', 302, true];
-        yield ['internal-activity-upload-tcx', '/_internal/upload/tcx', 'GET', 302, true];
         yield ['body-values-add', '/my/body-values/add', 'GET', 302, true];
         yield ['body-values-edit', '/my/body-values/{id}/edit', 'GET', 302, true];
         yield ['body-values-delete', '/my/body-values/{id}/delete', 'GET', 405, true];
@@ -173,7 +172,7 @@ final class RouteSmokeTest extends WebTestCase
         yield ['tools-backup', '/my/tools/backup', 'GET', 302, true];
         yield ['tools-backup-json-upload', '/my/tools/backup-import/upload', 'GET', 302, true];
         yield ['tools-backup-json-import', '/my/tools/backup-import/import', 'GET', 302, true];
-        yield ['tools-backup-json-import-do', '/my/tools/backup-import/import/do', 'GET', 302, true];
+        yield ['tools-backup-json-import-do', '/my/tools/backup-import/import/do', 'POST', 302, true];
         yield ['tools-backup-json', '/my/tools/backup-import', 'GET', 302, true];
         yield ['tools-cleanup', '/my/tools/cleanup', 'GET', 302, true];
         yield ['tools-tables-vo2max-pace', '/my/tools/tables/vo2max-pace', 'GET', 302, true];

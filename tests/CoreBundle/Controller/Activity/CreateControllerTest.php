@@ -80,7 +80,7 @@ final class CreateControllerTest extends AbstractFixturesAwareWebTestCase
 
     private function importDirectory(): string
     {
-        return self::getContainer()->getParameter('app.data_directory') . '/import/';
+        return self::getContainer()->getParameter('app.data_directory') . '/import/accounts/' . $this->Account->getId() . '/';
     }
 
     private function copyFixtureIntoImportDirectory(string $clientFileName, string $fixture = self::FIXTURE_FIT_FILE): string
@@ -99,7 +99,7 @@ final class CreateControllerTest extends AbstractFixturesAwareWebTestCase
     {
         $targetPath = $this->importDirectory() . $clientFileName;
 
-        file_put_contents($targetPath, 'this file has an extension no parser is registered for');
+        new Filesystem()->dumpFile($targetPath, 'this file has an extension no parser is registered for');
 
         $this->temporaryImportCopies[] = $targetPath;
 
@@ -376,6 +376,88 @@ final class CreateControllerTest extends AbstractFixturesAwareWebTestCase
         yield 'nested selection' => [[
             'activity' => [['unexpected']],
         ]];
+    }
+
+    public function testUploadActionCannotConsumeAnotherAccountsFile(): void
+    {
+        $foreignAccount = $this->getDefaultAccount();
+        $fileName = 'foreign_' . uniqid('', true) . '.fit';
+        $foreignPath = self::getContainer()->getParameter('app.data_directory') . '/import/accounts/' . $foreignAccount->getId() . '/' . $fileName;
+        new Filesystem()->copy(__DIR__ . '/../../../testfiles/' . self::FIXTURE_FIT_FILE, $foreignPath);
+        $this->temporaryImportCopies[] = $foreignPath;
+
+        $this->loginClient($this->Client, $this->Account, 'default');
+        $this->Client->request('GET', '/activity/upload?file=' . $fileName);
+
+        $this->assertStatusCode(400, $this->Client);
+        $this->assertFileExists($foreignPath);
+        $this->assertStringNotContainsString('id="activity"', $this->responseContent());
+    }
+
+    public function testInvalidUploadSelectionsLeaveValidFilesUntouched(): void
+    {
+        $file = $this->copyFixtureIntoImportDirectory(uniqid('selection-', true) . '.fit');
+        $this->loginClient($this->Client, $this->Account, 'default');
+
+        foreach ([
+            [
+                'file' => $file,
+                'files' => $file,
+            ],
+            [
+                'files' => $file . ';' . $file,
+            ],
+            [
+                'files' => $file . ';missing.fit',
+            ],
+            [
+                'file' => [$file],
+            ],
+            [
+                'files' => [$file],
+            ],
+        ] as $query) {
+            $this->Client->request('GET', '/activity/upload', $query);
+            $this->assertStatusCode(400, $this->Client);
+            $this->assertFileExists($this->importDirectory() . $file);
+        }
+    }
+
+    public function testUploadUsesTheSameUnicodeNormalizationWhenReadingAndCheckingDuplicates(): void
+    {
+        if (! class_exists('Normalizer')) {
+            $this->markTestSkipped('Unicode normalization is unavailable.');
+        }
+
+        $suffix = uniqid('', true) . '.fit';
+        $name = $this->copyFixtureIntoImportDirectory("caf\u{00E9}" . $suffix);
+        $decomposed = "cafe\u{0301}" . $suffix;
+        $this->loginClient($this->Client, $this->Account, 'default');
+        $this->Client->request('GET', '/activity/upload', [
+            'files' => $name . ';' . $decomposed,
+        ]);
+        $this->assertStatusCode(400, $this->Client);
+        $this->assertFileExists($this->importDirectory() . $name);
+
+        $this->requestImportForm('/activity/upload?file=' . rawurlencode($decomposed));
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertStringContainsString('id="activity"', $this->responseContent());
+    }
+
+    public function testSymbolicLinkCannotBeImported(): void
+    {
+        $file = $this->copyFixtureIntoImportDirectory(uniqid('original-', true) . '.fit');
+        $link = $this->importDirectory() . 'link-' . $file;
+        $this->temporaryImportCopies[] = $link;
+        new Filesystem()->symlink($this->importDirectory() . $file, $link);
+
+        $this->loginClient($this->Client, $this->Account, 'default');
+        $this->Client->request('GET', '/activity/upload', [
+            'file' => basename($link),
+        ]);
+
+        $this->assertStatusCode(400, $this->Client);
+        $this->assertFileExists($this->importDirectory() . $file);
     }
 
     public function testUploadActionRejectsFileNamesWithPathTraversal(): void
