@@ -165,10 +165,6 @@ class WeatherController extends AbstractController
         } elseif ($exception instanceof BadResponseException) {
             $response = $exception->getResponse();
 
-            if ($response === null) {
-                return 'request_failed';
-            }
-
             $statusCode = $response->getStatusCode();
         } else {
             return 'request_failed';
