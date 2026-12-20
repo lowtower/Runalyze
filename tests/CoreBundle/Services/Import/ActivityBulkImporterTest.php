@@ -63,9 +63,12 @@ final class ActivityBulkImporterTest extends TestCase
         $configuration = $this->createMock(ConfigurationManager::class);
         $configuration->expects($this->once())->method('getList')->with($account)
             ->willReturn(new RunalyzeConfigurationList(new FakeTranslator()));
+        $sport = $this->createConfiguredStub(Sport::class, [
+            'getId' => 1,
+        ]);
         $converter = $this->createStub(ActivityDataContainerToActivityContextConverter::class);
         $converter->method('getActivityFor')->willReturnCallback(static fn (): Training => new Training()
-            ->setAccount($account)->setSport(new Sport())->setTime(1_700_000_000));
+            ->setAccount($account)->setSport($sport)->setTime(1_700_000_000));
         $adapters = $this->createStub(ActivityContextAdapterFactory::class);
         $adapter = $this->createStub(ActivityContextAdapter::class);
         $adapter->method('isPossibleDuplicate')->willReturn(! $invalid && $index === 0, ! $invalid && $index === 1, false, false);
@@ -84,7 +87,8 @@ final class ActivityBulkImporterTest extends TestCase
             $configuration
         );
 
-        $report = $importer->import($account, ['archive.zip']);
+        $report = $importer->import($account, ['archive.zip'], 'Running');
+        $this->assertSame('Running', $sessions[2]->Metadata->getSportName());
         $this->assertSame($expected, $report->statusFor('archive.zip'));
         $this->assertSame(ActivityImportStatus::Failed, $report->statusFor('empty.zip'));
     }

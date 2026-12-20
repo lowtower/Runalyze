@@ -56,6 +56,17 @@ final class FilenameHandlerTest extends \PHPUnit\Framework\TestCase
         $this->assertFalse($HandlerB->validateInternalFilename($internalFilenameA));
     }
 
+    public function testOnlyJsonCanBeReimportedAndBothFormatsCanBeExported(): void
+    {
+        $handler = new FilenameHandler(1);
+
+        $this->assertTrue($handler->isValidImportExtension(FilenameHandler::JSON_FORMAT));
+        $this->assertFalse($handler->isValidImportExtension(FilenameHandler::SQL_FORMAT));
+        $this->assertTrue($handler->isValidExportExtension(FilenameHandler::JSON_FORMAT));
+        $this->assertTrue($handler->isValidExportExtension(FilenameHandler::SQL_FORMAT));
+        $this->assertFalse($handler->isValidExportExtension('zip'));
+    }
+
     public function testValidateFileExtension(): void
     {
         $this->assertTrue(FilenameHandler::validateFileExtension('foobar.' . FilenameHandler::JSON_FORMAT));

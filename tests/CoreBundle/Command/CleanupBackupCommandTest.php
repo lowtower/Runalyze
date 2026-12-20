@@ -48,6 +48,9 @@ final class CleanupBackupCommandTest extends TestCase
         $application = new Application();
         $application->addCommand($commands->imports(...));
         $tester = new CommandTester($application->get('runalyze:cleanup:imports'));
+        $this->assertSame(Command::SUCCESS, $tester->execute([
+            'days' => 1,
+        ]));
         $failed = $this->tempDataDirectory . '/import/activity/failed/' . str_repeat('a', 32);
         $pending = $this->tempDataDirectory . '/import/accounts/1/';
         $backup = $this->tempDataDirectory . '/backup-tool/import/';

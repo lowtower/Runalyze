@@ -126,6 +126,24 @@ final class UploadControllerTest extends AbstractFixturesAwareWebTestCase
         }
     }
 
+    public function testFailedPublicationRemovesThePrivateStagingFile(): void
+    {
+        $this->loginClient($this->Client, $this->Account, 'default');
+        $directory = $this->getPathToImportedFiles();
+        $source = $this->createTempFileWithContent('data');
+
+        try {
+            $this->Client->request('POST', '/_internal/upload', [], [
+                'qqfile' => new UploadedFile($source, str_repeat('a', 300) . '.fit', null, null, true),
+            ]);
+
+            $this->assertJsonStringEqualsJsonString('{"error":"Moving file did not work."}', (string) $this->Client->getResponse()->getContent());
+            $this->assertSame([], glob($directory . '.upload-*'));
+        } finally {
+            new Filesystem()->remove($source);
+        }
+    }
+
     public function testCollidingNormalizedNamesPreserveThePendingUpload(): void
     {
         $this->loginClient($this->Client, $this->Account, 'default');
