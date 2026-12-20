@@ -135,7 +135,7 @@ final class ActivityBulkImportCommandEquipmentTest extends TestCase
             ->willReturnCallback(function (Account $user, array $files, string $sport): array {
                 $this->assertSame('tester', $user->getUsername());
                 $this->assertSame('running', $sport);
-                $this->assertSame(['a.fit', 'b.fit', 'c.fit'], array_map('basename', $files));
+                $this->assertSame(['a.fit', 'b.fit', 'c.fit'], array_map(basename(...), $files));
 
                 return [
                     $files[0] => ActivityImportStatus::Imported,

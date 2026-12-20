@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Controller\Internal;
 
 use Normalizer;
+use Psr\Log\LoggerInterface;
+use Runalyze\Bundle\CoreBundle\Component\Tool\UploadFilename;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Services\Import\ActivityUploadDirectory;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -20,7 +22,8 @@ use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 class UploadController extends AbstractController
 {
     public function __construct(
-        private readonly ActivityUploadDirectory $uploadDirectory
+        private readonly ActivityUploadDirectory $uploadDirectory,
+        private readonly LoggerInterface $logger
     ) {}
 
     /**
@@ -35,64 +38,51 @@ class UploadController extends AbstractController
             throw $this->createAccessDeniedException();
         }
 
-        if ($request->files->has('qqfile')) {
-            $file = $request->files->get('qqfile');
+        $file = $request->files->get('qqfile');
 
-            if (! $file instanceof UploadedFile) {
-                return new JsonResponse([
-                    'error' => 'No file given.',
-                ]);
-            }
-
-            $newFileName = basename(str_replace('\\', '/', str_replace(';', '_-_', $file->getClientOriginalName())));
-
-            if (! $this->isValidFileName($newFileName)) {
-                return new JsonResponse([
-                    'error' => 'The given file name is not valid.',
-                ]);
-            }
-
-            if (class_exists('Normalizer')) {
-                $normalizedFileName = Normalizer::normalize($newFileName);
-
-                if ($normalizedFileName === false) {
-                    return new JsonResponse([
-                        'error' => 'The given file name is not valid UTF-8 and could not be normalized.',
-                    ]);
-                }
-
-                $newFileName = $normalizedFileName;
-            }
-
-            try {
-                $file->move(
-                    $this->uploadDirectory->create($account),
-                    $newFileName
-                );
-
-                return new JsonResponse([
-                    'success' => true,
-                ]);
-            } catch (FileException|IOException $fileException) {
-                return new JsonResponse([
-                    'error' => $fileException->getMessage(),
-                ]);
-            }
+        if (! $file instanceof UploadedFile) {
+            return new JsonResponse([
+                'error' => 'No file given.',
+            ]);
         }
 
-        return new JsonResponse([
-            'error' => 'No file given.',
-        ]);
-    }
+        $newFileName = UploadFilename::fromClientOriginalName(str_replace(';', '_-_', $file->getClientOriginalName()));
 
-    private function isValidFileName(string $fileName): bool
-    {
-        return
-            $fileName !== ''
-            && ! in_array($fileName, ['.', '..'], true)
-            && $fileName === basename($fileName)
-            && ! str_contains($fileName, '\\')
-            && ! str_contains($fileName, "\0")
-        ;
+        if ($newFileName === null) {
+            return new JsonResponse([
+                'error' => 'The given file name is not valid.',
+            ]);
+        }
+
+        if (class_exists('Normalizer')) {
+            $normalizedFileName = Normalizer::normalize($newFileName);
+
+            if ($normalizedFileName === false) {
+                return new JsonResponse([
+                    'error' => 'The given file name is not valid UTF-8 and could not be normalized.',
+                ]);
+            }
+
+            $newFileName = $normalizedFileName;
+        }
+
+        try {
+            $file->move(
+                $this->uploadDirectory->create($account),
+                $newFileName
+            );
+
+            return new JsonResponse([
+                'success' => true,
+            ]);
+        } catch (FileException|IOException $fileException) {
+            $this->logger->error('Activity upload failed.', [
+                'exception' => $fileException,
+            ]);
+
+            return new JsonResponse([
+                'error' => 'Moving file did not work.',
+            ]);
+        }
     }
 }

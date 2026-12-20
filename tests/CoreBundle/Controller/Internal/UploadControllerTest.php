@@ -78,6 +78,24 @@ final class UploadControllerTest extends AbstractFixturesAwareWebTestCase
         );
     }
 
+    public function testPartialUploadDoesNotExposeFilesystemDetails(): void
+    {
+        $this->loginClient($this->Client, $this->Account, 'default');
+        $path = $this->createTempFileWithContent('partial');
+
+        try {
+            $this->Client->request('POST', '/_internal/upload', [], [
+                'qqfile' => new UploadedFile($path, 'partial.fit', null, UPLOAD_ERR_PARTIAL, true),
+            ]);
+
+            $this->assertStatusCode(200, $this->Client);
+            $this->assertJsonStringEqualsJsonString('{"error":"Moving file did not work."}', (string) $this->Client->getResponse()->getContent());
+            $this->assertFileExists($path);
+        } finally {
+            new Filesystem()->remove($path);
+        }
+    }
+
     public function testUploadActionMovesUploadedFileAndReturnsSuccess(): void
     {
         $this->loginClient($this->Client, $this->Account, 'default');

@@ -389,8 +389,43 @@ final class CreateControllerTest extends AbstractFixturesAwareWebTestCase
         $this->loginClient($this->Client, $this->Account, 'default');
         $this->Client->request('GET', '/activity/upload?file=' . $fileName);
 
+        $this->assertStatusCode(400, $this->Client);
         $this->assertFileExists($foreignPath);
         $this->assertStringNotContainsString('id="activity"', $this->responseContent());
+    }
+
+    public function testInvalidUploadSelectionsLeaveValidFilesUntouched(): void
+    {
+        $file = $this->copyFixtureIntoImportDirectory(uniqid('selection-', true) . '.fit');
+        $this->loginClient($this->Client, $this->Account, 'default');
+
+        foreach ([
+            ['file' => $file, 'files' => $file],
+            ['files' => $file . ';' . $file],
+            ['files' => $file . ';missing.fit'],
+            ['file' => [$file]],
+            ['files' => [$file]],
+        ] as $query) {
+            $this->Client->request('GET', '/activity/upload', $query);
+            $this->assertStatusCode(400, $this->Client);
+            $this->assertFileExists($this->importDirectory() . $file);
+        }
+    }
+
+    public function testSymbolicLinkCannotBeImported(): void
+    {
+        $file = $this->copyFixtureIntoImportDirectory(uniqid('original-', true) . '.fit');
+        $link = $this->importDirectory() . 'link-' . $file;
+        $this->temporaryImportCopies[] = $link;
+        new Filesystem()->symlink($this->importDirectory() . $file, $link);
+
+        $this->loginClient($this->Client, $this->Account, 'default');
+        $this->Client->request('GET', '/activity/upload', [
+            'file' => basename($link),
+        ]);
+
+        $this->assertStatusCode(400, $this->Client);
+        $this->assertFileExists($this->importDirectory() . $file);
     }
 
     public function testUploadActionRejectsFileNamesWithPathTraversal(): void
