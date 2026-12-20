@@ -39,6 +39,7 @@ use Runalyze\Bundle\CoreBundle\Services\Import\ActivityCache;
 use Runalyze\Bundle\CoreBundle\Services\Import\ActivityContextAdapterFactory;
 use Runalyze\Bundle\CoreBundle\Services\Import\ActivityDataContainerFilter;
 use Runalyze\Bundle\CoreBundle\Services\Import\ActivityDataContainerToActivityContextConverter;
+use Runalyze\Bundle\CoreBundle\Services\Import\ActivityUploadDirectory;
 use Runalyze\Bundle\CoreBundle\Services\Import\ElevationCorrection;
 use Runalyze\Bundle\CoreBundle\Services\Import\FileImporter;
 use Runalyze\Bundle\CoreBundle\Services\Import\GeoTiffReader;
@@ -100,6 +101,7 @@ final class ServiceDiscoveryTest extends TestCase
             ActivityContextAdapterFactory::class,
             ActivityDataContainerFilter::class,
             ActivityDataContainerToActivityContextConverter::class,
+            ActivityUploadDirectory::class,
             ElevationCorrection::class,
             FileImporter::class,
             GeoTiffReader::class,
