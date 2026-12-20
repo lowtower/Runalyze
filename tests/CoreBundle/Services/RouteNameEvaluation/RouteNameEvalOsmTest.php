@@ -289,8 +289,8 @@ final class RouteNameEvalOsmTest extends TestCase
     {
         $logger = new RouteNameEvalOsmRecordingLogger();
         $service = $this->createServiceWithResponses([new MockResponse('Internal Server Error', [
-                'http_code' => 500,
-            ])], logger: $logger);
+            'http_code' => 500,
+        ])], logger: $logger);
 
         try {
             $service->evaluate($this->getSportRunning(), $this->createRouteWithCoordinates(20), 5.0);
