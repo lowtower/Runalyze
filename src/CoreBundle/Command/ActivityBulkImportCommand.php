@@ -18,6 +18,7 @@ use Runalyze\Bundle\CoreBundle\Services\Import\ActivityDataContainerFilter;
 use Runalyze\Bundle\CoreBundle\Services\Import\ActivityDataContainerToActivityContextConverter;
 use Runalyze\Bundle\CoreBundle\Services\Import\FileImporter;
 use Runalyze\Bundle\CoreBundle\Services\Import\FileImportResult;
+use Runalyze\Bundle\CoreBundle\Services\Import\FileImportResultCollection;
 use Runalyze\Parser\Activity\Common\Data\ActivityDataContainer;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -128,26 +129,15 @@ class ActivityBulkImportCommand extends Command
         }
 
         $it = new \FilesystemIterator($path);
+        $stagingDirectory = $this->dataDirectory . '/import/bulk-' . bin2hex(random_bytes(16));
+        $this->filesystem->mkdir($stagingDirectory, 0700);
 
-        $files = [];
-
-        foreach ($it as $fileinfo) {
-            $file = $fileinfo->getFilename();
-
-            if (! is_file($path . '/' . $file)) {
-                continue;
-            }
-
-            // TSC: do not use "'bulk-import'.uniqid()" for bulk uploads, because the filename is set in the activity title
-            // $filename = 'bulk-import'.uniqid().$file;
-            $filename = $file;
-            $this->filesystem->copy($path . '/' . $file, $this->dataDirectory . '/import/' . $filename);
-            $files[] = $this->dataDirectory . '/import/' . $filename;
+        try {
+            $importResult = $this->importStagedFiles($it, $path, $stagingDirectory);
+        } finally {
+            $this->filesystem->remove($stagingDirectory);
         }
 
-        asort($files);
-
-        $importResult = $this->fileImporter->importFiles($files);
         $importResult->completeAndFilterResults($this->activityDataContainerFilter);
 
         $defaultLocation = $this->configurationManager
@@ -210,6 +200,26 @@ class ActivityBulkImportCommand extends Command
         $output->writeln('Done.');
 
         return Command::SUCCESS;
+    }
+
+    private function importStagedFiles(\FilesystemIterator $it, string $path, string $stagingDirectory): FileImportResultCollection
+    {
+        $files = [];
+
+        foreach ($it as $fileinfo) {
+            $file = $fileinfo->getFilename();
+
+            if (! is_file($path . '/' . $file)) {
+                continue;
+            }
+
+            $this->filesystem->copy($path . '/' . $file, $stagingDirectory . '/' . $file);
+            $files[] = $stagingDirectory . '/' . $file;
+        }
+
+        asort($files);
+
+        return $this->fileImporter->importFiles($files);
     }
 
     /**
