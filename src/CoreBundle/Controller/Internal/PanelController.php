@@ -9,6 +9,8 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 #[Route(path: '/_internal/panel')]
 class PanelController extends AbstractController
@@ -21,10 +23,9 @@ class PanelController extends AbstractController
      * @throws AccessDeniedException
      */
     #[Route(path: '/sport', name: 'internal-sport-panel', methods: ['GET'])]
-    public function sportStatAction(?Account $account = null): JsonResponse
+    #[IsGranted('ROLE_USER')]
+    public function sportStatAction(#[CurrentUser] Account $account): JsonResponse
     {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-
         $today = new LocalTime()->setTime(0, 0, 0);
         $weekStart = $today->weekstart();
         $monthStart = $today->monthStart();

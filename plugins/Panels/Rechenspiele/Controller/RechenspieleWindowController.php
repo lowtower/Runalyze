@@ -22,6 +22,8 @@ use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Throwable;
 use Twig\Environment;
 
@@ -37,18 +39,14 @@ final class RechenspieleWindowController extends AbstractController
      * @throws \Symfony\Component\HttpKernel\Exception\NotFoundHttpException if the Rechenspiele panel is not installed
      */
     #[Route(path: '/plugin/RunalyzePluginPanel_Rechenspiele/window.php', name: 'rechenspiele-explanation-window', methods: ['GET', 'POST'], priority: 10)]
+    #[IsGranted('ROLE_USER')]
     public function rechenspieleWindowAction(
         Request $request,
         Environment $twig,
         RechenspieleExplanationWindowProvider $explanationWindowProvider,
-        ?Account $account = null
+        #[CurrentUser]
+        Account $account
     ): Response {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-
-        if (! $account instanceof Account) {
-            throw $this->createAccessDeniedException();
-        }
-
         if (! $this->pluginRepository->findForAccountAndKey($account, 'RunalyzePluginPanel_Rechenspiele') instanceof PluginInstallation) {
             throw $this->createNotFoundException('The Rechenspiele panel is not installed.');
         }
@@ -62,6 +60,7 @@ final class RechenspieleWindowController extends AbstractController
      * @throws Throwable if the calculations plot throws
      */
     #[Route(path: '/plugin/RunalyzePluginPanel_Rechenspiele/window.plot.php', name: 'rechenspiele-shape-window', methods: ['GET'], priority: 10)]
+    #[IsGranted('ROLE_USER')]
     public function rechenspielePlotWindowAction(
         Request $request,
         Environment $twig,
@@ -69,14 +68,9 @@ final class RechenspieleWindowController extends AbstractController
         RechenspieleShapePlotDataProvider $dataProvider,
         RechenspieleShapePlotOutputAdapter $outputAdapter,
         RechenspieleShapePlotMaximaUpdater $maximaUpdater,
-        ?Account $account = null
+        #[CurrentUser]
+        Account $account
     ): Response {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-
-        if (! $account instanceof Account) {
-            throw $this->createAccessDeniedException();
-        }
-
         if (! $this->pluginRepository->findForAccountAndKey($account, 'RunalyzePluginPanel_Rechenspiele') instanceof PluginInstallation) {
             throw $this->createNotFoundException('The Rechenspiele panel is not installed.');
         }
