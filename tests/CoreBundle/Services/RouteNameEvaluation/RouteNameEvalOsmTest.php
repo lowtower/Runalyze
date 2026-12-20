@@ -61,7 +61,6 @@ final class RouteNameEvalOsmTest extends TestCase
     {
         $this->underTest = new RouteNameEvalOsm('', '', new MockHttpClient());
         $this->coll = $this->createStub(OsmCsvDataCollection::class);
-        $this->history = $this->createHistory();
     }
 
     private function getSportRunning(): Sport
