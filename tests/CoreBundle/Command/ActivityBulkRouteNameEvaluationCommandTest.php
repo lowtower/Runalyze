@@ -64,6 +64,21 @@ final class ActivityBulkRouteNameEvaluationCommandTest extends TestCase
         $this->assertTrue($definition->hasOption('override'));
     }
 
+    public function testExecuteRejectsInvalidActivityId(): void
+    {
+        $trainingRepository = $this->createMock(TrainingRepository::class);
+        $trainingRepository->expects($this->never())
+            ->method('findForAccount');
+
+        $tester = new CommandTester($this->createCommand(trainingRepository: $trainingRepository));
+
+        $this->assertSame(1, $tester->execute([
+            'username' => 'runner',
+            'id' => '123invalid',
+        ]));
+        $this->assertStringContainsString('Invalid activity ID', $tester->getDisplay());
+    }
+
     public function testExecuteFailsForUnknownUser(): void
     {
         $accountRepository = $this->createMock(AccountRepository::class);
@@ -139,10 +154,8 @@ final class ActivityBulkRouteNameEvaluationCommandTest extends TestCase
             ->with(123, 42)
             ->willReturn($activity);
         $trainingRepository
-            ->expects($this->once())
-            ->method('getIdOfNextActivity')
-            ->with($activity)
-            ->willReturn(null);
+            ->expects($this->never())
+            ->method('getIdOfNextActivity');
 
         $activityContextAdapterFactory = $this->createMock(ActivityContextAdapterFactory::class);
         $activityContextAdapterFactory
@@ -274,10 +287,8 @@ final class ActivityBulkRouteNameEvaluationCommandTest extends TestCase
             ->with(100, 42)
             ->willReturn($activity);
         $trainingRepository
-            ->expects($this->once())
-            ->method('getIdOfNextActivity')
-            ->with($activity)
-            ->willReturn(200);
+            ->expects($this->never())
+            ->method('getIdOfNextActivity');
 
         $command = $this->createCommand(trainingRepository: $trainingRepository);
 
