@@ -23,7 +23,9 @@ final class GeonamesTest extends \PHPUnit\Framework\TestCase
     public function testHttpErrorIsStoredAsLastException(): void
     {
         $geonames = new Geonames('foobar', new MockHttpClient([
-            new MockResponse('', ['http_code' => 503]),
+            new MockResponse('', [
+                'http_code' => 503,
+            ]),
         ]));
 
         $this->assertNull($geonames->loadAltitudeData([49.444], [7.769]));
@@ -33,7 +35,9 @@ final class GeonamesTest extends \PHPUnit\Framework\TestCase
     public function testTransportErrorIsStoredAsLastException(): void
     {
         $geonames = new Geonames('foobar', new MockHttpClient([
-            new MockResponse('', ['error' => 'Connection refused']),
+            new MockResponse('', [
+                'error' => 'Connection refused',
+            ]),
         ]));
 
         $this->assertNull($geonames->loadAltitudeData([49.444], [7.769]));
