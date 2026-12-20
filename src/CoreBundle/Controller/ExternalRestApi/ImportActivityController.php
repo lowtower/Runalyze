@@ -95,7 +95,7 @@ class ImportActivityController extends AbstractController
          */
         $allfiles = $request->files->all();
         foreach ($allfiles as $file) {
-            if (! $file instanceof UploadedFile || ! $file->isValid()) {
+            if (! $file instanceof UploadedFile) {
                 return new Response('ERROR: Invalid uploaded file.' . PHP_EOL, Response::HTTP_BAD_REQUEST, [
                     'Content-Type' => 'text/plain',
                 ]);
