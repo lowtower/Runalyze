@@ -49,7 +49,11 @@ class ActivityBulkRouteNameEvaluationCommand extends Command
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $user = $this->accountRepository->loadUserByUsername($input->getArgument('username'));
-        $activityId = filter_var($input->getArgument('id'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        $activityId = filter_var($input->getArgument('id'), FILTER_VALIDATE_INT, [
+            'options' => [
+                'min_range' => 1,
+            ],
+        ]);
 
         if ($activityId === false) {
             $output->writeln('<fg=red>Invalid activity ID</>');
