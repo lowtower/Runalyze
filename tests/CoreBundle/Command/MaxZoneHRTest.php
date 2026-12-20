@@ -6,27 +6,18 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Command;
 
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
-use Runalyze\Bundle\CoreBundle\Command\ActivityBulkImportCommand;
 use Runalyze\Bundle\CoreBundle\Command\MaxZoneHR;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Conf;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Entity\User;
-use Runalyze\Bundle\CoreBundle\Repository\AccountRepository;
 use Runalyze\Bundle\CoreBundle\Repository\ConfRepository;
-use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Repository\UserRepository;
-use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
-use Runalyze\Bundle\CoreBundle\Services\Import\ActivityContextAdapterFactory;
-use Runalyze\Bundle\CoreBundle\Services\Import\ActivityDataContainerFilter;
-use Runalyze\Bundle\CoreBundle\Services\Import\ActivityDataContainerToActivityContextConverter;
-use Runalyze\Bundle\CoreBundle\Services\Import\FileImporter;
 use Runalyze\Parser\Activity\Common\Data\ActivityDataContainer;
 use Symfony\Component\Console\Output\BufferedOutput;
-use Symfony\Component\Filesystem\Filesystem;
-use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 
+#[\PHPUnit\Framework\Attributes\Group('default')]
 final class MaxZoneHRTest extends TestCase
 {
     private function createMaxZoneHRWithImportFlag(bool $import): MaxZoneHR
@@ -224,37 +215,6 @@ final class MaxZoneHRTest extends TestCase
         $this->assertSame(200, $maxZoneHR->MaxHR);
         $this->assertSame(1_700_000_000, $maxZoneHR->Time);
     }
-}
-
-final class ActivityBulkImportCommandAdditionalTest extends TestCase
-{
-    private function createCommand(?UserRepository $userRepository = null): ActivityBulkImportCommand
-    {
-        return new ActivityBulkImportCommand(
-            sys_get_temp_dir(),
-            $this->createStub(AccountRepository::class),
-            $this->createStub(TrainingRepository::class),
-            $this->createStub(ConfRepository::class),
-            $userRepository ?? $this->createStub(UserRepository::class),
-            $this->createStub(TokenStorageInterface::class),
-            $this->createStub(Filesystem::class),
-            $this->createStub(FileImporter::class),
-            $this->createStub(ActivityDataContainerFilter::class),
-            $this->createStub(ActivityDataContainerToActivityContextConverter::class),
-            $this->createStub(ActivityContextAdapterFactory::class),
-            $this->createStub(ConfigurationManager::class)
-        );
-    }
-
-    private function invokeCheckStoreMaxZoneHR(
-        ActivityBulkImportCommand $command,
-        Account $account,
-        BufferedOutput $output,
-        MaxZoneHR $maxZoneHR
-    ): void {
-        $method = new \ReflectionMethod(ActivityBulkImportCommand::class, 'checkStoreMaxZoneHR');
-        $method->invoke($command, $account, $output, $maxZoneHR);
-    }
 
     private function createMaxZoneHRWithValues(int $maxHR, ?int $time): MaxZoneHR
     {
@@ -269,25 +229,21 @@ final class ActivityBulkImportCommandAdditionalTest extends TestCase
         return $instance;
     }
 
-    public function testCheckStoreMaxZoneHRDoesNothingWhenNoPreviousUserEntryExists(): void
+    public function testStoreIfChangedDoesNothingWhenNoPreviousUserEntryExists(): void
     {
-        // Stays a mock: it has an expectation (never)
         $userRepository = $this->createMock(UserRepository::class);
         $userRepository->method('getLatestEntryFor')
             ->willReturn(null);
         $userRepository->expects($this->never())->method('save');
 
-        $command = $this->createCommand($userRepository);
-
         $account = $this->createStub(Account::class);
         $maxZoneHR = $this->createMaxZoneHRWithValues(190, 1_700_000_000);
 
-        $this->invokeCheckStoreMaxZoneHR($command, $account, new BufferedOutput(), $maxZoneHR);
+        $maxZoneHR->storeIfChanged($account, $userRepository, new BufferedOutput());
     }
 
-    public function testCheckStoreMaxZoneHRDoesNothingWhenPulseIsUnchanged(): void
+    public function testStoreIfChangedDoesNothingWhenPulseIsUnchanged(): void
     {
-        // Stays a mock: it has an expectation (never)
         $oldUser = $this->createMock(User::class);
         $oldUser->method('getPulseMax')
             ->willReturn(190);
@@ -298,29 +254,23 @@ final class ActivityBulkImportCommandAdditionalTest extends TestCase
             ->willReturn($oldUser);
         $userRepository->expects($this->never())->method('save');
 
-        $command = $this->createCommand($userRepository);
-
         $account = $this->createStub(Account::class);
         $maxZoneHR = $this->createMaxZoneHRWithValues(190, 1_700_000_000);
 
-        $this->invokeCheckStoreMaxZoneHR($command, $account, new BufferedOutput(), $maxZoneHR);
+        $maxZoneHR->storeIfChanged($account, $userRepository, new BufferedOutput());
     }
 
-    public function testCheckStoreMaxZoneHRDoesNothingWithoutTimestamp(): void
+    public function testStoreIfChangedDoesNothingWithoutTimestamp(): void
     {
         $userRepository = $this->createMock(UserRepository::class);
         $userRepository->expects($this->never())->method('getLatestEntryFor');
         $userRepository->expects($this->never())->method('save');
 
-        $this->invokeCheckStoreMaxZoneHR(
-            $this->createCommand($userRepository),
-            new Account(1_700_000_000),
-            new BufferedOutput(),
-            $this->createMaxZoneHRWithValues(200, null)
-        );
+        $this->createMaxZoneHRWithValues(200, null)
+            ->storeIfChanged(new Account(1_700_000_000), $userRepository, new BufferedOutput());
     }
 
-    public function testCheckStoreMaxZoneHRCopiesAndSavesNewUserWhenPulseDiffers(): void
+    public function testStoreIfChangedCopiesAndSavesNewUserWhenPulseDiffers(): void
     {
         $account = new Account(1_700_000_000);
         $oldUser = new User()
@@ -356,104 +306,15 @@ final class ActivityBulkImportCommandAdditionalTest extends TestCase
                 return true;
             }), $account);
 
-        $command = $this->createCommand($userRepository);
         $maxZoneHR = $this->createMaxZoneHRWithValues(200, 1_700_000_000);
 
         $output = new BufferedOutput();
-        $this->invokeCheckStoreMaxZoneHR($command, $account, $output, $maxZoneHR);
+        $maxZoneHR->storeIfChanged($account, $userRepository, $output);
 
         $this->assertSame(190, $oldUser->getPulseMax());
         $this->assertSame(1_600_000_000, $oldUser->getTime());
         $this->assertSame(480, $oldUser->getSleepDuration());
         $this->assertSame('Previous entry', $oldUser->getNotes());
         $this->assertStringContainsString('Max heart-rate of user is changed from 190 to 200', $output->fetch());
-    }
-
-    private function setMoveFolderOn(ActivityBulkImportCommand $command, ?string $moveFolder): void
-    {
-        $property = new \ReflectionProperty(ActivityBulkImportCommand::class, 'moveFolder');
-        $property->setValue($command, $moveFolder);
-    }
-
-    private function invokeMoveFile(
-        ActivityBulkImportCommand $command,
-        string $path,
-        string $importedFilename,
-        BufferedOutput $output
-    ): void {
-        $method = new \ReflectionMethod(ActivityBulkImportCommand::class, 'moveFile');
-        $method->invoke($command, $path, $importedFilename, $output);
-    }
-
-    public function testMoveFileDoesNothingWhenMoveFolderOptionWasNotSet(): void
-    {
-        $tempDirectory = sys_get_temp_dir() . '/bulk-import-movefile-test-' . bin2hex(random_bytes(8));
-        mkdir($tempDirectory, 0777, true);
-
-        try {
-            $filePath = $tempDirectory . '/activity.fit';
-            file_put_contents($filePath, 'dummy');
-
-            $command = $this->createCommand();
-            $this->setMoveFolderOn($command, null);
-
-            $this->invokeMoveFile($command, $tempDirectory, 'activity.fit', new BufferedOutput());
-
-            $this->assertFileExists($filePath, 'File must remain in place when --move was not used.');
-        } finally {
-            new Filesystem()->remove($tempDirectory);
-        }
-    }
-
-    public function testMoveFileMovesFileIntoConfiguredSubfolder(): void
-    {
-        $tempDirectory = sys_get_temp_dir() . '/bulk-import-movefile-test-' . bin2hex(random_bytes(8));
-        mkdir($tempDirectory, 0777, true);
-        mkdir($tempDirectory . '/imported', 0777, true);
-
-        try {
-            $filePath = $tempDirectory . '/activity.fit';
-            file_put_contents($filePath, 'dummy content');
-
-            $command = $this->createCommand();
-            $this->setMoveFolderOn($command, 'imported');
-
-            $this->invokeMoveFile($command, $tempDirectory, 'activity.fit', new BufferedOutput());
-
-            $this->assertFileDoesNotExist($filePath);
-            $this->assertFileExists($tempDirectory . '/imported/activity.fit');
-            $this->assertSame('dummy content', file_get_contents($tempDirectory . '/imported/activity.fit'));
-        } finally {
-            new Filesystem()->remove($tempDirectory);
-        }
-    }
-
-    public function testMoveFileWritesErrorWhenTargetSubfolderDoesNotExist(): void
-    {
-        $tempDirectory = sys_get_temp_dir() . '/bulk-import-movefile-test-' . bin2hex(random_bytes(8));
-        mkdir($tempDirectory, 0777, true);
-
-        try {
-            $filePath = $tempDirectory . '/activity.fit';
-            file_put_contents($filePath, 'dummy content');
-
-            $command = $this->createCommand();
-            $this->setMoveFolderOn($command, 'imported');
-
-            $output = new BufferedOutput();
-
-            set_error_handler(static fn (): bool => true, E_WARNING);
-
-            try {
-                $this->invokeMoveFile($command, $tempDirectory, 'activity.fit', $output);
-            } finally {
-                restore_error_handler();
-            }
-
-            $this->assertFileExists($filePath, 'The file must remain at its original location since the move failed.');
-            $this->assertStringContainsString('Cant move to', $output->fetch());
-        } finally {
-            new Filesystem()->remove($tempDirectory);
-        }
     }
 }

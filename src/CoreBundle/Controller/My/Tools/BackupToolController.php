@@ -110,10 +110,9 @@ class BackupToolController extends AbstractController
                 throw new TooManyRequestsHttpException(gmdate('D, d M Y H:i:s', $limit->getRetryAfter()->getTimestamp()) . ' GMT');
             }
 
-            $formdata = $request->request->all($form->getName());
             $this->messageBus->dispatch(new BackupGenerationMessage(
                 $account->getId(),
-                $formdata['fileFormat']
+                $form->get('fileFormat')->getData()
             ));
 
             // The template only checks whether this flash message is present, never its value.

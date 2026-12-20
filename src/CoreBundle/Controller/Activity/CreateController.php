@@ -5,6 +5,7 @@ namespace Runalyze\Bundle\CoreBundle\Controller\Activity;
 use LogicException;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPreview;
+use Runalyze\Bundle\CoreBundle\Component\Tool\UploadFilename;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Raceresult;
 use Runalyze\Bundle\CoreBundle\Entity\Route as RouteEntity;
@@ -20,6 +21,7 @@ use Runalyze\Bundle\CoreBundle\Services\Import\ActivityCache;
 use Runalyze\Bundle\CoreBundle\Services\Import\ActivityContextAdapterFactory;
 use Runalyze\Bundle\CoreBundle\Services\Import\ActivityDataContainerFilter;
 use Runalyze\Bundle\CoreBundle\Services\Import\ActivityDataContainerToActivityContextConverter;
+use Runalyze\Bundle\CoreBundle\Services\Import\ActivityUploadDirectory;
 use Runalyze\Bundle\CoreBundle\Services\Import\FileImporter;
 use Runalyze\Bundle\CoreBundle\Services\Import\FileImportResultCollection;
 use Runalyze\Parser\Activity\Common\Data\ActivityDataContainer;
@@ -47,7 +49,8 @@ class CreateController extends AbstractController
         private readonly ActivityCache $activityCache,
         private readonly TranslatorInterface $translator,
         private readonly ActivityContextAdapterFactory $activityContextAdapterFactory,
-        private readonly AutomaticReloadFlagSetter $automaticReloadFlagSetter
+        private readonly AutomaticReloadFlagSetter $automaticReloadFlagSetter,
+        private readonly ActivityUploadDirectory $uploadDirectory
     ) {}
 
     #[Route(path: '/activity/add', name: 'activity-add', methods: ['GET'])]
@@ -67,44 +70,57 @@ class CreateController extends AbstractController
         return $this->getUploadFormResponse();
     }
 
+    /**
+     * @throws AccessDeniedException
+     * @throws BadRequestHttpException
+     */
     #[Route(path: '/activity/upload', name: 'activity-upload', methods: ['GET', 'POST'])]
     public function uploadAction(Request $request, ?Account $account = null): Response
     {
         $this->denyAccessUnlessGranted('ROLE_USER');
 
-        $importResult = null;
+        if (! $account instanceof Account) {
+            throw $this->createAccessDeniedException();
+        }
+
+        if ($request->query->has('file') && $request->query->has('files')) {
+            throw new BadRequestHttpException('Ambiguous activity upload.');
+        }
 
         if ($request->query->has('file')) {
-            $importer = $this->fileImporter;
-
-            $importResult = $importer->importSingleFile($this->getImportFilePath($request->query->get('file')));
+            $path = $this->getImportFilePath($account, $request->query->getString('file'));
+            $results = $this->fileImporter->importSingleFile($path);
         } elseif ($request->query->has('files')) {
-            $importer = $this->fileImporter;
-            $importResult = $importer->importFiles(
-                array_map($this->getImportFilePath(...), explode(';', $request->query->get('files')))
-            );
+            $names = explode(';', $request->query->getString('files'));
+            $paths = array_map(fn (string $name): string => $this->getImportFilePath($account, $name), $names);
+            if (count($paths) !== count(array_unique($paths))) {
+                throw new BadRequestHttpException('Duplicate activity upload.');
+            }
+
+            $results = $this->fileImporter->importFiles($paths);
+        } else {
+            return $this->getUploadFormResponse();
         }
 
-        if ($importResult instanceof FileImportResultCollection) {
-            return $this->getResponseForImportResults($importResult, $account, $request);
-        }
-
-        return $this->getUploadFormResponse();
+        return $this->getResponseForImportResults($results, $account, $request);
     }
 
-    private function getImportFilePath(string $fileName): string
+    /**
+     * @throws BadRequestHttpException
+     */
+    private function getImportFilePath(Account $account, string $fileName): string
     {
-        if (
-            $fileName === ''
-            || in_array($fileName, ['.', '..'], true)
-            || $fileName !== basename($fileName)
-            || str_contains($fileName, '\\')
-            || str_contains($fileName, "\0")
-        ) {
+        $fileName = UploadFilename::normalize($fileName);
+        if ($fileName === null || UploadFilename::fromClientOriginalName($fileName) !== $fileName) {
             throw new BadRequestHttpException('Invalid import file name.');
         }
 
-        return $this->getParameter('app.data_directory') . '/import/' . $fileName;
+        $path = $this->uploadDirectory->path($account) . '/' . $fileName;
+        if (! is_file($path) || is_link($path)) {
+            throw new BadRequestHttpException('Invalid or expired activity upload.');
+        }
+
+        return $path;
     }
 
     protected function getResponseForImportResults(FileImportResultCollection $results, ?Account $account = null, ?Request $request = null): Response
@@ -170,7 +186,7 @@ class CreateController extends AbstractController
 
         foreach ($results as $result) {
             if ($result->isFailed()) {
-                $errors[] = sprintf('%s: %s', $result->getOriginalFileName(), $result->getException()->getMessage());
+                $errors[] = sprintf('%s: %s', basename($result->getOriginalFileName()), $result->getException()->getMessage());
             } else {
                 foreach ($result->getContainer() as $container) {
                     $activity = $this->containerToActivity($container, $account);

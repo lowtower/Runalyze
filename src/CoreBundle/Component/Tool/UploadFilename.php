@@ -4,8 +4,17 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Tool;
 
+use Normalizer;
+
 final class UploadFilename
 {
+    public static function normalize(string $fileName): ?string
+    {
+        $normalized = class_exists(Normalizer::class) ? Normalizer::normalize($fileName) : $fileName;
+
+        return $normalized === false ? null : $normalized;
+    }
+
     public static function fromClientOriginalName(string $originalName): ?string
     {
         $fileName = basename(str_replace('\\', '/', $originalName));

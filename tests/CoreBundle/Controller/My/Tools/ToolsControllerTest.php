@@ -487,6 +487,10 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertInstanceOf(PosterGenerationMessage::class, $message);
         $this->assertSame($this->Account->getId(), $message->getAccountId());
         $this->assertSame($year, $message->getYear());
+        $this->assertSame($runningSport->getId(), $message->getSportId());
+        $this->assertSame('4000', $message->getSize());
+        $this->assertSame(['heatmap'], $message->getTypes());
+        $this->assertSame('Test', $message->getTitle());
     }
 
     public function testPosterRateLimitBlocksAdditionalJobsButAllowsReadingThePosterPage(): void
@@ -505,6 +509,19 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
         $client->request('POST', '/my/tools/poster', $this->posterFormData($token, $yearOptionValue, 'invalid'));
         $this->assertStatusCode(200, $client);
         $this->assertCount(0, $this->getTransportFromClientKernel($client)->getSent());
+
+        foreach ([
+            'postertype' => [],
+            'size' => '',
+            'title' => 'Twelve chars',
+            'trackColor' => 'invalid',
+        ] as $field => $value) {
+            $data = $this->posterFormData($token, $yearOptionValue, $sportOptionValue);
+            $data['poster'][$field] = $value;
+            $client->request('POST', '/my/tools/poster', $data);
+            $this->assertStatusCode(200, $client);
+            $this->assertCount(0, $this->getTransportFromClientKernel($client)->getSent());
+        }
 
         for ($attempt = 0; $attempt < 10; ++$attempt) {
             $client->request('POST', '/my/tools/poster', $this->posterFormData($token, $yearOptionValue, $sportOptionValue));
