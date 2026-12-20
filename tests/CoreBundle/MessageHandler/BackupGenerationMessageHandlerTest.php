@@ -217,7 +217,11 @@ final class BackupGenerationMessageHandlerTest extends KernelTestCase
 
         $result = $this->createStub(\Doctrine\DBAL\Result::class);
         $result->method('iterateAssociative')->willReturn((static function (): \Generator {
-            yield ['id' => 1, 'accountid' => 1, 'value' => 'test'];
+            yield [
+                'id' => 1,
+                'accountid' => 1,
+                'value' => 'test',
+            ];
         })());
         $result->method('free');
 
@@ -268,7 +272,11 @@ final class BackupGenerationMessageHandlerTest extends KernelTestCase
                 $this->throwException(new PDOException('First run fails')),
                 $this->createConfiguredMock(\Doctrine\DBAL\Result::class, [
                     'iterateAssociative' => (static function (): \Generator {
-                        yield ['id' => 1, 'accountid' => 1, 'value' => 'test'];
+                        yield [
+                            'id' => 1,
+                            'accountid' => 1,
+                            'value' => 'test',
+                        ];
                     })(),
                     'free' => null,
                 ])
