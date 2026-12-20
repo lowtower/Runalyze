@@ -101,7 +101,7 @@ final class ImportActivityControllerTest extends AbstractFixturesAwareWebTestCas
     }
 
     /**
-     * @param UploadedFile[] $files
+     * @param array<string, UploadedFile|array<string, UploadedFile>> $files
      * @param string|null $password null sends no credentials at all
      */
     private function requestImport(array $files = [], ?string $password = self::PASSWORD): void
@@ -249,6 +249,19 @@ final class ImportActivityControllerTest extends AbstractFixturesAwareWebTestCas
         $this->requestImportOfTwoFilesWithTheSameName();
 
         $this->assertStatusCode(500, $this->Client);
+        $this->assertSame([], $this->findTemporaryUploadDirectoriesOfAccount());
+    }
+
+    public function testPostImportActivityRejectsNestedUploads(): void
+    {
+        $this->requestImport([
+            'files' => [
+                'activity' => $this->makeUploadedFitFile(),
+            ],
+        ]);
+
+        $this->assertStatusCode(400, $this->Client);
+        $this->assertStringContainsString('Invalid uploaded file', (string) $this->Client->getResponse()->getContent());
         $this->assertSame([], $this->findTemporaryUploadDirectoriesOfAccount());
     }
 
