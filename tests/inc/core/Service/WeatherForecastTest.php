@@ -36,7 +36,7 @@ final class WeatherForecastTest extends \PHPUnit\Framework\TestCase
             [
                 new DatabaseCache($databaseCache),
                 $openWeatherMap,
-                new MeteostatNet('', null, new \GuzzleHttp\Client()),
+                new MeteostatNet('', null, new MockHttpClient()),
             ],
             $databaseCache
         );
