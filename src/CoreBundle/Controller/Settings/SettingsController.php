@@ -33,6 +33,8 @@ use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 class SettingsController extends AbstractController
@@ -61,14 +63,9 @@ class SettingsController extends AbstractController
      * @throws BadRequestHttpException
      */
     #[Route(path: '/settings/activity-form/field-visibility', name: 'settings-activity-form-field-visibility', methods: ['POST'])]
-    public function activityFormFieldVisibilityAction(Request $request): Response
+    #[IsGranted('ROLE_USER')]
+    public function activityFormFieldVisibilityAction(Request $request, #[CurrentUser] Account $account): Response
     {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-        $account = $this->getUser();
-        if (! $account instanceof Account) {
-            throw $this->createAccessDeniedException();
-        }
-
         if (! $this->isCsrfTokenValid('activity-form-field-visibility', $request->request->getString('_token'))) {
             throw $this->createAccessDeniedException('Invalid CSRF token.');
         }
@@ -93,14 +90,9 @@ class SettingsController extends AbstractController
      * @throws BadRequestHttpException
      */
     #[Route(path: '/settings/activity-view/map-layer', name: 'settings-activity-view-map-layer', methods: ['POST'])]
-    public function activityViewMapLayerAction(Request $request): Response
+    #[IsGranted('ROLE_USER')]
+    public function activityViewMapLayerAction(Request $request, #[CurrentUser] Account $account): Response
     {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-        $account = $this->getUser();
-        if (! $account instanceof Account) {
-            throw $this->createAccessDeniedException();
-        }
-
         if (! $this->isCsrfTokenValid('activity-view-map-layer', $request->request->getString('_token'))) {
             throw $this->createAccessDeniedException('Invalid CSRF token.');
         }
