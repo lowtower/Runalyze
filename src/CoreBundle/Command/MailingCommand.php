@@ -141,6 +141,14 @@ class MailingCommand extends Command
 
     protected function validateInput(InputInterface $input, OutputInterface $output): bool
     {
+        foreach (array_keys(self::TIMESTAMP_FILTERS) as $option) {
+            $value = $input->getOption($option);
+
+            if (! $this->checkValidation($this->validateLifetime($value), $output, sprintf('Option --%s must be a timestamp.', $option))) {
+                return false;
+            }
+        }
+
         return $this->checkValidation($this->validateTemplate((string) $input->getArgument('template')), $output, 'Template must exist in /data/views/mail/custom.')
                && $this->checkValidation($this->validateSubject($input->getOption('subject')), $output, 'Subject must not be empty.')
                && $this->checkValidation($this->validateLanguage($input->getOption('lang')), $output, 'Language keys must be alphabetic strings.')
@@ -163,8 +171,17 @@ class MailingCommand extends Command
 
     protected function validateTemplate(string $templateName): bool
     {
-        return $templateName !== ''
-            && is_file($this->dataDirectory . '/views' . self::CUSTOM_MAIL_DIRECTORY . $templateName);
+        $directory = realpath($this->dataDirectory . '/views' . self::CUSTOM_MAIL_DIRECTORY);
+
+        if ($directory === false || $templateName === '') {
+            return false;
+        }
+
+        $template = realpath($directory . DIRECTORY_SEPARATOR . $templateName);
+
+        return $template !== false
+            && str_starts_with($template, $directory . DIRECTORY_SEPARATOR)
+            && is_file($template);
     }
 
     protected function validateSubject(mixed $subject): bool
