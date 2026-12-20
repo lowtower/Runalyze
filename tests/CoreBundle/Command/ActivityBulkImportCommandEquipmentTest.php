@@ -101,7 +101,7 @@ final class ActivityBulkImportCommandEquipmentTest extends TestCase
 
         try {
             $this->expectException(RuntimeException::class);
-            $this->expectExceptionMessage('Import failed');
+            $this->expectExceptionMessageIsOrContains('Import failed');
             $tester->execute([
                 'username' => 'runner',
                 'path' => $directory . '/source',
