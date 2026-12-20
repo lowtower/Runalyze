@@ -25,6 +25,8 @@ use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 #[Route(path: '/my/tools/backup')]
 class BackupToolController extends AbstractController
@@ -60,10 +62,9 @@ class BackupToolController extends AbstractController
     #[Route(path: '/download/{filename}', name: 'tools-backup-download', requirements: [
         'filename' => \Symfony\Component\Routing\Requirement\Requirement::CATCH_ALL,
     ], methods: ['GET'])]
-    public function downloadBackupAction(string $filename, ?Account $account = null): BinaryFileResponse
+    #[IsGranted('ROLE_USER')]
+    public function downloadBackupAction(string $filename, #[CurrentUser] Account $account): BinaryFileResponse
     {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-
         $fileSystem = new Filesystem();
         $fileHandler = new FilenameHandler($account->getId());
         $filePath = $this->getPathToBackupFiles();
@@ -92,14 +93,13 @@ class BackupToolController extends AbstractController
      * @throws TooManyRequestsHttpException if the account's backup generation quota is exhausted
      */
     #[Route(path: '', name: 'tools-backup', methods: ['GET', 'POST'])]
+    #[IsGranted('ROLE_USER')]
     public function backupAction(
         Request $request,
         #[Target('backup_generation_account')]
         RateLimiterFactoryInterface $limiter,
-        ?Account $account = null
+        #[CurrentUser] Account $account
     ): RedirectResponse|Response {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-
         $form = $this->createForm(BackupExportType::class);
         $form->handleRequest($request);
 
