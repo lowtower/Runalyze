@@ -231,6 +231,14 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
             $this->Client->request('GET', $url);
             $this->assertStatusCode(405, $this->Client);
 
+            $token = $this->panelWriteToken();
+            $this->Client->request('POST', $url . '?_token=' . rawurlencode($token));
+            $this->assertStatusCode(403, $this->Client);
+            $this->Client->jsonRequest('POST', $url, [
+                '_token' => $token,
+            ]);
+            $this->assertStatusCode(403, $this->Client);
+
             foreach ([[], [
                 '_token' => 'invalid',
             ]] as $parameters) {

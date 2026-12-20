@@ -9,6 +9,7 @@ use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Notification;
 use Runalyze\Bundle\CoreBundle\Repository\NotificationRepository;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
+use Runalyze\Model\Account\UserRole;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
@@ -131,6 +132,34 @@ final class NotificationsControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertTrue($this->reloadNotification($id)->wasRead());
     }
 
+    public function testReadAllUsesTheImpersonatedAccountUntilTheAdminExits(): void
+    {
+        $admin = $this->getEmptyAccount()->setRole(UserRole::ROLE_ADMIN);
+        $this->Account->setAllowSupport(true);
+        $this->getEntityManager()->flush();
+        $adminId = $this->insertMessageFor($admin);
+        $userId = $this->insertMessageFor($this->Account);
+        $this->loginClient($this->Client, $admin, 'default');
+
+        $this->Client->request('GET', '/dashboard?_switch_user=' . $this->Account->getUsername());
+        $this->assertStatusCode(302, $this->Client);
+        $this->Client->request('POST', '/_internal/notifications/read/all', [
+            '_token' => $this->readToken($this->Client),
+            'account' => $admin->getId(),
+        ]);
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertTrue($this->reloadNotification($userId)->wasRead());
+        $this->assertFalse($this->reloadNotification($adminId)->wasRead());
+
+        $this->Client->request('GET', '/dashboard?_switch_user=_exit');
+        $this->assertStatusCode(302, $this->Client);
+        $this->Client->request('POST', '/_internal/notifications/read/all', [
+            '_token' => $this->readToken($this->Client),
+        ]);
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertTrue($this->reloadNotification($adminId)->wasRead());
+    }
+
     public function testReadActionsRejectGetAndInvalidCsrfTokensWithoutChangingNotifications(): void
     {
         $id = $this->insertMessageFor($this->Account);
@@ -139,6 +168,15 @@ final class NotificationsControllerTest extends AbstractFixturesAwareWebTestCase
         foreach (['/_internal/notifications/read/all', '/_internal/notifications/read/' . $id] as $url) {
             $client->request('GET', $url);
             $this->assertStatusCode(405, $client);
+            $this->assertFalse($this->reloadNotification($id)->wasRead());
+
+            $token = $this->readToken($client);
+            $client->request('POST', $url . '?_token=' . rawurlencode($token));
+            $this->assertStatusCode(403, $client);
+            $client->jsonRequest('POST', $url, [
+                '_token' => $token,
+            ]);
+            $this->assertStatusCode(403, $client);
             $this->assertFalse($this->reloadNotification($id)->wasRead());
 
             foreach ([[], [
