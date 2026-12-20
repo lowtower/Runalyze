@@ -202,6 +202,131 @@ final class BackupGenerationMessageHandlerTest extends KernelTestCase
         }
     }
 
+    public function testConsecutiveAccountsAreHandledIndependently(): void
+    {
+        $accountA = $this->createConfiguredMock(Account::class, [
+            'getId' => 1,
+        ]);
+        $accountB = $this->createConfiguredMock(Account::class, [
+            'getId' => 2,
+        ]);
+
+        $accountRepository = $this->createMock(AccountRepository::class);
+        $accountRepository->expects($this->exactly(2))
+            ->method('find')
+            ->willReturnMap([
+                [1, $accountA],
+                [2, $accountB],
+            ]);
+
+        $connection = $this->createMock(Connection::class);
+        $connection->expects($this->exactly(40))
+            ->method('executeQuery')
+            ->willReturnCallback(function (): \Doctrine\DBAL\Result {
+                $result = $this->createStub(\Doctrine\DBAL\Result::class);
+                $result->method('iterateAssociative')->willReturn((static function (): \Generator {
+                    yield [
+                        'id' => 1,
+                        'accountid' => 1,
+                        'value' => 'test',
+                    ];
+                })());
+
+                return $result;
+            });
+
+        $notificationRepository = $this->createMock(NotificationRepository::class);
+        $notificationRepository->expects($this->exactly(2))->method('save');
+
+        $accountMailer = $this->createMock(AccountMailer::class);
+        $accountMailer->expects($this->exactly(2))->method('sendBackupGeneratedTo');
+
+        $filesystem = new Filesystem();
+        $directory = sys_get_temp_dir() . '/runalyze-backup-test-' . bin2hex(random_bytes(8));
+        $filesystem->mkdir($directory . '/backup-tool/backup');
+
+        try {
+            $handler = $this->createHandler(
+                accountRepository: $accountRepository,
+                notificationRepository: $notificationRepository,
+                accountMailer: $accountMailer,
+                connection: $connection,
+                dataDirectory: $directory
+            );
+
+            $handler(new BackupGenerationMessage(1, 'json'));
+            $handler(new BackupGenerationMessage(2, 'json'));
+
+            $this->assertCount(2, glob($directory . '/backup-tool/backup/*.json.gz'));
+        } finally {
+            $filesystem->remove($directory);
+        }
+    }
+
+    public function testFailureDoesNotPreventSubsequentSuccessfulInvocation(): void
+    {
+        $account = $this->createConfiguredMock(Account::class, [
+            'getId' => 1,
+        ]);
+
+        $accountRepository = $this->createStub(AccountRepository::class);
+        $accountRepository->method('find')->willReturn($account);
+
+        $callCount = 0;
+        $connection = $this->createMock(Connection::class);
+        $connection->expects($this->exactly(21))
+            ->method('executeQuery')
+            ->willReturnCallback(function () use (&$callCount): \Doctrine\DBAL\Result {
+                ++$callCount;
+                if ($callCount === 1) {
+                    throw new PDOException('First run fails');
+                }
+
+                $result = $this->createStub(\Doctrine\DBAL\Result::class);
+                $result->method('iterateAssociative')->willReturn((static function (): \Generator {
+                    yield [
+                        'id' => 1,
+                        'accountid' => 1,
+                        'value' => 'test',
+                    ];
+                })());
+
+                return $result;
+            });
+
+        $notificationRepository = $this->createMock(NotificationRepository::class);
+        $notificationRepository->expects($this->once())->method('save');
+
+        $accountMailer = $this->createMock(AccountMailer::class);
+        $accountMailer->expects($this->once())->method('sendBackupGeneratedTo');
+
+        $filesystem = new Filesystem();
+        $directory = sys_get_temp_dir() . '/runalyze-backup-test-' . bin2hex(random_bytes(8));
+        $filesystem->mkdir($directory . '/backup-tool/backup');
+
+        try {
+            $handler = $this->createHandler(
+                accountRepository: $accountRepository,
+                notificationRepository: $notificationRepository,
+                accountMailer: $accountMailer,
+                connection: $connection,
+                dataDirectory: $directory
+            );
+
+            try {
+                $handler(new BackupGenerationMessage(1, 'json'));
+                $this->fail('Expected PDOException was not thrown');
+            } catch (PDOException) {
+            }
+
+            $handler(new BackupGenerationMessage(1, 'json'));
+
+            $this->assertCount(1, glob($directory . '/backup-tool/backup/*.json.gz'));
+        } finally {
+            $filesystem->remove($directory);
+        }
+    }
+
     private function readBackup(string $pattern): string
     {
         $files = glob($pattern);
