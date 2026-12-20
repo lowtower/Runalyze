@@ -50,7 +50,8 @@ class ImportActivityController extends AbstractController
 
     public function __construct(
         private readonly KernelInterface $kernel,
-        private readonly LoggerInterface $logger
+        private readonly LoggerInterface $logger,
+        private readonly Filesystem $filesystem
     ) {}
 
     /**
@@ -93,6 +94,14 @@ class ImportActivityController extends AbstractController
          * )
          */
         $allfiles = $request->files->all();
+        foreach ($allfiles as $file) {
+            if (! $file instanceof UploadedFile || ! $file->isValid()) {
+                return new Response('ERROR: Invalid uploaded file.' . PHP_EOL, Response::HTTP_BAD_REQUEST, [
+                    'Content-Type' => 'text/plain',
+                ]);
+            }
+        }
+
         $allfilesCount = count($allfiles);
 
         $uploadDir = $this->createUploadDir($username);
@@ -173,10 +182,10 @@ class ImportActivityController extends AbstractController
 
     private function createUploadDir(string $username): ?string
     {
-        $tmpDir = rtrim(sys_get_temp_dir(), DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . uniqid($username . '_', true);
+        $tmpDir = rtrim(sys_get_temp_dir(), DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . $username . '_' . bin2hex(random_bytes(16));
 
         try {
-            new Filesystem()->mkdir($tmpDir);
+            $this->filesystem->mkdir($tmpDir, 0700);
         } catch (IOException $ioException) {
             $this->logger->error('Temporary upload directory could not be created.', [
                 'directory' => $tmpDir,
@@ -192,7 +201,7 @@ class ImportActivityController extends AbstractController
     private function removeUploadDir(string $uploadDir): void
     {
         try {
-            new Filesystem()->remove($uploadDir);
+            $this->filesystem->remove($uploadDir);
         } catch (IOException $ioException) {
             $this->logger->warning('Temporary upload directory could not be removed.', [
                 'directory' => $uploadDir,
@@ -227,18 +236,6 @@ class ImportActivityController extends AbstractController
 
         // cleanup: remove uploaded files
         $result = $result . 'Cleanup temp folder and uploaded files.' . PHP_EOL;
-        foreach ($allfiles as $key => $v) {
-            $f = $uploadDir . DIRECTORY_SEPARATOR . $fileNames[$key];
-            if (! unlink($f)) {
-                $result = $result . 'WARNING: Can not remove file ' . $f . PHP_EOL;
-            }
-        }
-
-        // cleanup: remove temp created folder
-        if (! rmdir($uploadDir)) {
-            $result = $result . 'WARNING: Can not remove upload-folder ' . $uploadDir . PHP_EOL;
-        }
-
         return $result . PHP_EOL;
     }
 
