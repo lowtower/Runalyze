@@ -90,10 +90,10 @@ class RouteNameEvalOsm implements RouteNameEval, LoggerAwareInterface
         return null;
     }
 
-    /**
-     * @throws \\Exception
-     */
     // routeId can be null in case of new import
+    /**
+     * @throws \Exception
+     */
     private function request(?int $routeId, string $payload): string
     {
         $this->logger->debug(sprintf('RouteNameEvalOsm: Request for routeId=%d to url=%s with payload: %s', $routeId, $this->Url, $payload));
