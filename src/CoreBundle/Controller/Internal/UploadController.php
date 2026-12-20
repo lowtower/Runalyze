@@ -9,7 +9,6 @@ use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Services\Import\ActivityUploadDirectory;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Filesystem\Exception\IOException;
-use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpFoundation\File\Exception\FileException;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -82,64 +81,6 @@ class UploadController extends AbstractController
         return new JsonResponse([
             'error' => 'No file given.',
         ]);
-    }
-
-    /**
-     * @throws AccessDeniedException
-     */
-    #[Route(path: '/tcx', name: 'internal-activity-upload-tcx', methods: ['GET', 'POST'])]
-    public function ajaxSaveTcxAction(Request $request, ?Account $account = null): JsonResponse
-    {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-
-        if (! $account instanceof Account) {
-            throw $this->createAccessDeniedException();
-        }
-
-        $activityId = $request->request->all()['activityId'] ?? null;
-        $data = $request->request->all()['data'] ?? null;
-
-        if (! is_string($activityId) || ! is_string($data) || $activityId === '' || $data === '') {
-            return new JsonResponse([
-                'error' => 'No data given.',
-            ]);
-        }
-
-        if (! $this->isValidFileName($activityId)) {
-            return new JsonResponse([
-                'error' => 'The given activity id is not valid.',
-            ]);
-        }
-
-        $filesystem = new Filesystem();
-        $fileName = $activityId . '.tcx';
-
-        if (class_exists('Normalizer')) {
-            $normalizedFileName = Normalizer::normalize($fileName);
-
-            if ($normalizedFileName === false) {
-                return new JsonResponse([
-                    'error' => 'The given file name is not valid UTF-8 and could not be normalized.',
-                ]);
-            }
-
-            $fileName = $normalizedFileName;
-        }
-
-        try {
-            $filesystem->appendToFile(
-                $this->uploadDirectory->create($account) . '/' . $fileName,
-                $data
-            );
-
-            return new JsonResponse([
-                'success' => true,
-            ]);
-        } catch (IOException $ioException) {
-            return new JsonResponse([
-                'error' => $ioException->getMessage(),
-            ]);
-        }
     }
 
     private function isValidFileName(string $fileName): bool
