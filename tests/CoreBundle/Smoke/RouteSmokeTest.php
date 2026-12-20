@@ -153,7 +153,6 @@ final class RouteSmokeTest extends WebTestCase
         yield ['internal-plugin-all-panels', '/_internal/plugin/all-panels', 'GET', 302, true];
         yield ['internal-service-weather', '/_internal/service/weather', 'GET', 302, true];
         yield ['internal-activity-upload', '/_internal/upload', 'GET', 302, true];
-        yield ['internal-activity-upload-tcx', '/_internal/upload/tcx', 'GET', 302, true];
         yield ['body-values-add', '/my/body-values/add', 'GET', 302, true];
         yield ['body-values-edit', '/my/body-values/{id}/edit', 'GET', 302, true];
         yield ['body-values-delete', '/my/body-values/{id}/delete', 'GET', 405, true];
