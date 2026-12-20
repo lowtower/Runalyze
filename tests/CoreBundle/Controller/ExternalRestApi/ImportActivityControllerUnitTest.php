@@ -67,7 +67,8 @@ final class ImportActivityControllerUnitTest extends TestCase
 
         $controller = new ImportActivityController(
             $this->createStub(KernelInterface::class),
-            $logger ?? $this->logger
+            $logger ?? $this->logger,
+            new Filesystem()
         );
         $controller->setContainer($container);
 
