@@ -48,7 +48,9 @@ final class UploadControllerTest extends AbstractFixturesAwareWebTestCase
             ]);
 
             $this->isSuccessful($this->Client->getResponse());
-            $this->assertSame(['error' => 'No file given.'], json_decode($this->Client->getResponse()->getContent(), true));
+            $this->assertSame([
+                'error' => 'No file given.',
+            ], json_decode($this->Client->getResponse()->getContent(), true));
             $this->assertFileExists($sourcePath);
         } finally {
             new Filesystem()->remove($sourcePath);
@@ -64,7 +66,9 @@ final class UploadControllerTest extends AbstractFixturesAwareWebTestCase
         ]);
 
         $this->isSuccessful($this->Client->getResponse());
-        $this->assertSame(['error' => 'No data given.'], json_decode($this->Client->getResponse()->getContent(), true));
+        $this->assertSame([
+            'error' => 'No data given.',
+        ], json_decode($this->Client->getResponse()->getContent(), true));
     }
 
     public function testUploadActionRequiresAuthentication(): void
