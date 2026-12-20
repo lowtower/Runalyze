@@ -19,7 +19,8 @@ use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
-use Symfony\Component\Security\Core\Exception\AccessDeniedException;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 class ImportActivityController extends AbstractController
 {
@@ -33,18 +34,10 @@ class ImportActivityController extends AbstractController
         private readonly Filesystem $filesystem
     ) {}
 
-    /**
-     * @throws AccessDeniedException
-     */
     #[Route(path: '/api/import/activity', methods: ['POST'])]
-    public function postImportActivity(Request $request, ?Account $account = null): Response
+    #[IsGranted('ROLE_USER')]
+    public function postImportActivity(Request $request, #[CurrentUser] Account $account): Response
     {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-
-        if (! $account instanceof Account) {
-            throw $this->createAccessDeniedException();
-        }
-
         $files = $request->files->all();
         foreach ($files as $file) {
             if (! $file instanceof UploadedFile) {

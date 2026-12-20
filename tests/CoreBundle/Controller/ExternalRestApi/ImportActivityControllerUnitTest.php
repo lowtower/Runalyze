@@ -12,26 +12,18 @@ use Runalyze\Bundle\CoreBundle\Controller\ExternalRestApi\ImportActivityControll
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Services\Import\ActivityBulkImporter;
 use RuntimeException;
-use Symfony\Component\DependencyInjection\Container;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpFoundation\File\Exception\FileException;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
-use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 
 #[\PHPUnit\Framework\Attributes\Group('default')]
 final class ImportActivityControllerUnitTest extends TestCase
 {
     private const string USERNAME = 'unit_test_user';
 
-    // Stubs by default. Tests that need expects() on the logger or a
-    // different authorizationChecker behavior build their own and pass
-    // them to createController().
     private LoggerInterface&Stub $logger;
-
-    private AuthorizationCheckerInterface&Stub $authorizationChecker;
 
     private ImportActivityController $controller;
 
@@ -43,10 +35,6 @@ final class ImportActivityControllerUnitTest extends TestCase
     protected function setUp(): void
     {
         $this->logger = $this->createStub(LoggerInterface::class);
-
-        $this->authorizationChecker = $this->createStub(AuthorizationCheckerInterface::class);
-        $this->authorizationChecker->method('isGranted')
-            ->willReturn(true);
 
         $this->controller = $this->createController();
     }
@@ -61,20 +49,13 @@ final class ImportActivityControllerUnitTest extends TestCase
 
     private function createController(
         ?LoggerInterface $logger = null,
-        ?AuthorizationCheckerInterface $authorizationChecker = null,
         ?ActivityBulkImporter $importer = null
     ): ImportActivityController {
-        $container = new Container();
-        $container->set('security.authorization_checker', $authorizationChecker ?? $this->authorizationChecker);
-
-        $controller = new ImportActivityController(
+        return new ImportActivityController(
             $importer ?? $this->createStub(ActivityBulkImporter::class),
             $logger ?? $this->logger,
             new Filesystem()
         );
-        $controller->setContainer($container);
-
-        return $controller;
     }
 
     private function createAccount(string $username = self::USERNAME): Account
@@ -93,9 +74,9 @@ final class ImportActivityControllerUnitTest extends TestCase
     /**
      * @param UploadedFile[] $files
      */
-    private function postImport(array $files, ?Account $account): Response
+    private function postImport(array $files): Response
     {
-        return $this->controller->postImportActivity(new Request(files: $files), $account);
+        return $this->controller->postImportActivity(new Request(files: $files), $this->createAccount());
     }
 
     /**
@@ -104,36 +85,6 @@ final class ImportActivityControllerUnitTest extends TestCase
     private function findTemporaryUploadDirectories(string $username): array
     {
         return glob(sys_get_temp_dir() . '/' . $username . '_*') ?: [];
-    }
-
-    public function testAccessIsDeniedWhenUserIsNotLoggedIn(): void
-    {
-        // A stub is enough: only one call pattern (isGranted('ROLE_USER'))
-        // ever occurs here, so an unconditional return is equivalent to the
-        // previous ->with('ROLE_USER') constraint. with() on a stub has no
-        // effect and is deprecated, so we don't use it here.
-        $authorizationChecker = $this->createStub(AuthorizationCheckerInterface::class);
-        $authorizationChecker->method('isGranted')
-            ->willReturn(false);
-
-        $controller = $this->createController(authorizationChecker: $authorizationChecker);
-
-        $this->expectException(AccessDeniedException::class);
-
-        $controller->postImportActivity(new Request(), $this->createAccount());
-    }
-
-    public function testAccessIsDeniedWhenNoAccountIsAvailable(): void
-    {
-        $logger = $this->createMock(LoggerInterface::class);
-        $logger->expects($this->never())
-            ->method('error');
-
-        $controller = $this->createController(logger: $logger);
-
-        $this->expectException(AccessDeniedException::class);
-
-        $controller->postImportActivity(new Request());
     }
 
     public function testDuplicateFileNamesAreReportedWithTheirNameAsPlainText(): void
@@ -160,13 +111,10 @@ final class ImportActivityControllerUnitTest extends TestCase
 
     public function testTemporaryUploadDirectoryIsRemovedAfterDuplicateFileNames(): void
     {
-        $this->postImport(
-            [
-                'file1' => $this->createUploadedFile('same-name.fit'),
-                'file2' => $this->createUploadedFile('same-name.fit'),
-            ],
-            $this->createAccount()
-        );
+        $this->postImport([
+            'file1' => $this->createUploadedFile('same-name.fit'),
+            'file2' => $this->createUploadedFile('same-name.fit'),
+        ]);
 
         $this->assertSame([], $this->findTemporaryUploadDirectories(self::USERNAME));
     }
@@ -174,12 +122,9 @@ final class ImportActivityControllerUnitTest extends TestCase
     #[DataProvider('uploadErrors')]
     public function testFileThatCannotBeMovedProducesGenericErrorWithoutDetails(int $uploadError): void
     {
-        $response = $this->postImport(
-            [
-                'file1' => $this->createUploadedFile('private-name.fit', $uploadError),
-            ],
-            $this->createAccount()
-        );
+        $response = $this->postImport([
+            'file1' => $this->createUploadedFile('private-name.fit', $uploadError),
+        ]);
 
         $this->assertSame(Response::HTTP_INTERNAL_SERVER_ERROR, $response->getStatusCode());
         $this->assertStringContainsString(ImportActivityController::GENERIC_ERROR_MSG, (string) $response->getContent());
@@ -222,12 +167,9 @@ final class ImportActivityControllerUnitTest extends TestCase
 
     public function testTemporaryUploadDirectoryIsRemovedAfterFileThatCannotBeMoved(): void
     {
-        $this->postImport(
-            [
-                'file1' => $this->createUploadedFile('private-name.fit', UPLOAD_ERR_CANT_WRITE),
-            ],
-            $this->createAccount()
-        );
+        $this->postImport([
+            'file1' => $this->createUploadedFile('private-name.fit', UPLOAD_ERR_CANT_WRITE),
+        ]);
 
         $this->assertSame([], $this->findTemporaryUploadDirectories(self::USERNAME));
     }
