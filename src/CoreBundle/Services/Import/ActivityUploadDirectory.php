@@ -8,12 +8,12 @@ use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Filesystem\Filesystem;
 
-final class ActivityUploadDirectory
+final readonly class ActivityUploadDirectory
 {
     public function __construct(
         #[Autowire(param: 'app.data_directory')]
-        private readonly string $dataDirectory,
-        private readonly Filesystem $filesystem
+        private string $dataDirectory,
+        private Filesystem $filesystem
     ) {}
 
     public function path(Account $account): string
