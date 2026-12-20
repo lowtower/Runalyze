@@ -22,6 +22,7 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
+use Symfony\Contracts\HttpClient\Exception\HttpExceptionInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Throwable;
 
@@ -159,21 +160,21 @@ class WeatherController extends AbstractController
             return 'too_old';
         }
 
-        if ($exception instanceof BadResponseException) {
+        if ($exception instanceof HttpExceptionInterface) {
             $statusCode = $exception->getResponse()->getStatusCode();
+        } elseif ($exception instanceof BadResponseException) {
+            $response = $exception->getResponse();
 
-            if (in_array($statusCode, [401, 403], true)) {
-                return 'auth_failed';
-            }
-
-            if ($statusCode === 429) {
-                return 'rate_limited';
-            }
-
+            $statusCode = $response->getStatusCode();
+        } else {
             return 'request_failed';
         }
 
-        return 'request_failed';
+        if (in_array($statusCode, [401, 403], true)) {
+            return 'auth_failed';
+        }
+
+        return $statusCode === 429 ? 'rate_limited' : 'request_failed';
     }
 
     private function getLocationForRequest(
