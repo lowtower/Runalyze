@@ -35,6 +35,38 @@ final class UploadControllerTest extends AbstractFixturesAwareWebTestCase
         return $path;
     }
 
+    public function testUploadActionRejectsNestedFiles(): void
+    {
+        $this->loginClient($this->Client, $this->Account, 'default');
+        $sourcePath = $this->createTempFileWithContent('data');
+
+        try {
+            $this->Client->request('POST', '/_internal/upload', [], [
+                'qqfile' => [
+                    new UploadedFile($sourcePath, 'nested.gpx', null, null, true),
+                ],
+            ]);
+
+            $this->isSuccessful($this->Client->getResponse());
+            $this->assertSame(['error' => 'No file given.'], json_decode($this->Client->getResponse()->getContent(), true));
+            $this->assertFileExists($sourcePath);
+        } finally {
+            new Filesystem()->remove($sourcePath);
+        }
+    }
+
+    public function testAjaxSaveTcxActionRejectsArrayPayload(): void
+    {
+        $this->loginClient($this->Client, $this->Account, 'default');
+        $this->Client->request('POST', '/_internal/upload/tcx', [
+            'activityId' => ['invalid'],
+            'data' => 'data',
+        ]);
+
+        $this->isSuccessful($this->Client->getResponse());
+        $this->assertSame(['error' => 'No data given.'], json_decode($this->Client->getResponse()->getContent(), true));
+    }
+
     public function testUploadActionRequiresAuthentication(): void
     {
         $this->Client->request('POST', '/_internal/upload');
