@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Controller;
 
+use Runalyze\Bundle\CoreBundle\Component\Account\ClientIpRateLimitKey;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Form\RecoverPasswordType;
 use Runalyze\Bundle\CoreBundle\Repository\AccountRepository;
@@ -11,7 +12,6 @@ use Runalyze\Bundle\CoreBundle\Services\AccountMailer;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\DependencyInjection\Attribute\Target;
-use Symfony\Component\ExpressionLanguage\Expression;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -92,12 +92,12 @@ class AccountController extends AbstractController
             ]);
 
         if (! $account instanceof Account || ! $account->hasValidChangePasswordHashAt($this->clock->now()->getTimestamp())) {
-            return $this->render('account/recover/hash_invalid.html.twig', [
-                'recoverHash' => $hash,
-            ]);
+            return $this->render('account/recover/hash_invalid.html.twig');
         }
 
-        $form = $this->createForm(RecoverPasswordType::class, $account);
+        $form = $this->createForm(RecoverPasswordType::class, $account, [
+            'csrf_token_id' => 'password_recovery_change_' . hash('sha256', $hash),
+        ]);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
@@ -114,7 +114,6 @@ class AccountController extends AbstractController
         return $this->render('account/recover/form_new_password.html.twig', [
             'recoverHash' => $hash,
             'form' => $form->createView(),
-            'username' => $account->getUsername(),
         ]);
     }
 
@@ -125,7 +124,7 @@ class AccountController extends AbstractController
     )]
     #[RateLimit(
         'password_recovery_ip',
-        key: new Expression('request.getClientIp() ?? "unknown"'),
+        key: ClientIpRateLimitKey::resolve(...),
         methods: ['POST']
     )]
     public function recoverAction(

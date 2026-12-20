@@ -183,6 +183,24 @@ Variables explicitly injected by Compose (including database credentials, test d
 
 The test setup script defaults to the dedicated `db-test` service, never to `db`. It recreates the two configured test databases. For tests outside Compose, explicitly set `DB_TEST_HOST` and `DB_TEST_PORT` in the shell, along with any custom test database names and credentials. Use the same values for setup and PHPUnit. Never point test setup at a production database server. Both test environments disable mail and live Overpass requests by default. PHPUnit also sets its own application environment and mail transport. The local Compose and Symfony files are excluded from Git and the image build context.
 
+### Shared request limits
+
+All web replicas of one installation must share the same Redis database through `REDIS_URL`. The three limiter pools use stable, environment-specific namespaces. Use separate Redis databases for independent installations and for automated tests. Keep sessions available across requests, for example through sticky routing when using local session files. Password changes require the same session that rendered the current recovery link's form.
+
+The existing sliding windows have the following defaults. Set positive integers in the PHP process environment to tune the counts. The standalone production Compose file uses the defaults. An extra variable in the Compose interpolation file alone will not pass it to PHP.
+
+| Variable | Default | Window | Key |
+| --- | ---: | --- | --- |
+| `REGISTRATION_IP_LIMIT` | 10 | 15 minutes | Client network |
+| `PASSWORD_RECOVERY_IP_LIMIT` | 10 | 15 minutes | Client network |
+| `PASSWORD_RECOVERY_ACCOUNT_LIMIT` | 3 | 1 hour | Account |
+| `BACKUP_GENERATION_ACCOUNT_LIMIT` | 3 | 1 hour | Account |
+| `POSTER_GENERATION_ACCOUNT_LIMIT` | 10 | 15 minutes | Account |
+
+Registration and recovery count POSTs across all locales. Symfony resolves the client address using the [trusted proxy configuration](#https-reverse-proxy-and-public-url). Each IPv4 address and each IPv6 /64 has a separate quota. Exceeding the recovery account quota still returns the generic confirmation without sending another email. Other exhausted quotas return HTTP 429 with `Retry-After`. Backup and poster quotas apply only to eligible submissions.
+
+Symfony Lock serializes updates to each counter through the same Redis server. Allow Redis scripting for these locks. A Redis outage can interrupt protected submissions. Clearing limiter pools or evicting their keys resets quotas. The initial switch from local counters starts fresh windows. Keep independent rate limiting at the reverse proxy for traffic spikes.
+
 ## Standalone production deployment
 
 Use `docker-compose.prod.yaml` explicitly, never merge it with the development Compose files. The default project name is `runalyze-prod`; keep it distinct from development. It requires four explicit application image references and has no build directives, source/vendor bind mounts, no development tools, and no published database or Redis ports. The optional Garmin worker uses the `garmin` profile. Only the HTTP app port is published, on loopback by default for a host-side HTTPS reverse proxy. Choose a different local port if the development stack is already using 8080.

@@ -519,6 +519,7 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStatusCode(429, $client);
         $retryAfter = $client->getResponse()->headers->get('Retry-After');
         $this->assertNotNull($retryAfter);
+        $this->assertStringEndsWith(' GMT', $retryAfter);
         $this->assertGreaterThan(time(), strtotime($retryAfter));
         $this->assertCount(0, $this->getTransportFromClientKernel($client)->getSent());
     }
