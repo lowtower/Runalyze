@@ -8,12 +8,16 @@ use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Repository\SportRepository;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
+use RuntimeException;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\ColorType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
+use Symfony\Component\Validator\Constraints\Length;
+use Symfony\Component\Validator\Constraints\NotBlank;
+use Symfony\Component\Validator\Constraints\Regex;
 
 /**
  * @extends AbstractType<array<string, Sport|int|string|string[]|null>>
@@ -26,13 +30,15 @@ class PosterType extends AbstractType
         protected TokenStorageInterface $TokenStorageInterface
     ) {}
 
+    /**
+     * @throws RuntimeException
+     */
     protected function getAccount(): Account
     {
-        $account = $this->TokenStorageInterface->getToken() instanceof \Symfony\Component\Security\Core\Authentication\Token\TokenInterface ? $this->TokenStorageInterface->getToken()
-            ->getUser() : null;
+        $account = $this->TokenStorageInterface->getToken()?->getUser();
 
-        if (! ($account instanceof Account)) {
-            throw new \RuntimeException('Poster type must have a valid account token.');
+        if (! $account instanceof Account) {
+            throw new RuntimeException('Poster type must have a valid account token.');
         }
 
         return $account;
@@ -40,8 +46,12 @@ class PosterType extends AbstractType
 
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
+        $account = $this->getAccount();
+        $colorConstraints = [new NotBlank(), new Regex('/^#[0-9a-f]{6}$/iD')];
+
         $builder
             ->add('postertype', ChoiceType::class, [
+                'constraints' => [new NotBlank()],
                 'multiple' => true,
                 'choices' => [
                     'Circular' => 'circular',
@@ -54,24 +64,24 @@ class PosterType extends AbstractType
                 ],
             ])
             ->add('year', ChoiceType::class, [
-                'choices' => $this->TrainingRepository->getActiveYearsFor($this->getAccount(), null, 2),
-                'choice_label' => fn ($year, $key, $index) => $year,
+                'constraints' => [new NotBlank()],
+                'choices' => $this->TrainingRepository->getActiveYearsFor($account, null, 2),
+                'choice_label' => static fn (int|string $year): string => (string) $year,
             ])
             ->add('title', TextType::class, [
-                'required' => true,
+                'constraints' => [new NotBlank(), new Length(max: 11)],
                 'attr' => [
                     'maxlength' => 11,
                 ],
             ])
             ->add('sport', ChoiceType::class, [
-                'choices' => $this->SportRepository->findWithDistancesFor($this->getAccount()),
-                'choice_label' => function ($sport, $key, $index) {
-                    /** @var Sport $sport */
-                    return $sport->getName();
-                },
+                'constraints' => [new NotBlank()],
+                'choices' => $this->SportRepository->findWithDistancesFor($account),
+                'choice_label' => static fn (Sport $sport): string => $sport->getName(),
                 'choice_value' => 'getId',
             ])
             ->add('size', ChoiceType::class, [
+                'constraints' => [new NotBlank()],
                 'choices' => [
                     'DIN A4' => 4000,
                     'DIN A3' => 5000,
@@ -81,18 +91,22 @@ class PosterType extends AbstractType
                 ],
             ])
             ->add('backgroundColor', ColorType::class, [
+                'constraints' => $colorConstraints,
                 'data' => '#222222',
                 'label' => 'Background',
             ])
             ->add('trackColor', ColorType::class, [
+                'constraints' => $colorConstraints,
                 'data' => '#4DD2FF',
                 'label' => 'Activity',
             ])
             ->add('textColor', ColorType::class, [
+                'constraints' => $colorConstraints,
                 'data' => '#FFFFFF',
                 'label' => 'Text',
             ])
             ->add('raceColor', ColorType::class, [
+                'constraints' => $colorConstraints,
                 'data' => '#FFFF00',
                 'label' => 'Race',
             ])

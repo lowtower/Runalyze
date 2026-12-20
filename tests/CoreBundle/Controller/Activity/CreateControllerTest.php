@@ -400,16 +400,48 @@ final class CreateControllerTest extends AbstractFixturesAwareWebTestCase
         $this->loginClient($this->Client, $this->Account, 'default');
 
         foreach ([
-            ['file' => $file, 'files' => $file],
-            ['files' => $file . ';' . $file],
-            ['files' => $file . ';missing.fit'],
-            ['file' => [$file]],
-            ['files' => [$file]],
+            [
+                'file' => $file,
+                'files' => $file,
+            ],
+            [
+                'files' => $file . ';' . $file,
+            ],
+            [
+                'files' => $file . ';missing.fit',
+            ],
+            [
+                'file' => [$file],
+            ],
+            [
+                'files' => [$file],
+            ],
         ] as $query) {
             $this->Client->request('GET', '/activity/upload', $query);
             $this->assertStatusCode(400, $this->Client);
             $this->assertFileExists($this->importDirectory() . $file);
         }
+    }
+
+    public function testUploadUsesTheSameUnicodeNormalizationWhenReadingAndCheckingDuplicates(): void
+    {
+        if (! class_exists('Normalizer')) {
+            $this->markTestSkipped('Unicode normalization is unavailable.');
+        }
+
+        $suffix = uniqid('', true) . '.fit';
+        $name = $this->copyFixtureIntoImportDirectory("caf\u{00E9}" . $suffix);
+        $decomposed = "cafe\u{0301}" . $suffix;
+        $this->loginClient($this->Client, $this->Account, 'default');
+        $this->Client->request('GET', '/activity/upload', [
+            'files' => $name . ';' . $decomposed,
+        ]);
+        $this->assertStatusCode(400, $this->Client);
+        $this->assertFileExists($this->importDirectory() . $name);
+
+        $this->requestImportForm('/activity/upload?file=' . rawurlencode($decomposed));
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertStringContainsString('id="activity"', $this->responseContent());
     }
 
     public function testSymbolicLinkCannotBeImported(): void

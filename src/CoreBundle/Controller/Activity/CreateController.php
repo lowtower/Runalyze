@@ -92,11 +92,11 @@ class CreateController extends AbstractController
             $results = $this->fileImporter->importSingleFile($path);
         } elseif ($request->query->has('files')) {
             $names = explode(';', $request->query->getString('files'));
-            if (count($names) !== count(array_unique($names))) {
+            $paths = array_map(fn (string $name): string => $this->getImportFilePath($account, $name), $names);
+            if (count($paths) !== count(array_unique($paths))) {
                 throw new BadRequestHttpException('Duplicate activity upload.');
             }
 
-            $paths = array_map(fn (string $name): string => $this->getImportFilePath($account, $name), $names);
             $results = $this->fileImporter->importFiles($paths);
         } else {
             return $this->getUploadFormResponse();
@@ -110,7 +110,8 @@ class CreateController extends AbstractController
      */
     private function getImportFilePath(Account $account, string $fileName): string
     {
-        if (UploadFilename::fromClientOriginalName($fileName) !== $fileName) {
+        $fileName = UploadFilename::normalize($fileName);
+        if ($fileName === null || UploadFilename::fromClientOriginalName($fileName) !== $fileName) {
             throw new BadRequestHttpException('Invalid import file name.');
         }
 

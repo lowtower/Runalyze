@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Controller\Internal;
 
-use Normalizer;
 use Psr\Log\LoggerInterface;
 use Runalyze\Bundle\CoreBundle\Component\Tool\UploadFilename;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
@@ -54,16 +53,11 @@ class UploadController extends AbstractController
             ]);
         }
 
-        if (class_exists('Normalizer')) {
-            $normalizedFileName = Normalizer::normalize($newFileName);
-
-            if ($normalizedFileName === false) {
-                return new JsonResponse([
-                    'error' => 'The given file name is not valid UTF-8 and could not be normalized.',
-                ]);
-            }
-
-            $newFileName = $normalizedFileName;
+        $newFileName = UploadFilename::normalize($newFileName);
+        if ($newFileName === null) {
+            return new JsonResponse([
+                'error' => 'The given file name is not valid UTF-8 and could not be normalized.',
+            ]);
         }
 
         try {

@@ -37,8 +37,6 @@ class FileImporter implements LoggerAwareInterface
 
     protected FileExtensionToParserMapping $ParserMapping;
 
-    protected Filesystem $Filesystem;
-
     /**
      * @var ParserException[]
      */
@@ -52,12 +50,12 @@ class FileImporter implements LoggerAwareInterface
         #[Autowire('%app.data_directory%/import/activity/failed')]
         protected ?string $DirectoryForFailedImports = null,
         #[WithMonologChannel('activity_uploads')]
-        ?LoggerInterface $logger = null
+        ?LoggerInterface $logger = null,
+        protected readonly Filesystem $Filesystem = new Filesystem()
     ) {
         $this->ParserMapping = new FileExtensionToParserMapping();
         $this->Converter = [$fitConverter, $ttbinConverter, new KmzConverter()];
         $this->ZipConverter = new ZipConverter($this->getSupportedFileExtensions());
-        $this->Filesystem = new Filesystem();
         $this->logger = $logger ?: new NullLogger();
     }
 
@@ -319,7 +317,12 @@ class FileImporter implements LoggerAwareInterface
 
             if ($this->DirectoryForFailedImports !== null && $this->DirectoryForFailedImports !== '') {
                 try {
-                    $this->Filesystem->rename($result->getOriginalFileName(), $this->DirectoryForFailedImports . '/' . pathinfo($result->getOriginalFileName(), PATHINFO_BASENAME), true);
+                    $source = $result->getOriginalFileName();
+                    if (is_file($source)) {
+                        $directory = $this->DirectoryForFailedImports . '/' . bin2hex(random_bytes(16));
+                        $this->Filesystem->mkdir($directory, 0700);
+                        $this->Filesystem->rename($source, $directory . '/' . basename($source));
+                    }
                 } catch (IOException $e) {
                     $this->logger->warning('File cannot be renamed.', [
                         'file' => $result->getOriginalFileName(),
