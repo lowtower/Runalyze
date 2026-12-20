@@ -19,18 +19,18 @@ use Runalyze\Bundle\CoreBundle\Services\Import\ActivityDataContainerToActivityCo
 use Runalyze\Bundle\CoreBundle\Services\Import\FileImporter;
 use Runalyze\Bundle\CoreBundle\Services\Import\FileImportResult;
 use Runalyze\Parser\Activity\Common\Data\ActivityDataContainer;
+use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
-use Symfony\Component\Console\Output\BufferedOutput;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 
-#[\Symfony\Component\Console\Attribute\AsCommand(name: 'runalyze:activity:bulk-import', description: 'Bulk import of activity files')]
+#[AsCommand(name: 'runalyze:activity:bulk-import', description: 'Bulk import of activity files')]
 class ActivityBulkImportCommand extends Command
 {
     // move files after import to "this"-folder
@@ -80,38 +80,39 @@ class ActivityBulkImportCommand extends Command
         return $this->trainingRepository;
     }
 
-    /**
-     * DIAGNOSTIC ONLY: reads the private BufferedOutput::$buffer via reflection, WITHOUT
-     * draining it (unlike ::fetch(), which would clear the buffer and thus falsify the
-     * result the controller reads afterwards). To be removed once the root cause is found.
-     */
-    private function debugPeekBufferedOutput(OutputInterface $output): string
-    {
-        if (! $output instanceof BufferedOutput) {
-            return 'n/a (not a BufferedOutput, class=' . $output::class . ')';
-        }
-
-        $reflectionProperty = new \ReflectionProperty(BufferedOutput::class, 'buffer');
-
-        return $reflectionProperty->getValue($output);
-    }
-
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
+        $this->FailedImports = [];
+        $this->sportEquipment = [];
+        $this->moveFolder = null;
+
         $user = $this->accountRepository->loadUserByUsername($input->getArgument('username'));
 
         if (! $user instanceof Account) {
             $output->writeln('<fg=red>Unknown User</>');
 
-            return \Symfony\Component\Console\Command\Command::FAILURE;
+            return Command::FAILURE;
         }
 
         # TSC create equipment array for automatic mapping
         $this->createEquiqmentArray($user, $output);
 
         $token = new UsernamePasswordToken($user, 'main', $user->getRoles());
+        $previousToken = $this->tokenStorage->getToken();
         $this->tokenStorage->setToken($token);
 
+        try {
+            return $this->importActivities($input, $output, $user);
+        } finally {
+            $this->tokenStorage->setToken($previousToken);
+            $this->sportEquipment = [];
+            $this->moveFolder = null;
+            $this->FailedImports = [];
+        }
+    }
+
+    private function importActivities(InputInterface $input, OutputInterface $output, Account $user): int
+    {
         $path = $input->getArgument('path');
 
         // #TSC - new arguments/options
@@ -208,9 +209,7 @@ class ActivityBulkImportCommand extends Command
         $output->writeln('');
         $output->writeln('Done.');
 
-        $this->debugPeekBufferedOutput($output);
-
-        return \Symfony\Component\Console\Command\Command::SUCCESS;
+        return Command::SUCCESS;
     }
 
     /**
