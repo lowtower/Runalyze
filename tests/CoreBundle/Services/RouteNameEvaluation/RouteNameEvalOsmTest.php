@@ -288,7 +288,9 @@ final class RouteNameEvalOsmTest extends TestCase
     public function testEvaluateThrowsAndLogsErrorForNonSuccessStatusCode(): void
     {
         $logger = new RouteNameEvalOsmRecordingLogger();
-        $service = $this->createServiceWithResponses([new MockResponse('Internal Server Error', ['http_code' => 500])], logger: $logger);
+        $service = $this->createServiceWithResponses([new MockResponse('Internal Server Error', [
+                'http_code' => 500,
+            ])], logger: $logger);
 
         try {
             $service->evaluate($this->getSportRunning(), $this->createRouteWithCoordinates(20), 5.0);
@@ -306,7 +308,9 @@ final class RouteNameEvalOsmTest extends TestCase
     {
         $logger = new RouteNameEvalOsmRecordingLogger();
         $service = $this->createServiceWithResponses([
-            new MockResponse('', ['error' => 'Could not resolve host']),
+            new MockResponse('', [
+                'error' => 'Could not resolve host',
+            ]),
         ], logger: $logger);
 
         try {
