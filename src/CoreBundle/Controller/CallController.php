@@ -26,6 +26,8 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Throwable;
 
 class CallController extends AbstractController
@@ -41,17 +43,14 @@ class CallController extends AbstractController
      */
     #[Route(path: '/call/call.DataBrowser.display.php', methods: ['GET'])]
     #[Route(path: 'databrowser', name: 'databrowser', methods: ['GET'])]
+    #[IsGranted('ROLE_USER')]
     public function dataBrowserAction(
         Request $request,
         SharedActivityUrlGenerator $sharedActivityUrls,
         DataBrowserFactory $dataBrowserFactory,
-        ?Account $account = null
+        #[CurrentUser]
+        Account $account
     ): Response {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-        if (! $account instanceof Account || $account->getId() === null) {
-            throw $this->createAccessDeniedException();
-        }
-
         $dataBrowserContent = $this->renderView('my/data_browser.html.twig', $dataBrowserFactory->create($account, $request->query->all())->templateData($sharedActivityUrls));
 
         return $this->legacyContentResponseFactory->create($dataBrowserContent, $request);
@@ -61,6 +60,7 @@ class CallController extends AbstractController
      * @throws Throwable if the legacy config tabs throw
      */
     #[Route(path: '/settings', name: 'settings', methods: ['GET', 'POST'])]
+    #[IsGranted('ROLE_USER')]
     public function windowConfigAction(
         Request $request,
         SearchFormOptions $formOptions,
@@ -68,14 +68,10 @@ class CallController extends AbstractController
         ConfigurationManager $configurationManager,
         ConfigurationUpdater $configurationUpdater,
         SettingsSubmissionValidator $settingsSubmissionValidator,
-        CsrfTokenManagerInterface $csrfTokenManager
+        CsrfTokenManagerInterface $csrfTokenManager,
+        #[CurrentUser]
+        Account $account
     ): Response {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-        $account = $this->getUser();
-        if (! $account instanceof Account || $account->getId() === null) {
-            throw $this->createAccessDeniedException();
-        }
-
         $key = (string) ($request->query->get('key') ?? $request->request->get('key') ?? '');
         $form = ($request->query->get('form') ?? $request->request->get('form')) === 'true';
         $external = ($request->query->get('external') ?? $request->request->get('external')) === 'true';
@@ -131,16 +127,13 @@ class CallController extends AbstractController
     }
 
     #[Route(path: '/call/window.plotSumData.php', name: 'runalyze_core_call_windowsplotsumdata', methods: ['GET'])]
+    #[IsGranted('ROLE_USER')]
     public function windowsPlotSumDataAction(
         Request $request,
         SumPlotFactory $plotFactory,
-        ?Account $account = null
+        #[CurrentUser]
+        Account $account
     ): Response {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-        if (! $account instanceof Account || $account->getId() === null) {
-            throw $this->createAccessDeniedException();
-        }
-
         $plot = $plotFactory->create($account, $request->query, $this->generateUrl('runalyze_core_call_windowsplotsumdata'));
 
         return $this->legacyContentResponseFactory->create(
