@@ -2,10 +2,10 @@
 
 namespace Runalyze\Service\RouteNameEvaluation;
 
+use League\Geotools\Geohash\Geohash;
 use Symfony\Contracts\HttpClient\Exception\ExceptionInterface;
 use Symfony\Contracts\HttpClient\Exception\HttpExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
-use League\Geotools\Geohash\Geohash;
 use Monolog\Attribute\WithMonologChannel;
 use Psr\Log\LoggerAwareInterface;
 use Psr\Log\LoggerAwareTrait;
