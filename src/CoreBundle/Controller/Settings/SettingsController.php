@@ -111,10 +111,9 @@ class SettingsController extends AbstractController
      * @throws AccessDeniedException
      */
     #[Route(path: '/settings/account', name: 'settings-account', methods: ['GET', 'POST'])]
-    public function settingsAccountAction(Request $request, ?Account $account = null): Response
+    #[IsGranted('ROLE_USER')]
+    public function settingsAccountAction(Request $request, #[CurrentUser] Account $account): Response
     {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-
         $currentLanguage = $account->getLanguage();
         $form = $this->createForm(AccountType::class, $account, [
             'action' => $this->generateUrl('settings-account'),
@@ -155,10 +154,9 @@ class SettingsController extends AbstractController
      * @throws AccessDeniedException
      */
     #[Route(path: '/settings/password', name: 'settings-password', methods: ['GET', 'POST'])]
-    public function settingsPasswordAction(Request $request, ?Account $account = null): Response
+    #[IsGranted('ROLE_USER')]
+    public function settingsPasswordAction(Request $request, #[CurrentUser] Account $account): Response
     {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-
         $form = $this->createForm(ChangePasswordType::class, $account, [
             'action' => $this->generateUrl('settings-password'),
         ]);
@@ -183,10 +181,9 @@ class SettingsController extends AbstractController
      * @throws AccessDeniedException
      */
     #[Route(path: '/settings/mail', name: 'settings-mail', methods: ['GET', 'POST'])]
-    public function settingsMailAction(Request $request, ?Account $account = null): Response
+    #[IsGranted('ROLE_USER')]
+    public function settingsMailAction(Request $request, #[CurrentUser] Account $account): Response
     {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-
         $form = $this->createForm(ChangeMailType::class, $account, [
             'action' => $this->generateUrl('settings-mail'),
         ]);
@@ -213,10 +210,9 @@ class SettingsController extends AbstractController
      * @throws AccessDeniedException
      */
     #[Route(path: '/settings/account/delete', name: 'settings-account-delete', methods: ['GET', 'POST'])]
-    public function windowDeleteAction(?Account $account = null): Response
+    #[IsGranted('ROLE_USER')]
+    public function windowDeleteAction(#[CurrentUser] Account $account): Response
     {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-
         $account->setNewDeletionHash();
         $this->accountRepository
             ->save($account);
@@ -230,10 +226,9 @@ class SettingsController extends AbstractController
      * @throws AccessDeniedException
      */
     #[Route(path: '/settings/dataset', name: 'settings-dataset-update', methods: ['POST'])]
-    public function datasetPostAction(?Account $account = null, ?Request $request = null): RedirectResponse
+    #[IsGranted('ROLE_USER')]
+    public function datasetPostAction(#[CurrentUser] Account $account, Request $request): RedirectResponse
     {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-
         $dataset = $this->datasetRepository
             ->findAllFor($account);
 
@@ -260,14 +255,9 @@ class SettingsController extends AbstractController
      * @throws AccessDeniedException
      */
     #[Route(path: '/settings/dataset', name: 'settings-dataset', methods: ['GET'])]
-    public function datasetAction(?Account $account = null, ?Request $request = null): Response
+    #[IsGranted('ROLE_USER')]
+    public function datasetAction(#[CurrentUser] Account $account, Request $request): Response
     {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-
-        if (! $account instanceof Account || $account->getId() === null) {
-            throw $this->createAccessDeniedException();
-        }
-
         $dataset = $this->datasetRepository
             ->findAllFor($account);
         $missingKeyObjects = array_flip(Keys::getEnum());
