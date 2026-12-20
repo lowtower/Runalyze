@@ -5,12 +5,15 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Tests\Controller;
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
+use PHPUnit\Framework\Attributes\WithEnvironmentVariable;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
 use RuntimeException;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\DomCrawler\Form;
+use Symfony\Component\HttpFoundation\Request;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
 #[\PHPUnit\Framework\Attributes\Group('requiresClient')]
@@ -350,6 +353,35 @@ final class AccountControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertEmailCount(1);
     }
 
+    #[WithEnvironmentVariable('PASSWORD_RECOVERY_IP_LIMIT', '1')]
+    #[WithEnvironmentVariable('REGISTRATION_IP_LIMIT', '1')]
+    public function testTrustedProxySharesEachLimitAcrossLocalesAndIpv6AddressesWithinOneNetwork(): void
+    {
+        $trustedProxies = Request::getTrustedProxies();
+        $trustedHeaders = Request::getTrustedHeaderSet();
+        self::getContainer()->get('app.cache.registration')->clear();
+        $this->Client->setServerParameter('REMOTE_ADDR', '192.0.2.1');
+        Request::setTrustedProxies(['192.0.2.1'], Request::HEADER_X_FORWARDED_FOR);
+
+        try {
+            foreach (['/account/recover', '/register'] as $path) {
+                $this->Client->setServerParameter('HTTP_X_FORWARDED_FOR', '2001:db8:1:2::1');
+                $this->Client->request('POST', '/en' . $path);
+                $this->assertStatusCode(200, $this->Client);
+
+                $this->Client->setServerParameter('HTTP_X_FORWARDED_FOR', '2001:db8:1:2::2');
+                $this->Client->request('POST', '/de' . $path);
+                $this->assertStatusCode(429, $this->Client);
+
+                $this->Client->setServerParameter('HTTP_X_FORWARDED_FOR', '2001:db8:1:3::1');
+                $this->Client->request('POST', '/en' . $path);
+                $this->assertStatusCode(200, $this->Client);
+            }
+        } finally {
+            Request::setTrustedProxies($trustedProxies, $trustedHeaders);
+        }
+    }
+
     public function testRecoveryAccountLimitIsSharedByUsernameAndEmailAcrossClientIps(): void
     {
         $accountId = $this->Account->getId();
@@ -456,7 +488,57 @@ final class AccountControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertStatusCode(200, $this->Client);
         $form = $this->getFormByName($crawler, 'recover_password');
-        $this->findFieldName($form, 'plainPassword');
+        $this->assertCount(1, $crawler->filter('form'));
+        $this->assertSame('/en/account/recover/' . $hash, $crawler->filter('form[name="recover_password"]')->attr('action'));
+        $this->assertTrue($form->has('recover_password[plainPassword][first]'));
+        $this->assertTrue($form->has('recover_password[_token]'));
+        $this->assertFalse($form->has('recover_password[changepw_hash]'));
+    }
+
+    #[TestWith(['missing'])]
+    #[TestWith(['invalid'])]
+    #[TestWith(['request'])]
+    #[TestWith(['previous link'])]
+    public function testPasswordChangeRequiresACsrfTokenForTheCurrentLink(string $source): void
+    {
+        $now = $this->clock->now()->getTimestamp();
+        $originalPassword = $this->Account->getPassword();
+        $token = 'invalid-token';
+        if ($source === 'previous link') {
+            $this->Account->setNewChangePasswordHash($now);
+            $this->getEntityManager()->flush();
+            $crawler = $this->Client->request('GET', '/en/account/recover/' . $this->Account->getChangepwHash());
+            $token = $crawler->filter('input[name="recover_password[_token]"]')->attr('value');
+        } elseif ($source === 'request') {
+            $crawler = $this->Client->request('GET', '/en/account/recover');
+            $token = $crawler->filter('input[name="form[_token]"]')->attr('value');
+        }
+
+        $this->assertNotEmpty($token);
+        $this->Account->setNewChangePasswordHash($now);
+        $this->getEntityManager()->flush();
+        $hash = $this->Account->getChangepwHash();
+        $path = '/en/account/recover/' . $hash;
+        $crawler = $this->Client->request('GET', $path);
+        $values = $crawler->filter('form')->form()->getPhpValues();
+        $values['recover_password']['plainPassword'] = [
+            'first' => 'brand-new-password-123',
+            'second' => 'brand-new-password-123',
+        ];
+        if ($source === 'missing') {
+            unset($values['recover_password']['_token']);
+        } else {
+            $values['recover_password']['_token'] = $token;
+        }
+
+        $crawler = $this->Client->request('POST', $path, $values);
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertStringContainsString('The CSRF token is invalid', $crawler->filter('body')->text());
+        $reloaded = $this->reloadAccount($this->Account->getId());
+        $this->assertInstanceOf(Account::class, $reloaded);
+        $this->assertSame($originalPassword, $reloaded->getPassword());
+        $this->assertSame($hash, $reloaded->getChangepwHash());
+        $this->assertSame($now + 86400, $reloaded->getChangepwTimelimit());
     }
 
     #[DataProvider('provideInvalidRecoveryDeadlines')]
