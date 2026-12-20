@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Runalyze\Tests\Service\ElevationCorrection\Strategy;
 
+use Runalyze\Service\ElevationCorrection\Strategy\GoogleMaps;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
-use Runalyze\Service\ElevationCorrection\Strategy\GoogleMaps;
 
 final class GoogleMapsTest extends \PHPUnit\Framework\TestCase
 {
