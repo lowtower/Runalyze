@@ -73,10 +73,9 @@ class EditController extends AbstractController
     #[Route(path: '/activity/{id}/edit', name: 'activity-edit', requirements: [
         'id' => '\d+',
     ], methods: ['GET', 'POST'])]
-    public function activityEditAction(Request $request, int $id, ?Account $account = null): RedirectResponse|Response
+    #[IsGranted('ROLE_USER')]
+    public function activityEditAction(Request $request, int $id, #[CurrentUser] Account $account): RedirectResponse|Response
     {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-
         $activity = $this->getTraining($id);
         if (! $activity instanceof Training) {
             throw $this->createNotFoundException('Activity not found.');
@@ -152,14 +151,9 @@ class EditController extends AbstractController
      * @throws AccessDeniedException if no account is resolved
      */
     #[Route(path: '/activity/multi-editor', name: 'multi-editor', methods: ['GET', 'POST'])]
-    public function multiEditorAction(Request $request, ?Account $account = null): Response
+    #[IsGranted('ROLE_USER')]
+    public function multiEditorAction(Request $request, #[CurrentUser] Account $account): Response
     {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-
-        if (! $account instanceof Account) {
-            throw $this->createAccessDeniedException();
-        }
-
         $ids = array_map(
             intval(...),
             array_filter(explode(',', $request->query->get('ids', '')))
@@ -224,10 +218,9 @@ class EditController extends AbstractController
     #[Route(path: '/activity/{id}/elevation-correction', name: 'activity-elevation-correction', requirements: [
         'id' => '\d+',
     ], methods: ['GET', 'POST'])]
-    public function elevationCorrectionAction(Request $request, int $id, ?Account $account = null): Response
+    #[IsGranted('ROLE_USER')]
+    public function elevationCorrectionAction(Request $request, int $id, #[CurrentUser] Account $account): Response
     {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-
         $activity = $this->getTraining($id);
         if (! $activity instanceof Training) {
             throw $this->createNotFoundException('Activity not found.');
