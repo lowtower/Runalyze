@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace Runalyze\Tests\Service\ElevationCorrection\Strategy;
 
+use Runalyze\Service\ElevationCorrection\Exception\NoResponseException;
+use Runalyze\Service\ElevationCorrection\Strategy\Geonames;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
-use Runalyze\Service\ElevationCorrection\Strategy\Geonames;
 
 final class GeonamesTest extends \PHPUnit\Framework\TestCase
 {
@@ -19,9 +20,31 @@ final class GeonamesTest extends \PHPUnit\Framework\TestCase
         $this->assertNull($geonames->loadAltitudeData([49.444], [7.769]));
     }
 
+    public function testHttpErrorIsStoredAsLastException(): void
+    {
+        $geonames = new Geonames('foobar', new MockHttpClient([
+            new MockResponse('', ['http_code' => 503]),
+        ]));
+
+        $this->assertNull($geonames->loadAltitudeData([49.444], [7.769]));
+        $this->assertInstanceOf(NoResponseException::class, $geonames->getLastException());
+    }
+
+    public function testTransportErrorIsStoredAsLastException(): void
+    {
+        $geonames = new Geonames('foobar', new MockHttpClient([
+            new MockResponse('', ['error' => 'Connection refused']),
+        ]));
+
+        $this->assertNull($geonames->loadAltitudeData([49.444], [7.769]));
+        $this->assertInstanceOf(NoResponseException::class, $geonames->getLastException());
+    }
+
     public function testLimitExceededResponse(): void
     {
-        $geonames = new Geonames('foobar', new MockHttpClient([new MockResponse('{"status":{"message":"the daily limit of 30000 credits for demo has been exceeded. Please use an application specific account. Do not use the demo account for your application.","value":18}}')]));
+        $geonames = new Geonames('foobar', new MockHttpClient([
+            new MockResponse('{"status":{"message":"the daily limit of 30000 credits for demo has been exceeded. Please use an application specific account. Do not use the demo account for your application.","value":18}}'),
+        ]));
 
         $this->assertNull($geonames->loadAltitudeData([49.444], [7.769]));
     }
@@ -31,7 +54,9 @@ final class GeonamesTest extends \PHPUnit\Framework\TestCase
      */
     public function testSimpleResponse(): void
     {
-        $geonames = new Geonames('foobar', new MockHttpClient([new MockResponse('{"geonames":[{"srtm3":206,"lng":"10.2","lat":"50.01"},{"srtm3":239,"lng":"11.2","lat":"51.01"}],"numDistinctTiles":"2","credits":"0.44000000000000006","numDistinctPositions":"2"}')]));
+        $geonames = new Geonames('foobar', new MockHttpClient([
+            new MockResponse('{"geonames":[{"srtm3":206,"lng":"10.2","lat":"50.01"},{"srtm3":239,"lng":"11.2","lat":"51.01"}],"numDistinctTiles":"2","credits":"0.44000000000000006","numDistinctPositions":"2"}'),
+        ]));
         $geonames->setPointsToGroup(1);
 
         $this->assertEquals([206, 239], $geonames->loadAltitudeData([50.01, 51.01], [10.2, 11.2]));
