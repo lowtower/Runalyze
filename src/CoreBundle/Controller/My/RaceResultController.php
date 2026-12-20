@@ -40,10 +40,9 @@ class RaceResultController extends AbstractController
     #[Route(path: '/{activityId}', name: 'raceresult-form', requirements: [
         'activityId' => '\d+',
     ], methods: ['GET', 'POST'])]
-    public function raceresultFormAction(int $activityId, ?Account $account = null, ?Request $request = null): Response
+    #[IsGranted('ROLE_USER')]
+    public function raceresultFormAction(int $activityId, #[CurrentUser] Account $account, Request $request): Response
     {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-
         $activity = $this->trainingRepository
             ->findForAccount($activityId, $account->getId());
 
@@ -120,10 +119,9 @@ class RaceResultController extends AbstractController
     }
 
     #[Route(path: '/performance-chart', name: 'race-results-performance-chart', methods: ['GET'])]
-    public function performanceChartAction(?Account $account = null): Response
+    #[IsGranted('ROLE_USER')]
+    public function performanceChartAction(#[CurrentUser] Account $account): Response
     {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-
         $danielsGilbertFormula = new DanielsGilbertFormula();
         $ageGradeLookup = $this->ageGradeLookup
             ->getLookup() ?: $this->ageGradeLookup

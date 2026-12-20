@@ -30,10 +30,9 @@ class BodyValuesController extends AbstractController
     ) {}
 
     #[Route(path: '/add', name: 'body-values-add', methods: ['GET', 'POST'])]
-    public function addAction(Request $request, ?Account $account = null): Response
+    #[IsGranted('ROLE_USER')]
+    public function addAction(Request $request, #[CurrentUser] Account $account): Response
     {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-
         $oldUser = $this->userRepository->getLatestEntryFor($account);
         $timestamp = $this->clock->now()->getTimestamp();
         $user = $oldUser instanceof User
@@ -61,10 +60,9 @@ class BodyValuesController extends AbstractController
     }
 
     #[Route(path: '/{id}/edit', name: 'body-values-edit', methods: ['GET', 'POST'])]
-    public function editAction(Request $request, int $id, ?Account $account = null): Response
+    #[IsGranted('ROLE_USER')]
+    public function editAction(Request $request, int $id, #[CurrentUser] Account $account): Response
     {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-
         $user = $this->userRepository->find($id);
         if ($user === null || $user->getAccount()->getId() != $account->getId()) {
             throw $this->createNotFoundException('No user entry found.');
@@ -113,10 +111,9 @@ class BodyValuesController extends AbstractController
     }
 
     #[Route(path: '/table', name: 'body-values-table', methods: ['GET'])]
-    public function tableAction(?Account $account = null): Response
+    #[IsGranted('ROLE_USER')]
+    public function tableAction(#[CurrentUser] Account $account): Response
     {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-
         return $this->render('my/body-values/table.html.twig', [
             'values' => $this->userRepository
                 ->findAllFor($account),
