@@ -6,6 +6,7 @@ namespace Runalyze\Bundle\CoreBundle\Controller\ExternalRestApi;
 
 use Exception;
 use Psr\Log\LoggerInterface;
+use RuntimeException;
 use Runalyze\Bundle\CoreBundle\Component\Tool\UploadFilename;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Exception\DuplicateUploadFileNameException;
@@ -239,6 +240,9 @@ class ImportActivityController extends AbstractController
         return $result . PHP_EOL;
     }
 
+    /**
+     * @throws RuntimeException if the import command fails
+     */
     private function processImport(string $username, string $uploadDir): string
     {
         $application = new Application($this->kernel);
@@ -252,7 +256,9 @@ class ImportActivityController extends AbstractController
         $input->setInteractive(false);
 
         $output = new BufferedOutput();
-        $command->run($input, $output);
+        if ($command->run($input, $output) !== 0) {
+            throw new RuntimeException('Activity bulk import command failed.');
+        }
 
         return $output->fetch();
     }
