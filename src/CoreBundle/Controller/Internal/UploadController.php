@@ -19,7 +19,9 @@ use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 #[Route(path: '/_internal/upload')]
 class UploadController extends AbstractController
 {
-    public function __construct(private readonly ActivityUploadDirectory $uploadDirectory) {}
+    public function __construct(
+        private readonly ActivityUploadDirectory $uploadDirectory
+    ) {}
 
     /**
      * @throws AccessDeniedException
