@@ -34,7 +34,7 @@ final class RateLimiterTest extends KernelTestCase
         }
 
         self::ensureKernelShutdown();
-        $redis = self::getContainer()->get('snc_redis.default');
+        $redis = self::getContainer()->get(ClientInterface::class);
         $this->assertInstanceOf(ClientInterface::class, $redis);
         foreach (self::LIMITS as $name => [$pool]) {
             $storage = new CacheStorage(new RedisAdapter($redis, 'runalyze.test.limits.' . $pool));
