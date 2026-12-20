@@ -135,7 +135,7 @@ new Symfony\Component\Dotenv\Dotenv()->bootEnv('.env');
 $kernel = new App\Kernel('prod', false);
 $kernel->boot();
 $manager = $kernel->getContainer()->get('doctrine')->getManager();
-$account = new Runalyze\Bundle\CoreBundle\Entity\Account()
+$account = new Runalyze\Bundle\CoreBundle\Entity\Account(time())
     ->setUsername('smoke_user')
     ->setMail('smoke_user@example.invalid');
 $hasher = new Symfony\Component\PasswordHasher\Hasher\UserPasswordHasher(

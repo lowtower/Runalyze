@@ -2,6 +2,7 @@
 
 namespace Runalyze\Bundle\CoreBundle\Controller;
 
+use Runalyze\Bundle\CoreBundle\Component\Account\ClientIpRateLimitKey;
 use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationNotFoundException;
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\TrainingView;
@@ -27,7 +28,6 @@ use Runalyze\Bundle\CoreBundle\Services\PluginSettingsProvider;
 use Runalyze\Bundle\CoreBundle\Services\UnsubscribeHashGenerator;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
-use Symfony\Component\ExpressionLanguage\Expression;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -155,7 +155,7 @@ class DefaultController extends AbstractPluginsAwareController
     #[Route(path: '/{_locale}/register', name: 'register', methods: ['GET', 'POST'])]
     #[RateLimit(
         'registration_ip',
-        key: new Expression('request.getClientIp() ?? "unknown"'),
+        key: ClientIpRateLimitKey::resolve(...),
         methods: ['POST']
     )]
     public function registerAction(

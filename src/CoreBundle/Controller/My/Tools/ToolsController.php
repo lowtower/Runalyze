@@ -326,7 +326,7 @@ class ToolsController extends AbstractController
                 $limit = $limiter->create((string) $account->getId())->consume();
 
                 if (! $limit->isAccepted()) {
-                    throw new TooManyRequestsHttpException(gmdate(DATE_RFC7231, $limit->getRetryAfter()->getTimestamp()));
+                    throw new TooManyRequestsHttpException(gmdate('D, d M Y H:i:s', $limit->getRetryAfter()->getTimestamp()) . ' GMT');
                 }
 
                 $this->messageBus->dispatch(new PosterGenerationMessage(
