@@ -112,6 +112,28 @@ final class JsonImportToolControllerTest extends AbstractFixturesAwareWebTestCas
         ]);
     }
 
+    public function testBackupUploadActionRejectsNestedFiles(): void
+    {
+        $filesystem = new Filesystem();
+        $localPath = sys_get_temp_dir() . '/' . uniqid('backup-test-', true) . '.json.gz';
+        $filesystem->dumpFile($localPath, 'backup content');
+
+        try {
+            $client = $this->makeAuthenticatedClient();
+            $client->request('POST', '/my/tools/backup-import/upload', [], [
+                'qqfile' => [
+                    new UploadedFile($localPath, 'nested.json.gz', null, null, true),
+                ],
+            ]);
+
+            $this->assertStatusCode(200, $client);
+            $this->assertJsonStringEqualsJsonString('{"error":"File upload did not work."}', (string) $client->getResponse()->getContent());
+            $this->assertFileExists($localPath);
+        } finally {
+            $filesystem->remove($localPath);
+        }
+    }
+
     public function testUploadFormActionRequiresAuthentication(): void
     {
         $client = $this->makeClient();
