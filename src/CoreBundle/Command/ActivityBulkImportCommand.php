@@ -18,19 +18,20 @@ use Runalyze\Bundle\CoreBundle\Services\Import\ActivityDataContainerFilter;
 use Runalyze\Bundle\CoreBundle\Services\Import\ActivityDataContainerToActivityContextConverter;
 use Runalyze\Bundle\CoreBundle\Services\Import\FileImporter;
 use Runalyze\Bundle\CoreBundle\Services\Import\FileImportResult;
+use Runalyze\Bundle\CoreBundle\Services\Import\FileImportResultCollection;
 use Runalyze\Parser\Activity\Common\Data\ActivityDataContainer;
+use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
-use Symfony\Component\Console\Output\BufferedOutput;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 
-#[\Symfony\Component\Console\Attribute\AsCommand(name: 'runalyze:activity:bulk-import', description: 'Bulk import of activity files')]
+#[AsCommand(name: 'runalyze:activity:bulk-import', description: 'Bulk import of activity files')]
 class ActivityBulkImportCommand extends Command
 {
     // move files after import to "this"-folder
@@ -80,38 +81,39 @@ class ActivityBulkImportCommand extends Command
         return $this->trainingRepository;
     }
 
-    /**
-     * DIAGNOSTIC ONLY: reads the private BufferedOutput::$buffer via reflection, WITHOUT
-     * draining it (unlike ::fetch(), which would clear the buffer and thus falsify the
-     * result the controller reads afterwards). To be removed once the root cause is found.
-     */
-    private function debugPeekBufferedOutput(OutputInterface $output): string
-    {
-        if (! $output instanceof BufferedOutput) {
-            return 'n/a (not a BufferedOutput, class=' . $output::class . ')';
-        }
-
-        $reflectionProperty = new \ReflectionProperty(BufferedOutput::class, 'buffer');
-
-        return $reflectionProperty->getValue($output);
-    }
-
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
+        $this->FailedImports = [];
+        $this->sportEquipment = [];
+        $this->moveFolder = null;
+
         $user = $this->accountRepository->loadUserByUsername($input->getArgument('username'));
 
         if (! $user instanceof Account) {
             $output->writeln('<fg=red>Unknown User</>');
 
-            return \Symfony\Component\Console\Command\Command::FAILURE;
+            return Command::FAILURE;
         }
 
         # TSC create equipment array for automatic mapping
         $this->createEquiqmentArray($user, $output);
 
         $token = new UsernamePasswordToken($user, 'main', $user->getRoles());
+        $previousToken = $this->tokenStorage->getToken();
         $this->tokenStorage->setToken($token);
 
+        try {
+            return $this->importActivities($input, $output, $user);
+        } finally {
+            $this->tokenStorage->setToken($previousToken);
+            $this->sportEquipment = [];
+            $this->moveFolder = null;
+            $this->FailedImports = [];
+        }
+    }
+
+    private function importActivities(InputInterface $input, OutputInterface $output, Account $user): int
+    {
         $path = $input->getArgument('path');
 
         // #TSC - new arguments/options
@@ -127,26 +129,15 @@ class ActivityBulkImportCommand extends Command
         }
 
         $it = new \FilesystemIterator($path);
+        $stagingDirectory = $this->dataDirectory . '/import/bulk-' . bin2hex(random_bytes(16));
+        $this->filesystem->mkdir($stagingDirectory, 0700);
 
-        $files = [];
-
-        foreach ($it as $fileinfo) {
-            $file = $fileinfo->getFilename();
-
-            if (! is_file($path . '/' . $file)) {
-                continue;
-            }
-
-            // TSC: do not use "'bulk-import'.uniqid()" for bulk uploads, because the filename is set in the activity title
-            // $filename = 'bulk-import'.uniqid().$file;
-            $filename = $file;
-            $this->filesystem->copy($path . '/' . $file, $this->dataDirectory . '/import/' . $filename);
-            $files[] = $this->dataDirectory . '/import/' . $filename;
+        try {
+            $importResult = $this->importStagedFiles($it, $path, $stagingDirectory);
+        } finally {
+            $this->filesystem->remove($stagingDirectory);
         }
 
-        asort($files);
-
-        $importResult = $this->fileImporter->importFiles($files);
         $importResult->completeAndFilterResults($this->activityDataContainerFilter);
 
         $defaultLocation = $this->configurationManager
@@ -208,9 +199,27 @@ class ActivityBulkImportCommand extends Command
         $output->writeln('');
         $output->writeln('Done.');
 
-        $this->debugPeekBufferedOutput($output);
+        return Command::SUCCESS;
+    }
 
-        return \Symfony\Component\Console\Command\Command::SUCCESS;
+    private function importStagedFiles(\FilesystemIterator $it, string $path, string $stagingDirectory): FileImportResultCollection
+    {
+        $files = [];
+
+        foreach ($it as $fileinfo) {
+            $file = $fileinfo->getFilename();
+
+            if (! is_file($path . '/' . $file)) {
+                continue;
+            }
+
+            $this->filesystem->copy($path . '/' . $file, $stagingDirectory . '/' . $file);
+            $files[] = $stagingDirectory . '/' . $file;
+        }
+
+        asort($files);
+
+        return $this->fileImporter->importFiles($files);
     }
 
     /**
