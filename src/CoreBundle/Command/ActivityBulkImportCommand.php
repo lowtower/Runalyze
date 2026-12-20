@@ -85,7 +85,7 @@ class ActivityBulkImportCommand extends Command
                 }
 
                 $moveTo = $path . '/' . $moveFolder . '/' . basename($file);
-                if (! rename($path . '/' . basename($file), $moveTo)) {
+                if (! is_dir(dirname($moveTo)) || ! rename($path . '/' . basename($file), $moveTo)) {
                     $output->writeln('<fg=red>Cant move to ' . $moveTo . '</>');
                 }
             }

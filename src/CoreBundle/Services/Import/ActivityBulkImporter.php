@@ -9,7 +9,6 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityEquipmentMap;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityImportStatus;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
-use Runalyze\Bundle\CoreBundle\Entity\User;
 use Runalyze\Bundle\CoreBundle\Repository\ConfRepository;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Repository\UserRepository;
@@ -87,29 +86,8 @@ class ActivityBulkImporter
             }
         }
 
-        if ($maxZoneHR->isCollected()) {
-            $this->checkStoreMaxZoneHR($user, $output, $maxZoneHR);
-        }
+        $maxZoneHR->storeIfChanged($user, $this->userRepository, $output);
 
         return $statuses;
-    }
-
-    private function checkStoreMaxZoneHR(Account $account, OutputInterface $output, MaxZoneHR $maxZoneHR): void
-    {
-        $timestamp = $maxZoneHR->Time;
-        if ($timestamp === null) {
-            return;
-        }
-
-        $oldUser = $this->userRepository->getLatestEntryFor($account);
-
-        if ($oldUser instanceof User && $maxZoneHR->MaxHR != $oldUser->getPulseMax()) {
-            $newUser = $oldUser->copyForNewEntry($timestamp);
-            $newUser->setPulseMax($maxZoneHR->MaxHR);
-            $newUser->setNotes('New max pulse is set while importing main-sports activity.');
-            $this->userRepository->save($newUser, $account);
-
-            $output->writeln('<fg=yellow>Max heart-rate of user is changed from ' . $oldUser->getPulseMax() . ' to ' . $maxZoneHR->MaxHR . '</>');
-        }
     }
 }

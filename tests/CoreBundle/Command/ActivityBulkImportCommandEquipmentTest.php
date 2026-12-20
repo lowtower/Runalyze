@@ -117,6 +117,40 @@ final class ActivityBulkImportCommandEquipmentTest extends TestCase
         }
     }
 
+    public function testCommandKeepsTheOriginalWhenMoveIsOmittedOrTheDestinationIsMissing(): void
+    {
+        $filesystem = new Filesystem();
+        $directory = sys_get_temp_dir() . '/bulk-import-test-' . bin2hex(random_bytes(8));
+        $source = $directory . '/source';
+        $filesystem->dumpFile($source . '/activity.fit', 'original');
+
+        $repository = $this->createStub(AccountRepository::class);
+        $repository->method('loadUserByUsername')->willReturn($this->createAccount([]));
+        $importer = $this->createStub(ActivityBulkImporter::class);
+        $importer->method('import')
+            ->willReturnCallback(static fn (Account $user, array $files): array => [
+                $files[0] => ActivityImportStatus::Imported,
+            ]);
+
+        try {
+            $tester = new CommandTester($this->createCommand($repository, new TokenStorage(), $filesystem, $importer, $directory));
+            $arguments = [
+                'username' => 'tester',
+                'path' => $source,
+            ];
+            $this->assertSame(0, $tester->execute($arguments));
+            $this->assertStringNotContainsString('Cant move to', $tester->getDisplay());
+            $this->assertSame('original', file_get_contents($source . '/activity.fit'));
+
+            $arguments['--move'] = 'missing';
+            $this->assertSame(0, $tester->execute($arguments));
+            $this->assertStringContainsString('Cant move to', $tester->getDisplay());
+            $this->assertSame('original', file_get_contents($source . '/activity.fit'));
+        } finally {
+            $filesystem->remove($directory);
+        }
+    }
+
     public function testCommandForwardsSportAndMovesOnlyImportedAndDuplicateFiles(): void
     {
         $filesystem = new Filesystem();
@@ -152,7 +186,8 @@ final class ActivityBulkImportCommandEquipmentTest extends TestCase
                 '--sport' => 'running',
                 '--move' => 'done',
             ]));
-            $this->assertFileExists($source . '/done/a.fit');
+            $this->assertFileDoesNotExist($source . '/a.fit');
+            $this->assertSame('a.fit', file_get_contents($source . '/done/a.fit'));
             $this->assertFileExists($source . '/done/b.fit');
             $this->assertFileExists($source . '/c.fit');
             $this->assertSame([], glob($directory . '/import/bulk-*'));
