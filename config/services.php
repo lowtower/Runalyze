@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use GuzzleHttp\Client;
 use Runalyze\Bundle\CoreBundle\ArgumentResolver\AccountValueResolver;
 use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\ClimbFinder;
 use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\ClimbScoreCalculator;
@@ -379,8 +378,6 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $services->set(PosterGenerationStateResolver::class);
 
     $services->set(ActivityFeedRenderer::class);
-
-    $services->set(Client::class);
 
     $services->set(FitConverter::class)
         ->arg('$PathToPerl', '%app.perl_path%')
