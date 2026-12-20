@@ -169,6 +169,24 @@ final class BackupToolControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertCount(0, $transport->getSent());
     }
 
+    public function testMissingFormatWithValidTokenDoesNotQueueABackup(): void
+    {
+        $client = $this->makeAuthenticatedClient();
+        $crawler = $client->request('GET', '/my/tools/backup');
+        $token = $crawler->filter('input[name="backup_export[_token]"]')->attr('value');
+        $this->assertIsString($token);
+        $client->request('POST', '/my/tools/backup', [
+            'backup_export' => [
+                '_token' => $token,
+            ],
+        ]);
+
+        $this->assertStatusCode(200, $client);
+        $transport = self::getContainer()->get('messenger.transport.backup');
+        $this->assertInstanceOf(InMemoryTransport::class, $transport);
+        $this->assertCount(0, $transport->getSent());
+    }
+
     public function testSubmittingBackupFormDispatchesBackupGenerationMessage(): void
     {
         $this->loginClient($this->Client, $this->Account, 'default');

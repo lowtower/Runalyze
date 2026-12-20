@@ -3,6 +3,7 @@
 {% block toolContent %}
     <div class="panel-content">
         <form action="{{ url('tools-backup-json-import-do') }}" method="post" class="ajax no-automatic-reload">
+            <input type="hidden" name="_token" value="{{ csrf_token('backup-import-' ~ file.filename) }}">
             <fieldset>
                 <legend>
                     {% trans %}Import backup{% endtrans %}
@@ -40,11 +41,11 @@
 
                 <div class="fieldset-messages">
                     <p class="file">
-                        {% trans with {'%numActivities%': numActivities} %}There are <strong>%numActivities%</strong> activities in this file.{% endtrans %}
+                        {% trans with {'%numActivities%': num_activities} %}There are <strong>%numActivities%</strong> activities in this file.{% endtrans %}
                     </p>
 
                     <p class="file">
-                        {% trans with {'%numBodyValues%': numBodyValues} %}There are <strong>%numBodyValues%</strong> body values in this file.{% endtrans %}
+                        {% trans with {'%numBodyValues%': num_body_values} %}There are <strong>%numBodyValues%</strong> body values in this file.{% endtrans %}
                     </p>
                 </div>
 
