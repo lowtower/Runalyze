@@ -24,7 +24,7 @@ final class UploadControllerTest extends AbstractFixturesAwareWebTestCase
 
     private function getPathToImportedFiles(): string
     {
-        return self::getContainer()->getParameter('app.data_directory') . '/import/';
+        return self::getContainer()->getParameter('app.data_directory') . '/import/accounts/' . $this->Account->getId() . '/';
     }
 
     private function createTempFileWithContent(string $content): string
