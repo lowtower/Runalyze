@@ -301,6 +301,10 @@ final class BodyValuesControllerTest extends AbstractFixturesAwareWebTestCase
         $token = $this->deleteToken($client, $id);
         $client->request('POST', $path . '?_token=' . rawurlencode($token));
         $this->assertStatusCode(403, $client);
+        $client->jsonRequest('POST', $path, [
+            '_token' => $token,
+        ]);
+        $this->assertStatusCode(403, $client);
         $this->assertInstanceOf(User::class, $this->reloadUser($id));
     }
 
