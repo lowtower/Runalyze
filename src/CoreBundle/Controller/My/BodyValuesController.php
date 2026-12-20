@@ -16,8 +16,8 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\Routing\Attribute\Route;
-use Symfony\Component\Security\Csrf\CsrfToken;
-use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 #[Route(path: '/my/body-values')]
 class BodyValuesController extends AbstractController
@@ -27,7 +27,6 @@ class BodyValuesController extends AbstractController
         public AutomaticReloadFlagSetter $reloadFlagSetter,
         private readonly UserRepository $userRepository,
         private readonly ClockInterface $clock,
-        private readonly CsrfTokenManagerInterface $csrfTokenManager,
     ) {}
 
     #[Route(path: '/add', name: 'body-values-add', methods: ['GET', 'POST'])]
@@ -95,11 +94,10 @@ class BodyValuesController extends AbstractController
      * @throws AccessDeniedHttpException if the user is not authorized or the request does not contain a valid CSRF token
      */
     #[Route(path: '/{id}/delete', name: 'body-values-delete', methods: ['POST'])]
-    public function deleteAction(Request $request, int $id, ?Account $account = null): RedirectResponse
+    #[IsGranted('ROLE_USER')]
+    public function deleteAction(Request $request, int $id, #[CurrentUser] Account $account): RedirectResponse
     {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-
-        if (! $this->csrfTokenManager->isTokenValid(new CsrfToken('body-values-delete', $request->request->getString('_token')))) {
+        if (! $this->isCsrfTokenValid('body-values-delete', $request->request->getString('_token'))) {
             throw new AccessDeniedHttpException();
         }
 

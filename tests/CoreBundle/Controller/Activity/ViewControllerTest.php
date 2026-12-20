@@ -465,6 +465,13 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
                 '_token' => 'invalid',
             ]);
             $this->assertStatusCode(403, $this->Client);
+            $token = $action === 'delete' ? $deleteToken : $privacyToken;
+            $this->Client->request('POST', $url . '?_token=' . rawurlencode($token));
+            $this->assertStatusCode(403, $this->Client);
+            $this->Client->jsonRequest('POST', $url, [
+                '_token' => $token,
+            ]);
+            $this->assertStatusCode(403, $this->Client);
             $this->Client->request('POST', $url, [
                 '_token' => $action === 'delete' ? $privacyToken : $deleteToken,
             ]);

@@ -14,9 +14,12 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\RouterInterface;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[Route(path: '/_internal/notifications')]
+#[IsGranted('ROLE_USER')]
 class NotificationsController extends AbstractController
 {
     public function __construct(
@@ -29,9 +32,9 @@ class NotificationsController extends AbstractController
      * @throws AccessDeniedException
      */
     #[Route(path: '/read/all', name: 'internal-notifications-read-all', methods: ['POST'])]
-    public function readAllNotificationsAction(Request $request): JsonResponse
+    public function readAllNotificationsAction(Request $request, #[CurrentUser] Account $account): JsonResponse
     {
-        $account = $this->getAccountForReadRequest($request);
+        $this->checkReadToken($request);
 
         $this->notificationRepository
             ->markAllAsRead($account);
@@ -44,9 +47,9 @@ class NotificationsController extends AbstractController
      * @throws NotFoundHttpException
      */
     #[Route(path: '/read/{id}', name: 'internal-notifications-read', methods: ['POST'])]
-    public function readNotificationAction(int $id, Request $request): JsonResponse
+    public function readNotificationAction(int $id, Request $request, #[CurrentUser] Account $account): JsonResponse
     {
-        $account = $this->getAccountForReadRequest($request);
+        $this->checkReadToken($request);
 
         $notification = $this->notificationRepository->find($id);
         if ($notification === null || $notification->getAccount()->getId() != $account->getId()) {
@@ -62,29 +65,20 @@ class NotificationsController extends AbstractController
     /**
      * @throws AccessDeniedException
      */
-    private function getAccountForReadRequest(Request $request): Account
+    private function checkReadToken(Request $request): void
     {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-        $account = $this->getUser();
-        if (! $account instanceof Account) {
-            throw $this->createAccessDeniedException();
-        }
-
         if (! $this->isCsrfTokenValid('notifications-read', $request->request->getString('_token'))) {
             throw $this->createAccessDeniedException('Invalid CSRF token.');
         }
-
-        return $account;
     }
 
     #[Route(path: '', name: 'internal-notifications-list', methods: ['GET'])]
     public function newNotificationsAction(
+        #[CurrentUser]
+        Account $account,
         #[MapQueryParameter(validationFailedStatusCode: Response::HTTP_BAD_REQUEST)]
-        int $last_request = 0,
-        ?Account $account = null
+        int $last_request = 0
     ): JsonResponse {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-
         $messages = [];
         $factory = new MessageFactory();
         $notifications = $this->notificationRepository
