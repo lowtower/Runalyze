@@ -34,8 +34,10 @@ class ActivityBulkImporter
      *
      * @return array<string, ActivityImportStatus> Status keyed by original staged path.
      */
-    public function import(Account $user, array $files, ?string $sport = null, OutputInterface $output = new NullOutput()): array
+    public function import(Account $user, array $files, ?string $sport = null, ?OutputInterface $output = null): array
     {
+        $output ??= new NullOutput();
+
         $equipment = new ActivityEquipmentMap($user, $output);
         $importResult = $this->fileImporter->importFiles($files);
         $importResult->completeAndFilterResults($this->activityDataContainerFilter);
