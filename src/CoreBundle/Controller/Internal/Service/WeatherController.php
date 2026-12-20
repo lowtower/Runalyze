@@ -20,6 +20,8 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Contracts\HttpClient\Exception\HttpExceptionInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Throwable;
@@ -37,7 +39,10 @@ class WeatherController extends AbstractController
      * @throws AccessDeniedException
      */
     #[Route(path: '', name: 'internal-service-weather', methods: ['GET'])]
+    #[IsGranted('ROLE_USER')]
     public function fetchWeatherDataAction(
+        #[CurrentUser]
+        Account $account,
         #[MapQueryParameter(flags: \FILTER_NULL_ON_FAILURE)]
         ?string $geohash = null,
         #[MapQueryParameter(flags: \FILTER_NULL_ON_FAILURE)]
@@ -47,12 +52,9 @@ class WeatherController extends AbstractController
         #[MapQueryParameter(flags: \FILTER_NULL_ON_FAILURE)]
         ?string $time = null,
         #[MapQueryParameter(flags: \FILTER_NULL_ON_FAILURE)]
-        ?string $date = null,
-        ?Account $account = null
+        ?string $date = null
     ): JsonResponse {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-
-        $location = $this->getLocationForRequest($geohash, $latlng, $city, $time, $date, $account);
+        $location = $this->getLocationForRequest($account, $geohash, $latlng, $city, $time, $date);
 
         // #TSC: if no location is given, cancel.
         if (! $location->hasPosition()) {
@@ -171,12 +173,12 @@ class WeatherController extends AbstractController
     }
 
     private function getLocationForRequest(
+        Account $account,
         ?string $geohash,
         ?string $latlng,
         ?string $city,
         ?string $time,
-        ?string $date,
-        ?Account $account = null
+        ?string $date
     ): Location {
         $location = new Location();
 
