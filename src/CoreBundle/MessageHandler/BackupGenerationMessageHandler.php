@@ -50,36 +50,38 @@ class BackupGenerationMessageHandler
             return;
         }
 
-        $fileHandler = new FilenameHandler($message->getAccountId());
-        $fileHandler->setRunalyzeVersion($this->runalyzeVersion);
+        try {
+            $fileHandler = new FilenameHandler($message->getAccountId());
+            $fileHandler->setRunalyzeVersion($this->runalyzeVersion);
 
-        if ($message->getExportType() === 'json') {
-            $backup = new JsonBackup(
-                $this->getPathToBackupFiles() . $fileHandler->generateInternalFilename(FilenameHandler::JSON_FORMAT),
-                $message->getAccountId(),
-                $this->connection,
-                $this->databasePrefix,
-                $this->runalyzeVersion
+            if ($message->getExportType() === 'json') {
+                $backup = new JsonBackup(
+                    $this->getPathToBackupFiles() . $fileHandler->generateInternalFilename(FilenameHandler::JSON_FORMAT),
+                    $message->getAccountId(),
+                    $this->connection,
+                    $this->databasePrefix,
+                    $this->runalyzeVersion
+                );
+            } else {
+                $backup = new SqlBackup(
+                    $this->getPathToBackupFiles() . $fileHandler->generateInternalFilename(FilenameHandler::SQL_FORMAT),
+                    $message->getAccountId(),
+                    $this->connection,
+                    $this->databasePrefix,
+                    $this->runalyzeVersion
+                );
+            }
+
+            $backup->run();
+
+            $this->notificationRepository->save(
+                Notification::createFromMessage(new BackupReadyMessage(), $account, $this->clock->now()->getTimestamp())
             );
-        } else {
-            $backup = new SqlBackup(
-                $this->getPathToBackupFiles() . $fileHandler->generateInternalFilename(FilenameHandler::SQL_FORMAT),
-                $message->getAccountId(),
-                $this->connection,
-                $this->databasePrefix,
-                $this->runalyzeVersion
-            );
+
+            $this->accountMailer->sendBackupGeneratedTo($account);
+        } finally {
+            gc_collect_cycles();
         }
-
-        $backup->run();
-
-        $this->notificationRepository->save(
-            Notification::createFromMessage(new BackupReadyMessage(), $account, $this->clock->now()->getTimestamp())
-        );
-
-        $this->accountMailer->sendBackupGeneratedTo($account);
-
-        gc_collect_cycles();
     }
 
     private function getPathToBackupFiles(): string
