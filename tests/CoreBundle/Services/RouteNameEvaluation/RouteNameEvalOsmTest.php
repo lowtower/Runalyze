@@ -358,6 +358,9 @@ final class RouteNameEvalOsmTest extends TestCase
 
         $this->invokeRequest($service, 1, 'my-payload-content');
 
+        $this->assertSame('POST', $this->history[0]['method']);
+        $this->assertSame(self::API_URL, $this->history[0]['url']);
+        $this->assertSame(RouteNameEvalOsm::TIMEOUT, $this->history[0]['options']['timeout']);
         $this->assertSame('data=my-payload-content', $this->history[0]['options']['body']);
     }
 
