@@ -175,8 +175,9 @@ final class MeteostatNetStrategyTest extends \PHPUnit\Framework\TestCase
 
         $this->assertSame('GET', $requestMethod);
         $this->assertSame('http://proxy.example:8080', $requestOptions['proxy']);
-        $this->assertSame('meteostat.p.rapidapi.com', $requestOptions['headers']['x-rapidapi-host']);
-        $this->assertSame('api-key', $requestOptions['headers']['x-rapidapi-key']);
+        $headers = implode("\n", $requestOptions['headers']);
+        $this->assertStringContainsString('x-rapidapi-host: meteostat.p.rapidapi.com', $headers);
+        $this->assertStringContainsString('x-rapidapi-key: api-key', $headers);
     }
 
     public function testHandlesLocationWithoutDateTime(): void
@@ -215,7 +216,9 @@ final class MeteostatNetStrategyTest extends \PHPUnit\Framework\TestCase
     public function testNetworkFailureIsCaughtAndRecordsException(): void
     {
         $client = new MockHttpClient([
-            new MockResponse('', ['error' => 'Connection refused']),
+            new MockResponse('', [
+                'error' => 'Connection refused',
+            ]),
         ]);
 
         $logger = $this->createStub(LoggerInterface::class);
