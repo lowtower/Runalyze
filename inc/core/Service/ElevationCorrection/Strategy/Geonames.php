@@ -2,12 +2,12 @@
 
 namespace Runalyze\Service\ElevationCorrection\Strategy;
 
-use GuzzleHttp\Client;
 use Monolog\Attribute\WithMonologChannel;
 use Psr\Log\LoggerInterface;
 use Runalyze\Service\ElevationCorrection\Exception\InvalidResponseException;
 use Runalyze\Service\ElevationCorrection\Exception\OverQueryLimitException;
 use Runalyze\Service\ElevationCorrection\Exception\StrategyException;
+use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
  * Elevation corrector strategy: ws.geonames.org
@@ -27,7 +27,7 @@ class Geonames extends AbstractStrategyFromExternalAPI
 
     public function __construct(
         protected string $GeonamesUsername,
-        Client $client,
+        HttpClientInterface $client,
         ?LoggerInterface $logger = null
     ) {
         parent::__construct($client, $logger);

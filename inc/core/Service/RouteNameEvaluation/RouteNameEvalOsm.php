@@ -2,7 +2,6 @@
 
 namespace Runalyze\Service\RouteNameEvaluation;
 
-use GuzzleHttp\Client;
 use League\Geotools\Geohash\Geohash;
 use Monolog\Attribute\WithMonologChannel;
 use Psr\Log\LoggerAwareInterface;
@@ -12,6 +11,9 @@ use Psr\Log\NullLogger;
 use Runalyze\Bundle\CoreBundle\Entity\Route;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Profile\Sport\SportProfile;
+use Symfony\Contracts\HttpClient\Exception\ExceptionInterface;
+use Symfony\Contracts\HttpClient\Exception\HttpExceptionInterface;
+use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
  * Implementation for the OSM route evaluation.
@@ -54,7 +56,7 @@ class RouteNameEvalOsm implements RouteNameEval, LoggerAwareInterface
     public function __construct(
         protected string $Url,
         protected string $Proxy,
-        protected Client $HttpClient,
+        protected HttpClientInterface $HttpClient,
         #[WithMonologChannel('external_services')]
         ?LoggerInterface $logger = null
     ) {
@@ -89,6 +91,9 @@ class RouteNameEvalOsm implements RouteNameEval, LoggerAwareInterface
     }
 
     // routeId can be null in case of new import
+    /**
+     * @throws \Exception
+     */
     private function request(?int $routeId, string $payload): string
     {
         $this->logger->debug(sprintf('RouteNameEvalOsm: Request for routeId=%d to url=%s with payload: %s', $routeId, $this->Url, $payload));
@@ -110,17 +115,21 @@ class RouteNameEvalOsm implements RouteNameEval, LoggerAwareInterface
             try {
                 $response = $this->HttpClient->request('POST', $this->Url, $param);
 
-                $repCont = $response->getBody()->getContents();
+                $statusCode = $response->getStatusCode();
+                if ($statusCode >= 400) {
+                    $response->getContent();
+                }
+
+                $repCont = $response->getContent(false);
                 $repCont = str_replace('|', '/', $repCont);
                 $repCont = str_replace("\t", '|', $repCont);
                 $this->logger->debug(sprintf('RouteNameEvalOsm: osm-result for routeId=%d: %s', $routeId, $repCont));
 
                 return $repCont;
-            } catch (\GuzzleHttp\Exception\GuzzleException $guzzleException) {
-                $statusCode = 'unknown';
-                if (method_exists($guzzleException, 'getResponse') && $guzzleException->getResponse()) {
-                    $statusCode = $guzzleException->getResponse()->getStatusCode();
-                }
+            } catch (ExceptionInterface $httpException) {
+                $statusCode = $httpException instanceof HttpExceptionInterface
+                    ? $httpException->getResponse()->getStatusCode()
+                    : 'unknown';
 
                 // retry on rate limit (429) and gateway errors
                 if ($attempt < $maxRetries && in_array($statusCode, [429, 502, 503, 504], true)) {
@@ -136,9 +145,9 @@ class RouteNameEvalOsm implements RouteNameEval, LoggerAwareInterface
                 }
 
                 $this->logger->error('RouteNameEvalOsm: Overpass-API request failed.', [
-                    'exception' => $guzzleException,
+                    'exception' => $httpException,
                 ]);
-                throw new \Exception('Route evaluation result in error: ' . $guzzleException, $guzzleException->getCode(), $guzzleException);
+                throw new \Exception('Route evaluation result in error: ' . $httpException, $httpException->getCode(), $httpException);
             }
         }
 
