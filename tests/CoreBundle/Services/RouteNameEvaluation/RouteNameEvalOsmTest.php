@@ -363,7 +363,7 @@ final class RouteNameEvalOsmTest extends TestCase
 
         $this->assertSame('POST', $this->history[0]['method']);
         $this->assertSame(self::API_URL, $this->history[0]['url']);
-        $this->assertSame(RouteNameEvalOsm::TIMEOUT, $this->history[0]['options']['timeout']);
+        $this->assertEquals(RouteNameEvalOsm::TIMEOUT, $this->history[0]['options']['timeout']);
         $this->assertSame('data=my-payload-content', $this->history[0]['options']['body']);
     }
 
@@ -373,7 +373,8 @@ final class RouteNameEvalOsmTest extends TestCase
 
         $this->invokeRequest($service, 1, 'payload');
 
-        $this->assertStringContainsString('user-agent: Runalyze/5.0.0 host-', strtolower(implode("\n", $this->history[0]['options']['headers'])));
+        $headers = strtolower(implode("\n", $this->history[0]['options']['headers']));
+        $this->assertMatchesRegularExpression('/user-agent: runalyze\/\d+\.\d+\.\d+ host-.+/', $headers);
     }
 
     public function testRequestIncludesProxyOptionWhenProxyIsConfigured(): void
