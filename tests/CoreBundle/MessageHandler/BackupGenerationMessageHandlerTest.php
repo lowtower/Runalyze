@@ -204,8 +204,8 @@ final class BackupGenerationMessageHandlerTest extends KernelTestCase
 
     public function testConsecutiveAccountsAreHandledIndependently(): void
     {
-        $accountA = new Account(1_700_000_000)->setId(1);
-        $accountB = new Account(1_700_000_000)->setId(2);
+        $accountA = $this->createConfiguredMock(Account::class, ['getId' => 1]);
+        $accountB = $this->createConfiguredMock(Account::class, ['getId' => 2]);
 
         $accountRepository = $this->createMock(AccountRepository::class);
         $accountRepository->expects($this->exactly(2))
@@ -260,7 +260,7 @@ final class BackupGenerationMessageHandlerTest extends KernelTestCase
 
     public function testFailureDoesNotPreventSubsequentSuccessfulInvocation(): void
     {
-        $account = new Account(1_700_000_000)->setId(1);
+        $account = $this->createConfiguredMock(Account::class, ['getId' => 1]);
 
         $accountRepository = $this->createStub(AccountRepository::class);
         $accountRepository->method('find')->willReturn($account);
