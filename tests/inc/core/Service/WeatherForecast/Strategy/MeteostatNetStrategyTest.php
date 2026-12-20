@@ -159,9 +159,11 @@ final class MeteostatNetStrategyTest extends \PHPUnit\Framework\TestCase
         $location->setTimezone('Europe/Berlin');
         $location->setDateTime(new \DateTime('2020-10-01 15:30:00'));
 
+        $requestMethod = null;
         $requestOptions = [];
         $client = new MockHttpClient(
-            static function (string $method, string $url, array $options) use (&$requestOptions): MockResponse {
+            static function (string $method, string $url, array $options) use (&$requestMethod, &$requestOptions): MockResponse {
+                $requestMethod = $method;
                 $requestOptions = $options;
 
                 return new MockResponse('{"data":[]}');
@@ -171,7 +173,7 @@ final class MeteostatNetStrategyTest extends \PHPUnit\Framework\TestCase
         $strategy = new MeteostatNet('api-key', 'http://proxy.example:8080', $client, $logger);
         $strategy->loadForecast($location);
 
-        $this->assertSame('GET', $requestOptions['method']);
+        $this->assertSame('GET', $requestMethod);
         $this->assertSame('http://proxy.example:8080', $requestOptions['proxy']);
         $this->assertSame('meteostat.p.rapidapi.com', $requestOptions['headers']['x-rapidapi-host']);
         $this->assertSame('api-key', $requestOptions['headers']['x-rapidapi-key']);
