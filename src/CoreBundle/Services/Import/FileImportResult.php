@@ -15,7 +15,8 @@ class FileImportResult
         protected array $Container,
         protected string $FileName,
         protected string $OriginalFileName,
-        protected ?Exception $Exception = null
+        protected ?Exception $Exception = null,
+        private readonly ?string $relatedOriginalFileName = null
     ) {}
 
     /**
@@ -47,6 +48,18 @@ class FileImportResult
     public function getOriginalFileName(): string
     {
         return $this->OriginalFileName;
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function getSourceFileNames(): array
+    {
+        if ($this->relatedOriginalFileName === null || $this->relatedOriginalFileName === $this->OriginalFileName) {
+            return [$this->OriginalFileName];
+        }
+
+        return [$this->OriginalFileName, $this->relatedOriginalFileName];
     }
 
     public function isFailed(): bool

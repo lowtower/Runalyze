@@ -10,20 +10,15 @@ use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Command\ActivityBulkImportCommand;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityEquipmentMap;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityImportStatus;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Equipment;
 use Runalyze\Bundle\CoreBundle\Entity\EquipmentType;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Repository\AccountRepository;
-use Runalyze\Bundle\CoreBundle\Repository\ConfRepository;
-use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
-use Runalyze\Bundle\CoreBundle\Repository\UserRepository;
-use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
-use Runalyze\Bundle\CoreBundle\Services\Import\ActivityContextAdapterFactory;
-use Runalyze\Bundle\CoreBundle\Services\Import\ActivityDataContainerFilter;
-use Runalyze\Bundle\CoreBundle\Services\Import\ActivityDataContainerToActivityContextConverter;
-use Runalyze\Bundle\CoreBundle\Services\Import\FileImporter;
+use Runalyze\Bundle\CoreBundle\Services\Import\ActivityBulkImporter;
 use Runalyze\Util\LocalTime;
 use RuntimeException;
 use Symfony\Component\Console\Output\BufferedOutput;
@@ -33,14 +28,20 @@ use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorage;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 
+#[\PHPUnit\Framework\Attributes\Group('default')]
 final class ActivityBulkImportCommandEquipmentTest extends TestCase
 {
-    private function createCommand(?AccountRepository $accountRepository = null, ?TokenStorageInterface $tokenStorage = null, ?Filesystem $filesystem = null, ?FileImporter $fileImporter = null, ?string $dataDirectory = null): ActivityBulkImportCommand
+    private function createCommand(?AccountRepository $accountRepository = null, ?TokenStorageInterface $tokenStorage = null, ?Filesystem $filesystem = null, ?ActivityBulkImporter $importer = null, ?string $dataDirectory = null): ActivityBulkImportCommand
     {
-        return new ActivityBulkImportCommand($dataDirectory ?? sys_get_temp_dir(), $accountRepository ?? $this->createStub(AccountRepository::class), $this->createStub(TrainingRepository::class), $this->createStub(ConfRepository::class), $this->createStub(UserRepository::class), $tokenStorage ?? $this->createStub(TokenStorageInterface::class), $filesystem ?? $this->createStub(Filesystem::class), $fileImporter ?? $this->createStub(FileImporter::class), $this->createStub(ActivityDataContainerFilter::class), $this->createStub(ActivityDataContainerToActivityContextConverter::class), $this->createStub(ActivityContextAdapterFactory::class), $this->createStub(ConfigurationManager::class));
+        return new ActivityBulkImportCommand(
+            $dataDirectory ?? sys_get_temp_dir(),
+            $accountRepository ?? $this->createStub(AccountRepository::class),
+            $tokenStorage ?? $this->createStub(TokenStorageInterface::class),
+            $filesystem ?? $this->createStub(Filesystem::class),
+            $importer ?? $this->createStub(ActivityBulkImporter::class)
+        );
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('default')]
     public function testCommandUsesConfiguredDependencies(): void
     {
         $command = $this->createCommand();
@@ -48,7 +49,6 @@ final class ActivityBulkImportCommandEquipmentTest extends TestCase
         $this->assertSame('runalyze:activity:bulk-import', $command->getName());
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('default')]
     public function testExecuteFailsForUnknownAccount(): void
     {
         $repository = $this->createMock(AccountRepository::class);
@@ -67,7 +67,6 @@ final class ActivityBulkImportCommandEquipmentTest extends TestCase
         $this->assertStringContainsString('Unknown User', $tester->getDisplay());
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('default')]
     public function testImportFailureRestoresTokenAndRemovesStagedFiles(): void
     {
         $filesystem = new Filesystem();
@@ -84,10 +83,11 @@ final class ActivityBulkImportCommandEquipmentTest extends TestCase
         $previousToken = new UsernamePasswordToken($this->createStub(Account::class), 'main');
         $tokenStorage->setToken($previousToken);
 
-        $importer = $this->createMock(FileImporter::class);
+        $importer = $this->createMock(ActivityBulkImporter::class);
         $importer->expects($this->once())
-            ->method('importFiles')
-            ->willReturnCallback(function (array $files) use ($account, $tokenStorage, $directory): never {
+            ->method('import')
+            ->willReturnCallback(function (Account $user, array $files) use ($account, $tokenStorage, $directory): never {
+                $this->assertSame($account, $user);
                 $this->assertSame($account, $tokenStorage->getToken()?->getUser());
                 $this->assertCount(1, $files);
                 $this->assertSame('activity.fit', basename($files[0]));
@@ -117,26 +117,48 @@ final class ActivityBulkImportCommandEquipmentTest extends TestCase
         }
     }
 
-    private function invokeCreateEquiqmentArray(ActivityBulkImportCommand $command, Account $account, BufferedOutput $output): void
+    public function testCommandForwardsSportAndMovesOnlyImportedAndDuplicateFiles(): void
     {
-        $method = new \ReflectionMethod(ActivityBulkImportCommand::class, 'createEquiqmentArray');
-        $method->invoke($command, $account, $output);
-    }
+        $filesystem = new Filesystem();
+        $directory = sys_get_temp_dir() . '/bulk-import-test-' . bin2hex(random_bytes(8));
+        $source = $directory . '/source';
+        $filesystem->mkdir($source . '/done');
+        foreach (['a.fit', 'b.fit', 'c.fit'] as $name) {
+            $filesystem->dumpFile($source . '/' . $name, $name);
+        }
 
-    private function invokeSetEquipmentIfPossible(ActivityBulkImportCommand $command, Training $activity, BufferedOutput $output): void
-    {
-        $method = new \ReflectionMethod(ActivityBulkImportCommand::class, 'setEquipmentIfPossible');
-        $method->invoke($command, $activity, $output);
-    }
+        $repository = $this->createStub(AccountRepository::class);
+        $repository->method('loadUserByUsername')->willReturn($this->createAccount([]));
+        $importer = $this->createMock(ActivityBulkImporter::class);
+        $importer->expects($this->once())
+            ->method('import')
+            ->willReturnCallback(function (Account $user, array $files, string $sport): array {
+                $this->assertSame('tester', $user->getUsername());
+                $this->assertSame('running', $sport);
+                $this->assertSame(['a.fit', 'b.fit', 'c.fit'], array_map('basename', $files));
 
-    /**
-     * @return array<int|string, list<Equipment>>
-     */
-    private function readSportEquipmentProperty(ActivityBulkImportCommand $command): array
-    {
-        $property = new \ReflectionProperty(ActivityBulkImportCommand::class, 'sportEquipment');
+                return [
+                    $files[0] => ActivityImportStatus::Imported,
+                    $files[1] => ActivityImportStatus::Duplicate,
+                    $files[2] => ActivityImportStatus::Failed,
+                ];
+            });
 
-        return $property->getValue($command);
+        try {
+            $tester = new CommandTester($this->createCommand($repository, new TokenStorage(), $filesystem, $importer, $directory));
+            $this->assertSame(0, $tester->execute([
+                'username' => 'tester',
+                'path' => $source,
+                '--sport' => 'running',
+                '--move' => 'done',
+            ]));
+            $this->assertFileExists($source . '/done/a.fit');
+            $this->assertFileExists($source . '/done/b.fit');
+            $this->assertFileExists($source . '/c.fit');
+            $this->assertSame([], glob($directory . '/import/bulk-*'));
+        } finally {
+            $filesystem->remove($directory);
+        }
     }
 
     /**
@@ -221,102 +243,63 @@ final class ActivityBulkImportCommandEquipmentTest extends TestCase
         return $activity;
     }
 
-    public function testCreateEquiqmentArrayIsEmptyWhenAccountHasNoEquipment(): void
+    public function testMultipleChoiceEquipmentIsSkipped(): void
     {
-        $command = $this->createCommand();
+        $type = $this->createEquipmentType(1, 'Shoes', EquipmentType::CHOICE_MULTIPLE);
+        $equipment = $this->createEquipment(100, 'Trail Shoes', $type, [$this->createSport(10)]);
+        $map = new ActivityEquipmentMap($this->createAccount([$equipment]), new BufferedOutput());
+        $activity = $this->createTrainingActivity(10, new \DateTime('2026-06-01'));
+        $activity->expects($this->never())
+            ->method('addEquipment');
 
-        $account = $this->createAccount([]);
-
-        $this->invokeCreateEquiqmentArray($command, $account, new BufferedOutput());
-
-        $this->assertSame([], $this->readSportEquipmentProperty($command));
+        $map->apply($activity, new BufferedOutput());
     }
 
-    public function testCreateEquiqmentArraySkipsEquipmentThatIsNotSingleChoice(): void
+    public function testEquipmentIsAvailableOnlyForAssignedSports(): void
     {
-        $command = $this->createCommand();
-
-        $multiChoiceType = $this->createEquipmentType(1, 'Shoes', EquipmentType::CHOICE_MULTIPLE);
-        $sport = $this->createSport(10);
-        $equipment = $this->createEquipment(100, 'Trail Shoes', $multiChoiceType, [$sport]);
-
-        $account = $this->createAccount([$equipment]);
-
-        $this->invokeCreateEquiqmentArray($command, $account, new BufferedOutput());
-
-        $this->assertSame([], $this->readSportEquipmentProperty($command));
-    }
-
-    public function testCreateEquiqmentArrayIndexesSingleChoiceEquipmentBySportId(): void
-    {
-        $command = $this->createCommand();
-
-        $type = $this->createEquipmentType(1, 'Bike', EquipmentType::CHOICE_SINGLE);
-        $sport = $this->createSport(10, 'Cycling');
-        $equipment = $this->createEquipment(100, 'Road Bike', $type, [$sport]);
-
-        $account = $this->createAccount([$equipment]);
-
-        $this->invokeCreateEquiqmentArray($command, $account, new BufferedOutput());
-
-        $sportEquipment = $this->readSportEquipmentProperty($command);
-        $this->assertArrayHasKey(10, $sportEquipment);
-        $this->assertCount(1, $sportEquipment[10]);
-        $this->assertSame($equipment, $sportEquipment[10][0]);
-    }
-
-    public function testCreateEquiqmentArrayIndexesEquipmentUnderEverySportItIsAssignedTo(): void
-    {
-        $command = $this->createCommand();
-
         $type = $this->createEquipmentType(1, 'Shoes', EquipmentType::CHOICE_SINGLE);
-        $runningSport = $this->createSport(10, 'Running');
-        $hikingSport = $this->createSport(20, 'Hiking');
-        $equipment = $this->createEquipment(100, 'Trail Shoes', $type, [$runningSport, $hikingSport]);
+        $equipment = $this->createEquipment(100, 'Trail Shoes', $type, [$this->createSport(10), $this->createSport(20)]);
+        $map = new ActivityEquipmentMap($this->createAccount([$equipment]), new BufferedOutput());
 
-        $account = $this->createAccount([$equipment]);
-
-        $this->invokeCreateEquiqmentArray($command, $account, new BufferedOutput());
-
-        $sportEquipment = $this->readSportEquipmentProperty($command);
-        $this->assertArrayHasKey(10, $sportEquipment);
-        $this->assertArrayHasKey(20, $sportEquipment);
+        foreach ([10, 20, 30] as $sportId) {
+            $activity = $this->createTrainingActivity($sportId, new \DateTime('2026-06-01'));
+            $activity->expects($sportId === 30 ? $this->never() : $this->once())
+                ->method('addEquipment')
+                ->with($equipment);
+            $map->apply($activity, new BufferedOutput());
+        }
     }
 
     public function testSetEquipmentIfPossibleAddsNothingWhenNoEquipmentConfiguredForSport(): void
     {
-        $command = $this->createCommand();
+        $map = new ActivityEquipmentMap($this->createAccount([]), new BufferedOutput());
 
         $activity = $this->createTrainingActivity(10, new \DateTime('2026-06-01'));
         $activity->expects($this->never())
             ->method('addEquipment');
 
-        $this->invokeSetEquipmentIfPossible($command, $activity, new BufferedOutput());
+        $map->apply($activity, new BufferedOutput());
     }
 
     public function testSetEquipmentIfPossibleAddsEquipmentWithNoDateRestrictions(): void
     {
-        $command = $this->createCommand();
-
         $type = $this->createEquipmentType(1, 'Bike', EquipmentType::CHOICE_SINGLE);
         $sport = $this->createSport(10, 'Cycling');
         $equipment = $this->createEquipment(100, 'Road Bike', $type, [$sport]);
 
         $account = $this->createAccount([$equipment]);
-        $this->invokeCreateEquiqmentArray($command, $account, new BufferedOutput());
+        $map = new ActivityEquipmentMap($account, new BufferedOutput());
 
         $activity = $this->createTrainingActivity(10, new \DateTime('2026-06-01 10:00'));
         $activity->expects($this->once())
             ->method('addEquipment')
             ->with($equipment);
 
-        $this->invokeSetEquipmentIfPossible($command, $activity, new BufferedOutput());
+        $map->apply($activity, new BufferedOutput());
     }
 
     public function testSetEquipmentIfPossibleAddsEquipmentWhenActivityDateIsWithinRange(): void
     {
-        $command = $this->createCommand();
-
         $type = $this->createEquipmentType(1, 'Bike', EquipmentType::CHOICE_SINGLE);
         $sport = $this->createSport(10, 'Cycling');
         $equipment = $this->createEquipment(
@@ -329,20 +312,18 @@ final class ActivityBulkImportCommandEquipmentTest extends TestCase
         );
 
         $account = $this->createAccount([$equipment]);
-        $this->invokeCreateEquiqmentArray($command, $account, new BufferedOutput());
+        $map = new ActivityEquipmentMap($account, new BufferedOutput());
 
         $activity = $this->createTrainingActivity(10, new \DateTime('2026-06-15 08:00'));
         $activity->expects($this->once())
             ->method('addEquipment')
             ->with($equipment);
 
-        $this->invokeSetEquipmentIfPossible($command, $activity, new BufferedOutput());
+        $map->apply($activity, new BufferedOutput());
     }
 
     public function testSetEquipmentIfPossibleSkipsEquipmentWhenActivityDateIsBeforeRange(): void
     {
-        $command = $this->createCommand();
-
         $type = $this->createEquipmentType(1, 'Bike', EquipmentType::CHOICE_SINGLE);
         $sport = $this->createSport(10, 'Cycling');
         $equipment = $this->createEquipment(
@@ -355,19 +336,17 @@ final class ActivityBulkImportCommandEquipmentTest extends TestCase
         );
 
         $account = $this->createAccount([$equipment]);
-        $this->invokeCreateEquiqmentArray($command, $account, new BufferedOutput());
+        $map = new ActivityEquipmentMap($account, new BufferedOutput());
 
         $activity = $this->createTrainingActivity(10, new \DateTime('2026-01-15 08:00'));
         $activity->expects($this->never())
             ->method('addEquipment');
 
-        $this->invokeSetEquipmentIfPossible($command, $activity, new BufferedOutput());
+        $map->apply($activity, new BufferedOutput());
     }
 
     public function testSetEquipmentIfPossibleSkipsEquipmentWhenActivityDateIsAfterRange(): void
     {
-        $command = $this->createCommand();
-
         $type = $this->createEquipmentType(1, 'Bike', EquipmentType::CHOICE_SINGLE);
         $sport = $this->createSport(10, 'Cycling');
         $equipment = $this->createEquipment(
@@ -380,19 +359,17 @@ final class ActivityBulkImportCommandEquipmentTest extends TestCase
         );
 
         $account = $this->createAccount([$equipment]);
-        $this->invokeCreateEquiqmentArray($command, $account, new BufferedOutput());
+        $map = new ActivityEquipmentMap($account, new BufferedOutput());
 
         $activity = $this->createTrainingActivity(10, new \DateTime('2026-07-15 08:00'));
         $activity->expects($this->never())
             ->method('addEquipment');
 
-        $this->invokeSetEquipmentIfPossible($command, $activity, new BufferedOutput());
+        $map->apply($activity, new BufferedOutput());
     }
 
     public function testSetEquipmentIfPossibleIncludesActivityOnTheExactEndDate(): void
     {
-        $command = $this->createCommand();
-
         $type = $this->createEquipmentType(1, 'Bike', EquipmentType::CHOICE_SINGLE);
         $sport = $this->createSport(10, 'Cycling');
         $equipment = $this->createEquipment(
@@ -405,20 +382,18 @@ final class ActivityBulkImportCommandEquipmentTest extends TestCase
         );
 
         $account = $this->createAccount([$equipment]);
-        $this->invokeCreateEquiqmentArray($command, $account, new BufferedOutput());
+        $map = new ActivityEquipmentMap($account, new BufferedOutput());
 
         $activity = $this->createTrainingActivity(10, new \DateTime('2026-06-01 22:00'));
         $activity->expects($this->once())
             ->method('addEquipment')
             ->with($equipment);
 
-        $this->invokeSetEquipmentIfPossible($command, $activity, new BufferedOutput());
+        $map->apply($activity, new BufferedOutput());
     }
 
     public function testSetEquipmentIfPossibleSkipsCategoryWhenMultipleMatchesAreAmbiguous(): void
     {
-        $command = $this->createCommand();
-
         $type = $this->createEquipmentType(1, 'Shoes', EquipmentType::CHOICE_SINGLE);
         $sport = $this->createSport(10, 'Running');
 
@@ -426,22 +401,20 @@ final class ActivityBulkImportCommandEquipmentTest extends TestCase
         $shoesB = $this->createEquipment(101, 'Shoes B', $type, [$sport]);
 
         $account = $this->createAccount([$shoesA, $shoesB]);
-        $this->invokeCreateEquiqmentArray($command, $account, new BufferedOutput());
+        $map = new ActivityEquipmentMap($account, new BufferedOutput());
 
         $activity = $this->createTrainingActivity(10, new \DateTime('2026-06-01 08:00'));
         $activity->expects($this->never())
             ->method('addEquipment');
 
         $output = new BufferedOutput();
-        $this->invokeSetEquipmentIfPossible($command, $activity, $output);
+        $map->apply($activity, $output);
 
         $this->assertStringContainsString('more than one active equipment found', $output->fetch());
     }
 
     public function testSetEquipmentIfPossibleAddsMultipleNonAmbiguousCategoriesIndependently(): void
     {
-        $command = $this->createCommand();
-
         $shoeType = $this->createEquipmentType(1, 'Shoes', EquipmentType::CHOICE_SINGLE);
         $bikeType = $this->createEquipmentType(2, 'Bike', EquipmentType::CHOICE_SINGLE);
         $sport = $this->createSport(10, 'Triathlon');
@@ -450,12 +423,12 @@ final class ActivityBulkImportCommandEquipmentTest extends TestCase
         $bike = $this->createEquipment(200, 'Road Bike', $bikeType, [$sport]);
 
         $account = $this->createAccount([$shoes, $bike]);
-        $this->invokeCreateEquiqmentArray($command, $account, new BufferedOutput());
+        $map = new ActivityEquipmentMap($account, new BufferedOutput());
 
         $activity = $this->createTrainingActivity(10, new \DateTime('2026-06-01 08:00'));
         $activity->expects($this->exactly(2))
             ->method('addEquipment');
 
-        $this->invokeSetEquipmentIfPossible($command, $activity, new BufferedOutput());
+        $map->apply($activity, new BufferedOutput());
     }
 }

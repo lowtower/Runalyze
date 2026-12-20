@@ -164,7 +164,8 @@ class FileImporter implements LoggerAwareInterface
                 new FileImportResult(
                     [$merger->getResultingContainer()],
                     $results[$firstIndex]->getFileName(),
-                    $results[$firstIndex]->getOriginalFileName()
+                    $results[$firstIndex]->getOriginalFileName(),
+                    relatedOriginalFileName: $results[$secondIndex]->getOriginalFileName()
                 )
             );
 

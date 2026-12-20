@@ -10,13 +10,14 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Runalyze\Bundle\CoreBundle\Controller\ExternalRestApi\ImportActivityController;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
+use Runalyze\Bundle\CoreBundle\Services\Import\ActivityBulkImporter;
+use RuntimeException;
 use Symfony\Component\DependencyInjection\Container;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpFoundation\File\Exception\FileException;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpKernel\KernelInterface;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 
@@ -60,13 +61,14 @@ final class ImportActivityControllerUnitTest extends TestCase
 
     private function createController(
         ?LoggerInterface $logger = null,
-        ?AuthorizationCheckerInterface $authorizationChecker = null
+        ?AuthorizationCheckerInterface $authorizationChecker = null,
+        ?ActivityBulkImporter $importer = null
     ): ImportActivityController {
         $container = new Container();
         $container->set('security.authorization_checker', $authorizationChecker ?? $this->authorizationChecker);
 
         $controller = new ImportActivityController(
-            $this->createStub(KernelInterface::class),
+            $importer ?? $this->createStub(ActivityBulkImporter::class),
             $logger ?? $this->logger,
             new Filesystem()
         );
@@ -227,6 +229,31 @@ final class ImportActivityControllerUnitTest extends TestCase
             $this->createAccount()
         );
 
+        $this->assertSame([], $this->findTemporaryUploadDirectories(self::USERNAME));
+    }
+
+    public function testBulkImportFailureLogsTheExceptionAndRemovesTheStagedUpload(): void
+    {
+        $failure = new RuntimeException('Private import details');
+        $importer = $this->createMock(ActivityBulkImporter::class);
+        $importer->expects($this->once())
+            ->method('import')
+            ->willThrowException($failure);
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->once())
+            ->method('error')
+            ->with('Activity import via REST API failed.', [
+                'username' => self::USERNAME,
+                'exception' => $failure,
+            ]);
+
+        $controller = $this->createController(logger: $logger, importer: $importer);
+        $response = $controller->postImportActivity(new Request(files: [
+            'file' => $this->createUploadedFile('private.fit'),
+        ]), $this->createAccount());
+
+        $this->assertSame(Response::HTTP_INTERNAL_SERVER_ERROR, $response->getStatusCode());
+        $this->assertSame(ImportActivityController::GENERIC_ERROR_MSG . PHP_EOL, $response->getContent());
         $this->assertSame([], $this->findTemporaryUploadDirectories(self::USERNAME));
     }
 

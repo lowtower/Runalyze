@@ -85,6 +85,11 @@ final class FileImporterTest extends \PHPUnit\Framework\TestCase
         $this->assertCount(1, $results);
         $this->assertSame(1, $results->getTotalNumberOfActivities());
 
+        $this->assertSame([
+            __DIR__ . '/../../../testfiles/hrm/12010401.hrm',
+            __DIR__ . '/../../../testfiles/hrm/12010401.gpx',
+        ], $results[0]->getSourceFileNames());
+
         $container = $results[0]->getContainer(0);
 
         $this->assertNotEmpty($container->ContinuousData->Latitude);
