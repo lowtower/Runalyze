@@ -297,7 +297,8 @@ class ToolsController extends AbstractController
         Request $request,
         #[Target('poster_generation_account')]
         RateLimiterFactoryInterface $limiter,
-        #[CurrentUser] Account $account
+        #[CurrentUser]
+        Account $account
     ): Response {
         $form = $this->createForm(PosterType::class, [
             'postertype' => ['heatmap'],

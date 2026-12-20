@@ -39,7 +39,8 @@ class SearchController extends AbstractController
         SharedActivityUrlGenerator $sharedActivityUrls,
         SearchFormOptions $searchFormOptions,
         TrainingRepository $trainingRepository,
-        #[CurrentUser] Account $account
+        #[CurrentUser]
+        Account $account
     ): RedirectResponse|Response {
         $accountId = $account->getId();
 
