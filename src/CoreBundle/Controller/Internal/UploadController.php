@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Controller\Internal;
 
 use Normalizer;
+use Runalyze\Bundle\CoreBundle\Entity\Account;
+use Runalyze\Bundle\CoreBundle\Services\Import\ActivityUploadDirectory;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Filesystem\Exception\IOException;
 use Symfony\Component\Filesystem\Filesystem;
@@ -18,13 +20,19 @@ use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 #[Route(path: '/_internal/upload')]
 class UploadController extends AbstractController
 {
+    public function __construct(private readonly ActivityUploadDirectory $uploadDirectory) {}
+
     /**
      * @throws AccessDeniedException
      */
     #[Route(path: '', name: 'internal-activity-upload', methods: ['GET', 'POST'])]
-    public function uploadAction(Request $request): JsonResponse
+    public function uploadAction(Request $request, ?Account $account = null): JsonResponse
     {
         $this->denyAccessUnlessGranted('ROLE_USER');
+
+        if (! $account instanceof Account) {
+            throw $this->createAccessDeniedException();
+        }
 
         if ($request->files->has('qqfile')) {
             $file = $request->files->get('qqfile');
@@ -57,14 +65,14 @@ class UploadController extends AbstractController
 
             try {
                 $file->move(
-                    $this->getParameter('app.data_directory') . '/import',
+                    $this->uploadDirectory->create($account),
                     $newFileName
                 );
 
                 return new JsonResponse([
                     'success' => true,
                 ]);
-            } catch (FileException $fileException) {
+            } catch (FileException|IOException $fileException) {
                 return new JsonResponse([
                     'error' => $fileException->getMessage(),
                 ]);
@@ -80,9 +88,13 @@ class UploadController extends AbstractController
      * @throws AccessDeniedException
      */
     #[Route(path: '/tcx', name: 'internal-activity-upload-tcx', methods: ['GET', 'POST'])]
-    public function ajaxSaveTcxAction(Request $request): JsonResponse
+    public function ajaxSaveTcxAction(Request $request, ?Account $account = null): JsonResponse
     {
         $this->denyAccessUnlessGranted('ROLE_USER');
+
+        if (! $account instanceof Account) {
+            throw $this->createAccessDeniedException();
+        }
 
         $activityId = $request->request->all()['activityId'] ?? null;
         $data = $request->request->all()['data'] ?? null;
@@ -116,7 +128,7 @@ class UploadController extends AbstractController
 
         try {
             $filesystem->appendToFile(
-                $this->getParameter('app.data_directory') . '/import/' . $fileName,
+                $this->uploadDirectory->create($account) . '/' . $fileName,
                 $data
             );
 
