@@ -20,6 +20,7 @@ use Runalyze\Bundle\CoreBundle\Services\Import\ActivityCache;
 use Runalyze\Bundle\CoreBundle\Services\Import\ActivityContextAdapterFactory;
 use Runalyze\Bundle\CoreBundle\Services\Import\ActivityDataContainerFilter;
 use Runalyze\Bundle\CoreBundle\Services\Import\ActivityDataContainerToActivityContextConverter;
+use Runalyze\Bundle\CoreBundle\Services\Import\ActivityUploadDirectory;
 use Runalyze\Bundle\CoreBundle\Services\Import\FileImporter;
 use Runalyze\Bundle\CoreBundle\Services\Import\FileImportResultCollection;
 use Runalyze\Parser\Activity\Common\Data\ActivityDataContainer;
@@ -47,7 +48,8 @@ class CreateController extends AbstractController
         private readonly ActivityCache $activityCache,
         private readonly TranslatorInterface $translator,
         private readonly ActivityContextAdapterFactory $activityContextAdapterFactory,
-        private readonly AutomaticReloadFlagSetter $automaticReloadFlagSetter
+        private readonly AutomaticReloadFlagSetter $automaticReloadFlagSetter,
+        private readonly ActivityUploadDirectory $uploadDirectory
     ) {}
 
     #[Route(path: '/activity/add', name: 'activity-add', methods: ['GET'])]
@@ -72,16 +74,20 @@ class CreateController extends AbstractController
     {
         $this->denyAccessUnlessGranted('ROLE_USER');
 
+        if (! $account instanceof Account) {
+            throw $this->createAccessDeniedException();
+        }
+
         $importResult = null;
 
         if ($request->query->has('file')) {
             $importer = $this->fileImporter;
 
-            $importResult = $importer->importSingleFile($this->getImportFilePath($request->query->get('file')));
+            $importResult = $importer->importSingleFile($this->getImportFilePath($account, $request->query->get('file')));
         } elseif ($request->query->has('files')) {
             $importer = $this->fileImporter;
             $importResult = $importer->importFiles(
-                array_map($this->getImportFilePath(...), explode(';', $request->query->get('files')))
+                array_map(fn (string $fileName): string => $this->getImportFilePath($account, $fileName), explode(';', $request->query->get('files')))
             );
         }
 
@@ -92,7 +98,7 @@ class CreateController extends AbstractController
         return $this->getUploadFormResponse();
     }
 
-    private function getImportFilePath(string $fileName): string
+    private function getImportFilePath(Account $account, string $fileName): string
     {
         if (
             $fileName === ''
@@ -104,7 +110,7 @@ class CreateController extends AbstractController
             throw new BadRequestHttpException('Invalid import file name.');
         }
 
-        return $this->getParameter('app.data_directory') . '/import/' . $fileName;
+        return $this->uploadDirectory->path($account) . '/' . $fileName;
     }
 
     protected function getResponseForImportResults(FileImportResultCollection $results, ?Account $account = null, ?Request $request = null): Response
