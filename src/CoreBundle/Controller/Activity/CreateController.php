@@ -119,7 +119,7 @@ class CreateController extends AbstractController
         return $path;
     }
 
-    protected function getResponseForImportResults(FileImportResultCollection $results, ?Account $account = null, ?Request $request = null): Response
+    protected function getResponseForImportResults(FileImportResultCollection $results, Account $account, ?Request $request = null): Response
     {
         $results->completeAndFilterResults($this->activityDataContainerFilter);
 
@@ -169,12 +169,12 @@ class CreateController extends AbstractController
         ]);
     }
 
-    protected function containerToActivity(ActivityDataContainer $container, ?Account $account = null): Training
+    protected function containerToActivity(ActivityDataContainer $container, Account $account): Training
     {
         return $this->activityDataContainerToActivityContextConverter->getActivityFor($container, $account);
     }
 
-    protected function getResponseForMultipleNewActivities(FileImportResultCollection $results, Request $request, ?Account $account = null): Response
+    protected function getResponseForMultipleNewActivities(FileImportResultCollection $results, Request $request, Account $account): Response
     {
         $activityHashes = [];
         $errors = [];

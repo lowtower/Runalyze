@@ -126,6 +126,28 @@ final class UploadControllerTest extends AbstractFixturesAwareWebTestCase
         }
     }
 
+    public function testCollidingNormalizedNamesPreserveThePendingUpload(): void
+    {
+        $this->loginClient($this->Client, $this->Account, 'default');
+        $directory = $this->getPathToImportedFiles();
+        $target = $directory . 'a_-_b.fit';
+        $filesystem = new Filesystem();
+        $filesystem->dumpFile($target, 'first');
+        $source = $this->createTempFileWithContent('second');
+
+        try {
+            $this->Client->request('POST', '/_internal/upload', [], [
+                'qqfile' => new UploadedFile($source, 'a;b.fit', null, null, true),
+            ]);
+
+            $this->assertJsonStringEqualsJsonString('{"error":"An upload with this name is already pending."}', (string) $this->Client->getResponse()->getContent());
+            $this->assertSame('first', file_get_contents($target));
+            $this->assertSame([], glob($directory . '.upload-*'));
+        } finally {
+            $filesystem->remove([$target, $source]);
+        }
+    }
+
     public function testUploadActionReplacesSemicolonsInStoredFileName(): void
     {
         $this->loginClient($this->Client, $this->Account, 'default');

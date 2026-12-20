@@ -239,12 +239,20 @@ final class PosterGenerationMessageHandlerTest extends TestCase
 
     public function testConsecutiveAccountsUseTheirOwnSportAndClearTemporaryFiles(): void
     {
-        $first = $this->createConfiguredStub(Account::class, ['getId' => 1]);
-        $second = $this->createConfiguredStub(Account::class, ['getId' => 2]);
+        $first = $this->createConfiguredStub(Account::class, [
+            'getId' => 1,
+        ]);
+        $second = $this->createConfiguredStub(Account::class, [
+            'getId' => 2,
+        ]);
         $this->accountRepositoryMock->method('find')->willReturn($first, $second);
         $this->sportRepositoryMock->method('find')->willReturn(
-            $this->createConfiguredStub(Sport::class, ['getAccount' => $first]),
-            $this->createConfiguredStub(Sport::class, ['getAccount' => $second])
+            $this->createConfiguredStub(Sport::class, [
+                'getAccount' => $first,
+            ]),
+            $this->createConfiguredStub(Sport::class, [
+                'getAccount' => $second,
+            ])
         );
         $generator = $this->createMock(GenerateJsonData::class);
         $generator->method('getPathToJsonFiles')->willReturn($this->createJsonDirectory(false));

@@ -55,6 +55,55 @@ final readonly class CleanupCommands
         );
     }
 
+    #[AsCommand(name: 'runalyze:cleanup:imports', description: 'Remove expired pending and failed uploads')]
+    public function imports(
+        OutputInterface $output,
+        #[Argument(description: 'Minimum age in days, at least one')]
+        int $days,
+    ): int {
+        if ($days < 1) {
+            $output->writeln('<error>Retention must be at least one day.</error>');
+
+            return Command::INVALID;
+        }
+
+        $deleted = 0;
+        foreach ([
+            'import/accounts' => '~^\d+/[^/]+$~D',
+            'import/activity/failed' => '~^[a-f0-9]{32}/[^/]+$~D',
+            'backup-tool/import' => '~^\d+-import-\d{8}-\d{4}-[a-f0-9]{8}\.json\.gz$~D',
+        ] as $folder => $pattern) {
+            $directory = $this->dataDirectory . '/' . $folder;
+            if (! is_dir($directory) || is_link($directory)) {
+                continue;
+            }
+
+            $files = $this->finderFactory->create()
+                ->files()
+                ->ignoreDotFiles(false)
+                ->depth('<= 1')
+                ->date(sprintf('before %d days ago', $days))
+                ->in($directory);
+
+            foreach ($files as $file) {
+                if ($file->isLink() || ! preg_match($pattern, $file->getRelativePathname())) {
+                    continue;
+                }
+
+                $this->filesystem->remove($file->getPathname());
+                ++$deleted;
+                if ($folder === 'import/activity/failed') {
+                    // Only remove an empty directory, even if a writer has just added a file.
+                    @rmdir($file->getPath());
+                }
+            }
+        }
+
+        $output->writeln(sprintf('<info>%d expired uploads deleted</info>', $deleted));
+
+        return Command::SUCCESS;
+    }
+
     private function cleanup(OutputInterface $output, string $kind, string $directory, string $pattern, int $days): int
     {
         $output->writeln(sprintf('<info>Delete all %s older than %d days</info>', $kind, $days));

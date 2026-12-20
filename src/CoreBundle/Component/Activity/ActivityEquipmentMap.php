@@ -8,7 +8,6 @@ use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Equipment;
 use Runalyze\Bundle\CoreBundle\Entity\EquipmentType;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
-use Symfony\Component\Console\Output\OutputInterface;
 
 final class ActivityEquipmentMap
 {
@@ -17,9 +16,9 @@ final class ActivityEquipmentMap
      */
     private array $sportEquipment = [];
 
-    public function __construct(Account $account, OutputInterface $output)
+    public function __construct(Account $account, ActivityImportReport $report)
     {
-        $output->writeln('Use account equipments for automatic-equipment-mapping of ' . $account->getUsername() . ':');
+        $report->log('Use account equipments for automatic-equipment-mapping of ' . $account->getUsername() . ':');
         foreach ($account->getEquipment() as $equipment) {
             if ($equipment->getType()->getInput() != EquipmentType::CHOICE_SINGLE) {
                 continue;
@@ -28,12 +27,12 @@ final class ActivityEquipmentMap
             foreach ($equipment->getSport() as $sport) {
                 $id = $sport->getId();
                 $this->sportEquipment[$id][] = $equipment;
-                $output->writeln('- ' . $equipment->getType()->getName() . ':' . $equipment->getName() . ' -> sport=' . $id . '/' . $sport->getName());
+                $report->log('- ' . $equipment->getType()->getName() . ':' . $equipment->getName() . ' -> sport=' . $id . '/' . $sport->getName());
             }
         }
     }
 
-    public function apply(Training $activity, OutputInterface $output): void
+    public function apply(Training $activity, ActivityImportReport $report): void
     {
         $date = $activity->getDateTime();
         $sportId = $activity->getSport()->getId();
@@ -53,7 +52,7 @@ final class ActivityEquipmentMap
                 if (count($matches) === 1) {
                     $activity->addEquipment($equipment);
                 } else {
-                    $output->writeln('<fg=yellow>more than one active equipment found for activity-date=' . $date->format('Y-m-d H:i')
+                    $report->log('<fg=yellow>more than one active equipment found for activity-date=' . $date->format('Y-m-d H:i')
                         . ': category=' . $equipment->getType()->getName() . ' and equipment=' . $equipment->getId() . '/' . $equipment->getName()
                         . '; mapping canceled for this category!</>');
                 }

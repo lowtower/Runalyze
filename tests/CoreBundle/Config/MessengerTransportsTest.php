@@ -93,7 +93,10 @@ final class MessengerTransportsTest extends KernelTestCase
         $dispatcher = self::getContainer()->get('event_dispatcher');
         $this->assertInstanceOf(EventDispatcherInterface::class, $dispatcher);
 
-        foreach (['backup' => new BackupReadyMail(1), 'poster' => new PosterReadyMail(2, 1)] as $queue => $mail) {
+        foreach ([
+            'backup' => new BackupReadyMail(1),
+            'poster' => new PosterReadyMail(2, 1),
+        ] as $queue => $mail) {
             $this->transport($queue)->reset();
             $failed = $this->transport('failed');
             $failed->reset();

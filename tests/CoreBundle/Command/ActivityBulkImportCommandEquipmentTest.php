@@ -11,6 +11,7 @@ use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Command\ActivityBulkImportCommand;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityEquipmentMap;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityImportReport;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityImportStatus;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Equipment;
@@ -128,9 +129,12 @@ final class ActivityBulkImportCommandEquipmentTest extends TestCase
         $repository->method('loadUserByUsername')->willReturn($this->createAccount([]));
         $importer = $this->createStub(ActivityBulkImporter::class);
         $importer->method('import')
-            ->willReturnCallback(static fn (Account $user, array $files): array => [
-                $files[0] => ActivityImportStatus::Imported,
-            ]);
+            ->willReturnCallback(static function (Account $user, array $files): ActivityImportReport {
+                $report = new ActivityImportReport();
+                $report->record($files[0], ActivityImportStatus::Imported);
+
+                return $report;
+            });
 
         try {
             $tester = new CommandTester($this->createCommand($repository, new TokenStorage(), $filesystem, $importer, $directory));
@@ -166,16 +170,17 @@ final class ActivityBulkImportCommandEquipmentTest extends TestCase
         $importer = $this->createMock(ActivityBulkImporter::class);
         $importer->expects($this->once())
             ->method('import')
-            ->willReturnCallback(function (Account $user, array $files, string $sport): array {
+            ->willReturnCallback(function (Account $user, array $files, string $sport): ActivityImportReport {
                 $this->assertSame('tester', $user->getUsername());
                 $this->assertSame('running', $sport);
                 $this->assertSame(['a.fit', 'b.fit', 'c.fit'], array_map(basename(...), $files));
 
-                return [
-                    $files[0] => ActivityImportStatus::Imported,
-                    $files[1] => ActivityImportStatus::Duplicate,
-                    $files[2] => ActivityImportStatus::Failed,
-                ];
+                $report = new ActivityImportReport();
+                $report->record($files[0], ActivityImportStatus::Imported);
+                $report->record($files[1], ActivityImportStatus::Duplicate);
+                $report->record($files[2], ActivityImportStatus::Failed);
+
+                return $report;
             });
 
         try {
@@ -282,38 +287,38 @@ final class ActivityBulkImportCommandEquipmentTest extends TestCase
     {
         $type = $this->createEquipmentType(1, 'Shoes', EquipmentType::CHOICE_MULTIPLE);
         $equipment = $this->createEquipment(100, 'Trail Shoes', $type, [$this->createSport(10)]);
-        $map = new ActivityEquipmentMap($this->createAccount([$equipment]), new BufferedOutput());
+        $map = new ActivityEquipmentMap($this->createAccount([$equipment]), new ActivityImportReport());
         $activity = $this->createTrainingActivity(10, new \DateTime('2026-06-01'));
         $activity->expects($this->never())
             ->method('addEquipment');
 
-        $map->apply($activity, new BufferedOutput());
+        $map->apply($activity, new ActivityImportReport());
     }
 
     public function testEquipmentIsAvailableOnlyForAssignedSports(): void
     {
         $type = $this->createEquipmentType(1, 'Shoes', EquipmentType::CHOICE_SINGLE);
         $equipment = $this->createEquipment(100, 'Trail Shoes', $type, [$this->createSport(10), $this->createSport(20)]);
-        $map = new ActivityEquipmentMap($this->createAccount([$equipment]), new BufferedOutput());
+        $map = new ActivityEquipmentMap($this->createAccount([$equipment]), new ActivityImportReport());
 
         foreach ([10, 20, 30] as $sportId) {
             $activity = $this->createTrainingActivity($sportId, new \DateTime('2026-06-01'));
             $activity->expects($sportId === 30 ? $this->never() : $this->once())
                 ->method('addEquipment')
                 ->with($equipment);
-            $map->apply($activity, new BufferedOutput());
+            $map->apply($activity, new ActivityImportReport());
         }
     }
 
     public function testSetEquipmentIfPossibleAddsNothingWhenNoEquipmentConfiguredForSport(): void
     {
-        $map = new ActivityEquipmentMap($this->createAccount([]), new BufferedOutput());
+        $map = new ActivityEquipmentMap($this->createAccount([]), new ActivityImportReport());
 
         $activity = $this->createTrainingActivity(10, new \DateTime('2026-06-01'));
         $activity->expects($this->never())
             ->method('addEquipment');
 
-        $map->apply($activity, new BufferedOutput());
+        $map->apply($activity, new ActivityImportReport());
     }
 
     public function testSetEquipmentIfPossibleAddsEquipmentWithNoDateRestrictions(): void
@@ -323,14 +328,14 @@ final class ActivityBulkImportCommandEquipmentTest extends TestCase
         $equipment = $this->createEquipment(100, 'Road Bike', $type, [$sport]);
 
         $account = $this->createAccount([$equipment]);
-        $map = new ActivityEquipmentMap($account, new BufferedOutput());
+        $map = new ActivityEquipmentMap($account, new ActivityImportReport());
 
         $activity = $this->createTrainingActivity(10, new \DateTime('2026-06-01 10:00'));
         $activity->expects($this->once())
             ->method('addEquipment')
             ->with($equipment);
 
-        $map->apply($activity, new BufferedOutput());
+        $map->apply($activity, new ActivityImportReport());
     }
 
     public function testSetEquipmentIfPossibleAddsEquipmentWhenActivityDateIsWithinRange(): void
@@ -347,14 +352,14 @@ final class ActivityBulkImportCommandEquipmentTest extends TestCase
         );
 
         $account = $this->createAccount([$equipment]);
-        $map = new ActivityEquipmentMap($account, new BufferedOutput());
+        $map = new ActivityEquipmentMap($account, new ActivityImportReport());
 
         $activity = $this->createTrainingActivity(10, new \DateTime('2026-06-15 08:00'));
         $activity->expects($this->once())
             ->method('addEquipment')
             ->with($equipment);
 
-        $map->apply($activity, new BufferedOutput());
+        $map->apply($activity, new ActivityImportReport());
     }
 
     public function testSetEquipmentIfPossibleSkipsEquipmentWhenActivityDateIsBeforeRange(): void
@@ -371,13 +376,13 @@ final class ActivityBulkImportCommandEquipmentTest extends TestCase
         );
 
         $account = $this->createAccount([$equipment]);
-        $map = new ActivityEquipmentMap($account, new BufferedOutput());
+        $map = new ActivityEquipmentMap($account, new ActivityImportReport());
 
         $activity = $this->createTrainingActivity(10, new \DateTime('2026-01-15 08:00'));
         $activity->expects($this->never())
             ->method('addEquipment');
 
-        $map->apply($activity, new BufferedOutput());
+        $map->apply($activity, new ActivityImportReport());
     }
 
     public function testSetEquipmentIfPossibleSkipsEquipmentWhenActivityDateIsAfterRange(): void
@@ -394,13 +399,13 @@ final class ActivityBulkImportCommandEquipmentTest extends TestCase
         );
 
         $account = $this->createAccount([$equipment]);
-        $map = new ActivityEquipmentMap($account, new BufferedOutput());
+        $map = new ActivityEquipmentMap($account, new ActivityImportReport());
 
         $activity = $this->createTrainingActivity(10, new \DateTime('2026-07-15 08:00'));
         $activity->expects($this->never())
             ->method('addEquipment');
 
-        $map->apply($activity, new BufferedOutput());
+        $map->apply($activity, new ActivityImportReport());
     }
 
     public function testSetEquipmentIfPossibleIncludesActivityOnTheExactEndDate(): void
@@ -417,14 +422,14 @@ final class ActivityBulkImportCommandEquipmentTest extends TestCase
         );
 
         $account = $this->createAccount([$equipment]);
-        $map = new ActivityEquipmentMap($account, new BufferedOutput());
+        $map = new ActivityEquipmentMap($account, new ActivityImportReport());
 
         $activity = $this->createTrainingActivity(10, new \DateTime('2026-06-01 22:00'));
         $activity->expects($this->once())
             ->method('addEquipment')
             ->with($equipment);
 
-        $map->apply($activity, new BufferedOutput());
+        $map->apply($activity, new ActivityImportReport());
     }
 
     public function testSetEquipmentIfPossibleSkipsCategoryWhenMultipleMatchesAreAmbiguous(): void
@@ -436,14 +441,14 @@ final class ActivityBulkImportCommandEquipmentTest extends TestCase
         $shoesB = $this->createEquipment(101, 'Shoes B', $type, [$sport]);
 
         $account = $this->createAccount([$shoesA, $shoesB]);
-        $map = new ActivityEquipmentMap($account, new BufferedOutput());
+        $map = new ActivityEquipmentMap($account, new ActivityImportReport());
 
         $activity = $this->createTrainingActivity(10, new \DateTime('2026-06-01 08:00'));
         $activity->expects($this->never())
             ->method('addEquipment');
 
         $output = new BufferedOutput();
-        $map->apply($activity, $output);
+        $map->apply($activity, new ActivityImportReport($output->writeln(...)));
 
         $this->assertStringContainsString('more than one active equipment found', $output->fetch());
     }
@@ -458,12 +463,12 @@ final class ActivityBulkImportCommandEquipmentTest extends TestCase
         $bike = $this->createEquipment(200, 'Road Bike', $bikeType, [$sport]);
 
         $account = $this->createAccount([$shoes, $bike]);
-        $map = new ActivityEquipmentMap($account, new BufferedOutput());
+        $map = new ActivityEquipmentMap($account, new ActivityImportReport());
 
         $activity = $this->createTrainingActivity(10, new \DateTime('2026-06-01 08:00'));
         $activity->expects($this->exactly(2))
             ->method('addEquipment');
 
-        $map->apply($activity, new BufferedOutput());
+        $map->apply($activity, new ActivityImportReport());
     }
 }

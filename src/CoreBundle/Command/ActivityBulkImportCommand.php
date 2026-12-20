@@ -72,15 +72,15 @@ class ActivityBulkImportCommand extends Command
         try {
             $this->tokenStorage->setToken(new UsernamePasswordToken($user, 'main', $user->getRoles()));
             $files = $this->stageFiles($path, $stagingDirectory);
-            $statuses = $this->importer->import($user, $files, $sport, $output);
+            $report = $this->importer->import($user, $files, $sport, $output->writeln(...));
         } finally {
             $this->tokenStorage->setToken($previousToken);
             $this->filesystem->remove($stagingDirectory);
         }
 
         if (! empty($moveFolder)) {
-            foreach ($statuses as $file => $status) {
-                if ($status === ActivityImportStatus::Failed) {
+            foreach ($files as $file) {
+                if ($report->statusFor($file) === ActivityImportStatus::Failed) {
                     continue;
                 }
 

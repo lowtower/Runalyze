@@ -303,8 +303,17 @@ class FileImporter implements LoggerAwareInterface
 
     protected function logFileImports(FileImportResultCollection $results): void
     {
+        // A successful ZIP entry must not delete an archive needed for failure diagnostics.
         foreach ($results as $result) {
-            $this->logSingleFileImport($result);
+            if ($result->isFailed()) {
+                $this->logSingleFileImport($result);
+            }
+        }
+
+        foreach ($results as $result) {
+            if (! $result->isFailed()) {
+                $this->logSingleFileImport($result);
+            }
         }
     }
 
@@ -333,7 +342,7 @@ class FileImporter implements LoggerAwareInterface
                 $this->remove($result->getOriginalFileName());
             }
         } else {
-            $this->logger->info(sprintf('Successfull file upload of %s.', $this->getFileNameForLog($result)));
+            $this->logger->info(sprintf('Successful file upload of %s.', $this->getFileNameForLog($result)));
             $this->remove($result->getOriginalFileName());
         }
 
