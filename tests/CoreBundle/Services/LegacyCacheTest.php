@@ -476,4 +476,18 @@ final class LegacyCacheTest extends TestCase
 
         $this->legacyCache->clearRaceResultCache($raceresult);
     }
+
+    public function testClearingTheCacheIgnoresEntitiesThatWereNeverSaved(): void
+    {
+        $this->seedCacheItem('training', 5);
+        $this->seedCacheItem('raceresult', 5);
+        $activity = new Training();
+        $activity->setAccount(new Account(1_700_000_000));
+
+        $this->legacyCache->clearActivityCache($activity);
+        $this->legacyCache->clearRaceResultCache(new Raceresult());
+
+        $this->assertTrue($this->legacyCache->delete('training', 5));
+        $this->assertTrue($this->legacyCache->delete('raceresult', 5));
+    }
 }
