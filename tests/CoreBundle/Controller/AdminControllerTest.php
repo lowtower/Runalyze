@@ -158,6 +158,34 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertCount(0, $details->filter('form[action$="/impersonate"]'));
     }
 
+    public function testAdministratorCannotSwitchToSuspendedOrAdministratorAccounts(): void
+    {
+        $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
+        $target = $this->getEmptyAccount()->setAllowSupport(true);
+        $this->getEntityManager()->flush();
+        $this->loginClient($this->Client, $admin, 'default');
+        $detailsPath = '/admin/accounts/' . $target->getId();
+
+        $form = $this->Client->request('GET', $detailsPath)->filter('form[action$="/impersonate"] button')->form();
+        $this->getEmptyAccount()->setSuspended(true);
+        $this->getEntityManager()->flush();
+
+        $this->assertCount(0, $this->Client->request('GET', $detailsPath)->filter('form[action$="/impersonate"]'));
+        $this->Client->submit($form);
+        $this->assertStatusCode(403, $this->Client);
+
+        $this->getEmptyAccount()->setSuspended(false)->setRole(UserRole::ROLE_ADMIN);
+        $this->getEntityManager()->flush();
+
+        $this->assertCount(0, $this->Client->request('GET', $detailsPath)->filter('form[action$="/impersonate"]'));
+        $this->Client->submit($form);
+        $this->assertStatusCode(403, $this->Client);
+        $this->assertSame(
+            $admin->getUsername(),
+            self::getContainer()->get(TokenStorageInterface::class)->getToken()?->getUserIdentifier()
+        );
+    }
+
     public function testAdministratorCanSuspendAndRestoreRegularAccountWithAuditTrail(): void
     {
         $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
