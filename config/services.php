@@ -25,6 +25,7 @@ use Runalyze\Bundle\CoreBundle\EventListener\WorkerReadinessListener;
 use Runalyze\Bundle\CoreBundle\Plugin\Panel\PanelRegistry;
 use Runalyze\Bundle\CoreBundle\Plugin\Statistics\StatisticsFilterFactory;
 use Runalyze\Bundle\CoreBundle\Plugin\Statistics\StatisticsRegistry;
+use Runalyze\Bundle\CoreBundle\Security\AdministrationVoter;
 use Runalyze\Bundle\CoreBundle\Services\AccountChecker;
 use Runalyze\Bundle\CoreBundle\Services\AccountMailer;
 use Runalyze\Bundle\CoreBundle\Services\Activity\ActivityContextFactory;
@@ -247,6 +248,8 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $services->set(UnsubscribeHashGenerator::class);
 
     $services->set(AccountChecker::class);
+
+    $services->set(AdministrationVoter::class);
 
     $services->set(SystemHealthProvider::class);
 

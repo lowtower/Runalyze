@@ -9,11 +9,11 @@ use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\EventListener\SwitchUserListener;
 use Runalyze\Bundle\CoreBundle\Repository\AccountAccessEventRepository;
 use Runalyze\Bundle\CoreBundle\Repository\AccountRepository;
+use Runalyze\Bundle\CoreBundle\Security\AdministrationVoter;
 use Runalyze\Bundle\CoreBundle\Services\SystemHealthProvider;
 use Runalyze\Model\Account\UserRole;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
-use Symfony\Component\ExpressionLanguage\Expression;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -24,7 +24,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[Route('/admin')]
-#[IsGranted(new Expression("is_granted('ROLE_ADMIN') and is_granted('IS_AUTHENTICATED_FULLY') and not is_granted('IS_IMPERSONATOR')"))]
+#[IsGranted(AdministrationVoter::ACCESS)]
 final class AdminController extends AbstractController
 {
     private const int PAGE_SIZE = 25;

@@ -48,7 +48,7 @@
                             <li class="separator"></li>
                             <li><a class="window" href="{{ url('settings-account') }}"><i class="fa fa-fw fa-cogs"></i>&nbsp;{% trans %}Account settings{% endtrans %}</a></li>
                             <li><a class="window" href="{{ url('settings-privacy') }}"><i class="fa fa-fw fa-unlock-alt"></i>&nbsp;{% trans %}Privacy settings{% endtrans %}</a></li>
-                            {% if is_granted('ROLE_ADMIN') and is_granted('IS_AUTHENTICATED_FULLY') and not is_granted('IS_IMPERSONATOR') %}
+                            {% if is_granted('ADMINISTRATION') %}
                                 <li><a href="{{ path('admin_overview') }}"><i class="fa fa-fw fa-user-cog" aria-hidden="true"></i>&nbsp;{% trans %}Administration{% endtrans %}</a></li>
                             {% endif %}
                             {% if is_granted('IS_IMPERSONATOR') %}
