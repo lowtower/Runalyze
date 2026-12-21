@@ -325,7 +325,7 @@ class SettingsController extends AbstractController
             'vo2max' => $configuration->getData()
                 ->getCurrentVO2maxShape() + 2,
             'use_vo2max' => 0,
-            'fit_vo2max_estimate' => round($configuration->getData()->getCurrentVO2maxShape()),
+            'fit_vo2max_estimate' => round($configuration->getData()->getVO2maxShape()),
             'fit_recovery_time' => 800,
             'fit_hrv_analysis' => 800,
             'fit_training_effect' => 3.1,
@@ -333,7 +333,7 @@ class SettingsController extends AbstractController
             'fit_performance_condition' => 101,
             'fit_performance_condition_end' => 96,
             'jd_intensity' => 27,
-            'rpe' => 13,
+            'rpe' => 7,
             'trimp' => 121,
             'cadence' => 90,
             'stride_length' => 108,
