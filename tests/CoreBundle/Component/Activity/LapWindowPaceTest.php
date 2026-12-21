@@ -77,14 +77,9 @@ final class LapWindowPaceTest extends TestCase
         ]));
         $context->method('titleWithComment')->willReturn('Lap pace test');
 
-        ob_start();
-        try {
-            $window = new LapWindow($context, new LapWindowOptions(distance: '1', demandedPace: '5:00'), '/activity/42/splits-info', $translator);
-            $window->display();
-            $html = (string) ob_get_contents();
-        } finally {
-            ob_end_clean();
-        }
+        $window = new LapWindow($context, new LapWindowOptions(distance: '1', demandedPace: '5:00'), '/activity/42/splits-info', $translator);
+        $data = $window->templateData();
+        $html = (string) $data['table_html'];
 
         $this->assertStringContainsString('id="rounds-info-window" data-runalyze-tablesorter', $html);
         $this->assertStringNotContainsString('data-runalyze-tablesorter-selector', $html);
@@ -93,14 +88,13 @@ final class LapWindowPaceTest extends TestCase
         $this->assertStringContainsString('<td><span class="plus">+' . $difference . '</span></td>', $html);
         $this->assertStringContainsString('<td>' . $target . '</td>', $html);
         $this->assertStringContainsString('<td class="c">' . $average . '</td>', $html);
-        $data = $window->templateData();
         $this->assertSame('1', $data['distance']);
-        $this->assertStringContainsString('<td>230&nbsp;W</td>', (string) $data['table_html']);
-        $this->assertStringContainsString('<td>130&nbsp;bpm</td>', (string) $data['table_html']);
-        $this->assertStringContainsString('<td>140&nbsp;bpm</td>', (string) $data['table_html']);
-        $this->assertStringContainsString('&lt;img src=x&gt;', (string) $data['table_html']);
-        $this->assertStringContainsString('&lt;img src=y&gt;', (string) $data['table_html']);
-        $this->assertStringNotContainsString('<img', (string) $data['table_html']);
+        $this->assertStringContainsString('<td>230&nbsp;W</td>', $html);
+        $this->assertStringContainsString('<td>130&nbsp;bpm</td>', $html);
+        $this->assertStringContainsString('<td>140&nbsp;bpm</td>', $html);
+        $this->assertStringContainsString('&lt;img src=x&gt;', $html);
+        $this->assertStringContainsString('&lt;img src=y&gt;', $html);
+        $this->assertStringNotContainsString('<img', $html);
         $this->assertSame($data['table_html'], $window->templateData()['table_html']);
     }
 
@@ -129,11 +123,13 @@ final class LapWindowPaceTest extends TestCase
         $window = new LapWindow($context, new LapWindowOptions(), '/activity/42/splits-info', $translator);
         $data = $window->templateData();
 
+        $html = (string) $data['table_html'];
+
         $this->assertTrue($data['has_handmade_splits']);
         $this->assertTrue($data['handmade_laps_differ']);
         $this->assertSame('', $data['distance']);
-        $this->assertStringContainsString('<td>5:00/km</td>', (string) $data['table_html']);
-        $this->assertStringNotContainsString('<td>4:40/km</td>', (string) $data['table_html']);
+        $this->assertStringContainsString('<td>5:00/km</td>', $html);
+        $this->assertStringNotContainsString('<td>4:40/km</td>', $html);
     }
 
     public function testTargetHeartRateWithoutRecordedHeartRateUsesNoLegacyConfiguration(): void

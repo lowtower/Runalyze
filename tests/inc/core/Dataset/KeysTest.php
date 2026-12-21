@@ -16,8 +16,26 @@ final class KeysTest extends TestCase
 {
     public function testAllIDs(): void
     {
+        $translator = new FakeTranslator();
         foreach (Keys::getEnum() as $id) {
-            $this->assertEquals($id, Keys::get($id, new FakeTranslator())->id());
+            $this->assertSame($id, Keys::get($id, $translator)->id());
+            $this->assertSame($id, Keys::get((string) $id, $translator)->id());
+        }
+    }
+
+    public function testJoinedKeysDeclareACompleteProjection(): void
+    {
+        $translator = new FakeTranslator();
+        foreach (Keys::getEnum() as $id) {
+            $key = Keys::get($id, $translator);
+            if (! $key->requiresJoin()) {
+                continue;
+            }
+
+            $definition = $key->joinDefinition('custom_');
+            $this->assertNotSame('', $definition['column']);
+            $this->assertStringContainsString('custom_', $definition['join']);
+            $this->assertNotSame('', $definition['field']);
         }
     }
 
