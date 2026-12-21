@@ -37,7 +37,7 @@ final class RaceResultsControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->isSuccessful($this->Client->getResponse());
 
-        return json_decode($this->Client->getResponse()->getContent(), true);
+        return json_decode((string) $this->Client->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
     }
 
     private function persistRaceResult(

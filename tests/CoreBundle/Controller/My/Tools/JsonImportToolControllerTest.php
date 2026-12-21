@@ -88,6 +88,7 @@ final class JsonImportToolControllerTest extends AbstractFixturesAwareWebTestCas
     protected function createBackupGzipFile(string $path, array $tableNames, string $version, array $rowsByTable = []): void
     {
         $resource = gzopen($path, 'wb9');
+        $this->assertIsResource($resource);
 
         foreach ($tableNames as $tableName) {
             gzwrite($resource, '{"TABLE":"' . $tableName . '"}' . "\n");
@@ -179,9 +180,8 @@ final class JsonImportToolControllerTest extends AbstractFixturesAwareWebTestCas
         $this->assertJsonStringEqualsJsonString(
             json_encode([
                 'error' => 'File upload did not work.',
-            ]),
-            $client->getResponse()
-                ->getContent()
+            ], JSON_THROW_ON_ERROR),
+            (string) $client->getResponse()->getContent()
         );
     }
 
@@ -248,9 +248,8 @@ final class JsonImportToolControllerTest extends AbstractFixturesAwareWebTestCas
             $this->assertJsonStringEqualsJsonString(
                 json_encode([
                     'error' => 'Wrong file extension.',
-                ]),
-                $client->getResponse()
-                    ->getContent()
+                ], JSON_THROW_ON_ERROR),
+                (string) $client->getResponse()->getContent()
             );
         } finally {
             if (file_exists($localPath)) {
@@ -280,9 +279,8 @@ final class JsonImportToolControllerTest extends AbstractFixturesAwareWebTestCas
             $this->assertJsonStringEqualsJsonString(
                 json_encode([
                     'success' => true,
-                ]),
-                $client->getResponse()
-                    ->getContent()
+                ], JSON_THROW_ON_ERROR),
+                (string) $client->getResponse()->getContent()
             );
 
             $generatedFile = $this->findGeneratedImportFile($importPath, $accountId);
@@ -327,9 +325,8 @@ final class JsonImportToolControllerTest extends AbstractFixturesAwareWebTestCas
             $this->assertJsonStringEqualsJsonString(
                 json_encode([
                     'success' => true,
-                ]),
-                $client->getResponse()
-                    ->getContent()
+                ], JSON_THROW_ON_ERROR),
+                (string) $client->getResponse()->getContent()
             );
 
             // the upload must not escape the import directory

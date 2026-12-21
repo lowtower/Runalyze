@@ -14,6 +14,8 @@ use Runalyze\Common\Enum\AbstractEnum;
  *
  * @author Hannes Christiansen
  * @package Runalyze\Calculation\Math\MovingAverage\Kernel
+ *
+ * @extends AbstractEnum<int>
  */
 final class Kernels extends AbstractEnum
 {

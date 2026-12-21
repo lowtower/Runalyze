@@ -21,7 +21,7 @@ final class HeartRateBasedEstimatorTest extends \PHPUnit\Framework\TestCase
                 null,
                 null,
                 70.3,
-                date('Y') - 49
+                (int) date('Y') - 49
             )
         );
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Services\Dashboard;
 
+use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Icon;
 use InvalidArgumentException;
@@ -70,8 +71,8 @@ final class DataBrowserFactoryTest extends TestCase
         ]);
 
         $browser = $factory->create($this->account(), [
-            'start' => gmmktime(0, 0, 0, 1, 12, 2020),
-            'end' => gmmktime(23, 59, 59, 1, 14, 2020),
+            'start' => new DateTimeImmutable('2020-01-12 00:00 UTC')->getTimestamp(),
+            'end' => new DateTimeImmutable('2020-01-14 23:59:59 UTC')->getTimestamp(),
         ]);
         $this->assertSame(DataBrowserView::class, $browser::class);
         $data = $browser->templateData();
@@ -83,14 +84,14 @@ final class DataBrowserFactoryTest extends TestCase
         $this->assertStringStartsWith('14.01.', (string) $data['days'][0]['date_html']);
         $this->assertStringStartsWith('12.01.', (string) $data['days'][2]['date_html']);
         $this->assertStringContainsString('activity/new?date=14.01.2020', (string) $data['days'][0]['date_html']);
-        $this->assertStringContainsString('start=' . gmmktime(0, 0, 0, 1, 12, 2020) . '&amp;end=' . gmmktime(23, 59, 59, 1, 18, 2020), (string) $data['title']);
+        $this->assertStringContainsString('start=' . new DateTimeImmutable('2020-01-12 00:00 UTC')->getTimestamp() . '&amp;end=' . new DateTimeImmutable('2020-01-18 23:59:59 UTC')->getTimestamp(), (string) $data['title']);
         $this->assertStringContainsString('id="calendar-link"', (string) $data['navigation_links']);
         $this->assertCount(3, $data['icon_links']);
     }
 
     public function testSharedBrowserRendersPublicLinksAndReadOnlyPrivateRows(): void
     {
-        $start = gmmktime(0, 0, 0, 1, 12, 2020);
+        $start = new DateTimeImmutable('2020-01-12 00:00 UTC')->getTimestamp();
         $connection = $this->createStub(Connection::class);
         $connection->method('fetchAllAssociative')->willReturnCallback(static function (string $sql) use ($start): array {
             $sport = [
@@ -192,8 +193,8 @@ final class DataBrowserFactoryTest extends TestCase
 
         $this->assertSame(strtotime($start . ' UTC'), $browser->getTimestampStart());
         $this->assertSame(strtotime($end . ' UTC'), $browser->getTimestampEnd());
-        $this->assertStringContainsString('<strong>', $browser->dateString(strtotime($today . ' UTC')));
-        $this->assertStringNotContainsString('<strong>', $browser->dateString(strtotime($otherDay . ' UTC')));
+        $this->assertStringContainsString('<strong>', $browser->dateString(new DateTimeImmutable($today . ' UTC')->getTimestamp()));
+        $this->assertStringNotContainsString('<strong>', $browser->dateString(new DateTimeImmutable($otherDay . ' UTC')->getTimestamp()));
         $this->assertStringContainsString('>' . $year . '</a>', $browser->yearLinksData()[0]['link_html']);
     }
 

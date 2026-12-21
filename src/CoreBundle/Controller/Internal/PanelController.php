@@ -40,10 +40,10 @@ class PanelController extends AbstractController
         $yearStart = $today->setDate((int) $today->format('Y'), 1, 1)->getTimestamp();
 
         return new JsonResponse([
-            'weekStatistics' => $this->sportRepository->getSportStatisticsSince($weekStart, $account, true),
-            'monthStatistics' => $this->sportRepository->getSportStatisticsSince($monthStart, $account, true),
-            'yearStatistics' => $this->sportRepository->getSportStatisticsSince($yearStart, $account, true),
-            'totalStatistics' => $this->sportRepository->getSportStatisticsSince(null, $account, true),
+            'weekStatistics' => $this->sportRepository->findSportTotalsSince($weekStart, $account),
+            'monthStatistics' => $this->sportRepository->findSportTotalsSince($monthStart, $account),
+            'yearStatistics' => $this->sportRepository->findSportTotalsSince($yearStart, $account),
+            'totalStatistics' => $this->sportRepository->findSportTotalsSince(null, $account),
         ]);
     }
 }

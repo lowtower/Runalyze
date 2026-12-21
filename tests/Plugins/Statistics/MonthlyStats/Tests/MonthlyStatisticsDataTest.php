@@ -179,6 +179,9 @@ final class MonthlyStatisticsDataTest extends TestCase
         yield 'TRIMP' => [MonthlyStatisticsMetricSelection::TRIMP, 'trimp'];
     }
 
+    /**
+     * @param non-empty-string $formatter
+     */
     #[DataProvider('metricsWithUnits')]
     public function testGetValueUsesTheSelectedMetricFormatter(string $metric, string $column, string $formatter, string $unit): void
     {
@@ -214,7 +217,7 @@ final class MonthlyStatisticsDataTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{string, string, string, string}>
+     * @return iterable<string, array{string, string, non-empty-string, string}>
      */
     public static function metricsWithUnits(): iterable
     {

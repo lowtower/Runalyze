@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Search;
 
+use DateTimeImmutable;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Search\SearchLink;
@@ -32,7 +33,7 @@ final class SearchLinkTest extends TestCase
     {
         $link = new SearchLink();
         $link->addParam('sportid[]', [1, 2]);
-        $link->fromTo(mktime(12, 0, 0, 1, 2, 2025), mktime(12, 0, 0, 1, 3, 2025));
+        $link->fromTo(new DateTimeImmutable('2025-01-02 12:00')->getTimestamp(), new DateTimeImmutable('2025-01-03 12:00')->getTimestamp());
         $link->sortBy('distance', true);
         $link->sendToMultiEditor();
 

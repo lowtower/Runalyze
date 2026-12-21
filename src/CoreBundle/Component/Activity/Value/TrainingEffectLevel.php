@@ -12,6 +12,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * Enum for training effect levels
  *
  * @see https://www.firstbeat.com/en/consumer-products/features/#training-effect
+ *
+ * @extends AbstractEnum<int>
  */
 class TrainingEffectLevel extends AbstractEnum
 {
