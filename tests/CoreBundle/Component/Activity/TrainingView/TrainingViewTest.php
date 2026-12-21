@@ -385,16 +385,7 @@ final class TrainingViewTest extends KernelTestCase
         ]);
 
         $data = $this->trainingViewFor(self::TRAINING_ID, configuration: $configuration)->templateData();
-        $charts = [];
-        foreach ($data['sections'] as $section) {
-            foreach ($section['rows'] as $row) {
-                foreach ($row['data']['plot']['tabs'] ?? [] as $tab) {
-                    if (in_array($tab['key'], ['power', 'temperature', 'respirationrate', 'hrv', 'hrv-sd', 'hrvpoincare'], true)) {
-                        $charts[$tab['key']] = $tab['plot'];
-                    }
-                }
-            }
-        }
+        $charts = $this->tabPlots($data['sections'], ['power', 'temperature', 'respirationrate', 'hrv', 'hrv-sd', 'hrvpoincare']);
 
         $this->assertCount(6, $charts);
         $this->assertSame('power_' . self::TRAINING_ID, $charts['power']['css_id']);
@@ -530,22 +521,13 @@ final class TrainingViewTest extends KernelTestCase
         ]);
 
         $data = $this->trainingViewFor(self::TRAINING_ID, configuration: $configuration)->templateData();
-        $charts = [];
         $expected = [
             'verticalratio' => [8.0, null, 9.0, 8.0, 'verticalRatio'],
             'verticaloscillation' => [8.0, null, 9.0, 9.0, 'verticaloscillation'],
             'groundcontact' => [240.0, null, 300.0, 250.0, 'groundcontact'],
             'groundcontact_balance' => [50.0, null, 51.0, 50.3, 'groundcontact_balance'],
         ];
-        foreach ($data['sections'] as $section) {
-            foreach ($section['rows'] as $row) {
-                foreach ($row['data']['plot']['tabs'] ?? [] as $tab) {
-                    if (isset($expected[$tab['key']])) {
-                        $charts[$tab['key']] = $tab['plot'];
-                    }
-                }
-            }
-        }
+        $charts = $this->tabPlots($data['sections'], array_keys($expected));
 
         $this->assertCount(4, $charts);
         foreach ($expected as $key => [$first, $gap, $last, $average, $plotKey]) {
@@ -576,17 +558,7 @@ final class TrainingViewTest extends KernelTestCase
             'performancecondition' => ['performancecondition', 'Performance condition', [[600000, -6.0], [1200000, 0.0], [1800000, 12.0]]],
             'smo2AndThb' => ['smo2andthb', 'THb (2)', [[600000, 12.5], [1800000, 15.0]]],
         ];
-        $charts = [];
-
-        foreach ($data['sections'] as $section) {
-            foreach ($section['rows'] as $row) {
-                foreach ($row['data']['plot']['tabs'] ?? [] as $tab) {
-                    if (isset($expected[$tab['key']])) {
-                        $charts[$tab['key']] = $tab['plot'];
-                    }
-                }
-            }
-        }
+        $charts = $this->tabPlots($data['sections'], array_keys($expected));
 
         $this->assertCount(6, $charts);
         foreach ($expected as $key => [$plotKey, $name, $points]) {
@@ -618,17 +590,7 @@ final class TrainingViewTest extends KernelTestCase
             'swolf' => ['Swolf', [[42000, 42.0], [66000, 48.0], [92000, 52.0]], 49.0],
             'swolfcycles' => ['Swolf', [[42000, 31.5], [66000, 36.0], [92000, 39.0]], 36.0],
         ];
-        $charts = [];
-
-        foreach ($data['sections'] as $section) {
-            foreach ($section['rows'] as $row) {
-                foreach ($row['data']['plot']['tabs'] ?? [] as $tab) {
-                    if (isset($expected[$tab['key']])) {
-                        $charts[$tab['key']] = $tab['plot'];
-                    }
-                }
-            }
-        }
+        $charts = $this->tabPlots($data['sections'], array_keys($expected));
 
         $this->assertCount(3, $charts);
         foreach ($expected as $key => [$name, $points, $average]) {
@@ -670,11 +632,11 @@ final class TrainingViewTest extends KernelTestCase
         $this->assertStringContainsString('<a class="change" target="training-view-tabbed-laps" href="#training-view-tabbed-laps-0">', (string) $lapMenu[0]);
         $this->assertStringContainsString('<a class="change" target="training-view-tabbed-laps" href="#training-view-tabbed-laps-1">', (string) $lapMenu[1]);
 
-        $this->assertCount(2, $charts);
         foreach ([
             'laps_manual' => ['1 km', '1 km'],
             'laps_computed' => ['1', '2'],
         ] as $key => $labels) {
+            $this->assertArrayHasKey($key, $charts);
             $this->assertArrayNotHasKey('js', $charts[$key]);
             $spec = json_decode($charts[$key]['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
             $this->assertSame($labels, $spec['xAxis']['categories']);
@@ -702,7 +664,8 @@ final class TrainingViewTest extends KernelTestCase
             }
         }
 
-        $this->assertCount(2, $charts);
+        $this->assertArrayHasKey('laps_manual', $charts);
+        $this->assertArrayHasKey('laps_computed', $charts);
         $this->assertSame(['0.62 mi', '0.62 mi'], $charts['laps_manual']['xAxis']['categories']);
         $this->assertCount(1, $charts['laps_computed']['xAxis']['categories']);
         $this->assertGreaterThan(0, $charts['laps_manual']['yAxes'][0]['min']);
@@ -917,6 +880,28 @@ final class TrainingViewTest extends KernelTestCase
 
         $this->assertGreaterThan(0, $tabbedPlotRows, 'At least one tabbed plot row must be part of the sections.');
         $this->assertGreaterThan(0, $rowsWithBoxedValues, 'At least one row with boxed values must be part of the sections.');
+    }
+
+    /**
+     * @param array<int, mixed[]> $sections
+     * @param list<string> $keys
+     * @return array<string, mixed[]>
+     */
+    private function tabPlots(array $sections, array $keys): array
+    {
+        $plots = [];
+
+        foreach ($sections as $section) {
+            foreach ($section['rows'] as $row) {
+                foreach ($row['data']['plot']['tabs'] ?? [] as $tab) {
+                    if (in_array($tab['key'], $keys, true)) {
+                        $plots[$tab['key']] = $tab['plot'];
+                    }
+                }
+            }
+        }
+
+        return $plots;
     }
 
     private function presentationContext(

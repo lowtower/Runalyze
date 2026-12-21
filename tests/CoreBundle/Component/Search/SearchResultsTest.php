@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Search;
 
+use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\DriverManager;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -107,11 +108,11 @@ final class SearchResultsTest extends KernelTestCase
      */
     public static function dateRanges(): iterable
     {
-        $startOfDst = gmmktime(0, 0, 0, 3, 31, 2024);
+        $startOfDst = new DateTimeImmutable('2024-03-31 00:00 UTC')->getTimestamp();
         yield 'date across daylight saving time' => ['31.3.24', '31.3.2024', $startOfDst, true];
-        yield 'omitted year at local New Year' => ['1.1.', '1.1.', gmmktime(0, 0, 0, 1, 1, 2027), true];
-        yield 'explicit previous year at local New Year' => ['31.12.2026', '31.12.2026', gmmktime(0, 0, 0, 12, 31, 2026), true];
-        yield 'tomorrow in local time' => ['2.1.', '2.1.', gmmktime(0, 0, 0, 1, 2, 2027), false];
+        yield 'omitted year at local New Year' => ['1.1.', '1.1.', new DateTimeImmutable('2027-01-01 00:00 UTC')->getTimestamp(), true];
+        yield 'explicit previous year at local New Year' => ['31.12.2026', '31.12.2026', new DateTimeImmutable('2026-12-31 00:00 UTC')->getTimestamp(), true];
+        yield 'tomorrow in local time' => ['2.1.', '2.1.', new DateTimeImmutable('2027-01-02 00:00 UTC')->getTimestamp(), false];
         yield 'reversed range' => ['1.4.2024', '31.3.2024', $startOfDst, false];
         yield 'impossible calendar date' => ['31.3.2024', '31.4.2024', $startOfDst, false];
         yield 'array input' => [['31.3.2024'], '31.3.2024', $startOfDst, false];
@@ -495,7 +496,7 @@ final class SearchResultsTest extends KernelTestCase
             $connection->executeStatement('CREATE TABLE custom_raceresult (activity_id INTEGER)');
             $connection->executeStatement('CREATE TABLE custom_activity_tag (activityid INTEGER, tagid INTEGER)');
             $connection->executeStatement('CREATE TABLE custom_activity_equipment (activityid INTEGER, equipmentid INTEGER)');
-            $midnight = gmmktime(0, 0, 0, 3, 31, 2024);
+            $midnight = new DateTimeImmutable('2024-03-31 00:00 UTC')->getTimestamp();
             $connection->executeStatement('INSERT INTO custom_training VALUES (1, 1, 10, ?), (2, 2, 10, ?), (3, 1, 10, ?), (4, 1, 10, ?), (5, 1, 10, ?), (6, 1, 10, ?)', [$midnight, $midnight, $midnight, $midnight + 86401, $midnight, $midnight]);
             $connection->executeStatement('INSERT INTO custom_raceresult VALUES (1), (2), (4), (5), (6)');
             $connection->executeStatement('INSERT INTO custom_activity_tag VALUES (1, 7), (2, 7), (3, 7), (4, 7), (6, 7)');

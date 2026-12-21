@@ -66,7 +66,7 @@ final class SumPlotFactoryTest extends TestCase
         $accountId = 1;
         $sportId = 765432;
         $year = 2026;
-        $time = gmmktime(12, 0, 0, 6, 15, $year);
+        $time = new DateTimeImmutable($year . '-06-15 12:00 UTC')->getTimestamp();
         $this->connection->executeStatement('INSERT INTO `custom_sport` (`id`, `accountid`, `name`, `distances`) VALUES (?, ?, ?, 1)', [$sportId, $accountId, 'Test sport']);
         $this->connection->executeStatement('INSERT INTO custom_training (accountid, sportid, time, s, distance) VALUES (?, ?, ?, ?, ?)', [$accountId, $sportId, $time, 3600, 17.5]);
         $this->connection->executeStatement('INSERT INTO custom_training (accountid, sportid, time, s, distance) VALUES (?, ?, ?, ?, ?)', [0, $sportId, $time, 7200, 0]);
@@ -102,7 +102,7 @@ final class SumPlotFactoryTest extends TestCase
         $weekly = $factory->create($account, $query, '/plot');
         $weeklySpec = json_decode($weekly['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
         $this->assertSame('weekKM' . $year . '_' . $sportId, $weekly['chart']['id']);
-        $this->assertCount((int) gmdate('W', gmmktime(0, 0, 0, 12, 28, $year)), $weeklySpec['xAxis']['categories']);
+        $this->assertCount((int) gmdate('W', new DateTimeImmutable($year . '-12-28 00:00 UTC')->getTimestamp()), $weeklySpec['xAxis']['categories']);
         $this->assertSame('km', $weeklySpec['yAxes'][0]['formatter']['unit']);
         $this->assertEqualsWithDelta(17.5, array_sum(array_column($weeklySpec['series'][0]['data'], 1)), PHP_FLOAT_EPSILON);
         $query->remove('type');
@@ -184,7 +184,7 @@ final class SumPlotFactoryTest extends TestCase
         $firstTypeId = 765434;
         $secondTypeId = 765435;
         $year = 2026;
-        $time = gmmktime(12, 0, 0, 6, 15, $year);
+        $time = new DateTimeImmutable($year . '-06-15 12:00 UTC')->getTimestamp();
         $this->connection->executeStatement('INSERT INTO `custom_sport` (`id`, `accountid`, `name`, `distances`) VALUES (?, ?, ?, 1)', [$sportId, $accountId, 'Test <sport>']);
         $this->connection->executeStatement('INSERT INTO `custom_type` (`id`, `accountid`, `sportid`, `name`, `abbr`) VALUES (?, ?, ?, ?, ?)', [$firstTypeId, $accountId, $sportId, 'Type A', 'A']);
         $this->connection->executeStatement('INSERT INTO `custom_type` (`id`, `accountid`, `sportid`, `name`, `abbr`) VALUES (?, ?, ?, ?, ?)', [$secondTypeId, $accountId, $sportId, 'Type B', 'A']);
@@ -221,7 +221,7 @@ final class SumPlotFactoryTest extends TestCase
     public function testMainSportGroupingCombinesAlternativeSportsWithoutIncludingAnotherAccount(): void
     {
         $year = 2026;
-        $time = gmmktime(12, 0, 0, 6, 15, $year);
+        $time = new DateTimeImmutable($year . '-06-15 12:00 UTC')->getTimestamp();
         $this->connection->executeStatement("INSERT INTO custom_sport (id, accountid, name, distances, is_main) VALUES (1, 1, 'Running', 1, 1), (2, 1, 'Cycling', 1, 0), (3, 1, 'Swimming', 1, 0), (4, 2, 'Foreign sport', 1, 1)");
         $this->connection->executeStatement('INSERT INTO custom_training (accountid, sportid, time, s, distance, trimp) VALUES (1, 1, ?, 3600, 10, 30), (1, 2, ?, 3600, 20, 40), (1, 3, ?, 3600, 2, 50), (2, 4, ?, 3600, 10, 200), (2, 1, ?, 3600, 10, 100)', [$time, $time, $time, $time, $time]);
 
@@ -268,13 +268,13 @@ final class SumPlotFactoryTest extends TestCase
     ): void {
         $this->connection->executeStatement("INSERT INTO custom_sport (id, accountid, name, distances) VALUES (1, 1, 'Running', 1)");
 
-        $firstActivity = gmmktime(0, 0, 0, 1, 1, 2023);
+        $firstActivity = new DateTimeImmutable('2023-01-01 00:00 UTC')->getTimestamp();
         foreach ([
             [$firstActivity, 10.0],
-            [gmmktime(0, 0, 0, 2, 1, 2023), 2.0],
-            [gmmktime(0, 0, 0, 7, 1, 2023), 7.0],
-            [gmmktime(23, 59, 59, 12, 31, 2023), 12.0],
-            [gmmktime(0, 0, 0, 1, 1, 2024), 1.0],
+            [new DateTimeImmutable('2023-02-01 00:00 UTC')->getTimestamp(), 2.0],
+            [new DateTimeImmutable('2023-07-01 00:00 UTC')->getTimestamp(), 7.0],
+            [new DateTimeImmutable('2023-12-31 23:59:59 UTC')->getTimestamp(), 12.0],
+            [new DateTimeImmutable('2024-01-01 00:00 UTC')->getTimestamp(), 1.0],
         ] as [$time, $distance]) {
             $this->connection->executeStatement('INSERT INTO custom_training (accountid, sportid, time, s, distance) VALUES (1, 1, ?, 3600, ?)', [$time, $distance]);
         }
@@ -322,18 +322,18 @@ final class SumPlotFactoryTest extends TestCase
     public function testWeeklyChartUsesTheAccountLocalDateAndWeekStart(int $timezone, int $weekStart, int $currentYear, float $lastTotal): void
     {
         $this->connection->executeStatement("INSERT INTO custom_sport (id, accountid, name, distances) VALUES (1, 1, 'Running', 1)");
-        $firstActivity = gmmktime(23, 59, 59, 12, 24, 2023);
+        $firstActivity = new DateTimeImmutable('2023-12-24 23:59:59 UTC')->getTimestamp();
         foreach ([
             [$firstActivity, 1.0],
-            [gmmktime(0, 0, 0, 12, 25, 2023), 2.0],
-            [gmmktime(23, 59, 59, 12, 30, 2023), 3.0],
-            [gmmktime(0, 0, 0, 12, 31, 2023), 4.0],
-            [gmmktime(0, 0, 0, 1, 1, 2024), 5.0],
-            [gmmktime(0, 0, 0, 1, 7, 2024), 6.0],
+            [new DateTimeImmutable('2023-12-25 00:00 UTC')->getTimestamp(), 2.0],
+            [new DateTimeImmutable('2023-12-30 23:59:59 UTC')->getTimestamp(), 3.0],
+            [new DateTimeImmutable('2023-12-31 00:00 UTC')->getTimestamp(), 4.0],
+            [new DateTimeImmutable('2024-01-01 00:00 UTC')->getTimestamp(), 5.0],
+            [new DateTimeImmutable('2024-01-07 00:00 UTC')->getTimestamp(), 6.0],
         ] as [$time, $distance]) {
             $this->connection->executeStatement('INSERT INTO custom_training (accountid, sportid, time, s, distance) VALUES (1, 1, ?, 3600, ?)', [$time, $distance]);
         }
-        $this->connection->executeStatement('INSERT INTO custom_training (accountid, sportid, time, s, distance, is_public) VALUES (1, 1, ?, 3600, 100, 0)', [gmmktime(0, 0, 0, 12, 31, 2023)]);
+        $this->connection->executeStatement('INSERT INTO custom_training (accountid, sportid, time, s, distance, is_public) VALUES (1, 1, ?, 3600, 100, 0)', [new DateTimeImmutable('2023-12-31 00:00 UTC')->getTimestamp()]);
 
         $account = $this->createStub(Account::class);
         $account->method('getId')->willReturn(1);
@@ -381,11 +381,11 @@ final class SumPlotFactoryTest extends TestCase
         $shifted = SumChartRange::forWeeks('2020', $now, $sunday);
 
         $this->assertSame(53, $iso->count());
-        $this->assertSame(gmmktime(0, 0, 0, 12, 28, 2020), $iso->starts()[52]);
-        $this->assertSame(gmmktime(0, 0, 0, 1, 4, 2021), $iso->end());
+        $this->assertSame(new DateTimeImmutable('2020-12-28 00:00 UTC')->getTimestamp(), $iso->starts()[52]);
+        $this->assertSame(new DateTimeImmutable('2021-01-04 00:00 UTC')->getTimestamp(), $iso->end());
         $this->assertSame(53, $shifted->count());
-        $this->assertSame(gmmktime(0, 0, 0, 12, 27, 2020), $shifted->starts()[52]);
-        $this->assertSame(gmmktime(0, 0, 0, 1, 3, 2021), $shifted->end());
+        $this->assertSame(new DateTimeImmutable('2020-12-27 00:00 UTC')->getTimestamp(), $shifted->starts()[52]);
+        $this->assertSame(new DateTimeImmutable('2021-01-03 00:00 UTC')->getTimestamp(), $shifted->end());
         $this->assertSame(52, SumChartRange::forWeeks('last12months', $now, $monday)->count());
     }
 
@@ -395,14 +395,14 @@ final class SumPlotFactoryTest extends TestCase
         $range = SumChartRange::forMonths('last6months', $now);
 
         $this->assertSame(6, $range->count());
-        $this->assertSame(gmmktime(0, 0, 0, 8, 1, 2020), $range->start());
-        $this->assertSame(gmmktime(0, 0, 0, 2, 1, 2021), $range->end());
+        $this->assertSame(new DateTimeImmutable('2020-08-01 00:00 UTC')->getTimestamp(), $range->start());
+        $this->assertSame(new DateTimeImmutable('2021-02-01 00:00 UTC')->getTimestamp(), $range->end());
     }
 
     public function testPublicChartsExcludePrivateActivitiesFromTotalsAndUnitSelection(): void
     {
         $year = 2026;
-        $time = gmmktime(12, 0, 0, 6, 15, $year);
+        $time = new DateTimeImmutable($year . '-06-15 12:00 UTC')->getTimestamp();
         $this->connection->executeStatement("INSERT INTO custom_sport VALUES (1, 1, 'Running', 1, 1, ?)", [SportProfile::RUNNING]);
         $this->connection->executeStatement('INSERT INTO custom_training (accountid, sportid, time, s, distance, is_public) VALUES (1, 1, ?, 3600, 12, 1), (1, 1, ?, 7200, 0, 0)', [$time, $time]);
 
@@ -433,7 +433,7 @@ final class SumPlotFactoryTest extends TestCase
 
     public function testWeeklyChartIncludesFirstActivityInPreviousIsoYear(): void
     {
-        $time = gmmktime(12, 0, 0, 1, 1, 2021);
+        $time = new DateTimeImmutable('2021-01-01 12:00 UTC')->getTimestamp();
         $this->connection->executeStatement("INSERT INTO custom_sport VALUES (1, 1, 'Running', 1, 1, ?)", [SportProfile::RUNNING]);
         $this->connection->executeStatement('INSERT INTO custom_training (accountid, sportid, time, s, distance) VALUES (1, 1, ?, 3600, 12)', [$time]);
 

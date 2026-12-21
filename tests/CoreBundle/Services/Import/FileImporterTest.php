@@ -220,7 +220,7 @@ final class FileImporterTest extends \PHPUnit\Framework\TestCase
 
             $this->assertFalse($results[0]->isFailed());
             $this->assertTrue($results[1]->isFailed());
-            $this->assertCount(1, glob($directory . '/failed/*/mixed.zip'));
+            $this->assertCount(1, glob($directory . '/failed/*/mixed.zip') ?: []);
             $this->assertSame([], glob($path . '*'));
         } finally {
             $filesystem->remove($directory);

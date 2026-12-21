@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Controller\My;
 
+use DateTimeImmutable;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Raceresult;
@@ -368,7 +369,7 @@ final class RaceResultControllerTest extends AbstractFixturesAwareWebTestCase
     public function testPerformanceChartActionOffersYearsFromFirstActivity(): void
     {
         $year = (int) date('Y') - 2;
-        $activity = $this->getActivityForDefaultAccount(mktime(12, 0, 0, 6, 15, $year));
+        $activity = $this->getActivityForDefaultAccount(new DateTimeImmutable($year . '-06-15 12:00')->getTimestamp());
         $this->getEntityManager()->persist($activity);
         $this->getEntityManager()->flush();
         self::getContainer()->get(ConfigurationUpdater::class)->updateStartTime($this->Account, $activity->getTime());

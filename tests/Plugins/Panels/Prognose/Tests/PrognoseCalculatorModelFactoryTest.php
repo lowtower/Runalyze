@@ -16,6 +16,9 @@ use Runalyze\Sports\Running\Prognosis\VO2max;
 #[Group('plugin')]
 final class PrognoseCalculatorModelFactoryTest extends TestCase
 {
+    /**
+     * @param class-string $expectedClass
+     */
     #[DataProvider('modelInputs')]
     public function testSelectsExistingPrognosisModel(string $input, string $expectedModel, string $expectedClass): void
     {

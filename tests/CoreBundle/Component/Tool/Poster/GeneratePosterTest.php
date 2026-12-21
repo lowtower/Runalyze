@@ -240,7 +240,7 @@ final class GeneratePosterTest extends TestCase
         $parameters = $this->getPrivateProperty($generator, 'Parameter');
 
         $titleIndex = array_search('--title', $parameters, true);
-        $this->assertNotFalse($titleIndex);
+        $this->assertIsInt($titleIndex);
         $this->assertSame('', $parameters[$titleIndex + 1]);
     }
 
@@ -270,7 +270,7 @@ final class GeneratePosterTest extends TestCase
         $parameters = $this->getPrivateProperty($generator, 'Parameter');
 
         $titleIndex = array_search('--title', $parameters, true);
-        $this->assertNotFalse($titleIndex, '--title parameter not found');
+        $this->assertIsInt($titleIndex, '--title parameter not found');
         $titleValue = $parameters[$titleIndex + 1] ?? null;
 
         $this->assertSame("'; rm -rf /; echo '", $titleValue);
@@ -292,7 +292,7 @@ final class GeneratePosterTest extends TestCase
         $parameters = $this->getPrivateProperty($generator, 'Parameter');
 
         $typeIndex = array_search('--type', $parameters, true);
-        $this->assertNotFalse($typeIndex);
+        $this->assertIsInt($typeIndex);
         $this->assertSame($type, $parameters[$typeIndex + 1]);
     }
 

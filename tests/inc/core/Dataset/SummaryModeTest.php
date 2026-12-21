@@ -5,14 +5,12 @@ declare(strict_types=1);
 namespace Runalyze\Dataset;
 
 use PDO;
+use PDOStatement;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresSqlite')]
 final class SummaryModeTest extends \PHPUnit\Framework\TestCase
 {
-    /**
-     * @var \PDO
-     */
-    protected $PDO;
+    private PDO $PDO;
 
     protected function setUp(): void
     {
@@ -26,9 +24,17 @@ final class SummaryModeTest extends \PHPUnit\Framework\TestCase
         $this->PDO->exec('DROP TABLE `testtable`');
     }
 
+    private function query(string $statement): PDOStatement
+    {
+        $result = $this->PDO->query($statement);
+        $this->assertInstanceOf(PDOStatement::class, $result);
+
+        return $result;
+    }
+
     protected function fetchResult(int $mode): mixed
     {
-        return $this->PDO->query('SELECT ' . SummaryMode::query($mode, 'value') . ' FROM `testtable`')->fetchColumn();
+        return $this->query('SELECT ' . SummaryMode::query($mode, 'value') . ' FROM `testtable`')->fetchColumn();
     }
 
     /**
@@ -104,9 +110,9 @@ final class SummaryModeTest extends \PHPUnit\Framework\TestCase
         $this->PDO->exec('ALTER TABLE testtable ADD COLUMN use_vo2max integer');
         $this->PDO->exec('INSERT INTO testtable (s, vo2max, vo2max_with_elevation, use_vo2max) VALUES (1, 40, 48, 1), (3, 60, 0, 1), (5, 90, 100, 0), (5, 0, 100, 1)');
 
-        $uncorrected = $this->PDO->query('SELECT ' . SummaryMode::query(SummaryMode::VO2MAX, 'value', false) . ' FROM testtable')->fetchColumn();
-        $corrected = $this->PDO->query('SELECT ' . SummaryMode::query(SummaryMode::VO2MAX, 'value', true) . ' FROM testtable')->fetchColumn();
-        $default = $this->PDO->query('SELECT ' . SummaryMode::query(SummaryMode::VO2MAX, 'value') . ' FROM testtable')->fetchColumn();
+        $uncorrected = $this->query('SELECT ' . SummaryMode::query(SummaryMode::VO2MAX, 'value', false) . ' FROM testtable')->fetchColumn();
+        $corrected = $this->query('SELECT ' . SummaryMode::query(SummaryMode::VO2MAX, 'value', true) . ' FROM testtable')->fetchColumn();
+        $default = $this->query('SELECT ' . SummaryMode::query(SummaryMode::VO2MAX, 'value') . ' FROM testtable')->fetchColumn();
 
         $this->assertEquals(55, $uncorrected);
         $this->assertEquals(57, $corrected);
@@ -118,8 +124,8 @@ final class SummaryModeTest extends \PHPUnit\Framework\TestCase
         $this->PDO->exec('ALTER TABLE testtable ADD COLUMN other_value float');
         $this->PDO->exec('INSERT INTO testtable (value, s, other_value) VALUES (10, 1, 0), (0, 3, 20)');
 
-        $withoutZero = $this->PDO->query('SELECT ' . SummaryMode::queryForAvg(['value', 'other_value']) . ' FROM testtable')->fetch(PDO::FETCH_ASSOC);
-        $withZero = $this->PDO->query('SELECT ' . SummaryMode::queryForAvgWithZero(['value', 'other_value']) . ' FROM testtable')->fetch(PDO::FETCH_ASSOC);
+        $withoutZero = $this->query('SELECT ' . SummaryMode::queryForAvg(['value', 'other_value']) . ' FROM testtable')->fetch(PDO::FETCH_ASSOC);
+        $withZero = $this->query('SELECT ' . SummaryMode::queryForAvgWithZero(['value', 'other_value']) . ' FROM testtable')->fetch(PDO::FETCH_ASSOC);
 
         $this->assertEquals([
             'value' => 10,

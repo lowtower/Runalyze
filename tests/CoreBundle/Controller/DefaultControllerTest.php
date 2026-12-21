@@ -650,7 +650,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertInstanceOf(Sport::class, $sport);
 
         $training = new Training()
-            ->setTime(mktime(12, 0, 0, 6, 1, 2025))
+            ->setTime(new DateTimeImmutable('2025-06-01 12:00')->getTimestamp())
             ->setS(3600)
             ->setDistance(10.0)
             ->setSport($sport)

@@ -39,9 +39,12 @@ final class OutOfRangeValueFilterTest extends \PHPUnit\Framework\TestCase
         ];
 
         foreach ($checkedProperties as $group => $properties) {
+            $values = get_object_vars($this->Container->{$group});
+
             foreach ($properties as $property) {
+                $this->assertArrayHasKey($property, $values);
                 $this->assertNull(
-                    $this->Container->{$group}->{$property},
+                    $values[$property],
                     sprintf('%s->%s should remain null for an empty container.', $group, $property)
                 );
             }

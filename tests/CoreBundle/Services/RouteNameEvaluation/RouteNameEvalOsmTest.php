@@ -506,8 +506,7 @@ final class RouteNameEvalOsmTest extends TestCase
 
         $payload = $this->invokeCreateOsmPayload($service, $this->createRouteWithCoordinates($pointCount), 5.0);
 
-        $this->assertMatchesRegularExpression('/around:20\.00,([\d.,-]+)\)\["name"\]->\.named_node;/', $payload, $payload);
-        preg_match('/around:20\.00,([\d.,-]+)\)\["name"\]->\.named_node;/', $payload, $matches);
+        $this->assertSame(1, preg_match('/around:20\.00,([\d.,-]+)\)\["name"\]->\.named_node;/', $payload, $matches), $payload);
         $numbers = explode(',', $matches[1]);
 
         $this->assertCount(($pointCount + 2) * 2, $numbers);

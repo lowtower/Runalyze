@@ -32,7 +32,8 @@ final class EventSubscribersTest extends KernelTestCase
 
         foreach ($this->eventDispatcher->getListeners() as $listeners) {
             foreach ($listeners as $listener) {
-                /** @var string $listenerClass */
+                $this->assertIsArray($listener);
+                $this->assertIsObject($listener[0]);
                 $listenerClass = $listener[0]::class;
 
                 // skip native ones

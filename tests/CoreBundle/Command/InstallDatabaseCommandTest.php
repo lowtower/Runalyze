@@ -25,7 +25,7 @@ final class InstallDatabaseCommandTest extends KernelTestCase
             'environment' => 'test_empty',
         ]);
 
-        $this->Connection = self::$kernel->getContainer()->get('doctrine')->getConnection();
+        $this->Connection = self::getContainer()->get(Connection::class);
         $this->DatabasePrefix = self::$kernel->getContainer()->getParameter('database_prefix');
 
         $this->dropAllTables();
