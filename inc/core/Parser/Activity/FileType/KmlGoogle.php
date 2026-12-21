@@ -52,8 +52,8 @@ class KmlGoogle extends AbstractSingleParser implements FileContentAwareParserIn
 
     protected function parseCoordinates(): void
     {
-        foreach ($this->Xml->xpath($this->CoordinatesXPath) as $coordinates) {
-            $lines = preg_split('/\r\n|\r|\n/', (string) $coordinates);
+        foreach ($this->Xml->xpath($this->CoordinatesXPath) ?: [] as $coordinates) {
+            $lines = preg_split('/\r\n|\r|\n/', (string) $coordinates) ?: [];
             $thisLineHasValidPoints = false;
 
             foreach ($lines as $lineIndex => $line) {

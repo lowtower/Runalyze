@@ -124,7 +124,7 @@ class CsvWahoo extends AbstractSingleParser implements FileContentAwareParserInt
             && $this->Row[10] == 'Second'
         ) {
             $this->Container->Metadata->interpretTimestampAsServerTime(
-                mktime(
+                (int) mktime(
                     (int) $this->Row[7],
                     (int) $this->Row[9],
                     (int) $this->Row[11],
@@ -195,9 +195,9 @@ class CsvWahoo extends AbstractSingleParser implements FileContentAwareParserInt
     protected function finishCurrentPause(): void
     {
         if ($this->Container->ContinuousData->Time !== []) {
-            $lastTime = end($this->Container->ContinuousData->Time);
+            $lastTime = (int) end($this->Container->ContinuousData->Time);
             $pause = new Pause($lastTime, (int) $this->Row[0] - $this->PauseStart);
-            $pause->setHeartRateDetails(end($this->Container->ContinuousData->HeartRate), isset($this->Row[$this->CurrentHeader['hr_heartrate']]) ? (int) $this->Row[$this->CurrentHeader['hr_heartrate']] : 0);
+            $pause->setHeartRateDetails(array_last($this->Container->ContinuousData->HeartRate), isset($this->Row[$this->CurrentHeader['hr_heartrate']]) ? (int) $this->Row[$this->CurrentHeader['hr_heartrate']] : 0);
 
             $this->IsPaused = false;
             $this->PauseTime += (int) $this->Row[0] - $this->PauseStart;

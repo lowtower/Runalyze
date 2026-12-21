@@ -196,7 +196,7 @@ class TcxActivity extends AbstractSingleParser implements PauseDetectionCapableP
         }
 
         $thisBreakInMeter = (float) $trackPoint->DistanceMeters - $this->LastDistance;
-        $thisBreakInSeconds = ($this->strtotime((string) $trackPoint->Time) - $this->Container->Metadata->getTimestamp() - end($this->Container->ContinuousData->Time)) - $this->PauseInSeconds;
+        $thisBreakInSeconds = (int) ($this->strtotime((string) $trackPoint->Time) - $this->Container->Metadata->getTimestamp() - end($this->Container->ContinuousData->Time)) - $this->PauseInSeconds;
 
         if ($thisBreakInSeconds <= 0) {
             return;
@@ -239,14 +239,14 @@ class TcxActivity extends AbstractSingleParser implements PauseDetectionCapableP
 
         if ($this->LastPointWasEmpty && $this->Container->ContinuousData->Time !== []) {
             $OldPauseInSeconds = $this->PauseInSeconds;
-            $this->PauseInSeconds = ($this->strtotime((string) $trackPoint->Time) - $this->Container->Metadata->getTimestamp() - end($this->Container->ContinuousData->Time));
+            $this->PauseInSeconds = (int) ($this->strtotime((string) $trackPoint->Time) - $this->Container->Metadata->getTimestamp() - end($this->Container->ContinuousData->Time));
             $this->PauseDuration += $this->PauseInSeconds - $OldPauseInSeconds;
             $this->WasPause = true;
         }
 
         if ($this->WasPause) {
-            $pause = new Pause(end($this->Container->ContinuousData->Time), $this->PauseDuration);
-            $pause->setHeartRateDetails(end($this->Container->ContinuousData->HeartRate), ! empty($trackPoint->HeartRateBpm) ? (int) round((float) $trackPoint->HeartRateBpm->Value) : null);
+            $pause = new Pause((int) end($this->Container->ContinuousData->Time), $this->PauseDuration);
+            $pause->setHeartRateDetails(array_last($this->Container->ContinuousData->HeartRate), ! empty($trackPoint->HeartRateBpm) ? (int) round((float) $trackPoint->HeartRateBpm->Value) : null);
 
             $this->Container->Pauses->add($pause);
 

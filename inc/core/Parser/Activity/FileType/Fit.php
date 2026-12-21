@@ -64,7 +64,7 @@ class Fit extends AbstractMultipleParserWithSubParser implements FileNameAwarePa
     protected function startAnotherSubParser(): void
     {
         $this->CurrentSubParser = new FitActivity();
-        $this->CurrentSubParser->readMetadataForMultiSessionFrom(end($this->Container)->Metadata);
+        $this->CurrentSubParser->readMetadataForMultiSessionFrom(array_last($this->Container)->Metadata);
     }
 
     protected function checkFirstLine(string $line): void
