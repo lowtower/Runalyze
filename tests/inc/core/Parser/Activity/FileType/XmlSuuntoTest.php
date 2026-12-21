@@ -85,9 +85,9 @@ final class XmlSuuntoTest extends AbstractActivityParserTestCase
         $this->assertEqualsWithDelta(0.264, $this->Container->ActivityData->Distance, 0.001);
         $this->assertEquals(107, $this->Container->ActivityData->Duration);
         $this->assertEquals(151, $this->Container->ActivityData->ElapsedTime);
-        $this->assertEquals(461, $this->Container->ActivityData->EnergyConsumption);
+        $this->assertSame(461, $this->Container->ActivityData->EnergyConsumption);
         $this->assertEqualsWithDelta(131, $this->Container->ActivityData->AvgHeartRate, 0.5);
-        $this->assertEquals(143, $this->Container->ActivityData->MaxHeartRate);
+        $this->assertSame(143, $this->Container->ActivityData->MaxHeartRate);
 
         $this->assertNotEmpty($this->Container->ContinuousData->Time);
         $this->assertNotEmpty($this->Container->ContinuousData->Distance);
@@ -108,9 +108,9 @@ final class XmlSuuntoTest extends AbstractActivityParserTestCase
 
         $this->assertEqualsWithDelta(5.013, $this->Container->ActivityData->Distance, 0.001);
         $this->assertEquals(1551, $this->Container->ActivityData->Duration);
-        $this->assertEquals(361, $this->Container->ActivityData->EnergyConsumption);
+        $this->assertSame(361, $this->Container->ActivityData->EnergyConsumption);
         $this->assertEqualsWithDelta(111, $this->Container->ActivityData->AvgHeartRate, 0.5);
-        $this->assertEquals(123, $this->Container->ActivityData->MaxHeartRate);
+        $this->assertSame(123, $this->Container->ActivityData->MaxHeartRate);
         $this->assertEqualsWithDelta(86, $this->Container->ActivityData->AvgCadence, 0.5);
 
         $this->assertNotEmpty($this->Container->ContinuousData->Time);

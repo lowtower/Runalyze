@@ -23,7 +23,7 @@ final class TcxTest extends AbstractActivityParserTestCase
         $this->parseFile($this->Parser, 'tcx/Standard.tcx');
 
         $this->assertSame('2011-07-10 11:47', LocalTime::date('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
-        $this->assertEquals(120, $this->Container->Metadata->getTimezoneOffset());
+        $this->assertSame(120, $this->Container->Metadata->getTimezoneOffset());
 
         $this->assertEqualsWithDelta(6523, $this->Container->ActivityData->Duration, 30);
         $this->assertEqualsWithDelta(7200 - 8 * 60 - 21, $this->Container->ActivityData->ElapsedTime, 5);
@@ -54,13 +54,13 @@ final class TcxTest extends AbstractActivityParserTestCase
         $this->parseFile($this->Parser, 'tcx/Swim-without-time_by-Timekiller.tcx');
 
         $this->assertSame('2012-04-13 13:51', LocalTime::date('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
-        $this->assertEquals(120, $this->Container->Metadata->getTimezoneOffset());
+        $this->assertSame(120, $this->Container->Metadata->getTimezoneOffset());
 
         $this->assertEqualsWithDelta(2100, $this->Container->ActivityData->Duration, 30);
         $this->assertEqualsWithDelta(2100, $this->Container->ActivityData->ElapsedTime, 30);
 
-        $this->assertEquals('Other', $this->Container->Metadata->getSportName());
-        $this->assertEquals('Forerunner 310XT-000', $this->Container->Metadata->getCreatorDetails());
+        $this->assertSame('Other', $this->Container->Metadata->getSportName());
+        $this->assertSame('Forerunner 310XT-000', $this->Container->Metadata->getCreatorDetails());
     }
 
     public function testIndoorActivity(): void
@@ -68,7 +68,7 @@ final class TcxTest extends AbstractActivityParserTestCase
         $this->parseFile($this->Parser, 'tcx/Indoor-Training.tcx');
 
         $this->assertSame('2012-02-10 16:48', LocalTime::date('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
-        $this->assertEquals(60, $this->Container->Metadata->getTimezoneOffset());
+        $this->assertSame(60, $this->Container->Metadata->getTimezoneOffset());
 
         $this->assertEqualsWithDelta(7204, $this->Container->ActivityData->Duration, 70);
         $this->assertEquals(7204, $this->Container->ActivityData->ElapsedTime);
@@ -80,23 +80,22 @@ final class TcxTest extends AbstractActivityParserTestCase
     {
         $this->parseFile($this->Parser, 'tcx/Multisport.tcx');
 
-        $this->assertIsArray($this->Container);
-        $this->assertCount(3, $this->Container);
+        $this->assertCount(3, $this->Containers);
 
-        $this->assertSame('2013-04-18 18:14', LocalTime::date('Y-m-d H:i', $this->Container[0]->Metadata->getTimestamp()));
-        $this->assertEquals(120, $this->Container[0]->Metadata->getTimezoneOffset());
-        $this->assertEqualsWithDelta(494, $this->Container[0]->ActivityData->Duration, 20);
-        $this->assertEqualsWithDelta(2.355, $this->Container[0]->ActivityData->Distance, 0.1);
+        $this->assertSame('2013-04-18 18:14', LocalTime::date('Y-m-d H:i', $this->Containers[0]->Metadata->getTimestamp()));
+        $this->assertEquals(120, $this->Containers[0]->Metadata->getTimezoneOffset());
+        $this->assertEqualsWithDelta(494, $this->Containers[0]->ActivityData->Duration, 20);
+        $this->assertEqualsWithDelta(2.355, $this->Containers[0]->ActivityData->Distance, 0.1);
 
-        $this->assertSame('2013-04-18 18:24', LocalTime::date('Y-m-d H:i', $this->Container[1]->Metadata->getTimestamp()));
-        $this->assertEquals(120, $this->Container[1]->Metadata->getTimezoneOffset());
-        $this->assertEqualsWithDelta(3571, $this->Container[1]->ActivityData->Duration, 30);
-        $this->assertEqualsWithDelta(11.46, $this->Container[1]->ActivityData->Distance, 0.1);
+        $this->assertSame('2013-04-18 18:24', LocalTime::date('Y-m-d H:i', $this->Containers[1]->Metadata->getTimestamp()));
+        $this->assertEquals(120, $this->Containers[1]->Metadata->getTimezoneOffset());
+        $this->assertEqualsWithDelta(3571, $this->Containers[1]->ActivityData->Duration, 30);
+        $this->assertEqualsWithDelta(11.46, $this->Containers[1]->ActivityData->Distance, 0.1);
 
-        $this->assertSame('2013-04-18 19:35', LocalTime::date('Y-m-d H:i', $this->Container[2]->Metadata->getTimestamp()));
-        $this->assertEquals(120, $this->Container[2]->Metadata->getTimezoneOffset());
-        $this->assertEqualsWithDelta(420, $this->Container[2]->ActivityData->Duration, 10);
-        $this->assertEqualsWithDelta(2.355, $this->Container[2]->ActivityData->Distance, 0.1);
+        $this->assertSame('2013-04-18 19:35', LocalTime::date('Y-m-d H:i', $this->Containers[2]->Metadata->getTimestamp()));
+        $this->assertEquals(120, $this->Containers[2]->Metadata->getTimezoneOffset());
+        $this->assertEqualsWithDelta(420, $this->Containers[2]->ActivityData->Duration, 10);
+        $this->assertEqualsWithDelta(2.355, $this->Containers[2]->ActivityData->Distance, 0.1);
     }
 
     public function testFileFromDakota(): void
@@ -104,7 +103,7 @@ final class TcxTest extends AbstractActivityParserTestCase
         $this->parseFile($this->Parser, 'tcx/Dakota.tcx');
 
         $this->assertSame('2012-08-19 09:21', LocalTime::date('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
-        $this->assertEquals(120, $this->Container->Metadata->getTimezoneOffset());
+        $this->assertSame(120, $this->Container->Metadata->getTimezoneOffset());
 
         $this->assertEqualsWithDelta(2.34, $this->Container->ActivityData->Distance, 0.1);
 
@@ -121,7 +120,7 @@ final class TcxTest extends AbstractActivityParserTestCase
         $this->parseFile($this->Parser, 'tcx/watt-extension-without-namespace.tcx');
 
         $this->assertSame('2013-11-03 14:05', LocalTime::date('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
-        $this->assertEquals(60, $this->Container->Metadata->getTimezoneOffset());
+        $this->assertSame(60, $this->Container->Metadata->getTimezoneOffset());
 
         $this->assertEquals(
             [0, 10, 20, 30, 41, 41, 41, 117, 155, 182, 188, 186, 182, 178, 181, 180, 179, 178, 179, 180, 181, 180, 180, 178],
@@ -145,7 +144,7 @@ final class TcxTest extends AbstractActivityParserTestCase
         $this->parseFile($this->Parser, 'tcx/missing-distances.tcx');
 
         $this->assertSame('2010-12-27 15:46', LocalTime::date('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
-        $this->assertEquals(60, $this->Container->Metadata->getTimezoneOffset());
+        $this->assertSame(60, $this->Container->Metadata->getTimezoneOffset());
 
         foreach ($this->Container->ContinuousData->Distance as $i => $km) {
             if ($i > 0) {
@@ -159,7 +158,7 @@ final class TcxTest extends AbstractActivityParserTestCase
         $this->parseFile($this->Parser, 'tcx/Runtastic.tcx');
 
         $this->assertSame('2015-05-10 16:13', LocalTime::date('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
-        $this->assertEquals(120, $this->Container->Metadata->getTimezoneOffset());
+        $this->assertSame(120, $this->Container->Metadata->getTimezoneOffset());
 
         $this->assertEqualsWithDelta(61, $this->Container->ActivityData->Duration, 5);
         $this->assertEqualsWithDelta(0.113, $this->Container->ActivityData->Distance, 0.01);
@@ -253,7 +252,7 @@ final class TcxTest extends AbstractActivityParserTestCase
         // The single <Lap StartTime="2015-07-09T08:38:33Z"> is 13s earlier and must win,
         // exactly as it already does for multi-lap files.
         // Last trackpoint is 08:40:55Z, i.e. 142s after the (correct) StartTime baseline.
-        $this->assertEquals(120, $this->Container->Metadata->getTimezoneOffset());
+        $this->assertSame(120, $this->Container->Metadata->getTimezoneOffset());
         $this->assertSame(
             '2015-07-09 10:38:33',
             LocalTime::date('Y-m-d H:i:s', $this->Container->Metadata->getTimestamp())
@@ -276,10 +275,10 @@ final class TcxTest extends AbstractActivityParserTestCase
 
         if ($lookup instanceof TimezoneLookup) {
             $this->assertSame('2016-04-10 19:40', LocalTime::date('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
-            $this->assertEquals(120, $this->Container->Metadata->getTimezoneOffset());
+            $this->assertSame(120, $this->Container->Metadata->getTimezoneOffset());
         } else {
             $this->assertSame('2016-04-10 18:40', LocalTime::date('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
-            $this->assertEquals(60, $this->Container->Metadata->getTimezoneOffset());
+            $this->assertSame(60, $this->Container->Metadata->getTimezoneOffset());
         }
 
         $this->assertEqualsWithDelta(1765, $this->Container->ActivityData->Duration, 10);

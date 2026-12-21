@@ -63,8 +63,8 @@ final class FitTest extends AbstractActivityParserTestCase
         $this->assertSame('2014-03-29 12:17', LocalTime::date('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
         $this->assertEqualsWithDelta(8.983, $this->Container->ActivityData->Distance, 0.001);
         $this->assertEqualsWithDelta(124, $this->Container->ActivityData->AvgHeartRate, 0.5);
-        $this->assertEquals(146, $this->Container->ActivityData->MaxHeartRate);
-        $this->assertEquals(305, $this->Container->ActivityData->EnergyConsumption);
+        $this->assertSame(146, $this->Container->ActivityData->MaxHeartRate);
+        $this->assertSame(305, $this->Container->ActivityData->EnergyConsumption);
 
         $this->assertNotEmpty($this->Container->ContinuousData->Time);
         $this->assertNotEmpty($this->Container->ContinuousData->Latitude);
@@ -86,8 +86,8 @@ final class FitTest extends AbstractActivityParserTestCase
         $this->assertEquals(1210, $this->Container->ActivityData->ElapsedTime);
         $this->assertEqualsWithDelta(2.94, $this->Container->ActivityData->Distance, 0.01);
         $this->assertEqualsWithDelta(137, $this->Container->ActivityData->AvgHeartRate, 0.5);
-        $this->assertEquals(169, $this->Container->ActivityData->MaxHeartRate);
-        $this->assertEquals(159, $this->Container->ActivityData->EnergyConsumption);
+        $this->assertSame(169, $this->Container->ActivityData->MaxHeartRate);
+        $this->assertSame(159, $this->Container->ActivityData->EnergyConsumption);
         $this->assertEqualsWithDelta(216, $this->Container->ActivityData->AvgGroundContactTime, 0.5);
         $this->assertEqualsWithDelta(92, $this->Container->ActivityData->AvgVerticalOscillation, 0.5);
 
@@ -104,7 +104,7 @@ final class FitTest extends AbstractActivityParserTestCase
         $this->assertFalse($this->Container->Rounds->isEmpty());
 
         $this->assertEquals(53, $this->Container->FitDetails->VO2maxEstimate);
-        $this->assertEquals(816, $this->Container->FitDetails->RecoveryTime);
+        $this->assertSame(816, $this->Container->FitDetails->RecoveryTime);
     }
 
     public function testFenix2FileWithPauses(): void
@@ -118,7 +118,7 @@ final class FitTest extends AbstractActivityParserTestCase
         $this->assertEqualsWithDelta(2810, end($this->Container->ContinuousData->Time), 2);
 
         $this->assertEquals(65, $this->Container->FitDetails->VO2maxEstimate);
-        $this->assertEquals(932, $this->Container->FitDetails->RecoveryTime);
+        $this->assertSame(932, $this->Container->FitDetails->RecoveryTime);
 
         $this->checkExpectedPauseData([
             [267, 14, 144, 130],
@@ -145,7 +145,7 @@ final class FitTest extends AbstractActivityParserTestCase
     {
         $this->convertAndParse('fit/FR920-additional-start-events.fit');
 
-        $this->assertSame(1, $this->NumberOfActivities);
+        $this->assertCount(1, $this->Containers);
 
         $this->assertEquals(2 * 3600 + 47 * 60 + 22, $this->Container->ActivityData->Duration);
 
@@ -158,18 +158,18 @@ final class FitTest extends AbstractActivityParserTestCase
     {
         $this->convertAndParse('fit/Multisession.fit');
 
-        $this->assertSame(2, $this->NumberOfActivities);
+        $this->assertCount(2, $this->Containers);
 
-        $this->assertSame('2015-05-23 12:52', LocalTime::date('Y-m-d H:i', $this->Container[0]->Metadata->getTimestamp()));
-        $this->assertEquals(1131, $this->Container[0]->ActivityData->Duration);
-        $this->assertEquals(1173, $this->Container[0]->ActivityData->ElapsedTime);
-        $this->assertEqualsWithDelta(4.111, $this->Container[0]->ActivityData->Distance, 0.001);
+        $this->assertSame('2015-05-23 12:52', LocalTime::date('Y-m-d H:i', $this->Containers[0]->Metadata->getTimestamp()));
+        $this->assertEquals(1131, $this->Containers[0]->ActivityData->Duration);
+        $this->assertEquals(1173, $this->Containers[0]->ActivityData->ElapsedTime);
+        $this->assertEqualsWithDelta(4.111, $this->Containers[0]->ActivityData->Distance, 0.001);
 
-        $this->assertSame('2015-05-23 14:31', LocalTime::date('Y-m-d H:i', $this->Container[1]->Metadata->getTimestamp()));
-        $this->assertEquals(1001, $this->Container[1]->ActivityData->Duration);
-        $this->assertEquals(1118, $this->Container[1]->ActivityData->ElapsedTime);
-        $this->assertEqualsWithDelta(3.746, $this->Container[1]->ActivityData->Distance, 0.001);
-        $this->assertEqualsWithDelta(1001, end($this->Container[1]->ContinuousData->Time), 2);
+        $this->assertSame('2015-05-23 14:31', LocalTime::date('Y-m-d H:i', $this->Containers[1]->Metadata->getTimestamp()));
+        $this->assertEquals(1001, $this->Containers[1]->ActivityData->Duration);
+        $this->assertEquals(1118, $this->Containers[1]->ActivityData->ElapsedTime);
+        $this->assertEqualsWithDelta(3.746, $this->Containers[1]->ActivityData->Distance, 0.001);
+        $this->assertEqualsWithDelta(1001, end($this->Containers[1]->ContinuousData->Time), 2);
     }
 
     public function testSimplePauseExample(): void
@@ -179,7 +179,7 @@ final class FitTest extends AbstractActivityParserTestCase
         $this->assertEquals(60, $this->Container->ActivityData->Duration);
         $this->assertEquals(129, $this->Container->ActivityData->ElapsedTime);
         $this->assertEqualsWithDelta(70, $this->Container->ActivityData->AvgHeartRate, 0.5);
-        $this->assertEquals(100, $this->Container->ActivityData->MaxHeartRate);
+        $this->assertSame(100, $this->Container->ActivityData->MaxHeartRate);
 
         $this->assertEqualsWithDelta(60, end($this->Container->ContinuousData->Time), 2);
 
@@ -193,13 +193,13 @@ final class FitTest extends AbstractActivityParserTestCase
         $this->convertAndParse('fit/swim-25m-lane.fit');
 
         $this->assertSame('2015-06-17 07:34', LocalTime::date('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
-        $this->assertEquals(120, $this->Container->Metadata->getTimezoneOffset());
+        $this->assertSame(120, $this->Container->Metadata->getTimezoneOffset());
 
         $this->assertEquals(2116, $this->Container->ActivityData->Duration);
         $this->assertEquals(2354, $this->Container->ActivityData->ElapsedTime);
         $this->assertEqualsWithDelta(1.95, $this->Container->ActivityData->Distance, PHP_FLOAT_EPSILON);
 
-        $this->assertEquals('fr910xt', $this->Container->Metadata->getCreator());
+        $this->assertSame('fr910xt', $this->Container->Metadata->getCreator());
         $this->assertEquals(2500, $this->Container->ActivityData->PoolLength);
         $this->assertEquals(890, $this->Container->ActivityData->TotalStrokes);
         $this->assertEqualsWithDelta(25, $this->Container->ActivityData->AvgCadence, 0.5);
@@ -218,13 +218,13 @@ final class FitTest extends AbstractActivityParserTestCase
         $this->convertAndParse('fit/swim-fenix-50m.fit');
 
         $this->assertSame('2015-07-18 08:29', LocalTime::date('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
-        $this->assertEquals(120, $this->Container->Metadata->getTimezoneOffset());
+        $this->assertSame(120, $this->Container->Metadata->getTimezoneOffset());
 
         $this->assertEquals(3272, $this->Container->ActivityData->Duration);
         $this->assertEquals(3817, $this->Container->ActivityData->ElapsedTime);
         $this->assertEqualsWithDelta(2.05, $this->Container->ActivityData->Distance, PHP_FLOAT_EPSILON);
 
-        $this->assertEquals('fenix3', $this->Container->Metadata->getCreator());
+        $this->assertSame('fenix3', $this->Container->Metadata->getCreator());
         $this->assertEquals(5000, $this->Container->ActivityData->PoolLength);
         $this->assertEquals(1750, $this->Container->ActivityData->TotalStrokes);
         $this->assertEqualsWithDelta(32, $this->Container->ActivityData->AvgCadence, 0.5);
@@ -257,7 +257,7 @@ final class FitTest extends AbstractActivityParserTestCase
         $this->assertEquals(1007, $this->Container->ActivityData->ElapsedTime);
         $this->assertEqualsWithDelta(0.985, $this->Container->ActivityData->Distance, 0.001);
 
-        $this->assertEquals('fr910xt', $this->Container->Metadata->getCreator());
+        $this->assertSame('fr910xt', $this->Container->Metadata->getCreator());
         $this->assertNull($this->Container->ActivityData->PoolLength);
         $this->assertEquals(424, $this->Container->ActivityData->TotalStrokes);
         $this->assertEqualsWithDelta(25, $this->Container->ActivityData->AvgCadence, 0.5);
@@ -274,7 +274,7 @@ final class FitTest extends AbstractActivityParserTestCase
         $this->convertAndParse('fit/HRV-example.fit');
 
         $this->assertSame('2015-06-13 11:03', LocalTime::date('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
-        $this->assertEquals(120, $this->Container->Metadata->getTimezoneOffset());
+        $this->assertSame(120, $this->Container->Metadata->getTimezoneOffset());
 
         $this->assertNotEmpty($this->Container->RRIntervals);
 
@@ -286,11 +286,11 @@ final class FitTest extends AbstractActivityParserTestCase
         $this->convertAndParse('fit/with-power.fit');
 
         $this->assertSame('2015-07-29 15:23', LocalTime::date('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
-        $this->assertEquals(120, $this->Container->Metadata->getTimezoneOffset());
+        $this->assertSame(120, $this->Container->Metadata->getTimezoneOffset());
 
         $this->assertEquals(3600 + 18 * 60 + 9, $this->Container->ActivityData->Duration);
         $this->assertEqualsWithDelta(39.023, $this->Container->ActivityData->Distance, 0.001);
-        $this->assertEquals('edge810', $this->Container->Metadata->getCreator());
+        $this->assertSame('edge810', $this->Container->Metadata->getCreator());
 
         $this->assertNotEmpty($this->Container->ContinuousData->Time);
         $this->assertNotEmpty($this->Container->ContinuousData->Distance);
@@ -309,52 +309,52 @@ final class FitTest extends AbstractActivityParserTestCase
     {
         $this->convertAndParse('fit/multisport-triathlon-fenix3.fit');
 
-        $this->assertSame(5, $this->NumberOfActivities);
+        $this->assertCount(5, $this->Containers);
 
-        $this->assertEquals('swimming', $this->Container[0]->Metadata->getSportName());
-        $this->assertSame('2015-08-09 09:13', LocalTime::date('Y-m-d H:i', $this->Container[0]->Metadata->getTimestamp()));
-        $this->assertEquals(120, $this->Container[0]->Metadata->getTimezoneOffset());
-        $this->assertEquals(2033, $this->Container[0]->ActivityData->Duration);
-        $this->assertEqualsWithDelta(1.526, $this->Container[0]->ActivityData->Distance, 0.001);
-        $this->assertNotEmpty($this->Container[0]->ContinuousData->Distance);
-        $this->assertNotEmpty($this->Container[0]->ContinuousData->Cadence);
+        $this->assertEquals('swimming', $this->Containers[0]->Metadata->getSportName());
+        $this->assertSame('2015-08-09 09:13', LocalTime::date('Y-m-d H:i', $this->Containers[0]->Metadata->getTimestamp()));
+        $this->assertEquals(120, $this->Containers[0]->Metadata->getTimezoneOffset());
+        $this->assertEquals(2033, $this->Containers[0]->ActivityData->Duration);
+        $this->assertEqualsWithDelta(1.526, $this->Containers[0]->ActivityData->Distance, 0.001);
+        $this->assertNotEmpty($this->Containers[0]->ContinuousData->Distance);
+        $this->assertNotEmpty($this->Containers[0]->ContinuousData->Cadence);
 
-        $this->assertEquals('transition', $this->Container[1]->Metadata->getSportName());
-        $this->assertSame('2015-08-09 09:48', LocalTime::date('Y-m-d H:i', $this->Container[1]->Metadata->getTimestamp()));
-        $this->assertEquals(120, $this->Container[1]->Metadata->getTimezoneOffset());
-        $this->assertEquals(165, $this->Container[1]->ActivityData->Duration);
-        $this->assertEqualsWithDelta(165, end($this->Container[1]->ContinuousData->Time), 1);
-        $this->assertEqualsWithDelta(0.367, $this->Container[1]->ActivityData->Distance, 0.001);
+        $this->assertEquals('transition', $this->Containers[1]->Metadata->getSportName());
+        $this->assertSame('2015-08-09 09:48', LocalTime::date('Y-m-d H:i', $this->Containers[1]->Metadata->getTimestamp()));
+        $this->assertEquals(120, $this->Containers[1]->Metadata->getTimezoneOffset());
+        $this->assertEquals(165, $this->Containers[1]->ActivityData->Duration);
+        $this->assertEqualsWithDelta(165, end($this->Containers[1]->ContinuousData->Time), 1);
+        $this->assertEqualsWithDelta(0.367, $this->Containers[1]->ActivityData->Distance, 0.001);
 
-        $this->assertEquals('cycling', $this->Container[2]->Metadata->getSportName());
-        $this->assertSame('2015-08-09 09:51', LocalTime::date('Y-m-d H:i', $this->Container[2]->Metadata->getTimestamp()));
-        $this->assertEquals(120, $this->Container[2]->Metadata->getTimezoneOffset());
-        $this->assertEquals(4455, $this->Container[2]->ActivityData->Duration);
-        $this->assertEqualsWithDelta(4451, end($this->Container[2]->ContinuousData->Time), 5);
-        $this->assertEqualsWithDelta(40.261, $this->Container[2]->ActivityData->Distance, 0.001);
-        $this->assertNotEmpty($this->Container[2]->ContinuousData->Distance);
-        $this->assertNotEmpty($this->Container[2]->ContinuousData->HeartRate);
-        $this->assertNotEmpty($this->Container[2]->ContinuousData->Altitude);
+        $this->assertEquals('cycling', $this->Containers[2]->Metadata->getSportName());
+        $this->assertSame('2015-08-09 09:51', LocalTime::date('Y-m-d H:i', $this->Containers[2]->Metadata->getTimestamp()));
+        $this->assertEquals(120, $this->Containers[2]->Metadata->getTimezoneOffset());
+        $this->assertEquals(4455, $this->Containers[2]->ActivityData->Duration);
+        $this->assertEqualsWithDelta(4451, end($this->Containers[2]->ContinuousData->Time), 5);
+        $this->assertEqualsWithDelta(40.261, $this->Containers[2]->ActivityData->Distance, 0.001);
+        $this->assertNotEmpty($this->Containers[2]->ContinuousData->Distance);
+        $this->assertNotEmpty($this->Containers[2]->ContinuousData->HeartRate);
+        $this->assertNotEmpty($this->Containers[2]->ContinuousData->Altitude);
 
-        $this->assertEquals('transition', $this->Container[3]->Metadata->getSportName());
-        $this->assertSame('2015-08-09 11:05', LocalTime::date('Y-m-d H:i', $this->Container[3]->Metadata->getTimestamp()));
-        $this->assertEquals(120, $this->Container[3]->Metadata->getTimezoneOffset());
-        $this->assertEquals(109, $this->Container[3]->ActivityData->Duration);
-        $this->assertEqualsWithDelta(109, end($this->Container[3]->ContinuousData->Time), 1);
-        $this->assertEqualsWithDelta(0.419, $this->Container[3]->ActivityData->Distance, 0.001);
+        $this->assertEquals('transition', $this->Containers[3]->Metadata->getSportName());
+        $this->assertSame('2015-08-09 11:05', LocalTime::date('Y-m-d H:i', $this->Containers[3]->Metadata->getTimestamp()));
+        $this->assertEquals(120, $this->Containers[3]->Metadata->getTimezoneOffset());
+        $this->assertEquals(109, $this->Containers[3]->ActivityData->Duration);
+        $this->assertEqualsWithDelta(109, end($this->Containers[3]->ContinuousData->Time), 1);
+        $this->assertEqualsWithDelta(0.419, $this->Containers[3]->ActivityData->Distance, 0.001);
 
-        $this->assertEquals('running', $this->Container[4]->Metadata->getSportName());
-        $this->assertSame('2015-08-09 11:07', LocalTime::date('Y-m-d H:i', $this->Container[4]->Metadata->getTimestamp()));
-        $this->assertEquals(120, $this->Container[4]->Metadata->getTimezoneOffset());
-        $this->assertEquals(2381, $this->Container[4]->ActivityData->Duration);
-        $this->assertEqualsWithDelta(2381, end($this->Container[4]->ContinuousData->Time), 5);
-        $this->assertEqualsWithDelta(9.317, $this->Container[4]->ActivityData->Distance, 0.001);
-        $this->assertNotEmpty($this->Container[4]->ContinuousData->Distance);
-        $this->assertNotEmpty($this->Container[4]->ContinuousData->Cadence);
-        $this->assertNotEmpty($this->Container[4]->ContinuousData->HeartRate);
-        $this->assertNotEmpty($this->Container[4]->ContinuousData->Altitude);
-        $this->assertNotEmpty($this->Container[4]->ContinuousData->GroundContactTime);
-        $this->assertNotEmpty($this->Container[4]->ContinuousData->VerticalOscillation);
+        $this->assertEquals('running', $this->Containers[4]->Metadata->getSportName());
+        $this->assertSame('2015-08-09 11:07', LocalTime::date('Y-m-d H:i', $this->Containers[4]->Metadata->getTimestamp()));
+        $this->assertEquals(120, $this->Containers[4]->Metadata->getTimezoneOffset());
+        $this->assertEquals(2381, $this->Containers[4]->ActivityData->Duration);
+        $this->assertEqualsWithDelta(2381, end($this->Containers[4]->ContinuousData->Time), 5);
+        $this->assertEqualsWithDelta(9.317, $this->Containers[4]->ActivityData->Distance, 0.001);
+        $this->assertNotEmpty($this->Containers[4]->ContinuousData->Distance);
+        $this->assertNotEmpty($this->Containers[4]->ContinuousData->Cadence);
+        $this->assertNotEmpty($this->Containers[4]->ContinuousData->HeartRate);
+        $this->assertNotEmpty($this->Containers[4]->ContinuousData->Altitude);
+        $this->assertNotEmpty($this->Containers[4]->ContinuousData->GroundContactTime);
+        $this->assertNotEmpty($this->Containers[4]->ContinuousData->VerticalOscillation);
     }
 
     /**
@@ -364,32 +364,32 @@ final class FitTest extends AbstractActivityParserTestCase
     {
         $this->convertAndParse('fit/Multisession-stop-after-transition.fit', true, false);
 
-        $this->assertSame(5, $this->NumberOfActivities);
+        $this->assertCount(5, $this->Containers);
 
-        $this->assertEquals('running', $this->Container[0]->Metadata->getSportName());
-        $this->assertSame('2016-04-17 09:44', LocalTime::date('Y-m-d H:i', $this->Container[0]->Metadata->getTimestamp()));
-        $this->assertEquals(1134, $this->Container[0]->ActivityData->Duration);
-        $this->assertEqualsWithDelta(4.460, $this->Container[0]->ActivityData->Distance, 0.001);
+        $this->assertEquals('running', $this->Containers[0]->Metadata->getSportName());
+        $this->assertSame('2016-04-17 09:44', LocalTime::date('Y-m-d H:i', $this->Containers[0]->Metadata->getTimestamp()));
+        $this->assertEquals(1134, $this->Containers[0]->ActivityData->Duration);
+        $this->assertEqualsWithDelta(4.460, $this->Containers[0]->ActivityData->Distance, 0.001);
 
-        $this->assertEquals('transition', $this->Container[1]->Metadata->getSportName());
-        $this->assertSame('2016-04-17 10:03', LocalTime::date('Y-m-d H:i', $this->Container[1]->Metadata->getTimestamp()));
-        $this->assertEquals(130, $this->Container[1]->ActivityData->Duration);
-        $this->assertEqualsWithDelta(0.266, $this->Container[1]->ActivityData->Distance, 0.001);
+        $this->assertEquals('transition', $this->Containers[1]->Metadata->getSportName());
+        $this->assertSame('2016-04-17 10:03', LocalTime::date('Y-m-d H:i', $this->Containers[1]->Metadata->getTimestamp()));
+        $this->assertEquals(130, $this->Containers[1]->ActivityData->Duration);
+        $this->assertEqualsWithDelta(0.266, $this->Containers[1]->ActivityData->Distance, 0.001);
 
-        $this->assertEquals('cycling', $this->Container[2]->Metadata->getSportName());
-        $this->assertSame('2016-04-17 10:05', LocalTime::date('Y-m-d H:i', $this->Container[2]->Metadata->getTimestamp()));
-        $this->assertEquals(2692, $this->Container[2]->ActivityData->Duration);
-        $this->assertEqualsWithDelta(23.572, $this->Container[2]->ActivityData->Distance, 0.001);
+        $this->assertEquals('cycling', $this->Containers[2]->Metadata->getSportName());
+        $this->assertSame('2016-04-17 10:05', LocalTime::date('Y-m-d H:i', $this->Containers[2]->Metadata->getTimestamp()));
+        $this->assertEquals(2692, $this->Containers[2]->ActivityData->Duration);
+        $this->assertEqualsWithDelta(23.572, $this->Containers[2]->ActivityData->Distance, 0.001);
 
-        $this->assertEquals('transition', $this->Container[3]->Metadata->getSportName());
-        $this->assertSame('2016-04-17 10:50', LocalTime::date('Y-m-d H:i', $this->Container[3]->Metadata->getTimestamp()));
-        $this->assertEquals(134, $this->Container[3]->ActivityData->Duration);
-        $this->assertEqualsWithDelta(0.193, $this->Container[3]->ActivityData->Distance, 0.001);
+        $this->assertEquals('transition', $this->Containers[3]->Metadata->getSportName());
+        $this->assertSame('2016-04-17 10:50', LocalTime::date('Y-m-d H:i', $this->Containers[3]->Metadata->getTimestamp()));
+        $this->assertEquals(134, $this->Containers[3]->ActivityData->Duration);
+        $this->assertEqualsWithDelta(0.193, $this->Containers[3]->ActivityData->Distance, 0.001);
 
-        $this->assertEquals('running', $this->Container[4]->Metadata->getSportName());
-        $this->assertSame('2016-04-17 10:52', LocalTime::date('Y-m-d H:i', $this->Container[4]->Metadata->getTimestamp()));
-        $this->assertEquals(544, $this->Container[4]->ActivityData->Duration);
-        $this->assertEqualsWithDelta(2.083, $this->Container[4]->ActivityData->Distance, 0.001);
+        $this->assertEquals('running', $this->Containers[4]->Metadata->getSportName());
+        $this->assertSame('2016-04-17 10:52', LocalTime::date('Y-m-d H:i', $this->Containers[4]->Metadata->getTimestamp()));
+        $this->assertEquals(544, $this->Containers[4]->ActivityData->Duration);
+        $this->assertEqualsWithDelta(2.083, $this->Containers[4]->ActivityData->Distance, 0.001);
     }
 
     public function testOsynceTimeProblem(): void
@@ -397,8 +397,8 @@ final class FitTest extends AbstractActivityParserTestCase
         $this->convertAndParse('fit/osynce-stop-bug.fit');
 
         $this->assertSame('2015-11-04 17:06', LocalTime::date('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
-        $this->assertEquals(60, $this->Container->Metadata->getTimezoneOffset());
-        $this->assertEquals('osynce', $this->Container->Metadata->getCreator());
+        $this->assertSame(60, $this->Container->Metadata->getTimezoneOffset());
+        $this->assertSame('osynce', $this->Container->Metadata->getCreator());
 
         $this->assertEquals(2826, $this->Container->ActivityData->Duration);
         $this->assertEqualsWithDelta(2826, end($this->Container->ContinuousData->Time), 1);
@@ -421,7 +421,7 @@ final class FitTest extends AbstractActivityParserTestCase
         $this->convertAndParse('fit/with-new-dynamics.fit');
 
         $this->assertSame('2015-11-21 09:25', LocalTime::date('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
-        $this->assertEquals(60, $this->Container->Metadata->getTimezoneOffset());
+        $this->assertSame(60, $this->Container->Metadata->getTimezoneOffset());
 
         $this->assertEquals(8270, $this->Container->ActivityData->Duration);
         $this->assertEqualsWithDelta(23.509, $this->Container->ActivityData->Distance, 0.001);
@@ -441,13 +441,13 @@ final class FitTest extends AbstractActivityParserTestCase
         $this->convertAndParse('fit/FR70-intervals.fit');
 
         $this->assertSame('2013-05-27 08:52', LocalTime::date('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
-        $this->assertEquals(120, $this->Container->Metadata->getTimezoneOffset());
+        $this->assertSame(120, $this->Container->Metadata->getTimezoneOffset());
 
         $this->assertEquals(3163, $this->Container->ActivityData->Duration);
         $this->assertEqualsWithDelta(6.240, $this->Container->ActivityData->Distance, 0.001);
 
         $this->assertEqualsWithDelta(130, $this->Container->ActivityData->AvgHeartRate, 0.5);
-        $this->assertEquals(172, $this->Container->ActivityData->MaxHeartRate);
+        $this->assertSame(172, $this->Container->ActivityData->MaxHeartRate);
 
         $this->assertNull($this->Container->FitDetails->TrainingEffect);
         $this->assertNull($this->Container->FitDetails->PerformanceCondition);
@@ -470,26 +470,26 @@ final class FitTest extends AbstractActivityParserTestCase
         $this->convertAndParse('fit/FR630-with-lth.fit');
 
         $this->assertSame('2015-11-27 21:02', LocalTime::date('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
-        $this->assertEquals(60, $this->Container->Metadata->getTimezoneOffset());
-        $this->assertEquals('fr630', $this->Container->Metadata->getCreator());
+        $this->assertSame(60, $this->Container->Metadata->getTimezoneOffset());
+        $this->assertSame('fr630', $this->Container->Metadata->getCreator());
 
         $this->assertEquals(819, $this->Container->ActivityData->Duration);
         $this->assertEqualsWithDelta(2.029, $this->Container->ActivityData->Distance, 0.001);
 
         $this->assertEqualsWithDelta(40.62, $this->Container->FitDetails->VO2maxEstimate, PHP_FLOAT_EPSILON);
-        $this->assertEquals(1307, $this->Container->FitDetails->RecoveryTime);
+        $this->assertSame(1307, $this->Container->FitDetails->RecoveryTime);
         $this->assertEqualsWithDelta(3.2, $this->Container->FitDetails->TrainingEffect, PHP_FLOAT_EPSILON);
-        $this->assertEquals(100, $this->Container->FitDetails->PerformanceCondition);
-        $this->assertEquals(98, $this->Container->FitDetails->PerformanceConditionEnd);
+        $this->assertSame(100, $this->Container->FitDetails->PerformanceCondition);
+        $this->assertSame(98, $this->Container->FitDetails->PerformanceConditionEnd);
 
         $this->assertNull($this->Container->FitDetails->HrvAnalysis);
 
         // New values for later on:
         //  - lactate threshold: 163 bpm / 2.583 m/s
-        $this->assertEquals(163, $this->Container->FitDetails->LactateThresholdHR);
+        $this->assertSame(163, $this->Container->FitDetails->LactateThresholdHR);
 
-        $this->assertEquals(22, $this->Container->FitDetails->TotalAscent);
-        $this->assertEquals(38, $this->Container->FitDetails->TotalDescent);
+        $this->assertSame(22, $this->Container->FitDetails->TotalAscent);
+        $this->assertSame(38, $this->Container->FitDetails->TotalDescent);
     }
 
     public function testDataFromFR265WithFurtherRunningDataLikeSelfEvaluationFeeling(): void
@@ -497,14 +497,14 @@ final class FitTest extends AbstractActivityParserTestCase
         $this->convertAndParse('fit/FR265-with-self-evaluation.fit');
 
         $this->assertSame('2026-08-02 16:39', LocalTime::date('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
-        $this->assertEquals(120, $this->Container->Metadata->getTimezoneOffset());
+        $this->assertSame(120, $this->Container->Metadata->getTimezoneOffset());
         $this->assertEquals(4257, $this->Container->Metadata->getCreator());
 
         $this->assertEquals(2724, $this->Container->ActivityData->Duration);
         $this->assertEqualsWithDelta(6.753, $this->Container->ActivityData->Distance, 0.001);
 
-        $this->assertEquals(SelfEvaluationFeeling::NORMAL, $this->Container->FitDetails->SelfEvaluationFeeling);
-        $this->assertEquals(3, $this->Container->FitDetails->SelfEvaluationFeeling);
+        $this->assertSame(SelfEvaluationFeeling::NORMAL, $this->Container->FitDetails->SelfEvaluationFeeling);
+        $this->assertSame(3, $this->Container->FitDetails->SelfEvaluationFeeling);
     }
 
     public function testSelfEvaluationFeelingConversionFromFitValues(): void
@@ -524,8 +524,8 @@ final class FitTest extends AbstractActivityParserTestCase
         $this->convertAndParse('fit/Suunto-Ambit-3-Peak-without-final-lap.fit');
 
         $this->assertSame('2016-06-29 17:43', LocalTime::date('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
-        $this->assertEquals(120, $this->Container->Metadata->getTimezoneOffset());
-        $this->assertEquals('suunto', $this->Container->Metadata->getCreator());
+        $this->assertSame(120, $this->Container->Metadata->getTimezoneOffset());
+        $this->assertSame('suunto', $this->Container->Metadata->getCreator());
 
         $this->assertEquals(4961, $this->Container->ActivityData->Duration);
         $this->assertEqualsWithDelta(15.220, $this->Container->ActivityData->Distance, 0.001);
@@ -542,7 +542,7 @@ final class FitTest extends AbstractActivityParserTestCase
     {
         $this->convertAndParse('fit/One-second-jump-to-past.fit');
 
-        $this->assertEquals('fenix2', $this->Container->Metadata->getCreator());
+        $this->assertSame('fenix2', $this->Container->Metadata->getCreator());
 
         $this->assertEquals(7115, $this->Container->ActivityData->Duration);
         $this->assertEqualsWithDelta(42.801, $this->Container->ActivityData->Distance, 0.001);
@@ -557,7 +557,7 @@ final class FitTest extends AbstractActivityParserTestCase
     {
         $this->convertAndParse('fit/Fenix-3-with-inactive-Moxy.fit');
 
-        $this->assertEquals('fenix3', $this->Container->Metadata->getCreator());
+        $this->assertSame('fenix3', $this->Container->Metadata->getCreator());
 
         $this->assertEquals(1401, $this->Container->ActivityData->Duration);
         $this->assertEqualsWithDelta(3.60, $this->Container->ActivityData->Distance, 0.01);
@@ -582,7 +582,7 @@ final class FitTest extends AbstractActivityParserTestCase
     {
         $this->convertAndParse('fit/FR920xt-with-Stryd.fit');
 
-        $this->assertEquals('fr920xt', $this->Container->Metadata->getCreator());
+        $this->assertSame('fr920xt', $this->Container->Metadata->getCreator());
 
         $this->assertEquals(1931, $this->Container->ActivityData->Duration);
         $this->assertEqualsWithDelta(7.255, $this->Container->ActivityData->Distance, 0.001);
@@ -869,10 +869,10 @@ final class FitTest extends AbstractActivityParserTestCase
         $this->assertEqualsWithDelta(10.194, $this->Container->ActivityData->Distance, 0.001);
 
         $this->assertEqualsWithDelta(64.02, $this->Container->FitDetails->VO2maxEstimate, PHP_FLOAT_EPSILON);
-        $this->assertEquals(1842, $this->Container->FitDetails->RecoveryTime);
+        $this->assertSame(1842, $this->Container->FitDetails->RecoveryTime);
         $this->assertEqualsWithDelta(3.6, $this->Container->FitDetails->TrainingEffect, PHP_FLOAT_EPSILON);
-        $this->assertEquals(107, $this->Container->FitDetails->PerformanceCondition);
-        $this->assertEquals(98, $this->Container->FitDetails->PerformanceConditionEnd);
+        $this->assertSame(107, $this->Container->FitDetails->PerformanceCondition);
+        $this->assertSame(98, $this->Container->FitDetails->PerformanceConditionEnd);
 
         $this->assertNull($this->Container->FitDetails->HrvAnalysis);
     }

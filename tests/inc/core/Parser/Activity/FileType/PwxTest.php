@@ -30,8 +30,8 @@ final class PwxTest extends AbstractActivityParserTestCase
         $this->assertEqualsWithDelta(1646, $this->Container->ActivityData->Duration, 30);
         $this->assertEqualsWithDelta(4.891, $this->Container->ActivityData->Distance, 0.1);
 
-        $this->assertEquals('Stuart', $this->Container->Metadata->getDescription());
-        $this->assertEquals('Apple, iPhone (SERIAL_NUMBER)', $this->Container->Metadata->getCreatorDetails());
+        $this->assertSame('Stuart', $this->Container->Metadata->getDescription());
+        $this->assertSame('Apple, iPhone (SERIAL_NUMBER)', $this->Container->Metadata->getCreatorDetails());
 
         $this->assertTrue($this->Container->Rounds->isEmpty());
     }
@@ -50,8 +50,8 @@ final class PwxTest extends AbstractActivityParserTestCase
         $this->assertEqualsWithDelta(6978, $this->Container->ActivityData->Duration, 30);
         $this->assertEqualsWithDelta(16.049, $this->Container->ActivityData->Distance, 0.1);
 
-        $this->assertEquals('Blue Sky trail with Dan and Ian', $this->Container->Metadata->getDescription());
-        $this->assertEquals('Garmin, Edge 205/305 (EDGE305 Software Version 3.20)', $this->Container->Metadata->getCreatorDetails());
+        $this->assertSame('Blue Sky trail with Dan and Ian', $this->Container->Metadata->getDescription());
+        $this->assertSame('Garmin, Edge 205/305 (EDGE305 Software Version 3.20)', $this->Container->Metadata->getCreatorDetails());
 
         $this->assertCount(4, $this->Container->Rounds);
     }
