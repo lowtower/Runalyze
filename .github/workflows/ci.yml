@@ -532,7 +532,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
-      - name: PHPStan inc (level 6)
+      - name: PHPStan inc (level 7)
         if: ${{ matrix.check == 'qa' && !cancelled() && steps.phpstan-warmup.outcome == 'success' }}
         id: phpstan-inc
         run: |

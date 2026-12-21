@@ -505,6 +505,8 @@ final class FitTest extends AbstractActivityParserTestCase
 
         $this->assertSame(SelfEvaluationFeeling::NORMAL, $this->Container->FitDetails->SelfEvaluationFeeling);
         $this->assertSame(3, $this->Container->FitDetails->SelfEvaluationFeeling);
+        $this->assertSame([101, 121, 141, 161, 181, 201], $this->Container->ActivityData->HeartRateZoneBounds);
+        $this->assertSame(31, $this->Container->ActivityData->AvgTemperature);
     }
 
     public function testSelfEvaluationFeelingConversionFromFitValues(): void
