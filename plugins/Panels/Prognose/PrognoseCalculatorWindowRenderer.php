@@ -104,17 +104,17 @@ final readonly class PrognoseCalculatorWindowRenderer
                 $this->translator->trans('%s in %s <small>(%s)</small> and %s in %s <small>(%s)</small>'),
                 new Distance($this->translator, (float) $topResults[0]['distance'], $unitSystem)->string(),
                 Duration::format($topResults[0]['s']),
-                new LocalTime($topResults[0]['time'])->format('d.m.Y'),
+                new LocalTime((int) $topResults[0]['time'])->format('d.m.Y'),
                 new Distance($this->translator, (float) $topResults[1]['distance'], $unitSystem)->string(),
                 Duration::format($topResults[1]['s']),
-                new LocalTime($topResults[1]['time'])->format('d.m.Y')
+                new LocalTime((int) $topResults[1]['time'])->format('d.m.Y')
             );
         } elseif (count($topResults) === 1) {
             $resultLine = sprintf(
                 $this->translator->trans('%s in %s <small>(%s)</small>'),
                 new Distance($this->translator, (float) $topResults[0]['distance'], $unitSystem)->string(),
                 Duration::format($topResults[0]['s']),
-                new LocalTime($topResults[0]['time'])->format('d.m.Y')
+                new LocalTime((int) $topResults[0]['time'])->format('d.m.Y')
             );
         } else {
             $resultLine = $this->translator->trans('none');

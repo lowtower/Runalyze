@@ -19,9 +19,9 @@ class StepwiseElevationProfileFixer
 
     /**
      * Smooth elevation profile if it's composed of constant groups
-     * @param array<int, float|int|string|null> $distances
-     * @param array<int, float|int|string|null>|null $elevations
-     * @return array<int, float|int|string|null>|null
+     * @param array<int, float|int|null> $distances
+     * @param array<int, float|int|null>|null $elevations
+     * @return array<int, float|int|null>|null
      */
     public function fixStepwiseElevations(?array $elevations = null, array $distances = []): ?array
     {
@@ -85,9 +85,9 @@ class StepwiseElevationProfileFixer
 
     /**
      * @param array<int, mixed> $midpoints
-     * @param array<int, float|int|string|null> $distances
-     * @param array<int, float|int|string|null> $elevations
-     * @return array<int, float|int|string|null>
+     * @param array<int, float|int|null> $distances
+     * @param array<int, float|int|null> $elevations
+     * @return array<int, float|int|null>
      */
     protected function fixStepwiseElevationsForMidpoints(array $elevations, array $distances, array $midpoints): array
     {

@@ -77,10 +77,10 @@ final readonly class RechenspieleShapeDailyAggregator
         }
 
         return [
-            'trimp' => $trimp,
-            'distance' => $distance,
-            'vo2max_weighted' => $vo2maxWeighted,
-            'vo2max_sum_time' => $vo2maxSumTime,
+            'trimp' => array_values($trimp),
+            'distance' => array_values($distance),
+            'vo2max_weighted' => array_values($vo2maxWeighted),
+            'vo2max_sum_time' => array_values($vo2maxSumTime),
             'longjogs' => $longjogs,
         ];
     }
