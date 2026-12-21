@@ -26,7 +26,7 @@ abstract class StringArrayObject extends StringObject
 
     /**
      * Construct
-     * @param string|array|null $data string or array
+     * @param array<int, mixed>|string|null $data string or array
      */
     public function __construct(string|array|null $data = '')
     {
@@ -38,13 +38,16 @@ abstract class StringArrayObject extends StringObject
     }
 
     /**
-     * @param array $data array of elements
+     * @param array<int, mixed> $data array of elements
      */
     public function fromArray(array $data): void
     {
         $this->Elements = $data;
     }
 
+    /**
+     * @return array<int, mixed>
+     */
     public function asArray(): array
     {
         return $this->Elements;
@@ -97,11 +100,9 @@ abstract class StringArrayObject extends StringObject
     }
 
     /**
-     * Get pause
-     * @return mixed
      * @throws \InvalidArgumentException
      */
-    public function at($index)
+    public function at(int $index): mixed
     {
         if (! isset($this->Elements[$index])) {
             throw new \InvalidArgumentException('Unknown object index.');

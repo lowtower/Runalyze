@@ -70,6 +70,7 @@ abstract class AbstractDistribution
 
     /**
      * Histogram data
+     * @return array<int|string, float|int>
      */
     abstract public function histogram(): array;
 
@@ -99,6 +100,9 @@ abstract class AbstractDistribution
         $this->calculateQuantilesAndVariance($sortedData, $quantiles);
     }
 
+    /**
+     * @param array<int|string, float|int> $sortedData
+     */
     private function calculateMinAndMax(array $sortedData): void
     {
         $keys = array_keys($sortedData);
@@ -107,6 +111,9 @@ abstract class AbstractDistribution
         $this->setStatistic(self::MAX, end($keys));
     }
 
+    /**
+     * @param array<int|string, float|int> $sortedData
+     */
     private function calculateMeanAndMode(array $sortedData): void
     {
         $sum = 0;
@@ -132,6 +139,7 @@ abstract class AbstractDistribution
 
     /**
      * @param float[] $quantiles
+     * @param array<int|string, float|int> $sortedData
      */
     private function calculateQuantilesAndVariance(array $sortedData, array $quantiles): void
     {

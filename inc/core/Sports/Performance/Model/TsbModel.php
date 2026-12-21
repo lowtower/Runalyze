@@ -16,7 +16,7 @@ class TsbModel extends AbstractModel
     protected float $LambdaATL;
 
     /**
-     * @param array $trimpData array('days back' => 'trimp value')
+     * @param array<int, float|int> $trimpData array('days back' => 'trimp value')
      */
     public function __construct(
         array $trimpData,

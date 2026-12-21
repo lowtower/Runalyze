@@ -6,7 +6,10 @@ abstract class AbstractAdditiveClimbQuantification implements AdditiveClimbQuant
 {
     protected float $MaximalGradient = 0.25;
 
-    public function getScoreForProfile(array $distancesAndGradients, int $altitudeAtTop = 0)
+    /**
+     * @param array<int, array{float|int, float|int}> $distancesAndGradients
+     */
+    public function getScoreForProfile(array $distancesAndGradients, int $altitudeAtTop = 0): float
     {
         $numSegments = count($distancesAndGradients);
         $score = 0.0;

@@ -63,6 +63,9 @@ class Entity extends Model\EntityWithID
         ];
     }
 
+    /**
+     * @return array<int, string>
+     */
     public function properties(): array
     {
         return self::allDatabaseProperties();

@@ -17,6 +17,9 @@ namespace Runalyze\Calculation\Math\MovingAverage;
  */
 interface MovingAverageInterface
 {
+    /**
+     * @return array<int, float|int|null>
+     */
     public function movingAverage(): array;
 
     /**

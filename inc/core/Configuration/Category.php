@@ -32,6 +32,9 @@ abstract class Category
         $this->registerReloadFlags();
     }
 
+    /**
+     * @param array<string, string> $data
+     */
     public function setValues(array $data): void
     {
         foreach ($data as $key => $value) {
@@ -41,6 +44,9 @@ abstract class Category
         }
     }
 
+    /**
+     * @return list<string>
+     */
     final public function keys(): array
     {
         return array_keys($this->Handles);

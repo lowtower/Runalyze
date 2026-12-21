@@ -328,7 +328,7 @@ class TcxActivity extends AbstractSingleParser implements PauseDetectionCapableP
         }
     }
 
-    protected function distanceToTrackpoint(SimpleXMLElement &$trackPoint)
+    protected function distanceToTrackpoint(SimpleXMLElement &$trackPoint): float
     {
         if ($this->Container->ContinuousData->Distance === []) {
             return empty($trackPoint->Position) ? 0.0 : 0.001;

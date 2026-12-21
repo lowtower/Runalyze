@@ -8,7 +8,7 @@ use Runalyze\Profile\Sport\SportProfile;
 class EnglishLanguageMapping implements ToInternalMappingInterface
 {
     /**
-     * @var array
+     * @var array<string, int>
      */
     protected $Mapping = [
         'run' => SportProfile::RUNNING,

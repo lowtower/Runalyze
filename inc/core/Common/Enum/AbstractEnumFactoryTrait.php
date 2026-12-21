@@ -13,6 +13,9 @@ namespace Runalyze\Common\Enum;
 
 trait AbstractEnumFactoryTrait
 {
+    /**
+     * @var array<int|string, string>|null
+     */
     private static ?array $ClassNames = null;
 
     private static string $Namespace = '';

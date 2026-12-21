@@ -22,7 +22,7 @@ abstract class StringObject
 {
     /**
      * Construct
-     * @param string|array|null $data string or array in inheritants
+     * @param array<int, mixed>|string|null $data string or array in inheritants
      */
     public function __construct($data = '')
     {

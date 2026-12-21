@@ -13,6 +13,9 @@ class CsvEpson extends AbstractSingleParser implements FileContentAwareParserInt
 
     protected string $CurrentHeader = '';
 
+    /**
+     * @var array<int, int|string|false>
+     */
     protected array $TmpData = [];
 
     protected string $GraphKey = '';
@@ -245,6 +248,9 @@ class CsvEpson extends AbstractSingleParser implements FileContentAwareParserInt
         }
     }
 
+    /**
+     * @return list<string>
+     */
     protected function gpsKeysThatExceed(int $limit): array
     {
         $keys = [];
@@ -260,6 +266,10 @@ class CsvEpson extends AbstractSingleParser implements FileContentAwareParserInt
         return $keys;
     }
 
+    /**
+     * @param array<int, string> $keys
+     * @return array<string, array{}>
+     */
     protected function createNewArraysFor(array $keys): array
     {
         $newArrays = [];
@@ -271,6 +281,9 @@ class CsvEpson extends AbstractSingleParser implements FileContentAwareParserInt
         return $newArrays;
     }
 
+    /**
+     * @param array<string, array<int, float|int|string|null>> $newArrays
+     */
     protected function useNewArrays(array $newArrays): void
     {
         foreach ($newArrays as $key => $data) {

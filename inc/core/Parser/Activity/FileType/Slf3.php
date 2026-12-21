@@ -81,7 +81,7 @@ class Slf3 extends AbstractSingleParser implements FileContentAwareParserInterfa
         }
     }
 
-    protected function parseLap(SimpleXMLElement $lap, $readEnergyConsumption = true): void
+    protected function parseLap(SimpleXMLElement $lap, bool $readEnergyConsumption = true): void
     {
         if ($readEnergyConsumption && ! empty($lap->Calories)) {
             $this->Container->ActivityData->EnergyConsumption += (int) $lap->Calories;

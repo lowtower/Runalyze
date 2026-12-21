@@ -192,6 +192,7 @@ class Entity extends Model\Entity implements Model\Loopable, Model\Common\WithNu
 
     /**
      * Construct
+     * @param array<string, mixed> $data
      */
     public function __construct(array $data = [])
     {
@@ -331,6 +332,9 @@ class Entity extends Model\Entity implements Model\Loopable, Model\Common\WithNu
         ];
     }
 
+    /**
+     * @return array<int, string>
+     */
     public function properties(): array
     {
         return array_merge(
@@ -422,7 +426,7 @@ class Entity extends Model\Entity implements Model\Loopable, Model\Common\WithNu
 
     /**
      * Get time
-     * @return array unit: [s]
+     * @return array<int, float|int|string|null> unit: [s]
      */
     public function time()
     {
@@ -443,7 +447,7 @@ class Entity extends Model\Entity implements Model\Loopable, Model\Common\WithNu
 
     /**
      * Get distance
-     * @return array unit: [km]
+     * @return array<int, float|int|string|null> unit: [km]
      */
     public function distance()
     {
@@ -469,7 +473,7 @@ class Entity extends Model\Entity implements Model\Loopable, Model\Common\WithNu
 
     /**
      * Get pace
-     * @return array unit: [s/km]
+     * @return array<int, float|int|string|null> unit: [s/km]
      */
     public function pace()
     {
@@ -478,6 +482,7 @@ class Entity extends Model\Entity implements Model\Loopable, Model\Common\WithNu
 
     /**
      * Theoretical pace will force the loop to ignore distance data for average pace
+     * @param array<int, float|int|string|null> $data
      */
     public function setTheoreticalPace(array $data, bool $flag = true): void
     {
@@ -493,7 +498,7 @@ class Entity extends Model\Entity implements Model\Loopable, Model\Common\WithNu
 
     /**
      * Get heart rate
-     * @return array unit: [bpm]
+     * @return array<int, float|int|string|null> unit: [bpm]
      */
     public function heartRate()
     {
@@ -502,7 +507,7 @@ class Entity extends Model\Entity implements Model\Loopable, Model\Common\WithNu
 
     /**
      * Get cadence
-     * @return array unit: [rpm]
+     * @return array<int, float|int|string|null> unit: [rpm]
      */
     public function cadence()
     {
@@ -511,7 +516,7 @@ class Entity extends Model\Entity implements Model\Loopable, Model\Common\WithNu
 
     /**
      * Get stride length
-     * @return array unit: [cm]
+     * @return array<int, float|int|string|null> unit: [cm]
      */
     public function strideLength()
     {
@@ -520,7 +525,7 @@ class Entity extends Model\Entity implements Model\Loopable, Model\Common\WithNu
 
     /**
      * Get power
-     * @return array unit: [W]
+     * @return array<int, float|int|string|null> unit: [W]
      */
     public function power()
     {
@@ -529,7 +534,7 @@ class Entity extends Model\Entity implements Model\Loopable, Model\Common\WithNu
 
     /**
      * Get temperature
-     * @return array unit: [°C]
+     * @return array<int, float|int|string|null> unit: [°C]
      */
     public function temperature()
     {
@@ -538,7 +543,7 @@ class Entity extends Model\Entity implements Model\Loopable, Model\Common\WithNu
 
     /**
      * Get ground contact time
-     * @return array unit: [ms]
+     * @return array<int, float|int|string|null> unit: [ms]
      */
     public function groundcontact()
     {
@@ -547,7 +552,7 @@ class Entity extends Model\Entity implements Model\Loopable, Model\Common\WithNu
 
     /**
      * Get vertical oscillation
-     * @return array unit: [mm]
+     * @return array<int, float|int|string|null> unit: [mm]
      */
     public function verticalOscillation()
     {
@@ -556,7 +561,7 @@ class Entity extends Model\Entity implements Model\Loopable, Model\Common\WithNu
 
     /**
      * Get ground contact time balance
-     * @return array unit: [%*100]
+     * @return array<int, float|int|string|null> unit: [%*100]
      */
     public function groundContactBalance()
     {
@@ -565,7 +570,7 @@ class Entity extends Model\Entity implements Model\Loopable, Model\Common\WithNu
 
     /**
      * Get vertical ratio
-     * @return array unit: [%]
+     * @return array<int, float|int|string|null> unit: [%]
      */
     public function verticalRatio()
     {
@@ -574,7 +579,7 @@ class Entity extends Model\Entity implements Model\Loopable, Model\Common\WithNu
 
     /**
      * Get smo2 (0)
-     * @return array unit: [%]
+     * @return array<int, float|int|string|null> unit: [%]
      */
     public function smo2_0()
     {
@@ -583,7 +588,7 @@ class Entity extends Model\Entity implements Model\Loopable, Model\Common\WithNu
 
     /**
      * Get smo2 (11)
-     * @return array unit: [%]
+     * @return array<int, float|int|string|null> unit: [%]
      */
     public function smo2_1()
     {
@@ -592,7 +597,7 @@ class Entity extends Model\Entity implements Model\Loopable, Model\Common\WithNu
 
     /**
      * Get thb (0)
-     * @return array unit: [%]
+     * @return array<int, float|int|string|null> unit: [%]
      */
     public function thb_0()
     {
@@ -601,7 +606,7 @@ class Entity extends Model\Entity implements Model\Loopable, Model\Common\WithNu
 
     /**
      * Get thb (1)
-     * @return array unit: [%]
+     * @return array<int, float|int|string|null> unit: [%]
      */
     public function thb_1()
     {
@@ -610,7 +615,7 @@ class Entity extends Model\Entity implements Model\Loopable, Model\Common\WithNu
 
     /**
      * Get impact GS left
-     * @return array unit: [G]
+     * @return array<int, float|int|string|null> unit: [G]
      */
     public function impactGsLeft()
     {
@@ -619,7 +624,7 @@ class Entity extends Model\Entity implements Model\Loopable, Model\Common\WithNu
 
     /**
      * Get impact GS right
-     * @return array unit: [G]
+     * @return array<int, float|int|string|null> unit: [G]
      */
     public function impactGsRight()
     {
@@ -628,7 +633,7 @@ class Entity extends Model\Entity implements Model\Loopable, Model\Common\WithNu
 
     /**
      * Get braking GS left
-     * @return array unit: [G]
+     * @return array<int, float|int|string|null> unit: [G]
      */
     public function brakingGsLeft()
     {
@@ -637,7 +642,7 @@ class Entity extends Model\Entity implements Model\Loopable, Model\Common\WithNu
 
     /**
      * Get braking GS right
-     * @return array unit: [G]
+     * @return array<int, float|int|string|null> unit: [G]
      */
     public function brakingGsRight()
     {
@@ -646,7 +651,7 @@ class Entity extends Model\Entity implements Model\Loopable, Model\Common\WithNu
 
     /**
      * Get footstrike type left
-     * @return array unit: [G]
+     * @return array<int, float|int|string|null> unit: [G]
      */
     public function footstrikeTypeLeft()
     {
@@ -655,7 +660,7 @@ class Entity extends Model\Entity implements Model\Loopable, Model\Common\WithNu
 
     /**
      * Get footstrike type right
-     * @return array unit: [G]
+     * @return array<int, float|int|string|null> unit: [G]
      */
     public function footstrikeTypeRight()
     {
@@ -664,7 +669,7 @@ class Entity extends Model\Entity implements Model\Loopable, Model\Common\WithNu
 
     /**
      * Get footstrike type left
-     * @return array unit: [°]
+     * @return array<int, float|int|string|null> unit: [°]
      */
     public function pronationExcursionLeft()
     {
@@ -673,7 +678,7 @@ class Entity extends Model\Entity implements Model\Loopable, Model\Common\WithNu
 
     /**
      * Get footstrike type right
-     * @return array unit: [°]
+     * @return array<int, float|int|string|null> unit: [°]
      */
     public function pronationExcursionRight()
     {
@@ -694,7 +699,7 @@ class Entity extends Model\Entity implements Model\Loopable, Model\Common\WithNu
 
     /**
      * Get performance condition
-     * @return array unit: [n]
+     * @return array<int, float|int|string|null> unit: [n]
      */
     public function performanceCondition()
     {
@@ -703,7 +708,7 @@ class Entity extends Model\Entity implements Model\Loopable, Model\Common\WithNu
 
     /**
      * Get respiration rate
-     * @return array unit: [perMinute]
+     * @return array<int, float|int|string|null> unit: [perMinute]
      */
     public function respirationRate()
     {

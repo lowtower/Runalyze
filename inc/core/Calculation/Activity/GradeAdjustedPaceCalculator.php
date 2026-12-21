@@ -62,6 +62,7 @@ class GradeAdjustedPaceCalculator
     /**
      * get the gradient series from elevation/distance as numbers from -90 to +90.
      * same as GradeAdjustedPace.php.
+     * @return array<int, float|int>
      */
     protected function getGradientSeries(): array
     {

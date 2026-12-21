@@ -19,7 +19,7 @@ class NegativeTimeStepFilter extends AbstractFilter
 
     /**
      * @param array<int, mixed> $time
-     * @return array [time array index => duration]
+     * @return array<int, float|int> [time array index => duration]
      * @throws InvalidDataException
      */
     protected function detectNegativeTimeSteps(array $time, bool $strict): array
@@ -40,6 +40,9 @@ class NegativeTimeStepFilter extends AbstractFilter
         return $negativeTimeSteps;
     }
 
+    /**
+     * @param array<int, float|int> $negativeTimeSteps
+     */
     protected function tryToHandleNegativeTimeSteps(array $negativeTimeSteps, ContinuousData $continuousData): void
     {
         $indicesToRemove = [];
@@ -59,6 +62,9 @@ class NegativeTimeStepFilter extends AbstractFilter
         }
     }
 
+    /**
+     * @param array<int, int> $indicesToRemove
+     */
     protected function removeInvalidIndices(array $indicesToRemove, ContinuousData $continuousData): void
     {
         $arrayKeys = $continuousData->getPropertyNamesOfArrays();

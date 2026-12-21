@@ -141,6 +141,9 @@ class XmlSuunto extends AbstractSingleParser implements FileContentAwareParserIn
         }
     }
 
+    /**
+     * @return list<string>
+     */
     protected function getRRIntervals(): array
     {
         if (property_exists($this->Xml, 'R-R') && ! empty($this->Xml->{'R-R'}->Data)) {
@@ -307,9 +310,9 @@ class XmlSuunto extends AbstractSingleParser implements FileContentAwareParserIn
     }
 
     /**
-     * @return mixed|null
+     * @param array<int, float|int|string|null> $data
      */
-    protected function getCurrentValueOf(array $data)
+    protected function getCurrentValueOf(array $data): float|int|string|null
     {
         if ($data !== []) {
             return end($data);

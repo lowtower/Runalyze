@@ -41,12 +41,12 @@ abstract class AbstractMapping implements ToInternalMappingInterface, ToExternal
     /**
      * The most import mapping of each profile must be backward
      * as far as possible to enable flipping of the mapping.
-     * @return array
+     * @return array<int|string, int|string>
      */
     abstract protected function getMapping();
 
     /**
-     * @return array
+     * @return array<int|string, int|string>
      */
     protected function getFlippedMapping()
     {

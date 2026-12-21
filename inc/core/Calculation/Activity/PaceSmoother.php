@@ -49,6 +49,7 @@ class PaceSmoother
     /**
      * Smooth data
      * @param int|float $stepSize integer as steps, float as distance [km], int as time [s]
+     * @return array<int, float|int>
      */
     public function smooth(int|float $stepSize, int $mode = self::MODE_STEP): array
     {

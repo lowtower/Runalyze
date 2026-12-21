@@ -18,6 +18,10 @@ class InfiniteImpulseResponseFilter
 {
     protected int $Order;
 
+    /**
+     * @param array<int, float> $InputCoefficients
+     * @param array<int, float> $OutputCoefficients
+     */
     public function __construct(
         protected array $InputCoefficients,
         protected array $OutputCoefficients
@@ -30,9 +34,9 @@ class InfiniteImpulseResponseFilter
     }
 
     /**
-     * @param array $inputData 0-index numerical array
+     * @param array<int, float|int> $inputData 0-index numerical array
      * @param bool $returnEnlargedData set to true to return an array of size [n + 2*order], starting at [-order]
-     * @return array remember: applying the filter only once causes a shift of the original signal
+     * @return array<int, float|int> remember: applying the filter only once causes a shift of the original signal
      */
     public function filter(array $inputData, $returnEnlargedData = false): array
     {
@@ -50,8 +54,8 @@ class InfiniteImpulseResponseFilter
     }
 
     /**
-     * @param array $inputData 0-index numerical array
-     * @return array signal filtered forwards as well as backwards
+     * @param array<int, float|int> $inputData 0-index numerical array
+     * @return array<int, float|int> signal filtered forwards as well as backwards
      */
     public function filterFilter(array $inputData): array
     {

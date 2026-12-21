@@ -51,7 +51,7 @@ class GeoTiff extends AbstractStrategy implements StrategyInterface
      * @param  float[] $latitudes
      * @param  float[] $longitudes
      *
-     * @return array   array(array($lat, $lng), ...)
+     * @return list<array{float, float}> array(array($lat, $lng), ...)
      */
     protected function getBoundsFor(array $latitudes, array $longitudes): array
     {

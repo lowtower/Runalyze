@@ -41,6 +41,7 @@ class Monotony
     protected ?float $Value = null;
 
     /**
+     * @param array<int, float|int> $Trimp
      * @throws \InvalidArgumentException
      */
     public function __construct(

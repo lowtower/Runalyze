@@ -24,6 +24,7 @@ abstract class EntityWithID extends Entity
 
     /**
      * Construct
+     * @param array<string, mixed> $data
      */
     public function __construct(array $data = [])
     {

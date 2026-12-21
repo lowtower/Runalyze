@@ -19,17 +19,17 @@ class CsvWahoo extends AbstractSingleParser implements FileContentAwareParserInt
     protected $CurrentBlock = '';
 
     /**
-     * @var array column labels for current block
+     * @var array<string, int> column labels for current block
      */
     protected $CurrentHeader = [];
 
     /**
-     * @var array values in current row
+     * @var array<int, string> values in current row
      */
     protected $Row = [];
 
     /**
-     * @var array [[dist, duration], ...]
+     * @var list<array{float|int, int}> [[dist, duration], ...]
      */
     protected $TempSplits = [];
 

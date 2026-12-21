@@ -21,16 +21,16 @@ class FitWorkoutStep
     public const string ADD_TARGET_POWER = 'FIT target power';
 
     /**
-     * @var array array of LapIntensity|null can contain null values
+     * @var array<int, LapIntensity|null> array of LapIntensity|null can contain null values
      */
     protected $intensitys = [];
 
     /**
-     * @var array low/high of a target
+     * @var array<int, array<string, float|int>> low/high of a target
      */
     protected $targets = [];
 
-    protected $hasTarget = false;
+    protected bool $hasTarget = false;
 
     /**
      * has intensity data.
@@ -44,6 +44,7 @@ class FitWorkoutStep
     /**
      * get array for split-additionals.
      * @param int $index
+     * @return array<string, float|int>|null
      */
     public function getSplitAdditionals($index): ?array
     {
@@ -98,10 +99,7 @@ class FitWorkoutStep
         $this->targets[] = $target;
     }
 
-    /**
-     * @return bool
-     */
-    public function hasCustomTarget()
+    public function hasCustomTarget(): bool
     {
         return $this->hasTarget;
     }

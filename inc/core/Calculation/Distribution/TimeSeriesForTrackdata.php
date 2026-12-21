@@ -11,7 +11,7 @@ use Runalyze\Model\Trackdata;
 class TimeSeriesForTrackdata extends TimeSeries
 {
     /**
-     * @var array
+     * @var array<int|string, array<string, float|int>>
      */
     protected $Data = [];
 
@@ -92,7 +92,7 @@ class TimeSeriesForTrackdata extends TimeSeries
     }
 
     /**
-     * @return array[] There is an array for each index of the histogram with data for each requested key
+     * @return array<int|string, array<string, float|int>> There is an array for each index of the histogram with data for each requested key
      */
     public function data()
     {

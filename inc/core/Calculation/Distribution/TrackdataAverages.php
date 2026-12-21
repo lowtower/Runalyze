@@ -20,16 +20,19 @@ use Runalyze\Model\Trackdata;
 class TrackdataAverages
 {
     /**
-     * @var array ['key' => mean]
+     * @var array<string, float|int|null> ['key' => mean]
      */
     protected $Averages = [];
 
+    /**
+     * @var array<int, string>
+     */
     protected array $KeysThatAllowZero;
 
     /**
      * @param string[] $Keys enums
      * @param bool $IgnoreZeros by default 0s are ignored for mean
-     * @param array|bool $keysThatAllowZero some keys may allow 0s, by default: cadence, temperature
+     * @param array<int, string>|false $keysThatAllowZero some keys may allow 0s, by default: cadence, temperature
      * @throws \InvalidArgumentException
      */
     public function __construct(
@@ -132,7 +135,7 @@ class TrackdataAverages
     }
 
     /**
-     * @return array[] array('key' => mean), mean can be null if array was empty
+     * @return array<string, float|int|null> array('key' => mean), mean can be null if array was empty
      */
     public function averages()
     {

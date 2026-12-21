@@ -6,6 +6,7 @@ use Runalyze\Parser\Activity\Common\AbstractSingleParser;
 use Runalyze\Parser\Activity\Common\Data\Pause\Pause;
 use Runalyze\Parser\Common\FileContentAwareParserInterface;
 use Runalyze\Parser\Common\XmlParserTrait;
+use SimpleXMLElement;
 
 class KmlExtended extends AbstractSingleParser implements FileContentAwareParserInterface
 {
@@ -168,6 +169,9 @@ class KmlExtended extends AbstractSingleParser implements FileContentAwareParser
         }
     }
 
+    /**
+     * @param array<int, SimpleXMLElement> $values
+     */
     protected function parseExtendedAltitude(array $values): void
     {
         foreach ($values as $value) {

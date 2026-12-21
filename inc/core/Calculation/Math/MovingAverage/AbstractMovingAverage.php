@@ -15,13 +15,17 @@ namespace Runalyze\Calculation\Math\MovingAverage;
  */
 abstract class AbstractMovingAverage implements MovingAverageInterface
 {
+    /**
+     * @var array<int, float|int|null>
+     */
     protected array $MovingAverage = [];
 
     protected int $Length = 0;
 
     /**
-     * @param array $Data data to average
+     * @param array<int, float|int|string|null> $Data data to average
      * @param bool $indexDataIsAscending set to false if index is not ascending
+     * @param array<int, float|int|string|null> $IndexData
      */
     public function __construct(
         protected array $Data,
@@ -85,6 +89,9 @@ abstract class AbstractMovingAverage implements MovingAverageInterface
         return $this->IndexData !== [];
     }
 
+    /**
+     * @return array<int, float|int|null>
+     */
     public function movingAverage(): array
     {
         return $this->MovingAverage;

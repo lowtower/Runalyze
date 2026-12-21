@@ -20,10 +20,16 @@ abstract class Parameter
      */
     public const MAX_LENGTH = 255;
 
+    /**
+     * @var array<string, mixed>
+     */
     protected array $Options = [];
 
     private mixed $Value;
 
+    /**
+     * @param array<string, mixed> $options
+     */
     public function __construct(mixed $value, array $options = [])
     {
         $this->Options = array_merge($this->Options, $options);

@@ -9,14 +9,27 @@ use Runalyze\Model;
 
 class Gradient
 {
+    /**
+     * @var array<int, float|int|string|null>
+     */
     protected array $Elevation = [];
 
+    /**
+     * @var array<int, float|int|string|null>
+     */
     protected array $Distance = [];
 
+    /**
+     * @var array<int, float|int>
+     */
     protected array $Gradient = [];
 
     protected ?AbstractKernel $MovingAverageKernel = null;
 
+    /**
+     * @param array<int, float|int|string|null> $distance
+     * @param array<int, float|int|string|null> $elevation
+     */
     public function __construct(array $elevation = [], array $distance = [])
     {
         if ($elevation !== [] && $distance !== []) {
@@ -25,6 +38,8 @@ class Gradient
     }
 
     /**
+     * @param array<int, float|int|string|null> $distance
+     * @param array<int, float|int|string|null> $elevation
      * @throws \InvalidArgumentException
      */
     public function setData(array $elevation, array $distance): void
@@ -68,12 +83,15 @@ class Gradient
 
         $this->applyMovingAverage($elevation);
 
-        $this->Gradient = array_map(fn ($value): float => $value / 10, new Derivative()->calculate(
+        $this->Gradient = array_map(fn (float|int $value): float => $value / 10, new Derivative()->calculate(
             $elevation,
             $this->Distance
         ));
     }
 
+    /**
+     * @param array<int, float|int|string|null> $elevation
+     */
     protected function applyMovingAverage(array &$elevation): void
     {
         if ($this->MovingAverageKernel instanceof \Runalyze\Calculation\Math\MovingAverage\Kernel\AbstractKernel) {
@@ -85,6 +103,9 @@ class Gradient
         }
     }
 
+    /**
+     * @return array<int, float|int>
+     */
     public function getSeries(): array
     {
         return $this->Gradient;

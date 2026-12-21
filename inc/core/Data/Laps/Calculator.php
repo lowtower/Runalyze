@@ -24,8 +24,14 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 class Calculator
 {
+    /**
+     * @var array<int, float|int|string>
+     */
     protected array $Distances = [];
 
+    /**
+     * @var array<int, float|int>
+     */
     protected array $Times = [];
 
     protected \Runalyze\Model\Trackdata\Loop $TrackdataLoop;
@@ -49,7 +55,7 @@ class Calculator
     }
 
     /**
-     * @param array $lapDistances [km]
+     * @param array<int, float|int|string> $lapDistances [km]
      */
     public function setDistances(array $lapDistances): void
     {
@@ -62,7 +68,7 @@ class Calculator
     }
 
     /**
-     * @param array $lapTimes [s]
+     * @param array<int, float|int> $lapTimes [s]
      */
     public function setTimes(array $lapTimes): void
     {
@@ -127,6 +133,7 @@ class Calculator
     /**
      * Convert distance comma-separated string to array
      * + at the beginning means treat as intervals
+     * @return array<int, float|int|string>
      */
     public static function getDistancesFromString(string $distanceStr): array
     {
@@ -153,6 +160,7 @@ class Calculator
      * Convert times from comma-separated string to array
      * + at the beginning means treat as intervals
      * ' means minutes
+     * @return array<int, float|int>
      */
     public static function getTimesFromString(string $string): array
     {
@@ -177,6 +185,9 @@ class Calculator
         return $times;
     }
 
+    /**
+     * @return array<int, float>
+     */
     private static function explodeTimeStrings(string $commaSeparatedString): array
     {
         $timeStrings = explode(',', $commaSeparatedString);

@@ -21,7 +21,7 @@ namespace Runalyze\Sports\Performance\Model;
 class BanisterModel extends AbstractModel
 {
     /**
-     * @param array $trimpData array('days back' => 'trimp value')
+     * @param array<int, float|int> $trimpData array('days back' => 'trimp value')
      * @param int $r1
      * @param int $r2
      * @param int $k1

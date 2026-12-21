@@ -66,7 +66,7 @@ class Slf4 extends Slf3
         }
     }
 
-    protected function parseLap(SimpleXMLElement $lap, $readEnergyConsumption = true): void
+    protected function parseLap(SimpleXMLElement $lap, bool $readEnergyConsumption = true): void
     {
         $lap = $lap->attributes();
 

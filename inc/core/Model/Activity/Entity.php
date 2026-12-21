@@ -22,6 +22,9 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 class Entity extends Model\EntityWithID
 {
+    /**
+     * @param array<string, mixed> $data
+     */
     public function __construct(
         array $data,
         private readonly TranslatorInterface $translator,
@@ -446,11 +449,7 @@ class Entity extends Model\EntityWithID
 
     protected ?\Runalyze\Model\Activity\Splits\Entity $Splits = null;
 
-    protected array $SplitsAdditional;
-
     protected ?Partner $Partner = null;
-
-    protected array $PaceGoal;
 
     public function __clone()
     {
@@ -554,6 +553,9 @@ class Entity extends Model\EntityWithID
         ];
     }
 
+    /**
+     * @return array<int, string>
+     */
     public function properties(): array
     {
         return self::allDatabaseProperties();
@@ -875,7 +877,7 @@ class Entity extends Model\EntityWithID
 
     /**
      * Average lower bounds of the hr zones
-     * @return null|array [bpm]
+     * @return array<int, float|int|string|null>|null [bpm]
      */
     public function hrZoneBounds(): ?array
     {
@@ -1057,7 +1059,7 @@ class Entity extends Model\EntityWithID
 
     /**
      * Average seconds in the HR zones of hrZoneBounds()
-     * @return null|array [bpm]
+     * @return array<int, float|int|null>|null [bpm]
      */
     public function fitSecondsInHrZones(): ?array
     {

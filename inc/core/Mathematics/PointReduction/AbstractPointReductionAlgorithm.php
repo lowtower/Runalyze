@@ -6,22 +6,40 @@ namespace Runalyze\Mathematics\PointReduction;
 
 abstract class AbstractPointReductionAlgorithm
 {
+    /**
+     * @var array<int, float|int>
+     */
     protected array $ReducedX = [];
 
+    /**
+     * @var array<int, float|int>
+     */
     protected array $ReducedY = [];
 
+    /**
+     * @var array<int, int>
+     */
     protected array $ReducedIndices = [];
 
+    /**
+     * @return array<int, float|int>
+     */
     public function getReducedX(): array
     {
         return $this->ReducedX;
     }
 
+    /**
+     * @return array<int, float|int>
+     */
     public function getReducedY(): array
     {
         return $this->ReducedY;
     }
 
+    /**
+     * @return array<int, int>
+     */
     public function getReducedIndices(): array
     {
         return $this->ReducedIndices;

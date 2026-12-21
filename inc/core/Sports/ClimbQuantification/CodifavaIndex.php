@@ -17,6 +17,9 @@ class CodifavaIndex implements AdditiveClimbQuantificationInterface
         return $gradientInPercent * $gradientInPercent * $distance / 10 + 4 * $gradientInPercent;
     }
 
+    /**
+     * @param array<int, array{float|int, float|int}> $distancesAndGradients
+     */
     public function getScoreForProfile(array $distancesAndGradients, $altitudeAtTop = 0): float
     {
         $totalElevation = 0;

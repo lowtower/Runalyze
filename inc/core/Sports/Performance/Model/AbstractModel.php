@@ -24,21 +24,33 @@ abstract class AbstractModel
      */
     public const PERFORMANCE = 2;
 
+    /**
+     * @var array<int, float|int>
+     */
     protected array $Trimp = [];
 
+    /**
+     * @var array<int, float|int>
+     */
     protected array $Fitness = [];
 
+    /**
+     * @var array<int, float|int>
+     */
     protected array $Fatigue = [];
 
+    /**
+     * @var array<int, float|int>
+     */
     protected array $Performance = [];
 
     /**
-     * @var array array('from' => int, 'to' => int)
+     * @var array{from?: int, to?: int} array('from' => int, 'to' => int)
      */
     protected array $Range = [];
 
     /**
-     * @param array $trimpData array('days back' => 'trimp value')
+     * @param array<int, float|int> $trimpData array('days back' => 'trimp value')
      */
     public function __construct(array $trimpData)
     {
@@ -158,6 +170,9 @@ abstract class AbstractModel
         return 0;
     }
 
+    /**
+     * @return array<int, float|int>
+     */
     private function arrayFor(int $enum): array
     {
         return match ($enum) {

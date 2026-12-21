@@ -17,6 +17,9 @@ use Runalyze\Parser\Activity\Common\Data\Round\RoundCollection;
  */
 class ActiveRoundCalculator
 {
+    /**
+     * @var array<int, bool>
+     */
     protected array $activeIdx;
 
     public function __construct(

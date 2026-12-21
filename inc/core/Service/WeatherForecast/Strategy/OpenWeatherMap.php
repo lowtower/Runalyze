@@ -148,6 +148,9 @@ class OpenWeatherMap implements StrategyInterface, LoggerAwareInterface, LastExc
         return WeatherConditionProfile::UNKNOWN;
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     protected function tryToLoadForecast(Location $location): array
     {
         if (! $location->isOlderThan($this->MaxAgeInSeconds)) {

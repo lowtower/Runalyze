@@ -7,6 +7,9 @@ use Runalyze\Parser\Common\FileTypeConverterInterface;
 
 class ZipConverter implements FileTypeConverterInterface
 {
+    /**
+     * @param array<int, string>|null $AcceptedFileExtensions
+     */
     public function __construct(
         protected ?array $AcceptedFileExtensions = null
     ) {}
@@ -16,12 +19,12 @@ class ZipConverter implements FileTypeConverterInterface
         return 'zip';
     }
 
-    public function getConvertedFileName($inputFile): array
+    public function getConvertedFileName(string $inputFile): array
     {
         return $this->readArchive($inputFile, false);
     }
 
-    public function convertFile($inputFile): array
+    public function convertFile(string $inputFile): array
     {
         return $this->readArchive($inputFile, true);
     }

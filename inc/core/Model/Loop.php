@@ -299,6 +299,9 @@ abstract class Loop
         return $this->sum($key) / ($this->Index - $this->LastIndex + (int) ($this->LastIndex === 0));
     }
 
+    /**
+     * @return array<int, mixed>
+     */
     public function slice(string $key): array
     {
         if ($this->Object->has($key)) {

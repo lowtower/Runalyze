@@ -60,13 +60,14 @@ abstract class AbstractKernel
 
     /**
      * @param bool $normalized flag if values should be normalized
+     * @param array<int, float|int> $differences
      * @return float[]
      */
     final public function valuesAt(array $differences, bool $normalized = false): array
     {
         $values = array_map(
             $this->atTransformed(...),
-            array_map(fn ($v): float => $this->TransformationFactor * $v, $differences)
+            array_map(fn (float|int $v): float => $this->TransformationFactor * $v, $differences)
         );
 
         if ($normalized) {

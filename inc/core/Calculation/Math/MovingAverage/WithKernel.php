@@ -66,7 +66,7 @@ class WithKernel extends AbstractMovingAverage
     }
 
     /**
-     * @return array deltaIndex => delta
+     * @return array<int, float|int> deltaIndex => delta
      */
     protected function deltasToRespect(int $currentIndex, float $maxDiff): array
     {
@@ -119,6 +119,10 @@ class WithKernel extends AbstractMovingAverage
         }
     }
 
+    /**
+     * @param array<int, float|int> $linearIndices
+     * @return array<int, float|int|string|null>
+     */
     protected function enlargedData(array $linearIndices): array
     {
         $prepend = [];
@@ -135,6 +139,9 @@ class WithKernel extends AbstractMovingAverage
         return $prepend + $this->Data + $append;
     }
 
+    /**
+     * @return array<int, float|int>
+     */
     protected function linearIndicesFor(float $width): array
     {
         $width = floor($width);

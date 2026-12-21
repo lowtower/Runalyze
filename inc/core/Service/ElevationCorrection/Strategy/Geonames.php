@@ -64,6 +64,9 @@ class Geonames extends AbstractStrategyFromExternalAPI
         return $elevationData;
     }
 
+    /**
+     * @param array<string, mixed> $json
+     */
     protected function checkApiResult(array $json): bool
     {
         if (isset($json['status']) && isset($json['status']['value'])) {

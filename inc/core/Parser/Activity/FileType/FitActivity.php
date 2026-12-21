@@ -27,8 +27,14 @@ class FitActivity extends AbstractSingleParser
 
     public const string APP_ID_RUNSCRIBE_PLUS = '193,245,200,10,90,5,78,138,151,179,253,163,78,149,112,53';
 
+    /**
+     * @var array<string, string>
+     */
     protected array $Header = [];
 
+    /**
+     * @var array<string, array<int, float|int|string>>
+     */
     protected array $Values = [];
 
     protected int $PauseInSeconds = 0;
@@ -171,7 +177,7 @@ class FitActivity extends AbstractSingleParser
     ];
 
     /**
-     * @var array [developer_data_index => application_id]
+     * @var array<int, string> [developer_data_index => application_id]
      */
     protected array $DeveloperDataAppIds = [];
 

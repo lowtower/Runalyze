@@ -29,6 +29,9 @@ class ActivityDataContainer
 
     public WeatherData $WeatherData;
 
+    /**
+     * @var array<int, float|int|string>
+     */
     public array $RRIntervals = [];
 
     public function __construct()

@@ -10,11 +10,19 @@ class RoundCollectionFiller
         protected RoundCollection &$Rounds
     ) {}
 
+    /**
+     * @param array<int, float|int|string|null> $time
+     * @param array<int, float|int|string|null> $distance
+     */
     public function fillTimesFromArray(array $time, array $distance): void
     {
         $this->fillFromArray($time, $distance, false);
     }
 
+    /**
+     * @param array<int, float|int|string|null> $time
+     * @param array<int, float|int|string|null> $distance
+     */
     public function fillDistancesFromArray(array $time, array $distance): void
     {
         $this->fillFromArray($time, $distance, true);

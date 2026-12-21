@@ -5,84 +5,84 @@ namespace Runalyze\Parser\Activity\Common\Data;
 class ContinuousData
 {
     /**
-     * @var array [s]
+     * @var array<int, float|int|string|null> [s]
      */
     public $Time = [];
 
     /**
-     * @var array [km]
+     * @var array<int, float|int|string|null> [km]
      */
     public $Distance = [];
 
     /**
-     * @var array [°]
+     * @var array<int, float|int|string|null> [°]
      */
     public $Latitude = [];
 
     /**
-     * @var array [°]
+     * @var array<int, float|int|string|null> [°]
      */
     public $Longitude = [];
 
     /**
-     * @var array [m]
+     * @var array<int, float|int|string|null> [m]
      */
     public $Altitude = [];
 
     public ?bool $IsAltitudeDataBarometric = null;
 
     /**
-     * @var array [bpm]
+     * @var array<int, float|int|string|null> [bpm]
      */
     public $HeartRate = [];
 
     /**
-     * @var array [rpm]
+     * @var array<int, float|int|string|null> [rpm]
      */
     public $Cadence = [];
 
     /**
-     * @var array [W]
+     * @var array<int, float|int|string|null> [W]
      */
     public $Power = [];
 
     /**
-     * @var array [°C]
+     * @var array<int, float|int|string|null> [°C]
      */
     public $Temperature = [];
 
     /**
-     * @var array [ms]
+     * @var array<int, float|int|string|null> [ms]
      */
     public $GroundContactTime = [];
 
     /**
-     * @var array [mm]
+     * @var array<int, float|int|string|null> [mm]
      */
     public $VerticalOscillation = [];
 
     /**
-     * @var array [%ooL]
+     * @var array<int, float|int|string|null> [%ooL]
      */
     public $GroundContactBalance = [];
 
     /**
-     * @var array [%SmO2]
+     * @var array<int, float|int|string|null> [%SmO2]
      */
     public $MuscleOxygenation = [];
 
     /**
-     * @var array [%SmO2]
+     * @var array<int, float|int|string|null> [%SmO2]
      */
     public $MuscleOxygenation_2 = [];
 
     /**
-     * @var array [100 * g/dL]
+     * @var array<int, float|int|string|null> [100 * g/dL]
      */
     public $TotalHaemoglobin = [];
 
     /**
-     * @var array [100 * g/dL]
+     * @var array<int, float|int|string|null> [100 * g/dL]
      */
     public $TotalHaemoglobin_2 = [];
 
@@ -137,17 +137,18 @@ class ContinuousData
     public array $RespirationRate = [];
 
     /**
-     * @var array [%ooL]
+     * @var array<int, float|int|string|null> [%ooL]
      */
     public array $LeftRightBalance = [];
 
     /**
-     * @var array [-]
+     * @var array<int, float|int|string|null> [-]
      */
     public array $Strokes = [];
 
     /**
      * @see \Runalyze\Profile\FitSdk\StrokeTypeProfile
+     * @var array<int, float|int|string|null>
      */
     public array $StrokeType = [];
 
