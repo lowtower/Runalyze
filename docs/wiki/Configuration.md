@@ -1,23 +1,38 @@
 # Configuration
 
-Application configuration lives in `config.yml` (and the Symfony configuration
-under `config/`). This page lists the fork-specific settings.
+## Optional services and API keys
 
-## Weather
+You can install RUNALYZE and import local files without provider keys. External requests can disclose coordinates and activity times. Choose providers and review their usage limits before enabling them.
 
-| Key | Purpose |
-| --- | --- |
-| `meteostatnet_api_key` | Enables historical weather data via [MeteostatNet](https://meteostat.net) for activity editing and bulk import |
-| `weather_proxy` | HTTP proxy for OpenWeatherMap and MeteostatNet requests |
+| Service | Application variable | Purpose |
+| --- | --- | --- |
+| OpenWeatherMap | `OPENWEATHERMAP_API_KEY` | Current weather for recent activities |
+| Meteostat | `METEOSTAT_API_KEY` | Historical weather observations |
+| Thunderforest | `THUNDERFOREST_API_KEY` | Map tiles |
+| Mapbox | `MAPBOX_API_KEY` | Map access token |
+| HERE | `NOKIA_HERE_APPID` and `NOKIA_HERE_TOKEN` | Legacy map credentials |
+| GeoNames | `GEONAMES_USERNAME` | Username for elevation correction |
+| OpenStreetMap Overpass | `OSM_OVERPASS_URL` | Endpoint for route names, peaks, waters and hiking ways during bulk import |
 
-Weather loading during bulk import only runs for outdoor activities.
+These are [application settings](../../config/services.php). A configured variable alone does not establish that a provider still supports the integration. Dark Sky is excluded from the weather fallback chain. Leave `DARKSKY_API_KEY` empty. The `GARMIN_API_KEY` entry in [the defaults](../../.env) is separate from local FIT import. Starting the Garmin worker alone does not establish synchronization.
 
-## OpenStreetMap (route enrichment)
+### Development
 
-| Key | Purpose |
-| --- | --- |
-| `osm_overpass_url` | Overpass API endpoint used to determine route names, places, peaks, waters and hiking ways during bulk import. No determination happens without a configured URL. A good public endpoint (without limits) is `https://overpass.kumi.systems/api/interpreter` or `https://overpass-api.de/api/interpreter`; a local instance also works. |
-| `osm_overpass_proxy` | Proxy server for Overpass requests (for example Tor, to hide your IP). |
+Add only the entries you need to the untracked `.env.local` in your checkout. Replace the empty values with credentials issued by the respective provider. Never commit secrets or share configuration dumps.
+
+```dotenv
+OPENWEATHERMAP_API_KEY=
+METEOSTAT_API_KEY=
+THUNDERFOREST_API_KEY=
+MAPBOX_API_KEY=
+GEONAMES_USERNAME=
+```
+
+Restart long-running workers after changes. For weather during bulk import, use an outdoor activity. Check `WEATHER_PROXY` and `OSM_OVERPASS_PROXY` if outbound requests require a proxy. An empty Overpass URL disables route lookup.
+
+### Production
+
+The [production Compose file](../../docker-compose.prod.yaml) does not forward these optional provider settings. Adding them to the private interpolation file alone has no effect. Leave the verified bundle intact. Provider support in production requires a release that explicitly passes the settings to the relevant containers. Registry authentication and mail delivery are separate from these integrations.
 
 ## Activity import
 
