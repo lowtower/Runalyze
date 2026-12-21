@@ -4,15 +4,14 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Services;
 
-use Runalyze\Service\RouteNameEvaluation\RouteNameEvalResult;
+use Runalyze\Bundle\CoreBundle\Services\RouteNameEvaluation\RouteNameEvalResult;
 
 /**
  * Testcase for RouteNameEvalResult.
  */
+#[\PHPUnit\Framework\Attributes\Group('default')]
 final class RouteNameEvalResultTest extends \PHPUnit\Framework\TestCase
 {
-    protected function setUp(): void {}
-
     public function testAppendNotesExistingNull(): void
     {
         $r = new RouteNameEvalResult('thename', 'thenote');
