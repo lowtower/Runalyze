@@ -31,7 +31,7 @@ class TsbModel extends AbstractModel
 
     protected function calculateArrays(): void
     {
-        for ($i = $this->Range['from']; $i <= $this->Range['to']; ++$i) {
+        for ($i = $this->RangeStart; $i <= $this->RangeEnd; ++$i) {
             $T = $this->Trimp[$i] ?? 0;
 
             $this->Fitness[$i] = $T * $this->LambdaCTL + (1 - $this->LambdaCTL) * $this->Fitness[$i - 1];

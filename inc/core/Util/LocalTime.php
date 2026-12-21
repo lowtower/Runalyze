@@ -190,6 +190,6 @@ class LocalTime extends DateTime
      */
     public static function mktime(int $hour, int $minute, int $second, int $month, int $day, int $year): int
     {
-        return self::fromServerTime(mktime($hour, $minute, $second, $month, $day, $year))->getTimestamp();
+        return self::fromServerTime((int) mktime($hour, $minute, $second, $month, $day, $year))->getTimestamp();
     }
 }

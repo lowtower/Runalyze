@@ -23,9 +23,9 @@ abstract class AbstractMovingAverage implements MovingAverageInterface
     protected int $Length = 0;
 
     /**
-     * @param array<int, float|int|string|null> $Data data to average
+     * @param array<int, float|int|numeric-string|null> $Data data to average
      * @param bool $indexDataIsAscending set to false if index is not ascending
-     * @param array<int, float|int|string|null> $IndexData
+     * @param array<int, float|int|numeric-string|null> $IndexData
      */
     public function __construct(
         protected array $Data,

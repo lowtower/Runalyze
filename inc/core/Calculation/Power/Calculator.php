@@ -89,7 +89,7 @@ class Calculator
             return [];
         }
 
-        $everyNthPoint = ceil($this->Size / 1000);
+        $everyNthPoint = (int) ceil($this->Size / 1000);
         $n = $everyNthPoint;
         $grade = 0;
         $calcGrade = $this->knowsRoute() && $this->Route->hasElevations();

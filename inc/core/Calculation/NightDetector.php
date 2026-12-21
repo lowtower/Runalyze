@@ -17,10 +17,10 @@ class NightDetector
     protected ?int $Value = null;
 
     public function __construct(
-        bool|int $timestamp = false,
+        ?int $timestamp = null,
         ?CoordinateInterface $coordinate = null
     ) {
-        if ($timestamp !== false && $coordinate instanceof CoordinateInterface) {
+        if ($timestamp !== null && $coordinate instanceof CoordinateInterface) {
             $this->setFrom($timestamp, $coordinate);
         }
     }

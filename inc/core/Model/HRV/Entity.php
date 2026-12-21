@@ -95,7 +95,7 @@ class Entity extends Model\EntityWithID implements Model\Loopable
     }
 
     /**
-     * @return array<int, float|int|string|null> unit: [ms]
+     * @return array<int, float|int|numeric-string|null> unit: [ms]
      */
     public function data()
     {
