@@ -171,7 +171,7 @@ class SportRepository extends ServiceEntityRepository
             ->addOrderBy('time_in_s', \SortDirection::Descending);
 
         if ($timestamp !== null) {
-            $queryBuilder->andWhere('t.time > :startTime');
+            $queryBuilder->andWhere('t.time >= :startTime');
             $queryBuilder->setParameter(':startTime', $timestamp);
         }
 

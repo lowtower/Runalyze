@@ -25,6 +25,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[Route(path: '/settings/sport')]
+#[IsGranted('ROLE_USER')]
 class SportController extends AbstractController
 {
     public function __construct(
@@ -38,7 +39,6 @@ class SportController extends AbstractController
      * @throws AccessDeniedException
      */
     #[Route(path: '', name: 'settings-sports', methods: ['GET'])]
-    #[IsGranted('ROLE_USER')]
     public function overviewAction(#[CurrentUser] Account $account, ?TranslatorInterface $translator = null): Response
     {
         return $this->render('settings/sport/overview.html.twig', [
@@ -59,7 +59,6 @@ class SportController extends AbstractController
     #[Route(path: '/{sportid}/type/add', name: 'sport-type-add', requirements: [
         'sportid' => '\d+',
     ], methods: ['GET', 'POST'])]
-    #[IsGranted('ROLE_USER')]
     public function typeAddAction(Request $request, int $sportid, #[CurrentUser] Account $account): RedirectResponse|Response
     {
         $sport = $this->sportRepository->findOneBy([
@@ -104,7 +103,6 @@ class SportController extends AbstractController
     #[Route(path: '/type/{id}/edit', name: 'sport-type-edit', requirements: [
         'id' => '\d+',
     ], methods: ['GET', 'POST'])]
-    #[IsGranted('ROLE_USER')]
     public function typeEditAction(Request $request, int $id, #[CurrentUser] Account $account): RedirectResponse|Response
     {
         $type = $this->typeRepository
@@ -144,7 +142,6 @@ class SportController extends AbstractController
     #[Route(path: '/type/{id}/delete', name: 'sport-type-delete', requirements: [
         'id' => '\d+',
     ], methods: ['GET', 'POST'])]
-    #[IsGranted('ROLE_USER')]
     public function deleteSportTypeAction(Request $request, int $id, #[CurrentUser] Account $account, ?TranslatorInterface $translator = null): RedirectResponse
     {
         $token = $request->query->get('t') ?? $request->request->get('t');
@@ -178,7 +175,6 @@ class SportController extends AbstractController
         'internalType' => '\d+',
     ], methods: ['GET', 'POST'])]
     #[Route(path: '/add/custom', name: 'sport-add-custom', methods: ['GET', 'POST'])]
-    #[IsGranted('ROLE_USER')]
     public function sportAddAction(Request $request, TranslatorInterface $translator, #[CurrentUser] Account $account, ?string $internalType = null): Response
     {
         $sport = new Sport();
@@ -222,7 +218,6 @@ class SportController extends AbstractController
     #[Route(path: '/{id}/edit', name: 'sport-edit', requirements: [
         'id' => '\d+',
     ], methods: ['GET', 'POST'])]
-    #[IsGranted('ROLE_USER')]
     public function sportEditAction(Request $request, int $id, #[CurrentUser] Account $account, ?TranslatorInterface $translator = null): RedirectResponse|Response
     {
         $sport = $this->sportRepository
@@ -265,7 +260,6 @@ class SportController extends AbstractController
     #[Route(path: '/{id}/delete', name: 'sport-delete', requirements: [
         'id' => '\d+',
     ], methods: ['GET', 'POST'])]
-    #[IsGranted('ROLE_USER')]
     public function sportDeleteAction(Request $request, int $id, #[CurrentUser] Account $account, ?TranslatorInterface $translator = null): RedirectResponse
     {
         $token = $request->query->get('t') ?? $request->request->get('t');

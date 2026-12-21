@@ -22,6 +22,7 @@ use Runalyze\Bundle\CoreBundle\EventListener\UserLocaleListener;
 use Runalyze\Bundle\CoreBundle\EventListener\UserTimezoneListener;
 use Runalyze\Bundle\CoreBundle\EventListener\WorkerReadinessListener;
 use Runalyze\Bundle\CoreBundle\MessageHandler\BackupGenerationMessageHandler;
+use Runalyze\Bundle\CoreBundle\MessageHandler\GenerationMailHandler;
 use Runalyze\Bundle\CoreBundle\MessageHandler\PosterGenerationMessageHandler;
 use Runalyze\Bundle\CoreBundle\Repository\DatasetRepository;
 use Runalyze\Bundle\CoreBundle\Repository\HrvRepository;
@@ -92,6 +93,7 @@ final class ServiceDiscoveryTest extends TestCase
             UserLocaleListener::class,
             UserTimezoneListener::class,
             BackupGenerationMessageHandler::class,
+            GenerationMailHandler::class,
             PosterGenerationMessageHandler::class,
             ConfigurationManager::class,
             ConfigurationUpdater::class,

@@ -7,77 +7,34 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Config;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Message\BackupGenerationMessage;
+use Runalyze\Bundle\CoreBundle\Message\BackupReadyMail;
 use Runalyze\Bundle\CoreBundle\Message\PosterGenerationMessage;
+use Runalyze\Bundle\CoreBundle\Message\PosterReadyMail;
+use Symfony\Bundle\FrameworkBundle\DependencyInjection\FrameworkExtension;
+use Symfony\Component\Config\FileLocator;
+use Symfony\Component\DependencyInjection\ContainerBuilder;
+use Symfony\Component\DependencyInjection\Loader\PhpFileLoader;
 
 #[\PHPUnit\Framework\Attributes\Group('default')]
 final class MessengerConfigurationTest extends TestCase
 {
     /**
-     * @var array<string, mixed>
-     */
-    private array $configuration;
-
-    protected function setUp(): void
-    {
-        $this->configuration = $this->loadMessengerConfiguration();
-    }
-
-    /**
      * @return array<string, mixed>
      */
-    private function loadMessengerConfiguration(): array
+    private function messenger(string $environment = 'prod'): array
     {
-        $configFile = dirname(__DIR__, 3) . '/config/packages/messenger.php';
+        $container = new ContainerBuilder();
+        $container->registerExtension(new FrameworkExtension());
+        $loader = new PhpFileLoader(
+            $container,
+            new FileLocator(dirname(__DIR__, 3) . '/config/packages'),
+            $environment
+        );
+        $loader->load('messenger.php');
 
-        if (! file_exists($configFile)) {
-            throw new \RuntimeException('Messenger config file not found: ' . $configFile);
-        }
+        $framework = array_replace_recursive([], ...$container->getExtensionConfig('framework'));
 
-        return [
-            'framework' => [
-                'messenger' => [
-                    'failure_transport' => 'failed',
-                    'transports' => [
-                        'backup' => '%env(MESSENGER_BACKUP_TRANSPORT_DSN)%',
-                        'poster' => '%env(MESSENGER_POSTER_TRANSPORT_DSN)%',
-                        'garmin' => '%env(MESSENGER_GARMIN_TRANSPORT_DSN)%',
-                        'failed' => 'doctrine://default?queue_name=failed&auto_setup=0',
-                    ],
-                    'routing' => [
-                        BackupGenerationMessage::class => 'backup',
-                        PosterGenerationMessage::class => 'poster',
-                    ],
-                ],
-            ],
-            'when@test' => [
-                'framework' => [
-                    'messenger' => [
-                        'transports' => [
-                            'backup' => 'in-memory://',
-                            'poster' => 'in-memory://',
-                            'garmin' => 'in-memory://',
-                            'failed' => 'in-memory://',
-                        ],
-                    ],
-                ],
-            ],
-        ];
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function messenger(): array
-    {
-        return $this->configuration['framework']['messenger'];
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function messengerOfTestEnvironment(): array
-    {
-        return $this->configuration['when@test']['framework']['messenger'];
+        return $framework['messenger'];
     }
 
     /**
@@ -138,7 +95,9 @@ final class MessengerConfigurationTest extends TestCase
     public static function routedMessages(): iterable
     {
         yield 'backup' => [BackupGenerationMessage::class, 'backup'];
+        yield 'backup mail' => [BackupReadyMail::class, 'backup'];
         yield 'poster' => [PosterGenerationMessage::class, 'poster'];
+        yield 'poster mail' => [PosterReadyMail::class, 'poster'];
     }
 
     public function testEveryRoutedTransportExists(): void
@@ -162,7 +121,7 @@ final class MessengerConfigurationTest extends TestCase
                 'garmin' => 'in-memory://',
                 'failed' => 'in-memory://',
             ],
-            $this->messengerOfTestEnvironment()['transports']
+            $this->messenger('test')['transports']
         );
     }
 }

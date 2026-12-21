@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Tool\Backup;
 
+use Symfony\Component\Clock\ClockInterface;
+use Symfony\Component\Clock\NativeClock;
+
 class FilenameHandler
 {
     public const string FILENAME_PREFIX = 'runalyze-backup';
@@ -14,11 +17,9 @@ class FilenameHandler
 
     protected string $RunalyzeVersion = 'x';
 
-    /**
-     * @TODO realize as service using DI
-     */
     public function __construct(
-        protected int $AccountId
+        protected int $AccountId,
+        private readonly ClockInterface $clock = new NativeClock()
     ) {}
 
     public function setRunalyzeVersion(string $version): void
@@ -32,9 +33,9 @@ class FilenameHandler
             '%s-%s-%s-%s-%s.%s',
             $this->AccountId,
             self::FILENAME_PREFIX,
-            date('Ymd-Hi'),
+            $this->clock->now()->format('Ymd-Hi'),
             $this->RunalyzeVersion,
-            substr(uniqid((string) random_int(0, mt_getrandmax())), -4),
+            bin2hex(random_bytes(4)),
             $extension
         );
     }
@@ -50,7 +51,7 @@ class FilenameHandler
         return sprintf(
             '%s-import-%s-%s.%s',
             $this->AccountId,
-            date('Ymd-Hi'),
+            $this->clock->now()->format('Ymd-Hi'),
             bin2hex(random_bytes(4)),
             self::JSON_FORMAT
         );

@@ -6,6 +6,8 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Controller\ExternalRestApi;
 
 use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
+use Runalyze\Bundle\CoreBundle\Entity\Training;
+use Runalyze\Bundle\CoreBundle\Services\Recalculation\RecalculationManager;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
@@ -205,6 +207,38 @@ final class ImportActivityControllerTest extends AbstractFixturesAwareWebTestCas
 
         $this->assertStatusCode(200, $this->Client);
         $this->assertSame('sessions.fit ... successfully imported' . PHP_EOL, $this->Client->getResponse()->getContent());
+    }
+
+    public function testPersistedImportAndBatchedRecalculation(): void
+    {
+        $file = $this->makeUploadedFitFile('sessions.fit', 'fit/Multisession.fit');
+        $start = hrtime(true);
+        $this->requestImport([
+            'file' => $file,
+        ]);
+        $importTime = hrtime(true) - $start;
+        $this->assertStatusCode(200, $this->Client);
+        $repository = $this->getEntityManager()->getRepository(Training::class);
+        $this->assertSame(2, $repository->count([
+            'account' => $this->Account,
+        ]));
+
+        $manager = self::getContainer()->get(RecalculationManager::class);
+        $this->assertInstanceOf(RecalculationManager::class, $manager);
+        $start = hrtime(true);
+        for ($i = 0; $i < 10; ++$i) {
+            $manager->scheduleStartTimeCalculation($this->Account);
+            $manager->scheduleEffectiveVO2maxShapeCalculation($this->Account);
+        }
+        $this->assertSame(3, $manager->getNumberOfScheduledTasksFor($this->Account));
+        $manager->runScheduledTasks();
+        $recalculationTime = hrtime(true) - $start;
+        $this->assertSame(0, $manager->getNumberOfScheduledTasksFor($this->Account));
+
+        if (getenv('RUNALYZE_MEASURE') === '1') {
+            fprintf(STDERR, "Runalyze measurement persisted-import sessions=2 elapsed_ms=%.3f\n", $importTime / 1e6);
+            fprintf(STDERR, "Runalyze measurement recalculation scheduled=30 executed=3 elapsed_ms=%.3f\n", $recalculationTime / 1e6);
+        }
     }
 
     public function testMixedUploadCountsTheDuplicateOnceRegardlessOfItsName(): void

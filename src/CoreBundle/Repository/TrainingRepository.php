@@ -25,6 +25,8 @@ use Runalyze\Bundle\CoreBundle\Entity\Type;
 use Runalyze\Bundle\CoreBundle\Model\Account\AccountStatistics;
 use Runalyze\Sports\Running\MarathonShape;
 use Runalyze\Util\Time;
+use Symfony\Component\Clock\ClockInterface;
+use Symfony\Component\Clock\NativeClock;
 
 /**
  * @extends ServiceEntityRepository<Training>
@@ -32,8 +34,10 @@ use Runalyze\Util\Time;
  */
 class TrainingRepository extends ServiceEntityRepository
 {
-    public function __construct(ManagerRegistry $registry)
-    {
+    public function __construct(
+        ManagerRegistry $registry,
+        private readonly ClockInterface $clock = new NativeClock()
+    ) {
         parent::__construct($registry, Training::class);
     }
 
@@ -653,19 +657,18 @@ class TrainingRepository extends ServiceEntityRepository
             ->getQuery()
             ->toIterable();
 
-        $today = new DateTimeImmutable('today', new DateTimeZone('UTC'));
+        $today = (int) floor($this->clock->now()->getTimestamp() / 86400);
         $history = [];
 
         foreach ($rows as $row) {
-            $date = gmdate('Y-m-d', (int) $row['time']);
-            $day = new DateTimeImmutable($date, new DateTimeZone('UTC'));
+            $timestamp = (int) $row['time'];
             $duration = (float) $row['duration'];
             $vo2max = (float) ($row['vo2max'] ?? 0);
             $useVO2max = (bool) $row['useVO2max'];
 
             $history[] = [
-                'date_age' => (int) $today->diff($day)->format('%r%a'),
-                'date' => $date,
+                'date_age' => (int) floor($timestamp / 86400) - $today,
+                'date' => gmdate('Y-m-d', $timestamp),
                 'distance' => (float) ($row['distance'] ?? 0),
                 'vo2max_weighted' => $duration * (int) $useVO2max * $vo2max,
                 'vo2max_sum_time' => $vo2max > 0 && $useVO2max ? $duration : 0.0,

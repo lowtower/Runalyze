@@ -197,6 +197,37 @@ final class FileImporterTest extends \PHPUnit\Framework\TestCase
     }
 
     #[Group('import')]
+    public function testMixedZipKeepsTheOriginalWhenTheFirstEntrySucceeds(): void
+    {
+        $filesystem = new Filesystem();
+        $directory = sys_get_temp_dir() . '/mixed-zip-' . bin2hex(random_bytes(8));
+        $filesystem->mkdir($directory);
+        $path = $directory . '/mixed.zip';
+        $importer = new FileImporter(
+            new FitConverter('/usr/bin/perl', __DIR__ . '/../../../../call/perl/fittorunalyze.pl'),
+            new TtbinConverter(''),
+            $directory . '/failed'
+        );
+
+        try {
+            $archive = new ZipArchive();
+            $this->assertTrue($archive->open($path, ZipArchive::CREATE));
+            $this->assertTrue($archive->addFile(__DIR__ . '/../../../testfiles/gpx/standard.gpx', 'route.gpx'));
+            $this->assertTrue($archive->addFromString('empty.gpx', ''));
+            $this->assertTrue($archive->close());
+
+            $results = $importer->importSingleFile($path);
+
+            $this->assertFalse($results[0]->isFailed());
+            $this->assertTrue($results[1]->isFailed());
+            $this->assertCount(1, glob($directory . '/failed/*/mixed.zip'));
+            $this->assertSame([], glob($path . '*'));
+        } finally {
+            $filesystem->remove($directory);
+        }
+    }
+
+    #[Group('import')]
     public function testImportsZipWithFitAndGpx(): void
     {
         $directory = sys_get_temp_dir() . '/runalyze_import_' . uniqid('', true);

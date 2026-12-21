@@ -3,7 +3,9 @@
 declare(strict_types=1);
 
 use Runalyze\Bundle\CoreBundle\Message\BackupGenerationMessage;
+use Runalyze\Bundle\CoreBundle\Message\BackupReadyMail;
 use Runalyze\Bundle\CoreBundle\Message\PosterGenerationMessage;
+use Runalyze\Bundle\CoreBundle\Message\PosterReadyMail;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 
 return static function (ContainerConfigurator $containerConfigurator): void {
@@ -18,7 +20,9 @@ return static function (ContainerConfigurator $containerConfigurator): void {
             ],
             'routing' => [
                 BackupGenerationMessage::class => 'backup',
+                BackupReadyMail::class => 'backup',
                 PosterGenerationMessage::class => 'poster',
+                PosterReadyMail::class => 'poster',
             ],
         ],
     ]);
