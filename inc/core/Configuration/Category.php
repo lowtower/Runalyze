@@ -47,23 +47,6 @@ abstract class Category
     }
 
     /**
-     * @return array<string, string>
-     */
-    final public function getTableReferences(): array
-    {
-        $references = [];
-
-        foreach ($this->Handles as $handle) {
-            $parameter = $handle->object();
-            if ($parameter instanceof Parameter\SelectRow) {
-                $references[$handle->key()] = $parameter->table();
-            }
-        }
-
-        return $references;
-    }
-
-    /**
      * Internal key
      */
     abstract protected function key(): string;

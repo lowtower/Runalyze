@@ -12,9 +12,9 @@ use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\WeekStart;
 use Runalyze\Configuration\Category\General as LegacyGeneral;
 
 /**
- * @extends AbstractCategory<LegacyGeneral>
+ * @extends AbstractFormCategory<LegacyGeneral>
  */
-class General extends AbstractCategory
+class General extends AbstractFormCategory
 {
     /**
      * @return array<string, string>

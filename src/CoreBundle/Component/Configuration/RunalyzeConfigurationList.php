@@ -5,7 +5,6 @@ namespace Runalyze\Bundle\CoreBundle\Component\Configuration;
 use InvalidArgumentException;
 use LogicException;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Category\AbstractCategory;
-use Runalyze\Configuration\Category as LegacyCategory;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 class RunalyzeConfigurationList extends ConfigurationList
@@ -16,7 +15,7 @@ class RunalyzeConfigurationList extends ConfigurationList
     protected array $CategoryMap;
 
     /**
-     * @var array<string, AbstractCategory<LegacyCategory>>
+     * @var array<string, AbstractCategory>
      */
     protected array $CategoryPool = [];
 
@@ -84,7 +83,7 @@ class RunalyzeConfigurationList extends ConfigurationList
         $defaults = [];
 
         foreach ($this->CategoryMap as $categoryKey => $className) {
-            /** @var AbstractCategory<LegacyCategory> $category */
+            /** @var AbstractCategory $category */
             $category = new $className($this->translator);
             $defaults[$categoryKey] = $category->getDefaultVariables();
         }
@@ -102,8 +101,6 @@ class RunalyzeConfigurationList extends ConfigurationList
     }
 
     /**
-     * @return AbstractCategory<LegacyCategory>
-     *
      * @throws InvalidArgumentException if the category name is not mapped in CategoryMap
      * @throws LogicException if the mapped class does not exist or does not extend AbstractCategory
      */
@@ -122,20 +119,6 @@ class RunalyzeConfigurationList extends ConfigurationList
         }
 
         return $this->CategoryPool[$categoryName];
-    }
-
-    /**
-     * @return array<string, string>
-     */
-    public function getTableReferences(): array
-    {
-        $references = [];
-
-        foreach (array_keys($this->CategoryMap) as $categoryName) {
-            $references = array_replace($references, $this->getCategory($categoryName)->getLegacyCategory()->getTableReferences());
-        }
-
-        return $references;
     }
 
     /**
