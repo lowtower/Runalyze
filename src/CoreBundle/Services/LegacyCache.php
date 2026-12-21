@@ -96,6 +96,10 @@ class LegacyCache
         $accountId = $activity->getAccount()
             ->getId();
 
+        if ($accountId === null) {
+            return;
+        }
+
         if ($activity->getRoute() instanceof Route) {
             $this->delete('route' . $activity->getRoute()->getId(), $accountId);
         }
@@ -121,9 +125,13 @@ class LegacyCache
 
     public function clearRaceResultCache(Raceresult $raceResult): void
     {
-        $accountId = $raceResult->getAccount()
-            ->getId();
+        $accountId = $raceResult->getAccount()?->getId();
+        $activityId = $raceResult->getActivity()?->getId();
 
-        $this->delete('raceresult' . $raceResult->getActivity()->getId(), $accountId);
+        if ($accountId === null || $activityId === null) {
+            return;
+        }
+
+        $this->delete('raceresult' . $activityId, $accountId);
     }
 }

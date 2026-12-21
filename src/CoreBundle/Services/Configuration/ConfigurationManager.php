@@ -41,7 +41,9 @@ class ConfigurationManager implements ResetInterface
         }
 
         if (! $this->CurrentConfigurationList instanceof RunalyzeConfigurationList || $this->currentConfigurationAccount !== $currentAccount) {
-            $this->setListForCurrentUser();
+            $this->CurrentConfigurationList = $currentAccount instanceof Account
+                ? $this->getListFor($currentAccount)
+                : new RunalyzeConfigurationList(translator: $this->translator);
             $this->currentConfigurationAccount = $currentAccount;
         }
 
@@ -60,17 +62,6 @@ class ConfigurationManager implements ResetInterface
         $list->mergeWith($listData);
 
         return $list;
-    }
-
-    protected function setListForCurrentUser(): void
-    {
-        $user = $this->getUser();
-
-        if ($user instanceof Account) {
-            $this->CurrentConfigurationList = $this->getListFor($user);
-        } else {
-            $this->CurrentConfigurationList = new RunalyzeConfigurationList(translator: $this->translator);
-        }
     }
 
     public function reset(): void
