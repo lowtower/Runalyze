@@ -38,7 +38,7 @@ class BackupGenerationMessageHandler
         private readonly string $runalyzeVersion,
         private readonly ClockInterface $clock
     ) {
-        $this->dataDirectory = realpath($dataDirectory);
+        $this->dataDirectory = realpath($dataDirectory) ?: $dataDirectory;
     }
 
     /**

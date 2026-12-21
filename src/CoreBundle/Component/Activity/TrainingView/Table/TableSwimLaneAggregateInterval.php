@@ -137,7 +137,7 @@ class TableSwimLaneAggregateInterval extends TableLapsAbstract
                         $cells[] = $this->cell($this->difference($prevStrokes, $strokes, $beginLap));
                     }
 
-                    $primaryStroketypeId = array_search(max($stroketypePrimary), $stroketypePrimary, true);
+                    $primaryStroketypeId = array_keys($stroketypePrimary, max($stroketypePrimary), true)[0];
                     $Stroketype->set($primaryStroketypeId);
                     $cells[] = [
                         'class' => '',

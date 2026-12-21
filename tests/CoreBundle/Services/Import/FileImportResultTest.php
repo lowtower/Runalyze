@@ -28,7 +28,7 @@ final class FileImportResultTest extends TestCase
 
         $this->assertFalse($result->isFailed());
         $this->assertSame(0, $result->getNumberOfActivities());
-        $this->assertEmpty($result->getContainer());
+        $this->assertEmpty($result->getContainers());
         $this->assertSame('foo.bar', $result->getFileName());
         $this->assertSame('bar.foo', $result->getOriginalFileName());
     }
@@ -46,7 +46,7 @@ final class FileImportResultTest extends TestCase
         $this->assertSame(2, $result->getNumberOfActivities());
         $this->assertSame('A', $result->getContainer(0)->Metadata->getDescription());
         $this->assertSame('B', $result->getContainer(1)->Metadata->getDescription());
-        $this->assertCount(2, $result->getContainer());
+        $this->assertCount(2, $result->getContainers());
     }
 
     public function testGetFileNameAndOriginalFileName(): void
@@ -97,12 +97,12 @@ final class FileImportResultTest extends TestCase
         $this->assertSame(0, $result->getNumberOfActivities());
     }
 
-    public function testGetContainerWithoutIndexReturnsAllContainers(): void
+    public function testGetContainersReturnsAllContainers(): void
     {
         $containers = [new ActivityDataContainer(), new ActivityDataContainer()];
         $result = new FileImportResult($containers, 'file.gpx', 'file.gpx');
 
-        $this->assertSame($containers, $result->getContainer());
+        $this->assertSame($containers, $result->getContainers());
     }
 
     public function testGetContainerWithIndexReturnsTheSpecificContainer(): void
@@ -114,12 +114,14 @@ final class FileImportResultTest extends TestCase
         $this->assertSame($second, $result->getContainer(1));
     }
 
-    public function testGetContainerWithUnknownIndexFallsBackToAllContainers(): void
+    public function testGetContainerRejectsAnUnknownIndex(): void
     {
-        $containers = [new ActivityDataContainer()];
-        $result = new FileImportResult($containers, 'file.gpx', 'file.gpx');
+        $result = new FileImportResult([new ActivityDataContainer()], 'file.gpx', 'file.gpx');
 
-        $this->assertSame($containers, $result->getContainer(5));
+        $this->expectException(\OutOfBoundsException::class);
+        $this->expectExceptionMessageIsOrContains('Import result has no activity with index 5.');
+
+        $result->getContainer(5);
     }
 
     public function testCompleteAndFilterContainerDoesNothingWhenAlreadyFailed(): void
@@ -156,6 +158,6 @@ final class FileImportResultTest extends TestCase
 
         $this->assertTrue($result->isFailed());
         $this->assertSame($filterException, $result->getException());
-        $this->assertSame([$keptContainer], $result->getContainer());
+        $this->assertSame([$keptContainer], $result->getContainers());
     }
 }

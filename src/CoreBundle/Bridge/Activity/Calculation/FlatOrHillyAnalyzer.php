@@ -13,14 +13,11 @@ class FlatOrHillyAnalyzer
     {
         $percentageFlat = null;
 
-        if ($activity->hasRoute() && $activity->getRoute()->hasElevations() && $activity->hasTrackdata() && $activity->getTrackdata()->getDistance() !== null) {
-            $percentageFlat = $this->calculatePercentageFlatForArrays(
-                $activity->getTrackdata()
-                    ->getDistance(),
-                $activity->getRoute()
-                    ->getElevations(),
-                $threshold
-            );
+        $distances = $activity->getTrackdata()?->getDistance();
+        $elevations = $activity->getRoute()?->getElevations();
+
+        if ($distances !== null && $elevations !== null && $elevations !== []) {
+            $percentageFlat = $this->calculatePercentageFlatForArrays($distances, $elevations, $threshold);
         }
 
         $activity->setPercentageHilly($percentageFlat !== null ? 1.0 - $percentageFlat : null);
@@ -29,8 +26,8 @@ class FlatOrHillyAnalyzer
     }
 
     /**
-     * @param float[] $distances
-     * @param int[] $elevations
+     * @param array<int, int|float|null> $distances [km]
+     * @param array<int, int|float|null> $elevations [m]
      */
     public function calculatePercentageFlatForArrays(array $distances, array $elevations, float $threshold = self::DEFAULT_GRADIENT_THRESHOLD): ?float
     {

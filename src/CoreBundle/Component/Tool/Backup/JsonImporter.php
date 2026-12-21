@@ -18,7 +18,7 @@ class JsonImporter
     protected GZipReader $Reader;
 
     /**
-     * @var array<string, array<int, int>> Maps [table][oldID] = newID
+     * @var array<string, array<int|string, int>> Maps [table][oldID] = newID
      */
     protected array $ReplaceIDs = [];
 
@@ -211,7 +211,7 @@ class JsonImporter
     private function readFile(): void
     {
         while (! $this->Reader->eof()) {
-            $line = trim($this->Reader->readLine());
+            $line = trim((string) $this->Reader->readLine());
 
             if (str_starts_with($line, '{"TABLE"')) {
                 $tableName = substr($line, 10, -2);
@@ -276,7 +276,6 @@ class JsonImporter
     }
 
     /**
-     * @param 'runalyze_conf'|'runalyze_dataset'|'runalyze_plugin'|'runalyze_plugin_conf' $tableName
      * @throws LogicException
      */
     private function prepareUpdateStatement(string $tableName): Statement
@@ -381,7 +380,7 @@ class JsonImporter
                     $internalId = $values[$columnIds['internal_sport_id']] ?? '';
 
                     if (isset($this->InternalSportIds[$internalId])) {
-                        $this->ReplaceIDs[$tableName][$id] = $this->InternalSportIds[$internalId];
+                        $this->ReplaceIDs[$tableName][$id] = (int) $this->InternalSportIds[$internalId];
                         $line = $this->Reader->readLine();
 
                         continue;
@@ -389,7 +388,7 @@ class JsonImporter
                 }
 
                 if (isset($this->ExistingData[$tableName][$values[0]])) {
-                    $this->ReplaceIDs[$tableName][$id] = $this->ExistingData[$tableName][$values[0]];
+                    $this->ReplaceIDs[$tableName][$id] = (int) $this->ExistingData[$tableName][$values[0]];
                 } else {
                     $originalRow = $row;
                     $this->correctValues($tableName, $row);

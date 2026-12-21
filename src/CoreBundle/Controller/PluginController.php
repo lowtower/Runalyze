@@ -93,7 +93,7 @@ class PluginController extends AbstractPluginsAwareController
             echo '</li></ul>';
         })->getContent();
 
-        return $this->legacyContentResponseFactory->create($legacyContent, $request);
+        return $this->legacyContentResponseFactory->create((string) $legacyContent, $request);
     }
 
     /**
@@ -105,7 +105,7 @@ class PluginController extends AbstractPluginsAwareController
     public function pluginDisplayAction(int $id, Request $request, #[CurrentUser] Account $account): Response
     {
         return $this->legacyContentResponseFactory->create(
-            $this->getResponseFor($id, $request, $account)->getContent(),
+            (string) $this->getResponseFor($id, $request, $account)->getContent(),
             $request
         );
     }

@@ -6,7 +6,7 @@ use Runalyze\Import\Exception\UnsupportedFileException;
 
 abstract class AbstractShellBasedFileTypeConverter implements FileTypeConverterInterface
 {
-    abstract public function getConvertibleFileExtension();
+    abstract public function getConvertibleFileExtension(): string;
 
     abstract public function getConvertedFileName(string $inputFile): string;
 

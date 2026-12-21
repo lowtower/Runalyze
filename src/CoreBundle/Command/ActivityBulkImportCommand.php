@@ -9,6 +9,7 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityImportStatus;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Repository\AccountRepository;
 use Runalyze\Bundle\CoreBundle\Services\Import\ActivityBulkImporter;
+use SplFileInfo;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
@@ -105,7 +106,7 @@ class ActivityBulkImportCommand extends Command
         $files = [];
 
         foreach (new FilesystemIterator($path) as $file) {
-            if (! $file->isFile()) {
+            if (! $file instanceof SplFileInfo || ! $file->isFile()) {
                 continue;
             }
 

@@ -83,7 +83,7 @@ final class DataBrowserFactoryTest extends TestCase
         $this->assertStringStartsWith('14.01.', (string) $data['days'][0]['date_html']);
         $this->assertStringStartsWith('12.01.', (string) $data['days'][2]['date_html']);
         $this->assertStringContainsString('activity/new?date=14.01.2020', (string) $data['days'][0]['date_html']);
-        $this->assertStringContainsString('start=' . gmmktime(0, 0, 0, 1, 12, 2020) . '&amp;end=' . gmmktime(23, 59, 50, 1, 18, 2020), (string) $data['title']);
+        $this->assertStringContainsString('start=' . gmmktime(0, 0, 0, 1, 12, 2020) . '&amp;end=' . gmmktime(23, 59, 59, 1, 18, 2020), (string) $data['title']);
         $this->assertStringContainsString('id="calendar-link"', (string) $data['navigation_links']);
         $this->assertCount(3, $data['icon_links']);
     }
@@ -260,10 +260,10 @@ final class DataBrowserFactoryTest extends TestCase
      */
     public static function weekBoundaryDates(): iterable
     {
-        yield 'Auckland Monday' => [Timezone::AUCKLAND, WeekStart::MONDAY, '2024-01-01', '2024-01-07 23:59:50', 1];
-        yield 'Los Angeles Monday' => [Timezone::LOS_ANGELES, WeekStart::MONDAY, '2023-12-25', '2023-12-31 23:59:50', 52];
-        yield 'Auckland Sunday' => [Timezone::AUCKLAND, WeekStart::SUNDAY, '2023-12-31', '2024-01-06 23:59:50', 1];
-        yield 'Los Angeles Sunday' => [Timezone::LOS_ANGELES, WeekStart::SUNDAY, '2023-12-31', '2024-01-06 23:59:50', 1];
+        yield 'Auckland Monday' => [Timezone::AUCKLAND, WeekStart::MONDAY, '2024-01-01', '2024-01-07 23:59:59', 1];
+        yield 'Los Angeles Monday' => [Timezone::LOS_ANGELES, WeekStart::MONDAY, '2023-12-25', '2023-12-31 23:59:59', 52];
+        yield 'Auckland Sunday' => [Timezone::AUCKLAND, WeekStart::SUNDAY, '2023-12-31', '2024-01-06 23:59:59', 1];
+        yield 'Los Angeles Sunday' => [Timezone::LOS_ANGELES, WeekStart::SUNDAY, '2023-12-31', '2024-01-06 23:59:59', 1];
     }
 
     private function account(int $timezone = Timezone::UTC): Account

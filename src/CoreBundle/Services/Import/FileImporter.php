@@ -29,7 +29,7 @@ class FileImporter implements LoggerAwareInterface
     use LoggerAwareTrait;
 
     /**
-     * @var FileTypeConverterInterface[]
+     * @var list<FileTypeConverterInterface>
      */
     protected array $Converter;
 
@@ -78,7 +78,7 @@ class FileImporter implements LoggerAwareInterface
     {
         return array_merge(
             array_keys(FileExtensionToParserMapping::MAPPING),
-            array_map(fn (FileTypeConverterInterface $converter) => $converter->getConvertibleFileExtension(), $this->Converter),
+            array_map(fn (FileTypeConverterInterface $converter): string => $converter->getConvertibleFileExtension(), $this->Converter),
             ['zip']
         );
     }

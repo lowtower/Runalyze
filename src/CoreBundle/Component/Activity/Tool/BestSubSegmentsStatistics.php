@@ -92,12 +92,12 @@ class BestSubSegmentsStatistics
         $num = $this->Trackdata->num();
         $time = $this->Trackdata->time();
         $distance = $this->Trackdata->distance();
-        $timeAsDeltas = $time;
-        $distanceAsDeltas = $distance;
+        $timeAsDeltas = [];
+        $distanceAsDeltas = [];
 
-        for ($i = 1; $i < $num; ++$i) {
-            $timeAsDeltas[$i] = $time[$i] - $time[$i - 1];
-            $distanceAsDeltas[$i] = $distance[$i] - $distance[$i - 1];
+        for ($i = 0; $i < $num; ++$i) {
+            $timeAsDeltas[$i] = (float) ($time[$i] ?? 0) - (float) ($time[$i - 1] ?? 0);
+            $distanceAsDeltas[$i] = (float) ($distance[$i] ?? 0) - (float) ($distance[$i - 1] ?? 0);
         }
 
         return [$timeAsDeltas, $distanceAsDeltas];

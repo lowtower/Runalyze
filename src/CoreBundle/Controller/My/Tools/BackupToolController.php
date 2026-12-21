@@ -83,7 +83,7 @@ class BackupToolController extends AbstractController
         $response->setContentDisposition(
             ResponseHeaderBag::DISPOSITION_ATTACHMENT,
             $filename,
-            iconv('UTF-8', 'ASCII//TRANSLIT', $filename)
+            (string) iconv('UTF-8', 'ASCII//TRANSLIT', $filename)
         );
 
         return $response;

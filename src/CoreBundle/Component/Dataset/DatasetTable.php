@@ -58,9 +58,9 @@ class DatasetTable
     }
 
     /**
-     * @param string|bool $icon optional icon instead of text
+     * @param string $icon optional icon instead of text
      */
-    public function codeForColumnLabels($icon = false): string
+    public function codeForColumnLabels(string $icon = ''): string
     {
         $Code = '';
         foreach ($this->ActiveKeys as $keyid) {

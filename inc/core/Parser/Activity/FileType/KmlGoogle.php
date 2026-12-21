@@ -6,6 +6,7 @@ use Runalyze\Import\Exception\UnsupportedFileException;
 use Runalyze\Parser\Activity\Common\AbstractSingleParser;
 use Runalyze\Parser\Activity\Common\Data\GpsDistanceCalculator;
 use Runalyze\Parser\Common\FileContentAwareParserInterface;
+use Runalyze\Parser\Common\NumericStringConverter;
 use Runalyze\Parser\Common\XmlParserTrait;
 
 class KmlGoogle extends AbstractSingleParser implements FileContentAwareParserInterface
@@ -69,9 +70,9 @@ class KmlGoogle extends AbstractSingleParser implements FileContentAwareParserIn
                         );
                     }
 
-                    $this->Container->ContinuousData->Latitude[] = $parts[1];
-                    $this->Container->ContinuousData->Longitude[] = $parts[0];
-                    $this->Container->ContinuousData->Altitude[] = ($num > 2) ? $parts[2] : null;
+                    $this->Container->ContinuousData->Latitude[] = NumericStringConverter::toNumber($parts[1]);
+                    $this->Container->ContinuousData->Longitude[] = NumericStringConverter::toNumber($parts[0]);
+                    $this->Container->ContinuousData->Altitude[] = ($num > 2) ? NumericStringConverter::toNumber($parts[2]) : null;
                     $this->Container->ContinuousData->Distance[] = $this->CurrentDistance;
 
                     $thisLineHasValidPoints = true;

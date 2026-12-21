@@ -42,7 +42,7 @@ final readonly class StatisticsFilterFactory
             self::ALL => $this->translator->trans('All'),
         ];
         foreach ($this->sportRepository->findAllFor($account) as $availableSport) {
-            $sports[$availableSport->getId()] = $availableSport->getName();
+            $sports[(int) $availableSport->getId()] = $availableSport->getName();
         }
 
         if (! isset($sports[$sport])) {

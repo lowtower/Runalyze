@@ -15,7 +15,7 @@ class InstallCommand extends Command
     protected ?Application $Application = null;
 
     /**
-     * @var array<mixed, array<string, string>>
+     * @var array<int, array{command: string, message: string, skip?: bool}>
      */
     protected array $Commands = [
         [

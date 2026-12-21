@@ -43,11 +43,11 @@ final class DataBrowserLinkerTest extends TestCase
         $monday = new DataBrowserLinker(weekStart: new WeekStart($translator, WeekStart::MONDAY));
 
         $this->assertStringContainsString(
-            '?start=' . LocalTime::fromString('2023-12-31 00:00:00')->getTimestamp() . '&amp;end=' . LocalTime::fromString('2024-01-06 23:59:50')->getTimestamp(),
+            '?start=' . LocalTime::fromString('2023-12-31 00:00:00')->getTimestamp() . '&amp;end=' . LocalTime::fromString('2024-01-06 23:59:59')->getTimestamp(),
             $sunday->weekLink('Week', $time, false)
         );
         $this->assertStringContainsString(
-            '?start=' . LocalTime::fromString('2024-01-01 00:00:00')->getTimestamp() . '&amp;end=' . LocalTime::fromString('2024-01-07 23:59:50')->getTimestamp(),
+            '?start=' . LocalTime::fromString('2024-01-01 00:00:00')->getTimestamp() . '&amp;end=' . LocalTime::fromString('2024-01-07 23:59:59')->getTimestamp(),
             $monday->weekLink('Week', $time, false)
         );
     }

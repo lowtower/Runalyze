@@ -88,7 +88,7 @@ class PluginConfRepository extends ServiceEntityRepository
             return [];
         }
 
-        return self::parseActivityIds($result);
+        return self::parseActivityIds((string) $result);
     }
 
     /**

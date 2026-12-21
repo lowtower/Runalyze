@@ -34,6 +34,9 @@ final class RestoreMigrationDatabasePrefixBindingPass implements CompilerPassInt
         }
     }
 
+    /**
+     * @param class-string $class
+     */
     private function constructorDeclaresDatabasePrefix(string $class): bool
     {
         $constructor = new ReflectionClass($class)->getConstructor();
