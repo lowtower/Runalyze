@@ -1,9 +1,13 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation;
 
+use Runalyze\Bundle\CoreBundle\Entity\Route;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Model\Trackdata\Climb\Climb;
+use Runalyze\Bundle\CoreBundle\Model\Trackdata\Climb\ClimbProfile;
 use Runalyze\Sports\ClimbQuantification\FietsIndex;
 use Runalyze\Sports\ClimbScore\ClimbScore;
 
@@ -28,12 +32,14 @@ class ClimbScoreCalculator
     {
         $score = new ClimbScore();
 
-        if ($activity->hasRoute() && $activity->hasTrackdata()) {
+        $route = $activity->getRoute();
+        $percentageFlat = $activity->getPercentageFlat();
+
+        if ($route instanceof Route && $activity->hasTrackdata() && $percentageFlat !== null) {
             $score->setScoreFromClassifiedClimbs(
                 $this->getFietsIndicesFor($activity),
-                $activity->getRoute()
-                    ->getDistance(),
-                $activity->getPercentageFlat()
+                $route->getDistance(),
+                $percentageFlat
             );
         }
 
@@ -54,11 +60,14 @@ class ClimbScoreCalculator
                 return 0.0;
             }
 
-            if ($climb->knowsClimbProfile()) {
-                return $this->fietsIndex->getScoreForProfile($climb->getClimbProfile()->getDistancesWithGradients(), $climb->getAltitudeAtTop());
+            $profile = $climb->getClimbProfile();
+            $altitudeAtTop = $climb->getAltitudeAtTop() ?? 0;
+
+            if ($profile instanceof ClimbProfile) {
+                return $this->fietsIndex->getScoreForProfile($profile->getDistancesWithGradients(), $altitudeAtTop);
             }
 
-            return $this->fietsIndex->getScoreFor($climb->getDistance(), $climb->getElevation(), (int) $climb->getAltitudeAtTop());
+            return $this->fietsIndex->getScoreFor($climb->getDistance(), $climb->getElevation(), $altitudeAtTop);
         }, $climbs->getElements());
     }
 }
