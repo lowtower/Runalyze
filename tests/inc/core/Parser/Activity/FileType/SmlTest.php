@@ -28,9 +28,9 @@ final class SmlTest extends AbstractActivityParserTestCase
 
         $this->assertEqualsWithDelta(0.100, $this->Container->ActivityData->Distance, 0.001);
         $this->assertEquals(3773, $this->Container->ActivityData->Duration);
-        $this->assertEquals(752, $this->Container->ActivityData->EnergyConsumption);
+        $this->assertSame(752, $this->Container->ActivityData->EnergyConsumption);
         $this->assertEqualsWithDelta(99, $this->Container->ActivityData->AvgHeartRate, 0.5);
-        $this->assertEquals(113, $this->Container->ActivityData->MaxHeartRate);
+        $this->assertSame(113, $this->Container->ActivityData->MaxHeartRate);
 
         $this->assertNotEmpty($this->Container->ContinuousData->Latitude);
         $this->assertNotEmpty($this->Container->ContinuousData->Longitude);
@@ -69,9 +69,9 @@ final class SmlTest extends AbstractActivityParserTestCase
 
         $this->assertEqualsWithDelta(6.060, $this->Container->ActivityData->Distance, 0.001);
         $this->assertEquals(3964, $this->Container->ActivityData->Duration);
-        $this->assertEquals(624, $this->Container->ActivityData->EnergyConsumption);
+        $this->assertSame(624, $this->Container->ActivityData->EnergyConsumption);
         $this->assertEqualsWithDelta(79, $this->Container->ActivityData->AvgHeartRate, 0.5);
-        $this->assertEquals(81, $this->Container->ActivityData->MaxHeartRate);
+        $this->assertSame(81, $this->Container->ActivityData->MaxHeartRate);
 
         $this->assertEqualsWithDelta(3.6, $this->Container->FitDetails->TrainingEffect, PHP_FLOAT_EPSILON);
 
@@ -92,6 +92,6 @@ final class SmlTest extends AbstractActivityParserTestCase
         $this->assertNotEmpty($this->Container->ContinuousData->HeartRate);
 
         $this->assertEqualsWithDelta(118, $this->Container->ActivityData->AvgHeartRate, 0.5);
-        $this->assertEquals(131, $this->Container->ActivityData->MaxHeartRate);
+        $this->assertSame(131, $this->Container->ActivityData->MaxHeartRate);
     }
 }

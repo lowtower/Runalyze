@@ -25,7 +25,7 @@ final class TrkTest extends AbstractActivityParserTestCase
         $this->parseFile($this->Parser, 'trk/minimal-example.trk');
 
         $this->assertSame('06-04-2015 15:37:38', LocalTime::date('d-m-Y H:i:s', $this->Container->Metadata->getTimestamp()));
-        $this->assertEquals(120, $this->Container->Metadata->getTimezoneOffset());
+        $this->assertSame(120, $this->Container->Metadata->getTimezoneOffset());
 
         $this->assertEquals(
             [0, 1, 2, 3, 4, 5, 6],
@@ -53,7 +53,7 @@ final class TrkTest extends AbstractActivityParserTestCase
         $this->parseFile($this->Parser, 'trk/with-pause.trk');
 
         $this->assertSame('12-04-2015 11:23:00', LocalTime::date('d-m-Y H:i:s', $this->Container->Metadata->getTimestamp()));
-        $this->assertEquals(120, $this->Container->Metadata->getTimezoneOffset());
+        $this->assertSame(120, $this->Container->Metadata->getTimezoneOffset());
 
         $this->assertEquals(range(0, 20), $this->Container->ContinuousData->Time);
         $this->assertEmpty($this->Container->ContinuousData->HeartRate);

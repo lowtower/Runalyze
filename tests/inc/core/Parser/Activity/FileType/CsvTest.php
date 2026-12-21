@@ -24,11 +24,11 @@ final class CsvTest extends AbstractActivityParserTestCase
         $this->parseFile($this->Parser, 'csv/Epson.csv');
 
         $this->assertSame('19-12-2014 16:35', LocalTime::date('d-m-Y H:i', $this->Container->Metadata->getTimestamp()));
-        $this->assertEquals(60, $this->Container->Metadata->getTimezoneOffset());
+        $this->assertSame(60, $this->Container->Metadata->getTimezoneOffset());
 
         $this->assertEquals(4648, $this->Container->ActivityData->Duration);
         $this->assertEqualsWithDelta(14.0, $this->Container->ActivityData->Distance, 0.01);
-        $this->assertEquals(1123, $this->Container->ActivityData->EnergyConsumption);
+        $this->assertSame(1123, $this->Container->ActivityData->EnergyConsumption);
         $this->assertEqualsWithDelta(169, $this->Container->ActivityData->AvgHeartRate, 2);
 
         $this->assertNotEmpty($this->Container->ContinuousData->Time);
