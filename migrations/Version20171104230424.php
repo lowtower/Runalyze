@@ -107,13 +107,15 @@ class Version20171104230424 extends AbstractMigration
     {
         $expectedSize = $trackData->hasTime() ? count($trackData->getTime()) : count($trackData->getDistance());
 
-        if ($trackData->hasTime()) {
-            if (min($trackData->getTime()) < 0) {
+        $time = $trackData->getTime();
+
+        if ($time !== null && $time !== []) {
+            if (min($time) < 0) {
                 $this->logMessage(sprintf('#%u: time array removed (negative time).', $trackData->getActivity()->getId()));
                 $trackData->setTime();
             } else {
                 $dataContainer = new ActivityDataContainer();
-                $dataContainer->ContinuousData->Time = $trackData->getTime();
+                $dataContainer->ContinuousData->Time = $time;
 
                 try {
                     $this->NegativeTimeStepFilter->filter($dataContainer, true);
@@ -146,8 +148,11 @@ class Version20171104230424 extends AbstractMigration
             try {
                 $this->NegativeDistanceStepFilter->filter($dataContainer, false);
 
-                if ($distance != $dataContainer->ContinuousData->Distance) {
-                    $trackData->setDistance($dataContainer->ContinuousData->Distance);
+                /** @var array<int, float|int|null> $filteredDistance */
+                $filteredDistance = $dataContainer->ContinuousData->Distance;
+
+                if ($distance != $filteredDistance) {
+                    $trackData->setDistance($filteredDistance);
                     $this->logMessage(sprintf('#%u: distance array fixed (negative distance step).', $trackData->getActivity()->getId()));
                 }
             } catch (InvalidDataException $e) {

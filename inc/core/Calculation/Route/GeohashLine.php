@@ -9,7 +9,7 @@ class GeohashLine
 {
     /**
      * @param array<int, string> $geolineHashes
-     * @return array<int, string>
+     * @return list<string>
      */
     public static function extend(array $geolineHashes): array
     {
@@ -28,7 +28,7 @@ class GeohashLine
 
     /**
      * @param array<int, string> $geolineHashes
-     * @return array<int, string>
+     * @return list<string>
      */
     public static function shorten(array $geolineHashes): array
     {

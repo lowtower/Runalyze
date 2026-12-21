@@ -28,7 +28,7 @@ final readonly class TagSelectionHandler
         $pluginId = StatisticsInstallation::requireId($account, $installation, TagStatisticsPresenter::KEY);
         $tags = [];
         foreach ($this->tagRepository->findAllFor($account) as $tag) {
-            $tags[$tag->getId()] = $tag->getTag();
+            $tags[(int) $tag->getId()] = $tag->getTag();
         }
 
         $configuration = $this->configurationStorage->loadForPlugins([$pluginId]);
