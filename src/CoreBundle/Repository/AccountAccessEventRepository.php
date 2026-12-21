@@ -29,7 +29,7 @@ class AccountAccessEventRepository extends ServiceEntityRepository
     {
         return $this->createQueryBuilder('event')
             ->select('event.action', 'event.actorId', 'event.createdAt', 'actor.username AS actorName')
-            ->leftJoin(Account::class, 'actor', Join::WITH, 'actor.id = event.actorId')
+            ->leftJoin(Account::class, 'actor', Join::ON, 'actor.id = event.actorId')
             ->where('event.accountId = :accountId')
             ->setParameter('accountId', $accountId)
             ->orderBy('event.createdAt', \SortDirection::Descending)
