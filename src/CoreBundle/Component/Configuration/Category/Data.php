@@ -4,11 +4,6 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Configuration\Category;
 
-use Runalyze\Configuration\Category\Data as LegacyData;
-
-/**
- * @extends AbstractCategory<LegacyData>
- */
 class Data extends AbstractCategory
 {
     /**
@@ -86,10 +81,5 @@ class Data extends AbstractCategory
     public function getMaximalTrimp(): int
     {
         return max(1, (int) $this->Variables['MAX_TRIMP']);
-    }
-
-    protected function getLegacyCategoryName(): string
-    {
-        return LegacyData::class;
     }
 }

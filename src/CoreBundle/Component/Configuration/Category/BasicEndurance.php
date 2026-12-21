@@ -7,9 +7,9 @@ namespace Runalyze\Bundle\CoreBundle\Component\Configuration\Category;
 use Runalyze\Configuration\Category\BasicEndurance as LegacyBasicEndurance;
 
 /**
- * @extends AbstractCategory<LegacyBasicEndurance>
+ * @extends AbstractFormCategory<LegacyBasicEndurance>
  */
-class BasicEndurance extends AbstractCategory
+class BasicEndurance extends AbstractFormCategory
 {
     /**
      * @var float [ml/kg/min]
