@@ -148,7 +148,7 @@ final readonly class TerrainChartFactory
             $this->trackData->xAxis($axisType, $distanceUnit),
             [[
                 ...$elevation['axis'],
-                ...$this->elevationLimits(min($values), max($values)),
+                ...($values === [] ? [] : $this->elevationLimits(min($values), max($values))),
             ]],
             $series,
             selection: true,
