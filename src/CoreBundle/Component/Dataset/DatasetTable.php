@@ -6,7 +6,6 @@ use HTML;
 use Icon;
 use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
 use Runalyze\Dataset\Keys;
-use Runalyze\Dataset\Keys\AbstractKey;
 use Runalyze\Model\Sport;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -33,7 +32,7 @@ class DatasetTable
     protected float $LastDistance = 0.0;
 
     /**
-     * @var array<int, AbstractKey>
+     * @var array<int, AbstractDatasetColumn>
      */
     private array $keys = [];
 
