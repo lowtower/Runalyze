@@ -144,7 +144,7 @@ class SportController extends AbstractController
     ], methods: ['GET', 'POST'])]
     public function deleteSportTypeAction(Request $request, int $id, #[CurrentUser] Account $account, ?TranslatorInterface $translator = null): RedirectResponse
     {
-        $token = $request->query->get('t') ?? $request->request->get('t');
+        $token = $request->query->getString('t', $request->request->getString('t'));
         if (! $this->isCsrfTokenValid('deleteSportType', $token)) {
             $this->addFlash('error', $translator->trans('Invalid token.'));
 
@@ -262,7 +262,7 @@ class SportController extends AbstractController
     ], methods: ['GET', 'POST'])]
     public function sportDeleteAction(Request $request, int $id, #[CurrentUser] Account $account, ?TranslatorInterface $translator = null): RedirectResponse
     {
-        $token = $request->query->get('t') ?? $request->request->get('t');
+        $token = $request->query->getString('t', $request->request->getString('t'));
         if (! $this->isCsrfTokenValid('deleteSport', $token)) {
             $this->addFlash('error', $translator->trans('Invalid token.'));
 

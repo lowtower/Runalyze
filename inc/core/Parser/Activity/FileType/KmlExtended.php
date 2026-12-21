@@ -5,6 +5,7 @@ namespace Runalyze\Parser\Activity\FileType;
 use Runalyze\Parser\Activity\Common\AbstractSingleParser;
 use Runalyze\Parser\Activity\Common\Data\Pause\Pause;
 use Runalyze\Parser\Common\FileContentAwareParserInterface;
+use Runalyze\Parser\Common\NumericStringConverter;
 use Runalyze\Parser\Common\XmlParserTrait;
 use SimpleXMLElement;
 
@@ -58,9 +59,9 @@ class KmlExtended extends AbstractSingleParser implements FileContentAwareParser
             $num = count($parts);
 
             if (($num === 3 || $num === 2) && ($parts[0] != 0.0 || $parts[1] != 0.0)) {
-                $this->Container->ContinuousData->Latitude[] = $parts[1];
-                $this->Container->ContinuousData->Longitude[] = $parts[0];
-                $this->Container->ContinuousData->Altitude[] = ($num > 2) ? $parts[2] : null;
+                $this->Container->ContinuousData->Latitude[] = NumericStringConverter::toNumber($parts[1]);
+                $this->Container->ContinuousData->Longitude[] = NumericStringConverter::toNumber($parts[0]);
+                $this->Container->ContinuousData->Altitude[] = ($num > 2) ? NumericStringConverter::toNumber($parts[2]) : null;
             }
         }
     }

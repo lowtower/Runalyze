@@ -303,7 +303,7 @@ final class DataBrowserSharedTest extends KernelTestCase
         $this->assertCount(2, $data['days']);
         $this->assertStringStartsWith('16.01.', (string) $data['days'][0]['date_html']);
         $this->assertStringStartsWith('15.01.', (string) $data['days'][1]['date_html']);
-        $this->assertStringContainsString('start=' . $query['start'] . '&amp;end=' . ($query['end'] - 9), (string) $data['title']);
+        $this->assertStringContainsString('start=' . $query['start'] . '&amp;end=' . $query['end'], (string) $data['title']);
     }
 
     public function testDatasetMetadataRemainsWithItsContextAcrossAccounts(): void

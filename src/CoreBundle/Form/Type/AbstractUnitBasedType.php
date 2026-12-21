@@ -67,7 +67,7 @@ abstract class AbstractUnitBasedType extends AbstractType implements DataTransfo
             $this->ViewPrecision,
             min(
                 $this->MaxViewPrecision,
-                strlen(substr(strrchr((string) $value, '.'), 1))
+                strlen(substr((string) strrchr((string) $value, '.'), 1))
             )
         );
     }
@@ -78,7 +78,7 @@ abstract class AbstractUnitBasedType extends AbstractType implements DataTransfo
             return null;
         }
 
-        $value = $this->getUnit()->toBaseUnit((float) str_replace(',', '.', $value));
+        $value = $this->getUnit()->toBaseUnit((float) str_replace(',', '.', (string) $value));
 
         return $this->ModelPrecision === null ? $value : round($value, $this->ModelPrecision);
     }

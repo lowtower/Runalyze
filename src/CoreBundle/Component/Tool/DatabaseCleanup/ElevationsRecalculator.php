@@ -8,6 +8,7 @@ use Doctrine\DBAL\Result;
 use Doctrine\DBAL\Statement;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ElevationProfileCalculator;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Category\ActivityView;
+use Runalyze\Parser\Common\NumericStringConverter;
 
 class ElevationsRecalculator
 {
@@ -35,7 +36,7 @@ class ElevationsRecalculator
             $Update = $this->prepareUpdate();
 
             while (($Data = $Query->fetchAssociative()) !== false) {
-                $Elevation = \Runalyze\Model\Entity::explode($Data['elevations']);
+                $Elevation = NumericStringConverter::toNumbers(\Runalyze\Model\Entity::explode($Data['elevations']));
                 $Calculator = new ElevationProfileCalculator($Elevation, $method, $threshold);
                 $Calculator->calculate();
 

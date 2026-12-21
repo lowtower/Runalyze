@@ -59,11 +59,11 @@ class TagRepository extends ServiceEntityRepository
             ->getQuery()
             ->getArrayResult();
 
-        return array_map(static fn (array $row): array => [
+        return array_values(array_map(static fn (array $row): array => [
             'id' => (int) $row['id'],
             'tag' => (string) $row['tag'],
             'usage_count' => (int) $row['usage_count'],
-        ], $results);
+        ], $results));
     }
 
     /**

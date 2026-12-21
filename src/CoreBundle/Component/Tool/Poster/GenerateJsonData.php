@@ -3,6 +3,7 @@
 namespace Runalyze\Bundle\CoreBundle\Component\Tool\Poster;
 
 use Doctrine\ORM\Query;
+use JsonException;
 use LogicException;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
@@ -35,6 +36,9 @@ class GenerateJsonData
         return $this->projectDir . '/var/tmp/' . $this->Directory;
     }
 
+    /**
+     * @throws JsonException if an activity cannot be encoded
+     */
     public function createJsonFilesFor(Account $account, Sport $sport, int $year): void
     {
         $this->deleteGeneratedFiles();
@@ -53,7 +57,7 @@ class GenerateJsonData
                 'length' => 1000.0 * (float) $data['distance'],
                 'segments' => $this->getSegmentsFor($data['geohashes'], $data['distance']),
             ];
-            $filesystem->dumpFile($this->getPathToJsonFiles() . '/' . date('Y-m-d-His', $data['time']) . '.json', json_encode($json));
+            $filesystem->dumpFile($this->getPathToJsonFiles() . '/' . date('Y-m-d-His', $data['time']) . '.json', json_encode($json, JSON_THROW_ON_ERROR));
         }
 
         $this->listSpecialFiles($account, $sport, $year);
@@ -94,7 +98,7 @@ class GenerateJsonData
             }
         }
 
-        return $segments;
+        return array_values($segments);
     }
 
     protected function listSpecialFiles(Account $account, Sport $sport, int $year): void
@@ -105,7 +109,7 @@ class GenerateJsonData
             $argument = '';
 
             foreach ($races as $race) {
-                $argument .= ' --special ' . date('Y-m-d-His', $race['time']) . '.json';
+                $argument .= ' --special ' . date('Y-m-d-His', (int) $race['time']) . '.json';
             }
 
             $filesystem = new Filesystem();

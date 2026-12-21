@@ -112,7 +112,7 @@ final readonly class PaceChartFactory
                 $gap = $trackdata->pace();
 
                 foreach ($gap as $index => &$value) {
-                    $value *= $algorithm->getTimeFactor($gradient[$index] / 100.0);
+                    $value = (float) $value * $algorithm->getTimeFactor($gradient[$index] / 100.0);
                 }
 
                 unset($value);

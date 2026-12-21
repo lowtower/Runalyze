@@ -146,8 +146,8 @@ class GpxTrack extends AbstractSingleParser
             $lat = round((float) $point['lat'], 7);
             $lon = round((float) $point['lon'], 7);
         } elseif ($this->Container->ContinuousData->Latitude !== []) {
-            $lat = end($this->Container->ContinuousData->Latitude);
-            $lon = end($this->Container->ContinuousData->Longitude);
+            $lat = array_last($this->Container->ContinuousData->Latitude);
+            $lon = array_last($this->Container->ContinuousData->Longitude);
         } else {
             return;
         }

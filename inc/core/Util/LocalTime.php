@@ -109,7 +109,7 @@ class LocalTime extends DateTime
     {
         $date = $this->startOfWeek($weekStart);
         $date->add(new DateInterval('P6D'));
-        $date->setTime(23, 59, 50);
+        $date->setTime(23, 59, 59);
 
         return $date;
     }

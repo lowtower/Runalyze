@@ -124,7 +124,7 @@ final readonly class ElevationStatisticsPresenter implements StatisticsInterface
             'id' => (int) $row['id'],
             'date' => $date->format('d.m.Y'),
             'weekStart' => $weekStart->getTimestamp(),
-            'weekEnd' => $weekStart->modify('+6 days')->setTime(23, 59, 50)->getTimestamp(),
+            'weekEnd' => $weekStart->modify('+6 days')->setTime(23, 59, 59)->getTimestamp(),
             'sportName' => $row['sportName'] ?? '',
             'sportIcon' => $row['sportIcon'] ?? '',
             'duration' => (float) ($row['duration'] ?? 0),
