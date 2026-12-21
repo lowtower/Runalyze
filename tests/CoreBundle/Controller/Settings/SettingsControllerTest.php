@@ -678,6 +678,7 @@ final class SettingsControllerTest extends AbstractFixturesAwareWebTestCase
         $configuration = self::getContainer()->get(ConfRepository::class);
         $configuration->updateOrInsert($account, 'general', 'HEART_RATE_UNIT', 'bpm');
         $configuration->updateOrInsert($account, 'general', 'DISTANCE_UNIT_SYSTEM', 'metric');
+        $configuration->updateOrInsert($account, 'data', 'VO2MAX_FORM', '42.75');
 
         $script = <<<'PHP_WRAP'
         use App\Kernel;
@@ -726,6 +727,8 @@ final class SettingsControllerTest extends AbstractFixturesAwareWebTestCase
             Assert::assertSame('10.000m', $examples[Keys::DISTANCE]);
             Assert::assertStringContainsString('186', $examples[Keys::HEARTRATE_AVG]);
             Assert::assertStringContainsString('bpm', $examples[Keys::HEARTRATE_AVG]);
+            Assert::assertSame('7', $examples[Keys::RPE]);
+            Assert::assertSame('43.00', $examples[Keys::FIT_VO2MAX_ESTIMATE]);
             Assert::assertSame('#cold-preview', $examples[Keys::TAGS]);
             Assert::assertStringNotContainsString('foreign-preview', $page->filter('#conf-tab-dataset')->text());
             Assert::assertCount(1, $page->filter('#conf-tab-dataset tbody i.fa-cubes'));
