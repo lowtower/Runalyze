@@ -8,17 +8,16 @@ use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Services\SystemHealthProvider;
 use RuntimeException;
+use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
+use Symfony\Component\Messenger\Transport\Receiver\MessageCountAwareInterface;
+use Symfony\Component\Messenger\Transport\TransportInterface;
 
 #[\PHPUnit\Framework\Attributes\Group('default')]
 final class SystemHealthProviderTest extends TestCase
 {
     public function testStatusContainsOnlyOperationalSummaryValues(): void
     {
-        $connection = $this->createMock(Connection::class);
-        $connection->expects($this->exactly(2))
-            ->method('fetchOne')
-            ->willReturnCallback(static fn (string $query): int|string => str_contains($query, 'COUNT(*)') ? '3' : 1);
-        $provider = new SystemHealthProvider($connection, '5.0.0', true);
+        $provider = new SystemHealthProvider($this->availableDatabase(), $this->failedTransport(3), '5.0.0', true);
 
         $this->assertSame([
             'version' => '5.0.0',
@@ -30,9 +29,11 @@ final class SystemHealthProviderTest extends TestCase
 
     public function testDatabaseFailureIsReportedWithoutErrorDetails(): void
     {
-        $connection = $this->createMock(Connection::class);
+        $connection = $this->createStub(Connection::class);
         $connection->method('fetchOne')->willThrowException(new RuntimeException('secret database details'));
-        $provider = new SystemHealthProvider($connection, '5.0.0', false);
+        $failedTransport = $this->createMock(CountableTransport::class);
+        $failedTransport->expects($this->never())->method('getMessageCount');
+        $provider = new SystemHealthProvider($connection, $failedTransport, '5.0.0', false);
 
         $this->assertSame([
             'version' => '5.0.0',
@@ -42,32 +43,39 @@ final class SystemHealthProviderTest extends TestCase
         ], $provider->getStatus());
     }
 
-    public function testNonNumericFailedJobCountIsReportedAsUnavailable(): void
+    public function testFailedTransportWithoutMessageCountIsReportedAsUnavailable(): void
     {
-        $connection = $this->createMock(Connection::class);
-        $connection->method('fetchOne')->willReturnCallback(
-            static fn (string $query): string => str_contains($query, 'COUNT(*)') ? 'unknown' : '1'
-        );
-        $provider = new SystemHealthProvider($connection, '5.0.0', true);
-
-        $this->assertNull($provider->getStatus()['failedJobs']);
-    }
-
-    public function testMissingFailedTransportIsReportedAsUnavailable(): void
-    {
-        $connection = $this->createMock(Connection::class);
-        $connection->method('fetchOne')->willReturnCallback(
-            static function (string $query): int {
-                if (str_contains($query, 'COUNT(*)')) {
-                    throw new RuntimeException('missing table');
-                }
-
-                return 1;
-            }
-        );
-        $provider = new SystemHealthProvider($connection, '5.0.0', true);
+        $provider = new SystemHealthProvider($this->availableDatabase(), new InMemoryTransport(), '5.0.0', true);
 
         $this->assertTrue($provider->getStatus()['databaseAvailable']);
         $this->assertNull($provider->getStatus()['failedJobs']);
     }
+
+    public function testUnreadableFailedTransportIsReportedAsUnavailable(): void
+    {
+        $failedTransport = $this->createStub(CountableTransport::class);
+        $failedTransport->method('getMessageCount')->willThrowException(new RuntimeException('missing table'));
+        $provider = new SystemHealthProvider($this->availableDatabase(), $failedTransport, '5.0.0', true);
+
+        $this->assertTrue($provider->getStatus()['databaseAvailable']);
+        $this->assertNull($provider->getStatus()['failedJobs']);
+    }
+
+    private function availableDatabase(): Connection
+    {
+        $connection = $this->createStub(Connection::class);
+        $connection->method('fetchOne')->willReturn(1);
+
+        return $connection;
+    }
+
+    private function failedTransport(int $count): CountableTransport
+    {
+        $failedTransport = $this->createStub(CountableTransport::class);
+        $failedTransport->method('getMessageCount')->willReturn($count);
+
+        return $failedTransport;
+    }
 }
+
+interface CountableTransport extends TransportInterface, MessageCountAwareInterface {}

@@ -6,12 +6,16 @@ namespace Runalyze\Bundle\CoreBundle\Services;
 
 use Doctrine\DBAL\Connection;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\Messenger\Transport\Receiver\MessageCountAwareInterface;
+use Symfony\Component\Messenger\Transport\TransportInterface;
 use Throwable;
 
 final readonly class SystemHealthProvider
 {
     public function __construct(
         private Connection $connection,
+        #[Autowire(service: 'messenger.transport.failed')]
+        private TransportInterface $failedTransport,
         #[Autowire(param: 'RUNALYZE_VERSION')]
         private string $version,
         #[Autowire(param: 'app.user_can_register')]
@@ -44,17 +48,17 @@ final readonly class SystemHealthProvider
         }
     }
 
+    /**
+     * Asks the configured failure transport, so its DSN, table and queue name stay in messenger.php.
+     */
     private function readFailedJobs(): ?int
     {
-        try {
-            $count = $this->connection->fetchOne(
-                'SELECT COUNT(*) FROM messenger_messages WHERE queue_name = :queue',
-                [
-                    'queue' => 'failed',
-                ]
-            );
+        if (! $this->failedTransport instanceof MessageCountAwareInterface) {
+            return null;
+        }
 
-            return is_numeric($count) ? (int) $count : null;
+        try {
+            return $this->failedTransport->getMessageCount();
         } catch (Throwable) {
             return null;
         }
