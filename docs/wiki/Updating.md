@@ -2,7 +2,7 @@
 
 Use this procedure for a bundle installation with unchanged service layout, database and Redis images, and private settings. For infrastructure changes, plan a separate migration. Never run the fresh installer against existing data.
 
-1. Keep the current bundle and private configuration. [Verify the candidate](Installation.md) in a separate directory and review the [changelog](../../CHANGELOG.md).
+1. Keep the current bundle and private configuration. [Verify the candidate](Release-Bundle.md) in a separate directory and review the [changelog](../../CHANGELOG.md).
 2. Rehearse the upgrade and [recovery](Backup-and-Restore.md) on an isolated copy. Schedule downtime, stop external writers and automated restarts, and block traffic.
 3. Read the [controlled upgrade instructions](../../docker/release/README.md#controlled-application-upgrade) for your version. From the **candidate** directory, substitute the actual current directory, private file, existing project name and backup directory.
 
