@@ -6,6 +6,7 @@ namespace Runalyze\Plugins\Statistics\Statistiken\Tests;
 
 use DateTimeImmutable;
 use LogicException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Dataset;
@@ -38,6 +39,47 @@ final class SummaryTableProviderTest extends AbstractFixturesAwareWebTestCase
 
         $private = $tables->years($owner, $sportId);
         $this->assertSame(['color:red;', 'font-weight:bold;'], array_column(array_last($private['rows'])['cells'], 'style'));
+    }
+
+    #[DataProvider('provideKeysWithLeftAndRightColumns')]
+    public function testYearsAverageKeysWithLeftAndRightColumns(int $keyId): void
+    {
+        $account = $this->getDefaultAccount();
+        $manager = $this->getEntityManager();
+        $manager->persist(new Dataset()->setAccount($account)->setKeyId($keyId));
+
+        foreach ([2, 4] as $value) {
+            $manager->persist(
+                $this->getActivityForDefaultAccount(strtotime('2023-06-15 UTC'), 3600)
+                    ->setAvgImpactGsLeft($value)
+                    ->setAvgImpactGsRight($value + 4)
+                    ->setAvgBrakingGsLeft($value)
+                    ->setAvgBrakingGsRight($value + 4)
+                    ->setAvgFootstrikeTypeLeft($value)
+                    ->setAvgFootstrikeTypeRight($value + 4)
+                    ->setAvgPronationExcursionLeft($value)
+                    ->setAvgPronationExcursionRight($value + 4)
+            );
+        }
+
+        $manager->flush();
+
+        $table = self::getContainer()->get(SummaryTableProvider::class)->years($account, null);
+        $cells = array_last($table['rows'])['cells'];
+
+        $this->assertCount(1, $cells);
+        $this->assertMatchesRegularExpression('/3(\.0)?\D+7(\.0)?/', strip_tags((string) $cells[0]['html']));
+    }
+
+    /**
+     * @return iterable<string, array{int}>
+     */
+    public static function provideKeysWithLeftAndRightColumns(): iterable
+    {
+        yield 'impact Gs' => [Keys::AVG_IMPACT_GS];
+        yield 'braking Gs' => [Keys::AVG_BRAKING_GS];
+        yield 'footstrike type' => [Keys::AVG_FOOTSTRIKE_TYPE];
+        yield 'pronation excursion' => [Keys::AVG_PRONATION_EXCURSION];
     }
 
     public function testFirstYearAveragesStartOnTheFirstActivityDay(): void
