@@ -2,18 +2,19 @@
 
 declare(strict_types=1);
 
-namespace Runalyze\View\Activity;
+namespace Runalyze\Bundle\CoreBundle\Tests\Component\Activity;
 
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityLinker;
 use Runalyze\Model\Activity;
 use Runalyze\Tests\Fake\FakeTranslator;
 
 #[\PHPUnit\Framework\Attributes\Group('default')]
-final class LinkerTest extends \PHPUnit\Framework\TestCase
+final class ActivityLinkerTest extends \PHPUnit\Framework\TestCase
 {
     public function testWeekLink(): void
     {
         $translator = new FakeTranslator();
-        $linker = new Linker(new Activity\Entity([
+        $linker = new ActivityLinker(new Activity\Entity([
             'time' => mktime(12, 0, 0, 9, 17, 2015),
         ], $translator));
         $start = gmmktime(0, 0, 0, 9, 14, 2015);
@@ -24,7 +25,7 @@ final class LinkerTest extends \PHPUnit\Framework\TestCase
 
     public function testLinkRendersActivityNavigation(): void
     {
-        $linker = new Linker(new Activity\Entity([
+        $linker = new ActivityLinker(new Activity\Entity([
             'id' => 42,
         ], new FakeTranslator()));
 
@@ -35,7 +36,7 @@ final class LinkerTest extends \PHPUnit\Framework\TestCase
     {
         $this->assertSame(
             '<a data-size="small" class="window" href="activity/42/edit"><i></i></a>',
-            Linker::editLink(42, '<i></i>')
+            ActivityLinker::editLink(42, '<i></i>')
         );
     }
 
@@ -43,13 +44,13 @@ final class LinkerTest extends \PHPUnit\Framework\TestCase
     {
         $this->assertSame(
             '<a data-size="small" class="window custom &quot;class&quot;" id="edit &quot;id&quot;" href="activity/42/edit">Edit</a>',
-            Linker::editLink(42, 'Edit', 'edit "id"', 'custom "class"')
+            ActivityLinker::editLink(42, 'Edit', 'edit "id"', 'custom "class"')
         );
     }
 
     public function testEditUrlBuildsPathFromActivityId(): void
     {
-        $Linker = new Linker(new Activity\Entity([
+        $Linker = new ActivityLinker(new Activity\Entity([
             'id' => 42,
         ], new FakeTranslator()));
 
@@ -58,7 +59,7 @@ final class LinkerTest extends \PHPUnit\Framework\TestCase
 
     public function testUrlToElevationCorrectionBuildsPathFromActivityId(): void
     {
-        $Linker = new Linker(new Activity\Entity([
+        $Linker = new ActivityLinker(new Activity\Entity([
             'id' => 42,
         ], new FakeTranslator()));
 
@@ -67,7 +68,7 @@ final class LinkerTest extends \PHPUnit\Framework\TestCase
 
     public function testUrlToClimbScoreBuildsPathFromActivityId(): void
     {
-        $Linker = new Linker(new Activity\Entity([
+        $Linker = new ActivityLinker(new Activity\Entity([
             'id' => 42,
         ], new FakeTranslator()));
 
@@ -76,7 +77,7 @@ final class LinkerTest extends \PHPUnit\Framework\TestCase
 
     public function testUrlToElevationInfoBuildsPathWithoutQueryStringByDefault(): void
     {
-        $Linker = new Linker(new Activity\Entity([
+        $Linker = new ActivityLinker(new Activity\Entity([
             'id' => 42,
         ], new FakeTranslator()));
 
@@ -85,7 +86,7 @@ final class LinkerTest extends \PHPUnit\Framework\TestCase
 
     public function testUrlToElevationInfoAppendsQueryStringWhenDataIsGiven(): void
     {
-        $Linker = new Linker(new Activity\Entity([
+        $Linker = new ActivityLinker(new Activity\Entity([
             'id' => 42,
         ], new FakeTranslator()));
 
@@ -94,7 +95,7 @@ final class LinkerTest extends \PHPUnit\Framework\TestCase
 
     public function testUrlToVO2maxinfoBuildsPathWithoutQueryStringByDefault(): void
     {
-        $Linker = new Linker(new Activity\Entity([
+        $Linker = new ActivityLinker(new Activity\Entity([
             'id' => 42,
         ], new FakeTranslator()));
 
@@ -103,7 +104,7 @@ final class LinkerTest extends \PHPUnit\Framework\TestCase
 
     public function testUrlToVO2maxinfoAppendsQueryStringWhenDataIsGiven(): void
     {
-        $Linker = new Linker(new Activity\Entity([
+        $Linker = new ActivityLinker(new Activity\Entity([
             'id' => 42,
         ], new FakeTranslator()));
 
@@ -112,7 +113,7 @@ final class LinkerTest extends \PHPUnit\Framework\TestCase
 
     public function testUrlToRoundsInfoBuildsPathWithoutQueryStringByDefault(): void
     {
-        $Linker = new Linker(new Activity\Entity([
+        $Linker = new ActivityLinker(new Activity\Entity([
             'id' => 42,
         ], new FakeTranslator()));
 
@@ -121,7 +122,7 @@ final class LinkerTest extends \PHPUnit\Framework\TestCase
 
     public function testUrlToRoundsInfoAppendsQueryStringWhenDataIsGiven(): void
     {
-        $Linker = new Linker(new Activity\Entity([
+        $Linker = new ActivityLinker(new Activity\Entity([
             'id' => 42,
         ], new FakeTranslator()));
 
