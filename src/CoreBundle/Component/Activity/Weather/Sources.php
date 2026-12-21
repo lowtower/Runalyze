@@ -12,6 +12,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * Enum for weather sources and their internal ids
  *
  * @author Hannes Christiansen
+ *
+ * @extends AbstractEnum<int>
  */
 final class Sources extends AbstractEnum
 {

@@ -125,7 +125,7 @@ class BSplineInterpolation
 
     /**
      * @param array<int, float|int>|float|int $t
-     * @return array<int, array<int, float|int>|float|int>|float|int
+     * @return ($t is array ? array<int, array<int, float|int>|float|int> : array<int, float|int>|float|int)
      */
     public function evaluateAt($t): array|int|float
     {

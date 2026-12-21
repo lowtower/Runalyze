@@ -246,7 +246,7 @@ class DefaultController extends AbstractPluginsAwareController
         $numDistance = (float) $this->trainingRepository->getAmountOfLoggedKilometers();
 
         return [
-            'user' => (int) $numUser,
+            'user' => $numUser,
             'distance' => new Distance($this->translator, $numDistance, $this->configurationManager->getList()->getGeneral()->getDistanceUnitSystem())->string(),
         ];
     }
