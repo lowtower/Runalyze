@@ -14,11 +14,11 @@ use ReflectionMethod;
 use Runalyze\Bundle\CoreBundle\Entity\Route;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Services\OverpassClient;
+use Runalyze\Bundle\CoreBundle\Services\RouteNameEvaluation\OsmCsvData;
+use Runalyze\Bundle\CoreBundle\Services\RouteNameEvaluation\OsmCsvDataCollection;
+use Runalyze\Bundle\CoreBundle\Services\RouteNameEvaluation\RouteNameEvalOsm;
+use Runalyze\Bundle\CoreBundle\Services\RouteNameEvaluation\RouteNameEvalResult;
 use Runalyze\Profile\Sport\SportProfile;
-use Runalyze\Service\RouteNameEvaluation\OsmCsvData;
-use Runalyze\Service\RouteNameEvaluation\OsmCsvDataCollection;
-use Runalyze\Service\RouteNameEvaluation\RouteNameEvalOsm;
-use Runalyze\Service\RouteNameEvaluation\RouteNameEvalResult;
 use RuntimeException;
 use Stringable;
 use Symfony\Component\Clock\MockClock;
@@ -186,7 +186,7 @@ final class RouteNameEvalOsmTest extends TestCase
         $this->arrangeCategoryNames($peaks, $places, $huts, $ways, $infos);
 
         $result = $this->underTest->createResult($this->getSportRunning(), $this->coll);
-        $this->assertInstanceOf(\Runalyze\Service\RouteNameEvaluation\RouteNameEvalResult::class, $result);
+        $this->assertInstanceOf(\Runalyze\Bundle\CoreBundle\Services\RouteNameEvaluation\RouteNameEvalResult::class, $result);
 
         $this->assertSame($expectedNames, $result->getNames());
         $this->assertSame($expectedNotes, $result->getNotes());
@@ -246,13 +246,13 @@ final class RouteNameEvalOsmTest extends TestCase
         $this->arrangeCategoryNames([], ['aplace'], ['ahut'], [], []);
 
         $runningResult = $this->underTest->createResult($this->getSportRunning(), $this->coll);
-        $this->assertInstanceOf(\Runalyze\Service\RouteNameEvaluation\RouteNameEvalResult::class, $runningResult);
+        $this->assertInstanceOf(\Runalyze\Bundle\CoreBundle\Services\RouteNameEvaluation\RouteNameEvalResult::class, $runningResult);
 
         $this->assertSame('aplace', $runningResult->getNames());
         $this->assertSame("Verpflegung: ahut\n", $runningResult->getNotes());
 
         $mountainResult = $this->underTest->createResult($this->getSportMountain(), $this->coll);
-        $this->assertInstanceOf(\Runalyze\Service\RouteNameEvaluation\RouteNameEvalResult::class, $mountainResult);
+        $this->assertInstanceOf(\Runalyze\Bundle\CoreBundle\Services\RouteNameEvaluation\RouteNameEvalResult::class, $mountainResult);
 
         $this->assertSame('aplace - ahut', $mountainResult->getNames());
         $this->assertSame('', $mountainResult->getNotes());

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Runalyze\Service\RouteNameEvaluation;
+namespace Runalyze\Bundle\CoreBundle\Services\RouteNameEvaluation;
 
 use Runalyze\Bundle\CoreBundle\Entity\Route;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;

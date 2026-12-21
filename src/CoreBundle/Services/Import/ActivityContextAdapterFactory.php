@@ -8,21 +8,16 @@ use Psr\Log\LoggerInterface;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityContextAdapter;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
-use Runalyze\Service\RouteNameEvaluation\RouteNameEval;
-use Runalyze\Service\RouteNameEvaluation\RouteNameEvalFactory;
+use Runalyze\Bundle\CoreBundle\Services\RouteNameEvaluation\RouteNameEval;
 
 class ActivityContextAdapterFactory
 {
-    protected RouteNameEval $RouteNameEval;
-
     public function __construct(
         protected WeatherForecast $WeatherForecast,
         protected TrainingRepository $TrainingRepository,
-        RouteNameEvalFactory $routeNameEvalFactory,
+        private readonly RouteNameEval $routeNameEval,
         protected ?LoggerInterface $logger = null
-    ) {
-        $this->RouteNameEval = $routeNameEvalFactory->getInstance();
-    }
+    ) {}
 
     public function getAdapterFor(ActivityContext $context): ActivityContextAdapter
     {
@@ -30,7 +25,7 @@ class ActivityContextAdapterFactory
             $context,
             $this->WeatherForecast,
             $this->TrainingRepository,
-            $this->RouteNameEval,
+            $this->routeNameEval,
             $this->logger
         );
     }

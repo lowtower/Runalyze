@@ -1,6 +1,6 @@
 <?php
 
-namespace Runalyze\Service\RouteNameEvaluation;
+namespace Runalyze\Bundle\CoreBundle\Services\RouteNameEvaluation;
 
 use League\Geotools\Geohash\Geohash;
 use Monolog\Attribute\WithMonologChannel;
