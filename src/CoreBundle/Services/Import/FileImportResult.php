@@ -3,6 +3,7 @@
 namespace Runalyze\Bundle\CoreBundle\Services\Import;
 
 use Exception;
+use OutOfBoundsException;
 use Runalyze\Import\Exception\ParserException;
 use Runalyze\Parser\Activity\Common\Data\ActivityDataContainer;
 
@@ -20,15 +21,20 @@ class FileImportResult
     ) {}
 
     /**
-     * @return ActivityDataContainer|ActivityDataContainer[]
+     * @return ActivityDataContainer[]
      */
-    public function getContainer(?int $index = null): ActivityDataContainer|array
+    public function getContainers(): array
     {
-        if ($index !== null && isset($this->Container[$index])) {
-            return $this->Container[$index];
-        }
-
         return $this->Container;
+    }
+
+    /**
+     * @throws OutOfBoundsException
+     */
+    public function getContainer(int $index): ActivityDataContainer
+    {
+        return $this->Container[$index]
+            ?? throw new OutOfBoundsException(sprintf('Import result has no activity with index %d.', $index));
     }
 
     public function getNumberOfActivities(): int

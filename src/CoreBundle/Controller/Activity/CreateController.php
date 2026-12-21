@@ -153,7 +153,7 @@ class CreateController extends AbstractController
     private function findFirstActivityDataContainer(FileImportResultCollection $results): ActivityDataContainer
     {
         foreach ($results as $result) {
-            foreach ($result->getContainer() as $container) {
+            foreach ($result->getContainers() as $container) {
                 return $container;
             }
         }
@@ -186,7 +186,7 @@ class CreateController extends AbstractController
             if ($result->isFailed()) {
                 $errors[] = sprintf('%s: %s', basename($result->getOriginalFileName()), $result->getException()->getMessage());
             } else {
-                foreach ($result->getContainer() as $container) {
+                foreach ($result->getContainers() as $container) {
                     $activity = $this->containerToActivity($container, $account);
                     $activity->getAdapter()->setActivityIdIfEmpty();
                     $previews[] = new ActivityPreview($activity, $this->trainingRepository->isPossibleDuplicate($activity));

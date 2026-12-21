@@ -7,6 +7,7 @@ use Runalyze\Parser\Activity\Common\AbstractSingleParser;
 use Runalyze\Parser\Activity\Common\Data\Round\Round;
 use Runalyze\Parser\Activity\Common\StrtotimeWithLocalTimezoneOffsetTrait;
 use Runalyze\Parser\Common\FileContentAwareParserInterface;
+use Runalyze\Parser\Common\NumericStringConverter;
 use Runalyze\Parser\Common\XmlParserTrait;
 use SimpleXMLElement;
 
@@ -142,12 +143,15 @@ class XmlSuunto extends AbstractSingleParser implements FileContentAwareParserIn
     }
 
     /**
-     * @return list<string>
+     * @return list<float|int> [ms]
      */
     protected function getRRIntervals(): array
     {
         if (property_exists($this->Xml, 'R-R') && ! empty($this->Xml->{'R-R'}->Data)) {
-            return explode(' ', (string) $this->Xml->{'R-R'}->Data);
+            return array_values(array_filter(
+                NumericStringConverter::toNumbers(explode(' ', (string) $this->Xml->{'R-R'}->Data)),
+                static fn (float|int|null $interval): bool => $interval !== null
+            ));
         }
 
         return [];
@@ -296,7 +300,7 @@ class XmlSuunto extends AbstractSingleParser implements FileContentAwareParserIn
                 $hr = null;
             }
         } else {
-            $hr = $this->getCurrentValueOf($this->Container->ContinuousData->HeartRate);
+            $hr = array_last($this->Container->ContinuousData->HeartRate);
         }
 
         $this->Container->ContinuousData->Time[] = $this->CurrentTime;
@@ -304,20 +308,8 @@ class XmlSuunto extends AbstractSingleParser implements FileContentAwareParserIn
         $this->Container->ContinuousData->Latitude[] = $this->CurrentLatitude;
         $this->Container->ContinuousData->Longitude[] = $this->CurrentLongitude;
         $this->Container->ContinuousData->HeartRate[] = $hr;
-        $this->Container->ContinuousData->Altitude[] = ! empty($sample->Altitude) ? (int) $sample->Altitude : $this->getCurrentValueOf($this->Container->ContinuousData->Altitude);
-        $this->Container->ContinuousData->Temperature[] = ! empty($sample->Temperature) ? round((float) $sample->Temperature - 273.15) : $this->getCurrentValueOf($this->Container->ContinuousData->Temperature);
-        $this->Container->ContinuousData->Cadence[] = ! empty($sample->Cadence) ? (float) $sample->Cadence * 60 : $this->getCurrentValueOf($this->Container->ContinuousData->Cadence);
-    }
-
-    /**
-     * @param array<int, float|int|string|null> $data
-     */
-    protected function getCurrentValueOf(array $data): float|int|string|null
-    {
-        if ($data !== []) {
-            return end($data);
-        }
-
-        return null;
+        $this->Container->ContinuousData->Altitude[] = ! empty($sample->Altitude) ? (int) $sample->Altitude : array_last($this->Container->ContinuousData->Altitude);
+        $this->Container->ContinuousData->Temperature[] = ! empty($sample->Temperature) ? round((float) $sample->Temperature - 273.15) : array_last($this->Container->ContinuousData->Temperature);
+        $this->Container->ContinuousData->Cadence[] = ! empty($sample->Cadence) ? (float) $sample->Cadence * 60 : array_last($this->Container->ContinuousData->Cadence);
     }
 }

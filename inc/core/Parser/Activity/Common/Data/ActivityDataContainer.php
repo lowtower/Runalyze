@@ -30,7 +30,7 @@ class ActivityDataContainer
     public WeatherData $WeatherData;
 
     /**
-     * @var array<int, float|int|string>
+     * @var array<int, float|int>
      */
     public array $RRIntervals = [];
 

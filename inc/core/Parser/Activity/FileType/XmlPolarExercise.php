@@ -6,6 +6,7 @@ use Runalyze\Activity\Duration;
 use Runalyze\Import\Exception\UnsupportedFileException;
 use Runalyze\Parser\Activity\Common\AbstractSingleParser;
 use Runalyze\Parser\Activity\Common\Data\Round\Round;
+use Runalyze\Parser\Common\NumericStringConverter;
 use SimpleXMLElement;
 
 class XmlPolarExercise extends AbstractSingleParser
@@ -104,11 +105,11 @@ class XmlPolarExercise extends AbstractSingleParser
 
                 switch ((string) $sample->type) {
                     case 'HEARTRATE':
-                        $this->Container->ContinuousData->HeartRate = $data;
+                        $this->Container->ContinuousData->HeartRate = NumericStringConverter::toNumbers($data);
                         break;
 
                     case 'ALTITUDE':
-                        $this->Container->ContinuousData->Altitude = $data;
+                        $this->Container->ContinuousData->Altitude = NumericStringConverter::toNumbers($data);
                         break;
 
                     case 'DISTANCE':
@@ -116,7 +117,7 @@ class XmlPolarExercise extends AbstractSingleParser
                         break;
 
                     case 'RUN_CADENCE':
-                        $this->Container->ContinuousData->Cadence = $data;
+                        $this->Container->ContinuousData->Cadence = NumericStringConverter::toNumbers($data);
                         break;
                 }
             }
