@@ -82,7 +82,7 @@ class TableZonesPace extends TableZonesAbstract
         $Data = $Distribution->data();
 
         foreach ($Distribution->histogram() as $paceInSeconds => $seconds) {
-            $pace = $this->zoneFor($paceInSeconds);
+            $pace = $this->zoneFor((int) $paceInSeconds);
 
             if (! isset($Zones[$pace])) {
                 $Zones[$pace] = [

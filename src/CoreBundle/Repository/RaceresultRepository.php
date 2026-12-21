@@ -44,7 +44,7 @@ class RaceresultRepository extends ServiceEntityRepository
 
     /**
      * @param array<int|string, mixed> $distances
-     * @return array<string, array{activity_id: int, seconds: float}>
+     * @return array<int|string, array{activity_id: int, seconds: float}>
      */
     public function findPersonalBestDetailsForDistances(Account $account, int $sportId, array $distances): array
     {
@@ -113,14 +113,14 @@ class RaceresultRepository extends ServiceEntityRepository
             ->getQuery()
             ->getArrayResult();
 
-        return array_map(
+        return array_values(array_map(
             static fn (array $row): array => [
                 'time' => (int) $row['time'],
                 'id' => (int) $row['id'],
                 'official_time' => (float) $row['officialTime'],
             ],
             $rows
-        );
+        ));
     }
 
     /**
@@ -128,7 +128,7 @@ class RaceresultRepository extends ServiceEntityRepository
      */
     public function findForStatistics(Account $account, int $sportId): array
     {
-        return $this->createQueryBuilder('race')
+        return array_values($this->createQueryBuilder('race')
             ->select(
                 'race.officialTime AS officialTime',
                 'race.officialDistance AS officialDistance',
@@ -156,7 +156,7 @@ class RaceresultRepository extends ServiceEntityRepository
             ->setParameter('sport', $sportId)
             ->orderBy('activity.time', \SortDirection::Descending)
             ->getQuery()
-            ->getArrayResult();
+            ->getArrayResult());
     }
 
     /**
@@ -199,7 +199,7 @@ class RaceresultRepository extends ServiceEntityRepository
      */
     public function findForSportAndYear(Account $account, Sport $sport, int $year): array
     {
-        return $this->getEntityManager()->createQueryBuilder()
+        return array_values($this->getEntityManager()->createQueryBuilder()
             ->select(
                 'r',
                 't.time'
@@ -214,7 +214,7 @@ class RaceresultRepository extends ServiceEntityRepository
             ->setParameter('startTime', mktime(0, 0, 0, 1, 1, $year))
             ->setParameter('endTime', mktime(23, 59, 59, 12, 31, $year))
             ->getQuery()
-            ->getArrayResult();
+            ->getArrayResult());
     }
 
     /**
@@ -252,11 +252,9 @@ class RaceresultRepository extends ServiceEntityRepository
             ->getQuery()
             ->getResult('COLUMN_HYDRATOR');
 
-        if (empty($result)) {
-            return 1.0;
-        }
+        $factors = array_map(static fn (float|int|string|null $factor): float => (float) $factor, $result);
 
-        return max(array_map(fn ($v): float => (float) $v, $result));
+        return $factors === [] ? 1.0 : max($factors);
     }
 
     public function save(Raceresult $raceResult): void

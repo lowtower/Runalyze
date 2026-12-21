@@ -44,14 +44,14 @@ class PluginRepository extends ServiceEntityRepository
      */
     public function findDataForAccount(Account $account): array
     {
-        return $this->createQueryBuilder('plugin')
+        return array_values($this->createQueryBuilder('plugin')
             ->select('plugin.id, plugin.key, plugin.type, plugin.active, plugin.order')
             ->where('plugin.account = :account')
             ->setParameter('account', $account)
             ->orderBy('plugin.order', SortDirection::Ascending)
             ->addOrderBy('plugin.id', SortDirection::Ascending)
             ->getQuery()
-            ->getArrayResult();
+            ->getArrayResult());
     }
 
     public function findForAccountAndId(Account $account, int $id): ?Plugin

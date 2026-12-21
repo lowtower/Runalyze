@@ -18,7 +18,7 @@ final readonly class PrognoseCalculatorPersonalBestProvider
     /**
      * @param array<int, float|string> $distances
      *
-     * @return array<string, array{seconds: float, activity_id: int, timestamp: int}>
+     * @return array<int|string, array{seconds: float, activity_id: int, timestamp: int}>
      */
     public function findForDistances(Account $account, int $sportId, array $distances): array
     {

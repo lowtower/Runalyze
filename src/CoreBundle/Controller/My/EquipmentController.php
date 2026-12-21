@@ -6,6 +6,7 @@ use DateTimeZone;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Equipment;
 use Runalyze\Bundle\CoreBundle\Entity\EquipmentType;
+use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Form;
 use Runalyze\Bundle\CoreBundle\Repository\EquipmentRepository;
 use Runalyze\Bundle\CoreBundle\Repository\EquipmentTypeRepository;
@@ -48,8 +49,9 @@ class EquipmentController extends AbstractController
             ->getList()
             ->getUnitSystem();
 
-        if ($equipmentType->getSport()->count() === 1) {
-            $unitSystem->setPaceUnitFromSport($equipmentType->getSport()->first());
+        $sport = $equipmentType->getSport()->count() === 1 ? $equipmentType->getSport()->first() : null;
+        if ($sport instanceof Sport) {
+            $unitSystem->setPaceUnitFromSport($sport);
         }
 
         return $this->render('my/equipment/category/table.html.twig', [
@@ -137,7 +139,7 @@ class EquipmentController extends AbstractController
     #[Route(path: '/category/{id}/delete', name: 'equipment-category-delete', methods: ['GET', 'POST'])]
     public function deleteEquipmentTypeAction(Request $request, int $id, #[CurrentUser] Account $account, ?TranslatorInterface $translator = null): RedirectResponse
     {
-        $token = $request->query->get('t') ?? $request->request->get('t');
+        $token = $request->query->getString('t', $request->request->getString('t'));
         if (! $this->isCsrfTokenValid('deleteEquipmentCategory', $token)) {
             $this->addFlash('error', $translator->trans('Invalid token.'));
 
@@ -227,7 +229,7 @@ class EquipmentController extends AbstractController
     #[Route(path: '/{id}/delete', name: 'equipment-delete', methods: ['GET', 'POST'])]
     public function deleteEquipmentAction(Request $request, int $id, #[CurrentUser] Account $account, ?TranslatorInterface $translator = null): RedirectResponse
     {
-        $token = $request->query->get('t') ?? $request->request->get('t');
+        $token = $request->query->getString('t', $request->request->getString('t'));
         if (! $this->isCsrfTokenValid('deleteEquipment', $token)) {
             $this->addFlash('error', $translator->trans('Invalid token.'));
 
