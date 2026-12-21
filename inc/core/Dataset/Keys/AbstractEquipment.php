@@ -2,47 +2,23 @@
 
 declare(strict_types=1);
 
-/**
- * This file contains class::AbstractEquipment
- * @package Runalyze
- */
-
 namespace Runalyze\Dataset\Keys;
 
-/**
- * Abstract class for dataset keys that require equipment
- *
- * @author Hannes Christiansen
- * @package Runalyze\Dataset\Keys
- */
 abstract class AbstractEquipment extends AbstractKey
 {
-    /**
-     * @var string
-     */
-    public const CONCAT_EQUIPMENT_KEY = 'concat_equipment';
+    public const string CONCAT_EQUIPMENT_KEY = 'concat_equipment';
 
-    /**
-     * Database key
-     * @return string
-     */
-    public function column()
+    public function column(): string
     {
         return '';
     }
 
-    /**
-     * @return bool
-     */
-    public function requiresJoin()
+    public function requiresJoin(): bool
     {
         return true;
     }
 
-    /**
-     * @return array array('column' => '...', 'join' => 'LEFT JOIN ...', 'field' => '`x`.`y`)
-     */
-    public function joinDefinition(string $tablePrefix)
+    public function joinDefinition(string $tablePrefix): array
     {
         return [
             'column' => self::CONCAT_EQUIPMENT_KEY,
