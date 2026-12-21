@@ -5,17 +5,22 @@
 [![CodeQL](https://github.com/lowtower/Runalyze/actions/workflows/codeql.yml/badge.svg?branch=develop)](https://github.com/lowtower/Runalyze/actions/workflows/codeql.yml)
 [![PHP](https://img.shields.io/badge/PHP-%E2%89%A5%208.5.12-777BB4?logo=php&logoColor=white)](composer.json)
 [![Symfony](https://img.shields.io/badge/Symfony-8.1-000000?logo=symfony&logoColor=white)](composer.json)
-[![Deployment](https://img.shields.io/badge/deployment-Docker%20%2F%20Podman-2496ED?logo=docker&logoColor=white)](docker/README.md)
+[![Deployment](https://img.shields.io/badge/deployment-Docker%20Compose-2496ED?logo=docker&logoColor=white)](docker/README.md)
 [![License](https://img.shields.io/badge/license-see%20LICENSE.md-lightgrey)](LICENSE.md)
 
 RUNALYZE is a free training analysis platform for athletes. This fork is based on
-[Runalyze v4.3.0](https://github.com/Runalyze/Runalyze/releases/tag/v4.3.0), ships all
-dependencies, and is being modernized step by step to **PHP 8.5** and **Symfony 8.1**
+[Runalyze v4.3.0](https://github.com/Runalyze/Runalyze/releases/tag/v4.3.0) and is being modernized step by step to **PHP 8.5** and **Symfony 8.1**
 while staying a self-hosted, Docker-based instance.
 
 - Original project: [Runalyze/Runalyze](https://github.com/Runalyze/Runalyze)
-- This fork: all dependencies bundled, containerized, ready to run with
-  [Docker](https://github.com/2er0/runalyze-docker)
+## Get started
+
+Use Docker Engine with Docker Compose v2.
+
+- **Self-hosting** — [Install a verified release](docs/wiki/Installation.md) without a source checkout. First publication and validation are tracked in [#448](https://github.com/lowtower/Runalyze/issues/448).
+- **Development** — [Clone the repository and start the local stack](docs/wiki/Development.md).
+- **Optional integrations** — [API keys, map credentials and proxies](docs/wiki/Configuration.md). No provider key is needed for basic installation.
+- **Maintenance** — [Update](docs/wiki/Updating.md) or [back up and restore](docs/wiki/Backup-and-Restore.md).
 
 ## Highlights of this fork
 
@@ -34,39 +39,12 @@ while staying a self-hosted, Docker-based instance.
 See the [CHANGELOG](CHANGELOG.md) for the complete, dated history and the
 required database migrations.
 
-## Requirements
-
-- Docker or Podman with Compose (the only supported deployment)
-- Development additionally: PHP >= 8.5.12, Composer, Node/Vite
-
-## Quick start
-
-```sh
-docker compose build app
-docker compose up -d --no-build
-```
-
-Use `--profile garmin` before `up` to include the optional Garmin worker.
-Configuration, profiles, published ports and the production setup are documented
-in the [Docker documentation](docker/README.md).
-
-## Database migrations
-
-```sh
-bin/console doctrine:migrations:status --env=prod --show-versions
-bin/console doctrine:migrations:migrate --env=prod [--dry-run]
-bin/console doctrine:migrations:migrate --env=prod <version>
-```
-
-Run migrations as your project user. Changelog entries that require a migration
-name the version explicitly.
-
 ## Documentation
 
 - [Docker environment and branch/release workflow](docker/README.md)
 - [docs/](docs/) — administration interface, frontend build, plugin
   architecture, security inventory and modernization notes
-- [Wiki](https://github.com/lowtower/Runalyze/wiki) — user guide,
+- [Wiki](docs/wiki/Home.md) — user guide,
   configuration reference, device notes and database snippets
 - [LICENSE.md](LICENSE.md) — current licensing status of this fork
 

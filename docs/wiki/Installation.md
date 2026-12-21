@@ -1,75 +1,51 @@
-# Installation
+# Install RUNALYZE with Docker Compose
 
-This fork is deployed with Docker or Podman and Compose. This is the only
-supported deployment method.
+**Release status** — [#448](https://github.com/lowtower/Runalyze/issues/448) tracks the first authorized publication and [#716](https://github.com/lowtower/Runalyze/issues/716) tracks installation testing. If no approved bundle is available, stop here. For local evaluation use the [development guide](Development.md).
 
-## Requirements
+## 1. Prepare the host
 
-- Docker or Podman with Compose
-- Sufficient disk space for the database (activities, GPS routes) and backups
+Use Linux on amd64, Docker Engine with Compose v2, persistent storage, Bash, GNU coreutils, tar, jq, a current GitHub CLI and access to GitHub Container Registry (GHCR). Arrange an HTTPS reverse proxy pointing to `127.0.0.1:8080` on the host. You can leave [optional provider keys](Configuration.md) empty. Git, PHP, Composer and local image builds are unnecessary.
 
-## Quick start (development stack)
+## 2. Obtain and verify the release
 
-```sh
-docker compose build app
-docker compose up -d --no-build
-```
+Download the release artifact from the approved successful [main workflow run](https://github.com/lowtower/Runalyze/actions/workflows/ci.yml?query=branch%3Amain). Obtain the approved full commit independently. Follow [Verify and configure](https://github.com/lowtower/Runalyze/blob/develop/docker/release/README.md#verify-and-configure) at that revision to verify the archive and checksum attestations **before extraction**. Extract into a fresh directory, check the internal checksums and verify all four image attestations. Stop on any failure. Sign in to GHCR with read-only package access if required.
 
-- Use `--profile garmin` before `up` to include the optional Garmin worker.
-- The image must exist locally before starting individual workers.
+The [complete Compose example](../../docker-compose.prod.yaml) shows the services. Run the copy supplied in your verified bundle using `compose.sh`. Keep its `release.env` and Compose file unchanged. Never combine them with development Compose files.
 
-## Local configuration
+## 3. Configure the instance
 
-Compose reads the shell environment and the project root `.env`. Use an
-optional, untracked `.env.compose.local` for infrastructure overrides:
-
-```dotenv
-APP_PORT=8080
-DB_PORT=3307
-DATABASE_NAME=runalyze
-DATABASE_USER=runalyze
-DATABASE_PASSWORD=replace-with-local-password
-DB_ROOT_PASSWORD=replace-with-local-root-password
-```
-
-Recreate the stack with the overrides:
+From the verified release directory, create the private file once. Keep it outside the bundle.
 
 ```sh
-docker compose --env-file .env.compose.local up -d
+umask 077
+cp -n .env.compose.prod.example ../runalyze-prod.env
+chmod 600 ../runalyze-prod.env
 ```
 
-Notes:
+Edit `../runalyze-prod.env` before starting.
 
-- `DATABASE_HOST=db` and `DATABASE_PORT=3306` are fixed inside the compose
-  network; `DB_PORT` is only the published host port.
-- Changing MariaDB initialization variables does not change existing database
-  accounts in an initialized volume; update those accounts separately.
-- Migrate old overrides `DB_NAME`, `DB_USER`, `DB_PASSWORD` to the
-  `DATABASE_*` variables.
-- Published ports bind to IPv4 loopback by default (`APP_BIND_ADDRESS`,
-  `DB_BIND_ADDRESS`, `PMA_BIND_ADDRESS`, `MAILHOG_SMTP_BIND_ADDRESS`).
+| Setting | What to enter |
+| --- | --- |
+| `PROD_APP_SECRET`, `PROD_DATABASE_PASSWORD`, `PROD_DB_ROOT_PASSWORD` | Generate a different random value for each, for example by running `openssl rand -hex 32` three times. |
+| `PROD_PUBLIC_URL` | Your external HTTPS origin, for example `https://training.example.org`. |
+| `PROD_TRUSTED_PROXIES` | Exact proxy IP addresses as seen by the app, separated by commas. |
+| `PROD_MAILER_DSN`, `PROD_MAIL_SENDER` | Working SMTP settings and sender address for activation. The default mail transport discards messages. |
+| `PROD_USER_CAN_REGISTER` | Defaults to `false`. Restrict access at the proxy before temporarily setting this to `true` for the first account. |
 
-## Published development ports
+## 4. Start with an empty database
 
-| Service | Bind address variable | Default host port |
-| --- | --- | --- |
-| App | `APP_BIND_ADDRESS` | 8080 |
-| MariaDB | `DB_BIND_ADDRESS` | 3307 |
-| phpMyAdmin | `PMA_BIND_ADDRESS` | 8081 |
-| MailHog SMTP | `MAILHOG_SMTP_BIND_ADDRESS` | 1025 |
+Use a **new project with empty volumes**. For existing data follow [Updating](Updating.md). Run each command separately and stop on error. The pull includes the optional Garmin image. The final start leaves that profile off.
 
-## Production deployment
+```sh
+./compose.sh ../runalyze-prod.env config --quiet
+./compose.sh ../runalyze-prod.env --profile garmin pull
+./compose.sh ../runalyze-prod.env up -d --wait --wait-timeout 180 db redis
+./compose.sh ../runalyze-prod.env run --rm --no-deps --pull never volume-init
+./compose.sh ../runalyze-prod.env run --rm --no-deps --pull never database-check bash docker/prepare-production-database.sh install
+./compose.sh ../runalyze-prod.env up -d --no-build --pull never
+./compose.sh ../runalyze-prod.env ps -a
+```
 
-The production targets are described in the
-[repository Docker documentation](https://github.com/lowtower/Runalyze/blob/develop/docker/README.md)
-and the `docker-compose.prod*.yaml` files. The release pipeline is still being
-set up (see repository issue #448).
+Check that `volume-init` and `database-check` exited with code 0 and the app and workers are healthy. Open the configured HTTPS address, register, activate by email and sign in. For a private instance set `PROD_USER_CAN_REGISTER=false` again and rerun `./compose.sh ../runalyze-prod.env up -d --no-build --pull never`. Verify registration is closed before relaxing proxy restrictions.
 
-## First steps
-
-1. Open the app URL and create your account.
-2. Configure your sports and equipment (see [Configuration](Configuration)).
-3. Import your first activities, e.g. via FIT upload or the REST endpoint
-   (see [Features](Features)).
-
-See also: [Database](Database) for migrations.
+Import a sample activity and test a [backup and recovery](Backup-and-Restore.md) before relying on the installation.
