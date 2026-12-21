@@ -3,8 +3,6 @@
 namespace Runalyze\Service\WeatherForecast\Strategy;
 
 use Monolog\Attribute\WithMonologChannel;
-use Psr\Log\LoggerAwareInterface;
-use Psr\Log\LoggerAwareTrait;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 use Runalyze\Parser\Activity\Common\Data\WeatherData;
@@ -23,10 +21,8 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  *
  * @see https://meteostat.net / https://dev.meteostat.net/api/point/hourly.html#endpoint
  */
-class MeteostatNet implements StrategyInterface, LoggerAwareInterface, LastExceptionAwareInterface
+class MeteostatNet implements StrategyInterface, LastExceptionAwareInterface
 {
-    use LoggerAwareTrait;
-
     public const string URL = 'https://meteostat.p.rapidapi.com/point/hourly';
 
     protected ?\Throwable $LastException = null;
@@ -36,10 +32,8 @@ class MeteostatNet implements StrategyInterface, LoggerAwareInterface, LastExcep
         protected ?string $Proxy,
         protected HttpClientInterface $HttpClient,
         #[WithMonologChannel('external_services')]
-        ?LoggerInterface $logger = null
-    ) {
-        $this->logger = $logger ?: new NullLogger();
-    }
+        private readonly LoggerInterface $logger = new NullLogger()
+    ) {}
 
     public function isPossible(): bool
     {
