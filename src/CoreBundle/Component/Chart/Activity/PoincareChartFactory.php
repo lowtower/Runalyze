@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Chart\Activity;
 
+use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector\PoincareCollector;
 use Runalyze\Bundle\CoreBundle\Component\Chart\ChartDefinition;
-use Runalyze\Calculation\HRV\PoincareCollector;
 use Runalyze\Model\HRV\Entity;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -21,7 +21,7 @@ final readonly class PoincareChartFactory
         $id = $key . '_' . $activityId;
         $pairs = array_map(
             static fn (array $pair): array => [(float) $pair[0], (float) $pair[1]],
-            array_values(new PoincareCollector($hrv)->pairs())
+            new PoincareCollector($hrv)->pairs()
         );
 
         if ($pairs === []) {
