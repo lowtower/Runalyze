@@ -13,7 +13,9 @@ class OsmCsvDataCollection
      */
     protected array $data = [];
 
-    /** @var array<array-key, string> Categories indexed by place name. */
+    /**
+     * @var array<array-key, string> Categories indexed by place name.
+     */
     protected array $names = [];
 
     /**
