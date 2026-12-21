@@ -27,4 +27,41 @@ foreach ($cases as $description => [$baseCovered, $baseTotal, $headCovered, $hea
     }
 }
 
-echo sprintf("Coverage comparison tests passed: %d cases.\n", count($cases));
+$report = tempnam(sys_get_temp_dir(), 'coverage-');
+if ($report === false) {
+    throw new RuntimeException('Cannot create a temporary coverage report.');
+}
+
+try {
+    file_put_contents($report, '<coverage><project><metrics statements="10" coveredstatements="7"/></project></coverage>');
+    if (readCoverage($report) !== [7, 10]) {
+        throw new RuntimeException('Expected covered statements before the total.');
+    }
+
+    $invalidReports = [
+        '<coverage>' => 'Coverage report is not valid XML',
+        '<coverage/>' => 'Coverage report has no statement metrics',
+        '<coverage><project/></coverage>' => 'Coverage report has no statement metrics',
+        '<coverage><project><metrics statements="0" coveredstatements="0"/></project></coverage>' => 'Coverage report contains invalid statement metrics',
+        '<coverage><project><metrics statements="1" coveredstatements="2"/></project></coverage>' => 'Coverage report contains invalid statement metrics',
+    ];
+
+    foreach ($invalidReports as $xml => $message) {
+        file_put_contents($report, $xml);
+        try {
+            readCoverage($report);
+        } catch (RuntimeException $exception) {
+            if ($exception->getMessage() !== $message . ': ' . $report) {
+                throw $exception;
+            }
+
+            continue;
+        }
+
+        throw new RuntimeException('Invalid coverage report was accepted.');
+    }
+} finally {
+    unlink($report);
+}
+
+echo sprintf("Coverage comparison tests passed: %d policy cases and %d report cases.\n", count($cases), count($invalidReports) + 1);
