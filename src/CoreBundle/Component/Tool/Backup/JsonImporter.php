@@ -37,6 +37,11 @@ class JsonImporter
      */
     private array $newSportReferences = [];
 
+    /**
+     * @var array<string, mixed> Sport settings from the backup, which may precede the sport table.
+     */
+    private array $importedSportSettings = [];
+
     protected JsonImporterResults $Results;
 
     protected bool $OverwriteConfig = false;
@@ -96,6 +101,7 @@ class JsonImporter
      */
     public function importData(bool $deleteActivities = false, bool $deleteBodyValues = false, bool $synchronizeConfiguration = false): void
     {
+        $this->importedSportSettings = [];
         $previousResults = clone $this->Results;
 
         try {
@@ -297,6 +303,10 @@ class JsonImporter
     {
         switch ($tableName) {
             case 'runalyze_conf':
+                if (in_array($row['key'], ['MAINSPORT', 'RUNNINGSPORT'], true)) {
+                    $this->importedSportSettings[$row['key']] = $row['value'];
+                }
+
                 $values = [$row['value'], $this->AccountID, $row['key']];
                 break;
 
@@ -529,32 +539,18 @@ class JsonImporter
 
     private function correctConfigReferences(): void
     {
-        if (! $this->OverwriteConfig) {
-            return;
-        }
-
-        $select = 'SELECT `value` FROM `' . $this->DatabasePrefix . 'conf` WHERE `accountid`=? AND `key`=? LIMIT 1';
-        $update = 'UPDATE `' . $this->DatabasePrefix . 'conf` SET `value`=? WHERE `accountid`=? AND `key`=?';
-
-        $configuration = new RunalyzeConfigurationList($this->translator);
-
-        foreach ($configuration->getTableReferences() as $key => $table) {
-            $table = 'runalyze_' . $table;
-
-            if (! isset($this->ReplaceIDs[$table])) {
+        foreach ($this->importedSportSettings as $key => $oldId) {
+            if (! is_numeric($oldId)) {
                 continue;
             }
 
-            $oldValue = $this->DB->fetchOne($select, [$this->AccountID, $key]);
+            $sportId = $this->correctID('runalyze_sport', (int) $oldId);
 
-            if (! is_numeric($oldValue)) {
-                continue;
-            }
-
-            $newValue = $this->correctID($table, (int) $oldValue);
-
-            if ($newValue !== 0) {
-                $this->DB->executeStatement($update, [$newValue, $this->AccountID, $key]);
+            if ($sportId !== 0) {
+                $this->DB->executeStatement(
+                    'UPDATE `' . $this->DatabasePrefix . 'conf` SET `value`=? WHERE `accountid`=? AND `key`=?',
+                    [$sportId, $this->AccountID, $key]
+                );
             }
         }
     }
