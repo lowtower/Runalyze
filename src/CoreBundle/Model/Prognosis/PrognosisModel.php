@@ -19,7 +19,7 @@ class PrognosisModel
 {
     /**
      * @param string $model prognosis model, one of `vo2max`, `cpp`, `steffny`, `cameron`
-     * @param array<int, array<string, int|float|null>> $topResults rows as returned by TrainingRepository::findTopResults()
+     * @param list<array{distance: float, s: float, ...}> $topResults rows as returned by TrainingRepository::findTopResults()
      * @param float $vo2maxShape current effective VO2max shape [ml/kg/min]
      * @param int $basicEndurance current basic endurance [%]
      * @param bool $useBasicEndurance use the basic endurance factor for long distances (VO2max model only)
@@ -48,10 +48,10 @@ class PrognosisModel
 
         if (count($this->topResults) === 2) {
             $prognosis->setFromResults(
-                (float) $this->topResults[0]['distance'],
-                (float) $this->topResults[0]['s'],
-                (float) $this->topResults[1]['distance'],
-                (float) $this->topResults[1]['s']
+                $this->topResults[0]['distance'],
+                $this->topResults[0]['s'],
+                $this->topResults[1]['distance'],
+                $this->topResults[1]['s']
             );
         }
 
@@ -64,8 +64,8 @@ class PrognosisModel
 
         if (count($this->topResults) >= 1) {
             $prognosis->setReferenceResult(
-                (float) $this->topResults[0]['distance'],
-                (float) $this->topResults[0]['s']
+                $this->topResults[0]['distance'],
+                $this->topResults[0]['s']
             );
         }
 
@@ -78,8 +78,8 @@ class PrognosisModel
 
         if (count($this->topResults) >= 1) {
             $prognosis->setReferenceResult(
-                (float) $this->topResults[0]['distance'],
-                (float) $this->topResults[0]['s']
+                $this->topResults[0]['distance'],
+                $this->topResults[0]['s']
             );
         }
 

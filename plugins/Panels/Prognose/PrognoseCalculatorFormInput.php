@@ -6,12 +6,16 @@ namespace Runalyze\Plugins\Panels\Prognose;
 
 use Runalyze\Activity\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
+use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 
+/**
+ * @phpstan-import-type TopResult from TrainingRepository
+ */
 final readonly class PrognoseCalculatorFormInput
 {
     /**
      * @param array<string, mixed> $submitted
-     * @param array<int, array<string, int|float|null>> $topResults
+     * @param list<TopResult> $topResults
      * @param list<float|int> $distances
      *
      * @return array<string, mixed>

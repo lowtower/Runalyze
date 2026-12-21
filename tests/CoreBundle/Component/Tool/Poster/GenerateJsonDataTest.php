@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Tool\Poster;
 
-use Doctrine\ORM\Query;
 use LogicException;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
@@ -34,21 +33,18 @@ final class GenerateJsonDataTest extends TestCase
         new Filesystem()->remove($this->projectDir);
     }
 
-    private function createGenerator(float $distance, bool $withRace = false): GenerateJsonData
+    private function createGenerator(float $distance, bool $withRace = false, ?string $geohashes = ''): GenerateJsonData
     {
-        $query = $this->createStub(Query::class);
-        $query->method('toIterable')
+        $trainingRepository = $this->createStub(TrainingRepository::class);
+        $trainingRepository->method('iteratePosterActivities')
             ->willReturn([
                 [
                     'time' => self::ACTIVITY_TIME,
                     's' => 60,
                     'distance' => $distance,
-                    'geohashes' => '',
+                    'geohashes' => $geohashes,
                 ],
             ]);
-        $trainingRepository = $this->createStub(TrainingRepository::class);
-        $trainingRepository->method('getQueryForJsonPosterData')
-            ->willReturn($query);
         $raceRepository = $this->createStub(RaceresultRepository::class);
         $raceRepository->method('findForSportAndYear')
             ->willReturn($withRace ? [
@@ -59,6 +55,24 @@ final class GenerateJsonDataTest extends TestCase
             ] : []);
 
         return new GenerateJsonData($trainingRepository, $raceRepository, $this->projectDir);
+    }
+
+    public function testActivityWithoutGpsTrackIsExportedWithAnEmptySegment(): void
+    {
+        $generator = $this->createGenerator(10.0, geohashes: null);
+
+        $generator->createJsonFilesFor($this->createStub(Account::class), $this->createStub(Sport::class), 2024);
+
+        $json = file_get_contents($generator->getPathToJsonFiles() . '/' . date('Y-m-d-His', self::ACTIVITY_TIME) . '.json');
+        $this->assertIsString($json);
+        $this->assertSame([
+            'start' => date('Y-m-d H:i:s', self::ACTIVITY_TIME),
+            'end' => date('Y-m-d H:i:s', self::ACTIVITY_TIME + 60),
+            'length' => 10000,
+            'segments' => [[]],
+        ], json_decode($json, true, flags: JSON_THROW_ON_ERROR));
+
+        $generator->deleteGeneratedFiles();
     }
 
     public function testIndependentJobsForTheSameAccountDoNotShareTheirWorkspaces(): void
@@ -127,7 +141,7 @@ final class GenerateJsonDataTest extends TestCase
     public function testWorkspaceCanBeRemovedAfterARepositoryFailure(): void
     {
         $trainingRepository = $this->createStub(TrainingRepository::class);
-        $trainingRepository->method('getQueryForJsonPosterData')
+        $trainingRepository->method('iteratePosterActivities')
             ->willThrowException(new RuntimeException('Database unavailable.'));
         $generator = new GenerateJsonData(
             $trainingRepository,

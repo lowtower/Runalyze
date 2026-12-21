@@ -6,6 +6,7 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Repository;
 
 use DateTimeImmutable;
 use DateTimeZone;
+use Doctrine\ORM\EntityNotFoundException;
 use Doctrine\Persistence\ManagerRegistry;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Category\BasicEndurance;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Category\VO2max;
@@ -489,6 +490,27 @@ final class TrainingRepositoryTest extends AbstractRepositoryTestCase
         $this->assertTrue($entityManager->contains($managedSport));
     }
 
+    public function testDetachedSportThatWasDeletedIsRejected(): void
+    {
+        $entityManager = $this->getEntityManager();
+        $sport = new Sport();
+        $sport->setAccount($this->getDefaultAccount());
+        $sport->setName('Deleted sport');
+
+        $entityManager->persist($sport);
+        $entityManager->flush();
+        $detachedSport = clone $sport;
+        $entityManager->remove($sport);
+        $entityManager->flush();
+
+        $activity = new Training();
+        $activity->setSport($detachedSport);
+
+        $this->expectException(EntityNotFoundException::class);
+
+        $this->TrainingRepository->ensureThatSportAndTypeAreManaged($activity);
+    }
+
     public function testThatSportIsSetToDefaultIfEmpty(): void
     {
         $activity = new Training();
@@ -617,29 +639,25 @@ final class TrainingRepositoryTest extends AbstractRepositoryTestCase
             'total_distance' => '17.5',
             'min_distance' => '17.5',
             'max_distance' => '17.5',
-        ], $this->TrainingRepository->getStatsForPoster($this->Account, $this->getDefaultAccountsRunningSport(), 2015)
-            ->getScalarResult()[0]);
+        ], $this->TrainingRepository->getStatsForPoster($this->Account, $this->getDefaultAccountsRunningSport(), 2015));
         $this->assertEquals([
             'num' => '2',
             'total_distance' => '22.5',
             'min_distance' => '10',
             'max_distance' => '12.5',
-        ], $this->TrainingRepository->getStatsForPoster($this->Account, $this->getDefaultAccountsRunningSport(), 2016)
-            ->getScalarResult()[0]);
+        ], $this->TrainingRepository->getStatsForPoster($this->Account, $this->getDefaultAccountsRunningSport(), 2016));
         $this->assertEquals([
             'num' => '0',
             'total_distance' => null,
             'min_distance' => null,
             'max_distance' => null,
-        ], $this->TrainingRepository->getStatsForPoster($this->Account, $this->getDefaultAccountsCyclingSport(), 2015)
-            ->getScalarResult()[0]);
+        ], $this->TrainingRepository->getStatsForPoster($this->Account, $this->getDefaultAccountsCyclingSport(), 2015));
         $this->assertEquals([
             'num' => '1',
             'total_distance' => '33.3',
             'min_distance' => '33.3',
             'max_distance' => '33.3',
-        ], $this->TrainingRepository->getStatsForPoster($this->Account, $this->getDefaultAccountsCyclingSport(), 2016)
-            ->getScalarResult()[0]);
+        ], $this->TrainingRepository->getStatsForPoster($this->Account, $this->getDefaultAccountsCyclingSport(), 2016));
     }
 
     public function testLockedActivities(): void
@@ -1761,10 +1779,10 @@ final class TrainingRepositoryTest extends AbstractRepositoryTestCase
 
         $this->TrainingRepository->save($wrongYearActivity);
 
-        $results = $this->TrainingRepository->getQueryForJsonPosterData($this->Account, $sport, $year)
-            ->getArrayResult();
+        $results = iterator_to_array($this->TrainingRepository->iteratePosterActivities($this->Account, $sport, $year), false);
 
         $this->assertCount(1, $results);
         $this->assertEqualsWithDelta(10.0, (float) $results[0]['distance'], PHP_FLOAT_EPSILON);
+        $this->assertNull($results[0]['geohashes']);
     }
 }
