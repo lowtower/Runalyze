@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Runalyze\Bundle\CoreBundle\Form\Type;
 
 use Closure;
@@ -21,13 +23,17 @@ class ElevationType extends AbstractUnitBasedType
         parent::__construct($elevationUnit);
     }
 
-    public function transform(mixed $value): string
+    public function transform(mixed $value): ?string
     {
-        return parent::transform($value / 1000.00);
+        return parent::transform($value === null ? null : $value / 1000.00);
     }
 
     public function reverseTransform($value): mixed
     {
+        if ($value === null) {
+            return null;
+        }
+
         return parent::reverseTransform((float) str_replace(',', '.', (string) $value) * 1000.00);
     }
 }

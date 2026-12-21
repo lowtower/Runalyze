@@ -99,9 +99,7 @@ class GeneratePoster
 
     private function addStatsParameter(Account $account, Sport $sport, int $year): void
     {
-        $stats = $this->TrainingRepository->getStatsForPoster($account, $sport, $year)
-            ->getArrayResult();
-        $data = $stats[0];
+        $data = $this->TrainingRepository->getStatsForPoster($account, $sport, $year);
 
         $this->Parameter[] = '--stat-num';
         $this->Parameter[] = (string) (int) $data['num'];
