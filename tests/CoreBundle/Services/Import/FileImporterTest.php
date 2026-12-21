@@ -8,9 +8,10 @@ use Monolog\Handler\TestHandler;
 use Monolog\Logger;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
+use Psr\Log\LoggerInterface;
+use Psr\Log\NullLogger;
 use Runalyze\Bundle\CoreBundle\Services\Import\FileImporter;
 use Runalyze\Import\Exception\UnsupportedFileException;
-use Runalyze\Parser\Activity\Common\Data\ActivityDataContainer;
 use Runalyze\Parser\Activity\Converter\FitConverter;
 use Runalyze\Parser\Activity\Converter\TtbinConverter;
 use Symfony\Component\Filesystem\Filesystem;
@@ -22,18 +23,26 @@ final class FileImporterTest extends \PHPUnit\Framework\TestCase
 
     protected function setUp(): void
     {
-        $this->Importer = new FileImporter(
+        $this->Importer = $this->createImporter();
+    }
+
+    private function createImporter(LoggerInterface $logger = new NullLogger()): FileImporter
+    {
+        $importer = new FileImporter(
             new FitConverter('/usr/bin/perl', __DIR__ . '/../../../../call/perl/fittorunalyze.pl'),
-            new TtbinConverter('')
+            new TtbinConverter(''),
+            logger: $logger
         );
-        $this->Importer->disableFileDeletion();
+        $importer->disableFileDeletion();
+
+        return $importer;
     }
 
     protected function setLoggerToImporter(): TestHandler
     {
         $handler = new TestHandler();
 
-        $this->Importer->setLogger(new Logger('test', [$handler]));
+        $this->Importer = $this->createImporter(new Logger('test', [$handler]));
 
         return $handler;
     }
@@ -160,7 +169,6 @@ final class FileImporterTest extends \PHPUnit\Framework\TestCase
         $this->assertSame(1, $results->getTotalNumberOfActivities());
 
         $container = $results[0]->getContainer(0);
-        $this->assertInstanceOf(ActivityDataContainer::class, $container);
         $this->assertEqualsWithDelta($distance, $container->ActivityData->Distance, 0.001);
         $this->assertSame(basename($fixture), $container->Metadata->getUploadedFilename());
     }

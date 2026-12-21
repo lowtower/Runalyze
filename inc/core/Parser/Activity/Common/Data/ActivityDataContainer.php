@@ -25,7 +25,7 @@ class ActivityDataContainer
 
     public PauseCollection $PausesToApply;
 
-    public ?FitDetails $FitDetails;
+    public FitDetails $FitDetails;
 
     public WeatherData $WeatherData;
 
@@ -101,7 +101,7 @@ class ActivityDataContainer
 
         $fitSelfEvalEffortUsed = false;
         // check that the type belongs to sport "running" not needed here; will be checked further in ActivityDataContainerToActivityContextConverter.tryToSetTypeFor
-        if (empty($this->Metadata->getTypeName()) && $this->FitDetails instanceof FitDetails) {
+        if (empty($this->Metadata->getTypeName())) {
             // #TSC set RG=Regeneration Run
             if ($this->FitDetails->SelfEvaluationPerceivedEffort == 1 // anstrengung=sehr leicht=1
                 && $this->FitDetails->SelfEvaluationFeeling == Activity\SelfEvaluationFeeling::VERY_STRONG) { // gefuehl=sehr stark=5
@@ -121,7 +121,7 @@ class ActivityDataContainer
         }
 
         // #TSC: map FIT SelfEvaluationPerceivedEffort to RPE
-        if (! $fitSelfEvalEffortUsed && $this->FitDetails instanceof FitDetails && ! empty($this->FitDetails->SelfEvaluationPerceivedEffort)) {
+        if (! $fitSelfEvalEffortUsed && ! empty($this->FitDetails->SelfEvaluationPerceivedEffort)) {
             # $this->ActivityData->RPE = RPE::getString($this->FitDetails->SelfEvaluationPerceivedEffort);
             $this->ActivityData->RPE = $this->FitDetails->SelfEvaluationPerceivedEffort;
         }

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Runalyze\Bundle\CoreBundle\Services\Activity;
 
 use Doctrine\ORM\EntityManagerInterface;
@@ -89,11 +91,11 @@ class DataSeriesRemover
      */
     protected function handleTrackDataKeys(array $keys, Training $activity): void
     {
-        if (! $activity->hasTrackdata()) {
+        $trackData = $activity->getTrackdata();
+
+        if (! $trackData instanceof Trackdata) {
             return;
         }
-
-        $trackData = $activity->getTrackdata();
 
         if (isset($keys[self::KEY_TRACKDATA_TIME]) && $trackData->hasTime()) {
             $trackData->setTime(null);
@@ -158,7 +160,7 @@ class DataSeriesRemover
             $trackData->setRespirationRate(null);
         }
 
-        $this->handleTrackDataForRunScribeKeys($keys, $activity);
+        $this->handleTrackDataForRunScribeKeys($keys, $activity, $trackData);
 
         if ($trackData->isEmpty()) {
             $this->EntityManager->remove($trackData);
@@ -170,10 +172,8 @@ class DataSeriesRemover
     /**
      * @param array<string, mixed> $keys
      */
-    protected function handleTrackDataForRunScribeKeys(array $keys, Training $activity): void
+    protected function handleTrackDataForRunScribeKeys(array $keys, Training $activity, Trackdata $trackData): void
     {
-        $trackData = $activity->getTrackdata();
-
         if (isset($keys[self::KEY_TRACKDATA_IMPACT_GS_LEFT]) && $trackData->hasImpactGsLeft()) {
             $trackData->setImpactGsLeft(null);
             $activity->setAvgImpactGsLeft(null);
@@ -220,11 +220,11 @@ class DataSeriesRemover
      */
     protected function handleRouteKeys(array $keys, Training $activity): void
     {
-        if (! $activity->hasRoute()) {
+        $route = $activity->getRoute();
+
+        if (! $route instanceof Route) {
             return;
         }
-
-        $route = $activity->getRoute();
 
         if (isset($keys[self::KEY_ROUTE_GEOHASHES]) && $route->hasGeohashes()) {
             $route->setGeohashes(null);
@@ -251,8 +251,10 @@ class DataSeriesRemover
      */
     protected function handleHrvKeys(array $keys, Training $activity): void
     {
-        if (isset($keys[self::KEY_HRV]) && $activity->hasHrv()) {
-            $this->EntityManager->remove($activity->getHrv());
+        $hrv = $activity->getHrv();
+
+        if (isset($keys[self::KEY_HRV]) && $hrv instanceof Hrv) {
+            $this->EntityManager->remove($hrv);
 
             $activity->setHrv();
         }

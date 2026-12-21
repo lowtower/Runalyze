@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Runalyze\Parser\Activity\Common\Data\Merge;
 
 use Runalyze\Parser\Activity\Common\Data\ActivityDataContainer;
