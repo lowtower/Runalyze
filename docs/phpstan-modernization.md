@@ -4,7 +4,7 @@ Tracking issue: [#517](https://github.com/lowtower/Runalyze/issues/517).
 
 ## Required analysis
 
-The consolidated setup uses three configurations. All share `phpstan-common.neon`. Production runs at level 7; `inc/` and tests run at level 6. Production and tests do not load a baseline; only the legacy `inc/` scope retains the existing narrowly scoped baseline of two intentional trait-contract guards.
+The consolidated setup uses three configurations. All share `phpstan-common.neon`. Production runs at level 7; `inc/` and tests run at level 6. Production and tests do not load a baseline; only the legacy `inc/` scope retains the existing narrowly scoped baseline of one intentional trait-contract guard.
 
 | Configuration | Level | Paths | Container | Baseline |
 | --- | --- | --- | --- | --- |

@@ -20,6 +20,7 @@
         "predis/predis": "^3.8.1",
         "psr/cache": "^3.0",
         "runalyze/age-grade": "v2.2.0",
+        "runalyze/common": "v4.4.0",
         "runalyze/dem-reader": "v2.0.0",
         "runalyze/devices": "v0.5.31",
         "runalyze/glossary": "dev-main",
@@ -87,6 +88,7 @@
             "DoctrineExtensions\\": "vendor/beberlei/DoctrineExtensions/src/",
             "Runalyze\\Bundle\\GlossaryBundle\\": "vendor/runalyze/glossary/",
             "Runalyze\\AgeGrade\\": "vendor/runalyze/age-grade/src/",
+            "Runalyze\\Common\\": "vendor/runalyze/common/src/",
             "Runalyze\\DEM\\": "vendor/runalyze/dem-reader/src/",
             "Runalyze\\Devices\\": "vendor/runalyze/devices/src/",
             "Runalyze\\Migrations\\": "migrations/",
@@ -130,6 +132,18 @@
                     "url": "https://github.com/lowtower/Runalyze_age-grade.git",
                     "type": "git",
                     "reference": "e1ae8f3e9ad928e3c7a8518a8b6a8c6d5d3cffe8"
+                }
+            }
+        },
+        {
+            "type": "package",
+            "package": {
+                "name": "runalyze/common",
+                "version": "v4.4.0",
+                "source": {
+                    "url": "https://github.com/lowtower/Runalyze_common.git",
+                    "type": "git",
+                    "reference": "9db21ecd5efe45def4669b2149a7fe058a954da5"
                 }
             }
         },
