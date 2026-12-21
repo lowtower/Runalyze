@@ -48,7 +48,7 @@ final class TimeTest extends \PHPUnit\Framework\TestCase
 
         $today = mktime(10, 22, 20, 9, 17, 2015);
         $start = mktime(0, 0, 0, 9, 14, 2015);
-        $end = mktime(23, 59, 50, 9, 20, 2015);
+        $end = mktime(23, 59, 59, 9, 20, 2015);
 
         $this->assertSame($start, Time::weekstart($today));
         $this->assertSame($end, Time::weekend($today));
@@ -63,7 +63,7 @@ final class TimeTest extends \PHPUnit\Framework\TestCase
 
         $today = mktime(10, 22, 20, 9, 17, 2015);
         $start = mktime(0, 0, 0, 9, 13, 2015);
-        $end = mktime(23, 59, 50, 9, 19, 2015);
+        $end = mktime(23, 59, 59, 9, 19, 2015);
 
         $this->assertEquals($start, Time::weekstart($today, weekStart: $weekStart));
         $this->assertEquals($end, Time::weekend($today, weekStart: $weekStart));
@@ -74,7 +74,7 @@ final class TimeTest extends \PHPUnit\Framework\TestCase
         $weekStart = new WeekStart(new FakeTranslator(), WeekStart::SUNDAY);
 
         $today = mktime(0, 0, 0, 10, 25, 2015);
-        $end = mktime(23, 59, 50, 10, 31, 2015);
+        $end = mktime(23, 59, 59, 10, 31, 2015);
 
         $this->assertEquals($today, Time::weekstart($today, weekStart: $weekStart));
         $this->assertEquals($today, Time::weekstart($end, weekStart: $weekStart));
