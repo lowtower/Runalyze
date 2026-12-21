@@ -36,7 +36,7 @@ class AccountRepository extends ServiceEntityRepository implements UserLoaderInt
     }
 
     /**
-     * @return list<array<string, mixed>>
+     * @return list<array{id: int, username: string, role: int, registerdate: ?int, lastaction: ?int, suspended: bool, activated: bool}>
      */
     public function findAdministrationRows(string $search, ?int $role, string $status, int $offset, int $limit): array
     {
@@ -70,7 +70,18 @@ class AccountRepository extends ServiceEntityRepository implements UserLoaderInt
                 ->andWhere('u.suspended = 1');
         }
 
-        return $query->getQuery()->getArrayResult();
+        return array_values(array_map(
+            static fn (array $row): array => [
+                'id' => (int) $row['id'],
+                'username' => (string) $row['username'],
+                'role' => (int) $row['role'],
+                'registerdate' => $row['registerdate'] === null ? null : (int) $row['registerdate'],
+                'lastaction' => $row['lastaction'] === null ? null : (int) $row['lastaction'],
+                'suspended' => (bool) $row['suspended'],
+                'activated' => (bool) $row['activated'],
+            ],
+            $query->getQuery()->getArrayResult()
+        ));
     }
 
     /**

@@ -27,7 +27,7 @@ class AccountAccessEventRepository extends ServiceEntityRepository
      */
     public function findLatestForAccount(int $accountId, int $limit = 20): array
     {
-        return $this->createQueryBuilder('event')
+        $rows = $this->createQueryBuilder('event')
             ->select('event.action', 'event.actorId', 'event.createdAt', 'actor.username AS actorName')
             ->leftJoin(Account::class, 'actor', Join::ON, 'actor.id = event.actorId')
             ->where('event.accountId = :accountId')
@@ -37,5 +37,15 @@ class AccountAccessEventRepository extends ServiceEntityRepository
             ->setMaxResults($limit)
             ->getQuery()
             ->getArrayResult();
+
+        return array_values(array_map(
+            static fn (array $row): array => [
+                'action' => (string) $row['action'],
+                'actorId' => (int) $row['actorId'],
+                'actorName' => $row['actorName'] === null ? null : (string) $row['actorName'],
+                'createdAt' => (int) $row['createdAt'],
+            ],
+            $rows
+        ));
     }
 }
