@@ -26,6 +26,7 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Throwable;
 
+#[IsGranted('ROLE_USER')]
 final class PrognoseWindowController extends AbstractController
 {
     public function __construct(
@@ -39,7 +40,6 @@ final class PrognoseWindowController extends AbstractController
      * @throws Throwable if prognosis calculator rendering fails
      */
     #[Route(path: '/plugin/RunalyzePluginPanel_Prognose/window.php', name: 'prognosis-calculator-window', methods: ['GET', 'POST'], priority: 10)]
-    #[IsGranted('ROLE_USER')]
     public function prognoseCalculatorWindowAction(
         Request $request,
         PrognosePanelPresenter $prognosePanelPresenter,
@@ -88,7 +88,6 @@ final class PrognoseWindowController extends AbstractController
      * @throws Throwable if the plot renderer fails
      */
     #[Route(path: '/plugin/RunalyzePluginPanel_Prognose/window.plot.php', name: 'prognosis-trend-window', methods: ['GET'], priority: 10)]
-    #[IsGranted('ROLE_USER')]
     public function prognosisPlotWindowAction(
         Request $request,
         PrognosePanelPresenter $prognosePanelPresenter,

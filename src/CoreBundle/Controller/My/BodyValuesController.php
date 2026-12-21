@@ -20,6 +20,7 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 #[Route(path: '/my/body-values')]
+#[IsGranted('ROLE_USER')]
 class BodyValuesController extends AbstractController
 {
     public function __construct(
@@ -30,7 +31,6 @@ class BodyValuesController extends AbstractController
     ) {}
 
     #[Route(path: '/add', name: 'body-values-add', methods: ['GET', 'POST'])]
-    #[IsGranted('ROLE_USER')]
     public function addAction(Request $request, #[CurrentUser] Account $account): Response
     {
         $oldUser = $this->userRepository->getLatestEntryFor($account);
@@ -60,7 +60,6 @@ class BodyValuesController extends AbstractController
     }
 
     #[Route(path: '/{id}/edit', name: 'body-values-edit', methods: ['GET', 'POST'])]
-    #[IsGranted('ROLE_USER')]
     public function editAction(Request $request, int $id, #[CurrentUser] Account $account): Response
     {
         $user = $this->userRepository->find($id);
@@ -92,7 +91,6 @@ class BodyValuesController extends AbstractController
      * @throws AccessDeniedHttpException if the user is not authorized or the request does not contain a valid CSRF token
      */
     #[Route(path: '/{id}/delete', name: 'body-values-delete', methods: ['POST'])]
-    #[IsGranted('ROLE_USER')]
     public function deleteAction(Request $request, int $id, #[CurrentUser] Account $account): RedirectResponse
     {
         if (! $this->isCsrfTokenValid('body-values-delete', $request->request->getString('_token'))) {
@@ -111,7 +109,6 @@ class BodyValuesController extends AbstractController
     }
 
     #[Route(path: '/table', name: 'body-values-table', methods: ['GET'])]
-    #[IsGranted('ROLE_USER')]
     public function tableAction(#[CurrentUser] Account $account): Response
     {
         return $this->render('my/body-values/table.html.twig', [

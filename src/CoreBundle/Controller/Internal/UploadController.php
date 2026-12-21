@@ -58,10 +58,11 @@ class UploadController extends AbstractController
         }
 
         try {
-            $file->move(
-                $this->uploadDirectory->create($account),
-                $newFileName
-            );
+            if (! $this->uploadDirectory->store($account, $file, $newFileName)) {
+                return new JsonResponse([
+                    'error' => 'An upload with this name is already pending.',
+                ]);
+            }
 
             return new JsonResponse([
                 'success' => true,

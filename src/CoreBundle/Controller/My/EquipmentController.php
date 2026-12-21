@@ -22,6 +22,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[Route(path: '/my/equipment')]
+#[IsGranted('ROLE_USER')]
 class EquipmentController extends AbstractController
 {
     public function __construct(
@@ -35,7 +36,6 @@ class EquipmentController extends AbstractController
     #[Route(path: '/category/{typeid}/table', name: 'equipment-category-table', requirements: [
         'typeid' => '\d+',
     ], methods: ['GET'])]
-    #[IsGranted('ROLE_USER')]
     public function categoryTableAction(int $typeid, #[CurrentUser] Account $account, ?TranslatorInterface $translator = null): Response
     {
         $equipmentType = $this->findCategory($typeid, $account);
@@ -60,7 +60,6 @@ class EquipmentController extends AbstractController
     }
 
     #[Route(path: '/overview', name: 'equipment-overview', methods: ['GET'])]
-    #[IsGranted('ROLE_USER')]
     public function overviewAction(#[CurrentUser] Account $account): Response
     {
         return $this->render('my/equipment/overview.html.twig', [
@@ -73,7 +72,6 @@ class EquipmentController extends AbstractController
     }
 
     #[Route(path: '/category/add', name: 'equipment-category-add', methods: ['GET', 'POST'])]
-    #[IsGranted('ROLE_USER')]
     public function typeAddAction(Request $request, #[CurrentUser] Account $account): Response
     {
         $equipmentType = new EquipmentType();
@@ -104,7 +102,6 @@ class EquipmentController extends AbstractController
     }
 
     #[Route(path: '/category/{id}/edit', name: 'equipment-category-edit', methods: ['GET', 'POST'])]
-    #[IsGranted('ROLE_USER')]
     public function typeEditAction(Request $request, int $id, #[CurrentUser] Account $account): Response
     {
         $equipmentType = $this->getCategoryOrFail($id, $account);
@@ -138,7 +135,6 @@ class EquipmentController extends AbstractController
     }
 
     #[Route(path: '/category/{id}/delete', name: 'equipment-category-delete', methods: ['GET', 'POST'])]
-    #[IsGranted('ROLE_USER')]
     public function deleteEquipmentTypeAction(Request $request, int $id, #[CurrentUser] Account $account, ?TranslatorInterface $translator = null): RedirectResponse
     {
         $token = $request->query->get('t') ?? $request->request->get('t');
@@ -163,7 +159,6 @@ class EquipmentController extends AbstractController
     #[Route(path: '/add/{id}', name: 'equipment-add', requirements: [
         'id' => '\d+',
     ], methods: ['GET', 'POST'])]
-    #[IsGranted('ROLE_USER')]
     public function equipmentAddAction(Request $request, int $id, #[CurrentUser] Account $account): RedirectResponse|Response
     {
         $equipmentType = $this->getCategoryOrFail($id, $account);
@@ -199,7 +194,6 @@ class EquipmentController extends AbstractController
     }
 
     #[Route(path: '/{id}/edit', name: 'equipment-edit', methods: ['GET', 'POST'])]
-    #[IsGranted('ROLE_USER')]
     public function equipmentEditAction(Request $request, int $id, #[CurrentUser] Account $account): Response
     {
         $equipment = $this->getEquipmentOrFail($id, $account);
@@ -231,7 +225,6 @@ class EquipmentController extends AbstractController
     }
 
     #[Route(path: '/{id}/delete', name: 'equipment-delete', methods: ['GET', 'POST'])]
-    #[IsGranted('ROLE_USER')]
     public function deleteEquipmentAction(Request $request, int $id, #[CurrentUser] Account $account, ?TranslatorInterface $translator = null): RedirectResponse
     {
         $token = $request->query->get('t') ?? $request->request->get('t');

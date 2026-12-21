@@ -59,11 +59,11 @@ class ImportActivityController extends AbstractController
             }
 
             sort($paths);
-            $statuses = $this->importer->import($account, $paths);
+            $report = $this->importer->import($account, $paths);
             $lines = [];
             $failed = 0;
             foreach ($paths as $path) {
-                $status = $statuses[$path] ?? ActivityImportStatus::Failed;
+                $status = $report->statusFor($path);
                 $lines[] = basename($path) . ' ... ' . $status->value;
                 if ($status !== ActivityImportStatus::Imported) {
                     ++$failed;

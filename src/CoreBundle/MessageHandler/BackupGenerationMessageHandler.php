@@ -12,13 +12,15 @@ use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\JsonBackup;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\SqlBackup;
 use Runalyze\Bundle\CoreBundle\Entity\Notification;
 use Runalyze\Bundle\CoreBundle\Message\BackupGenerationMessage;
+use Runalyze\Bundle\CoreBundle\Message\BackupReadyMail;
 use Runalyze\Bundle\CoreBundle\Repository\AccountRepository;
 use Runalyze\Bundle\CoreBundle\Repository\NotificationRepository;
-use Runalyze\Bundle\CoreBundle\Services\AccountMailer;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\Messenger\Attribute\AsMessageHandler;
+use Symfony\Component\Messenger\MessageBusInterface;
 
-#[\Symfony\Component\Messenger\Attribute\AsMessageHandler]
+#[AsMessageHandler]
 class BackupGenerationMessageHandler
 {
     private readonly string $dataDirectory;
@@ -27,7 +29,7 @@ class BackupGenerationMessageHandler
         private readonly AccountRepository $accountRepository,
         private readonly NotificationRepository $notificationRepository,
         private readonly Connection $connection,
-        private readonly AccountMailer $accountMailer,
+        private readonly MessageBusInterface $bus,
         #[Autowire(param: 'app.data_directory')]
         string $dataDirectory,
         #[Autowire(param: 'app.database_prefix')]
@@ -51,7 +53,7 @@ class BackupGenerationMessageHandler
         }
 
         try {
-            $fileHandler = new FilenameHandler($message->getAccountId());
+            $fileHandler = new FilenameHandler($message->getAccountId(), $this->clock);
             $fileHandler->setRunalyzeVersion($this->runalyzeVersion);
 
             if ($message->getExportType() === 'json') {
@@ -78,7 +80,7 @@ class BackupGenerationMessageHandler
                 Notification::createFromMessage(new BackupReadyMessage(), $account, $this->clock->now()->getTimestamp())
             );
 
-            $this->accountMailer->sendBackupGeneratedTo($account);
+            $this->bus->dispatch(new BackupReadyMail($message->getAccountId()));
         } finally {
             gc_collect_cycles();
         }

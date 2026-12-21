@@ -325,7 +325,7 @@ class ViewController extends AbstractController
     #[Route(path: '/activity/{id}/climb-score', name: 'activity-tool-climb-score', requirements: [
         'id' => '\d+',
     ], methods: ['GET'])]
-    public function climbScoreAction(int $id, ?Account $account = null): Response
+    public function climbScoreAction(int $id, #[CurrentUser] ?Account $account = null): Response
     {
         $activity = $this->getTraining($id);
 

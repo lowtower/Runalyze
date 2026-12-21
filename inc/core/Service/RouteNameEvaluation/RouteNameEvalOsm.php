@@ -10,10 +10,8 @@ use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 use Runalyze\Bundle\CoreBundle\Entity\Route;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
+use Runalyze\Bundle\CoreBundle\Services\OverpassClient;
 use Runalyze\Profile\Sport\SportProfile;
-use Symfony\Contracts\HttpClient\Exception\ExceptionInterface;
-use Symfony\Contracts\HttpClient\Exception\HttpExceptionInterface;
-use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
  * Implementation for the OSM route evaluation.
@@ -33,7 +31,7 @@ class RouteNameEvalOsm implements RouteNameEval, LoggerAwareInterface
 {
     use LoggerAwareTrait;
 
-    public const int TIMEOUT = 180;
+    public const int TIMEOUT = OverpassClient::TIMEOUT;
 
     public const float EARTH = 6378.137;
 
@@ -56,7 +54,7 @@ class RouteNameEvalOsm implements RouteNameEval, LoggerAwareInterface
     public function __construct(
         protected string $Url,
         protected string $Proxy,
-        protected HttpClientInterface $HttpClient,
+        private readonly OverpassClient $client,
         #[WithMonologChannel('external_services')]
         ?LoggerInterface $logger = null
     ) {
@@ -76,7 +74,7 @@ class RouteNameEvalOsm implements RouteNameEval, LoggerAwareInterface
 
             $osmPayload = $this->createOsmPayload($route, $distance);
 
-            $csvResponse = $this->request($route->getId(), $osmPayload);
+            $csvResponse = $this->request($osmPayload);
             if ($csvResponse != null) {
                 $coll = new OsmCsvDataCollection($csvResponse);
                 if ($coll->hasNames()) {
@@ -90,68 +88,14 @@ class RouteNameEvalOsm implements RouteNameEval, LoggerAwareInterface
         return null;
     }
 
-    // routeId can be null in case of new import
     /**
-     * @throws \Exception
+     * @throws \RuntimeException
      */
-    private function request(?int $routeId, string $payload): string
+    private function request(string $payload): string
     {
-        $this->logger->debug(sprintf('RouteNameEvalOsm: Request for routeId=%d to url=%s with payload: %s', $routeId, $this->Url, $payload));
+        $response = $this->client->query($this->Url, $this->Proxy, $payload, $this->logger);
 
-        $param = [
-            'body' => sprintf('data=%s', $payload),
-            'timeout' => self::TIMEOUT,
-            'headers' => [
-                'User-Agent' => 'Runalyze/5.0.0 host-' . gethostname(),
-            ],
-        ];
-        if (! empty($this->Proxy)) {
-            $param['proxy'] = $this->Proxy;
-        }
-
-        $maxRetries = 3;
-        for ($attempt = 1; $attempt <= $maxRetries; $attempt++) {
-            $retryDelay = min(5 * (2 ** ($attempt - 1)), 30); // 5s, 10s, 20s, max 30s
-            try {
-                $response = $this->HttpClient->request('POST', $this->Url, $param);
-
-                $statusCode = $response->getStatusCode();
-                if ($statusCode >= 400) {
-                    $response->getContent();
-                }
-
-                $repCont = $response->getContent(false);
-                $repCont = str_replace('|', '/', $repCont);
-                $repCont = str_replace("\t", '|', $repCont);
-                $this->logger->debug(sprintf('RouteNameEvalOsm: osm-result for routeId=%d: %s', $routeId, $repCont));
-
-                return $repCont;
-            } catch (ExceptionInterface $httpException) {
-                $statusCode = $httpException instanceof HttpExceptionInterface
-                    ? $httpException->getResponse()->getStatusCode()
-                    : 'unknown';
-
-                // retry on rate limit (429) and gateway errors
-                if ($attempt < $maxRetries && in_array($statusCode, [429, 502, 503, 504], true)) {
-                    $this->logger->warning(sprintf(
-                        'RouteNameEvalOsm: Overpass API %s, retry %d/%d in %ds',
-                        $statusCode,
-                        $attempt,
-                        $maxRetries,
-                        $retryDelay
-                    ));
-                    sleep($retryDelay);
-                    continue;
-                }
-
-                $this->logger->error('RouteNameEvalOsm: Overpass-API request failed.', [
-                    'exception' => $httpException,
-                ]);
-                throw new \Exception('Route evaluation result in error: ' . $httpException, $httpException->getCode(), $httpException);
-            }
-        }
-
-        throw new \Exception('Route evaluation result in error: Max retries exceeded.');
+        return str_replace(['|', "\t"], ['/', '|'], $response);
     }
 
     private function createOsmPayload(Route $route, float $distance): string

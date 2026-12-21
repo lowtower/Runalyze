@@ -19,6 +19,7 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
+#[IsGranted('ROLE_USER')]
 class ExportController extends AbstractController
 {
     public function __construct(
@@ -38,7 +39,6 @@ class ExportController extends AbstractController
     #[Route(path: '/activity/{id}/export/social/{typeid}', requirements: [
         'id' => '\d+',
     ], methods: ['GET', 'POST'])]
-    #[IsGranted('ROLE_USER')]
     public function exporterExportAction(int $id, int $typeid, Request $request, SharedActivityUrlGenerator $sharedActivityUrls, #[CurrentUser] Account $account): Response
     {
         if (! Share\Types::isValidValue($typeid)) {
@@ -97,7 +97,6 @@ class ExportController extends AbstractController
     #[Route(path: '/activity/{id}/export/file/{typeid}', requirements: [
         'id' => '\d+',
     ], methods: ['GET'])]
-    #[IsGranted('ROLE_USER')]
     public function fileExportAction(int $id, int $typeid, #[CurrentUser] Account $account): Response
     {
         if (File\Types::isValidValue($typeid)) {

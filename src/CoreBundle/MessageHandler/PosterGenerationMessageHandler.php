@@ -19,16 +19,17 @@ use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Notification;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Message\PosterGenerationMessage;
+use Runalyze\Bundle\CoreBundle\Message\PosterReadyMail;
 use Runalyze\Bundle\CoreBundle\Repository\AccountRepository;
 use Runalyze\Bundle\CoreBundle\Repository\NotificationRepository;
 use Runalyze\Bundle\CoreBundle\Repository\SportRepository;
-use Runalyze\Bundle\CoreBundle\Services\AccountMailer;
 use RuntimeException;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Finder\Finder;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
+use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Process\Exception\ProcessFailedException;
 
 #[AsMessageHandler]
@@ -48,7 +49,7 @@ class PosterGenerationMessageHandler
         private readonly GenerateJsonData $generateJsonData,
         private readonly GeneratePoster $generatePoster,
         private readonly FileHandler $fileHandler,
-        private readonly AccountMailer $accountMailer,
+        private readonly MessageBusInterface $bus,
         private readonly PosterGenerationStateResolver $stateResolver,
         #[Autowire(param: 'app.data_directory')]
         string $dataDirectory,
@@ -85,7 +86,7 @@ class PosterGenerationMessageHandler
             );
 
             if ($state !== PosterGeneratedMessage::STATE_FAILED) {
-                $this->accountMailer->sendPosterGeneratedTo($account, $state);
+                $this->bus->dispatch(new PosterReadyMail($message->getAccountId(), $state));
             }
         } finally {
             $this->generateJsonData->deleteGeneratedFiles();

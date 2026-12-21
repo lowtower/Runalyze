@@ -34,6 +34,7 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
+#[IsGranted('ROLE_USER')]
 class EditController extends AbstractController
 {
     public function __construct(
@@ -73,7 +74,6 @@ class EditController extends AbstractController
     #[Route(path: '/activity/{id}/edit', name: 'activity-edit', requirements: [
         'id' => '\d+',
     ], methods: ['GET', 'POST'])]
-    #[IsGranted('ROLE_USER')]
     public function activityEditAction(Request $request, int $id, #[CurrentUser] Account $account): RedirectResponse|Response
     {
         $activity = $this->getTraining($id);
@@ -151,7 +151,6 @@ class EditController extends AbstractController
      * @throws AccessDeniedException if no account is resolved
      */
     #[Route(path: '/activity/multi-editor', name: 'multi-editor', methods: ['GET', 'POST'])]
-    #[IsGranted('ROLE_USER')]
     public function multiEditorAction(Request $request, #[CurrentUser] Account $account): Response
     {
         $ids = array_map(
@@ -182,7 +181,6 @@ class EditController extends AbstractController
     #[Route(path: '/activity/{id}/delete', name: 'activity-delete', requirements: [
         'id' => '\d+',
     ], methods: ['POST'])]
-    #[IsGranted('ROLE_USER')]
     public function deleteAction(Request $request, int $id, #[CurrentUser] Account $account): Response
     {
         if (! $this->isCsrfTokenValid('activity-delete', $request->request->getString('_token'))) {
@@ -218,7 +216,6 @@ class EditController extends AbstractController
     #[Route(path: '/activity/{id}/elevation-correction', name: 'activity-elevation-correction', requirements: [
         'id' => '\d+',
     ], methods: ['GET', 'POST'])]
-    #[IsGranted('ROLE_USER')]
     public function elevationCorrectionAction(Request $request, int $id, #[CurrentUser] Account $account): Response
     {
         $activity = $this->getTraining($id);

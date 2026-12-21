@@ -104,8 +104,17 @@ try {
             ],
         ]);
         $decoded = json_decode($chart->templateData()['specification'], true, flags: JSON_THROW_ON_ERROR);
-        if ($points === [] || $decoded['series'][0]['data'] !== $points) {
+        if (count($points) !== 200 || $decoded['series'][0]['data'] !== $points) {
             throw new RuntimeException('Chart points changed during serialization.');
+        }
+
+        $previous = -1;
+        foreach ($points as [$time, $temperature]) {
+            if ($time <= $previous || $temperature !== 12.5) {
+                throw new RuntimeException('Unexpected time order or temperature after sampling.');
+            }
+
+            $previous = $time;
         }
 
         return count($points);

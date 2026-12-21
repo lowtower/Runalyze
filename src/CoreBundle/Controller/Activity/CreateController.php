@@ -3,6 +3,7 @@
 namespace Runalyze\Bundle\CoreBundle\Controller\Activity;
 
 use LogicException;
+use Runalyze\Bundle\CoreBundle\Component\Account\AccountLocalDate;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPreview;
 use Runalyze\Bundle\CoreBundle\Component\Tool\UploadFilename;
@@ -28,6 +29,7 @@ use Runalyze\Parser\Activity\Common\Data\ActivityDataContainer;
 use Runalyze\Util\LocalTime;
 use Runalyze\Util\ServerParams;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -39,6 +41,7 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
+#[IsGranted('ROLE_USER')]
 class CreateController extends AbstractController
 {
     public function __construct(
@@ -52,15 +55,15 @@ class CreateController extends AbstractController
         private readonly TranslatorInterface $translator,
         private readonly ActivityContextAdapterFactory $activityContextAdapterFactory,
         private readonly AutomaticReloadFlagSetter $automaticReloadFlagSetter,
-        private readonly ActivityUploadDirectory $uploadDirectory
+        private readonly ActivityUploadDirectory $uploadDirectory,
+        private readonly ClockInterface $clock
     ) {}
 
     #[Route(path: '/activity/add', name: 'activity-add', methods: ['GET'])]
-    #[IsGranted('ROLE_USER')]
-    public function createAction(): Response
+    public function createAction(#[CurrentUser] Account $account): Response
     {
         $defaultUploadMode = $this->configurationManager
-            ->getList()
+            ->getList($account)
             ->getActivityForm()
             ->get('TRAINING_CREATE_MODE');
 
@@ -76,7 +79,6 @@ class CreateController extends AbstractController
      * @throws BadRequestHttpException
      */
     #[Route(path: '/activity/upload', name: 'activity-upload', methods: ['GET', 'POST'])]
-    #[IsGranted('ROLE_USER')]
     public function uploadAction(Request $request, #[CurrentUser] Account $account): Response
     {
         if ($request->query->has('file') && $request->query->has('files')) {
@@ -119,7 +121,7 @@ class CreateController extends AbstractController
         return $path;
     }
 
-    protected function getResponseForImportResults(FileImportResultCollection $results, ?Account $account = null, ?Request $request = null): Response
+    protected function getResponseForImportResults(FileImportResultCollection $results, Account $account, ?Request $request = null): Response
     {
         $results->completeAndFilterResults($this->activityDataContainerFilter);
 
@@ -169,12 +171,12 @@ class CreateController extends AbstractController
         ]);
     }
 
-    protected function containerToActivity(ActivityDataContainer $container, ?Account $account = null): Training
+    protected function containerToActivity(ActivityDataContainer $container, Account $account): Training
     {
         return $this->activityDataContainerToActivityContextConverter->getActivityFor($container, $account);
     }
 
-    protected function getResponseForMultipleNewActivities(FileImportResultCollection $results, Request $request, ?Account $account = null): Response
+    protected function getResponseForMultipleNewActivities(FileImportResultCollection $results, Request $request, Account $account): Response
     {
         $activityHashes = [];
         $errors = [];
@@ -210,7 +212,6 @@ class CreateController extends AbstractController
      * @throws BadRequestHttpException if a staged import is invalid or expired
      */
     #[Route(path: '/activity/multi-import', name: 'activity-multi-importer', methods: ['POST'])]
-    #[IsGranted('ROLE_USER')]
     public function multiImporterAction(Request $request, #[CurrentUser] Account $account): RedirectResponse|Response
     {
         $form = $this->createForm(MultiImporterType::class, [], [
@@ -237,7 +238,7 @@ class CreateController extends AbstractController
             }
 
             $defaultLocation = $this->configurationManager
-                ->getList()
+                ->getList($account)
                 ->getActivityForm()
                 ->getDefaultLocationForWeatherForecast();
             $activityIds = [];
@@ -272,7 +273,6 @@ class CreateController extends AbstractController
     }
 
     #[Route(path: '/activity/new', name: 'activity-new', methods: ['GET', 'POST'])]
-    #[IsGranted('ROLE_USER')]
     public function newAction(Request $request, #[CurrentUser] Account $account): Response
     {
         if ($request->query->has('date')) {
@@ -364,11 +364,11 @@ class CreateController extends AbstractController
         }
     }
 
-    protected function getDefaultNewActivity(?Account $account = null, ?int $time = null): Training
+    protected function getDefaultNewActivity(Account $account, ?int $time = null): Training
     {
         $activity = new Training();
         $activity->setAccount($account);
-        $activity->setTime($time ?: LocalTime::now());
+        $activity->setTime($time ?? AccountLocalDate::localTimeFromInstant($account, $this->clock->now())->getTimestamp());
         $activity->setSport($this->getMainSport($account));
         $activity->setPublic(! $activity->getSport()->getDefaultPrivacy());
         $activity->setType($activity->getSport()->getDefaultType());
@@ -376,10 +376,10 @@ class CreateController extends AbstractController
         return $activity;
     }
 
-    protected function getMainSport(?Account $account = null): ?Sport
+    protected function getMainSport(Account $account): ?Sport
     {
         $mainSportId = $this->configurationManager
-            ->getList()
+            ->getList($account)
             ->getGeneral()
             ->getMainSport();
         $sport = $this->sportRepository->findThisOrAny($mainSportId, $account);
