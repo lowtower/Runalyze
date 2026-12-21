@@ -2,10 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Runalyze\Calculation\HRV;
+namespace Runalyze\Bundle\CoreBundle\Tests\Component\Chart\Activity\Collector;
 
+use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector\PoincareCollector;
 use Runalyze\Model\HRV\Entity;
 
+#[\PHPUnit\Framework\Attributes\Group('default')]
 final class PoincareCollectorTest extends \PHPUnit\Framework\TestCase
 {
     public function testPairsWithinFilterAreCollected(): void
@@ -18,10 +20,10 @@ final class PoincareCollectorTest extends \PHPUnit\Framework\TestCase
 
         $this->assertSame(
             [
-                '500' => 550,
-                '550' => 600,
+                [500, 550],
+                [550, 600],
             ],
-            $collector->data()
+            $collector->pairs()
         );
     }
 
@@ -34,7 +36,7 @@ final class PoincareCollectorTest extends \PHPUnit\Framework\TestCase
             200
         );
 
-        $this->assertSame([], $collector->data());
+        $this->assertSame([], $collector->pairs());
     }
 
     public function testDifferenceExactlyAtFilterIsExcluded(): void
@@ -46,7 +48,7 @@ final class PoincareCollectorTest extends \PHPUnit\Framework\TestCase
             200
         );
 
-        $this->assertSame([], $collector->data());
+        $this->assertSame([], $collector->pairs());
     }
 
     public function testDifferenceJustBelowFilterIsIncluded(): void
@@ -60,9 +62,9 @@ final class PoincareCollectorTest extends \PHPUnit\Framework\TestCase
 
         $this->assertSame(
             [
-                '500' => 699,
+                [500, 699],
             ],
-            $collector->data()
+            $collector->pairs()
         );
     }
 
@@ -75,7 +77,7 @@ final class PoincareCollectorTest extends \PHPUnit\Framework\TestCase
             20
         );
 
-        $this->assertSame([], $collector->data());
+        $this->assertSame([], $collector->pairs());
     }
 
     public function testSingleValueProducesEmptyPlotData(): void
@@ -86,7 +88,7 @@ final class PoincareCollectorTest extends \PHPUnit\Framework\TestCase
             ])
         );
 
-        $this->assertSame([], $collector->data());
+        $this->assertSame([], $collector->pairs());
     }
 
     public function testEmptyDataProducesEmptyPlotData(): void
@@ -97,7 +99,7 @@ final class PoincareCollectorTest extends \PHPUnit\Framework\TestCase
             ])
         );
 
-        $this->assertSame([], $collector->data());
+        $this->assertSame([], $collector->pairs());
     }
 
     public function testNegativeDifferenceIsHandledBySameFilter(): void
@@ -118,16 +120,16 @@ final class PoincareCollectorTest extends \PHPUnit\Framework\TestCase
 
         $this->assertSame(
             [
-                '600' => 550,
+                [600, 550],
             ],
-            $collectorDescending->data()
+            $collectorDescending->pairs()
         );
 
         $this->assertSame(
             [
-                '550' => 600,
+                [550, 600],
             ],
-            $collectorAscending->data()
+            $collectorAscending->pairs()
         );
     }
 
@@ -146,23 +148,6 @@ final class PoincareCollectorTest extends \PHPUnit\Framework\TestCase
                 [500, 520],
             ],
             $collector->pairs()
-        );
-    }
-
-    public function testAssociativeDataOverwritesDuplicatePrecedingValues(): void
-    {
-        $collector = new PoincareCollector(
-            new Entity([
-                Entity::DATA => [500, 510, 500, 520],
-            ])
-        );
-
-        $this->assertSame(
-            [
-                '500' => 520,
-                '510' => 500,
-            ],
-            $collector->data()
         );
     }
 }
