@@ -70,13 +70,9 @@ final readonly class SportsPanelPresenter implements PanelInterface
         $yearStart = clone $today;
         $yearStart->modify('first day of January this year');
 
-        /** @var SportStatistics $weekStatistics */
         $weekStatistics = $this->sportRepository->getSportStatisticsSince($weekStart->getTimestamp(), $account);
-        /** @var SportStatistics $monthStatistics */
         $monthStatistics = $this->sportRepository->getSportStatisticsSince($monthStart->getTimestamp(), $account);
-        /** @var SportStatistics $yearStatistics */
         $yearStatistics = $this->sportRepository->getSportStatisticsSince($yearStart->getTimestamp(), $account);
-        /** @var SportStatistics $totalStatistics */
         $totalStatistics = $this->sportRepository->getSportStatisticsSince(null, $account);
 
         return [
