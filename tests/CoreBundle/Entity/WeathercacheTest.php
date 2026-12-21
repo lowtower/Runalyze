@@ -189,4 +189,13 @@ final class WeathercacheTest extends TestCase
         $this->assertNull($this->weathercache->getPressure());
         $this->assertNull($this->weathercache->getWindSpeed());
     }
+
+    public function testSetWeatherDataUsesUnknownConditionWhenItIsMissing(): void
+    {
+        $this->weathercache->setWeatherid(WeatherConditionProfile::CLOUDY);
+
+        $this->weathercache->setWeatherData(new WeatherData());
+
+        $this->assertSame(WeatherConditionProfile::UNKNOWN, $this->weathercache->getWeatherid());
+    }
 }

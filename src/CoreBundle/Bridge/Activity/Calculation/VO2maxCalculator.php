@@ -3,6 +3,7 @@
 namespace Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation;
 
 use Runalyze\Bundle\CoreBundle\Component\Activity\ElevationDistanceModifier;
+use Runalyze\Bundle\CoreBundle\Entity\Route;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Sports\Running\VO2max\Estimation\DanielsGilbertFormula;
 
@@ -89,15 +90,14 @@ class VO2maxCalculator
         $elevationUp = $this->Activity->getElevation();
         $elevationDown = $elevationUp;
 
-        if ($this->Activity->hasRoute()) {
-            if ($this->Activity->getRoute()->getElevationUp() > 0 || $this->Activity->getRoute()->getElevationDown() > 0) {
-                $elevationUp = $this->Activity->getRoute()
-                    ->getElevationUp();
-                $elevationDown = $this->Activity->getRoute()
-                    ->getElevationDown();
-            } elseif ($this->Activity->getRoute()->getElevation() > 0) {
-                $elevationUp = $this->Activity->getRoute()
-                    ->getElevation();
+        $route = $this->Activity->getRoute();
+
+        if ($route instanceof Route) {
+            if ($route->getElevationUp() > 0 || $route->getElevationDown() > 0) {
+                $elevationUp = $route->getElevationUp();
+                $elevationDown = $route->getElevationDown();
+            } elseif ($route->getElevation() > 0) {
+                $elevationUp = $route->getElevation();
                 $elevationDown = $elevationUp;
             }
         }

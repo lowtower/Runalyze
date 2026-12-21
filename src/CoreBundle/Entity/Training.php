@@ -1942,10 +1942,7 @@ class Training implements IdentifiableEntityInterface, AccountRelatedEntityInter
     {
         $this->routeName = $routeName;
 
-        if ($this->hasRoute()) {
-            $this->getRoute()
-                ->setName($routeName);
-        }
+        $this->route?->setName($routeName ?? '');
 
         return $this;
     }
@@ -1981,11 +1978,6 @@ class Training implements IdentifiableEntityInterface, AccountRelatedEntityInter
         $this->splits = $splits;
 
         return $this;
-    }
-
-    public function setSplitsToClone(): void
-    {
-        $this->splits = clone $this->splits;
     }
 
     public function getSplits(): ?RoundCollection

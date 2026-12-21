@@ -11,7 +11,6 @@ use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\PowerCalculator;
 use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\TrimpCalculator;
 use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\VO2maxCalculator;
 use Runalyze\Bundle\CoreBundle\Entity\Route;
-use Runalyze\Bundle\CoreBundle\Entity\Swimdata;
 use Runalyze\Bundle\CoreBundle\Entity\Trackdata;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Entity\Type;
@@ -30,30 +29,13 @@ class ActivityAdapter
 
     public function setAccountToRelatedEntities(): void
     {
-        if ($this->Activity->hasRoute()) {
-            $this->Activity->getRoute()
-                ->setAccount($this->Activity->getAccount());
-        }
+        $account = $this->Activity->getAccount();
 
-        if ($this->Activity->hasTrackdata()) {
-            $this->Activity->getTrackdata()
-                ->setAccount($this->Activity->getAccount());
-        }
-
-        if ($this->Activity->hasSwimdata()) {
-            $this->Activity->getSwimdata()
-                ->setAccount($this->Activity->getAccount());
-        }
-
-        if ($this->Activity->hasHrv()) {
-            $this->Activity->getHrv()
-                ->setAccount($this->Activity->getAccount());
-        }
-
-        if ($this->Activity->hasRaceresult()) {
-            $this->Activity->getRaceresult()
-                ->setAccount($this->Activity->getAccount());
-        }
+        $this->Activity->getRoute()?->setAccount($account);
+        $this->Activity->getTrackdata()?->setAccount($account);
+        $this->Activity->getSwimdata()?->setAccount($account);
+        $this->Activity->getHrv()?->setAccount($account);
+        $this->Activity->getRaceresult()?->setAccount($account);
     }
 
     public function getAgeOfActivity(): int
@@ -220,10 +202,7 @@ class ActivityAdapter
         $this->Activity->setPowerCalculated(null);
         $this->Activity->setPower(null);
 
-        if ($this->Activity->hasTrackdata()) {
-            $this->Activity->getTrackdata()
-                ->setPower(null);
-        }
+        $this->Activity->getTrackdata()?->setPower(null);
     }
 
     public function removeWeather(): void
@@ -255,11 +234,9 @@ class ActivityAdapter
 
     public function calculateTotalNumberOfStrokes(): void
     {
-        if ($this->Activity->getSwimdata() instanceof Swimdata && $this->Activity->getSwimdata()->hasStrokes()) {
-            $this->Activity->setTotalStrokes(array_sum($this->Activity->getSwimdata()->getStroke()));
-        } else {
-            $this->Activity->setTotalStrokes(null);
-        }
+        $strokes = $this->Activity->getSwimdata()?->getStroke();
+
+        $this->Activity->setTotalStrokes($strokes === null ? null : (int) array_sum($strokes));
     }
 
     public function calculateSwolf(): void
@@ -273,12 +250,11 @@ class ActivityAdapter
              * Preferred calculation:
              * Use the actual swimming time and ignore break/rest lanes.
              */
-            if ($this->Activity->getSwimdata() instanceof Swimdata
-                && $this->Activity->getSwimdata()
-                    ->hasStrokeTypes()
-            ) {
+            $strokeTypes = $this->Activity->getSwimdata()?->getStroketype();
+
+            if ($strokeTypes !== null) {
                 $totalTime = $this->Activity->getS();
-                $numberOfPoints = count(array_filter($this->Activity->getSwimdata()->getStroketype(), fn ($strokeType): bool => $strokeType != StrokeTypeProfile::BREAK));
+                $numberOfPoints = count(array_filter($strokeTypes, static fn (int|float|null $strokeType): bool => $strokeType != StrokeTypeProfile::BREAK));
             } elseif ($this->Activity->getTrackdata() instanceof Trackdata && $this->Activity->getTrackdata()->hasTime()) {
                 /*
                  * Fallback for swimming data without stroke types:
@@ -302,87 +278,49 @@ class ActivityAdapter
 
     public function useElevationFromRoute(): void
     {
-        if ($this->Activity->hasRoute()) {
-            $this->Activity->setElevation($this->Activity->getRoute()->getElevation());
-        } else {
-            $this->Activity->setElevation(null);
-        }
+        $this->Activity->setElevation($this->Activity->getRoute()?->getElevation());
     }
 
     public function calculateClimbScore(): void
     {
-        if ($this->canCalculateClimbScore()) {
-            $elevationsBackup = $this->temporarilyFixStepwiseElevationsInRoute();
+        $route = $this->Activity->getRoute();
+        $distances = $this->Activity->getTrackdata()?->getDistance() ?? [];
 
-            new FlatOrHillyAnalyzer()->calculatePercentageHillyFor($this->Activity);
-            new ClimbScoreCalculator(new FietsIndex(), new ClimbFinder())->calculateFor($this->Activity);
-
-            $this->revertTemporaryFixForStepwiseElevationsInRoute($elevationsBackup);
-        } else {
+        if (! $route instanceof Route || ! $route->hasElevations() || $distances === []) {
             $this->Activity->setPercentageHilly(null);
             $this->Activity->setClimbScore(null);
-        }
-    }
 
-    protected function canCalculateClimbScore(): bool
-    {
-        return
-            $this->Activity->getRoute() instanceof Route
-            && $this->Activity->getRoute()
-                ->hasElevations()
-            && $this->Activity->getTrackdata() instanceof Trackdata
-            && $this->Activity->getTrackdata()
-                ->hasDistance()
-        ;
-    }
-
-    /**
-     * @return array<int, int|float|null>|null [m]
-     */
-    protected function temporarilyFixStepwiseElevationsInRoute(): ?array
-    {
-        $backupElevations = $this->Activity->getRoute()
-            ->getElevationsCorrected();
-
-        if ($backupElevations !== null) {
-            $this->Activity->getRoute()
-                ->setElevationsCorrected(
-                    new StepwiseElevationProfileFixer(5, StepwiseElevationProfileFixer::METHOD_VARIABLE_GROUP_SIZE)
-                        ->fixStepwiseElevations(
-                            $this->Activity->getRoute()
-                                ->getElevationsCorrected(),
-                            $this->Activity->getTrackdata()
-                                ->getDistance()
-                        )
-                );
+            return;
         }
 
-        return $backupElevations;
-    }
+        $originalElevations = $route->getElevationsCorrected();
 
-    /**
-     * @param array<int, int|float|null>|null $backupElevations [m]
-     */
-    protected function revertTemporaryFixForStepwiseElevationsInRoute(?array $backupElevations = null): void
-    {
-        $this->Activity->getRoute()
-            ->setElevationsCorrected($backupElevations);
+        if ($originalElevations !== null) {
+            $route->setElevationsCorrected(
+                new StepwiseElevationProfileFixer(5, StepwiseElevationProfileFixer::METHOD_VARIABLE_GROUP_SIZE)
+                    ->fixStepwiseElevations($originalElevations, $distances)
+            );
+        }
+
+        new FlatOrHillyAnalyzer()->calculatePercentageHillyFor($this->Activity);
+        new ClimbScoreCalculator(new FietsIndex(), new ClimbFinder())->calculateFor($this->Activity);
+
+        $route->setElevationsCorrected($originalElevations);
     }
 
     public function guessTimezoneBasedOnCoordinates(TimezoneLookup $timezoneLookup): void
     {
+        $route = $this->Activity->getRoute();
+
         if (
             $this->Activity->getTimezoneOffset() === null
-            && $this->Activity->hasRoute()
-            && $this->Activity->getRoute()
-                ->hasGeohashes()
+            && $route instanceof Route
+            && $route->hasGeohashes()
             && $timezoneLookup->isPossible()
         ) {
-            $this->Activity->getRoute()
-                ->setStartEndGeohashes();
+            $route->setStartEndGeohashes();
 
-            $startPoint = $this->Activity->getRoute()
-                ->getStartpoint();
+            $startPoint = $route->getStartpoint();
 
             if ($startPoint !== null) {
                 /** @var Geohash $geohashObj */
