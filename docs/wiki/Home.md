@@ -7,15 +7,18 @@ modernized to PHP 8.5 and Symfony 8.1.
 
 ## Pages
 
-- [Installation](Installation) — Docker/Podman setup and production deployment
-- [Configuration](Configuration) — configuration reference (API keys, proxies, ...)
-- [Devices](Devices) — Garmin FIT import: supported watches, attributes and
+- [Installation](Installation.md) — self-host a verified release with Docker Compose
+- [Development](Development.md) — clone, initialize and test a local checkout
+- [Updating](Updating.md) — upgrade an existing installation
+- [Backup and restore](Backup-and-Restore.md) — save and recover the full system
+- [Configuration](Configuration.md) — configuration reference (API keys, proxies, ...)
+- [Devices](Devices.md) — Garmin FIT import: supported watches, attributes and
   self-evaluation shortcuts
-- [Features](Features) — feature guide by area (swimming, strength training,
+- [Features](Features.md) — feature guide by area (swimming, strength training,
   routes, weather, imports)
-- [Database](Database) — migration instructions and repair snippets
-- [FAQ](FAQ) — known issues, troubleshooting and backup hints
-- [Licensing](Licensing) — current licensing status
+- [Database](Database.md) — migration instructions and repair snippets
+- [FAQ](FAQ.md) — known issues, troubleshooting and backup hints
+- [Licensing](Licensing.md) — current licensing status
 
 ## Quick links
 

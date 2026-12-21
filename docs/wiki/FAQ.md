@@ -23,12 +23,12 @@ mapping requires a training type with the exact (same-language) name as on
 the watch. Auto detection and Pace Goal have priority over name mapping.
 
 **Why are no route names/peaks added to my activities?**
-Route enrichment runs during bulk import only and requires `osm_overpass_url`
-to be configured (see [Configuration](Configuration)).
+Route enrichment runs during bulk import only and requires `OSM_OVERPASS_URL`
+to be configured (see [Configuration](Configuration.md)).
 
 **Why is no weather data imported?**
 Weather loading during bulk import runs for outdoor activities only. Check
-the API keys (`meteostatnet_api_key`, OpenWeatherMap) and proxy settings.
+the API keys in [Configuration](Configuration.md) and proxy settings.
 
 **Why was no equipment assigned during bulk import?**
 Automatic assignment needs: a main equipment type for the sport, single
@@ -46,6 +46,8 @@ Fixed as of 2023-01-11; update your installation.
 
 ## Backup
 
+See [Backup and restore](Backup-and-Restore.md) for a full system backup.
+
 **Is the backup feature affected by the equipment changes?**
 Possibly: the 2023-01-08 equipment changes may break the backup feature with
 regard to `equipment_spor`. Test a restore before relying on backups in
@@ -54,9 +56,9 @@ production.
 ## Database
 
 **Where do I find migration commands and repair SQL?**
-See [Database](Database).
+See [Database](Database.md).
 
 ## Licensing
 
 **May I redistribute or host this fork publicly?**
-Currently not — see [Licensing](Licensing).
+Currently not — see [Licensing](Licensing.md).

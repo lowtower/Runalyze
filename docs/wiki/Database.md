@@ -5,18 +5,7 @@ mentioned throughout the fork history.
 
 ## Migrations
 
-Run migrations as your project user, inside the app container:
-
-```sh
-# Check state
-/usr/bin/php /app/runalyze/bin/console doctrine:migrations:status --env=prod --show-versions
-
-# Apply pending migrations
-/usr/bin/php /app/runalyze/bin/console doctrine:migrations:migrate --env=prod [--dry-run]
-
-# Roll back to a previous version
-/usr/bin/php /app/runalyze/bin/console doctrine:migrations:migrate --env=prod <version>
-```
+For release bundles follow [Updating](Updating.md). For local schema checks and migrations see [Development](Development.md).
 
 Changelog entries that require a migration name the version explicitly, for
 example `20230111150000` or `Version20251007210000`.
