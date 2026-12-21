@@ -151,11 +151,6 @@ final class AdminController extends AbstractController
             throw $this->createAccessDeniedException('Cannot switch to the current account.');
         }
 
-        // Support access covers regular accounts; other administrators are managed directly.
-        if ($account->getRole() !== UserRole::ROLE_USER) {
-            throw $this->createAccessDeniedException('Cannot switch to an administrator account.');
-        }
-
         $switchUser->switchTo($request, $account);
 
         return $this->redirectToRoute('dashboard', status: Response::HTTP_SEE_OTHER);

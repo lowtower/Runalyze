@@ -6,6 +6,7 @@ use InvalidArgumentException;
 use LogicException;
 use Psr\Log\LoggerInterface;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
+use Runalyze\Model\Account\UserRole;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -150,6 +151,11 @@ class SwitchUserListener implements FirewallListenerInterface
         $user = $target instanceof Account ? $target : $this->provider->loadUserByIdentifier($username);
         if ($user instanceof Account && ! $user->isEnabled()) {
             throw new AccessDeniedException('The target account is not active.');
+        }
+
+        // Support access covers regular accounts; administrators are not impersonated.
+        if ($user instanceof Account && $user->getRole() !== UserRole::ROLE_USER) {
+            throw new AccessDeniedException('Cannot switch to an administrator account.');
         }
 
         if ($user instanceof Account && $user->getAllowSupport() === false) {

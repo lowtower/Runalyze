@@ -348,10 +348,10 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStatusCode(401, $apiClient);
     }
 
-    public function testImpersonatedAdministratorCannotOpenAccountDirectory(): void
+    public function testImpersonatingAdministratorCannotOpenAdministration(): void
     {
         $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
-        $target = $this->getEmptyAccount()->setRole(UserRole::ROLE_ADMIN)->setAllowSupport(true);
+        $target = $this->getEmptyAccount()->setAllowSupport(true);
         $this->getEntityManager()->flush();
         $this->loginClient($this->Client, $admin, 'default');
 
