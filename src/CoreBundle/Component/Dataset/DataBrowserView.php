@@ -162,15 +162,15 @@ class DataBrowserView
         $now = new LocalTime($this->localNow);
 
         if ($this->isShared) {
-            $this->TimestampStart = is_numeric($start) ? (int) $start : $now->monthStart();
-            $this->TimestampEnd = is_numeric($end) ? (int) $end : $now->monthEnd();
+            $this->TimestampStart = is_numeric($start) ? (int) $start : $now->startOfMonth()->getTimestamp();
+            $this->TimestampEnd = is_numeric($end) ? (int) $end : $now->endOfMonth()->getTimestamp();
         } elseif (! is_numeric($start) || ! is_numeric($end)) {
             if ($this->browserConfiguration->showMonth()) {
-                $this->TimestampStart = $now->monthStart();
-                $this->TimestampEnd = $now->monthEnd();
+                $this->TimestampStart = $now->startOfMonth()->getTimestamp();
+                $this->TimestampEnd = $now->endOfMonth()->getTimestamp();
             } else {
-                $this->TimestampStart = $now->weekstart(weekStart: $this->weekStart);
-                $this->TimestampEnd = $now->weekend(weekStart: $this->weekStart);
+                $this->TimestampStart = $now->startOfWeek($this->weekStart)->getTimestamp();
+                $this->TimestampEnd = $now->endOfWeek($this->weekStart)->getTimestamp();
             }
         } else {
             $this->TimestampStart = (int) $start;
