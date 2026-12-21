@@ -7,7 +7,7 @@
 
 namespace Runalyze\Model\Trackdata;
 
-use Runalyze\Calculation\Activity\PaceCalculator;
+use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\PaceCalculator;
 use Runalyze\Calculation\Activity\VerticalRatioCalculator;
 use Runalyze\Calculation\StrideLength;
 use Runalyze\Model;
@@ -729,10 +729,7 @@ class Entity extends Model\Entity implements Model\Loopable, Model\Common\WithNu
     public function calculatePaceArray(): void
     {
         if (! $this->has(self::PACE)) {
-            $PaceCalculator = new PaceCalculator($this);
-            $PaceCalculator->calculate();
-
-            $this->set(self::PACE, $PaceCalculator->result());
+            $this->set(self::PACE, PaceCalculator::calculateSeries($this));
         }
     }
 

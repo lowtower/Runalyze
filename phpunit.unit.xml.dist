@@ -64,6 +64,9 @@
             <file>tests/CoreBundle/Component/Dataset/DatasetConfigurationLoaderTest.php</file>
             <file>tests/CoreBundle/Component/Dataset/DatasetProjectionTest.php</file>
             <file>tests/CoreBundle/Component/Dataset/DatasetContextTest.php</file>
+            <file>tests/CoreBundle/Bridge/Activity/Calculation/PaceCalculatorTest.php</file>
+            <file>tests/CoreBundle/Component/Configuration/UnitSystemTest.php</file>
+            <file>tests/inc/core/TimezoneTest.php</file>
             <file>tests/inc/core/Dataset/KeysTest.php</file>
             <file>tests/inc/core/Dataset/SummaryModeTest.php</file>
             <file>tests/CoreBundle/Component/Dataset/DatasetConfigurationTest.php</file>
