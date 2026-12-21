@@ -99,7 +99,7 @@ final class MonthlyStatisticsData
      */
     public function getYears(): array
     {
-        if ($this->isEmpty()) {
+        if ($this->data === []) {
             throw new RuntimeException('MonthlyStatisticsData::getYears() called with no data available; check isEmpty() first.');
         }
 
