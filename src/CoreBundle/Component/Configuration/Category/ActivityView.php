@@ -14,9 +14,9 @@ use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\PaceAxisType;
 use Runalyze\Configuration\Category\ActivityView as LegacyActivityView;
 
 /**
- * @extends AbstractCategory<LegacyActivityView>
+ * @extends AbstractFormCategory<LegacyActivityView>
  */
-class ActivityView extends AbstractCategory implements ActivityPlotSettings
+class ActivityView extends AbstractFormCategory implements ActivityPlotSettings
 {
     /**
      * @return array<string, string>
