@@ -207,6 +207,9 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertSame('Suspended', trim($details->filter('dl dd')->eq(2)->text()));
         $this->assertCount(1, $details->filter('form[action$="/restore"]'));
         $this->assertStringContainsString('Suspended', $details->filter('.account-access-events')->text());
+        $actor = $details->filter('.account-access-events tbody tr td')->eq(1)->filter('a');
+        $this->assertSame($admin->getUsername(), $actor->text());
+        $this->assertSame('/admin/accounts/' . $admin->getId(), $actor->attr('href'));
 
         $filtered = $this->Client->request('GET', '/admin/accounts', [
             'role' => 'user',

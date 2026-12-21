@@ -65,7 +65,13 @@
                                     {% trans %}Restored{% endtrans %}
                                 {% endif %}
                             </td>
-                            <td>#{{ event.actorId }}</td>
+                            <td>
+                                {% if event.actorName is not null %}
+                                    <a href="{{ path('admin_account', {id: event.actorId}) }}">{{ event.actorName }}</a>
+                                {% else %}
+                                    #{{ event.actorId }}
+                                {% endif %}
+                            </td>
                             <td>{{ fields.date(event.createdAt) }}</td>
                         </tr>
                     {% endfor %}

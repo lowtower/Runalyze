@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Repository;
 
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\ORM\Query\Expr\Join;
 use Doctrine\Persistence\ManagerRegistry;
+use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\AccountAccessEvent;
 
 /**
@@ -19,17 +21,21 @@ class AccountAccessEventRepository extends ServiceEntityRepository
     }
 
     /**
-     * @return list<AccountAccessEvent>
+     * The actor name is null once the acting account has been deleted.
+     *
+     * @return list<array{action: string, actorId: int, actorName: ?string, createdAt: int}>
      */
     public function findLatestForAccount(int $accountId, int $limit = 20): array
     {
         return $this->createQueryBuilder('event')
+            ->select('event.action', 'event.actorId', 'event.createdAt', 'actor.username AS actorName')
+            ->leftJoin(Account::class, 'actor', Join::WITH, 'actor.id = event.actorId')
             ->where('event.accountId = :accountId')
             ->setParameter('accountId', $accountId)
             ->orderBy('event.createdAt', \SortDirection::Descending)
             ->addOrderBy('event.id', \SortDirection::Descending)
             ->setMaxResults($limit)
             ->getQuery()
-            ->getResult();
+            ->getArrayResult();
     }
 }
