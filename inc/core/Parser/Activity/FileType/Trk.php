@@ -11,25 +11,13 @@ class Trk extends AbstractSingleParser implements FileContentAwareParserInterfac
 {
     use FileContentAwareParserTrait;
 
-    /**
-     * @var bool
-     */
-    protected $IsStarted = false;
+    protected bool $IsStarted = false;
 
-    /**
-     * @var bool
-     */
-    protected $IsPaused = false;
+    protected bool $IsPaused = false;
 
-    /**
-     * @var int
-     */
-    protected $StartTime = 0;
+    protected int $StartTime = 0;
 
-    /**
-     * @var int
-     */
-    protected $PauseInSeconds = 0;
+    protected int $PauseInSeconds = 0;
 
     public function parse(): void
     {
@@ -52,10 +40,7 @@ class Trk extends AbstractSingleParser implements FileContentAwareParserInterfac
         );
     }
 
-    /**
-     * @param string $line
-     */
-    protected function parseLine($line): void
+    protected function parseLine(string $line): void
     {
         $firstChar = substr($line, 0, 1);
 
@@ -64,12 +49,9 @@ class Trk extends AbstractSingleParser implements FileContentAwareParserInterfac
         }
     }
 
-    /**
-     * @param string $line
-     */
-    protected function readTrackPoint($line): void
+    protected function readTrackPoint(string $line): void
     {
-        $values = preg_split('/[\s]+/', $line);
+        $values = preg_split('/[\s]+/', $line) ?: [];
         $num = count($values);
 
         if ($num < 7) {
@@ -78,7 +60,7 @@ class Trk extends AbstractSingleParser implements FileContentAwareParserInterfac
 
         $latitude = floatval($values[2]);
         $longitude = floatval($values[3]);
-        $time = strtotime($values[4] . ' ' . $values[5] . ' UTC') - $this->StartTime - $this->PauseInSeconds;
+        $time = (int) strtotime($values[4] . ' ' . $values[5] . ' UTC') - $this->StartTime - $this->PauseInSeconds;
 
         if (! $this->IsStarted) {
             $this->IsStarted = true;
@@ -96,11 +78,11 @@ class Trk extends AbstractSingleParser implements FileContentAwareParserInterfac
             $this->IsPaused = false;
 
             if ($time > 0) {
-                $currentPause = $time - end($this->Container->ContinuousData->Time);
+                $currentPause = (int) ($time - end($this->Container->ContinuousData->Time));
                 $this->PauseInSeconds += $currentPause;
 
                 $this->Container->Pauses->add(new Pause(
-                    end($this->Container->ContinuousData->Time),
+                    (int) end($this->Container->ContinuousData->Time),
                     $currentPause
                 ));
             }
