@@ -210,7 +210,7 @@ class CreateNotificationCommand
     ): int {
         $accountWhere = $this->getWhereToFindRelevantAccounts($lang, $excludeLang, $lastActionBefore, $lastActionAfter, $registrationBefore, $registrationAfter);
 
-        return $this->connection
+        return (int) $this->connection
             ->executeStatement(
                 'INSERT INTO `' . $this->databasePrefix . 'notification` (`messageType`, `createdAt`, `expirationAt`, `data`, `account_id`) '
                             . 'SELECT ?, ?, ?, ?, `a`.`id` FROM `' . $this->databasePrefix . 'account` AS `a` WHERE ' . $accountWhere,

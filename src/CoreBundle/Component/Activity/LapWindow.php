@@ -45,12 +45,12 @@ class LapWindow
     protected float $demandedSecondsPerKilometer = 0.0;
 
     /**
-     * @var list<int|float|string>
+     * @var array<int, int|float|string>
      */
     protected array $ManualDistances = [];
 
     /**
-     * @var list<float>
+     * @var array<int, int|float>
      */
     protected array $ManualTimes = [];
 
@@ -117,7 +117,10 @@ class LapWindow
             $this->ManualDistances = Calculator::getDistancesFromString($this->options->manualDistances);
 
             if ($this->distanceUnit()->isImperial()) {
-                $this->ManualDistances = array_map($this->distanceToKm(...), $this->ManualDistances);
+                $this->ManualDistances = array_map(
+                    fn (float|int|string $distance): float => $this->distanceToKm((float) $distance),
+                    $this->ManualDistances
+                );
             }
         }
 

@@ -34,7 +34,7 @@ class TrimpCalculator
     }
 
     /**
-     * @return array<int, int|float|null> Heart rate in bpm mapped to duration in seconds.
+     * @return array<int|string, int|float|null> Heart rate in bpm mapped to duration in seconds.
      */
     protected function getHeartRateHistogram(Training $activity): array
     {

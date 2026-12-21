@@ -112,7 +112,7 @@ final readonly class DataBrowserLinker
 
         $date = [];
         $factor = $getPrev ? -1 : 1;
-        $diff_in_days = round(($end->getTimestamp() - $start->getTimestamp()) / 86400);
+        $diff_in_days = (int) round(($end->getTimestamp() - $start->getTimestamp()) / 86400);
         $start_month = (int) $start->format('m');
         $start_day = (int) $start->format('d');
         $start_year = (int) $start->format('Y');

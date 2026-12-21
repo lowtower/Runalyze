@@ -27,28 +27,19 @@ final class MaxZoneHR
         $this->import = $conf?->getValue() === 'true';
     }
 
-    public function collect(object|string $activity, ActivityDataContainer $container): void
+    public function collect(Training $activity, ActivityDataContainer $container): void
     {
         // used this HR if
         // 1. import is allowed by configuration (=IMPORT_MAX_HR_USER)
         // 2. it's the main sport (in normal cases 'running')
         // 3. a MaxZoneHR is in the import/FIT and its the highest of all the imported
         if ($this->import
-            && method_exists($activity, 'getSport') && $activity->getSport()
+            && $activity->getSport()
                 ->isMain()
             && $container->ActivityData->MaxHeartRateUser !== null
             && $container->ActivityData->MaxHeartRateUser > $this->MaxHR) {
-            $timestamp = $container->Metadata->getTimestamp();
-            if ($timestamp === null && $activity instanceof Training) {
-                $timestamp = $activity->getTime();
-            }
-
-            if ($timestamp === null) {
-                return;
-            }
-
             $this->MaxHR = $container->ActivityData->MaxHeartRateUser;
-            $this->Time = $timestamp;
+            $this->Time = $container->Metadata->getTimestamp() ?? $activity->getTime();
         }
     }
 

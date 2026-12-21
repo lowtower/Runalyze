@@ -30,7 +30,7 @@ final readonly class GoalsTimeRangeProvider
         $weekday = (int) $now->format('w');
         $daysSinceWeekStart = $weekStartsOnMonday ? ($weekday + 6) % 7 : $weekday;
         $weekStart = (clone $today)->modify(sprintf('-%d days', $daysSinceWeekStart));
-        $weekEnd = (clone $weekStart)->modify('+6 days')->setTime(23, 59, 50);
+        $weekEnd = (clone $weekStart)->modify('+6 days')->setTime(23, 59, 59);
 
         $seasonStart = (clone $today)->setISODate($year, 27, 1)->setTime(0, 0);
         $seasonEnd = clone $today;

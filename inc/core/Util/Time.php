@@ -73,7 +73,7 @@ class Time
     {
         $start = self::weekstart($time, $weekStart);
 
-        return mktime(23, 59, 50, (int) date('m', $start), (int) date('d', $start) + 6, (int) date('Y', $start));
+        return mktime(23, 59, 59, (int) date('m', $start), (int) date('d', $start) + 6, (int) date('Y', $start));
     }
 
     /**

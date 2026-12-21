@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Runalyze\Bundle\CoreBundle\Controller\Settings;
 
 use Runalyze\Bundle\CoreBundle\Entity\Account;
@@ -72,7 +74,7 @@ class TagsController extends AbstractController
     #[Route(path: '/{id}/delete', name: 'settings-tags-delete', methods: ['GET', 'POST'])]
     public function tagDeleteAction(Request $request, TranslatorInterface $translator, int $id, #[CurrentUser] Account $account): RedirectResponse
     {
-        $token = $request->query->get('t') ?? $request->request->get('t');
+        $token = $request->query->getString('t', $request->request->getString('t'));
         if (! $this->isCsrfTokenValid('deleteTag', $token)) {
             $this->addFlash('notice', $translator->trans('Invalid token.'));
 

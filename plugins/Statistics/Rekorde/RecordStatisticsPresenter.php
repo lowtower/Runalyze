@@ -156,7 +156,7 @@ final readonly class RecordStatisticsPresenter implements StatisticsInterface
         $end = match ($type) {
             'year' => $date->setDate($year, 12, 31)->setTime(23, 59, 59),
             'month' => $date->modify('last day of this month')->setTime(23, 59, 59),
-            default => $start->modify('+6 days')->setTime(23, 59, 50),
+            default => $start->modify('+6 days')->setTime(23, 59, 59),
         };
         $week = $mondayStart ? $date : $date->modify('+1 day');
         $label = match ($type) {

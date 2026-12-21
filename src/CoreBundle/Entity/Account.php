@@ -8,6 +8,7 @@ use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 use Exception;
+use LogicException;
 use Runalyze\Bundle\CoreBundle\Entity\Common\IdentifiableEntityInterface;
 use Runalyze\Bundle\CoreBundle\Repository\AccountRepository;
 use Runalyze\Bundle\CoreBundle\Validator\Constraints as RunalyzeAssert;
@@ -215,8 +216,15 @@ class Account implements UserInterface, LegacyPasswordAuthenticatedUserInterface
         return $this->username;
     }
 
+    /**
+     * @throws LogicException if the account has no username
+     */
     public function getUserIdentifier(): string
     {
+        if ($this->username === '') {
+            throw new LogicException('An account without username cannot be identified.');
+        }
+
         return $this->username;
     }
 
@@ -371,6 +379,7 @@ class Account implements UserInterface, LegacyPasswordAuthenticatedUserInterface
 
     /**
      * @return string hash of length 2*$bytes
+     * @param int<1, max> $bytes
      *
      * @throws Exception if no secure random source is available
      */

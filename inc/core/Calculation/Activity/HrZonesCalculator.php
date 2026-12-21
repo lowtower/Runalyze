@@ -173,7 +173,7 @@ class HrZonesCalculator
      * sorts the zones array ascend of bpm.
      *
      * @param string[] $zones
-     * @return string[]
+     * @return list<string>
      */
     public static function sortZones(array $zones): array
     {

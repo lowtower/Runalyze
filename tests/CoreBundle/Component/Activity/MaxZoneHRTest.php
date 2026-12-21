@@ -91,18 +91,6 @@ final class MaxZoneHRTest extends TestCase
         $this->assertSame(0, $maxZoneHR->MaxHR);
     }
 
-    public function testCollectDoesNothingWhenActivityHasNoGetSportMethod(): void
-    {
-        $maxZoneHR = $this->createMaxZoneHRWithImportFlag(true);
-
-        $activity = new \stdClass();
-        $container = $this->createContainer(190, 1_700_000_000);
-
-        $maxZoneHR->collect($activity, $container);
-
-        $this->assertFalse($maxZoneHR->isCollected());
-    }
-
     public function testCollectDoesNothingWhenSportIsNotMain(): void
     {
         $maxZoneHR = $this->createMaxZoneHRWithImportFlag(true);
@@ -162,28 +150,6 @@ final class MaxZoneHRTest extends TestCase
         $maxZoneHR->collect($activity, $this->createContainer(195, 0));
 
         $this->assertSame(0, $maxZoneHR->Time);
-    }
-
-    public function testCannotCollectHeartRateWithoutAnyTimestamp(): void
-    {
-        $maxZoneHR = $this->createMaxZoneHRWithImportFlag(true);
-        $sport = $this->createStub(Sport::class);
-        $sport->method('isMain')->willReturn(true);
-        $activity = new readonly class($sport) {
-            public function __construct(
-                private Sport $sport
-            ) {}
-
-            public function getSport(): Sport
-            {
-                return $this->sport;
-            }
-        };
-
-        $maxZoneHR->collect($activity, $this->createContainer(195, null));
-
-        $this->assertFalse($maxZoneHR->isCollected());
-        $this->assertNull($maxZoneHR->Time);
     }
 
     public function testCollectKeepsOnlyTheHighestHeartRateAcrossMultipleCalls(): void

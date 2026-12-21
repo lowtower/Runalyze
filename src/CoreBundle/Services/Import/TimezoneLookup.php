@@ -51,13 +51,13 @@ class TimezoneLookup
 
     public function getTimezoneForCoordinate(float $longitude, float $latitude): ?string
     {
-        if ($this->isPossible()) {
+        if ($this->isPossible() && $this->SQLite instanceof \SQLite3) {
             $query = $this->SQLite->query('SELECT `tzid` FROM `tz_world` WHERE ST_Contains(`geometry`, MakePoint(' . $longitude . ', ' . $latitude . '))');
 
             if (! is_bool($query)) {
                 $result = $query->fetchArray();
 
-                if ($result['tzid']) {
+                if ($result !== false && $result['tzid']) {
                     return $result['tzid'];
                 }
             }

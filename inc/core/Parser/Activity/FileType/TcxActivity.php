@@ -267,8 +267,8 @@ class TcxActivity extends AbstractSingleParser implements PauseDetectionCapableP
             $this->Container->ContinuousData->Latitude[] = (float) $trackPoint->Position->LatitudeDegrees;
             $this->Container->ContinuousData->Longitude[] = (float) $trackPoint->Position->LongitudeDegrees;
         } elseif ($this->Container->ContinuousData->Latitude !== []) {
-            $this->Container->ContinuousData->Latitude[] = end($this->Container->ContinuousData->Latitude);
-            $this->Container->ContinuousData->Longitude[] = end($this->Container->ContinuousData->Longitude);
+            $this->Container->ContinuousData->Latitude[] = array_last($this->Container->ContinuousData->Latitude);
+            $this->Container->ContinuousData->Longitude[] = array_last($this->Container->ContinuousData->Longitude);
         } else {
             $this->Container->ContinuousData->Latitude[] = 0;
             $this->Container->ContinuousData->Longitude[] = 0;
@@ -340,8 +340,8 @@ class TcxActivity extends AbstractSingleParser implements PauseDetectionCapableP
             return $currentDistance;
         }
 
-        $currentLatitude = end($this->Container->ContinuousData->Latitude);
-        $currentLongitude = end($this->Container->ContinuousData->Longitude);
+        $currentLatitude = array_last($this->Container->ContinuousData->Latitude);
+        $currentLongitude = array_last($this->Container->ContinuousData->Longitude);
 
         if ($currentLatitude == 0 && $currentLongitude == 0) {
             return $currentDistance + 0.001;

@@ -4,11 +4,11 @@ Tracking issue: [#517](https://github.com/lowtower/Runalyze/issues/517).
 
 ## Required analysis
 
-The consolidated setup uses three configurations. All share `phpstan-common.neon`. All scopes run at level 6. Production and tests do not load a baseline; only the legacy `inc/` scope retains the existing narrowly scoped baseline of two intentional trait-contract guards.
+The consolidated setup uses three configurations. All share `phpstan-common.neon`. Production runs at level 7; `inc/` and tests run at level 6. Production and tests do not load a baseline; only the legacy `inc/` scope retains the existing narrowly scoped baseline of two intentional trait-contract guards.
 
 | Configuration | Level | Paths | Container | Baseline |
 | --- | --- | --- | --- | --- |
-| `phpstan.dist.neon` | 6 | `bin/`, `bin/console`, `config/`, `docker/worker-healthcheck.php`, `lib/`, `migrations/`, `plugins/`, `public/`, `src/` | dev | No |
+| `phpstan.dist.neon` | 7 | `bin/`, `bin/console`, `config/`, `docker/worker-healthcheck.php`, `lib/`, `migrations/`, `plugins/`, `public/`, `src/` | dev | No |
 | `phpstan-inc.neon` | 6 | `inc/` | dev | Existing legacy baseline |
 | `phpstan-tests.neon` | 6 | `tests/`, `.github/scripts/` | test | No |
 
@@ -57,6 +57,8 @@ These runs predate the consolidation.
 
 The legacy `inc/` scope started with 718 level 6 findings, all of them missing types: 340 `missingType.iterableValue`, 311 `missingType.return`, 47 `missingType.property`, 15 `missingType.parameter` and 5 `missingType.generics`. They were resolved without new baseline entries or ignores.
 
+After the plugin and migration cleanup (#714), production had 151 level 7 findings left, nearly all of them in `src/`. They were resolved without baseline entries or ignores.
+
 The migration fixes removed obsolete DBAL SQL logger calls, injected the existing climb score calculator, and added return types. Historical SQL, migration identifiers, ordering, database prefix handling and upgrade/rollback behavior must remain intact. Do not execute historical migrations merely to perform static analysis.
 
 ## Raise levels incrementally
@@ -64,7 +66,7 @@ The migration fixes removed obsolete DBAL SQL logger calls, injected the existin
 Use the appropriate configuration with a temporary command-line level override and explicit paths for inventories. For example, after warming the development container:
 
 ```sh
-docker compose exec -T app vendor/bin/phpstan analyse --configuration=phpstan.dist.neon --level=7 src/ --error-format=table -v
+docker compose exec -T app vendor/bin/phpstan analyse --configuration=phpstan.dist.neon --level=8 src/ --error-format=table -v
 ```
 
 For tests, warm the test container and use `phpstan-tests.neon`. For future legacy inventories, keep the required level 6 check active; do not let unrelated baseline entries hide findings or produce unmatched diagnostics in narrower scopes.

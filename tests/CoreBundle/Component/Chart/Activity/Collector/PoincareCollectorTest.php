@@ -150,4 +150,15 @@ final class PoincareCollectorTest extends \PHPUnit\Framework\TestCase
             $collector->pairs()
         );
     }
+
+    public function testPairsIgnoreMissingValues(): void
+    {
+        $collector = new PoincareCollector(
+            new Entity([
+                Entity::DATA => [500, null, 510, 520],
+            ])
+        );
+
+        $this->assertSame([[510, 520]], $collector->pairs());
+    }
 }

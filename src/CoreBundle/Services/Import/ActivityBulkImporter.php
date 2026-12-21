@@ -51,7 +51,7 @@ class ActivityBulkImporter
         foreach ($importResult as $result) {
             $status = $result->getNumberOfActivities() > 0 ? ActivityImportStatus::Imported : ActivityImportStatus::Failed;
 
-            foreach ($result->getContainer() as $container) {
+            foreach ($result->getContainers() as $container) {
                 if (! empty($sport)) {
                     $container->Metadata->setSportName($sport);
                 }

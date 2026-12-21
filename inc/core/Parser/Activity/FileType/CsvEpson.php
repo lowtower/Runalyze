@@ -6,6 +6,7 @@ use Runalyze\Parser\Activity\Common\AbstractSingleParser;
 use Runalyze\Parser\Activity\Common\Data\Round\Round;
 use Runalyze\Parser\Common\FileContentAwareParserInterface;
 use Runalyze\Parser\Common\FileContentAwareParserTrait;
+use Runalyze\Parser\Common\NumericStringConverter;
 
 class CsvEpson extends AbstractSingleParser implements FileContentAwareParserInterface
 {
@@ -188,7 +189,7 @@ class CsvEpson extends AbstractSingleParser implements FileContentAwareParserInt
 
         switch ($label) {
             case 'GraphAltitude':
-                $this->Container->ContinuousData->Altitude = $values;
+                $this->Container->ContinuousData->Altitude = NumericStringConverter::toNumbers($values);
                 break;
 
             case 'GraphPitch':
@@ -200,7 +201,7 @@ class CsvEpson extends AbstractSingleParser implements FileContentAwareParserInt
                 break;
 
             case 'HeartRate':
-                $this->Container->ContinuousData->HeartRate = $values;
+                $this->Container->ContinuousData->HeartRate = NumericStringConverter::toNumbers($values);
                 break;
         }
     }

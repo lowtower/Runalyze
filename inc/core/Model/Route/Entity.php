@@ -576,7 +576,7 @@ class Entity extends Model\EntityWithID implements Model\Loopable, Model\Common\
 
     /**
      * Original elevations
-     * @return array<int, float|int|string|null>
+     * @return array<int, float|int|numeric-string|null>
      */
     public function elevationsOriginal(): array
     {
@@ -585,7 +585,7 @@ class Entity extends Model\EntityWithID implements Model\Loopable, Model\Common\
 
     /**
      * Corrected elevations
-     * @return array<int, float|int|string|null>
+     * @return array<int, float|int|numeric-string|null>
      */
     public function elevationsCorrected(): array
     {
@@ -622,7 +622,7 @@ class Entity extends Model\EntityWithID implements Model\Loopable, Model\Common\
 
     /**
      * Elevations array (corrected or original)
-     * @return array<int, float|int|string|null>
+     * @return array<int, float|int|numeric-string|null>
      */
     public function elevations(): array
     {

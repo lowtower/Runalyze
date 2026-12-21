@@ -539,7 +539,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertNull($weekLink->attr('onclick'));
         parse_str((string) parse_url((string) $weekLink->attr('href'), PHP_URL_QUERY), $week);
         $this->assertSame((string) strtotime('2024-12-30 UTC'), $week['start']);
-        $this->assertSame((string) strtotime('2025-01-05 23:59:50 UTC'), $week['end']);
+        $this->assertSame((string) strtotime('2025-01-05 23:59:59 UTC'), $week['end']);
         $scoreRow = $page->filter('#elevation-ranking-cs tbody tr')->first();
         $this->assertSame('Manual climb', $scoreRow->filter('td')->eq(2)->text());
         $this->assertSame('–', $scoreRow->filter('td')->eq(3)->text());
@@ -727,7 +727,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertNull($week->attr('onclick'));
         parse_str((string) parse_url((string) $week->attr('href'), PHP_URL_QUERY), $weekBounds);
         $this->assertSame((string) strtotime('2024-12-29 UTC'), $weekBounds['start']);
-        $this->assertSame((string) strtotime('2025-01-04 23:59:50 UTC'), $weekBounds['end']);
+        $this->assertSame((string) strtotime('2025-01-04 23:59:59 UTC'), $weekBounds['end']);
 
         $calendarYear = $this->Client->xmlHttpRequest('GET', $display . '?jahr=2025');
         $this->assertStatusCode(200, $this->Client);
@@ -1555,7 +1555,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStatusCode(200, $this->Client);
         $this->assertSame('Spring <race>', $dashboard->filter('#pb-table a.training')->text());
         $this->assertSame(
-            'call/call.DataBrowser.display.php?start=' . strtotime('2025-02-09 UTC') . '&end=' . strtotime('2025-02-15 23:59:50 UTC'),
+            'call/call.DataBrowser.display.php?start=' . strtotime('2025-02-09 UTC') . '&end=' . strtotime('2025-02-15 23:59:59 UTC'),
             $dashboard->filter('#pb-table a[rel="week-link"]')->attr('href')
         );
 
@@ -1565,7 +1565,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $foreignData = $presenter->present($other, $foreignPlugin, new InputBag());
         $this->assertSame([$otherResult], array_keys($foreignData['races']));
         $this->assertSame(
-            'call/call.DataBrowser.display.php?start=' . strtotime('2025-02-10 UTC') . '&end=' . strtotime('2025-02-16 23:59:50 UTC'),
+            'call/call.DataBrowser.display.php?start=' . strtotime('2025-02-10 UTC') . '&end=' . strtotime('2025-02-16 23:59:59 UTC'),
             new Crawler($foreignData['races'][$otherResult]['dateLink'])->filter('a')->attr('href')
         );
         $this->assertCount(3, $dashboard->filter('#all-competitions-table a.training'));
@@ -2023,7 +2023,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
             Assert::assertSame('Cold <race>', $page->filter('#all-competitions-table a.training')->text());
             Assert::assertStringNotContainsString('Foreign race', $page->filter('#all-competitions-table')->text());
             Assert::assertSame(
-                'call/call.DataBrowser.display.php?start=' . strtotime('2025-01-05 UTC') . '&end=' . strtotime('2025-01-11 23:59:50 UTC'),
+                'call/call.DataBrowser.display.php?start=' . strtotime('2025-01-05 UTC') . '&end=' . strtotime('2025-01-11 23:59:59 UTC'),
                 $page->filter('#all-competitions-table a[rel="week-link"]')->attr('href')
             );
             $assertCold();

@@ -296,10 +296,8 @@ class ToolsController extends AbstractController
         #[CurrentUser]
         Account $account
     ): Response {
-        $form = $this->createForm(PosterType::class, [
-            'postertype' => ['heatmap'],
-            'year' => (int) AccountLocalDate::fromInstant($account, $clock->now())->format('Y') - 1,
-            'title' => ' ',
+        $form = $this->createForm(PosterType::class, options: [
+            'default_year' => (int) AccountLocalDate::fromInstant($account, $clock->now())->format('Y') - 1,
         ]);
         $form->handleRequest($request);
 

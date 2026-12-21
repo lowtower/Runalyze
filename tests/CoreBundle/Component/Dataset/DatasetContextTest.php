@@ -158,7 +158,7 @@ final class DatasetContextTest extends TestCase
         ], $configuration);
 
         $this->assertStringContainsString(
-            '?start=' . gmmktime(0, 0, 0, 12, 31, 2023) . '&amp;end=' . gmmktime(23, 59, 50, 1, 6, 2024),
+            '?start=' . gmmktime(0, 0, 0, 12, 31, 2023) . '&amp;end=' . gmmktime(23, 59, 59, 1, 6, 2024),
             $context->linker()->weekLink('Week')
         );
 
@@ -167,7 +167,7 @@ final class DatasetContextTest extends TestCase
         ]);
 
         $this->assertStringContainsString(
-            '?start=' . gmmktime(0, 0, 0, 1, 7, 2024) . '&amp;end=' . gmmktime(23, 59, 50, 1, 13, 2024),
+            '?start=' . gmmktime(0, 0, 0, 1, 7, 2024) . '&amp;end=' . gmmktime(23, 59, 59, 1, 13, 2024),
             $context->linker()->weekLink('Week')
         );
     }

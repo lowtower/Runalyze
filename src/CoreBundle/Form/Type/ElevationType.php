@@ -28,6 +28,6 @@ class ElevationType extends AbstractUnitBasedType
 
     public function reverseTransform($value): mixed
     {
-        return parent::reverseTransform($value * 1000.00);
+        return parent::reverseTransform((float) str_replace(',', '.', (string) $value) * 1000.00);
     }
 }

@@ -228,10 +228,10 @@ class Weathercache
     public function setWeatherData(WeatherData $data): void
     {
         $this->weatherid = $data->InternalConditionId;
-        $this->temperature = $data->Temperature;
-        $this->pressure = $data->AirPressure;
+        $this->temperature = $data->Temperature === null ? null : (int) round($data->Temperature);
+        $this->pressure = $data->AirPressure === null ? null : (int) round($data->AirPressure);
         $this->humidity = $data->Humidity;
-        $this->windSpeed = $data->WindSpeed;
+        $this->windSpeed = $data->WindSpeed === null ? null : (int) round($data->WindSpeed);
         $this->windDeg = $data->WindDirection;
         $this->weatherSource = $data->Source;
     }
