@@ -6,6 +6,9 @@ namespace Runalyze\Profile\FitSdk;
 
 use Runalyze\Common\Enum\AbstractEnum;
 
+/**
+ * @extends AbstractEnum<int>
+ */
 class StrokeTypeProfile extends AbstractEnum
 {
     public const int FREESTYLE = 0;

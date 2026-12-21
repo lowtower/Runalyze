@@ -9,6 +9,9 @@ use Runalyze\Common\Enum\AbstractEnumFactoryTrait;
 
 class WeatherSourceProfile extends AbstractEnum
 {
+    /**
+     * @use AbstractEnumFactoryTrait<AbstractSource>
+     */
     use AbstractEnumFactoryTrait;
 
     public const int OPEN_WEATHER_MAP = 1;

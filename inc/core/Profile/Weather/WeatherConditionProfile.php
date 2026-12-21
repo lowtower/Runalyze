@@ -6,6 +6,9 @@ namespace Runalyze\Profile\Weather;
 
 use Runalyze\Common\Enum\AbstractEnum;
 
+/**
+ * @extends AbstractEnum<int>
+ */
 class WeatherConditionProfile extends AbstractEnum
 {
     public const int UNKNOWN = 1;
