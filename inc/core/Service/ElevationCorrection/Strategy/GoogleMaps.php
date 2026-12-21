@@ -46,6 +46,9 @@ class GoogleMaps extends AbstractStrategyFromExternalAPI
         return $altitudes;
     }
 
+    /**
+     * @param array<string, mixed> $json
+     */
     protected function checkApiResult(array $json): bool
     {
         if (isset($json['error_message'])) {

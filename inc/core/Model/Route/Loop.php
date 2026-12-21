@@ -76,6 +76,9 @@ class Loop extends \Runalyze\Model\Loop
         );
     }
 
+    /**
+     * @return array<int, mixed>
+     */
     public function sliceElevation(): array
     {
         if (method_exists($this->Object, 'hasCorrectedElevations') && $this->Object->hasCorrectedElevations()) {

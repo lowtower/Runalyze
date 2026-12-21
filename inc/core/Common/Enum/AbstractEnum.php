@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /*
  * This file is part of the Runalyze Age Grade.
  *
@@ -34,6 +36,9 @@ namespace Runalyze\Common\Enum;
  */
 abstract class AbstractEnum
 {
+    /**
+     * @var array<class-string, array<string, int|string>>
+     */
     private static array $ConstantsCache = [];
 
     /**
@@ -41,7 +46,7 @@ abstract class AbstractEnum
      *
      * This static methods uses an internal cache to not create a reflection on every call.
      *
-     * @return array a hash with your constants and their value
+     * @return array<string, int|string> a hash with your constants and their value
      */
     public static function getEnum(): array
     {

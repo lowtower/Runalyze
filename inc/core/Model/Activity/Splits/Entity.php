@@ -110,7 +110,7 @@ class Entity extends StringArrayObject
      * Get split
      * @throws \InvalidArgumentException
      */
-    public function at($index): Split
+    public function at(int $index): Split
     {
         return parent::at($index);
     }

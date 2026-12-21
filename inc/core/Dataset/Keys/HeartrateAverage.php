@@ -99,7 +99,7 @@ class HeartrateAverage extends AbstractKey
     /**
      * returns a value dependend CSS class and style.
      * #TSC
-     * @return array with key "class" and "style"
+     * @return array{class: ?string, style: string}|null with key "class" and "style"
      */
     public function valueDependendCssStyle(DatasetContext $context): ?array
     {

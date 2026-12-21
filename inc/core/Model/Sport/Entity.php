@@ -110,6 +110,9 @@ class Entity extends Model\EntityWithID
         ];
     }
 
+    /**
+     * @return array<int, string>
+     */
     public function properties(): array
     {
         return self::allDatabaseProperties();
@@ -143,7 +146,7 @@ class Entity extends Model\EntityWithID
         return new SportIcon($this->Data[self::IMAGE]);
     }
 
-    public function getIconClass()
+    public function getIconClass(): string
     {
         return $this->Data[self::IMAGE];
     }
@@ -204,7 +207,7 @@ class Entity extends Model\EntityWithID
 
     /**
      * Average lower bounds of the hr zones
-     * @return ?array [bpm]
+     * @return array<int, string>|null [bpm]
      */
     public function hrZoneBounds(): ?array
     {

@@ -118,6 +118,9 @@ class MeteostatNet implements StrategyInterface, LoggerAwareInterface, LastExcep
         return WeatherConditionProfile::UNKNOWN;
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     protected function tryToLoadForecast(Location $location): array
     {
         $url = $this->getUrlFor($location);
@@ -163,6 +166,7 @@ class MeteostatNet implements StrategyInterface, LoggerAwareInterface, LastExcep
 
     /**
      * @param array<int, array<string, mixed>> $data
+     * @return array<string, mixed>
      */
     protected function getDataElementOfTime(\DateTime $time, array $data): array
     {
@@ -225,7 +229,7 @@ class MeteostatNet implements StrategyInterface, LoggerAwareInterface, LastExcep
     /**
      * @param array<string, mixed> $result
      */
-    protected function updateLocationFromResult(Location $location, array $result)
+    protected function updateLocationFromResult(Location $location, array $result): void
     {
         if (isset($result['time'])) {
             $date = \DateTime::createFromFormat('Y-m-d H:i:s', $result['time']);

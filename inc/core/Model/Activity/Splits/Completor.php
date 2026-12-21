@@ -31,6 +31,8 @@ abstract class Completor
 
     /**
      * Construct
+     * @param array<int, float|int|string|null> $Distance
+     * @param array<int, float|int|string|null> $Time
      */
     public function __construct(
         protected Entity $Splits,

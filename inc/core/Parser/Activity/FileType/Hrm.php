@@ -71,7 +71,7 @@ class Hrm extends AbstractSingleParser implements FileContentAwareParserInterfac
         }
     }
 
-    protected function parseLine()
+    protected function parseLine(): void
     {
         switch ($this->CurrentHeader) {
             case 'Params':
@@ -86,7 +86,7 @@ class Hrm extends AbstractSingleParser implements FileContentAwareParserInterfac
         }
     }
 
-    protected function readParam()
+    protected function readParam(): void
     {
         if (str_starts_with($this->CurrentLine, 'Date')) {
             $this->Container->Metadata->setTimestampAndTimezoneOffsetFrom(substr($this->CurrentLine, 5) . ' 00:00');
@@ -116,13 +116,13 @@ class Hrm extends AbstractSingleParser implements FileContentAwareParserInterfac
         }
     }
 
-    protected function setImperialFactors()
+    protected function setImperialFactors(): void
     {
         $this->PaceFactor = 3600.0 / 1.609344;
         $this->DistanceFactor = 0.305;
     }
 
-    protected function readLap()
+    protected function readLap(): void
     {
         if (strpos($this->CurrentLine, ':')) {
             $time = new Duration(substr($this->CurrentLine, 0, 10));
@@ -132,7 +132,7 @@ class Hrm extends AbstractSingleParser implements FileContentAwareParserInterfac
         }
     }
 
-    protected function readHeartRateData()
+    protected function readHeartRateData(): void
     {
         $values = preg_split('/[\s]+/', $this->CurrentLine);
 

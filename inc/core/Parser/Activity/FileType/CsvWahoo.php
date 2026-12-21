@@ -19,17 +19,17 @@ class CsvWahoo extends AbstractSingleParser implements FileContentAwareParserInt
     protected $CurrentBlock = '';
 
     /**
-     * @var array column labels for current block
+     * @var array<string, int> column labels for current block
      */
     protected $CurrentHeader = [];
 
     /**
-     * @var array values in current row
+     * @var array<int, string> values in current row
      */
     protected $Row = [];
 
     /**
-     * @var array [[dist, duration], ...]
+     * @var list<array{float|int, int}> [[dist, duration], ...]
      */
     protected $TempSplits = [];
 
@@ -63,7 +63,7 @@ class CsvWahoo extends AbstractSingleParser implements FileContentAwareParserInt
     /**
      * @param string $line
      */
-    protected function parseLine($line)
+    protected function parseLine($line): void
     {
         $this->Row = explode(',', $line);
 
@@ -86,7 +86,7 @@ class CsvWahoo extends AbstractSingleParser implements FileContentAwareParserInt
         }
     }
 
-    protected function clearHeader()
+    protected function clearHeader(): void
     {
         $this->CurrentBlock = '';
         $this->CurrentHeader = [];
@@ -97,7 +97,7 @@ class CsvWahoo extends AbstractSingleParser implements FileContentAwareParserInt
      *
      * @throws UnsupportedFileException
      */
-    protected function setHeader(array $columnLabels)
+    protected function setHeader(array $columnLabels): void
     {
         $this->CurrentBlock = $columnLabels[0];
         $this->CurrentHeader = array_flip($columnLabels);
@@ -113,7 +113,7 @@ class CsvWahoo extends AbstractSingleParser implements FileContentAwareParserInt
         }
     }
 
-    protected function parseDeviceLine()
+    protected function parseDeviceLine(): void
     {
         if (
             $this->Row[0] == 'Year'
@@ -136,7 +136,7 @@ class CsvWahoo extends AbstractSingleParser implements FileContentAwareParserInt
         }
     }
 
-    protected function parseIntervalLine()
+    protected function parseIntervalLine(): void
     {
         if (count($this->TempSplits) < (int) $this->Row[0]) {
             $this->TempSplits[] = [
@@ -146,14 +146,14 @@ class CsvWahoo extends AbstractSingleParser implements FileContentAwareParserInt
         }
     }
 
-    protected function setSplits()
+    protected function setSplits(): void
     {
         foreach ($this->TempSplits as $split) {
             $this->Container->Rounds->add(new Round($split[0], $split[1]));
         }
     }
 
-    protected function parseTrackLine()
+    protected function parseTrackLine(): void
     {
         if (! $this->IsPaused) {
             if ($this->Row[$this->CurrentHeader['paused']] == '1') {
@@ -169,7 +169,7 @@ class CsvWahoo extends AbstractSingleParser implements FileContentAwareParserInt
         }
     }
 
-    protected function parseActiveTrackLine()
+    protected function parseActiveTrackLine(): void
     {
         $this->Container->ContinuousData->Time[] = (int) $this->Row[0] - $this->PauseTime;
         $this->Container->ContinuousData->Distance[] = $this->currentValue(['gps_dist', 'manual_dist', 'pwr_accdist', 'spd_accdist', 'fp_accdist']) / 1000;
@@ -184,7 +184,7 @@ class CsvWahoo extends AbstractSingleParser implements FileContentAwareParserInt
         $this->Container->ContinuousData->Temperature[] = (int) $this->currentValue(['disp_temperature']);
     }
 
-    protected function startNewPause()
+    protected function startNewPause(): void
     {
         if ($this->Container->ContinuousData->Time !== []) {
             $this->IsPaused = true;
@@ -192,7 +192,7 @@ class CsvWahoo extends AbstractSingleParser implements FileContentAwareParserInt
         }
     }
 
-    protected function finishCurrentPause()
+    protected function finishCurrentPause(): void
     {
         if ($this->Container->ContinuousData->Time !== []) {
             $lastTime = end($this->Container->ContinuousData->Time);

@@ -32,9 +32,9 @@ class MultipleTimeSeries
     }
 
     /**
-     * @param array[] $dataOfMultipleSeries array of multiple data series, array keys are used to get single distributions
-     * @param array $time continuous time points
-     * @param array $keysThatAllowZero by default '0' is removed from all histograms
+     * @param array<string, array<int, float|int|string|null>> $dataOfMultipleSeries array of multiple data series, array keys are used to get single distributions
+     * @param array<int, float|int> $time continuous time points
+     * @param array<int, string> $keysThatAllowZero by default '0' is removed from all histograms
      *
      * @throws \InvalidArgumentException
      */
@@ -51,8 +51,9 @@ class MultipleTimeSeries
     }
 
     /**
-     * @param array[] $dataOfMultipleSeries array of multiple data series, array keys are used to get single distributions
-     * @param array $time Continuous ascending time points beginning at zero or later.
+     * @param array<string, array<int, float|int|string|null>> $dataOfMultipleSeries array of multiple data series, array keys are used to get single distributions
+     * @param array<int, float|int> $time Continuous ascending time points beginning at zero or later.
+     * @return array<string, array<int|string, float|int>>
      */
     protected function generateHistogramsFor(array $dataOfMultipleSeries, array $time): array
     {
@@ -94,7 +95,7 @@ class MultipleTimeSeries
     }
 
     /**
-     * @param array[] $histograms
+     * @param array<string, array<int|string, float|int>> $histograms
      * @param string[] $keys
      */
     protected function removeZerosFrom(array &$histograms, array $keys): void
@@ -119,7 +120,7 @@ class MultipleTimeSeries
 
     /**
      * @param int[]|string[] $keys keys that will appear as indices
-     * @return array ['key a' => [], ...]
+     * @return array<int|string, array{}> ['key a' => [], ...]
      */
     protected function getEmptyArraysForKeys(array $keys): array
     {

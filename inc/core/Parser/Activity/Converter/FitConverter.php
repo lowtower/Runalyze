@@ -41,7 +41,7 @@ class FitConverter extends AbstractShellBasedFileTypeConverter
         );
     }
 
-    protected function checkFirstLineOfOutput(string $firstLine)
+    protected function checkFirstLineOfOutput(string $firstLine): void
     {
         if (trim($firstLine) !== 'SUCCESS') {
             $message = 'Reading *.fit-file failed. First line was "' . $firstLine . '".';

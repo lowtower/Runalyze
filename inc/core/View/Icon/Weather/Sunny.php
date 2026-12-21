@@ -19,7 +19,7 @@ class Sunny extends \Runalyze\View\Icon\WeatherIcon
     /**
      * Display
      */
-    protected function setLayer()
+    protected function setLayer(): void
     {
         $this->setBaseClass('weather-sun');
     }

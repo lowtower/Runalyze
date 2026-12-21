@@ -245,7 +245,7 @@ class HTML
     /**
      * Get a select box with given options
      * @param string $name Name for this select-box
-     * @param array $options Array containing values as indices, displayed text as values (may be array: 'text' => ..., 'data-...' => ...)
+     * @param array<int|string, array<string, int|string>|string> $options Array containing values as indices, displayed text as values (may be array: 'text' => ..., 'data-...' => ...)
      * @param mixed $selected Value to be selected
      * @param string $id [optional]
      */

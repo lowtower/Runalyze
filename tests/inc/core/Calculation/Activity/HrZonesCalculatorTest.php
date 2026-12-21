@@ -152,7 +152,7 @@ final class HrZonesCalculatorTest extends \PHPUnit\Framework\TestCase
         ], $result);
         $this->assertSame('activity stored zones', $underTest->getSourceHint());
         // sort of array
-        $this->assertEquals(6, array_key_first($result));
+        $this->assertSame(6, array_key_first($result));
         $this->assertEquals(0, array_key_last($result));
         $this->assertEquals([
             'hr' => 25,
@@ -242,7 +242,7 @@ final class HrZonesCalculatorTest extends \PHPUnit\Framework\TestCase
         ], $result);
         $this->assertSame('default zones', $underTest->getSourceHint());
         // sort of array
-        $this->assertEquals(8, array_key_first($result));
+        $this->assertSame(8, array_key_first($result));
         $this->assertEquals(0, array_key_last($result));
         $this->assertEquals([
             'hr' => 5,
@@ -315,7 +315,7 @@ final class HrZonesCalculatorTest extends \PHPUnit\Framework\TestCase
         ], $result);
         $this->assertSame('sport stored zones', $underTest->getSourceHint());
         // sort of array
-        $this->assertEquals(3, array_key_first($result));
+        $this->assertSame(3, array_key_first($result));
         $this->assertEquals(0, array_key_last($result));
         $this->assertEquals([
             'hr' => 0,

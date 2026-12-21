@@ -90,7 +90,7 @@ class ActivityData
     public ?int $MaxHeartRateUser = null;
 
     /**
-     * @var array|null [bpm]
+     * @var array<int, float|int|string|null>|null [bpm]
      */
     public $HeartRateZoneBounds;
 
@@ -185,12 +185,12 @@ class ActivityData
     public $MaxRespirationRate;
 
     /**
-     * @var array|null [-] #TSC: added
+     * @var array{keys: list<string>, data: list<array<string, mixed>|object>}|null [-] #TSC: added
      */
     public $SplitsAdditional;
 
     /**
-     * @var array|null [-] #TSC: added
+     * @var array<int, array{t_s: float|int, dist_m: float|int, pp_t_s: float|int, pp_dist_m: float|int}>|null [-] #TSC: added
      */
     public $PaceGoal;
 

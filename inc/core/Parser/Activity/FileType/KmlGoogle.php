@@ -40,7 +40,7 @@ class KmlGoogle extends AbstractSingleParser implements FileContentAwareParserIn
         $this->parseCoordinates();
     }
 
-    protected function checkThatThereAreCoordinates()
+    protected function checkThatThereAreCoordinates(): void
     {
         $coordinates = $this->Xml->xpath($this->CoordinatesXPath);
 
@@ -49,7 +49,7 @@ class KmlGoogle extends AbstractSingleParser implements FileContentAwareParserIn
         }
     }
 
-    protected function parseCoordinates()
+    protected function parseCoordinates(): void
     {
         foreach ($this->Xml->xpath($this->CoordinatesXPath) as $coordinates) {
             $lines = preg_split('/\r\n|\r|\n/', (string) $coordinates);

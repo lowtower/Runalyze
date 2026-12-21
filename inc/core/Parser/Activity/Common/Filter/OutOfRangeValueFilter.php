@@ -24,7 +24,7 @@ class OutOfRangeValueFilter extends AbstractFilter
         $this->checkWeatherDataValues($container->WeatherData);
     }
 
-    protected function checkActivityDataValues(ActivityData $activityData)
+    protected function checkActivityDataValues(ActivityData $activityData): void
     {
         $this->checkValue($activityData->Duration, 0.00, 999999.99, 'Duration');
         $this->checkValue($activityData->Distance, 0.00, 9999.99, 'Distance');
@@ -38,7 +38,7 @@ class OutOfRangeValueFilter extends AbstractFilter
         $this->checkValue($activityData->MaxRespirationRate, 5, 99, 'MaxRespirationRate');
     }
 
-    protected function checkFitDetailsValues(FitDetails $fitDetails)
+    protected function checkFitDetailsValues(FitDetails $fitDetails): void
     {
         $this->checkValue($fitDetails->VO2maxEstimate, 0.0, 100.0, 'VO2maxEstimate');
         // #TSC: check training-effect benefit values to avoid db errors
@@ -52,7 +52,7 @@ class OutOfRangeValueFilter extends AbstractFilter
         $this->checkValue($fitDetails->SelfEvaluationPerceivedEffort, 0, 100, 'SelfEvaluationPerceivedEffort');
     }
 
-    protected function checkWeatherDataValues(WeatherData $weatherData)
+    protected function checkWeatherDataValues(WeatherData $weatherData): void
     {
         $this->checkValue($weatherData->Temperature, -100, 100, 'Temperature');
         $this->checkValue($weatherData->WindSpeed, 0, 255, 'WindSpeed');
@@ -70,7 +70,7 @@ class OutOfRangeValueFilter extends AbstractFilter
      *
      * @throws InvalidDataException
      */
-    protected function checkValue(&$value, $minimum, $maximum, $label, $default = null)
+    protected function checkValue(&$value, $minimum, $maximum, $label, $default = null): void
     {
         if (
             $default !== $value && (

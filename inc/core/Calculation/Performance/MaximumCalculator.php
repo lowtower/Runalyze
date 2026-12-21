@@ -23,6 +23,7 @@ class MaximumCalculator
 
     /**
      * @param \Closure $modelCreator Closure that takes an trimp array as argument and creates a performance model.
+     * @param array<int, float|int> $data
      * @throws \InvalidArgumentException
      */
     public function __construct(\Closure $modelCreator, array $data)

@@ -29,7 +29,7 @@ class VerticalRatioCalculator
 
     /**
      * Calculate vertical ratio array
-     * @return array [%o]
+     * @return array<int, float|null> [%o]
      */
     public function calculate(): array
     {
@@ -58,7 +58,7 @@ class VerticalRatioCalculator
     }
 
     /**
-     * @return array [%o]
+     * @return array<int, float|null> [%o]
      */
     public function verticalRatioData(): array
     {

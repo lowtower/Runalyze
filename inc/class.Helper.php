@@ -15,6 +15,8 @@ class Helper
 
     /**
      * Trim all values of an array
+     * @param array<int|string, string> $array
+     * @return array<int|string, string>
      */
     public static function arrayTrim(array $array): array
     {
