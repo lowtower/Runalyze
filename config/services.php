@@ -21,6 +21,7 @@ use Runalyze\Bundle\CoreBundle\Component\Tool\Poster\FileHandler;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Poster\GenerateJsonData;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Poster\GeneratePoster;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Poster\PosterGenerationStateResolver;
+use Runalyze\Bundle\CoreBundle\Console\ConsoleCommandRunner;
 use Runalyze\Bundle\CoreBundle\EventListener\WorkerReadinessListener;
 use Runalyze\Bundle\CoreBundle\Plugin\Panel\PanelRegistry;
 use Runalyze\Bundle\CoreBundle\Plugin\Statistics\StatisticsFilterFactory;
@@ -250,6 +251,8 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $services->set(AccountChecker::class);
 
     $services->set(AdministrationVoter::class);
+
+    $services->set(ConsoleCommandRunner::class);
 
     $services->set(SystemHealthProvider::class);
 

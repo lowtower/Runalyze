@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Controller;
 
+use Runalyze\Bundle\CoreBundle\Console\ConsoleCommandRunner;
 use Runalyze\Bundle\CoreBundle\Security\AdministrationVoter;
-use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Output\BufferedOutput;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpKernel\KernelInterface;
 use Symfony\Component\Lock\LockFactory;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
@@ -26,14 +26,16 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 class UpdateController extends AbstractController
 {
     public function __construct(
-        private readonly KernelInterface $kernel
+        private readonly ConsoleCommandRunner $commandRunner,
+        #[Autowire(param: 'kernel.environment')]
+        private readonly string $environment,
     ) {}
 
     #[Route(path: '/update', name: 'update', methods: ['GET'], condition: "'%app.update_disabled%' == 'no'")]
     public function updateAction(string $entity_manager = 'default'): Response
     {
         $output = new BufferedOutput();
-        $this->runCommand(new ArrayInput([
+        $this->commandRunner->run(new ArrayInput([
             'command' => 'doctrine:migrations:status',
             '--em' => $entity_manager,
         ]), $output);
@@ -68,14 +70,13 @@ class UpdateController extends AbstractController
 
         try {
             $output = new BufferedOutput();
-            $result = $this->runCommand(new ArrayInput([
+            $result = $this->commandRunner->run(new ArrayInput([
                 'command' => 'doctrine:migrations:migrate',
-                '--no-interaction',
             ]), $output);
             $content = $output->fetch();
 
-            if ($result === Command::SUCCESS && $this->kernel->getEnvironment() === 'prod') {
-                $this->runCommand(new ArrayInput([
+            if ($result === Command::SUCCESS && $this->environment === 'prod') {
+                $this->commandRunner->run(new ArrayInput([
                     'command' => 'cache:clear',
                     '--env' => 'prod',
                     '--no-warmup' => true,
@@ -95,23 +96,5 @@ class UpdateController extends AbstractController
             'migrationStatus' => $migrationStatus,
             'migrationDump' => $content . $output->fetch(),
         ]);
-    }
-
-    private function runCommand(ArrayInput $input, BufferedOutput $output): int
-    {
-        $application = new Application($this->kernel);
-        $application->setAutoExit(false);
-
-        $previousShellVerbosity = $_ENV['SHELL_VERBOSITY'] ?? null;
-        $_ENV['SHELL_VERBOSITY'] = '0';
-        try {
-            return $application->run($input, $output);
-        } finally {
-            if ($previousShellVerbosity === null) {
-                unset($_ENV['SHELL_VERBOSITY']);
-            } else {
-                $_ENV['SHELL_VERBOSITY'] = $previousShellVerbosity;
-            }
-        }
     }
 }

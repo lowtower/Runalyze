@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Controller;
 
 use Runalyze\Bundle\CoreBundle\Component\Account\FirstAdministrator;
+use Runalyze\Bundle\CoreBundle\Console\ConsoleCommandRunner;
 use Runalyze\Bundle\CoreBundle\Console\Formatter\HtmlOutputFormatter;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Form\FirstAdministratorType;
-use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\Console\Input\StringInput;
@@ -17,7 +17,6 @@ use Symfony\Component\Form\FormError;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpKernel\KernelInterface;
 use Symfony\Component\Routing\Attribute\Route;
 
 final class InstallController extends AbstractController
@@ -27,7 +26,7 @@ final class InstallController extends AbstractController
     private const string SESSION_OUTPUT = 'installer/output';
 
     public function __construct(
-        private readonly KernelInterface $kernel,
+        private readonly ConsoleCommandRunner $commandRunner,
         private readonly FirstAdministrator $firstAdministrator,
         private readonly ClockInterface $clock,
     ) {}
@@ -131,19 +130,6 @@ final class InstallController extends AbstractController
 
     private function runInstallerCommand(string $commandLine, BufferedOutput $output): int
     {
-        $app = new Application($this->kernel);
-        $app->setAutoExit(false);
-
-        $input = new StringInput($commandLine);
-        $input->setInteractive(false);
-
-        $previousShellVerbosity = getenv('SHELL_VERBOSITY');
-        putenv('SHELL_VERBOSITY=0');
-
-        try {
-            return $app->run($input, $output);
-        } finally {
-            putenv($previousShellVerbosity === false ? 'SHELL_VERBOSITY' : 'SHELL_VERBOSITY=' . $previousShellVerbosity);
-        }
+        return $this->commandRunner->run(new StringInput($commandLine), $output);
     }
 }
