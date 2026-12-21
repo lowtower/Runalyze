@@ -4,34 +4,13 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/coverage-comparison.php';
 
-function readCoverage(string $path): array
-{
-    if (!is_file($path)) {
-        fwrite(STDERR, "Coverage report not found: $path\n");
-        exit(1);
-    }
-
-    $xml = simplexml_load_file($path);
-    $metrics = $xml?->project?->metrics;
-
-    if ($metrics === null || !isset($metrics['statements'], $metrics['coveredstatements'])) {
-        fwrite(STDERR, "Coverage report has no statement metrics: $path\n");
-        exit(1);
-    }
-
-    $total = (int) $metrics['statements'];
-    $covered = (int) $metrics['coveredstatements'];
-
-    if ($total === 0 || $covered < 0 || $covered > $total) {
-        fwrite(STDERR, "Coverage report contains invalid statement metrics: $path\n");
-        exit(1);
-    }
-
-    return [$covered, $total];
+try {
+    [$baseCovered, $baseTotal] = readCoverage((string) getenv('BASELINE_COVERAGE'));
+    [$headCovered, $headTotal] = readCoverage((string) getenv('PULL_REQUEST_COVERAGE'));
+} catch (RuntimeException $exception) {
+    fwrite(STDERR, $exception->getMessage() . "\n");
+    exit(1);
 }
-
-[$baseCovered, $baseTotal] = readCoverage((string) getenv('BASELINE_COVERAGE'));
-[$headCovered, $headTotal] = readCoverage((string) getenv('PULL_REQUEST_COVERAGE'));
 
 $failed = coverageComparisonFails($baseCovered, $baseTotal, $headCovered, $headTotal);
 
