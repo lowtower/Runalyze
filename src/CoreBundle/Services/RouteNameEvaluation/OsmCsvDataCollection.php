@@ -9,11 +9,11 @@ namespace Runalyze\Bundle\CoreBundle\Services\RouteNameEvaluation;
 class OsmCsvDataCollection
 {
     /**
-     * @var \Runalyze\Bundle\CoreBundle\Services\RouteNameEvaluation\OsmCsvData[]
+     * @var list<OsmCsvData>
      */
     protected array $data = [];
 
-    // array with key=<name> and value=<category>
+    /** @var array<array-key, string> Categories indexed by place name. */
     protected array $names = [];
 
     /**
@@ -68,7 +68,9 @@ class OsmCsvDataCollection
     }
 
     /**
-     * get (already sorted) names of a category.
+     * Numeric names can become integer keys in PHP.
+     *
+     * @return list<int|string>
      */
     public function getNames(string $category): array
     {
