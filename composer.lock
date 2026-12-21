@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "89376c9f3ac10aa57d10419636e80a0d",
+    "content-hash": "92ebf1607fb39e4363285adda0f71c60",
     "packages": [
         {
             "name": "beberlei/doctrineextensions",
@@ -2063,16 +2063,6 @@
                 "type": "git",
                 "url": "https://github.com/lowtower/Runalyze_age-grade.git",
                 "reference": "e1ae8f3e9ad928e3c7a8518a8b6a8c6d5d3cffe8"
-            },
-            "type": "library"
-        },
-        {
-            "name": "runalyze/common",
-            "version": "v4.3.0",
-            "source": {
-                "type": "git",
-                "url": "https://github.com/lowtower/Runalyze_common.git",
-                "reference": "4f2bcce87222beb6e2a69602c6fc05ca979236d4"
             },
             "type": "library"
         },

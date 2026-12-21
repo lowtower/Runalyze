@@ -90,12 +90,13 @@ final class IsValidTimezoneValidatorTest extends TestCase
     }
 
     /**
-     * @return array<string, int[]|string[]>
+     * @return array<string, array{int|string|null}>
      */
     public static function provideInvalidTimezoneValues(): array
     {
         return [
             'out-of-range integer' => [999999],
+            'missing value' => [null],
             'negative integer' => [-1],
             'IANA string (not a valid enum int)' => ['Europe/Berlin'],
             'empty string' => [''],
