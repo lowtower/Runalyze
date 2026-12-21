@@ -22,12 +22,12 @@ final class HrmTest extends AbstractActivityParserTestCase
         $this->parseFile($this->Parser, 'hrm/12011801.hrm');
 
         $this->assertSame('2012-01-18 11:31', LocalTime::date('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
-        $this->assertEquals(60, $this->Container->Metadata->getTimezoneOffset());
+        $this->assertSame(60, $this->Container->Metadata->getTimezoneOffset());
 
-        $this->assertEquals(59 * 60 + 39.1, $this->Container->ActivityData->Duration);
+        $this->assertSame(59 * 60 + 39.1, $this->Container->ActivityData->Duration);
         $this->assertEqualsWithDelta(9.76, $this->Container->ActivityData->Distance, 0.01);
         $this->assertEqualsWithDelta(133, $this->Container->ActivityData->AvgHeartRate, 0.5);
-        $this->assertEquals(144, $this->Container->ActivityData->MaxHeartRate);
+        $this->assertSame(144, $this->Container->ActivityData->MaxHeartRate);
         $this->assertEqualsWithDelta(83, $this->Container->ActivityData->AvgCadence, 0.5);
 
         $this->assertNotEmpty($this->Container->ContinuousData->HeartRate);
@@ -50,9 +50,9 @@ final class HrmTest extends AbstractActivityParserTestCase
         $this->parseFile($this->Parser, 'hrm/15031101.spinning.hrm');
 
         $this->assertSame('2015-03-11 20:18', LocalTime::date('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
-        $this->assertEquals(60, $this->Container->Metadata->getTimezoneOffset());
+        $this->assertSame(60, $this->Container->Metadata->getTimezoneOffset());
 
-        $this->assertEquals(61 * 60 + 29.1, $this->Container->ActivityData->Duration);
+        $this->assertSame(61 * 60 + 29.1, $this->Container->ActivityData->Duration);
         $this->assertEqualsWithDelta(0.0, $this->Container->ActivityData->Distance, PHP_FLOAT_EPSILON);
 
         $this->assertNotEmpty($this->Container->ContinuousData->HeartRate);
@@ -63,9 +63,9 @@ final class HrmTest extends AbstractActivityParserTestCase
         $this->parseFile($this->Parser, 'hrm/15031801.spinning.hrm');
 
         $this->assertSame('2015-03-18 20:15', LocalTime::date('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
-        $this->assertEquals(60, $this->Container->Metadata->getTimezoneOffset());
+        $this->assertSame(60, $this->Container->Metadata->getTimezoneOffset());
 
-        $this->assertEquals(63 * 60 + 34.8, $this->Container->ActivityData->Duration);
+        $this->assertSame(63 * 60 + 34.8, $this->Container->ActivityData->Duration);
         $this->assertEqualsWithDelta(0.0, $this->Container->ActivityData->Distance, PHP_FLOAT_EPSILON);
 
         $this->assertNotEmpty($this->Container->ContinuousData->HeartRate);
@@ -76,9 +76,9 @@ final class HrmTest extends AbstractActivityParserTestCase
         $this->parseFile($this->Parser, 'hrm/hrv.hrm');
 
         $this->assertSame('2012-08-08 18:09', LocalTime::date('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
-        $this->assertEquals(120, $this->Container->Metadata->getTimezoneOffset());
+        $this->assertSame(120, $this->Container->Metadata->getTimezoneOffset());
 
-        $this->assertEquals(2 * 60 + 13.3, $this->Container->ActivityData->Duration);
+        $this->assertSame(2 * 60 + 13.3, $this->Container->ActivityData->Duration);
         $this->assertEqualsWithDelta(93, $this->Container->ActivityData->AvgHeartRate, 3);
 
         $this->assertNotEmpty($this->Container->ContinuousData->HeartRate);
