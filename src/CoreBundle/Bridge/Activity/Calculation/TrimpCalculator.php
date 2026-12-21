@@ -34,17 +34,20 @@ class TrimpCalculator
     }
 
     /**
-     * @return array<int|string, int|float|null> Heart rate in bpm mapped to duration in seconds.
+     * @return array<int|string, int|float> Heart rate in bpm mapped to duration in seconds.
      */
     protected function getHeartRateHistogram(Training $activity): array
     {
-        if ($activity->hasTrackdata() && $activity->getTrackdata()->hasHeartrate() && $activity->getTrackdata()->hasTime()) {
-            return new DataCollector($activity->getTrackdata()->getHeartrate(), $activity->getTrackdata()->getTime())->result();
+        $heartRate = $activity->getTrackdata()?->getHeartrate() ?? [];
+        $time = $activity->getTrackdata()?->getTime() ?? [];
+
+        if ($heartRate !== [] && $time !== []) {
+            return new DataCollector($heartRate, $time)->result();
         }
 
         return [
             $activity->getAdapter()
-                ->getAverageHeartRateWithFallbackToTypeOrSport() => $activity->getS(),
+                ->getAverageHeartRateWithFallbackToTypeOrSport() => $activity->getS() ?? 0.0,
         ];
     }
 

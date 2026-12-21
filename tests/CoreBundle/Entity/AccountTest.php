@@ -583,4 +583,11 @@ final class AccountTest extends TestCase
 
         $this->Account->getUserIdentifier();
     }
+
+    public function testAccountWithoutStoredRoleIsARegularUser(): void
+    {
+        new ReflectionProperty(Account::class, 'role')->setValue($this->Account, null);
+
+        $this->assertSame(['ROLE_USER'], $this->Account->getRoles());
+    }
 }

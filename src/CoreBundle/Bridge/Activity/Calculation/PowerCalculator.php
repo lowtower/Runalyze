@@ -2,7 +2,8 @@
 
 namespace Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation;
 
-use Runalyze\Bundle\CoreBundle\Component\Sport\Profile\AbstractSport;
+use Runalyze\Bundle\CoreBundle\Entity\Route as RouteEntity;
+use Runalyze\Bundle\CoreBundle\Entity\Trackdata as TrackdataEntity;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Calculation\Power\Calculator;
 use Runalyze\Model\Route;
@@ -36,10 +37,22 @@ class PowerCalculator
             return;
         }
 
-        if ($this->canCalculatePower()) {
-            [$powerData, $avgPower] = $this->calculatePower();
+        $route = $activity->getRoute();
+        $trackdata = $activity->getTrackdata();
 
-            $this->setPowerValues($this->Activity, $powerData, $avgPower);
+        if (
+            $this->isCyclingActivity()
+            && $route instanceof RouteEntity
+            && $route->hasElevations()
+            && $trackdata instanceof TrackdataEntity
+            && $trackdata->hasTime()
+            && $trackdata->hasDistance()
+        ) {
+            [$powerData, $avgPower] = $this->calculatePower($route, $trackdata);
+
+            $trackdata->setPower($powerData);
+            $activity->setPower($avgPower);
+            $activity->setPowerCalculated(true);
         } elseif ($this->Activity->isPowerCalculated() === true) {
             $this->setPowerValuesToNull($this->Activity);
         }
@@ -50,32 +63,12 @@ class PowerCalculator
         return $this->Activity->isPowerCalculated() === false;
     }
 
-    protected function canCalculatePower(): bool
+    private function isCyclingActivity(): bool
     {
-        return
-            $this->Activity->hasSport()
-            && $this->canCalculatePowerForSport($this->Activity->getSport()->getInternalSport())
-            && $this->canCalculatePowerForActivity($this->Activity)
-        ;
-    }
-
-    protected function canCalculatePowerForSport(AbstractSport $sport): bool
-    {
-        return $sport->isCycling();
-    }
-
-    protected function canCalculatePowerForActivity(Training $activity): bool
-    {
-        return
-            $activity->hasRoute()
-            && $activity->getRoute()
-                ->hasElevations()
-            && $activity->hasTrackdata()
-            && $activity->getTrackdata()
-                ->hasTime()
-            && $activity->getTrackdata()
-                ->hasDistance()
-        ;
+        return $this->Activity->hasSport()
+            && $this->Activity->getSport()
+                ->getInternalSport()
+                ->isCycling();
     }
 
     protected function setPowerValuesToNull(Training $activity): void
@@ -85,30 +78,17 @@ class PowerCalculator
     }
 
     /**
-     * @param float[] $power [W]
-     * @param ?int $avgPower [W]
-     */
-    protected function setPowerValues(Training $activity, array $power, ?int $avgPower): void
-    {
-        $activity->getTrackdata()
-            ->setPower($power);
-
-        $activity->setPower($avgPower);
-        $activity->setPowerCalculated(true);
-    }
-
-    /**
      * @return array{float[], int} [[power_1, ...], avgPower] [W]
      */
-    protected function calculatePower(): array
+    private function calculatePower(RouteEntity $route, TrackdataEntity $trackdata): array
     {
         $calculator = new Calculator(
             new Trackdata\Entity([
-                Trackdata\Entity::TIME => $this->Activity->getTrackdata()->getTime(),
-                Trackdata\Entity::DISTANCE => $this->Activity->getTrackdata()->getDistance(),
+                Trackdata\Entity::TIME => $trackdata->getTime(),
+                Trackdata\Entity::DISTANCE => $trackdata->getDistance(),
             ]),
             new Route\Entity([
-                Route\Entity::ELEVATIONS_CORRECTED => $this->Activity->getRoute()->getElevations(),
+                Route\Entity::ELEVATIONS_CORRECTED => $route->getElevations(),
             ])
         );
 
