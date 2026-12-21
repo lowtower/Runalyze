@@ -1,6 +1,6 @@
 <?php
 
-namespace Runalyze\Service\RouteNameEvaluation;
+namespace Runalyze\Bundle\CoreBundle\Services\RouteNameEvaluation;
 
 /**
  * Parses and represents one result line in CSV from a Overpass request.

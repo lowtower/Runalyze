@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Services;
 
-use Runalyze\Service\RouteNameEvaluation\OsmCsvData;
+use Runalyze\Bundle\CoreBundle\Services\RouteNameEvaluation\OsmCsvData;
 
 #[\PHPUnit\Framework\Attributes\Group('default')]
 final class OsmCsvDataTest extends \PHPUnit\Framework\TestCase
