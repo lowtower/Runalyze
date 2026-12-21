@@ -2,7 +2,6 @@
 
 namespace Runalyze\Bundle\CoreBundle\Component\Activity;
 
-use FormularFieldset;
 use Helper;
 use Runalyze\Activity\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Elevation;
@@ -104,17 +103,6 @@ class LapWindowTable
     {
         $this->averageSecondsPerKilometer = $secondsPerKilometer;
         $this->AverageTime = $time;
-    }
-
-    /**
-     * Display rounds
-     */
-    public function display(): void
-    {
-        $Fieldset = new FormularFieldset($this->translator->trans('Laps'));
-        $Fieldset->setId('rounds');
-        $Fieldset->setHtmlCode($this->html());
-        $Fieldset->display();
     }
 
     public function html(): string
