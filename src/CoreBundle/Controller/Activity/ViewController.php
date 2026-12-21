@@ -15,6 +15,7 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\VO2maxCalculationDetailsDecora
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TerrainChartFactory;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Common\AccountRelatedEntityInterface;
+use Runalyze\Bundle\CoreBundle\Entity\Route as RouteEntity;
 use Runalyze\Bundle\CoreBundle\Entity\Trackdata;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Repository\TrackdataRepository;
@@ -74,9 +75,9 @@ class ViewController extends AbstractController
     /**
      * @throws NotFoundHttpException
      */
-    protected function checkThatEntityBelongsToActivity(AccountRelatedEntityInterface $entity, ?Account $account = null): void
+    protected function checkThatEntityBelongsToActivity(AccountRelatedEntityInterface $entity, Account $account): void
     {
-        if ($entity->getAccount()->getId() != $account->getId()) {
+        if ($entity->getAccount()?->getId() !== $account->getId()) {
             throw $this->createNotFoundException();
         }
     }
@@ -112,7 +113,7 @@ class ViewController extends AbstractController
         if (! $request->query->get('silent')) {
             $owner = $activity->getAccount();
             $referenceYear = (int) $activity->getDateTime()->format('Y');
-            $context = $this->getPresentationContext($activity->getId(), $owner, $ageGradeLookup->getLookup($owner, $referenceYear), $referenceYear);
+            $context = $this->getPresentationContext($activity->requireId(), $owner, $ageGradeLookup->getLookup($owner, $referenceYear), $referenceYear);
             $repository = $this->trainingRepository;
             $view = new TrainingView(
                 $context,
@@ -274,7 +275,7 @@ class ViewController extends AbstractController
         $trackdataModel = $trackdata->getLegacyModel();
         $paceUnit = PaceEnum::get(
             $this->trainingRepository
-                ->getSpeedUnitFor($id, $account->getId())
+                ->getSpeedUnitFor($id, $account->requireId())
         );
 
         $statistics = new TimeSeriesStatistics($trackdataModel);
@@ -303,7 +304,7 @@ class ViewController extends AbstractController
         $trackdataModel = $trackdata->getLegacyModel();
         $paceUnit = PaceEnum::get(
             $this->trainingRepository
-                ->getSpeedUnitFor($id, $account->getId())
+                ->getSpeedUnitFor($id, $account->requireId())
         );
 
         $statistics = new BestSubSegmentsStatistics($trackdataModel);
@@ -347,32 +348,15 @@ class ViewController extends AbstractController
             return $this->render('activity/tool/not_possible.html.twig');
         }
 
-        if (
-            $activity->hasRoute() && $activity->getRoute()
-                ->getElevationsCorrected() !== null
-            && $activity->hasTrackdata() && $activity->getTrackdata()
-                ->getDistance() !== null
-        ) {
-            $numDistance = count($activity->getTrackdata()->getDistance());
-            $numElevations = count($activity->getRoute()->getElevationsCorrected());
+        $route = $activity->getRoute();
+        $elevations = $route?->getElevationsCorrected();
+        $distances = $activity->getTrackdata()?->getDistance();
 
-            if ($numElevations > $numDistance) {
-                $activity->getRoute()
-                    ->setElevationsCorrected(array_slice($activity->getRoute()->getElevationsCorrected(), 0, $numDistance));
-            }
-        }
-
-        if ($activity->getRoute()->getElevationsCorrected() !== null && $activity->getTrackdata()->getDistance() !== null) {
-            $activity->getRoute()
-                ->setElevationsCorrected(new StepwiseElevationProfileFixer(
-                    5,
-                    StepwiseElevationProfileFixer::METHOD_VARIABLE_GROUP_SIZE
-                )->fixStepwiseElevations(
-                    $activity->getRoute()
-                        ->getElevationsCorrected(),
-                    $activity->getTrackdata()
-                        ->getDistance()
-                ));
+        if ($route instanceof RouteEntity && $elevations !== null && $distances !== null) {
+            $route->setElevationsCorrected(
+                new StepwiseElevationProfileFixer(5, StepwiseElevationProfileFixer::METHOD_VARIABLE_GROUP_SIZE)
+                    ->fixStepwiseElevations(array_slice($elevations, 0, count($distances)), $distances)
+            );
         }
 
         return $this->render('activity/tool/climb_score.html.twig', [

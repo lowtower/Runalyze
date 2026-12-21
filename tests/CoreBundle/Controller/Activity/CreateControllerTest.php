@@ -509,4 +509,20 @@ final class CreateControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStatusCode(200, $this->Client);
         $this->assertStringContainsString('id="activity"', $this->responseContent());
     }
+
+    public function testNewActivityWithoutAnySportLeadsToTheSportSettings(): void
+    {
+        $account = $this->getEmptyAccount();
+        $this->assertCount(0, $account->getSports());
+
+        $this->loginClient($this->Client, $account, 'default');
+        $this->Client->request('GET', '/activity/new');
+
+        $this->assertTrue($this->Client->getResponse()->isRedirect('/settings/sport'));
+        $this->Client->followRedirect();
+        $this->assertStringContainsString(
+            'You need to create a sport before you can add an activity.',
+            (string) $this->Client->getResponse()->getContent()
+        );
+    }
 }

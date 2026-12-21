@@ -66,7 +66,7 @@ class BackupToolController extends AbstractController
     public function downloadBackupAction(string $filename, #[CurrentUser] Account $account): BinaryFileResponse
     {
         $fileSystem = new Filesystem();
-        $fileHandler = new FilenameHandler($account->getId());
+        $fileHandler = new FilenameHandler($account->requireId());
         $filePath = $this->getPathToBackupFiles();
         $internalFilename = $fileHandler->transformPublicToInternalFilename($filename);
 
@@ -111,7 +111,7 @@ class BackupToolController extends AbstractController
             }
 
             $this->messageBus->dispatch(new BackupGenerationMessage(
-                $account->getId(),
+                $account->requireId(),
                 $form->get('fileFormat')->getData()
             ));
 
@@ -124,7 +124,7 @@ class BackupToolController extends AbstractController
         $lockedRoutes = $this->routeRepository->accountHasLockedRoutes($account);
         $hasLockedTrainings = $this->trainingRepository->accountHasLockedTrainings($account);
 
-        $fileHandler = new FilenameHandler($account->getId());
+        $fileHandler = new FilenameHandler($account->requireId());
         $finder = new Finder();
         $finder
             ->files()
