@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Account;
 
+use Doctrine\DBAL\Exception\TableNotFoundException;
 use Doctrine\DBAL\Schema\Name\OptionallyQualifiedName;
 use Doctrine\DBAL\Schema\View;
 use Doctrine\ORM\EntityManagerInterface;
@@ -70,8 +71,16 @@ final readonly class FirstAdministrator
 
     public function blocksPublicRegistration(): bool
     {
-        return $this->isWebSetupEnabled()
-            && ($this->hasEmptyDatabase() || $this->accounts->count([]) === 0);
+        if (! $this->isWebSetupEnabled()) {
+            return false;
+        }
+
+        // Counting accounts avoids introspecting the schema on every registration request.
+        try {
+            return $this->accounts->count([]) === 0;
+        } catch (TableNotFoundException) {
+            return true;
+        }
     }
 
     public function prepare(): void
