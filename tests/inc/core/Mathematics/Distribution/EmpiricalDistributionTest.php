@@ -19,12 +19,12 @@ final class EmpiricalDistributionTest extends \PHPUnit\Framework\TestCase
         ], $dist->histogram());
     }
 
-    public function testDataIsAlreadyTheHistogramFlagUsesDataDirectly(): void
+    public function testDistributionCanBeCreatedFromHistogram(): void
     {
-        $dist = new EmpiricalDistribution([
+        $dist = EmpiricalDistribution::fromHistogram([
             10 => 5,
             20 => 3,
-        ], true);
+        ]);
 
         $this->assertSame([
             10 => 5,
@@ -37,5 +37,15 @@ final class EmpiricalDistributionTest extends \PHPUnit\Framework\TestCase
         $dist = new EmpiricalDistribution([]);
 
         $this->assertSame([], $dist->histogram());
+    }
+
+    public function testFractionalValuesAreCountedAndMissingValuesAreIgnored(): void
+    {
+        $distribution = new EmpiricalDistribution([7.5, null, 7.5, '8']);
+
+        $this->assertSame([
+            '7.5' => 2,
+            8 => 1,
+        ], $distribution->histogram());
     }
 }

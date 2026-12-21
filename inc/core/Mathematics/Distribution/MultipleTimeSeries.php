@@ -32,7 +32,7 @@ class MultipleTimeSeries
     }
 
     /**
-     * @param array<string, array<int, float|int|string|null>> $dataOfMultipleSeries array of multiple data series, array keys are used to get single distributions
+     * @param array<string, array<int, float|int|numeric-string|null>> $dataOfMultipleSeries array of multiple data series, array keys are used to get single distributions
      * @param array<int, float|int> $time continuous time points
      * @param array<int, string> $keysThatAllowZero by default '0' is removed from all histograms
      *
@@ -51,7 +51,7 @@ class MultipleTimeSeries
     }
 
     /**
-     * @param array<string, array<int, float|int|string|null>> $dataOfMultipleSeries array of multiple data series, array keys are used to get single distributions
+     * @param array<string, array<int, float|int|numeric-string|null>> $dataOfMultipleSeries array of multiple data series, array keys are used to get single distributions
      * @param array<int, float|int> $time Continuous ascending time points beginning at zero or later.
      * @return array<string, array<int|string, float|int>>
      */
@@ -59,7 +59,7 @@ class MultipleTimeSeries
     {
         $lastTime = 0.0;
         $dataKeys = array_keys($dataOfMultipleSeries);
-        $histograms = $this->getEmptyArraysForKeys($dataKeys);
+        $histograms = array_fill_keys($dataKeys, []);
 
         foreach ($time as $i => $currentTime) {
             if ($currentTime < $lastTime) {
@@ -81,11 +81,8 @@ class MultipleTimeSeries
                     continue;
                 }
 
-                if (! isset($histograms[$key][$value])) {
-                    $histograms[$key][$value] = $deltaTime;
-                } else {
-                    $histograms[$key][$value] += $deltaTime;
-                }
+                $value = (string) $value;
+                $histograms[$key][$value] = ($histograms[$key][$value] ?? 0) + $deltaTime;
             }
 
             $lastTime = $currentTime;
@@ -108,12 +105,12 @@ class MultipleTimeSeries
     }
 
     /**
-     * @param mixed[][] $histograms ['key a' => histogram, ...]
+     * @param array<string, array<int|string, float|int>> $histograms ['key a' => histogram, ...]
      */
     protected function generateDistributions(array $histograms): void
     {
         foreach ($histograms as $key => $histogram) {
-            $this->Distributions[$key] = new EmpiricalDistribution($histogram, true);
+            $this->Distributions[$key] = EmpiricalDistribution::fromHistogram($histogram);
             $this->Distributions[$key]->calculateStatistic($this->Quantiles);
         }
     }
