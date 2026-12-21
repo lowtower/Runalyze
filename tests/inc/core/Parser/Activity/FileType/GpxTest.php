@@ -6,7 +6,6 @@ namespace Runalyze\Tests\Parser\Activity\FileType;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use Runalyze\Import\Exception\UnsupportedFileException;
-use Runalyze\Parser\Activity\Common\Data\ActivityDataContainer;
 use Runalyze\Parser\Activity\FileType\Gpx;
 use Runalyze\Util\LocalTime;
 
@@ -93,7 +92,7 @@ final class GpxTest extends AbstractActivityParserTestCase
     {
         $this->parseFile($this->Parser, 'gpx/standard.gpx');
 
-        $this->assertInstanceOf(ActivityDataContainer::class, $this->Container);
+        $this->assertCount(1, $this->Containers);
 
         // assume that '...Z' time strings are converted to Europe/Berlin (see bootstrap.php)
         $this->assertSame('2013-02-04 21:38', LocalTime::date('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
@@ -144,7 +143,7 @@ final class GpxTest extends AbstractActivityParserTestCase
     {
         $this->parseFileContent($this->Parser, $this->getExampleXmlForExtensions());
 
-        $this->assertInstanceOf(ActivityDataContainer::class, $this->Container);
+        $this->assertCount(1, $this->Containers);
 
         // Assume '...Z' is converted to Europe/Berlin
         $this->assertSame('2013-02-04 21:38', LocalTime::date('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
@@ -164,7 +163,7 @@ final class GpxTest extends AbstractActivityParserTestCase
     {
         $this->parseFile($this->Parser, 'gpx/SpoQ.gpx');
 
-        $this->assertInstanceOf(ActivityDataContainer::class, $this->Container);
+        $this->assertCount(1, $this->Containers);
 
         // assume that '...Z' time strings are converted to Europe/Berlin (see bootstrap.php)
         $this->assertSame('2013-09-29 11:36', LocalTime::date('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
@@ -178,7 +177,7 @@ final class GpxTest extends AbstractActivityParserTestCase
     {
         $this->parseFile($this->Parser, 'gpx/SpoQ-2.gpx');
 
-        $this->assertInstanceOf(ActivityDataContainer::class, $this->Container);
+        $this->assertCount(1, $this->Containers);
 
         // assume that '...Z' time strings are converted to Europe/Berlin (see bootstrap.php)
         $this->assertSame('2014-07-01 10:18', LocalTime::date('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
@@ -192,7 +191,7 @@ final class GpxTest extends AbstractActivityParserTestCase
     {
         $this->parseFile($this->Parser, 'gpx/NavRun500.gpx');
 
-        $this->assertInstanceOf(ActivityDataContainer::class, $this->Container);
+        $this->assertCount(1, $this->Containers);
 
         // assume that '...Z' time strings are converted to Europe/Berlin (see bootstrap.php)
         $this->assertSame('2015-05-25 14:40', LocalTime::date('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
@@ -222,7 +221,7 @@ final class GpxTest extends AbstractActivityParserTestCase
     {
         $this->parseFile($this->Parser, 'gpx/Route-only.gpx');
 
-        $this->assertInstanceOf(ActivityDataContainer::class, $this->Container);
+        $this->assertCount(1, $this->Containers);
 
         $this->assertEqualsWithDelta(0.4, $this->Container->ActivityData->Distance, 0.05);
 
@@ -238,7 +237,7 @@ final class GpxTest extends AbstractActivityParserTestCase
     {
         $this->parseFile($this->Parser, 'gpx/strava-export.gpx');
 
-        $this->assertInstanceOf(ActivityDataContainer::class, $this->Container);
+        $this->assertCount(1, $this->Containers);
 
         // Assume '...Z' is converted to Europe/Berlin
         $this->assertSame('2015-12-01 21:11', LocalTime::date('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
@@ -254,7 +253,7 @@ final class GpxTest extends AbstractActivityParserTestCase
     {
         $this->parseFile($this->Parser, 'gpx/hr-not-always-there.gpx');
 
-        $this->assertInstanceOf(ActivityDataContainer::class, $this->Container);
+        $this->assertCount(1, $this->Containers);
 
         $this->assertEqualsWithDelta(137, $this->Container->ActivityData->AvgHeartRate, 0.5);
 
@@ -268,7 +267,7 @@ final class GpxTest extends AbstractActivityParserTestCase
     {
         $this->parseFile($this->Parser, 'gpx/garmin-ns3-extension.gpx');
 
-        $this->assertInstanceOf(ActivityDataContainer::class, $this->Container);
+        $this->assertCount(1, $this->Containers);
 
         $this->assertNotEmpty($this->Container->ContinuousData->HeartRate);
         $this->assertNotEmpty($this->Container->ContinuousData->Cadence);
@@ -282,7 +281,7 @@ final class GpxTest extends AbstractActivityParserTestCase
     {
         $this->parseFile($this->Parser, 'gpx/Movescount-mixed-extensions.gpx');
 
-        $this->assertInstanceOf(ActivityDataContainer::class, $this->Container);
+        $this->assertCount(1, $this->Containers);
 
         $this->assertNotEmpty($this->Container->ContinuousData->Distance);
         $this->assertNotEmpty($this->Container->ContinuousData->Altitude);
@@ -297,7 +296,7 @@ final class GpxTest extends AbstractActivityParserTestCase
     {
         $this->parseFile($this->Parser, 'gpx/break-between-trkseg.gpx');
 
-        $this->assertInstanceOf(ActivityDataContainer::class, $this->Container);
+        $this->assertCount(1, $this->Containers);
 
         // Assume '...Z' is converted to Europe/Berlin
         $this->assertSame('2010-04-02 10:26', LocalTime::date('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
@@ -317,7 +316,7 @@ final class GpxTest extends AbstractActivityParserTestCase
     {
         $this->parseFile($this->Parser, 'gpx/runkeeper-negative-time-step-at-start.gpx');
 
-        $this->assertInstanceOf(ActivityDataContainer::class, $this->Container);
+        $this->assertCount(1, $this->Containers);
 
         $this->assertNotEmpty($this->Container->ContinuousData->Time);
 
