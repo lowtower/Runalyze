@@ -115,7 +115,7 @@ final class OpenWeatherMapTest extends \PHPUnit\Framework\TestCase
 				"wind":{"speed":2.0,"deg":90},
 				"cod":200
 			}'),
-        ]), null, $oneDayInSeconds);
+        ]), maxAgeInSeconds: $oneDayInSeconds);
 
         $location = new Location();
         $location->setPosition(49.45, 7.75);

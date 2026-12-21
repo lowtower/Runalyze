@@ -4,7 +4,6 @@ namespace Runalyze\Bundle\CoreBundle\Services\Import;
 
 use Monolog\Attribute\WithMonologChannel;
 use Psr\Log\LoggerAwareInterface;
-use Psr\Log\LoggerAwareTrait;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 use Runalyze\Import\Exception\ParserException;
@@ -24,10 +23,8 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Filesystem\Exception\IOException;
 use Symfony\Component\Filesystem\Filesystem;
 
-class FileImporter implements LoggerAwareInterface
+class FileImporter
 {
-    use LoggerAwareTrait;
-
     /**
      * @var list<FileTypeConverterInterface>
      */
@@ -50,13 +47,12 @@ class FileImporter implements LoggerAwareInterface
         #[Autowire('%app.data_directory%/import/activity/failed')]
         protected ?string $DirectoryForFailedImports = null,
         #[WithMonologChannel('activity_uploads')]
-        ?LoggerInterface $logger = null,
+        private readonly LoggerInterface $logger = new NullLogger(),
         protected readonly Filesystem $Filesystem = new Filesystem()
     ) {
         $this->ParserMapping = new FileExtensionToParserMapping();
         $this->Converter = [$fitConverter, $ttbinConverter, new KmzConverter()];
         $this->ZipConverter = new ZipConverter($this->getSupportedFileExtensions());
-        $this->logger = $logger ?: new NullLogger();
     }
 
     public function disableFileDeletion(bool $flag = true): void
@@ -148,7 +144,7 @@ class FileImporter implements LoggerAwareInterface
     protected function mergeResultsOfRelatedHrmAndGpx(FileImportResultCollection $results, array $matchingIndices): void
     {
         foreach ($matchingIndices as $firstIndex => $secondIndex) {
-            if ($results[$firstIndex]->getNumberOfActivities() == 0 || $results[$secondIndex]->getNumberOfActivities() == 0) {
+            if ($results[$firstIndex]->getNumberOfActivities() === 0 || $results[$secondIndex]->getNumberOfActivities() === 0) {
                 continue;
             }
 
