@@ -25,13 +25,34 @@ class ClimbFinder
         $distances = $activity->getTrackdata()?->getDistance();
         $elevations = $activity->getRoute()?->getElevations();
 
-        if ($distances !== null && $elevations !== null && $elevations !== []) {
-            $cuttingIndices = new RamerDouglasPeucker($distances, $elevations, $epsilon)->getReducedIndices();
-
-            return $this->createClimbsForIndices($cuttingIndices, $distances, $elevations);
+        if ($distances === null || $elevations === null) {
+            return new ClimbCollection();
         }
 
-        return new ClimbCollection();
+        $sampleIndices = [];
+        $knownDistances = [];
+        $knownElevations = [];
+
+        foreach ($distances as $index => $distance) {
+            $elevation = $elevations[$index] ?? null;
+
+            if ($distance !== null && $elevation !== null) {
+                $sampleIndices[] = $index;
+                $knownDistances[] = $distance;
+                $knownElevations[] = $elevation;
+            }
+        }
+
+        if ($sampleIndices === []) {
+            return new ClimbCollection();
+        }
+
+        $cuttingIndices = array_map(
+            static fn (int $index): int => $sampleIndices[$index],
+            new RamerDouglasPeucker($knownDistances, $knownElevations, $epsilon)->getReducedIndices()
+        );
+
+        return $this->createClimbsForIndices($cuttingIndices, $distances, $elevations);
     }
 
     /**

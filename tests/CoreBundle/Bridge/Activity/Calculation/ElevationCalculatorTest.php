@@ -52,8 +52,6 @@ final class ElevationCalculatorTest extends TestCase
         $route->expects($this->once())->method('setElevationUp')->with(0)->willReturn($route);
         $route->expects($this->once())->method('setElevationDown')->with(0)->willReturn($route);
 
-        $route->expects($this->never())->method('getElevations');
-
         $this->calculator->calculateFor($route, new ElevationMethod(new \Runalyze\Tests\Fake\FakeTranslator()), 5);
     }
 
@@ -105,5 +103,17 @@ final class ElevationCalculatorTest extends TestCase
         $route->expects($this->once())->method('setElevationDown')->with(0)->willReturn($route);
 
         $this->calculator->calculateFor($route, $this->createNoSmoothingMethod(), 0);
+    }
+
+    public function testMissingElevationsDoNotCountAsSeaLevel(): void
+    {
+        $route = new Route();
+        $route->setElevationsOriginal([500, null, 510, null, 500]);
+
+        $this->calculator->calculateFor($route, $this->createNoSmoothingMethod(), 0);
+
+        $this->assertSame(10, $route->getElevationUp());
+        $this->assertSame(10, $route->getElevationDown());
+        $this->assertSame(10, $route->getElevation());
     }
 }

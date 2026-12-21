@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation;
 
 use Runalyze\Bundle\CoreBundle\Entity\Route;
@@ -11,16 +13,16 @@ class GradientCalculator
 {
     public function calculateFor(Trackdata $trackData, Route $route, AbstractKernel $kernel): void
     {
-        if (! $trackData->hasDistance() || ! $route->hasElevations()) {
+        $elevations = $route->getElevations();
+        $distances = $trackData->getDistance();
+
+        if ($elevations === null || $distances === null || $distances === []) {
             $trackData->setGradient();
 
             return;
         }
 
-        $gradient = new Gradient(
-            $route->getElevations(),
-            $trackData->getDistance()
-        );
+        $gradient = new Gradient($elevations, $distances);
         $gradient->setMovingAverageKernel($kernel);
         $gradient->calculate();
 

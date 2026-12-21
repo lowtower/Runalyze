@@ -72,17 +72,6 @@ final class GradientCalculatorTest extends TestCase
         return $route;
     }
 
-    /**
-     * For tests that put expects() on the route.
-     */
-    private function createRouteMock(bool $hasElevations): Route&MockObject
-    {
-        $route = $this->createMock(Route::class);
-        $this->configureRoute($route, $hasElevations);
-
-        return $route;
-    }
-
     private function createKernel(): AbstractKernel&Stub
     {
         return $this->createStub(AbstractKernel::class);
@@ -91,12 +80,9 @@ final class GradientCalculatorTest extends TestCase
     public function testCalculateForCallsSetGradientWithNoArgumentsWhenTrackdataHasNoDistance(): void
     {
         $trackData = $this->createTrackdataMock(false);
-        $route = $this->createRouteMock(true);
+        $route = $this->createRoute(true);
 
         $trackData->expects($this->once())->method('setGradient')->with(null);
-
-        $route->expects($this->never())->method('getElevations');
-        $trackData->expects($this->never())->method('getDistance');
 
         $this->calculator->calculateFor($trackData, $route, $this->createKernel());
     }
@@ -104,12 +90,9 @@ final class GradientCalculatorTest extends TestCase
     public function testCalculateForCallsSetGradientWithNoArgumentsWhenRouteHasNoElevations(): void
     {
         $trackData = $this->createTrackdataMock(true);
-        $route = $this->createRouteMock(false);
+        $route = $this->createRoute(false);
 
         $trackData->expects($this->once())->method('setGradient')->with(null);
-
-        $route->expects($this->never())->method('getElevations');
-        $trackData->expects($this->never())->method('getDistance');
 
         $this->calculator->calculateFor($trackData, $route, $this->createKernel());
     }

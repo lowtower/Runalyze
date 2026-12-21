@@ -4,8 +4,8 @@ namespace Runalyze\Bundle\CoreBundle\Entity\Adapter;
 
 use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\GradientCalculator;
 use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\PaceCalculator;
+use Runalyze\Bundle\CoreBundle\Entity\Route;
 use Runalyze\Bundle\CoreBundle\Entity\Trackdata;
-use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Calculation\Math\MovingAverage\Kernel\Uniform;
 use Runalyze\Sports\Running\GradeAdjustedPace\Algorithm\Minetti;
 
@@ -23,14 +23,11 @@ class TrackDataAdapter
 
     public function calculateGradient(): void
     {
-        if ($this->TrackData->getActivity() instanceof Training && $this->TrackData->getActivity()->hasRoute()) {
+        $route = $this->TrackData->getActivity()?->getRoute();
+
+        if ($route instanceof Route) {
             $calculator = new GradientCalculator();
-            $calculator->calculateFor(
-                $this->TrackData,
-                $this->TrackData->getActivity()
-                    ->getRoute(),
-                new Uniform(20)
-            );
+            $calculator->calculateFor($this->TrackData, $route, new Uniform(20));
         } else {
             $this->TrackData->setGradient();
         }
@@ -44,7 +41,7 @@ class TrackDataAdapter
             $pace = $this->TrackData->getPace();
             $gradient = $this->TrackData->getGradient();
 
-            if ($gradient !== null) {
+            if ($pace !== null && $gradient !== null) {
                 $algorithm = new Minetti();
                 $gradeAdjustedPace = $pace;
 
@@ -59,20 +56,22 @@ class TrackDataAdapter
 
     public function calculateStrideLength(): void
     {
-        if (! $this->TrackData->hasStrideLength()) {
+        $pace = $this->TrackData->hasStrideLength() ? $this->TrackData->getPace() : null;
+
+        if ($pace === null) {
             $this->TrackData->setStrideLength();
 
             return;
         }
 
-        $pace = $this->TrackData->getPace();
         $cadence = $this->TrackData->getCadence();
-        $num = count($pace);
         $strideLength = [];
 
-        for ($i = 0; $i < $num; ++$i) {
-            $strideLength[] = ($cadence[$i] > 0 && $pace[$i] > 0)
-                ? (int) round(1000 * 100 / ($cadence[$i] * 2 * $pace[$i] / 60))
+        foreach ($pace as $i => $secondsPerKilometer) {
+            $stepsPerMinute = 2 * ($cadence[$i] ?? 0);
+
+            $strideLength[] = ($stepsPerMinute > 0 && $secondsPerKilometer > 0)
+                ? (int) round(1000 * 100 / ($stepsPerMinute * $secondsPerKilometer / 60))
                 : 0;
         }
 
@@ -81,19 +80,21 @@ class TrackDataAdapter
 
     public function calculateVerticalRatio(): void
     {
-        if (! $this->TrackData->hasVerticalRatio()) {
+        $oscillation = $this->TrackData->hasVerticalRatio() ? $this->TrackData->getVerticalOscillation() : null;
+
+        if ($oscillation === null) {
             $this->TrackData->setVerticalRatio();
 
             return;
         }
 
-        $oscillation = $this->TrackData->getVerticalOscillation();
         $strideLength = $this->TrackData->getStrideLength();
-        $num = count($oscillation);
         $verticalRatio = [];
 
-        for ($i = 0; $i < $num; ++$i) {
-            $verticalRatio[] = ($strideLength[$i] > 0) ? (int) round(100 * $oscillation[$i] / $strideLength[$i]) : 0;
+        foreach ($oscillation as $i => $value) {
+            $length = $strideLength[$i] ?? 0;
+
+            $verticalRatio[] = $length > 0 ? (int) round(100 * $value / $length) : 0;
         }
 
         $this->TrackData->setVerticalRatio($verticalRatio);
