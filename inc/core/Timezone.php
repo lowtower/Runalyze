@@ -1,9 +1,6 @@
 <?php
 
-/**
- * This file contains class::Timezone
- * @package Runalyze
- */
+declare(strict_types=1);
 
 namespace Runalyze;
 
