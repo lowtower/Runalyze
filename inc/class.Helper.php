@@ -76,10 +76,10 @@ class Helper
         }
 
         if (mb_strlen($text) >= $cut) {
-            return TooltipRenderer::wrap(mb_substr($text, 0, $cut - 3) . '...', $text);
+            return TooltipRenderer::wrap(htmlspecialchars(mb_substr($text, 0, $cut - 3)) . '...', $text);
         }
 
-        return $text;
+        return htmlspecialchars($text);
     }
 
     /**

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Activity;
 
-use HTML;
 use InvalidArgumentException;
 use Runalyze\Activity\Duration;
 use Runalyze\Activity\FitTrainingEffectBenefit;
@@ -439,7 +438,7 @@ class ActivityDataview
 
     public function partner(): string
     {
-        return HTML::encodeTags($this->Activity->partner()->asString());
+        return htmlspecialchars($this->Activity->partner()->asString());
     }
 
     public function partnerAsLinks(): string
@@ -447,7 +446,7 @@ class ActivityDataview
         $links = [];
 
         foreach ($this->Activity->partner()->asArray() as $partner) {
-            $links[] = SearchLink::to('partner', $partner, $partner, 'like');
+            $links[] = SearchLink::to('partner', $partner, htmlspecialchars($partner), 'like');
         }
 
         return implode(', ', $links);
@@ -455,7 +454,7 @@ class ActivityDataview
 
     public function notes(): string
     {
-        return nl2br(HTML::encodeTags($this->Activity->notes()));
+        return nl2br(htmlspecialchars($this->Activity->notes() ?? ''));
     }
 
     public function vo2max(): EffectiveVO2max
