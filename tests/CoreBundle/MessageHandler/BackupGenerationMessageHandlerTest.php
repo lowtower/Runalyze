@@ -330,7 +330,7 @@ final class BackupGenerationMessageHandlerTest extends KernelTestCase
 
             $handler(new BackupGenerationMessage(1, 'json'));
 
-            $this->assertCount(1, glob($directory . '/backup-tool/backup/*.json.gz'));
+            $this->assertCount(1, glob($directory . '/backup-tool/backup/*.json.gz') ?: []);
         } finally {
             $filesystem->remove($directory);
         }

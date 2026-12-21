@@ -158,6 +158,10 @@ final class DataSeriesRemoverTest extends TestCase
         $this->Remover->handleRequest(['geohashes'], $activity);
     }
 
+    /**
+     * @param non-empty-string $hasMethod
+     * @param non-empty-string $setMethod
+     */
     #[DataProvider('provideSimpleTrackDataFields')]
     public function testSimpleTrackDataFieldIsRemovedWhenSelectedAndPresent(
         string $formKey,
@@ -186,6 +190,10 @@ final class DataSeriesRemoverTest extends TestCase
         $this->Remover->handleRequest([$formKey], $activity);
     }
 
+    /**
+     * @param non-empty-string $hasMethod
+     * @param non-empty-string $setMethod
+     */
     #[DataProvider('provideSimpleTrackDataFields')]
     public function testSimpleTrackDataFieldIsNotTouchedWhenNotPresent(
         string $formKey,
@@ -213,6 +221,10 @@ final class DataSeriesRemoverTest extends TestCase
         $this->Remover->handleRequest([$formKey], $activity);
     }
 
+    /**
+     * @param non-empty-string $hasMethod
+     * @param non-empty-string $setMethod
+     */
     #[DataProvider('provideSimpleTrackDataFields')]
     public function testSimpleTrackDataFieldIsNotTouchedWhenNotSelected(
         string $formKey,
@@ -241,7 +253,7 @@ final class DataSeriesRemoverTest extends TestCase
     }
 
     /**
-     * @return \Iterator<string, array<string>>
+     * @return \Iterator<string, list<non-empty-string>>
      */
     public static function provideSimpleTrackDataFields(): \Iterator
     {
@@ -259,6 +271,11 @@ final class DataSeriesRemoverTest extends TestCase
         yield 'respiration_rate' => [DataSeriesRemover::KEY_TRACKDATA_RESPIRATION_RATE, 'hasRespirationRate', 'setRespirationRate'];
     }
 
+    /**
+     * @param non-empty-string $hasMethod
+     * @param non-empty-string $trackDataSetMethod
+     * @param non-empty-string $activitySetMethod
+     */
     #[DataProvider('provideCascadingTrackDataFields')]
     public function testCascadingTrackDataFieldClearsBothTrackDataAndActivity(
         string $formKey,
@@ -292,7 +309,7 @@ final class DataSeriesRemoverTest extends TestCase
     }
 
     /**
-     * @return \Iterator<string, array<string>>
+     * @return \Iterator<string, list<non-empty-string>>
      */
     public static function provideCascadingTrackDataFields(): \Iterator
     {
@@ -399,6 +416,10 @@ final class DataSeriesRemoverTest extends TestCase
         $this->Remover->handleRequest([DataSeriesRemover::KEY_TRACKDATA_TIME], $activity);
     }
 
+    /**
+     * @param non-empty-string $hasMethod
+     * @param non-empty-string $setMethod
+     */
     #[DataProvider('provideRouteFields')]
     public function testRouteFieldIsRemovedWhenSelectedAndPresent(
         string $formKey,
@@ -428,7 +449,7 @@ final class DataSeriesRemoverTest extends TestCase
     }
 
     /**
-     * @return \Iterator<string, array<string>>
+     * @return \Iterator<string, list<non-empty-string>>
      */
     public static function provideRouteFields(): \Iterator
     {

@@ -22,7 +22,7 @@ final class PaceChartAxisTest extends TestCase
 {
     /**
      * @param non-empty-list<float> $values
-     * @param list<int|float> $ticks
+     * @param non-empty-list<int|float> $ticks
      */
     #[DataProvider('paceTicks')]
     public function testReciprocalTicksIncludeVisibleBounds(AbstractPaceUnit $unit, array $values, array $ticks): void
@@ -36,7 +36,7 @@ final class PaceChartAxisTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{AbstractPaceUnit, non-empty-list<float>, list<int|float>}>
+     * @return iterable<string, array{AbstractPaceUnit, non-empty-list<float>, non-empty-list<int|float>}>
      */
     public static function paceTicks(): iterable
     {

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Runalyze\Bundle\CoreBundle\Tests\Doctrine\DQL\Sqlite;
 
 use Doctrine\ORM\Query\AST\Functions\FunctionNode;
@@ -9,7 +11,7 @@ use Doctrine\ORM\Query\SqlWalker;
 
 final class SqliteFromUnixtime extends FunctionNode
 {
-    private Node $timestamp;
+    private Node|string $timestamp;
 
     public function parse(Parser $parser): void
     {
@@ -22,6 +24,6 @@ final class SqliteFromUnixtime extends FunctionNode
 
     public function getSql(SqlWalker $sqlWalker): string
     {
-        return $this->timestamp->dispatch($sqlWalker);
+        return $sqlWalker->walkArithmeticPrimary($this->timestamp);
     }
 }

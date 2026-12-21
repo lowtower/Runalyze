@@ -10,6 +10,7 @@ use Doctrine\Persistence\ObjectManager;
 use Liip\TestFixturesBundle\Services\DatabaseToolCollection;
 use LogicException;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
+use Runalyze\Bundle\CoreBundle\Entity\Common\IdentifiableEntityInterface;
 use Runalyze\Bundle\CoreBundle\Entity\EquipmentType;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
@@ -36,7 +37,7 @@ abstract class AbstractFixturesAwareWebTestCase extends WebTestCase
     protected ReferenceRepository $Fixtures;
 
     /**
-     * @var array<int, class-string>|null
+     * @var list<class-string>|null
      */
     protected ?array $FixtureClasses = null;
 
@@ -49,12 +50,12 @@ abstract class AbstractFixturesAwareWebTestCase extends WebTestCase
     private function rememberTimezone(): void
     {
         $this->PreviousPhpTimezone = date_default_timezone_get();
-        $this->PreviousEnvironmentTimezone = getenv('TZ');
+        $this->PreviousEnvironmentTimezone = getenv('TZ') ?: null;
     }
 
     private function restoreTimezone(): void
     {
-        if (! $this->PreviousEnvironmentTimezone) {
+        if ($this->PreviousEnvironmentTimezone === null) {
             putenv('TZ');
         } else {
             putenv('TZ=' . $this->PreviousEnvironmentTimezone);
@@ -220,7 +221,7 @@ abstract class AbstractFixturesAwareWebTestCase extends WebTestCase
      * that was not configured to cascade persist operations for entity" errors. Centralizes
      * what used to be four nearly identical getDefault*()/getEmpty*() method bodies.
      *
-     * @template T of object
+     * @template T of IdentifiableEntityInterface
      * @param class-string<T> $entityClass
      * @return T
      *

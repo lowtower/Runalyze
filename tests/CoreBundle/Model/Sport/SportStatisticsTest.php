@@ -21,7 +21,7 @@ final class SportStatisticsTest extends TestCase
     }
 
     /**
-     * @return array<int|string, Sport|int|float|null>
+     * @return array{0: Sport, num: int, count_distance: ?int, distance: ?float, time_in_s: ?float}
      */
     private function createRow(Sport $sport, int $num, ?int $countDistance, ?float $distance, ?float $timeInS): array
     {

@@ -168,9 +168,10 @@ final class DeleteWithCsrfTokenTest extends AbstractFixturesAwareWebTestCase
         $this->assertGreaterThan(0, $link->count(), 'No delete link found for ' . $deletePath);
 
         parse_str((string) parse_url((string) $link->first()->attr('href'), PHP_URL_QUERY), $query);
-        $this->assertArrayHasKey('t', $query);
+        $token = $query['t'] ?? null;
+        $this->assertIsString($token);
 
-        return (string) $query['t'];
+        return $token;
     }
 
     /**
@@ -240,6 +241,7 @@ final class DeleteWithCsrfTokenTest extends AbstractFixturesAwareWebTestCase
         $this->assertFalse($this->entityExists($subject), 'The entity should be deleted.');
 
         if ($subject['redirect'] !== null) {
+            $this->assertNotEmpty($subject['redirect']);
             $this->assertStringEndsWith($subject['redirect'], (string) $this->Client->getResponse()->headers->get('Location'));
         }
     }
