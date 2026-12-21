@@ -14,13 +14,14 @@ use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\ColorType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
+use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Validator\Constraints\Length;
 use Symfony\Component\Validator\Constraints\NotBlank;
 use Symfony\Component\Validator\Constraints\Regex;
 
 /**
- * @extends AbstractType<array<string, Sport|int|string|string[]|null>>
+ * @extends AbstractType<array{postertype: list<string>, year: int|string, title: string, sport: Sport, size: int, backgroundColor: string, trackColor: string, textColor: string, raceColor: string}>
  */
 class PosterType extends AbstractType
 {
@@ -52,6 +53,7 @@ class PosterType extends AbstractType
         $builder
             ->add('postertype', ChoiceType::class, [
                 'constraints' => [new NotBlank()],
+                'data' => ['heatmap'],
                 'multiple' => true,
                 'choices' => [
                     'Circular' => 'circular',
@@ -65,11 +67,13 @@ class PosterType extends AbstractType
             ])
             ->add('year', ChoiceType::class, [
                 'constraints' => [new NotBlank()],
+                'data' => $options['default_year'],
                 'choices' => $this->TrainingRepository->getActiveYearsFor($account, null, 2),
                 'choice_label' => static fn (int|string $year): string => (string) $year,
             ])
             ->add('title', TextType::class, [
                 'constraints' => [new NotBlank(), new Length(max: 11)],
+                'data' => ' ',
                 'attr' => [
                     'maxlength' => 11,
                 ],
@@ -111,5 +115,11 @@ class PosterType extends AbstractType
                 'label' => 'Race',
             ])
         ;
+    }
+
+    public function configureOptions(OptionsResolver $resolver): void
+    {
+        $resolver->setRequired('default_year');
+        $resolver->setAllowedTypes('default_year', 'int');
     }
 }
