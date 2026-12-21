@@ -4,23 +4,16 @@ declare(strict_types=1);
 
 namespace Runalyze;
 
+use DateTimeImmutable;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\TimezoneChoices;
 use Runalyze\Parameter\Application\Timezone as TimezoneEnum;
 
+#[Group('default')]
 final class TimezoneTest extends TestCase
 {
-    /**
-     * @param list<mixed> $args
-     */
-    private function invokeStaticPrivate(string $method, array $args): mixed
-    {
-        $reflection = new \ReflectionClass(Timezone::class);
-        $refMethod = $reflection->getMethod($method);
-
-        return $refMethod->invoke(null, ...$args);
-    }
-
     #[DataProvider('provideValidTimezoneIdentifiers')]
     public function testIsValidTimezoneReturnsTrueForValidIanaIdentifiers(string $timezone): void
     {
@@ -88,95 +81,16 @@ final class TimezoneTest extends TestCase
         }
     }
 
-    public function testListPrettyTimezonesFormatsPositiveOffsetCorrectly(): void
+    public function testLabelsUseOneInstantAcrossOffsetsAndDaylightSavingTransitions(): void
     {
-        $result = $this->invokeStaticPrivate('listPrettyTimezones', [
-            [
-                7200 => ['Europe/Berlin'],
-            ],
-            [
-                'Europe/Berlin' => 'berlin',
-            ],
-        ]);
+        $before = TimezoneChoices::at(new DateTimeImmutable('2026-03-29T00:59:00Z'));
+        $after = TimezoneChoices::at(new DateTimeImmutable('2026-03-29T01:00:00Z'));
 
-        $this->assertArrayHasKey(TimezoneEnum::BERLIN, $result);
-        $this->assertStringStartsWith('(UTC+02:00) Europe/Berlin - ', $result[TimezoneEnum::BERLIN]);
-    }
-
-    public function testListPrettyTimezonesFormatsNegativeOffsetCorrectly(): void
-    {
-        $result = $this->invokeStaticPrivate('listPrettyTimezones', [
-            [
-                -18000 => ['America/New_York'],
-            ],
-            [
-                'America/New_York' => 'new_york',
-            ],
-        ]);
-
-        $this->assertArrayHasKey(TimezoneEnum::NEW_YORK, $result);
-        $this->assertStringStartsWith('(UTC-05:00)', $result[TimezoneEnum::NEW_YORK]);
-    }
-
-    public function testListPrettyTimezonesFormatsHalfHourOffsetCorrectly(): void
-    {
-        $result = $this->invokeStaticPrivate('listPrettyTimezones', [
-            [
-                19800 => ['Asia/Kolkata'],
-            ],
-            [
-                'Asia/Kolkata' => 'kolkata',
-            ],
-        ]);
-
-        $this->assertStringStartsWith('(UTC+05:30)', $result[TimezoneEnum::KOLKATA]);
-    }
-
-    public function testListPrettyTimezonesFormatsZeroOffsetCorrectly(): void
-    {
-        $result = $this->invokeStaticPrivate('listPrettyTimezones', [
-            [
-                0 => ['UTC'],
-            ],
-            [
-                'UTC' => 'utc',
-            ],
-        ]);
-
-        $this->assertStringStartsWith('(UTC+00:00) UTC - ', $result[TimezoneEnum::UTC]);
-    }
-
-    public function testListPrettyTimezonesRemovesUnderscoresWithoutSeparatorInLabel(): void
-    {
-        $result = $this->invokeStaticPrivate('listPrettyTimezones', [
-            [
-                -14400 => ['America/New_York'],
-            ],
-            [
-                'America/New_York' => 'new_york',
-            ],
-        ]);
-
-        $label = $result[TimezoneEnum::NEW_YORK];
-
-        $this->assertStringContainsString('America/NewYork', (string) $label);
-        $this->assertStringNotContainsString('_', (string) $label);
-        $this->assertStringNotContainsString('New York', (string) $label);
-    }
-
-    public function testListPrettyTimezonesHandlesMultipleZonesAtSameOffset(): void
-    {
-        $result = $this->invokeStaticPrivate('listPrettyTimezones', [
-            [
-                3600 => ['Europe/Berlin', 'Europe/Paris'],
-            ],
-            [
-                'Europe/Berlin' => 'berlin',
-                'Europe/Paris' => 'paris',
-            ],
-        ]);
-
-        $this->assertArrayHasKey(TimezoneEnum::BERLIN, $result);
-        $this->assertArrayHasKey(TimezoneEnum::PARIS, $result);
+        $this->assertSame('(UTC+01:00) Europe/Berlin - 1:59 AM', $before[TimezoneEnum::BERLIN]);
+        $this->assertSame('(UTC+02:00) Europe/Berlin - 3:00 AM', $after[TimezoneEnum::BERLIN]);
+        $this->assertSame('(UTC+02:00) Europe/Paris - 3:00 AM', $after[TimezoneEnum::PARIS]);
+        $this->assertSame('(UTC+00:00) UTC - 1:00 AM', $after[TimezoneEnum::UTC]);
+        $this->assertSame('(UTC+05:30) Asia/Kolkata - 6:30 AM', $after[TimezoneEnum::KOLKATA]);
+        $this->assertSame('(UTC-04:00) America/NewYork - 9:00 PM', $after[TimezoneEnum::NEW_YORK]);
     }
 }

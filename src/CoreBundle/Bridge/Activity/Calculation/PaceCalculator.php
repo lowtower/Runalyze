@@ -20,10 +20,21 @@ class PaceCalculator
                 Entity::DISTANCE => $trackData->getDistance(),
             ]);
 
-            $smoother = new PaceSmoother($legacyTrackData, true);
-            $pace = $smoother->smooth(0.001, PaceSmoother::MODE_DISTANCE);
+            $pace = self::calculateSeries($legacyTrackData);
         }
 
         $trackData->setPace($pace);
+    }
+
+    /**
+     * @return array<int, float|int>
+     */
+    public static function calculateSeries(Entity $trackData): array
+    {
+        if (! $trackData->has(Entity::TIME) || ! $trackData->has(Entity::DISTANCE)) {
+            return [];
+        }
+
+        return new PaceSmoother($trackData, true)->smooth(0.001, PaceSmoother::MODE_DISTANCE);
     }
 }
