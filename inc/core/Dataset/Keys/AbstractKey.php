@@ -2,67 +2,35 @@
 
 declare(strict_types=1);
 
-/**
- * This file contains class::AbstractKey
- * @package Runalyze
- */
-
 namespace Runalyze\Dataset\Keys;
 
-use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\AbstractDatasetColumn;
 use Runalyze\Dataset\SummaryMode;
 use Runalyze\Profile\View\DatasetPrivacyProfile;
-use Symfony\Contracts\Translation\TranslatorInterface;
 
-/**
- * Abstract dataset key
- *
- * @author Hannes Christiansen
- * @package Runalyze\Dataset\Keys
- */
-abstract class AbstractKey
+abstract class AbstractKey extends AbstractDatasetColumn
 {
-    public function __construct(
-        protected readonly TranslatorInterface $translator
-    ) {}
-
     /**
-     * Enum id
-     * @return int
+     * @return string|list<string>
      */
-    abstract public function id();
+    abstract public function column(): string|array;
 
-    /**
-     * Database column
-     *
-     * For keys with multiple columns, the summary mode must support selecting the appropriate summary columns.
-     * @return string|array
-     */
-    abstract public function column();
-
-    /**
-     * @return bool
-     */
-    public function isInDatabase()
+    public function isInDatabase(): bool
     {
         return true;
     }
 
-    /**
-     * @return bool
-     */
-    public function requiresJoin()
+    public function requiresJoin(): bool
     {
         return false;
     }
 
     /**
-     * column: internal identifier of this join (not used in queries), can be identical in different Dataset\Keys definitions to use the same join for both​
-     * join: query part for the join
-     * field: query part for the field(s) to select (will be available via $context->data('...'))
-     * @return array<string, string> array('column' => '...','join' => 'LEFT JOIN ...', 'field' => '`x`.`y`)
+     * The column identifies a shared join so the projection only adds it once.
+     *
+     * @return array{column: string, join: string, field: string}
      */
-    public function joinDefinition(string $tablePrefix)
+    public function joinDefinition(string $tablePrefix): array
     {
         return [
             'column' => '',
@@ -71,118 +39,28 @@ abstract class AbstractKey
         ];
     }
 
-    /**
-     * @return string
-     * @codeCoverageIgnore
-     */
-    abstract public function label();
-
-    /**
-     * @return string
-     * @codeCoverageIgnore
-     */
-    public function shortLabel()
-    {
-        return $this->label();
-    }
-
-    /**
-     * @return int|bool
-     * @codeCoverageIgnore
-     */
-    public function defaultPrivacy()
+    public function defaultPrivacy(): int
     {
         return DatasetPrivacyProfile::PUBLIC_KEY;
     }
 
-    /**
-     * @return bool
-     * @codeCoverageIgnore
-     */
-    public function hasPrivacyOption()
+    public function hasPrivacyOption(): bool
     {
         return true;
     }
 
-    /**
-     * @return string
-     * @codeCoverageIgnore
-     */
-    public function description()
-    {
-        return '';
-    }
-
-    /**
-     * Get string to display this dataset value
-     * @return string
-     */
-    abstract public function stringFor(DatasetContext $context);
-
-    /**
-     * Get string to display this dataset value for fake data
-     * @return string
-     */
-    public function stringForExample(DatasetContext $context)
-    {
-        return $this->stringFor($context);
-    }
-
-    /**
-     * @return int see \Runalyze\Dataset\SummaryMode for enum
-     */
-    public function summaryMode()
+    public function summaryMode(): int
     {
         return SummaryMode::NO;
     }
 
-    /**
-     * @return bool
-     */
-    final public function isShownInSummary()
+    final public function isShownInSummary(): bool
     {
-        return $this->summaryMode() != SummaryMode::NO;
+        return $this->summaryMode() !== SummaryMode::NO;
     }
 
-    /**
-     * Is this key always shown?
-     *
-     * By default users can hide each dataset.
-     * Some keys can be forced to be always visible, e.g. duration and sport.
-     *
-     * @return bool
-     * @codeCoverageIgnore
-     */
-    public function mustBeShown()
+    public function mustBeShown(): bool
     {
         return false;
-    }
-
-    /**
-     * @return string
-     * @codeCoverageIgnore
-     */
-    public function cssClass()
-    {
-        return '';
-    }
-
-    /**
-     * @return string
-     * @codeCoverageIgnore
-     */
-    public function defaultCssStyle()
-    {
-        return '';
-    }
-
-    /**
-     * returns a value dependend CSS class and style.
-     * #TSC
-     * @return ?array with key "class" and "style"
-     */
-    public function valueDependendCssStyle(DatasetContext $context)
-    {
-        return null;
     }
 }
