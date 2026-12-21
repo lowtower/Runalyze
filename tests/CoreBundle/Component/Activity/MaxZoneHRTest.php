@@ -2,11 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Runalyze\Bundle\CoreBundle\Tests\Command;
+namespace Runalyze\Bundle\CoreBundle\Tests\Component\Activity;
 
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
-use Runalyze\Bundle\CoreBundle\Command\MaxZoneHR;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityImportReport;
+use Runalyze\Bundle\CoreBundle\Component\Activity\MaxZoneHR;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Conf;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
@@ -198,12 +199,6 @@ final class MaxZoneHRTest extends TestCase
         $this->assertSame(1_700_100_000, $maxZoneHR->Time);
     }
 
-    /**
-     * The comment on MaxZoneHR::$Time says "timestamp of the first
-     * highest HR". Since the production condition is a strict `>` (not
-     * `>=`), a second activity with an EQUAL (not higher) heart rate must
-     * NOT overwrite the timestamp of the first occurrence.
-     */
     public function testCollectKeepsTimestampOfTheFirstOccurrenceWhenHeartRatesAreEqual(): void
     {
         $maxZoneHR = $this->createMaxZoneHRWithImportFlag(true);
@@ -239,7 +234,7 @@ final class MaxZoneHRTest extends TestCase
         $account = $this->createStub(Account::class);
         $maxZoneHR = $this->createMaxZoneHRWithValues(190, 1_700_000_000);
 
-        $maxZoneHR->storeIfChanged($account, $userRepository, new BufferedOutput());
+        $maxZoneHR->storeIfChanged($account, $userRepository, new ActivityImportReport());
     }
 
     public function testStoreIfChangedDoesNothingWhenPulseIsUnchanged(): void
@@ -257,7 +252,7 @@ final class MaxZoneHRTest extends TestCase
         $account = $this->createStub(Account::class);
         $maxZoneHR = $this->createMaxZoneHRWithValues(190, 1_700_000_000);
 
-        $maxZoneHR->storeIfChanged($account, $userRepository, new BufferedOutput());
+        $maxZoneHR->storeIfChanged($account, $userRepository, new ActivityImportReport());
     }
 
     public function testStoreIfChangedDoesNothingWithoutTimestamp(): void
@@ -267,7 +262,7 @@ final class MaxZoneHRTest extends TestCase
         $userRepository->expects($this->never())->method('save');
 
         $this->createMaxZoneHRWithValues(200, null)
-            ->storeIfChanged(new Account(1_700_000_000), $userRepository, new BufferedOutput());
+            ->storeIfChanged(new Account(1_700_000_000), $userRepository, new ActivityImportReport());
     }
 
     public function testStoreIfChangedCopiesAndSavesNewUserWhenPulseDiffers(): void
@@ -309,7 +304,7 @@ final class MaxZoneHRTest extends TestCase
         $maxZoneHR = $this->createMaxZoneHRWithValues(200, 1_700_000_000);
 
         $output = new BufferedOutput();
-        $maxZoneHR->storeIfChanged($account, $userRepository, $output);
+        $maxZoneHR->storeIfChanged($account, $userRepository, new ActivityImportReport($output->writeln(...)));
 
         $this->assertSame(190, $oldUser->getPulseMax());
         $this->assertSame(1_600_000_000, $oldUser->getTime());

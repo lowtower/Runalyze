@@ -24,10 +24,11 @@ use Runalyze\Bundle\CoreBundle\MessageHandler\PosterGenerationMessageHandler;
 use Runalyze\Bundle\CoreBundle\Repository\AccountRepository;
 use Runalyze\Bundle\CoreBundle\Repository\NotificationRepository;
 use Runalyze\Bundle\CoreBundle\Repository\SportRepository;
-use Runalyze\Bundle\CoreBundle\Services\AccountMailer;
 use RuntimeException;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Filesystem\Filesystem;
+use Symfony\Component\Messenger\Envelope;
+use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Process\Exception\ProcessFailedException;
 use Symfony\Component\Process\Process;
 
@@ -50,7 +51,7 @@ final class PosterGenerationMessageHandlerTest extends TestCase
 
     private FileHandler&Stub $fileHandlerMock;
 
-    private AccountMailer&Stub $accountMailerMock;
+    private MessageBusInterface&Stub $busMock;
 
     private MockClock $clock;
 
@@ -68,7 +69,8 @@ final class PosterGenerationMessageHandlerTest extends TestCase
         $this->generateJsonDataMock = $this->createStub(GenerateJsonData::class);
         $this->generatePosterMock = $this->createStub(GeneratePoster::class);
         $this->fileHandlerMock = $this->createStub(FileHandler::class);
-        $this->accountMailerMock = $this->createStub(AccountMailer::class);
+        $this->busMock = $this->createStub(MessageBusInterface::class);
+        $this->busMock->method('dispatch')->willReturnCallback(static fn (object $message): Envelope => new Envelope($message));
         $this->clock = new MockClock('2026-06-15 12:00:00 UTC');
     }
 
@@ -87,7 +89,7 @@ final class PosterGenerationMessageHandlerTest extends TestCase
             $this->generateJsonDataMock,
             $this->generatePosterMock,
             $this->fileHandlerMock,
-            $this->accountMailerMock,
+            $this->busMock,
             new PosterGenerationStateResolver(),
             $dataDirectory ?? sys_get_temp_dir(),
             $rsvgPath,
@@ -235,6 +237,42 @@ final class PosterGenerationMessageHandlerTest extends TestCase
         $handler($this->createMessage(accountId: 1, sportId: 5));
     }
 
+    public function testConsecutiveAccountsUseTheirOwnSportAndClearTemporaryFiles(): void
+    {
+        $first = $this->createConfiguredStub(Account::class, [
+            'getId' => 1,
+        ]);
+        $second = $this->createConfiguredStub(Account::class, [
+            'getId' => 2,
+        ]);
+        $this->accountRepositoryMock->method('find')->willReturn($first, $second);
+        $this->sportRepositoryMock->method('find')->willReturn(
+            $this->createConfiguredStub(Sport::class, [
+                'getAccount' => $first,
+            ]),
+            $this->createConfiguredStub(Sport::class, [
+                'getAccount' => $second,
+            ])
+        );
+        $generator = $this->createMock(GenerateJsonData::class);
+        $generator->method('getPathToJsonFiles')->willReturn($this->createJsonDirectory(false));
+        $generator->expects($this->exactly(2))->method('deleteGeneratedFiles');
+        $this->generateJsonDataMock = $generator;
+        $notifications = $this->createMock(NotificationRepository::class);
+        $accounts = [];
+        $notifications->expects($this->exactly(2))->method('save')
+            ->willReturnCallback(static function (Notification $notification) use (&$accounts): void {
+                $accounts[] = $notification->getAccount();
+            });
+        $this->notificationRepositoryMock = $notifications;
+
+        $handler = $this->createHandler();
+        $handler($this->createMessage());
+        $handler($this->createMessage(2, 6));
+
+        $this->assertSame([$first, $second], $accounts);
+    }
+
     public function testInvokeCreatesJsonFilesForAccountSportAndYear(): void
     {
         $account = $this->arrangeSportOfRequestingAccount();
@@ -277,10 +315,10 @@ final class PosterGenerationMessageHandlerTest extends TestCase
             });
         $this->notificationRepositoryMock = $notificationRepository;
 
-        $accountMailer = $this->createMock(AccountMailer::class);
-        $accountMailer->expects($this->never())
-            ->method('sendPosterGeneratedTo');
-        $this->accountMailerMock = $accountMailer;
+        $bus = $this->createMock(MessageBusInterface::class);
+        $bus->expects($this->never())
+            ->method('dispatch');
+        $this->busMock = $bus;
 
         $handler = $this->createHandler();
         $handler($this->createMessage());
@@ -326,10 +364,10 @@ SH
             ->method('error');
         $this->loggerMock = $logger;
 
-        $accountMailer = $this->createMock(AccountMailer::class);
-        $accountMailer->expects($this->once())
-            ->method('sendPosterGeneratedTo');
-        $this->accountMailerMock = $accountMailer;
+        $bus = $this->createMock(MessageBusInterface::class);
+        $bus->expects($this->once())
+            ->method('dispatch')->willReturnCallback(static fn (object $message): Envelope => new Envelope($message));
+        $this->busMock = $bus;
 
         $handler = $this->createHandler($directory, $converter);
         $handler($this->createMessage());
@@ -390,10 +428,10 @@ SH
             ->method('error')
             ->with('Poster creation failed');
         $this->loggerMock = $logger;
-        $accountMailer = $this->createMock(AccountMailer::class);
-        $accountMailer->expects($this->once())
-            ->method('sendPosterGeneratedTo');
-        $this->accountMailerMock = $accountMailer;
+        $bus = $this->createMock(MessageBusInterface::class);
+        $bus->expects($this->once())
+            ->method('dispatch')->willReturnCallback(static fn (object $message): Envelope => new Envelope($message));
+        $this->busMock = $bus;
 
         $handler = $this->createHandler($directory, $converter);
         $handler($this->createMessage());
@@ -442,10 +480,10 @@ SH
             ->method('save');
         $this->notificationRepositoryMock = $notificationRepository;
 
-        $accountMailer = $this->createMock(AccountMailer::class);
-        $accountMailer->expects($this->never())
-            ->method('sendPosterGeneratedTo');
-        $this->accountMailerMock = $accountMailer;
+        $bus = $this->createMock(MessageBusInterface::class);
+        $bus->expects($this->never())
+            ->method('dispatch');
+        $this->busMock = $bus;
 
         $handler = $this->createHandler();
         $handler($this->createMessage());

@@ -4,17 +4,17 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Services\Import;
 
-use Runalyze\Bundle\CoreBundle\Command\MaxZoneHR;
+use Closure;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityEquipmentMap;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityImportReport;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityImportStatus;
+use Runalyze\Bundle\CoreBundle\Component\Activity\MaxZoneHR;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Repository\ConfRepository;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Repository\UserRepository;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
-use Symfony\Component\Console\Output\NullOutput;
-use Symfony\Component\Console\Output\OutputInterface;
 
 class ActivityBulkImporter
 {
@@ -31,25 +31,23 @@ class ActivityBulkImporter
 
     /**
      * @param list<string> $files Staged files consumed by the importer.
-     *
-     * @return array<string, ActivityImportStatus> Status keyed by original staged path.
+     * @param (Closure(string): void)|null $progress
      */
-    public function import(Account $user, array $files, ?string $sport = null, ?OutputInterface $output = null): array
+    public function import(Account $user, array $files, ?string $sport = null, ?Closure $progress = null): ActivityImportReport
     {
-        $output ??= new NullOutput();
+        $report = new ActivityImportReport($progress);
 
-        $equipment = new ActivityEquipmentMap($user, $output);
+        $equipment = new ActivityEquipmentMap($user, $report);
         $importResult = $this->fileImporter->importFiles($files);
         $importResult->completeAndFilterResults($this->activityDataContainerFilter);
 
         $defaultLocation = $this->configurationManager
-            ->getList()
+            ->getList($user)
             ->getActivityForm()
             ->getDefaultLocationForWeatherForecast();
 
         $maxZoneHR = new MaxZoneHR($user, $this->confRepository);
 
-        $statuses = [];
         foreach ($importResult as $result) {
             $status = $result->getNumberOfActivities() > 0 ? ActivityImportStatus::Imported : ActivityImportStatus::Failed;
 
@@ -59,37 +57,35 @@ class ActivityBulkImporter
                 }
 
                 $activity = $this->activityDataContainerConverter->getActivityFor($container, $user);
-                $equipment->apply($activity, $output);
+                $equipment->apply($activity, $report);
                 $context = new ActivityContext($activity, Route: $activity->getRoute());
                 $contextAdapter = $this->activityContextAdapterFactory->getAdapterFor($context);
-                $output->writeln('<info>' . $result->getOriginalFileName() . '</info>');
+                $report->log('<info>' . $result->getOriginalFileName() . '</info>');
 
                 if ($contextAdapter->isPossibleDuplicate()) {
-                    $output->writeln('<fg=yellow> ... is a duplicate</>');
+                    $report->log('<fg=yellow> ... is a duplicate</>');
                     if ($status !== ActivityImportStatus::Failed) {
                         $status = ActivityImportStatus::Duplicate;
                     }
 
-                    break;
+                    continue;
                 }
 
                 $contextAdapter->guessWeatherConditions($defaultLocation, $user);
                 $contextAdapter->guessRouteDetails();
                 $this->trainingRepository->save($activity);
-                $output->writeln('<fg=green> ... successfully imported</>');
+                $report->log('<fg=green> ... successfully imported</>');
                 $maxZoneHR->collect($activity, $container);
             }
 
             // A ZIP may produce several results. A later success cannot undo a failure or duplicate.
             foreach ($result->getSourceFileNames() as $source) {
-                if (($statuses[$source] ?? ActivityImportStatus::Imported) === ActivityImportStatus::Imported || $status === ActivityImportStatus::Failed) {
-                    $statuses[$source] = $status;
-                }
+                $report->record($source, $status);
             }
         }
 
-        $maxZoneHR->storeIfChanged($user, $this->userRepository, $output);
+        $maxZoneHR->storeIfChanged($user, $this->userRepository, $report);
 
-        return $statuses;
+        return $report;
     }
 }

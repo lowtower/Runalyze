@@ -18,6 +18,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[Route(path: '/settings/tags')]
+#[IsGranted('ROLE_USER')]
 class TagsController extends AbstractController
 {
     public function __construct(
@@ -28,7 +29,6 @@ class TagsController extends AbstractController
      * @throws AccessDeniedException
      */
     #[Route(path: '', name: 'settings-tags', methods: ['GET'])]
-    #[IsGranted('ROLE_USER')]
     public function overviewAction(#[CurrentUser] Account $account): Response
     {
         return $this->render('settings/tag/overview.html.twig', [
@@ -42,7 +42,6 @@ class TagsController extends AbstractController
      * @throws NotFoundHttpException if the tag does not exist or belongs to another account
      */
     #[Route(path: '/{id}/edit', name: 'settings-tags-edit', methods: ['GET', 'POST'])]
-    #[IsGranted('ROLE_USER')]
     public function tagEditAction(Request $request, int $id, #[CurrentUser] Account $account): Response
     {
         $tag = $this->getTagForAccount($id, $account);
@@ -71,7 +70,6 @@ class TagsController extends AbstractController
      * @throws NotFoundHttpException if the tag does not exist or belongs to another account
      */
     #[Route(path: '/{id}/delete', name: 'settings-tags-delete', methods: ['GET', 'POST'])]
-    #[IsGranted('ROLE_USER')]
     public function tagDeleteAction(Request $request, TranslatorInterface $translator, int $id, #[CurrentUser] Account $account): RedirectResponse
     {
         $token = $request->query->get('t') ?? $request->request->get('t');

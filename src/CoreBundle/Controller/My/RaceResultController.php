@@ -24,6 +24,7 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 #[Route(path: '/my/raceresult')]
+#[IsGranted('ROLE_USER')]
 class RaceResultController extends AbstractController
 {
     public function __construct(
@@ -40,7 +41,6 @@ class RaceResultController extends AbstractController
     #[Route(path: '/{activityId}', name: 'raceresult-form', requirements: [
         'activityId' => '\d+',
     ], methods: ['GET', 'POST'])]
-    #[IsGranted('ROLE_USER')]
     public function raceresultFormAction(int $activityId, #[CurrentUser] Account $account, Request $request): Response
     {
         $activity = $this->trainingRepository
@@ -96,7 +96,6 @@ class RaceResultController extends AbstractController
     #[Route(path: '/{activityId}/delete', name: 'raceresult-delete', requirements: [
         'activityId' => '\d+',
     ], methods: ['POST'])]
-    #[IsGranted('ROLE_USER')]
     public function raceresultDeleteAction(Request $request, int $activityId, #[CurrentUser] Account $account): Response
     {
         if (! $this->isCsrfTokenValid('raceresult-delete', $request->request->getString('_token'))) {
@@ -119,7 +118,6 @@ class RaceResultController extends AbstractController
     }
 
     #[Route(path: '/performance-chart', name: 'race-results-performance-chart', methods: ['GET'])]
-    #[IsGranted('ROLE_USER')]
     public function performanceChartAction(#[CurrentUser] Account $account): Response
     {
         $danielsGilbertFormula = new DanielsGilbertFormula();

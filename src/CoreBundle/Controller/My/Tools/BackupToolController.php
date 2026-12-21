@@ -29,6 +29,7 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 #[Route(path: '/my/tools/backup')]
+#[IsGranted('ROLE_USER')]
 class BackupToolController extends AbstractController
 {
     public function __construct(
@@ -62,7 +63,6 @@ class BackupToolController extends AbstractController
     #[Route(path: '/download/{filename}', name: 'tools-backup-download', requirements: [
         'filename' => \Symfony\Component\Routing\Requirement\Requirement::CATCH_ALL,
     ], methods: ['GET'])]
-    #[IsGranted('ROLE_USER')]
     public function downloadBackupAction(string $filename, #[CurrentUser] Account $account): BinaryFileResponse
     {
         $fileSystem = new Filesystem();
@@ -93,7 +93,6 @@ class BackupToolController extends AbstractController
      * @throws TooManyRequestsHttpException if the account's backup generation quota is exhausted
      */
     #[Route(path: '', name: 'tools-backup', methods: ['GET', 'POST'])]
-    #[IsGranted('ROLE_USER')]
     public function backupAction(
         Request $request,
         #[Target('backup_generation_account')]

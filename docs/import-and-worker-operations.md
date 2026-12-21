@@ -1,0 +1,76 @@
+# Uploads, generation workers and offline measurements
+
+## Operating the queues
+
+Drain old backup and poster consumers before deploying the new consumers. The
+serialized generation messages are unchanged. Each worker now enqueues a small
+mail message on its own transport after saving the in-app notification. The mail
+handler loads the current recipient by account ID and ignores deleted accounts.
+An SMTP failure retries only delivery. Replaying a failed mail message cannot
+start another export. Inspect the failed transport with
+`php bin/console messenger:failed:show` before retrying.
+
+Delivery is still at least once. A crash between publishing a file, saving a
+notification, enqueuing the mail and acknowledging the original job may repeat
+a side effect. A durable job key and transactional outbox would be needed for
+stronger guarantees. A user can request two identical exports intentionally, so
+the account and format alone cannot identify a duplicate.
+
+Keep the existing worker reset cycle enabled. Account configuration is reset
+between messages and the recalculation manager also clears its pending work on
+exceptions. The poster handler removes temporary render inputs on failure.
+Cache keys, expiration and invalidation retain their existing account scope.
+Garmin has a configured transport without a routed application message. Keep
+that configuration compatible until a sync producer and consumer exist.
+
+Treat queue write access as application access. The transport DSNs are supplied
+by each deployment. Before enabling signing, identify all publishers and
+consumers, arrange key distribution and rotation, and drain or explicitly
+migrate the existing backlog and failed messages. Enforcing signatures on an
+existing queue without a rollout plan could strand queued work.
+
+## Pending uploads
+
+Activity uploads are staged under random names within the account directory.
+Publishing uses an exclusive hard link in the same directory. Check that the
+data volume supports hard links. An identical pending name is rejected, including
+collisions after Unicode normalization and semicolon replacement. Finish the
+first import or choose a different filename.
+
+Run `php bin/console runalyze:cleanup:imports 7` to remove pending activity
+uploads, retained parse failures and pending JSON backups older than seven days.
+The age is a required positive number of days. Schedule this command according
+to the installation's retention policy. It ignores symbolic links, unrelated
+backup names, bulk CLI work directories and completed exports.
+
+The importer continues past duplicate sessions. A failed entry takes precedence
+over a duplicate, and a duplicate takes precedence over a successful entry. REST
+reports each original input once. The CLI moves only successful and duplicate
+sources when requested.
+
+## Interpreting measurements
+
+Run `bash tests/shell/run-ci-phpunit.sh IMAGE CHECKOUT_DIRECTORY` with the CI
+test database settings and development image. This command initializes **test**
+databases. Use isolated fixtures. The measured runs disable Xdebug and avoid
+production credentials and external provider calls.
+
+- The HTTP fixture uses a real client and a loopback HTTP/1.1 server. It verifies
+  POST bodies across a 503 retry and 307 redirects and reports distinct client
+  connections. The clock advances virtually. Connection reuse depends on the
+  transport. Keep the shared client and the bounded status-only retry policy.
+  Symfony's general retry decorator can also replay failed DNS lookups, which
+  would change this provider's existing transport-error contract.
+- The kernel measurement uses an authenticated FIT upload and checks that two
+  sessions reached the database. Ten rounds of three recalculation requests
+  coalesce into three pending tasks. Separate timing excludes fixture setup.
+- The SQLite backup workload checks 1,000 track rows. The chart workload
+  samples 36,000 values into 200 ordered points and checks the temperature
+  after serialization. Peak deltas describe PHP allocations within each
+  workload. They exclude memory in other processes and database servers.
+
+Compare repeated runs on the same image, dataset and host. The fixtures do not
+establish production throughput. Keep row iteration and per-account task
+coalescing. No parallel HTTP, cross-account Messenger batching or new streaming
+format is justified by these samples. For production sizing, collect queue
+depth, peak worker memory and latency percentiles with representative archives.

@@ -44,23 +44,13 @@ class ActivityDataContainerToActivityContextConverter
         protected TypeRepository $TypeRepository,
         protected EquipmentRepository $EquipmentRepository,
         protected ConfigurationManager $ConfigurationManager,
-        private readonly ClockInterface $clock,
-        protected ?Account $Account = null
+        private readonly ClockInterface $clock
     ) {}
 
-    public function setAccount(Account $account): void
+    public function getActivityFor(ActivityDataContainer $container, Account $account): Training
     {
-        $this->Account = $account;
-    }
-
-    public function getActivityFor(ActivityDataContainer $container, ?Account $account = null): Training
-    {
-        if ($account instanceof Account) {
-            $this->Account = $account;
-        }
-
         $activity = new Training();
-        $activity->setAccount($this->Account);
+        $activity->setAccount($account);
 
         $this->setActivityDetailsFor($activity, $container);
         $this->setTrackdataFor($activity, $container);
@@ -72,7 +62,7 @@ class ActivityDataContainerToActivityContextConverter
         return $activity;
     }
 
-    public function getContextFor(ActivityDataContainer $container, ?Account $account = null): ActivityContext
+    public function getContextFor(ActivityDataContainer $container, Account $account): ActivityContext
     {
         $activity = $this->getActivityFor($container, $account);
 
@@ -129,20 +119,20 @@ class ActivityDataContainerToActivityContextConverter
         $internalId = $this->getInternalSportIdFrom($metadata);
 
         if ($internalId !== null) {
-            $sport = $this->SportRepository->findInternalIdFor($internalId, $this->Account);
+            $sport = $this->SportRepository->findInternalIdFor($internalId, $activity->getAccount());
         }
 
         $sport ??= $this->SportRepository->findThisOrAny(
-            $this->ConfigurationManager->getList($this->Account)
+            $this->ConfigurationManager->getList($activity->getAccount())
                 ->getGeneral()
                 ->getMainSport(),
-            $this->Account
+            $activity->getAccount()
         );
 
         if (! $sport instanceof Sport) {
             throw new RuntimeException(sprintf(
                 'Cannot import activity: account #%d has no sport configured.',
-                $this->Account->getId()
+                $activity->getAccount()->getId()
             ));
         }
 
@@ -179,14 +169,14 @@ class ActivityDataContainerToActivityContextConverter
         $typeName = $metadata->getTypeName();
 
         if ($typeName !== '') {
-            $type = $this->TypeRepository->findForNameAndAccount($typeName, $this->Account, $activity->getSport());
+            $type = $this->TypeRepository->findForNameAndAccount($typeName, $activity->getAccount(), $activity->getSport());
             // #TSC if the name not found, try it with the short-cut
-            $type ??= $this->TypeRepository->findForShortCutAndAccount($typeName, $this->Account, $activity->getSport());
+            $type ??= $this->TypeRepository->findForShortCutAndAccount($typeName, $activity->getAccount(), $activity->getSport());
         }
 
         // #TSC: if not set, try from workoutName
         if (! $type instanceof Type && ! empty($metadata->getWorkoutName())) {
-            $type = $this->TypeRepository->findForNameAndAccount($metadata->getWorkoutName(), $this->Account, $activity->getSport());
+            $type = $this->TypeRepository->findForNameAndAccount($metadata->getWorkoutName(), $activity->getAccount(), $activity->getSport());
         }
 
         if ($type instanceof Type) {
@@ -200,7 +190,7 @@ class ActivityDataContainerToActivityContextConverter
     protected function tryToSetEquipmentFor(Training $activity, array $equipmentNames): void
     {
         if ($equipmentNames !== []) {
-            foreach ($this->EquipmentRepository->findForName($equipmentNames, $this->Account) as $equipment) {
+            foreach ($this->EquipmentRepository->findForName($equipmentNames, $activity->getAccount()) as $equipment) {
                 $activity->addEquipment($equipment);
             }
         }

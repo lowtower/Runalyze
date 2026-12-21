@@ -38,7 +38,12 @@ docker run --rm --network host --shm-size=512m \
         composer download:tif-testfiles || true
         composer test:setup
         mkdir -p var/log var/coverage
-        composer test:coverage-clover
+        if [[ -f tests/Performance/overpass.py ]]; then
+            python3 tests/Performance/overpass.py
+            RUNALYZE_MEASURE=1 php vendor/bin/phpunit -c phpunit.xml.dist --no-coverage --no-logging \
+                --filter testPersistedImportAndBatchedRecalculation tests/CoreBundle/Controller/ExternalRestApi/ImportActivityControllerTest.php
+        fi
+        composer test:coverage-clover -- --display-all
         # Older baseline revisions may not contain the performance benchmark.
         if [[ -f tests/Performance/measure.php ]]; then
             XDEBUG_MODE=off php tests/Performance/measure.php
