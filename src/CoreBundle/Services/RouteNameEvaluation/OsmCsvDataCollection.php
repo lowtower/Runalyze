@@ -1,6 +1,6 @@
 <?php
 
-namespace Runalyze\Service\RouteNameEvaluation;
+namespace Runalyze\Bundle\CoreBundle\Services\RouteNameEvaluation;
 
 /**
  * Represents all result line from a Overpass response.
@@ -9,7 +9,7 @@ namespace Runalyze\Service\RouteNameEvaluation;
 class OsmCsvDataCollection
 {
     /**
-     * @var \Runalyze\Service\RouteNameEvaluation\OsmCsvData[]
+     * @var \Runalyze\Bundle\CoreBundle\Services\RouteNameEvaluation\OsmCsvData[]
      */
     protected array $data = [];
 
