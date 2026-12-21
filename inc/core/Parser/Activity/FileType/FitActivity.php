@@ -1347,15 +1347,10 @@ class FitActivity extends AbstractSingleParser
                 // remove the unit
                 $str = str_replace(' s', '', $str);
 
-                $zones = explode(',', $str);
-                if (count($zones) > 0) {
-                    // round to ganzzahl
-                    foreach ($zones as &$v) {
-                        $v = round((float) $v);
-                    }
-
-                    $this->Container->FitDetails->SecondsInHrZones = $zones;
-                }
+                $this->Container->FitDetails->SecondsInHrZones = array_map(
+                    static fn (string $seconds): float => round((float) $seconds),
+                    explode(',', $str)
+                );
             }
 
             /*
