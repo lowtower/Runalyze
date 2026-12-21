@@ -6,11 +6,13 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Bridge\Activity\Calculation;
 
 use League\Geotools\Coordinate\Coordinate;
 use League\Geotools\Geohash\Geohash;
+use PHPUnit\Framework\Attributes\Group;
 use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\NightDetector;
 use Runalyze\Bundle\CoreBundle\Entity\Route;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Util\LocalTime;
 
+#[Group('default')]
 final class NightDetectorTest extends \PHPUnit\Framework\TestCase
 {
     protected NightDetector $Detector;
@@ -28,6 +30,18 @@ final class NightDetectorTest extends \PHPUnit\Framework\TestCase
     public function testEmptyActivity(): void
     {
         $this->assertNull($this->Detector->isActivityAtNight($this->Activity));
+    }
+
+    public function testGeohashesWithoutAStartpointLeaveNightUnknown(): void
+    {
+        $route = new Route();
+        $route->setGeohashes([]);
+        $this->Activity->setRoute($route);
+
+        foreach ([null, ''] as $startpoint) {
+            $route->setStartpoint($startpoint);
+            $this->assertNull($this->Detector->isActivityAtNight($this->Activity));
+        }
     }
 
     public function testActivityWithoutRoute(): void
@@ -70,7 +84,6 @@ final class NightDetectorTest extends \PHPUnit\Framework\TestCase
         foreach ($testData as $data) {
             /** @var Geohash $geohashObj */
             $geohashObj = new Geohash()->encode(new Coordinate($data[1]));
-            // Check the actual return type and available methods$this->Activity->getRoute()->setStartpoint($geohash->getHash()); // or similar
             $this->Activity->setTime(LocalTime::fromServerTime(strtotime($data[0]))->getTimestamp());
             $this->Activity->getRoute()
                 ->setStartpoint($geohashObj->getGeohash());
