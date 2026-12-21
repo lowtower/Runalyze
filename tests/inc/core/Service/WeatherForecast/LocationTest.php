@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Runalyze\Data\Weather;
+namespace Runalyze\Service\WeatherForecast;
 
 #[\PHPUnit\Framework\Attributes\Group('default')]
 final class LocationTest extends \PHPUnit\Framework\TestCase
@@ -47,13 +47,42 @@ final class LocationTest extends \PHPUnit\Framework\TestCase
         $this->assertFalse($this->object->isOlderThan(7200));
     }
 
+    public function testForecastAgeDefaultsToTwoHours(): void
+    {
+        $this->object->setDateTime(new \DateTime('-3 hours'));
+        $this->assertTrue($this->object->isOlderThan());
+        $this->assertFalse($this->object->isOlderThan(86400));
+    }
+
+    public function testForecastRequiresTimeAndEitherPositionOrName(): void
+    {
+        $this->object->setPosition(0.0, 7.7);
+        $this->assertFalse($this->object->isValid());
+        $this->object->setDateTime(new \DateTime());
+        $this->assertTrue($this->object->isValid());
+
+        $this->object->setTimezone('Europe/Berlin');
+        $this->object->setGeohash('');
+        $this->assertNull($this->object->getLatitude());
+        $this->assertNull($this->object->getLongitude());
+        $this->assertNull($this->object->getCoordinate());
+        $this->assertFalse($this->object->isValid());
+
+        $this->object->setLocationName('Berlin');
+        $this->assertTrue($this->object->isValid());
+        $this->assertSame('Europe/Berlin', $this->object->getTimezone());
+        $this->object->setDateTime(null);
+        $this->assertNull($this->object->getTimestamp());
+        $this->assertFalse($this->object->isValid());
+    }
+
     public function testName(): void
     {
-        $this->assertSame('', $this->object->name());
+        $this->assertSame('', $this->object->getLocationName());
 
         $this->object->setLocationName('Kaiserslautern, de');
 
-        $this->assertSame('Kaiserslautern, de', $this->object->name());
+        $this->assertSame('Kaiserslautern, de', $this->object->getLocationName());
     }
 
     public function testDateTime(): void
@@ -61,13 +90,13 @@ final class LocationTest extends \PHPUnit\Framework\TestCase
         $dateTime = new \DateTime('2015-01-01 06:00:00');
         $this->object->setDateTime($dateTime);
 
-        $this->assertSame($dateTime, $this->object->dateTime());
-        $this->assertSame($dateTime->getTimestamp(), $this->object->timestamp());
+        $this->assertSame($dateTime, $this->object->getDateTime());
+        $this->assertSame($dateTime->getTimestamp(), $this->object->getTimestamp());
     }
 
     public function testGeohashWithoutPosition(): void
     {
-        $this->assertNull($this->object->geohash());
+        $this->assertNull($this->object->getGeohash());
     }
 
     public function testGeohash(): void
@@ -75,6 +104,6 @@ final class LocationTest extends \PHPUnit\Framework\TestCase
         $this->object->setGeohash('u0v9zkvmyk2e');
 
         $this->assertTrue($this->object->hasPosition());
-        $this->assertSame('u0v9zkvmyk2e', $this->object->geohash());
+        $this->assertSame('u0v9zkvmyk2e', $this->object->getGeohash());
     }
 }

@@ -1,6 +1,6 @@
 <?php
 
-namespace Runalyze\Service\RouteNameEvaluation;
+namespace Runalyze\Bundle\CoreBundle\Services\RouteNameEvaluation;
 
 /**
  * Represents all result line from a Overpass response.
@@ -9,11 +9,13 @@ namespace Runalyze\Service\RouteNameEvaluation;
 class OsmCsvDataCollection
 {
     /**
-     * @var \Runalyze\Service\RouteNameEvaluation\OsmCsvData[]
+     * @var list<OsmCsvData>
      */
     protected array $data = [];
 
-    // array with key=<name> and value=<category>
+    /**
+     * @var array<array-key, string> Categories indexed by place name.
+     */
     protected array $names = [];
 
     /**
@@ -68,7 +70,9 @@ class OsmCsvDataCollection
     }
 
     /**
-     * get (already sorted) names of a category.
+     * Numeric names can become integer keys in PHP.
+     *
+     * @return list<int|string>
      */
     public function getNames(string $category): array
     {

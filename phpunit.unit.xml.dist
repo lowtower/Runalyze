@@ -112,7 +112,7 @@
             <directory suffix="Test.php">tests/CoreBundle/Component/Activity/Cadence</directory>
             <directory suffix="Test.php">tests/CoreBundle/Component/Activity/Weather</directory>
             <file>tests/CoreBundle/Component/Activity/StroketypeTest.php</file>
-            <file>tests/inc/core/Data/Weather/LocationTest.php</file>
+            <file>tests/inc/core/Service/WeatherForecast/LocationTest.php</file>
             <file>tests/CoreBundle/Services/Configuration/ConfigurationManagerTest.php</file>
             <file>tests/CoreBundle/Twig/ValueExtensionTest.php</file>
             <file>tests/CoreBundle/Form/Type/AbstractUnitBasedTypeTest.php</file>
@@ -144,6 +144,8 @@
             <file>tests/CoreBundle/Component/Tool/Poster/GeneratePosterTest.php</file>
             <file>tests/CoreBundle/Services/LegacyCacheTest.php</file>
             <file>tests/CoreBundle/Services/Import/ActivityCacheTest.php</file>
+            <file>tests/CoreBundle/Services/Import/ActivityContextAdapterFactoryTest.php</file>
+            <directory suffix="Test.php">tests/CoreBundle/Services/RouteNameEvaluation</directory>
             <file>tests/inc/core/Util/TimeTest.php</file>
             <file>tests/inc/core/Util/LocalTimeTest.php</file>
             <file>tests/inc/core/Model/Trackdata/LoopTest.php</file>
@@ -226,7 +228,7 @@
             <directory suffix=".php">src/CoreBundle/Component/Activity/Weather</directory>
             <file>src/CoreBundle/Component/Activity/Weather.php</file>
             <file>src/CoreBundle/Component/Activity/Stroketype.php</file>
-            <file>inc/core/Data/Weather/Location.php</file>
+            <file>inc/core/Service/WeatherForecast/Location.php</file>
             <directory suffix=".php">src/CoreBundle/Component/Sport/Profile</directory>
             <file>src/CoreBundle/Component/Activity/Value/AnaerobicTrainingEffect.php</file>
             <file>src/CoreBundle/Component/Activity/Value/Distance.php</file>
@@ -256,6 +258,8 @@
             <file>src/CoreBundle/Component/Tool/Poster/GeneratePoster.php</file>
             <file>src/CoreBundle/Services/LegacyCache.php</file>
             <file>src/CoreBundle/Services/Import/ActivityCache.php</file>
+            <file>src/CoreBundle/Services/Import/ActivityContextAdapterFactory.php</file>
+            <directory suffix=".php">src/CoreBundle/Services/RouteNameEvaluation</directory>
             <file>src/CoreBundle/Component/Activity/AccountActivityViewSettings.php</file>
             <file>src/CoreBundle/Component/Activity/ActivityCalculator.php</file>
             <file>src/CoreBundle/Component/Activity/ElevationDistanceModifier.php</file>

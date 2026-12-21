@@ -1,6 +1,6 @@
 <?php
 
-namespace Runalyze\Service\RouteNameEvaluation;
+namespace Runalyze\Bundle\CoreBundle\Services\RouteNameEvaluation;
 
 /**
  * Parses and represents one result line in CSV from a Overpass request.
@@ -26,7 +26,9 @@ class OsmCsvData
     protected static int $fieldCount = 12;
 
     /**
-     * Used for internal order of the "place"; 1 is higher than 8 or 9; 9 if not "known" by this logic
+     * Lower numbers take priority. Unknown places use rank 9.
+     *
+     * @var array<string, int>
      */
     protected static array $placeOrder = [
         'city' => 1,
