@@ -39,7 +39,7 @@ class BanisterModel extends AbstractModel
 
     protected function calculateArrays(): void
     {
-        for ($i = $this->Range['from']; $i <= $this->Range['to']; ++$i) {
+        for ($i = $this->RangeStart; $i <= $this->RangeEnd; ++$i) {
             $t = $this->Trimp[$i] ?? 0;
 
             $this->Fitness[$i] = $t + exp(-1 / $this->r1) * $this->Fitness[$i - 1];

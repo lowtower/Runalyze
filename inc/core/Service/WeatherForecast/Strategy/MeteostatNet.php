@@ -234,7 +234,7 @@ class MeteostatNet implements StrategyInterface, LoggerAwareInterface, LastExcep
         if (isset($result['time'])) {
             $date = \DateTime::createFromFormat('Y-m-d H:i:s', $result['time']);
 
-            $location->setDateTime($date);
+            $location->setDateTime($date ?: null);
         }
     }
 }

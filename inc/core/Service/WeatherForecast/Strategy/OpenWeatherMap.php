@@ -232,7 +232,7 @@ class OpenWeatherMap implements StrategyInterface, LoggerAwareInterface, LastExc
         }
 
         if (isset($result['dt']) && is_numeric($result['dt'])) {
-            $location->setDateTime(new \DateTime()->setTimestamp($result['dt']));
+            $location->setDateTime(new \DateTime()->setTimestamp((int) $result['dt']));
         }
     }
 }

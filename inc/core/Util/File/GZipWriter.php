@@ -26,11 +26,13 @@ class GZipWriter
      */
     public function __construct(string $fileName)
     {
-        $this->Resource = gzopen($fileName, 'wb');
+        $resource = gzopen($fileName, 'wb');
 
-        if (! $this->Resource) {
+        if ($resource === false) {
             throw new \RuntimeException('The file "' . $fileName . '" couldn\'t be opened for writing.');
         }
+
+        $this->Resource = $resource;
     }
 
     /**

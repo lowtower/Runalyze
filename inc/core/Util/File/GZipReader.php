@@ -26,13 +26,13 @@ class GZipReader
      */
     public function __construct(string $fileName)
     {
-        if (is_readable($fileName)) {
-            $this->Resource = gzopen($fileName, 'r');
-        }
+        $resource = is_readable($fileName) ? gzopen($fileName, 'r') : false;
 
-        if (! $this->Resource) {
+        if ($resource === false) {
             throw new \RuntimeException('The file "' . $fileName . '" couldn\'t be opened for reading.');
         }
+
+        $this->Resource = $resource;
     }
 
     /**

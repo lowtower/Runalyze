@@ -18,9 +18,9 @@ class RpeColor
     ];
 
     /**
-     * @var int|null
+     * @var int<1, 10>|null
      */
-    protected $Value;
+    protected ?int $Value = null;
 
     /**
      * @param int|null $value
@@ -35,26 +35,20 @@ class RpeColor
      */
     public function setValue($value): self
     {
-        if (! is_numeric($value) || $value < 1 || $value > 10) {
-            $this->Value = null;
-        } else {
-            $this->Value = (int) $value;
-        }
+        $value = is_numeric($value) ? (int) $value : 0;
+        $this->Value = $value >= 1 && $value <= 10 ? $value : null;
 
         return $this;
     }
 
-    /**
-     * @return int|null
-     */
-    public function value()
+    public function value(): ?int
     {
         return $this->Value;
     }
 
     public function borderColor(): string
     {
-        if ($this->Value != null) {
+        if ($this->Value !== null) {
             return self::LEVEL_COLORS[$this->Value - 1];
         }
 
