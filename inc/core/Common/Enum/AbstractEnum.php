@@ -33,6 +33,8 @@ namespace Runalyze\Common\Enum;
  * </code>
  *
  * @see http://stackoverflow.com/a/254543/3449264
+ *
+ * @template-covariant TValue of int|string = int|string
  */
 abstract class AbstractEnum
 {
@@ -46,7 +48,7 @@ abstract class AbstractEnum
      *
      * This static methods uses an internal cache to not create a reflection on every call.
      *
-     * @return array<string, int|string> a hash with your constants and their value
+     * @return array<string, TValue> a hash with your constants and their value
      */
     public static function getEnum(): array
     {

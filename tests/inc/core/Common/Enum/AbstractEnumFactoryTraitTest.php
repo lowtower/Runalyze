@@ -8,6 +8,9 @@ use PHPUnit\Framework\TestCase;
 
 final class FactoryTraitEnumFixture extends AbstractEnum
 {
+    /**
+     * @use AbstractEnumFactoryTrait<object>
+     */
     use AbstractEnumFactoryTrait;
 
     public const string ALPHA = 'alpha';
@@ -17,6 +20,9 @@ final class FactoryTraitEnumFixture extends AbstractEnum
 
 final class SecondFactoryTraitEnumFixture extends AbstractEnum
 {
+    /**
+     * @use AbstractEnumFactoryTrait<object>
+     */
     use AbstractEnumFactoryTrait;
 
     public const string GAMMA = 'gamma';
@@ -24,6 +30,9 @@ final class SecondFactoryTraitEnumFixture extends AbstractEnum
 
 final class EnumWithoutGetEnumFixture
 {
+    /**
+     * @use AbstractEnumFactoryTrait<object>
+     */
     use AbstractEnumFactoryTrait;
 }
 

@@ -11,6 +11,9 @@
 
 namespace Runalyze\Common\Enum;
 
+/**
+ * @template TInstance of object
+ */
 trait AbstractEnumFactoryTrait
 {
     /**
@@ -22,6 +25,7 @@ trait AbstractEnumFactoryTrait
 
     /**
      * @param int|string $enum from internal enum
+     * @return TInstance
      *
      * @throws \InvalidArgumentException
      */
