@@ -32,7 +32,7 @@ class General extends \Runalyze\Configuration\Category
         return 'general';
     }
 
-    protected function createHandles()
+    protected function createHandles(): void
     {
         $this->createWeekStart();
         $this->createDistanceUnitSystem();
@@ -47,7 +47,7 @@ class General extends \Runalyze\Configuration\Category
     /**
      * Create: Beginning of the week
      */
-    protected function createWeekStart()
+    protected function createWeekStart(): void
     {
         $this->createHandle('WEEK_START', new WeekStart($this->translator));
     }
@@ -62,7 +62,7 @@ class General extends \Runalyze\Configuration\Category
     /**
      * Create: DISTANCE_UNIT_SYSTEM
      */
-    protected function createDistanceUnitSystem()
+    protected function createDistanceUnitSystem(): void
     {
         $this->createHandle('DISTANCE_UNIT_SYSTEM', new DistanceUnitSystem($this->translator));
     }
@@ -80,7 +80,7 @@ class General extends \Runalyze\Configuration\Category
     /**
      * Create: WeightUnit
      */
-    protected function createWeightUnit()
+    protected function createWeightUnit(): void
     {
         $this->createHandle('WEIGHT_UNIT', new WeightUnit($this->translator));
     }
@@ -95,7 +95,7 @@ class General extends \Runalyze\Configuration\Category
     /**
      * Create: EnergyUnit
      */
-    protected function createEnergyUnit()
+    protected function createEnergyUnit(): void
     {
         $this->createHandle('ENERGY_UNIT', new EnergyUnit($this->translator));
     }
@@ -110,7 +110,7 @@ class General extends \Runalyze\Configuration\Category
     /**
      * Create: TemperatureUnit
      */
-    protected function createTemperatureUnit()
+    protected function createTemperatureUnit(): void
     {
         $this->createHandle('TEMPERATURE_UNIT', new TemperatureUnit($this->translator));
     }
@@ -125,7 +125,7 @@ class General extends \Runalyze\Configuration\Category
     /**
      * Create: HEART_RATE_UNIT
      */
-    protected function createHeartRateUnit()
+    protected function createHeartRateUnit(): void
     {
         $this->createHandle('HEART_RATE_UNIT', new HeartRateUnit($this->translator));
     }
@@ -140,7 +140,7 @@ class General extends \Runalyze\Configuration\Category
     /**
      * Create: MAINSPORT
      */
-    protected function createMainSport()
+    protected function createMainSport(): void
     {
         $this->createHandle('MAINSPORT', new SelectRow('1', [
             'table' => 'sport',
@@ -156,7 +156,7 @@ class General extends \Runalyze\Configuration\Category
     /**
      * Create: RUNNINGSPORT
      */
-    protected function createRunningSport()
+    protected function createRunningSport(): void
     {
         $this->createHandle('RUNNINGSPORT', new SelectRow('1', [
             'table' => 'sport',

@@ -83,7 +83,7 @@ class Icon
     /**
      * @param string $code
      */
-    protected function addTooltipToCode(&$code)
+    protected function addTooltipToCode(&$code): void
     {
         if (! empty($this->Tooltip)) {
             $code = TooltipRenderer::wrap($code, $this->Tooltip, doubleEncode: false);

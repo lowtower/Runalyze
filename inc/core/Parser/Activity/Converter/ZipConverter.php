@@ -56,7 +56,7 @@ class ZipConverter implements FileTypeConverterInterface
      * @param string $inputFile
      * @throws UnsupportedFileException
      */
-    protected function tryToOpenArchive(\ZipArchive $archive, $inputFile)
+    protected function tryToOpenArchive(\ZipArchive $archive, $inputFile): void
     {
         if ($archive->open($inputFile) !== true) {
             throw new UnsupportedFileException("Can't open zip file.");

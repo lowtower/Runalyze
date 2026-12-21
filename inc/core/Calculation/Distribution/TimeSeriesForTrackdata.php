@@ -33,7 +33,7 @@ class TimeSeriesForTrackdata extends TimeSeries
         $this->collectData();
     }
 
-    protected function fillMissingTrackdataArrays()
+    protected function fillMissingTrackdataArrays(): void
     {
         $emptyArray = array_fill(0, $this->Trackdata->num(), 0);
 
@@ -44,7 +44,7 @@ class TimeSeriesForTrackdata extends TimeSeries
         }
     }
 
-    protected function collectData()
+    protected function collectData(): void
     {
         $data = $this->Trackdata->get($this->IndexKey);
         $time = $this->Trackdata->get(Trackdata\Entity::TIME);
@@ -78,7 +78,7 @@ class TimeSeriesForTrackdata extends TimeSeries
         $this->calculateAverages();
     }
 
-    protected function calculateAverages()
+    protected function calculateAverages(): void
     {
         if ($this->AvgValuesKeys !== []) {
             foreach ($this->Data as $index => $data) {

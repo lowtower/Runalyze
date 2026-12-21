@@ -45,7 +45,7 @@ class EffectiveVO2maxIcon extends \Runalyze\View\Icon
     /**
      * @param float $value
      */
-    protected function setTooltipFor($value)
+    protected function setTooltipFor($value): void
     {
         $this->setTooltip('VO<sub>2</sub>max: ' . number_format($value, 2));
     }
@@ -54,7 +54,7 @@ class EffectiveVO2maxIcon extends \Runalyze\View\Icon
      * @param float $value
      * @param float $currentShape
      */
-    protected function setDirectionBasedOn($value, $currentShape)
+    protected function setDirectionBasedOn($value, $currentShape): void
     {
         $currentShape ??= 0.0;
 

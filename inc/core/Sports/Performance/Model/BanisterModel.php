@@ -37,7 +37,7 @@ class BanisterModel extends AbstractModel
         parent::__construct($trimpData);
     }
 
-    protected function calculateArrays()
+    protected function calculateArrays(): void
     {
         for ($i = $this->Range['from']; $i <= $this->Range['to']; ++$i) {
             $t = $this->Trimp[$i] ?? 0;

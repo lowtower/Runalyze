@@ -22,7 +22,7 @@ class Sml extends XmlSuunto
         parent::parse();
     }
 
-    protected function setHeader()
+    protected function setHeader(): void
     {
         $this->Header = $this->Xml->Header;
     }

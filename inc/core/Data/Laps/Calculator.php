@@ -94,7 +94,7 @@ class Calculator
     /**
      * Read laps from given distances
      */
-    protected function readLapsFromDistances()
+    protected function readLapsFromDistances(): void
     {
         foreach ($this->Distances as $i => $kilometer) {
             // Ignore empty splits
@@ -108,7 +108,7 @@ class Calculator
     /**
      * Read laps from given times
      */
-    protected function readLapsFromTimes()
+    protected function readLapsFromTimes(): void
     {
         $len = count($this->Times) - 1;
 
@@ -187,7 +187,7 @@ class Calculator
         }, $timeStrings);
     }
 
-    protected function readLap()
+    protected function readLap(): void
     {
         $Lap = new Lap(
             $this->TrackdataLoop->difference(Trackdata\Entity::TIME),
@@ -205,7 +205,7 @@ class Calculator
         $this->Laps->add($Lap);
     }
 
-    protected function addElevationFor(Lap $Lap)
+    protected function addElevationFor(Lap $Lap): void
     {
         if (! $this->RouteLoop instanceof \Runalyze\Model\Route\Loop) {
             return;
@@ -222,7 +222,7 @@ class Calculator
         $Lap->setElevation($Calculator->elevationUp(), $Calculator->elevationDown());
     }
 
-    protected function calculateAdditionalValuesFor(Lap $Lap)
+    protected function calculateAdditionalValuesFor(Lap $Lap): void
     {
         if (! $this->CalculateAdditionalValues) {
             return;
@@ -247,7 +247,7 @@ class Calculator
     /**
      * @param array<string, mixed> $AdditionalData
      */
-    protected function addTrackdataAveragesToDataFrom(Trackdata\Entity $Object, array &$AdditionalData)
+    protected function addTrackdataAveragesToDataFrom(Trackdata\Entity $Object, array &$AdditionalData): void
     {
         $KeysToAverage = [
             Activity\Entity::CADENCE => Trackdata\Entity::CADENCE,
@@ -273,7 +273,7 @@ class Calculator
      * #TSC add swim-data for the laps-popup.
      * @param array<string, mixed> $AdditionalData
      */
-    protected function addSwimmdataAveragesToDataFrom(Swimdata\Entity $Object, array &$AdditionalData)
+    protected function addSwimmdataAveragesToDataFrom(Swimdata\Entity $Object, array &$AdditionalData): void
     {
         $KeysToAverage = [
             Swimdata\Entity::STROKE => Swimdata\Entity::STROKE,
@@ -339,7 +339,7 @@ class Calculator
     /**
      * @param array<string, mixed> $AdditionalData
      */
-    protected function addVO2maxToDataFrom(Lap $Lap, array &$AdditionalData)
+    protected function addVO2maxToDataFrom(Lap $Lap, array &$AdditionalData): void
     {
         $settings = $this->Laps->viewSettings();
         $distance = $Lap->distance()->kilometer();
@@ -373,7 +373,7 @@ class Calculator
         }
     }
 
-    protected function moveToDistance(float $kilometer)
+    protected function moveToDistance(float $kilometer): void
     {
         $this->TrackdataLoop->moveToDistance($kilometer);
 
@@ -386,7 +386,7 @@ class Calculator
         }
     }
 
-    protected function moveToTime(int $seconds)
+    protected function moveToTime(int $seconds): void
     {
         if ($this->UsePreviousTrackpointForTimeLaps) {
             $this->TrackdataLoop->moveToTimeBeforeOrAt($seconds);
@@ -403,7 +403,7 @@ class Calculator
         }
     }
 
-    protected function goToEnd()
+    protected function goToEnd(): void
     {
         $this->TrackdataLoop->goToEnd();
 
@@ -419,7 +419,7 @@ class Calculator
     /**
      * Go to end and read last lap
      */
-    protected function finish()
+    protected function finish(): void
     {
         $this->goToEnd();
         $this->readLap();

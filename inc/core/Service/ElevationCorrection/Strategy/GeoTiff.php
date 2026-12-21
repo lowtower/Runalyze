@@ -83,7 +83,7 @@ class GeoTiff extends AbstractStrategy implements StrategyInterface
      *
      * @param int[] $altitudes [m]
      */
-    protected function smoothAltitudes(array &$altitudes)
+    protected function smoothAltitudes(array &$altitudes): void
     {
         if ($altitudes === [] || ! $this->UseSmoothing) {
             return;

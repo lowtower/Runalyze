@@ -36,7 +36,7 @@ abstract class AbstractMovingAverage implements MovingAverageInterface
     /**
      * @param bool $indexDataIsAscending set to false if index is not ascending
      */
-    protected function checkIndexData(bool $indexDataIsAscending)
+    protected function checkIndexData(bool $indexDataIsAscending): void
     {
         if ($this->IndexData !== []) {
             if (count($this->IndexData) !== $this->Length) {
@@ -49,7 +49,7 @@ abstract class AbstractMovingAverage implements MovingAverageInterface
         }
     }
 
-    protected function makeIndexDataAscending()
+    protected function makeIndexDataAscending(): void
     {
         $sum = 0;
         for ($i = 0; $i < $this->Length; ++$i) {
@@ -61,7 +61,7 @@ abstract class AbstractMovingAverage implements MovingAverageInterface
     /**
      * Calculate moving average
      */
-    public function calculate()
+    public function calculate(): void
     {
         if ($this->hasIndexData()) {
             $this->calculateWithIndexData();
@@ -73,12 +73,12 @@ abstract class AbstractMovingAverage implements MovingAverageInterface
     /**
      * Calculate if index data is there
      */
-    abstract public function calculateWithIndexData();
+    abstract public function calculateWithIndexData(): void;
 
     /**
      * Calculate if index data is not there
      */
-    abstract public function calculateWithoutIndexData();
+    abstract public function calculateWithoutIndexData(): void;
 
     protected function hasIndexData(): bool
     {

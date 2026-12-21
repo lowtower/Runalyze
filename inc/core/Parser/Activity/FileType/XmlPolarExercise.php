@@ -21,7 +21,7 @@ class XmlPolarExercise extends AbstractSingleParser
         $this->Xml = $exercise;
     }
 
-    protected function checkThatActivityXmlIsValid(SimpleXMLElement $exercise)
+    protected function checkThatActivityXmlIsValid(SimpleXMLElement $exercise): void
     {
         if (empty($exercise->result)) {
             throw new UnsupportedFileException('Given XML object is not from Polar. &lt;result&gt;-tag could not be located.');
@@ -36,12 +36,12 @@ class XmlPolarExercise extends AbstractSingleParser
         $this->parseSamples();
     }
 
-    protected function parseGeneralValues()
+    protected function parseGeneralValues(): void
     {
         $this->Container->Metadata->setTimestampAndTimezoneOffsetWithUtcFixFrom((string) $this->Xml->time);
     }
 
-    protected function parseOptionalValues()
+    protected function parseOptionalValues(): void
     {
         if (isset($this->Xml->result->distance)) {
             $this->Container->ActivityData->Distance = (float) $this->Xml->result->distance / 1000;
@@ -69,7 +69,7 @@ class XmlPolarExercise extends AbstractSingleParser
         }
     }
 
-    protected function parseLaps()
+    protected function parseLaps(): void
     {
         if (isset($this->Xml->result->laps)) {
             foreach ($this->Xml->result->laps->lap as $lap) {
@@ -87,7 +87,7 @@ class XmlPolarExercise extends AbstractSingleParser
         }
     }
 
-    protected function parseSamples()
+    protected function parseSamples(): void
     {
         $num = 0;
         $interval = (int) $this->Xml->result->{'recording-rate'};

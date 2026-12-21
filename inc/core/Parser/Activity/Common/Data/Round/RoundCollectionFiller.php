@@ -24,7 +24,7 @@ class RoundCollectionFiller
      * @param array<int, mixed> $time
      * @param array<int, mixed> $distance
      */
-    protected function fillFromArray(array $time, array $distance, bool $fillByDistance)
+    protected function fillFromArray(array $time, array $distance, bool $fillByDistance): void
     {
         $totalDistance = 0;
         $totalTime = 0;

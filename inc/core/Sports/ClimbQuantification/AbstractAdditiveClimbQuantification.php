@@ -22,7 +22,7 @@ abstract class AbstractAdditiveClimbQuantification implements AdditiveClimbQuant
         return $score;
     }
 
-    public function setMaximalGradient(float $gradient)
+    public function setMaximalGradient(float $gradient): void
     {
         $this->MaximalGradient = $gradient;
     }

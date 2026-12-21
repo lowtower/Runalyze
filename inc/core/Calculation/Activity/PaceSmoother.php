@@ -97,7 +97,7 @@ class PaceSmoother
         return $this->Smoothed;
     }
 
-    protected function runFastSmoothing()
+    protected function runFastSmoothing(): void
     {
         switch ($this->Mode) {
             case self::MODE_STEP:
@@ -121,7 +121,7 @@ class PaceSmoother
      * direct access to the arrays is approx. 5-times faster.
      * (0.02s vs 0.11s for an array of 10.000 elements)
      */
-    protected function runFastSmoothingForSteps()
+    protected function runFastSmoothingForSteps(): void
     {
         $distance = $this->Trackdata->distance();
         $time = $this->Trackdata->time();

@@ -58,7 +58,7 @@ class TrackdataAverages
     /**
      * @throws \InvalidArgumentException
      */
-    protected function checkData()
+    protected function checkData(): void
     {
         if (! $this->Trackdata->has(Trackdata\Entity::TIME)) {
             throw new \InvalidArgumentException('Trackdata must have time data.');
@@ -72,7 +72,7 @@ class TrackdataAverages
     /**
      * Remove keys without data and set their average to null
      */
-    protected function prepareData()
+    protected function prepareData(): void
     {
         foreach ($this->Keys as $i => $key) {
             if (! $this->Trackdata->has($key)) {
@@ -82,7 +82,7 @@ class TrackdataAverages
         }
     }
 
-    protected function collectData()
+    protected function collectData(): void
     {
         $time = $this->Trackdata->get(Trackdata\Entity::TIME);
         $weightedSums = [];

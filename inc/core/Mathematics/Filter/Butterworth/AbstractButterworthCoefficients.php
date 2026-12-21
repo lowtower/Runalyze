@@ -27,7 +27,7 @@ abstract class AbstractButterworthCoefficients
     /**
      * @param float $frequencyRatio
      */
-    abstract protected function calculateCoefficients($frequencyRatio);
+    abstract protected function calculateCoefficients($frequencyRatio): void;
 
     /**
      * @return array

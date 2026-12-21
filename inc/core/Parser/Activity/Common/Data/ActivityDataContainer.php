@@ -135,7 +135,7 @@ class ActivityDataContainer
         $filter->filter($this);
     }
 
-    protected function completeRoundsIfRequired()
+    protected function completeRoundsIfRequired(): void
     {
         if (! $this->Rounds->isEmpty() && $this->ContinuousData->Time !== [] && $this->ContinuousData->Distance !== []) {
             if ($this->Rounds->getTotalDuration() === 0.0) {
@@ -159,14 +159,14 @@ class ActivityDataContainer
         }
     }
 
-    protected function clearRoundsIfOnlyOneRoundIsThere()
+    protected function clearRoundsIfOnlyOneRoundIsThere(): void
     {
         if (! $this->Rounds->isEmpty() && $this->Rounds->count() === 1) {
             $this->Rounds->clear();
         }
     }
 
-    protected function applyPauses()
+    protected function applyPauses(): void
     {
         if (! $this->PausesToApply->isEmpty() && $this->ContinuousData->Time !== []) {
             $this->Pauses = $this->ContinuousDataAdapter->applyPauses($this->PausesToApply);

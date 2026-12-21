@@ -288,7 +288,7 @@ class Entity extends Model\EntityWithID implements Model\Loopable, Model\Common\
     /**
      * Ensure that numeric fields get numeric values
      */
-    protected function ensureAllNumericValues()
+    protected function ensureAllNumericValues(): void
     {
         $this->ensureNumericValue([
             self::DISTANCE,
@@ -416,7 +416,7 @@ class Entity extends Model\EntityWithID implements Model\Loopable, Model\Common\
      * @param float[]|bool[]|int[] $latitudes
      * @param float[]|bool[]|int[] $longitudes
      */
-    protected function setMinMaxFromLatitudesLongitudes(array $latitudes, array $longitudes)
+    protected function setMinMaxFromLatitudesLongitudes(array $latitudes, array $longitudes): void
     {
         $latitudes = array_filter($latitudes);
         $longitudes = array_filter($longitudes);
@@ -439,7 +439,7 @@ class Entity extends Model\EntityWithID implements Model\Loopable, Model\Common\
     /**
      * Set min/max to null
      */
-    protected function setMinMaxToNull()
+    protected function setMinMaxToNull(): void
     {
         $this->Data[self::MIN] = null;
         $this->Data[self::MAX] = null;
@@ -448,7 +448,7 @@ class Entity extends Model\EntityWithID implements Model\Loopable, Model\Common\
     /**
      * Synchronize start- and endpoint
      */
-    protected function synchronizeStartAndEndpoint()
+    protected function synchronizeStartAndEndpoint(): void
     {
         $this->Data[self::STARTPOINT] = $this->findStartpoint();
         $this->Data[self::ENDPOINT] = $this->findEndpoint();

@@ -40,7 +40,7 @@ class CsvEpson extends AbstractSingleParser implements FileContentAwareParserInt
         $this->adjustArraySizes();
     }
 
-    protected function parseLine(string $line)
+    protected function parseLine(string $line): void
     {
         switch ($this->CurrentHeader) {
             case 'TrainingResult':
@@ -68,7 +68,7 @@ class CsvEpson extends AbstractSingleParser implements FileContentAwareParserInt
         }
     }
 
-    protected function readTrainingResult(string $line)
+    protected function readTrainingResult(string $line): void
     {
         if (str_starts_with($line, 'TrainingName,')) {
             $this->Container->Metadata->setDescription(substr($line, 13));
@@ -118,7 +118,7 @@ class CsvEpson extends AbstractSingleParser implements FileContentAwareParserInt
         }
     }
 
-    protected function readTrainingData(string $line)
+    protected function readTrainingData(string $line): void
     {
         if ($this->TmpData === []) {
             $this->TmpData = explode(',', $line);
@@ -135,7 +135,7 @@ class CsvEpson extends AbstractSingleParser implements FileContentAwareParserInt
         }
     }
 
-    protected function readGpsData(string $line)
+    protected function readGpsData(string $line): void
     {
         $parts = explode(',', $line);
 
@@ -149,7 +149,7 @@ class CsvEpson extends AbstractSingleParser implements FileContentAwareParserInt
         }
     }
 
-    protected function finishGpsData()
+    protected function finishGpsData(): void
     {
         if (empty($this->GraphString)) {
             return;
@@ -178,7 +178,7 @@ class CsvEpson extends AbstractSingleParser implements FileContentAwareParserInt
         $this->GraphString = '';
     }
 
-    protected function readGraphData(string $line)
+    protected function readGraphData(string $line): void
     {
         $values = explode(',', $line);
         $label = array_shift($values);
@@ -202,7 +202,7 @@ class CsvEpson extends AbstractSingleParser implements FileContentAwareParserInt
         }
     }
 
-    protected function readLapData(string $line)
+    protected function readLapData(string $line): void
     {
         if ($this->TmpData === []) {
             $this->TmpData = [false, false];
@@ -227,7 +227,7 @@ class CsvEpson extends AbstractSingleParser implements FileContentAwareParserInt
     /**
      * @see https://github.com/Runalyze/Runalyze/issues/1575
      */
-    protected function adjustArraySizes()
+    protected function adjustArraySizes(): void
     {
         $sizeTimeData = count($this->Container->ContinuousData->Time);
 
@@ -271,7 +271,7 @@ class CsvEpson extends AbstractSingleParser implements FileContentAwareParserInt
         return $newArrays;
     }
 
-    protected function useNewArrays(array $newArrays)
+    protected function useNewArrays(array $newArrays): void
     {
         foreach ($newArrays as $key => $data) {
             $this->Container->ContinuousData->{$key} = $data;

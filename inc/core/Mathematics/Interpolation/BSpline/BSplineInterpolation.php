@@ -145,7 +145,7 @@ class BSplineInterpolation
         return $result;
     }
 
-    protected function convertPointsToHomogeneousCoordinates()
+    protected function convertPointsToHomogeneousCoordinates(): void
     {
         $this->Coordinates = [];
 

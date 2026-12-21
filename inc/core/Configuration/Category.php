@@ -54,7 +54,7 @@ abstract class Category
     /**
      * Create values
      */
-    abstract protected function createHandles();
+    abstract protected function createHandles(): void;
 
     protected function registerReloadFlags(): void {}
 

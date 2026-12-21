@@ -593,7 +593,7 @@ class Entity extends Model\EntityWithID
         $this->synchronizeObjects();
     }
 
-    protected function ensureAllNullOrNumericValues()
+    protected function ensureAllNullOrNumericValues(): void
     {
         $this->ensureNullIfEmpty([
             self::TYPEID,
@@ -660,7 +660,7 @@ class Entity extends Model\EntityWithID
     /**
      * Ensure that numeric fields get numeric values
      */
-    protected function ensureAllNumericValues()
+    protected function ensureAllNumericValues(): void
     {
         $this->ensureNumericValue([
             self::SPORTID,
@@ -672,7 +672,7 @@ class Entity extends Model\EntityWithID
         ]);
     }
 
-    protected function synchronizeObjects()
+    protected function synchronizeObjects(): void
     {
         $this->Data[self::TEMPERATURE] = $this->weather()->temperature()->value();
         $this->Data[self::WINDSPEED] = $this->weather()->windSpeed()->value();

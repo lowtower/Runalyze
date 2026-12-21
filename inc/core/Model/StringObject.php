@@ -29,7 +29,7 @@ abstract class StringObject
         $this->fromString((string) $data);
     }
 
-    abstract public function fromString(string $string);
+    abstract public function fromString(string $string): void;
 
     abstract public function asString(): string;
 

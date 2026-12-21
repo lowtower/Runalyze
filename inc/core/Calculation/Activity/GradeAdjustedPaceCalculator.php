@@ -76,7 +76,7 @@ class GradeAdjustedPaceCalculator
     /**
      * Calculate the pace
      */
-    protected function calculate()
+    protected function calculate(): void
     {
         // calculate the grade adjusted pace
         $algorithm = new Minetti();

@@ -35,7 +35,7 @@ class TtbinConverter extends AbstractShellBasedFileTypeConverter
         );
     }
 
-    protected function checkFirstLineOfOutput($firstLine)
+    protected function checkFirstLineOfOutput($firstLine): void
     {
         if (str_contains($firstLine, 'ttbincnv')) {
             $message = 'Executing ttbincnv did not work: ' . $firstLine;

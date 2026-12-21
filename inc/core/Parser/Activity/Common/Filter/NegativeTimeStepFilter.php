@@ -40,7 +40,7 @@ class NegativeTimeStepFilter extends AbstractFilter
         return $negativeTimeSteps;
     }
 
-    protected function tryToHandleNegativeTimeSteps(array $negativeTimeSteps, ContinuousData $continuousData)
+    protected function tryToHandleNegativeTimeSteps(array $negativeTimeSteps, ContinuousData $continuousData): void
     {
         $indicesToRemove = [];
 
@@ -59,7 +59,7 @@ class NegativeTimeStepFilter extends AbstractFilter
         }
     }
 
-    protected function removeInvalidIndices(array $indicesToRemove, ContinuousData $continuousData)
+    protected function removeInvalidIndices(array $indicesToRemove, ContinuousData $continuousData): void
     {
         $arrayKeys = $continuousData->getPropertyNamesOfArrays();
 

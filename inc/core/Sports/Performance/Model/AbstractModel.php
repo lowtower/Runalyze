@@ -71,21 +71,21 @@ abstract class AbstractModel
         $this->finishArrays();
     }
 
-    protected function prepareArrays()
+    protected function prepareArrays(): void
     {
         $this->Fitness[$this->Range['from'] - 1] = 0;
         $this->Fatigue[$this->Range['from'] - 1] = 0;
         $this->Performance[$this->Range['from'] - 1] = 0;
     }
 
-    protected function finishArrays()
+    protected function finishArrays(): void
     {
         unset($this->Fitness[$this->Range['from'] - 1]);
         unset($this->Fatigue[$this->Range['from'] - 1]);
         unset($this->Performance[$this->Range['from'] - 1]);
     }
 
-    abstract protected function calculateArrays();
+    abstract protected function calculateArrays(): void;
 
     /**
      * @return array<int, mixed[]> array(enum => data)

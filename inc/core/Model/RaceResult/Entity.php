@@ -109,7 +109,7 @@ class Entity extends Model\Entity
     /**
      * Ensure that numeric fields get numeric values
      */
-    protected function ensureAllNumericValues()
+    protected function ensureAllNumericValues(): void
     {
         $this->ensureNumericValue([
             self::OFFICIAL_DISTANCE,
@@ -130,7 +130,7 @@ class Entity extends Model\Entity
     /**
      * Ensure that place/participants are null if empty
      */
-    protected function ensureAllNullValues()
+    protected function ensureAllNullValues(): void
     {
         $this->ensureNullIfEmpty(self::PLACE_TOTAL, true);
         $this->ensureNullIfEmpty(self::PLACE_GENDER, true);

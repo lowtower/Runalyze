@@ -14,7 +14,7 @@ abstract class AbstractStrategy implements StrategyInterface
      */
     protected int $PointsToGroup = 5;
 
-    public function setPointsToGroup(int $numberOfPoints)
+    public function setPointsToGroup(int $numberOfPoints): void
     {
         $this->PointsToGroup = $numberOfPoints;
     }

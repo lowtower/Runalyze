@@ -50,7 +50,7 @@ abstract class EntityWithID extends Entity
     /**
      * Use this method only if you know what you're doing!
      */
-    public function setID(int $id)
+    public function setID(int $id): void
     {
         $this->ID = $id;
     }

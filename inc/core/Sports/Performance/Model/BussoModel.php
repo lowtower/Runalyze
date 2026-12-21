@@ -33,7 +33,7 @@ class BussoModel extends AbstractModel
         parent::__construct($trimpData);
     }
 
-    protected function calculateArrays()
+    protected function calculateArrays(): void
     {
         $k2 = 0;
 

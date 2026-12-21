@@ -84,7 +84,7 @@ class SubSegmentMaximization
     /**
      * @throws \InvalidArgumentException
      */
-    protected function checkInputData()
+    protected function checkInputData(): void
     {
         if ($this->NumData === 0 || $this->NumSegmentLengths === 0) {
             throw new \InvalidArgumentException('Input data must not be empty.');
@@ -95,7 +95,7 @@ class SubSegmentMaximization
         }
     }
 
-    protected function prepareInternalVariables()
+    protected function prepareInternalVariables(): void
     {
         $this->StartIndex = [];
         $this->DataMax = [];

@@ -23,7 +23,7 @@ class Logbook extends AbstractMultipleParser implements FileContentAwareParserIn
         }
     }
 
-    protected function parseSingleActivity(SimpleXMLElement $activity)
+    protected function parseSingleActivity(SimpleXMLElement $activity): void
     {
         $activityParser = new LogbookActivity($activity);
         $activityParser->setLogger($this->logger);
@@ -32,7 +32,7 @@ class Logbook extends AbstractMultipleParser implements FileContentAwareParserIn
         $this->Container[] = $activityParser->getActivityDataContainer();
     }
 
-    protected function checkThatXmlIsValid()
+    protected function checkThatXmlIsValid(): void
     {
         if (! property_exists($this->Xml, 'Activities')) {
             throw new UnsupportedFileException('Given XML object is not from SportTracks. &lt;Activities&gt;-tag could not be located.');

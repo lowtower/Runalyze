@@ -40,7 +40,7 @@ abstract class StringArrayObject extends StringObject
     /**
      * @param array $data array of elements
      */
-    public function fromArray(array $data)
+    public function fromArray(array $data): void
     {
         $this->Elements = $data;
     }
@@ -50,7 +50,7 @@ abstract class StringArrayObject extends StringObject
         return $this->Elements;
     }
 
-    public function fromString(string $string)
+    public function fromString(string $string): void
     {
         $json = json_decode($string, true);
 
@@ -70,7 +70,7 @@ abstract class StringArrayObject extends StringObject
         return json_encode($this->asArray(), JSON_HEX_QUOT);
     }
 
-    public function clear()
+    public function clear(): void
     {
         $this->Elements = [];
     }
@@ -91,7 +91,7 @@ abstract class StringArrayObject extends StringObject
     /**
      * @param mixed $element
      */
-    public function add($element)
+    public function add($element): void
     {
         $this->Elements[] = $element;
     }

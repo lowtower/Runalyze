@@ -21,7 +21,7 @@ class PwxWorkout extends AbstractSingleParser
         $this->Xml = $workout;
     }
 
-    protected function checkThatActivityXmlIsValid(SimpleXMLElement $workout)
+    protected function checkThatActivityXmlIsValid(SimpleXMLElement $workout): void
     {
         if (! property_exists($workout, 'device') || ! property_exists($workout, 'sample')) {
             throw new UnsupportedFileException('Given XML object is not from Peaksware/Trainingpeaks. &lt;device&gt;- or &lt;sample&gt;-tag could not be located.');
@@ -43,7 +43,7 @@ class PwxWorkout extends AbstractSingleParser
      *
      * @see http://books.xmlschemata.org/relaxng/ch19-77049.html
      */
-    protected function parseGeneralValues()
+    protected function parseGeneralValues(): void
     {
         $this->Container->Metadata->setTimestampAndTimezoneOffsetWithUtcFixFrom((string) $this->Xml->time);
 
@@ -66,7 +66,7 @@ class PwxWorkout extends AbstractSingleParser
         }
     }
 
-    protected function parseLaps()
+    protected function parseLaps(): void
     {
         if (! empty($this->Xml->segment)) {
             foreach ($this->Xml->segment as $segment) {
@@ -77,7 +77,7 @@ class PwxWorkout extends AbstractSingleParser
         }
     }
 
-    protected function parseLap(SimpleXMLElement $lap)
+    protected function parseLap(SimpleXMLElement $lap): void
     {
         if (! empty($lap->Calories)) {
             $this->Container->ActivityData->EnergyConsumption += (int) $lap->Calories;
@@ -89,14 +89,14 @@ class PwxWorkout extends AbstractSingleParser
         ));
     }
 
-    protected function parseLogEntries()
+    protected function parseLogEntries(): void
     {
         foreach ($this->Xml->sample as $log) {
             $this->parseLogEntry($log);
         }
     }
 
-    protected function parseLogEntry(SimpleXMLElement $log)
+    protected function parseLogEntry(SimpleXMLElement $log): void
     {
         if ((int) $log->timeoffset === 0 || (empty($log->dist) && (empty($log->lat) || empty($log->lon)))) {
             return;
@@ -113,7 +113,7 @@ class PwxWorkout extends AbstractSingleParser
         $this->Container->ContinuousData->Power[] = (! empty($log->pwr)) ? round((int) $log->pwr) : null;
     }
 
-    protected function parseEvents()
+    protected function parseEvents(): void
     {
         $isStopped = false;
         $stopOffset = false;

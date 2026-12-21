@@ -74,7 +74,7 @@ class Gradient
         ));
     }
 
-    protected function applyMovingAverage(array &$elevation)
+    protected function applyMovingAverage(array &$elevation): void
     {
         if ($this->MovingAverageKernel instanceof \Runalyze\Calculation\Math\MovingAverage\Kernel\AbstractKernel) {
             $movingAverage = new WithKernel($elevation);

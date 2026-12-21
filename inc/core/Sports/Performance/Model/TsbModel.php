@@ -29,7 +29,7 @@ class TsbModel extends AbstractModel
         parent::__construct($trimpData);
     }
 
-    protected function calculateArrays()
+    protected function calculateArrays(): void
     {
         for ($i = $this->Range['from']; $i <= $this->Range['to']; ++$i) {
             $T = $this->Trimp[$i] ?? 0;

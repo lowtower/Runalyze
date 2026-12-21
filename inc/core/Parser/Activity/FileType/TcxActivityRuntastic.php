@@ -15,14 +15,14 @@ class TcxActivityRuntastic extends TcxActivity
      */
     protected int $LastValidHR = 0;
 
-    protected function parseGeneralValues()
+    protected function parseGeneralValues(): void
     {
         parent::parseGeneralValues();
 
         $this->Container->ActivityData->Duration = (int) $this->Xml->Lap->TotalTimeSeconds;
     }
 
-    protected function parseTrackpoint(SimpleXMLElement &$trackPoint)
+    protected function parseTrackpoint(SimpleXMLElement &$trackPoint): void
     {
         if ($this->DistancesAreEmpty) {
             $trackPoint->addChild('DistanceMeters', (string) (1000 * $this->distanceToTrackpoint($trackPoint)));

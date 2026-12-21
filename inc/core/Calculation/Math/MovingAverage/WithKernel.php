@@ -30,7 +30,7 @@ class WithKernel extends AbstractMovingAverage
      * Check that kernel is set
      * @throws \RuntimeException
      */
-    protected function checkThatKernelExists() {}
+    protected function checkThatKernelExists(): void {}
 
     /**
      * Calculate if index data is there

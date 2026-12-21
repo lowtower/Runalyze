@@ -103,7 +103,7 @@ class Entity extends Model\EntityWithID
     /**
      * Ensure that numeric fields get numeric values
      */
-    protected function ensureAllNumericValues()
+    protected function ensureAllNumericValues(): void
     {
         $this->ensureNumericValue([
             self::DISTANCE,

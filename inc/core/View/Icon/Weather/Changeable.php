@@ -17,7 +17,7 @@ class Changeable extends \Runalyze\View\Icon\WeatherIcon
     /**
      * Display
      */
-    protected function setLayer()
+    protected function setLayer(): void
     {
         $this->setBaseClass('weather-basecloud');
         $this->setLayerClass('weather-drizzle weather-sunny');

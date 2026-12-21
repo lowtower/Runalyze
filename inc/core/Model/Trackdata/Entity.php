@@ -245,7 +245,7 @@ class Entity extends Model\Entity implements Model\Loopable, Model\Common\WithNu
         }
     }
 
-    protected function fixDistanceArray()
+    protected function fixDistanceArray(): void
     {
         foreach ($this->Data[self::DISTANCE] as $i => $dist) {
             if ($i > 0 && $dist == 0) {
@@ -254,7 +254,7 @@ class Entity extends Model\Entity implements Model\Loopable, Model\Common\WithNu
         }
     }
 
-    protected function readPauses()
+    protected function readPauses(): void
     {
         $this->Pauses = new PauseCollection();
 
@@ -733,7 +733,7 @@ class Entity extends Model\Entity implements Model\Loopable, Model\Common\WithNu
         }
     }
 
-    protected function calculateStrideLengthArray()
+    protected function calculateStrideLengthArray(): void
     {
         if (! $this->has(self::STRIDE_LENGTH)) {
             $StridesCalculator = new StrideLength\Calculator($this);
@@ -743,7 +743,7 @@ class Entity extends Model\Entity implements Model\Loopable, Model\Common\WithNu
         }
     }
 
-    protected function calculateVerticalRatioArray()
+    protected function calculateVerticalRatioArray(): void
     {
         if (! $this->has(self::VERTICAL_RATIO)) {
             $RatioCalculator = new VerticalRatioCalculator($this);

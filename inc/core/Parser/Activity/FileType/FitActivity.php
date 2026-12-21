@@ -269,14 +269,14 @@ class FitActivity extends AbstractSingleParser
         $this->Container->Metadata->setTimestamp(PHP_INT_MAX, $metadata->getTimezoneOffset());
     }
 
-    protected function readDeveloperDataId()
+    protected function readDeveloperDataId(): void
     {
         if ($this->Values['application_id']) {
             $this->DeveloperDataAppIds[(int) $this->Values['developer_data_index'][0]] = $this->Values['application_id'][1];
         }
     }
 
-    protected function readFieldDescription()
+    protected function readFieldDescription(): void
     {
         switch ($this->Values['native_mesg_num'][1]) {
             case 'record':
@@ -297,7 +297,7 @@ class FitActivity extends AbstractSingleParser
      * @param array<array-key, mixed[]> $nativeFieldMapping
      * @param array<string, array<mixed>> $fieldMapping
      */
-    protected function readFieldDescriptionFor(array &$nativeFieldMapping, array &$fieldMapping)
+    protected function readFieldDescriptionFor(array &$nativeFieldMapping, array &$fieldMapping): void
     {
         if (isset($this->Values['developer_data_index']) && isset($this->DeveloperDataAppIds[(int) $this->Values['developer_data_index'][0]])) {
             $this->adjustFieldDescriptionForDeveloperApp($this->DeveloperDataAppIds[(int) $this->Values['developer_data_index'][0]]);
@@ -346,7 +346,7 @@ class FitActivity extends AbstractSingleParser
         }
     }
 
-    protected function adjustFieldDescriptionForDeveloperApp(string $appId)
+    protected function adjustFieldDescriptionForDeveloperApp(string $appId): void
     {
         if ($appId === self::APP_ID_RUNSCRIBE_LIGHT || $appId === self::APP_ID_RUNSCRIBE_PLUS) {
             $this->adjustFieldDescriptionForRunScribeLight();
@@ -356,7 +356,7 @@ class FitActivity extends AbstractSingleParser
     /**
      * @see https://github.com/ScribeLabs/garmin-connect-iq-runscribe-light/blob/master/resources/resources.xml
      */
-    protected function adjustFieldDescriptionForRunScribeLight()
+    protected function adjustFieldDescriptionForRunScribeLight(): void
     {
         $fieldName = $this->Values['developer_data_index'][0] . '_' . $this->Values['field_definition_number'][0] . '_';
         $resultingFieldNames = [
@@ -401,7 +401,7 @@ class FitActivity extends AbstractSingleParser
     /**
      * @param string $line
      */
-    protected function setHeaderFrom($line)
+    protected function setHeaderFrom($line): void
     {
         foreach (explode(' ', substr($line, 2)) as $info) {
             $info = explode('=', $info);
@@ -412,7 +412,7 @@ class FitActivity extends AbstractSingleParser
     /**
      * @param string $line
      */
-    protected function addValueFrom($line)
+    protected function addValueFrom($line): void
     {
         $line = substr($line, 4);
         $values = explode('=', $line);
@@ -424,7 +424,7 @@ class FitActivity extends AbstractSingleParser
         }
     }
 
-    protected function interpretCurrentValues()
+    protected function interpretCurrentValues(): void
     {
         if (isset($this->Header['NAME'])) {
             switch ($this->Header['NAME']) {
@@ -517,7 +517,7 @@ class FitActivity extends AbstractSingleParser
         }
     }
 
-    protected function readFileId()
+    protected function readFileId(): void
     {
         if (isset($this->Values['type']) && $this->Values['type'][1] != 'activity') {
             throw new ParserException('FIT file is not specified as activity.');
@@ -532,7 +532,7 @@ class FitActivity extends AbstractSingleParser
         }
     }
 
-    protected function readDeviceInfo()
+    protected function readDeviceInfo(): void
     {
         if (isset($this->Values['device_index']) && $this->Values['device_index'][0] == 0) {
             if (isset($this->Values['garmin_product'])) {
@@ -547,7 +547,7 @@ class FitActivity extends AbstractSingleParser
         }
     }
 
-    protected function readSession()
+    protected function readSession(): void
     {
         $this->mapDeveloperFieldsToNativeFieldsFor($this->DeveloperFieldMappingForSession);
 
@@ -664,7 +664,7 @@ class FitActivity extends AbstractSingleParser
         }
     }
 
-    protected function readSport()
+    protected function readSport(): void
     {
         $this->readSportProfile();
 
@@ -684,7 +684,7 @@ class FitActivity extends AbstractSingleParser
      * Reads the sports-type (running, climbing...) from the FIT data and sets the internal sport ID
      * and sport name.
      */
-    protected function readSportProfile()
+    protected function readSportProfile(): void
     {
         $metadata = $this->Container->Metadata;
 
@@ -718,14 +718,14 @@ class FitActivity extends AbstractSingleParser
         $metadata->setSportName($this->getSportNameFor($internalId, $fitSportName));
     }
 
-    protected function readUserProfile()
+    protected function readUserProfile(): void
     {
         if (isset($this->Values['xxx39'])) {
             $this->Container->FitDetails->VO2maxEstimate = round((float) $this->Values['xxx39'][1] * 3.5, 2);
         }
     }
 
-    protected function readUndocumentedUserData()
+    protected function readUndocumentedUserData(): void
     {
         if (isset($this->Values['unknown0']) && $this->Container->FitDetails->VO2maxEstimate == 0.0) {
             // TSC: used on fenix6
@@ -733,7 +733,7 @@ class FitActivity extends AbstractSingleParser
         }
     }
 
-    protected function readUndocumentedDataBlob140()
+    protected function readUndocumentedDataBlob140(): void
     {
         if (isset($this->Values['performance_condition_end'])) {
             $this->Container->FitDetails->PerformanceConditionEnd = (int) (100 + (float) $this->Values['performance_condition_end'][1]);
@@ -766,7 +766,7 @@ class FitActivity extends AbstractSingleParser
         }
     }
 
-    protected function readEvent()
+    protected function readEvent(): void
     {
         if (isset($this->Values['event']) && isset($this->Values['data'])) {
             switch ((int) $this->Values['event'][1]) {
@@ -830,7 +830,7 @@ class FitActivity extends AbstractSingleParser
      * read data from battery block.
      * #TSC
      */
-    protected function readBattery()
+    protected function readBattery(): void
     {
         // set temperature of battery; besser als gar nichts ;-) will stored every 5 minutes on a Fenix 6
         if (isset($this->Values['temperature'])) {
@@ -863,7 +863,7 @@ class FitActivity extends AbstractSingleParser
             || $creator === '3513' || $creator === '3514' || $creator === '3515' || $creator === '3516';
     }
 
-    protected function readRecord()
+    protected function readRecord(): void
     {
         if (
             $this->IsPaused // Should not happen?
@@ -989,7 +989,7 @@ class FitActivity extends AbstractSingleParser
     /**
      * @param array<string, array<float|string|int>> $developerFieldMapping
      */
-    protected function mapDeveloperFieldsToNativeFieldsFor(array $developerFieldMapping)
+    protected function mapDeveloperFieldsToNativeFieldsFor(array $developerFieldMapping): void
     {
         foreach ($developerFieldMapping as $devFieldName => $nativeData) {
             $nativeFieldName = $nativeData[0];
@@ -1002,7 +1002,7 @@ class FitActivity extends AbstractSingleParser
         }
     }
 
-    protected function mergeRecord()
+    protected function mergeRecord(): void
     {
         $i = array_key_last($this->Container->ContinuousData->Time);
 
@@ -1045,7 +1045,7 @@ class FitActivity extends AbstractSingleParser
         return round($this->CompressedTotalTime);
     }
 
-    protected function readLap()
+    protected function readLap(): void
     {
         $this->mapDeveloperFieldsToNativeFieldsFor($this->DeveloperFieldMappingForLap);
 
@@ -1087,7 +1087,7 @@ class FitActivity extends AbstractSingleParser
     /**
      * #TSC read the sets of a strength-training as "normal" laps
      */
-    protected function readSet()
+    protected function readSet(): void
     {
         $round = $this->fitSplitsAdditionals->getSetRoundAndCollect($this->Values);
         if ($round instanceof \Runalyze\Parser\Activity\Common\Data\Round\Round) {
@@ -1096,7 +1096,7 @@ class FitActivity extends AbstractSingleParser
     }
 
     // "NAME=length" is a swim lane
-    protected function readLength()
+    protected function readLength(): void
     {
         if (! $this->IsSwimming) {
             foreach ($this->Container->ContinuousData->getPropertyNamesOfArrays() as $key) {
@@ -1143,7 +1143,7 @@ class FitActivity extends AbstractSingleParser
      * so we must "map" per time of the start-/stop-time of the lane and the "NAME=record" timestamps with "NAME=record" belongs to which lane ans build the average.
      * #TSC
      */
-    protected function setSwimAdditionalInfos()
+    protected function setSwimAdditionalInfos(): void
     {
         // get start- and end-time of this lane
         $startTime = (int) $this->Values['start_time'][0];
@@ -1179,7 +1179,7 @@ class FitActivity extends AbstractSingleParser
         }
     }
 
-    protected function readHRV()
+    protected function readHRV(): void
     {
         if (! $this->IsPaused) {
             $values = explode(',', $this->Values['time'][1]);
@@ -1238,7 +1238,7 @@ class FitActivity extends AbstractSingleParser
      * read some info from the workout.
      * #TSC
      */
-    protected function readWorkout()
+    protected function readWorkout(): void
     {
         // #TSC: set workout-name to end of the notes
         if (isset($this->Values['wkt_name'])) {
@@ -1261,7 +1261,7 @@ class FitActivity extends AbstractSingleParser
      * this can include Garmins PacePro or infos about Walk/Inactiv/Run
      * #TSC
      */
-    protected function readSplit()
+    protected function readSplit(): void
     {
         if (! isset($this->Values['split_type']) || ! isset($this->Values['total_timer_time'])) {
             return;
@@ -1314,7 +1314,7 @@ class FitActivity extends AbstractSingleParser
      * read some info from the time_in_zone.
      * #TSC
      */
-    protected function readTimeInZone()
+    protected function readTimeInZone(): void
     {
         // there is a time_in_zone for every lap and one for the whole session
         if (isset($this->Values['reference_mesg']) && $this->Values['reference_mesg'][1] == 'session') {
