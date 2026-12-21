@@ -33,9 +33,7 @@ class AnovaDataQuery
         QueryGroupFactory $queryGroups
     ) {
         $this->QueryGroup = $queryGroups->create($this->AnovaData->getValueToGroupBy());
-        $queryValue = QueryValues::get($this->AnovaData->getValueToLookAt());
-        assert($queryValue instanceof QueryValueInterface);
-        $this->QueryValue = $queryValue;
+        $this->QueryValue = QueryValues::get($this->AnovaData->getValueToLookAt());
     }
 
     public function loadAllGroups(Account $account): void
