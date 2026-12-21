@@ -43,7 +43,7 @@ final class UnitSystemTest extends \PHPUnit\Framework\TestCase
         $this->assertInstanceOf(Kilogram::class, $unitSystem->getWeightUnit());
     }
 
-    public function testUnitsFollowAccountSettingsAndFallbackForUnknownValues(): void
+    public function testUnitsFollowAccountSettings(): void
     {
         $configuration = new RunalyzeConfigurationList(new FakeTranslator(), [
             'general.ENERGY_UNIT' => EnergyUnit::KJ,
@@ -52,21 +52,31 @@ final class UnitSystemTest extends \PHPUnit\Framework\TestCase
             'general.WEIGHT_UNIT' => WeightUnit::POUNDS,
         ]);
         $units = $configuration->getUnitSystem();
+        $initialWeightUnit = $units->getWeightUnit();
 
         $this->assertInstanceOf(Kilojoules::class, $units->getEnergyUnit());
         $this->assertEquals(new PercentReserve(200, 60), $units->getHeartRateUnit());
         $this->assertEquals(new PercentReserve(185, 45), $units->getHeartRateUnit(185, 45));
         $this->assertInstanceOf(Fahrenheit::class, $units->getTemperatureUnit());
-        $this->assertInstanceOf(Pounds::class, $units->getWeightUnit());
 
         $configuration->set('general.WEIGHT_UNIT', WeightUnit::STONES);
         $configuration->set('general.HEART_RATE_UNIT', HeartRateUnit::BPM);
-        $this->assertInstanceOf(Stones::class, $units->getWeightUnit());
-        $this->assertInstanceOf(BeatsPerMinute::class, $units->getHeartRateUnit());
+        $updatedWeightUnit = $units->getWeightUnit();
 
-        foreach (['ENERGY_UNIT', 'HEART_RATE_UNIT', 'TEMPERATURE_UNIT', 'WEIGHT_UNIT'] as $key) {
-            $configuration->set('general.' . $key, 'unknown');
-        }
+        $this->assertInstanceOf(Pounds::class, $initialWeightUnit);
+        $this->assertInstanceOf(Stones::class, $updatedWeightUnit);
+        $this->assertInstanceOf(BeatsPerMinute::class, $units->getHeartRateUnit());
+    }
+
+    public function testUnknownUnitSettingsUseFallbackUnits(): void
+    {
+        $configuration = new RunalyzeConfigurationList(new FakeTranslator(), [
+            'general.ENERGY_UNIT' => 'unknown',
+            'general.HEART_RATE_UNIT' => 'unknown',
+            'general.TEMPERATURE_UNIT' => 'unknown',
+            'general.WEIGHT_UNIT' => 'unknown',
+        ]);
+        $units = $configuration->getUnitSystem();
 
         $this->assertInstanceOf(Kilocalories::class, $units->getEnergyUnit());
         $this->assertInstanceOf(BeatsPerMinute::class, $units->getHeartRateUnit());
