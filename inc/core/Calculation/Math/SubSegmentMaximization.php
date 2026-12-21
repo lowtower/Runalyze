@@ -179,7 +179,7 @@ class SubSegmentMaximization
     }
 
     /**
-     * @return float[] [from, to]
+     * @return array{int|false, int|false} [from, to]
      */
     public function getIndizesOfMaximumForLengthIndex(int $t): array
     {

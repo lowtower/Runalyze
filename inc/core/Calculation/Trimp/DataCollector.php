@@ -40,8 +40,8 @@ class DataCollector
      *
      * Duration array may be empty. In that case equalsized steps of 1s are assumed
      *
-     * @param array<int, float|int|string|null> $HeartRate [bpm]
-     * @param array<int, float|int|string|null> $Duration ascending time in [s]
+     * @param array<int, float|int|numeric-string|null> $HeartRate [bpm]
+     * @param array<int, float|int|numeric-string|null> $Duration ascending time in [s]
      *
      * @throws \InvalidArgumentException
      */

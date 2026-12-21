@@ -7,6 +7,8 @@
 
 namespace Runalyze\Model;
 
+use JsonException;
+
 /**
  * Abstract string array object
  *
@@ -64,13 +66,16 @@ abstract class StringArrayObject extends StringObject
         }
     }
 
+    /**
+     * @throws JsonException if the elements cannot be encoded
+     */
     public function asString(): string
     {
         if ($this->isEmpty()) {
             return '';
         }
 
-        return json_encode($this->asArray(), JSON_HEX_QUOT);
+        return json_encode($this->asArray(), JSON_HEX_QUOT | JSON_THROW_ON_ERROR);
     }
 
     public function clear(): void

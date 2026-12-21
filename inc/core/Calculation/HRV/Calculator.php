@@ -271,7 +271,7 @@ class Calculator
             $sum += (int) $ms;
             $last = $ms;
 
-            $this->handleSubIntervalForSDANN($ms);
+            $this->handleSubIntervalForSDANN((int) $ms);
         }
     }
 

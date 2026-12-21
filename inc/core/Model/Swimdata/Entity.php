@@ -143,7 +143,7 @@ class Entity extends Model\Entity implements Model\Loopable
     }
 
     /**
-     * @return array<int, float|int|string|null>
+     * @return array<int, float|int|numeric-string|null>
      */
     public function stroke(): array
     {
@@ -151,7 +151,7 @@ class Entity extends Model\Entity implements Model\Loopable
     }
 
     /**
-     * @return array<int, float|int|string|null>
+     * @return array<int, float|int|numeric-string|null>
      */
     public function stroketype(): array
     {
@@ -159,7 +159,7 @@ class Entity extends Model\Entity implements Model\Loopable
     }
 
     /**
-     * @return array<int, float|int|string|null>
+     * @return array<int, float|int|numeric-string|null>
      */
     public function swolf(): array
     {
@@ -167,7 +167,7 @@ class Entity extends Model\Entity implements Model\Loopable
     }
 
     /**
-     * @return array<int, float|int|string|null>
+     * @return array<int, float|int|numeric-string|null>
      */
     public function swolfcycles(): array
     {

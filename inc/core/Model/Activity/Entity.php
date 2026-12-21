@@ -877,7 +877,7 @@ class Entity extends Model\EntityWithID
 
     /**
      * Average lower bounds of the hr zones
-     * @return array<int, float|int|string|null>|null [bpm]
+     * @return array<int, float|int|numeric-string|null>|null [bpm]
      */
     public function hrZoneBounds(): ?array
     {
