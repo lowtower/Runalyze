@@ -4,6 +4,7 @@ namespace Runalyze\Bundle\CoreBundle\Form\Type;
 
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
+use LogicException;
 use Runalyze\Bundle\CoreBundle\Entity\Equipment;
 use Runalyze\Bundle\CoreBundle\Entity\EquipmentType;
 use Runalyze\Bundle\CoreBundle\Form\AbstractTokenStorageAwareType;
@@ -44,17 +45,19 @@ class ActivityEquipmentType extends AbstractTokenStorageAwareType implements Dat
         $equipment = [];
         /** @var Equipment $acEqp */
         foreach ($accountEquipment as $acEqp) {
-            $equipment[$acEqp->getType()->getId()][] = $acEqp;
+            $equipment[$this->getChildName($acEqp->getType())][] = $acEqp;
         }
 
         /** @var EquipmentType $category */
         foreach ($equipmentCategories as $category) {
-            if (isset($equipment[$category->getId()])) {
+            $childName = $this->getChildName($category);
+
+            if (isset($equipment[$childName])) {
                 $isSingleChoice = $category->getInput() == EquipmentType::CHOICE_SINGLE;
 
-                $builder->add((string) $category->getId(), EntityType::class, [
+                $builder->add($childName, EntityType::class, [
                     'class' => Equipment::class,
-                    'choices' => $equipment[$category->getId()],
+                    'choices' => $equipment[$childName],
                     'choice_label' => 'name',
                     'choice_attr' => fn (Equipment $eqp, $key, $index): array => $this->getChoiceAttributesForEquipment($eqp),
                     'choice_translation_domain' => false,
@@ -82,11 +85,13 @@ class ActivityEquipmentType extends AbstractTokenStorageAwareType implements Dat
         $categories = [];
 
         foreach ($value as $equipment) {
+            $childName = $this->getChildName($equipment->getType());
+
             if ($equipment->getType()->getInput() == EquipmentType::CHOICE_SINGLE) {
-                $categories[$equipment->getType()->getId()] = $equipment;
+                $categories[$childName] = $equipment;
             } else {
-                $categories[$equipment->getType()->getId()] ??= new ArrayCollection();
-                $categories[$equipment->getType()->getId()][] = $equipment;
+                $categories[$childName] ??= new ArrayCollection();
+                $categories[$childName][] = $equipment;
             }
         }
 
@@ -113,6 +118,14 @@ class ActivityEquipmentType extends AbstractTokenStorageAwareType implements Dat
         }
 
         return $equipment;
+    }
+
+    /**
+     * @throws LogicException if the equipment type has not been persisted
+     */
+    private function getChildName(EquipmentType $type): string
+    {
+        return (string) ($type->getId() ?? throw new LogicException('The equipment type has not been persisted.'));
     }
 
     /**

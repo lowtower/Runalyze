@@ -35,7 +35,7 @@ class TypeRepository extends ServiceEntityRepository
         ]);
     }
 
-    public function findForNameAndAccount(string $typeName, Account $account, ?Sport $sport = null): ?Type
+    public function findForNameAndAccount(string $typeName, Account $account, Sport $sport): ?Type
     {
         // #TSC add $sport as parameter - only with sport the type can be find unique
         return $this->findOneBy([
@@ -48,7 +48,7 @@ class TypeRepository extends ServiceEntityRepository
     /**
      * #TSC add search for shurt-cut.
      */
-    public function findForShortCutAndAccount(string $shortCut, Account $account, ?Sport $sport = null): ?Type
+    public function findForShortCutAndAccount(string $shortCut, Account $account, Sport $sport): ?Type
     {
         return $this->findOneBy([
             'account' => $account->getId(),

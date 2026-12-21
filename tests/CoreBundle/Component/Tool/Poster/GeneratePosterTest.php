@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Tool\Poster;
 
-use Doctrine\ORM\Query;
 use LogicException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
@@ -145,20 +144,14 @@ final class GeneratePosterTest extends TestCase
 
     private function mockStatsResult(): void
     {
-        $query = $this->createMock(Query::class);
-        $query->method('getArrayResult')
-            ->willReturn([
-                [
-                    'num' => 12,
-                    'total_distance' => 150.5,
-                    'min_distance' => 3.2,
-                    'max_distance' => 21.1,
-                ],
-            ]);
-
         $this->trainingRepositoryMock
             ->method('getStatsForPoster')
-            ->willReturn($query);
+            ->willReturn([
+                'num' => 12,
+                'total_distance' => 150.5,
+                'min_distance' => 3.2,
+                'max_distance' => 21.1,
+            ]);
     }
 
     public function testBuildCommandAssemblesExpectedParameters(): void

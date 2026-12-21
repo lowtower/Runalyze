@@ -27,14 +27,17 @@ class WeathercacheRepository extends ServiceEntityRepository implements Database
      */
     public function getCachedWeatherDataFor(Location $location, int $timeTolerance): ?WeatherData
     {
-        if ($location->hasPosition()) {
+        $geohash = $location->getGeohash();
+        $timestamp = $location->getTimestamp();
+
+        if ($geohash !== null && $timestamp !== null) {
             $result = $this->createQueryBuilder('w')
                 ->select('w')
                 ->where('w.geohash LIKE :geohash')
                 ->andWhere('w.time BETWEEN :starttime AND :endtime')
-                ->setParameter('geohash', substr($location->getGeohash(), 0, Weathercache::GEOHASH_PRECISION_LOOKUP) . '%')
-                ->setParameter('starttime', $location->getTimestamp() - $timeTolerance)
-                ->setParameter('endtime', $location->getTimestamp() + $timeTolerance)
+                ->setParameter('geohash', substr($geohash, 0, Weathercache::GEOHASH_PRECISION_LOOKUP) . '%')
+                ->setParameter('starttime', $timestamp - $timeTolerance)
+                ->setParameter('endtime', $timestamp + $timeTolerance)
                 ->orderBy('w.time', \SortDirection::Descending)
                 ->setMaxResults(1)
                 ->getQuery()

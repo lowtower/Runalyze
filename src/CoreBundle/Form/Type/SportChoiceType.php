@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Runalyze\Bundle\CoreBundle\Form\Type;
 
 use Closure;
@@ -44,10 +46,13 @@ class SportChoiceType extends AbstractTokenStorageAwareType
             'choice_label' => fn (Sport $sport, $key, $index): string => $sport->getName(),
             'choice_value' => fn (?Sport $sport = null): int|string|null => $sport instanceof Sport ? $sport->getId() : '',
             'choice_attr' => function (Options $options): Closure {
-                $sportIds = $this->getAccount()
-                    ->getSports()
-                    ->map(fn (Sport $sport): int => $sport->getId())
-                    ->toArray();
+                $sportIds = array_filter(
+                    $this->getAccount()
+                        ->getSports()
+                        ->map(static fn (Sport $sport): ?int => $sport->getId())
+                        ->toArray(),
+                    static fn (?int $id): bool => $id !== null
+                );
                 $sportToEquipmentCategoryRelations = $this->SportRepository->findEquipmentCategoryIdsFor($sportIds);
 
                 return function (Sport $sport, $key, $index) use ($sportToEquipmentCategoryRelations): array {
