@@ -74,7 +74,7 @@ class ZipConverter implements FileTypeConverterInterface
         $files = [];
 
         for ($i = 0; $i < $archive->numFiles; ++$i) {
-            $currentFile = $archive->getNameIndex($i);
+            $currentFile = (string) $archive->getNameIndex($i);
             $pathinfo = pathinfo($currentFile);
 
             if (

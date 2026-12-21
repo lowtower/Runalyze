@@ -11,8 +11,8 @@ class RoundCollectionFiller
     ) {}
 
     /**
-     * @param array<int, float|int|string|null> $time
-     * @param array<int, float|int|string|null> $distance
+     * @param array<int, float|int|numeric-string|null> $time
+     * @param array<int, float|int|numeric-string|null> $distance
      */
     public function fillTimesFromArray(array $time, array $distance): void
     {
@@ -20,8 +20,8 @@ class RoundCollectionFiller
     }
 
     /**
-     * @param array<int, float|int|string|null> $time
-     * @param array<int, float|int|string|null> $distance
+     * @param array<int, float|int|numeric-string|null> $time
+     * @param array<int, float|int|numeric-string|null> $distance
      */
     public function fillDistancesFromArray(array $time, array $distance): void
     {

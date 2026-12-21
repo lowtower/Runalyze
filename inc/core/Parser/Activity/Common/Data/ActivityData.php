@@ -90,7 +90,7 @@ class ActivityData
     public ?int $MaxHeartRateUser = null;
 
     /**
-     * @var array<int, float|int|string|null>|null [bpm]
+     * @var array<int, float|int|numeric-string|null>|null [bpm]
      */
     public $HeartRateZoneBounds;
 

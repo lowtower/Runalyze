@@ -75,8 +75,8 @@ class NonMatchingArraySizeFilter extends AbstractFilter
     }
 
     /**
-     * @param string[] $keys
-     * @return int[]
+     * @param non-empty-array<string> $keys
+     * @return non-empty-array<int>
      */
     protected function getArraySizes(array $keys, ContinuousData $continuousData): array
     {
@@ -98,7 +98,7 @@ class NonMatchingArraySizeFilter extends AbstractFilter
     }
 
     /**
-     * @param int[] $arraySizes
+     * @param non-empty-array<int> $arraySizes
      */
     protected function tryToHandleNonMatchingArraySizes(array $arraySizes, ContinuousData $continuousData): void
     {
