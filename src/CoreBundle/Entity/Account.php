@@ -561,7 +561,7 @@ class Account implements UserInterface, LegacyPasswordAuthenticatedUserInterface
      */
     public function getRoles(): array
     {
-        return [UserRole::getRoleName($this->role)];
+        return [UserRole::getRoleName($this->role ?? UserRole::ROLE_USER)];
     }
 
     /**

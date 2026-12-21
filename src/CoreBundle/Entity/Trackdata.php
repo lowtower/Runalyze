@@ -231,11 +231,7 @@ class Trackdata implements AccountRelatedEntityInterface
      */
     public function getTotalDuration(): int
     {
-        if (! $this->hasTime()) {
-            return 0;
-        }
-
-        return end($this->time);
+        return (int) array_last($this->withoutMissingValues($this->time));
     }
 
     /**
@@ -269,11 +265,16 @@ class Trackdata implements AccountRelatedEntityInterface
      */
     public function getTotalDistance(): float
     {
-        if (! $this->hasDistance()) {
-            return 0.0;
-        }
+        return (float) array_last($this->withoutMissingValues($this->distance));
+    }
 
-        return end($this->distance);
+    /**
+     * @param array<int, int|float|null>|null $values
+     * @return array<int, int|float>
+     */
+    private function withoutMissingValues(?array $values): array
+    {
+        return array_filter($values ?? [], static fn (int|float|null $value): bool => $value !== null);
     }
 
     /**
