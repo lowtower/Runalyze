@@ -7,7 +7,8 @@ modernized to PHP 8.5 and Symfony 8.1.
 
 ## Pages
 
-- [Installation](Installation.md) — self-host a verified release with Docker Compose
+- [Installation](Installation.md) — single-file Docker Compose setup and availability
+- [Release bundle](Release-Bundle.md) — operator installation and verification
 - [Development](Development.md) — clone, initialize and test a local checkout
 - [Updating](Updating.md) — upgrade an existing installation
 - [Backup and restore](Backup-and-Restore.md) — save and recover the full system

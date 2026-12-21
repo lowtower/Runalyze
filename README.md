@@ -13,11 +13,12 @@ RUNALYZE is a free training analysis platform for athletes. This fork is based o
 while staying a self-hosted, Docker-based instance.
 
 - Original project: [Runalyze/Runalyze](https://github.com/Runalyze/Runalyze)
+
 ## Get started
 
 Use Docker Engine with Docker Compose v2.
 
-- **Self-hosting** — [Install a verified release](docs/wiki/Installation.md) without a source checkout. First publication and validation are tracked in [#448](https://github.com/lowtower/Runalyze/issues/448).
+- **Self-hosting** — [Docker Compose installation and availability](docs/wiki/Installation.md) · [Signed release bundle for operators](docs/wiki/Release-Bundle.md)
 - **Development** — [Clone the repository and start the local stack](docs/wiki/Development.md).
 - **Optional integrations** — [API keys, map credentials and proxies](docs/wiki/Configuration.md). No provider key is needed for basic installation.
 - **Maintenance** — [Update](docs/wiki/Updating.md) or [back up and restore](docs/wiki/Backup-and-Restore.md).
