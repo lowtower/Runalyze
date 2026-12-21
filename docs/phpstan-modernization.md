@@ -4,12 +4,12 @@ Tracking issue: [#517](https://github.com/lowtower/Runalyze/issues/517).
 
 ## Required analysis
 
-The consolidated setup uses three configurations. All share `phpstan-common.neon`. Production and tests run at level 7; `inc/` runs at level 6. Production and tests do not load a baseline; only the legacy `inc/` scope retains the existing narrowly scoped baseline of one intentional trait-contract guard.
+The consolidated setup uses three configurations. All share `phpstan-common.neon`. All scopes run at level 7. Production and tests do not load a baseline; only the legacy `inc/` scope retains the existing narrowly scoped baseline of one intentional trait-contract guard.
 
 | Configuration | Level | Paths | Container | Baseline |
 | --- | --- | --- | --- | --- |
 | `phpstan.dist.neon` | 7 | `bin/`, `bin/console`, `config/`, `docker/worker-healthcheck.php`, `lib/`, `migrations/`, `plugins/`, `public/`, `src/` | dev | No |
-| `phpstan-inc.neon` | 6 | `inc/` | dev | Existing legacy baseline |
+| `phpstan-inc.neon` | 7 | `inc/` | dev | Existing legacy baseline |
 | `phpstan-tests.neon` | 7 | `tests/`, `.github/scripts/` | test | No |
 
 Run all three required checks in the Docker development environment after installing Composer dependencies:
@@ -57,7 +57,7 @@ These runs predate the consolidation.
 
 The legacy `inc/` scope started with 718 level 6 findings, all of them missing types: 340 `missingType.iterableValue`, 311 `missingType.return`, 47 `missingType.property`, 15 `missingType.parameter` and 5 `missingType.generics`. They were resolved without new baseline entries or ignores.
 
-After the plugin and migration cleanup (#714), production had 151 level 7 findings left, nearly all of them in `src/`. They were resolved without baseline entries or ignores. The tests followed with 325 level 7 findings, about a third of them timestamps from `mktime()` and `strtotime()`, which are declared as `int|false`.
+After the plugin and migration cleanup (#714), production had 151 level 7 findings left, nearly all of them in `src/`. They were resolved without baseline entries or ignores. The tests followed with 325 level 7 findings, about a third of them timestamps from `mktime()` and `strtotime()`, which are declared as `int|false`. The legacy `inc/` scope completed level 7 with 270 findings, a quarter of them in `FitActivity`.
 
 The migration fixes removed obsolete DBAL SQL logger calls, injected the existing climb score calculator, and added return types. Historical SQL, migration identifiers, ordering, database prefix handling and upgrade/rollback behavior must remain intact. Do not execute historical migrations merely to perform static analysis.
 
@@ -69,7 +69,7 @@ Use the appropriate configuration with a temporary command-line level override a
 docker compose exec -T app vendor/bin/phpstan analyse --configuration=phpstan.dist.neon --level=8 src/ --error-format=table -v
 ```
 
-For tests, warm the test container and use `phpstan-tests.neon`. For future legacy inventories, keep the required level 6 check active; do not let unrelated baseline entries hide findings or produce unmatched diagnostics in narrower scopes.
+For tests, warm the test container and use `phpstan-tests.neon`. For future legacy inventories, keep the required level 7 check active; do not let unrelated baseline entries hide findings or produce unmatched diagnostics in narrower scopes.
 
 Classify findings, resolve them using native types, precise PHPDoc and existing Rector rules where appropriate, and establish required higher-level checks for clean scopes. Raise the configured minimum only once the applicable scope passes the next level. At develop revision `babed9f`, the inventory found 1,968 tracked PHP files and the extensionless `bin/console`. There is no root `dashboard.php`. The two coverage scripts are analysed with their tests, including the CLI reader. The worker healthcheck is analysed with production code. The remaining two PHP files outside these scopes are the tool configurations `ecs.php` and `rector.php`. Check their tool-specific class loading separately before including them.
 
