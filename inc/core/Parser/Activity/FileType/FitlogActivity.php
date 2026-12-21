@@ -26,7 +26,7 @@ class FitlogActivity extends AbstractSingleParser
         $this->Xml = $activity;
     }
 
-    protected function checkThatActivityXmlIsValid(SimpleXMLElement $activity)
+    protected function checkThatActivityXmlIsValid(SimpleXMLElement $activity): void
     {
         if (! property_exists($activity, 'Duration')) {
             throw new UnsupportedFileException('Given XML object is not from SportTracks. &lt;Duration&gt;-tag could not be located.');
@@ -41,7 +41,7 @@ class FitlogActivity extends AbstractSingleParser
         $this->parsePauses();
     }
 
-    protected function parseGeneralValues()
+    protected function parseGeneralValues(): void
     {
         $this->StartTimeString = (string) $this->Xml['StartTime'];
         $this->Container->Metadata->setTimestampAndTimezoneOffsetWithUtcFixFrom($this->StartTimeString);
@@ -83,7 +83,7 @@ class FitlogActivity extends AbstractSingleParser
         }
     }
 
-    protected function parseTrack()
+    protected function parseTrack(): void
     {
         if (isset($this->Xml->Track->pt)) {
             foreach ($this->Xml->Track->pt as $point) {
@@ -92,7 +92,7 @@ class FitlogActivity extends AbstractSingleParser
         }
     }
 
-    protected function parseTrackPoint(SimpleXMLElement $point)
+    protected function parseTrackPoint(SimpleXMLElement $point): void
     {
         if (! empty($point['lat'])) {
             $this->Container->ContinuousData->Latitude[] = round((float) $point['lat'], 7);
@@ -107,7 +107,7 @@ class FitlogActivity extends AbstractSingleParser
         $this->Container->ContinuousData->HeartRate[] = ! empty($point['hr']) ? (int) $point['hr'] : 0;
     }
 
-    protected function parseLaps()
+    protected function parseLaps(): void
     {
         if (! isset($this->Xml->Laps)) {
             return;
@@ -138,7 +138,7 @@ class FitlogActivity extends AbstractSingleParser
         }
     }
 
-    protected function parsePauses()
+    protected function parsePauses(): void
     {
         if (isset($this->Xml->TrackClock)) {
             foreach ($this->Xml->TrackClock->children() as $pause) {

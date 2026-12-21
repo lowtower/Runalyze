@@ -53,6 +53,9 @@ class Lap
      */
     protected $ElevationDown = false;
 
+    /**
+     * @var array<string, mixed>
+     */
     protected array $AdditionalValues = [];
 
     protected \Runalyze\Athlete $Athlete;
@@ -231,11 +234,17 @@ class Lap
         return $this->ElevationDown;
     }
 
+    /**
+     * @param array<string, mixed> $data
+     */
     public function setAdditionalValues(array $data): void
     {
         $this->AdditionalValues = $data;
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     public function additionalValues(): array
     {
         return $this->AdditionalValues;

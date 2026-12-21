@@ -28,20 +28,20 @@ class Slf3 extends AbstractSingleParser implements FileContentAwareParserInterfa
         $this->parseLaps();
     }
 
-    protected function checkThatXmlIsValid()
+    protected function checkThatXmlIsValid(): void
     {
         if (! property_exists($this->Xml, 'LogEntries')) {
             throw new UnsupportedFileException('Given XML object is not from Sigma. &lt;LogEntries&gt;-tag could not be located.');
         }
     }
 
-    protected function parseGeneralValues()
+    protected function parseGeneralValues(): void
     {
         $this->Container->Metadata->setTimestampAndTimezoneOffsetWithUtcFixFrom((string) $this->Xml->GeneralInformation->StartDate);
         $this->Container->Metadata->setCreator('Sigma', $this->findCreator());
     }
 
-    protected function parseLogEntries()
+    protected function parseLogEntries(): void
     {
         if (empty($this->Xml->LogEntries->LogEntry)) {
             throw new UnsupportedFileException('This file does not contain any data.');
@@ -52,7 +52,7 @@ class Slf3 extends AbstractSingleParser implements FileContentAwareParserInterfa
         }
     }
 
-    protected function parseLogEntry(SimpleXMLElement $log)
+    protected function parseLogEntry(SimpleXMLElement $log): void
     {
         if ((int) $log->Time === 0 || (string) $log->IsPause === 'true') {
             if ((int) $log->PauseTime > 0 && $this->Container->ContinuousData->Time !== []) {
@@ -70,7 +70,7 @@ class Slf3 extends AbstractSingleParser implements FileContentAwareParserInterfa
         $this->Container->ContinuousData->HeartRate[] = (! empty($log->Heartrate)) ? round((float) $log->Heartrate) : null;
     }
 
-    protected function parseLaps()
+    protected function parseLaps(): void
     {
         if (! empty($this->Xml->Laps)) {
             $readEnergyConsumption = $this->Container->ActivityData->EnergyConsumption === null;
@@ -81,7 +81,7 @@ class Slf3 extends AbstractSingleParser implements FileContentAwareParserInterfa
         }
     }
 
-    protected function parseLap(SimpleXMLElement $lap, $readEnergyConsumption = true)
+    protected function parseLap(SimpleXMLElement $lap, bool $readEnergyConsumption = true): void
     {
         if ($readEnergyConsumption && ! empty($lap->Calories)) {
             $this->Container->ActivityData->EnergyConsumption += (int) $lap->Calories;

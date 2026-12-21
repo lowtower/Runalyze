@@ -19,7 +19,7 @@ class Unknown extends \Runalyze\View\Icon\WeatherIcon
     /**
      * Display
      */
-    protected function setLayer() {}
+    protected function setLayer(): void {}
 
     public function code(): string
     {

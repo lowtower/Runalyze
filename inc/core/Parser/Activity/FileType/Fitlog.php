@@ -27,7 +27,7 @@ class Fitlog extends AbstractMultipleParser implements FileContentAwareParserInt
         }
     }
 
-    protected function parseSingleActivity(SimpleXMLElement $activity)
+    protected function parseSingleActivity(SimpleXMLElement $activity): void
     {
         $activityParser = new FitlogActivity($activity);
         $activityParser->setLogger($this->logger);
@@ -36,7 +36,7 @@ class Fitlog extends AbstractMultipleParser implements FileContentAwareParserInt
         $this->Container[] = $activityParser->getActivityDataContainer();
     }
 
-    protected function checkThatXmlIsValid()
+    protected function checkThatXmlIsValid(): void
     {
         if (! property_exists($this->Xml, 'AthleteLog') || ! property_exists($this->Xml->AthleteLog, 'Activity')) {
             throw new UnsupportedFileException('Given XML object is not from SportTracks. &lt;AthleteLog&gt;-tag or &lt;Activity&gt;-tag could not be located.');

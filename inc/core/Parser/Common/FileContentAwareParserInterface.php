@@ -8,5 +8,5 @@ use Runalyze\Parser\Activity\Common\ParserInterface;
 
 interface FileContentAwareParserInterface extends ParserInterface
 {
-    public function setFileContent(string $content);
+    public function setFileContent(string $content): void;
 }

@@ -30,6 +30,9 @@ use Runalyze\Mathematics\Distribution\TimeSeries;
  */
 class DataCollector
 {
+    /**
+     * @var array<int|string, float|int>
+     */
     protected array $Histogram;
 
     /**
@@ -37,8 +40,8 @@ class DataCollector
      *
      * Duration array may be empty. In that case equalsized steps of 1s are assumed
      *
-     * @param array $HeartRate [bpm]
-     * @param array $Duration ascending time in [s]
+     * @param array<int, float|int|string|null> $HeartRate [bpm]
+     * @param array<int, float|int|string|null> $Duration ascending time in [s]
      *
      * @throws \InvalidArgumentException
      */
@@ -67,7 +70,7 @@ class DataCollector
     }
 
     /**
-     * @return array histogram
+     * @return array<int|string, float|int> histogram
      */
     public function result(): array
     {

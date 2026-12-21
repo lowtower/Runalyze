@@ -26,12 +26,12 @@ class Tcx extends AbstractMultipleParser implements FileContentAwareParserInterf
         $this->parseCourses();
     }
 
-    protected function checkOrigin()
+    protected function checkOrigin(): void
     {
         $this->IsFromRuntastic = str_contains((string) ($this->Xml['creator'] ?? ''), 'runtastic');
     }
 
-    protected function parseMultiSportSessions()
+    protected function parseMultiSportSessions(): void
     {
         if (! isset($this->Xml->Activities->MultiSportSession)) {
             return;
@@ -54,7 +54,7 @@ class Tcx extends AbstractMultipleParser implements FileContentAwareParserInterf
         }
     }
 
-    protected function parseStandardActivities()
+    protected function parseStandardActivities(): void
     {
         if (isset($this->Xml->Activities->Activity)) {
             foreach ($this->Xml->Activities->Activity as $activity) {
@@ -63,7 +63,7 @@ class Tcx extends AbstractMultipleParser implements FileContentAwareParserInterf
         }
     }
 
-    protected function parseCourses()
+    protected function parseCourses(): void
     {
         if (isset($this->Xml->Courses->Course)) {
             foreach ($this->Xml->Courses->Course as $course) {
@@ -72,14 +72,14 @@ class Tcx extends AbstractMultipleParser implements FileContentAwareParserInterf
         }
     }
 
-    protected function parseSingleActivity(SimpleXMLElement $activity)
+    protected function parseSingleActivity(SimpleXMLElement $activity): void
     {
         $parser = $this->IsFromRuntastic ? new TcxActivityRuntastic($activity) : new TcxActivity($activity);
 
         $this->parseSingleActivityWith($parser);
     }
 
-    protected function parseSingleActivityWith(ParserInterface $parser)
+    protected function parseSingleActivityWith(ParserInterface $parser): void
     {
         if ($parser instanceof LoggerAwareInterface) {
             $parser->setLogger($this->logger);

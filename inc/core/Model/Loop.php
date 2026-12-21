@@ -53,7 +53,7 @@ abstract class Loop
         $this->reset();
     }
 
-    protected function countTotalSize()
+    protected function countTotalSize(): void
     {
         $this->TotalSize = $this->Object->num();
     }
@@ -67,7 +67,7 @@ abstract class Loop
      * Sets the internal pointer to the beginning.
      * This method does not change the step size.
      */
-    public function reset()
+    public function reset(): void
     {
         $this->Index = 0;
         $this->LastIndex = 0;
@@ -113,7 +113,7 @@ abstract class Loop
      * @param float $value to move
      * @throws \InvalidArgumentException
      */
-    public function move(string $key, float $value)
+    public function move(string $key, float $value): void
     {
         $this->moveTo($key, $this->Index === 0 && $value > $this->current($key) ? $value : $this->current($key) + $value);
     }
@@ -133,13 +133,13 @@ abstract class Loop
         return $this->Index - $this->LastIndex;
     }
 
-    public function goToIndex(int $index)
+    public function goToIndex(int $index): void
     {
         $this->LastIndex = $this->Index;
         $this->Index = $index;
     }
 
-    public function goToEnd()
+    public function goToEnd(): void
     {
         $this->goToIndex($this->TotalSize - 1);
     }
@@ -160,7 +160,7 @@ abstract class Loop
      *
      * @throws \InvalidArgumentException
      */
-    protected function moveTo(string $key, $target, int $boundaryMode = self::BOUNDARY_AT_OR_AFTER)
+    protected function moveTo(string $key, $target, int $boundaryMode = self::BOUNDARY_AT_OR_AFTER): void
     {
         if (! $this->Object->has($key)) {
             throw new \InvalidArgumentException(sprintf('Cannot move loop: key "%s" is not available.', $key));
@@ -299,6 +299,9 @@ abstract class Loop
         return $this->sum($key) / ($this->Index - $this->LastIndex + (int) ($this->LastIndex === 0));
     }
 
+    /**
+     * @return array<int, mixed>
+     */
     public function slice(string $key): array
     {
         if ($this->Object->has($key)) {

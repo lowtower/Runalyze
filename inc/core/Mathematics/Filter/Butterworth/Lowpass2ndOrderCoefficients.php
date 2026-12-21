@@ -9,7 +9,7 @@ class Lowpass2ndOrderCoefficients extends AbstractButterworthCoefficients
     /**
      * @param float $normalizedFrequency
      */
-    protected function calculateCoefficients($normalizedFrequency)
+    protected function calculateCoefficients($normalizedFrequency): void
     {
         $ita = 1.0 / tan(M_PI * 2.0 * $normalizedFrequency);
         $q = sqrt(2.0);

@@ -15,13 +15,13 @@ class ActivityDataContainerMerger
         $this->mergeContainerIntoResult($secondContainer);
     }
 
-    protected function mergeContainerIntoResult(ActivityDataContainer $container)
+    protected function mergeContainerIntoResult(ActivityDataContainer $container): void
     {
         $this->forwardMergingToClassesFor($container);
         $this->copyPropertiesIfEmptyFrom($container);
     }
 
-    protected function forwardMergingToClassesFor(ActivityDataContainer $container)
+    protected function forwardMergingToClassesFor(ActivityDataContainer $container): void
     {
         new MetadataMerger($this->ResultingContainer->Metadata, $container->Metadata)->merge();
         new ActivityDataMerger($this->ResultingContainer->ActivityData, $container->ActivityData)->merge();
@@ -30,7 +30,7 @@ class ActivityDataContainerMerger
         new WeatherDataMerger($this->ResultingContainer->WeatherData, $container->WeatherData)->merge();
     }
 
-    protected function copyPropertiesIfEmptyFrom(ActivityDataContainer $container)
+    protected function copyPropertiesIfEmptyFrom(ActivityDataContainer $container): void
     {
         if ($this->ResultingContainer->Rounds->isEmpty() && ! $container->Rounds->isEmpty()) {
             $this->ResultingContainer->Rounds = clone $container->Rounds;

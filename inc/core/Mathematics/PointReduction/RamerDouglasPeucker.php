@@ -8,6 +8,10 @@ namespace Runalyze\Mathematics\PointReduction;
  */
 class RamerDouglasPeucker extends AbstractPointReductionAlgorithm
 {
+    /**
+     * @param array<int, float|int> $x
+     * @param array<int, float|int> $y
+     */
     public function __construct(
         array $x,
         array $y,
@@ -30,9 +34,9 @@ class RamerDouglasPeucker extends AbstractPointReductionAlgorithm
     }
 
     /**
-     * @param array<int, mixed> $x
-     * @param array<int, mixed> $y
-     * @return array [reduced_x[], reduced_y[]]
+     * @param array<int, float|int> $x
+     * @param array<int, float|int> $y
+     * @return array{array<int, float|int>, array<int, float|int>} [reduced_x[], reduced_y[]]
      */
     protected function reducePointSet(array $x, array $y, int $offset = 0): array
     {
@@ -76,7 +80,9 @@ class RamerDouglasPeucker extends AbstractPointReductionAlgorithm
     }
 
     /**
-     * @return array<int, mixed[]> [x_reduced[], y_reduced[]]
+     * @param array<int, float|int> $x
+     * @param array<int, float|int> $y
+     * @return array{array<int, float|int>, array<int, float|int>} [x_reduced[], y_reduced[]]
      */
     protected function splitAndReducePointSet(array $x, array $y, int $index, int $offset): array
     {

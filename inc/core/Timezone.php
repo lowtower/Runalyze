@@ -17,6 +17,9 @@ use Runalyze\Util\InterfaceChoosable;
  */
 class Timezone implements InterfaceChoosable
 {
+    /**
+     * @return array<string, int>
+     */
     public static function getChoices(): array
     {
         return array_flip(self::listTimezones());

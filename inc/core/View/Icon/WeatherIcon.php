@@ -52,13 +52,13 @@ abstract class WeatherIcon extends \Runalyze\View\Icon
         }
     }
 
-    abstract protected function setLayer();
+    abstract protected function setLayer(): void;
 
     /**
      * Set base layer
      * @param string $layer
      */
-    protected function setBaseClass($layer)
+    protected function setBaseClass($layer): void
     {
         $this->Base = $layer;
     }
@@ -67,7 +67,7 @@ abstract class WeatherIcon extends \Runalyze\View\Icon
      * Add layer
      * @param string $layer
      */
-    protected function setLayerClass($layer)
+    protected function setLayerClass($layer): void
     {
         $this->Layer = $layer;
     }
@@ -75,7 +75,7 @@ abstract class WeatherIcon extends \Runalyze\View\Icon
     /**
      * Set weather icon as night
      */
-    public function setAsNight()
+    public function setAsNight(): void
     {
         $this->Layer .= ' weather-night';
     }

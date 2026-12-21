@@ -19,7 +19,7 @@ class Fair extends \Runalyze\View\Icon\WeatherIcon
     /**
      * Display
      */
-    protected function setLayer()
+    protected function setLayer(): void
     {
         $this->setLayerClass('weather-cloudy weather-sunny');
     }

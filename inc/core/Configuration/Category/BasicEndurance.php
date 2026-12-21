@@ -29,7 +29,7 @@ class BasicEndurance extends \Runalyze\Configuration\Category
         return 'basic-endurance';
     }
 
-    protected function createHandles()
+    protected function createHandles(): void
     {
         $this->createHandle('BE_MIN_KM_FOR_LONGJOG', new Integer(13));
         $this->createHandle('BE_DAYS_FOR_LONGJOGS', new Integer(70));

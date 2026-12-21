@@ -23,7 +23,7 @@ abstract class AbstractShellBasedFileTypeConverter implements FileTypeConverterI
         return $outputFile;
     }
 
-    private function readFirstLineOfOutputAndForwardToSubclass(string $outputFile)
+    private function readFirstLineOfOutputAndForwardToSubclass(string $outputFile): void
     {
         $handle = @fopen($outputFile, 'r');
 
@@ -44,5 +44,5 @@ abstract class AbstractShellBasedFileTypeConverter implements FileTypeConverterI
         }
     }
 
-    abstract protected function checkFirstLineOfOutput(string $firstLine);
+    abstract protected function checkFirstLineOfOutput(string $firstLine): void;
 }

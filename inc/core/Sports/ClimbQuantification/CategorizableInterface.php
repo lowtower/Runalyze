@@ -7,7 +7,7 @@ namespace Runalyze\Sports\ClimbQuantification;
 interface CategorizableInterface
 {
     /**
-     * @return array
+     * @return list<float>
      */
-    public function getLowerLimitsForCategorization();
+    public function getLowerLimitsForCategorization(): array;
 }

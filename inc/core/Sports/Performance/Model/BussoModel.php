@@ -15,7 +15,7 @@ namespace Runalyze\Sports\Performance\Model;
 class BussoModel extends AbstractModel
 {
     /**
-     * @param array $trimpData array('days back' => 'trimp value')
+     * @param array<int, float|int> $trimpData array('days back' => 'trimp value')
      * @param int $r1
      * @param int $r2
      * @param int $r3
@@ -33,7 +33,7 @@ class BussoModel extends AbstractModel
         parent::__construct($trimpData);
     }
 
-    protected function calculateArrays()
+    protected function calculateArrays(): void
     {
         $k2 = 0;
 

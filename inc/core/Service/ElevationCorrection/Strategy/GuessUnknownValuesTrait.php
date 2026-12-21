@@ -12,7 +12,7 @@ trait GuessUnknownValuesTrait
     }
 
     /**
-     * @param array $altitudes [m]
+     * @param array<int, float|int|false|null>|null $altitudes [m]
      * @param int|bool $unknownValue
      */
     public function guessUnknown(?array &$altitudes = null, $unknownValue = -32768): void

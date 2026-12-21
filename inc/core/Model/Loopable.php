@@ -32,7 +32,7 @@ interface Loopable
 
     /**
      * Get array for this key
-     * @return array
+     * @return array<int, mixed>
      * @throws \InvalidArgumentException
      */
     public function get(string $key);

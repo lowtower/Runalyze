@@ -152,6 +152,9 @@ final class Keys extends AbstractEnum
 
     public const int WITH_GOAL = 67;
 
+    /**
+     * @var array<int|string, string>|null
+     */
     private static ?array $ClassNames = null;
 
     /**
