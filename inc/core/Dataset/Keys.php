@@ -174,7 +174,10 @@ final class Keys extends AbstractEnum
 
         $className = 'Runalyze\\Dataset\\Keys\\' . self::$ClassNames[$keyid];
 
-        return new $className($translator);
+        $key = new $className($translator);
+        assert($key instanceof AbstractKey);
+
+        return $key;
     }
 
     /**

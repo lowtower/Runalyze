@@ -36,7 +36,7 @@ final class AbstractModel_MockTesterEmpty extends AbstractModel
 {
     protected function calculateArrays(): void
     {
-        foreach (range($this->Range['from'] ?? 0, $this->Range['to'] ?? 0) as $i) {
+        foreach (range($this->RangeStart, $this->RangeEnd) as $i) {
             $this->Fitness[$i] = 0;
             $this->Fatigue[$i] = 0;
             $this->Performance[$i] = 0;
@@ -124,5 +124,15 @@ final class AbstractModelTest extends \PHPUnit\Framework\TestCase
         $this->assertEquals(20, $this->object->maxFatigue());
         $this->assertEquals(0, $this->object->maxPerformance());
         $this->assertEquals(-10, $this->object->minPerformance());
+    }
+
+    public function testExtremeValuesAreZeroBeforeCalculation(): void
+    {
+        $model = new AbstractModel_MockTesterFilled([]);
+
+        $this->assertSame(0, $model->maxFitness());
+        $this->assertSame(0, $model->maxFatigue());
+        $this->assertSame(0, $model->maxPerformance());
+        $this->assertSame(0, $model->minPerformance());
     }
 }

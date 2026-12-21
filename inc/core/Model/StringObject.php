@@ -20,11 +20,7 @@ namespace Runalyze\Model;
  */
 abstract class StringObject
 {
-    /**
-     * Construct
-     * @param array<int, mixed>|string|null $data string or array in inheritants
-     */
-    public function __construct($data = '')
+    public function __construct(?string $data = '')
     {
         $this->fromString((string) $data);
     }

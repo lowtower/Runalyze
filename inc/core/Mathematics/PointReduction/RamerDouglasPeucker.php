@@ -59,7 +59,7 @@ class RamerDouglasPeucker extends AbstractPointReductionAlgorithm
     /**
      * @param array<int, mixed> $x
      * @param array<int, mixed> $y
-     * @return array<int, float|int> [max dist, index]
+     * @return array{float|int, int} [max dist, index]
      */
     protected function findMaximalDistanceAndIndexInPointSet(array $x, array $y): array
     {

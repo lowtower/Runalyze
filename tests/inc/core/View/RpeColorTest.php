@@ -19,10 +19,10 @@ final class RpeColorTest extends \PHPUnit\Framework\TestCase
     public function testSetting(): void
     {
         $viaConstructor = new RpeColor(7);
-        $this->assertEquals(7, $viaConstructor->value());
+        $this->assertSame(7, $viaConstructor->value());
 
         $viaSet = new RpeColor();
-        $this->assertEquals(9, $viaSet->setValue(9)->value());
+        $this->assertSame(9, $viaSet->setValue(9)->value());
     }
 
     public function testBackgroundColor(): void

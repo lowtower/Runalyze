@@ -36,7 +36,7 @@ class Exponential extends AbstractMovingAverage
     public function calculateWithIndexData(): void
     {
         $tau = -1 / log(1 - $this->Alpha);
-        $avg = $this->Data[0];
+        $avg = ($this->Data[0] ?? 0) + 0;
         $this->MovingAverage[] = $avg;
 
         for ($i = 1; $i < $this->Length; ++$i) {
@@ -52,7 +52,7 @@ class Exponential extends AbstractMovingAverage
      */
     public function calculateWithoutIndexData(): void
     {
-        $avg = $this->Data[0];
+        $avg = ($this->Data[0] ?? 0) + 0;
         $this->MovingAverage[] = $avg;
 
         for ($i = 1; $i < $this->Length; ++$i) {

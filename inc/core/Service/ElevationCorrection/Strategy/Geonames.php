@@ -42,9 +42,7 @@ class Geonames extends AbstractStrategyFromExternalAPI
     {
         $altitudes = parent::loadAltitudeData($latitudes, $longitudes);
 
-        $this->guessUnknown($altitudes, -32768);
-
-        return $altitudes;
+        return $altitudes === null ? null : $this->guessUnknown($altitudes, -32768);
     }
 
     /**

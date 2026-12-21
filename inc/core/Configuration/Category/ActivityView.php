@@ -271,7 +271,7 @@ class ActivityView extends \Runalyze\Configuration\Category implements ActivityP
     }
 
     /**
-     * @return array<int, string>
+     * @return array<int|string, string>
      */
     public function decimalsOptions(): array
     {

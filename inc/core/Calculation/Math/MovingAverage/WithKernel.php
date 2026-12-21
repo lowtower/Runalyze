@@ -58,7 +58,7 @@ class WithKernel extends AbstractMovingAverage
             }
 
             if ($lower == 0) {
-                $this->MovingAverage[] = $this->Data[$i];
+                $this->MovingAverage[] = ($this->Data[$i] ?? 0) + 0;
             } else {
                 $this->MovingAverage[] = $upper / $lower;
             }
@@ -120,8 +120,8 @@ class WithKernel extends AbstractMovingAverage
     }
 
     /**
-     * @param array<int, float|int> $linearIndices
-     * @return array<int, float|int|string|null>
+     * @param array<int, int> $linearIndices
+     * @return array<int, float|int|numeric-string|null>
      */
     protected function enlargedData(array $linearIndices): array
     {
@@ -140,20 +140,20 @@ class WithKernel extends AbstractMovingAverage
     }
 
     /**
-     * @return array<int, float|int>
+     * @return list<int>
      */
     protected function linearIndicesFor(float $width): array
     {
-        $width = floor($width);
+        $width = (int) floor($width);
 
         if ($width <= 1) {
-            return [0.0];
+            return [0];
         }
 
         if ($width % 2 === 1) {
-            return range(-($width - 1) / 2, ($width - 1) / 2);
+            return range(-intdiv($width - 1, 2), intdiv($width - 1, 2));
         }
 
-        return range(-$width / 2, $width / 2);
+        return range(-intdiv($width, 2), intdiv($width, 2));
     }
 }

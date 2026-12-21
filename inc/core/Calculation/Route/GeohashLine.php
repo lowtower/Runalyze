@@ -19,7 +19,7 @@ class GeohashLine
             if (empty($hash)) {
                 $geohashes[] = end($geohashes) ?: '7zzzzzzzzzzz';
             } else {
-                $geohashes[] = substr(end($geohashes), 0, 12 - strlen($hash)) . $hash;
+                $geohashes[] = substr((string) end($geohashes), 0, 12 - strlen($hash)) . $hash;
             }
         }
 

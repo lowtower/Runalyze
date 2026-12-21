@@ -10,12 +10,12 @@ use Runalyze\Model;
 class Gradient
 {
     /**
-     * @var array<int, float|int|string|null>
+     * @var array<int, float|int|numeric-string|null>
      */
     protected array $Elevation = [];
 
     /**
-     * @var array<int, float|int|string|null>
+     * @var array<int, float|int|numeric-string|null>
      */
     protected array $Distance = [];
 
@@ -27,8 +27,8 @@ class Gradient
     protected ?AbstractKernel $MovingAverageKernel = null;
 
     /**
-     * @param array<int, float|int|string|null> $distance
-     * @param array<int, float|int|string|null> $elevation
+     * @param array<int, float|int|numeric-string|null> $distance
+     * @param array<int, float|int|numeric-string|null> $elevation
      */
     public function __construct(array $elevation = [], array $distance = [])
     {
@@ -38,8 +38,8 @@ class Gradient
     }
 
     /**
-     * @param array<int, float|int|string|null> $distance
-     * @param array<int, float|int|string|null> $elevation
+     * @param array<int, float|int|numeric-string|null> $distance
+     * @param array<int, float|int|numeric-string|null> $elevation
      * @throws \InvalidArgumentException
      */
     public function setData(array $elevation, array $distance): void
@@ -90,7 +90,7 @@ class Gradient
     }
 
     /**
-     * @param array<int, float|int|string|null> $elevation
+     * @param array<int, float|int|numeric-string|null> $elevation
      */
     protected function applyMovingAverage(array &$elevation): void
     {
