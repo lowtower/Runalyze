@@ -8,9 +8,9 @@ The consolidated setup uses three configurations. All share `phpstan-common.neon
 
 | Configuration | Level | Paths | Container | Baseline |
 | --- | --- | --- | --- | --- |
-| `phpstan.dist.neon` | 6 | `bin/`, `bin/console`, `config/`, `lib/`, `migrations/`, `plugins/`, `public/`, `src/` | dev | No |
+| `phpstan.dist.neon` | 6 | `bin/`, `bin/console`, `config/`, `docker/worker-healthcheck.php`, `lib/`, `migrations/`, `plugins/`, `public/`, `src/` | dev | No |
 | `phpstan-inc.neon` | 5 | `inc/` | dev | Existing legacy baseline |
-| `phpstan-tests.neon` | 6 | `tests/` | test | No |
+| `phpstan-tests.neon` | 6 | `tests/`, `.github/scripts/` | test | No |
 
 Run all three required checks in the Docker development environment after installing Composer dependencies:
 
@@ -67,6 +67,6 @@ docker compose exec -T app vendor/bin/phpstan analyse --configuration=phpstan.di
 
 For tests, warm the test container and use `phpstan-tests.neon`. For future legacy inventories, keep the required level 5 check active; do not let unrelated baseline entries hide findings or produce unmatched diagnostics in narrower scopes.
 
-Classify findings, resolve them using native types, precise PHPDoc and existing Rector rules where appropriate, and establish required higher-level checks for clean scopes. Raise the configured minimum only once the applicable scope passes the next level. Remaining first-party entry points outside the required analysis scopes still require an inventory.
+Classify findings, resolve them using native types, precise PHPDoc and existing Rector rules where appropriate, and establish required higher-level checks for clean scopes. Raise the configured minimum only once the applicable scope passes the next level. At develop revision `babed9f`, the inventory found 1,968 tracked PHP files and the extensionless `bin/console`. There is no root `dashboard.php`. The two coverage scripts are analysed with their tests, including the CLI reader. The worker healthcheck is analysed with production code. The remaining two PHP files outside these scopes are the tool configurations `ecs.php` and `rector.php`. Check their tool-specific class loading separately before including them.
 
 Do not add blanket ignores, regenerate the baseline to hide defects, or weaken assertions. Each increment should pass PHPUnit, Rector, ECS and the applicable PHPStan checks.
