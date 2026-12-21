@@ -458,6 +458,18 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStatusCode(200, $client);
     }
 
+    public function testPosterFormPreselectsHeatmapAndPreviousYear(): void
+    {
+        $previousYear = (int) date('Y') - 1;
+        $this->insertActivityForSportAndYear($this->getDefaultAccountsRunningSport(), $previousYear);
+        $this->insertActivityForSportAndYear($this->getDefaultAccountsRunningSport(), $previousYear);
+
+        $crawler = $this->makeAuthenticatedClient()->request('GET', '/my/tools/poster');
+
+        $this->assertSame(['heatmap'], $crawler->filter('#poster_postertype option[selected]')->extract(['value']));
+        $this->assertSame((string) $previousYear, $crawler->filter('#poster_year option[selected]')->text());
+    }
+
     public function testPosterActionQueuesGenerationForValidSubmissionWithEnoughActivities(): void
     {
         $runningSport = $this->getDefaultAccountsRunningSport();

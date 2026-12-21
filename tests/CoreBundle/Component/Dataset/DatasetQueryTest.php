@@ -143,10 +143,26 @@ final class DatasetQueryTest extends KernelTestCase
         $this->assertEqualsWithDelta(50.0, (float) $corrected['vo2max_with_elevation'], PHP_FLOAT_EPSILON);
     }
 
-    public function testTimerangeGroupingUsesBoundPeriodsAndPreservesLegacyOffset(): void
+    public function testActivitiesAndSummariesIncludeExactlyTheRequestedPeriod(): void
     {
-        $this->insertActivity(self::ACCOUNT_ID, self::START - 11, 100, 1.0, true);
-        $this->insertActivity(self::ACCOUNT_ID, self::START - 10, 200, 1.0, true);
+        $end = self::START + 86399;
+        $this->insertActivity(self::ACCOUNT_ID, self::START - 1, 100, 1.0, true);
+        $firstId = $this->insertActivity(self::ACCOUNT_ID, self::START, 200, 1.0, true);
+        $lastId = $this->insertActivity(self::ACCOUNT_ID, $end, 300, 1.0, true);
+        $this->insertActivity(self::ACCOUNT_ID, $end + 1, 400, 1.0, true);
+
+        $query = $this->query();
+        $summary = $query->fetchSummaryForSport(self::SPORT_ID, self::START, $end);
+
+        $this->assertSame([$firstId, $lastId], array_map(intval(...), array_column($query->fetchActivities(self::START, $end, self::SPORT_ID), 'id')));
+        $this->assertIsArray($summary);
+        $this->assertEqualsWithDelta(500.0, (float) $summary['s'], PHP_FLOAT_EPSILON);
+    }
+
+    public function testTimerangeGroupingUsesBoundPeriods(): void
+    {
+        $this->insertActivity(self::ACCOUNT_ID, self::START - 1, 100, 1.0, true);
+        $this->insertActivity(self::ACCOUNT_ID, self::START, 200, 1.0, true);
         $this->insertActivity(self::ACCOUNT_ID, self::START + 86400, 300, 1.0, true);
 
         $summary = $this->query()->fetchSummaryForTimerange(self::SPORT_ID, 86400, self::START, self::START + 172800);

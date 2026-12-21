@@ -27,7 +27,9 @@ class TrendAnalysisDataQuery
     public function __construct(
         protected TrendAnalysisData $TrendAnalysisData
     ) {
-        $this->QueryValue = QueryValues::get($this->TrendAnalysisData->getValueToLookAt());
+        $queryValue = QueryValues::get($this->TrendAnalysisData->getValueToLookAt());
+        assert($queryValue instanceof QueryValueInterface);
+        $this->QueryValue = $queryValue;
     }
 
     public function getValueUnit(UnitSystem $unitSystem): UnitInterface

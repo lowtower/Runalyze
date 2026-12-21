@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Tests\Entity;
 
 use InvalidArgumentException;
+use LogicException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use ReflectionProperty;
@@ -568,5 +569,15 @@ final class AccountTest extends TestCase
         $otherUser = $this->createStub(UserInterface::class);
 
         $this->assertFalse($this->createAccount()->isEqualTo($otherUser));
+    }
+
+    public function testAccountWithoutUsernameCannotBeIdentified(): void
+    {
+        $this->Account->setUsername('');
+
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessageIsOrContains('An account without username cannot be identified.');
+
+        $this->Account->getUserIdentifier();
     }
 }

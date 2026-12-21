@@ -162,4 +162,31 @@ final class WeathercacheTest extends TestCase
 
         $this->weathercache->setLocation($location);
     }
+
+    public function testSetWeatherDataRoundsFractionalMeasurements(): void
+    {
+        $data = new WeatherData();
+        $data->InternalConditionId = WeatherConditionProfile::CLOUDY;
+        $data->Temperature = -0.6;
+        $data->AirPressure = 1013.5;
+        $data->WindSpeed = 24.7;
+
+        $this->weathercache->setWeatherData($data);
+
+        $this->assertSame(-1, $this->weathercache->getTemperature());
+        $this->assertSame(1014, $this->weathercache->getPressure());
+        $this->assertSame(25, $this->weathercache->getWindSpeed());
+    }
+
+    public function testSetWeatherDataKeepsMissingMeasurementsEmpty(): void
+    {
+        $data = new WeatherData();
+        $data->InternalConditionId = WeatherConditionProfile::CLOUDY;
+
+        $this->weathercache->setWeatherData($data);
+
+        $this->assertNull($this->weathercache->getTemperature());
+        $this->assertNull($this->weathercache->getPressure());
+        $this->assertNull($this->weathercache->getWindSpeed());
+    }
 }

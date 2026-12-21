@@ -30,7 +30,7 @@ class EnglishLanguageMapping implements ToInternalMappingInterface
         'cardio' => SportProfile::HIIT_CARDIO,
     ];
 
-    public function toInternal($value)
+    public function toInternal($value): int
     {
         $value = mb_strtolower($value);
 

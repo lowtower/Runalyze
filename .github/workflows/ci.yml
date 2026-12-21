@@ -507,7 +507,7 @@ jobs:
         if: matrix.check == 'qa'
         run: composer twig:lint
 
-      # Required PHPStan level 6 scopes (#517): production and tests are
+      # Required PHPStan scopes (#517): production and tests are
       # baseline-free, the legacy scope keeps its narrowly scoped baseline.
       - name: Warm up PHPStan containers
         if: matrix.check == 'qa'
@@ -516,7 +516,7 @@ jobs:
           composer cache:dev:warmup
           composer cache:test:warmup
 
-      - name: PHPStan production (level 6)
+      - name: PHPStan production (level 7)
         if: ${{ matrix.check == 'qa' && !cancelled() && steps.phpstan-warmup.outcome == 'success' }}
         id: phpstan-production
         run: |

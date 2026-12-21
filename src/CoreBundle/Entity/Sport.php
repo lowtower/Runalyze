@@ -266,7 +266,10 @@ class Sport implements IdentifiableEntityInterface, NamedEntityInterface, Accoun
 
     public function getSpeedUnit(): AbstractPaceUnit
     {
-        return PaceEnum::get($this->speed);
+        $unit = PaceEnum::get($this->speed);
+        assert($unit instanceof AbstractPaceUnit);
+
+        return $unit;
     }
 
     public function setPower(bool $flag): self

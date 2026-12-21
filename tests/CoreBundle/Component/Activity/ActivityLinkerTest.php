@@ -18,7 +18,7 @@ final class ActivityLinkerTest extends \PHPUnit\Framework\TestCase
             'time' => mktime(12, 0, 0, 9, 17, 2015),
         ], $translator));
         $start = gmmktime(0, 0, 0, 9, 14, 2015);
-        $end = gmmktime(23, 59, 50, 9, 20, 2015);
+        $end = gmmktime(23, 59, 59, 9, 20, 2015);
 
         $this->assertStringContainsString('href="call/call.DataBrowser.display.php?start=' . $start . '&amp;end=' . $end . '"', $linker->weekLink('Week 38'));
     }

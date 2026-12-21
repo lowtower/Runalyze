@@ -41,8 +41,8 @@ class TcxActivityRuntastic extends TcxActivity
             $this->Container->ContinuousData->Latitude[] = (float) $trackPoint->Position->LatitudeDegrees;
             $this->Container->ContinuousData->Longitude[] = (float) $trackPoint->Position->LongitudeDegrees;
         } elseif ($this->Container->ContinuousData->Latitude !== []) {
-            $this->Container->ContinuousData->Latitude[] = end($this->Container->ContinuousData->Latitude);
-            $this->Container->ContinuousData->Longitude[] = end($this->Container->ContinuousData->Longitude);
+            $this->Container->ContinuousData->Latitude[] = array_last($this->Container->ContinuousData->Latitude);
+            $this->Container->ContinuousData->Longitude[] = array_last($this->Container->ContinuousData->Longitude);
         } else {
             $this->Container->ContinuousData->Latitude[] = 0;
             $this->Container->ContinuousData->Longitude[] = 0;

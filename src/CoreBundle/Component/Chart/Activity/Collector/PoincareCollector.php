@@ -23,8 +23,11 @@ final readonly class PoincareCollector
         $pairs = [];
 
         for ($i = 1; $i < $count; ++$i) {
-            if (abs($data[$i - 1] - $data[$i]) < $this->filter) {
-                $pairs[] = [$data[$i - 1], $data[$i]];
+            $previous = $data[$i - 1];
+            $current = $data[$i];
+
+            if (is_numeric($previous) && is_numeric($current) && abs($previous - $current) < $this->filter) {
+                $pairs[] = [$previous + 0, $current + 0];
             }
         }
 
