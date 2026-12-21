@@ -71,6 +71,8 @@ query 'DROP TABLE partial_install'
 
 maintenance install
 [[ "$(query "SELECT COUNT(*) FROM runalyze_account WHERE username = 'operator' AND role = 2 AND activation_hash IS NULL")" == 1 ]]
+# The baseline tables match the collation of their migrations.
+[[ "$(query "SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ('runalyze_installation', 'runalyze_account_access_event') AND TABLE_COLLATION='utf8mb3_unicode_ci'")" == 2 ]]
 admin_hash="$(query "SELECT password FROM runalyze_account WHERE username = 'operator'")"
 [[ -n "$admin_hash" && "$admin_hash" != 'fixture-only-admin-password' ]]
 maintenance check

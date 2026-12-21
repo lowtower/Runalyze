@@ -47,7 +47,7 @@ CREATE TABLE IF NOT EXISTS `runalyze_installation` (
   `id` INT NOT NULL,
   `pending` TINYINT(1) NOT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB;
+) DEFAULT CHARACTER SET utf8 COLLATE utf8_unicode_ci ENGINE = InnoDB;
 
 CREATE TABLE IF NOT EXISTS `runalyze_account_access_event` (
   `id` INT UNSIGNED AUTO_INCREMENT NOT NULL,
@@ -57,7 +57,7 @@ CREATE TABLE IF NOT EXISTS `runalyze_account_access_event` (
   `created_at` INT UNSIGNED NOT NULL,
   INDEX IDX_account_access_event_account (account_id, created_at),
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+) DEFAULT CHARACTER SET utf8 COLLATE utf8_unicode_ci ENGINE = InnoDB;
 
 --
 -- Trigger `runalyze_account`

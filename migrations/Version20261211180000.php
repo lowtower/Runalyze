@@ -5,11 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Migrations;
 
 use Doctrine\DBAL\Connection;
-use Doctrine\DBAL\Schema\Column;
-use Doctrine\DBAL\Schema\PrimaryKeyConstraint;
 use Doctrine\DBAL\Schema\Schema;
-use Doctrine\DBAL\Schema\Table;
-use Doctrine\DBAL\Types\Types;
 use Doctrine\Migrations\AbstractMigration;
 use Psr\Log\LoggerInterface;
 
@@ -36,26 +32,17 @@ final class Version20261211180000 extends AbstractMigration
 
     public function up(Schema $schema): void
     {
-        $installation = Table::editor()
-            ->setQuotedName($this->DatabasePrefix . 'installation')
-            ->setColumns(
-                Column::editor()->setUnquotedName('id')->setTypeName(Types::INTEGER)->setNotNull(true)->create(),
-                Column::editor()->setUnquotedName('pending')->setTypeName(Types::BOOLEAN)->setNotNull(true)->create(),
-            )
-            ->setPrimaryKeyConstraint(PrimaryKeyConstraint::editor()->setUnquotedColumnNames('id')->create())
-            ->setOptions([
-                'engine' => 'InnoDB',
-            ])
-            ->create();
-
-        foreach ($this->platform->getCreateTableSQL($installation) as $sql) {
-            $this->addSql($sql);
-        }
+        $this->addSql(
+            'CREATE TABLE `' . $this->DatabasePrefix . 'installation` (
+                `id` INT NOT NULL,
+                `pending` TINYINT(1) NOT NULL,
+                PRIMARY KEY(id)
+            ) DEFAULT CHARACTER SET utf8 COLLATE utf8_unicode_ci ENGINE = InnoDB'
+        );
     }
 
     public function down(Schema $schema): void
     {
-        $tableName = $this->connection->quoteSingleIdentifier($this->DatabasePrefix . 'installation');
-        $this->addSql($this->platform->getDropTableSQL($tableName));
+        $this->addSql('DROP TABLE `' . $this->DatabasePrefix . 'installation`');
     }
 }
