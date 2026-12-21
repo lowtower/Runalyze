@@ -17,16 +17,25 @@ class EmpiricalDistribution extends AbstractDistribution
     protected array $Histogram;
 
     /**
-     * @param array<int|string, float|int|string|null> $data array of data points
-     * @param bool $dataIsAlreadyTheHistogram if enabled $data is used as histogram ['value' => 'num', ...]
+     * @param array<int|string, float|int|numeric-string|null> $data array of data points
      */
-    public function __construct(array $data, bool $dataIsAlreadyTheHistogram = false)
+    public function __construct(array $data)
     {
-        if ($dataIsAlreadyTheHistogram) {
-            $this->Histogram = $data;
-        } else {
-            $this->Histogram = array_count_values($data);
-        }
+        $this->Histogram = array_count_values(array_map(
+            strval(...),
+            array_filter($data, static fn (float|int|string|null $value): bool => $value !== null)
+        ));
+    }
+
+    /**
+     * @param array<int|string, float|int> $histogram ['value' => 'num', ...]
+     */
+    public static function fromHistogram(array $histogram): self
+    {
+        $distribution = new self([]);
+        $distribution->Histogram = $histogram;
+
+        return $distribution;
     }
 
     /**
