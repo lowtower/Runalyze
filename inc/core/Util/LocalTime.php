@@ -86,11 +86,7 @@ class LocalTime extends DateTime
             ->getTimestamp();
     }
 
-    /**
-     * Get the timestamp of the start of the week
-     * @param bool $asObject set to true to get a new object as result
-     */
-    public function weekstart(bool $asObject = false, ?WeekStart $weekStart = null): int|static
+    public function startOfWeek(?WeekStart $weekStart = null): static
     {
         $date = clone $this;
         $w = $date->format('w');
@@ -106,20 +102,16 @@ class LocalTime extends DateTime
         $date->sub(new DateInterval('P' . $w . 'D'));
         $date->setTime(0, 0, 0);
 
-        return $asObject ? $date : $date->getTimestamp();
+        return $date;
     }
 
-    /**
-     * Get the timestamp of the end of the week
-     * @param bool $asObject set to true to get a new object as result
-     */
-    public function weekend(bool $asObject = false, ?WeekStart $weekStart = null): int|static
+    public function endOfWeek(?WeekStart $weekStart = null): static
     {
-        $date = $this->weekstart(true, $weekStart);
+        $date = $this->startOfWeek($weekStart);
         $date->add(new DateInterval('P6D'));
         $date->setTime(23, 59, 50);
 
-        return $asObject ? $date : $date->getTimestamp();
+        return $date;
     }
 
     public function week(?WeekStart $weekStart = null): int
@@ -129,56 +121,40 @@ class LocalTime extends DateTime
         return $weekStart?->phpWeek($localTimestamp) ?? (int) gmdate('W', $localTimestamp);
     }
 
-    /**
-     * Get the timestamp of the start of the month
-     * @param bool $asObject set to true to get a new object as result
-     */
-    public function monthStart(bool $asObject = false): int|static
+    public function startOfMonth(): static
     {
         $date = clone $this;
         $date->setDate((int) $this->format('Y'), (int) $this->format('m'), 1)
             ->setTime(0, 0, 0);
 
-        return $asObject ? $date : $date->getTimestamp();
+        return $date;
     }
 
-    /**
-     * Get the timestamp of the end of the month
-     * @param bool $asObject set to true to get a new object as result
-     */
-    public function monthEnd(bool $asObject = false): int|static
+    public function endOfMonth(): static
     {
         $date = clone $this;
         $date->setDate((int) $this->format('Y'), (int) $this->format('m') + 1, 0)
             ->setTime(23, 59, 59);
 
-        return $asObject ? $date : $date->getTimestamp();
+        return $date;
     }
 
-    /**
-     * Get the timestamp of the start of the year
-     * @param bool $asObject set to true to get a new object as result
-     */
-    public function yearStart(bool $asObject = false): int|static
+    public function startOfYear(): static
     {
         $date = clone $this;
         $date->setDate((int) $this->format('Y'), 1, 1)
             ->setTime(0, 0, 0);
 
-        return $asObject ? $date : $date->getTimestamp();
+        return $date;
     }
 
-    /**
-     * Get the timestamp of the end of the year
-     * @param bool $asObject set to true to get a new object as result
-     */
-    public function yearEnd(bool $asObject = false): int|static
+    public function endOfYear(): static
     {
         $date = clone $this;
         $date->setDate((int) $this->format('Y'), 12, 31)
             ->setTime(23, 59, 59);
 
-        return $asObject ? $date : $date->getTimestamp();
+        return $date;
     }
 
     /**
