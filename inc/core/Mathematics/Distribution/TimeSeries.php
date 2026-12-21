@@ -10,8 +10,8 @@ namespace Runalyze\Mathematics\Distribution;
 class TimeSeries extends EmpiricalDistribution
 {
     /**
-     * @param array $data array of data points
-     * @param array $time continuous time points
+     * @param array<int, float|int|string|null> $data array of data points
+     * @param array<int, float|int|string|null> $time continuous time points
      *
      * @throws \InvalidArgumentException
      */

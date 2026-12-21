@@ -24,7 +24,7 @@ class ContinuousDataMerger implements MergerInterface
         $this->mergeAllArrays();
     }
 
-    protected function checkForEqualSizes()
+    protected function checkForEqualSizes(): void
     {
         $firstLength = $this->ResultingData->getLength();
         $secondLength = $this->DataToMerge->getLength();
@@ -34,7 +34,7 @@ class ContinuousDataMerger implements MergerInterface
         }
     }
 
-    protected function mergeAltitudeWithPreferringBarometricData()
+    protected function mergeAltitudeWithPreferringBarometricData(): void
     {
         if ($this->DataToMerge->IsAltitudeDataBarometric && $this->DataToMerge->Altitude !== []) {
             $this->ResultingData->Altitude = [];
@@ -45,7 +45,7 @@ class ContinuousDataMerger implements MergerInterface
         }
     }
 
-    protected function mergeAllArrays()
+    protected function mergeAllArrays(): void
     {
         foreach ($this->ResultingData->getPropertyNamesOfArrays() as $property) {
             if (empty($this->ResultingData->{$property})) {

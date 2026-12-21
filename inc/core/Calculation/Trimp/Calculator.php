@@ -44,7 +44,7 @@ class Calculator
     protected float $value;
 
     /**
-     * @param array $Data array('hr' => 'time in seconds')
+     * @param array<int|string, float|int|string> $Data array('hr' => 'time in seconds')
      * @throws \InvalidArgumentException
      */
     public function __construct(

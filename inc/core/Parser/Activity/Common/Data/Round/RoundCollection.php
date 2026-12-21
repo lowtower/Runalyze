@@ -2,6 +2,10 @@
 
 namespace Runalyze\Parser\Activity\Common\Data\Round;
 
+/**
+ * @implements \ArrayAccess<int, Round>
+ * @implements \Iterator<int, Round>
+ */
 class RoundCollection implements \Countable, \ArrayAccess, \Iterator
 {
     /**

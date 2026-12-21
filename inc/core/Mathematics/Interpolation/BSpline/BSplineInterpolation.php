@@ -23,14 +23,29 @@ class BSplineInterpolation
 
     protected int $Dimension = 0;
 
+    /**
+     * @var array<int, array<int, float|int>>
+     */
     protected array $Points = [];
 
+    /**
+     * @var array<int, array<int, float|int>>
+     */
     protected array $Coordinates = [];
 
+    /**
+     * @var array<int, float|int>
+     */
     protected array $Weights = [];
 
+    /**
+     * @var array<int, float|int>
+     */
     protected array $Knots = [];
 
+    /**
+     * @var array<int, int>
+     */
     protected array $Domain = [];
 
     public function __construct(int $degree)
@@ -44,6 +59,8 @@ class BSplineInterpolation
 
     /**
      * @param array<int, mixed> $points
+     * @param array<int, float|int> $knots
+     * @param array<int, float|int> $weights
      */
     public function setPoints(array $points, array $weights = [], array $knots = []): void
     {
@@ -89,6 +106,7 @@ class BSplineInterpolation
 
     /**
      * @param bool $keepCurrentKnots by default, knots are overwritten
+     * @return array<int, array<int, float|int>|float|int>
      */
     public function evaluateAtAllPoints(bool $keepCurrentKnots = false): array
     {
@@ -106,7 +124,8 @@ class BSplineInterpolation
     }
 
     /**
-     * @param float|array $t
+     * @param array<int, float|int>|float|int $t
+     * @return array<int, array<int, float|int>|float|int>|float|int
      */
     public function evaluateAt($t): array|int|float
     {
@@ -145,7 +164,7 @@ class BSplineInterpolation
         return $result;
     }
 
-    protected function convertPointsToHomogeneousCoordinates()
+    protected function convertPointsToHomogeneousCoordinates(): void
     {
         $this->Coordinates = [];
 

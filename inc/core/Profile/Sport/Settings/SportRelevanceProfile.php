@@ -26,6 +26,9 @@ class SportRelevanceProfile extends AbstractEnum implements InterfaceChoosable
         };
     }
 
+    /**
+     * @return array<string, int>
+     */
     public static function getChoices(?TranslatorInterface $translator = null): array
     {
         return [

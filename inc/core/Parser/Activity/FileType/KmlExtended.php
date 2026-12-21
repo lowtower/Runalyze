@@ -6,6 +6,7 @@ use Runalyze\Parser\Activity\Common\AbstractSingleParser;
 use Runalyze\Parser\Activity\Common\Data\Pause\Pause;
 use Runalyze\Parser\Common\FileContentAwareParserInterface;
 use Runalyze\Parser\Common\XmlParserTrait;
+use SimpleXMLElement;
 
 class KmlExtended extends AbstractSingleParser implements FileContentAwareParserInterface
 {
@@ -38,19 +39,19 @@ class KmlExtended extends AbstractSingleParser implements FileContentAwareParser
         $this->interpretTimestampAsServerTime();
     }
 
-    protected function parseGeneralValues()
+    protected function parseGeneralValues(): void
     {
         $when = $this->Xml->xpath('//when');
 
         $this->Container->Metadata->setTimestamp(strtotime((string) $when[0]));
     }
 
-    protected function interpretTimestampAsServerTime()
+    protected function interpretTimestampAsServerTime(): void
     {
         $this->Container->Metadata->interpretTimestampAsServerTime($this->Container->Metadata->getTimestamp());
     }
 
-    protected function parseCoordinates()
+    protected function parseCoordinates(): void
     {
         foreach ($this->Xml->xpath('//gx:coord') as $coord) {
             $parts = explode(' ', (string) $coord);
@@ -64,7 +65,7 @@ class KmlExtended extends AbstractSingleParser implements FileContentAwareParser
         }
     }
 
-    protected function parseTimeSteps()
+    protected function parseTimeSteps(): void
     {
         $startTime = $this->Container->Metadata->getTimestamp();
         $DstCorrector = date('I') - date('I', $startTime);
@@ -90,7 +91,7 @@ class KmlExtended extends AbstractSingleParser implements FileContentAwareParser
         }
     }
 
-    protected function parseExtendedData()
+    protected function parseExtendedData(): void
     {
         foreach ($this->Xml->xpath('//gx:SimpleArrayData') as $array) {
             $values = $array->xpath('gx:value');
@@ -121,7 +122,7 @@ class KmlExtended extends AbstractSingleParser implements FileContentAwareParser
     /**
      * @param \SimpleXMLElement[]|bool $values
      */
-    protected function parseExtendedCalories($values)
+    protected function parseExtendedCalories($values): void
     {
         $kcal = array_pop($values);
 
@@ -131,7 +132,7 @@ class KmlExtended extends AbstractSingleParser implements FileContentAwareParser
     /**
      * @param \SimpleXMLElement[]|bool $values
      */
-    protected function parseExtendedDistance($values)
+    protected function parseExtendedDistance($values): void
     {
         foreach ($values as $value) {
             $this->Container->ContinuousData->Distance[] = (float) $value / 1000;
@@ -141,7 +142,7 @@ class KmlExtended extends AbstractSingleParser implements FileContentAwareParser
     /**
      * @param \SimpleXMLElement[]|bool $values
      */
-    protected function parseExtendedHeartRate($values)
+    protected function parseExtendedHeartRate($values): void
     {
         foreach ($values as $value) {
             $this->Container->ContinuousData->HeartRate[] = (int) $value;
@@ -151,7 +152,7 @@ class KmlExtended extends AbstractSingleParser implements FileContentAwareParser
     /**
      * @param \SimpleXMLElement[]|bool $values
      */
-    protected function parseExtendedPower($values)
+    protected function parseExtendedPower($values): void
     {
         foreach ($values as $value) {
             $this->Container->ContinuousData->Power[] = (int) $value;
@@ -161,14 +162,17 @@ class KmlExtended extends AbstractSingleParser implements FileContentAwareParser
     /**
      * @param \SimpleXMLElement[]|bool $values
      */
-    protected function parseExtendedCadence($values)
+    protected function parseExtendedCadence($values): void
     {
         foreach ($values as $value) {
             $this->Container->ContinuousData->Cadence[] = (int) $value;
         }
     }
 
-    protected function parseExtendedAltitude(array $values)
+    /**
+     * @param array<int, SimpleXMLElement> $values
+     */
+    protected function parseExtendedAltitude(array $values): void
     {
         foreach ($values as $value) {
             $this->Container->ContinuousData->Altitude[] = (int) $value;
@@ -178,14 +182,14 @@ class KmlExtended extends AbstractSingleParser implements FileContentAwareParser
     /**
      * @param \SimpleXMLElement[]|bool $values
      */
-    protected function parseExtendedTemperature($values)
+    protected function parseExtendedTemperature($values): void
     {
         foreach ($values as $value) {
             $this->Container->ContinuousData->Temperature[] = (int) $value;
         }
     }
 
-    protected function preparePauses()
+    protected function preparePauses(): void
     {
         $start = 0;
 

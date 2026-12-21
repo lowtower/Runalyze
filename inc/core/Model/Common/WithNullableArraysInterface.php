@@ -9,10 +9,10 @@ interface WithNullableArraysInterface
     /**
      * Ensure that internal arrays are arrays and not null
      */
-    public function ensureArraysToBeNotNull();
+    public function ensureArraysToBeNotNull(): void;
 
     /**
      * Ensure that internal arrays are null if they are empty and are marked as possibly null
      */
-    public function ensureArraysToBeNullIfEmpty();
+    public function ensureArraysToBeNullIfEmpty(): void;
 }

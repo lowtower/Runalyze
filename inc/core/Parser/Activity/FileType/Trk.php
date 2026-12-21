@@ -44,7 +44,7 @@ class Trk extends AbstractSingleParser implements FileContentAwareParserInterfac
         $this->finishData();
     }
 
-    protected function finishData()
+    protected function finishData(): void
     {
         $this->Container->Metadata->setTimestamp(
             $this->StartTime,
@@ -55,7 +55,7 @@ class Trk extends AbstractSingleParser implements FileContentAwareParserInterfac
     /**
      * @param string $line
      */
-    protected function parseLine($line)
+    protected function parseLine($line): void
     {
         $firstChar = substr($line, 0, 1);
 
@@ -67,7 +67,7 @@ class Trk extends AbstractSingleParser implements FileContentAwareParserInterfac
     /**
      * @param string $line
      */
-    protected function readTrackPoint($line)
+    protected function readTrackPoint($line): void
     {
         $values = preg_split('/[\s]+/', $line);
         $num = count($values);

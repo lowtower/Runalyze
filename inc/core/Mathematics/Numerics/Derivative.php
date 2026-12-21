@@ -23,6 +23,7 @@ class Derivative
      * @param array<int, mixed> $y evaluation
      * @param array<int, mixed> $x distance
      *
+     * @return array<int, float|int>
      * @throws InvalidArgumentException
      */
     public function calculate(array $y, array $x): array

@@ -18,7 +18,7 @@ class VO2max extends \Runalyze\Configuration\Category
         return 'vo2max';
     }
 
-    protected function createHandles()
+    protected function createHandles(): void
     {
         $this->createHandle('VO2MAX_DAYS', new Integer(30));
         $this->createHandle('VO2MAX_MANUAL_CORRECTOR', new FloatingPoint(null, [

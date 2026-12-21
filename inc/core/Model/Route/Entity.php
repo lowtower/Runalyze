@@ -129,6 +129,7 @@ class Entity extends Model\EntityWithID implements Model\Loopable, Model\Common\
 
     /**
      * Construct
+     * @param array<string, mixed> $data
      */
     public function __construct(array $data = [])
     {
@@ -143,6 +144,7 @@ class Entity extends Model\EntityWithID implements Model\Loopable, Model\Common\
      * Construct factory for route data where every x point is used.
      * #TSC This is used to reduce the amount of routes and the shown gps positions; so more routes
      * can be shown with lower resolution.
+     * @param array<string, mixed> $data
      */
     public static function createWithIntervalClearing(array &$data, int $positioninterval = 1): self
     {
@@ -243,6 +245,9 @@ class Entity extends Model\EntityWithID implements Model\Loopable, Model\Common\
         ];
     }
 
+    /**
+     * @return array<int, string>
+     */
     public function properties(): array
     {
         return self::allProperties();
@@ -288,7 +293,7 @@ class Entity extends Model\EntityWithID implements Model\Loopable, Model\Common\
     /**
      * Ensure that numeric fields get numeric values
      */
-    protected function ensureAllNumericValues()
+    protected function ensureAllNumericValues(): void
     {
         $this->ensureNumericValue([
             self::DISTANCE,
@@ -314,11 +319,17 @@ class Entity extends Model\EntityWithID implements Model\Loopable, Model\Common\
         }
     }
 
+    /**
+     * @param array<int, string> $geohashes
+     */
     public function setGeohashesWithoutMinMaxRecalculation(array $geohashes): void
     {
         $this->Data[self::GEOHASHES] = $geohashes;
     }
 
+    /**
+     * @param array<int, string>|null $geohashes
+     */
     public function setMinMaxFromGeohashes(?array $geohashes = null): void
     {
         if ($geohashes === null) {
@@ -377,7 +388,7 @@ class Entity extends Model\EntityWithID implements Model\Loopable, Model\Common\
 
     /**
      * create latitude and longitude array
-     * @return array Array with coordiantes: ['lat' => array, 'lng' => array]
+     * @return array{lat?: list<float>, lng?: list<float>} Array with coordiantes: ['lat' => array, 'lng' => array]
      */
     public function latitudesAndLongitudesFromGeohash(): array
     {
@@ -396,7 +407,7 @@ class Entity extends Model\EntityWithID implements Model\Loopable, Model\Common\
 
     /**
      * get latitudes array from geohashes
-     * @return array latitudes
+     * @return list<float> latitudes
      */
     public function latitudesFromGeohash()
     {
@@ -405,7 +416,7 @@ class Entity extends Model\EntityWithID implements Model\Loopable, Model\Common\
 
     /**
      * get longitudes array from geohashes
-     * @return array longitudes
+     * @return list<float> longitudes
      */
     public function longitudesFromGeohash()
     {
@@ -416,7 +427,7 @@ class Entity extends Model\EntityWithID implements Model\Loopable, Model\Common\
      * @param float[]|bool[]|int[] $latitudes
      * @param float[]|bool[]|int[] $longitudes
      */
-    protected function setMinMaxFromLatitudesLongitudes(array $latitudes, array $longitudes)
+    protected function setMinMaxFromLatitudesLongitudes(array $latitudes, array $longitudes): void
     {
         $latitudes = array_filter($latitudes);
         $longitudes = array_filter($longitudes);
@@ -439,7 +450,7 @@ class Entity extends Model\EntityWithID implements Model\Loopable, Model\Common\
     /**
      * Set min/max to null
      */
-    protected function setMinMaxToNull()
+    protected function setMinMaxToNull(): void
     {
         $this->Data[self::MIN] = null;
         $this->Data[self::MAX] = null;
@@ -448,7 +459,7 @@ class Entity extends Model\EntityWithID implements Model\Loopable, Model\Common\
     /**
      * Synchronize start- and endpoint
      */
-    protected function synchronizeStartAndEndpoint()
+    protected function synchronizeStartAndEndpoint(): void
     {
         $this->Data[self::STARTPOINT] = $this->findStartpoint();
         $this->Data[self::ENDPOINT] = $this->findEndpoint();
@@ -468,6 +479,9 @@ class Entity extends Model\EntityWithID implements Model\Loopable, Model\Common\
         return $this->findFirstNonNullGeohash(array_reverse($this->Data[self::GEOHASHES]));
     }
 
+    /**
+     * @param array<int, string> $geohashes
+     */
     protected function findFirstNonNullGeohash(array $geohashes): ?string
     {
         /** @var Geohash $nullGeohashObj */
@@ -497,9 +511,8 @@ class Entity extends Model\EntityWithID implements Model\Loopable, Model\Common\
      * Value at
      *
      * Remark: This method may throw index offsets.
-     * @return mixed
      */
-    public function at(int $index, $key)
+    public function at(int $index, string $key): mixed
     {
         return $this->Data[$key][$index];
     }
@@ -509,6 +522,9 @@ class Entity extends Model\EntityWithID implements Model\Loopable, Model\Common\
         return $this->Data[self::NAME];
     }
 
+    /**
+     * @return array<int, string>
+     */
     public function citiesAsArray(): array
     {
         return explode(self::CITIES_SEPARATOR, $this->Data[self::CITIES]);
@@ -534,6 +550,9 @@ class Entity extends Model\EntityWithID implements Model\Loopable, Model\Common\
         return (int) $this->Data[self::ELEVATION_DOWN];
     }
 
+    /**
+     * @return array<int, string>
+     */
     public function geohashes(): array
     {
         return $this->Data[self::GEOHASHES];
@@ -557,6 +576,7 @@ class Entity extends Model\EntityWithID implements Model\Loopable, Model\Common\
 
     /**
      * Original elevations
+     * @return array<int, float|int|string|null>
      */
     public function elevationsOriginal(): array
     {
@@ -565,6 +585,7 @@ class Entity extends Model\EntityWithID implements Model\Loopable, Model\Common\
 
     /**
      * Corrected elevations
+     * @return array<int, float|int|string|null>
      */
     public function elevationsCorrected(): array
     {
@@ -601,6 +622,7 @@ class Entity extends Model\EntityWithID implements Model\Loopable, Model\Common\
 
     /**
      * Elevations array (corrected or original)
+     * @return array<int, float|int|string|null>
      */
     public function elevations(): array
     {

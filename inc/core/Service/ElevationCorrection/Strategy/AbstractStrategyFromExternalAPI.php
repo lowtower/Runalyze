@@ -95,6 +95,7 @@ abstract class AbstractStrategyFromExternalAPI extends AbstractStrategy implemen
     }
 
     /**
+     * @return array<string, mixed>
      * @throws StrategyException
      */
     protected function tryToLoadJsonFromUrl(string|UriInterface $url): array
@@ -125,5 +126,8 @@ abstract class AbstractStrategyFromExternalAPI extends AbstractStrategy implemen
      */
     abstract protected function fetchElevationFor(array $latitudes, array $longitudes): array;
 
+    /**
+     * @param array<string, mixed> $json
+     */
     abstract protected function checkApiResult(array $json): bool;
 }

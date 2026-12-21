@@ -1261,6 +1261,9 @@ class Timezone extends \Runalyze\Common\Enum\AbstractEnum
         'utc' => 'UTC',
     ];
 
+    /**
+     * @return array<string, string>
+     */
     public static function getMapping(): array
     {
         return self::$Mapping;

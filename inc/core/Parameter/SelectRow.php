@@ -19,6 +19,9 @@ class SelectRow extends Select
     #[\Override]
     protected bool $UseFallback = false;
 
+    /**
+     * @param array<string, mixed> $options
+     */
     public function __construct(string $default, array $options = [])
     {
         $options = array_merge(

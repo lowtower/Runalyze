@@ -8,6 +8,9 @@ class ConstantSegmentFinder
 {
     protected int $DataSize;
 
+    /**
+     * @var array<int, float|int>
+     */
     protected array $IndexData;
 
     protected float $ConstantDelta = 0.0;
@@ -16,6 +19,10 @@ class ConstantSegmentFinder
 
     protected ?float $MaximumIndexDiff = null;
 
+    /**
+     * @param array<int, float|int> $Data
+     * @param array<int, float|int> $indexData
+     */
     public function __construct(
         protected array $Data,
         array $indexData = []
@@ -44,7 +51,7 @@ class ConstantSegmentFinder
     }
 
     /**
-     * @return array[] [index_start, index_end] for each constant segment
+     * @return list<array{int, int}> [index_start, index_end] for each constant segment
      */
     public function findConstantSegments(): array
     {

@@ -20,12 +20,12 @@ class TtbinConverter extends AbstractShellBasedFileTypeConverter
         return 'ttbin';
     }
 
-    public function getConvertedFileName($inputFile): string
+    public function getConvertedFileName(string $inputFile): string
     {
         return $inputFile . '.tcx';
     }
 
-    protected function buildCommand($inputFile, $outputFile): string
+    protected function buildCommand(string $inputFile, string $outputFile): string
     {
         return sprintf(
             '%s -t -E < %s > %s',
@@ -35,7 +35,7 @@ class TtbinConverter extends AbstractShellBasedFileTypeConverter
         );
     }
 
-    protected function checkFirstLineOfOutput($firstLine)
+    protected function checkFirstLineOfOutput(string $firstLine): void
     {
         if (str_contains($firstLine, 'ttbincnv')) {
             $message = 'Executing ttbincnv did not work: ' . $firstLine;

@@ -49,7 +49,7 @@ class Tags extends AbstractKey
     }
 
     /**
-     * @return array array('column' => '...', 'join' => 'LEFT JOIN ...', 'field' => '`x`.`y`)
+     * @return array{column: string, join: string, field: string} array('column' => '...', 'join' => 'LEFT JOIN ...', 'field' => '`x`.`y`)
      */
     public function joinDefinition(string $tablePrefix): array
     {

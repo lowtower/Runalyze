@@ -61,7 +61,7 @@ class TcxActivity extends AbstractSingleParser implements PauseDetectionCapableP
         $this->Xml = $activity;
     }
 
-    protected function checkThatActivityXmlIsValid(SimpleXMLElement $xml)
+    protected function checkThatActivityXmlIsValid(SimpleXMLElement $xml): void
     {
         if (! property_exists($xml, 'Id') || ! property_exists($xml, 'Lap')) {
             throw new UnsupportedFileException('Given XML object is not a valid tcx activity. <Id>- or <Lap>-tag could not be located.');
@@ -74,7 +74,7 @@ class TcxActivity extends AbstractSingleParser implements PauseDetectionCapableP
         $this->parseLaps();
     }
 
-    protected function parseGeneralValues()
+    protected function parseGeneralValues(): void
     {
         $this->Container->Metadata->setTimestampAndTimezoneOffsetWithUtcFixFrom((string) $this->Xml->Id);
 
@@ -95,7 +95,7 @@ class TcxActivity extends AbstractSingleParser implements PauseDetectionCapableP
         }
     }
 
-    protected function parseLaps()
+    protected function parseLaps(): void
     {
         // NOTE: SimpleXMLElement::key() always returns a string (see the
         // SimpleXML manual). When there is exactly one <Lap> element, the
@@ -136,13 +136,13 @@ class TcxActivity extends AbstractSingleParser implements PauseDetectionCapableP
         }
     }
 
-    protected function parseLap(SimpleXMLElement &$lap)
+    protected function parseLap(SimpleXMLElement &$lap): void
     {
         $this->parseLapValues($lap);
         $this->parseTrackpoints($lap);
     }
 
-    protected function parseLapValues(SimpleXMLElement &$lap)
+    protected function parseLapValues(SimpleXMLElement &$lap): void
     {
         if (! empty($lap->Calories)) {
             $this->Container->ActivityData->EnergyConsumption += (int) $lap->Calories;
@@ -163,7 +163,7 @@ class TcxActivity extends AbstractSingleParser implements PauseDetectionCapableP
         );
     }
 
-    protected function parseTrackpoints(SimpleXMLElement &$trackPoints)
+    protected function parseTrackpoints(SimpleXMLElement &$trackPoints): void
     {
         $this->LastPoint = 0;
 
@@ -189,7 +189,7 @@ class TcxActivity extends AbstractSingleParser implements PauseDetectionCapableP
     /**
      * @phpstan-impure This method mutates $this->LastPoint (among other properties).
      */
-    protected function parseTrackpoint(SimpleXMLElement &$trackPoint)
+    protected function parseTrackpoint(SimpleXMLElement &$trackPoint): void
     {
         if ($this->DistancesAreEmpty) {
             $trackPoint->addChild('DistanceMeters', (string) (1000 * $this->distanceToTrackpoint($trackPoint)));
@@ -277,7 +277,7 @@ class TcxActivity extends AbstractSingleParser implements PauseDetectionCapableP
         $this->parseExtensionValues($trackPoint);
     }
 
-    protected function parseExtensionValues(SimpleXMLElement &$point)
+    protected function parseExtensionValues(SimpleXMLElement &$point): void
     {
         $power = null;
         $rpm = null;
@@ -328,7 +328,7 @@ class TcxActivity extends AbstractSingleParser implements PauseDetectionCapableP
         }
     }
 
-    protected function distanceToTrackpoint(SimpleXMLElement &$trackPoint)
+    protected function distanceToTrackpoint(SimpleXMLElement &$trackPoint): float
     {
         if ($this->Container->ContinuousData->Distance === []) {
             return empty($trackPoint->Position) ? 0.0 : 0.001;

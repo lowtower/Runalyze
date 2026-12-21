@@ -116,7 +116,7 @@ class Calculator
 
         $oldData = array_values(array_filter(
             $this->Object->data(),
-            static fn ($value): bool => $value !== null && $value != 0
+            static fn (float|int|string|null $value): bool => $value !== null && $value != 0
         ));
 
         if ($oldData === []) {

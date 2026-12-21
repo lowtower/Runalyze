@@ -13,7 +13,7 @@ abstract class AbstractEnergyCostAlgorithm implements AlgorithmInterface
      */
     public const TIME_ADJUSTMENT_EXPONENT = 0.83;
 
-    abstract public function getEnergyCost(float $gradientInPercent);
+    abstract public function getEnergyCost(float $gradientInPercent): float;
 
     public function getTimeFactor(float $gradientInPercent): float
     {

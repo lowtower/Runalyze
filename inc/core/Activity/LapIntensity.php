@@ -99,6 +99,7 @@ class LapIntensity extends AbstractEnum
 
     /**
      * Get all LapIntensity.
+     * @return list<self>
      */
     public static function getAll(): array
     {

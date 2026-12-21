@@ -22,6 +22,9 @@ class SelectFile extends Select
      */
     protected bool $AllowUppercaseVariants = true;
 
+    /**
+     * @param array<string, mixed> $options
+     */
     public function __construct(string $default, array $options = [])
     {
         $options = array_merge(
@@ -38,6 +41,7 @@ class SelectFile extends Select
 
     /**
      * Allowed file extensions
+     * @return array<int, string>
      */
     public function extensions(): array
     {
@@ -80,6 +84,9 @@ class SelectFile extends Select
         return in_array($extension, $this->Options['extensions']);
     }
 
+    /**
+     * @return array<string, string>
+     */
     public function options(): array
     {
         $Options = [];

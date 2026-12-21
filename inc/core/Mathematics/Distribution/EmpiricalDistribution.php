@@ -11,10 +11,13 @@ namespace Runalyze\Mathematics\Distribution;
  */
 class EmpiricalDistribution extends AbstractDistribution
 {
+    /**
+     * @var array<int|string, float|int>
+     */
     protected array $Histogram;
 
     /**
-     * @param array $data array of data points
+     * @param array<int|string, float|int|string|null> $data array of data points
      * @param bool $dataIsAlreadyTheHistogram if enabled $data is used as histogram ['value' => 'num', ...]
      */
     public function __construct(array $data, bool $dataIsAlreadyTheHistogram = false)
@@ -26,6 +29,9 @@ class EmpiricalDistribution extends AbstractDistribution
         }
     }
 
+    /**
+     * @return array<int|string, float|int>
+     */
     public function histogram(): array
     {
         return $this->Histogram;

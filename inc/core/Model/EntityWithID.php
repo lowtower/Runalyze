@@ -24,6 +24,7 @@ abstract class EntityWithID extends Entity
 
     /**
      * Construct
+     * @param array<string, mixed> $data
      */
     public function __construct(array $data = [])
     {
@@ -50,7 +51,7 @@ abstract class EntityWithID extends Entity
     /**
      * Use this method only if you know what you're doing!
      */
-    public function setID(int $id)
+    public function setID(int $id): void
     {
         $this->ID = $id;
     }

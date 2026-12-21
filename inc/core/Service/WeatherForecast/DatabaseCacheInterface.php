@@ -13,5 +13,5 @@ interface DatabaseCacheInterface
      */
     public function getCachedWeatherDataFor(Location $location, int $timeTolerance): ?WeatherData;
 
-    public function cacheWeatherData(WeatherData $data, Location $location);
+    public function cacheWeatherData(WeatherData $data, Location $location): void;
 }

@@ -8,14 +8,14 @@ use SimpleXMLElement;
 
 class Slf4 extends Slf3
 {
-    protected function checkThatXmlIsValid()
+    protected function checkThatXmlIsValid(): void
     {
         if (! property_exists($this->Xml, 'Entries')) {
             throw new UnsupportedFileException('Given XML object is not from Sigma. &lt;Entries&gt;-tag could not be located.');
         }
     }
 
-    protected function parseGeneralValues()
+    protected function parseGeneralValues(): void
     {
         $this->Container->Metadata->setTimestampAndTimezoneOffsetWithUtcFixFrom((string) $this->Xml->GeneralInformation->startDate);
         $this->Container->Metadata->setCreator('Sigma', $this->findCreator());
@@ -24,7 +24,7 @@ class Slf4 extends Slf3
         $this->Container->ActivityData->EnergyConsumption = (int) $this->Xml->GeneralInformation->calories;
     }
 
-    protected function parseLogEntries()
+    protected function parseLogEntries(): void
     {
         if (! isset($this->Xml->Entries->Entry)) {
             if ($this->Xml->GeneralInformation->trainingTime) {
@@ -42,7 +42,7 @@ class Slf4 extends Slf3
         }
     }
 
-    protected function parseLogEntry(SimpleXMLElement $log)
+    protected function parseLogEntry(SimpleXMLElement $log): void
     {
         $log = $log->attributes();
 
@@ -55,7 +55,7 @@ class Slf4 extends Slf3
         $this->Container->ContinuousData->HeartRate[] = (! empty($log['heartrate'])) ? round((float) $log['heartrate']) : null;
     }
 
-    protected function parseLaps()
+    protected function parseLaps(): void
     {
         if (! empty($this->Xml->Markers)) {
             $readEnergyConsumption = $this->Container->ActivityData->EnergyConsumption === null;
@@ -66,7 +66,7 @@ class Slf4 extends Slf3
         }
     }
 
-    protected function parseLap(SimpleXMLElement $lap, $readEnergyConsumption = true)
+    protected function parseLap(SimpleXMLElement $lap, bool $readEnergyConsumption = true): void
     {
         $lap = $lap->attributes();
 

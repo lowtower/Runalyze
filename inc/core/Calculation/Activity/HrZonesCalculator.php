@@ -34,6 +34,10 @@ class HrZonesCalculator
 
     private string $sourceHint = '';
 
+    /**
+     * @param array<int, float|int|string|null>|null $activityZoneBounds
+     * @param array<int, string>|null $sportZoneBounds
+     */
     public function __construct(
         protected ?array $activityZoneBounds,
         protected ?array $sportZoneBounds
@@ -48,6 +52,7 @@ class HrZonesCalculator
      * @param int $minHr the minimal HR of this activity
      * @param int $maxHr the max HR of this activity
      * @param int $hrMaxUser the maximal users HR (not the max of this activity)
+     * @return array<int, array{hr: int, t?: string, c?: string}>
      */
     public function getZones(int $minHr, int $maxHr, int $hrMaxUser): array
     {

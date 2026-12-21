@@ -20,7 +20,7 @@ class MetadataMerger implements MergerInterface
         $this->mergeEquipment();
     }
 
-    protected function mergeTimestamp()
+    protected function mergeTimestamp(): void
     {
         if ($this->ResultingMetadata->getTimestamp() === null) {
             $this->ResultingMetadata->setTimestamp(
@@ -30,7 +30,7 @@ class MetadataMerger implements MergerInterface
         }
     }
 
-    protected function mergeSportDetails()
+    protected function mergeSportDetails(): void
     {
         if ($this->ResultingMetadata->getSportName() === '') {
             $this->ResultingMetadata->setSportName($this->MetadataToMerge->getSportName());
@@ -45,7 +45,7 @@ class MetadataMerger implements MergerInterface
         }
     }
 
-    protected function mergeDeviceDetails()
+    protected function mergeDeviceDetails(): void
     {
         if ($this->ResultingMetadata->getCreator() === '') {
             $this->ResultingMetadata->setCreator($this->MetadataToMerge->getCreator());
@@ -60,7 +60,7 @@ class MetadataMerger implements MergerInterface
         }
     }
 
-    protected function mergeDescriptions()
+    protected function mergeDescriptions(): void
     {
         if ($this->ResultingMetadata->getDescription() === '') {
             $this->ResultingMetadata->setDescription($this->MetadataToMerge->getDescription());
@@ -75,7 +75,7 @@ class MetadataMerger implements MergerInterface
         }
     }
 
-    protected function mergeEquipment()
+    protected function mergeEquipment(): void
     {
         foreach ($this->MetadataToMerge->getEquipmentNames() as $name) {
             $this->ResultingMetadata->addEquipment($name);

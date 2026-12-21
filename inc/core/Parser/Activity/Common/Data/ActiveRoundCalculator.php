@@ -17,6 +17,9 @@ use Runalyze\Parser\Activity\Common\Data\Round\RoundCollection;
  */
 class ActiveRoundCalculator
 {
+    /**
+     * @var array<int, bool>
+     */
     protected array $activeIdx;
 
     public function __construct(
@@ -51,7 +54,7 @@ class ActiveRoundCalculator
      * 974                  2       946,02
      * ...
      */
-    protected function init(RoundCollection $rounds)
+    protected function init(RoundCollection $rounds): void
     {
         $time = $this->continuousData->Time;
         $len = count($time);

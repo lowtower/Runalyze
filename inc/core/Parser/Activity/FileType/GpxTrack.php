@@ -60,7 +60,7 @@ class GpxTrack extends AbstractSingleParser
         $this->Xml = $track;
     }
 
-    protected function checkThatActivityXmlIsValid(SimpleXMLElement $track)
+    protected function checkThatActivityXmlIsValid(SimpleXMLElement $track): void
     {
         if (! property_exists($track, 'trkseg')) {
             throw new UnsupportedFileException('Given XML object does not contain any track. &lt;trkseg&gt;-tag could not be located.');
@@ -87,7 +87,7 @@ class GpxTrack extends AbstractSingleParser
         $this->parseTrack();
     }
 
-    protected function parseGeneralValues()
+    protected function parseGeneralValues(): void
     {
         $this->Container->Metadata->setTimestampAndTimezoneOffsetWithUtcFixFrom((string) $this->Xml->trkseg->trkpt[0]->time);
 
@@ -96,7 +96,7 @@ class GpxTrack extends AbstractSingleParser
         }
     }
 
-    protected function guessLimitForPauses()
+    protected function guessLimitForPauses(): void
     {
         $totalPoints = 0;
         $totalTime = 0;
@@ -111,7 +111,7 @@ class GpxTrack extends AbstractSingleParser
         $this->LimitForPauses = (int) round(self::$PAUSE_FACTOR_FROM_AVERAGE_INTERVAL * $totalTime / $totalPoints);
     }
 
-    protected function parseTrack()
+    protected function parseTrack(): void
     {
         $i = 0;
         $j = 0;
@@ -136,7 +136,7 @@ class GpxTrack extends AbstractSingleParser
         $this->parseSpoQExtension();
     }
 
-    protected function parseTrackPoint(SimpleXMLElement $point)
+    protected function parseTrackPoint(SimpleXMLElement $point): void
     {
         if ($this->LastTimestamp == 0) {
             $this->LastTimestamp = strtotime((string) $point->time);
@@ -282,7 +282,7 @@ class GpxTrack extends AbstractSingleParser
         return $childNodes;
     }
 
-    protected function parseSpoQExtension()
+    protected function parseSpoQExtension(): void
     {
         if ($this->ExtensionXml !== null && $this->ExtensionXml->children('st', true)->count() > 0) {
             $activity = $this->ExtensionXml->children('st', true)

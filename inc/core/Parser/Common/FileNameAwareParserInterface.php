@@ -8,5 +8,5 @@ use Runalyze\Parser\Activity\Common\ParserInterface;
 
 interface FileNameAwareParserInterface extends ParserInterface
 {
-    public function setFileName(string $file);
+    public function setFileName(string $file): void;
 }

@@ -15,6 +15,9 @@ class Select extends \Runalyze\Parameter
 {
     protected bool $UseFallback = true;
 
+    /**
+     * @param array<string, mixed> $options
+     */
     public function __construct(
         protected string $Default,
         array $options = []
@@ -56,6 +59,9 @@ class Select extends \Runalyze\Parameter
         return $this->Options['options'][$this->value()];
     }
 
+    /**
+     * @return array<int|string, string>
+     */
     public function options(): array
     {
         return $this->Options['options'];
