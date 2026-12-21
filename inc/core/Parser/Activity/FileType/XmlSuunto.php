@@ -207,7 +207,9 @@ class XmlSuunto extends AbstractSingleParser implements FileContentAwareParserIn
             $this->parseSamplesFrom($this->Xml->samples->sample);
         }
 
-        if (min($this->Container->ContinuousData->Altitude) > 0) {
+        $altitudes = $this->Container->ContinuousData->Altitude;
+
+        if ($altitudes !== [] && min($altitudes) > 0) {
             $this->Container->ContinuousData->IsAltitudeDataBarometric = true;
         }
     }

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Runalyze\Parser\Common;
 
 use Runalyze\Import\Exception\UnsupportedFileException;
@@ -33,7 +35,7 @@ abstract class AbstractShellBasedFileTypeConverter implements FileTypeConverterI
 
         try {
             $this->checkFirstLineOfOutput(
-                stream_get_line($handle, 4096, PHP_EOL)
+                (string) stream_get_line($handle, 4096, PHP_EOL)
             );
         } catch (\Exception $exception) {
             unlink($outputFile);

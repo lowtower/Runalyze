@@ -24,11 +24,13 @@ trait LineByLineParserTrait
             throw new \RuntimeException('Line-by-line parser must implement parseLine($line)');
         }
 
-        $this->Handle = @fopen($this->FileName, 'r');
+        $handle = @fopen($this->FileName, 'r');
 
-        if ($this->Handle === false) {
+        if ($handle === false) {
             throw new ParserException(sprintf('File "%s" can\'t be opened for reading.', $this->FileName));
         }
+
+        $this->Handle = $handle;
 
         while (($line = stream_get_line($this->Handle, 4096, PHP_EOL)) !== false && ! feof($this->Handle)) {
             $this->parseLine($line);

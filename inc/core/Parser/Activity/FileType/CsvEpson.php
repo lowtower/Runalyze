@@ -115,9 +115,11 @@ class CsvEpson extends AbstractSingleParser implements FileContentAwareParserInt
                 $this->TmpData = [];
             }
 
+            $timestamp = (int) strtotime($startDay . ' ' . $startTime . ' UTC');
+
             $this->Container->Metadata->setTimestamp(
-                strtotime($startDay . ' ' . $startTime . ' UTC'),
-                (int) round((strtotime($startDay . ' ' . $startTime . ' UTC') - strtotime($startDay . ' ' . $startTime)) / 60)
+                $timestamp,
+                (int) round(($timestamp - (int) strtotime($startDay . ' ' . $startTime)) / 60)
             );
         }
     }
@@ -223,7 +225,7 @@ class CsvEpson extends AbstractSingleParser implements FileContentAwareParserInt
             $values = explode(',', $line);
 
             $this->Container->Rounds->add(
-                new Round((float) $values[$this->TmpData[1]] / 1000, (float) $values[$this->TmpData[0]])
+                new Round((float) $values[(int) $this->TmpData[1]] / 1000, (float) $values[(int) $this->TmpData[0]])
             );
         }
     }
@@ -283,7 +285,7 @@ class CsvEpson extends AbstractSingleParser implements FileContentAwareParserInt
     }
 
     /**
-     * @param array<string, array<int, float|int|string|null>> $newArrays
+     * @param array<string, array<int, float|int|numeric-string|null>> $newArrays
      */
     protected function useNewArrays(array $newArrays): void
     {
