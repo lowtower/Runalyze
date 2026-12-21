@@ -7,9 +7,9 @@
 
 namespace Runalyze;
 
-use DateTime;
+use DateTimeImmutable;
 use DateTimeZone;
-use Runalyze\Parameter\Application\Timezone as TimezoneEnum;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\TimezoneChoices;
 use Runalyze\Util\InterfaceChoosable;
 
 /**
@@ -26,63 +26,14 @@ class Timezone implements InterfaceChoosable
     }
 
     /**
-     * Get list of timezones for showing up a list (with identifier as key)
-     * @return array [id => pretty string], internal id's from enum und strings with offset
+     * @return array<int, string>
      */
     public static function listTimezones(): array
     {
-        $timezones = [];
-        $timezoneList = TimezoneEnum::getMapping();
-        foreach ($timezoneList as $key => $timezone) {
-            $timezones[$key] = $timezone;
-        }
-
-        $timezoneList = array_flip($timezoneList);
-
-        $currentTime = new DateTime();
-        $timezone_offsets = [];
-        foreach ($timezones as $timezone) {
-            try {
-                $timezone_offsets[new DateTimeZone($timezone)->getOffset($currentTime)][] = $timezone;
-            } catch (\Exception) {
-                // Invalid time zone
-            }
-        }
-
-        ksort($timezone_offsets);
-
-        return self::listPrettyTimezones($timezone_offsets, $timezoneList);
+        return TimezoneChoices::at(new DateTimeImmutable());
     }
 
-    /**
-     * @param array<int, non-empty-list> $timezoneOffsets [offset => [timezone_id_1, timezone_id_2, ...]]
-     * @param int[]|string[] $timezoneEnum [timezone_id => enum]
-     * @return array [timezone_id => "(UTC+XX:XX) Timezone/Name - HH:MM"]
-     */
-    private static function listPrettyTimezones(array $timezoneOffsets, array $timezoneEnum): array
-    {
-        $timezoneList = [];
-        foreach ($timezoneOffsets as $offset => $timezones) {
-            foreach ($timezones as $timezone) {
-                $offsetPrefix = $offset < 0 ? '-' : '+';
-                $offsetFormatted = gmdate('H:i', abs($offset));
-
-                $prettyOffset = 'UTC' . $offsetPrefix . $offsetFormatted;
-
-                $currentTime = new DateTime('', new DateTimeZone($timezone))->format('g:i A');
-                $timezoneId = \Runalyze\Parameter\Application\Timezone::{strtoupper($timezoneEnum[$timezone])};
-                $timezoneList[$timezoneId] = '(' . $prettyOffset . ') ' . str_replace('_', '', $timezone) . ' - ' . $currentTime;
-            }
-        }
-
-        return $timezoneList;
-    }
-
-    /**
-     * Check if TimezoneName is valid
-     * @param string $timezone
-     */
-    public static function isValidTimezone($timezone): bool
+    public static function isValidTimezone(string $timezone): bool
     {
         try {
             new DateTimeZone($timezone);
