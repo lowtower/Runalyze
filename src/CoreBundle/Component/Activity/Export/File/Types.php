@@ -13,6 +13,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * Enum for export file types and their internal ids
  *
  * @author Hannes Christiansen
+ *
+ * @extends AbstractEnum<int>
  */
 final class Types extends AbstractEnum
 {

@@ -9,6 +9,9 @@ use Runalyze\Common\Enum\AbstractEnumFactoryTrait;
 
 class DistanceEnum extends AbstractEnum
 {
+    /**
+     * @use AbstractEnumFactoryTrait<AbstractDistanceUnit>
+     */
     use AbstractEnumFactoryTrait;
 
     public const int KILOMETER = 0;

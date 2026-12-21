@@ -17,6 +17,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  *
  * @author Hannes Christiansen
  * @package Runalyze\Dataset
+ *
+ * @extends AbstractEnum<int>
  */
 final class Keys extends AbstractEnum
 {

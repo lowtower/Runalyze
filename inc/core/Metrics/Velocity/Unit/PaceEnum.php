@@ -8,6 +8,9 @@ use Runalyze\Util\InterfaceChoosable;
 
 class PaceEnum extends AbstractEnum implements InterfaceChoosable
 {
+    /**
+     * @use AbstractEnumFactoryTrait<AbstractPaceUnit>
+     */
     use AbstractEnumFactoryTrait;
 
     public const int SECONDS_PER_KILOMETER = 0;

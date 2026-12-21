@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Runalyze\Bundle\CoreBundle\Validator\Constraints;
 
 use Runalyze\Parameter\Application\Timezone;
@@ -10,7 +12,7 @@ class IsValidTimezoneValidator extends ConstraintValidator
 {
     public function validate(mixed $value, Constraint $constraint): void
     {
-        if (! Timezone::isValidValue($value)) {
+        if (! is_int($value) || ! Timezone::isValidValue($value)) {
             if (! $constraint instanceof IsValidTimezone) {
                 throw new \InvalidArgumentException('Expected constraint of type IsValidTimezone.');
             }
