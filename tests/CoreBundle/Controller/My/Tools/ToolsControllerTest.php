@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Controller\My\Tools;
 
+use DateTimeImmutable;
 use InvalidArgumentException;
 use Runalyze\Bundle\CoreBundle\Component\Tool\DatabaseCleanup\EquipmentStatisticsUpdater;
 use Runalyze\Bundle\CoreBundle\Component\Tool\DatabaseCleanup\JobGeneral;
@@ -70,7 +71,7 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
     {
         $activity = new Training()
             ->setSport($sport)
-            ->setTime(mktime(12, 0, 0, 6, 15, $year))
+            ->setTime(new DateTimeImmutable($year . '-06-15 12:00')->getTimestamp())
             ->setS(3600.0)
             ->setDistance(10.0)
             ->setAccount($this->Account);
@@ -328,7 +329,7 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertJsonStringEqualsJsonString(
             json_encode([
                 'status' => 'There was a problem.',
-            ]),
+            ], JSON_THROW_ON_ERROR),
             (string) $client->getResponse()
                 ->getContent()
         );
@@ -364,7 +365,7 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
     public function testPeriodSelectorOffersYearsAndEntirePeriodForActivityHistory(string $route, string $selector): void
     {
         $year = (int) date('Y') - 2;
-        $activity = $this->getActivityForDefaultAccount(mktime(12, 0, 0, 6, 15, $year));
+        $activity = $this->getActivityForDefaultAccount(new DateTimeImmutable($year . '-06-15 12:00')->getTimestamp());
         $this->getEntityManager()->persist($activity);
         $this->getEntityManager()->flush();
         self::getContainer()->get(ConfigurationUpdater::class)->updateStartTime($this->Account, $activity->getTime());
@@ -436,7 +437,7 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertJsonStringEqualsJsonString(
             json_encode([
                 'status' => 'There was a problem.',
-            ]),
+            ], JSON_THROW_ON_ERROR),
             (string) $client->getResponse()
                 ->getContent()
         );

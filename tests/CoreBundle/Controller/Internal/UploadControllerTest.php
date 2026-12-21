@@ -50,7 +50,7 @@ final class UploadControllerTest extends AbstractFixturesAwareWebTestCase
             $this->isSuccessful($this->Client->getResponse());
             $this->assertSame([
                 'error' => 'No file given.',
-            ], json_decode($this->Client->getResponse()->getContent(), true));
+            ], json_decode((string) $this->Client->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR));
             $this->assertFileExists($sourcePath);
         } finally {
             new Filesystem()->remove($sourcePath);
@@ -74,7 +74,7 @@ final class UploadControllerTest extends AbstractFixturesAwareWebTestCase
             [
                 'error' => 'No file given.',
             ],
-            json_decode($this->Client->getResponse()->getContent(), true)
+            json_decode((string) $this->Client->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR)
         );
     }
 
@@ -114,7 +114,7 @@ final class UploadControllerTest extends AbstractFixturesAwareWebTestCase
                 [
                     'success' => true,
                 ],
-                json_decode($this->Client->getResponse()->getContent(), true)
+                json_decode((string) $this->Client->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR)
             );
             $this->assertFileExists($targetPath);
             $this->assertSame('fake activity data', file_get_contents($targetPath));
@@ -235,7 +235,7 @@ final class UploadControllerTest extends AbstractFixturesAwareWebTestCase
                 [
                     'error' => 'The given file name is not valid UTF-8 and could not be normalized.',
                 ],
-                json_decode($this->Client->getResponse()->getContent(), true)
+                json_decode((string) $this->Client->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR)
             );
         } finally {
             if (file_exists($sourcePath)) {

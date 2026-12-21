@@ -193,7 +193,7 @@ final class MeteostatNetStrategyTest extends \PHPUnit\Framework\TestCase
                         'temp' => 12.0,
                     ],
                 ],
-            ])),
+            ], JSON_THROW_ON_ERROR)),
         ]);
 
         $logger = $this->createStub(LoggerInterface::class);

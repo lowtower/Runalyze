@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Controller\My;
 
+use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
@@ -83,8 +84,8 @@ final class SearchControllerTest extends AbstractFixturesAwareWebTestCase
         $sport = $entityManager->getRepository(Sport::class)->findRunningFor($this->Account, returnNull: true);
         $this->assertInstanceOf(Sport::class, $sport);
 
-        $otherActivity = $this->getActivityForDefaultAccount(gmmktime(12, 0, 0, 6, 15, 2019));
-        $firstActivity = $this->getActivityForDefaultAccount(gmmktime(12, 0, 0, 6, 15, 2020))
+        $otherActivity = $this->getActivityForDefaultAccount(new DateTimeImmutable('2019-06-15 12:00 UTC')->getTimestamp());
+        $firstActivity = $this->getActivityForDefaultAccount(new DateTimeImmutable('2020-06-15 12:00 UTC')->getTimestamp())
             ->setAccount($this->Account)
             ->setSport($sport);
 
@@ -150,10 +151,10 @@ final class SearchControllerTest extends AbstractFixturesAwareWebTestCase
             $training = 'INSERT INTO `' . $this->databasePrefix . 'training`
                 (`accountid`, `sportid`, `time`, `s`, `distance`) VALUES (?, ?, ?, ?, 5)';
             foreach ([1500, 1500, 1800] as $i => $seconds) {
-                $db->executeStatement($training, [$accountId, $sportId, gmmktime(12, 0, $i, 6, 1, 2025), $seconds]);
+                $db->executeStatement($training, [$accountId, $sportId, new DateTimeImmutable('2025-06-01 12:00:0' . $i . ' UTC')->getTimestamp(), $seconds]);
             }
 
-            $db->executeStatement($training, [$otherAccount->getId(), $otherSportId, gmmktime(12, 0, 3, 6, 1, 2025), 1500]);
+            $db->executeStatement($training, [$otherAccount->getId(), $otherSportId, new DateTimeImmutable('2025-06-01 12:00:03 UTC')->getTimestamp(), 1500]);
 
             $this->loginClient($this->Client, $this->Account, 'default');
             $crawler = $this->Client->request(
@@ -230,7 +231,7 @@ final class SearchControllerTest extends AbstractFixturesAwareWebTestCase
             try {
                 $title = 'Cold search ' . uniqid('', true);
                 $statement = 'INSERT INTO `' . $prefix . 'training` (`accountid`, `sportid`, `time`, `s`, `distance`, `title`) VALUES (?, ?, ?, 1500, 5, ?)';
-                $time = gmmktime(12, 0, 0, 6, 1, 2025);
+                $time = new DateTimeImmutable('2025-06-01 12:00 UTC')->getTimestamp();
                 $db->executeStatement($statement, [$account->getId(), 765432, $time, $title]);
                 $db->executeStatement($statement, [0, 765432, $time, $title]);
 

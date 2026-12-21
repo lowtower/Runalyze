@@ -357,7 +357,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         }
 
         $entityManager->flush();
-        $id = $plugin->getId();
+        $id = (int) $plugin->getId();
         $display = '/my/plugin/' . $id;
         $config = '/call/call.Plugin.config.php?id=' . $id;
         $settings = $entityManager->getRepository(PluginConf::class);
@@ -614,24 +614,23 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertInstanceOf(Sport::class, $otherSport);
 
         $year = (int) gmdate('Y');
-        $activities = [];
-        foreach ([
-            ['longer_fast', $account, $running, $year . '-01-05', 10.0, 2400],
-            ['shorter_fast', $account, $running, $year . '-01-06', 5.0, 1200],
-            ['longest', $account, $running, $year . '-01-07', 18.0, 7200],
-            ['duration_only', $account, $running, $year . '-01-08', 0.0, 1800],
-            ['cycling', $account, $cycling, $year . '-01-09', 50.0, 6000],
-            ['previous_year', $account, $running, ($year - 1) . '-12-31', 40.0, 7200],
-            ['other_account', $otherAccount, $otherSport, $year . '-01-09', 100.0, 3600],
-        ] as [$key, $owner, $sport, $date, $distance, $duration]) {
-            $activity = new Training()
-                ->setAccount($owner)
-                ->setSport($sport)
-                ->setTime(strtotime($date . ' 12:00:00 UTC'))
-                ->setDistance($distance)
-                ->setS($duration);
+        $activities = array_map(static fn (array $row): Training => new Training()
+            ->setAccount($row[0])
+            ->setSport($row[1])
+            ->setTime(new DateTimeImmutable($row[2] . ' 12:00:00 UTC')->getTimestamp())
+            ->setDistance($row[3])
+            ->setS($row[4]), [
+                'longer_fast' => [$account, $running, $year . '-01-05', 10.0, 2400],
+                'shorter_fast' => [$account, $running, $year . '-01-06', 5.0, 1200],
+                'longest' => [$account, $running, $year . '-01-07', 18.0, 7200],
+                'duration_only' => [$account, $running, $year . '-01-08', 0.0, 1800],
+                'cycling' => [$account, $cycling, $year . '-01-09', 50.0, 6000],
+                'previous_year' => [$account, $running, ($year - 1) . '-12-31', 40.0, 7200],
+                'other_account' => [$otherAccount, $otherSport, $year . '-01-09', 100.0, 3600],
+            ]);
+
+        foreach ($activities as $activity) {
             $entityManager->persist($activity);
-            $activities[$key] = $activity;
         }
 
         $entityManager->flush();
@@ -773,7 +772,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         }
 
         $entityManager->flush();
-        $id = $plugin->getId();
+        $id = (int) $plugin->getId();
         $this->loginClient($this->Client, $account, 'default');
         $dashboard = $this->Client->request('GET', '/dashboard?pluginid=' . $id . '&jahr=2025');
         $this->assertStatusCode(200, $this->Client);
@@ -877,7 +876,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
 
         $entityManager->flush();
 
-        $id = $plugin->getId();
+        $id = (int) $plugin->getId();
         $this->loginClient($this->Client, $account, 'default');
         $dashboard = $this->Client->request('GET', '/dashboard?pluginid=' . $id . '&jahr=2025');
         $this->assertStatusCode(200, $this->Client);
@@ -1030,7 +1029,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
 
         $entityManager->flush();
 
-        $id = $plugin->getId();
+        $id = (int) $plugin->getId();
         $this->loginClient($this->Client, $account, 'default');
         $dashboard = $this->Client->request('GET', '/dashboard?pluginid=' . $id . '&jahr=2025&sport=' . $running->getId());
         $this->assertStatusCode(200, $this->Client);
@@ -1232,7 +1231,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $entityManager->persist(new PluginConf()->setPlugin($plugin)->setConfig('equipment_type')->setValue($typeId));
         $entityManager->flush();
 
-        $id = $plugin->getId();
+        $id = (int) $plugin->getId();
         $this->loginClient($this->Client, $account, 'default');
         $dashboard = $this->Client->request('GET', '/dashboard?pluginid=' . $id . '&jahr=2025&sport=' . $running->getId());
         $this->assertStatusCode(200, $this->Client);
@@ -1423,7 +1422,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         }
 
         $entityManager->flush();
-        $id = $plugin->getId();
+        $id = (int) $plugin->getId();
         $this->loginClient($this->Client, $account, 'default');
         $url = '/my/plugin/' . $id;
         $overview = $this->Client->xmlHttpRequest('GET', $url);
@@ -1524,7 +1523,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $cycling = $sports->findInternalIdFor(SportProfile::CYCLING, $account);
         $foreignRunning = $sports->findInternalIdFor(SportProfile::RUNNING, $other);
         $plugin = $entityManager->getRepository(Plugin::class)->findForAccountAndKey($account, 'RunalyzePluginStat_Wettkampf');
-        $id = $plugin->getId();
+        $id = (int) $plugin->getId();
         $activities = [];
         foreach ([
             [$account, $running, '2025-02-09', 10.0, 3200.0, 'Spring <race>'],
@@ -1971,7 +1970,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
                 'key' => 'RunalyzePluginStat_Trainingszeiten',
             ]);
             Assert::assertInstanceOf(Plugin::class, $plugin);
-            $id = $plugin->getId();
+            $id = (int) $plugin->getId();
             $url = '/call/call.Plugin.config.php?id=' . $id;
 
             $page = $client->xmlHttpRequest('GET', $url);

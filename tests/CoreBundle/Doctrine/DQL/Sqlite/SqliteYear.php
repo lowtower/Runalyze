@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Runalyze\Bundle\CoreBundle\Tests\Doctrine\DQL\Sqlite;
 
 use Doctrine\ORM\Query\AST\Functions\FunctionNode;
@@ -9,7 +11,7 @@ use Doctrine\ORM\Query\SqlWalker;
 
 final class SqliteYear extends FunctionNode
 {
-    private Node $expression;
+    private Node|string $expression;
 
     public function parse(Parser $parser): void
     {
@@ -22,6 +24,6 @@ final class SqliteYear extends FunctionNode
 
     public function getSql(SqlWalker $sqlWalker): string
     {
-        return "CAST(strftime('%Y', datetime(" . $this->expression->dispatch($sqlWalker) . ", 'unixepoch')) AS INTEGER)";
+        return "CAST(strftime('%Y', datetime(" . $sqlWalker->walkArithmeticPrimary($this->expression) . ", 'unixepoch')) AS INTEGER)";
     }
 }

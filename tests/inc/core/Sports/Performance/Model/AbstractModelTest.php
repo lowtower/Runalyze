@@ -36,7 +36,7 @@ final class AbstractModel_MockTesterEmpty extends AbstractModel
 {
     protected function calculateArrays(): void
     {
-        for ($i = $this->Range['from']; $i <= $this->Range['to']; ++$i) {
+        foreach (range($this->Range['from'] ?? 0, $this->Range['to'] ?? 0) as $i) {
             $this->Fitness[$i] = 0;
             $this->Fatigue[$i] = 0;
             $this->Performance[$i] = 0;

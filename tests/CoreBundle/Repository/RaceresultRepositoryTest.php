@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Repository;
 
+use DateTimeImmutable;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Raceresult;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
@@ -224,7 +225,7 @@ final class RaceresultRepositoryTest extends AbstractRepositoryTestCase
 
     public function testSingleRace(): void
     {
-        $raceActivity = $this->getActivityForDefaultAccount(mktime(3, 14, 15, 9, 26, 2016), 2400, 10.0);
+        $raceActivity = $this->getActivityForDefaultAccount(new DateTimeImmutable('2016-09-26 03:14:15')->getTimestamp(), 2400, 10.0);
         $race = $this->insertRace('Awesome pirace', $raceActivity);
 
         $this->assertNull($this->RaceresultRepository->findForAccount($race->getActivity()->getId(), $this->Account->getId() + 1));
@@ -240,7 +241,7 @@ final class RaceresultRepositoryTest extends AbstractRepositoryTestCase
         $races = $this->RaceresultRepository->findForSportAndYear($this->Account, $this->getDefaultAccountsRunningSport(), 2016);
 
         $this->assertCount(1, $races);
-        $this->assertEquals(mktime(3, 14, 15, 9, 26, 2016), $races[0]['time']);
+        $this->assertEquals(new DateTimeImmutable('2016-09-26 03:14:15')->getTimestamp(), $races[0]['time']);
         $this->assertEquals('10', $races[0][0]['officialDistance']);
         $this->assertEquals('Awesome pirace', $races[0][0]['name']);
         $this->assertFalse($this->getContainer()->get(\Runalyze\Bundle\CoreBundle\Services\Recalculation\RecalculationManager::class)->isTaskScheduled($this->Account, VO2maxCorrectionFactorCalculation::class));

@@ -358,7 +358,7 @@ final class AccountControllerTest extends AbstractFixturesAwareWebTestCase
     public function testTrustedProxySharesEachLimitAcrossLocalesAndIpv6AddressesWithinOneNetwork(): void
     {
         $trustedProxies = Request::getTrustedProxies();
-        $trustedHeaders = Request::getTrustedHeaderSet();
+        $trustedHeaders = Request::getTrustedHeaderSet() & 0b111111;
         self::getContainer()->get('app.cache.registration')->clear();
         $this->Client->setServerParameter('REMOTE_ADDR', '192.0.2.1');
         Request::setTrustedProxies(['192.0.2.1'], Request::HEADER_X_FORWARDED_FOR);

@@ -105,7 +105,7 @@ class AccountRepository extends ServiceEntityRepository implements UserLoaderInt
      * @throws NoResultException
      * @throws NonUniqueResultException
      */
-    public function getAmountOfActivatedUsers(bool $cache = true): bool|float|int|string|null
+    public function getAmountOfActivatedUsers(bool $cache = true): int
     {
         $query = $this->createQueryBuilder('u')
             ->select('COUNT(u.id)')
@@ -118,7 +118,7 @@ class AccountRepository extends ServiceEntityRepository implements UserLoaderInt
             $query->disableResultCache();
         }
 
-        return $query->getSingleScalarResult();
+        return (int) $query->getSingleScalarResult();
     }
 
     /**

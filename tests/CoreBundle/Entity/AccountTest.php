@@ -250,6 +250,9 @@ final class AccountTest extends TestCase
         yield 'zero as text is a hash' => ['0', false];
     }
 
+    /**
+     * @param int<1, max> $bytes
+     */
     #[DataProvider('hashLengthsInBytes')]
     public function testGetRandomHashHasTwoHexCharactersPerByte(int $bytes): void
     {
@@ -257,7 +260,7 @@ final class AccountTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{int}>
+     * @return iterable<string, array{int<1, max>}>
      */
     public static function hashLengthsInBytes(): iterable
     {
