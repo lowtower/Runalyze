@@ -677,6 +677,44 @@ final class JsonImporterTest extends KernelTestCase
         }
     }
 
+    public function testPartialBackupOnlyRemapsSportSettingsPresentInTheArchive(): void
+    {
+        $this->DB->executeStatement('DELETE FROM runalyze_conf WHERE accountid = ? AND `key` IN ("MAINSPORT", "RUNNINGSPORT")', [$this->AccountID]);
+        foreach (['MAINSPORT', 'RUNNINGSPORT'] as $key) {
+            $this->DB->executeStatement('INSERT INTO runalyze_conf (`category`, `key`, `value`, accountid) VALUES (?, ?, ?, ?)', ['general', $key, '987654', $this->AccountID]);
+        }
+
+        $sportId = $this->insertRoundTripEntity('sport', [
+            'accountid' => $this->AccountID,
+            'name' => 'Partial backup sport',
+        ]);
+        $filename = tempnam(sys_get_temp_dir(), 'runalyze-import-');
+        $this->assertNotFalse($filename);
+
+        try {
+            $this->writeImportArchive($filename, [
+                'version=test',
+                '',
+                '{"TABLE":"runalyze_conf"}',
+                '{"1":{"key":"MAINSPORT","value":"987654"}}',
+                '',
+                '{"TABLE":"runalyze_sport"}',
+                '{"987654":{"name":"Partial backup sport"}}',
+                '',
+            ]);
+
+            $importer = new JsonImporter($filename, $this->DB, $this->AccountID, $this->Prefix, new FakeTranslator(), $this->legacyCache);
+            $importer->enableOverwritingConfig();
+            $importer->importData();
+
+            $select = 'SELECT `value` FROM runalyze_conf WHERE accountid = ? AND `key` = ?';
+            $this->assertSame((string) $sportId, $this->DB->fetchOne($select, [$this->AccountID, 'MAINSPORT']));
+            $this->assertSame('987654', $this->DB->fetchOne($select, [$this->AccountID, 'RUNNINGSPORT']));
+        } finally {
+            unlink($filename);
+        }
+    }
+
     public function testRemapsConfigurationReferencesOnlyForImportAccount(): void
     {
         $translator = new FakeTranslator();

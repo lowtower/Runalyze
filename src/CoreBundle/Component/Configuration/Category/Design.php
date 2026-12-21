@@ -7,9 +7,9 @@ namespace Runalyze\Bundle\CoreBundle\Component\Configuration\Category;
 use Runalyze\Configuration\Category\Design as LegacyDesign;
 
 /**
- * @extends AbstractCategory<LegacyDesign>
+ * @extends AbstractFormCategory<LegacyDesign>
  */
-class Design extends AbstractCategory
+class Design extends AbstractFormCategory
 {
     /**
      * @return array<string, string>

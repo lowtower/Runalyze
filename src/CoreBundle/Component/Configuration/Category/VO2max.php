@@ -7,9 +7,9 @@ namespace Runalyze\Bundle\CoreBundle\Component\Configuration\Category;
 use Runalyze\Configuration\Category\VO2max as LegacyVO2max;
 
 /**
- * @extends AbstractCategory<LegacyVO2max>
+ * @extends AbstractFormCategory<LegacyVO2max>
  */
-class VO2max extends AbstractCategory
+class VO2max extends AbstractFormCategory
 {
     /**
      * @return array<string, string>
