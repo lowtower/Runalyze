@@ -4,13 +4,13 @@ Tracking issue: [#517](https://github.com/lowtower/Runalyze/issues/517).
 
 ## Required analysis
 
-The consolidated setup uses three configurations. All share `phpstan-common.neon`. Production runs at level 7; `inc/` and tests run at level 6. Production and tests do not load a baseline; only the legacy `inc/` scope retains the existing narrowly scoped baseline of one intentional trait-contract guard.
+The consolidated setup uses three configurations. All share `phpstan-common.neon`. Production and tests run at level 7; `inc/` runs at level 6. Production and tests do not load a baseline; only the legacy `inc/` scope retains the existing narrowly scoped baseline of one intentional trait-contract guard.
 
 | Configuration | Level | Paths | Container | Baseline |
 | --- | --- | --- | --- | --- |
 | `phpstan.dist.neon` | 7 | `bin/`, `bin/console`, `config/`, `docker/worker-healthcheck.php`, `lib/`, `migrations/`, `plugins/`, `public/`, `src/` | dev | No |
 | `phpstan-inc.neon` | 6 | `inc/` | dev | Existing legacy baseline |
-| `phpstan-tests.neon` | 6 | `tests/`, `.github/scripts/` | test | No |
+| `phpstan-tests.neon` | 7 | `tests/`, `.github/scripts/` | test | No |
 
 Run all three required checks in the Docker development environment after installing Composer dependencies:
 
@@ -57,7 +57,7 @@ These runs predate the consolidation.
 
 The legacy `inc/` scope started with 718 level 6 findings, all of them missing types: 340 `missingType.iterableValue`, 311 `missingType.return`, 47 `missingType.property`, 15 `missingType.parameter` and 5 `missingType.generics`. They were resolved without new baseline entries or ignores.
 
-After the plugin and migration cleanup (#714), production had 151 level 7 findings left, nearly all of them in `src/`. They were resolved without baseline entries or ignores.
+After the plugin and migration cleanup (#714), production had 151 level 7 findings left, nearly all of them in `src/`. They were resolved without baseline entries or ignores. The tests followed with 325 level 7 findings, about a third of them timestamps from `mktime()` and `strtotime()`, which are declared as `int|false`.
 
 The migration fixes removed obsolete DBAL SQL logger calls, injected the existing climb score calculator, and added return types. Historical SQL, migration identifiers, ordering, database prefix handling and upgrade/rollback behavior must remain intact. Do not execute historical migrations merely to perform static analysis.
 
