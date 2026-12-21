@@ -107,8 +107,8 @@ abstract class AbstractDistribution
     {
         $keys = array_keys($sortedData);
 
-        $this->setStatistic(self::MIN, $keys[0]);
-        $this->setStatistic(self::MAX, end($keys));
+        $this->setStatistic(self::MIN, (float) $keys[0]);
+        $this->setStatistic(self::MAX, (float) end($keys));
     }
 
     /**
@@ -119,9 +119,10 @@ abstract class AbstractDistribution
         $sum = 0;
         $num = 0;
         $maxCount = 0;
-        $mode = 0;
+        $mode = 0.0;
 
         foreach ($sortedData as $value => $count) {
+            $value = (float) $value;
             $sum += $value * $count;
             $num += $count;
 
@@ -152,14 +153,15 @@ abstract class AbstractDistribution
         $desiredMedianIndex = $num / 2;
 
         $mean = $this->Statistic[self::MEAN];
-        $median = false;
-        $var = 0;
+        $median = null;
+        $var = 0.0;
 
         foreach ($sortedData as $value => $count) {
+            $value = (float) $value;
             $var += $count * ($value - $mean) * ($value - $mean);
             $currentQuantilesIndex += $count;
 
-            if ($median === false && $currentQuantilesIndex >= $desiredMedianIndex) {
+            if ($median === null && $currentQuantilesIndex >= $desiredMedianIndex) {
                 $median = $value;
             }
 
@@ -171,7 +173,7 @@ abstract class AbstractDistribution
             }
         }
 
-        $this->setStatistic(self::MEDIAN, $median);
+        $this->setStatistic(self::MEDIAN, (float) $median);
         $this->setStatistic(self::VARIANCE, $var / $this->Statistic[self::NUM]);
     }
 
