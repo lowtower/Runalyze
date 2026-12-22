@@ -61,7 +61,7 @@ required database migrations.
   fix branches start from `develop`, pull requests target `develop`; see the
   [branch and release workflow](docker/README.md#branch-and-release-workflow)
 - QA: PHPUnit with xdebug coverage, Rector, EasyCodingStandard (PSR-12),
-  PHPStan (level 8 for production code including `inc/`, level 7 for tests)
+  PHPStan level 8
 - Tests are grouped (`default`, `dependsOn`, `dependsOnOldDatabase`, `import`,
   `plugin`, `requiresDoctrine`, `requiresSqlite`, `requiresKernel`,
   `requiresClient`)
