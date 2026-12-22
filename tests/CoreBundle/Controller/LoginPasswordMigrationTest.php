@@ -61,15 +61,6 @@ final class LoginPasswordMigrationTest extends AbstractFixturesAwareWebTestCase
         return $managedAccount;
     }
 
-    private function reloadAccount(int $id): ?Account
-    {
-        $this->getEntityManager()
-            ->clear();
-
-        return $this->getEntityManager()
-            ->getRepository(Account::class)->find($id);
-    }
-
     private function submitLoginForm(KernelBrowser $client): void
     {
         $crawler = $client->request('GET', '/en/login');
@@ -85,7 +76,7 @@ final class LoginPasswordMigrationTest extends AbstractFixturesAwareWebTestCase
 
     public function testLoginWithLegacySha256SaltedHashMigratesStoredHash(): void
     {
-        $legacyAccount = $this->reloadAccount($this->Account->getId());
+        $legacyAccount = $this->findFresh(Account::class, $this->idOf($this->Account));
         $this->assertInstanceOf(Account::class, $legacyAccount);
 
         // assert against the persisted hash: the database, not the in-memory object,
@@ -98,7 +89,7 @@ final class LoginPasswordMigrationTest extends AbstractFixturesAwareWebTestCase
         $this->assertStatusCode(302, $this->Client);
         $this->assertSame('http://localhost/', $this->Client->getResponse()->headers->get('Location'));
 
-        $migratedAccount = $this->reloadAccount($this->Account->getId());
+        $migratedAccount = $this->findFresh(Account::class, $this->idOf($this->Account));
         $this->assertInstanceOf(Account::class, $migratedAccount);
 
         $migratedHash = $migratedAccount->getPassword();
@@ -116,7 +107,7 @@ final class LoginPasswordMigrationTest extends AbstractFixturesAwareWebTestCase
         $this->assertStatusCode(302, $this->Client);
         $this->assertSame('http://localhost/', $this->Client->getResponse()->headers->get('Location'));
 
-        $migratedAccount = $this->reloadAccount($this->Account->getId());
+        $migratedAccount = $this->findFresh(Account::class, $this->idOf($this->Account));
         $this->assertInstanceOf(Account::class, $migratedAccount);
 
         $migratedHash = $migratedAccount->getPassword();
@@ -128,7 +119,7 @@ final class LoginPasswordMigrationTest extends AbstractFixturesAwareWebTestCase
         $this->assertSame('http://localhost/', $client->getResponse()->headers->get('Location'));
 
         // no further rehash churn: the migrated hash must be stable on the second login
-        $accountAfterSecondLogin = $this->reloadAccount($this->Account->getId());
+        $accountAfterSecondLogin = $this->findFresh(Account::class, $this->idOf($this->Account));
         $this->assertInstanceOf(Account::class, $accountAfterSecondLogin);
         $this->assertSame($migratedHash, $accountAfterSecondLogin->getPassword());
     }

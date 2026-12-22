@@ -88,8 +88,8 @@ final class BackupToolControllerTest extends AbstractFixturesAwareWebTestCase
         $filesystem->mkdir($backupPath);
         $ownFilename = 'own-list-' . bin2hex(random_bytes(8)) . '.sql.gz';
         $otherFilename = 'other-list-' . bin2hex(random_bytes(8)) . '.sql.gz';
-        $ownPath = $backupPath . new FilenameHandler($this->Account->getId())->transformPublicToInternalFilename($ownFilename);
-        $otherPath = $backupPath . new FilenameHandler($this->getEmptyAccount()->getId())->transformPublicToInternalFilename($otherFilename);
+        $ownPath = $backupPath . new FilenameHandler($this->idOf($this->Account))->transformPublicToInternalFilename($ownFilename);
+        $otherPath = $backupPath . new FilenameHandler($this->idOf($this->getEmptyAccount()))->transformPublicToInternalFilename($otherFilename);
 
         try {
             $filesystem->dumpFile($ownPath, 'own backup');

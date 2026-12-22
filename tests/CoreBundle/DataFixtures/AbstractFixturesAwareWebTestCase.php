@@ -9,18 +9,22 @@ use Doctrine\ORM\EntityManager;
 use Doctrine\Persistence\ObjectManager;
 use Liip\TestFixturesBundle\Services\DatabaseToolCollection;
 use LogicException;
+use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Common\IdentifiableEntityInterface;
 use Runalyze\Bundle\CoreBundle\Entity\EquipmentType;
+use Runalyze\Bundle\CoreBundle\Entity\Plugin;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\ORM\LoadAccountData;
+use Runalyze\Model\Account\UserRole;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\BrowserKit\Cookie;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\SessionFactoryInterface;
+use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
 use Throwable;
 
@@ -41,7 +45,7 @@ abstract class AbstractFixturesAwareWebTestCase extends WebTestCase
      */
     protected ?array $FixtureClasses = null;
 
-    protected ?ObjectManager $EntityManager = null;
+    private ?ObjectManager $EntityManager = null;
 
     private string $PreviousPhpTimezone;
 
@@ -238,6 +242,23 @@ abstract class AbstractFixturesAwareWebTestCase extends WebTestCase
     }
 
     /**
+     * Requests of the test client use their own EntityManager, so this one has to forget its
+     * entities before it can see changes made by a request.
+     *
+     * @template T of object
+     * @param class-string<T> $entityClass
+     * @return T|null
+     */
+    protected function findFresh(string $entityClass, int $id): ?object
+    {
+        $this->getEntityManager()
+            ->clear();
+
+        return $this->getEntityManager()
+            ->find($entityClass, $id);
+    }
+
+    /**
      * @throws LogicException if the account has no such sport
      */
     protected function findSportOf(Account $account, int $internalSportId): Sport
@@ -249,6 +270,21 @@ abstract class AbstractFixturesAwareWebTestCase extends WebTestCase
                 'Account "%s" has no sport with internal id %d.',
                 $account->getUsername(),
                 $internalSportId
+            ));
+    }
+
+    /**
+     * @throws LogicException if the plugin is not installed for the account
+     */
+    protected function findPluginOf(Account $account, string $key): Plugin
+    {
+        return $this->getEntityManager()
+            ->getRepository(Plugin::class)
+            ->findForAccountAndKey($account, $key)
+            ?? throw new LogicException(sprintf(
+                'Account "%s" has no plugin "%s".',
+                $account->getUsername(),
+                $key
             ));
     }
 
@@ -269,6 +305,31 @@ abstract class AbstractFixturesAwareWebTestCase extends WebTestCase
             $entityClass,
             $this->idOf($this->Fixtures->getReference($referenceName, $entityClass))
         );
+    }
+
+    protected function registerUniqueAccount(
+        string $password = 'irrelevant-for-this-test',
+        int $role = UserRole::ROLE_USER,
+        bool $requiresActivation = false
+    ): Account {
+        $username = 'test_' . uniqid('', true);
+        $account = new Account(1_700_000_000)
+            ->setUsername($username)
+            ->setMail($username . '@example.test')
+            ->setRole($role);
+
+        $passwordHasher = static::getContainer()->get('security.user_password_hasher');
+        $this->assertInstanceOf(UserPasswordHasherInterface::class, $passwordHasher);
+        $account->setPassword($passwordHasher->hashPassword($account, $password));
+
+        $registration = static::getContainer()->get(Registration::class);
+        $registration->setAccount($account);
+
+        if ($requiresActivation) {
+            $registration->requireAccountActivation();
+        }
+
+        return $this->findExisting(Account::class, $this->idOf($registration->registerAccount()));
     }
 
     protected function getDefaultAccount(): Account
