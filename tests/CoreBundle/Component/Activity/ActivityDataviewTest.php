@@ -41,6 +41,18 @@ final class ActivityDataviewTest extends TestCase
         );
     }
 
+    public function testNotesAndTrainingPartnersAreEscaped(): void
+    {
+        $view = $this->context([
+            ActivityEntity::PARTNER => '<img src=x>',
+            ActivityEntity::NOTES => "<script>alert('x')</script>\nSecond line",
+        ], [])->dataview();
+
+        $this->assertSame('&lt;img src=x&gt;', $view->partner());
+        $this->assertStringEndsWith('>&lt;img src=x&gt;</a>', $view->partnerAsLinks());
+        $this->assertSame("&lt;script&gt;alert(&#039;x&#039;)&lt;/script&gt;<br />\nSecond line", $view->notes());
+    }
+
     public function testDatasetFormattingUsesTheOwnersSettingsAcrossAccounts(): void
     {
         $activity = [
