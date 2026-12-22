@@ -3,7 +3,7 @@
 [![Development CI](https://github.com/lowtower/Runalyze/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/lowtower/Runalyze/actions/workflows/ci.yml)
 [![Stable CI](https://github.com/lowtower/Runalyze/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/lowtower/Runalyze/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/lowtower/Runalyze/actions/workflows/codeql.yml/badge.svg?branch=develop)](https://github.com/lowtower/Runalyze/actions/workflows/codeql.yml)
-[![PHP](https://img.shields.io/badge/PHP-%E2%89%A5%208.5.12-777BB4?logo=php&logoColor=white)](composer.json)
+[![PHP](https://img.shields.io/badge/PHP-%E2%89%A5%208.5.14-777BB4?logo=php&logoColor=white)](composer.json)
 [![Symfony](https://img.shields.io/badge/Symfony-8.1-000000?logo=symfony&logoColor=white)](composer.json)
 [![Deployment](https://img.shields.io/badge/deployment-Docker%20Compose-2496ED?logo=docker&logoColor=white)](docker/README.md)
 [![License](https://img.shields.io/badge/license-see%20LICENSE.md-lightgrey)](LICENSE.md)
@@ -61,7 +61,7 @@ required database migrations.
   fix branches start from `develop`, pull requests target `develop`; see the
   [branch and release workflow](docker/README.md#branch-and-release-workflow)
 - QA: PHPUnit with xdebug coverage, Rector, EasyCodingStandard (PSR-12),
-  PHPStan level 5
+  PHPStan (level 8 for production code including `inc/`, level 7 for tests)
 - Tests are grouped (`default`, `dependsOn`, `dependsOnOldDatabase`, `import`,
   `plugin`, `requiresDoctrine`, `requiresSqlite`, `requiresKernel`,
   `requiresClient`)

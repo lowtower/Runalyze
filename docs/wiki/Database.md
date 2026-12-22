@@ -39,12 +39,13 @@ update runalyze_training
 
 update runalyze_training
   set fit_hrv_analysis = null
-  where fit_performance_condition = fit_hrv_analysis is not null
+  where fit_performance_condition = fit_hrv_analysis
     and fit_performance_condition_end is not null;
 ```
 
-(The second statement is documented as in the original history; verify it on
-a backup first.)
+The second statement differs from the original history. That version compared
+`fit_performance_condition = fit_hrv_analysis is not null`, which is also true
+for different values and would delete genuine HRV values.
 
 ### Replace `0` with `null` in running dynamics
 
