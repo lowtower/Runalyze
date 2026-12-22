@@ -613,7 +613,7 @@ class Training implements IdentifiableEntityInterface, AccountRelatedEntityInter
     #[ORM\Column(name: 'notes', type: \Doctrine\DBAL\Types\Types::TEXT, length: 65535, nullable: true)]
     private ?string $notes = null;
 
-    #[ORM\JoinColumn(name: 'accountid', referencedColumnName: 'id', nullable: false)]
+    #[ORM\JoinColumn(name: 'accountid', referencedColumnName: 'id', nullable: false, onDelete: 'CASCADE')]
     #[ORM\ManyToOne(targetEntity: Account::class)]
     private Account $account;
 
@@ -637,8 +637,8 @@ class Training implements IdentifiableEntityInterface, AccountRelatedEntityInter
      * @var Collection<int, Equipment>
      */
     #[ORM\JoinTable(name: 'activity_equipment')]
-    #[ORM\JoinColumn(name: 'activityid', referencedColumnName: 'id')]
-    #[ORM\InverseJoinColumn(name: 'equipmentid', referencedColumnName: 'id')]
+    #[ORM\JoinColumn(name: 'activityid', referencedColumnName: 'id', onDelete: 'CASCADE')]
+    #[ORM\InverseJoinColumn(name: 'equipmentid', referencedColumnName: 'id', onDelete: 'CASCADE')]
     #[ORM\ManyToMany(targetEntity: Equipment::class, inversedBy: 'activity')]
     private Collection $equipment;
 
@@ -646,8 +646,8 @@ class Training implements IdentifiableEntityInterface, AccountRelatedEntityInter
      * @var Collection<int, Tag>
      */
     #[ORM\JoinTable(name: 'activity_tag')]
-    #[ORM\JoinColumn(name: 'activityid', referencedColumnName: 'id')]
-    #[ORM\InverseJoinColumn(name: 'tagid', referencedColumnName: 'id')]
+    #[ORM\JoinColumn(name: 'activityid', referencedColumnName: 'id', onDelete: 'CASCADE')]
+    #[ORM\InverseJoinColumn(name: 'tagid', referencedColumnName: 'id', onDelete: 'CASCADE')]
     #[ORM\ManyToMany(targetEntity: Tag::class, inversedBy: 'activity')]
     private Collection $tag;
 

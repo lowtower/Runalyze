@@ -154,13 +154,13 @@ class Trackdata implements AccountRelatedEntityInterface
     #[ORM\Column(name: 'pauses', type: 'runalyze_pause_array', length: 65535, nullable: true)]
     private PauseCollection $pauses;
 
-    #[ORM\JoinColumn(name: 'activityid', referencedColumnName: 'id', unique: true)]
+    #[ORM\JoinColumn(name: 'activityid', referencedColumnName: 'id', unique: true, onDelete: 'CASCADE')]
     #[ORM\Id]
     #[ORM\GeneratedValue(strategy: 'NONE')]
     #[ORM\OneToOne(targetEntity: Training::class, inversedBy: 'trackdata')]
     private Training $activity;
 
-    #[ORM\JoinColumn(name: 'accountid', referencedColumnName: 'id')]
+    #[ORM\JoinColumn(name: 'accountid', referencedColumnName: 'id', onDelete: 'CASCADE')]
     #[ORM\Id]
     #[ORM\GeneratedValue(strategy: 'NONE')]
     #[ORM\ManyToOne(targetEntity: Account::class)]

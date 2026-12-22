@@ -12,7 +12,7 @@ use Runalyze\Profile\View\DatasetPrivacyProfile;
 #[ORM\Entity(repositoryClass: DatasetRepository::class)]
 class Dataset implements AccountRelatedEntityInterface
 {
-    #[ORM\JoinColumn(name: 'accountid', referencedColumnName: 'id')]
+    #[ORM\JoinColumn(name: 'accountid', referencedColumnName: 'id', onDelete: 'CASCADE')]
     #[ORM\ManyToOne(targetEntity: Account::class)]
     #[Orm\Id]
     private Account $account;

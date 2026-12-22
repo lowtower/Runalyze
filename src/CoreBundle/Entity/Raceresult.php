@@ -60,13 +60,13 @@ class Raceresult implements AccountRelatedEntityInterface
     ])]
     private ?int $participantsAgeclass = null;
 
-    #[ORM\JoinColumn(name: 'accountid', referencedColumnName: 'id')]
+    #[ORM\JoinColumn(name: 'accountid', referencedColumnName: 'id', onDelete: 'CASCADE')]
     #[ORM\Id]
     #[ORM\GeneratedValue(strategy: 'NONE')]
     #[ORM\ManyToOne(targetEntity: Account::class)]
     private Account $account;
 
-    #[ORM\JoinColumn(name: 'activity_id', referencedColumnName: 'id')]
+    #[ORM\JoinColumn(name: 'activity_id', referencedColumnName: 'id', onDelete: 'CASCADE')]
     #[ORM\Id]
     #[ORM\GeneratedValue(strategy: 'NONE')]
     #[ORM\OneToOne(targetEntity: Training::class, inversedBy: 'raceresult')]
