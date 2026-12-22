@@ -198,4 +198,16 @@ final class OpenWeatherMapTest extends \PHPUnit\Framework\TestCase
 
         $openWeatherMap->loadForecast($location);
     }
+
+    public function testCredentialsAndCoordinatesAreSentEncrypted(): void
+    {
+        $response = new MockResponse('{"cod":200}');
+        $location = new Location();
+        $location->setPosition(49.45, 7.75);
+        $location->setDateTime(new \DateTime());
+
+        new OpenWeatherMap('some-api-key', null, new MockHttpClient($response))->loadForecast($location);
+
+        $this->assertStringStartsWith('https://api.openweathermap.org/', $response->getRequestUrl());
+    }
 }

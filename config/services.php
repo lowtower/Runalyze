@@ -58,6 +58,7 @@ use Runalyze\Bundle\CoreBundle\Services\Recalculation\RecalculationManager;
 use Runalyze\Bundle\CoreBundle\Services\RouteNameEvaluation\RouteNameEval;
 use Runalyze\Bundle\CoreBundle\Services\RouteNameEvaluation\RouteNameEvalOsm;
 use Runalyze\Bundle\CoreBundle\Services\Selection\SportSelectionFactory;
+use Runalyze\Bundle\CoreBundle\Services\SensitiveUrlParameterProcessor;
 use Runalyze\Bundle\CoreBundle\Services\SessionRequestProcessor;
 use Runalyze\Bundle\CoreBundle\Services\Sha256SaltedEncoder;
 use Runalyze\Bundle\CoreBundle\Services\SharedAthleteStatisticsProvider;
@@ -77,7 +78,6 @@ use Runalyze\Parser\Activity\Converter\FitConverter;
 use Runalyze\Parser\Activity\Converter\TtbinConverter;
 use Runalyze\Service\ElevationCorrection\Strategy\Geonames;
 use Runalyze\Service\ElevationCorrection\Strategy\GeoTiff;
-use Runalyze\Service\ElevationCorrection\Strategy\GoogleMaps;
 use Runalyze\Service\WeatherForecast\Strategy\DatabaseCache;
 use Runalyze\Service\WeatherForecast\Strategy\MeteostatNet;
 use Runalyze\Service\WeatherForecast\Strategy\OpenWeatherMap;
@@ -433,11 +433,6 @@ return static function (ContainerConfigurator $containerConfigurator): void {
         ])
         ->arg('$GeonamesUsername', '%app.geonames_username%');
 
-    $services->set(GoogleMaps::class)
-        ->tag('runalyze.elevation_strategy', [
-            'priority' => 0,
-        ]);
-
     $services->alias(RouteNameEval::class, RouteNameEvalOsm::class);
 
     $services->set(OverpassClient::class);
@@ -448,6 +443,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $services->set(TimezoneLookup::class)
         ->arg('$SilentExceptions', true);
 
+    $services->set(SensitiveUrlParameterProcessor::class);
     $services->set(SessionRequestProcessor::class);
 
     $services->set(DisposableDomainProvider::class);

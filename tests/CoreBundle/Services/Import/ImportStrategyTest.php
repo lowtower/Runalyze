@@ -11,7 +11,6 @@ use Runalyze\Bundle\CoreBundle\Services\Import\WeatherForecast;
 use Runalyze\Parser\Activity\Common\Data\WeatherData;
 use Runalyze\Service\ElevationCorrection\Strategy\Geonames;
 use Runalyze\Service\ElevationCorrection\Strategy\GeoTiff;
-use Runalyze\Service\ElevationCorrection\Strategy\GoogleMaps;
 use Runalyze\Service\WeatherForecast\Location;
 use Runalyze\Service\WeatherForecast\Strategy\DatabaseCache;
 use Runalyze\Service\WeatherForecast\Strategy\MeteostatNet;
@@ -58,20 +57,22 @@ final class ImportStrategyTest extends KernelTestCase
         $local->method('isPossible')->willReturn(true);
         $local->method('loadAltitudeData')->willReturn(null);
         $container->set(GeoTiff::class, $local);
-        $geonames = $this->createStub(Geonames::class);
+        $geonames = $this->createMock(Geonames::class);
         $geonames->method('isPossible')->willReturn(true);
-        $geonames->method('loadAltitudeData')->willReturn(null);
+        $geonames->expects($this->exactly(2))->method('loadAltitudeData')->willReturn([70], null);
         $geonames->method('getLastException')->willReturn(new RuntimeException());
         $container->set(Geonames::class, $geonames);
-        $google = $this->createMock(GoogleMaps::class);
-        $google->method('isPossible')->willReturn(true);
-        $google->expects($this->exactly(2))->method('loadAltitudeData')->willReturn([70], null);
-        $container->set(GoogleMaps::class, $google);
 
         $correction = $container->get(ElevationCorrection::class);
         $this->assertInstanceOf(ElevationCorrection::class, $correction);
         $this->assertSame([70], $correction->loadAltitudeData([49.0], [8.0]));
-        $this->assertSame($google, $correction->getLastSuccessfulStrategy());
+        $this->assertSame($geonames, $correction->getLastSuccessfulStrategy());
+        $this->assertSame([
+            $local::class => 'no_data',
+        ], $correction->getLastAttemptReasons());
+
+        $this->assertNull($correction->loadAltitudeData([49.0], [8.0]));
+        $this->assertNull($correction->getLastSuccessfulStrategy());
         $this->assertSame([
             $local::class => 'no_data',
             $geonames::class => 'no_data',
@@ -79,9 +80,6 @@ final class ImportStrategyTest extends KernelTestCase
         $this->assertSame([
             $geonames::class => RuntimeException::class,
         ], $correction->getLastAttemptExceptions());
-
-        $this->assertNull($correction->loadAltitudeData([49.0], [8.0]));
-        $this->assertNull($correction->getLastSuccessfulStrategy());
 
         $manual = $this->createStub(GeoTiff::class);
         $manual->method('loadAltitudeData')->willReturn([42]);

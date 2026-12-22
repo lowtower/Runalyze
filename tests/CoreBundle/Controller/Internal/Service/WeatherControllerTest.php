@@ -9,6 +9,9 @@ use Runalyze\Bundle\CoreBundle\Entity\Weathercache;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
 use Runalyze\Profile\Weather\Source\WeatherSourceProfile;
 use Runalyze\Profile\Weather\WeatherConditionProfile;
+use Runalyze\Service\WeatherForecast\Strategy\OpenWeatherMap;
+use Symfony\Component\HttpClient\MockHttpClient;
+use Symfony\Component\HttpClient\Response\MockResponse;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
 #[\PHPUnit\Framework\Attributes\Group('requiresClient')]
@@ -112,18 +115,40 @@ final class WeatherControllerTest extends AbstractFixturesAwareWebTestCase
                 [
                     'source' => 'openweathermap',
                     'reason' => 'not_possible',
-                    'detail' => null,
                 ],
                 [
                     'source' => 'meteostatnet',
                     'reason' => 'not_possible',
-                    'detail' => null,
                 ],
             ],
             $data['sources'],
             'With empty API keys in the test environment, both external strategies must report '
             . '"not_possible" and the cache strategy must be filtered out entirely.'
         );
+    }
+
+    public function testProviderErrorIsReportedWithoutRevealingTheApiKey(): void
+    {
+        $this->loginClient($this->Client, $this->Account, 'default');
+        self::getContainer()->set(OpenWeatherMap::class, new OpenWeatherMap(
+            'secret-api-key',
+            null,
+            new MockHttpClient(new MockResponse('Unauthorized', [
+                'http_code' => 401,
+            ]))
+        ));
+
+        $this->Client->request('GET', '/_internal/service/weather?' . http_build_query([
+            'latlng' => '52.5,13.4',
+            'time' => time(),
+        ]));
+
+        $content = (string) $this->Client->getResponse()->getContent();
+        $this->assertStringNotContainsString('secret-api-key', $content);
+        $this->assertSame([
+            'source' => 'openweathermap',
+            'reason' => 'auth_failed',
+        ], json_decode($content, true, flags: JSON_THROW_ON_ERROR)['sources'][0]);
     }
 
     public function testFetchWeatherDataActionReturnsCachedWeatherData(): void
