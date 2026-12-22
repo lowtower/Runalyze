@@ -95,7 +95,7 @@ CREATE TABLE IF NOT EXISTS `runalyze_dataset` (
   `active` tinyint(1) unsigned NOT NULL DEFAULT '1',
   `style` varchar(100) NOT NULL DEFAULT '',
   `position` tinyint(3) unsigned NOT NULL DEFAULT '0',
-  `privacy` tinyint(3) unsigned NOT NULL DEFAULT '0',
+  `privacy` tinyint(1) unsigned NOT NULL DEFAULT '1',
   `accountid` int(10) unsigned NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 
@@ -261,7 +261,7 @@ CREATE TABLE IF NOT EXISTS `runalyze_sport` (
   `kcal` smallint(4) unsigned NOT NULL DEFAULT '0',
   `HFavg` tinyint unsigned NOT NULL DEFAULT '120',
   `distances` tinyint(1) unsigned NOT NULL DEFAULT '1',
-  `speed` varchar(10) NOT NULL DEFAULT 'min/km',
+  `speed` tinyint unsigned NOT NULL DEFAULT '6',
   `power` tinyint(1) unsigned NOT NULL DEFAULT '0',
   `outside` tinyint(1) unsigned NOT NULL DEFAULT '0',
   `default_privacy` tinyint(1) unsigned NOT NULL DEFAULT '1',
@@ -411,7 +411,7 @@ CREATE TABLE IF NOT EXISTS `runalyze_training` (
   `route` text,
   `routeid` int(10) unsigned DEFAULT NULL,
   `splits` mediumtext,
-  `splits_additional` LONGTEXT DEFAULT NULL,
+  `splits_additional` JSON DEFAULT NULL,
   `title` text,
   `partner` text,
   `pace_goal` JSON DEFAULT NULL,
@@ -574,7 +574,6 @@ ALTER TABLE `runalyze_conf`
 --
 ALTER TABLE `runalyze_dataset`
  ADD PRIMARY KEY (`accountid`,`keyid`), ADD KEY `position` (`accountid`,`position`);
-CREATE UNIQUE INDEX unique_key ON runalyze_dataset (accountid, keyid);
 
 --
 -- Indizes für die Tabelle `runalyze_equipment`
@@ -592,7 +591,7 @@ ALTER TABLE `runalyze_equipment_sport`
 -- Indizes für die Tabelle `runalyze_equipment_to_sport`
 --
 ALTER TABLE `runalyze_equipment_to_sport`
- ADD PRIMARY KEY (`sportid`,`equipment_id`), ADD KEY `equipment_id` (`equipment_id`);
+ ADD PRIMARY KEY (`equipment_id`,`sportid`), ADD KEY `sportid` (`sportid`);
 
 --
 -- Indizes für die Tabelle `runalyze_equipment_type`
@@ -640,7 +639,7 @@ ALTER TABLE `runalyze_route`
 -- Indizes für die Tabelle `runalyze_sport`
 --
 ALTER TABLE `runalyze_sport`
- ADD PRIMARY KEY (`id`), ADD KEY `accountid` (`accountid`);
+ ADD PRIMARY KEY (`id`), ADD UNIQUE KEY `unique_internal_id` (`accountid`,`internal_sport_id`), ADD KEY `accountid` (`accountid`);
 
 --
 -- Indizes für die Tabelle `runalyze_swimdata`
@@ -789,8 +788,8 @@ ADD CONSTRAINT `runalyze_equipment_sport_ibfk_2` FOREIGN KEY (`equipment_typeid`
 -- Constraints der Tabelle `runalyze_equipment_to_sport`
 --
 ALTER TABLE `runalyze_equipment_to_sport`
-ADD CONSTRAINT `runalyze_equipment_spor_ibfk_1` FOREIGN KEY (`sportid`) REFERENCES `runalyze_sport` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
-ADD CONSTRAINT `runalyze_equipment_spor_ibfk_2` FOREIGN KEY (`equipment_id`) REFERENCES `runalyze_equipment` (`id`) ON DELETE CASCADE ON UPDATE CASCADE;
+ADD CONSTRAINT `runalyze_equipment_to_sport_ibfk_1` FOREIGN KEY (`sportid`) REFERENCES `runalyze_sport` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
+ADD CONSTRAINT `runalyze_equipment_to_sport_ibfk_2` FOREIGN KEY (`equipment_id`) REFERENCES `runalyze_equipment` (`id`) ON DELETE CASCADE ON UPDATE CASCADE;
 
 
 --
