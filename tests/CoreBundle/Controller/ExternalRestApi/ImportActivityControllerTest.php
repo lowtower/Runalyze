@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Controller\ExternalRestApi;
 
-use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Services\Recalculation\RecalculationManager;
@@ -12,7 +11,6 @@ use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCa
 use Runalyze\Bundle\CoreBundle\Tests\Environment\QuietShellVerbosityTrait;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
-use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
 #[\PHPUnit\Framework\Attributes\Group('requiresDoctrine')]
@@ -39,7 +37,7 @@ final class ImportActivityControllerTest extends AbstractFixturesAwareWebTestCas
     {
         parent::setUp();
 
-        $this->Account = $this->registerUniqueAccount();
+        $this->Account = $this->registerUniqueAccount(self::PASSWORD);
     }
 
     protected function tearDown(): void
@@ -51,25 +49,6 @@ final class ImportActivityControllerTest extends AbstractFixturesAwareWebTestCas
         }
 
         parent::tearDown();
-    }
-
-    private function registerUniqueAccount(): Account
-    {
-        $account = new Account(1_700_000_000)
-            ->setUsername('import_test_' . uniqid('', true))
-            ->setMail('import_test_' . uniqid('', true) . '@example.test');
-
-        /** @var UserPasswordHasherInterface $passwordHasher */
-        $passwordHasher = self::getContainer()->get('security.user_password_hasher');
-
-        $registration = self::getContainer()->get(Registration::class);
-        $registration->setAccount($account);
-
-        $account->setPassword($passwordHasher->hashPassword($account, self::PASSWORD));
-        $registeredAccount = $registration->registerAccount();
-
-        return $this->getEntityManager()
-            ->getRepository(Account::class)->find($registeredAccount->getId());
     }
 
     private function makeUploadedFitFile(?string $clientFileName = null, string $fixture = self::FIXTURE_FIT_FILE): UploadedFile

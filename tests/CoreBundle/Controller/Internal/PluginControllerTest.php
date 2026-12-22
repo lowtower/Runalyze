@@ -57,14 +57,12 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
             ->flush();
     }
 
-    private function reloadPlugin(int $id): ?Plugin
+    private function reloadPlugin(Plugin $plugin): Plugin
     {
         $this->getEntityManager()
             ->clear();
 
-        return $this->getEntityManager()
-            ->getRepository(Plugin::class)
-            ->find($id);
+        return $this->findExisting(Plugin::class, $this->idOf($plugin));
     }
 
     private function panelWriteToken(): string
@@ -94,7 +92,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->requestPanelWrite('/_internal/plugin/toggle/' . $plugin->getId());
 
         $this->isSuccessful($this->Client->getResponse());
-        $this->assertTrue($this->reloadPlugin($plugin->getId())->isHidden());
+        $this->assertTrue($this->reloadPlugin($plugin)->isHidden());
     }
 
     public function testThatTogglePanelActionMakesAHiddenPluginActive(): void
@@ -105,7 +103,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->requestPanelWrite('/_internal/plugin/toggle/' . $plugin->getId());
 
         $this->isSuccessful($this->Client->getResponse());
-        $this->assertTrue($this->reloadPlugin($plugin->getId())->isActive());
+        $this->assertTrue($this->reloadPlugin($plugin)->isActive());
     }
 
     public function testThatTogglePanelActionDoesNotAffectAnInactivePlugin(): void
@@ -116,7 +114,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->requestPanelWrite('/_internal/plugin/toggle/' . $plugin->getId());
 
         $this->isSuccessful($this->Client->getResponse());
-        $this->assertTrue($this->reloadPlugin($plugin->getId())->isInactive());
+        $this->assertTrue($this->reloadPlugin($plugin)->isInactive());
     }
 
     public function testThatTogglePanelActionThrowsAccessDeniedForUnknownId(): void
@@ -148,8 +146,8 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->requestPanelWrite('/_internal/plugin/move/' . $upperPanel->getId() . '/up');
 
         $this->isSuccessful($this->Client->getResponse());
-        $this->assertSame(0, $this->reloadPlugin($upperPanel->getId())->getOrder());
-        $this->assertSame(1, $this->reloadPlugin($lowerPanel->getId())->getOrder());
+        $this->assertSame(0, $this->reloadPlugin($upperPanel)->getOrder());
+        $this->assertSame(1, $this->reloadPlugin($lowerPanel)->getOrder());
     }
 
     public function testThatMovePanelUpActionDoesNothingWhenNoPrecedingPanelExists(): void
@@ -162,7 +160,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->requestPanelWrite('/_internal/plugin/move/' . $panel->getId() . '/up');
 
         $this->isSuccessful($this->Client->getResponse());
-        $this->assertSame(0, $this->reloadPlugin($panel->getId())->getOrder());
+        $this->assertSame(0, $this->reloadPlugin($panel)->getOrder());
     }
 
     public function testThatMovePanelDownActionSwapsOrderWithFollowingPanel(): void
@@ -176,8 +174,8 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->requestPanelWrite('/_internal/plugin/move/' . $upperPanel->getId() . '/down');
 
         $this->isSuccessful($this->Client->getResponse());
-        $this->assertSame(1, $this->reloadPlugin($upperPanel->getId())->getOrder());
-        $this->assertSame(0, $this->reloadPlugin($lowerPanel->getId())->getOrder());
+        $this->assertSame(1, $this->reloadPlugin($upperPanel)->getOrder());
+        $this->assertSame(0, $this->reloadPlugin($lowerPanel)->getOrder());
     }
 
     public function testThatMovePanelDownActionDoesNothingWhenNoFollowingPanelExists(): void
@@ -190,7 +188,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->requestPanelWrite('/_internal/plugin/move/' . $panel->getId() . '/down');
 
         $this->isSuccessful($this->Client->getResponse());
-        $this->assertSame(0, $this->reloadPlugin($panel->getId())->getOrder());
+        $this->assertSame(0, $this->reloadPlugin($panel)->getOrder());
     }
 
     public function testThatMovePanelUpActionThrowsAccessDeniedForPluginOwnedByAnotherAccount(): void
@@ -246,9 +244,9 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
                 $this->assertStatusCode(403, $this->Client);
             }
 
-            $this->assertTrue($this->reloadPlugin($firstId)->isActive());
-            $this->assertSame(0, $this->reloadPlugin($firstId)->getOrder());
-            $this->assertSame(1, $this->reloadPlugin($secondId)->getOrder());
+            $this->assertTrue($this->reloadPlugin($first)->isActive());
+            $this->assertSame(0, $this->reloadPlugin($first)->getOrder());
+            $this->assertSame(1, $this->reloadPlugin($second)->getOrder());
         }
     }
 
@@ -285,7 +283,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
             0,
             'RunalyzePluginPanel_Equipment'
         );
-        $id = (int) $plugin->getId();
+        $id = $this->idOf($plugin);
 
         try {
             $this->loginClient($this->Client, $this->Account, 'default');
@@ -342,7 +340,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
             0,
             'RunalyzePluginPanel_Equipment'
         );
-        $id = (int) $plugin->getId();
+        $id = $this->idOf($plugin);
 
         try {
             $this->loginClient($this->Client, $this->Account, 'default');

@@ -6,7 +6,6 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Controller;
 
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
-use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Plugin;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
@@ -15,7 +14,6 @@ use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
 use Runalyze\Dataset\Keys;
 use Symfony\Component\DomCrawler\Crawler;
-use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Process\Process;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
@@ -35,25 +33,6 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
         $this->databasePrefix = (string) self::getContainer()->getParameter('database_prefix.unittest');
 
         $this->Account = $this->registerUniqueAccount();
-    }
-
-    private function registerUniqueAccount(): Account
-    {
-        $account = new Account(1_700_000_000)
-            ->setUsername('call_test_' . uniqid('', true))
-            ->setMail('call_test_' . uniqid('', true) . '@example.test');
-
-        /** @var UserPasswordHasherInterface $passwordEncoder */
-        $passwordEncoder = self::getContainer()->get('security.user_password_hasher');
-
-        $registration = self::getContainer()->get(Registration::class);
-        $registration->setAccount($account);
-
-        $account->setPassword($passwordEncoder->hashPassword($account, 'irrelevant-for-this-test'));
-        $registeredAccount = $registration->registerAccount();
-
-        return $this->getEntityManager()
-            ->getRepository(Account::class)->find($registeredAccount->getId());
     }
 
     public function testDataBrowserActionRequiresAuthentication(): void
@@ -273,7 +252,7 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
     {
         $db = self::getContainer()->get('doctrine.dbal.unittest_connection');
         $this->assertInstanceOf(Connection::class, $db);
-        $accountId = $this->Account->getId();
+        $accountId = $this->idOf($this->Account);
         $sportId = 2302;
         $publicId = 2303;
         $privateId = 2304;
@@ -291,8 +270,8 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
         });
 
         try {
-            self::getContainer()->get(LegacyCache::class)->delete('training' . $publicId, (int) $accountId);
-            self::getContainer()->get(LegacyCache::class)->delete('training' . $privateId, (int) $accountId);
+            self::getContainer()->get(LegacyCache::class)->delete('training' . $publicId, $accountId);
+            self::getContainer()->get(LegacyCache::class)->delete('training' . $privateId, $accountId);
 
             $this->loginClient($this->Client, $this->Account, 'default');
             $base = 'https://example.test/runalyze';
@@ -324,8 +303,8 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
                     $db->executeStatement('DELETE FROM ' . $this->databasePrefix . 'sport WHERE accountid = ? AND id = ?', [$accountId, $sportId]);
                 });
             } finally {
-                self::getContainer()->get(LegacyCache::class)->delete('training' . $publicId, (int) $accountId);
-                self::getContainer()->get(LegacyCache::class)->delete('training' . $privateId, (int) $accountId);
+                self::getContainer()->get(LegacyCache::class)->delete('training' . $publicId, $accountId);
+                self::getContainer()->get(LegacyCache::class)->delete('training' . $privateId, $accountId);
             }
         }
     }
