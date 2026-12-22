@@ -362,4 +362,24 @@ final class ExportControllerTest extends AbstractFixturesAwareWebTestCase
         yield 'widget on localhost' => [Types::IFRAME, true, 'localhost'];
         yield 'public widget' => [Types::IFRAME, true, 'example.test'];
     }
+
+    public function testFormatsThatNeedMissingDataAreNotFound(): void
+    {
+        $accountId = $this->Account->getId();
+        $activityId = 2301;
+        $sportId = 2302;
+        $db = $this->insertExportFixture($accountId, $activityId, $sportId, time());
+
+        try {
+            $this->loginClient($this->Client, $this->Account, 'default');
+
+            foreach ([FileTypes::GPX, FileTypes::KML, FileTypes::TCX] as $type) {
+                $this->Client->request('GET', '/activity/' . $activityId . '/export/file/' . $type);
+
+                $this->assertStatusCode(404, $this->Client);
+            }
+        } finally {
+            $this->deleteExportFixture($db, $accountId, $activityId, $sportId);
+        }
+    }
 }

@@ -6,6 +6,7 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Controller\My\Tools;
 
 use DateTimeImmutable;
 use InvalidArgumentException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Runalyze\Bundle\CoreBundle\Component\Tool\DatabaseCleanup\EquipmentStatisticsUpdater;
 use Runalyze\Bundle\CoreBundle\Component\Tool\DatabaseCleanup\JobGeneral;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
@@ -1190,5 +1191,34 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStatusCode(200, $client);
         $this->assertCount(1, $result->filter('#cleanup-job-result .progress-bar[style="width: 100%;"]'));
         $this->assertStringNotContainsString('$("#cleanup-job-result")', (string) $client->getResponse()->getContent());
+    }
+
+    #[DataProvider('provideToolsWithRequiredSelection')]
+    public function testToolsReportAProblemWhenNoValueIsSelected(string $path, string $formName): void
+    {
+        $client = $this->makeAuthenticatedClient();
+        $page = $client->request('GET', $path);
+        $client->request('POST', $path, [
+            $formName => [
+                '_token' => $page->filter('input[name="' . $formName . '[_token]"]')->attr('value'),
+                'dateFrom' => '01.01.2024',
+                'dateTo' => '31.12.2024',
+                'sport' => [$this->findOptionValueByText($page->filter('#' . $formName . '_sport option'), 'Running')],
+            ],
+        ]);
+
+        $this->assertStatusCode(200, $client);
+        $this->assertSame([
+            'status' => 'There was a problem.',
+        ], $this->decodeJsonResponse($client));
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function provideToolsWithRequiredSelection(): iterable
+    {
+        yield 'anova' => ['/my/tools/anova', 'anova'];
+        yield 'trend analysis' => ['/my/tools/trend-analysis', 'trend_analysis'];
     }
 }

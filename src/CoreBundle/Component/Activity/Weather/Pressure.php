@@ -74,7 +74,7 @@ class Pressure implements ValueInterface
      */
     public function string(bool $withUnit = true): string
     {
-        if ($this->isUnknown()) {
+        if ($this->Value === null) {
             return '';
         }
 

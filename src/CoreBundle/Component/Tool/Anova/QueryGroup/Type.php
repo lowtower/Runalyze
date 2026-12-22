@@ -34,7 +34,7 @@ class Type implements QueryGroupInterface
         foreach ($this->typeRepository->findAllFor($account) as $type) {
             foreach ($sports as $sport) {
                 if ($sport->getId() == $type->getSport()->getId()) {
-                    $groups[$type->getId()] = $type->getName();
+                    $groups[$type->requireId()] = $type->getName();
                     break;
                 }
             }

@@ -70,7 +70,7 @@ class Humidity implements ValueInterface
      */
     public function string(bool $withUnit = true): string
     {
-        if ($this->isUnknown()) {
+        if ($this->Percent === null) {
             return '';
         }
 

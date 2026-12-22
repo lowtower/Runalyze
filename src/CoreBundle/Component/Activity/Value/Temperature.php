@@ -137,11 +137,7 @@ class Temperature implements ValueInterface
      */
     public function fahrenheit(): ?float
     {
-        if ($this->isEmpty()) {
-            return null;
-        }
-
-        return self::toFahrenheit($this->Temperature);
+        return $this->Temperature === null ? null : self::toFahrenheit($this->Temperature);
     }
 
     private static function toFahrenheit(float $celsius): float
