@@ -35,17 +35,13 @@ final class PowerCalculatorTest extends \PHPUnit\Framework\TestCase
             ->setInternalSportId(SportProfile::CYCLING);
 
         if ($elevation !== null) {
-            $this->Activity->setRoute(new Route());
-            $this->Activity->getRoute()
-                ->setElevationsCorrected($elevation);
+            $this->Activity->setRoute(new Route()->setElevationsCorrected($elevation));
         }
 
         if ($distance !== null) {
-            $this->Activity->setTrackdata(new Trackdata());
-            $this->Activity->getTrackdata()
-                ->setDistance($distance);
-            $this->Activity->getTrackdata()
-                ->setTime(array_map(fn (float $v): float => 300.0 * $v, $distance));
+            $this->Activity->setTrackdata(new Trackdata()
+                ->setDistance($distance)
+                ->setTime(array_map(fn (float $v): float => 300.0 * $v, $distance)));
         }
     }
 
@@ -65,6 +61,7 @@ final class PowerCalculatorTest extends \PHPUnit\Framework\TestCase
 
         $this->assertNull($this->Activity->getPower());
         $this->assertNull($this->Activity->isPowerCalculated());
+        $this->assertInstanceOf(Trackdata::class, $this->Activity->getTrackdata());
         $this->assertNull($this->Activity->getTrackdata()->getPower());
     }
 
@@ -78,6 +75,7 @@ final class PowerCalculatorTest extends \PHPUnit\Framework\TestCase
 
         $this->assertNull($this->Activity->getPower());
         $this->assertNull($this->Activity->isPowerCalculated());
+        $this->assertInstanceOf(Trackdata::class, $this->Activity->getTrackdata());
         $this->assertNull($this->Activity->getTrackdata()->getPower());
     }
 
@@ -85,15 +83,16 @@ final class PowerCalculatorTest extends \PHPUnit\Framework\TestCase
     {
         $this->setDataToActivity([0.1, 0.2, 0.3, 0.4, 0.5], [100, 110, 120, 110, 100]);
         $this->Activity->setPowerCalculated(false);
-        $this->Activity->getTrackdata()
-            ->setPower([42, 42, 42, 42, 42]);
+        $trackdata = $this->Activity->getTrackdata();
+        $this->assertInstanceOf(Trackdata::class, $trackdata);
+        $trackdata->setPower([42, 42, 42, 42, 42]);
         $this->Activity->setPower(314);
 
         $this->Calculator->calculateFor($this->Activity);
 
         $this->assertFalse($this->Activity->isPowerCalculated());
         $this->assertSame(314, $this->Activity->getPower());
-        $this->assertEquals([42, 42, 42, 42, 42], $this->Activity->getTrackdata()->getPower());
+        $this->assertEquals([42, 42, 42, 42, 42], $trackdata->getPower());
     }
 
     public function testSimpleExample(): void
@@ -106,6 +105,8 @@ final class PowerCalculatorTest extends \PHPUnit\Framework\TestCase
 
         $this->assertGreaterThan(0, $this->Activity->getPower());
         $this->assertTrue($this->Activity->isPowerCalculated());
-        $this->assertCount(5, $this->Activity->getTrackdata()->getPower());
+        $power = $this->Activity->getTrackdata()?->getPower();
+        $this->assertNotNull($power);
+        $this->assertCount(5, $power);
     }
 }

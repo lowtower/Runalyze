@@ -40,6 +40,7 @@ trait MigratesHistoricalDatabaseTrait
      */
     private function migrate(): array
     {
+        $this->assertNotNull(self::$kernel);
         $application = new Application(self::$kernel);
         $application->setAutoExit(false);
         $output = new BufferedOutput();

@@ -203,6 +203,7 @@ abstract class AbstractActivityParserTestCase extends \PHPUnit\Framework\TestCas
         }
 
         $timestamp = $container->Metadata->getTimestamp();
+        $this->assertNotNull($timestamp);
         $oldOffset = $container->Metadata->getTimezoneOffset();
         $newOffset = intdiv(
             new \DateTime('', new \DateTimeZone($timezoneName))->setTimestamp($timestamp)->getOffset(),

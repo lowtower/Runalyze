@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Runalyze\Bundle\CoreBundle\Tests\Component\Tool\Anova\QueryValue;
+namespace Runalyze\Bundle\CoreBundle\Tests\Component\Tool\Anova;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;

@@ -548,7 +548,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
-      - name: PHPStan tests (level 7)
+      - name: PHPStan tests (level 8)
         if: ${{ matrix.check == 'qa' && !cancelled() && steps.phpstan-warmup.outcome == 'success' }}
         id: phpstan-tests
         run: |

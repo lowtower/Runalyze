@@ -158,8 +158,8 @@ final class UserRepositoryTest extends AbstractRepositoryTestCase
 
         /** @var ConfRepository $confRepository */
         $confRepository = $this->getEntityManager()->getRepository(Conf::class);
-        $this->assertEquals('197', $confRepository->findForAccountAndKey($this->Account, 'HF_MAX')->getValue());
-        $this->assertEquals('48', $confRepository->findForAccountAndKey($this->Account, 'HF_REST')->getValue());
+        $this->assertEquals('197', $confRepository->findForAccountAndKey($this->Account, 'HF_MAX')?->getValue());
+        $this->assertEquals('48', $confRepository->findForAccountAndKey($this->Account, 'HF_REST')?->getValue());
     }
 
     public function testThatZeroesAreIgnored(): void
