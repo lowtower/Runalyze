@@ -1,18 +1,20 @@
 # Licensing
 
-This fork currently has **no finalized license**. See
-[LICENSE.md](https://github.com/lowtower/Runalyze/blob/develop/LICENSE.md) in
-the repository for the full explanation.
+**Does the AGPL cover all of RUNALYZE?**
 
-Summary:
+No. The [license grant](https://github.com/lowtower/Runalyze/blob/develop/LICENSING.md#independent-work-by-lowtower)
+covers independent software written for this fork by lowtower under
+AGPL-3.0-only. Upstream code, adaptations and other authors' work are outside
+that grant. Check the notices for each component.
 
-- The upstream repository [Runalyze/Runalyze](https://github.com/Runalyze/Runalyze)
-  does not ship a license file; its code therefore remains all rights
-  reserved by the RUNALYZE project by default.
-- A fork cannot relicense third-party code unilaterally.
-- Redistribution or public hosting is currently not authorized.
-- The intended step is to clarify licensing with the upstream project
-  (RUNALYZE, mail@runalyze.com). AGPL-3.0, GPL-3.0-or-later or MIT are the
-  candidates under discussion.
+**What did upstream say about forks?**
 
-This page will be replaced by the actual license terms once clarified.
+In 2018 a main developer encouraged making a fork and sharing changes.
+The [record of issue #952](https://github.com/lowtower/Runalyze/blob/develop/docs/licensing/upstream-952.md)
+includes the original reply and instructions for checking the archive.
+
+**Can I publish a Docker image or offer a public instance?**
+
+The permission for the combined application remains unresolved.
+See [distribution and hosting](https://github.com/lowtower/Runalyze/blob/develop/LICENSING.md#distributing-or-hosting-the-application)
+before publishing a build or offering a service.

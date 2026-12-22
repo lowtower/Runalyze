@@ -60,4 +60,5 @@ See [Database](Database.md).
 ## Licensing
 
 **May I redistribute or host this fork publicly?**
-Currently not — see [Licensing](Licensing.md).
+The permission for the complete application remains unresolved. The AGPL grant
+covers independent work by lowtower. See [Licensing](Licensing.md).
