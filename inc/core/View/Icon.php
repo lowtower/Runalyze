@@ -68,7 +68,7 @@ class Icon
      */
     public function code(): string
     {
-        return '<i class="fa fa-fw ' . $this->FontAwesomeName . '"' . $this->tooltipAttributes() . '></i>';
+        return '<i class="fa fa-fw ' . htmlspecialchars($this->FontAwesomeName) . '"' . $this->tooltipAttributes() . '></i>';
     }
 
     protected function tooltipAttributes(): string

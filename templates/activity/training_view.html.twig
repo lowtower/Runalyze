@@ -31,7 +31,7 @@
     {% if not is_shared %}
         {{ navigation_prev|raw }}{{ navigation_next|raw }}
     {% endif %}
-    <h1>{{ title|raw }}</h1>
+    <h1>{{ title }}</h1>
     {% if not is_shared %}
         <div class="hover-icons"><span class="link" data-runalyze-statistics-reload>{{ refresh_icon|raw }}</span></div>
     {% endif %}

@@ -19,14 +19,6 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 class HTML
 {
     /**
-     * Encode opening and ending tag-character
-     */
-    public static function encodeTags(string $string): string
-    {
-        return str_replace(['<', '>'], ['<', '>'], $string);
-    }
-
-    /**
      * Return an empty td-Tag
      */
     public static function emptyTD(int $colspan = 0, string $string = '&nbsp;', string $class = ''): string

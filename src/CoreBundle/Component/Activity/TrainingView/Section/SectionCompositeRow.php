@@ -268,7 +268,7 @@ class SectionCompositeRow extends TrainingViewSectionRowTabbedPlot
     protected function addCourse(): void
     {
         if ($this->Context->hasRoute() && $this->Context->route()->name() !== '') {
-            $PathBox = new BoxedValue($this->Context->route()->name(), '', $this->translator->trans('Course'));
+            $PathBox = new BoxedValue(htmlspecialchars($this->Context->route()->name()), '', $this->translator->trans('Course'));
             $PathBox->defineAsFloatingBlock('w100 flexible-height');
 
             $this->BoxedValues[] = $PathBox;

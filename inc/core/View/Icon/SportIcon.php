@@ -34,6 +34,6 @@ class SportIcon extends \Runalyze\View\Icon
      */
     public function code(): string
     {
-        return '<i class="' . $this->Filename . '"' . $this->tooltipAttributes() . '></i>';
+        return '<i class="' . htmlspecialchars($this->Filename) . '"' . $this->tooltipAttributes() . '></i>';
     }
 }
