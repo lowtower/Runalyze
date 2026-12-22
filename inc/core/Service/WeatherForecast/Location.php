@@ -73,9 +73,11 @@ class Location
 
     public function getGeohash(): ?string
     {
-        if ($this->hasPosition()) {
+        $coordinate = $this->getCoordinate();
+
+        if ($coordinate instanceof Coordinate) {
             /** @var Geohash $geohashObj */
-            $geohashObj = new Geohash()->encode($this->getCoordinate(), 12);
+            $geohashObj = new Geohash()->encode($coordinate, 12);
             return $geohashObj->getGeohash();
         }
 

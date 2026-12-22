@@ -250,4 +250,12 @@ final class EffectiveVO2maxTest extends \PHPUnit\Framework\TestCase
             $this->assertEqualsWithDelta($vVO2max / 100, EffectiveVO2max::percentageAt($HR / 100), $epsilon1 / 100, 'EffectiveVO2max::percentageAt(' . $HR . ')[log] failed');
         }
     }
+
+    public function testMissingValueIsShownAsZero(): void
+    {
+        $vo2max = new EffectiveVO2max(null);
+
+        $this->assertSame('0.00', $vo2max->uncorrectedValue());
+        $this->assertSame('0.00', $vo2max->value());
+    }
 }

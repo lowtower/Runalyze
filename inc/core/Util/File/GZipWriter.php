@@ -48,17 +48,9 @@ class GZipWriter
      */
     public function addToFile(string $string): void
     {
-        if ($this->isOpen()) {
+        if ($this->Resource !== null) {
             gzwrite($this->Resource, $string);
         }
-    }
-
-    /**
-     * Is file open?
-     */
-    protected function isOpen(): bool
-    {
-        return $this->Resource !== null;
     }
 
     /**
@@ -66,7 +58,7 @@ class GZipWriter
      */
     public function finish(): void
     {
-        if ($this->isOpen()) {
+        if ($this->Resource !== null) {
             gzclose($this->Resource);
             $this->Resource = null;
         }

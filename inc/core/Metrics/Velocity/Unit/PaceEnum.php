@@ -4,9 +4,8 @@ namespace Runalyze\Metrics\Velocity\Unit;
 
 use Runalyze\Common\Enum\AbstractEnum;
 use Runalyze\Common\Enum\AbstractEnumFactoryTrait;
-use Runalyze\Util\InterfaceChoosable;
 
-class PaceEnum extends AbstractEnum implements InterfaceChoosable
+class PaceEnum extends AbstractEnum
 {
     /**
      * @use AbstractEnumFactoryTrait<AbstractPaceUnit>

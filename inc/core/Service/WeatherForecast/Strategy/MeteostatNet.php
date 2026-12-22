@@ -181,12 +181,14 @@ class MeteostatNet implements StrategyInterface, LastExceptionAwareInterface
 
     protected function getReferenceDateTime(Location $location): \DateTime
     {
-        if ($location->hasDateTime()) {
-            return $location->getDateTime();
+        $dateTime = $location->getDateTime();
+
+        if ($dateTime instanceof \DateTime) {
+            return $dateTime;
         }
 
         try {
-            $timezone = new \DateTimeZone($location->getTimezone());
+            $timezone = new \DateTimeZone($location->getTimezone() ?? date_default_timezone_get());
         } catch (\Exception) {
             $timezone = new \DateTimeZone(date_default_timezone_get());
         }
