@@ -254,7 +254,7 @@ The install action refuses any database containing tables or views, even if they
 > **Create a full backup before every database migration, and check that you can restore it.**
 >
 > - MariaDB cannot roll back schema changes. If a migration stops halfway, only the backup brings the database back.
-> - Some migrations are irreversible: `Version20260924120000`, `Version20261101120000` and `Version20261222120000`. After them, an older release only works with the backup.
+> - Some migrations are irreversible: `Version20260924120000`, `Version20261101120000` and `Version20261222120000`. After them, only the backup restores the previous state.
 > - `--dry-run` is not a substitute. The data migrations of 2016 and 2017 write to the database even then.
 > - The backup tool inside the application only exports the data of one account. It does not replace a full backup.
 
