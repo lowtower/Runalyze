@@ -48,10 +48,9 @@ Fixed as of 2023-01-11; update your installation.
 
 See [Backup and restore](Backup-and-Restore.md) for a full system backup.
 
-**Is the backup feature affected by the equipment changes?**
-Possibly: the 2023-01-08 equipment changes may break the backup feature with
-regard to `equipment_spor`. Test a restore before relying on backups in
-production.
+**Does the account backup include the sports assigned to equipment?**
+Yes. Both relations, equipment types to sports and equipment to sports, are
+exported and imported.
 
 ## Database
 

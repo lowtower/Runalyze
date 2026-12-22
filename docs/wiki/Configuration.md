@@ -14,7 +14,7 @@ You can install RUNALYZE and import local files without provider keys. External 
 | GeoNames | `GEONAMES_USERNAME` | Username for elevation correction |
 | OpenStreetMap Overpass | `OSM_OVERPASS_URL` | Endpoint for route names, peaks, waters and hiking ways during bulk import |
 
-These are [application settings](../../config/services.php). A configured variable alone does not establish that a provider still supports the integration. Dark Sky is excluded from the weather fallback chain. Leave `DARKSKY_API_KEY` empty. The `GARMIN_API_KEY` entry in [the defaults](../../.env) is separate from local FIT import. Starting the Garmin worker alone does not establish synchronization.
+These are [application settings](../../config/services.php). A configured variable alone does not establish that a provider still supports the integration. Dark Sky is excluded from the weather fallback chain. The `GARMIN_API_KEY` entry in [the defaults](../../.env) is currently not used by the application; local FIT import does not need it. Starting the Garmin worker alone does not establish synchronization.
 
 ### Development
 
