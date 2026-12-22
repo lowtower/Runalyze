@@ -351,7 +351,7 @@ class DataBrowserView
             $num = (int) ($data['num'] ?? 0);
 
             $summaryRows[] = [
-                'label_html' => '<small>' . $num . 'x</small> ' . $Sport->name(),
+                'label_html' => '<small>' . $num . 'x</small> ' . htmlspecialchars($Sport->name()),
                 'cells_html' => $Table->codeForColumns($Context, [Keys::SPORT]),
             ];
         }
@@ -609,7 +609,7 @@ class DataBrowserView
         if ($active) {
             // if this sport is currently selected/active - the link is used for de-selection
             return $this->navigationLinker->link(
-                '<i class="fa fa-fw ' . $icon . '" style="' . $style . ' color: black; font-weight:bolder; font-size: 16px; vertical-align: -2px;"></i>',
+                '<i class="fa fa-fw ' . htmlspecialchars($icon) . '" style="' . $style . ' color: black; font-weight:bolder; font-size: 16px; vertical-align: -2px;"></i>',
                 $this->TimestampStart,
                 $this->TimestampEnd,
                 $name,
@@ -618,7 +618,7 @@ class DataBrowserView
         }
 
         return $this->navigationLinker->link(
-            '<i class="fa fa-lg fa-fw ' . $icon . '" style="' . $style . '"></i>',
+            '<i class="fa fa-lg fa-fw ' . htmlspecialchars($icon) . '" style="' . $style . '"></i>',
             $this->TimestampStart,
             $this->TimestampEnd,
             $name,

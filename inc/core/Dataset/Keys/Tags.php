@@ -72,7 +72,7 @@ class Tags extends AbstractKey
             $metadata = $context->metadata();
 
             foreach (array_unique($ids) as $id) {
-                $string .= '#' . $metadata->tag((int) $id)->tag() . ' ';
+                $string .= '#' . htmlspecialchars($metadata->tag((int) $id)->tag()) . ' ';
             }
         }
 

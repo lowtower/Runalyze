@@ -243,8 +243,8 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
             );
             $db->executeStatement(
                 'INSERT INTO `' . $this->databasePrefix . 'training`
-                (`id`, `accountid`, `sportid`, `time`, `s`, `distance`, `kcal`, `is_public`, `partner`) VALUES (?, ?, ?, ?, 1800, 5, 200, 1, ?)',
-                [$activity->getId(), $this->Account->getId(), $activity->getSport()->getId(), $activity->getTime(), 'Alex & Sam']
+                (`id`, `accountid`, `sportid`, `time`, `s`, `distance`, `kcal`, `is_public`, `partner`, `notes`, `title`) VALUES (?, ?, ?, ?, 1800, 5, 200, 1, ?, ?, ?)',
+                [$activity->getId(), $this->Account->getId(), $activity->getSport()->getId(), $activity->getTime(), 'Alex & <img src=partner>', '<img src=notes>', '<img src=title>']
             );
             $db->executeStatement(
                 'INSERT INTO `' . $this->databasePrefix . 'raceresult` (`activity_id`, `accountid`, `official_distance`, `official_time`, `officially_measured`, `name`) VALUES (?, ?, ?, ?, ?, ?)',
@@ -277,9 +277,12 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
             $this->assertCount(1, $crawler->filter('.panel-menu a[href="' . $activityUrl . '"][target="_blank"] .fa-link'));
             $this->assertCount(1, $crawler->filter('.panel-menu a[href="' . $athleteUrl . '"][target="_blank"] .fa-table'));
             $this->assertCount(1, $crawler->filter('.boxed-value')->reduce(
-                static fn ($value): bool => $value->text() === 'Alex & Sam'
+                static fn ($value): bool => $value->text() === 'Alex & <img src=partner>'
             ));
             $this->assertCount(0, $crawler->filter('.boxed-value a[href*="partner"]'));
+            $this->assertCount(0, $crawler->filter('img[src="partner"], img[src="notes"], img[src="title"]'));
+            $this->assertStringContainsString('Owner running: <img src=title>', $crawler->filter('h1')->text());
+            $this->assertStringContainsString('<img src=notes>', $crawler->filter('p.file')->text());
             $this->assertStringContainsString($expectedAgeGrade, $crawler->text());
 
             if ($basePath === '') {
@@ -287,7 +290,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
                     $freshPage = $this->requestWithoutLegacyBootstrap('/shared/' . $hash, $processTimezone);
                     $this->assertStringContainsString('Owner running', (string) $freshPage->filter('meta[property="og:title"]')->attr('content'));
                     $this->assertCount(1, $freshPage->filter('.boxed-value')->reduce(
-                        static fn ($value): bool => $value->text() === 'Alex & Sam'
+                        static fn ($value): bool => $value->text() === 'Alex & <img src=partner>'
                     ));
                     $this->assertCount(0, $freshPage->filter('meta[name="runalyze-panel-write-token"]'));
                     $this->assertStringContainsString($expectedAgeGrade, $freshPage->text());

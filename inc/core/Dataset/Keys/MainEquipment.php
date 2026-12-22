@@ -67,7 +67,8 @@ class MainEquipment extends AbstractEquipment
                 $Equipment = $metadata->equipment((int) $id);
 
                 if ($Equipment->typeid() === $mainTypeID) {
-                    $names[] = $context->isShared() ? $Equipment->name() : SearchLink::to('equipmentid', (int) $id, $Equipment->name());
+                    $name = htmlspecialchars($Equipment->name());
+                    $names[] = $context->isShared() ? $name : SearchLink::to('equipmentid', (int) $id, $name);
                 }
             }
 
