@@ -88,7 +88,7 @@ class Sport implements IdentifiableEntityInterface, NamedEntityInterface, Accoun
     #[ORM\Column(name: 'hr_zone_bounds', type: 'pipe_array_str', nullable: true)]
     private ?array $hrZoneBounds = null;
 
-    #[ORM\JoinColumn(name: 'main_equipmenttypeid', referencedColumnName: 'id')]
+    #[ORM\JoinColumn(name: 'main_equipmenttypeid', referencedColumnName: 'id', onDelete: 'SET NULL')]
     #[ORM\ManyToOne(targetEntity: EquipmentType::class)]
     private ?EquipmentType $mainEquipmenttype = null;
 
@@ -98,7 +98,7 @@ class Sport implements IdentifiableEntityInterface, NamedEntityInterface, Accoun
     #[ORM\ManyToMany(targetEntity: Equipment::class, mappedBy: 'sport')]
     private Collection $equipment;
 
-    #[ORM\JoinColumn(name: 'default_typeid', referencedColumnName: 'id')]
+    #[ORM\JoinColumn(name: 'default_typeid', referencedColumnName: 'id', onDelete: 'SET NULL')]
     #[ORM\ManyToOne(targetEntity: Type::class)]
     private ?Type $defaultType = null;
 
@@ -115,7 +115,7 @@ class Sport implements IdentifiableEntityInterface, NamedEntityInterface, Accoun
 
     private ?AbstractSport $internalSport = null;
 
-    #[ORM\JoinColumn(name: 'accountid', referencedColumnName: 'id', nullable: false)]
+    #[ORM\JoinColumn(name: 'accountid', referencedColumnName: 'id', nullable: false, onDelete: 'CASCADE')]
     #[ORM\ManyToOne(targetEntity: Account::class, inversedBy: 'sports')]
     private Account $account;
 

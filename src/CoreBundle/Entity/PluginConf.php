@@ -23,7 +23,7 @@ class PluginConf
     #[ORM\Column(name: 'value', type: \Doctrine\DBAL\Types\Types::STRING, length: 255, nullable: false)]
     private string $value;
 
-    #[ORM\JoinColumn(name: 'pluginid', referencedColumnName: 'id', nullable: false)]
+    #[ORM\JoinColumn(name: 'pluginid', referencedColumnName: 'id', nullable: false, onDelete: 'CASCADE')]
     #[ORM\ManyToOne(targetEntity: Plugin::class)]
     private Plugin $plugin;
 

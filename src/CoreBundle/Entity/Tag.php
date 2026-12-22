@@ -22,7 +22,7 @@ class Tag implements AccountRelatedEntityInterface
     #[ORM\Column(name: 'tag', type: \Doctrine\DBAL\Types\Types::STRING, length: 50, nullable: false)]
     private string $tag = '';
 
-    #[ORM\JoinColumn(name: 'accountid', referencedColumnName: 'id', nullable: false)]
+    #[ORM\JoinColumn(name: 'accountid', referencedColumnName: 'id', nullable: false, onDelete: 'CASCADE')]
     #[ORM\ManyToOne(targetEntity: Account::class, inversedBy: 'tags')]
     private Account $account;
 

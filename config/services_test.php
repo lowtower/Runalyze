@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Doctrine\DBAL\Driver\AbstractSQLiteDriver\Middleware\EnableForeignKeys;
 use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetConfigurationLoader;
 use Runalyze\Bundle\CoreBundle\Component\Tool\DatabaseCleanup\EquipmentStatisticsUpdater;
@@ -28,6 +29,11 @@ return static function (ContainerConfigurator $containerConfigurator): void {
         ->public();
 
     $services->alias('test.registration', Registration::class);
+
+    $services->set(EnableForeignKeys::class)
+        ->tag('doctrine.middleware', [
+            'connection' => 'default',
+        ]);
 
     $services->set(MockClock::class)
         ->arg('$now', '2026-06-15T12:00:00+00:00');

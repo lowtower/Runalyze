@@ -61,7 +61,7 @@ class EquipmentType implements IdentifiableEntityInterface, AccountRelatedEntity
     ])]
     private ?int $maxTime = null;
 
-    #[ORM\JoinColumn(name: 'accountid', referencedColumnName: 'id', nullable: false)]
+    #[ORM\JoinColumn(name: 'accountid', referencedColumnName: 'id', nullable: false, onDelete: 'CASCADE')]
     #[ORM\ManyToOne(targetEntity: Account::class, inversedBy: 'equipmentTypes')]
     private Account $account;
 
@@ -69,8 +69,8 @@ class EquipmentType implements IdentifiableEntityInterface, AccountRelatedEntity
      * @var Collection<int, Sport>
      */
     #[ORM\JoinTable(name: 'equipment_sport')]
-    #[ORM\JoinColumn(name: 'equipment_typeid', referencedColumnName: 'id')]
-    #[ORM\InverseJoinColumn(name: 'sportid', referencedColumnName: 'id')]
+    #[ORM\JoinColumn(name: 'equipment_typeid', referencedColumnName: 'id', onDelete: 'CASCADE')]
+    #[ORM\InverseJoinColumn(name: 'sportid', referencedColumnName: 'id', onDelete: 'CASCADE')]
     #[ORM\ManyToMany(targetEntity: Sport::class, inversedBy: 'equipmentType')]
     private Collection $sport;
 
