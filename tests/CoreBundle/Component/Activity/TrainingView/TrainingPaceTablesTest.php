@@ -70,8 +70,12 @@ final class TrainingPaceTablesTest extends TestCase
         $context->method('viewSettings')->willReturn(new AccountActivityViewSettings(new RunalyzeConfigurationList($translator)));
 
         $this->assertSame($lap, new TableLapsComputed($context, $translator)->templateData()['bodies'][0]['rows'][0]['cells'][2]['content']);
-        $this->assertSame($zone, new TableZonesPace($context, $translator)->templateData()['rows'][1]['zone']);
-        $heartRateRows = new TableZonesHeartrate($context, $translator)->templateData()['rows'];
+        $paceZones = new TableZonesPace($context, $translator)->templateData();
+        $this->assertNotNull($paceZones);
+        $this->assertSame($zone, $paceZones['rows'][1]['zone']);
+        $heartRateZones = new TableZonesHeartrate($context, $translator)->templateData();
+        $this->assertNotNull($heartRateZones);
+        $heartRateRows = $heartRateZones['rows'];
         $this->assertSame($emptyAverage, $heartRateRows[0]['average']);
         $this->assertSame(substr($zone, strlen('&gt; ')), $heartRateRows[1]['average']);
     }
@@ -131,6 +135,8 @@ final class TrainingPaceTablesTest extends TestCase
         $viewerHeartRate = new TableZonesHeartrate($viewerContext, $translator);
         $ownerZones = $ownerHeartRate->templateData();
         $viewerZones = $viewerHeartRate->templateData();
+        $this->assertNotNull($ownerZones);
+        $this->assertNotNull($viewerZones);
 
         $this->assertStringContainsString('141 -160 bpm', (string) $ownerZones['rows'][0]['zone']);
         $this->assertStringContainsString('145 -162 bpm', (string) $viewerZones['rows'][0]['zone']);
@@ -141,6 +147,8 @@ final class TrainingPaceTablesTest extends TestCase
 
         $ownerPace = new TableZonesPace($ownerContext, $translator)->templateData();
         $viewerPace = new TableZonesPace($viewerContext, $translator)->templateData();
+        $this->assertNotNull($ownerPace);
+        $this->assertNotNull($viewerPace);
 
         $this->assertSame('67&nbsp;%', $ownerPace['rows'][0]['average']);
         $this->assertSame('83&nbsp;%', $viewerPace['rows'][0]['average']);
@@ -154,7 +162,9 @@ final class TrainingPaceTablesTest extends TestCase
         ], $translator);
         $recordedTable = new TableZonesHeartrate($this->zoneContext($owner, $recorded, $trackdata), $translator);
 
-        $this->assertStringContainsString('134 -152 bpm', (string) $recordedTable->templateData()['rows'][0]['zone']);
+        $recordedZones = $recordedTable->templateData();
+        $this->assertNotNull($recordedZones);
+        $this->assertStringContainsString('134 -152 bpm', (string) $recordedZones['rows'][0]['zone']);
         $this->assertStringContainsString('190 from the activity', $recordedTable->footerHint());
 
         $owner->set('data.HF_MAX', '0');

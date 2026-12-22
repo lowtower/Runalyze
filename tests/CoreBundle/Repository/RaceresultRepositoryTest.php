@@ -38,8 +38,7 @@ final class RaceresultRepositoryTest extends AbstractRepositoryTestCase
         $this->assertNull($this->RaceresultRepository->findForAccount(1, 1));
         $this->assertEqualsWithDelta(1.0, $this->RaceresultRepository->getEffectiveVO2maxCorrectionFactor(
             $this->Account,
-            $this->getDefaultAccountsRunningSport()
-                ->getId()
+            $this->idOf($this->getDefaultAccountsRunningSport())
         ), PHP_FLOAT_EPSILON);
     }
 
@@ -69,7 +68,7 @@ final class RaceresultRepositoryTest extends AbstractRepositoryTestCase
 
         $personalBests = $this->RaceresultRepository->findPersonalBestDetailsForDistances(
             $this->Account,
-            $runningSport->getId(),
+            $this->idOf($runningSport),
             [10.0, 5.0, 21.1]
         );
 
@@ -104,7 +103,7 @@ final class RaceresultRepositoryTest extends AbstractRepositoryTestCase
             ],
         ], $this->RaceresultRepository->findPersonalBestDetailsForDistances(
             $this->Account,
-            $runningSport->getId(),
+            $this->idOf($runningSport),
             [5.72, 8.9, 10.0]
         ));
     }
@@ -125,7 +124,7 @@ final class RaceresultRepositoryTest extends AbstractRepositoryTestCase
             ],
         ], $this->RaceresultRepository->findPersonalBestDetailsForDistances(
             $this->Account,
-            $sport->getId(),
+            $this->idOf($sport),
             [1.0]
         ));
     }
@@ -135,7 +134,7 @@ final class RaceresultRepositoryTest extends AbstractRepositoryTestCase
         $sport = $this->getDefaultAccountsRunningSport();
         $this->assertSame([], $this->RaceresultRepository->findPersonalBestDetailsForDistances(
             $this->Account,
-            $sport->getId(),
+            $this->idOf($sport),
             [1.0]
         ));
 
@@ -149,7 +148,7 @@ final class RaceresultRepositoryTest extends AbstractRepositoryTestCase
             ],
         ], $this->RaceresultRepository->findPersonalBestDetailsForDistances(
             $this->Account,
-            $sport->getId(),
+            $this->idOf($sport),
             [1.0]
         ));
 
@@ -163,7 +162,7 @@ final class RaceresultRepositoryTest extends AbstractRepositoryTestCase
             ],
         ], $this->RaceresultRepository->findPersonalBestDetailsForDistances(
             $this->Account,
-            $sport->getId(),
+            $this->idOf($sport),
             [1.0]
         ));
     }
@@ -209,7 +208,7 @@ final class RaceresultRepositoryTest extends AbstractRepositoryTestCase
             ],
         ], $this->RaceresultRepository->findTrendResultsForDistance(
             $this->Account,
-            $runningSport->getId(),
+            $this->idOf($runningSport),
             5.72
         ));
     }
@@ -218,7 +217,7 @@ final class RaceresultRepositoryTest extends AbstractRepositoryTestCase
     {
         $this->assertSame([], $this->RaceresultRepository->findTrendResultsForDistance(
             $this->Account,
-            $this->getDefaultAccountsRunningSport()->getId(),
+            $this->idOf($this->getDefaultAccountsRunningSport()),
             5.72
         ));
     }
@@ -226,14 +225,16 @@ final class RaceresultRepositoryTest extends AbstractRepositoryTestCase
     public function testSingleRace(): void
     {
         $raceActivity = $this->getActivityForDefaultAccount(new DateTimeImmutable('2016-09-26 03:14:15')->getTimestamp(), 2400, 10.0);
-        $race = $this->insertRace('Awesome pirace', $raceActivity);
+        $this->insertRace('Awesome pirace', $raceActivity);
+        $activityId = $this->idOf($raceActivity);
+        $accountId = $this->idOf($this->Account);
 
-        $this->assertNull($this->RaceresultRepository->findForAccount($race->getActivity()->getId(), $this->Account->getId() + 1));
+        $this->assertNull($this->RaceresultRepository->findForAccount($activityId, $accountId + 1));
         $this->assertEquals(
-            $this->RaceresultRepository->findForActivity($race->getActivity()->getId()),
-            $this->RaceresultRepository->findForAccount($race->getActivity()->getId(), $this->Account->getId())
+            $this->RaceresultRepository->findForActivity($activityId),
+            $this->RaceresultRepository->findForAccount($activityId, $accountId)
         );
-        $this->assertEquals(2400, $this->RaceresultRepository->findForAccount($race->getActivity()->getId(), $this->Account->getId())->getOfficialTime());
+        $this->assertEquals(2400, $this->RaceresultRepository->findForAccount($activityId, $accountId)?->getOfficialTime());
         $this->assertEmpty($this->RaceresultRepository->findForSportAndYear($this->Account, $this->getDefaultAccountsRunningSport(), 2017));
         $this->assertEmpty($this->RaceresultRepository->findForSportAndYear($this->Account, $this->getDefaultAccountsCyclingSport(), 2016));
         $this->assertEmpty($this->RaceresultRepository->findForSportAndYear(new Account(1_700_000_000), $this->getDefaultAccountsRunningSport(), 2016));
@@ -258,8 +259,7 @@ final class RaceresultRepositoryTest extends AbstractRepositoryTestCase
 
         $this->assertEqualsWithDelta($expectedFactor, $this->RaceresultRepository->getEffectiveVO2maxCorrectionFactor(
             $this->Account,
-            $this->getDefaultAccountsRunningSport()
-                ->getId()
+            $this->idOf($this->getDefaultAccountsRunningSport())
         ), 0.01);
         $this->assertTrue($this->getContainer()->get(\Runalyze\Bundle\CoreBundle\Services\Recalculation\RecalculationManager::class)->isTaskScheduled($this->Account, VO2maxCorrectionFactorCalculation::class));
     }
@@ -290,8 +290,7 @@ final class RaceresultRepositoryTest extends AbstractRepositoryTestCase
 
         $this->assertEqualsWithDelta($expectedFactor, $this->RaceresultRepository->getEffectiveVO2maxCorrectionFactor(
             $this->Account,
-            $this->getDefaultAccountsRunningSport()
-                ->getId()
+            $this->idOf($this->getDefaultAccountsRunningSport())
         ), 0.01);
     }
 
@@ -307,7 +306,7 @@ final class RaceresultRepositoryTest extends AbstractRepositoryTestCase
 
         $this->assertEqualsWithDelta(1.45, $this->RaceresultRepository->getEffectiveVO2maxCorrectionFactor(
             $this->Account,
-            $this->getDefaultAccountsRunningSport()->getId()
+            $this->idOf($this->getDefaultAccountsRunningSport())
         ), 0.0001);
     }
 
@@ -335,7 +334,7 @@ final class RaceresultRepositoryTest extends AbstractRepositoryTestCase
 
         $this->assertEqualsWithDelta(1.1, $this->RaceresultRepository->getEffectiveVO2maxCorrectionFactor(
             $this->Account,
-            $runningSport->getId()
+            $this->idOf($runningSport)
         ), 0.0001);
 
         $otherRace->setAccount($this->Account);
@@ -343,7 +342,7 @@ final class RaceresultRepositoryTest extends AbstractRepositoryTestCase
 
         $this->assertEqualsWithDelta(1.1, $this->RaceresultRepository->getEffectiveVO2maxCorrectionFactor(
             $this->Account,
-            $runningSport->getId()
+            $this->idOf($runningSport)
         ), 0.0001);
     }
 

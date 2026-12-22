@@ -83,7 +83,7 @@ final class ActivityContextFactoryTest extends AbstractFixturesAwareWebTestCase
         $activity = $this->createTrainingForAccount($this->Account);
 
         $context = $this->createFactory()
-            ->getContextById($activity->getId(), $this->Account->getId());
+            ->getContextById($this->idOf($activity), $this->idOf($this->Account));
 
         $this->assertSame($activity->getId(), $context->getActivity()->getId());
     }
@@ -93,7 +93,7 @@ final class ActivityContextFactoryTest extends AbstractFixturesAwareWebTestCase
         $this->expectException(InvalidArgumentException::class);
 
         $this->createFactory()
-            ->getContextById(999999999, $this->Account->getId());
+            ->getContextById(999999999, $this->idOf($this->Account));
     }
 
     public function testGetContextByIdThrowsWhenTheActivityBelongsToADifferentAccount(): void
@@ -104,6 +104,6 @@ final class ActivityContextFactoryTest extends AbstractFixturesAwareWebTestCase
         $this->expectException(InvalidArgumentException::class);
 
         $this->createFactory()
-            ->getContextById($activity->getId(), $this->Account->getId());
+            ->getContextById($this->idOf($activity), $this->idOf($this->Account));
     }
 }

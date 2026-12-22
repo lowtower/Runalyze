@@ -32,7 +32,7 @@ final class RouteRepositoryTest extends AbstractRepositoryTestCase
         $route = new Route()->setAccount($this->getDefaultAccount());
         $this->RouteRepository->save($route);
 
-        $this->assertNull($this->RouteRepository->getStartCoordinatesFor($route->getId()));
+        $this->assertNull($this->RouteRepository->getStartCoordinatesFor($this->idOf($route)));
     }
 
     public function testCheckingForLockedRoutes(): void
