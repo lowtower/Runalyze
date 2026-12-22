@@ -37,8 +37,10 @@ class WeatherForecast implements ResetInterface
     {
         $result = $this->StrategyCollection->tryToLoadForecast($location);
 
-        if ($result instanceof WeatherData) {
-            $this->cacheWeatherData($result, $location, $this->StrategyCollection->getLastSuccessfulStrategy());
+        $strategy = $this->StrategyCollection->getLastSuccessfulStrategy();
+
+        if ($result instanceof WeatherData && $strategy instanceof StrategyInterface) {
+            $this->cacheWeatherData($result, $location, $strategy);
         }
 
         return $result;

@@ -4,8 +4,6 @@ namespace Runalyze\Bundle\CoreBundle\Services\RouteNameEvaluation;
 
 use League\Geotools\Geohash\Geohash;
 use Monolog\Attribute\WithMonologChannel;
-use Psr\Log\LoggerAwareInterface;
-use Psr\Log\LoggerAwareTrait;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 use Runalyze\Bundle\CoreBundle\Entity\Route;
@@ -27,10 +25,8 @@ use Runalyze\Profile\Sport\SportProfile;
  * in every topic the elements are sorted by alpha
  * #TSC
  */
-class RouteNameEvalOsm implements RouteNameEval, LoggerAwareInterface
+class RouteNameEvalOsm implements RouteNameEval
 {
-    use LoggerAwareTrait;
-
     public const int TIMEOUT = OverpassClient::TIMEOUT;
 
     public const float EARTH = 6378.137;
@@ -56,10 +52,8 @@ class RouteNameEvalOsm implements RouteNameEval, LoggerAwareInterface
         protected string $Proxy,
         private readonly OverpassClient $client,
         #[WithMonologChannel('external_services')]
-        ?LoggerInterface $logger = null
-    ) {
-        $this->logger = $logger ?? new NullLogger();
-    }
+        private readonly LoggerInterface $logger = new NullLogger()
+    ) {}
 
     /**
      * Retrieves the route-name and some other relevant informations for the route.
@@ -73,6 +67,10 @@ class RouteNameEvalOsm implements RouteNameEval, LoggerAwareInterface
             $route->synchronizeMinMaxGeohashIfRequired();
 
             $osmPayload = $this->createOsmPayload($route, $distance);
+
+            if ($osmPayload === null) {
+                return null;
+            }
 
             $csvResponse = $this->request($osmPayload);
             if ($csvResponse != null) {
@@ -98,8 +96,15 @@ class RouteNameEvalOsm implements RouteNameEval, LoggerAwareInterface
         return str_replace(['|', "\t"], ['/', '|'], $response);
     }
 
-    private function createOsmPayload(Route $route, float $distance): string
+    private function createOsmPayload(Route $route, float $distance): ?string
     {
+        $min = $route->getMin();
+        $max = $route->getMax();
+
+        if ($min === null || $max === null || $distance <= 0.0) {
+            return null;
+        }
+
         // [0]=lat [1]=lon
         $coordinates = $route->getLatitudesAndLongitudes();
 
@@ -138,10 +143,10 @@ class RouteNameEvalOsm implements RouteNameEval, LoggerAwareInterface
 
         // set a (bounding)box for better performance
         /** @var Geohash $geohashMin */
-        $geohashMin = new Geohash()->decode($route->getMin());
+        $geohashMin = new Geohash()->decode($min);
         $geoMin = $geohashMin->getCoordinate();
         /** @var Geohash $geohashMax */
-        $geohashMax = new Geohash()->decode($route->getMax());
+        $geohashMax = new Geohash()->decode($max);
         $geoMax = $geohashMax->getCoordinate();
         // the bounding-box is "corrected" by the radius to avoid ignore point near the original bounding-box border
         $osm .= sprintf(

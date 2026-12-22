@@ -9,6 +9,7 @@ use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Services\Recalculation\RecalculationManager;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
+use Runalyze\Bundle\CoreBundle\Tests\Environment\QuietShellVerbosityTrait;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
@@ -19,6 +20,8 @@ use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 #[\PHPUnit\Framework\Attributes\Group('import')]
 final class ImportActivityControllerTest extends AbstractFixturesAwareWebTestCase
 {
+    use QuietShellVerbosityTrait;
+
     private const string FIXTURE_FIT_FILE = 'fit/FR265-with-self-evaluation.fit';
 
     private const string IMPORT_URL = '/api/import/activity';
@@ -31,8 +34,6 @@ final class ImportActivityControllerTest extends AbstractFixturesAwareWebTestCas
      * @var string[]
      */
     private array $temporaryUploadCopies = [];
-
-    private string|false $previousShellVerbosity = false;
 
     protected function setUp(): void
     {
@@ -47,11 +48,6 @@ final class ImportActivityControllerTest extends AbstractFixturesAwareWebTestCas
 
         foreach ($this->temporaryUploadCopies as $path) {
             $filesystem->remove($path);
-        }
-
-        if ($this->previousShellVerbosity !== false) {
-            putenv('SHELL_VERBOSITY=' . $this->previousShellVerbosity);
-            $this->previousShellVerbosity = false;
         }
 
         parent::tearDown();
@@ -94,12 +90,6 @@ final class ImportActivityControllerTest extends AbstractFixturesAwareWebTestCas
             null,
             true
         );
-    }
-
-    private function poisonShellVerbosityAsQuiet(): void
-    {
-        $this->previousShellVerbosity = getenv('SHELL_VERBOSITY');
-        putenv('SHELL_VERBOSITY=-1');
     }
 
     /**
