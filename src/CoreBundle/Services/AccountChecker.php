@@ -17,8 +17,16 @@ class AccountChecker implements UserCheckerInterface
      */
     public function checkPreAuth(UserInterface $user): void
     {
-        if ($user instanceof Account && ! $user->isEnabled()) {
+        if (! $user instanceof Account) {
+            return;
+        }
+
+        if (! $user->isActivated()) {
             throw new DisabledException('Your account has not been activated yet.');
+        }
+
+        if ($user->isSuspended()) {
+            throw new DisabledException('Your account has been suspended.');
         }
     }
 
