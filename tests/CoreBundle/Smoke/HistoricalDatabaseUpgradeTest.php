@@ -4,52 +4,26 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Smoke;
 
-use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\Group;
-use Runalyze\Bundle\CoreBundle\Command\InstallDatabaseCommand;
 use Runalyze\Bundle\CoreBundle\Entity\Route;
 use Runalyze\Bundle\CoreBundle\Entity\Trackdata;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
-use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
-use Symfony\Component\Console\Input\ArrayInput;
-use Symfony\Component\Console\Output\BufferedOutput;
 
 #[Group('requiresKernel')]
 #[Group('requiresDoctrine')]
 final class HistoricalDatabaseUpgradeTest extends KernelTestCase
 {
+    use MigratesHistoricalDatabaseTrait;
+
     private const string FIXTURES = 'tests/fixtures/historical/2016-08-09/';
-
-    private Connection $connection;
-
-    private string $prefix;
-
-    protected function setUp(): void
-    {
-        self::bootKernel([
-            'environment' => 'test_empty',
-        ]);
-
-        $this->connection = self::getContainer()->get(Connection::class);
-        $this->prefix = self::getContainer()->getParameter('app.database_prefix');
-
-        $this->dropAllTables();
-        $this->import('structure.sql');
-        $this->import('data.sql');
-    }
-
-    protected function tearDown(): void
-    {
-        $this->dropAllTables();
-
-        parent::tearDown();
-    }
 
     public function testDatabaseFrom2016CanBeUpgradedToTheCurrentSchema(): void
     {
-        $this->migrate();
+        $this->import(self::FIXTURES . 'structure.sql');
+        $this->import(self::FIXTURES . 'data.sql');
+        $this->assertMigrationSucceeds();
 
         $this->assertSame(
             count((array) glob(self::getContainer()->getParameter('kernel.project_dir') . '/migrations/Version*.php')),
@@ -109,50 +83,8 @@ final class HistoricalDatabaseUpgradeTest extends KernelTestCase
         return $activity;
     }
 
-    private function migrate(): void
-    {
-        $application = new Application(self::$kernel);
-        $application->setAutoExit(false);
-        $output = new BufferedOutput();
-
-        $input = new ArrayInput([
-            'command' => 'doctrine:migrations:migrate',
-        ]);
-        $input->setInteractive(false);
-
-        $this->assertSame(0, $application->run($input, $output), $output->fetch());
-    }
-
     private function rowCount(string $table, string $condition = '1 = 1'): int
     {
         return (int) $this->connection->fetchOne(sprintf('SELECT COUNT(*) FROM `%s%s` WHERE %s', $this->prefix, $table, $condition));
-    }
-
-    private function import(string $file): void
-    {
-        $projectDirectory = self::getContainer()->getParameter('kernel.project_dir');
-        $statements = new InstallDatabaseCommand($this->connection, $projectDirectory, $this->prefix)
-            ->getSqlFileAsArray($projectDirectory . '/' . self::FIXTURES . $file, $this->prefix);
-
-        $this->assertNotEmpty($statements);
-
-        foreach ($statements as $statement) {
-            $this->connection->executeStatement($statement);
-        }
-    }
-
-    private function dropAllTables(): void
-    {
-        $tables = $this->connection->fetchFirstColumn('SHOW TABLES LIKE "' . $this->prefix . '%"');
-
-        $this->connection->executeStatement('SET foreign_key_checks = 0');
-
-        try {
-            foreach ($tables as $table) {
-                $this->connection->executeStatement('DROP TABLE ' . $this->connection->quoteSingleIdentifier($table));
-            }
-        } finally {
-            $this->connection->executeStatement('SET foreign_key_checks = 1');
-        }
     }
 }
