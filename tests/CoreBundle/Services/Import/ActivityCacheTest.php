@@ -209,11 +209,11 @@ final class ActivityCacheTest extends TestCase
         $this->assertEqualsWithDelta(12.3, $result->getDistance(), PHP_FLOAT_EPSILON);
         $this->assertSame(3625, $result->getElapsedTime());
         $this->assertSame($mergerAccount, $result->getAccount());
-        $this->assertSame($mergerAccount, $result->getRoute()->getAccount());
-        $this->assertSame($mergerAccount, $result->getTrackdata()->getAccount());
-        $this->assertSame($mergerAccount, $result->getSwimdata()->getAccount());
-        $this->assertSame($mergerAccount, $result->getHrv()->getAccount());
-        $this->assertSame($mergerAccount, $result->getRaceresult()->getAccount());
+        $this->assertSame($mergerAccount, $result->getRoute()?->getAccount());
+        $this->assertSame($mergerAccount, $result->getTrackdata()?->getAccount());
+        $this->assertSame($mergerAccount, $result->getSwimdata()?->getAccount());
+        $this->assertSame($mergerAccount, $result->getHrv()?->getAccount());
+        $this->assertSame($mergerAccount, $result->getRaceresult()?->getAccount());
 
         $this->assertEqualsWithDelta(10.0, $result->getRoute()->getDistance(), PHP_FLOAT_EPSILON);
         $this->assertEquals([0.0, 5.0, 10.0], $result->getTrackdata()->getDistance());

@@ -42,7 +42,7 @@ final class NotificationRepositoryTest extends AbstractRepositoryTestCase
 
         $this->NotificationRepository->save($notification);
 
-        return $notification->getId();
+        return $this->idOf($notification);
     }
 
     public function testFindAllForNotifications(): void
@@ -82,7 +82,7 @@ final class NotificationRepositoryTest extends AbstractRepositoryTestCase
         $firstId = $this->insertMessageFor($this->Account, 20);
         $readId = $this->insertMessageFor($this->Account, 10);
         $this->insertMessageFor($this->getEmptyAccount(), 20);
-        $this->NotificationRepository->markAsRead($this->NotificationRepository->find($readId));
+        $this->NotificationRepository->markAsRead($this->findExisting(Notification::class, $readId));
 
         $this->assertSame([$firstId], array_map(
             static fn (Notification $notification): ?int => $notification->getId(),
@@ -105,10 +105,10 @@ final class NotificationRepositoryTest extends AbstractRepositoryTestCase
         $idRead = $this->insertMessageFor($this->Account);
         $idNotRead = $this->insertMessageFor($this->Account);
 
-        $this->NotificationRepository->markAsRead($this->NotificationRepository->find($idRead));
+        $this->NotificationRepository->markAsRead($this->findExisting(Notification::class, $idRead));
 
-        $this->assertTrue($this->NotificationRepository->find($idRead)->wasRead());
-        $this->assertFalse($this->NotificationRepository->find($idNotRead)->wasRead());
+        $this->assertTrue($this->NotificationRepository->find($idRead)?->wasRead());
+        $this->assertFalse($this->NotificationRepository->find($idNotRead)?->wasRead());
     }
 
     public function testMarkAllNotificationsAsRead(): void
@@ -119,9 +119,9 @@ final class NotificationRepositoryTest extends AbstractRepositoryTestCase
 
         $this->NotificationRepository->markAllAsRead($this->Account);
 
-        $this->assertTrue($this->NotificationRepository->find($idFirst)->wasRead());
-        $this->assertTrue($this->NotificationRepository->find($idSecond)->wasRead());
-        $this->assertFalse($this->NotificationRepository->find($idOtherAccount)->wasRead());
+        $this->assertTrue($this->NotificationRepository->find($idFirst)?->wasRead());
+        $this->assertTrue($this->NotificationRepository->find($idSecond)?->wasRead());
+        $this->assertFalse($this->NotificationRepository->find($idOtherAccount)?->wasRead());
     }
 
     public function testRemovingExpiredNotifications(): void

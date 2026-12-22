@@ -79,15 +79,14 @@ final class NightDetectorTest extends \PHPUnit\Framework\TestCase
      */
     protected function checkData(array $testData): void
     {
-        $this->Activity->getRoute()
-            ->setGeohashes([]);
+        $route = new Route()->setGeohashes([]);
+        $this->Activity->setRoute($route);
 
         foreach ($testData as $data) {
             /** @var Geohash $geohashObj */
             $geohashObj = new Geohash()->encode(new Coordinate($data[1]));
             $this->Activity->setTime(LocalTime::fromServerTime(new DateTimeImmutable($data[0])->getTimestamp())->getTimestamp());
-            $this->Activity->getRoute()
-                ->setStartpoint($geohashObj->getGeohash());
+            $route->setStartpoint($geohashObj->getGeohash());
 
             $this->assertEquals(
                 $data[2],
@@ -103,11 +102,8 @@ final class NightDetectorTest extends \PHPUnit\Framework\TestCase
 
         /** @var Geohash $geohashObj */
         $geohashObj = new Geohash()->encode(new Coordinate([49.44, 7.45]));
-        $this->Activity->getRoute()
-            ->setGeohashes([]);
+        $this->Activity->setRoute(new Route()->setGeohashes([])->setStartpoint($geohashObj->getGeohash()));
         $this->Activity->setTime(LocalTime::fromServerTime(strtotime('2016-01-13 08:00:00'))->getTimestamp());
-        $this->Activity->getRoute()
-            ->setStartpoint($geohashObj->getGeohash());
 
         $this->assertTrue($detector->isActivityAtNight($this->Activity));
 

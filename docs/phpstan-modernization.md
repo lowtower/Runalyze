@@ -4,7 +4,7 @@ Tracking issues: [#517](https://github.com/lowtower/Runalyze/issues/517) up to l
 
 ## Required analysis
 
-The consolidated setup uses three configurations. All share `phpstan-common.neon`. Production and `inc/` run at level 8, tests at level 7. Production and tests do not load a baseline; only the legacy `inc/` scope retains the existing narrowly scoped baseline of one intentional trait-contract guard.
+The consolidated setup uses three configurations. All share `phpstan-common.neon`. All three run at level 8. Production and tests do not load a baseline; only the legacy `inc/` scope retains the existing narrowly scoped baseline of one intentional trait-contract guard.
 
 | Configuration | Level | Paths | Container | Baseline |
 | --- | --- | --- | --- | --- |
@@ -76,3 +76,5 @@ For tests, warm the test container and use `phpstan-tests.neon`. For future lega
 Classify findings, resolve them using native types, precise PHPDoc and existing Rector rules where appropriate, and establish required higher-level checks for clean scopes. Raise the configured minimum only once the applicable scope passes the next level. At develop revision `babed9f`, the inventory found 1,968 tracked PHP files and the extensionless `bin/console`. There is no root `dashboard.php`. The two coverage scripts are analysed with their tests, including the CLI reader. The worker healthcheck is analysed with production code. The remaining two PHP files outside these scopes are the tool configurations `ecs.php` and `rector.php`. Check their tool-specific class loading separately before including them.
 
 Do not add blanket ignores, regenerate the baseline to hide defects, or weaken assertions. Each increment should pass PHPUnit, Rector, ECS and the applicable PHPStan checks.
+
+The tests completed level 8 with 547 findings, nearly all of them entities and ids that could be `null` (#745, #746). `AbstractFixturesAwareWebTestCase` provides helpers that fail with a clear message instead: `idOf()`, `findExisting()`, `findSportOf()` and `findPluginOf()`. Use `findFresh()` to read an entity again after a request of the test client; it returns `null` if the entity was deleted.

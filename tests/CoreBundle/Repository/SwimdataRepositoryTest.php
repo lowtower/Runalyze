@@ -44,13 +44,13 @@ final class SwimdataRepositoryTest extends AbstractRepositoryTestCase
     {
         $activity = $this->insertActivityWithSwimdata([1, 2, 1, 2], [1, 1, 2, 2], 50);
 
-        $swimdata = $this->SwimdataRepository->findForActivity($activity->getId());
+        $swimdata = $this->SwimdataRepository->findForActivity($this->idOf($activity));
 
         $this->assertInstanceOf(\Runalyze\Bundle\CoreBundle\Entity\Swimdata::class, $swimdata);
         $this->assertSame([1, 2, 1, 2], $swimdata->getStroke());
         $this->assertSame([1, 1, 2, 2], $swimdata->getStroketype());
         $this->assertSame(50, $swimdata->getPoolLength());
-        $this->assertSame($activity->getId(), $swimdata->getActivity()->getId());
+        $this->assertSame($activity->getId(), $swimdata->getActivity()?->getId());
     }
 
     public function testFindingSwimdataForWrongActivityReturnsNull(): void
