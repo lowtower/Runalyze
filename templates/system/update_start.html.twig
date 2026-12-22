@@ -1,7 +1,9 @@
 {% extends "system/base.html.twig" %}
 
 {% block content %}
-    {% if migrationStatus == 'uptodate' %}
+    {% if migrationStatus == 'running' %}
+        <p>{% trans %}A database update is already running.{% endtrans %}</p>
+    {% elseif migrationStatus == 'uptodate' %}
         <div class="button-group">
             <a class="button" role="button">{% trans %}No update needed{% endtrans %}</a>
         </div>
@@ -13,9 +15,11 @@
         </div>
     {% endif %}
 
+    <p><a href="{{ path('admin_system') }}">{% trans %}Back to system{% endtrans %}</a></p>
+
     {% if migrationDump %}
         <div class="console-output">
-            <pre>{{ migrationDump|raw }}</pre>
+            <pre>{{ migrationDump }}</pre>
         </div>
     {% endif %}
 {% endblock content %}
