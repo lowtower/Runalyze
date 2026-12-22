@@ -74,3 +74,6 @@ phpstan.neon
 ###> symfony/reprise ###
 /node_modules/
 ###< symfony/reprise ###
+
+# Python bytecode of the CI scripts
+__pycache__/
