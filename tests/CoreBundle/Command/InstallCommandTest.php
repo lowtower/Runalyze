@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Command;
 
+use PHPUnit\Framework\Attributes\WithEnvironmentVariable;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Command\InstallCommand;
-use Runalyze\Bundle\CoreBundle\Tests\Environment\QuietShellVerbosityTrait;
 use RuntimeException;
 use Symfony\Component\Console\Application;
 use Symfony\Component\Console\Command\Command;
@@ -17,8 +17,6 @@ use Throwable;
 
 final class InstallCommandTest extends TestCase
 {
-    use QuietShellVerbosityTrait;
-
     private InvocationRecorder $recorder;
 
     protected function setUp(): void
@@ -87,10 +85,9 @@ final class InstallCommandTest extends TestCase
         $this->assertStringContainsString('RUNALYZE has been successfully installed.', $display);
     }
 
+    #[WithEnvironmentVariable('SHELL_VERBOSITY', '-1')]
     public function testExecuteSucceedsEvenWhenShellVerbosityWasLeftQuietByAnEarlierCommand(): void
     {
-        $this->poisonShellVerbosityAsQuiet();
-
         $tester = $this->createInstallCommandTester([
             new RecordingStubCommand('runalyze:install:check', $this->recorder),
             new RecordingStubCommand('runalyze:install:database', $this->recorder),

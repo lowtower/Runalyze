@@ -16,6 +16,8 @@ export function createOverlay({ $, runalyze, browser }) {
         fullscreen: 'fullscreen',
         body: 'overlay'
     };
+    const adminPage = '[data-runalyze-dashboard-url]';
+    const pendingOverlayKey = 'runalyze.dashboard-overlay';
 
     let $container;
     let $background;
@@ -23,8 +25,50 @@ export function createOverlay({ $, runalyze, browser }) {
     let transition = 0;
     let closing = false;
 
-    function hasDashboardContainer() {
-        return browser.document.querySelector('#container, #data-browser, #statistics-inner') !== null;
+    function hasPageContent() {
+        return browser.document.querySelector(`#container, #data-browser, #statistics-inner, ${adminPage}`) !== null;
+    }
+
+    function openOnDashboard(url, size) {
+        const path = browser.document.querySelector(adminPage)?.dataset.runalyzeDashboardUrl;
+        if (!path || !url || url === '#') {
+            return false;
+        }
+
+        try {
+            const dashboardUrl = new URL(path, browser.location.href);
+            const overlayUrl = new URL(url, browser.document.baseURI);
+            if (dashboardUrl.origin !== browser.location.origin || overlayUrl.origin !== dashboardUrl.origin) {
+                return false;
+            }
+
+            browser.sessionStorage.setItem(pendingOverlayKey, JSON.stringify({
+                dashboardUrl: dashboardUrl.href,
+                overlayUrl: overlayUrl.href,
+                size
+            }));
+            browser.location.assign(dashboardUrl.href);
+            return true;
+        } catch {
+            return false;
+        }
+    }
+
+    function openPendingOverlay() {
+        let pending;
+        try {
+            pending = JSON.parse(browser.sessionStorage.getItem(pendingOverlayKey));
+            if (pending?.dashboardUrl !== browser.location.href) {
+                return;
+            }
+            browser.sessionStorage.removeItem(pendingOverlayKey);
+        } catch {
+            return;
+        }
+
+        if (typeof pending.overlayUrl === 'string' && pending.overlayUrl.startsWith(browser.location.origin + '/')) {
+            self.load(pending.overlayUrl, { size: pending.size });
+        }
     }
 
     function wrapEverything() {
@@ -55,10 +99,10 @@ export function createOverlay({ $, runalyze, browser }) {
 
     const self = {
         init() {
-            if (!hasDashboardContainer()) {
-                wrapEverything();
-            } else {
+            if (hasPageContent()) {
                 addObjects();
+            } else {
+                wrapEverything();
             }
 
             $container = $(selectors.container);
@@ -76,6 +120,7 @@ export function createOverlay({ $, runalyze, browser }) {
                 }
             });
 
+            openPendingOverlay();
             return self;
         },
 
@@ -105,6 +150,10 @@ export function createOverlay({ $, runalyze, browser }) {
         },
 
         load(url, settings, data) {
+            if (data == null && openOnDashboard(url, settings?.size)) {
+                return;
+            }
+
             transition++;
             closing = false;
             $(selectors.all).stop(true, false);
@@ -153,7 +202,7 @@ export function createOverlay({ $, runalyze, browser }) {
         },
 
         close() {
-            if (!hasDashboardContainer()) {
+            if (!hasPageContent()) {
                 return;
             }
 

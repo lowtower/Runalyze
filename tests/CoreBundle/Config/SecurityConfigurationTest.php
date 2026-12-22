@@ -91,7 +91,8 @@ final class SecurityConfigurationTest extends TestCase
         yield 'api root' => ['/api/', 'externalapi'];
         yield 'installer' => ['/install', 'setup'];
         yield 'installer step' => ['/install/finish', 'setup'];
-        yield 'updater' => ['/update', 'setup'];
+        yield 'updater' => ['/update', 'default'];
+        yield 'update submission' => ['/update/start', 'default'];
         yield 'profiler' => ['/_profiler/abc123', 'dev'];
         yield 'web debug toolbar' => ['/_wdt/abc123', 'dev'];
         yield 'stylesheet' => ['/css/style.css', 'dev'];
@@ -125,6 +126,14 @@ final class SecurityConfigurationTest extends TestCase
     {
         $this->assertSame(self::ACCOUNT_CHECKER, $this->firewalls()['externalapi']['user_checker']);
         $this->assertSame(self::ACCOUNT_CHECKER, $this->firewalls()['default']['user_checker']);
+    }
+
+    public function testRememberMeCookiesAreInvalidatedWhenAuthenticationVersionChanges(): void
+    {
+        $this->assertSame(
+            ['password', 'authenticationVersion'],
+            $this->firewalls()['default']['remember_me']['signature_properties']
+        );
     }
 
     public function testEveryFirewallWithAuthenticationUsesAnExistingProvider(): void

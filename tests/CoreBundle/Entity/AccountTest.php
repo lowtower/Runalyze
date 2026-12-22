@@ -250,6 +250,40 @@ final class AccountTest extends TestCase
         yield 'zero as text is a hash' => ['0', false];
     }
 
+    public function testSuspensionIsIndependentFromActivationAndChangesAuthenticationState(): void
+    {
+        $this->Account->setSuspended(true)->setAuthenticationVersion(1);
+
+        $this->assertTrue($this->Account->isActivated());
+        $this->assertTrue($this->Account->isSuspended());
+        $this->assertFalse($this->Account->isEnabled());
+        $this->assertSame(1, $this->Account->getAuthenticationVersion());
+
+        $this->Account->setSuspended(false)->setAuthenticationVersion(2);
+
+        $this->assertTrue($this->Account->isEnabled());
+        $this->assertSame(2, $this->Account->getAuthenticationVersion());
+    }
+
+    public function testAuthenticationStateSurvivesSerialization(): void
+    {
+        $this->Account->setSuspended(true)->setAuthenticationVersion(7);
+
+        $restored = $this->serializeAndRestore();
+
+        $this->assertTrue($restored->isSuspended());
+        $this->assertSame(7, $restored->getAuthenticationVersion());
+        $this->assertFalse($restored->isEnabled());
+    }
+
+    public function testAuthenticationVersionMakesSerializedAccountUnequal(): void
+    {
+        $other = clone $this->Account;
+        $other->setAuthenticationVersion(1);
+
+        $this->assertFalse($this->Account->isEqualTo($other));
+    }
+
     /**
      * @param int<1, max> $bytes
      */
@@ -396,6 +430,8 @@ final class AccountTest extends TestCase
         $this->assertSame('en', $account->getLanguage());
         $this->assertSame(['ROLE_USER'], $account->getRoles());
         $this->assertFalse($account->getAllowSupport());
+        $this->assertFalse($account->isSuspended());
+        $this->assertSame(0, $account->getAuthenticationVersion());
     }
 
     public function testUnserializedAccountHasInitializedCollections(): void
@@ -412,7 +448,7 @@ final class AccountTest extends TestCase
     public function testSerializationContainsOnlyDataNeededToIdentifyAndAuthenticate(): void
     {
         $this->assertSame(
-            ['id', 'username', 'mail', 'password', 'salt', 'activationHash', 'language', 'role', 'allowSupport'],
+            ['id', 'username', 'mail', 'password', 'salt', 'activationHash', 'language', 'role', 'allowSupport', 'suspended', 'authenticationVersion'],
             array_keys($this->Account->__serialize())
         );
     }

@@ -67,21 +67,41 @@ verify_schema() {
     console doctrine:migrations:up-to-date --fail-on-unregistered
 }
 
+first_admin_pending() {
+    table_exists "${prefix}installation" &&
+        table_exists "${prefix}account" &&
+        [[ "$(query "SELECT COUNT(*) FROM \`${prefix}installation\` WHERE id = 1 AND pending = 1")" == 1 ]] &&
+        [[ "$(query "SELECT COUNT(*) FROM \`${prefix}account\`")" == 0 ]]
+}
+
 case "$action" in
     check)
         verify_schema
+        if first_admin_pending; then
+            log 'ERROR: First administrator setup is pending. Complete the explicit install action.' >&2
+            exit 1
+        fi
         ;;
     install)
         # Never use the baseline installer against a nonempty database:
         # it imports the current schema and marks all migrations executed.
         count="$(query "SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE()")"
-        if [[ "$count" != 0 ]]; then
+        if [[ "$count" != 0 ]] && ! first_admin_pending; then
             log 'ERROR: Installation requires an entirely empty database. Existing data was not modified.' >&2
             exit 1
         fi
-        console runalyze:install:database
+        admin_options=(
+            "--username=${RUNALYZE_ADMIN_USERNAME:-}"
+            "--email=${RUNALYZE_ADMIN_EMAIL:-}"
+            "--password-file=${RUNALYZE_ADMIN_PASSWORD_FILE:-/run/secrets/runalyze_admin_password}"
+        )
+        console runalyze:install:admin --validate-only "${admin_options[@]}"
+        if [[ "$count" == 0 ]]; then
+            console runalyze:install:database --prepare-admin
+        fi
         console messenger:setup-transports
         verify_schema
+        console runalyze:install:admin "${admin_options[@]}"
         ;;
     migrate)
         require_history
