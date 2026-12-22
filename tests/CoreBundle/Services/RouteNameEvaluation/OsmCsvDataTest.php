@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Runalyze\Bundle\CoreBundle\Tests\Services;
+namespace Runalyze\Bundle\CoreBundle\Tests\Services\RouteNameEvaluation;
 
 use Runalyze\Bundle\CoreBundle\Services\RouteNameEvaluation\OsmCsvData;
 

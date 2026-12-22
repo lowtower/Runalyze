@@ -39,6 +39,7 @@ final class PipeDelimitedArrayTest extends \PHPUnit\Framework\TestCase
         // numeric
         $r = $this->TypeNumber->convertToPHPValue('3.14|42|0', $PlatformMockStub);
         $this->assertEquals([3.14, 42, 0], $r);
+        $this->assertNotNull($r);
         $this->assertIsNotString($r[0]);
         $this->assertIsNumeric($r[1]);
         $this->assertIsNotString($r[2]);
@@ -60,6 +61,7 @@ final class PipeDelimitedArrayTest extends \PHPUnit\Framework\TestCase
 
         $result = $this->TypeNumber->convertToPHPValue('||-12.3|-11.4|-9.8', $PlatformMockStub);
         $this->assertEquals([null, null, -12.3, -11.4, -9.8], $result);
+        $this->assertNotNull($result);
         $this->assertNull($result[0]);
         $this->assertNull($result[1]);
 
@@ -67,6 +69,7 @@ final class PipeDelimitedArrayTest extends \PHPUnit\Framework\TestCase
 
         $result = $this->TypeString->convertToPHPValue('||a|b', $PlatformMockStub);
         $this->assertEquals([null, null, 'a', 'b'], $result);
+        $this->assertNotNull($result);
         $this->assertNull($result[0]);
         $this->assertNull($result[1]);
     }

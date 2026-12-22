@@ -53,7 +53,9 @@ final class LapChartFactoryTest extends TestCase
         $distanceUnit = new DistanceUnitSystem($this->translator);
         $manualChart = $factory->createManual($context, $distanceUnit, false)->templateData();
         $computedChart = $factory->createComputed($context, $distanceUnit, false)->templateData();
+        $this->assertNotNull($manualChart['chart']);
         $manualSpec = json_decode($manualChart['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
+        $this->assertNotNull($computedChart['chart']);
         $computedSpec = json_decode($computedChart['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
 
         $this->assertSame(['1.2 km'], $manualSpec['xAxis']['categories']);
@@ -92,6 +94,7 @@ final class LapChartFactoryTest extends TestCase
         ]));
 
         $chart = new LapChartFactory($this->translator)->createManual($context, new DistanceUnitSystem($this->translator), true)->templateData();
+        $this->assertNotNull($chart['chart']);
         $spec = json_decode($chart['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
 
         $this->assertSame(['1 km', '2 km'], $spec['xAxis']['categories']);
@@ -119,6 +122,7 @@ final class LapChartFactoryTest extends TestCase
         ]));
 
         $chart = new LapChartFactory($this->translator)->createComputed($context, new DistanceUnitSystem($this->translator), false)->templateData();
+        $this->assertNotNull($chart['chart']);
         $spec = json_decode($chart['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
 
         $this->assertSame(['1', '2', '3'], $spec['xAxis']['categories']);

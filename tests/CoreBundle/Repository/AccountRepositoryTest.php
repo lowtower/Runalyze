@@ -183,6 +183,7 @@ final class AccountRepositoryTest extends AbstractRepositoryTestCase
         $fooAccount = $this->getNewAccount('foo')
             ->setNewActivationHash();
         $activationHash = $fooAccount->getActivationHash();
+        $this->assertNotNull($activationHash);
 
         $this->AccountRepository->save($fooAccount);
 

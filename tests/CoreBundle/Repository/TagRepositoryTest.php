@@ -44,9 +44,9 @@ final class TagRepositoryTest extends AbstractRepositoryTestCase
                 'tag' => 'Intervals',
                 'usage_count' => 1,
             ],
-        ], $repository->findUsageForSportSince($account, (int) $running->getId(), 200));
+        ], $repository->findUsageForSportSince($account, $this->idOf($running), 200));
 
-        $this->assertSame([], $repository->findUsageForSportSince($this->getEmptyAccount(), (int) $running->getId(), 200));
+        $this->assertSame([], $repository->findUsageForSportSince($this->getEmptyAccount(), $this->idOf($running), 200));
     }
 
     private function createTag(Account $account, string $name): Tag
