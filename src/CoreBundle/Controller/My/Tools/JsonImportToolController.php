@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Runalyze\Bundle\CoreBundle\Controller\My\Tools;
 
 use Doctrine\DBAL\Connection;
@@ -102,7 +104,7 @@ class JsonImportToolController extends AbstractController
         // collide with another account's pending import in the shared import
         // directory. Uploads are stored under a server-generated,
         // account-prefixed filename instead.
-        $filename = new FilenameHandler($account->getId(), $this->clock)->generateImportFilename();
+        $filename = new FilenameHandler($account->requireId(), $this->clock)->generateImportFilename();
 
         try {
             $backupFile->move($this->getImportFilePath(), $filename);
@@ -194,7 +196,7 @@ class JsonImportToolController extends AbstractController
         $importer = new JsonImporter(
             $filePath . $filename,
             $this->connection,
-            $account->getId(),
+            $account->requireId(),
             $this->databasePrefix,
             $this->translator,
             $legacyCache

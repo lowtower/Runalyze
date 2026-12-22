@@ -32,14 +32,15 @@ class SportController extends AbstractController
         private readonly SportRepository $sportRepository,
         private readonly TypeRepository $typeRepository,
         private readonly TrainingRepository $trainingRepository,
-        private readonly AutomaticReloadFlagSetter $automaticReloadFlagSetter
+        private readonly AutomaticReloadFlagSetter $automaticReloadFlagSetter,
+        private readonly TranslatorInterface $translator
     ) {}
 
     /**
      * @throws AccessDeniedException
      */
     #[Route(path: '', name: 'settings-sports', methods: ['GET'])]
-    public function overviewAction(#[CurrentUser] Account $account, ?TranslatorInterface $translator = null): Response
+    public function overviewAction(#[CurrentUser] Account $account): Response
     {
         return $this->render('settings/sport/overview.html.twig', [
             'sports' => $this->sportRepository
@@ -48,7 +49,7 @@ class SportController extends AbstractController
             'freeInternalTypes' => $this->sportRepository
                 ->getFreeInternalTypes($account),
             'calendarView' => new DataBrowserRowProfile(),
-            'translator' => $translator,
+            'translator' => $this->translator,
         ]);
     }
 
@@ -142,11 +143,11 @@ class SportController extends AbstractController
     #[Route(path: '/type/{id}/delete', name: 'sport-type-delete', requirements: [
         'id' => '\d+',
     ], methods: ['GET', 'POST'])]
-    public function deleteSportTypeAction(Request $request, int $id, #[CurrentUser] Account $account, ?TranslatorInterface $translator = null): RedirectResponse
+    public function deleteSportTypeAction(Request $request, int $id, #[CurrentUser] Account $account): RedirectResponse
     {
         $token = $request->query->getString('t', $request->request->getString('t'));
         if (! $this->isCsrfTokenValid('deleteSportType', $token)) {
-            $this->addFlash('error', $translator->trans('Invalid token.'));
+            $this->addFlash('error', $this->translator->trans('Invalid token.'));
 
             return $this->redirectToRoute('settings-sports');
         }
@@ -160,9 +161,9 @@ class SportController extends AbstractController
         if ($type->getTrainings()->count() === 0) {
             $this->typeRepository->remove($type);
             $this->automaticReloadFlagSetter->set(AutomaticReloadFlagSetter::FLAG_DATA_BROWSER);
-            $this->addFlash('success', $translator->trans('The object has been deleted.'));
+            $this->addFlash('success', $this->translator->trans('The object has been deleted.'));
         } else {
-            $this->addFlash('error', $translator->trans('Object cannot be deleted.') . ' ' . $translator->trans('You have activities associated with this type.'));
+            $this->addFlash('error', $this->translator->trans('Object cannot be deleted.') . ' ' . $this->translator->trans('You have activities associated with this type.'));
         }
 
         return $this->redirectToRoute('settings-sports');
@@ -175,14 +176,14 @@ class SportController extends AbstractController
         'internalType' => '\d+',
     ], methods: ['GET', 'POST'])]
     #[Route(path: '/add/custom', name: 'sport-add-custom', methods: ['GET', 'POST'])]
-    public function sportAddAction(Request $request, TranslatorInterface $translator, #[CurrentUser] Account $account, ?string $internalType = null): Response
+    public function sportAddAction(Request $request, #[CurrentUser] Account $account, ?string $internalType = null): Response
     {
         $sport = new Sport();
         $sport->setAccount($account);
 
         if ($internalType !== null && $this->sportRepository->isInternalTypeFree((int) $internalType, $account)) {
             $profile = SportProfileFactory::get((int) $internalType);
-            $sport->setDataFrom($profile, $profile->getName($translator));
+            $sport->setDataFrom($profile, $profile->getName($this->translator));
             $this->sportRepository
                 ->save($sport);
 
@@ -218,7 +219,7 @@ class SportController extends AbstractController
     #[Route(path: '/{id}/edit', name: 'sport-edit', requirements: [
         'id' => '\d+',
     ], methods: ['GET', 'POST'])]
-    public function sportEditAction(Request $request, int $id, #[CurrentUser] Account $account, ?TranslatorInterface $translator = null): RedirectResponse|Response
+    public function sportEditAction(Request $request, int $id, #[CurrentUser] Account $account): RedirectResponse|Response
     {
         $sport = $this->sportRepository
             ->find($id);
@@ -249,7 +250,7 @@ class SportController extends AbstractController
                 ->findAllFor($account, $sport),
             'calendarView' => new DataBrowserRowProfile(),
             'hasTrainings' => array_flip($this->trainingRepository->getTypesWithTraining($account)),
-            'translator' => $translator,
+            'translator' => $this->translator,
         ]);
     }
 
@@ -260,11 +261,11 @@ class SportController extends AbstractController
     #[Route(path: '/{id}/delete', name: 'sport-delete', requirements: [
         'id' => '\d+',
     ], methods: ['GET', 'POST'])]
-    public function sportDeleteAction(Request $request, int $id, #[CurrentUser] Account $account, ?TranslatorInterface $translator = null): RedirectResponse
+    public function sportDeleteAction(Request $request, int $id, #[CurrentUser] Account $account): RedirectResponse
     {
         $token = $request->query->getString('t', $request->request->getString('t'));
         if (! $this->isCsrfTokenValid('deleteSport', $token)) {
-            $this->addFlash('error', $translator->trans('Invalid token.'));
+            $this->addFlash('error', $this->translator->trans('Invalid token.'));
 
             return $this->redirectToRoute('settings-sports');
         }
@@ -278,9 +279,9 @@ class SportController extends AbstractController
         if ($sport->getTrainings()->count() === 0) {
             $this->sportRepository->remove($sport);
             $this->automaticReloadFlagSetter->set(AutomaticReloadFlagSetter::FLAG_DATA_BROWSER);
-            $this->addFlash('success', $translator->trans('The object has been deleted.'));
+            $this->addFlash('success', $this->translator->trans('The object has been deleted.'));
         } else {
-            $this->addFlash('error', $translator->trans('Object cannot be deleted.') . ' ' . $translator->trans('You have activities associated with this sport.'));
+            $this->addFlash('error', $this->translator->trans('Object cannot be deleted.') . ' ' . $this->translator->trans('You have activities associated with this sport.'));
         }
 
         return $this->redirectToRoute('settings-sports');

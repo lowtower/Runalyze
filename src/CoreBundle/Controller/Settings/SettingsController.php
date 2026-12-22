@@ -196,7 +196,7 @@ class SettingsController extends AbstractController
         ]);
     }
 
-    protected function hashPassword(?Account $account = null): void
+    protected function hashPassword(Account $account): void
     {
         $account->setNewSalt();
         $account->setPassword($this->passwordHasher->hashPassword($account, $account->getPlainPassword()));
@@ -286,7 +286,7 @@ class SettingsController extends AbstractController
             'context' => new DatasetContext(
                 $this->getExampleTraining($account),
                 $this->translator,
-                new DbalDatasetMetadata($this->connection, $account->getId(), $this->databasePrefix),
+                new DbalDatasetMetadata($this->connection, $account->requireId(), $this->databasePrefix),
                 configuration: $this->configurationManager->getList($account)
             ),
         ]);
@@ -377,7 +377,7 @@ class SettingsController extends AbstractController
         ];
     }
 
-    protected function exampleTagID(?Account $account = null): string
+    protected function exampleTagID(Account $account): string
     {
         $tag = $this->tagRepository
             ->findBy([
@@ -391,7 +391,7 @@ class SettingsController extends AbstractController
         return '';
     }
 
-    protected function exampleEquipmentIDs(?Account $account = null): string
+    protected function exampleEquipmentIDs(Account $account): string
     {
         $ids = [];
         $equipment = $this->equipmentRepository

@@ -350,8 +350,10 @@ class DefaultController extends AbstractPluginsAwareController
 
         $form->handleRequest($request);
 
-        if ($form->isSubmitted() && $form->isValid()) {
-            $this->accountMailer->sendCustomFeedbackToSystem($account, $feedbackMail, $form->getData()['message']);
+        $message = $form->isSubmitted() && $form->isValid() ? $form->get('message')->getData() : null;
+
+        if (is_string($message)) {
+            $this->accountMailer->sendCustomFeedbackToSystem($account, $feedbackMail, $message);
         }
 
         return $this->render('feedback.html.twig', [

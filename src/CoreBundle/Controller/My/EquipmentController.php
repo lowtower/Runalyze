@@ -31,17 +31,18 @@ class EquipmentController extends AbstractController
         private readonly EquipmentTypeRepository $equipmentTypeRepository,
         private readonly ConfigurationManager $configurationManager,
         private readonly AutomaticReloadFlagSetter $automaticReloadFlagSetter,
-        private readonly ClockInterface $clock
+        private readonly ClockInterface $clock,
+        private readonly TranslatorInterface $translator
     ) {}
 
     #[Route(path: '/category/{typeid}/table', name: 'equipment-category-table', requirements: [
         'typeid' => '\d+',
     ], methods: ['GET'])]
-    public function categoryTableAction(int $typeid, #[CurrentUser] Account $account, ?TranslatorInterface $translator = null): Response
+    public function categoryTableAction(int $typeid, #[CurrentUser] Account $account): Response
     {
         $equipmentType = $this->findCategory($typeid, $account);
         if (! $equipmentType instanceof EquipmentType) {
-            $this->addFlash('error', $translator->trans('EquipmentType not found or access denied.'));
+            $this->addFlash('error', $this->translator->trans('EquipmentType not found or access denied.'));
             return $this->redirectToRoute('equipment-overview');
         }
 
@@ -129,7 +130,7 @@ class EquipmentController extends AbstractController
         return $this->render('my/equipment/form-category.html.twig', [
             'form' => $form->createView(),
             'equipment' => $this->equipmentRepository
-                ->findForTypeId($equipmentType->getId(), $account),
+                ->findForTypeId($equipmentType->requireId(), $account),
             'unitSystem' => $this->configurationManager
                 ->getList()
                 ->getUnitSystem(),
@@ -137,11 +138,11 @@ class EquipmentController extends AbstractController
     }
 
     #[Route(path: '/category/{id}/delete', name: 'equipment-category-delete', methods: ['GET', 'POST'])]
-    public function deleteEquipmentTypeAction(Request $request, int $id, #[CurrentUser] Account $account, ?TranslatorInterface $translator = null): RedirectResponse
+    public function deleteEquipmentTypeAction(Request $request, int $id, #[CurrentUser] Account $account): RedirectResponse
     {
         $token = $request->query->getString('t', $request->request->getString('t'));
         if (! $this->isCsrfTokenValid('deleteEquipmentCategory', $token)) {
-            $this->addFlash('error', $translator->trans('Invalid token.'));
+            $this->addFlash('error', $this->translator->trans('Invalid token.'));
 
             return $this->redirectToRoute('equipment-overview');
         }
@@ -153,7 +154,7 @@ class EquipmentController extends AbstractController
 
         $this->automaticReloadFlagSetter
             ->set(AutomaticReloadFlagSetter::FLAG_PLUGINS);
-        $this->addFlash('success', $translator->trans('The category has been deleted.'));
+        $this->addFlash('success', $this->translator->trans('The category has been deleted.'));
 
         return $this->redirectToRoute('equipment-overview');
     }
@@ -227,11 +228,11 @@ class EquipmentController extends AbstractController
     }
 
     #[Route(path: '/{id}/delete', name: 'equipment-delete', methods: ['GET', 'POST'])]
-    public function deleteEquipmentAction(Request $request, int $id, #[CurrentUser] Account $account, ?TranslatorInterface $translator = null): RedirectResponse
+    public function deleteEquipmentAction(Request $request, int $id, #[CurrentUser] Account $account): RedirectResponse
     {
         $token = $request->query->getString('t', $request->request->getString('t'));
         if (! $this->isCsrfTokenValid('deleteEquipment', $token)) {
-            $this->addFlash('error', $translator->trans('Invalid token.'));
+            $this->addFlash('error', $this->translator->trans('Invalid token.'));
 
             return $this->redirectToRoute('equipment-overview');
         }
@@ -242,7 +243,7 @@ class EquipmentController extends AbstractController
             ->remove($equipment);
         $this->automaticReloadFlagSetter
             ->set(AutomaticReloadFlagSetter::FLAG_PLUGINS);
-        $this->addFlash('success', $translator->trans('The object has been deleted.'));
+        $this->addFlash('success', $this->translator->trans('The object has been deleted.'));
 
         return $this->redirectToRoute('equipment-category-edit', [
             'id' => $equipment->getType()
