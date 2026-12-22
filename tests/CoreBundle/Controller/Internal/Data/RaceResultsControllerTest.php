@@ -11,6 +11,7 @@ use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Plugin;
 use Runalyze\Bundle\CoreBundle\Entity\PluginConf;
 use Runalyze\Bundle\CoreBundle\Entity\Raceresult;
+use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
 use Runalyze\Profile\Athlete\Gender;
 
@@ -181,7 +182,9 @@ final class RaceResultsControllerTest extends AbstractFixturesAwareWebTestCase
         $funRace = $this->persistRaceResult(1700000000, 10.0, 2400.0, name: 'Fun run');
         $this->persistRaceResult(1700100000, 21.1, 5400.0, name: 'Half marathon');
 
-        $this->markActivitiesAsFunRaces($this->Account, [$funRace->getActivity()->getId()]);
+        $activity = $funRace->getActivity();
+        $this->assertInstanceOf(Training::class, $activity);
+        $this->markActivitiesAsFunRaces($this->Account, [$this->idOf($activity)]);
 
         $data = $this->requestRaceResults($this->Account);
         $byName = [];
@@ -229,7 +232,9 @@ final class RaceResultsControllerTest extends AbstractFixturesAwareWebTestCase
     public function testRaceResultsIgnoreAnotherAccountsFunRaceSettings(): void
     {
         $race = $this->persistRaceResult(1700000000, 10.0, 2400.0);
-        $this->markActivitiesAsFunRaces($this->getEmptyAccount(), [$race->getActivity()->getId()]);
+        $activity = $race->getActivity();
+        $this->assertInstanceOf(Training::class, $activity);
+        $this->markActivitiesAsFunRaces($this->getEmptyAccount(), [$this->idOf($activity)]);
 
         $data = $this->requestRaceResults($this->Account);
 

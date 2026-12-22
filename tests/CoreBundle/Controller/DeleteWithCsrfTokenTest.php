@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Tests\Controller;
 
 use PHPUnit\Framework\Attributes\DataProvider;
-use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Equipment;
 use Runalyze\Bundle\CoreBundle\Entity\EquipmentType;
@@ -13,7 +12,6 @@ use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Entity\Tag;
 use Runalyze\Bundle\CoreBundle\Entity\Type as ActivityType;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
-use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
 #[\PHPUnit\Framework\Attributes\Group('requiresClient')]
@@ -28,27 +26,8 @@ final class DeleteWithCsrfTokenTest extends AbstractFixturesAwareWebTestCase
     {
         parent::setUp();
 
-        $this->Account = $this->registerUniqueAccount();
+        $this->Account = $this->registerUniqueAccount(self::PASSWORD);
         $this->loginClient($this->Client, $this->Account, 'default');
-    }
-
-    private function registerUniqueAccount(): Account
-    {
-        $account = new Account(1_700_000_000)
-            ->setUsername('delete_test_' . uniqid('', true))
-            ->setMail('delete_test_' . uniqid('', true) . '@example.test');
-
-        /** @var UserPasswordHasherInterface $passwordHasher */
-        $passwordHasher = self::getContainer()->get('security.user_password_hasher');
-
-        $registration = self::getContainer()->get(Registration::class);
-        $registration->setAccount($account);
-
-        $account->setPassword($passwordHasher->hashPassword($account, self::PASSWORD));
-        $registeredAccount = $registration->registerAccount();
-
-        return $this->getEntityManager()
-            ->getRepository(Account::class)->find($registeredAccount->getId());
     }
 
     /**
@@ -57,6 +36,24 @@ final class DeleteWithCsrfTokenTest extends AbstractFixturesAwareWebTestCase
     private function path(string $route, array $params = []): string
     {
         return self::getContainer()->get('router')->generate($route, $params);
+    }
+
+    /**
+     * @template T of object
+     * @param class-string<T> $entityClass
+     * @return T
+     */
+    private function findSubjectByName(string $entityClass, string $name): object
+    {
+        $entity = $this->getEntityManager()
+            ->getRepository($entityClass)
+            ->findOneBy([
+                'account' => $this->Account,
+                'name' => $name,
+            ]);
+        $this->assertInstanceOf($entityClass, $entity);
+
+        return $entity;
     }
 
     /**
@@ -76,65 +73,52 @@ final class DeleteWithCsrfTokenTest extends AbstractFixturesAwareWebTestCase
 
                 return [
                     'class' => Tag::class,
-                    'id' => $entity->getId(),
+                    'id' => $this->idOf($entity),
                     'deleteRoute' => 'settings-tags-delete',
                     'tokenPage' => ['settings-tags', []],
                     'redirect' => $this->path('settings-tags'),
                 ];
 
             case 'sport':
-                $entity = $em->getRepository(Sport::class)->findOneBy([
-                    'account' => $this->Account,
-                    'name' => 'Gymnastics',
-                ]);
+                $entity = $this->findSubjectByName(Sport::class, 'Gymnastics');
 
                 return [
                     'class' => Sport::class,
-                    'id' => $entity->getId(),
+                    'id' => $this->idOf($entity),
                     'deleteRoute' => 'sport-delete',
                     'tokenPage' => ['settings-sports', []],
                     'redirect' => null,
                 ];
 
             case 'sportType':
-                $entity = $em->getRepository(ActivityType::class)->findOneBy([
-                    'account' => $this->Account,
-                    'name' => 'Warm-up',
-                ]);
+                $entity = $this->findSubjectByName(ActivityType::class, 'Warm-up');
 
                 return [
                     'class' => ActivityType::class,
-                    'id' => $entity->getId(),
+                    'id' => $this->idOf($entity),
                     'deleteRoute' => 'sport-type-delete',
                     'tokenPage' => null,
                     'redirect' => null,
                 ];
 
             case 'equipmentCategory':
-                $entity = $em->getRepository(EquipmentType::class)->findOneBy([
-                    'account' => $this->Account,
-                    'name' => 'Bikes',
-                ]);
+                $entity = $this->findSubjectByName(EquipmentType::class, 'Bikes');
 
                 return [
                     'class' => EquipmentType::class,
-                    'id' => $entity->getId(),
+                    'id' => $this->idOf($entity),
                     'deleteRoute' => 'equipment-category-delete',
                     'tokenPage' => ['equipment-overview', []],
                     'redirect' => $this->path('equipment-overview'),
                 ];
 
             case 'equipment':
-                $entity = $em->getRepository(Equipment::class)->findOneBy([
-                    'account' => $this->Account,
-                    'name' => 'hat',
-                ]);
-                $categoryId = $entity->getType()
-                    ->getId();
+                $entity = $this->findSubjectByName(Equipment::class, 'hat');
+                $categoryId = $entity->getType()->getId();
 
                 return [
                     'class' => Equipment::class,
-                    'id' => $entity->getId(),
+                    'id' => $this->idOf($entity),
                     'deleteRoute' => 'equipment-delete',
                     'tokenPage' => [
                         'equipment-category-edit', [

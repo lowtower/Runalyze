@@ -6,11 +6,12 @@ use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 use Runalyze\Bundle\CoreBundle\Entity\Common\AccountRelatedEntityInterface;
+use Runalyze\Bundle\CoreBundle\Entity\Common\IdentifiableEntityInterface;
 use Runalyze\Bundle\CoreBundle\Repository\TagRepository;
 
 #[ORM\Table(name: 'tag')]
 #[ORM\Entity(repositoryClass: TagRepository::class)]
-class Tag implements AccountRelatedEntityInterface
+class Tag implements IdentifiableEntityInterface, AccountRelatedEntityInterface
 {
     #[ORM\Column(name: 'id', type: \Doctrine\DBAL\Types\Types::INTEGER, nullable: false, options: [
         'unsigned' => true,

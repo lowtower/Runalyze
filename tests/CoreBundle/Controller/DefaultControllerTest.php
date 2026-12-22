@@ -7,7 +7,6 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Controller;
 use DateTimeImmutable;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\Attributes\WithEnvironmentVariable;
-use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Conf;
 use Runalyze\Bundle\CoreBundle\Entity\Equipment;
@@ -28,7 +27,6 @@ use Runalyze\Profile\Sport\SportProfile;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\DomCrawler\Form;
 use Symfony\Component\Mime\Email;
-use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
 #[\PHPUnit\Framework\Attributes\Group('requiresClient')]
@@ -44,66 +42,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         parent::setUp();
 
         self::getContainer()->get('app.cache.registration')->clear();
-        $this->Account = $this->registerUniqueAccount();
-    }
-
-    private function registerUniqueAccount(): Account
-    {
-        $account = new Account(1_700_000_000)
-            ->setUsername('default_test_' . uniqid('', true))
-            ->setMail('default_test_' . uniqid('', true) . '@example.test');
-
-        /** @var UserPasswordHasherInterface $passwordEncoder */
-        $passwordEncoder = self::getContainer()->get('security.user_password_hasher');
-
-        $registration = self::getContainer()->get(Registration::class);
-        $registration->setAccount($account);
-
-        $account->setPassword($passwordEncoder->hashPassword($account, self::KNOWN_PASSWORD));
-        $registeredAccount = $registration->registerAccount();
-
-        return $this->getEntityManager()
-            ->getRepository(Account::class)->find($registeredAccount->getId());
-    }
-
-    private function registerDisabledAccount(): Account
-    {
-        $account = new Account(1_700_000_000)
-            ->setUsername('default_test_' . uniqid('', true))
-            ->setMail('default_test_' . uniqid('', true) . '@example.test');
-
-        /** @var UserPasswordHasherInterface $passwordEncoder */
-        $passwordEncoder = self::getContainer()->get('security.user_password_hasher');
-
-        $registration = self::getContainer()->get(Registration::class);
-        $registration->setAccount($account);
-        $registration->requireAccountActivation();
-
-        $account->setPassword($passwordEncoder->hashPassword($account, self::KNOWN_PASSWORD));
-        $registeredAccount = $registration->registerAccount();
-
-        return $this->getEntityManager()
-            ->getRepository(Account::class)->find($registeredAccount->getId());
-    }
-
-    private function registerAdminAccount(): Account
-    {
-        $account = new Account(1_700_000_000)
-            ->setUsername('default_test_admin_' . uniqid('', true))
-            ->setMail('default_test_admin_' . uniqid('', true) . '@example.test')
-            ->setRole(UserRole::ROLE_ADMIN);
-
-        /** @var UserPasswordHasherInterface $passwordEncoder */
-        $passwordEncoder = self::getContainer()->get('security.user_password_hasher');
-
-        $registration = self::getContainer()->get(Registration::class);
-        $registration->setAccount($account);
-
-        $account->setPassword($passwordEncoder->hashPassword($account, self::KNOWN_PASSWORD));
-        $registeredAccount = $registration->registerAccount();
-
-        return $this->getEntityManager()
-            ->getRepository(Account::class)->find($registeredAccount->getId());
+        $this->Account = $this->registerUniqueAccount(self::KNOWN_PASSWORD);
     }
 
     private function createHashGenerator(): UnsubscribeHashGenerator
@@ -301,7 +240,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
 
     public function testLoginCheckWithDisabledAccountRedirectsBackToLoginWithError(): void
     {
-        $disabledAccount = $this->registerDisabledAccount();
+        $disabledAccount = $this->registerUniqueAccount(self::KNOWN_PASSWORD, requiresActivation: true);
 
         $crawler = $this->Client->request('GET', '/en/login');
         $form = $crawler->filter('form')
@@ -377,7 +316,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
     {
         $this->allowSupportFor($this->Account);
 
-        $admin = $this->registerAdminAccount();
+        $admin = $this->registerUniqueAccount(self::KNOWN_PASSWORD, UserRole::ROLE_ADMIN);
         $this->loginClient($this->Client, $admin, 'default');
 
         $this->Client->request('GET', '/dashboard?_switch_user=' . $this->Account->getUsername());
@@ -387,7 +326,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
 
         $tokenStorage = self::getContainer()->get('security.token_storage');
         $impersonatedUser = $tokenStorage->getToken()
-            ->getUser();
+            ?->getUser();
 
         $this->assertInstanceOf(Account::class, $impersonatedUser);
         $this->assertSame($this->Account->getUsername(), $impersonatedUser->getUserIdentifier());
@@ -397,7 +336,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
     {
         $this->allowSupportFor($this->Account);
 
-        $admin = $this->registerAdminAccount();
+        $admin = $this->registerUniqueAccount(self::KNOWN_PASSWORD, UserRole::ROLE_ADMIN);
         $this->loginClient($this->Client, $admin, 'default');
 
         $this->Client->request('GET', '/dashboard?_switch_user=' . $this->Account->getUsername());
@@ -410,7 +349,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
 
         $tokenStorage = self::getContainer()->get('security.token_storage');
         $currentUser = $tokenStorage->getToken()
-            ->getUser();
+            ?->getUser();
 
         $this->assertInstanceOf(Account::class, $currentUser);
         $this->assertSame($admin->getUsername(), $currentUser->getUserIdentifier());
@@ -418,7 +357,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
 
     public function testSwitchUserIsDeniedForNonAdminUser(): void
     {
-        $otherAccount = $this->registerUniqueAccount();
+        $otherAccount = $this->registerUniqueAccount(self::KNOWN_PASSWORD);
         $this->loginClient($this->Client, $this->Account, 'default');
 
         $this->Client->request('GET', '/dashboard?_switch_user=' . $otherAccount->getUsername());
@@ -430,7 +369,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
     {
         $this->assertFalse($this->Account->getAllowSupport());
 
-        $admin = $this->registerAdminAccount();
+        $admin = $this->registerUniqueAccount(self::KNOWN_PASSWORD, UserRole::ROLE_ADMIN);
         $this->loginClient($this->Client, $admin, 'default');
 
         $this->Client->request('GET', '/dashboard?_switch_user=' . $this->Account->getUsername());
@@ -614,7 +553,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         $this->getEntityManager()->persist($plugin);
         $this->getEntityManager()->flush();
 
-        $pluginId = (int) $plugin->getId();
+        $pluginId = $this->idOf($plugin);
 
         try {
             $this->loginClient($this->Client, $this->Account, 'default');
@@ -668,7 +607,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         $this->getEntityManager()->persist($plugin);
         $this->getEntityManager()->flush();
 
-        $pluginId = (int) $plugin->getId();
+        $pluginId = $this->idOf($plugin);
 
         try {
             $this->loginClient($this->Client, $this->Account, 'default');
@@ -692,7 +631,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
     public function testDashboardAndPluginSettingsTolerateRetiredInstallations(): void
     {
         $repository = $this->getEntityManager()->getRepository(PluginEntity::class);
-        $accountId = $this->Account->getId();
+        $accountId = $this->idOf($this->Account);
         $retired = [];
         foreach ([PluginEntity::TYPE_PANEL, PluginEntity::TYPE_STAT] as $type) {
             $plugin = new PluginEntity()
@@ -1138,8 +1077,8 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
     public function testPrognosisPlotWindowReadsFunRaceSettingsWhenTheRacePluginIsInstalled(): void
     {
         $entityManager = $this->getEntityManager();
-        $running = $entityManager->getRepository(Sport::class)->findInternalIdFor(SportProfile::RUNNING, $this->Account);
-        $plugin = $entityManager->getRepository(PluginEntity::class)->findForAccountAndKey($this->Account, 'RunalyzePluginStat_Wettkampf');
+        $running = $this->findSportOf($this->Account, SportProfile::RUNNING);
+        $plugin = $this->findPluginOf($this->Account, 'RunalyzePluginStat_Wettkampf');
         $activity = new Training()->setAccount($this->Account)->setSport($running)->setTime(strtotime('yesterday UTC'))
             ->setS(2500.25)->setDistance(10.0);
         $entityManager->persist($activity);
@@ -1156,7 +1095,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStringContainsString('formverlauf_10', $content);
         $this->assertStringNotContainsString('2500250', $content);
 
-        $entityManager->remove($entityManager->find(PluginEntity::class, $plugin->getId()));
+        $entityManager->remove($this->findExisting(PluginEntity::class, $this->idOf($plugin)));
         $entityManager->flush();
 
         $this->Client->request('GET', $url);
@@ -1283,7 +1222,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
             ->clear();
         $reloadedAccount = $this->getEntityManager()
             ->getRepository(Account::class)->find($this->Account->getId());
-        $this->assertInstanceOf(\Runalyze\Bundle\CoreBundle\Entity\Account::class, $reloadedAccount);
+        $this->assertInstanceOf(Account::class, $reloadedAccount);
         $this->assertFalse($reloadedAccount->getAllowMails());
     }
 
@@ -1299,7 +1238,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
             ->clear();
         $reloadedAccount = $this->getEntityManager()
             ->getRepository(Account::class)->find($this->Account->getId());
-        $this->assertInstanceOf(\Runalyze\Bundle\CoreBundle\Entity\Account::class, $reloadedAccount);
+        $this->assertInstanceOf(Account::class, $reloadedAccount);
         $this->assertTrue($reloadedAccount->getAllowMails());
     }
 
@@ -1343,7 +1282,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
     {
         $this->allowSupportFor($this->Account);
 
-        $admin = $this->registerAdminAccount();
+        $admin = $this->registerUniqueAccount(self::KNOWN_PASSWORD, UserRole::ROLE_ADMIN);
         $this->loginClient($this->Client, $admin, 'default');
 
         $this->Client->request('GET', '/dashboard?_switch_user=' . $this->Account->getUsername());
@@ -1527,11 +1466,11 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
             ->setValue((string) $firstType->getId());
         $this->getEntityManager()->persist($configuration);
         $this->getEntityManager()->flush();
-        $pluginId = (int) $plugin->getId();
-        $firstTypeId = (int) $firstType->getId();
-        $secondTypeId = (int) $secondType->getId();
-        $activeEquipmentId = (int) $activeEquipment->getId();
-        $inactiveEquipmentId = (int) $inactiveEquipment->getId();
+        $pluginId = $this->idOf($plugin);
+        $firstTypeId = $this->idOf($firstType);
+        $secondTypeId = $this->idOf($secondType);
+        $activeEquipmentId = $this->idOf($activeEquipment);
+        $inactiveEquipmentId = $this->idOf($inactiveEquipment);
 
         try {
             $this->Client->request('GET', '/dashboard');

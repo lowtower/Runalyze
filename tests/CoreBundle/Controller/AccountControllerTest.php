@@ -82,15 +82,6 @@ final class AccountControllerTest extends AbstractFixturesAwareWebTestCase
         ));
     }
 
-    private function reloadAccount(int $id): ?Account
-    {
-        $this->getEntityManager()
-            ->clear();
-
-        return $this->getEntityManager()
-            ->getRepository(Account::class)->find($id);
-    }
-
     private function submitRecoveryRequest(string $identifier, string $locale = 'en'): Crawler
     {
         $crawler = $this->Client->request('GET', '/' . $locale . '/account/recover');
@@ -133,12 +124,12 @@ final class AccountControllerTest extends AbstractFixturesAwareWebTestCase
         $this->getEntityManager()
             ->flush();
         $hash = $this->Account->getDeletionHash();
-        $accountId = $this->Account->getId();
+        $accountId = $this->idOf($this->Account);
 
         $this->Client->request('GET', '/en/account/delete/' . $hash . '/confirmed');
 
         $this->assertStatusCode(200, $this->Client);
-        $this->assertNull($this->reloadAccount($accountId));
+        $this->assertNull($this->findFresh(Account::class, $accountId));
     }
 
     public function testDeleteAccountConfirmedActionInvalidatesSessionOfLoggedInAccountBeingDeleted(): void
@@ -184,13 +175,13 @@ final class AccountControllerTest extends AbstractFixturesAwareWebTestCase
         $this->getEntityManager()
             ->flush();
         $hash = $this->Account->getActivationHash();
-        $accountId = $this->Account->getId();
+        $accountId = $this->idOf($this->Account);
 
         $this->Client->request('GET', '/en/account/activate/' . $hash);
 
         $this->assertStatusCode(200, $this->Client);
-        $reloaded = $this->reloadAccount($accountId);
-        $this->assertInstanceOf(\Runalyze\Bundle\CoreBundle\Entity\Account::class, $reloaded);
+        $reloaded = $this->findFresh(Account::class, $accountId);
+        $this->assertInstanceOf(Account::class, $reloaded);
         $this->assertNull($reloaded->getActivationHash());
     }
 
@@ -255,7 +246,7 @@ final class AccountControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStatusCode(200, $this->Client);
         $this->assertStringNotContainsString(self::RECOVERY_MESSAGE, $crawler->filter('body')->text());
         $this->assertEmailCount(0);
-        $reloaded = $this->reloadAccount($this->Account->getId());
+        $reloaded = $this->findFresh(Account::class, $this->idOf($this->Account));
         $this->assertInstanceOf(Account::class, $reloaded);
         $this->assertNull($reloaded->getChangepwHash());
         $this->assertNull($reloaded->getChangepwTimelimit());
@@ -290,7 +281,7 @@ final class AccountControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStatusCode(200, $this->Client);
         $this->assertStringNotContainsString(self::RECOVERY_MESSAGE, $crawler->filter('body')->text());
         $this->assertEmailCount(0);
-        $reloaded = $this->reloadAccount($this->Account->getId());
+        $reloaded = $this->findFresh(Account::class, $this->idOf($this->Account));
         $this->assertInstanceOf(Account::class, $reloaded);
         $this->assertNull($reloaded->getChangepwHash());
     }
@@ -341,7 +332,7 @@ final class AccountControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertGreaterThan(0, (int) $retryAfter);
         $this->assertEmailCount(0);
 
-        $reloaded = $this->reloadAccount($this->Account->getId());
+        $reloaded = $this->findFresh(Account::class, $this->idOf($this->Account));
         $this->assertInstanceOf(Account::class, $reloaded);
         $this->assertNull($reloaded->getChangepwHash());
         $this->assertNull($reloaded->getChangepwTimelimit());
@@ -384,7 +375,7 @@ final class AccountControllerTest extends AbstractFixturesAwareWebTestCase
 
     public function testRecoveryAccountLimitIsSharedByUsernameAndEmailAcrossClientIps(): void
     {
-        $accountId = $this->Account->getId();
+        $accountId = $this->idOf($this->Account);
         $username = $this->Account->getUsername();
         $mail = $this->Account->getMail();
 
@@ -396,7 +387,7 @@ final class AccountControllerTest extends AbstractFixturesAwareWebTestCase
             $this->assertEmailCount(1);
         }
 
-        $reloaded = $this->reloadAccount($accountId);
+        $reloaded = $this->findFresh(Account::class, $accountId);
         $this->assertInstanceOf(Account::class, $reloaded);
         $hash = $reloaded->getChangepwHash();
         $deadline = $reloaded->getChangepwTimelimit();
@@ -409,7 +400,7 @@ final class AccountControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStringContainsString(self::RECOVERY_MESSAGE, $crawler->filter('body')->text());
         $this->assertEmailCount(0);
 
-        $reloaded = $this->reloadAccount($accountId);
+        $reloaded = $this->findFresh(Account::class, $accountId);
         $this->assertInstanceOf(Account::class, $reloaded);
         $this->assertSame($hash, $reloaded->getChangepwHash());
         $this->assertSame($deadline, $reloaded->getChangepwTimelimit());
@@ -419,7 +410,7 @@ final class AccountControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStatusCode(200, $this->Client);
         $this->assertStringContainsString(self::RECOVERY_MESSAGE, $crawler->filter('body')->text());
         $this->assertEmailCount(1);
-        $other = $this->reloadAccount($otherAccount->getId());
+        $other = $this->findFresh(Account::class, $this->idOf($otherAccount));
         $this->assertInstanceOf(Account::class, $other);
         $this->assertNotNull($other->getChangepwHash());
     }
@@ -439,11 +430,11 @@ final class AccountControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertInstanceOf(\Symfony\Component\Mime\RawMessage::class, $email);
         $this->assertEmailAddressContains($email, 'To', $otherAccount->getMail());
 
-        $target = $this->reloadAccount($otherAccount->getId());
+        $target = $this->findFresh(Account::class, $this->idOf($otherAccount));
         $this->assertInstanceOf(Account::class, $target);
         $this->assertNotNull($target->getChangepwHash());
         $this->assertSame($this->clock->now()->getTimestamp() + 86400, $target->getChangepwTimelimit());
-        $untouched = $this->reloadAccount($this->Account->getId());
+        $untouched = $this->findFresh(Account::class, $this->idOf($this->Account));
         $this->assertInstanceOf(Account::class, $untouched);
         $this->assertNull($untouched->getChangepwHash());
         $this->assertNull($untouched->getChangepwTimelimit());
@@ -464,7 +455,7 @@ final class AccountControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStringContainsString(self::RECOVERY_MESSAGE, $crawler->filter('body')->text());
         $this->assertEmailCount(1);
 
-        $reloaded = $this->reloadAccount($this->Account->getId());
+        $reloaded = $this->findFresh(Account::class, $this->idOf($this->Account));
         $this->assertInstanceOf(Account::class, $reloaded);
         $this->assertNotNull($reloaded->getChangepwHash());
         $this->assertSame($this->clock->now()->getTimestamp() + 86400, $reloaded->getChangepwTimelimit());
@@ -534,7 +525,7 @@ final class AccountControllerTest extends AbstractFixturesAwareWebTestCase
         $crawler = $this->Client->request('POST', $path, $values);
         $this->assertStatusCode(200, $this->Client);
         $this->assertStringContainsString('The CSRF token is invalid', $crawler->filter('body')->text());
-        $reloaded = $this->reloadAccount($this->Account->getId());
+        $reloaded = $this->findFresh(Account::class, $this->idOf($this->Account));
         $this->assertInstanceOf(Account::class, $reloaded);
         $this->assertSame($originalPassword, $reloaded->getPassword());
         $this->assertSame($hash, $reloaded->getChangepwHash());
@@ -573,7 +564,7 @@ final class AccountControllerTest extends AbstractFixturesAwareWebTestCase
         $this->getEntityManager()->flush();
         $hash = $this->Account->getChangepwHash();
         $originalPassword = $this->Account->getPassword();
-        $accountId = $this->Account->getId();
+        $accountId = $this->idOf($this->Account);
 
         $crawler = $this->Client->request('GET', '/en/account/recover/' . $hash);
         $form = $this->getFormByName($crawler, 'recover_password');
@@ -586,7 +577,7 @@ final class AccountControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStatusCode(200, $this->Client);
         $this->assertStringContainsString('Your password recovery link is not valid.', $crawler->filter('body')->text());
 
-        $reloaded = $this->reloadAccount($accountId);
+        $reloaded = $this->findFresh(Account::class, $accountId);
         $this->assertInstanceOf(Account::class, $reloaded);
         $this->assertSame($originalPassword, $reloaded->getPassword());
         $this->assertSame($hash, $reloaded->getChangepwHash());
@@ -614,8 +605,8 @@ final class AccountControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertStatusCode(200, $this->Client);
 
-        $reloaded = $this->reloadAccount($this->Account->getId());
-        $this->assertInstanceOf(\Runalyze\Bundle\CoreBundle\Entity\Account::class, $reloaded);
+        $reloaded = $this->findFresh(Account::class, $this->idOf($this->Account));
+        $this->assertInstanceOf(Account::class, $reloaded);
         $this->assertNotSame($originalPasswordHash, $reloaded->getPassword());
         $this->assertNull($reloaded->getChangepwHash());
         $this->assertNull($reloaded->getChangepwTimelimit());
@@ -644,8 +635,8 @@ final class AccountControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertStatusCode(200, $this->Client);
 
-        $reloaded = $this->reloadAccount($this->Account->getId());
-        $this->assertInstanceOf(\Runalyze\Bundle\CoreBundle\Entity\Account::class, $reloaded);
+        $reloaded = $this->findFresh(Account::class, $this->idOf($this->Account));
+        $this->assertInstanceOf(Account::class, $reloaded);
         $this->assertSame($originalPasswordHash, $reloaded->getPassword());
         $this->assertNotNull($reloaded->getChangepwHash());
     }
