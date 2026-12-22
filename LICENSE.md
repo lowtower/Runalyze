@@ -1,40 +1,16 @@
-# Licensing status of this fork
+# License scope
 
-This repository currently contains **no finalized license**. This file
-documents the situation transparently instead of silently implying one.
+This repository combines code from several sources. **There is no single
+license for the entire application.**
 
-## Why there is no license yet
+- **Independent work by lowtower** is licensed under the [GNU Affero General
+  Public License, version 3 only](LICENSES/AGPL-3.0-only.txt), subject to
+  [the scope of the grant](LICENSING.md#independent-work-by-lowtower).
+- **RUNALYZE v4.3.0 and adaptations of it** fall outside that grant. The
+  upstream developers discussed licensing and encouraged sharing a fork.
+  The [historical record](docs/licensing/upstream-952.md) does not establish
+  a project-wide AGPL license.
+- **Other contributors and third parties** retain their respective rights.
+  Check the applicable notices and terms for each component.
 
-This fork is based on [RUNALYZE v4.3.0](https://github.com/Runalyze/Runalyze/releases/tag/v4.3.0)
-by the RUNALYZE project. The upstream repository does not ship a license file,
-which means the upstream code remains **"all rights reserved" by its original
-copyright holders** by default. A fork cannot relicense third-party code
-unilaterally, so no license can be applied here before the situation with the
-upstream project is clarified.
-
-## Current status
-
-- Upstream code: © the RUNALYZE project and its contributors, without an
-  explicit license grant.
-- Changes made in this fork (see the [CHANGELOG](CHANGELOG.md)): maintained by
-  lowtower, without an explicit license grant yet.
-- Commercial or public redistribution of this repository is currently **not
-  authorized** by either party.
-
-## Next steps
-
-The intended step is to clarify the licensing with the upstream project
-(RUNALYZE, mail@runalyze.com). Once a license is agreed upon, this file will
-be replaced by the proper license text, and the `license` field of
-`composer.json` will be set accordingly.
-
-Candidates under discussion are AGPL-3.0 or GPL-3.0-or-later (typical for
-self-hosted web applications of this kind) or MIT (the least invasive option,
-which the `runalyze/*` companion packages already use, as documented in their
-source headers).
-
-## Notice
-
-Until a license is in place, you may read and study this code, but any use
-beyond that is at your own legal risk. If you need certainty, ask the upstream
-project and the fork maintainer.
+See [LICENSING.md](LICENSING.md) before reusing code or distributing a build.
