@@ -35,6 +35,75 @@ class AccountRepository extends ServiceEntityRepository implements UserLoaderInt
         $this->getEntityManager()->flush();
     }
 
+    /**
+     * @return list<array{id: int, username: string, role: int, registerdate: ?int, lastaction: ?int, suspended: bool, activated: bool}>
+     */
+    public function findAdministrationRows(string $search, ?int $role, string $status, int $offset, int $limit): array
+    {
+        $query = $this->administrationQuery()
+            ->orderBy('u.username', \SortDirection::Ascending)
+            ->addOrderBy('u.id', \SortDirection::Ascending)
+            ->setFirstResult($offset)
+            ->setMaxResults($limit);
+
+        if ($search !== '') {
+            $search = strtr(mb_strtolower($search), [
+                '!' => '!!',
+                '%' => '!%',
+                '_' => '!_',
+            ]);
+            $query->andWhere("(LOWER(u.username) LIKE :search ESCAPE '!' OR LOWER(u.mail) LIKE :search ESCAPE '!')")
+                ->setParameter('search', '%' . $search . '%');
+        }
+
+        if ($role !== null) {
+            $query->andWhere('u.role = :role')->setParameter('role', $role);
+        }
+
+        if ($status === 'active') {
+            $query->andWhere("(u.activationHash IS NULL OR u.activationHash = '')")
+                ->andWhere('u.suspended = 0');
+        } elseif ($status === 'pending') {
+            $query->andWhere("u.activationHash IS NOT NULL AND u.activationHash <> ''");
+        } elseif ($status === 'suspended') {
+            $query->andWhere("(u.activationHash IS NULL OR u.activationHash = '')")
+                ->andWhere('u.suspended = 1');
+        }
+
+        return array_values(array_map(
+            static fn (array $row): array => [
+                'id' => (int) $row['id'],
+                'username' => (string) $row['username'],
+                'role' => (int) $row['role'],
+                'registerdate' => $row['registerdate'] === null ? null : (int) $row['registerdate'],
+                'lastaction' => $row['lastaction'] === null ? null : (int) $row['lastaction'],
+                'suspended' => (bool) $row['suspended'],
+                'activated' => (bool) $row['activated'],
+            ],
+            $query->getQuery()->getArrayResult()
+        ));
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    public function findAdministrationDetails(int $id): ?array
+    {
+        return $this->administrationQuery()
+            ->addSelect('u.mail', 'u.allowSupport')
+            ->where('u.id = :id')
+            ->setParameter('id', $id)
+            ->getQuery()
+            ->getOneOrNullResult(\Doctrine\ORM\AbstractQuery::HYDRATE_ARRAY);
+    }
+
+    private function administrationQuery(): QueryBuilder
+    {
+        return $this->createQueryBuilder('u')
+            ->select('u.id', 'u.username', 'u.role', 'u.registerdate', 'u.lastaction', 'u.suspended')
+            ->addSelect("CASE WHEN (u.activationHash IS NULL OR u.activationHash = '') THEN 1 ELSE 0 END AS activated");
+    }
+
     public function findForUsername(string $username): ?Account
     {
         return $this->createQueryBuilder('u')

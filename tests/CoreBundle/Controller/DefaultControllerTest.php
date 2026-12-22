@@ -365,6 +365,23 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         $this->isSuccessful($this->Client->getResponse(), false);
     }
 
+    public function testSwitchUserIsDeniedForAdministratorTarget(): void
+    {
+        $target = $this->registerUniqueAccount(self::KNOWN_PASSWORD, UserRole::ROLE_ADMIN);
+        $this->allowSupportFor($target);
+
+        $admin = $this->registerUniqueAccount(self::KNOWN_PASSWORD, UserRole::ROLE_ADMIN);
+        $this->loginClient($this->Client, $admin, 'default');
+
+        $this->Client->request('GET', '/dashboard?_switch_user=' . $target->getUsername());
+
+        $this->assertStatusCode(403, $this->Client);
+        $this->assertSame(
+            $admin->getUsername(),
+            self::getContainer()->get('security.token_storage')->getToken()?->getUserIdentifier()
+        );
+    }
+
     public function testSwitchUserIsDeniedWhenTargetAccountDoesNotAllowSupport(): void
     {
         $this->assertFalse($this->Account->getAllowSupport());

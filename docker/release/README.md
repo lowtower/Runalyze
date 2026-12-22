@@ -47,14 +47,17 @@ Authenticate to GHCR using read-only package access if required. The wrapper use
 
 ## Fresh installation only
 
-The following commands are for a new empty database, not an upgrade. Ensure the project and volumes are new and the app and all workers are stopped. Use the optional Garmin profile only when needed.
+The following commands are for a new empty database, not an upgrade. Ensure the project and volumes are new and the app and all workers are stopped. Use the optional Garmin profile only when needed. Choose the administrator username and email, and put the password in a private file readable by the one-shot container as `www-data`. The administrator can then sign in through the normal login.
 
 ```sh
 ./compose.sh ../runalyze-prod.env config --quiet
 ./compose.sh ../runalyze-prod.env --profile garmin pull
 ./compose.sh ../runalyze-prod.env up -d --wait --wait-timeout 180 db redis
 ./compose.sh ../runalyze-prod.env run --rm --no-deps --pull never volume-init
-./compose.sh ../runalyze-prod.env run --rm --no-deps --pull never database-check bash docker/prepare-production-database.sh install
+./compose.sh ../runalyze-prod.env run --rm --no-deps --pull never \
+  -e RUNALYZE_ADMIN_USERNAME=operator -e RUNALYZE_ADMIN_EMAIL=operator@example.org \
+  -v /absolute/path/to/admin-password:/run/secrets/runalyze_admin_password:ro \
+  database-check bash docker/prepare-production-database.sh install
 ./compose.sh ../runalyze-prod.env up -d --no-build --pull never
 ./compose.sh ../runalyze-prod.env ps -a
 ```

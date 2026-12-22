@@ -81,6 +81,33 @@ final class MaintenanceListenerTest extends TestCase
         yield 'admin' => ['admin'];
     }
 
+    #[DataProvider('webUpdateRoutes')]
+    public function testWebUpdateLoginRemainsReachableInMaintenance(string $route, bool $enabled): void
+    {
+        $twig = $this->createMock(Environment::class);
+        $twig->expects($enabled ? $this->never() : $this->once())
+            ->method('render')->with('maintenance.html.twig')->willReturn('Maintenance');
+
+        $event = $this->requestEvent($route);
+        new MaintenanceListener($twig, 'prod', true, $enabled ? 'no' : 'yes')->onKernelRequest($event);
+
+        $this->assertSame(! $enabled, $event->hasResponse());
+    }
+
+    /**
+     * @return iterable<string, array{string, bool}>
+     */
+    public static function webUpdateRoutes(): iterable
+    {
+        yield 'system enabled' => ['admin_system', true];
+        yield 'login enabled' => ['login', true];
+        yield 'login check enabled' => ['login_check', true];
+        yield 'system disabled' => ['admin_system', false];
+        yield 'login disabled' => ['login', false];
+        yield 'login check disabled' => ['login_check', false];
+        yield 'accounts' => ['admin_accounts', false];
+    }
+
     public function testMissingMaintenanceParameterDefaultsToDisabled(): void
     {
         $event = $this->requestEvent();

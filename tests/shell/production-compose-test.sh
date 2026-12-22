@@ -106,6 +106,11 @@ assert database_check["command"] == ["bash", "docker/prepare-production-database
 assert database_check["depends_on"]["volume-init"]["condition"] == "service_completed_successfully"
 assert database_check["depends_on"]["db"]["condition"] == "service_healthy"
 assert "MARIADB_ROOT_PASSWORD" not in database_check["environment"]
+# Web and CLI installation share their lock directory through the app-var volume.
+lock_dsn = "flock:///var/www/html/var"
+for name in ("app", "database-check"):
+    assert services[name]["environment"]["LOCK_DSN"] == lock_dsn, name
+    assert any(v["source"] == "app-var" and v["target"] == "/var/www/html/var" for v in services[name]["volumes"]), name
 for name, prefix in {"db": "docker.io/library/mariadb:12.3", "redis": "docker.io/library/redis:6.2-alpine"}.items():
     assert re.fullmatch(re.escape(prefix) + r"@sha256:[0-9a-f]{64}", services[name]["image"]), name
 assert not services["db"].get("ports")

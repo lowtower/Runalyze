@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Controller\ExternalRestApi;
 
+use PHPUnit\Framework\Attributes\WithEnvironmentVariable;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Services\Recalculation\RecalculationManager;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
-use Runalyze\Bundle\CoreBundle\Tests\Environment\QuietShellVerbosityTrait;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 
@@ -18,8 +18,6 @@ use Symfony\Component\HttpFoundation\File\UploadedFile;
 #[\PHPUnit\Framework\Attributes\Group('import')]
 final class ImportActivityControllerTest extends AbstractFixturesAwareWebTestCase
 {
-    use QuietShellVerbosityTrait;
-
     private const string FIXTURE_FIT_FILE = 'fit/FR265-with-self-evaluation.fit';
 
     private const string IMPORT_URL = '/api/import/activity';
@@ -137,10 +135,9 @@ final class ImportActivityControllerTest extends AbstractFixturesAwareWebTestCas
         $this->assertSame([], $this->findTemporaryUploadDirectoriesOfAccount());
     }
 
+    #[WithEnvironmentVariable('SHELL_VERBOSITY', '-1')]
     public function testPostImportActivitySucceedsEvenWhenShellVerbosityWasLeftQuietByAnEarlierCommand(): void
     {
-        $this->poisonShellVerbosityAsQuiet();
-
         $this->requestImport([
             'file1' => $this->makeUploadedFitFile(),
         ]);

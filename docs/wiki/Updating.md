@@ -19,3 +19,7 @@ Use this procedure for a bundle installation with unchanged service layout, data
 The helper performs a cold backup and migration. On failure keep traffic blocked and preserve the logs and volumes. A database change may require restoring the matching backup with its original release. Switching images alone can leave an incompatible schema.
 
 After success check the app and worker health, HTTPS login and a saved activity before reopening access. Record which release is now active.
+
+## Update the database in the browser
+
+If web updates are enabled with `UPDATE_DISABLED=no`, sign in as an administrator and open **Administration → System → Database update**. Create a backup first. Production Compose deployments use the documented database maintenance command instead.
