@@ -30,7 +30,7 @@ final class RaceResultControllerTest extends AbstractFixturesAwareWebTestCase
         parent::setUp();
 
         $this->Account = $this->getDefaultAccount();
-        $this->RaceresultRepository = $this->EntityManager->getRepository(Raceresult::class);
+        $this->RaceresultRepository = $this->getEntityManager()->getRepository(Raceresult::class);
     }
 
     protected function insertActivityFor(Account $account): Training
@@ -45,9 +45,9 @@ final class RaceResultControllerTest extends AbstractFixturesAwareWebTestCase
             ->setS(3600.0)
             ->setAccount($account);
 
-        $this->EntityManager->persist($sport);
-        $this->EntityManager->persist($activity);
-        $this->EntityManager->flush();
+        $this->getEntityManager()->persist($sport);
+        $this->getEntityManager()->persist($activity);
+        $this->getEntityManager()->flush();
 
         return $activity;
     }
@@ -73,9 +73,9 @@ final class RaceResultControllerTest extends AbstractFixturesAwareWebTestCase
      */
     protected function reloadRaceresult(int $activityId, Account $account): ?Raceresult
     {
-        $this->EntityManager->clear();
+        $this->getEntityManager()->clear();
 
-        return $this->RaceresultRepository->findForAccount($activityId, $account->getId());
+        return $this->RaceresultRepository->findForAccount($activityId, $this->idOf($account));
     }
 
     public function testRaceresultFormActionRequiresAuthentication(): void
@@ -110,7 +110,7 @@ final class RaceResultControllerTest extends AbstractFixturesAwareWebTestCase
         $activity = $this->insertActivityFor($this->Account);
         $activity->setDistance(12.0);
         $activity->getSport()->setSpeed($unitId);
-        $this->EntityManager->flush();
+        $this->getEntityManager()->flush();
 
         $client = $this->makeAuthenticatedClient();
         $crawler = $client->request('GET', '/my/raceresult/' . $activity->getId());
@@ -142,7 +142,7 @@ final class RaceResultControllerTest extends AbstractFixturesAwareWebTestCase
     public function testRaceresultFormActionSavesValidSubmissionWithoutOfficialDistance(): void
     {
         $activity = $this->insertActivityFor($this->Account);
-        $activityId = $activity->getId();
+        $activityId = $this->idOf($activity);
 
         $client = $this->makeAuthenticatedClient();
         $crawler = $client->request('GET', '/my/raceresult/' . $activityId);
@@ -162,7 +162,7 @@ final class RaceResultControllerTest extends AbstractFixturesAwareWebTestCase
 
         $saved = $this->reloadRaceresult($activityId, $this->Account);
 
-        $this->assertInstanceOf(\Runalyze\Bundle\CoreBundle\Entity\Raceresult::class, $saved);
+        $this->assertInstanceOf(Raceresult::class, $saved);
         $this->assertSame('City Marathon', $saved->getName());
         $this->assertNull($saved->getOfficialDistance());
     }
@@ -170,7 +170,7 @@ final class RaceResultControllerTest extends AbstractFixturesAwareWebTestCase
     public function testRaceresultFormActionSavesValidSubmissionWithOfficialDistance(): void
     {
         $activity = $this->insertActivityFor($this->Account);
-        $activityId = $activity->getId();
+        $activityId = $this->idOf($activity);
 
         $client = $this->makeAuthenticatedClient();
         $crawler = $client->request('GET', '/my/raceresult/' . $activityId);
@@ -192,7 +192,7 @@ final class RaceResultControllerTest extends AbstractFixturesAwareWebTestCase
 
         $saved = $this->reloadRaceresult($activityId, $this->Account);
 
-        $this->assertInstanceOf(\Runalyze\Bundle\CoreBundle\Entity\Raceresult::class, $saved);
+        $this->assertInstanceOf(Raceresult::class, $saved);
         $this->assertNotNull($saved->getOfficialDistance());
         $this->assertTrue($saved->getOfficiallyMeasured());
         $this->assertSame(42, $saved->getPlaceTotal());
@@ -200,8 +200,7 @@ final class RaceResultControllerTest extends AbstractFixturesAwareWebTestCase
 
     private function deleteForm(KernelBrowser $client, Training $activity): Crawler
     {
-        $activityId = $activity->getId();
-        $this->assertNotNull($activityId);
+        $activityId = $this->idOf($activity);
         $page = $client->request('GET', '/my/raceresult/' . $activityId);
         $this->assertStatusCode(200, $client);
 
@@ -224,8 +223,7 @@ final class RaceResultControllerTest extends AbstractFixturesAwareWebTestCase
     {
         $activity = $this->insertActivityFor($this->Account);
         $this->insertRaceResultFor($activity, $this->Account);
-        $activityId = $activity->getId();
-        $this->assertNotNull($activityId);
+        $activityId = $this->idOf($activity);
         $client = $this->makeClient();
         $client->request('POST', '/my/raceresult/' . $activityId . '/delete');
 
@@ -276,10 +274,8 @@ final class RaceResultControllerTest extends AbstractFixturesAwareWebTestCase
         ]);
 
         $this->assertStatusCode(403, $client);
-        $activityId = $activity->getId();
-        $ownActivityId = $ownActivity->getId();
-        $this->assertNotNull($activityId);
-        $this->assertNotNull($ownActivityId);
+        $activityId = $this->idOf($activity);
+        $ownActivityId = $this->idOf($ownActivity);
         $this->assertInstanceOf(Raceresult::class, $this->reloadRaceresult($activityId, $otherAccount));
         $this->assertInstanceOf(Raceresult::class, $this->reloadRaceresult($ownActivityId, $this->Account));
     }
@@ -288,8 +284,7 @@ final class RaceResultControllerTest extends AbstractFixturesAwareWebTestCase
     {
         $activity = $this->insertActivityFor($this->Account);
         $this->insertRaceResultFor($activity, $this->Account);
-        $activityId = $activity->getId();
-        $this->assertNotNull($activityId);
+        $activityId = $this->idOf($activity);
         $client = $this->makeClient();
         $this->loginClient($client, $this->Account, 'default');
         $token = $this->deleteToken($client, $activity);
@@ -334,8 +329,7 @@ final class RaceResultControllerTest extends AbstractFixturesAwareWebTestCase
     {
         $activity = $this->insertActivityFor($this->Account);
         $this->insertRaceResultFor($activity, $this->Account);
-        $activityId = $activity->getId();
-        $this->assertNotNull($activityId);
+        $activityId = $this->idOf($activity);
 
         $client = $this->makeAuthenticatedClient();
         $client->submit($this->deleteForm($client, $activity)->form());
@@ -386,8 +380,8 @@ final class RaceResultControllerTest extends AbstractFixturesAwareWebTestCase
         $this->Account
             ->setGender(\Runalyze\Profile\Athlete\Gender::FEMALE)
             ->setBirthyear((int) date('Y') - 30);
-        $this->EntityManager->persist($this->Account);
-        $this->EntityManager->flush();
+        $this->getEntityManager()->persist($this->Account);
+        $this->getEntityManager()->flush();
 
         $client = $this->makeAuthenticatedClient();
         $client->request('GET', '/my/raceresult/performance-chart');

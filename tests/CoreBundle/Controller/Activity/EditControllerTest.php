@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Controller\Activity;
 
-use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Raceresult;
 use Runalyze\Bundle\CoreBundle\Entity\Route;
@@ -12,10 +11,10 @@ use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
+use Runalyze\Profile\Sport\SportProfile;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\DomCrawler\Field\ChoiceFormField;
 use Symfony\Component\DomCrawler\Form;
-use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 /**
  * These tests exercise EditController through real HTTP requests against the actual routes.
@@ -38,35 +37,6 @@ final class EditControllerTest extends AbstractFixturesAwareWebTestCase
         $this->Account = $this->registerUniqueAccount();
     }
 
-    private function registerUniqueAccount(): Account
-    {
-        $account = new Account(1_700_000_000)
-            ->setUsername('edit_test_' . uniqid('', true))
-            ->setMail('edit_test_' . uniqid('', true) . '@example.test');
-
-        /** @var UserPasswordHasherInterface $passwordEncoder */
-        $passwordEncoder = self::getContainer()->get('security.user_password_hasher');
-
-        $registration = self::getContainer()->get(Registration::class);
-        $registration->setAccount($account);
-
-        $account->setPassword($passwordEncoder->hashPassword($account, 'irrelevant-for-this-test'));
-        $registeredAccount = $registration->registerAccount();
-
-        return $this->getEntityManager()
-            ->getRepository(Account::class)->find($registeredAccount->getId());
-    }
-
-    private function getRunningSportForAccount(Account $account): Sport
-    {
-        return $this->getEntityManager()
-            ->getRepository(Sport::class)
-            ->findOneBy([
-                'account' => $account->getId(),
-                'name' => 'Running',
-            ]);
-    }
-
     private function getTrainingRepository(): TrainingRepository
     {
         return $this->getEntityManager()
@@ -82,7 +52,7 @@ final class EditControllerTest extends AbstractFixturesAwareWebTestCase
         // of persisting the submission.
         $activity = new Training()
             ->setAccount($account)
-            ->setSport($this->getRunningSportForAccount($account))
+            ->setSport($this->findSportOf($account, SportProfile::RUNNING))
             ->setTime($time)
             ->setS(1800.0);
 
@@ -116,7 +86,7 @@ final class EditControllerTest extends AbstractFixturesAwareWebTestCase
         $formNode = $formCrawler->getNode(0);
 
         foreach (new Crawler($formNode)->filter('.split-prototype') as $prototypeNode) {
-            $prototypeNode->parentNode->removeChild($prototypeNode);
+            $prototypeNode->parentNode?->removeChild($prototypeNode);
         }
     }
 
@@ -216,7 +186,7 @@ final class EditControllerTest extends AbstractFixturesAwareWebTestCase
         $activity = $this->createTrainingForAccount($this->Account, time());
         $this->loginClient($this->Client, $this->Account, 'default');
 
-        $form = $this->crawlActivityEditForm($activity->getId());
+        $form = $this->crawlActivityEditForm($this->idOf($activity));
         $form['activity[title]'] = 'Updated via regression test';
         $this->Client->submit($form);
 
@@ -226,7 +196,7 @@ final class EditControllerTest extends AbstractFixturesAwareWebTestCase
             ->clear();
         $reloadedActivity = $this->getTrainingRepository()
             ->find($activity->getId());
-        $this->assertInstanceOf(\Runalyze\Bundle\CoreBundle\Entity\Training::class, $reloadedActivity);
+        $this->assertInstanceOf(Training::class, $reloadedActivity);
         $this->assertSame('Updated via regression test', $reloadedActivity->getTitle());
         $this->assertSame('Running', $reloadedActivity->getSport()->getName());
     }
@@ -237,7 +207,7 @@ final class EditControllerTest extends AbstractFixturesAwareWebTestCase
         $next = $this->createTrainingForAccount($this->Account, time());
         $this->loginClient($this->Client, $this->Account, 'default');
 
-        $form = $this->crawlActivityEditForm($activity->getId());
+        $form = $this->crawlActivityEditForm($this->idOf($activity));
         $form['activity[title]'] = 'Saved before continuing';
         $form['activity[next-multi-editor]'] = (string) $next->getId();
         $this->Client->submit($form);
@@ -256,7 +226,7 @@ final class EditControllerTest extends AbstractFixturesAwareWebTestCase
         $activity = $this->createTrainingForAccount($this->Account, time());
         $this->loginClient($this->Client, $this->Account, 'default');
 
-        $form = $this->crawlActivityEditForm($activity->getId());
+        $form = $this->crawlActivityEditForm($this->idOf($activity));
         $this->setIsRaceCheckbox($form, isRace: true);
         $this->Client->submit($form);
 
@@ -266,7 +236,7 @@ final class EditControllerTest extends AbstractFixturesAwareWebTestCase
             ->clear();
         $reloadedActivity = $this->getTrainingRepository()
             ->find($activity->getId());
-        $this->assertInstanceOf(\Runalyze\Bundle\CoreBundle\Entity\Training::class, $reloadedActivity);
+        $this->assertInstanceOf(Training::class, $reloadedActivity);
         $this->assertTrue($reloadedActivity->hasRaceresult());
     }
 
@@ -280,7 +250,7 @@ final class EditControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->loginClient($this->Client, $this->Account, 'default');
 
-        $form = $this->crawlActivityEditForm($activity->getId());
+        $form = $this->crawlActivityEditForm($this->idOf($activity));
         $this->setIsRaceCheckbox($form, isRace: false);
         $this->Client->submit($form);
 
@@ -290,7 +260,7 @@ final class EditControllerTest extends AbstractFixturesAwareWebTestCase
             ->clear();
         $reloadedActivity = $this->getTrainingRepository()
             ->find($activity->getId());
-        $this->assertInstanceOf(\Runalyze\Bundle\CoreBundle\Entity\Training::class, $reloadedActivity);
+        $this->assertInstanceOf(Training::class, $reloadedActivity);
         $this->assertFalse($reloadedActivity->hasRaceresult());
     }
 
@@ -372,7 +342,7 @@ final class EditControllerTest extends AbstractFixturesAwareWebTestCase
     public function testDeleteActionRemovesTheActivityAndRedirects(): void
     {
         $activity = $this->createTrainingForAccount($this->Account, time());
-        $activityId = $activity->getId();
+        $activityId = $this->idOf($activity);
         $this->loginClient($this->Client, $this->Account, 'default');
 
         $token = $this->activityDeleteToken();
@@ -432,7 +402,7 @@ final class EditControllerTest extends AbstractFixturesAwareWebTestCase
             ->clear();
         $reloadedActivity = $this->getTrainingRepository()
             ->find($activity->getId());
-        $this->assertInstanceOf(\Runalyze\Bundle\CoreBundle\Entity\Training::class, $reloadedActivity);
-        $this->assertFalse($reloadedActivity->getRoute()->hasCorrectedElevations());
+        $this->assertInstanceOf(Training::class, $reloadedActivity);
+        $this->assertFalse($reloadedActivity->getRoute()?->hasCorrectedElevations());
     }
 }
