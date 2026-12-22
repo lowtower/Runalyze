@@ -47,7 +47,7 @@ abstract class Loop
      * Construct
      */
     public function __construct(
-        protected ?Loopable $Object
+        protected Loopable $Object
     ) {
         $this->countTotalSize();
         $this->reset();

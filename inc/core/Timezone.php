@@ -7,7 +7,6 @@ namespace Runalyze;
 use DateTimeImmutable;
 use DateTimeZone;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\TimezoneChoices;
-use Runalyze\Util\InterfaceChoosable;
 
 /**
  * Class: Timezone
@@ -15,7 +14,7 @@ use Runalyze\Util\InterfaceChoosable;
  * @author Michael Pohl <michael@runalyze.de>
  * @package Runalyze
  */
-class Timezone implements InterfaceChoosable
+class Timezone
 {
     /**
      * @return array<string, int>

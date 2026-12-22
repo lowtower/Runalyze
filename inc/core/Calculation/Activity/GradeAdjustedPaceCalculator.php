@@ -75,9 +75,9 @@ class GradeAdjustedPaceCalculator
     }
 
     /**
-     * Calculate the pace
+     * @return float grade adjusted time [s]
      */
-    protected function calculate(): void
+    protected function calculate(): float
     {
         // calculate the grade adjusted pace
         $algorithm = new Minetti();
@@ -98,8 +98,7 @@ class GradeAdjustedPaceCalculator
             $gapTime += $this->Loop->difference(Trackdata\Entity::TIME) * $f;
         }
 
-        // save
-        $this->time = $gapTime;
+        return $gapTime;
     }
 
     /**
@@ -107,10 +106,6 @@ class GradeAdjustedPaceCalculator
      */
     public function getAdjustedTime(): float
     {
-        if ($this->time === null) {
-            $this->calculate();
-        }
-
-        return $this->time;
+        return $this->time ??= $this->calculate();
     }
 }

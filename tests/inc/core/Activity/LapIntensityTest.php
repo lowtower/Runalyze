@@ -16,7 +16,6 @@ final class LapIntensityTest extends TestCase
     {
         $Intensity = LapIntensity::fromFitToEnum($fitValue);
 
-        $this->assertInstanceOf(\Runalyze\Activity\LapIntensity::class, $Intensity);
         $this->assertSame($expectedLabel, $Intensity->getLabel());
     }
 

@@ -6,10 +6,9 @@ namespace Runalyze\Profile\View;
 
 use InvalidArgumentException;
 use Runalyze\Common\Enum\AbstractEnum;
-use Runalyze\Util\InterfaceChoosable;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
-class DataBrowserRowProfile extends AbstractEnum implements InterfaceChoosable
+class DataBrowserRowProfile extends AbstractEnum
 {
     public const int COMPLETE_ROW = 0;
 
@@ -33,7 +32,7 @@ class DataBrowserRowProfile extends AbstractEnum implements InterfaceChoosable
     /**
      * @return array<string, int>
      */
-    public static function getChoices(?TranslatorInterface $translator = null): array
+    public static function getChoices(TranslatorInterface $translator): array
     {
         return [
             self::stringFor($translator, self::COMPLETE_ROW) => self::COMPLETE_ROW,
