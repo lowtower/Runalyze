@@ -1740,4 +1740,12 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
             $this->getEntityManager()->flush();
         }
     }
+
+    public function testSwitchUserRequiresLogin(): void
+    {
+        $this->Client->request('GET', '/dashboard?_switch_user=' . $this->Account->getUsername());
+
+        $this->assertStatusCode(302, $this->Client);
+        $this->assertSame('http://localhost/en/login', $this->Client->getResponse()->headers->get('Location'));
+    }
 }

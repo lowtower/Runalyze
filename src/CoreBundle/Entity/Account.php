@@ -299,14 +299,14 @@ class Account implements UserInterface, LegacyPasswordAuthenticatedUserInterface
     /**
      * @see Gender
      */
-    public function getGender(): ?int
+    public function getGender(): int
     {
-        return $this->gender;
+        return $this->gender ?? Gender::NONE;
     }
 
     public function knowsGender(): bool
     {
-        return $this->gender !== Gender::NONE;
+        return $this->getGender() !== Gender::NONE;
     }
 
     public function isMale(): bool
