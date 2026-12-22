@@ -40,7 +40,7 @@ final class ConfRepositoryTest extends AbstractRepositoryTestCase
         $this->ConfRepository->updateOrInsert($account, 'cat', 'SOME_KEY', 'bar');
 
         $this->assertCount(1, $this->ConfRepository->findForAccount($account));
-        $this->assertSame('bar', $this->ConfRepository->findForAccountAndKey($account, 'SOME_KEY')->getValue());
+        $this->assertSame('bar', $this->ConfRepository->findForAccountAndKey($account, 'SOME_KEY')?->getValue());
     }
 
     public function testResetDeletesOnlyUnprotectedConfigurationForGivenAccount(): void

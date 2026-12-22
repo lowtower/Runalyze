@@ -44,11 +44,11 @@ final class HrvRepositoryTest extends AbstractRepositoryTestCase
     {
         $activity = $this->insertActivityWithHrv([800, 810, 795, 805]);
 
-        $hrv = $this->HrvRepository->findForActivity($activity->getId());
+        $hrv = $this->HrvRepository->findForActivity($this->idOf($activity));
 
         $this->assertInstanceOf(\Runalyze\Bundle\CoreBundle\Entity\Hrv::class, $hrv);
         $this->assertSame([800, 810, 795, 805], $hrv->getData());
-        $this->assertSame($activity->getId(), $hrv->getActivity()->getId());
+        $this->assertSame($activity->getId(), $hrv->getActivity()?->getId());
     }
 
     public function testFindingHrvDataForWrongActivityReturnsNull(): void

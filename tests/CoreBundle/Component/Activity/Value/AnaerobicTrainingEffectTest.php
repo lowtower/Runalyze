@@ -166,14 +166,14 @@ final class AnaerobicTrainingEffectTest extends TestCase
     {
         $effect = new AnaerobicTrainingEffect(new FakeTranslator(), 3.1);
 
-        $this->assertSame(TrainingEffectLevel::label($effect->level(), new FakeTranslator()), $effect->shortDescription());
+        $this->assertSame(TrainingEffectLevel::label(TrainingEffectLevel::levelFor(3.1), new FakeTranslator()), $effect->shortDescription());
     }
 
     public function testDescriptionDelegatesToTrainingEffectLevel(): void
     {
         $effect = new AnaerobicTrainingEffect(new FakeTranslator(), 3.1);
 
-        $this->assertSame(TrainingEffectLevel::description($effect->level(), new FakeTranslator()), $effect->description());
+        $this->assertSame(TrainingEffectLevel::description(TrainingEffectLevel::levelFor(3.1), new FakeTranslator()), $effect->description());
     }
 
     public function testLabelAndUnitUseExplicitTranslator(): void
