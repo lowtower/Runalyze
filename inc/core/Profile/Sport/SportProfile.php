@@ -6,6 +6,9 @@ namespace Runalyze\Profile\Sport;
 
 use Runalyze\Common\Enum\AbstractEnum;
 
+/**
+ * @extends AbstractEnum<int>
+ */
 class SportProfile extends AbstractEnum
 {
     public const int GENERIC = 0;

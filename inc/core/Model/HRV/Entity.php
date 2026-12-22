@@ -40,6 +40,9 @@ class Entity extends Model\EntityWithID implements Model\Loopable
         ];
     }
 
+    /**
+     * @return array<int, string>
+     */
     public function properties(): array
     {
         return self::allProperties();
@@ -76,9 +79,8 @@ class Entity extends Model\EntityWithID implements Model\Loopable
      * Value at
      *
      * Remark: This method may throw index offsets.
-     * @return mixed
      */
-    public function at(int $index, $key)
+    public function at(int $index, string $key): mixed
     {
         return $this->Data[$key][$index];
     }
@@ -93,7 +95,7 @@ class Entity extends Model\EntityWithID implements Model\Loopable
     }
 
     /**
-     * @return array unit: [ms]
+     * @return array<int, float|int|numeric-string|null> unit: [ms]
      */
     public function data()
     {

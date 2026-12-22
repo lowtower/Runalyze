@@ -9,6 +9,9 @@ use Runalyze\Common\Enum\AbstractEnumFactoryTrait;
 
 class EnergyEnum extends AbstractEnum
 {
+    /**
+     * @use AbstractEnumFactoryTrait<AbstractEnergyUnit>
+     */
     use AbstractEnumFactoryTrait;
 
     public const int KILOCALORIES = 0;

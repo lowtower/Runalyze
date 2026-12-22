@@ -22,23 +22,43 @@ class ClimbFinder
 
     public function findClimbsFor(Training $activity, float $epsilon = self::EPSILON_DEFAULT): ClimbCollection
     {
-        if ($activity->hasRoute() && $activity->getRoute()->hasElevations() && $activity->hasTrackdata() && $activity->getTrackdata()->getDistance() !== null) {
-            $distances = $activity->getTrackdata()
-                ->getDistance();
-            $elevations = $activity->getRoute()
-                ->getElevations();
-            $cuttingIndices = new RamerDouglasPeucker($distances, $elevations, $epsilon)->getReducedIndices();
+        $distances = $activity->getTrackdata()?->getDistance();
+        $elevations = $activity->getRoute()?->getElevations();
 
-            return $this->createClimbsForIndices($cuttingIndices, $distances, $elevations);
+        if ($distances === null || $elevations === null) {
+            return new ClimbCollection();
         }
 
-        return new ClimbCollection();
+        $sampleIndices = [];
+        $knownDistances = [];
+        $knownElevations = [];
+
+        foreach ($distances as $index => $distance) {
+            $elevation = $elevations[$index] ?? null;
+
+            if ($distance !== null && $elevation !== null) {
+                $sampleIndices[] = $index;
+                $knownDistances[] = $distance;
+                $knownElevations[] = $elevation;
+            }
+        }
+
+        if ($sampleIndices === []) {
+            return new ClimbCollection();
+        }
+
+        $cuttingIndices = array_map(
+            static fn (int $index): int => $sampleIndices[$index],
+            new RamerDouglasPeucker($knownDistances, $knownElevations, $epsilon)->getReducedIndices()
+        );
+
+        return $this->createClimbsForIndices($cuttingIndices, $distances, $elevations);
     }
 
     /**
-     * @param list<int> $indices
-     * @param list<int|float> $distances [km]
-     * @param list<int|float> $elevations [m]
+     * @param array<int, int> $indices
+     * @param array<int, int|float|null> $distances [km]
+     * @param array<int, int|float|null> $elevations [m]
      */
     protected function createClimbsForIndices(array $indices, array $distances, array $elevations): ClimbCollection
     {
@@ -52,11 +72,11 @@ class ClimbFinder
             if ($elevations[$endIndex] > $elevations[$index] && $distances[$endIndex] > $distances[$index]) {
                 $climb = new Climb(
                     $distances[$endIndex] - $distances[$index],
-                    $elevations[$endIndex] - $elevations[$index],
+                    (int) ($elevations[$endIndex] - $elevations[$index]),
                     $index,
                     $endIndex
                 );
-                $climb->setAltitudeAtTop($elevations[$endIndex]);
+                $climb->setAltitudeAtTop((int) $elevations[$endIndex]);
                 $climb->setClimbProfile($this->getClimbProfileFor(
                     array_slice($distances, $index, $endIndex - $index + 1),
                     array_slice($elevations, $index, $endIndex - $index + 1)
@@ -70,8 +90,8 @@ class ClimbFinder
     }
 
     /**
-     * @param list<int|float> $distances [km]
-     * @param list<int|float> $elevations [m]
+     * @param array<int, int|float|null> $distances [km]
+     * @param array<int, int|float|null> $elevations [m]
      */
     protected function getClimbProfileFor(array $distances, array $elevations): ClimbProfile
     {

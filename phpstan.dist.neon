@@ -2,11 +2,12 @@ includes:
     - phpstan-common.neon
 
 parameters:
-    level: 6
+    level: 8
     paths:
         - bin/
         - bin/console
         - config/
+        - docker/worker-healthcheck.php
         - lib/
         - migrations/
         - plugins/

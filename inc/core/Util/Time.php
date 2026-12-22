@@ -7,6 +7,7 @@
 
 namespace Runalyze\Util;
 
+use DateTimeImmutable;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\WeekStart;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -36,8 +37,7 @@ class Time
      */
     public static function diffOfDates(string $date1, string $date2): int
     {
-        return (int) date_diff(date_create($date1), date_create($date2))
-            ->format('%a');
+        return (int) new DateTimeImmutable($date1)->diff(new DateTimeImmutable($date2))->days;
     }
 
     /**
@@ -63,7 +63,7 @@ class Time
             }
         }
 
-        return mktime(0, 0, 0, (int) date('m', $time), (int) date('d', $time) - $w, (int) date('Y', $time));
+        return (int) mktime(0, 0, 0, (int) date('m', $time), (int) date('d', $time) - $w, (int) date('Y', $time));
     }
 
     /**
@@ -73,7 +73,7 @@ class Time
     {
         $start = self::weekstart($time, $weekStart);
 
-        return mktime(23, 59, 50, (int) date('m', $start), (int) date('d', $start) + 6, (int) date('Y', $start));
+        return (int) mktime(23, 59, 59, (int) date('m', $start), (int) date('d', $start) + 6, (int) date('Y', $start));
     }
 
     /**

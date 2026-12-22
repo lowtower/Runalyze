@@ -15,6 +15,8 @@ class Helper
 
     /**
      * Trim all values of an array
+     * @param array<int|string, string> $array
+     * @return array<int|string, string>
      */
     public static function arrayTrim(array $array): array
     {
@@ -74,10 +76,10 @@ class Helper
         }
 
         if (mb_strlen($text) >= $cut) {
-            return TooltipRenderer::wrap(mb_substr($text, 0, $cut - 3) . '...', $text);
+            return TooltipRenderer::wrap(htmlspecialchars(mb_substr($text, 0, $cut - 3)) . '...', $text);
         }
 
-        return $text;
+        return htmlspecialchars($text);
     }
 
     /**

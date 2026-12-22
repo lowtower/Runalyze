@@ -77,7 +77,7 @@ class SectionHRVRow extends TrainingViewSectionRowTabbedPlot
             new BoxedValue((string) round($Calculator->RMSSD()), 'ms', 'RMSSD'),
             new BoxedValue((string) round($Calculator->SDSD()), 'ms', 'SDSD'),
             new BoxedValue((string) round($Calculator->SDNN()), 'ms', 'SDNN'),
-            new BoxedValue($Calculator->SDANN() > 0 ? round($Calculator->SDANN()) : '-', 'ms', '5 min-SDANN'),
+            new BoxedValue($Calculator->SDANN() > 0 ? (string) round($Calculator->SDANN()) : '-', 'ms', '5 min-SDANN'),
             new BoxedValue(number_format($Calculator->pNN50() * 100, 1), '%', 'pNN50'),
             new BoxedValue(number_format($Calculator->pNN20() * 100, 1), '%', 'pNN20'),
             new BoxedValue(number_format($Calculator->percentageAnomalies() * 100, 1), '%', $this->translator->trans('Anomalies')),

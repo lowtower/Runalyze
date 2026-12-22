@@ -236,4 +236,17 @@ final class TimeSeriesStatisticsTest extends TestCase
         yield 'PronationExcursionLeft' => [TrackdataEntity::PRONATION_EXCURSION_LEFT];
         yield 'PronationExcursionRight' => [TrackdataEntity::PRONATION_EXCURSION_RIGHT];
     }
+
+    public function testStatisticsCannotBeReadBeforeTheyAreCalculated(): void
+    {
+        $trackdata = new TrackdataEntity([
+            TrackdataEntity::TIME => [1, 2, 3],
+            TrackdataEntity::HEARTRATE => [120, 130, 140],
+        ]);
+
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessageIsOrContains('Statistics have to be calculated first.');
+
+        new TimeSeriesStatistics($trackdata)->getStatisticsForHeartRate();
+    }
 }

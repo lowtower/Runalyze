@@ -28,7 +28,7 @@ final class WeatherControllerTest extends AbstractFixturesAwareWebTestCase
 
     /**
      * @return array<string, mixed>
-     * @param array<string, string> $query
+     * @param array<string, string|array<int, string>> $query
      */
     private function requestWeatherData(Account $account, array $query = []): array
     {
@@ -37,7 +37,7 @@ final class WeatherControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->isSuccessful($this->Client->getResponse());
 
-        return json_decode($this->Client->getResponse()->getContent(), true);
+        return json_decode((string) $this->Client->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
     }
 
     public function testFetchWeatherDataActionRequiresAuthentication(): void
@@ -195,5 +195,22 @@ final class WeatherControllerTest extends AbstractFixturesAwareWebTestCase
             new \DateTime('@' . $timestamp)->format('c'),
             $data['location']['date']
         );
+    }
+
+    public function testFetchWeatherDataActionIgnoresArrayQueryParameters(): void
+    {
+        $data = $this->requestWeatherData($this->Account, [
+            'geohash' => ['u1xjn3n74zxv'],
+            'city' => 'Berlin',
+            'latlng' => ['52.5', '13.4'],
+            'time' => ['1700000000'],
+            'date' => ['2023-11-14'],
+        ]);
+
+        $this->assertTrue($data['empty']);
+        $this->assertSame('Berlin', $data['location']['name']);
+        $this->assertNull($data['location']['lat']);
+        $this->assertNull($data['location']['lng']);
+        $this->assertSame('', $data['location']['date']);
     }
 }

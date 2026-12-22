@@ -9,6 +9,9 @@ use Runalyze\Common\Enum\AbstractEnumFactoryTrait;
 
 class WeightEnum extends AbstractEnum
 {
+    /**
+     * @use AbstractEnumFactoryTrait<AbstractWeightUnit>
+     */
     use AbstractEnumFactoryTrait;
 
     public const int KILOGRAM = 0;

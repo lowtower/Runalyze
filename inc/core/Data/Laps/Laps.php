@@ -46,6 +46,9 @@ class Laps
         $this->CalculateAdditionalValues = $flag;
     }
 
+    /**
+     * @param array<int, float|int|string> $distances
+     */
     public function calculateFrom(array $distances, Trackdata\Entity $trackdata, ?Route\Entity $route = null): void
     {
         $Calculator = new Calculator($this, $this->translator);
@@ -54,6 +57,9 @@ class Laps
         $Calculator->calculateFrom($trackdata, $route);
     }
 
+    /**
+     * @param array<int, float|int> $times
+     */
     public function calculateFromTimes(array $times, Trackdata\Entity $trackdata, ?Route\Entity $route = null, ?Swimdata\Entity $swimdata = null): void
     {
         $Calculator = new Calculator($this, $this->translator);

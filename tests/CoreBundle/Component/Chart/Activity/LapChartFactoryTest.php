@@ -142,8 +142,8 @@ final class LapChartFactoryTest extends TestCase
 
         $this->assertNull($manual['chart']);
         $this->assertNull($computed['chart']);
-        $this->assertSame('There are no manual laps.', $manual['error']);
-        $this->assertSame("No GPS-data available. Can't compute laps.", $computed['error']);
+        $this->assertSame('There are no manual laps.', $manual['error'] ?? null);
+        $this->assertSame("No GPS-data available. Can't compute laps.", $computed['error'] ?? null);
     }
 
     /**

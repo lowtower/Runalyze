@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Configuration\Parameter;
 
+use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\Group;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\WeekStart;
@@ -74,17 +75,17 @@ final class WeekStartSqlParityTest extends KernelTestCase
     protected function runTestsForTestData(int $expectedWeekIndex): void
     {
         foreach ($this->TestDates as $dateString => $week) {
-            $this->assertEquals(
+            $localDate = new DateTimeImmutable($dateString . ' UTC');
+
+            $this->assertSame(
                 $week[$expectedWeekIndex],
-                $this->Object->phpWeek(strtotime($dateString)),
+                $this->Object->phpWeek($localDate->getTimestamp()),
                 'PHP Week number check failed for "' . $dateString . '".'
             );
 
-            $this->assertEquals($week[$expectedWeekIndex], $this->Object->phpWeek((int) strtotime($dateString . ' UTC'), true));
-
             $this->assertEquals(
                 $week[$expectedWeekIndex],
-                $this->connection->fetchOne('SELECT ' . $this->Object->mysqlWeek('?'), [date('Y-m-d', strtotime($dateString))]),
+                $this->connection->fetchOne('SELECT ' . $this->Object->mysqlWeek('?'), [$localDate->format('Y-m-d')]),
                 'SQL Week number check failed for "' . $dateString . '".'
             );
         }

@@ -18,7 +18,7 @@ final class GoalsTimeRangeProviderTest extends TestCase
 
         $this->assertSame(['woche', 'mon', 'hj', 'saison', 'jahr'], array_keys($ranges));
         $this->assertSame('2026-11-16', $ranges['woche']['start']->format('Y-m-d'));
-        $this->assertSame('2026-11-22 23:59:50', $ranges['woche']['end']->format('Y-m-d H:i:s'));
+        $this->assertSame('2026-11-22 23:59:59', $ranges['woche']['end']->format('Y-m-d H:i:s'));
         $this->assertSame('2026-11-01', $ranges['mon']['start']->format('Y-m-d'));
         $this->assertSame('2026-11-30', $ranges['mon']['end']->format('Y-m-d'));
         $this->assertSame('2026-07-01', $ranges['hj']['start']->format('Y-m-d'));
@@ -37,7 +37,7 @@ final class GoalsTimeRangeProviderTest extends TestCase
         $ranges = new GoalsTimeRangeProvider(new \Runalyze\Tests\Fake\FakeTranslator())->getRanges(new DateTimeImmutable('2026-11-22 12:00:00'), false);
 
         $this->assertSame('2026-11-22', $ranges['woche']['start']->format('Y-m-d'));
-        $this->assertSame('2026-11-28 23:59:50', $ranges['woche']['end']->format('Y-m-d H:i:s'));
+        $this->assertSame('2026-11-28 23:59:59', $ranges['woche']['end']->format('Y-m-d H:i:s'));
     }
 
     public function testFirstHalfOfYearUsesFirstSeasonAndJanuaryToJune(): void

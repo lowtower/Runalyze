@@ -316,7 +316,7 @@ class ActivityListener
     protected function updateRequiresTrimpCalculation(Training $activity, PreUpdateEventArgs $args): bool
     {
         return
-            (! $activity->hasTrackdata() || ! $activity->getTrackdata()->hasHeartrate()) && (
+            ! ($activity->getTrackdata()?->hasHeartrate() ?? false) && (
                 $args->hasChangedField('pulseAvg')
                 || $args->hasChangedField('s')
                 || (

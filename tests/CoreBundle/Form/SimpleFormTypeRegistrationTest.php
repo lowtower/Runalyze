@@ -42,6 +42,7 @@ use RuntimeException;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\Form\FormRegistryInterface;
+use Symfony\Component\Form\FormTypeInterface;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -49,6 +50,9 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 #[Group('requiresKernel')]
 final class SimpleFormTypeRegistrationTest extends KernelTestCase
 {
+    /**
+     * @param class-string<FormTypeInterface<mixed>> $type
+     */
     #[DataProvider('formTypes')]
     public function testFormTypeIsAvailableThroughSymfonyRegistry(string $type): void
     {
@@ -59,6 +63,9 @@ final class SimpleFormTypeRegistrationTest extends KernelTestCase
         $this->assertInstanceOf($type, $registry->getType($type)->getInnerType());
     }
 
+    /**
+     * @param class-string<FormTypeInterface<mixed>> $type
+     */
     #[DataProvider('translatedFormTypes')]
     public function testTranslatedFormTypeIsAvailable(string $type): void
     {
@@ -69,7 +76,7 @@ final class SimpleFormTypeRegistrationTest extends KernelTestCase
     }
 
     /**
-     * @return iterable<string, array{class-string}>
+     * @return iterable<string, array{class-string<FormTypeInterface<mixed>>}>
      */
     public static function translatedFormTypes(): iterable
     {
@@ -106,7 +113,7 @@ final class SimpleFormTypeRegistrationTest extends KernelTestCase
     }
 
     /**
-     * @param class-string $type
+     * @param class-string<FormTypeInterface<mixed>> $type
      */
     #[DataProvider('accountDependentFormTypes')]
     public function testAccountDependentFormRejectsMissingToken(string $type, string $message): void
@@ -131,7 +138,7 @@ final class SimpleFormTypeRegistrationTest extends KernelTestCase
     }
 
     /**
-     * @return iterable<string, array{class-string, string}>
+     * @return iterable<string, array{class-string<FormTypeInterface<mixed>>, string}>
      */
     public static function accountDependentFormTypes(): iterable
     {
@@ -162,6 +169,9 @@ final class SimpleFormTypeRegistrationTest extends KernelTestCase
         }
     }
 
+    /**
+     * @param class-string<FormTypeInterface<mixed>> $type
+     */
     #[DataProvider('unitFormTypes')]
     public function testUnitFormsKeepTheirOwnConversionsAcrossAccountChanges(
         string $type,
@@ -219,7 +229,7 @@ final class SimpleFormTypeRegistrationTest extends KernelTestCase
     }
 
     /**
-     * @return iterable<string, array{class-string, int, string, string, string, float}>
+     * @return iterable<string, array{class-string<FormTypeInterface<mixed>>, int, string, string, string, float}>
      */
     public static function unitFormTypes(): iterable
     {
@@ -247,7 +257,7 @@ final class SimpleFormTypeRegistrationTest extends KernelTestCase
     }
 
     /**
-     * @return iterable<string, array{class-string}>
+     * @return iterable<string, array{class-string<FormTypeInterface<mixed>>}>
      */
     public static function formTypes(): iterable
     {

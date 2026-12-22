@@ -6,9 +6,9 @@ use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DatabaseOrder;
 use Runalyze\Configuration\Category\ActivityForm as LegacyActivityForm;
 
 /**
- * @extends AbstractCategory<LegacyActivityForm>
+ * @extends AbstractFormCategory<LegacyActivityForm>
  */
-class ActivityForm extends AbstractCategory
+class ActivityForm extends AbstractFormCategory
 {
     /**
      * @return array<string, string>

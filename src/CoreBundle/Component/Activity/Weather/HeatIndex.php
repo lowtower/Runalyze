@@ -55,9 +55,11 @@ class HeatIndex implements ValueInterface
     {
         $this->HeatIndexTemperature = clone $temperature;
 
-        if ($temperature->value() !== null && ! $humidity->isUnknown()) {
+        $fahrenheit = $temperature->fahrenheit();
+
+        if ($fahrenheit !== null && ! $humidity->isUnknown()) {
             $this->HeatIndexTemperature->setFahrenheit(
-                $this->calculateHeatIndexFor($temperature->fahrenheit(), (int) $humidity->value())
+                $this->calculateHeatIndexFor($fahrenheit, (int) $humidity->value())
             );
         } else {
             $this->HeatIndexTemperature->set(null);
@@ -134,9 +136,9 @@ class HeatIndex implements ValueInterface
      */
     public function getEffectOfHeatIndex(): string
     {
-        $level = HeatIndexEffect::levelFor($this->HeatIndexTemperature->fahrenheit());
+        $fahrenheit = $this->HeatIndexTemperature->fahrenheit();
 
-        return HeatIndexEffect::label($level, $this->translator);
+        return $fahrenheit === null ? '' : HeatIndexEffect::label(HeatIndexEffect::levelFor($fahrenheit), $this->translator);
     }
 
     /**
@@ -144,8 +146,8 @@ class HeatIndex implements ValueInterface
      */
     public function getIcon(): string
     {
-        $level = HeatIndexEffect::levelFor($this->HeatIndexTemperature->fahrenheit());
+        $fahrenheit = $this->HeatIndexTemperature->fahrenheit();
 
-        return HeatIndexEffect::icon($level, $this->translator);
+        return $fahrenheit === null ? '' : HeatIndexEffect::icon(HeatIndexEffect::levelFor($fahrenheit), $this->translator);
     }
 }

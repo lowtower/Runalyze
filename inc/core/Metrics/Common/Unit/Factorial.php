@@ -23,7 +23,7 @@ class Factorial extends Simple implements FormattableUnitInterface
         ?int $decimals = null
     ) {
         parent::__construct($appendix);
-        $this->Decimals = $decimals ?: max(0, ceil(log10(1 / $this->Factor)));
+        $this->Decimals = $decimals ?: max(0, (int) ceil(log10(1 / $this->Factor)));
     }
 
     public function getFactorFromBaseUnit(): float

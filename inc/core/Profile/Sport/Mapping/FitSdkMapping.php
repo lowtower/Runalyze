@@ -11,7 +11,7 @@ use Runalyze\Profile\Sport\SportProfile;
 class FitSdkMapping extends AbstractMapping
 {
     /**
-     * @return array [fitSdkId => runalyzeId, ...]
+     * @return array<int, int> [fitSdkId => runalyzeId, ...]
      */
     protected function getMapping(): array
     {

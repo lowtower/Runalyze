@@ -163,7 +163,7 @@ class TableZonesHeartrate extends TableZonesAbstract
         );
 
         foreach ($histogram as $bpm => $seconds) {
-            $zoneIndex = $this->zoneFor($bpm, $defaultZones);
+            $zoneIndex = $this->zoneFor((int) $bpm, $defaultZones);
 
             if ($zoneIndex === null) {
                 continue;

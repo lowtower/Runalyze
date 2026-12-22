@@ -24,8 +24,14 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 class Calculator
 {
+    /**
+     * @var array<int, float|int|string>
+     */
     protected array $Distances = [];
 
+    /**
+     * @var array<int, float|int>
+     */
     protected array $Times = [];
 
     protected \Runalyze\Model\Trackdata\Loop $TrackdataLoop;
@@ -49,7 +55,7 @@ class Calculator
     }
 
     /**
-     * @param array $lapDistances [km]
+     * @param array<int, float|int|string> $lapDistances [km]
      */
     public function setDistances(array $lapDistances): void
     {
@@ -62,7 +68,7 @@ class Calculator
     }
 
     /**
-     * @param array $lapTimes [s]
+     * @param array<int, float|int> $lapTimes [s]
      */
     public function setTimes(array $lapTimes): void
     {
@@ -94,12 +100,12 @@ class Calculator
     /**
      * Read laps from given distances
      */
-    protected function readLapsFromDistances()
+    protected function readLapsFromDistances(): void
     {
         foreach ($this->Distances as $i => $kilometer) {
             // Ignore empty splits
             if ($i == 0 && $kilometer > 0 || $this->Distances[$i - 1] < $kilometer) {
-                $this->moveToDistance($kilometer);
+                $this->moveToDistance((float) $kilometer);
                 $this->readLap();
             }
         }
@@ -108,7 +114,7 @@ class Calculator
     /**
      * Read laps from given times
      */
-    protected function readLapsFromTimes()
+    protected function readLapsFromTimes(): void
     {
         $len = count($this->Times) - 1;
 
@@ -117,7 +123,7 @@ class Calculator
                 // #TSC in some cases we are at the last split-lap, but the "move" "has a further" (1 sec-) lap; so go NOW to the end
                 $this->goToEnd();
             } else {
-                $this->moveToTime($seconds);
+                $this->moveToTime((int) $seconds);
             }
 
             $this->readLap();
@@ -127,6 +133,7 @@ class Calculator
     /**
      * Convert distance comma-separated string to array
      * + at the beginning means treat as intervals
+     * @return array<int, float|int|string>
      */
     public static function getDistancesFromString(string $distanceStr): array
     {
@@ -153,6 +160,7 @@ class Calculator
      * Convert times from comma-separated string to array
      * + at the beginning means treat as intervals
      * ' means minutes
+     * @return array<int, float|int>
      */
     public static function getTimesFromString(string $string): array
     {
@@ -177,6 +185,9 @@ class Calculator
         return $times;
     }
 
+    /**
+     * @return array<int, float>
+     */
     private static function explodeTimeStrings(string $commaSeparatedString): array
     {
         $timeStrings = explode(',', $commaSeparatedString);
@@ -187,7 +198,7 @@ class Calculator
         }, $timeStrings);
     }
 
-    protected function readLap()
+    protected function readLap(): void
     {
         $Lap = new Lap(
             $this->TrackdataLoop->difference(Trackdata\Entity::TIME),
@@ -205,7 +216,7 @@ class Calculator
         $this->Laps->add($Lap);
     }
 
-    protected function addElevationFor(Lap $Lap)
+    protected function addElevationFor(Lap $Lap): void
     {
         if (! $this->RouteLoop instanceof \Runalyze\Model\Route\Loop) {
             return;
@@ -222,7 +233,7 @@ class Calculator
         $Lap->setElevation($Calculator->elevationUp(), $Calculator->elevationDown());
     }
 
-    protected function calculateAdditionalValuesFor(Lap $Lap)
+    protected function calculateAdditionalValuesFor(Lap $Lap): void
     {
         if (! $this->CalculateAdditionalValues) {
             return;
@@ -247,7 +258,7 @@ class Calculator
     /**
      * @param array<string, mixed> $AdditionalData
      */
-    protected function addTrackdataAveragesToDataFrom(Trackdata\Entity $Object, array &$AdditionalData)
+    protected function addTrackdataAveragesToDataFrom(Trackdata\Entity $Object, array &$AdditionalData): void
     {
         $KeysToAverage = [
             Activity\Entity::CADENCE => Trackdata\Entity::CADENCE,
@@ -273,7 +284,7 @@ class Calculator
      * #TSC add swim-data for the laps-popup.
      * @param array<string, mixed> $AdditionalData
      */
-    protected function addSwimmdataAveragesToDataFrom(Swimdata\Entity $Object, array &$AdditionalData)
+    protected function addSwimmdataAveragesToDataFrom(Swimdata\Entity $Object, array &$AdditionalData): void
     {
         $KeysToAverage = [
             Swimdata\Entity::STROKE => Swimdata\Entity::STROKE,
@@ -339,7 +350,7 @@ class Calculator
     /**
      * @param array<string, mixed> $AdditionalData
      */
-    protected function addVO2maxToDataFrom(Lap $Lap, array &$AdditionalData)
+    protected function addVO2maxToDataFrom(Lap $Lap, array &$AdditionalData): void
     {
         $settings = $this->Laps->viewSettings();
         $distance = $Lap->distance()->kilometer();
@@ -373,7 +384,7 @@ class Calculator
         }
     }
 
-    protected function moveToDistance(float $kilometer)
+    protected function moveToDistance(float $kilometer): void
     {
         $this->TrackdataLoop->moveToDistance($kilometer);
 
@@ -386,7 +397,7 @@ class Calculator
         }
     }
 
-    protected function moveToTime(int $seconds)
+    protected function moveToTime(int $seconds): void
     {
         if ($this->UsePreviousTrackpointForTimeLaps) {
             $this->TrackdataLoop->moveToTimeBeforeOrAt($seconds);
@@ -403,7 +414,7 @@ class Calculator
         }
     }
 
-    protected function goToEnd()
+    protected function goToEnd(): void
     {
         $this->TrackdataLoop->goToEnd();
 
@@ -419,7 +430,7 @@ class Calculator
     /**
      * Go to end and read last lap
      */
-    protected function finish()
+    protected function finish(): void
     {
         $this->goToEnd();
         $this->readLap();

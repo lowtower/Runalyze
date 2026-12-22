@@ -15,8 +15,11 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
+#[IsGranted('ROLE_USER')]
 class ExportController extends AbstractController
 {
     public function __construct(
@@ -36,10 +39,8 @@ class ExportController extends AbstractController
     #[Route(path: '/activity/{id}/export/social/{typeid}', requirements: [
         'id' => '\d+',
     ], methods: ['GET', 'POST'])]
-    public function exporterExportAction(int $id, int $typeid, Request $request, SharedActivityUrlGenerator $sharedActivityUrls, ?Account $account = null): Response
+    public function exporterExportAction(int $id, int $typeid, Request $request, SharedActivityUrlGenerator $sharedActivityUrls, #[CurrentUser] Account $account): Response
     {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-
         if (! Share\Types::isValidValue($typeid)) {
             return new Response();
         }
@@ -96,13 +97,15 @@ class ExportController extends AbstractController
     #[Route(path: '/activity/{id}/export/file/{typeid}', requirements: [
         'id' => '\d+',
     ], methods: ['GET'])]
-    public function fileExportAction(int $id, int $typeid, ?Account $account = null): Response
+    public function fileExportAction(int $id, int $typeid, #[CurrentUser] Account $account): Response
     {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-
         if (File\Types::isValidValue($typeid)) {
             $context = $this->getContext($id, $account);
             $exporter = File\Types::get($typeid, $context, $this->translator);
+
+            if (! $exporter->isPossible()) {
+                throw $this->createNotFoundException('The activity cannot be exported in this format.');
+            }
 
             return $exporter->toResponse();
         }

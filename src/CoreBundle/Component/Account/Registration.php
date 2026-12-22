@@ -26,7 +26,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 
 class Registration
 {
-    public ?Account $Account = null;
+    private Account $Account;
 
     private ?Sport $runningSport = null;
 

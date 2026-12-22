@@ -14,6 +14,8 @@ use Runalyze\Common\Enum\AbstractEnum;
  *
  * @author Hannes Christiansen
  * @package Runalyze\Calculation\Math\MovingAverage\Kernel
+ *
+ * @extends AbstractEnum<int>
  */
 final class Kernels extends AbstractEnum
 {
@@ -48,27 +50,25 @@ final class Kernels extends AbstractEnum
             throw new \InvalidArgumentException('Invalid kernel id "' . $kernelid . '".');
         }
 
-        $className = 'Runalyze\\Calculation\\Math\\MovingAverage\\Kernel\\' . $classNames[$kernelid];
-
-        return new $className($width);
+        return new $classNames[$kernelid]($width);
     }
 
     /**
      * Get array with class names
-     * @return array<int, string>
+     * @return array<int, class-string<AbstractKernel>>
      */
     private static function classNamesArray(): array
     {
         return [
-            self::UNIFORM => 'Uniform',
-            self::TRIANGULAR => 'Triangular',
-            self::EPANECHNIKOV => 'Epanechnikov',
-            self::QUARTIC => 'Quartic',
-            self::TRIWEIGHT => 'Triweight',
-            self::TRICUBE => 'Tricube',
-            self::GAUSSIAN => 'Gaussian',
-            self::COSINE => 'Cosine',
-            self::LOGISTIC => 'Logistic',
+            self::UNIFORM => Uniform::class,
+            self::TRIANGULAR => Triangular::class,
+            self::EPANECHNIKOV => Epanechnikov::class,
+            self::QUARTIC => Quartic::class,
+            self::TRIWEIGHT => Triweight::class,
+            self::TRICUBE => Tricube::class,
+            self::GAUSSIAN => Gaussian::class,
+            self::COSINE => Cosine::class,
+            self::LOGISTIC => Logistic::class,
         ];
     }
 }

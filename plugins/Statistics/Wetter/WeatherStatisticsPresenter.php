@@ -229,7 +229,7 @@ final readonly class WeatherStatisticsPresenter implements StatisticsInterface, 
             0 => $this->translator->trans('none'),
         ];
         foreach ($this->equipmentTypeRepository->findAllForPanel($account) as $type) {
-            $types[$type->getId()] = $type->getName();
+            $types[(int) $type->getId()] = $type->getName();
         }
 
         return $types;

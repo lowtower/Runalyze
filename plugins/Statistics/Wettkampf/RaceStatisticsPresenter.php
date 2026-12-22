@@ -17,6 +17,7 @@ use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSys
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Plugin;
+use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Plugin\Statistics\StatisticsConfigurationInterface;
 use Runalyze\Bundle\CoreBundle\Plugin\Statistics\StatisticsFilterFactory;
 use Runalyze\Bundle\CoreBundle\Plugin\Statistics\StatisticsInterface;
@@ -104,13 +105,10 @@ final readonly class RaceStatisticsPresenter implements StatisticsInterface, Sta
         $units = $general->getDistanceUnitSystem();
         $settings = $this->settings->forInstallation($account, $installation);
 
-        $sports = [];
-        foreach ($this->sports->findAllFor($account) as $sport) {
-            $sports[$sport->getId()] = $sport;
-        }
-
+        $sports = $this->sports->findAllFor($account);
         $requestedSport = filter_var($query->all()['sport'] ?? null, FILTER_VALIDATE_INT);
-        $sport = $sports[(int) $requestedSport] ?? $sports[$general->getMainSport()] ?? null;
+        $sport = array_find($sports, static fn (Sport $sport): bool => $sport->getId() === $requestedSport)
+            ?? array_find($sports, static fn (Sport $sport): bool => $sport->getId() === $general->getMainSport());
         $sportId = $sport?->getId();
         $races = $sportId === null ? [] : $this->races->findForStatistics($account, $sportId);
         $isRunning = $sportId === $general->getRunningSport();
@@ -169,7 +167,7 @@ final readonly class RaceStatisticsPresenter implements StatisticsInterface, Sta
             'plots' => $plots,
             'activePlot' => $activePlot,
             'isRunning' => $isRunning,
-            'hasAgeGrade' => $ageGrade instanceof \Runalyze\AgeGrade\Lookup,
+            'hasAgeGrade' => $ageGrade instanceof Lookup,
             'weather' => $weather,
         ];
     }
@@ -198,9 +196,12 @@ final readonly class RaceStatisticsPresenter implements StatisticsInterface, Sta
         }
 
         $grade = null;
-        if ($ageGrade instanceof \Runalyze\AgeGrade\Lookup && $race['officialDistance'] >= $ageGrade->getMinimalDistance() && $race['officialTime'] >= 1) {
+        if ($ageGrade instanceof Lookup && $race['officialDistance'] !== null && $race['officialDistance'] >= $ageGrade->getMinimalDistance() && $race['officialTime'] >= 1) {
             $grade = $ageGrade->getAgeGrade($race['officialDistance'], (int) $race['officialTime'], $currentYear - (int) gmdate('Y', $race['time']));
         }
+
+        $ageStandard = $grade?->getAgeStandard();
+        $openStandard = $grade?->getOpenStandard();
 
         return [
             'id' => $race['id'],
@@ -219,8 +220,8 @@ final readonly class RaceStatisticsPresenter implements StatisticsInterface, Sta
             'gender' => RaceResultDataview::placementWithTooltip($this->translator, $race['placeGender'], $race['participantsGender'], $this->translator->trans('of %u men/women')),
             'fun' => $fun,
             'grade' => $grade === null ? '-' : number_format(100 * $grade->getPerformance(), 2) . ' %',
-            'gradeTooltip' => $grade === null ? '' : $this->translator->trans('Age standard') . ': ' . Duration::format($grade->getAgeStandard()) . ', '
-                . $this->translator->trans('Open standard') . ': ' . Duration::format($grade->getOpenStandard()) . ' '
+            'gradeTooltip' => $ageStandard === null || $openStandard === null ? '' : $this->translator->trans('Age standard') . ': ' . Duration::format($ageStandard) . ', '
+                . $this->translator->trans('Open standard') . ': ' . Duration::format($openStandard) . ' '
                 . sprintf($this->translator->trans('via tables by %s'), 'Alan Jones / WMA / USATF'),
         ];
     }

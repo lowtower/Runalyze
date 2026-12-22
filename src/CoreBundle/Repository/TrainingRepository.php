@@ -6,11 +6,13 @@ use DateTimeImmutable;
 use DateTimeZone;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\AbstractQuery;
+use Doctrine\ORM\EntityNotFoundException;
 use Doctrine\ORM\NonUniqueResultException;
 use Doctrine\ORM\NoResultException;
 use Doctrine\ORM\Query;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
+use LogicException;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Category\BasicEndurance;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Category\VO2max;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
@@ -25,15 +27,20 @@ use Runalyze\Bundle\CoreBundle\Entity\Type;
 use Runalyze\Bundle\CoreBundle\Model\Account\AccountStatistics;
 use Runalyze\Sports\Running\MarathonShape;
 use Runalyze\Util\Time;
+use Symfony\Component\Clock\ClockInterface;
+use Symfony\Component\Clock\NativeClock;
 
 /**
  * @extends ServiceEntityRepository<Training>
  * @phpstan-type TrainingTimeSample array{id: int, time: int, sportId: int, duration: float, distance: float, isTrack: bool, shortSport: bool, sportIcon: string}
+ * @phpstan-type TopResult array{time: int, distance: float, s: float, vo2max_by_time?: float|null}
  */
 class TrainingRepository extends ServiceEntityRepository
 {
-    public function __construct(ManagerRegistry $registry)
-    {
+    public function __construct(
+        ManagerRegistry $registry,
+        private readonly ClockInterface $clock = new NativeClock()
+    ) {
         parent::__construct($registry, Training::class);
     }
 
@@ -118,11 +125,11 @@ class TrainingRepository extends ServiceEntityRepository
             ->getQuery()
             ->getArrayResult();
 
-        return array_map(static fn (array $row): array => [
+        return array_values(array_map(static fn (array $row): array => [
             'name' => (string) $row['name'],
             'count' => (int) $row['routeCount'],
             'distance' => (float) ($row['distance'] ?? 0),
-        ], $rows);
+        ], $rows));
     }
 
     /**
@@ -260,11 +267,11 @@ class TrainingRepository extends ServiceEntityRepository
             'grade' => 'grade',
             'cs' => 't.climbScore',
         ] as $key => $order) {
-            $rankings[$key] = (clone $query)
+            $rankings[$key] = array_values((clone $query)
                 ->orderBy($order, \SortDirection::Descending)
                 ->addOrderBy('t.id', \SortDirection::Ascending)
                 ->getQuery()
-                ->getArrayResult();
+                ->getArrayResult());
         }
 
         return $rankings;
@@ -294,20 +301,20 @@ class TrainingRepository extends ServiceEntityRepository
             ->setMaxResults(10);
 
         return [
-            'fastest' => (clone $query)
+            'fastest' => array_values((clone $query)
                 ->addSelect('t.distance * 1.0 / NULLIF(t.s, 0) AS HIDDEN speed')
                 ->andWhere('t.distance > 0')
                 ->orderBy('speed', \SortDirection::Descending)
                 ->addOrderBy('t.s', \SortDirection::Descending)
                 ->addOrderBy('t.id', \SortDirection::Ascending)
                 ->getQuery()
-                ->getArrayResult(),
-            'longest' => $query
+                ->getArrayResult()),
+            'longest' => array_values($query
                 ->orderBy('t.distance', \SortDirection::Descending)
                 ->addOrderBy('t.s', \SortDirection::Descending)
                 ->addOrderBy('t.id', \SortDirection::Ascending)
                 ->getQuery()
-                ->getArrayResult(),
+                ->getArrayResult()),
         ];
     }
 
@@ -326,28 +333,28 @@ class TrainingRepository extends ServiceEntityRepository
 
         $records = [];
         if ($from === null && $until === null) {
-            $records['year'] = (clone $query)
+            $records['year'] = array_values((clone $query)
                 ->addSelect('YEAR(FROM_UNIXTIME(t.time)) AS HIDDEN calendarYear')
                 ->groupBy('calendarYear')
                 ->getQuery()
-                ->getArrayResult();
+                ->getArrayResult());
         }
 
-        $records['month'] = (clone $query)
+        $records['month'] = array_values((clone $query)
             ->addSelect('YEAR(FROM_UNIXTIME(t.time)) AS HIDDEN calendarYear', 'MONTH(FROM_UNIXTIME(t.time)) AS HIDDEN calendarMonth')
             ->groupBy('calendarYear')
             ->addGroupBy('calendarMonth')
             ->getQuery()
-            ->getArrayResult();
+            ->getArrayResult());
 
         // Unix time starts on a Thursday. Subtract the elapsed part of each
         // Monday- or Sunday-based week in the timezone-neutral activity calendar.
-        $records['week'] = $query
+        $records['week'] = array_values($query
             ->addSelect('t.time - (MOD((MOD((t.time + :offset), 604800) + 604800), 604800)) AS HIDDEN weekStart')
             ->setParameter('offset', ($mondayStart ? 3 : 4) * 86400)
             ->groupBy('weekStart')
             ->getQuery()
-            ->getArrayResult();
+            ->getArrayResult());
 
         return $records;
     }
@@ -400,14 +407,14 @@ class TrainingRepository extends ServiceEntityRepository
             'wind' => ['windSpeed', \SortDirection::Descending],
             'humidity' => ['humidity', \SortDirection::Descending],
         ] as $name => [$property, $direction]) {
-            $result[$name] = (clone $query)
+            $result[$name] = array_values((clone $query)
                 ->select('t.id AS id, t.time AS time', 't.' . $property . ' AS value')
                 ->andWhere('t.' . $property . ' IS NOT NULL')
                 ->orderBy('t.' . $property, $direction)
                 ->addOrderBy('t.time', \SortDirection::Descending)
                 ->addOrderBy('t.id', \SortDirection::Descending)
                 ->getQuery()
-                ->getArrayResult();
+                ->getArrayResult());
         }
 
         return $result;
@@ -418,14 +425,14 @@ class TrainingRepository extends ServiceEntityRepository
      */
     public function findMonthlyWeatherFor(Account $account, ?int $sport, ?int $from, ?int $until): array
     {
-        return $this->weatherPeriodQuery($account, $sport, $from, $until)
+        return array_values($this->weatherPeriodQuery($account, $sport, $from, $until)
             ->select(
                 'MONTH(FROM_UNIXTIME(t.time)) AS month, t.weatherid AS condition',
                 'COUNT(t.id) AS count, COUNT(t.temperature) AS samples, SUM(t.temperature) AS temperatureSum'
             )
             ->groupBy('month, t.weatherid')
             ->getQuery()
-            ->getArrayResult();
+            ->getArrayResult());
     }
 
     /**
@@ -433,7 +440,7 @@ class TrainingRepository extends ServiceEntityRepository
      */
     public function findMonthlyEquipmentWeatherFor(Account $account, int $equipmentType, ?int $sport, ?int $from, ?int $until): array
     {
-        return $this->weatherPeriodQuery($account, $sport, $from, $until)
+        return array_values($this->weatherPeriodQuery($account, $sport, $from, $until)
             ->innerJoin('t.equipment', 'e', 'WITH', 'e.account = :account AND e.type = :equipmentType')
             ->setParameter('equipmentType', $equipmentType)
             ->select(
@@ -444,7 +451,7 @@ class TrainingRepository extends ServiceEntityRepository
             ->groupBy('e.id, e.name, month')
             ->orderBy('e.id', \SortDirection::Ascending)
             ->getQuery()
-            ->getArrayResult();
+            ->getArrayResult());
     }
 
     /**
@@ -452,13 +459,13 @@ class TrainingRepository extends ServiceEntityRepository
      */
     public function findAverageTemperaturesByMonthFor(Account $account): array
     {
-        return $this->activityPeriodQuery($account, null, null)
+        return array_values($this->activityPeriodQuery($account, null, null)
             ->select('YEAR(FROM_UNIXTIME(t.time)) AS year, MONTH(FROM_UNIXTIME(t.time)) AS month, AVG(t.temperature) AS temperature')
             ->andWhere('t.temperature IS NOT NULL')
             ->groupBy('year, month')
             ->orderBy('year', \SortDirection::Ascending)
             ->getQuery()
-            ->getArrayResult();
+            ->getArrayResult());
     }
 
     /**
@@ -466,13 +473,13 @@ class TrainingRepository extends ServiceEntityRepository
      */
     public function findAverageTemperaturesByDayFor(Account $account, int $from, int $until): array
     {
-        return $this->activityPeriodQuery($account, $from, $until)
+        return array_values($this->activityPeriodQuery($account, $from, $until)
             ->select('t.time - MOD(MOD(t.time, 86400) + 86400, 86400) AS dayStart, AVG(t.temperature) AS temperature')
             ->andWhere('t.temperature IS NOT NULL')
             ->groupBy('dayStart')
             ->orderBy('dayStart', \SortDirection::Ascending)
             ->getQuery()
-            ->getArrayResult();
+            ->getArrayResult());
     }
 
     private function weatherPeriodQuery(Account $account, ?int $sport, ?int $from, ?int $until): QueryBuilder
@@ -653,19 +660,18 @@ class TrainingRepository extends ServiceEntityRepository
             ->getQuery()
             ->toIterable();
 
-        $today = new DateTimeImmutable('today', new DateTimeZone('UTC'));
+        $today = (int) floor($this->clock->now()->getTimestamp() / 86400);
         $history = [];
 
         foreach ($rows as $row) {
-            $date = gmdate('Y-m-d', (int) $row['time']);
-            $day = new DateTimeImmutable($date, new DateTimeZone('UTC'));
+            $timestamp = (int) $row['time'];
             $duration = (float) $row['duration'];
             $vo2max = (float) ($row['vo2max'] ?? 0);
             $useVO2max = (bool) $row['useVO2max'];
 
             $history[] = [
-                'date_age' => (int) $today->diff($day)->format('%r%a'),
-                'date' => $date,
+                'date_age' => (int) floor($timestamp / 86400) - $today,
+                'date' => gmdate('Y-m-d', $timestamp),
                 'distance' => (float) ($row['distance'] ?? 0),
                 'vo2max_weighted' => $duration * (int) $useVO2max * $vo2max,
                 'vo2max_sum_time' => $vo2max > 0 && $useVO2max ? $duration : 0.0,
@@ -701,12 +707,12 @@ class TrainingRepository extends ServiceEntityRepository
             ->getQuery()
             ->getArrayResult();
 
-        return array_map(static fn (array $row): array => [
+        return array_values(array_map(static fn (array $row): array => [
             'id' => (int) $row['id'],
             'time' => (int) $row['time'],
             'distance' => (float) ($row['distance'] ?? 0),
             'vo2max' => (float) $row['vo2max'],
-        ], $rows);
+        ], $rows));
     }
 
     /**
@@ -731,11 +737,11 @@ class TrainingRepository extends ServiceEntityRepository
             ->getQuery()
             ->getArrayResult();
 
-        return array_map(static fn (array $row): array => [
+        return array_values(array_map(static fn (array $row): array => [
             'id' => (int) $row['id'],
             'time' => (int) $row['time'],
             'distance' => (float) ($row['distance'] ?? 0),
-        ], $rows);
+        ], $rows));
     }
 
     /**
@@ -748,7 +754,7 @@ class TrainingRepository extends ServiceEntityRepository
      * @param int $sportId id of the running sport
      * @param int $numberOfResults number of distances to return
      * @param float $minimalDistanceRequired in [km]
-     * @return array<int, array<string, int|float|null>> rows with keys `time`, `distance`, `s`, `vo2max_by_time`
+     * @return list<TopResult>
      */
     public function findTopResults(Account $account, int $sportId, int $numberOfResults = 1, float $minimalDistanceRequired = 3.0): array
     {
@@ -1001,8 +1007,7 @@ class TrainingRepository extends ServiceEntityRepository
                 ->setParameter('sportid', $sportid);
         }
 
-        return $queryBuilder->getQuery()
-            ->getArrayResult();
+        return array_values($queryBuilder->getQuery()->getArrayResult());
     }
 
     public function findForAccount(int $activityId, int $accountId): ?Training
@@ -1039,9 +1044,9 @@ class TrainingRepository extends ServiceEntityRepository
     }
 
     /**
-     * @return Query<int, array{s: float|null, time: int, distance: float|null, geohashes: list<string>|null}>
+     * @return iterable<array{s: float|int, time: int, distance: float|int, geohashes: string|null}>
      */
-    public function getQueryForJsonPosterData(Account $account, Sport $sport, int $year): Query
+    public function iteratePosterActivities(Account $account, Sport $sport, int $year): iterable
     {
         return $this->getEntityManager()->createQueryBuilder()
             ->select(
@@ -1060,13 +1065,14 @@ class TrainingRepository extends ServiceEntityRepository
             ->setParameter('sport', $sport->getId())
             ->setParameter('startTime', mktime(0, 0, 0, 1, 1, $year))
             ->setParameter('endTime', mktime(23, 59, 59, 12, 31, $year))
-            ->getQuery();
+            ->getQuery()
+            ->toIterable([], Query::HYDRATE_SCALAR);
     }
 
     /**
-     * @return Query<int, array{num: int|numeric-string, total_distance: int|float|numeric-string|null, min_distance: int|float|numeric-string|null, max_distance: int|float|numeric-string|null}>
+     * @return array{num: int|numeric-string, total_distance: int|float|numeric-string|null, min_distance: int|float|numeric-string|null, max_distance: int|float|numeric-string|null}
      */
-    public function getStatsForPoster(Account $account, Sport $sport, int $year): Query
+    public function getStatsForPoster(Account $account, Sport $sport, int $year): array
     {
         return $this->getEntityManager()->createQueryBuilder()
             ->select(
@@ -1083,7 +1089,8 @@ class TrainingRepository extends ServiceEntityRepository
             ->setParameter('sport', $sport->getId())
             ->setParameter('startTime', mktime(0, 0, 0, 1, 1, $year))
             ->setParameter('endTime', mktime(23, 59, 59, 12, 31, $year))
-            ->getQuery();
+            ->getQuery()
+            ->getSingleResult(Query::HYDRATE_ARRAY);
     }
 
     public function accountHasLockedTrainings(Account $account): bool
@@ -1251,6 +1258,9 @@ class TrainingRepository extends ServiceEntityRepository
 
     /**
      * @return int activity id
+     *
+     * @throws EntityNotFoundException if the sport no longer exists
+     * @throws LogicException if no id was assigned
      */
     public function save(Training $training, bool $ensureThatSportAndTypeAreManaged = false): int
     {
@@ -1281,9 +1291,12 @@ class TrainingRepository extends ServiceEntityRepository
         $this->getEntityManager()->persist($training);
         $this->getEntityManager()->flush();
 
-        return $training->getId();
+        return $training->getId() ?? throw new LogicException('The activity has no id after it was saved.');
     }
 
+    /**
+     * @throws EntityNotFoundException if the sport no longer exists
+     */
     public function ensureThatSportAndTypeAreManaged(Training $activity): void
     {
         $sport = $activity->getSport();
@@ -1292,6 +1305,7 @@ class TrainingRepository extends ServiceEntityRepository
         if ($sport->getId() && ! $this->getEntityManager()->getUnitOfWork()->isInIdentityMap($sport)) {
             $activity->setSport(
                 $this->getEntityManager()->find(Sport::class, $sport->getId())
+                    ?? throw EntityNotFoundException::fromClassNameAndIdentifier(Sport::class, [(string) $sport->getId()])
             );
         }
 

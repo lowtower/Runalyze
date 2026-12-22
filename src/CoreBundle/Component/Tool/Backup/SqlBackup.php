@@ -2,8 +2,6 @@
 
 namespace Runalyze\Bundle\CoreBundle\Component\Tool\Backup;
 
-use Doctrine\DBAL\Result;
-
 class SqlBackup extends AbstractBackup
 {
     protected function startBackup(): void
@@ -14,12 +12,11 @@ class SqlBackup extends AbstractBackup
         $this->Writer->addToFile('-- Version: ' . $this->RunalyzeVersion . "\n\n");
     }
 
-    /**
-     * @param list<array<array-key, mixed>> $columnInfo
-     */
-    protected function saveRowsFromStatement(string $tableName, array $columnInfo, Result $statement): void
+    protected function saveTableRows(string $tableName): void
     {
-        while ($row = $statement->fetchNumeric()) {
+        $columnInfo = $this->connection->fetchAllAssociative('SHOW COLUMNS FROM ' . $tableName);
+
+        foreach ($this->rows($tableName, numeric: true) as $row) {
             $values = '';
 
             foreach ($row as $i => $value) {

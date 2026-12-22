@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace Runalyze\Migrations;
 
+use Runalyze\Parser\Common\NumericStringConverter;
+use InvalidArgumentException;
+use Runalyze\Bundle\CoreBundle\Entity\Trackdata;
+use Runalyze\Bundle\CoreBundle\Entity\Route;
 use Doctrine\DBAL\Schema\Schema;
 use Doctrine\Migrations\AbstractMigration;
-use Doctrine\ORM\EntityManagerInterface;
 use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\ClimbScoreCalculator;
 use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\FlatOrHillyAnalyzer;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
@@ -16,11 +19,13 @@ use Psr\Log\LoggerInterface;
 
 class Version20170615090403 extends AbstractMigration
 {
+    private const int BATCH_SIZE = 100;
+
     public function __construct(
         Connection $connection,
         LoggerInterface $logger,
-        private readonly EntityManagerInterface $EntityManager,
-        private readonly ClimbScoreCalculator $climbScoreCalculator
+        private readonly ClimbScoreCalculator $climbScoreCalculator,
+        private readonly string $DatabasePrefix
     ) {
         parent::__construct($connection, $logger);
     }
@@ -32,109 +37,95 @@ class Version20170615090403 extends AbstractMigration
 
     public function up(Schema $schema): void
     {
-        $em = $this->EntityManager;
+        $lastActivityId = 0;
 
-        $repo = $em->getRepository(\Runalyze\Bundle\CoreBundle\Entity\Training::class);
-        $numLocked = $this->getNumberOfLockedRoutes($em);
-
-        $flatOrHillyAnalyzer = new FlatOrHillyAnalyzer();
-
-        while ($numLocked > 0) {
-            $activities = $repo->createQueryBuilder('t')
-                ->select('partial t.{id, climbScore, percentageHilly, route}')
-                ->addSelect('partial r.{id, lock, distance, elevationsOriginal, elevationsCorrected}')
-                ->addSelect('partial tr.{activity, distance}')
-                ->join('t.route', 'r')
-                ->join('t.trackdata', 'tr')
-                ->where('r.lock = 1')
-                ->setMaxResults(100)
-                ->getQuery();
-
-            $batchSize = 100;
-            $i = 0;
-            $iterableResult = $activities->toIterable();
-
-            foreach ($iterableResult as $row) {
-                /** @var Training $activity */
-                $activity = $row;
-
-                $this->correctSizeOfCorrectedElevationsIfRequired($activity);
-
-                $oldElevations = $activity->getRoute()
-                    ->getElevationsCorrected();
-
-                if ($activity->getRoute()->getElevationsCorrected() !== null && $activity->getTrackdata()->getDistance() !== null) {
-                    $activity->getRoute()
-                        ->setElevationsCorrected((new StepwiseElevationProfileFixer(
-                            5,
-                            StepwiseElevationProfileFixer::METHOD_VARIABLE_GROUP_SIZE
-                        ))->fixStepwiseElevations(
-                            $activity->getRoute()
-                                ->getElevationsCorrected(),
-                            $activity->getTrackdata()
-                                ->getDistance()
-                        ));
-                }
-
-                try {
-                    $flatOrHillyAnalyzer->calculatePercentageHillyFor($activity);
-                    $this->climbScoreCalculator->calculateFor($activity);
-                } catch (\InvalidArgumentException $e) {
-                    $this->write(sprintf(
-                        '    <comment>Warning: Activity #%u failed. (%s)</comment>',
-                        $activity->getId(),
-                        $e->getMessage()
-                    ));
-                }
-
-                $activity->getRoute()
-                    ->setElevationsCorrected($oldElevations);
-                $activity->getRoute()
-                    ->setLock(false);
-
-                $em->persist($activity);
-
-                if (($i % $batchSize) === 0) {
-                    $em->flush();
-                    $em->clear();
-                    gc_collect_cycles();
-                }
-
-                ++$i;
-            }
-
-            $em->flush();
-
-            $numLocked -= 100;
-        }
-    }
-
-    protected function getNumberOfLockedRoutes(EntityManagerInterface $em): int
-    {
-        return (int) $em->createQueryBuilder()
-            ->select('count(r.id)')
-            ->where('r.lock = 1')
-            ->from(\Runalyze\Bundle\CoreBundle\Entity\Route::class, 'r')
-            ->getQuery()
-            ->getSingleScalarResult();
-    }
-
-    protected function correctSizeOfCorrectedElevationsIfRequired(Training $activity): void
-    {
-        if (
-            $activity->hasRoute() && $activity->getRoute()
-                ->getElevationsCorrected() !== null &&
-            $activity->hasTrackdata() && $activity->getTrackdata()
-                ->getDistance() !== null
-        ) {
-            $numDistance = count($activity->getTrackdata()->getDistance());
-            $numElevations = count($activity->getRoute()->getElevationsCorrected());
-
-            if ($numElevations > $numDistance) {
-                $activity->getRoute()
-                    ->setElevationsCorrected(array_slice($activity->getRoute()->getElevationsCorrected(), 0, $numDistance));
+        while ($activities = $this->fetchActivitiesWithLockedRoute($lastActivityId)) {
+            foreach ($activities as $activity) {
+                $lastActivityId = (int) $activity['id'];
+                $this->updateActivity($activity);
             }
         }
+
+        $this->connection->executeStatement(sprintf('UPDATE `%sroute` SET `lock` = 0 WHERE `lock` = 1', $this->DatabasePrefix));
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function fetchActivitiesWithLockedRoute(int $lastActivityId): array
+    {
+        return $this->connection->fetchAllAssociative(sprintf(
+            'SELECT t.`id`, t.`routeid`, r.`distance` AS `route_distance`, r.`elevations_original`, r.`elevations_corrected`, tr.`distance`
+                FROM `%1$straining` t
+                INNER JOIN `%1$sroute` r ON r.`id` = t.`routeid`
+                INNER JOIN `%1$strackdata` tr ON tr.`activityid` = t.`id`
+                WHERE r.`lock` = 1 AND t.`id` > ?
+                ORDER BY t.`id`
+                LIMIT %2$d',
+            $this->DatabasePrefix,
+            self::BATCH_SIZE
+        ), [$lastActivityId]);
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     */
+    private function updateActivity(array $row): void
+    {
+        $distance = $this->toArray($row['distance']);
+        $elevations = $this->toArray($row['elevations_corrected']);
+
+        if ($elevations !== null && $distance !== null && count($elevations) > count($distance)) {
+            $elevations = array_slice($elevations, 0, count($distance));
+
+            $this->connection->update('`' . $this->DatabasePrefix . 'route`', [
+                'elevations_corrected' => implode('|', $elevations),
+            ], [
+                'id' => $row['routeid'],
+            ]);
+        }
+
+        if ($elevations !== null && $distance !== null) {
+            $elevations = new StepwiseElevationProfileFixer(
+                5,
+                StepwiseElevationProfileFixer::METHOD_VARIABLE_GROUP_SIZE
+            )->fixStepwiseElevations($elevations, $distance);
+        }
+
+        $route = new Route()
+            ->setDistance((float) $row['route_distance'])
+            ->setElevationsOriginal($this->toArray($row['elevations_original']))
+            ->setElevationsCorrected($elevations);
+
+        $activity = new Training();
+        $activity->setRoute($route);
+        $activity->setTrackdata(new Trackdata()->setDistance($distance));
+
+        try {
+            new FlatOrHillyAnalyzer()->calculatePercentageHillyFor($activity);
+            $this->climbScoreCalculator->calculateFor($activity);
+        } catch (InvalidArgumentException $e) {
+            $this->write(sprintf('    <comment>Warning: Activity #%u failed. (%s)</comment>', $row['id'], $e->getMessage()));
+        }
+
+        $this->connection->update('`' . $this->DatabasePrefix . 'training`', [
+            'percentage_hilly' => $activity->getPercentageHilly(),
+            'climb_score' => $activity->getClimbScore(),
+        ], [
+            'id' => $row['id'],
+        ]);
+    }
+
+    /**
+     * @return array<int, float|int|null>|null
+     */
+    private function toArray(mixed $value): ?array
+    {
+        if (! is_string($value) || $value === '') {
+            return null;
+        }
+
+        return NumericStringConverter::toNumbers(explode('|', $value));
     }
 
     public function down(Schema $schema): void

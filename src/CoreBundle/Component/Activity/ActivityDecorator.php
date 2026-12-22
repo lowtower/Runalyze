@@ -1,8 +1,11 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Runalyze\Bundle\CoreBundle\Component\Activity;
 
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
+use Runalyze\Bundle\CoreBundle\Entity\Route;
 use Runalyze\Bundle\CoreBundle\Entity\Type;
 use Runalyze\Util\LocalTime;
 
@@ -55,10 +58,10 @@ class ActivityDecorator
 
     protected function getElevation(bool $up = true): ?int
     {
-        if ($this->Context->hasRoute() && ($this->Context->getRoute()->getElevationUp() > 0 || $this->Context->getRoute()->getElevationDown() > 0)) {
-            return $up ? $this->Context->getRoute()
-                ->getElevationUp() : $this->Context->getRoute()
-                ->getElevationDown();
+        $route = $this->Context->getRoute();
+
+        if ($route instanceof Route && ($route->getElevationUp() > 0 || $route->getElevationDown() > 0)) {
+            return $up ? $route->getElevationUp() : $route->getElevationDown();
         }
 
         return $this->Context->getActivity()

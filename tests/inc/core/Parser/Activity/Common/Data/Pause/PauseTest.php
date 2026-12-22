@@ -60,4 +60,12 @@ final class PauseTest extends \PHPUnit\Framework\TestCase
         $this->assertTrue($this->Pause->hasPerformanceCondition());
         $this->assertEquals(-4, $this->Pause->getPerformanceCondition());
     }
+
+    public function testFractionalHeartRatesAreRounded(): void
+    {
+        $this->Pause->setHeartRateDetails(162.6, 141.4);
+
+        $this->assertSame(163, $this->Pause->getHeartRateAtStart());
+        $this->assertSame(141, $this->Pause->getHeartRateAtEnd());
+    }
 }

@@ -1,21 +1,26 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Runalyze\Bundle\CoreBundle\Controller;
 
+use Runalyze\Bundle\CoreBundle\Component\Account\ClientIpRateLimitKey;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Form\RecoverPasswordType;
 use Runalyze\Bundle\CoreBundle\Repository\AccountRepository;
 use Runalyze\Bundle\CoreBundle\Services\AccountMailer;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Clock\ClockInterface;
+use Symfony\Component\DependencyInjection\Attribute\Target;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
-use Symfony\Component\Form\FormError;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Attribute\RateLimit;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
+use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
-use Symfony\Contracts\Translation\TranslatorInterface;
+use Symfony\Component\Validator\Constraints\NotBlank;
 
 #[Route(path: '/{_locale}/account')]
 class AccountController extends AbstractController
@@ -87,12 +92,12 @@ class AccountController extends AbstractController
             ]);
 
         if (! $account instanceof Account || ! $account->hasValidChangePasswordHashAt($this->clock->now()->getTimestamp())) {
-            return $this->render('account/recover/hash_invalid.html.twig', [
-                'recoverHash' => $hash,
-            ]);
+            return $this->render('account/recover/hash_invalid.html.twig');
         }
 
-        $form = $this->createForm(RecoverPasswordType::class, $account);
+        $form = $this->createForm(RecoverPasswordType::class, $account, [
+            'csrf_token_id' => 'password_recovery_change_' . hash('sha256', $hash),
+        ]);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
@@ -109,7 +114,6 @@ class AccountController extends AbstractController
         return $this->render('account/recover/form_new_password.html.twig', [
             'recoverHash' => $hash,
             'form' => $form->createView(),
-            'username' => $account->getUsername(),
         ]);
     }
 
@@ -118,33 +122,38 @@ class AccountController extends AbstractController
         name: 'account_recover',
         methods: ['GET', 'POST']
     )]
-    public function recoverAction(Request $request, TranslatorInterface $translator): Response
-    {
-        $form = $this->createFormBuilder()
+    #[RateLimit(
+        'password_recovery_ip',
+        key: ClientIpRateLimitKey::resolve(...),
+        methods: ['POST']
+    )]
+    public function recoverAction(
+        Request $request,
+        #[Target('password_recovery_account')]
+        RateLimiterFactoryInterface $accountLimiter
+    ): Response {
+        $form = $this->createFormBuilder(null, [
+            'csrf_token_id' => 'password_recovery',
+        ])
             ->add('username', TextType::class, [
-                'required' => false,
+                'constraints' => [new NotBlank()],
                 'attr' => [
                     'autofocus' => true,
                 ],
             ])->getForm();
         $form->handleRequest($request);
 
-        if ($form->isSubmitted()) {
-            $account = $this->accountRepository
-                ->loadUserByIdentifier($request->request->all($form->getName())['username']);
+        if ($form->isSubmitted() && $form->isValid()) {
+            $identifier = $form->get('username')->getData();
+            $account = is_string($identifier) ? $this->accountRepository->loadUserByIdentifier($identifier) : null;
 
-            if (! $account instanceof Account) {
-                $form->get('username')
-                    ->addError(new FormError($translator->trans('The username is not known.')));
-            } else {
+            if ($account instanceof Account && $accountLimiter->create((string) $account->getId())->consume()->isAccepted()) {
                 $account->setNewChangePasswordHash($this->clock->now()->getTimestamp());
-                $this->accountRepository
-                    ->save($account);
-
+                $this->accountRepository->save($account);
                 $this->accountMailer->sendRecoverPasswordLinkTo($account);
-
-                return $this->render('account/recover/mail_delivered.html.twig');
             }
+
+            return $this->render('account/recover/mail_delivered.html.twig');
         }
 
         return $this->render('account/recover/form_send_mail.html.twig', [

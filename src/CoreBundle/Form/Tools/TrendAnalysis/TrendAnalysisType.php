@@ -120,6 +120,7 @@ class TrendAnalysisType extends AbstractType
                 },
             ])
             ->add('valueToLookAt', ChoiceType::class, [
+                'constraints' => [new NotBlank()],
                 'choices' => [
                     'Main values' => [
                         'Pace' => QueryValues::PACE,

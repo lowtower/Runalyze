@@ -9,7 +9,6 @@ namespace Runalyze\Model\Route;
 
 use League\Geotools\Coordinate\CoordinateInterface;
 use League\Geotools\Geohash\Geohash;
-use Runalyze\Model\Loopable;
 
 /**
  * Loop through route object
@@ -19,10 +18,7 @@ use Runalyze\Model\Loopable;
  */
 class Loop extends \Runalyze\Model\Loop
 {
-    #[\Override]
-    protected ?Loopable $Object = null;
-
-    public function __construct(?Entity $object)
+    public function __construct(Entity $object)
     {
         parent::__construct($object);
     }
@@ -76,6 +72,9 @@ class Loop extends \Runalyze\Model\Loop
         );
     }
 
+    /**
+     * @return array<int, mixed>
+     */
     public function sliceElevation(): array
     {
         if (method_exists($this->Object, 'hasCorrectedElevations') && $this->Object->hasCorrectedElevations()) {

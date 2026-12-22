@@ -183,6 +183,24 @@ Variables explicitly injected by Compose (including database credentials, test d
 
 The test setup script defaults to the dedicated `db-test` service, never to `db`. It recreates the two configured test databases. For tests outside Compose, explicitly set `DB_TEST_HOST` and `DB_TEST_PORT` in the shell, along with any custom test database names and credentials. Use the same values for setup and PHPUnit. Never point test setup at a production database server. Both test environments disable mail and live Overpass requests by default. PHPUnit also sets its own application environment and mail transport. The local Compose and Symfony files are excluded from Git and the image build context.
 
+### Shared request limits
+
+All web replicas of one installation must share the same Redis database through `REDIS_URL`. The three limiter pools use stable, environment-specific namespaces. Use separate Redis databases for independent installations and for automated tests. Keep sessions available across requests, for example through sticky routing when using local session files. Password changes require the same session that rendered the current recovery link's form.
+
+The existing sliding windows have the following defaults. Set positive integers in the PHP process environment to tune the counts. The standalone production Compose file uses the defaults. An extra variable in the Compose interpolation file alone will not pass it to PHP.
+
+| Variable | Default | Window | Key |
+| --- | ---: | --- | --- |
+| `REGISTRATION_IP_LIMIT` | 10 | 15 minutes | Client network |
+| `PASSWORD_RECOVERY_IP_LIMIT` | 10 | 15 minutes | Client network |
+| `PASSWORD_RECOVERY_ACCOUNT_LIMIT` | 3 | 1 hour | Account |
+| `BACKUP_GENERATION_ACCOUNT_LIMIT` | 3 | 1 hour | Account |
+| `POSTER_GENERATION_ACCOUNT_LIMIT` | 10 | 15 minutes | Account |
+
+Registration and recovery count POSTs across all locales. Symfony resolves the client address using the [trusted proxy configuration](#https-reverse-proxy-and-public-url). Each IPv4 address and each IPv6 /64 has a separate quota. Exceeding the recovery account quota still returns the generic confirmation without sending another email. Other exhausted quotas return HTTP 429 with `Retry-After`. Backup and poster quotas apply only to eligible submissions.
+
+Symfony Lock serializes updates to each counter through the same Redis server. Allow Redis scripting for these locks. A Redis outage can interrupt protected submissions. Clearing limiter pools or evicting their keys resets quotas. The initial switch from local counters starts fresh windows. Keep independent rate limiting at the reverse proxy for traffic spikes.
+
 ## Standalone production deployment
 
 Use `docker-compose.prod.yaml` explicitly, never merge it with the development Compose files. The default project name is `runalyze-prod`; keep it distinct from development. It requires four explicit application image references and has no build directives, source/vendor bind mounts, no development tools, and no published database or Redis ports. The optional Garmin worker uses the `garmin` profile. Only the HTTP app port is published, on loopback by default for a host-side HTTPS reverse proxy. Choose a different local port if the development stack is already using 8080.
@@ -232,11 +250,31 @@ docker compose --env-file .env.compose.prod.local -f docker-compose.prod.yaml up
 
 The install action refuses any database containing tables or views, even if they are unrelated to the configured prefix. It uses the existing `runalyze:install:database` command, which imports the current baseline SQL and records the migrations as executed. No web installer or writable source checkout is required. The filesystem installer is intentionally not invoked. The Messenger transports are set up explicitly and the resulting schema/migration history is checked before returning success.
 
+> [!CAUTION]
+> **Create a full backup before every database migration, and check that you can restore it.**
+>
+> - MariaDB cannot roll back schema changes. If a migration stops halfway, only the backup brings the database back.
+> - Some migrations are irreversible: `Version20260924120000`, `Version20261101120000` and `Version20261222120000`. After them, only the backup restores the previous state.
+> - `--dry-run` is not a substitute. The data migrations of 2016 and 2017 write to the database even then.
+> - The backup tool inside the application only exports the data of one account. It does not replace a full backup.
+
 For upgrades, back up the database and application volumes, stop **all** application services and workers, build the release images, review pending migrations, provision volumes, then explicitly run:
 
 ```sh
 docker compose --env-file .env.compose.prod.local -f docker-compose.prod.yaml run --rm database-check bash docker/prepare-production-database.sh migrate
 ```
+
+Before the migration, while the application services are stopped and the database is still running, save the database with:
+
+```sh
+docker compose --env-file .env.compose.prod.local -f docker-compose.prod.yaml exec -T db \
+  sh -c 'MYSQL_PWD="$MARIADB_PASSWORD" exec mariadb-dump --no-tablespaces --single-transaction --user="$MARIADB_USER" "$MARIADB_DATABASE"' > runalyze-before-migration.sql
+tail -n 1 runalyze-before-migration.sql
+```
+
+The last line of a complete dump starts with `-- Dump completed`. The dump only contains the database; back up the application volumes as well. Keep both outside the host together with the release they belong to. For the release bundle, use the [cold system backup](release/README.md#cold-system-backup) instead.
+
+`Version20261222120000` checks the data first. It stops without changing anything if an account has several sports with the same internal sport, or if additional splits are not valid JSON, and names the affected entries. Correct them and run the migration again. With many activities it can take a while, because the `training` table is rebuilt.
 
 The migrate action refuses missing or empty migration history; it uses Doctrine migrations, not schema:update or baseline SQL. Unregistered executed migration versions are rejected. The database user requires DDL privileges for these operations; a separate least-privilege migration account remains a possible improvement. Do not run installation/migration concurrently with other maintenance commands or live application processes. MariaDB DDL is not fully transactional: if installation or migration fails, inspect the database and restore the backup or repair explicitly rather than automatically retrying installation on a partially populated database. The web setup/update routes remain disabled. The default check service can be rerun before starting app/worker containers, but is not continuous schema monitoring.
 
@@ -478,4 +516,4 @@ The shared `production-poster-test.sh` persists a deterministic synthetic runnin
 
 ### Historical password schema migration
 
-The production historical migration test imports the unchanged installer schema from commit `9991d2deea3b39050c8e82f0f7a192f5a9387845` (Git blob `5a740d5fd59126b97b758e8bc6385a09358c0543`) into a separate disposable project on Docker. Its synthetic migration history represents the 65 versions through Version20260924120000. A synthetic legacy account, sport and training are inserted. The actual startup gate must refuse the pending migration; the production maintenance helper then executes Version20261101120000 and verifies the schema. The test compares account/sport/training data before and after, checks the password column width and unchanged SHA-256 hash, exercises Symfony's migration-aware hasher and the real account repository's password upgrade, verifies the persisted modern hash and starts the actual production services. This is a historical installer-schema fixture, not an old running application or a production database dump. It does not exercise browser-triggered password rehash or historical-release backup/restore orchestration; the separate deployment tests cover backup and recovery with synthetic migrations.
+The production historical migration test imports the unchanged installer schema from commit `9991d2deea3b39050c8e82f0f7a192f5a9387845` (Git blob `5a740d5fd59126b97b758e8bc6385a09358c0543`) into a separate disposable project on Docker. Its synthetic migration history represents the 65 versions through Version20260924120000. A synthetic legacy account, sport and training are inserted. The actual startup gate must refuse the pending migrations; the production maintenance helper then executes Version20261101120000 and Version20261222120000 and verifies the password column. The test compares account/sport/training data before and after, checks the password column width and unchanged SHA-256 hash, exercises Symfony's migration-aware hasher and the real account repository's password upgrade, verifies the persisted modern hash and starts the actual production services. This is a historical installer-schema fixture, not an old running application or a production database dump. It does not exercise browser-triggered password rehash or historical-release backup/restore orchestration; the separate deployment tests cover backup and recovery with synthetic migrations.

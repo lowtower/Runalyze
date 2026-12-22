@@ -72,4 +72,16 @@ final class MonthTest extends TestCase
 
         $this->assertSame(range(1, 12), array_keys($result));
     }
+
+    public function testGroupsCannotBeLoadedWithoutDateRange(): void
+    {
+        $anovaData = $this->createStub(AnovaData::class);
+        $anovaData->method('getDateFrom')
+            ->willReturn(null);
+
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessageIsOrContains('No start date has been selected.');
+
+        new Month(new \Runalyze\Tests\Fake\FakeTranslator())->loadAllGroups($this->createStub(Account::class), $anovaData);
+    }
 }

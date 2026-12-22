@@ -47,12 +47,12 @@ final class FitlogTest extends AbstractActivityParserTestCase
 
         $this->assertEquals(1, $this->Parser->getNumberOfActivities());
         $this->assertSame('2013-12-10 00:00', LocalTime::date('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
-        $this->assertEquals(-210, $this->Container->Metadata->getTimezoneOffset());
-        $this->assertEquals('Laufen', $this->Container->Metadata->getSportName());
+        $this->assertSame(-210, $this->Container->Metadata->getTimezoneOffset());
+        $this->assertSame('Laufen', $this->Container->Metadata->getSportName());
 
         $this->assertEquals(2420, $this->Container->ActivityData->Duration);
         $this->assertEqualsWithDelta(10.0, $this->Container->ActivityData->Distance, PHP_FLOAT_EPSILON);
-        $this->assertEquals(565, $this->Container->ActivityData->EnergyConsumption);
+        $this->assertSame(565, $this->Container->ActivityData->EnergyConsumption);
     }
 
     public function testFileThatFailedBecauseOfDivisionByZero(): void
@@ -60,7 +60,7 @@ final class FitlogTest extends AbstractActivityParserTestCase
         $this->parseFile($this->Parser, 'sporttracks/20110411_Laufeinheit_division_by_zero.fitlog');
 
         $this->assertSame('11-04-2011 18:52', LocalTime::date('d-m-Y H:i', $this->Container->Metadata->getTimestamp()));
-        $this->assertEquals(120, $this->Container->Metadata->getTimezoneOffset());
+        $this->assertSame(120, $this->Container->Metadata->getTimezoneOffset());
 
         $this->assertEqualsWithDelta(1399, $this->Container->ActivityData->Duration, 30);
         $this->assertEqualsWithDelta(4.09, $this->Container->ActivityData->Distance, 0.1);
@@ -83,12 +83,12 @@ final class FitlogTest extends AbstractActivityParserTestCase
         $this->parseFile($this->Parser, 'sporttracks/spinning.fitlog');
 
         $this->assertSame('24-12-2015 12:48', LocalTime::date('d-m-Y H:i', $this->Container->Metadata->getTimestamp()));
-        $this->assertEquals(60, $this->Container->Metadata->getTimezoneOffset());
+        $this->assertSame(60, $this->Container->Metadata->getTimezoneOffset());
 
         $this->assertEquals(1803, $this->Container->ActivityData->Duration);
         $this->assertEqualsWithDelta(0.0, $this->Container->ActivityData->Distance, PHP_FLOAT_EPSILON);
         $this->assertEqualsWithDelta(108, $this->Container->ActivityData->AvgHeartRate, 0.5);
-        $this->assertEquals(144, $this->Container->ActivityData->MaxHeartRate);
+        $this->assertSame(144, $this->Container->ActivityData->MaxHeartRate);
 
         $this->assertNotEmpty($this->Container->ContinuousData->Time);
         $this->assertNotEmpty($this->Container->ContinuousData->HeartRate);
@@ -99,7 +99,7 @@ final class FitlogTest extends AbstractActivityParserTestCase
         $this->parseFile($this->Parser, 'sporttracks/with-pauses.fitlog');
 
         $this->assertSame('01-08-2008 10:02', LocalTime::date('d-m-Y H:i', $this->Container->Metadata->getTimestamp()));
-        $this->assertEquals(120, $this->Container->Metadata->getTimezoneOffset());
+        $this->assertSame(120, $this->Container->Metadata->getTimezoneOffset());
 
         $this->assertNotEmpty($this->Container->ContinuousData->Time);
         $this->assertNotEmpty($this->Container->ContinuousData->HeartRate);

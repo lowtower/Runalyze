@@ -23,7 +23,7 @@ final class EquipmentStatisticsTest extends TestCase
     }
 
     /**
-     * @return array<int|string, (Stub&Equipment)|int|float|null>
+     * @return array{0: Stub&Equipment, num: ?int, max_pace: ?float, max_distance: ?float}
      */
     private function createEquipmentRow(string $label, bool $isActive, ?int $num = 1, ?float $maxPace = 300.0, ?float $maxDistance = 10.0): array
     {

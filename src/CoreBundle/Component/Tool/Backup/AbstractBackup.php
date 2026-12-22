@@ -3,13 +3,37 @@
 namespace Runalyze\Bundle\CoreBundle\Component\Tool\Backup;
 
 use Doctrine\DBAL\Connection;
-use Doctrine\DBAL\Result;
+use Generator;
 use Runalyze\Util\File\GZipWriter;
 use Symfony\Component\Filesystem\Filesystem;
 use Throwable;
 
 abstract class AbstractBackup
 {
+    public const array TABLES = [
+        'account',
+        'conf',
+        'dataset',
+        'plugin',
+        'plugin_conf',
+        'sport',
+        'type',
+        'user',
+        'route',
+        'training',
+        'trackdata',
+        'swimdata',
+        'hrv',
+        'equipment_type',
+        'equipment_sport',
+        'equipment',
+        'equipment_to_sport',
+        'activity_equipment',
+        'tag',
+        'activity_tag',
+        'raceresult',
+    ];
+
     protected GZipWriter $Writer;
 
     protected string $Filename;
@@ -46,38 +70,12 @@ abstract class AbstractBackup
         try {
             $this->startBackup();
 
-            // REMINDER: think about required order, e.g.
-            // - plugin before plugin_conf
-            // - sport/type/route before training
-            // - training before trackdata/swimdata/hrv
-            // - equipment_Type before equipment_sport before equipment before activity_equipment
-            // - tag before activity_tag
-            $Tables = [
-                $this->Prefix . 'account',
-                $this->Prefix . 'conf',
-                $this->Prefix . 'dataset',
-                $this->Prefix . 'plugin',
-                $this->Prefix . 'plugin_conf',
-                $this->Prefix . 'sport',
-                $this->Prefix . 'type',
-                $this->Prefix . 'user',
-                $this->Prefix . 'route',
-                $this->Prefix . 'training',
-                $this->Prefix . 'trackdata',
-                $this->Prefix . 'swimdata',
-                $this->Prefix . 'hrv',
-                $this->Prefix . 'equipment_type',
-                $this->Prefix . 'equipment_sport',
-                $this->Prefix . 'equipment',
-                $this->Prefix . 'equipment_to_sport',
-                $this->Prefix . 'activity_equipment',
-                $this->Prefix . 'tag',
-                $this->Prefix . 'activity_tag',
-                $this->Prefix . 'raceresult',
-            ];
-
-            foreach ($Tables as $TableName) {
-                $this->saveTableRows($TableName);
+            // Referenced rows must precede their dependants during import.
+            foreach (self::TABLES as $table) {
+                $tableName = $this->Prefix . $table;
+                $this->startTableRows($tableName);
+                $this->saveTableRows($tableName);
+                $this->finishTableRows();
             }
 
             $this->finishBackup();
@@ -94,21 +92,19 @@ abstract class AbstractBackup
 
     protected function finishBackup(): void {}
 
-    private function saveTableRows(string $tableName): void
+    /**
+     * @return Generator<int, array<array-key, mixed>>
+     */
+    final protected function rows(string $tableName, bool $numeric = false): Generator
     {
-        $columnInfo = $this->connection->fetchAllAssociative('SHOW COLUMNS FROM ' . $tableName);
         $query = 'SELECT * FROM `' . $tableName . '`' . $this->accountCondition($tableName);
-
-        $this->startTableRows($tableName);
-
         $result = $this->connection->executeQuery($query, [$this->AccountID]);
+
         try {
-            $this->saveRowsFromStatement($tableName, $columnInfo, $result);
+            yield from $numeric ? $result->iterateNumeric() : $result->iterateAssociative();
         } finally {
             $result->free();
         }
-
-        $this->finishTableRows();
     }
 
     private function accountCondition(string $tableName): string
@@ -133,8 +129,5 @@ abstract class AbstractBackup
 
     protected function finishTableRows(): void {}
 
-    /**
-     * @param list<array<array-key, mixed>> $columnInfo
-     */
-    abstract protected function saveRowsFromStatement(string $tableName, array $columnInfo, Result $statement): void;
+    abstract protected function saveTableRows(string $tableName): void;
 }

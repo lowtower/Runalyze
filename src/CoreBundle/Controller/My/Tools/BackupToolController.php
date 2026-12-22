@@ -11,6 +11,7 @@ use Runalyze\Bundle\CoreBundle\Repository\RouteRepository;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\DependencyInjection\Attribute\Target;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Finder\Finder;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -20,10 +21,15 @@ use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\ResponseHeaderBag;
 use Symfony\Component\HttpFoundation\Session\Session;
+use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
 use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 #[Route(path: '/my/tools/backup')]
+#[IsGranted('ROLE_USER')]
 class BackupToolController extends AbstractController
 {
     public function __construct(
@@ -57,12 +63,10 @@ class BackupToolController extends AbstractController
     #[Route(path: '/download/{filename}', name: 'tools-backup-download', requirements: [
         'filename' => \Symfony\Component\Routing\Requirement\Requirement::CATCH_ALL,
     ], methods: ['GET'])]
-    public function downloadBackupAction(string $filename, ?Account $account = null): BinaryFileResponse
+    public function downloadBackupAction(string $filename, #[CurrentUser] Account $account): BinaryFileResponse
     {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-
         $fileSystem = new Filesystem();
-        $fileHandler = new FilenameHandler($account->getId());
+        $fileHandler = new FilenameHandler($account->requireId());
         $filePath = $this->getPathToBackupFiles();
         $internalFilename = $fileHandler->transformPublicToInternalFilename($filename);
 
@@ -79,25 +83,36 @@ class BackupToolController extends AbstractController
         $response->setContentDisposition(
             ResponseHeaderBag::DISPOSITION_ATTACHMENT,
             $filename,
-            iconv('UTF-8', 'ASCII//TRANSLIT', $filename)
+            (string) iconv('UTF-8', 'ASCII//TRANSLIT', $filename)
         );
 
         return $response;
     }
 
+    /**
+     * @throws TooManyRequestsHttpException if the account's backup generation quota is exhausted
+     */
     #[Route(path: '', name: 'tools-backup', methods: ['GET', 'POST'])]
-    public function backupAction(?Account $account = null, ?Request $request = null): RedirectResponse|Response
-    {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-
+    public function backupAction(
+        Request $request,
+        #[Target('backup_generation_account')]
+        RateLimiterFactoryInterface $limiter,
+        #[CurrentUser]
+        Account $account
+    ): RedirectResponse|Response {
         $form = $this->createForm(BackupExportType::class);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            $formdata = $request->request->all($form->getName());
+            $limit = $limiter->create((string) $account->getId())->consume();
+
+            if (! $limit->isAccepted()) {
+                throw new TooManyRequestsHttpException(gmdate('D, d M Y H:i:s', $limit->getRetryAfter()->getTimestamp()) . ' GMT');
+            }
+
             $this->messageBus->dispatch(new BackupGenerationMessage(
-                $account->getId(),
-                $formdata['fileFormat']
+                $account->requireId(),
+                $form->get('fileFormat')->getData()
             ));
 
             // The template only checks whether this flash message is present, never its value.
@@ -109,7 +124,7 @@ class BackupToolController extends AbstractController
         $lockedRoutes = $this->routeRepository->accountHasLockedRoutes($account);
         $hasLockedTrainings = $this->trainingRepository->accountHasLockedTrainings($account);
 
-        $fileHandler = new FilenameHandler($account->getId());
+        $fileHandler = new FilenameHandler($account->requireId());
         $finder = new Finder();
         $finder
             ->files()

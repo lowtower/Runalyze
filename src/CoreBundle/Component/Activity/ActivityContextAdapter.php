@@ -2,33 +2,28 @@
 
 namespace Runalyze\Bundle\CoreBundle\Component\Activity;
 
-use Psr\Log\LoggerAwareInterface;
-use Psr\Log\LoggerAwareTrait;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
+use Runalyze\Bundle\CoreBundle\Entity\Route;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Import\WeatherDataToActivityConverter;
 use Runalyze\Bundle\CoreBundle\Services\Import\WeatherForecast;
+use Runalyze\Bundle\CoreBundle\Services\RouteNameEvaluation\RouteNameEval;
 use Runalyze\Parameter\Application\Timezone;
 use Runalyze\Parser\Activity\Common\Data\WeatherData;
-use Runalyze\Service\RouteNameEvaluation\RouteNameEval;
 use Runalyze\Service\WeatherForecast\Location;
 use Runalyze\Util\LocalTime;
 
-class ActivityContextAdapter implements LoggerAwareInterface
+class ActivityContextAdapter
 {
-    use LoggerAwareTrait;
-
     public function __construct(
         protected ActivityContext $Context,
         protected WeatherForecast $WeatherForecast,
         protected TrainingRepository $TrainingRepository,
         protected RouteNameEval $RouteNameEval,
-        ?LoggerInterface $logger = null
-    ) {
-        $this->logger = $logger ?? new NullLogger();
-    }
+        private readonly LoggerInterface $logger = new NullLogger()
+    ) {}
 
     /**
      * @param object $object
@@ -57,11 +52,15 @@ class ActivityContextAdapter implements LoggerAwareInterface
 
         $location->setDateTime($time);
 
-        if ($this->Context->hasRoute() && $this->Context->getRoute()->hasGeohashes()) {
-            $this->Context->getRoute()
-                ->setStartEndGeohashes();
+        $route = $this->Context->getRoute();
 
-            $location->setGeohash($this->Context->getRoute()->getStartpoint());
+        if ($route instanceof Route && $route->hasGeohashes()) {
+            $route->setStartEndGeohashes();
+            $startpoint = $route->getStartpoint();
+
+            if ($startpoint !== null) {
+                $location->setGeohash($startpoint);
+            }
         }
 
         // #TSC set also the timezone for fetch historical time based data
@@ -88,9 +87,11 @@ class ActivityContextAdapter implements LoggerAwareInterface
     public function guessRouteDetails(): bool
     {
         $activity = $this->Context->getActivity();
-        if ($activity->hasRoute() && $activity->getRoute()->hasGeohashes()) {
+        $route = $activity->getRoute();
+
+        if ($route instanceof Route && $route->hasGeohashes()) {
             try {
-                $result = $this->RouteNameEval->evaluate($activity->getSport(), $activity->getRoute(), $activity->getDistance());
+                $result = $this->RouteNameEval->evaluate($activity->getSport(), $route, $activity->getDistance() ?? 0.0);
             } catch (\Throwable $exception) {
                 // The route name evaluation is a nice-to-have enrichment: a failing external service
                 // (f.e. a throttling Overpass API) must not abort the whole activity import.

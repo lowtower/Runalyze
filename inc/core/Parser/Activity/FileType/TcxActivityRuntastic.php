@@ -15,14 +15,14 @@ class TcxActivityRuntastic extends TcxActivity
      */
     protected int $LastValidHR = 0;
 
-    protected function parseGeneralValues()
+    protected function parseGeneralValues(): void
     {
         parent::parseGeneralValues();
 
         $this->Container->ActivityData->Duration = (int) $this->Xml->Lap->TotalTimeSeconds;
     }
 
-    protected function parseTrackpoint(SimpleXMLElement &$trackPoint)
+    protected function parseTrackpoint(SimpleXMLElement &$trackPoint): void
     {
         if ($this->DistancesAreEmpty) {
             $trackPoint->addChild('DistanceMeters', (string) (1000 * $this->distanceToTrackpoint($trackPoint)));
@@ -41,8 +41,8 @@ class TcxActivityRuntastic extends TcxActivity
             $this->Container->ContinuousData->Latitude[] = (float) $trackPoint->Position->LatitudeDegrees;
             $this->Container->ContinuousData->Longitude[] = (float) $trackPoint->Position->LongitudeDegrees;
         } elseif ($this->Container->ContinuousData->Latitude !== []) {
-            $this->Container->ContinuousData->Latitude[] = end($this->Container->ContinuousData->Latitude);
-            $this->Container->ContinuousData->Longitude[] = end($this->Container->ContinuousData->Longitude);
+            $this->Container->ContinuousData->Latitude[] = array_last($this->Container->ContinuousData->Latitude);
+            $this->Container->ContinuousData->Longitude[] = array_last($this->Container->ContinuousData->Longitude);
         } else {
             $this->Container->ContinuousData->Latitude[] = 0;
             $this->Container->ContinuousData->Longitude[] = 0;

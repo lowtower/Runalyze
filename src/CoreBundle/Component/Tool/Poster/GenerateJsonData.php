@@ -2,7 +2,8 @@
 
 namespace Runalyze\Bundle\CoreBundle\Component\Tool\Poster;
 
-use Doctrine\ORM\Query;
+use JsonException;
+use LogicException;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Repository\RaceresultRepository;
@@ -13,7 +14,7 @@ use Symfony\Component\Filesystem\Filesystem;
 
 class GenerateJsonData
 {
-    protected string $Directory;
+    protected ?string $Directory = null;
 
     public function __construct(
         protected TrainingRepository $TrainingRepository,
@@ -22,32 +23,37 @@ class GenerateJsonData
         protected string $projectDir
     ) {}
 
+    /**
+     * @throws LogicException if no JSON workspace has been created
+     */
     public function getPathToJsonFiles(): string
     {
+        if ($this->Directory === null) {
+            throw new LogicException('No poster JSON workspace is active.');
+        }
+
         return $this->projectDir . '/var/tmp/' . $this->Directory;
     }
 
+    /**
+     * @throws JsonException if an activity cannot be encoded
+     */
     public function createJsonFilesFor(Account $account, Sport $sport, int $year): void
     {
-        $this->Directory = md5($account->getId() . strtotime('now'));
+        $this->deleteGeneratedFiles();
+        $this->Directory = bin2hex(random_bytes(16));
 
         $filesystem = new Filesystem();
         $filesystem->mkdir($this->getPathToJsonFiles(), 0755);
 
-        $counter = 0;
-
-        $query = $this->TrainingRepository->getQueryForJsonPosterData($account, $sport, $year);
-        $result = $query->toIterable([], Query::HYDRATE_SCALAR);
-
-        foreach ($result as $data) {
+        foreach ($this->TrainingRepository->iteratePosterActivities($account, $sport, $year) as $data) {
             $json = [
                 'start' => date('Y-m-d H:i:s', $data['time']),
-                'end' => date('Y-m-d H:i:s', $data['time'] + $data['s']),
+                'end' => date('Y-m-d H:i:s', $data['time'] + (int) $data['s']),
                 'length' => 1000.0 * (float) $data['distance'],
-                'segments' => $this->getSegmentsFor($data['geohashes'], $data['distance']),
+                'segments' => $this->getSegmentsFor($data['geohashes'] ?? '', $data['distance']),
             ];
-            $filesystem->dumpFile($this->getPathToJsonFiles() . '/' . date('Y-m-d-His', $data['time']) . '.json', json_encode($json));
-            $counter++;
+            $filesystem->dumpFile($this->getPathToJsonFiles() . '/' . date('Y-m-d-His', $data['time']) . '.json', json_encode($json, JSON_THROW_ON_ERROR));
         }
 
         $this->listSpecialFiles($account, $sport, $year);
@@ -88,7 +94,7 @@ class GenerateJsonData
             }
         }
 
-        return $segments;
+        return array_values($segments);
     }
 
     protected function listSpecialFiles(Account $account, Sport $sport, int $year): void
@@ -99,7 +105,7 @@ class GenerateJsonData
             $argument = '';
 
             foreach ($races as $race) {
-                $argument .= ' --special ' . date('Y-m-d-His', $race['time']) . '.json';
+                $argument .= ' --special ' . date('Y-m-d-His', (int) $race['time']) . '.json';
             }
 
             $filesystem = new Filesystem();
@@ -109,7 +115,11 @@ class GenerateJsonData
 
     public function deleteGeneratedFiles(): void
     {
-        $filesystem = new Filesystem();
-        $filesystem->remove($this->getPathToJsonFiles());
+        if ($this->Directory === null) {
+            return;
+        }
+
+        new Filesystem()->remove($this->getPathToJsonFiles());
+        $this->Directory = null;
     }
 }

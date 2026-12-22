@@ -5,11 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Component\Configuration\Category;
 
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\ActivityRoutePrivacy;
-use Runalyze\Configuration\Category\Privacy as LegacyPrivacy;
 
-/**
- * @extends AbstractCategory<LegacyPrivacy>
- */
 class Privacy extends AbstractCategory
 {
     /**
@@ -23,11 +19,6 @@ class Privacy extends AbstractCategory
             'TRAINING_LIST_STATISTICS' => 'false',
             'TRAINING_MAP_PUBLIC_MODE' => 'always',
         ];
-    }
-
-    protected function getLegacyCategoryName(): string
-    {
-        return LegacyPrivacy::class;
     }
 
     public function getRoutePrivacy(): ActivityRoutePrivacy

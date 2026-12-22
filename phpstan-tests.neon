@@ -5,6 +5,7 @@ parameters:
     symfony:
         containerXmlPath: var/cache/test/App_KernelTestDebugContainer.xml
 
-    level: 6
+    level: 7
     paths:
         - tests/
+        - .github/scripts/

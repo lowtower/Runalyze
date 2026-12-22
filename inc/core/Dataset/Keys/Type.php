@@ -68,12 +68,10 @@ class Type extends AbstractKey
     public function stringFor(DatasetContext $context): string
     {
         if ($context->hasType()) {
-            if ($context->type()->isQualitySession()) {
-                return '<strong>' . $context->type()->abbreviation() . '</strong>';
-            }
+            $abbreviation = htmlspecialchars($context->type()->abbreviation());
 
             return $context->type()
-                ->abbreviation();
+                ->isQualitySession() ? '<strong>' . $abbreviation . '</strong>' : $abbreviation;
         }
 
         return '';

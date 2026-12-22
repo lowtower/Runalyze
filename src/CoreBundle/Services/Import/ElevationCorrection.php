@@ -33,7 +33,7 @@ class ElevationCorrection implements ResetInterface
      * @param float[] $latitudes
      * @param float[] $longitudes
      *
-     * @return int[]|null altitude [m]
+     * @return array<int, float|int|null>|null altitude [m]
      */
     public function loadAltitudeData(array $latitudes, array $longitudes, ?StrategyInterface $strategy = null): ?array
     {

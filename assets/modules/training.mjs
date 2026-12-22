@@ -9,7 +9,6 @@ export function createTraining({ $, runalyze, browser }) {
 
     const options = {
         url:                'activity/',
-        urlSaveTCX:            '_internal/upload/tcx',
         highlightClass:        'highlight'
     };
 
@@ -106,22 +105,6 @@ export function createTraining({ $, runalyze, browser }) {
 
     self.addHighlighting = function (id) {
         $("#training_"+id).addClass( options.highlightClass );
-    };
-
-    self.saveTcx = function (xml, activityId, index, total, activities) {
-        $.post(options.urlSaveTCX, {'activityId': activityId, 'data': xml}, function (){
-            if (index == total) {
-                self.loadSavedTcxs(activities);
-            }
-        });
-    };
-
-    self.loadSavedTcxs = function (activityIds) {
-        runalyze.Overlay.container().loadDiv($("form#training").attr("action"), {'activityIds': activityIds, 'data': 'FINISHED'});
-    };
-
-    self.loadXML = function (xml) {
-        runalyze.Overlay.container().loadDiv($("form#training").attr("action"), {'data': xml});
     };
 
     self.deleteActivity = function (id, confirmMsg, settings) {

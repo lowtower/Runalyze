@@ -156,7 +156,7 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
                 $foreignActivityId = (int) $db->lastInsertId();
 
                 $start = strtotime('2025-01-05 UTC');
-                $end = strtotime('2025-01-11 23:59:50 UTC');
+                $end = strtotime('2025-01-11 23:59:59 UTC');
                 $query = '?start=' . $start . '&end=' . $end;
 
                 foreach (['/databrowser', '/call/call.DataBrowser.display.php'] as $path) {

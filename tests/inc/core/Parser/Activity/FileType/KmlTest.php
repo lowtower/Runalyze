@@ -74,7 +74,7 @@ final class KmlTest extends AbstractActivityParserTestCase
 
         // assume that '...Z' time strings are converted to Europe/Berlin (see bootstrap.php)
         $this->assertSame('2013-09-08 10:34', LocalTime::date('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
-        $this->assertEquals(120, $this->Container->Metadata->getTimezoneOffset());
+        $this->assertSame(120, $this->Container->Metadata->getTimezoneOffset());
 
         $this->assertEquals(3637, $this->Container->ActivityData->Duration);
         $this->assertEquals(3788, $this->Container->ActivityData->ElapsedTime);
@@ -94,7 +94,7 @@ final class KmlTest extends AbstractActivityParserTestCase
 
         // assume that '...Z' time strings are converted to Europe/Berlin (see bootstrap.php)
         $this->assertSame('2015-03-15 07:29', LocalTime::date('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
-        $this->assertEquals(60, $this->Container->Metadata->getTimezoneOffset());
+        $this->assertSame(60, $this->Container->Metadata->getTimezoneOffset());
 
         $this->assertEquals(5 * 3600 + 50 * 60 + 6, $this->Container->ActivityData->Duration);
         $this->assertEqualsWithDelta(12.816, $this->Container->ActivityData->Distance, 0.1);
@@ -122,9 +122,7 @@ final class KmlTest extends AbstractActivityParserTestCase
 
     public function testZippedFile(): void
     {
-        $this->convertAndParseFile(new KmzConverter(), $this->Parser, 'kmz/Baechenstock.kmz', [
-            'kmz/Baechenstock.kmz.doc.kml',
-        ]);
+        $this->convertAndParseFile(new KmzConverter(), $this->Parser, 'kmz/Baechenstock.kmz', 'kmz/Baechenstock.kmz.doc.kml');
 
         $this->assertEqualsWithDelta(12.896, $this->Container->ActivityData->Distance, 0.001);
 
@@ -132,5 +130,24 @@ final class KmlTest extends AbstractActivityParserTestCase
         $this->assertNotEmpty($this->Container->ContinuousData->Longitude);
         $this->assertNotEmpty($this->Container->ContinuousData->Altitude);
         $this->assertNotEmpty($this->Container->ContinuousData->Distance);
+    }
+
+    public function testTrackWithoutTimestampsIsNotSupported(): void
+    {
+        $this->Parser->setFileContent('<kml xmlns:gx="http://www.google.com/kml/ext/2.2"><Document><Folder><gx:Track><gx:coord>7.78 49.77 100</gx:coord></gx:Track></Folder></Document></kml>');
+
+        $this->expectException(UnsupportedFileException::class);
+        $this->expectExceptionMessageIsOrContains('does not contain any timestamps');
+
+        $this->Parser->parse();
+    }
+
+    public function testInvalidCoordinatesAreIgnored(): void
+    {
+        $this->parseFileContent($this->Parser, "<kml><Document><Placemark><LineString><coordinates>7.78,49.77\nlongitude,latitude\n7.76,49.78</coordinates></LineString></Placemark></Document></kml>");
+
+        $this->assertSame([49.77, 49.78], $this->Container->ContinuousData->Latitude);
+        $this->assertSame([7.78, 7.76], $this->Container->ContinuousData->Longitude);
+        $this->assertEqualsWithDelta(1.816, $this->Container->ActivityData->Distance, 0.001);
     }
 }

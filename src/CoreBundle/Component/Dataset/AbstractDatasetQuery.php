@@ -214,12 +214,11 @@ abstract class AbstractDatasetQuery extends DatasetProjection
      */
     private function activityFilter(int $timeStart, int|false $timeEnd, ?int $sportId): array
     {
-        // Preserve the historical browser boundary offset for local timestamps.
         $where = '`t`.`accountid` = :accountId AND `t`.`time` BETWEEN :timeStart AND :timeEnd';
         $parameters = [
             'accountId' => $this->accountId,
-            'timeStart' => $timeStart - 10,
-            'timeEnd' => ($timeEnd ?: LocalTime::now()) - 10,
+            'timeStart' => $timeStart,
+            'timeEnd' => $timeEnd ?: LocalTime::now(),
         ];
         if ($sportId !== null) {
             $where .= ' AND `t`.`sportid` = :sportId';

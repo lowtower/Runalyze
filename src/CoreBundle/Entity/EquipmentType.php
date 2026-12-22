@@ -6,12 +6,16 @@ use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 use Runalyze\Bundle\CoreBundle\Entity\Common\AccountRelatedEntityInterface;
+use Runalyze\Bundle\CoreBundle\Entity\Common\IdentifiableEntityInterface;
+use Runalyze\Bundle\CoreBundle\Entity\Common\RequiredIdTrait;
 use Runalyze\Bundle\CoreBundle\Repository\EquipmentTypeRepository;
 
 #[ORM\Table(name: 'equipment_type')]
 #[ORM\Entity(repositoryClass: EquipmentTypeRepository::class)]
-class EquipmentType implements AccountRelatedEntityInterface
+class EquipmentType implements IdentifiableEntityInterface, AccountRelatedEntityInterface
 {
+    use RequiredIdTrait;
+
     /**
      * @var int only one equipment object can be used at once
      */
@@ -57,7 +61,7 @@ class EquipmentType implements AccountRelatedEntityInterface
     ])]
     private ?int $maxTime = null;
 
-    #[ORM\JoinColumn(name: 'accountid', referencedColumnName: 'id', nullable: false)]
+    #[ORM\JoinColumn(name: 'accountid', referencedColumnName: 'id', nullable: false, onDelete: 'CASCADE')]
     #[ORM\ManyToOne(targetEntity: Account::class, inversedBy: 'equipmentTypes')]
     private Account $account;
 
@@ -65,8 +69,8 @@ class EquipmentType implements AccountRelatedEntityInterface
      * @var Collection<int, Sport>
      */
     #[ORM\JoinTable(name: 'equipment_sport')]
-    #[ORM\JoinColumn(name: 'equipment_typeid', referencedColumnName: 'id')]
-    #[ORM\InverseJoinColumn(name: 'sportid', referencedColumnName: 'id')]
+    #[ORM\JoinColumn(name: 'equipment_typeid', referencedColumnName: 'id', onDelete: 'CASCADE')]
+    #[ORM\InverseJoinColumn(name: 'sportid', referencedColumnName: 'id', onDelete: 'CASCADE')]
     #[ORM\ManyToMany(targetEntity: Sport::class, inversedBy: 'equipmentType')]
     private Collection $sport;
 

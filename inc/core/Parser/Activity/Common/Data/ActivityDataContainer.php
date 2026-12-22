@@ -25,10 +25,13 @@ class ActivityDataContainer
 
     public PauseCollection $PausesToApply;
 
-    public ?FitDetails $FitDetails;
+    public FitDetails $FitDetails;
 
     public WeatherData $WeatherData;
 
+    /**
+     * @var array<int, float|int>
+     */
     public array $RRIntervals = [];
 
     public function __construct()
@@ -98,7 +101,7 @@ class ActivityDataContainer
 
         $fitSelfEvalEffortUsed = false;
         // check that the type belongs to sport "running" not needed here; will be checked further in ActivityDataContainerToActivityContextConverter.tryToSetTypeFor
-        if (empty($this->Metadata->getTypeName()) && $this->FitDetails instanceof FitDetails) {
+        if (empty($this->Metadata->getTypeName())) {
             // #TSC set RG=Regeneration Run
             if ($this->FitDetails->SelfEvaluationPerceivedEffort == 1 // anstrengung=sehr leicht=1
                 && $this->FitDetails->SelfEvaluationFeeling == Activity\SelfEvaluationFeeling::VERY_STRONG) { // gefuehl=sehr stark=5
@@ -118,7 +121,7 @@ class ActivityDataContainer
         }
 
         // #TSC: map FIT SelfEvaluationPerceivedEffort to RPE
-        if (! $fitSelfEvalEffortUsed && $this->FitDetails instanceof FitDetails && ! empty($this->FitDetails->SelfEvaluationPerceivedEffort)) {
+        if (! $fitSelfEvalEffortUsed && ! empty($this->FitDetails->SelfEvaluationPerceivedEffort)) {
             # $this->ActivityData->RPE = RPE::getString($this->FitDetails->SelfEvaluationPerceivedEffort);
             $this->ActivityData->RPE = $this->FitDetails->SelfEvaluationPerceivedEffort;
         }
@@ -135,7 +138,7 @@ class ActivityDataContainer
         $filter->filter($this);
     }
 
-    protected function completeRoundsIfRequired()
+    protected function completeRoundsIfRequired(): void
     {
         if (! $this->Rounds->isEmpty() && $this->ContinuousData->Time !== [] && $this->ContinuousData->Distance !== []) {
             if ($this->Rounds->getTotalDuration() === 0.0) {
@@ -159,14 +162,14 @@ class ActivityDataContainer
         }
     }
 
-    protected function clearRoundsIfOnlyOneRoundIsThere()
+    protected function clearRoundsIfOnlyOneRoundIsThere(): void
     {
         if (! $this->Rounds->isEmpty() && $this->Rounds->count() === 1) {
             $this->Rounds->clear();
         }
     }
 
-    protected function applyPauses()
+    protected function applyPauses(): void
     {
         if (! $this->PausesToApply->isEmpty() && $this->ContinuousData->Time !== []) {
             $this->Pauses = $this->ContinuousDataAdapter->applyPauses($this->PausesToApply);

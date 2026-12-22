@@ -5,149 +5,150 @@ namespace Runalyze\Parser\Activity\Common\Data;
 class ContinuousData
 {
     /**
-     * @var array [s]
+     * @var array<int, float|int|null> [s]
      */
     public $Time = [];
 
     /**
-     * @var array [km]
+     * @var array<int, float|int|null> [km]
      */
     public $Distance = [];
 
     /**
-     * @var array [°]
+     * @var array<int, float|int|null> [°]
      */
     public $Latitude = [];
 
     /**
-     * @var array [°]
+     * @var array<int, float|int|null> [°]
      */
     public $Longitude = [];
 
     /**
-     * @var array [m]
+     * @var array<int, float|int|null> [m]
      */
     public $Altitude = [];
 
     public ?bool $IsAltitudeDataBarometric = null;
 
     /**
-     * @var array [bpm]
+     * @var array<int, float|int|null> [bpm]
      */
     public $HeartRate = [];
 
     /**
-     * @var array [rpm]
+     * @var array<int, float|int|null> [rpm]
      */
     public $Cadence = [];
 
     /**
-     * @var array [W]
+     * @var array<int, float|int|null> [W]
      */
     public $Power = [];
 
     /**
-     * @var array [°C]
+     * @var array<int, float|int|null> [°C]
      */
     public $Temperature = [];
 
     /**
-     * @var array [ms]
+     * @var array<int, float|int|null> [ms]
      */
     public $GroundContactTime = [];
 
     /**
-     * @var array [mm]
+     * @var array<int, float|int|null> [mm]
      */
     public $VerticalOscillation = [];
 
     /**
-     * @var array [%ooL]
+     * @var array<int, float|int|null> [%ooL]
      */
     public $GroundContactBalance = [];
 
     /**
-     * @var array [%SmO2]
+     * @var array<int, float|int|null> [%SmO2]
      */
     public $MuscleOxygenation = [];
 
     /**
-     * @var array [%SmO2]
+     * @var array<int, float|int|null> [%SmO2]
      */
     public $MuscleOxygenation_2 = [];
 
     /**
-     * @var array [100 * g/dL]
+     * @var array<int, float|int|null> [100 * g/dL]
      */
     public $TotalHaemoglobin = [];
 
     /**
-     * @var array [100 * g/dL]
+     * @var array<int, float|int|null> [100 * g/dL]
      */
     public $TotalHaemoglobin_2 = [];
 
     /**
-     * @var float[] [G]
+     * @var array<int, float|null> [G]
      */
-    public $ImpactGsLeft = [];
+    public array $ImpactGsLeft = [];
 
     /**
-     * @var float[] [G]
+     * @var array<int, float|null> [G]
      */
-    public $ImpactGsRight = [];
+    public array $ImpactGsRight = [];
 
     /**
-     * @var float[] [G]
+     * @var array<int, float|null> [G]
      */
-    public $BrakingGsLeft = [];
+    public array $BrakingGsLeft = [];
 
     /**
-     * @var float[] [G]
+     * @var array<int, float|null> [G]
      */
     public array $BrakingGsRight = [];
 
     /**
-     * @var int[] [°]
+     * @var array<int, int|null> [°]
      */
     public array $FootstrikeTypeLeft = [];
 
     /**
-     * @var int[] [°]
+     * @var array<int, int|null> [°]
      */
     public array $FootstrikeTypeRight = [];
 
     /**
-     * @var float[] [°]
+     * @var array<int, float|null> [°]
      */
     public array $PronationExcursionLeft = [];
 
     /**
-     * @var float[] [°]
+     * @var array<int, float|null> [°]
      */
     public array $PronationExcursionRight = [];
 
     /**
-     * @var int[] [n]
+     * @var array<int, int|null> [n]
      */
     public array $PerformanceCondition = [];
 
     /**
-     * @var float[] [pm]
+     * @var array<int, float|null> [pm]
      */
     public array $RespirationRate = [];
 
     /**
-     * @var array [%ooL]
+     * @var array<int, float|int|null> [%ooL]
      */
     public array $LeftRightBalance = [];
 
     /**
-     * @var array [-]
+     * @var array<int, float|int|null> [-]
      */
     public array $Strokes = [];
 
     /**
      * @see \Runalyze\Profile\FitSdk\StrokeTypeProfile
+     * @var array<int, float|int|null>
      */
     public array $StrokeType = [];
 
@@ -262,11 +263,9 @@ class ContinuousData
      */
     public function getMaximalHeartRate(): ?int
     {
-        if ($this->HeartRate !== []) {
-            return max($this->HeartRate);
-        }
+        $maximum = $this->HeartRate === [] ? null : max($this->HeartRate);
 
-        return null;
+        return $maximum === null ? null : (int) $maximum;
     }
 
     /**
@@ -274,10 +273,8 @@ class ContinuousData
      */
     public function getMaximalPower(): ?int
     {
-        if ($this->Power !== []) {
-            return max($this->Power);
-        }
+        $maximum = $this->Power === [] ? null : max($this->Power);
 
-        return null;
+        return $maximum === null ? null : (int) $maximum;
     }
 }

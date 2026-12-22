@@ -14,6 +14,7 @@ use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList
 use Runalyze\Metrics\Velocity\Unit\PaceEnum;
 use Runalyze\Model\Activity\Entity as Activity;
 use Runalyze\Model\Sport\Entity as Sport;
+use Runalyze\Tests\Fake\FakeContext;
 use Runalyze\Tests\Fake\FakeTranslator;
 
 final class AbstractSharerTestFixture extends AbstractSharer
@@ -61,7 +62,7 @@ final class AbstractSharerTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->sharer = new AbstractSharerTestFixture(null, translator: new FakeTranslator());
+        $this->sharer = new AbstractSharerTestFixture(FakeContext::emptyContext(), translator: new FakeTranslator());
     }
 
     public function testExternalLinkUsesNameWhenNoTextIsGiven(): void

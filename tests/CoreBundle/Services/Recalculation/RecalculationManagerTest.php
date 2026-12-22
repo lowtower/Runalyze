@@ -26,6 +26,7 @@ use Runalyze\Bundle\CoreBundle\Services\Recalculation\Task\VO2maxShapeCalculatio
 use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
 use Runalyze\Parameter\Application\Timezone;
 use Runalyze\Tests\Fake\FakeTranslator;
+use RuntimeException;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Security\Core\Authentication\Token\PreAuthenticatedToken;
@@ -68,6 +69,32 @@ final class RecalculationManagerTest extends TestCase
             $this->getRaceResultRepositoryStub(),
             $this->clock
         );
+    }
+
+    public function testFailedAndAbandonedTasksDoNotReachTheNextMessage(): void
+    {
+        $repository = $this->createMock(TrainingRepository::class);
+        $repository->expects($this->once())->method('getStartTime')->willThrowException(new RuntimeException('Read failed'));
+        $manager = new RecalculationManager(
+            $this->ConfigurationManager,
+            $this->ConfigurationUpdater,
+            $repository,
+            $this->getRaceResultRepositoryStub(),
+            $this->clock
+        );
+        $manager->scheduleStartTimeCalculation($this->Account);
+        try {
+            $manager->runScheduledTasks();
+            $this->fail('A failed query must propagate to the worker.');
+        } catch (RuntimeException $exception) {
+            $this->assertSame('Read failed', $exception->getMessage());
+        }
+
+        $this->assertSame(0, $manager->getNumberOfScheduledTasksFor($this->Account));
+        $manager->scheduleStartTimeCalculation($this->Account);
+        $manager->reset();
+        $manager->runScheduledTasks();
+        $this->assertSame(0, $manager->getNumberOfScheduledTasksFor($this->Account));
     }
 
     public function testNoScheduledTasks(): void

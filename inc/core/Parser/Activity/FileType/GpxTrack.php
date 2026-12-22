@@ -16,10 +16,7 @@ class GpxTrack extends AbstractSingleParser
 
     protected \SimpleXMLElement $Xml;
 
-    /**
-     * @var int
-     */
-    protected $LastTimestamp = 0;
+    protected int $LastTimestamp = 0;
 
     /**
      * @var SimpleXMLElement
@@ -34,7 +31,7 @@ class GpxTrack extends AbstractSingleParser
     /**
      * @var int [s] gaps larger than this value will be recognized as pause if activated
      */
-    protected $LimitForPauses = 0;
+    protected int $LimitForPauses = 0;
 
     /**
      * @var bool
@@ -44,7 +41,7 @@ class GpxTrack extends AbstractSingleParser
     /**
      * @var int [s]
      */
-    protected $PauseDuration = 0;
+    protected int $PauseDuration = 0;
 
     /**
      * @var int|null [bpm]
@@ -60,7 +57,7 @@ class GpxTrack extends AbstractSingleParser
         $this->Xml = $track;
     }
 
-    protected function checkThatActivityXmlIsValid(SimpleXMLElement $track)
+    protected function checkThatActivityXmlIsValid(SimpleXMLElement $track): void
     {
         if (! property_exists($track, 'trkseg')) {
             throw new UnsupportedFileException('Given XML object does not contain any track. &lt;trkseg&gt;-tag could not be located.');
@@ -87,7 +84,7 @@ class GpxTrack extends AbstractSingleParser
         $this->parseTrack();
     }
 
-    protected function parseGeneralValues()
+    protected function parseGeneralValues(): void
     {
         $this->Container->Metadata->setTimestampAndTimezoneOffsetWithUtcFixFrom((string) $this->Xml->trkseg->trkpt[0]->time);
 
@@ -96,7 +93,7 @@ class GpxTrack extends AbstractSingleParser
         }
     }
 
-    protected function guessLimitForPauses()
+    protected function guessLimitForPauses(): void
     {
         $totalPoints = 0;
         $totalTime = 0;
@@ -111,7 +108,7 @@ class GpxTrack extends AbstractSingleParser
         $this->LimitForPauses = (int) round(self::$PAUSE_FACTOR_FROM_AVERAGE_INTERVAL * $totalTime / $totalPoints);
     }
 
-    protected function parseTrack()
+    protected function parseTrack(): void
     {
         $i = 0;
         $j = 0;
@@ -136,18 +133,18 @@ class GpxTrack extends AbstractSingleParser
         $this->parseSpoQExtension();
     }
 
-    protected function parseTrackPoint(SimpleXMLElement $point)
+    protected function parseTrackPoint(SimpleXMLElement $point): void
     {
-        if ($this->LastTimestamp == 0) {
-            $this->LastTimestamp = strtotime((string) $point->time);
+        if ($this->LastTimestamp === 0) {
+            $this->LastTimestamp = (int) strtotime((string) $point->time);
         }
 
         if (! empty($point['lat'])) {
             $lat = round((float) $point['lat'], 7);
             $lon = round((float) $point['lon'], 7);
         } elseif ($this->Container->ContinuousData->Latitude !== []) {
-            $lat = end($this->Container->ContinuousData->Latitude);
-            $lon = end($this->Container->ContinuousData->Longitude);
+            $lat = array_last($this->Container->ContinuousData->Latitude);
+            $lon = array_last($this->Container->ContinuousData->Longitude);
         } else {
             return;
         }
@@ -156,7 +153,7 @@ class GpxTrack extends AbstractSingleParser
 
         if ($this->LookForPauses && $this->LimitForPauses > 0 && ($newTime - end($this->Container->ContinuousData->Time)) > $this->LimitForPauses) {
             $this->WasPaused = true;
-            $this->PauseDuration += $newTime - end($this->Container->ContinuousData->Time);
+            $this->PauseDuration += (int) ($newTime - end($this->Container->ContinuousData->Time));
 
             return;
         }
@@ -172,7 +169,7 @@ class GpxTrack extends AbstractSingleParser
             $num = count($this->Container->ContinuousData->Time);
 
             if ($num >= 2) {
-                $pause = new Pause($this->Container->ContinuousData->Time[$num - 2], $this->PauseDuration);
+                $pause = new Pause((int) $this->Container->ContinuousData->Time[$num - 2], $this->PauseDuration);
 
                 if ($this->Container->ContinuousData->HeartRate !== []) {
                     $pause->setHeartRateDetails($this->Container->ContinuousData->HeartRate[$num - 2], $this->Container->ContinuousData->HeartRate[$num - 1]);
@@ -188,7 +185,7 @@ class GpxTrack extends AbstractSingleParser
 
     private function getTimeOfPoint(SimpleXMLElement $point): int|float
     {
-        $newTimestamp = strtotime((string) $point->time);
+        $newTimestamp = (int) strtotime((string) $point->time);
         $timeToAdd = $newTimestamp - $this->LastTimestamp;
         $this->LastTimestamp = $newTimestamp;
 
@@ -219,7 +216,7 @@ class GpxTrack extends AbstractSingleParser
         $altitude = null;
 
         if (isset($point->extensions)) {
-            foreach ($this->getExtensionNodesOf($point->extensions[0]) as $extensionNode) {
+            foreach ($this->getExtensionNodesOf($point->extensions) as $extensionNode) {
                 if ($extensionNode instanceof SimpleXMLElement) {
                     if (isset($extensionNode->hr)) {
                         $bpm = (int) $extensionNode->hr;
@@ -282,7 +279,7 @@ class GpxTrack extends AbstractSingleParser
         return $childNodes;
     }
 
-    protected function parseSpoQExtension()
+    protected function parseSpoQExtension(): void
     {
         if ($this->ExtensionXml !== null && $this->ExtensionXml->children('st', true)->count() > 0) {
             $activity = $this->ExtensionXml->children('st', true)

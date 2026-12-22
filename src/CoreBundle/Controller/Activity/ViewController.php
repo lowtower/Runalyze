@@ -15,6 +15,7 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\VO2maxCalculationDetailsDecora
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TerrainChartFactory;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Common\AccountRelatedEntityInterface;
+use Runalyze\Bundle\CoreBundle\Entity\Route as RouteEntity;
 use Runalyze\Bundle\CoreBundle\Entity\Trackdata;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Repository\TrackdataRepository;
@@ -35,6 +36,8 @@ use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Throwable;
 
@@ -72,9 +75,9 @@ class ViewController extends AbstractController
     /**
      * @throws NotFoundHttpException
      */
-    protected function checkThatEntityBelongsToActivity(AccountRelatedEntityInterface $entity, ?Account $account = null): void
+    protected function checkThatEntityBelongsToActivity(AccountRelatedEntityInterface $entity, Account $account): void
     {
-        if ($entity->getAccount()->getId() != $account->getId()) {
+        if ($entity->getAccount()?->getId() !== $account->getId()) {
             throw $this->createNotFoundException();
         }
     }
@@ -87,10 +90,9 @@ class ViewController extends AbstractController
     #[Route(path: '/activity/{id}', name: 'ActivityShow', requirements: [
         'id' => '\d+',
     ], methods: ['GET'])]
-    public function displayAction(Request $request, int $id, ActivityShareMenu $shareMenu, AgeGradeLookup $ageGradeLookup, ?Account $account = null): Response
+    #[IsGranted('ROLE_USER')]
+    public function displayAction(Request $request, int $id, ActivityShareMenu $shareMenu, AgeGradeLookup $ageGradeLookup, #[CurrentUser] Account $account): Response
     {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-
         if (in_array($request->query->get('action'), ['changePrivacy', 'delete'], true)) {
             throw new BadRequestHttpException('Use the dedicated activity write endpoint.');
         }
@@ -111,7 +113,7 @@ class ViewController extends AbstractController
         if (! $request->query->get('silent')) {
             $owner = $activity->getAccount();
             $referenceYear = (int) $activity->getDateTime()->format('Y');
-            $context = $this->getPresentationContext($activity->getId(), $owner, $ageGradeLookup->getLookup($owner, $referenceYear), $referenceYear);
+            $context = $this->getPresentationContext($activity->requireId(), $owner, $ageGradeLookup->getLookup($owner, $referenceYear), $referenceYear);
             $repository = $this->trainingRepository;
             $view = new TrainingView(
                 $context,
@@ -137,10 +139,9 @@ class ViewController extends AbstractController
     #[Route(path: '/activity/{id}/privacy', name: 'activity-privacy', requirements: [
         'id' => '\d+',
     ], methods: ['POST'])]
-    public function changePrivacyAction(Request $request, int $id, ?Account $account = null): Response
+    #[IsGranted('ROLE_USER')]
+    public function changePrivacyAction(Request $request, int $id, #[CurrentUser] Account $account): Response
     {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-
         if (! $this->isCsrfTokenValid('activity-privacy', $request->request->getString('_token'))) {
             throw $this->createAccessDeniedException('Invalid CSRF token.');
         }
@@ -163,10 +164,9 @@ class ViewController extends AbstractController
      * @throws NotFoundHttpException
      */
     #[Route(path: '/activity/{id}/vo2max-info', methods: ['GET'])]
-    public function vo2maxInfoAction(int $id, ?Account $account = null): Response
+    #[IsGranted('ROLE_USER')]
+    public function vo2maxInfoAction(int $id, #[CurrentUser] Account $account): Response
     {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-
         $activity = $this->getTraining($id);
 
         if (! $activity instanceof Training) {
@@ -192,10 +192,9 @@ class ViewController extends AbstractController
     #[Route(path: '/activity/{id}/splits-info', requirements: [
         'id' => '\d+',
     ], methods: ['GET', 'POST'])]
-    public function splitsInfoAction(int $id, Request $request, ?Account $account = null): Response
+    #[IsGranted('ROLE_USER')]
+    public function splitsInfoAction(int $id, Request $request, #[CurrentUser] Account $account): Response
     {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-
         $context = $this->getPresentationContext($id, $account);
 
         if (! $context->hasTrackdata()) {
@@ -221,10 +220,9 @@ class ViewController extends AbstractController
     #[Route(path: '/activity/{id}/elevation-info', requirements: [
         'id' => '\d+',
     ], methods: ['GET'])]
-    public function elevationInfoAction(int $id, Request $request, TerrainChartFactory $terrainCharts, ElevationInfoPresenter $presenter, ?Account $account = null): Response
+    #[IsGranted('ROLE_USER')]
+    public function elevationInfoAction(int $id, Request $request, TerrainChartFactory $terrainCharts, ElevationInfoPresenter $presenter, #[CurrentUser] Account $account): Response
     {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-
         if ($request->query->get('use-calculated-value') == 'true') {
             $activity = $this->getTraining($id);
 
@@ -264,10 +262,9 @@ class ViewController extends AbstractController
     #[Route(path: '/activity/{id}/time-series-info', name: 'activity-tool-time-series-info', requirements: [
         'id' => '\d+',
     ], methods: ['GET'])]
-    public function timeSeriesInfoAction(int $id, ?Account $account = null): Response
+    #[IsGranted('ROLE_USER')]
+    public function timeSeriesInfoAction(int $id, #[CurrentUser] Account $account): Response
     {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-
         $trackdata = $this->trackdataRepository
             ->findForActivity($id, $account);
 
@@ -278,7 +275,7 @@ class ViewController extends AbstractController
         $trackdataModel = $trackdata->getLegacyModel();
         $paceUnit = PaceEnum::get(
             $this->trainingRepository
-                ->getSpeedUnitFor($id, $account->getId())
+                ->getSpeedUnitFor($id, $account->requireId())
         );
 
         $statistics = new TimeSeriesStatistics($trackdataModel);
@@ -294,10 +291,9 @@ class ViewController extends AbstractController
     #[Route(path: '/activity/{id}/sub-segments-info', name: 'activity-tool-sub-segments-info', requirements: [
         'id' => '\d+',
     ], methods: ['GET'])]
-    public function subSegmentInfoAction(int $id, ?Account $account = null): Response
+    #[IsGranted('ROLE_USER')]
+    public function subSegmentInfoAction(int $id, #[CurrentUser] Account $account): Response
     {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-
         $trackdata = $this->trackdataRepository
             ->findForActivity($id, $account);
 
@@ -308,7 +304,7 @@ class ViewController extends AbstractController
         $trackdataModel = $trackdata->getLegacyModel();
         $paceUnit = PaceEnum::get(
             $this->trainingRepository
-                ->getSpeedUnitFor($id, $account->getId())
+                ->getSpeedUnitFor($id, $account->requireId())
         );
 
         $statistics = new BestSubSegmentsStatistics($trackdataModel);
@@ -330,7 +326,7 @@ class ViewController extends AbstractController
     #[Route(path: '/activity/{id}/climb-score', name: 'activity-tool-climb-score', requirements: [
         'id' => '\d+',
     ], methods: ['GET'])]
-    public function climbScoreAction(int $id, ?Account $account = null): Response
+    public function climbScoreAction(int $id, #[CurrentUser] ?Account $account = null): Response
     {
         $activity = $this->getTraining($id);
 
@@ -352,32 +348,15 @@ class ViewController extends AbstractController
             return $this->render('activity/tool/not_possible.html.twig');
         }
 
-        if (
-            $activity->hasRoute() && $activity->getRoute()
-                ->getElevationsCorrected() !== null
-            && $activity->hasTrackdata() && $activity->getTrackdata()
-                ->getDistance() !== null
-        ) {
-            $numDistance = count($activity->getTrackdata()->getDistance());
-            $numElevations = count($activity->getRoute()->getElevationsCorrected());
+        $route = $activity->getRoute();
+        $elevations = $route?->getElevationsCorrected();
+        $distances = $activity->getTrackdata()?->getDistance();
 
-            if ($numElevations > $numDistance) {
-                $activity->getRoute()
-                    ->setElevationsCorrected(array_slice($activity->getRoute()->getElevationsCorrected(), 0, $numDistance));
-            }
-        }
-
-        if ($activity->getRoute()->getElevationsCorrected() !== null && $activity->getTrackdata()->getDistance() !== null) {
-            $activity->getRoute()
-                ->setElevationsCorrected(new StepwiseElevationProfileFixer(
-                    5,
-                    StepwiseElevationProfileFixer::METHOD_VARIABLE_GROUP_SIZE
-                )->fixStepwiseElevations(
-                    $activity->getRoute()
-                        ->getElevationsCorrected(),
-                    $activity->getTrackdata()
-                        ->getDistance()
-                ));
+        if ($route instanceof RouteEntity && $elevations !== null && $distances !== null) {
+            $route->setElevationsCorrected(
+                new StepwiseElevationProfileFixer(5, StepwiseElevationProfileFixer::METHOD_VARIABLE_GROUP_SIZE)
+                    ->fixStepwiseElevations(array_slice($elevations, 0, count($distances)), $distances)
+            );
         }
 
         return $this->render('activity/tool/climb_score.html.twig', [

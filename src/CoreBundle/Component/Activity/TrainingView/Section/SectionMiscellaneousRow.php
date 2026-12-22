@@ -282,7 +282,8 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
             if (! $WeatherObject->temperature()->isEmpty() && ! $WeatherObject->humidity()->isUnknown()) {
                 $heatIndexObject = $this->Context->dataview()
                     ->heatIndex();
-                $HeatIndex = new BoxedValue(Helper::Unknown(round($heatIndexObject->value(), 1), '-'), $heatIndexObject->unit(), $heatIndexObject->label(), $heatIndexObject->getIcon());
+                $heatIndexValue = $heatIndexObject->value();
+                $HeatIndex = new BoxedValue($heatIndexValue === null ? '-' : Helper::Unknown(round($heatIndexValue, 1), '-'), $heatIndexObject->unit(), $heatIndexObject->label(), $heatIndexObject->getIcon());
                 $HeatIndex->defineAsFloatingBlock('w50');
                 $this->BoxedValues[] = $HeatIndex;
             }
@@ -409,19 +410,25 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
         $raceResult = $this->Context->raceResult();
         $lookup = $this->Context->ageGradeLookup();
         $ageGradeItem = null;
+        $officialDistance = $raceResult->officialDistance();
 
         if ($lookup instanceof Lookup
             && $this->Context->sport()->getInternalProfileEnum() === SportProfile::RUNNING
-            && $raceResult->officialDistance() >= $lookup->getMinimalDistance()
+            && $officialDistance >= $lookup->getMinimalDistance()
             && $raceResult->officialTime() >= 1
         ) {
-            $ageGrade = $lookup->getAgeGrade($raceResult->officialDistance(), (int) $raceResult->officialTime(), $this->Context->ageGradeYearsAgo());
+            $ageGrade = $lookup->getAgeGrade($officialDistance, (int) $raceResult->officialTime(), $this->Context->ageGradeYearsAgo());
             $ageGradeIcon = new View\Icon('fa-info-circle');
-            $ageGradeIcon->setTooltip(
-                $this->translator->trans('Age standard') . ': ' . Duration::format($ageGrade->getAgeStandard()) . ', '
-                . $this->translator->trans('Open standard') . ': ' . Duration::format($ageGrade->getOpenStandard()) . '<br>'
-                . '<small><em>' . sprintf($this->translator->trans('via tables by %s'), 'Alan Jones / WMA / USATF') . '</em></small>'
-            );
+            $ageStandard = $ageGrade->getAgeStandard();
+            $openStandard = $ageGrade->getOpenStandard();
+
+            if ($ageStandard !== null && $openStandard !== null) {
+                $ageGradeIcon->setTooltip(
+                    $this->translator->trans('Age standard') . ': ' . Duration::format($ageStandard) . ', '
+                    . $this->translator->trans('Open standard') . ': ' . Duration::format($openStandard) . '<br>'
+                    . '<small><em>' . sprintf($this->translator->trans('via tables by %s'), 'Alan Jones / WMA / USATF') . '</em></small>'
+                );
+            }
 
             $ageGradeItem = [
                 'label' => $this->translator->trans('Age grade'),

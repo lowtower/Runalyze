@@ -70,13 +70,14 @@ abstract class AbstractDistribution
 
     /**
      * Histogram data
+     * @return array<int|string, float|int>
      */
     abstract public function histogram(): array;
 
     /**
      * @param float[] $quantiles
      */
-    public function calculateStatistic(array $quantiles = [])
+    public function calculateStatistic(array $quantiles = []): void
     {
         $this->calculateStatisticByHistogram($quantiles);
     }
@@ -99,22 +100,29 @@ abstract class AbstractDistribution
         $this->calculateQuantilesAndVariance($sortedData, $quantiles);
     }
 
-    private function calculateMinAndMax(array $sortedData)
+    /**
+     * @param array<int|string, float|int> $sortedData
+     */
+    private function calculateMinAndMax(array $sortedData): void
     {
         $keys = array_keys($sortedData);
 
-        $this->setStatistic(self::MIN, $keys[0]);
-        $this->setStatistic(self::MAX, end($keys));
+        $this->setStatistic(self::MIN, (float) $keys[0]);
+        $this->setStatistic(self::MAX, (float) end($keys));
     }
 
-    private function calculateMeanAndMode(array $sortedData)
+    /**
+     * @param array<int|string, float|int> $sortedData
+     */
+    private function calculateMeanAndMode(array $sortedData): void
     {
         $sum = 0;
         $num = 0;
         $maxCount = 0;
-        $mode = 0;
+        $mode = 0.0;
 
         foreach ($sortedData as $value => $count) {
+            $value = (float) $value;
             $sum += $value * $count;
             $num += $count;
 
@@ -132,8 +140,9 @@ abstract class AbstractDistribution
 
     /**
      * @param float[] $quantiles
+     * @param array<int|string, float|int> $sortedData
      */
-    private function calculateQuantilesAndVariance(array $sortedData, array $quantiles)
+    private function calculateQuantilesAndVariance(array $sortedData, array $quantiles): void
     {
         ksort($quantiles);
 
@@ -144,14 +153,15 @@ abstract class AbstractDistribution
         $desiredMedianIndex = $num / 2;
 
         $mean = $this->Statistic[self::MEAN];
-        $median = false;
-        $var = 0;
+        $median = null;
+        $var = 0.0;
 
         foreach ($sortedData as $value => $count) {
+            $value = (float) $value;
             $var += $count * ($value - $mean) * ($value - $mean);
             $currentQuantilesIndex += $count;
 
-            if ($median === false && $currentQuantilesIndex >= $desiredMedianIndex) {
+            if ($median === null && $currentQuantilesIndex >= $desiredMedianIndex) {
                 $median = $value;
             }
 
@@ -163,7 +173,7 @@ abstract class AbstractDistribution
             }
         }
 
-        $this->setStatistic(self::MEDIAN, $median);
+        $this->setStatistic(self::MEDIAN, (float) $median);
         $this->setStatistic(self::VARIANCE, $var / $this->Statistic[self::NUM]);
     }
 

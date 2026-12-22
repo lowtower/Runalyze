@@ -32,12 +32,12 @@ class Linear implements UnitInterface, FormattableUnitInterface
         return $this->Appendix;
     }
 
-    public function toBaseUnit($valueInThisUnit): mixed
+    public function toBaseUnit(mixed $valueInThisUnit): mixed
     {
         return call_user_func($this->TransformationToBaseUnit, $valueInThisUnit);
     }
 
-    public function fromBaseUnit($valueInBaseUnit): mixed
+    public function fromBaseUnit(mixed $valueInBaseUnit): mixed
     {
         return call_user_func($this->TransformationFromBaseUnit, $valueInBaseUnit);
     }

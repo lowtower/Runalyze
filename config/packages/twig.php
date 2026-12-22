@@ -40,7 +40,6 @@ return static function (ContainerConfigurator $containerConfigurator, ContainerB
             'weather_proxy' => '%app.weather_proxy%',
             'openweathermap_api_key' => '%app.openweathermap_api_key%',
             'meteostatnet_api_key' => '%app.meteostatnet_api_key%',
-            'darksky_api_key' => '%app.darksky_api_key%',
             'nokia_here_appid' => '%app.nokia_here_appid%',
             'nokia_here_token' => '%app.nokia_here_token%',
             'thunderforest_api_key' => '%app.thunderforest_api_key%',

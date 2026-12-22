@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Runalyze\Bundle\CoreBundle\Controller\My;
 
 use Doctrine\DBAL\Connection;
@@ -11,11 +13,14 @@ use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 class SearchController extends AbstractController
@@ -25,22 +30,21 @@ class SearchController extends AbstractController
         private readonly Connection $searchConnection,
         #[Autowire(param: 'app.database_prefix')]
         private readonly string $databasePrefix,
-        private readonly TranslatorInterface $translator
+        private readonly TranslatorInterface $translator,
+        private readonly ClockInterface $clock
     ) {}
 
     #[Route(path: '/my/search', name: 'my-search', methods: ['GET', 'POST'])]
+    #[IsGranted('ROLE_USER')]
     public function searchAction(
         Request $request,
         SharedActivityUrlGenerator $sharedActivityUrls,
         SearchFormOptions $searchFormOptions,
         TrainingRepository $trainingRepository,
-        ?Account $account = null
+        #[CurrentUser]
+        Account $account
     ): RedirectResponse|Response {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-        $accountId = $account?->getId();
-        if ($accountId === null) {
-            throw $this->createAccessDeniedException();
-        }
+        $accountId = $account->requireId();
 
         $configuration = $this->configurationManager->getList($account);
 
@@ -54,7 +58,8 @@ class SearchController extends AbstractController
 
         $showResults = $filters !== [];
         $page = $showResults ? (int) ($request->query->get('page') ?? $request->request->get('page') ?? 0) : 0;
-        $searchResults = new SearchResults($this->searchConnection, $configuration, $accountId, $this->databasePrefix, $filters, $this->translator, $page, $showResults);
+        $now = $this->clock->now()->getTimestamp();
+        $searchResults = new SearchResults($this->searchConnection, $configuration, $accountId, $this->databasePrefix, $filters, $this->translator, $now, $page, $showResults);
 
         if ($showResults && $searchResults->multiEditorRequested()) {
             return $this->redirectToRoute('multi-editor', [
@@ -64,8 +69,8 @@ class SearchController extends AbstractController
 
         $showForm = ! $showResults || $legacyLink;
         if ($showForm) {
-            $filters['date-from'] ??= date('d.m.Y', $trainingRepository->getStartTime($account) ?? time());
-            $filters['date-to'] ??= date('d.m.Y');
+            $filters['date-from'] ??= date('d.m.Y', $trainingRepository->getStartTime($account) ?? $now);
+            $filters['date-to'] ??= date('d.m.Y', $now);
         }
 
         return $this->render('my/search.html.twig', [

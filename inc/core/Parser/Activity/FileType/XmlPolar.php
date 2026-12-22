@@ -23,7 +23,7 @@ class XmlPolar extends AbstractMultipleParser implements FileContentAwareParserI
         }
     }
 
-    protected function parseSingleExercise(SimpleXMLElement $exercise)
+    protected function parseSingleExercise(SimpleXMLElement $exercise): void
     {
         $activityParser = new XmlPolarExercise($exercise);
         $activityParser->setLogger($this->logger);
@@ -32,7 +32,7 @@ class XmlPolar extends AbstractMultipleParser implements FileContentAwareParserI
         $this->Container[] = $activityParser->getActivityDataContainer();
     }
 
-    protected function checkThatXmlIsValid()
+    protected function checkThatXmlIsValid(): void
     {
         if (! property_exists($this->Xml, 'calendar-items')) {
             throw new UnsupportedFileException('Given XML object is not from Polar. &lt;calendar-items&gt;-tag could not be located.');

@@ -26,6 +26,7 @@ use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCa
 use Runalyze\Model\Account\UserRole;
 use Runalyze\Profile\Sport\SportProfile;
 use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\DomCrawler\Form;
 use Symfony\Component\Mime\Email;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
@@ -42,6 +43,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
     {
         parent::setUp();
 
+        self::getContainer()->get('app.cache.registration')->clear();
         $this->Account = $this->registerUniqueAccount();
     }
 
@@ -468,18 +470,22 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertCount(0, $page->filter('form[name="registration"]'));
     }
 
-    private function submitRegistration(): Account
+    private function registrationForm(): Form
     {
         $page = $this->Client->request('GET', '/en/register');
-        $form = $page->filter('form[name="registration"]')->form([
+
+        return $page->filter('form[name="registration"]')->form([
             'registration[username]' => 'new_runner',
             'registration[mail]' => 'new_runner@example.test',
             'registration[plainPassword]' => self::KNOWN_PASSWORD,
             'registration[termsAccepted]' => true,
             'registration[textTimezone]' => 'Europe/Berlin',
         ]);
+    }
 
-        $this->Client->submit($form);
+    private function submitRegistration(): Account
+    {
+        $this->Client->submit($this->registrationForm());
 
         $this->assertStatusCode(200, $this->Client);
         $this->getEntityManager()->clear();
@@ -492,6 +498,49 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertSame($account->getRegisterdate(), $account->getLastAction());
 
         return $account;
+    }
+
+    public function testRegistrationRateLimitRejectsPostsAcrossLocalesWithoutCreatingAnAccount(): void
+    {
+        $this->Client->setServerParameter('REMOTE_ADDR', '198.51.100.40');
+
+        for ($attempt = 0; $attempt < 10; ++$attempt) {
+            $locale = $attempt % 2 === 0 ? 'en' : 'de';
+            $this->Client->request(
+                'POST',
+                '/' . $locale . '/register',
+                [
+                    'registration' => [
+                        'username' => 'invalid_registration',
+                        'mail' => 'invalid_registration@example.test',
+                        'plainPassword' => self::KNOWN_PASSWORD,
+                        'textTimezone' => 'Europe/Berlin',
+                    ],
+                ],
+                [],
+                [
+                    'HTTP_X_FORWARDED_FOR' => '203.0.113.' . ($attempt + 1),
+                ]
+            );
+            $this->assertStatusCode(200, $this->Client);
+            $this->assertEmailCount(0);
+        }
+
+        $form = $this->registrationForm();
+        $this->assertStatusCode(200, $this->Client);
+        $this->Client->submit($form);
+        $this->assertStatusCode(429, $this->Client);
+        $this->assertGreaterThan(0, (int) $this->Client->getResponse()->headers->get('Retry-After'));
+        $this->assertEmailCount(0);
+        $this->getEntityManager()->clear();
+        $this->assertNull($this->getEntityManager()->getRepository(Account::class)->findOneBy([
+            'username' => 'new_runner',
+        ]));
+
+        $this->Client->setServerParameter('REMOTE_ADDR', '198.51.100.41');
+        $account = $this->submitRegistration();
+        $this->assertFalse($account->isEnabled());
+        $this->assertEmailCount(1);
     }
 
     public function testRegistrationSendsActivationLinkForTheNewAccount(): void
@@ -601,7 +650,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertInstanceOf(Sport::class, $sport);
 
         $training = new Training()
-            ->setTime(mktime(12, 0, 0, 6, 1, 2025))
+            ->setTime(new DateTimeImmutable('2025-06-01 12:00')->getTimestamp())
             ->setS(3600)
             ->setDistance(10.0)
             ->setSport($sport)
@@ -1690,5 +1739,13 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
 
             $this->getEntityManager()->flush();
         }
+    }
+
+    public function testSwitchUserRequiresLogin(): void
+    {
+        $this->Client->request('GET', '/dashboard?_switch_user=' . $this->Account->getUsername());
+
+        $this->assertStatusCode(302, $this->Client);
+        $this->assertSame('http://localhost/en/login', $this->Client->getResponse()->headers->get('Location'));
     }
 }

@@ -162,15 +162,15 @@ class DataBrowserView
         $now = new LocalTime($this->localNow);
 
         if ($this->isShared) {
-            $this->TimestampStart = is_numeric($start) ? (int) $start : $now->monthStart();
-            $this->TimestampEnd = is_numeric($end) ? (int) $end : $now->monthEnd();
+            $this->TimestampStart = is_numeric($start) ? (int) $start : $now->startOfMonth()->getTimestamp();
+            $this->TimestampEnd = is_numeric($end) ? (int) $end : $now->endOfMonth()->getTimestamp();
         } elseif (! is_numeric($start) || ! is_numeric($end)) {
             if ($this->browserConfiguration->showMonth()) {
-                $this->TimestampStart = $now->monthStart();
-                $this->TimestampEnd = $now->monthEnd();
+                $this->TimestampStart = $now->startOfMonth()->getTimestamp();
+                $this->TimestampEnd = $now->endOfMonth()->getTimestamp();
             } else {
-                $this->TimestampStart = $now->weekstart(weekStart: $this->weekStart);
-                $this->TimestampEnd = $now->weekend(weekStart: $this->weekStart);
+                $this->TimestampStart = $now->startOfWeek($this->weekStart)->getTimestamp();
+                $this->TimestampEnd = $now->endOfWeek($this->weekStart)->getTimestamp();
             }
         } else {
             $this->TimestampStart = (int) $start;
@@ -286,7 +286,7 @@ class DataBrowserView
 
         foreach ($this->Days as $i => $day) {
             $trClass = '';
-            $week = $this->getWeekStart()->phpWeek($day['date'], true);
+            $week = $this->getWeekStart()->phpWeek($day['date']);
             $month = (int) LocalTime::date('n', $day['date']);
 
             if ($i > 0 && $week != $currentWeek) {
@@ -351,7 +351,7 @@ class DataBrowserView
             $num = (int) ($data['num'] ?? 0);
 
             $summaryRows[] = [
-                'label_html' => '<small>' . $num . 'x</small> ' . $Sport->name(),
+                'label_html' => '<small>' . $num . 'x</small> ' . htmlspecialchars($Sport->name()),
                 'cells_html' => $Table->codeForColumns($Context, [Keys::SPORT]),
             ];
         }
@@ -459,7 +459,7 @@ class DataBrowserView
 
         return $this->navigationLinker->monthLink(Time::month($this->translator, $timeForLinks->format('m')), $timestampForLinks, $this->SportId) . ', '
             . $this->navigationLinker->yearLink($timeForLinks->format('Y'), $timestampForLinks, $this->SportId) . ', '
-            . $this->navigationLinker->weekLink($this->getWeekStart()->phpWeek($timestampForLinks, true) . '. ' . $this->translator->trans('week'), $timestampForLinks, false, $this->SportId);
+            . $this->navigationLinker->weekLink($this->getWeekStart()->phpWeek($timestampForLinks) . '. ' . $this->translator->trans('week'), $timestampForLinks, false, $this->SportId);
     }
 
     private function getWeekStart(): WeekStart
@@ -609,7 +609,7 @@ class DataBrowserView
         if ($active) {
             // if this sport is currently selected/active - the link is used for de-selection
             return $this->navigationLinker->link(
-                '<i class="fa fa-fw ' . $icon . '" style="' . $style . ' color: black; font-weight:bolder; font-size: 16px; vertical-align: -2px;"></i>',
+                '<i class="fa fa-fw ' . htmlspecialchars($icon) . '" style="' . $style . ' color: black; font-weight:bolder; font-size: 16px; vertical-align: -2px;"></i>',
                 $this->TimestampStart,
                 $this->TimestampEnd,
                 $name,
@@ -618,7 +618,7 @@ class DataBrowserView
         }
 
         return $this->navigationLinker->link(
-            '<i class="fa fa-lg fa-fw ' . $icon . '" style="' . $style . '"></i>',
+            '<i class="fa fa-lg fa-fw ' . htmlspecialchars($icon) . '" style="' . $style . '"></i>',
             $this->TimestampStart,
             $this->TimestampEnd,
             $name,

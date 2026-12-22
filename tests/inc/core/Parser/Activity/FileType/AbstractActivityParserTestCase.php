@@ -15,11 +15,22 @@ use Runalyze\Parser\Common\FileTypeConverterInterface;
 abstract class AbstractActivityParserTestCase extends \PHPUnit\Framework\TestCase
 {
     /**
-     * @var null|ActivityDataContainer|ActivityDataContainer[]
+     * @var list<ActivityDataContainer>
      */
-    protected $Container;
+    protected array $Containers = [];
 
-    protected int $NumberOfActivities = 0;
+    /**
+     * The only parsed activity; fails the test if there is not exactly one.
+     */
+    protected ActivityDataContainer $Container {
+        get {
+            if (count($this->Containers) !== 1) {
+                self::fail(sprintf('Expected exactly one parsed activity, got %d.', count($this->Containers)));
+            }
+
+            return $this->Containers[0];
+        }
+    }
 
     /**
      * @var string[]
@@ -42,44 +53,15 @@ abstract class AbstractActivityParserTestCase extends \PHPUnit\Framework\TestCas
 
     /**
      * @param string $file file path relative to 'testfiles/'
-     * @param string[] $expectedOutputFiles
+     * @param string $expectedOutputFile file path relative to 'testfiles/'
      */
-    protected function convertAndParseFile(FileTypeConverterInterface $converter, FileContentAwareParserInterface $parser, string $file, array $expectedOutputFiles, bool $completeAfterwards = true): void
+    protected function convertAndParseFile(FileTypeConverterInterface $converter, FileContentAwareParserInterface $parser, string $file, string $expectedOutputFile, bool $completeAfterwards = true): void
     {
-        $outputFile = $converter->convertFile($this->pathToTestFiles() . $file);
+        $this->FilesToClear = (array) $converter->convertFile($this->pathToTestFiles() . $file);
 
-        if (! is_array($outputFile)) {
-            $outputFile = [$outputFile];
-        }
+        $this->assertSame([$this->pathToTestFiles() . $expectedOutputFile], $this->FilesToClear);
 
-        $this->FilesToClear = $outputFile;
-        $path = $this->pathToTestFiles();
-        $outputFile = array_map(fn (string $file): string => str_replace($path, '', $file), $outputFile);
-
-        $this->assertEquals($expectedOutputFiles, $outputFile);
-
-        $this->parseFiles($parser, $outputFile, $completeAfterwards);
-    }
-
-    /**
-     * @param string[] $files
-     */
-    protected function parseFiles(FileContentAwareParserInterface $parser, array $files, bool $completeAfterwards = true): void
-    {
-        $tmpContainer = [];
-
-        foreach ($files as $currentFile) {
-            $this->parseFile($parser, $currentFile, $completeAfterwards);
-
-            if (! is_array($this->Container)) {
-                $tmpContainer[] = $this->Container;
-            } else {
-                $tmpContainer += $this->Container;
-            }
-        }
-
-        $this->NumberOfActivities = count($tmpContainer);
-        $this->Container = $this->NumberOfActivities === 1 ? $tmpContainer[0] : $tmpContainer;
+        $this->parseFile($parser, $expectedOutputFile, $completeAfterwards);
     }
 
     /**
@@ -87,7 +69,11 @@ abstract class AbstractActivityParserTestCase extends \PHPUnit\Framework\TestCas
      */
     protected function parseFile(FileContentAwareParserInterface $parser, string $file, bool $completeAfterwards = true): void
     {
-        $this->parseFileContent($parser, file_get_contents($this->pathToTestFiles() . $file), $completeAfterwards);
+        $fileContent = file_get_contents($this->pathToTestFiles() . $file);
+
+        $this->assertIsString($fileContent);
+
+        $this->parseFileContent($parser, $fileContent, $completeAfterwards);
     }
 
     protected function parseFileContent(FileContentAwareParserInterface $parser, string $fileContent, bool $completeAfterwards = true): void
@@ -101,27 +87,24 @@ abstract class AbstractActivityParserTestCase extends \PHPUnit\Framework\TestCas
     protected function setContainerFrom(ParserInterface $parser, bool $completeAfterwards = true, bool $runFilter = true): void
     {
         $filterCollection = new DefaultFilterCollection();
-        $this->NumberOfActivities = $parser->getNumberOfActivities();
-        $this->Container = [];
+        $this->Containers = [];
 
-        for ($i = 0; $i < $this->NumberOfActivities; ++$i) {
-            $this->Container[] = $parser->getActivityDataContainer($i);
+        for ($i = 0, $numberOfActivities = $parser->getNumberOfActivities(); $i < $numberOfActivities; ++$i) {
+            $container = $parser->getActivityDataContainer($i);
 
             if ($completeAfterwards) {
-                $this->Container[$i]->completeContinuousData();
+                $container->completeContinuousData();
             }
 
             if ($runFilter) {
-                $this->Container[$i]->filterActivityData($filterCollection);
+                $container->filterActivityData($filterCollection);
             }
 
             if ($completeAfterwards) {
-                $this->Container[$i]->completeActivityData();
+                $container->completeActivityData();
             }
-        }
 
-        if ($this->NumberOfActivities === 1) {
-            $this->Container = $this->Container[0];
+            $this->Containers[] = $container;
         }
     }
 
@@ -221,13 +204,15 @@ abstract class AbstractActivityParserTestCase extends \PHPUnit\Framework\TestCas
 
         $timestamp = $container->Metadata->getTimestamp();
         $oldOffset = $container->Metadata->getTimezoneOffset();
-        $newOffset = new \DateTime('', new \DateTimeZone($timezoneName))->setTimestamp($timestamp)
-            ->getOffset() / 60;
+        $newOffset = intdiv(
+            new \DateTime('', new \DateTimeZone($timezoneName))->setTimestamp($timestamp)->getOffset(),
+            60
+        );
         if ($oldOffset !== null) {
             $timestamp += 60 * ($newOffset - $oldOffset);
         }
 
-        $container->Metadata->setTimestamp($timestamp, (int) $newOffset);
+        $container->Metadata->setTimestamp($timestamp, $newOffset);
 
         return true;
     }

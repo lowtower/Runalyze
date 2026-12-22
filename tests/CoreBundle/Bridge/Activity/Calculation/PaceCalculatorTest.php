@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Bridge\Activity\Calculation;
 
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\PaceCalculator;
 use Runalyze\Bundle\CoreBundle\Entity\Trackdata;
+use Runalyze\Model\Trackdata\Entity;
 
+#[Group('default')]
 final class PaceCalculatorTest extends TestCase
 {
     private PaceCalculator $calculator;
@@ -60,5 +63,49 @@ final class PaceCalculatorTest extends TestCase
         $trackData->expects($this->once())->method('setPace')->with(null);
 
         $this->calculator->calculateFor($trackData);
+    }
+
+    public function testCalculatesPaceForRecordedSamples(): void
+    {
+        $trackData = new Trackdata();
+        $trackData->setTime([0, 7, 16]);
+        $trackData->setDistance([0.0, 1.0, 2.0]);
+
+        $this->calculator->calculateFor($trackData);
+
+        $this->assertEquals([7, 7, 9], $trackData->getPace());
+    }
+
+    public function testNoDistanceGiven(): void
+    {
+        $trackData = new Entity([
+            Entity::TIME => [0, 7, 16, 20, 24, 25, 30, 40, 60, 66],
+        ]);
+
+        $this->assertEquals([], PaceCalculator::calculateSeries($trackData));
+    }
+
+    public function testNothingSpecialToDo(): void
+    {
+        $trackData = new Entity([
+            Entity::TIME => [0, 7, 16, 20, 24, 25, 30, 40, 60, 66],
+            Entity::DISTANCE => [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+        ]);
+
+        $this->assertEquals([
+            7, 7, 9, 4, 4, 1, 5, 10, 20, 6,
+        ], PaceCalculator::calculateSeries($trackData));
+    }
+
+    public function testSmoothPaceForRuntasticData(): void
+    {
+        $trackData = new Entity([
+            Entity::TIME => [0, 25, 27, 31, 32, 35, 37, 39, 45, 50],
+            Entity::DISTANCE => [0.0, 0.0, 0.0, 0.052, 0.052, 0.052, 0.052, 0.052, 0.071, 0.085],
+        ]);
+
+        $this->assertEquals([
+            596, 596, 596, 596, 737, 737, 737, 737, 737, 357,
+        ], PaceCalculator::calculateSeries($trackData));
     }
 }

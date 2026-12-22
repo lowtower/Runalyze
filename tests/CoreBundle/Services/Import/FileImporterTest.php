@@ -8,9 +8,10 @@ use Monolog\Handler\TestHandler;
 use Monolog\Logger;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
+use Psr\Log\LoggerInterface;
+use Psr\Log\NullLogger;
 use Runalyze\Bundle\CoreBundle\Services\Import\FileImporter;
 use Runalyze\Import\Exception\UnsupportedFileException;
-use Runalyze\Parser\Activity\Common\Data\ActivityDataContainer;
 use Runalyze\Parser\Activity\Converter\FitConverter;
 use Runalyze\Parser\Activity\Converter\TtbinConverter;
 use Symfony\Component\Filesystem\Filesystem;
@@ -22,18 +23,26 @@ final class FileImporterTest extends \PHPUnit\Framework\TestCase
 
     protected function setUp(): void
     {
-        $this->Importer = new FileImporter(
+        $this->Importer = $this->createImporter();
+    }
+
+    private function createImporter(LoggerInterface $logger = new NullLogger()): FileImporter
+    {
+        $importer = new FileImporter(
             new FitConverter('/usr/bin/perl', __DIR__ . '/../../../../call/perl/fittorunalyze.pl'),
-            new TtbinConverter('')
+            new TtbinConverter(''),
+            logger: $logger
         );
-        $this->Importer->disableFileDeletion();
+        $importer->disableFileDeletion();
+
+        return $importer;
     }
 
     protected function setLoggerToImporter(): TestHandler
     {
         $handler = new TestHandler();
 
-        $this->Importer->setLogger(new Logger('test', [$handler]));
+        $this->Importer = $this->createImporter(new Logger('test', [$handler]));
 
         return $handler;
     }
@@ -53,6 +62,34 @@ final class FileImporterTest extends \PHPUnit\Framework\TestCase
         $this->assertTrue($results[0]->isFailed());
 
         $this->assertTrue($handler->hasErrorThatContains('idontexist.foo'));
+    }
+
+    #[Group('default')]
+    public function testFailedUploadsWithTheSameNameAreRetainedSeparately(): void
+    {
+        $filesystem = new Filesystem();
+        $directory = sys_get_temp_dir() . '/failed-imports-' . bin2hex(random_bytes(8));
+        $importer = new FileImporter(
+            new FitConverter('/usr/bin/perl', __DIR__ . '/../../../../call/perl/fittorunalyze.pl'),
+            new TtbinConverter(''),
+            $directory . '/failed'
+        );
+
+        try {
+            foreach (['first', 'second'] as $account) {
+                $path = $directory . '/' . $account . '/activity.unknown';
+                $filesystem->dumpFile($path, $account);
+                $result = $importer->importSingleFile($path);
+                $this->assertTrue($result[0]->isFailed());
+                $this->assertFileDoesNotExist($path);
+            }
+
+            $files = glob($directory . '/failed/*/activity.unknown') ?: [];
+            $this->assertCount(2, $files);
+            $this->assertEqualsCanonicalizing(['first', 'second'], array_map(file_get_contents(...), $files));
+        } finally {
+            $filesystem->remove($directory);
+        }
     }
 
     public function testMultipleNonExistingFiles(): void
@@ -84,6 +121,11 @@ final class FileImporterTest extends \PHPUnit\Framework\TestCase
 
         $this->assertCount(1, $results);
         $this->assertSame(1, $results->getTotalNumberOfActivities());
+
+        $this->assertSame([
+            __DIR__ . '/../../../testfiles/hrm/12010401.hrm',
+            __DIR__ . '/../../../testfiles/hrm/12010401.gpx',
+        ], $results[0]->getSourceFileNames());
 
         $container = $results[0]->getContainer(0);
 
@@ -127,7 +169,6 @@ final class FileImporterTest extends \PHPUnit\Framework\TestCase
         $this->assertSame(1, $results->getTotalNumberOfActivities());
 
         $container = $results[0]->getContainer(0);
-        $this->assertInstanceOf(ActivityDataContainer::class, $container);
         $this->assertEqualsWithDelta($distance, $container->ActivityData->Distance, 0.001);
         $this->assertSame(basename($fixture), $container->Metadata->getUploadedFilename());
     }
@@ -160,6 +201,37 @@ final class FileImporterTest extends \PHPUnit\Framework\TestCase
             $this->assertTrue($handler->hasErrorThatContains(basename($path)));
         } finally {
             unlink($path);
+        }
+    }
+
+    #[Group('import')]
+    public function testMixedZipKeepsTheOriginalWhenTheFirstEntrySucceeds(): void
+    {
+        $filesystem = new Filesystem();
+        $directory = sys_get_temp_dir() . '/mixed-zip-' . bin2hex(random_bytes(8));
+        $filesystem->mkdir($directory);
+        $path = $directory . '/mixed.zip';
+        $importer = new FileImporter(
+            new FitConverter('/usr/bin/perl', __DIR__ . '/../../../../call/perl/fittorunalyze.pl'),
+            new TtbinConverter(''),
+            $directory . '/failed'
+        );
+
+        try {
+            $archive = new ZipArchive();
+            $this->assertTrue($archive->open($path, ZipArchive::CREATE));
+            $this->assertTrue($archive->addFile(__DIR__ . '/../../../testfiles/gpx/standard.gpx', 'route.gpx'));
+            $this->assertTrue($archive->addFromString('empty.gpx', ''));
+            $this->assertTrue($archive->close());
+
+            $results = $importer->importSingleFile($path);
+
+            $this->assertFalse($results[0]->isFailed());
+            $this->assertTrue($results[1]->isFailed());
+            $this->assertCount(1, glob($directory . '/failed/*/mixed.zip') ?: []);
+            $this->assertSame([], glob($path . '*'));
+        } finally {
+            $filesystem->remove($directory);
         }
     }
 

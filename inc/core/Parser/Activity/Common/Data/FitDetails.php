@@ -70,7 +70,7 @@ class FitDetails
     public ?int $StandTime = null;
 
     /**
-     * @var array|null [bpm] #TSC
+     * @var array<int, float|int>|null [bpm] #TSC
      */
     public ?array $SecondsInHrZones = null;
 

@@ -66,14 +66,14 @@ class HeartRateBasedEstimator
      */
     protected function getWeight(float $defaultWeight): float
     {
-        return $this->Athlete->knowsWeight() ? $this->Athlete->weight() : $defaultWeight;
+        return $this->Athlete->weight() ?? $defaultWeight;
     }
 
     /**
      * @return int [age in years]
      */
-    protected function getAge(): ?int
+    protected function getAge(): int
     {
-        return $this->Athlete->knowsAge() ? $this->Athlete->age() : self::DEFAULT_AGE;
+        return $this->Athlete->age() ?? self::DEFAULT_AGE;
     }
 }

@@ -10,12 +10,15 @@ use Doctrine\ORM\Mapping as ORM;
 use Runalyze\Bundle\CoreBundle\Entity\Common\AccountRelatedEntityInterface;
 use Runalyze\Bundle\CoreBundle\Entity\Common\IdentifiableEntityInterface;
 use Runalyze\Bundle\CoreBundle\Entity\Common\NamedEntityInterface;
+use Runalyze\Bundle\CoreBundle\Entity\Common\RequiredIdTrait;
 use Runalyze\Bundle\CoreBundle\Repository\EquipmentRepository;
 
 #[ORM\Table(name: 'equipment')]
 #[ORM\Entity(repositoryClass: EquipmentRepository::class)]
 class Equipment implements IdentifiableEntityInterface, NamedEntityInterface, AccountRelatedEntityInterface
 {
+    use RequiredIdTrait;
+
     #[ORM\Column(name: 'id', type: \Doctrine\DBAL\Types\Types::INTEGER, options: [
         'unsigned' => true,
     ])]
@@ -59,7 +62,7 @@ class Equipment implements IdentifiableEntityInterface, NamedEntityInterface, Ac
     #[ORM\Column(name: 'date_end', type: \Doctrine\DBAL\Types\Types::DATE_IMMUTABLE, nullable: true)]
     private ?DateTimeImmutable $dateEnd = null;
 
-    #[ORM\JoinColumn(name: 'typeid', referencedColumnName: 'id', nullable: false)]
+    #[ORM\JoinColumn(name: 'typeid', referencedColumnName: 'id', nullable: false, onDelete: 'CASCADE')]
     #[ORM\ManyToOne(targetEntity: EquipmentType::class, inversedBy: 'equipment')]
     private EquipmentType $type;
 
@@ -67,12 +70,12 @@ class Equipment implements IdentifiableEntityInterface, NamedEntityInterface, Ac
      * @var Collection<int, Sport>
      */
     #[ORM\JoinTable(name: 'equipment_to_sport')]
-    #[ORM\JoinColumn(name: 'equipment_id', referencedColumnName: 'id')]
-    #[ORM\InverseJoinColumn(name: 'sportid', referencedColumnName: 'id')]
+    #[ORM\JoinColumn(name: 'equipment_id', referencedColumnName: 'id', onDelete: 'CASCADE')]
+    #[ORM\InverseJoinColumn(name: 'sportid', referencedColumnName: 'id', onDelete: 'CASCADE')]
     #[ORM\ManyToMany(targetEntity: Sport::class, inversedBy: 'equipment')]
     private Collection $sport;
 
-    #[ORM\JoinColumn(name: 'accountid', referencedColumnName: 'id', nullable: false)]
+    #[ORM\JoinColumn(name: 'accountid', referencedColumnName: 'id', nullable: false, onDelete: 'CASCADE')]
     #[ORM\ManyToOne(targetEntity: Account::class, inversedBy: 'equipment')]
     private Account $account;
 
