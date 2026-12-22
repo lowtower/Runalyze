@@ -1,9 +1,13 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Runalyze\Bundle\CoreBundle\EntityListener;
 
 use Doctrine\Bundle\DoctrineBundle\Attribute\AsEntityListener;
+use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Raceresult;
+use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Services\Recalculation\RecalculationManager;
 
 #[AsEntityListener(event: 'postPersist', lazy: true, entity: Raceresult::class)]
@@ -33,15 +37,18 @@ class RaceResultListener
     protected function scheduleCorrectionFactorRecalculationIfRequired(Raceresult $race): void
     {
         $activity = $race->getActivity();
+        $account = $race->getAccount();
 
         if (
-            $activity->getSport()
+            $activity instanceof Training
+            && $account instanceof Account
+            && $activity->getSport()
                 ->getInternalSport()
                 ->isRunning()
             && $activity->getUseVO2max()
             && $activity->getVO2max() > 0
         ) {
-            $this->RecalculationManager->scheduleEffectiveVO2maxCorrectionFactorCalculation($race->getAccount());
+            $this->RecalculationManager->scheduleEffectiveVO2maxCorrectionFactorCalculation($account);
         }
     }
 }

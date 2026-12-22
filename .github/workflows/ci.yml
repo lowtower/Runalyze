@@ -516,7 +516,7 @@ jobs:
           composer cache:dev:warmup
           composer cache:test:warmup
 
-      - name: PHPStan production (level 7)
+      - name: PHPStan production (level 8)
         if: ${{ matrix.check == 'qa' && !cancelled() && steps.phpstan-warmup.outcome == 'success' }}
         id: phpstan-production
         run: |
