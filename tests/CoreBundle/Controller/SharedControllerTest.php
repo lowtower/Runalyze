@@ -11,14 +11,12 @@ use DOMXPath;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Runalyze\AgeGrade\Lookup;
 use Runalyze\AgeGrade\Table\MaleTable;
-use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\ActivityRoutePrivacy;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\TemperatureUnit;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Conf;
 use Runalyze\Bundle\CoreBundle\Entity\Raceresult;
 use Runalyze\Bundle\CoreBundle\Entity\Route;
-use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Entity\Type;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
@@ -31,7 +29,6 @@ use Runalyze\Profile\Athlete\Gender;
 use Runalyze\Profile\Sport\SportProfile;
 use Runalyze\Profile\Weather\WeatherConditionProfile;
 use Symfony\Component\DomCrawler\Crawler;
-use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Process\Process;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
@@ -64,35 +61,6 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
         parent::tearDown();
     }
 
-    private function registerUniqueAccount(): Account
-    {
-        $account = new Account(1_700_000_000)
-            ->setUsername('shared_test_' . uniqid('', true))
-            ->setMail('shared_test_' . uniqid('', true) . '@example.test');
-
-        /** @var UserPasswordHasherInterface $passwordEncoder */
-        $passwordEncoder = self::getContainer()->get('security.user_password_hasher');
-
-        $registration = self::getContainer()->get(Registration::class);
-        $registration->setAccount($account);
-
-        $account->setPassword($passwordEncoder->hashPassword($account, 'irrelevant-for-this-test'));
-        $registeredAccount = $registration->registerAccount();
-
-        return $this->getEntityManager()
-            ->getRepository(Account::class)->find($registeredAccount->getId());
-    }
-
-    private function getRunningSportForAccount(Account $account): Sport
-    {
-        return $this->getEntityManager()
-            ->getRepository(Sport::class)
-            ->findOneBy([
-                'account' => $account->getId(),
-                'name' => 'Running',
-            ]);
-    }
-
     private function getTrainingRepository(): TrainingRepository
     {
         return $this->getEntityManager()
@@ -103,7 +71,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
     {
         $activity = new Training()
             ->setAccount($account)
-            ->setSport($this->getRunningSportForAccount($account))
+            ->setSport($this->findSportOf($account, SportProfile::RUNNING))
             ->setTime(time())
             ->setS(1800.0)
             ->setPublic($isPublic);
@@ -200,7 +168,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
     {
         $activity = $this->createTrainingForAccount($this->Account, isPublic: false);
 
-        $this->request('GET', '/shared/' . $this->encodeActivityHash($activity->getId()));
+        $this->request('GET', '/shared/' . $this->encodeActivityHash($this->idOf($activity)));
 
         $this->assertStatusCode(200, $this->Client);
         $this->assertStringContainsString(
@@ -213,7 +181,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
     {
         $activity = $this->createTrainingForAccount($this->Account, isPublic: false);
 
-        $this->request('GET', '/shared/' . $this->encodeActivityHash($activity->getId()));
+        $this->request('GET', '/shared/' . $this->encodeActivityHash($this->idOf($activity)));
 
         $this->isSuccessful($this->Client->getResponse(), true);
     }
@@ -227,7 +195,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
         $this->getTrainingRepository()->save($activity);
         $this->getEntityManager()->flush();
         $viewer = $this->getDefaultAccount();
-        $hash = $this->encodeActivityHash($activity->getId());
+        $hash = $this->encodeActivityHash($this->idOf($activity));
         $expectedAgeGrade = 'Age grade: ' . number_format(100 * new Lookup(new MaleTable(), 50)->getAgeGrade(5.0, 1800)->getPerformance(), 2) . ' %';
         /** @var Connection $db */
         $db = self::getContainer()->get('doctrine.dbal.unittest_connection');
@@ -251,7 +219,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
                 [$activity->getId(), $this->Account->getId(), 5.0, 1800, 1, 'New Year race']
             );
             $db->commit();
-            self::getContainer()->get(LegacyCache::class)->delete('training' . $activity->getId(), (int) $this->Account->getId());
+            self::getContainer()->get(LegacyCache::class)->delete('training' . $activity->getId(), $this->idOf($this->Account));
 
             $client = $this->makeAuthenticatedClient();
             $activityUrl = 'https://example.test' . $basePath . '/shared/' . $hash;
@@ -316,8 +284,8 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
                     'id' => $this->Account->getId(),
                 ]);
             }
-            self::getContainer()->get(LegacyCache::class)->delete('training' . $activity->getId(), (int) $this->Account->getId());
-            self::getContainer()->get(LegacyCache::class)->delete('raceresult' . $activity->getId(), (int) $this->Account->getId());
+            self::getContainer()->get(LegacyCache::class)->delete('training' . $activity->getId(), $this->idOf($this->Account));
+            self::getContainer()->get(LegacyCache::class)->delete('raceresult' . $activity->getId(), $this->idOf($this->Account));
         }
     }
 
@@ -347,7 +315,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
         $em->persist(new Conf()->setAccount($this->Account)->setCategory('general')->setKey('DISTANCE_UNIT_SYSTEM')->setValue('imperial'));
         $em->flush();
 
-        $crawler = $this->Client->request('GET', '/shared/' . $this->encodeActivityHash($activity->getId()) . '?mode=iframe');
+        $crawler = $this->Client->request('GET', '/shared/' . $this->encodeActivityHash($this->idOf($activity)) . '?mode=iframe');
 
         $this->assertStatusCode(200, $this->Client);
         $this->assertCount(1, $crawler->filter('[data-runalyze-options][data-runalyze-bootstrap]'));
@@ -363,7 +331,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
             $crawler->filter('#shared-iframe .panel-heading a')->attr('href')
         );
 
-        $freshPage = $this->requestWithoutLegacyBootstrap('/shared/' . $this->encodeActivityHash($activity->getId()) . '?mode=iframe');
+        $freshPage = $this->requestWithoutLegacyBootstrap('/shared/' . $this->encodeActivityHash($this->idOf($activity)) . '?mode=iframe');
         $this->assertCount(1, $freshPage->filter('#shared-iframe #training-overview'));
         $this->assertStringContainsString('15.06.2010, 00:15', $freshPage->filter('#shared-iframe .panel-heading h2')->text());
         $this->assertSame('mi', $freshPage->filter('#training-overview .boxed-value-unit')->first()->text());
@@ -429,11 +397,11 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
                 ]);
             }
             $db->commit();
-            self::getContainer()->get(LegacyCache::class)->delete('raceresult' . $activity->getId(), (int) $this->Account->getId());
-            self::getContainer()->get(LegacyCache::class)->delete('training' . $activity->getId(), (int) $this->Account->getId());
-            self::getContainer()->get(LegacyCache::class)->delete('route' . $route->getId(), (int) $this->Account->getId());
+            self::getContainer()->get(LegacyCache::class)->delete('raceresult' . $activity->getId(), $this->idOf($this->Account));
+            self::getContainer()->get(LegacyCache::class)->delete('training' . $activity->getId(), $this->idOf($this->Account));
+            self::getContainer()->get(LegacyCache::class)->delete('route' . $route->getId(), $this->idOf($this->Account));
 
-            $crawler = $this->Client->request('GET', '/shared/' . $this->encodeActivityHash($activity->getId()) . '?mode=iframe');
+            $crawler = $this->Client->request('GET', '/shared/' . $this->encodeActivityHash($this->idOf($activity)) . '?mode=iframe');
             $this->assertStatusCode(200, $this->Client);
             $overview = $crawler->filter('#training-overview .boxed-value-outer');
             $this->assertCount(10, $overview);
@@ -461,7 +429,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
 
             $this->assertStringNotContainsString('RunalyzeLeaflet.Routes.addRoute(', (string) $this->Client->getResponse()->getContent());
 
-            $freshPage = $this->requestWithoutLegacyBootstrap('/shared/' . $this->encodeActivityHash($activity->getId()) . '?mode=iframe');
+            $freshPage = $this->requestWithoutLegacyBootstrap('/shared/' . $this->encodeActivityHash($this->idOf($activity)) . '?mode=iframe');
             $this->assertSame('mi', $freshPage->filter('#training-overview .boxed-value-unit')->first()->text());
             $freshMap = $freshPage->filter('[data-runalyze-map]');
             $this->assertCount($visible ? 1 : 0, $freshMap);
@@ -495,10 +463,10 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
                     'pauses' => '[{"time":900,"duration":45,"hr-start":150,"hr-end":120}]',
                 ]);
             });
-            self::getContainer()->get(LegacyCache::class)->delete('training' . $activity->getId(), (int) $this->Account->getId());
-            self::getContainer()->get(LegacyCache::class)->delete('trackdata' . $activity->getId(), (int) $this->Account->getId());
+            self::getContainer()->get(LegacyCache::class)->delete('training' . $activity->getId(), $this->idOf($this->Account));
+            self::getContainer()->get(LegacyCache::class)->delete('trackdata' . $activity->getId(), $this->idOf($this->Account));
 
-            $detailUrl = '/shared/' . $this->encodeActivityHash($activity->getId());
+            $detailUrl = '/shared/' . $this->encodeActivityHash($this->idOf($activity));
             $detail = $this->Client->request('GET', $detailUrl);
             $this->assertStatusCode(200, $this->Client);
             $freshDetail = $this->requestWithoutLegacyBootstrap($detailUrl, 'Pacific/Kiritimati');
@@ -567,10 +535,10 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
                     'id' => $this->Account->getId(),
                 ]);
             }
-            self::getContainer()->get(LegacyCache::class)->delete('training' . $activity->getId(), (int) $this->Account->getId());
-            self::getContainer()->get(LegacyCache::class)->delete('trackdata' . $activity->getId(), (int) $this->Account->getId());
-            self::getContainer()->get(LegacyCache::class)->delete('raceresult' . $activity->getId(), (int) $this->Account->getId());
-            self::getContainer()->get(LegacyCache::class)->delete('route' . $route->getId(), (int) $this->Account->getId());
+            self::getContainer()->get(LegacyCache::class)->delete('training' . $activity->getId(), $this->idOf($this->Account));
+            self::getContainer()->get(LegacyCache::class)->delete('trackdata' . $activity->getId(), $this->idOf($this->Account));
+            self::getContainer()->get(LegacyCache::class)->delete('raceresult' . $activity->getId(), $this->idOf($this->Account));
+            self::getContainer()->get(LegacyCache::class)->delete('route' . $route->getId(), $this->idOf($this->Account));
         }
     }
 
@@ -651,7 +619,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
         $title = (string) $xpath->evaluate('string(/rss/channel/item/title)');
         $this->assertStringContainsString('Running (Tempo session)', $title);
         $this->assertStringContainsString('Public owner activity', $title);
-        $this->assertStringContainsString('/shared/' . $this->encodeActivityHash($publicActivity->getId()) . '?utm_medium=feed', (string) $xpath->evaluate('string(/rss/channel/item/link)'));
+        $this->assertStringContainsString('/shared/' . $this->encodeActivityHash($this->idOf($publicActivity)) . '?utm_medium=feed', (string) $xpath->evaluate('string(/rss/channel/item/link)'));
     }
 
     public function testFeedContainsNoActivitiesWhenTheOwnerDisablesPublicList(): void
@@ -693,9 +661,9 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertStatusCode(200, $this->Client);
         $content = (string) $this->Client->getResponse()->getContent();
-        $this->assertStringContainsString($base . '/shared/' . $this->encodeActivityHash($publicActivity->getId()) . '?utm_medium=feed', $content);
+        $this->assertStringContainsString($base . '/shared/' . $this->encodeActivityHash($this->idOf($publicActivity)) . '?utm_medium=feed', $content);
         $this->assertStringContainsString('Private feed activity', $content);
-        $this->assertStringNotContainsString($base . '/shared/' . $this->encodeActivityHash($privateActivity->getId()) . '?', $content);
+        $this->assertStringNotContainsString($base . '/shared/' . $this->encodeActivityHash($this->idOf($privateActivity)) . '?', $content);
 
         $document = new DOMDocument();
         $this->assertTrue($document->loadXML($content));
@@ -705,7 +673,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertEqualsWithDelta(2.0, $xpath->evaluate('count(/rss/channel/item)'), PHP_FLOAT_EPSILON);
         $this->assertSame($base . '/athlete/' . $this->Account->getUsername() . '/feed', $xpath->evaluate('string(/rss/channel/atom:link/@href)'));
         $publicItem = '/rss/channel/item[link]';
-        $publicUrl = $base . '/shared/' . $this->encodeActivityHash($publicActivity->getId()) . '?utm_medium=feed&utm_campaign=feed';
+        $publicUrl = $base . '/shared/' . $this->encodeActivityHash($this->idOf($publicActivity)) . '?utm_medium=feed&utm_campaign=feed';
         $this->assertSame($publicUrl, $xpath->evaluate('string(' . $publicItem . '/guid)'));
         $this->assertSame($publicUrl, $xpath->evaluate('string(' . $publicItem . '/link)'));
         $this->assertSame('Tue, 15 Jun 2010 00:15:00 +0000', $xpath->evaluate('string(' . $publicItem . '/pubDate)'));
@@ -730,7 +698,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
         $em->flush();
 
         $url = '/runalyze/athlete/' . $this->Account->getUsername();
-        $ownerSport = $this->getRunningSportForAccount($this->Account);
+        $ownerSport = $this->findSportOf($this->Account, SportProfile::RUNNING);
         $sport = $ownerSport->getId();
         $year = (int) date('Y') - 2;
         $ownerTime = new DateTimeImmutable($year . '-06-15 12:00 UTC')->getTimestamp();
@@ -824,7 +792,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
         if ($startTime !== 0) {
             $activity = new Training()
                 ->setAccount($this->Account)
-                ->setSport($this->getRunningSportForAccount($this->Account))
+                ->setSport($this->findSportOf($this->Account, SportProfile::RUNNING))
                 ->setTime($startTime)
                 ->setS(1800.0)
                 ->setPublic(true);
@@ -857,10 +825,10 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
 
         $db = self::getContainer()->get('doctrine.dbal.unittest_connection');
         $this->assertInstanceOf(Connection::class, $db);
-        $accountId = $this->Account->getId();
-        $sportId = $publicActivity->getSport()->getId();
-        $publicId = $publicActivity->getId();
-        $privateId = $privateActivity->getId();
+        $accountId = $this->idOf($this->Account);
+        $sportId = $this->idOf($publicActivity->getSport());
+        $publicId = $this->idOf($publicActivity);
+        $privateId = $this->idOf($privateActivity);
 
         // Both the DBAL browser and the legacy row renderer must see these fixtures.
         $db->transactional(function (Connection $db) use ($accountId, $sportId, $publicActivity, $privateActivity): void {
@@ -894,7 +862,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
             $publicRow = $rows->filter('#training_' . $publicActivity->getId());
             $this->assertSame((string) $publicActivity->getId(), $publicRow->attr('data-runalyze-training-id'));
             $this->assertSame(
-                $base . '/shared/' . $this->encodeActivityHash($publicActivity->getId()),
+                $base . '/shared/' . $this->encodeActivityHash($this->idOf($publicActivity)),
                 $publicRow->attr('data-runalyze-training-url')
             );
             $this->assertCount(0, $rows->filter('#training_' . $privateActivity->getId() . '[data-runalyze-training-id]'));
@@ -946,7 +914,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
         $this->getTrainingRepository()->save($activity);
         $this->assertNull($activity->getVO2max());
 
-        $crawler = $this->Client->request('GET', '/shared/' . $this->encodeActivityHash($activity->getId()) . '?mode=iframe');
+        $crawler = $this->Client->request('GET', '/shared/' . $this->encodeActivityHash($this->idOf($activity)) . '?mode=iframe');
 
         $this->assertStatusCode(200, $this->Client);
         $this->assertStringStartsWith('-', $crawler->filter('#training-overview .boxed-value-outer')->eq(4)->filter('.boxed-value')->text());

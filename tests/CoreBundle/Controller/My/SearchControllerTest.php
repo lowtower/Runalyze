@@ -6,12 +6,10 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Controller\My;
 
 use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
-use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Entity\Tag;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
-use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Process\Process;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
@@ -30,25 +28,6 @@ final class SearchControllerTest extends AbstractFixturesAwareWebTestCase
         $this->databasePrefix = (string) self::getContainer()->getParameter('database_prefix.unittest');
 
         $this->Account = $this->registerUniqueAccount();
-    }
-
-    private function registerUniqueAccount(): Account
-    {
-        $account = new Account(1_700_000_000)
-            ->setUsername('search_test_' . uniqid('', true))
-            ->setMail('search_test_' . uniqid('', true) . '@example.test');
-
-        /** @var UserPasswordHasherInterface $passwordEncoder */
-        $passwordEncoder = self::getContainer()->get('security.user_password_hasher');
-
-        $registration = self::getContainer()->get(Registration::class);
-        $registration->setAccount($account);
-
-        $account->setPassword($passwordEncoder->hashPassword($account, 'irrelevant-for-this-test'));
-        $registeredAccount = $registration->registerAccount();
-
-        return $this->getEntityManager()
-            ->getRepository(Account::class)->find($registeredAccount->getId());
     }
 
     public function testSearchActionRequiresAuthentication(): void
@@ -124,7 +103,7 @@ final class SearchControllerTest extends AbstractFixturesAwareWebTestCase
     {
         $db = self::getContainer()->get('doctrine.dbal.unittest_connection');
         $this->assertInstanceOf(Connection::class, $db);
-        $accountId = $this->Account->getId();
+        $accountId = $this->idOf($this->Account);
         $otherAccount = $this->registerUniqueAccount();
         $entityManager = $this->getEntityManager();
         $sportRepository = $entityManager->getRepository(Sport::class);
@@ -132,8 +111,8 @@ final class SearchControllerTest extends AbstractFixturesAwareWebTestCase
         $otherSport = $sportRepository->findRunningFor($otherAccount, returnNull: true);
         $this->assertInstanceOf(Sport::class, $sport);
         $this->assertInstanceOf(Sport::class, $otherSport);
-        $sportId = $sport->getId();
-        $otherSportId = $otherSport->getId();
+        $sportId = $this->idOf($sport);
+        $otherSportId = $this->idOf($otherSport);
 
         $managedAccount = $entityManager->getReference(Account::class, $accountId);
         $managedOtherAccount = $entityManager->getReference(Account::class, $otherAccount->getId());

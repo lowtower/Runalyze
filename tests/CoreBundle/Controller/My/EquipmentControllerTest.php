@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Runalyze\Bundle\CoreBundle\Tests\Entity;
+namespace Runalyze\Bundle\CoreBundle\Tests\Controller\My;
 
 use DateTimeImmutable;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
@@ -29,8 +29,8 @@ final class EquipmentControllerTest extends AbstractFixturesAwareWebTestCase
         parent::setUp();
 
         $this->Account = $this->getDefaultAccount();
-        $this->EquipmentTypeRepository = $this->EntityManager->getRepository(EquipmentType::class);
-        $this->EquipmentRepository = $this->EntityManager->getRepository(Equipment::class);
+        $this->EquipmentTypeRepository = $this->getEntityManager()->getRepository(EquipmentType::class);
+        $this->EquipmentRepository = $this->getEntityManager()->getRepository(Equipment::class);
     }
 
     /**
@@ -106,30 +106,6 @@ final class EquipmentControllerTest extends AbstractFixturesAwareWebTestCase
         return $equipment;
     }
 
-    /**
-     * The HTTP client boots its own kernel with its own EntityManager for
-     * every request. Changes made through that request are correctly
-     * persisted to the database, but this test's own EntityManager keeps
-     * serving the entity from its identity map instead of reading the
-     * updated row. Clearing it forces a fresh read from the database.
-     */
-    protected function reloadEquipmentType(int $id): ?EquipmentType
-    {
-        $this->EntityManager->clear();
-
-        return $this->EquipmentTypeRepository->find($id);
-    }
-
-    /**
-     * @see self::reloadEquipmentType()
-     */
-    protected function reloadEquipment(int $id): ?Equipment
-    {
-        $this->EntityManager->clear();
-
-        return $this->EquipmentRepository->find($id);
-    }
-
     public function testOverviewAction(): void
     {
         $client = $this->makeAuthenticatedClient();
@@ -173,11 +149,11 @@ final class EquipmentControllerTest extends AbstractFixturesAwareWebTestCase
     {
         $category = $this->insertEquipmentTypeFor($this->Account);
         $equipment = $this->insertEquipmentFor($this->Account, $category);
-        $this->EntityManager->persist($this->getActivityForDefaultAccount(null, 1800, 5.0)->addEquipment($equipment));
-        $this->EntityManager->persist($this->getActivityForDefaultAccount(null, 2400, 10.0)
+        $this->getEntityManager()->persist($this->getActivityForDefaultAccount(null, 1800, 5.0)->addEquipment($equipment));
+        $this->getEntityManager()->persist($this->getActivityForDefaultAccount(null, 2400, 10.0)
             ->setAccount($this->getEmptyAccount())
             ->addEquipment($equipment));
-        $this->EntityManager->flush();
+        $this->getEntityManager()->flush();
 
         $client = $this->makeAuthenticatedClient();
         $page = $client->request('GET', '/my/equipment/category/' . $category->getId() . '/table');
@@ -232,7 +208,7 @@ final class EquipmentControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertStatusCode(302, $client);
 
-        $this->EntityManager->clear();
+        $this->getEntityManager()->clear();
 
         $newTypes = array_values(array_filter(
             $this->EquipmentTypeRepository->findAllFor($this->Account),
@@ -272,7 +248,7 @@ final class EquipmentControllerTest extends AbstractFixturesAwareWebTestCase
     public function testTypeEditActionSavesValidSubmissionAndRedirectsToEdit(): void
     {
         $equipmentType = $this->insertEquipmentTypeFor($this->Account);
-        $id = $equipmentType->getId();
+        $id = $this->idOf($equipmentType);
 
         $client = $this->makeAuthenticatedClient();
         $crawler = $client->request('GET', '/my/equipment/category/' . $id . '/edit');
@@ -296,8 +272,8 @@ final class EquipmentControllerTest extends AbstractFixturesAwareWebTestCase
                 ->headers->get('Location')
         );
 
-        $updated = $this->reloadEquipmentType($id);
-        $this->assertInstanceOf(\Runalyze\Bundle\CoreBundle\Entity\EquipmentType::class, $updated);
+        $updated = $this->findFresh(EquipmentType::class, $id);
+        $this->assertInstanceOf(EquipmentType::class, $updated);
 
         $this->assertSame('Updated Category Name', $updated->getName());
         $this->assertSame(2700, $updated->getMaxTime());
@@ -346,7 +322,7 @@ final class EquipmentControllerTest extends AbstractFixturesAwareWebTestCase
     public function testDeleteEquipmentTypeActionRemovesEntryForCorrectAccountWithValidToken(): void
     {
         $equipmentType = $this->insertEquipmentTypeFor($this->Account);
-        $id = $equipmentType->getId();
+        $id = $this->idOf($equipmentType);
 
         [$client, $token] = $this->createAuthenticatedClientWithDeleteEquipmentCategoryCsrfToken();
 
@@ -360,7 +336,7 @@ final class EquipmentControllerTest extends AbstractFixturesAwareWebTestCase
             $client->getResponse()
                 ->headers->get('Location')
         );
-        $this->assertNull($this->reloadEquipmentType($id));
+        $this->assertNull($this->findFresh(EquipmentType::class, $id));
     }
 
     public function testEquipmentAddActionThrowsNotFoundForUnknownTypeId(): void
@@ -384,7 +360,7 @@ final class EquipmentControllerTest extends AbstractFixturesAwareWebTestCase
     public function testEquipmentAddActionSavesValidSubmissionAndRedirectsToCategoryEdit(): void
     {
         $equipmentType = $this->insertEquipmentTypeFor($this->Account);
-        $typeId = $equipmentType->getId();
+        $typeId = $this->idOf($equipmentType);
 
         $client = $this->makeAuthenticatedClient();
         $crawler = $client->request('GET', '/my/equipment/add/' . $typeId);
@@ -410,7 +386,7 @@ final class EquipmentControllerTest extends AbstractFixturesAwareWebTestCase
                 ->headers->get('Location')
         );
 
-        $this->EntityManager->clear();
+        $this->getEntityManager()->clear();
 
         $newEquipment = $this->EquipmentRepository->findForTypeId($typeId, $this->Account);
 
@@ -430,7 +406,7 @@ final class EquipmentControllerTest extends AbstractFixturesAwareWebTestCase
     public function testEquipmentAddActionRerendersFormInsteadOfCrashingWhenAdditionalKmIsEmpty(): void
     {
         $equipmentType = $this->insertEquipmentTypeFor($this->Account);
-        $typeId = $equipmentType->getId();
+        $typeId = $this->idOf($equipmentType);
 
         $client = $this->makeAuthenticatedClient();
         $crawler = $client->request('GET', '/my/equipment/add/' . $typeId);
@@ -450,7 +426,7 @@ final class EquipmentControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertStatusCode(200, $client);
 
-        $this->EntityManager->clear();
+        $this->getEntityManager()->clear();
 
         $this->assertCount(0, $this->EquipmentRepository->findForTypeId($typeId, $this->Account));
     }
@@ -480,7 +456,7 @@ final class EquipmentControllerTest extends AbstractFixturesAwareWebTestCase
         $equipment = $this->insertEquipmentFor($this->Account, $equipmentType);
         $equipment->setDateStart(new DateTimeImmutable('2024-03-31'));
         $this->EquipmentRepository->save($equipment);
-        $id = $equipment->getId();
+        $id = $this->idOf($equipment);
 
         $client = $this->makeAuthenticatedClient();
         $crawler = $client->request('GET', '/my/equipment/' . $id . '/edit');
@@ -506,8 +482,8 @@ final class EquipmentControllerTest extends AbstractFixturesAwareWebTestCase
                 ->headers->get('Location')
         );
 
-        $updated = $this->reloadEquipment($id);
-        $this->assertInstanceOf(\Runalyze\Bundle\CoreBundle\Entity\Equipment::class, $updated);
+        $updated = $this->findFresh(Equipment::class, $id);
+        $this->assertInstanceOf(Equipment::class, $updated);
 
         $this->assertSame('Updated Shoes', $updated->getName());
         $this->assertGreaterThan(0, $updated->getAdditionalKm());
@@ -526,7 +502,7 @@ final class EquipmentControllerTest extends AbstractFixturesAwareWebTestCase
     {
         $equipmentType = $this->insertEquipmentTypeFor($this->Account);
         $equipment = $this->insertEquipmentFor($this->Account, $equipmentType);
-        $id = $equipment->getId();
+        $id = $this->idOf($equipment);
 
         $client = $this->makeAuthenticatedClient();
         $crawler = $client->request('GET', '/my/equipment/' . $id . '/edit');
@@ -546,7 +522,7 @@ final class EquipmentControllerTest extends AbstractFixturesAwareWebTestCase
         ]);
 
         $this->assertStatusCode(200, $client);
-        $this->assertSame('Test Equipment', $this->reloadEquipment($id)->getName());
+        $this->assertSame('Test Equipment', $this->findFresh(Equipment::class, $id)?->getName());
     }
 
     public function testDeleteEquipmentActionRedirectsToOverviewForInvalidCsrfToken(): void
@@ -593,7 +569,7 @@ final class EquipmentControllerTest extends AbstractFixturesAwareWebTestCase
     {
         $equipmentType = $this->insertEquipmentTypeFor($this->Account);
         $equipment = $this->insertEquipmentFor($this->Account, $equipmentType);
-        $id = $equipment->getId();
+        $id = $this->idOf($equipment);
 
         [$client, $token] = $this->createAuthenticatedClientWithDeleteEquipmentCsrfToken();
 
@@ -607,6 +583,6 @@ final class EquipmentControllerTest extends AbstractFixturesAwareWebTestCase
             $client->getResponse()
                 ->headers->get('Location')
         );
-        $this->assertNull($this->reloadEquipment($id));
+        $this->assertNull($this->findFresh(Equipment::class, $id));
     }
 }

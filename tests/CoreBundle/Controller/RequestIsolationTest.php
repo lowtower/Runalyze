@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Controller;
 
-use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
 use Runalyze\Bundle\CoreBundle\Controller\Activity\EditController;
 use Runalyze\Bundle\CoreBundle\Controller\Activity\ExportController;
 use Runalyze\Bundle\CoreBundle\Controller\Activity\ViewController;
@@ -20,7 +19,6 @@ use Runalyze\Bundle\CoreBundle\Services\Dashboard\DataBrowserFactory;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
 use Runalyze\Plugins\Panels\Prognose\Controller\PrognoseWindowController;
 use Runalyze\Plugins\Panels\Rechenspiele\Controller\RechenspieleWindowController;
-use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
 #[\PHPUnit\Framework\Attributes\Group('requiresClient')]
@@ -34,25 +32,6 @@ final class RequestIsolationTest extends AbstractFixturesAwareWebTestCase
         parent::setUp();
 
         $this->Account = $this->registerUniqueAccount();
-    }
-
-    private function registerUniqueAccount(): Account
-    {
-        $account = new Account(1_700_000_000)
-            ->setUsername('isolation_test_' . uniqid('', true))
-            ->setMail('isolation_test_' . uniqid('', true) . '@example.test');
-
-        /** @var UserPasswordHasherInterface $passwordEncoder */
-        $passwordEncoder = self::getContainer()->get('security.user_password_hasher');
-
-        $registration = self::getContainer()->get(Registration::class);
-        $registration->setAccount($account);
-
-        $account->setPassword($passwordEncoder->hashPassword($account, 'irrelevant-for-this-test'));
-        $registeredAccount = $registration->registerAccount();
-
-        return $this->getEntityManager()
-            ->getRepository(Account::class)->find($registeredAccount->getId());
     }
 
     private function request(string $method, string $uri): void

@@ -8,7 +8,6 @@ use DateTimeImmutable;
 use DateTimeZone;
 use Runalyze\AgeGrade\Lookup;
 use Runalyze\AgeGrade\Table\FemaleTable;
-use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Conf;
 use Runalyze\Bundle\CoreBundle\Entity\Dataset;
@@ -32,7 +31,6 @@ use Runalyze\Profile\Sport\SportProfile;
 use Runalyze\Profile\Weather\WeatherConditionProfile;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\InputBag;
-use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Process\Process;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
@@ -58,34 +56,6 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         ob_end_clean();
 
         parent::tearDown();
-    }
-
-    private function registerUniqueAccount(): Account
-    {
-        $account = new Account(1_700_000_000)
-            ->setUsername('plugin_test_' . uniqid('', true))
-            ->setMail('plugin_test_' . uniqid('', true) . '@example.test');
-
-        /** @var UserPasswordHasherInterface $passwordEncoder */
-        $passwordEncoder = self::getContainer()->get('security.user_password_hasher');
-
-        $registration = self::getContainer()->get(Registration::class);
-        $registration->setAccount($account);
-
-        $account->setPassword($passwordEncoder->hashPassword($account, 'irrelevant-for-this-test'));
-        $registeredAccount = $registration->registerAccount();
-
-        return $this->findExisting(Account::class, $this->idOf($registeredAccount));
-    }
-
-    private function findPluginOf(Account $account, string $key): Plugin
-    {
-        $plugin = $this->getEntityManager()
-            ->getRepository(Plugin::class)
-            ->findForAccountAndKey($account, $key);
-        $this->assertInstanceOf(Plugin::class, $plugin);
-
-        return $plugin;
     }
 
     private function request(string $method, string $uri): void
@@ -121,7 +91,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         ]);
         $this->assertInstanceOf(Plugin::class, $plugin);
         $this->assertSame(Plugin::TYPE_STAT, $plugin->getType());
-        $id = $plugin->getId();
+        $id = $this->idOf($plugin);
         $configuration = '/call/call.Plugin.config.php?id=' . $id;
 
         $this->request('GET', $overview);
@@ -190,7 +160,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $installed = $repository->findOneBy($criteria);
         $this->assertInstanceOf(Plugin::class, $installed);
         $this->assertSame(Plugin::TYPE_STAT, $installed->getType());
-        $id = $installed->getId();
+        $id = $this->idOf($installed);
         $href = 'call/call.Plugin.config.php?id=' . $id;
         $link = 'a.window[data-size="small"][href="' . $href . '"]';
         $this->assertCount(1, $confirmation->filter($link));
@@ -265,8 +235,8 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
 
         $entityManager->flush();
 
-        $id = $plugin->getId();
-        $runningId = $running->getId();
+        $id = $this->idOf($plugin);
+        $runningId = $this->idOf($running);
         $this->loginClient($this->Client, $account, 'default');
         $this->request('GET', '/dashboard?pluginid=' . $id);
         $this->assertStatusCode(200, $this->Client);
@@ -490,7 +460,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
 
         $entityManager->flush();
         $this->loginClient($this->Client, $account, 'default');
-        $id = $plugin->getId();
+        $id = $this->idOf($plugin);
         $display = '/my/plugin/' . $id;
         $page = $this->Client->request('GET', '/dashboard?pluginid=' . $id);
         $this->assertStatusCode(200, $this->Client);
@@ -602,7 +572,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $entityManager->flush();
 
         $this->loginClient($this->Client, $account, 'default');
-        $id = $plugin->getId();
+        $id = $this->idOf($plugin);
         $view = $this->Client->request('GET', '/dashboard?pluginid=' . $id);
         $this->assertStatusCode(200, $this->Client);
         $this->assertSame('Records: ' . $year, $view->filter('#statistics-inner .panel-heading h1')->text());
@@ -1053,7 +1023,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         }
 
         $entityManager->flush();
-        $runningId = $running->getId();
+        $runningId = $this->idOf($running);
         $url = '/plugin/RunalyzePluginStat_Strecken/window.routenet.php';
         $this->Client->request('GET', $url);
         $this->assertStatusCode(302, $this->Client);
@@ -1291,7 +1261,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         }
 
         $entityManager->flush();
-        $id = $plugin->getId();
+        $id = $this->idOf($plugin);
         $this->loginClient($this->Client, $account, 'default');
         $dashboard = $this->Client->request('GET', '/dashboard?pluginid=' . $id . '&jahr=2025');
         $this->assertStatusCode(200, $this->Client);
@@ -2207,7 +2177,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertInstanceOf(PluginConf::class, $configuration);
         $this->assertSame('6', $configuration->getValue());
 
-        $pluginId = $plugin->getId();
+        $pluginId = $this->idOf($plugin);
         $this->request('GET', '/call/call.Plugin.config.php?id=' . $pluginId . '&active=0');
 
         $this->assertStatusCode(200, $this->Client);
@@ -2335,7 +2305,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->getEntityManager()->flush();
 
         $pluginId = $this->idOf($plugin);
-        $typeId = (int) $equipmentType->getId();
+        $typeId = $this->idOf($equipmentType);
 
         $this->loginClient($this->Client, $this->Account, 'default');
         $this->request('GET', '/call/call.Plugin.config.php?id=' . $pluginId);

@@ -42,10 +42,10 @@ final class ActivityDataContainerToActivityContextConverterTest extends Abstract
         $this->Container = new ActivityDataContainer();
         $this->clock = new MockClock('2026-06-15 12:00:00 UTC');
         $this->Converter = new ActivityDataContainerToActivityContextConverter(
-            $this->EntityManager->getRepository(Sport::class),
-            $this->EntityManager->getRepository(Type::class),
-            $this->EntityManager->getRepository(Equipment::class),
-            new ConfigurationManager($this->EntityManager->getRepository(Conf::class), $tokenStorage, $translator),
+            $this->getEntityManager()->getRepository(Sport::class),
+            $this->getEntityManager()->getRepository(Type::class),
+            $this->getEntityManager()->getRepository(Equipment::class),
+            new ConfigurationManager($this->getEntityManager()->getRepository(Conf::class), $tokenStorage, $translator),
             $this->clock
         );
     }
@@ -85,7 +85,7 @@ final class ActivityDataContainerToActivityContextConverterTest extends Abstract
     {
         $this->Container->Metadata->setSportName('Running');
 
-        $defaultType = $this->EntityManager->getRepository(Type::class)
+        $defaultType = $this->getEntityManager()->getRepository(Type::class)
             ->findOneBy([
                 'name' => 'Fartlek',
             ]);
