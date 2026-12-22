@@ -62,7 +62,7 @@ command=(bash -euc '
             exit 1
         fi
     done
-    for package in linux-libc-dev libc6-dev gcc g++ autoconf dpkg-dev make re2c; do
+    for package in linux-libc-dev libc6-dev libc-dev-bin gcc g++ autoconf dpkg-dev libdpkg-perl liberror-perl make re2c mount; do
         if dpkg-query -W -f="\${db:Status-Status}" "$package" 2>/dev/null | grep -qx installed; then
             echo "Unexpected production build package: $package" >&2
             exit 1
