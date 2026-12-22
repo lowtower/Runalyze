@@ -96,11 +96,13 @@ class ActivityDataview
 
     public function elapsedTime(): string
     {
-        if ($this->Activity->elapsedTime() < $this->Activity->duration()) {
+        $elapsedTime = $this->Activity->elapsedTime();
+
+        if ($elapsedTime === null || $elapsedTime < $this->Activity->duration()) {
             return '-:--:--';
         }
 
-        return Duration::format($this->Activity->elapsedTime());
+        return Duration::format($elapsedTime);
     }
 
     public function distance(?int $decimals = null): string
@@ -158,7 +160,7 @@ class ActivityDataview
 
     public function trimp(): string
     {
-        $Stress = new Stresscolor($this->Activity->trimp());
+        $Stress = new Stresscolor($this->Activity->trimp() ?? 0);
 
         return $Stress->string();
     }

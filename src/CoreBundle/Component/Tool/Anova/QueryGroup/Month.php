@@ -1,8 +1,11 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Runalyze\Bundle\CoreBundle\Component\Tool\Anova\QueryGroup;
 
 use Doctrine\ORM\QueryBuilder;
+use LogicException;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Form\Tools\Anova\AnovaData;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -20,6 +23,8 @@ class Month implements QueryGroupInterface
 
     /**
      * @return array<int, string>
+     *
+     * @throws LogicException if no date range has been selected
      */
     public function loadAllGroups(Account $account, AnovaData $anovaData): array
     {
@@ -36,7 +41,7 @@ class Month implements QueryGroupInterface
             10 => $this->translator->trans('October'),
             11 => $this->translator->trans('November'),
             12 => $this->translator->trans('December'),
-        ], $anovaData->getDateFrom(), $anovaData->getDateTo());
+        ], $anovaData->getDateFrom() ?? throw new LogicException('No start date has been selected.'), $anovaData->getDateTo() ?? throw new LogicException('No end date has been selected.'));
     }
 
     /**

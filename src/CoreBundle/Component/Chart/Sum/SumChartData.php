@@ -428,12 +428,14 @@ abstract class SumChartData
         $idMapping = [];
 
         foreach ($this->metadata->allSports($this->configuration->getActivityForm()->getDatabaseOrderForSport()) as $Sport) {
+            $sportId = (int) $Sport->id();
+
             if ($this->ParamGroup === 'mainsport' && ! $Sport->isMainSport()) {
-                $idMapping[$Sport->id()] = -1;
+                $idMapping[$sportId] = -1;
             } else {
-                $names[(int) $Sport->id()] = $Sport->name();
-                $totals[(int) $Sport->id()] = $emptyData;
-                $idMapping[$Sport->id()] = (int) $Sport->id();
+                $names[$sportId] = $Sport->name();
+                $totals[$sportId] = $emptyData;
+                $idMapping[$sportId] = $sportId;
             }
         }
 

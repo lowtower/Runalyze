@@ -30,9 +30,9 @@ class Smo2 extends AbstractBox
             $label = $translator->trans('SmO2');
         }
 
-        $value = new TrackdataAverages($Context->trackdata(), [$trackdataKey]);
+        $average = new TrackdataAverages($Context->trackdata(), [$trackdataKey])->average($trackdataKey);
         parent::__construct(
-            (string) round($value->average($trackdataKey), 2),
+            $average === null ? '-' : (string) round($average, 2),
             '%',
             $label
         );

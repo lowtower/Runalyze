@@ -8,6 +8,7 @@ use Doctrine\ORM\Mapping as ORM;
 use Runalyze\Bundle\CoreBundle\Entity\Common\AccountRelatedEntityInterface;
 use Runalyze\Bundle\CoreBundle\Entity\Common\IdentifiableEntityInterface;
 use Runalyze\Bundle\CoreBundle\Entity\Common\NamedEntityInterface;
+use Runalyze\Bundle\CoreBundle\Entity\Common\RequiredIdTrait;
 use Runalyze\Bundle\CoreBundle\Repository\TypeRepository;
 use Runalyze\Profile\View\DataBrowserRowProfile;
 
@@ -15,6 +16,8 @@ use Runalyze\Profile\View\DataBrowserRowProfile;
 #[ORM\Entity(repositoryClass: TypeRepository::class)]
 class Type implements IdentifiableEntityInterface, NamedEntityInterface, AccountRelatedEntityInterface
 {
+    use RequiredIdTrait;
+
     #[ORM\Column(name: 'id', type: \Doctrine\DBAL\Types\Types::INTEGER, options: [
         'unsigned' => true,
     ])]

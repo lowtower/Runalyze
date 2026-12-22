@@ -14,7 +14,7 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 abstract class AbstractExporter
 {
     public function __construct(
-        protected ?ActivityPresentationContext $Context
+        protected readonly ActivityPresentationContext $Context
     ) {}
 
     abstract public function iconClass(): string;
