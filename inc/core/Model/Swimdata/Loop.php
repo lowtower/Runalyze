@@ -9,8 +9,6 @@ declare(strict_types=1);
 
 namespace Runalyze\Model\Swimdata;
 
-use Runalyze\Model\Loopable;
-
 /**
  * Loop through swimdata object
  *
@@ -19,10 +17,7 @@ use Runalyze\Model\Loopable;
  */
 class Loop extends \Runalyze\Model\Loop
 {
-    #[\Override]
-    protected ?Loopable $Object = null;
-
-    public function __construct(?Entity $object)
+    public function __construct(Entity $object)
     {
         parent::__construct($object);
     }

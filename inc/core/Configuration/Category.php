@@ -20,10 +20,9 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 abstract class Category
 {
     /**
-     * Handles
-     * @var \Runalyze\Configuration\Handle[]
+     * @var array<string, Handle>
      */
-    private ?array $Handles = null;
+    private array $Handles = [];
 
     public function __construct(
         protected readonly TranslatorInterface $translator

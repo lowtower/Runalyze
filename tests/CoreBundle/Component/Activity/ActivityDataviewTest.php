@@ -156,7 +156,7 @@ final class ActivityDataviewTest extends TestCase
         ], $translator, $this->createStub(DatasetMetadataProvider::class), configuration: new RunalyzeConfigurationList($translator), settings: $settings);
 
         $this->assertSame('3.11&nbsp;mi', $context->dataview()->distance());
-        $this->assertSame('68&nbsp;°F', $context->weather()?->temperature()->string());
+        $this->assertSame('68&nbsp;°F', $context->weather()->temperature()->string());
         $this->assertSame('68&nbsp;°F', $context->activity()->weather()->temperature()->string());
         $this->assertStringContainsString('start=' . gmmktime(0, 0, 0, 12, 31, 2023), $context->linker()->weekLink('Week'));
 
@@ -167,7 +167,7 @@ final class ActivityDataviewTest extends TestCase
         ]);
 
         $this->assertSame('6.21&nbsp;mi', $context->dataview()->distance());
-        $this->assertSame('68&nbsp;°F', $context->weather()?->temperature()->string());
+        $this->assertSame('68&nbsp;°F', $context->weather()->temperature()->string());
     }
 
     public function testDatasetWithoutConfigurationUsesIndependentDefaults(): void
@@ -181,7 +181,7 @@ final class ActivityDataviewTest extends TestCase
         ], $translator, $this->createStub(DatasetMetadataProvider::class));
 
         $this->assertStringEndsWith('&nbsp;km', $context->dataview()->distance());
-        $this->assertSame('20&nbsp;°C', $context->weather()?->temperature()->string());
+        $this->assertSame('20&nbsp;°C', $context->weather()->temperature()->string());
         $this->assertEqualsWithDelta(40.0, $context->dataview()->vo2max()->exactValue(), PHP_FLOAT_EPSILON);
     }
 

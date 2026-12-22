@@ -8,7 +8,7 @@ use Runalyze\Profile\Athlete\Gender;
 
 class Athlete
 {
-    protected ?int $Gender;
+    protected int $Gender;
 
     /**
      * @param null|int $Gender see \Runalyze\Profile\Athlete\Gender
@@ -31,7 +31,7 @@ class Athlete
     /**
      * @see \Runalyze\Profile\Athlete\Gender
      */
-    public function gender(): ?int
+    public function gender(): int
     {
         return $this->Gender;
     }
@@ -80,7 +80,7 @@ class Athlete
 
     public function knowsGender(): bool
     {
-        return $this->Gender !== Gender::NONE && $this->Gender !== null;
+        return $this->Gender !== Gender::NONE;
     }
 
     public function isMale(): bool
