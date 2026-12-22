@@ -398,7 +398,9 @@ jobs:
 
       - name: Validate standalone production Compose configuration
         if: matrix.check == 'qa'
-        run: bash tests/shell/production-compose-test.sh
+        run: |
+          bash tests/shell/production-compose-test.sh
+          bash tests/shell/self-hosting-compose-test.sh
 
       - name: Test release bundle generation and verification
         if: matrix.check == 'qa'
@@ -418,6 +420,7 @@ jobs:
           bash -n docker/setup-test-db.sh
           bash -n docker/remove-production-build-tools.sh
           bash -n docker/initialize-production-volumes.sh
+          bash -n docker/initialize-secrets.sh
           bash -n docker/prepare-production-database.sh
           bash -n tests/shell/production-database-test.sh
           bash -n tests/shell/production-volume-test.sh
@@ -1081,6 +1084,7 @@ jobs:
             done
             bash tests/shell/production-compose-startup-test.sh runalyze-ci-app:prod workers
             bash tests/shell/production-historical-migration-test.sh docker
+            bash tests/shell/self-hosting-startup-test.sh
           fi
 
       - name: Audit Python dependencies from the built worker images

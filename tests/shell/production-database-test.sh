@@ -62,10 +62,12 @@ expect_failure check 'Missing application tables or migration history'
 expect_failure migrate 'Missing application tables or migration history'
 query 'CREATE TABLE partial_install (id INT PRIMARY KEY)'
 expect_failure install 'Installation requires an entirely empty database'
+expect_failure install-if-empty 'Missing application tables or migration history'
 [[ "$(query 'SELECT COUNT(*) FROM partial_install')" == 0 ]]
 query 'DROP TABLE partial_install'
 
-maintenance install
+maintenance install-if-empty
+maintenance install-if-empty
 maintenance check
 expect_failure install 'Installation requires an entirely empty database'
 

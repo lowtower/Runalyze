@@ -1,0 +1,237 @@
+# RUNALYZE for self-hosting.
+#
+# Save this file in an empty directory, run "docker compose up -d" and open
+# the address in x-public-url. Passwords are generated on the first start.
+# Create a backup of all volumes before replacing this file with a newer version.
+
+###############################################################################
+# Settings. Write $$ for a dollar sign in a value.
+###############################################################################
+
+# Address of RUNALYZE in the browser. Plain HTTP works only with localhost.
+# For access from other devices, put an HTTPS reverse proxy in front and
+# enter its address here, for example https://training.example.org.
+x-public-url: &public-url http://localhost:8080
+
+# Local address and port. Keep 127.0.0.1 unless you know that you need more.
+# Use the same port in x-public-url when you open RUNALYZE on localhost.
+x-ports: &ports
+  - "127.0.0.1:8080:80"
+
+x-settings: &settings
+  TZ: Europe/Berlin
+  # IP addresses of your reverse proxy as seen by the container, separated by commas.
+  SYMFONY_TRUSTED_PROXIES: ""
+  # Mail server, for example smtp://user:password@mail.example.org:587.
+  MAILER_DSN: null://null
+  MAIL_SENDER: runalyze@example.invalid
+
+# Optional services. Local activity imports work without them. RUNALYZE sends
+# coordinates and times of your activities to the services that you enable.
+x-providers: &providers
+  OPENWEATHERMAP_API_KEY: ""
+  METEOSTAT_API_KEY: ""
+  THUNDERFOREST_API_KEY: ""
+  MAPBOX_API_KEY: ""
+  NOKIA_HERE_APPID: ""
+  NOKIA_HERE_TOKEN: ""
+  GEONAMES_USERNAME: ""
+  OSM_OVERPASS_URL: ""
+
+###############################################################################
+# Services: no changes needed below
+###############################################################################
+
+name: runalyze
+
+x-app-image: &app-image ${RUNALYZE_APP_IMAGE:?Use the Compose file of a release}
+
+x-environment: &environment
+  <<: *settings
+  APP_ENV: prod
+  APP_DEBUG: "0"
+  APP_SECRET_FILE: /run/runalyze-secrets/app_secret
+  DATABASE_HOST: db
+  DATABASE_PORT: 3306
+  DATABASE_NAME: runalyze
+  DATABASE_USER: runalyze
+  DATABASE_PASSWORD_FILE: /run/runalyze-secrets/database_password
+  DATABASE_PREFIX: runalyze_
+  DATABASE_SERVER_VERSION: 12.3.3-MariaDB
+  REDIS_URL: redis://redis:6379
+  MAIL_LOCALDOMAIN: *public-url
+  USER_CAN_REGISTER: "false"
+  USER_DISABLE_ACCOUNT_ACTIVATION: "false"
+  UPDATE_DISABLED: "yes"
+  SQLITE_MOD_SPATIALITE: mod_spatialite.so
+
+x-restricted: &restricted
+  read_only: true
+  cap_drop: [ALL]
+  security_opt:
+    - no-new-privileges:true
+  tmpfs:
+    - /tmp:rw,nosuid,nodev,mode=1777
+
+x-worker: &worker
+  <<: *restricted
+  user: www-data
+  depends_on:
+    database-setup:
+      condition: service_completed_successfully
+    redis:
+      condition: service_healthy
+  restart: unless-stopped
+
+services:
+  # Generates the passwords once and refuses to replace those of an existing database.
+  secrets:
+    <<: *restricted
+    image: *app-image
+    user: root
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER]
+    network_mode: none
+    entrypoint: ["bash", "/var/www/html/docker/initialize-secrets.sh"]
+    environment:
+      APP_ENV: prod
+    volumes:
+      - secrets:/run/runalyze-secrets:nocopy
+      - database-data:/mnt/runalyze-database:ro,nocopy
+    restart: "no"
+
+  volumes:
+    <<: *restricted
+    image: *app-image
+    user: root
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETUID, SETGID]
+    network_mode: none
+    entrypoint: ["bash", "/var/www/html/docker/initialize-production-volumes.sh"]
+    environment:
+      APP_ENV: prod
+      RUNTIME_VOLUMES: data app-var backup-var poster-var
+    volumes:
+      - app-data:/mnt/runalyze-volumes/data:nocopy
+      - app-var:/mnt/runalyze-volumes/app-var:nocopy
+      - backup-var:/mnt/runalyze-volumes/backup-var:nocopy
+      - poster-var:/mnt/runalyze-volumes/poster-var:nocopy
+    restart: "no"
+
+  # Sets up an empty database. An existing one is only checked, never updated.
+  database-setup:
+    <<: *restricted
+    image: *app-image
+    user: www-data
+    command: ["bash", "docker/prepare-production-database.sh", "install-if-empty"]
+    environment:
+      <<: *environment
+      ENTRYPOINT_ROLE: worker
+    depends_on:
+      volumes:
+        condition: service_completed_successfully
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - secrets:/run/runalyze-secrets:ro,nocopy
+      - app-data:/var/www/html/data:nocopy
+      - app-var:/var/www/html/var:nocopy
+    restart: "no"
+
+  app:
+    image: *app-image
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      <<: [*environment, *providers]
+      ENTRYPOINT_ROLE: app
+      PYTHON3_PATH: /usr/bin/python3
+    depends_on:
+      database-setup:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    ports: *ports
+    volumes:
+      - secrets:/run/runalyze-secrets:ro,nocopy
+      - app-data:/var/www/html/data:nocopy
+      - app-var:/var/www/html/var:nocopy
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - 'host="$${MAIL_LOCALDOMAIN#*://}"; curl -fsS -o /dev/null -H "Host: $${host%/}" http://127.0.0.1/'
+      interval: 15s
+      timeout: 5s
+      retries: 20
+      start_period: 60s
+    restart: unless-stopped
+
+  worker-backup:
+    <<: *worker
+    image: ${RUNALYZE_BACKUP_IMAGE:?Use the Compose file of a release}
+    environment:
+      <<: *environment
+      ENTRYPOINT_ROLE: worker
+    volumes:
+      - secrets:/run/runalyze-secrets:ro,nocopy
+      - app-data:/var/www/html/data:nocopy
+      - backup-var:/var/www/html/var:nocopy
+
+  worker-poster:
+    <<: *worker
+    image: ${RUNALYZE_POSTER_IMAGE:?Use the Compose file of a release}
+    environment:
+      <<: *environment
+      ENTRYPOINT_ROLE: worker
+      PYTHON3_PATH: /opt/venv/bin/python3
+    volumes:
+      - secrets:/run/runalyze-secrets:ro,nocopy
+      - app-data:/var/www/html/data:nocopy
+      - poster-var:/var/www/html/var:nocopy
+
+  db:
+    image: docker.io/library/mariadb:12.3@sha256:b34e1f2b9d369e43e98f3345357ad009bbbe05ccba97c83f1ee616b6f614d021
+    environment:
+      MARIADB_DATABASE: runalyze
+      MARIADB_USER: runalyze
+      MARIADB_PASSWORD_FILE: /run/runalyze-secrets/database_password
+      MARIADB_ROOT_PASSWORD_FILE: /run/runalyze-secrets/database_root_password
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --sql-mode=TRADITIONAL
+      - --max-allowed-packet=134217728
+    depends_on:
+      secrets:
+        condition: service_completed_successfully
+    volumes:
+      - secrets:/run/runalyze-secrets:ro,nocopy
+      - database-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 20s
+    restart: unless-stopped
+
+  redis:
+    image: docker.io/library/redis:6.2-alpine@sha256:3f9c6e23ed6bea3b41d0ef709fc164c1a0b7c00d5a21a60e0e9c33ada5496881
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+volumes:
+  secrets:
+  app-data:
+  app-var:
+  backup-var:
+  poster-var:
+  database-data:
+  redis-data:
