@@ -1,0 +1,78 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Runalyze\Bundle\CoreBundle\Tests\Component\Activity;
+
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\TestCase;
+use Runalyze\Activity\Duration;
+use Runalyze\Activity\LapIntensity;
+use Runalyze\Bundle\CoreBundle\Component\Activity\AccountActivityViewSettings;
+use Runalyze\Bundle\CoreBundle\Component\Activity\LapWindowTable;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
+use Runalyze\Data\Laps\Lap;
+use Runalyze\Data\Laps\Laps;
+use Runalyze\Metrics\Velocity\Unit\SecondsPerKilometer;
+use Runalyze\Model\Activity\Entity as Activity;
+use Runalyze\Model\Swimdata\Entity as Swimdata;
+use Runalyze\Profile\Sport\SportProfile;
+use Runalyze\Tests\Fake\FakeTranslator;
+
+#[CoversClass(LapWindowTable::class)]
+#[Group('default')]
+final class LapWindowTableTest extends TestCase
+{
+    public function testAdditionalMeasurementsAreRenderedWithTheirLabels(): void
+    {
+        $translator = new FakeTranslator();
+        $settings = new AccountActivityViewSettings(new RunalyzeConfigurationList($translator));
+        $lap = new Lap(300.0, 1.0, $translator, $settings);
+        $lap->setAdditionalValues([
+            Activity::CADENCE => 170,
+            Activity::GROUNDCONTACT => 200,
+            Activity::GROUNDCONTACT_BALANCE => 50,
+            Activity::VERTICAL_OSCILLATION => 100,
+            Activity::VERTICAL_RATIO => 10,
+            Activity::STRIDE_LENGTH => 98,
+            Activity::VO2MAX => 45.0,
+            Activity::POWER => 230,
+            Swimdata::STROKE => 20.5,
+            Activity::TOTAL_STROKES => 100,
+            Swimdata::SWOLF => 40,
+            Swimdata::SWOLFCYCLES => 2,
+            'lanes' => 4,
+            'unknown' => 1,
+        ]);
+        $restLap = new Lap(60.0, 0.1, $translator, $settings, LapIntensity::getInstanceRest());
+        $laps = new Laps($translator, $settings);
+        $laps->add($lap);
+        $laps->add($restLap);
+        $table = new LapWindowTable(
+            $laps,
+            new Duration(),
+            0.0,
+            new SecondsPerKilometer(),
+            SportProfile::RUNNING,
+            $translator
+        );
+
+        $table->setAverage(300);
+
+        $html = $table->html();
+
+        $this->assertStringContainsString('Cadence', $html);
+        $this->assertStringContainsString('Ground contact time', $html);
+        $this->assertStringContainsString('Ground contact balance', $html);
+        $this->assertStringContainsString('Vertical oscillation', $html);
+        $this->assertStringContainsString('Vertical ratio', $html);
+        $this->assertStringContainsString('Stride length', $html);
+        $this->assertStringContainsString('VO<sub>2</sub>max', $html);
+        $this->assertStringContainsString('Total strokes', $html);
+        $this->assertStringContainsString('Swolf', $html);
+        $this->assertStringContainsString('SWOLFcycles', $html);
+        $this->assertStringContainsString('<td>20.5</td>', $html);
+        $this->assertStringContainsString('<td colspan="14"></td>', $html);
+    }
+}

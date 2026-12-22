@@ -57,6 +57,7 @@
 {% include 'analytics.html.twig' %}
 
 {% if not app.request.xmlHttpRequest %}
+{% include '_include/impersonation_marker.html.twig' %}
 </body>
 </html>
 {% endif %}

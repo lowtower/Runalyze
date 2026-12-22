@@ -21,6 +21,15 @@ preceding fork [codeproducer198/Runalyze](https://github.com/codeproducer198/Run
 
 ### 2026-12-22
 
+#### Added
+
+- Administration area to find, suspend and restore accounts and to see the
+  system status. Administrators can switch to accounts that allow support
+  access; every page is marked while they do.
+- A fresh installation creates the first administrator.
+
+**Migrations required:** `Version20261211180000` and `Version20261219120000`.
+
 #### Changed
 
 - Fresh installations and upgraded databases now have the same schema.
