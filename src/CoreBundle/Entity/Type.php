@@ -62,7 +62,7 @@ class Type implements IdentifiableEntityInterface, NamedEntityInterface, Account
     #[ORM\OneToMany(targetEntity: Training::class, mappedBy: 'type', cascade: ['persist'], fetch: 'EXTRA_LAZY')]
     protected Collection $trainings;
 
-    #[ORM\JoinColumn(name: 'accountid', referencedColumnName: 'id', nullable: false)]
+    #[ORM\JoinColumn(name: 'accountid', referencedColumnName: 'id', nullable: false, onDelete: 'CASCADE')]
     #[ORM\ManyToOne(targetEntity: Account::class, inversedBy: 'activityTypes')]
     private Account $account;
 

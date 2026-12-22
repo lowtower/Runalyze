@@ -188,8 +188,15 @@ class SportRepository extends ServiceEntityRepository
         $this->getEntityManager()->flush();
     }
 
+    /**
+     * The activity types of the sport are removed as well, since they cannot exist without it.
+     */
     public function remove(Sport $sport): void
     {
+        foreach ($sport->getTypes() as $type) {
+            $this->getEntityManager()->remove($type);
+        }
+
         $this->getEntityManager()->remove($sport);
         $this->getEntityManager()->flush();
     }
