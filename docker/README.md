@@ -452,6 +452,28 @@ Run the manual **Datastore image qualification** workflow from the default branc
 
 The workflow never modifies the repository, starts database services or publishes images. If candidates are suitable, update the production Compose and PHPUnit service pins together in a separately reviewed PR with `ci:images`, and validate the full Docker lifecycle. Existing installation upgrades still require a separately qualified datastore maintenance procedure. The full six-image release policy remains mandatory; datastore-only evidence cannot be used with `--enforce`.
 
+## Single-file self-hosting
+
+`docker/self-hosting/docker-compose.yaml` is the template for an installation from one file (#716). It is not usable on its own yet: a release has to replace the three image variables with digest references, and creating the first administrator is still missing (#611).
+
+On `docker compose up -d` the one-shot services run in this order:
+
+1. `secrets` generates the application secret and both database passwords once. It stops if secrets are missing while the database volume already contains data.
+2. `volumes` prepares the data volumes, like `volume-init` in the operator setup.
+3. `database-setup` installs the schema into an entirely empty database. An existing database is only checked. Pending migrations or an unknown state stop the start; nothing is updated automatically.
+
+The passwords are files in the `secrets` volume. The entrypoint reads them through `APP_SECRET_FILE` and `DATABASE_PASSWORD_FILE`, so `docker compose exec` does not see them. Run console commands through the entrypoint instead:
+
+```sh
+docker compose exec --user www-data app runalyze-entrypoint.sh php bin/console about
+```
+
+Back up the `secrets` volume together with the database. The database is not accessible to the application without it.
+
+The default address is `http://localhost:8080`. Production otherwise requires an HTTPS origin. Session cookies stay restricted to secure connections. Browsers that do not treat `localhost` as secure, such as Safari, need HTTPS to sign in.
+
+CI starts this file with the built production images in `tests/shell/self-hosting-startup-test.sh`.
+
 ## Versioned release bundle
 
 After all four GHCR digest references have been verified, the publishing job validates the manifest checksum, exact repository, commit, run and attempt, platform, schema, target set, unique JSON keys, image tags, digest reference format and image IDs. It generates `runalyze-release-<commit-prefix>-<run-id>-<attempt>.tar.gz` and an adjacent SHA-256 checksum. The artifact contains the standalone Compose file, manifest, generated release.env, secret-free operator configuration template, Compose wrapper, backup/restore/deployment helpers, operator README and internal checksums. No build override, source checkout or real credentials are included.

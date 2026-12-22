@@ -7,7 +7,14 @@ validate_image_environment
 [[ "$APP_ENV" == prod ]] || { log 'ERROR: Volume initialization requires a production image.' >&2; exit 1; }
 
 volume_root=/mnt/runalyze-volumes
-volume_names=(data app-var backup-var poster-var garmin-var)
+read -r -a volume_names <<< "${RUNTIME_VOLUMES:-data app-var backup-var poster-var garmin-var}"
+for name in "${volume_names[@]}"; do
+    case "$name" in
+        data|app-var|backup-var|poster-var|garmin-var) ;;
+        *) echo "ERROR: Unknown runtime volume '$name'." >&2; exit 1 ;;
+    esac
+done
+[[ " ${volume_names[*]} " == *' data '* ]] || { echo 'ERROR: RUNTIME_VOLUMES must contain data.' >&2; exit 1; }
 refresh="${REFRESH_PACKAGED_DATA:-false}"
 case "$refresh" in
     true|false) ;;
@@ -88,7 +95,8 @@ seed_missing_tree() {
 }
 
 seed_missing_tree data "$volume_root/data"
-for name in app-var backup-var poster-var garmin-var; do
+for name in "${volume_names[@]}"; do
+    [[ "$name" != data ]] || continue
     seed_missing_tree var "$volume_root/$name"
 done
 

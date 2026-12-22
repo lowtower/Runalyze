@@ -45,7 +45,12 @@ expect_rejection 'APP_SECRET' -e APP_SECRET=
 expect_rejection 'DATABASE_PASSWORD' -e DATABASE_PASSWORD=runalyze
 expect_rejection 'DATABASE_PASSWORD' -e DATABASE_PASSWORD=short
 expect_rejection 'UPDATE_DISABLED=yes' -e UPDATE_DISABLED=no
-expect_rejection 'MAIL_LOCALDOMAIN' -e MAIL_LOCALDOMAIN=http://runalyze.example.invalid
+for origin in http://runalyze.example.invalid http://localhost.example.invalid http://127.0.0.1:8080 http://localhost/path; do
+    expect_rejection 'MAIL_LOCALDOMAIN' -e "MAIL_LOCALDOMAIN=$origin"
+done
+run_image -e MAIL_LOCALDOMAIN=http://localhost:8080 "$image" true
+expect_rejection 'either APP_SECRET or APP_SECRET_FILE' -e APP_SECRET_FILE=/dev/null
+expect_rejection 'Cannot read the file given in APP_SECRET_FILE' -e APP_SECRET= -e APP_SECRET_FILE=/missing
 for proxy in REMOTE_ADDR private_ranges 0.0.0.0 :: 192.0.2.0/24 invalid --help '192.0.2.10,'; do
     expect_rejection 'SYMFONY_TRUSTED_PROXIES' -e "SYMFONY_TRUSTED_PROXIES=$proxy"
 done
@@ -80,7 +85,7 @@ command=(bash -euc '
         inc/install/structure.sql src/Kernel.php bin/console \
         call/perl/fittorunalyze.pl call/perl/ttbincnv \
         config/bundles.php config/services.php config/routes.php \
-        docker/initialize-production-volumes.sh docker/prepare-production-database.sh \
+        docker/initialize-production-volumes.sh docker/initialize-secrets.sh docker/prepare-production-database.sh \
         docker/runalyze-entrypoint-common.sh public/index.php; do
         [[ -f "$path" && -r "$path" ]] || { echo "Missing required runtime file: $path" >&2; exit 1; }
     done

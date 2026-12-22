@@ -9,8 +9,8 @@ validate_image_environment
 
 action="${1:-check}"
 case "$action" in
-    check|install|migrate) ;;
-    *) log 'ERROR: Expected database action check, install or migrate.' >&2; exit 1 ;;
+    check|install|install-if-empty|migrate) ;;
+    *) log 'ERROR: Expected database action check, install, install-if-empty or migrate.' >&2; exit 1 ;;
 esac
 prefix="${DATABASE_PREFIX:?Set DATABASE_PREFIX}"
 [[ "$prefix" =~ ^[a-zA-Z0-9_]+$ && "${#prefix}" -le 40 ]] || {
@@ -66,6 +66,16 @@ verify_schema() {
     done <<< "$expected"
     console doctrine:migrations:up-to-date --fail-on-unregistered
 }
+
+# Existing data is only checked, never installed over or migrated.
+if [[ "$action" == install-if-empty ]]; then
+    count="$(query "SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE()")"
+    if [[ "$count" == 0 ]]; then
+        action=install
+    else
+        action=check
+    fi
+fi
 
 case "$action" in
     check)
