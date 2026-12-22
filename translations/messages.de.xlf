@@ -110,6 +110,10 @@
                 <source>Restore access for %username%?</source>
                 <target>Zugriff für %username% wiederherstellen?</target>
             </trans-unit>
+            <trans-unit id="impersonation-marker">
+                <source>You are using RUNALYZE as %username%.</source>
+                <target>Du verwendest RUNALYZE als %username%.</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

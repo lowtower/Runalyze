@@ -137,6 +137,36 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStatusCode(200, $this->Client);
     }
 
+    public function testPagesAreMarkedOnlyWhileImpersonating(): void
+    {
+        $administrator = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
+        $target = $this->getEmptyAccount()->setAllowSupport(true);
+        $this->getEntityManager()->flush();
+        $this->loginClient($this->Client, $administrator, 'default');
+
+        $dashboard = $this->Client->request('GET', '/dashboard');
+        $this->assertCount(0, $dashboard->filter('.impersonation-bar, .impersonation-frame'));
+
+        foreach (['/dashboard?_switch_user=' . $target->getUsername(), '/dashboard', '/settings', '/dashboard/help'] as $url) {
+            $page = $this->Client->request('GET', $url);
+            if ($this->Client->getResponse()->isRedirect()) {
+                $page = $this->Client->followRedirect();
+            }
+
+            $this->assertStatusCode(200, $this->Client);
+            $this->assertCount(1, $page->filter('.impersonation-frame'), $url);
+            $this->assertStringContainsString($target->getUsername(), $page->filter('.impersonation-bar')->text());
+        }
+
+        $fragment = $this->Client->xmlHttpRequest('GET', '/settings');
+        $this->assertCount(0, $fragment->filter('.impersonation-bar, .impersonation-frame'));
+
+        $this->Client->request('GET', '/dashboard');
+        $this->Client->clickLink('Exit impersonation');
+        $dashboard = $this->Client->followRedirect();
+        $this->assertCount(0, $dashboard->filter('.impersonation-bar, .impersonation-frame'));
+    }
+
     public function testAdministratorNeedsConsentAndCsrfTokenToSwitchFromAccountDetails(): void
     {
         $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
