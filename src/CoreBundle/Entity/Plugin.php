@@ -4,11 +4,12 @@ namespace Runalyze\Bundle\CoreBundle\Entity;
 
 use Doctrine\ORM\Mapping as ORM;
 use Runalyze\Bundle\CoreBundle\Entity\Common\AccountRelatedEntityInterface;
+use Runalyze\Bundle\CoreBundle\Entity\Common\IdentifiableEntityInterface;
 use Runalyze\Bundle\CoreBundle\Repository\PluginRepository;
 
 #[ORM\Table(name: 'plugin')]
 #[ORM\Entity(repositoryClass: PluginRepository::class)]
-class Plugin implements AccountRelatedEntityInterface
+class Plugin implements IdentifiableEntityInterface, AccountRelatedEntityInterface
 {
     public const int STATE_INACTIVE = 0;
 

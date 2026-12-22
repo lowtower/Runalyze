@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Runalyze\Bundle\CoreBundle\Tests\Entity;
+namespace Runalyze\Bundle\CoreBundle\Tests\Controller\Internal;
 
 use Runalyze\Bundle\CoreBundle\Component\Notifications\Message\TemplateBasedMessage;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
@@ -24,7 +24,7 @@ final class NotificationsControllerTest extends AbstractFixturesAwareWebTestCase
     {
         parent::setUp();
 
-        $this->NotificationRepository = $this->EntityManager->getRepository(Notification::class);
+        $this->NotificationRepository = $this->getEntityManager()->getRepository(Notification::class);
         $this->Account = $this->getDefaultAccount();
     }
 
@@ -38,14 +38,7 @@ final class NotificationsControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->NotificationRepository->save($notification);
 
-        return $notification->getId();
-    }
-
-    protected function reloadNotification(int $id): ?Notification
-    {
-        $this->EntityManager->clear();
-
-        return $this->NotificationRepository->find($id);
+        return $this->idOf($notification);
     }
 
     private function readToken(KernelBrowser $client): string
@@ -71,7 +64,7 @@ final class NotificationsControllerTest extends AbstractFixturesAwareWebTestCase
         ]);
 
         $this->isSuccessful($client->getResponse());
-        $this->assertTrue($this->reloadNotification($id)->wasRead());
+        $this->assertTrue($this->findFresh(Notification::class, $id)?->wasRead());
     }
 
     public function testThatReadAllNotificationsActionDoesNotAffectNotificationsOfOtherAccounts(): void
@@ -87,8 +80,8 @@ final class NotificationsControllerTest extends AbstractFixturesAwareWebTestCase
         ]);
 
         $this->isSuccessful($client->getResponse());
-        $this->assertTrue($this->reloadNotification($ownNotificationId)->wasRead());
-        $this->assertFalse($this->reloadNotification($otherAccountNotificationId)->wasRead());
+        $this->assertTrue($this->findFresh(Notification::class, $ownNotificationId)?->wasRead());
+        $this->assertFalse($this->findFresh(Notification::class, $otherAccountNotificationId)?->wasRead());
     }
 
     public function testThatReadNotificationThrowsAccessDeniedForUnknownId(): void
@@ -114,7 +107,7 @@ final class NotificationsControllerTest extends AbstractFixturesAwareWebTestCase
         ]);
 
         $this->assertStatusCode(404, $client);
-        $this->assertFalse($this->reloadNotification($id)->wasRead());
+        $this->assertFalse($this->findFresh(Notification::class, $id)?->wasRead());
     }
 
     public function testThatReadNotificationWorksForCorrectUser(): void
@@ -129,7 +122,7 @@ final class NotificationsControllerTest extends AbstractFixturesAwareWebTestCase
         ]);
 
         $this->isSuccessful($client->getResponse());
-        $this->assertTrue($this->reloadNotification($id)->wasRead());
+        $this->assertTrue($this->findFresh(Notification::class, $id)?->wasRead());
     }
 
     public function testReadAllUsesTheImpersonatedAccountUntilTheAdminExits(): void
@@ -148,8 +141,8 @@ final class NotificationsControllerTest extends AbstractFixturesAwareWebTestCase
             'account' => $admin->getId(),
         ]);
         $this->assertStatusCode(200, $this->Client);
-        $this->assertTrue($this->reloadNotification($userId)->wasRead());
-        $this->assertFalse($this->reloadNotification($adminId)->wasRead());
+        $this->assertTrue($this->findFresh(Notification::class, $userId)?->wasRead());
+        $this->assertFalse($this->findFresh(Notification::class, $adminId)?->wasRead());
 
         $this->Client->request('GET', '/dashboard?_switch_user=_exit');
         $this->assertStatusCode(302, $this->Client);
@@ -157,7 +150,7 @@ final class NotificationsControllerTest extends AbstractFixturesAwareWebTestCase
             '_token' => $this->readToken($this->Client),
         ]);
         $this->assertStatusCode(200, $this->Client);
-        $this->assertTrue($this->reloadNotification($adminId)->wasRead());
+        $this->assertTrue($this->findFresh(Notification::class, $adminId)?->wasRead());
     }
 
     public function testReadActionsRejectGetAndInvalidCsrfTokensWithoutChangingNotifications(): void
@@ -168,7 +161,7 @@ final class NotificationsControllerTest extends AbstractFixturesAwareWebTestCase
         foreach (['/_internal/notifications/read/all', '/_internal/notifications/read/' . $id] as $url) {
             $client->request('GET', $url);
             $this->assertStatusCode(405, $client);
-            $this->assertFalse($this->reloadNotification($id)->wasRead());
+            $this->assertFalse($this->findFresh(Notification::class, $id)?->wasRead());
 
             $token = $this->readToken($client);
             $client->request('POST', $url . '?_token=' . rawurlencode($token));
@@ -177,14 +170,14 @@ final class NotificationsControllerTest extends AbstractFixturesAwareWebTestCase
                 '_token' => $token,
             ]);
             $this->assertStatusCode(403, $client);
-            $this->assertFalse($this->reloadNotification($id)->wasRead());
+            $this->assertFalse($this->findFresh(Notification::class, $id)?->wasRead());
 
             foreach ([[], [
                 '_token' => 'invalid',
             ]] as $parameters) {
                 $client->request('POST', $url, $parameters);
                 $this->assertStatusCode(403, $client);
-                $this->assertFalse($this->reloadNotification($id)->wasRead());
+                $this->assertFalse($this->findFresh(Notification::class, $id)?->wasRead());
             }
         }
     }

@@ -14,7 +14,7 @@ use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 final class LoadAccountData extends Fixture implements OrderedFixtureInterface
 {
     public function __construct(
-        private readonly ?UserPasswordHasherInterface $passwordHasher = null
+        private readonly UserPasswordHasherInterface $passwordHasher
     ) {}
 
     public function load(ObjectManager $manager): void
@@ -64,13 +64,7 @@ final class LoadAccountData extends Fixture implements OrderedFixtureInterface
             $manager->getRepository(EquipmentType::class)
         );
         $registration->setAccount($account);
-
-        if ($this->passwordHasher instanceof UserPasswordHasherInterface) {
-            $account->setPassword($this->passwordHasher->hashPassword($account, $password));
-        } else {
-            // Fallback for testing environments where the hasher factory is not available
-            $account->setPassword(password_hash($password, PASSWORD_BCRYPT));
-        }
+        $account->setPassword($this->passwordHasher->hashPassword($account, $password));
 
         $registration->registerAccount();
 

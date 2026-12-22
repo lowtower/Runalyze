@@ -5,14 +5,12 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Tests\Controller\ExternalRestApi;
 
 use PHPUnit\Framework\Attributes\DataProvider;
-use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpFoundation\Cookie;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Session\SessionFactoryInterface;
-use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 /**
  * The API is stateless and is called by scripts without cookies.
@@ -37,7 +35,7 @@ final class ApiSessionUsageTest extends AbstractFixturesAwareWebTestCase
     {
         parent::setUp();
 
-        $this->Account = $this->registerUniqueAccount();
+        $this->Account = $this->registerUniqueAccount(self::PASSWORD);
     }
 
     protected function tearDown(): void
@@ -47,25 +45,6 @@ final class ApiSessionUsageTest extends AbstractFixturesAwareWebTestCase
         }
 
         parent::tearDown();
-    }
-
-    private function registerUniqueAccount(): Account
-    {
-        $account = new Account(1_700_000_000)
-            ->setUsername('session_test_' . uniqid('', true))
-            ->setMail('session_test_' . uniqid('', true) . '@example.test');
-
-        /** @var UserPasswordHasherInterface $passwordHasher */
-        $passwordHasher = self::getContainer()->get('security.user_password_hasher');
-
-        $registration = self::getContainer()->get(Registration::class);
-        $registration->setAccount($account);
-
-        $account->setPassword($passwordHasher->hashPassword($account, self::PASSWORD));
-        $registeredAccount = $registration->registerAccount();
-
-        return $this->getEntityManager()
-            ->getRepository(Account::class)->find($registeredAccount->getId());
     }
 
     private function createUploadedFitFile(): UploadedFile
