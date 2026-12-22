@@ -65,7 +65,7 @@ final class AbstractFileExporterTest extends TestCase
 
         $response = $exporter->toResponse();
 
-        $this->assertStringStartsWith('text/plain', $response->headers->get('Content-Type'));
+        $this->assertStringStartsWith('text/plain', (string) $response->headers->get('Content-Type'));
     }
 
     public function testToResponseSetsAnAttachmentContentDispositionWithTheFilename(): void
@@ -75,6 +75,7 @@ final class AbstractFileExporterTest extends TestCase
         $response = $exporter->toResponse();
 
         $contentDisposition = $response->headers->get('Content-Disposition');
+        $this->assertNotNull($contentDisposition);
         $this->assertStringStartsWith('attachment', $contentDisposition);
         $this->assertStringContainsString($exporter->filename(), $contentDisposition);
     }

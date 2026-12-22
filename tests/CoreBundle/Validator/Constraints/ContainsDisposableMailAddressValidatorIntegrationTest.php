@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Runalyze\Tests\Bundle\CoreBundle\Validator\Constraints;
+namespace Runalyze\Bundle\CoreBundle\Tests\Validator\Constraints;
 
 use PHPUnit\Framework\Attributes\Test;
 use Runalyze\Bundle\CoreBundle\Services\DisposableDomainProvider;
@@ -15,7 +15,7 @@ use Symfony\Component\Validator\Test\ConstraintValidatorTestCase;
  */
 final class ContainsDisposableMailAddressValidatorIntegrationTest extends ConstraintValidatorTestCase
 {
-    private ?string $tempDir = null;
+    private string $tempDir;
 
     protected function setUp(): void
     {

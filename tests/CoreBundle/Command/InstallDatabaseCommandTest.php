@@ -10,6 +10,7 @@ use RuntimeException;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Console\Tester\CommandTester;
+use Symfony\Component\HttpKernel\KernelInterface;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
 #[\PHPUnit\Framework\Attributes\Group('requiresDoctrine')]
@@ -26,7 +27,7 @@ final class InstallDatabaseCommandTest extends KernelTestCase
         ]);
 
         $this->Connection = self::getContainer()->get(Connection::class);
-        $this->DatabasePrefix = self::$kernel->getContainer()->getParameter('database_prefix');
+        $this->DatabasePrefix = self::getContainer()->getParameter('database_prefix');
 
         $this->dropAllTables();
     }
@@ -72,6 +73,7 @@ final class InstallDatabaseCommandTest extends KernelTestCase
 
     public function testExecute(): void
     {
+        $this->assertInstanceOf(KernelInterface::class, self::$kernel);
         $application = new Application(self::$kernel);
 
         $command = $application->find('runalyze:install:database');
@@ -87,7 +89,7 @@ final class InstallDatabaseCommandTest extends KernelTestCase
 
     public function testExecuteRequiresAnApplication(): void
     {
-        $command = new InstallDatabaseCommand($this->Connection, self::$kernel->getProjectDir(), $this->DatabasePrefix);
+        $command = new InstallDatabaseCommand($this->Connection, self::getContainer()->getParameter('kernel.project_dir'), $this->DatabasePrefix);
 
         $this->expectException(\LogicException::class);
         $this->expectExceptionMessageIsOrContains('The command requires a console application.');

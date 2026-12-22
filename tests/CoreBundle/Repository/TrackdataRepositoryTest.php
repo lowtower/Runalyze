@@ -31,7 +31,7 @@ final class TrackdataRepositoryTest extends AbstractRepositoryTestCase
         $activity = $this->getActivityForDefaultAccount();
         $this->getEntityManager()->getRepository(Training::class)->save($activity);
 
-        $activityId = $activity->getId();
+        $activityId = $this->idOf($activity);
         $this->assertNull($this->repository->findForActivity($activityId, $account));
 
         $trackdata = new Trackdata()
