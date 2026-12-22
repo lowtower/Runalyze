@@ -4,13 +4,11 @@ declare(strict_types=1);
 
 namespace Runalyze\Migrations;
 
-use LogicException;
+use Runalyze\Parser\Common\NumericStringConverter;
 use Doctrine\DBAL\Schema\Schema;
 use Doctrine\Migrations\AbstractMigration;
-use Doctrine\ORM\EntityManagerInterface;
 use Runalyze\Bundle\CoreBundle\Entity\Route;
 use Runalyze\Bundle\CoreBundle\Entity\Trackdata;
-use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Parser\Activity\Common\Data\ActivityDataContainer;
 use Runalyze\Parser\Activity\Common\Exception\InvalidDataException;
 use Runalyze\Parser\Activity\Common\Filter\NegativeDistanceStepFilter;
@@ -20,6 +18,8 @@ use Psr\Log\LoggerInterface;
 
 class Version20171104230424 extends AbstractMigration
 {
+    private const int BATCH_SIZE = 50;
+
     /**
      * @var bool
      */
@@ -38,7 +38,7 @@ class Version20171104230424 extends AbstractMigration
     public function __construct(
         Connection $connection,
         LoggerInterface $logger,
-        private readonly EntityManagerInterface $EntityManager
+        private readonly string $DatabasePrefix
     ) {
         parent::__construct($connection, $logger);
     }
@@ -50,59 +50,91 @@ class Version20171104230424 extends AbstractMigration
 
     public function up(Schema $schema): void
     {
-        $em = $this->EntityManager;
-
         $this->NegativeTimeStepFilter = new NegativeTimeStepFilter();
         $this->NegativeDistanceStepFilter = new NegativeDistanceStepFilter(0.1);
 
-        $repo = $em->getRepository(Training::class);
-        $numLocked = $this->getNumberOfLockedRoutes($em) + $this->getNumberOfLockedTrackData($em);
+        $lastActivityId = 0;
 
-        while ($numLocked > 0) {
-            $activities = $repo->createQueryBuilder('t')
-                ->select('partial t.{id, route}')
-                ->addSelect('partial r.{id, lock, elevationsCorrected}')
-                ->addSelect('partial tr.{activity, account, lock, time, distance, cadence, heartrate}')
-                ->join('t.route', 'r')
-                ->join('t.trackdata', 'tr')
-                ->where('r.lock = 1')
-                ->orWhere('t.lock = 1')
-                ->setMaxResults(50)
-                ->getQuery();
-
-            $batchSize = 50;
-            $i = 0;
-            $iterableResult = $activities->toIterable();
-
-            foreach ($iterableResult as $row) {
-                /** @var Training $activity */
-                $activity = $row;
-
-                $route = $activity->getRoute() ?? throw new LogicException('The query must only return activities with a route.');
-                $trackdata = $activity->getTrackdata() ?? throw new LogicException('The query must only return activities with trackdata.');
-
-                if ($trackdata->hasTime() || $trackdata->hasDistance()) {
-                    $this->fixActivity((int) $activity->getId(), $trackdata, $route);
-                }
-
-                $route->setLock(false);
-                $trackdata->setLock(false);
-
-                $em->persist($activity);
-
-                if (($i % $batchSize) === 0) {
-                    $em->flush();
-                    $em->clear();
-                    gc_collect_cycles();
-                }
-
-                ++$i;
+        while ($activities = $this->fetchActivitiesWithLockedRoute($lastActivityId)) {
+            foreach ($activities as $activity) {
+                $lastActivityId = (int) $activity['id'];
+                $this->updateActivity($activity);
             }
-
-            $em->flush();
-
-            $numLocked -= 100;
         }
+
+        $this->connection->executeStatement(sprintf('UPDATE `%sroute` SET `lock` = 0 WHERE `lock` = 1', $this->DatabasePrefix));
+        $this->connection->executeStatement(sprintf('UPDATE `%strackdata` SET `lock` = 0 WHERE `lock` = 1', $this->DatabasePrefix));
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function fetchActivitiesWithLockedRoute(int $lastActivityId): array
+    {
+        return $this->connection->fetchAllAssociative(sprintf(
+            'SELECT t.`id`, t.`routeid`, r.`elevations_corrected`, tr.`time`, tr.`distance`, tr.`cadence`, tr.`heartrate`
+                FROM `%1$straining` t
+                INNER JOIN `%1$sroute` r ON r.`id` = t.`routeid`
+                INNER JOIN `%1$strackdata` tr ON tr.`activityid` = t.`id`
+                WHERE (r.`lock` = 1 OR t.`lock` = 1) AND t.`id` > ?
+                ORDER BY t.`id`
+                LIMIT %2$d',
+            $this->DatabasePrefix,
+            self::BATCH_SIZE
+        ), [$lastActivityId]);
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     */
+    private function updateActivity(array $row): void
+    {
+        $trackdata = new Trackdata()
+            ->setTime($this->toArray($row['time']))
+            ->setDistance($this->toArray($row['distance']))
+            ->setCadence($this->toArray($row['cadence']))
+            ->setHeartrate($this->toArray($row['heartrate']));
+        $route = new Route()->setElevationsCorrected($this->toArray($row['elevations_corrected']));
+
+        if (! $trackdata->hasTime() && ! $trackdata->hasDistance()) {
+            return;
+        }
+
+        $this->fixActivity((int) $row['id'], $trackdata, $route);
+
+        $this->connection->update('`' . $this->DatabasePrefix . 'trackdata`', [
+            '`time`' => $this->toString($trackdata->getTime()),
+            'distance' => $this->toString($trackdata->getDistance()),
+            'cadence' => $this->toString($trackdata->getCadence()),
+            'heartrate' => $this->toString($trackdata->getHeartrate()),
+        ], [
+            'activityid' => $row['id'],
+        ]);
+        $this->connection->update('`' . $this->DatabasePrefix . 'route`', [
+            'elevations_corrected' => $this->toString($route->getElevationsCorrected()),
+        ], [
+            'id' => $row['routeid'],
+        ]);
+    }
+
+    /**
+     * @return array<int, float|int|null>|null
+     */
+    private function toArray(mixed $value): ?array
+    {
+        if (! is_string($value) || $value === '') {
+            return null;
+        }
+
+        return NumericStringConverter::toNumbers(explode('|', $value));
+    }
+
+    /**
+     * @param array<int, float|int|null>|null $values
+     */
+    private function toString(?array $values): ?string
+    {
+        return $values === null || $values === [] ? null : implode('|', $values);
     }
 
     protected function fixActivity(int $activityId, Trackdata $trackData, Route $route): void
@@ -228,26 +260,6 @@ class Version20171104230424 extends AbstractMigration
         if ($this->LogFixes) {
             $this->write($message);
         }
-    }
-
-    protected function getNumberOfLockedRoutes(EntityManagerInterface $em): int
-    {
-        return (int) $em->createQueryBuilder()
-            ->select('count(r.id)')
-            ->where('r.lock = 1')
-            ->from(Route::class, 'r')
-            ->getQuery()
-            ->getSingleScalarResult();
-    }
-
-    protected function getNumberOfLockedTrackData(EntityManagerInterface $em): int
-    {
-        return (int) $em->createQueryBuilder()
-            ->select('count(t.activity)')
-            ->where('t.lock = 1')
-            ->from(Trackdata::class, 't')
-            ->getQuery()
-            ->getSingleScalarResult();
     }
 
     public function down(Schema $schema): void
