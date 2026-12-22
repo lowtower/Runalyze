@@ -938,4 +938,17 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
         yield 'all activities without private links' => [true];
         yield 'public activities only' => [false];
     }
+
+    public function testIframeShowsActivityWithoutVO2max(): void
+    {
+        $activity = $this->createTrainingForAccount($this->Account, isPublic: true)
+            ->setSport($this->getDefaultAccountsCyclingSport());
+        $this->getTrainingRepository()->save($activity);
+        $this->assertNull($activity->getVO2max());
+
+        $crawler = $this->Client->request('GET', '/shared/' . $this->encodeActivityHash($activity->getId()) . '?mode=iframe');
+
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertStringStartsWith('-', $crawler->filter('#training-overview .boxed-value-outer')->eq(4)->filter('.boxed-value')->text());
+    }
 }

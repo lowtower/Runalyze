@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Migrations;
 
+use LogicException;
 use Doctrine\DBAL\Schema\Schema;
 use Doctrine\Migrations\AbstractMigration;
 use Doctrine\ORM\EntityManagerInterface;
@@ -62,7 +63,7 @@ class Version20161224173160 extends AbstractMigration
                 $route->setLock(false);
                 # $route->setGeohashes(implode('|', GeohashLine::shorten(explode('|', $route->getGeohashes()))));
                 # TODO: check new implementation
-                $shortenedGeohashesArray = GeohashLine::shorten($route->getGeohashes());
+                $shortenedGeohashesArray = GeohashLine::shorten($route->getGeohashes() ?? throw new LogicException('A locked route must have geohashes.'));
                 $route->setGeohashes($shortenedGeohashesArray);
                 $em->persist($route);
 
