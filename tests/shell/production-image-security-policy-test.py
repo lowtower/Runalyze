@@ -69,8 +69,8 @@ class PolicyTest(unittest.TestCase):
         self.assertEqual(0, policy.review(self.directory, summary=summary))
         markdown = summary.read_text()
         self.assertIn("Blocked by HIGH or CRITICAL findings.", markdown)
-        self.assertIn("| `worker-poster` | 1 | 0 |", markdown)
-        self.assertIn("| `worker-garmin` | 0 | 1 |", markdown)
+        self.assertIn("| `worker-poster` | 1 | 0 | 0 |", markdown)
+        self.assertIn("| `worker-garmin` | 0 | 1 | 0 |", markdown)
 
     def test_datastore_findings_block_publication(self):
         for target in policy.DATASTORES:
@@ -79,7 +79,7 @@ class PolicyTest(unittest.TestCase):
                 summary = self.directory / "summary.md"
                 self.assertEqual(0, policy.review(self.directory, summary=summary))
                 self.assertEqual(1, policy.review(self.directory, True))
-                self.assertIn(f"| `{target}` | 1 | 0 |", summary.read_text())
+                self.assertIn(f"| `{target}` | 1 | 0 | 0 |", summary.read_text())
                 self.write_report(target)
 
     def test_unpinned_datastore_reference_is_rejected(self):
@@ -118,7 +118,7 @@ class PolicyTest(unittest.TestCase):
         summary = self.directory / "summary.md"
         self.assertEqual(0, policy.review(self.directory, summary=summary, datastores_only=True))
         self.assertIn("Blocked by HIGH or CRITICAL findings.", summary.read_text())
-        self.assertIn("| `redis` | 0 | 1 |", summary.read_text())
+        self.assertIn("| `redis` | 0 | 1 | 0 |", summary.read_text())
 
     def test_wrong_image_identity_is_rejected(self):
         self.write_report("app", image_id="sha256:" + "b" * 64)
@@ -131,6 +131,31 @@ class PolicyTest(unittest.TestCase):
         with self.assertRaises(FileNotFoundError):
             policy.review(self.directory, summary=summary)
         self.assertFalse(summary.exists())
+
+    def test_findings_are_grouped_by_package_with_available_fixes_first(self):
+        def finding(package, vulnerability, severity="HIGH", fixed=None):
+            entry = {"PkgName": package, "InstalledVersion": "1.0", "VulnerabilityID": vulnerability,
+                     "Severity": severity, "Status": "fixed" if fixed else "affected"}
+            return entry | ({"FixedVersion": fixed} if fixed else {})
+
+        for target in ("app", "worker"):
+            path = self.directory / f"{target}-vulnerabilities.json"
+            report = json.loads(path.read_text())
+            report["Results"][0]["Vulnerabilities"] = [
+                finding("libunfixed", "CVE-1"), finding("libunfixed", "CVE-2"), finding("libunfixed", "CVE-3"),
+                finding("libfixed", "CVE-4", "CRITICAL", "1.1"), finding("libmedium", "CVE-5", "MEDIUM", "1.1"),
+            ]
+            path.write_text(json.dumps(report))
+        summary = self.directory / "summary.md"
+
+        self.assertEqual(1, policy.review(self.directory, True, summary))
+
+        markdown = summary.read_text()
+        fixed = "| libfixed | 1.0 | OS | app, worker | 2 | 2 | 1.1 |"
+        unfixed = "| libunfixed | 1.0 | OS | app, worker | 6 | 0 | none |"
+        self.assertLess(markdown.index(fixed), markdown.index(unfixed))
+        self.assertIn("| `app` | 3 | 1 | 1 |", markdown)
+        self.assertNotIn("libmedium", markdown)
 
 
 if __name__ == "__main__":
