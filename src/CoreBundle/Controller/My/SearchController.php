@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Runalyze\Bundle\CoreBundle\Controller\My;
 
 use Doctrine\DBAL\Connection;
@@ -42,7 +44,7 @@ class SearchController extends AbstractController
         #[CurrentUser]
         Account $account
     ): RedirectResponse|Response {
-        $accountId = $account->getId();
+        $accountId = $account->requireId();
 
         $configuration = $this->configurationManager->getList($account);
 
