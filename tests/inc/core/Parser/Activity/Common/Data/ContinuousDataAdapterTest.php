@@ -139,4 +139,14 @@ final class ContinuousDataAdapterTest extends \PHPUnit\Framework\TestCase
 
         $this->assertSame([150, 151, 151, 151, 154], $values);
     }
+
+    public function testDistanceCalculationBridgesPointsWithoutPosition(): void
+    {
+        $this->Data->Latitude = [null, 49.77, null, 49.78, 49.79];
+        $this->Data->Longitude = [null, 7.78, null, 7.76, 7.75];
+
+        $this->Adapter->calculateDistancesIfRequired();
+
+        $this->assertEqualsWithDelta([0.0, 0.0, 0.0, 1.816, 3.140], $this->Data->Distance, 0.001);
+    }
 }

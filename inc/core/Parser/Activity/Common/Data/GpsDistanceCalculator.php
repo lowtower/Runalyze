@@ -4,18 +4,26 @@ namespace Runalyze\Parser\Activity\Common\Data;
 
 class GpsDistanceCalculator
 {
+    /**
+     * Points without a position keep the distance of the last known position.
+     */
     public function calculateDistancesFor(ContinuousData $data): void
     {
-        $numPoints = count($data->Latitude);
-        $data->Distance[0] = 0;
+        $distance = 0.0;
+        $lastPosition = null;
 
-        for ($i = 1; $i < $numPoints; ++$i) {
-            $data->Distance[$i] = $data->Distance[$i - 1] + self::gpsDistance(
-                $data->Latitude[$i - 1],
-                $data->Longitude[$i - 1],
-                $data->Latitude[$i],
-                $data->Longitude[$i]
-            );
+        foreach ($data->Latitude as $i => $latitude) {
+            $longitude = $data->Longitude[$i] ?? null;
+
+            if ($latitude !== null && $longitude !== null) {
+                if ($lastPosition !== null) {
+                    $distance += self::gpsDistance($lastPosition[0], $lastPosition[1], $latitude, $longitude);
+                }
+
+                $lastPosition = [$latitude, $longitude];
+            }
+
+            $data->Distance[$i] = $distance;
         }
     }
 
