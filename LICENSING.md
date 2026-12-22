@@ -38,6 +38,11 @@ refactorings and changes to existing upstream files. Moving code from
 
 ## Other contributions and dependencies
 
+This fork contains the work of Hawk (codeproducer198) from the preceding fork
+[codeproducer198/Runalyze](https://github.com/codeproducer198/Runalyze).
+It covers most of the features added between July 2020 and June 2026. The
+license grant above does not include it.
+
 Keep existing copyright and license notices. Other contributors license their
 own work under the terms they provide. Libraries, bundled assets and other
 third-party materials keep their own terms. Check the relevant files, package

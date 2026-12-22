@@ -4,6 +4,9 @@ Feature guide for the fork additions, grouped by area. The dated change
 history lives in the
 [CHANGELOG](https://github.com/lowtower/Runalyze/blob/develop/CHANGELOG.md).
 
+Hawk (codeproducer198) developed most of these features in the preceding fork
+[codeproducer198/Runalyze](https://github.com/codeproducer198/Runalyze).
+
 ## Imports
 
 - Web upload and bulk import are available.
