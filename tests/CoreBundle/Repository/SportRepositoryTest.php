@@ -82,9 +82,9 @@ final class SportRepositoryTest extends AbstractRepositoryTestCase
         $this->assertFalse($this->SportRepository->isInternalTypeFree(SportProfile::CYCLING, $account));
         $this->assertFalse($this->SportRepository->isInternalTypeFree(SportProfile::SWIMMING, $account));
 
-        $this->assertEquals($this->getDefaultAccountsRunningSport()->getId(), $this->SportRepository->findRunningFor($account)->getId());
+        $this->assertEquals($this->getDefaultAccountsRunningSport()->getId(), $this->SportRepository->findRunningFor($account)?->getId());
 
-        $this->assertEquals($this->getDefaultAccountsRunningSport(), $this->SportRepository->findThisOrAny($this->getDefaultAccountsRunningSport()->getId(), $account));
+        $this->assertEquals($this->getDefaultAccountsRunningSport(), $this->SportRepository->findThisOrAny($this->idOf($this->getDefaultAccountsRunningSport()), $account));
         $this->assertInstanceOf(\Runalyze\Bundle\CoreBundle\Entity\Sport::class, $this->SportRepository->findThisOrAny(-123, $account));
     }
 

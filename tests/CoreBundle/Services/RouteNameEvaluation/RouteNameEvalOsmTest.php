@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Runalyze\Bundle\CoreBundle\Tests\Services;
+namespace Runalyze\Bundle\CoreBundle\Tests\Services\RouteNameEvaluation;
 
 use Exception;
 use LogicException;
@@ -271,7 +271,7 @@ final class RouteNameEvalOsmTest extends TestCase
 
         $result = $this->underTest->createResult($this->getSportRunning(), $this->coll);
 
-        $this->assertSame(implode(' - ', array_slice($places, 0, 7)), $result->getNames());
+        $this->assertSame(implode(' - ', array_slice($places, 0, 7)), $result?->getNames());
     }
 
     public function testEvaluateReturnsNullImmediatelyWhenUrlIsEmpty(): void

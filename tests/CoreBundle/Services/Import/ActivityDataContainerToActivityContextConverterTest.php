@@ -78,7 +78,7 @@ final class ActivityDataContainerToActivityContextConverterTest extends Abstract
         $this->assertInstanceOf(Type::class, $activityContext->getActivity()->getType());
         $this->assertSame('Fartlek', $activityContext->getActivity()->getType()->getName());
         $this->assertCount(1, $activityContext->getActivity()->getEquipment());
-        $this->assertEquals('singlet', $activityContext->getActivity()->getEquipment()[0]->getName());
+        $this->assertEquals('singlet', $activityContext->getActivity()->getEquipment()[0]?->getName());
     }
 
     public function testThatSportsDefaultTypeIsUsed(): void
@@ -146,7 +146,7 @@ final class ActivityDataContainerToActivityContextConverterTest extends Abstract
         $this->Container->ContinuousData->Altitude = [117, 118];
 
         $activityContext = $this->Converter->getContextFor($this->Container, $this->getDefaultAccount());
-        $this->assertTrue($activityContext->getRoute()->getAltitudeBarometric());
+        $this->assertTrue($activityContext->getRoute()?->getAltitudeBarometric());
     }
 
     public function testThatRRIntervalsAreConverted(): void
@@ -155,7 +155,7 @@ final class ActivityDataContainerToActivityContextConverterTest extends Abstract
 
         $activityContext = $this->Converter->getContextFor($this->Container, $this->getDefaultAccount());
 
-        $this->assertEquals($this->Container->RRIntervals, $activityContext->getHrv()->getData());
+        $this->assertEquals($this->Container->RRIntervals, $activityContext->getHrv()?->getData());
     }
 
     public function testDistanceRounding(): void
@@ -164,7 +164,7 @@ final class ActivityDataContainerToActivityContextConverterTest extends Abstract
 
         $activityContext = $this->Converter->getContextFor($this->Container, $this->getDefaultAccount());
 
-        $this->assertEquals([0.12346, 0.98765], $activityContext->getTrackdata()->getDistance());
+        $this->assertEquals([0.12346, 0.98765], $activityContext->getTrackdata()?->getDistance());
     }
 
     public function testThatMissingTimestampFallsBackToNow(): void

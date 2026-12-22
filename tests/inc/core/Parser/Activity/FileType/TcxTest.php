@@ -136,6 +136,7 @@ final class TcxTest extends AbstractActivityParserTestCase
         $this->parseFile($this->Parser, 'tcx/Power-ns2-extension.tcx');
 
         $this->assertNotEmpty($this->Container->ContinuousData->Power);
+        $this->assertNotNull($this->Container->ActivityData->AvgPower);
         $this->assertEquals(210, round($this->Container->ActivityData->AvgPower));
     }
 

@@ -181,7 +181,7 @@ final class RecordingStubCommand extends Command
 
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
-        $this->recorder->invocations[] = $this->getName();
+        $this->recorder->invocations[] = (string) $this->getName();
 
         if ($this->exceptionToThrow instanceof Throwable) {
             throw $this->exceptionToThrow;
