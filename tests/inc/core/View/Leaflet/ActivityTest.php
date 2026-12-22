@@ -57,6 +57,31 @@ final class ActivityTest extends TestCase
         $this->assertSame($expected, $activity->data());
     }
 
+    public function testPauseBetweenTwoStepsIsMarkedAtItsExactPosition(): void
+    {
+        $translator = new FakeTranslator();
+        $settings = ActivityMapSettings::fromConfiguration(new RunalyzeConfigurationList($translator, [
+            'activity-view.GMAP_PATH_PRECISION' => '5',
+        ]));
+        $route = new RouteEntity([
+            RouteEntity::GEOHASHES => ['u0v90mey4wr9', 'u0v90rp9092c', 'u0v90xh7kdtg', 'u0v90mey4wr9', 'u0v90rp9092c', 'u0v90xh7kdtg', 'u0v90mey4wr9', 'u0v90rp9092c'],
+        ]);
+        $trackdata = new Entity([
+            Entity::DISTANCE => [0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7],
+            Entity::TIME => [0, 30, 60, 90, 120, 150, 180, 210],
+        ]);
+        $trackdata->pauses()->add(new Pause(80, 10));
+
+        $data = new ActivityRoute('test', $route, $translator, $settings, $trackdata)->data();
+
+        $this->assertSame(['pause', 'start', 'end'], array_column(array_column($data['markers'], 'icon'), 'type'));
+        $this->assertStringContainsString('<strong>Time:</strong> 1:30', $data['markers'][0]['tooltip']);
+        $this->assertEquals([
+            [[0.0, 0], [0.3, 90]],
+            [[0.4, 120]],
+        ], $data['segmentsInfo'] ?? null);
+    }
+
     public function testRouteWithoutPositionDataIsRejected(): void
     {
         $this->expectException(InvalidArgumentException::class);
