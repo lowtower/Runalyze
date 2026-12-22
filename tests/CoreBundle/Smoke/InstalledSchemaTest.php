@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Smoke;
 
+use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\Tools\SchemaTool;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use Runalyze\Bundle\CoreBundle\Command\InstallDatabaseCommand;
@@ -93,6 +95,34 @@ final class InstalledSchemaTest extends KernelTestCase
 
         $this->assertNotSame(0, $exitCode);
         $this->assertStringContainsString('notvalidJSON:7', (string) preg_replace('/\s+/', '', $output));
+    }
+
+    public function testEntitiesUseTheDeleteRulesOfTheInstalledSchema(): void
+    {
+        $this->import(InstallDatabaseCommand::DATABASE_STRUCTURE_FILE);
+        $manager = self::getContainer()->get(EntityManagerInterface::class);
+        $mappedSchema = new SchemaTool($manager)->getSchemaFromMetadata($manager->getMetadataFactory()->getAllMetadata());
+        $mappedRules = [];
+
+        foreach ($mappedSchema->getTables() as $table) {
+            foreach ($table->getForeignKeys() as $foreignKey) {
+                $column = $foreignKey->getReferencingColumnNames()[0]->toString();
+                $mappedRules[trim($table->getObjectName()->toString(), '"`') . '.' . trim($column, '"`')] = $foreignKey->getOnDeleteAction()->value;
+            }
+        }
+
+        $installedRules = [];
+
+        foreach ($this->describeSchema()['foreign keys'] as $foreignKey) {
+            $installedRules[$foreignKey['TABLE_NAME'] . '.' . $foreignKey['COLUMN_NAME']] = $foreignKey['DELETE_RULE'];
+        }
+
+        ksort($installedRules);
+        $comparableRules = array_intersect_key($mappedRules, $installedRules);
+        ksort($comparableRules);
+
+        $this->assertCount(25, $installedRules);
+        $this->assertSame($installedRules, $comparableRules);
     }
 
     private function importInstalledDatabase(): void

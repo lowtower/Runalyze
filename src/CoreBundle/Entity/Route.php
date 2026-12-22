@@ -130,7 +130,7 @@ class Route implements AccountRelatedEntityInterface
     #[ORM\Column(name: 'in_routenet', type: \Doctrine\DBAL\Types\Types::BOOLEAN)]
     private bool $inRoutenet = false;
 
-    #[ORM\JoinColumn(name: 'accountid', referencedColumnName: 'id', nullable: false)]
+    #[ORM\JoinColumn(name: 'accountid', referencedColumnName: 'id', nullable: false, onDelete: 'CASCADE')]
     #[ORM\ManyToOne(targetEntity: Account::class)]
     private Account $account;
 
