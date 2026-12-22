@@ -218,4 +218,9 @@ final class HtmlOutputFormatterTest extends TestCase
 
         $this->assertSame('<span style="color:rgba(230,50,50,1)"></span>', $result);
     }
+
+    public function testFormatReturnsEmptyStringForMissingMessage(): void
+    {
+        $this->assertSame('', new HtmlOutputFormatter()->format(null));
+    }
 }

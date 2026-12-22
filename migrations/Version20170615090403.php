@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Runalyze\Migrations;
 
+use Runalyze\Bundle\CoreBundle\Entity\Trackdata;
+use Runalyze\Bundle\CoreBundle\Entity\Route;
+use LogicException;
 use Doctrine\DBAL\Schema\Schema;
 use Doctrine\Migrations\AbstractMigration;
 use Doctrine\ORM\EntityManagerInterface;
@@ -34,7 +37,7 @@ class Version20170615090403 extends AbstractMigration
     {
         $em = $this->EntityManager;
 
-        $repo = $em->getRepository(\Runalyze\Bundle\CoreBundle\Entity\Training::class);
+        $repo = $em->getRepository(Training::class);
         $numLocked = $this->getNumberOfLockedRoutes($em);
 
         $flatOrHillyAnalyzer = new FlatOrHillyAnalyzer();
@@ -58,22 +61,19 @@ class Version20170615090403 extends AbstractMigration
                 /** @var Training $activity */
                 $activity = $row;
 
-                $this->correctSizeOfCorrectedElevationsIfRequired($activity);
+                $route = $activity->getRoute() ?? throw new LogicException('The query must only return activities with a route.');
+                $trackdata = $activity->getTrackdata() ?? throw new LogicException('The query must only return activities with trackdata.');
 
-                $oldElevations = $activity->getRoute()
-                    ->getElevationsCorrected();
+                $this->correctSizeOfCorrectedElevationsIfRequired($route, $trackdata);
 
-                if ($activity->getRoute()->getElevationsCorrected() !== null && $activity->getTrackdata()->getDistance() !== null) {
-                    $activity->getRoute()
-                        ->setElevationsCorrected((new StepwiseElevationProfileFixer(
-                            5,
-                            StepwiseElevationProfileFixer::METHOD_VARIABLE_GROUP_SIZE
-                        ))->fixStepwiseElevations(
-                            $activity->getRoute()
-                                ->getElevationsCorrected(),
-                            $activity->getTrackdata()
-                                ->getDistance()
-                        ));
+                $oldElevations = $route->getElevationsCorrected();
+                $distance = $trackdata->getDistance();
+
+                if ($oldElevations !== null && $distance !== null) {
+                    $route->setElevationsCorrected((new StepwiseElevationProfileFixer(
+                        5,
+                        StepwiseElevationProfileFixer::METHOD_VARIABLE_GROUP_SIZE
+                    ))->fixStepwiseElevations($oldElevations, $distance));
                 }
 
                 try {
@@ -87,10 +87,8 @@ class Version20170615090403 extends AbstractMigration
                     ));
                 }
 
-                $activity->getRoute()
-                    ->setElevationsCorrected($oldElevations);
-                $activity->getRoute()
-                    ->setLock(false);
+                $route->setElevationsCorrected($oldElevations);
+                $route->setLock(false);
 
                 $em->persist($activity);
 
@@ -114,26 +112,18 @@ class Version20170615090403 extends AbstractMigration
         return (int) $em->createQueryBuilder()
             ->select('count(r.id)')
             ->where('r.lock = 1')
-            ->from(\Runalyze\Bundle\CoreBundle\Entity\Route::class, 'r')
+            ->from(Route::class, 'r')
             ->getQuery()
             ->getSingleScalarResult();
     }
 
-    protected function correctSizeOfCorrectedElevationsIfRequired(Training $activity): void
+    protected function correctSizeOfCorrectedElevationsIfRequired(Route $route, Trackdata $trackdata): void
     {
-        if (
-            $activity->hasRoute() && $activity->getRoute()
-                ->getElevationsCorrected() !== null &&
-            $activity->hasTrackdata() && $activity->getTrackdata()
-                ->getDistance() !== null
-        ) {
-            $numDistance = count($activity->getTrackdata()->getDistance());
-            $numElevations = count($activity->getRoute()->getElevationsCorrected());
+        $elevations = $route->getElevationsCorrected();
+        $distance = $trackdata->getDistance();
 
-            if ($numElevations > $numDistance) {
-                $activity->getRoute()
-                    ->setElevationsCorrected(array_slice($activity->getRoute()->getElevationsCorrected(), 0, $numDistance));
-            }
+        if ($elevations !== null && $distance !== null && count($elevations) > count($distance)) {
+            $route->setElevationsCorrected(array_slice($elevations, 0, count($distance)));
         }
     }
 

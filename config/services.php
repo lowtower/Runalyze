@@ -233,7 +233,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $services->set(FietsIndex::class);
 
     $services->load('Runalyze\Bundle\CoreBundle\EventListener\\', __DIR__ . '/../src/CoreBundle/EventListener/*.php')
-        ->exclude(__DIR__ . '/../src/CoreBundle/EventListener/{ConsoleErrorStatusListener.php,SecurityExceptionListener.php,SwitchUserListener.php,WorkerReadinessListener.php}');
+        ->exclude(__DIR__ . '/../src/CoreBundle/EventListener/{SecurityExceptionListener.php,SwitchUserListener.php,WorkerReadinessListener.php}');
 
     $services->set(UserLocaleSynchronizer::class);
 

@@ -84,4 +84,14 @@ final class InstallDatabaseCommandTest extends KernelTestCase
         $this->assertSame(24, $tableCount);
         $this->assertStringContainsString('Database has been successfully initialized.', $commandTester->getDisplay());
     }
+
+    public function testExecuteRequiresAnApplication(): void
+    {
+        $command = new InstallDatabaseCommand($this->Connection, self::$kernel->getProjectDir(), $this->DatabasePrefix);
+
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessageIsOrContains('The command requires a console application.');
+
+        new CommandTester($command)->execute([]);
+    }
 }

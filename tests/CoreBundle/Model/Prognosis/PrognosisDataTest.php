@@ -53,4 +53,21 @@ final class PrognosisDataTest extends TestCase
         $this->assertNull($data->rows()[1]['pbSeconds']);
         $this->assertNull($data->rows()[1]['pbActivityId']);
     }
+
+    public function testDistanceWithoutPossiblePrognosisHasNoTime(): void
+    {
+        $data = new PrognosisData(
+            $this->createStub(TrainingRepository::class),
+            $this->createStub(RaceresultRepository::class),
+            new Account(1_700_000_000),
+            1,
+            [5.0],
+            'vo2max',
+            false,
+            0.0,
+            0
+        );
+
+        $this->assertNull($data->rows()[0]['prognosisSeconds']);
+    }
 }

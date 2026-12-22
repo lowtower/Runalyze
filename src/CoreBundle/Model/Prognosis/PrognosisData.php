@@ -20,7 +20,7 @@ class PrognosisData
     private readonly PrognosisInterface $prognosis;
 
     /**
-     * @var array<int, array{distance: float, pbSeconds: float|null, pbActivityId: int|null, prognosisSeconds: float}>
+     * @var array<int, array{distance: float, pbSeconds: float|null, pbActivityId: int|null, prognosisSeconds: float|null}>
      */
     private array $rows = [];
 
@@ -63,7 +63,7 @@ class PrognosisData
                 'distance' => $distanceInKm,
                 'pbSeconds' => $personalBest['seconds'] ?? null,
                 'pbActivityId' => $personalBest['activity_id'] ?? null,
-                'prognosisSeconds' => $this->prognosis->areValuesValid() ? $this->prognosis->getSeconds($distanceInKm) : 0.0,
+                'prognosisSeconds' => $this->prognosis->areValuesValid() ? $this->prognosis->getSeconds($distanceInKm) : null,
             ];
         }
     }
@@ -79,7 +79,7 @@ class PrognosisData
     }
 
     /**
-     * @return array<int, array{distance: float, pbSeconds: float|null, pbActivityId: int|null, prognosisSeconds: float}>
+     * @return array<int, array{distance: float, pbSeconds: float|null, pbActivityId: int|null, prognosisSeconds: float|null}>
      */
     public function rows(): array
     {

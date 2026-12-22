@@ -590,4 +590,12 @@ final class AccountTest extends TestCase
 
         $this->assertSame(['ROLE_USER'], $this->Account->getRoles());
     }
+
+    public function testMissingGenderInTheDatabaseIsNotKnown(): void
+    {
+        new \ReflectionProperty(Account::class, 'gender')->setValue($this->Account, null);
+
+        $this->assertFalse($this->Account->knowsGender());
+        $this->assertSame(Gender::NONE, $this->Account->getGender());
+    }
 }
