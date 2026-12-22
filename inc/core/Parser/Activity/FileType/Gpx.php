@@ -31,11 +31,11 @@ class Gpx extends AbstractMultipleParser implements FileContentAwareParserInterf
         }
 
         if (isset($this->Xml->extensions)) {
-            $parser->setExtensionXml($this->Xml->extensions[0]);
+            $parser->setExtensionXML($this->Xml->extensions);
         }
 
         if (isset($this->Xml->metadata)) {
-            $parser->parseMetadata($this->Xml->metadata[0]);
+            $parser->parseMetadata($this->Xml->metadata);
         }
 
         $parser->parse();

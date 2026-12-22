@@ -216,11 +216,16 @@ class XmlSuunto extends AbstractSingleParser implements FileContentAwareParserIn
 
     protected function parseSamplesFrom(SimpleXMLElement $samples): void
     {
+        $lastSample = null;
+
         foreach ($samples as $sample) {
             $this->parseSample($sample);
+            $lastSample = $sample;
         }
 
-        $this->readElapsedTimeFrom($samples[$samples->count() - 1]);
+        if ($lastSample instanceof SimpleXMLElement) {
+            $this->readElapsedTimeFrom($lastSample);
+        }
     }
 
     protected function readElapsedTimeFrom(SimpleXMLElement $sample): void

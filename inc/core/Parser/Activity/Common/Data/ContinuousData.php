@@ -87,52 +87,52 @@ class ContinuousData
     public $TotalHaemoglobin_2 = [];
 
     /**
-     * @var float[] [G]
+     * @var array<int, float|null> [G]
      */
-    public $ImpactGsLeft = [];
+    public array $ImpactGsLeft = [];
 
     /**
-     * @var float[] [G]
+     * @var array<int, float|null> [G]
      */
-    public $ImpactGsRight = [];
+    public array $ImpactGsRight = [];
 
     /**
-     * @var float[] [G]
+     * @var array<int, float|null> [G]
      */
-    public $BrakingGsLeft = [];
+    public array $BrakingGsLeft = [];
 
     /**
-     * @var float[] [G]
+     * @var array<int, float|null> [G]
      */
     public array $BrakingGsRight = [];
 
     /**
-     * @var int[] [°]
+     * @var array<int, int|null> [°]
      */
     public array $FootstrikeTypeLeft = [];
 
     /**
-     * @var int[] [°]
+     * @var array<int, int|null> [°]
      */
     public array $FootstrikeTypeRight = [];
 
     /**
-     * @var float[] [°]
+     * @var array<int, float|null> [°]
      */
     public array $PronationExcursionLeft = [];
 
     /**
-     * @var float[] [°]
+     * @var array<int, float|null> [°]
      */
     public array $PronationExcursionRight = [];
 
     /**
-     * @var int[] [n]
+     * @var array<int, int|null> [n]
      */
     public array $PerformanceCondition = [];
 
     /**
-     * @var float[] [pm]
+     * @var array<int, float|null> [pm]
      */
     public array $RespirationRate = [];
 

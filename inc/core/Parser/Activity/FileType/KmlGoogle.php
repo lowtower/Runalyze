@@ -54,29 +54,33 @@ class KmlGoogle extends AbstractSingleParser implements FileContentAwareParserIn
     {
         foreach ($this->Xml->xpath($this->CoordinatesXPath) ?: [] as $coordinates) {
             $lines = preg_split('/\r\n|\r|\n/', (string) $coordinates) ?: [];
-            $thisLineHasValidPoints = false;
+            $lastPosition = null;
 
-            foreach ($lines as $lineIndex => $line) {
+            foreach ($lines as $line) {
                 $parts = explode(',', $line);
                 $num = count($parts);
 
-                if (($num === 3 || $num === 2) && ($parts[0] != 0.0 || $parts[1] != 0.0)) {
-                    if ($lineIndex > 0 && $thisLineHasValidPoints) {
-                        $this->CurrentDistance += GpsDistanceCalculator::gpsDistance(
-                            (float) $parts[1],
-                            (float) $parts[0],
-                            end($this->Container->ContinuousData->Latitude),
-                            end($this->Container->ContinuousData->Longitude)
-                        );
-                    }
-
-                    $this->Container->ContinuousData->Latitude[] = NumericStringConverter::toNumber($parts[1]);
-                    $this->Container->ContinuousData->Longitude[] = NumericStringConverter::toNumber($parts[0]);
-                    $this->Container->ContinuousData->Altitude[] = ($num > 2) ? NumericStringConverter::toNumber($parts[2]) : null;
-                    $this->Container->ContinuousData->Distance[] = $this->CurrentDistance;
-
-                    $thisLineHasValidPoints = true;
+                if ($num !== 2 && $num !== 3) {
+                    continue;
                 }
+
+                $latitude = NumericStringConverter::toNumber($parts[1]);
+                $longitude = NumericStringConverter::toNumber($parts[0]);
+
+                if ($latitude === null || $longitude === null || ($latitude == 0 && $longitude == 0)) {
+                    continue;
+                }
+
+                if ($lastPosition !== null) {
+                    $this->CurrentDistance += GpsDistanceCalculator::gpsDistance($latitude, $longitude, $lastPosition[0], $lastPosition[1]);
+                }
+
+                $this->Container->ContinuousData->Latitude[] = $latitude;
+                $this->Container->ContinuousData->Longitude[] = $longitude;
+                $this->Container->ContinuousData->Altitude[] = ($num > 2) ? NumericStringConverter::toNumber($parts[2]) : null;
+                $this->Container->ContinuousData->Distance[] = $this->CurrentDistance;
+
+                $lastPosition = [$latitude, $longitude];
             }
         }
     }
