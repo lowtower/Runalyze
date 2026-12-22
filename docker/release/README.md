@@ -63,6 +63,11 @@ Stop if any command fails. Verify volume-init and database-check exited successf
 
 ## Existing installations
 
+> [!CAUTION]
+> **Never upgrade without a complete backup that you have restored successfully at least once.** MariaDB cannot roll back schema changes, and some migrations are irreversible, including `Version20261222120000`. Switching back to the previous images is not enough after that; you need the matching backup.
+>
+> `deploy.sh` creates a cold backup before it migrates. If you run the `migrate` action yourself, create the [cold system backup](#cold-system-backup) first.
+
 Do not use the empty-database installer on an existing database. Retain the previous bundle and private configuration, stop all app and worker containers including Garmin, take consistent database and persistent-volume backups, and validate restore and migration on a disposable copy first. The database maintenance command supports an explicit migrate action, not an automatic migration at application startup. Never delete persistent volumes automatically. A schema-changing upgrade may require restoration of the matching backup rather than merely switching image digests.
 
 Use the controlled upgrade and isolated recovery helpers below. CI covers synthetic migration upgrades, a historical installer-schema password migration fixture and real grid GPS poster rendering on both supported engine configurations. Registry-backed release and target-host validation remain separate requirements. The Compose wrapper itself is not a deployment orchestrator. No production deployment is authorized by the presence of a bundle.
