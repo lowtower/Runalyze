@@ -6,9 +6,9 @@
 [![PHP](https://img.shields.io/badge/PHP-%E2%89%A5%208.5.14-777BB4?logo=php&logoColor=white)](composer.json)
 [![Symfony](https://img.shields.io/badge/Symfony-8.1-000000?logo=symfony&logoColor=white)](composer.json)
 [![Deployment](https://img.shields.io/badge/deployment-Docker%20Compose-2496ED?logo=docker&logoColor=white)](docker/README.md)
-[![License](https://img.shields.io/badge/license-see%20LICENSE.md-lightgrey)](LICENSE.md)
+[![License](https://img.shields.io/badge/license-see%20scope-lightgrey)](LICENSING.md)
 
-RUNALYZE is a free training analysis platform for athletes. This fork is based on
+RUNALYZE is a training analysis platform for athletes. This fork is based on
 [Runalyze v4.3.0](https://github.com/Runalyze/Runalyze/releases/tag/v4.3.0) and is being modernized step by step to **PHP 8.5** and **Symfony 8.1**
 while staying a self-hosted, Docker-based instance.
 
@@ -53,7 +53,8 @@ required database migrations.
   architecture, security inventory and modernization notes
 - [Wiki](docs/wiki/Home.md) — user guide,
   configuration reference, device notes and database snippets
-- [LICENSE.md](LICENSE.md) — current licensing status of this fork
+- [Licensing](LICENSING.md) — AGPL-3.0-only for independent work by lowtower,
+  [upstream licensing history](docs/licensing/upstream-952.md) and third-party terms
 
 ## Development
 
