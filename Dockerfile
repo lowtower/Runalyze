@@ -116,7 +116,7 @@ RUN if [ "$APP_ENV" = "prod" ]; then \
 RUN set -eux; \
     if [ "$APP_ENV" = "prod" ]; then \
       composer dump-autoload --no-dev --no-interaction; \
-      bash docker/remove-production-build-tools.sh; \
+      bash docker/remove-production-build-tools.sh curl; \
     else \
       composer dump-autoload --no-interaction; \
     fi
