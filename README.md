@@ -12,7 +12,12 @@ RUNALYZE is a training analysis platform for athletes. This fork is based on
 [Runalyze v4.3.0](https://github.com/Runalyze/Runalyze/releases/tag/v4.3.0) and is being modernized step by step to **PHP 8.5** and **Symfony 8.1**
 while staying a self-hosted, Docker-based instance.
 
+It continues the fork [codeproducer198/Runalyze](https://github.com/codeproducer198/Runalyze)
+by Hawk (codeproducer198), who developed most of the additions listed under
+[Highlights](#highlights-of-this-fork) between July 2020 and June 2026.
+
 - Original project: [Runalyze/Runalyze](https://github.com/Runalyze/Runalyze)
+- Preceding fork: [codeproducer198/Runalyze](https://github.com/codeproducer198/Runalyze)
 
 ## Get started
 
