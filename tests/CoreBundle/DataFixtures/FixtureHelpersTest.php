@@ -8,6 +8,7 @@ use LogicException;
 use PHPUnit\Framework\Attributes\Group;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Entity\Tag;
+use Runalyze\Model\Account\UserRole;
 use Runalyze\Profile\Sport\SportProfile;
 
 #[Group('requiresKernel')]
@@ -57,5 +58,47 @@ final class FixtureHelpersTest extends AbstractFixturesAwareWebTestCase
         $this->expectExceptionMessageIsOrContains('Account "default" has no sport with internal id 314159.');
 
         $this->findSportOf($this->getDefaultAccount(), 314159);
+    }
+
+    public function testFindPluginOfReturnsThePluginOfTheGivenAccount(): void
+    {
+        $plugin = $this->findPluginOf($this->getDefaultAccount(), 'RunalyzePluginStat_Analyse');
+
+        $this->assertSame('RunalyzePluginStat_Analyse', $plugin->getKey());
+        $this->assertSame($this->getDefaultAccount(), $plugin->getAccount());
+    }
+
+    public function testFindPluginOfRejectsAnUnknownKey(): void
+    {
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessageIsOrContains('Account "default" has no plugin "Unknown".');
+
+        $this->findPluginOf($this->getDefaultAccount(), 'Unknown');
+    }
+
+    public function testFindFreshDiscardsUnsavedChanges(): void
+    {
+        $sport = $this->getDefaultAccountsRunningSport();
+        $name = $sport->getName();
+        $sport->setName('Unsaved name');
+
+        $this->assertSame($name, $this->findFresh(Sport::class, $this->idOf($sport))?->getName());
+    }
+
+    public function testFindFreshReturnsNullForAnUnknownId(): void
+    {
+        $this->assertNotInstanceOf(Sport::class, $this->findFresh(Sport::class, 314159));
+    }
+
+    public function testRegisterUniqueAccountCreatesDistinctAccounts(): void
+    {
+        $first = $this->registerUniqueAccount();
+        $second = $this->registerUniqueAccount(role: UserRole::ROLE_ADMIN, requiresActivation: true);
+
+        $this->assertNotSame($first->getUsername(), $second->getUsername());
+        $this->assertNull($first->getActivationHash());
+        $this->assertNotNull($second->getActivationHash());
+        $this->assertSame(UserRole::ROLE_USER, $first->getRole());
+        $this->assertSame(UserRole::ROLE_ADMIN, $second->getRole());
     }
 }
