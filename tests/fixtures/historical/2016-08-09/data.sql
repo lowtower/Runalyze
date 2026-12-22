@@ -1,0 +1,16 @@
+INSERT INTO `runalyze_account` (`id`, `username`, `mail`, `registerdate`) VALUES (1, 'historical_user', 'historical@example.invalid', 1400000000);
+INSERT INTO `runalyze_conf` (`category`, `key`, `value`, `accountid`) VALUES ('general', 'GENDER', 'f', 1);
+INSERT INTO `runalyze_equipment_type` (`id`, `name`, `input`, `max_km`, `accountid`) VALUES (1, 'Shoes', 1, 1000, 1);
+INSERT INTO `runalyze_sport` (`id`, `name`, `main_equipmenttypeid`, `accountid`) VALUES (1, 'Running', 1, 1);
+INSERT INTO `runalyze_equipment` (`id`, `name`, `typeid`, `notes`, `accountid`) VALUES (1, 'Trail shoes', 1, '', 1);
+INSERT INTO `runalyze_equipment_sport` (`sportid`, `equipment_typeid`) VALUES (1, 1);
+INSERT INTO `runalyze_type` (`id`, `name`, `sportid`, `accountid`) VALUES (1, 'Jogging', 1, 1);
+INSERT INTO `runalyze_route` (`id`, `accountid`, `name`, `distance`, `geohashes`, `elevations_original`, `elevations_corrected`) VALUES (1, 1, 'Park', 0.40, 'u0v90mey4wr9|u0v90mey4wr9|u0v90rp9092c|u0v90xh7kdtg', '100|100|105|110', '100|100|105|110|120');
+INSERT INTO `runalyze_route` (`id`, `accountid`, `name`, `distance`, `geohashes`, `elevations_corrected`) VALUES (2, 1, 'Broken recording', 0.40, '7zzzzzzzzzzz|u0v90mey4wr9|u0v90rp9092c|u0v90xh7kdtg', '100|100|100|100');
+INSERT INTO `runalyze_route` (`id`, `accountid`, `name`, `elevations_corrected`) VALUES (3, 1, 'Route without activity', '100|101');
+INSERT INTO `runalyze_training` (`id`, `sportid`, `typeid`, `time`, `distance`, `s`, `routeid`, `comment`, `accountid`) VALUES (1, 1, 1, 1450000000, 0.40, 40, 1, 'Morning run', 1);
+INSERT INTO `runalyze_training` (`id`, `sportid`, `time`, `distance`, `s`, `routeid`, `accountid`) VALUES (2, 1, 1450100000, 0.40, 40, 2, 1);
+INSERT INTO `runalyze_training` (`id`, `sportid`, `time`, `s`, `accountid`) VALUES (3, 1, 1450200000, 1800, 1);
+INSERT INTO `runalyze_trackdata` (`accountid`, `activityid`, `time`, `distance`, `heartrate`, `cadence`) VALUES (1, 1, '10|20|30|40', '0.1|0.2|0.3|0.4', '120|125|130', '80|81|82|83|84');
+INSERT INTO `runalyze_trackdata` (`accountid`, `activityid`, `time`, `distance`, `heartrate`, `cadence`) VALUES (1, 2, '10|20|15|40', '0.1|0|0.3|0.4', '120', '80|81|82|83');
+INSERT INTO `runalyze_activity_equipment` (`activityid`, `equipmentid`) VALUES (1, 1);
