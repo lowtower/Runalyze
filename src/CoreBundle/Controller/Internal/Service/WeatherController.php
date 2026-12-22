@@ -64,8 +64,7 @@ class WeatherController extends AbstractController
                     'name' => $location->getLocationName(),
                     'lat' => null,
                     'lng' => null,
-                    'date' => $location->hasDateTime() ? $location->getDateTime()
-                        ->format('c') : '',
+                    'date' => $location->getDateTime()?->format('c') ?? '',
                 ],
                 'source' => [
                     'id' => null,
@@ -91,8 +90,7 @@ class WeatherController extends AbstractController
                 'name' => $location->getLocationName(),
                 'lat' => $location->getLatitude(),
                 'lng' => $location->getLongitude(),
-                'date' => $location->hasDateTime() ? $location->getDateTime()
-                    ->format('c') : '',
+                'date' => $location->getDateTime()?->format('c') ?? '',
             ],
             'source' => [
                 'id' => $weather->Source,

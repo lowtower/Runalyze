@@ -44,14 +44,14 @@ class RaceResultController extends AbstractController
     public function raceresultFormAction(int $activityId, #[CurrentUser] Account $account, Request $request): Response
     {
         $activity = $this->trainingRepository
-            ->findForAccount($activityId, $account->getId());
+            ->findForAccount($activityId, $account->requireId());
 
         if (! $activity instanceof Training) {
             throw $this->createAccessDeniedException();
         }
 
         $raceResult = $this->raceresultRepository
-            ->findForAccount($activityId, $account->getId());
+            ->findForAccount($activityId, $account->requireId());
         $isNew = false;
 
         if (! $raceResult instanceof Raceresult) {
@@ -103,7 +103,7 @@ class RaceResultController extends AbstractController
         }
 
         $raceResult = $this->raceresultRepository
-            ->findForAccount($activityId, $account->getId());
+            ->findForAccount($activityId, $account->requireId());
 
         if ($raceResult instanceof Raceresult) {
             $this->raceresultRepository
@@ -131,8 +131,8 @@ class RaceResultController extends AbstractController
 
         return $this->render('my/raceresult/performance_chart.html.twig', [
             'runningSportId' => $this->sportRepository
-                ->findRunningFor($account)
-                ->getId(),
+                ->findRunningFor($account, true)
+                ?->getId(),
             'mainDistances' => $distances,
             'mainDistanceTicks' => $distanceTicks,
             'ageStandardTimes' => $ageStandardTimes,

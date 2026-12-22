@@ -11,6 +11,7 @@ use Runalyze\Bundle\CoreBundle\Component\Sport\Profile\SportProfileFactory;
 use Runalyze\Bundle\CoreBundle\Entity\Common\AccountRelatedEntityInterface;
 use Runalyze\Bundle\CoreBundle\Entity\Common\IdentifiableEntityInterface;
 use Runalyze\Bundle\CoreBundle\Entity\Common\NamedEntityInterface;
+use Runalyze\Bundle\CoreBundle\Entity\Common\RequiredIdTrait;
 use Runalyze\Bundle\CoreBundle\Repository\SportRepository;
 use Runalyze\Calculation\Activity\HrZonesCalculator;
 use Runalyze\Metrics\Velocity\Unit\AbstractPaceUnit;
@@ -22,6 +23,8 @@ use Runalyze\Profile\Sport\SportProfile;
 #[ORM\Entity(repositoryClass: SportRepository::class)]
 class Sport implements IdentifiableEntityInterface, NamedEntityInterface, AccountRelatedEntityInterface
 {
+    use RequiredIdTrait;
+
     #[ORM\Column(name: 'id', type: \Doctrine\DBAL\Types\Types::INTEGER, options: [
         'unsigned' => true,
     ])]

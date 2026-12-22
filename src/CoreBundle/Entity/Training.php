@@ -8,6 +8,7 @@ use Doctrine\ORM\Mapping as ORM;
 use Runalyze\Bundle\CoreBundle\Entity\Adapter\ActivityAdapter;
 use Runalyze\Bundle\CoreBundle\Entity\Common\AccountRelatedEntityInterface;
 use Runalyze\Bundle\CoreBundle\Entity\Common\IdentifiableEntityInterface;
+use Runalyze\Bundle\CoreBundle\Entity\Common\RequiredIdTrait;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Parser\Activity\Common\Data\Round\RoundCollection;
 use Runalyze\Util\LocalTime;
@@ -21,6 +22,8 @@ use Symfony\Component\Validator\Constraints as Assert;
 #[ORM\HasLifecycleCallbacks]
 class Training implements IdentifiableEntityInterface, AccountRelatedEntityInterface
 {
+    use RequiredIdTrait;
+
     #[ORM\Column(name: 'id', type: \Doctrine\DBAL\Types\Types::INTEGER, precision: 10, unique: true, nullable: false, options: [
         'unsigned' => true,
     ])]

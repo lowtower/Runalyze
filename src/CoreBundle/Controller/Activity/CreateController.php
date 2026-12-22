@@ -2,6 +2,7 @@
 
 namespace Runalyze\Bundle\CoreBundle\Controller\Activity;
 
+use Exception;
 use LogicException;
 use Runalyze\Bundle\CoreBundle\Component\Account\AccountLocalDate;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityContext;
@@ -121,13 +122,15 @@ class CreateController extends AbstractController
         return $path;
     }
 
-    protected function getResponseForImportResults(FileImportResultCollection $results, Account $account, ?Request $request = null): Response
+    protected function getResponseForImportResults(FileImportResultCollection $results, Account $account, Request $request): Response
     {
         $results->completeAndFilterResults($this->activityDataContainerFilter);
 
         foreach ($results as $result) {
-            if ($result->isFailed()) {
-                $this->addFlash('error', sprintf('%s: %s', pathinfo($result->getOriginalFileName(), PATHINFO_BASENAME), $result->getException()->getMessage()));
+            $exception = $result->getException();
+
+            if ($exception instanceof Exception) {
+                $this->addFlash('error', sprintf('%s: %s', pathinfo($result->getOriginalFileName(), PATHINFO_BASENAME), $exception->getMessage()));
             }
         }
 
@@ -183,8 +186,10 @@ class CreateController extends AbstractController
         $previews = [];
 
         foreach ($results as $result) {
-            if ($result->isFailed()) {
-                $errors[] = sprintf('%s: %s', basename($result->getOriginalFileName()), $result->getException()->getMessage());
+            $exception = $result->getException();
+
+            if ($exception instanceof Exception) {
+                $errors[] = sprintf('%s: %s', basename($result->getOriginalFileName()), $exception->getMessage());
             } else {
                 foreach ($result->getContainers() as $container) {
                     $activity = $this->containerToActivity($container, $account);
@@ -275,20 +280,28 @@ class CreateController extends AbstractController
     #[Route(path: '/activity/new', name: 'activity-new', methods: ['GET', 'POST'])]
     public function newAction(Request $request, #[CurrentUser] Account $account): Response
     {
+        $sport = $this->getMainSport($account);
+
+        if (! $sport instanceof Sport) {
+            $this->addFlash('error', $this->translator->trans('You need to create a sport before you can add an activity.'));
+
+            return $this->redirectToRoute('settings-sports');
+        }
+
         if ($request->query->has('date')) {
-            $time = LocalTime::fromString($request->query->get('date'))->getTimestamp();
+            $time = LocalTime::fromString($request->query->getString('date'))->getTimestamp();
         } else {
             $time = null;
         }
 
         return $this->getResponseForNewSingleActivity(
-            $this->getDefaultNewActivity($account, $time),
+            $this->getDefaultNewActivity($account, $sport, $time),
             $request,
             false
         );
     }
 
-    protected function getResponseForNewSingleActivity(Training $activity, ?Request $request = null, bool $setCache = true): Response
+    protected function getResponseForNewSingleActivity(Training $activity, Request $request, bool $setCache = true): Response
     {
         $form = $this->createForm(ActivityType::class, $activity, [
             'action' => $this->generateUrl('activity-new'),
@@ -319,7 +332,7 @@ class CreateController extends AbstractController
             'prev_activity_id' => null,
             'next_activity_id' => null,
             'activity_id' => null,
-            'isMulti' => (bool) ($request?->attributes->get('multi') ?? $request?->query->get('multi') ?? $request?->request->get('multi') ?? false),
+            'isMulti' => (bool) ($request->attributes->get('multi') ?? $request->query->get('multi') ?? $request->request->get('multi') ?? false),
         ]);
     }
 
@@ -337,18 +350,18 @@ class CreateController extends AbstractController
             throw new BadRequestHttpException('Invalid or expired activity import.');
         }
 
-        if ($activity->getRouteName() != '') {
-            if (! $activity->hasRoute()) {
-                $activity->setRoute(new RouteEntity()->setAccount($activity->getAccount()));
+        $routeName = $activity->getRouteName() ?? '';
+
+        if ($routeName !== '') {
+            $route = $activity->getRoute() ?? new RouteEntity()->setAccount($activity->getAccount());
+            $route->setName($routeName);
+            $elevation = $activity->getElevation() ?? 0;
+
+            if ($elevation !== 0 && $route->getElevation() === 0) {
+                $route->setElevation($elevation);
             }
 
-            $activity->getRoute()
-                ->setName($activity->getRouteName());
-
-            if ((int) $activity->getElevation() !== 0 && $activity->getRoute()->getElevation() === 0) {
-                $activity->getRoute()
-                    ->setElevation($activity->getElevation());
-            }
+            $activity->setRoute($route);
         }
 
         if ($form->get('is_race')->getData()) {
@@ -364,14 +377,14 @@ class CreateController extends AbstractController
         }
     }
 
-    protected function getDefaultNewActivity(Account $account, ?int $time = null): Training
+    protected function getDefaultNewActivity(Account $account, Sport $sport, ?int $time = null): Training
     {
         $activity = new Training();
         $activity->setAccount($account);
         $activity->setTime($time ?? AccountLocalDate::localTimeFromInstant($account, $this->clock->now())->getTimestamp());
-        $activity->setSport($this->getMainSport($account));
-        $activity->setPublic(! $activity->getSport()->getDefaultPrivacy());
-        $activity->setType($activity->getSport()->getDefaultType());
+        $activity->setSport($sport);
+        $activity->setPublic(! $sport->getDefaultPrivacy());
+        $activity->setType($sport->getDefaultType());
 
         return $activity;
     }
