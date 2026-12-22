@@ -62,7 +62,7 @@ trait MigratesHistoricalDatabaseTrait
     private function import(string $file): void
     {
         $projectDirectory = self::getContainer()->getParameter('kernel.project_dir');
-        $statements = new InstallDatabaseCommand($this->connection, $projectDirectory, $this->prefix)
+        $statements = self::getContainer()->get(InstallDatabaseCommand::class)
             ->getSqlFileAsArray($projectDirectory . '/' . $file, $this->prefix);
 
         $this->assertNotEmpty($statements);
