@@ -7,12 +7,15 @@ use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 use Runalyze\Bundle\CoreBundle\Entity\Common\AccountRelatedEntityInterface;
 use Runalyze\Bundle\CoreBundle\Entity\Common\IdentifiableEntityInterface;
+use Runalyze\Bundle\CoreBundle\Entity\Common\RequiredIdTrait;
 use Runalyze\Bundle\CoreBundle\Repository\EquipmentTypeRepository;
 
 #[ORM\Table(name: 'equipment_type')]
 #[ORM\Entity(repositoryClass: EquipmentTypeRepository::class)]
 class EquipmentType implements IdentifiableEntityInterface, AccountRelatedEntityInterface
 {
+    use RequiredIdTrait;
+
     /**
      * @var int only one equipment object can be used at once
      */

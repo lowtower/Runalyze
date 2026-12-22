@@ -103,7 +103,7 @@ class CallController extends AbstractController
         }
 
         $generalTab = $key === '' || $key === 'config_tab_general';
-        $sportOptions = $generalTab ? $formOptions->sportsForAccount($account->getId()) : [];
+        $sportOptions = $generalTab ? $formOptions->sportsForAccount($account->requireId()) : [];
         $generalSettings = $submitted && $generalTab
             ? $settingsSubmissionValidator->parseGeneralSettingsSubmission($postData, $sportOptions)
             : [];

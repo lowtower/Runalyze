@@ -97,7 +97,7 @@ class ToolsController extends AbstractController
                 $job = new JobLoop(
                     $requestData,
                     $this->cleanupConnection,
-                    $account->getId(),
+                    $account->requireId(),
                     $this->databasePrefix,
                     $this->translator,
                     $legacyCache,
@@ -301,10 +301,11 @@ class ToolsController extends AbstractController
         ]);
         $form->handleRequest($request);
 
-        if ($form->isSubmitted() && $form->isValid()) {
-            $formdata = $form->getData();
+        $formdata = $form->isSubmitted() && $form->isValid() ? $form->getData() : null;
+
+        if ($formdata !== null) {
             $year = (int) $formdata['year'];
-            $sportId = $formdata['sport']->getId();
+            $sportId = $formdata['sport']->requireId();
 
             $numberOfActivities = $this->trainingRepository->getNumberOfActivitiesFor($account, $year, $sportId);
             if ($numberOfActivities <= 1) {
@@ -317,7 +318,7 @@ class ToolsController extends AbstractController
                 }
 
                 $this->messageBus->dispatch(new PosterGenerationMessage(
-                    $account->getId(),
+                    $account->requireId(),
                     $year,
                     $formdata['postertype'],
                     $sportId,
