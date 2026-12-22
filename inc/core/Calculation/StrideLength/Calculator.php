@@ -33,6 +33,7 @@ class Calculator
 
     /**
      * Calculate strides array
+     * @return array<int, float|int>
      */
     public function calculate(): array
     {

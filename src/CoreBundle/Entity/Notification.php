@@ -51,7 +51,7 @@ class Notification implements AccountRelatedEntityInterface
     #[ORM\Column(name: 'wasRead', type: \Doctrine\DBAL\Types\Types::BOOLEAN)]
     protected bool $wasRead = false;
 
-    #[ORM\JoinColumn(name: 'account_id', referencedColumnName: 'id', nullable: false)]
+    #[ORM\JoinColumn(name: 'account_id', referencedColumnName: 'id', nullable: false, onDelete: 'CASCADE')]
     #[ORM\ManyToOne(targetEntity: Account::class)]
     private Account $account;
 

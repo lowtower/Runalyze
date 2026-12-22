@@ -421,4 +421,13 @@ final class TrackdataTest extends \PHPUnit\Framework\TestCase
         $this->assertSame([0, 30, 60], $result->time());
         $this->assertSame([0.0, 0.1, 0.2], $result->distance());
     }
+
+    public function testTotalsUseTheLastKnownValue(): void
+    {
+        $this->Data->setTime([0, 300, null]);
+        $this->Data->setDistance([0.0, 1.5, null]);
+
+        $this->assertSame(300, $this->Data->getTotalDuration());
+        $this->assertEqualsWithDelta(1.5, $this->Data->getTotalDistance(), PHP_FLOAT_EPSILON);
+    }
 }

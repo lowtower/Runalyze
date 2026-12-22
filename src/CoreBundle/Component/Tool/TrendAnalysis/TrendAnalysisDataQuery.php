@@ -5,6 +5,7 @@ namespace Runalyze\Bundle\CoreBundle\Component\Tool\TrendAnalysis;
 use Doctrine\ORM\AbstractQuery;
 use Doctrine\ORM\Query;
 use Doctrine\ORM\QueryBuilder;
+use InvalidArgumentException;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\UnitSystem;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Anova\QueryValue\QueryValueInterface;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Anova\QueryValue\QueryValues;
@@ -24,10 +25,13 @@ class TrendAnalysisDataQuery
      */
     protected array $Values = [];
 
+    /**
+     * @throws InvalidArgumentException if no value has been selected
+     */
     public function __construct(
         protected TrendAnalysisData $TrendAnalysisData
     ) {
-        $this->QueryValue = QueryValues::get($this->TrendAnalysisData->getValueToLookAt());
+        $this->QueryValue = QueryValues::get($this->TrendAnalysisData->getValueToLookAt() ?? throw new InvalidArgumentException('No value to look at has been selected.'));
     }
 
     public function getValueUnit(UnitSystem $unitSystem): UnitInterface

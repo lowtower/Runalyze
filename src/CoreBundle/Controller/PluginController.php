@@ -24,9 +24,12 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Throwable;
 
+#[IsGranted('ROLE_USER')]
 class PluginController extends AbstractPluginsAwareController
 {
     public function __construct(
@@ -47,8 +50,6 @@ class PluginController extends AbstractPluginsAwareController
     #[Route(path: '/call/call.Plugin.install.php', methods: ['GET', 'POST'])]
     public function pluginInstallAction(Request $request, PluginDiscovery $pluginDiscovery, LegacyPluginOutputRenderer $outputRenderer): Response
     {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-
         $legacyContent = $outputRenderer->render(function () use ($request, $pluginDiscovery): void {
             $pluginKey = $request->query->get('key');
 
@@ -92,7 +93,7 @@ class PluginController extends AbstractPluginsAwareController
             echo '</li></ul>';
         })->getContent();
 
-        return $this->legacyContentResponseFactory->create($legacyContent, $request);
+        return $this->legacyContentResponseFactory->create((string) $legacyContent, $request);
     }
 
     /**
@@ -101,12 +102,10 @@ class PluginController extends AbstractPluginsAwareController
     #[Route(path: '/my/plugin/{id}', name: 'plugin-display', requirements: [
         'id' => '\d+',
     ], methods: ['GET'])]
-    public function pluginDisplayAction(int $id, Request $request, ?Account $account = null): Response
+    public function pluginDisplayAction(int $id, Request $request, #[CurrentUser] Account $account): Response
     {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-
         return $this->legacyContentResponseFactory->create(
-            $this->getResponseFor($id, $request, $account)->getContent(),
+            (string) $this->getResponseFor($id, $request, $account)->getContent(),
             $request
         );
     }
@@ -116,13 +115,11 @@ class PluginController extends AbstractPluginsAwareController
      * @throws Throwable if a plugin configuration handler throws
      */
     #[Route(path: '/call/call.Plugin.config.php', name: 'plugin-config', methods: ['GET', 'POST'])]
-    public function pluginConfigAction(Request $request, ?Account $account = null): Response
+    public function pluginConfigAction(Request $request, #[CurrentUser] Account $account): Response
     {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-
         $id = $request->query->get('id');
 
-        if (is_scalar($id) && ctype_digit((string) $id) && $account instanceof Account) {
+        if (is_scalar($id) && ctype_digit((string) $id)) {
             $installation = $this->pluginInstallationManager->getInstallationForAccount($account, (int) $id);
 
             if ($installation instanceof PluginInstallation && $installation->isStatistic()) {

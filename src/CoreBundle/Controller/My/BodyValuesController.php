@@ -14,23 +14,25 @@ use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 #[Route(path: '/my/body-values')]
+#[IsGranted('ROLE_USER')]
 class BodyValuesController extends AbstractController
 {
     public function __construct(
         private readonly ConfigurationManager $configurationManager,
         public AutomaticReloadFlagSetter $reloadFlagSetter,
         private readonly UserRepository $userRepository,
-        private readonly ClockInterface $clock
+        private readonly ClockInterface $clock,
     ) {}
 
     #[Route(path: '/add', name: 'body-values-add', methods: ['GET', 'POST'])]
-    public function addAction(Request $request, ?Account $account = null): Response
+    public function addAction(Request $request, #[CurrentUser] Account $account): Response
     {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-
         $oldUser = $this->userRepository->getLatestEntryFor($account);
         $timestamp = $this->clock->now()->getTimestamp();
         $user = $oldUser instanceof User
@@ -58,10 +60,8 @@ class BodyValuesController extends AbstractController
     }
 
     #[Route(path: '/{id}/edit', name: 'body-values-edit', methods: ['GET', 'POST'])]
-    public function editAction(Request $request, int $id, ?Account $account = null): Response
+    public function editAction(Request $request, int $id, #[CurrentUser] Account $account): Response
     {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-
         $user = $this->userRepository->find($id);
         if ($user === null || $user->getAccount()->getId() != $account->getId()) {
             throw $this->createNotFoundException('No user entry found.');
@@ -87,10 +87,15 @@ class BodyValuesController extends AbstractController
         ]);
     }
 
-    #[Route(path: '/{id}/delete', name: 'body-values-delete', methods: ['GET', 'POST'])]
-    public function deleteAction(int $id, ?Account $account = null): RedirectResponse
+    /**
+     * @throws AccessDeniedHttpException if the user is not authorized or the request does not contain a valid CSRF token
+     */
+    #[Route(path: '/{id}/delete', name: 'body-values-delete', methods: ['POST'])]
+    public function deleteAction(Request $request, int $id, #[CurrentUser] Account $account): RedirectResponse
     {
-        $this->denyAccessUnlessGranted('ROLE_USER');
+        if (! $this->isCsrfTokenValid('body-values-delete', $request->request->getString('_token'))) {
+            throw new AccessDeniedHttpException();
+        }
 
         $user = $this->userRepository->find($id);
         if ($user === null || $user->getAccount()->getId() != $account->getId()) {
@@ -104,10 +109,8 @@ class BodyValuesController extends AbstractController
     }
 
     #[Route(path: '/table', name: 'body-values-table', methods: ['GET'])]
-    public function tableAction(?Account $account = null): Response
+    public function tableAction(#[CurrentUser] Account $account): Response
     {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-
         return $this->render('my/body-values/table.html.twig', [
             'values' => $this->userRepository
                 ->findAllFor($account),

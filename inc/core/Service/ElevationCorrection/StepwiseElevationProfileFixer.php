@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Runalyze\Service\ElevationCorrection;
 
 class StepwiseElevationProfileFixer
@@ -19,8 +21,11 @@ class StepwiseElevationProfileFixer
 
     /**
      * Smooth elevation profile if it's composed of constant groups
+     * @param array<int, float|int|null> $elevations
+     * @param array<int, float|int|null> $distances
+     * @return array<int, float|int|null>
      */
-    public function fixStepwiseElevations(?array $elevations = null, array $distances = []): ?array
+    public function fixStepwiseElevations(array $elevations, array $distances = []): array
     {
         if ($this->isProfileStepwise($elevations)) {
             $numElevations = count($elevations);
@@ -41,6 +46,9 @@ class StepwiseElevationProfileFixer
         return $elevations;
     }
 
+    /**
+     * @return array<int, int>
+     */
     protected function getMidpointsForFixedGroupSize(int $arraySize): array
     {
         if ($this->NumberOfGroupedPoints >= $arraySize) {
@@ -79,6 +87,9 @@ class StepwiseElevationProfileFixer
 
     /**
      * @param array<int, mixed> $midpoints
+     * @param array<int, float|int|null> $distances
+     * @param array<int, float|int|null> $elevations
+     * @return array<int, float|int|null>
      */
     protected function fixStepwiseElevationsForMidpoints(array $elevations, array $distances, array $midpoints): array
     {

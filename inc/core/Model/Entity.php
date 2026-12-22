@@ -26,6 +26,7 @@ abstract class Entity
 
     /**
      * Raw data
+     * @var array<string, mixed>
      */
     protected array $Data = [];
 
@@ -39,6 +40,9 @@ abstract class Entity
      */
     protected bool $checkArraySizes = false;
 
+    /**
+     * @param array<string, mixed> $data
+     */
     public function __construct(array $data = [])
     {
         $this->readData($data);
@@ -59,6 +63,9 @@ abstract class Entity
         }
     }
 
+    /**
+     * @param array<string, mixed> $data
+     */
     final protected function readData(array $data): void
     {
         foreach ($this->properties() as $key) {
@@ -127,6 +134,9 @@ abstract class Entity
         $this->numberOfPoints = $num;
     }
 
+    /**
+     * @return array<int, string>
+     */
     abstract public function properties(): array;
 
     /**
@@ -136,7 +146,7 @@ abstract class Entity
 
     /**
      * Ensure numeric values
-     * @param array|string $keyOrKeys key or array of keys to be checked
+     * @param array<int, string>|string $keyOrKeys key or array of keys to be checked
      */
     protected function ensureNumericValue(array|string $keyOrKeys, int|float $defaultValue = 0): void
     {
@@ -161,7 +171,7 @@ abstract class Entity
 
     /**
      * Transforms empty strings to null
-     * @param array|string $keyOrKeys key or array of keys to be checked
+     * @param array<int, string>|string $keyOrKeys key or array of keys to be checked
      */
     protected function ensureNullIfEmpty(array|string $keyOrKeys, bool $ensureNumericIfNotEmpty = false, bool $treatZeroAsNull = false): void
     {
@@ -274,7 +284,7 @@ abstract class Entity
      */
     public function isEmpty(): bool
     {
-        return array_all($this->properties(), fn ($key): bool => empty($this->Data[$key]) || $this->ignoreNonEmptyValue($key));
+        return array_all($this->properties(), fn (string $key): bool => empty($this->Data[$key]) || $this->ignoreNonEmptyValue($key));
     }
 
     /**
@@ -287,6 +297,7 @@ abstract class Entity
 
     /**
      * Get complete data
+     * @return array<string, mixed>
      */
     public function completeData(): array
     {
@@ -295,6 +306,7 @@ abstract class Entity
 
     /**
      * Explode string to array
+     * @return array<int, string>
      */
     public static function explode(string $string): array
     {
@@ -303,6 +315,7 @@ abstract class Entity
 
     /**
      * Implode array to string
+     * @param array<int, bool|float|int|string|null> $data
      */
     public static function implode(array $data): string
     {

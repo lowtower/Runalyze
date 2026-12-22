@@ -40,12 +40,25 @@ final class DatasetContextTest extends TestCase
         $Configuration = DatasetConfiguration::fromRows([], $translator);
 
         foreach ($Configuration->allKeys() as $keyid) {
-            $stringValue = Keys::get($keyid, $translator)->stringFor($Context);
-            $this->assertTrue(
-                is_string($stringValue) || $stringValue === null,
-                'stringFor() should return a string or null for key ' . $keyid
-            );
+            $key = Keys::get($keyid, $translator);
+            $this->assertIsString($key->stringFor($Context), 'Unexpected output for key ' . $keyid);
         }
+    }
+
+    public function testPerceivedExertionPreservesEmptyAndFormattedValues(): void
+    {
+        $key = Keys::get(Keys::RPE, new FakeTranslator());
+        $missing = $this->createContext([
+            Activity\Entity::RPE => null,
+        ]);
+        $recorded = $this->createContext([
+            Activity\Entity::RPE => 7,
+        ]);
+
+        $this->assertSame('', $key->stringFor($missing));
+        $this->assertSame(7, $recorded->dataview()->rpe(true));
+        $this->assertStringContainsString('class="rpe-icon"', $key->stringFor($recorded));
+        $this->assertStringContainsString('>7</span>', $key->stringForExample($recorded));
     }
 
     public function testContextFromArrayWithoutSportAndType(): void
@@ -145,7 +158,7 @@ final class DatasetContextTest extends TestCase
         ], $configuration);
 
         $this->assertStringContainsString(
-            '?start=' . gmmktime(0, 0, 0, 12, 31, 2023) . '&amp;end=' . gmmktime(23, 59, 50, 1, 6, 2024),
+            '?start=' . gmmktime(0, 0, 0, 12, 31, 2023) . '&amp;end=' . gmmktime(23, 59, 59, 1, 6, 2024),
             $context->linker()->weekLink('Week')
         );
 
@@ -154,7 +167,7 @@ final class DatasetContextTest extends TestCase
         ]);
 
         $this->assertStringContainsString(
-            '?start=' . gmmktime(0, 0, 0, 1, 7, 2024) . '&amp;end=' . gmmktime(23, 59, 50, 1, 13, 2024),
+            '?start=' . gmmktime(0, 0, 0, 1, 7, 2024) . '&amp;end=' . gmmktime(23, 59, 59, 1, 13, 2024),
             $context->linker()->weekLink('Week')
         );
     }

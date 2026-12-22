@@ -22,7 +22,7 @@ class LogbookActivity extends AbstractSingleParser
         $this->Xml = $activity;
     }
 
-    protected function checkThatActivityXmlIsValid(SimpleXMLElement $activity)
+    protected function checkThatActivityXmlIsValid(SimpleXMLElement $activity): void
     {
         if (empty($activity->attributes()->startTime)) {
             throw new UnsupportedFileException("Given XML object is not from SportTracks. &lt;Activity&gt;-tag has no attribute 'startTime'.");
@@ -37,7 +37,7 @@ class LogbookActivity extends AbstractSingleParser
         $this->parseLaps();
     }
 
-    protected function parseAttributesForMetadata()
+    protected function parseAttributesForMetadata(): void
     {
         $this->Container->Metadata->setTimestampAndTimezoneOffsetWithUtcFixFrom((string) $this->Xml['startTime']);
 
@@ -58,7 +58,7 @@ class LogbookActivity extends AbstractSingleParser
         }
     }
 
-    protected function parseAttributesForActivityData()
+    protected function parseAttributesForActivityData(): void
     {
         if (! empty($this->Xml['totalTime'])) {
             $this->Container->ActivityData->Duration = (int) $this->Xml['totalTime'];
@@ -89,7 +89,7 @@ class LogbookActivity extends AbstractSingleParser
         }
     }
 
-    protected function parseAdditionalAttributes()
+    protected function parseAdditionalAttributes(): void
     {
         if (property_exists($this->Xml, 'Weather')) {
             if (! empty($this->Xml->Weather['conditions'])) {
@@ -102,7 +102,7 @@ class LogbookActivity extends AbstractSingleParser
         }
     }
 
-    protected function parseLaps()
+    protected function parseLaps(): void
     {
         $lapTimes = [];
         $lapDistances = [];

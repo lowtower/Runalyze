@@ -11,7 +11,6 @@ use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSys
 use Runalyze\Data\Laps\Laps;
 use Runalyze\Metrics\Velocity\Unit\AbstractPaceInTimeFormatUnit;
 use Runalyze\Metrics\Velocity\Unit\AbstractPaceUnit;
-use Runalyze\Model\Activity\Splits\Entity as Splits;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Runalyze\Util\StringReader;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -81,7 +80,7 @@ final readonly class LapChartFactory
         $id = $key . '_' . $context->activity()->id();
         $splits = $context->activity()->splits();
 
-        if (! $splits instanceof Splits || $splits->isEmpty() || $splits->totalDistance() <= 0) {
+        if ($splits->isEmpty() || $splits->totalDistance() <= 0) {
             return new ActivityChart($key, $id, null, $this->translator->trans('There are no manual laps.'));
         }
 

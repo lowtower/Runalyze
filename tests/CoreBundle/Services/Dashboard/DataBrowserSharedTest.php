@@ -303,7 +303,7 @@ final class DataBrowserSharedTest extends KernelTestCase
         $this->assertCount(2, $data['days']);
         $this->assertStringStartsWith('16.01.', (string) $data['days'][0]['date_html']);
         $this->assertStringStartsWith('15.01.', (string) $data['days'][1]['date_html']);
-        $this->assertStringContainsString('start=' . $query['start'] . '&amp;end=' . ($query['end'] - 9), (string) $data['title']);
+        $this->assertStringContainsString('start=' . $query['start'] . '&amp;end=' . $query['end'], (string) $data['title']);
     }
 
     public function testDatasetMetadataRemainsWithItsContextAcrossAccounts(): void
@@ -312,7 +312,7 @@ final class DataBrowserSharedTest extends KernelTestCase
         $viewer = $this->metadataContext(self::ACCOUNT_ID, 'Viewer', false);
 
         $this->assertSame('#Viewer tag ', Keys::get(Keys::TAGS, $translator)->stringFor($viewer));
-        $this->assertStringContainsString('Viewer shoes', (string) Keys::get(Keys::COMPLETE_EQUIPMENT, $translator)->stringFor($viewer));
+        $this->assertStringContainsString('Viewer shoes', Keys::get(Keys::COMPLETE_EQUIPMENT, $translator)->stringFor($viewer));
 
         $this->insertAccount(self::OWNER_ACCOUNT_ID, 'databrowser_shared_owner');
         $owner = $this->metadataContext(self::OWNER_ACCOUNT_ID, 'Owner', true);
@@ -320,7 +320,7 @@ final class DataBrowserSharedTest extends KernelTestCase
         $table = new DatasetTable(DatasetConfiguration::fromRows([], $translator), $translator);
         $this->assertSame('#Owner tag ', Keys::get(Keys::TAGS, $translator)->stringFor($owner));
         $this->assertSame('Owner shoes', Keys::get(Keys::MAIN_EQUIPMENT, $translator)->stringFor($owner));
-        $this->assertStringContainsString('Owner shoes', (string) Keys::get(Keys::COMPLETE_EQUIPMENT, $translator)->stringFor($owner));
+        $this->assertStringContainsString('Owner shoes', Keys::get(Keys::COMPLETE_EQUIPMENT, $translator)->stringFor($owner));
         $this->assertStringContainsString('Owner sport', $table->codeForShortLink($owner));
         $this->assertSame('#Viewer tag ', Keys::get(Keys::TAGS, $translator)->stringFor($viewer));
     }

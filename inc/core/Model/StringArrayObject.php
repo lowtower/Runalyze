@@ -7,6 +7,8 @@
 
 namespace Runalyze\Model;
 
+use JsonException;
+
 /**
  * Abstract string array object
  *
@@ -26,7 +28,7 @@ abstract class StringArrayObject extends StringObject
 
     /**
      * Construct
-     * @param string|array|null $data string or array
+     * @param array<int, mixed>|string|null $data string or array
      */
     public function __construct(string|array|null $data = '')
     {
@@ -38,19 +40,22 @@ abstract class StringArrayObject extends StringObject
     }
 
     /**
-     * @param array $data array of elements
+     * @param array<int, mixed> $data array of elements
      */
-    public function fromArray(array $data)
+    public function fromArray(array $data): void
     {
         $this->Elements = $data;
     }
 
+    /**
+     * @return array<int, mixed>
+     */
     public function asArray(): array
     {
         return $this->Elements;
     }
 
-    public function fromString(string $string)
+    public function fromString(string $string): void
     {
         $json = json_decode($string, true);
 
@@ -61,16 +66,19 @@ abstract class StringArrayObject extends StringObject
         }
     }
 
+    /**
+     * @throws JsonException if the elements cannot be encoded
+     */
     public function asString(): string
     {
         if ($this->isEmpty()) {
             return '';
         }
 
-        return json_encode($this->asArray(), JSON_HEX_QUOT);
+        return json_encode($this->asArray(), JSON_HEX_QUOT | JSON_THROW_ON_ERROR);
     }
 
-    public function clear()
+    public function clear(): void
     {
         $this->Elements = [];
     }
@@ -91,17 +99,15 @@ abstract class StringArrayObject extends StringObject
     /**
      * @param mixed $element
      */
-    public function add($element)
+    public function add($element): void
     {
         $this->Elements[] = $element;
     }
 
     /**
-     * Get pause
-     * @return mixed
      * @throws \InvalidArgumentException
      */
-    public function at($index)
+    public function at(int $index): mixed
     {
         if (! isset($this->Elements[$index])) {
             throw new \InvalidArgumentException('Unknown object index.');

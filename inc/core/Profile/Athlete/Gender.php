@@ -5,10 +5,9 @@ declare(strict_types=1);
 namespace Runalyze\Profile\Athlete;
 
 use Runalyze\Common\Enum\AbstractEnum;
-use Runalyze\Util\InterfaceChoosable;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
-class Gender extends AbstractEnum implements InterfaceChoosable
+class Gender extends AbstractEnum
 {
     public const int NONE = 0;
 
@@ -29,7 +28,10 @@ class Gender extends AbstractEnum implements InterfaceChoosable
         };
     }
 
-    public static function getChoices(?TranslatorInterface $translator = null): array
+    /**
+     * @return array<string, int>
+     */
+    public static function getChoices(TranslatorInterface $translator): array
     {
         return [
             self::stringFor($translator, self::NONE) => self::NONE,

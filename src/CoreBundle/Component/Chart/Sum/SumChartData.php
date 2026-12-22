@@ -423,30 +423,29 @@ abstract class SumChartData
     private function setDataForSports(): void
     {
         $emptyData = array_fill(0, $this->timerEnd - $this->timerStart + 1, 0);
-        $Sports = [];
+        $names = [];
+        $totals = [];
         $idMapping = [];
 
         foreach ($this->metadata->allSports($this->configuration->getActivityForm()->getDatabaseOrderForSport()) as $Sport) {
+            $sportId = (int) $Sport->id();
+
             if ($this->ParamGroup === 'mainsport' && ! $Sport->isMainSport()) {
-                $idMapping[$Sport->id()] = -1;
+                $idMapping[$sportId] = -1;
             } else {
-                $Sports[$Sport->id()] = [
-                    'name' => $Sport->name(),
-                    'data' => $emptyData,
-                ];
-                $idMapping[$Sport->id()] = $Sport->id();
+                $names[$sportId] = $Sport->name();
+                $totals[$sportId] = $emptyData;
+                $idMapping[$sportId] = $sportId;
             }
         }
 
         if ($this->ParamGroup === 'mainsport') {
-            $altId = max([0, ...array_keys($Sports)]) + 1;
-            $Sports[$altId] = [
-                'name' => $this->translator->trans('Alternative sports'),
-                'data' => $emptyData,
-            ];
+            $altId = max([0, ...array_keys($names)]) + 1;
+            $names[$altId] = $this->translator->trans('Alternative sports');
+            $totals[$altId] = $emptyData;
 
             foreach ($idMapping as $from => $to) {
-                if ($to == -1) {
+                if ($to === -1) {
                     $idMapping[$from] = $altId;
                 }
             }
@@ -454,14 +453,14 @@ abstract class SumChartData
 
         foreach ($this->RawData as $dat) {
             if (isset($idMapping[$dat['sportid']]) && $dat['timer'] >= $this->timerStart && $dat['timer'] <= $this->timerEnd) {
-                $Sports[$idMapping[$dat['sportid']]]['data'][$dat['timer'] - $this->timerStart] += $dat['sum'];
+                $totals[$idMapping[$dat['sportid']]][$dat['timer'] - $this->timerStart] += $dat['sum'];
             }
         }
 
-        foreach ($Sports as $Sport) {
+        foreach ($names as $id => $name) {
             $this->Data[] = [
-                'label' => $Sport['name'],
-                'data' => $Sport['data'],
+                'label' => $name,
+                'data' => $totals[$id],
             ];
         }
     }
@@ -472,30 +471,26 @@ abstract class SumChartData
     private function setDataForTypes(): void
     {
         $emptyData = array_fill(0, $this->timerEnd - $this->timerStart + 1, 0);
-        $Types = [[
-            'name' => $this->translator->trans('without'),
-            'data' => $emptyData,
-        ]];
+        $names = [$this->translator->trans('without')];
+        $totals = [$emptyData];
 
         foreach ($this->metadata->typeForSport((int) $this->Sport->id(), $this->configuration->getActivityForm()->getDatabaseOrderForTypes()) as $Type) {
             $name = ($Type->abbreviation() == '') ? $Type->name() : $Type->abbreviation();
-            $Types[$Type->id()] = [
-                'name' => $name,
-                'data' => $emptyData,
-            ];
+            $names[(int) $Type->id()] = $name;
+            $totals[(int) $Type->id()] = $emptyData;
         }
 
         foreach ($this->RawData as $dat) {
             if ($dat['timer'] >= $this->timerStart && $dat['timer'] <= $this->timerEnd) {
                 $typeId = $dat['typeid'] ?? 0;
-                $Types[isset($Types[$typeId]) ? $typeId : 0]['data'][$dat['timer'] - $this->timerStart] += $dat['sum'];
+                $totals[isset($totals[$typeId]) ? $typeId : 0][$dat['timer'] - $this->timerStart] += $dat['sum'];
             }
         }
 
-        foreach ($Types as $Type) {
+        foreach ($names as $id => $name) {
             $this->Data[] = [
-                'label' => $Type['name'],
-                'data' => $Type['data'],
+                'label' => $name,
+                'data' => $totals[$id],
             ];
         }
     }

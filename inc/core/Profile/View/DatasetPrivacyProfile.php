@@ -26,6 +26,9 @@ class DatasetPrivacyProfile extends AbstractEnum
         };
     }
 
+    /**
+     * @return array<string, int>
+     */
     public static function getChoices(TranslatorInterface $translator): array
     {
         return [

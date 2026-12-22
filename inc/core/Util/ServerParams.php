@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Runalyze\Util;
 
 class ServerParams
@@ -22,12 +24,12 @@ class ServerParams
 
     public function getNormalizedIniPostMaxSize(): string
     {
-        return strtoupper(trim(ini_get('post_max_size')));
+        return strtoupper(trim((string) ini_get('post_max_size')));
     }
 
     public function getNormalizedIniUploadMaxFilesize(): string
     {
-        return strtoupper(trim(ini_get('upload_max_filesize')));
+        return strtoupper(trim((string) ini_get('upload_max_filesize')));
     }
 
     /**

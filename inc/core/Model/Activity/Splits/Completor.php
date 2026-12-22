@@ -31,6 +31,8 @@ abstract class Completor
 
     /**
      * Construct
+     * @param array<int, float|int|numeric-string|null> $Distance
+     * @param array<int, float|int|numeric-string|null> $Time
      */
     public function __construct(
         protected Entity $Splits,
@@ -63,7 +65,7 @@ abstract class Completor
                     $i++;
                 }
 
-                $split->setTime($this->Time[$i] - $totalTime);
+                $split->setTime((int) ($this->Time[$i] - $totalTime));
             }
 
             $totalTime = $this->Time[$i];

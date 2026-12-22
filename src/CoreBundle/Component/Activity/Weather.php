@@ -134,11 +134,7 @@ class Weather
 
     public function sourceAsString(): string
     {
-        if ($this->sourceIsKnown()) {
-            return Sources::stringFor($this->SourceId, $this->translator);
-        }
-
-        return '';
+        return $this->SourceId === null ? '' : Sources::stringFor($this->SourceId, $this->translator);
     }
 
     public function sourceIsKnown(): bool

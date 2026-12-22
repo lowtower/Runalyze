@@ -24,6 +24,7 @@ use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationUpdater;
 use Runalyze\Bundle\CoreBundle\Services\UserLocaleSynchronizer;
 use Runalyze\Dataset\Keys;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -32,8 +33,11 @@ use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
+#[IsGranted('ROLE_USER')]
 class SettingsController extends AbstractController
 {
     public function __construct(
@@ -51,7 +55,8 @@ class SettingsController extends AbstractController
         private readonly UserLocaleSynchronizer $localeSynchronizer,
         private readonly AccountMailer $accountMailer,
         private readonly ConfigurationManager $configurationManager,
-        private readonly ConfigurationUpdater $configurationUpdater
+        private readonly ConfigurationUpdater $configurationUpdater,
+        private readonly ClockInterface $clock
     ) {}
 
     /**
@@ -59,14 +64,8 @@ class SettingsController extends AbstractController
      * @throws BadRequestHttpException
      */
     #[Route(path: '/settings/activity-form/field-visibility', name: 'settings-activity-form-field-visibility', methods: ['POST'])]
-    public function activityFormFieldVisibilityAction(Request $request): Response
+    public function activityFormFieldVisibilityAction(Request $request, #[CurrentUser] Account $account): Response
     {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-        $account = $this->getUser();
-        if (! $account instanceof Account) {
-            throw $this->createAccessDeniedException();
-        }
-
         if (! $this->isCsrfTokenValid('activity-form-field-visibility', $request->request->getString('_token'))) {
             throw $this->createAccessDeniedException('Invalid CSRF token.');
         }
@@ -91,14 +90,8 @@ class SettingsController extends AbstractController
      * @throws BadRequestHttpException
      */
     #[Route(path: '/settings/activity-view/map-layer', name: 'settings-activity-view-map-layer', methods: ['POST'])]
-    public function activityViewMapLayerAction(Request $request): Response
+    public function activityViewMapLayerAction(Request $request, #[CurrentUser] Account $account): Response
     {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-        $account = $this->getUser();
-        if (! $account instanceof Account) {
-            throw $this->createAccessDeniedException();
-        }
-
         if (! $this->isCsrfTokenValid('activity-view-map-layer', $request->request->getString('_token'))) {
             throw $this->createAccessDeniedException('Invalid CSRF token.');
         }
@@ -117,10 +110,8 @@ class SettingsController extends AbstractController
      * @throws AccessDeniedException
      */
     #[Route(path: '/settings/account', name: 'settings-account', methods: ['GET', 'POST'])]
-    public function settingsAccountAction(Request $request, ?Account $account = null): Response
+    public function settingsAccountAction(Request $request, #[CurrentUser] Account $account): Response
     {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-
         $currentLanguage = $account->getLanguage();
         $form = $this->createForm(AccountType::class, $account, [
             'action' => $this->generateUrl('settings-account'),
@@ -161,10 +152,8 @@ class SettingsController extends AbstractController
      * @throws AccessDeniedException
      */
     #[Route(path: '/settings/password', name: 'settings-password', methods: ['GET', 'POST'])]
-    public function settingsPasswordAction(Request $request, ?Account $account = null): Response
+    public function settingsPasswordAction(Request $request, #[CurrentUser] Account $account): Response
     {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-
         $form = $this->createForm(ChangePasswordType::class, $account, [
             'action' => $this->generateUrl('settings-password'),
         ]);
@@ -189,10 +178,8 @@ class SettingsController extends AbstractController
      * @throws AccessDeniedException
      */
     #[Route(path: '/settings/mail', name: 'settings-mail', methods: ['GET', 'POST'])]
-    public function settingsMailAction(Request $request, ?Account $account = null): Response
+    public function settingsMailAction(Request $request, #[CurrentUser] Account $account): Response
     {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-
         $form = $this->createForm(ChangeMailType::class, $account, [
             'action' => $this->generateUrl('settings-mail'),
         ]);
@@ -209,7 +196,7 @@ class SettingsController extends AbstractController
         ]);
     }
 
-    protected function hashPassword(?Account $account = null): void
+    protected function hashPassword(Account $account): void
     {
         $account->setNewSalt();
         $account->setPassword($this->passwordHasher->hashPassword($account, $account->getPlainPassword()));
@@ -219,10 +206,8 @@ class SettingsController extends AbstractController
      * @throws AccessDeniedException
      */
     #[Route(path: '/settings/account/delete', name: 'settings-account-delete', methods: ['GET', 'POST'])]
-    public function windowDeleteAction(?Account $account = null): Response
+    public function windowDeleteAction(#[CurrentUser] Account $account): Response
     {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-
         $account->setNewDeletionHash();
         $this->accountRepository
             ->save($account);
@@ -236,10 +221,8 @@ class SettingsController extends AbstractController
      * @throws AccessDeniedException
      */
     #[Route(path: '/settings/dataset', name: 'settings-dataset-update', methods: ['POST'])]
-    public function datasetPostAction(?Account $account = null, ?Request $request = null): RedirectResponse
+    public function datasetPostAction(#[CurrentUser] Account $account, Request $request): RedirectResponse
     {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-
         $dataset = $this->datasetRepository
             ->findAllFor($account);
 
@@ -266,14 +249,8 @@ class SettingsController extends AbstractController
      * @throws AccessDeniedException
      */
     #[Route(path: '/settings/dataset', name: 'settings-dataset', methods: ['GET'])]
-    public function datasetAction(?Account $account = null, ?Request $request = null): Response
+    public function datasetAction(#[CurrentUser] Account $account, Request $request): Response
     {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-
-        if (! $account instanceof Account || $account->getId() === null) {
-            throw $this->createAccessDeniedException();
-        }
-
         $dataset = $this->datasetRepository
             ->findAllFor($account);
         $missingKeyObjects = array_flip(Keys::getEnum());
@@ -309,7 +286,7 @@ class SettingsController extends AbstractController
             'context' => new DatasetContext(
                 $this->getExampleTraining($account),
                 $this->translator,
-                new DbalDatasetMetadata($this->connection, $account->getId(), $this->databasePrefix),
+                new DbalDatasetMetadata($this->connection, $account->requireId(), $this->databasePrefix),
                 configuration: $this->configurationManager->getList($account)
             ),
         ]);
@@ -323,14 +300,16 @@ class SettingsController extends AbstractController
         $configuration = $this->configurationManager
             ->getList($account);
 
+        $timestamp = $this->clock->now()->getTimestamp();
+
         return [
             'id' => 0,
             'sportid' => $configuration->getGeneral()
                 ->getRunningSport(),
             'typeid' => 0,
-            'time' => time(),
-            'created' => time(),
-            'edited' => time(),
+            'time' => $timestamp,
+            'created' => $timestamp,
+            'edited' => $timestamp,
             'is_public' => 1,
             'is_track' => 1,
             'distance' => 10,
@@ -346,7 +325,7 @@ class SettingsController extends AbstractController
             'vo2max' => $configuration->getData()
                 ->getCurrentVO2maxShape() + 2,
             'use_vo2max' => 0,
-            'fit_vo2max_estimate' => round($configuration->getData()->getCurrentVO2maxShape()),
+            'fit_vo2max_estimate' => round($configuration->getData()->getVO2maxShape()),
             'fit_recovery_time' => 800,
             'fit_hrv_analysis' => 800,
             'fit_training_effect' => 3.1,
@@ -354,7 +333,7 @@ class SettingsController extends AbstractController
             'fit_performance_condition' => 101,
             'fit_performance_condition_end' => 96,
             'jd_intensity' => 27,
-            'rpe' => 13,
+            'rpe' => 7,
             'trimp' => 121,
             'cadence' => 90,
             'stride_length' => 108,
@@ -398,7 +377,7 @@ class SettingsController extends AbstractController
         ];
     }
 
-    protected function exampleTagID(?Account $account = null): string
+    protected function exampleTagID(Account $account): string
     {
         $tag = $this->tagRepository
             ->findBy([
@@ -412,7 +391,7 @@ class SettingsController extends AbstractController
         return '';
     }
 
-    protected function exampleEquipmentIDs(?Account $account = null): string
+    protected function exampleEquipmentIDs(Account $account): string
     {
         $ids = [];
         $equipment = $this->equipmentRepository

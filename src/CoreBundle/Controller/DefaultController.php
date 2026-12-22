@@ -2,6 +2,7 @@
 
 namespace Runalyze\Bundle\CoreBundle\Controller;
 
+use Runalyze\Bundle\CoreBundle\Component\Account\ClientIpRateLimitKey;
 use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationNotFoundException;
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\TrainingView;
@@ -31,9 +32,12 @@ use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Attribute\RateLimit;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\Security\Http\Authentication\AuthenticationUtils;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Throwable;
@@ -75,10 +79,9 @@ class DefaultController extends AbstractPluginsAwareController
      * @throws Throwable if a dashboard plugin throws
      */
     #[Route(path: '/dashboard', name: 'dashboard', methods: ['GET'])]
-    public function dashboardAction(Request $request, DashboardStatisticsProvider $dashboardStatisticsProvider, ?Account $account = null): Response
+    #[IsGranted('ROLE_USER')]
+    public function dashboardAction(Request $request, DashboardStatisticsProvider $dashboardStatisticsProvider, #[CurrentUser] Account $account): Response
     {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-
         return $this->renderDashboard($request, $dashboardStatisticsProvider, $account);
     }
 
@@ -137,7 +140,7 @@ class DefaultController extends AbstractPluginsAwareController
      * @throws Throwable if a dashboard plugin throws
      */
     #[Route(path: '/', name: 'base_url', methods: ['GET'])]
-    public function indexAction(Request $request, DashboardStatisticsProvider $dashboardStatisticsProvider, ?Account $account = null): Response
+    public function indexAction(Request $request, DashboardStatisticsProvider $dashboardStatisticsProvider, #[CurrentUser] ?Account $account = null): Response
     {
         if ($this->authorizationChecker->isGranted('IS_AUTHENTICATED_FULLY') || $this->authorizationChecker->isGranted('IS_AUTHENTICATED_REMEMBERED')) {
             if ($request->isXmlHttpRequest()) {
@@ -151,6 +154,11 @@ class DefaultController extends AbstractPluginsAwareController
     }
 
     #[Route(path: '/{_locale}/register', name: 'register', methods: ['GET', 'POST'])]
+    #[RateLimit(
+        'registration_ip',
+        key: ClientIpRateLimitKey::resolve(...),
+        methods: ['POST']
+    )]
     public function registerAction(
         Request $request,
         Registration $registration,
@@ -238,7 +246,7 @@ class DefaultController extends AbstractPluginsAwareController
         $numDistance = (float) $this->trainingRepository->getAmountOfLoggedKilometers();
 
         return [
-            'user' => (int) $numUser,
+            'user' => $numUser,
             'distance' => new Distance($this->translator, $numDistance, $this->configurationManager->getList()->getGeneral()->getDistanceUnitSystem())->string(),
         ];
     }
@@ -270,10 +278,9 @@ class DefaultController extends AbstractPluginsAwareController
      * @throws Throwable if a dashboard plugin throws
      */
     #[Route(path: '/index.php', methods: ['GET'])]
-    public function indexPhpAction(Request $request, DashboardStatisticsProvider $dashboardStatisticsProvider, ?Account $account = null): Response|RedirectResponse
+    #[IsGranted('ROLE_USER')]
+    public function indexPhpAction(Request $request, DashboardStatisticsProvider $dashboardStatisticsProvider, #[CurrentUser] Account $account): Response|RedirectResponse
     {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-
         if ($request->isXmlHttpRequest()) {
             return $this->renderDashboard($request, $dashboardStatisticsProvider, $account);
         }
@@ -325,14 +332,14 @@ class DefaultController extends AbstractPluginsAwareController
      * @throws \Symfony\Component\HttpKernel\Exception\NotFoundHttpException if no feedback recipient is configured
      */
     #[Route(path: '/feedback', name: 'feedback', methods: ['GET', 'POST'])]
+    #[IsGranted('ROLE_USER')]
     public function feedbackAction(
         Request $request,
         #[Autowire(param: 'app.feedback_mail')]
         string $feedbackMail,
-        ?Account $account = null
+        #[CurrentUser]
+        Account $account
     ): Response {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-
         if (empty($feedbackMail)) {
             throw $this->createNotFoundException();
         }
@@ -343,8 +350,10 @@ class DefaultController extends AbstractPluginsAwareController
 
         $form->handleRequest($request);
 
-        if ($form->isSubmitted() && $form->isValid()) {
-            $this->accountMailer->sendCustomFeedbackToSystem($account, $feedbackMail, $form->getData()['message']);
+        $message = $form->isSubmitted() && $form->isValid() ? $form->get('message')->getData() : null;
+
+        if (is_string($message)) {
+            $this->accountMailer->sendCustomFeedbackToSystem($account, $feedbackMail, $message);
         }
 
         return $this->render('feedback.html.twig', [

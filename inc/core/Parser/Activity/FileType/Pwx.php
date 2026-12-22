@@ -20,7 +20,7 @@ class Pwx extends AbstractMultipleParser implements FileContentAwareParserInterf
         }
     }
 
-    protected function parseSingleWorkout(SimpleXMLElement $workout)
+    protected function parseSingleWorkout(SimpleXMLElement $workout): void
     {
         $activityParser = new PwxWorkout($workout);
         $activityParser->setLogger($this->logger);

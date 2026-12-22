@@ -16,7 +16,7 @@ class TsbModel extends AbstractModel
     protected float $LambdaATL;
 
     /**
-     * @param array $trimpData array('days back' => 'trimp value')
+     * @param array<int, float|int> $trimpData array('days back' => 'trimp value')
      */
     public function __construct(
         array $trimpData,
@@ -29,9 +29,9 @@ class TsbModel extends AbstractModel
         parent::__construct($trimpData);
     }
 
-    protected function calculateArrays()
+    protected function calculateArrays(): void
     {
-        for ($i = $this->Range['from']; $i <= $this->Range['to']; ++$i) {
+        for ($i = $this->RangeStart; $i <= $this->RangeEnd; ++$i) {
             $T = $this->Trimp[$i] ?? 0;
 
             $this->Fitness[$i] = $T * $this->LambdaCTL + (1 - $this->LambdaCTL) * $this->Fitness[$i - 1];

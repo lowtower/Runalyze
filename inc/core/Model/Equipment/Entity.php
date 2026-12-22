@@ -77,6 +77,9 @@ class Entity extends Model\EntityWithID
         ];
     }
 
+    /**
+     * @return array<int, string>
+     */
     public function properties(): array
     {
         return self::allDatabaseProperties();
@@ -103,7 +106,7 @@ class Entity extends Model\EntityWithID
     /**
      * Ensure that numeric fields get numeric values
      */
-    protected function ensureAllNumericValues()
+    protected function ensureAllNumericValues(): void
     {
         $this->ensureNumericValue([
             self::DISTANCE,

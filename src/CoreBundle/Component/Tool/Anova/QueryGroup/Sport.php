@@ -31,7 +31,7 @@ class Sport implements QueryGroupInterface
         foreach ($this->sportRepository->findAllFor($account) as $sport) {
             foreach ($sports as $singleSport) {
                 if ($singleSport->getId() == $sport->getId()) {
-                    $groups[$sport->getId()] = $sport->getName();
+                    $groups[$sport->requireId()] = $sport->getName();
                     break;
                 }
             }

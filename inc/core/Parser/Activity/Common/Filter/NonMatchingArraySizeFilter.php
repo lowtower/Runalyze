@@ -40,7 +40,7 @@ class NonMatchingArraySizeFilter extends AbstractFilter
     /**
      * @param int[] $arraySizes
      */
-    protected function logFixedArraySizes(array $arraySizes)
+    protected function logFixedArraySizes(array $arraySizes): void
     {
         $this->logger->warning($this->getErrorOrLogMessage($arraySizes, true));
     }
@@ -75,8 +75,8 @@ class NonMatchingArraySizeFilter extends AbstractFilter
     }
 
     /**
-     * @param string[] $keys
-     * @return int[]
+     * @param non-empty-array<string> $keys
+     * @return non-empty-array<int>
      */
     protected function getArraySizes(array $keys, ContinuousData $continuousData): array
     {
@@ -98,9 +98,9 @@ class NonMatchingArraySizeFilter extends AbstractFilter
     }
 
     /**
-     * @param int[] $arraySizes
+     * @param non-empty-array<int> $arraySizes
      */
-    protected function tryToHandleNonMatchingArraySizes(array $arraySizes, ContinuousData $continuousData)
+    protected function tryToHandleNonMatchingArraySizes(array $arraySizes, ContinuousData $continuousData): void
     {
         $minimalSize = min($arraySizes);
         $maximalSize = max($arraySizes);
@@ -115,7 +115,7 @@ class NonMatchingArraySizeFilter extends AbstractFilter
     /**
      * @param int[] $arraySizes
      */
-    protected function reduceArrays(int $newSize, array $arraySizes, ContinuousData $continuousData)
+    protected function reduceArrays(int $newSize, array $arraySizes, ContinuousData $continuousData): void
     {
         foreach ($arraySizes as $key => $size) {
             if ($size != $newSize) {

@@ -8,12 +8,12 @@ final class AbstractMovingAverage_MockTester extends AbstractMovingAverage
 {
     public function calculateWithIndexData(): void
     {
-        $this->MovingAverage = $this->IndexData;
+        $this->MovingAverage = array_map(floatval(...), $this->IndexData);
     }
 
     public function calculateWithoutIndexData(): void
     {
-        $this->MovingAverage = $this->Data;
+        $this->MovingAverage = array_map(floatval(...), $this->Data);
     }
 }
 

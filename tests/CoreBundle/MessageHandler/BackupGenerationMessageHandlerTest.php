@@ -6,6 +6,8 @@ namespace Runalyze\Bundle\CoreBundle\Tests\MessageHandler;
 
 use App\Tests\Fixture\MariaDbAccountFixture;
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\Result;
+use Generator;
 use PDOException;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\MockObject\Stub;
@@ -16,10 +18,11 @@ use Runalyze\Bundle\CoreBundle\Message\BackupGenerationMessage;
 use Runalyze\Bundle\CoreBundle\MessageHandler\BackupGenerationMessageHandler;
 use Runalyze\Bundle\CoreBundle\Repository\AccountRepository;
 use Runalyze\Bundle\CoreBundle\Repository\NotificationRepository;
-use Runalyze\Bundle\CoreBundle\Services\AccountMailer;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Filesystem\Filesystem;
+use Symfony\Component\Messenger\Envelope;
+use Symfony\Component\Messenger\MessageBusInterface;
 
 final class BackupGenerationMessageHandlerTest extends KernelTestCase
 {
@@ -29,7 +32,7 @@ final class BackupGenerationMessageHandlerTest extends KernelTestCase
 
     private Connection&Stub $connectionMock;
 
-    private AccountMailer&Stub $accountMailerMock;
+    private MessageBusInterface&Stub $busMock;
 
     private MockClock $clock;
 
@@ -38,14 +41,15 @@ final class BackupGenerationMessageHandlerTest extends KernelTestCase
         $this->accountRepositoryMock = $this->createStub(AccountRepository::class);
         $this->notificationRepositoryMock = $this->createStub(NotificationRepository::class);
         $this->connectionMock = $this->createStub(Connection::class);
-        $this->accountMailerMock = $this->createStub(AccountMailer::class);
+        $this->busMock = $this->createStub(MessageBusInterface::class);
+        $this->busMock->method('dispatch')->willReturnCallback(static fn (object $message): Envelope => new Envelope($message));
         $this->clock = new MockClock('2026-06-15 12:00:00 UTC');
     }
 
     private function createHandler(
         ?AccountRepository $accountRepository = null,
         ?NotificationRepository $notificationRepository = null,
-        ?AccountMailer $accountMailer = null,
+        ?MessageBusInterface $bus = null,
         ?Connection $connection = null,
         ?string $dataDirectory = null
     ): BackupGenerationMessageHandler {
@@ -53,7 +57,7 @@ final class BackupGenerationMessageHandlerTest extends KernelTestCase
             $accountRepository ?? $this->accountRepositoryMock,
             $notificationRepository ?? $this->notificationRepositoryMock,
             $connection ?? $this->connectionMock,
-            $accountMailer ?? $this->accountMailerMock,
+            $bus ?? $this->busMock,
             $dataDirectory ?? sys_get_temp_dir(),
             'runalyze_',
             '3.x-test',
@@ -74,14 +78,14 @@ final class BackupGenerationMessageHandlerTest extends KernelTestCase
         $notificationRepository->expects($this->never())
             ->method('save');
 
-        $accountMailer = $this->createMock(AccountMailer::class);
-        $accountMailer->expects($this->never())
-            ->method('sendBackupGeneratedTo');
+        $bus = $this->createMock(MessageBusInterface::class);
+        $bus->expects($this->never())
+            ->method('dispatch');
 
         $connection = $this->createMock(Connection::class);
-        $connection->expects($this->never())->method('fetchAllAssociative');
+        $connection->expects($this->never())->method('executeQuery');
 
-        $handler = $this->createHandler($accountRepository, $notificationRepository, $accountMailer, $connection);
+        $handler = $this->createHandler($accountRepository, $notificationRepository, $bus, $connection);
         $message = new BackupGenerationMessage(42, 'json');
 
         $handler($message);
@@ -92,13 +96,13 @@ final class BackupGenerationMessageHandlerTest extends KernelTestCase
         $this->accountRepositoryMock->method('find')->willReturn(new Account(1_700_000_000));
         $connection = $this->createMock(Connection::class);
         $connection->expects($this->never())->method('getNativeConnection');
-        $connection->expects($this->once())->method('fetchAllAssociative')->willThrowException(new PDOException('Backup query failed'));
+        $connection->expects($this->once())->method('executeQuery')->willThrowException(new PDOException('Backup query failed'));
 
         $notificationRepository = $this->createMock(NotificationRepository::class);
         $notificationRepository->expects($this->never())->method('save');
 
-        $accountMailer = $this->createMock(AccountMailer::class);
-        $accountMailer->expects($this->never())->method('sendBackupGeneratedTo');
+        $bus = $this->createMock(MessageBusInterface::class);
+        $bus->expects($this->never())->method('dispatch');
 
         $filesystem = new Filesystem();
         $directory = sys_get_temp_dir() . '/runalyze-backup-test-' . bin2hex(random_bytes(8));
@@ -110,7 +114,7 @@ final class BackupGenerationMessageHandlerTest extends KernelTestCase
 
             ($this->createHandler(
                 notificationRepository: $notificationRepository,
-                accountMailer: $accountMailer,
+                bus: $bus,
                 connection: $connection,
                 dataDirectory: $directory
             ))(new BackupGenerationMessage(42, 'json'));
@@ -162,12 +166,12 @@ final class BackupGenerationMessageHandlerTest extends KernelTestCase
                     $this->assertSame($this->clock->now()->getTimestamp() + 5 * 86400, $notification->getExpirationAt());
                 });
 
-            $accountMailer = $this->createMock(AccountMailer::class);
-            $accountMailer->expects($this->exactly(2))->method('sendBackupGeneratedTo');
+            $bus = $this->createMock(MessageBusInterface::class);
+            $bus->expects($this->exactly(2))->method('dispatch')->willReturnCallback(static fn (object $message): Envelope => new Envelope($message));
 
             $handler = $this->createHandler(
                 notificationRepository: $notificationRepository,
-                accountMailer: $accountMailer,
+                bus: $bus,
                 connection: $connection,
                 dataDirectory: $directory
             );
@@ -199,6 +203,136 @@ final class BackupGenerationMessageHandlerTest extends KernelTestCase
             } finally {
                 $filesystem->remove($directory);
             }
+        }
+    }
+
+    public function testConsecutiveAccountsAreHandledIndependently(): void
+    {
+        $accountA = $this->createConfiguredStub(Account::class, [
+            'getId' => 1,
+        ]);
+        $accountB = $this->createConfiguredStub(Account::class, [
+            'getId' => 2,
+        ]);
+
+        $accountRepository = $this->createMock(AccountRepository::class);
+        $accountRepository->expects($this->exactly(2))
+            ->method('find')
+            ->willReturnMap([
+                [1, $accountA],
+                [2, $accountB],
+            ]);
+
+        $connection = $this->createMock(Connection::class);
+        $connection->expects($this->exactly(40))
+            ->method('executeQuery')
+            ->willReturnCallback(function (string $query, array $params): Result {
+                $result = $this->createStub(Result::class);
+                $result->method('iterateAssociative')->willReturn((static function () use ($params): Generator {
+                    yield [
+                        'id' => 1,
+                        'accountid' => $params[0],
+                        'value' => 'scope-' . $params[0],
+                    ];
+                })());
+
+                return $result;
+            });
+
+        $notificationRepository = $this->createMock(NotificationRepository::class);
+        $notificationRepository->expects($this->exactly(2))->method('save');
+
+        $bus = $this->createMock(MessageBusInterface::class);
+        $bus->expects($this->exactly(2))->method('dispatch')->willReturnCallback(static fn (object $message): Envelope => new Envelope($message));
+
+        $filesystem = new Filesystem();
+        $directory = sys_get_temp_dir() . '/runalyze-backup-test-' . bin2hex(random_bytes(8));
+        $filesystem->mkdir($directory . '/backup-tool/backup');
+
+        try {
+            $handler = $this->createHandler(
+                accountRepository: $accountRepository,
+                notificationRepository: $notificationRepository,
+                bus: $bus,
+                connection: $connection,
+                dataDirectory: $directory
+            );
+
+            $handler(new BackupGenerationMessage(1, 'json'));
+            $handler(new BackupGenerationMessage(2, 'json'));
+
+            $first = $this->readBackup($directory . '/backup-tool/backup/1-*.json.gz');
+            $second = $this->readBackup($directory . '/backup-tool/backup/2-*.json.gz');
+            $this->assertStringContainsString('scope-1', $first);
+            $this->assertStringNotContainsString('scope-2', $first);
+            $this->assertStringContainsString('scope-2', $second);
+            $this->assertStringNotContainsString('scope-1', $second);
+        } finally {
+            $filesystem->remove($directory);
+        }
+    }
+
+    public function testFailureDoesNotPreventSubsequentSuccessfulInvocation(): void
+    {
+        $account = $this->createConfiguredStub(Account::class, [
+            'getId' => 1,
+        ]);
+
+        $accountRepository = $this->createStub(AccountRepository::class);
+        $accountRepository->method('find')->willReturn($account);
+
+        $callCount = 0;
+        $connection = $this->createMock(Connection::class);
+        $connection->expects($this->exactly(21))
+            ->method('executeQuery')
+            ->willReturnCallback(function () use (&$callCount): Result {
+                ++$callCount;
+                if ($callCount === 1) {
+                    throw new PDOException('First run fails');
+                }
+
+                $result = $this->createStub(Result::class);
+                $result->method('iterateAssociative')->willReturn((static function (): Generator {
+                    yield [
+                        'id' => 1,
+                        'accountid' => 1,
+                        'value' => 'test',
+                    ];
+                })());
+
+                return $result;
+            });
+
+        $notificationRepository = $this->createMock(NotificationRepository::class);
+        $notificationRepository->expects($this->once())->method('save');
+
+        $bus = $this->createMock(MessageBusInterface::class);
+        $bus->expects($this->once())->method('dispatch')->willReturnCallback(static fn (object $message): Envelope => new Envelope($message));
+
+        $filesystem = new Filesystem();
+        $directory = sys_get_temp_dir() . '/runalyze-backup-test-' . bin2hex(random_bytes(8));
+        $filesystem->mkdir($directory . '/backup-tool/backup');
+
+        try {
+            $handler = $this->createHandler(
+                accountRepository: $accountRepository,
+                notificationRepository: $notificationRepository,
+                bus: $bus,
+                connection: $connection,
+                dataDirectory: $directory
+            );
+
+            try {
+                $handler(new BackupGenerationMessage(1, 'json'));
+                $this->fail('Expected PDOException was not thrown');
+            } catch (PDOException) {
+            }
+
+            $handler(new BackupGenerationMessage(1, 'json'));
+
+            $this->assertCount(1, glob($directory . '/backup-tool/backup/*.json.gz') ?: []);
+        } finally {
+            $filesystem->remove($directory);
         }
     }
 

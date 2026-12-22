@@ -20,10 +20,9 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 abstract class Category
 {
     /**
-     * Handles
-     * @var \Runalyze\Configuration\Handle[]
+     * @var array<string, Handle>
      */
-    private ?array $Handles = null;
+    private array $Handles = [];
 
     public function __construct(
         protected readonly TranslatorInterface $translator
@@ -32,6 +31,9 @@ abstract class Category
         $this->registerReloadFlags();
     }
 
+    /**
+     * @param array<string, string> $data
+     */
     public function setValues(array $data): void
     {
         foreach ($data as $key => $value) {
@@ -41,26 +43,12 @@ abstract class Category
         }
     }
 
+    /**
+     * @return list<string>
+     */
     final public function keys(): array
     {
         return array_keys($this->Handles);
-    }
-
-    /**
-     * @return array<string, string>
-     */
-    final public function getTableReferences(): array
-    {
-        $references = [];
-
-        foreach ($this->Handles as $handle) {
-            $parameter = $handle->object();
-            if ($parameter instanceof Parameter\SelectRow) {
-                $references[$handle->key()] = $parameter->table();
-            }
-        }
-
-        return $references;
     }
 
     /**
@@ -71,7 +59,7 @@ abstract class Category
     /**
      * Create values
      */
-    abstract protected function createHandles();
+    abstract protected function createHandles(): void;
 
     protected function registerReloadFlags(): void {}
 

@@ -9,6 +9,9 @@ use Runalyze\Common\Enum\AbstractEnumFactoryTrait;
 
 final class QueryValues extends AbstractEnum
 {
+    /**
+     * @use AbstractEnumFactoryTrait<QueryValueInterface>
+     */
     use AbstractEnumFactoryTrait;
 
     public const string PACE = 'pace';

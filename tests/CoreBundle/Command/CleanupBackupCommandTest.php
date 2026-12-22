@@ -10,6 +10,7 @@ use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\FinderFactory;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\FinderFactoryInterface;
 use Symfony\Component\Console\Application;
 use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Exception\InvalidArgumentException;
 use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Finder\Exception\DirectoryNotFoundException;
@@ -39,6 +40,43 @@ final class CleanupBackupCommandTest extends TestCase
         if (is_dir($this->tempDataDirectory)) {
             $this->filesystem->remove($this->tempDataDirectory);
         }
+    }
+
+    public function testImportCleanupOnlyDeletesExpiredUploadFiles(): void
+    {
+        $commands = new CleanupCommands($this->filesystem, new FinderFactory(), $this->tempDataDirectory, 15, 20);
+        $application = new Application();
+        $application->addCommand($commands->imports(...));
+        $tester = new CommandTester($application->get('runalyze:cleanup:imports'));
+        $this->assertSame(Command::SUCCESS, $tester->execute([
+            'days' => 1,
+        ]));
+        $failed = $this->tempDataDirectory . '/import/activity/failed/' . str_repeat('a', 32);
+        $pending = $this->tempDataDirectory . '/import/accounts/1/';
+        $backup = $this->tempDataDirectory . '/backup-tool/import/';
+        $expired = [$pending . 'old.fit', $failed . '/old.fit', $backup . '1-import-20260101-0000-abcd1234.json.gz'];
+        $other = $backup . 'unrelated.gz';
+        foreach ([...$expired, $other] as $path) {
+            $this->filesystem->dumpFile($path, 'old');
+            touch($path, time() - 3 * 86400);
+        }
+        $this->filesystem->dumpFile($pending . 'recent.fit', 'new');
+        symlink($other, $pending . 'link.fit');
+
+        $this->assertSame(Command::INVALID, $tester->execute([
+            'days' => 0,
+        ]));
+        $this->assertFileExists($expired[0]);
+        $this->assertSame(Command::SUCCESS, $tester->execute([
+            'days' => 2,
+        ]));
+        foreach ($expired as $path) {
+            $this->assertFileDoesNotExist($path);
+        }
+        $this->assertDirectoryDoesNotExist($failed);
+        $this->assertFileExists($pending . 'recent.fit');
+        $this->assertFileExists($pending . 'link.fit');
+        $this->assertFileExists($other);
     }
 
     private function createCommand(?FinderFactoryInterface $finderFactory = null): Command
@@ -107,6 +145,16 @@ final class CleanupBackupCommandTest extends TestCase
         $this->assertSame(0, $exitCode);
         $this->assertStringContainsString('Delete all backups older than 15 days', $tester->getDisplay());
         $this->assertFileDoesNotExist($file);
+    }
+
+    public function testExecuteRejectsNonNumericDaysArgument(): void
+    {
+        $tester = new CommandTester($this->createCommand());
+
+        $this->expectException(InvalidArgumentException::class);
+        $tester->execute([
+            'days' => 'invalid',
+        ]);
     }
 
     public function testExecuteUsesConfiguredPeriodWhenDaysArgumentIsZero(): void

@@ -11,7 +11,7 @@ use Runalyze\Model\Trackdata;
 class TimeSeriesForTrackdata extends TimeSeries
 {
     /**
-     * @var array
+     * @var array<int|string, array<string, float|int>>
      */
     protected $Data = [];
 
@@ -33,7 +33,7 @@ class TimeSeriesForTrackdata extends TimeSeries
         $this->collectData();
     }
 
-    protected function fillMissingTrackdataArrays()
+    protected function fillMissingTrackdataArrays(): void
     {
         $emptyArray = array_fill(0, $this->Trackdata->num(), 0);
 
@@ -44,7 +44,7 @@ class TimeSeriesForTrackdata extends TimeSeries
         }
     }
 
-    protected function collectData()
+    protected function collectData(): void
     {
         $data = $this->Trackdata->get($this->IndexKey);
         $time = $this->Trackdata->get(Trackdata\Entity::TIME);
@@ -78,7 +78,7 @@ class TimeSeriesForTrackdata extends TimeSeries
         $this->calculateAverages();
     }
 
-    protected function calculateAverages()
+    protected function calculateAverages(): void
     {
         if ($this->AvgValuesKeys !== []) {
             foreach ($this->Data as $index => $data) {
@@ -92,7 +92,7 @@ class TimeSeriesForTrackdata extends TimeSeries
     }
 
     /**
-     * @return array[] There is an array for each index of the histogram with data for each requested key
+     * @return array<int|string, array<string, float|int>> There is an array for each index of the histogram with data for each requested key
      */
     public function data()
     {

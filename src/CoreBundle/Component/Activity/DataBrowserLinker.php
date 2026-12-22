@@ -56,7 +56,7 @@ final readonly class DataBrowserLinker
     {
         $localTime = $transformToLocalTime ? LocalTime::fromServerTime($time) : new LocalTime($time);
 
-        return $this->link($name, $localTime->weekstart(weekStart: $this->weekStart), $localTime->weekend(weekStart: $this->weekStart), '', 'week-link', $sportid);
+        return $this->link($name, $localTime->startOfWeek($this->weekStart)->getTimestamp(), $localTime->endOfWeek($this->weekStart)->getTimestamp(), '', 'week-link', $sportid);
     }
 
     /**
@@ -70,7 +70,7 @@ final readonly class DataBrowserLinker
     {
         $localTime = new LocalTime($timestampInNoTimezone);
 
-        return $this->link($name, $localTime->monthStart(), $localTime->monthEnd(), '', 'month-link', $sportid);
+        return $this->link($name, $localTime->startOfMonth()->getTimestamp(), $localTime->endOfMonth()->getTimestamp(), '', 'month-link', $sportid);
     }
 
     /**
@@ -84,7 +84,7 @@ final readonly class DataBrowserLinker
     {
         $localTime = new LocalTime($timestampInNoTimezone);
 
-        return $this->link($name, $localTime->yearStart(), $localTime->yearEnd(), '', 'year-link', $sportid);
+        return $this->link($name, $localTime->startOfYear()->getTimestamp(), $localTime->endOfYear()->getTimestamp(), '', 'year-link', $sportid);
     }
 
     /**
@@ -112,7 +112,7 @@ final readonly class DataBrowserLinker
 
         $date = [];
         $factor = $getPrev ? -1 : 1;
-        $diff_in_days = round(($end->getTimestamp() - $start->getTimestamp()) / 86400);
+        $diff_in_days = (int) round(($end->getTimestamp() - $start->getTimestamp()) / 86400);
         $start_month = (int) $start->format('m');
         $start_day = (int) $start->format('d');
         $start_year = (int) $start->format('Y');

@@ -1,21 +1,6 @@
 parameters:
     ignoreErrors:
         # ---------------------------------------------------------------
-        # Intentional trait-contract guard: method_exists() here protects against
-        # a FUTURE class using this trait without implementing the required
-        # getEnum() method. PHPStan can only verify this against the currently
-        # existing 8 classes that use the trait (closed-world analysis at
-        # analysis time), so it appears "always true" for each of them - but
-        # removing the check would silently replace the clear
-        # BadMethodCallException with a cryptic fatal error for any class added
-        # in the future that forgets to implement getEnum().
-        # ---------------------------------------------------------------
-        -
-            message: '#^Call to function method_exists\(\) with .* and ''getEnum'' will always evaluate to true\.$#'
-            identifier: function.alreadyNarrowedType
-            path: inc/core/Common/Enum/AbstractEnumFactoryTrait.php
-
-        # ---------------------------------------------------------------
         # Trait-contract guard: method_exists($this, 'parseLine') protects
         # against a FUTURE class using LineByLineParserTrait without
         # implementing the required parseLine() method. PHPStan can only
@@ -23,10 +8,7 @@ parameters:
         # for which it appears "always true" - but removing the check would
         # silently replace the clear RuntimeException with a cryptic fatal
         # error ("Call to undefined method ...::parseLine()") for any class
-        # added later that forgets to implement it. Same pattern as
-        # AbstractEnumFactoryTrait's method_exists('getEnum') guard, which
-        # was fixed the same way during this session (see
-        # inc/core/Common/Enum/AbstractEnumFactoryTrait.php).
+        # added later that forgets to implement it.
         # ---------------------------------------------------------------
         -
             message: '#^Call to function method_exists\(\) with \$this\(Runalyze\\Parser\\Activity\\FileType\\Fit\) and ''parseLine'' will always evaluate to true\.$#'

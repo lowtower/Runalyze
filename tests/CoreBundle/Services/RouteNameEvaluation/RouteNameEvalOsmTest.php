@@ -4,31 +4,30 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Services;
 
-use ArrayObject;
 use Exception;
-use GuzzleHttp\Client;
-use GuzzleHttp\Exception\RequestException;
-use GuzzleHttp\Handler\MockHandler;
-use GuzzleHttp\HandlerStack;
-use GuzzleHttp\Middleware;
-use GuzzleHttp\Psr7\Request as GuzzlePsr7Request;
-use GuzzleHttp\Psr7\Response;
+use LogicException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
-use Psr\Http\Message\RequestInterface;
-use Psr\Http\Message\ResponseInterface;
 use Psr\Log\AbstractLogger;
+use Psr\Log\LoggerInterface;
+use Psr\Log\NullLogger;
 use ReflectionMethod;
 use Runalyze\Bundle\CoreBundle\Entity\Route;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
+use Runalyze\Bundle\CoreBundle\Services\OverpassClient;
+use Runalyze\Bundle\CoreBundle\Services\RouteNameEvaluation\OsmCsvData;
+use Runalyze\Bundle\CoreBundle\Services\RouteNameEvaluation\OsmCsvDataCollection;
+use Runalyze\Bundle\CoreBundle\Services\RouteNameEvaluation\RouteNameEvalOsm;
+use Runalyze\Bundle\CoreBundle\Services\RouteNameEvaluation\RouteNameEvalResult;
 use Runalyze\Profile\Sport\SportProfile;
-use Runalyze\Service\RouteNameEvaluation\OsmCsvData;
-use Runalyze\Service\RouteNameEvaluation\OsmCsvDataCollection;
-use Runalyze\Service\RouteNameEvaluation\RouteNameEvalOsm;
-use Runalyze\Service\RouteNameEvaluation\RouteNameEvalResult;
+use RuntimeException;
 use Stringable;
-use Throwable;
+use Symfony\Component\Clock\MockClock;
+use Symfony\Component\HttpClient\MockHttpClient;
+use Symfony\Component\HttpClient\Response\MockResponse;
+use Symfony\Contracts\HttpClient\Exception\HttpExceptionInterface;
+use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
 
 final class RouteNameEvalOsmRecordingLogger extends AbstractLogger
 {
@@ -50,9 +49,6 @@ final class RouteNameEvalOsmRecordingLogger extends AbstractLogger
     }
 }
 
-/**
- * @phpstan-type HistoryEntry array{request: RequestInterface, response: ResponseInterface|null, error: mixed, options: array<mixed>}
- */
 #[\PHPUnit\Framework\Attributes\Group('default')]
 final class RouteNameEvalOsmTest extends TestCase
 {
@@ -60,18 +56,20 @@ final class RouteNameEvalOsmTest extends TestCase
 
     private RouteNameEvalOsm $underTest;
 
+    private MockClock $clock;
+
     private OsmCsvDataCollection&Stub $coll;
 
     /**
-     * @var ArrayObject<int, HistoryEntry>
+     * @var list<array{method: string, url: string, options: array<mixed>}>
      */
-    private ArrayObject $history;
+    private array $history = [];
 
     protected function setUp(): void
     {
-        $this->underTest = new RouteNameEvalOsm('', '', new Client());
+        $this->clock = new MockClock('2026-01-01 00:00:00 UTC');
+        $this->underTest = new RouteNameEvalOsm('', '', new OverpassClient(new MockHttpClient(), $this->clock));
         $this->coll = $this->createStub(OsmCsvDataCollection::class);
-        $this->history = $this->createHistory();
     }
 
     private function getSportRunning(): Sport
@@ -108,50 +106,42 @@ final class RouteNameEvalOsmTest extends TestCase
     }
 
     /**
-     * @return ArrayObject<int, HistoryEntry>
+     * @param list<MockResponse> $responses
      */
-    private function createHistory(): ArrayObject
+    private function createClientWithResponses(array $responses): MockHttpClient
     {
-        /** @var ArrayObject<int, HistoryEntry> $history */
-        $history = new ArrayObject();
+        return new MockHttpClient(function (string $method, string $url, array $options) use (&$responses): MockResponse {
+            $this->history[] = [
+                'method' => $method,
+                'url' => $url,
+                'options' => $options,
+            ];
 
-        return $history;
+            $response = array_shift($responses);
+            if (! $response instanceof MockResponse) {
+                throw new LogicException('No mock response configured for HTTP request.');
+            }
+
+            return $response;
+        });
     }
 
     /**
-     * @param array<int, ResponseInterface|Throwable> $responses
+     * @param list<MockResponse> $responses
      */
-    private function createClientWithResponses(array $responses, bool $httpErrors = true): Client
-    {
-        $historyContainer = $this->history;
-        $mock = new MockHandler($responses);
-        $stack = HandlerStack::create($mock);
-        $stack->push(Middleware::history($historyContainer));
-
-        return new Client([
-            'handler' => $stack,
-            'proxy' => '',
-            'http_errors' => $httpErrors,
-        ]);
-    }
-
-    /**
-     * @param array<int, ResponseInterface|Throwable> $responses
-     */
-    private function createServiceWithResponses(array $responses, string $proxy = '', ?RouteNameEvalOsmRecordingLogger $logger = null): RouteNameEvalOsm
-    {
+    private function createServiceWithResponses(
+        array $responses,
+        string $proxy = '',
+        LoggerInterface $logger = new NullLogger()
+    ): RouteNameEvalOsm {
         $client = $this->createClientWithResponses($responses);
 
-        if ($logger instanceof RouteNameEvalOsmRecordingLogger) {
-            return new RouteNameEvalOsm(self::API_URL, $proxy, $client, $logger);
-        }
-
-        return new RouteNameEvalOsm(self::API_URL, $proxy, $client);
+        return new RouteNameEvalOsm(self::API_URL, $proxy, new OverpassClient($client, $this->clock), $logger);
     }
 
-    private function invokeRequest(RouteNameEvalOsm $service, ?int $routeId, string $payload): string
+    private function invokeRequest(RouteNameEvalOsm $service, string $payload): string
     {
-        return new ReflectionMethod($service, 'request')->invoke($service, $routeId, $payload);
+        return new ReflectionMethod($service, 'request')->invoke($service, $payload);
     }
 
     private function invokeCreateOsmPayload(RouteNameEvalOsm $service, Route $route, float $distance): string
@@ -198,7 +188,7 @@ final class RouteNameEvalOsmTest extends TestCase
         $this->arrangeCategoryNames($peaks, $places, $huts, $ways, $infos);
 
         $result = $this->underTest->createResult($this->getSportRunning(), $this->coll);
-        $this->assertInstanceOf(\Runalyze\Service\RouteNameEvaluation\RouteNameEvalResult::class, $result);
+        $this->assertInstanceOf(\Runalyze\Bundle\CoreBundle\Services\RouteNameEvaluation\RouteNameEvalResult::class, $result);
 
         $this->assertSame($expectedNames, $result->getNames());
         $this->assertSame($expectedNotes, $result->getNotes());
@@ -258,13 +248,13 @@ final class RouteNameEvalOsmTest extends TestCase
         $this->arrangeCategoryNames([], ['aplace'], ['ahut'], [], []);
 
         $runningResult = $this->underTest->createResult($this->getSportRunning(), $this->coll);
-        $this->assertInstanceOf(\Runalyze\Service\RouteNameEvaluation\RouteNameEvalResult::class, $runningResult);
+        $this->assertInstanceOf(\Runalyze\Bundle\CoreBundle\Services\RouteNameEvaluation\RouteNameEvalResult::class, $runningResult);
 
         $this->assertSame('aplace', $runningResult->getNames());
         $this->assertSame("Verpflegung: ahut\n", $runningResult->getNotes());
 
         $mountainResult = $this->underTest->createResult($this->getSportMountain(), $this->coll);
-        $this->assertInstanceOf(\Runalyze\Service\RouteNameEvaluation\RouteNameEvalResult::class, $mountainResult);
+        $this->assertInstanceOf(\Runalyze\Bundle\CoreBundle\Services\RouteNameEvaluation\RouteNameEvalResult::class, $mountainResult);
 
         $this->assertSame('aplace - ahut', $mountainResult->getNames());
         $this->assertSame('', $mountainResult->getNotes());
@@ -286,16 +276,32 @@ final class RouteNameEvalOsmTest extends TestCase
 
     public function testEvaluateReturnsNullImmediatelyWhenUrlIsEmpty(): void
     {
-        $service = new RouteNameEvalOsm('', '', $this->createClientWithResponses([]));
+        $service = new RouteNameEvalOsm('', '', new OverpassClient($this->createClientWithResponses([]), $this->clock));
 
         $result = $service->evaluate($this->getSportRunning(), $this->createRouteWithCoordinates(5), 5.0);
 
         $this->assertNull($result);
     }
 
+    public function testRouteWithoutCoordinatesIsNotRequested(): void
+    {
+        $service = $this->createServiceWithResponses([]);
+
+        $this->assertNull($service->evaluate($this->getSportRunning(), new Route(), 5.0));
+        $this->assertSame([], $this->history);
+    }
+
+    public function testRouteWithoutDistanceIsNotRequested(): void
+    {
+        $service = $this->createServiceWithResponses([]);
+
+        $this->assertNull($service->evaluate($this->getSportRunning(), $this->createRouteWithCoordinates(5), 0.0));
+        $this->assertSame([], $this->history);
+    }
+
     public function testEvaluateReturnsNullWhenHttpResponseBodyIsEmpty(): void
     {
-        $service = $this->createServiceWithResponses([new Response(200, [], '')]);
+        $service = $this->createServiceWithResponses([new MockResponse('')]);
 
         $result = $service->evaluate($this->getSportRunning(), $this->createRouteWithCoordinates(20), 5.0);
 
@@ -306,7 +312,9 @@ final class RouteNameEvalOsmTest extends TestCase
     public function testEvaluateThrowsAndLogsErrorForNonSuccessStatusCode(): void
     {
         $logger = new RouteNameEvalOsmRecordingLogger();
-        $service = $this->createServiceWithResponses([new Response(500, [], 'Internal Server Error')], logger: $logger);
+        $service = $this->createServiceWithResponses([new MockResponse('Internal Server Error', [
+            'http_code' => 500,
+        ])], logger: $logger);
 
         try {
             $service->evaluate($this->getSportRunning(), $this->createRouteWithCoordinates(20), 5.0);
@@ -320,14 +328,14 @@ final class RouteNameEvalOsmTest extends TestCase
         $this->assertStringContainsString('Overpass-API request failed.', $errors[0]['message']);
     }
 
-    public function testEvaluateThrowsAndLogsErrorWhenHttpClientThrowsRequestException(): void
+    public function testEvaluateThrowsAndLogsErrorWhenHttpClientThrowsTransportException(): void
     {
-        $requestException = new RequestException(
-            'cURL error: Could not resolve host',
-            new GuzzlePsr7Request('POST', self::API_URL)
-        );
         $logger = new RouteNameEvalOsmRecordingLogger();
-        $service = $this->createServiceWithResponses([$requestException], logger: $logger);
+        $service = $this->createServiceWithResponses([
+            new MockResponse('', [
+                'error' => 'Could not resolve host',
+            ]),
+        ], logger: $logger);
 
         try {
             $service->evaluate($this->getSportRunning(), $this->createRouteWithCoordinates(20), 5.0);
@@ -339,7 +347,7 @@ final class RouteNameEvalOsmTest extends TestCase
         $errors = array_values(array_filter($logger->records, static fn (array $r): bool => $r['level'] === 'error'));
         $this->assertCount(1, $errors);
         $this->assertStringContainsString('Overpass-API request failed.', $errors[0]['message']);
-        $this->assertSame($requestException, $errors[0]['context']['exception']);
+        $this->assertInstanceOf(TransportExceptionInterface::class, $errors[0]['context']['exception']);
     }
 
     public function testEvaluateReturnsCombinedNameAndNotesOnSuccessfulResponse(): void
@@ -356,7 +364,7 @@ final class RouteNameEvalOsmTest extends TestCase
               . 'way|Kramerplateauweg||||||||yes|hiking|';
 
         $rawTabSeparatedCsv = str_replace('|', "\t", $pipeSeparatedCsv);
-        $service = $this->createServiceWithResponses([new Response(200, [], $rawTabSeparatedCsv)]);
+        $service = $this->createServiceWithResponses([new MockResponse($rawTabSeparatedCsv)]);
 
         $result = $service->evaluate($this->getSportRunning(), $this->createRouteWithCoordinates(20), 5.0);
 
@@ -365,52 +373,107 @@ final class RouteNameEvalOsmTest extends TestCase
         $this->assertSame("Wege: Kellerleitensteig, Kramerplateauweg, Kramersteig\nInfo: Wandergebiet Kramer\n", $result->getNotes());
     }
 
+    public function testRateLimitAndGatewayFailuresRetryTheSameQueryWithBoundedBackoff(): void
+    {
+        $service = $this->createServiceWithResponses([
+            new MockResponse('', [
+                'http_code' => 429,
+            ]),
+            new MockResponse('', [
+                'http_code' => 502,
+            ]),
+            new MockResponse('ok'),
+        ]);
+
+        $this->assertSame('ok', $this->invokeRequest($service, 'query'));
+        $this->assertSame('00:00:15', $this->clock->now()->format('H:i:s'));
+        $this->assertSame(['data=query', 'data=query', 'data=query'], array_column(array_column($this->history, 'options'), 'body'));
+    }
+
+    public function testGatewayErrorsStopAfterThreeAttempts(): void
+    {
+        $responses = [];
+        foreach ([503, 504, 503] as $status) {
+            $responses[] = new MockResponse('', [
+                'http_code' => $status,
+            ]);
+        }
+
+        try {
+            $this->invokeRequest($this->createServiceWithResponses($responses), 'query');
+            $this->fail('The last gateway error must be reported.');
+        } catch (RuntimeException $exception) {
+            $this->assertInstanceOf(HttpExceptionInterface::class, $exception->getPrevious());
+        }
+        $this->assertCount(3, $this->history);
+        $this->assertSame('00:00:15', $this->clock->now()->format('H:i:s'));
+    }
+
+    public function testIdleTimeoutDoesNotReplayThePost(): void
+    {
+        $service = $this->createServiceWithResponses([new MockResponse('', [
+            'error' => 'Idle timeout reached',
+        ])]);
+        try {
+            $this->invokeRequest($service, 'query');
+            $this->fail('The timeout must propagate.');
+        } catch (RuntimeException $exception) {
+            $this->assertInstanceOf(TransportExceptionInterface::class, $exception->getPrevious());
+        }
+        $this->assertCount(1, $this->history);
+        $this->assertSame('00:00:00', $this->clock->now()->format('H:i:s'));
+    }
+
     public function testRequestReplacesExistingPipesThenConvertsTabsToPipes(): void
     {
-        $service = $this->createServiceWithResponses([new Response(200, [], "a|b\tc\td")]);
+        $service = $this->createServiceWithResponses([new MockResponse("a|b\tc\td")]);
 
-        $this->assertSame('a/b|c|d', $this->invokeRequest($service, 1, 'payload'));
+        $this->assertSame('a/b|c|d', $this->invokeRequest($service, 'payload'));
     }
 
     public function testRequestSendsPayloadAsRawBodyWithDataPrefix(): void
     {
-        $service = $this->createServiceWithResponses([new Response(200, [], 'ok')]);
+        $service = $this->createServiceWithResponses([new MockResponse('ok')]);
 
-        $this->invokeRequest($service, 1, 'my-payload-content');
+        $this->invokeRequest($service, 'my-payload-content');
 
-        $this->assertSame('data=my-payload-content', (string) $this->history[0]['request']->getBody());
+        $this->assertSame('POST', $this->history[0]['method']);
+        $this->assertSame(self::API_URL, $this->history[0]['url']);
+        $this->assertEquals(RouteNameEvalOsm::TIMEOUT, $this->history[0]['options']['timeout']);
+        $this->assertSame('data=my-payload-content', $this->history[0]['options']['body']);
     }
 
     public function testRequestSendsUserAgentHeader(): void
     {
-        $service = $this->createServiceWithResponses([new Response(200, [], 'ok')]);
+        $service = $this->createServiceWithResponses([new MockResponse('ok')]);
 
-        $this->invokeRequest($service, 1, 'payload');
+        $this->invokeRequest($service, 'payload');
 
-        $this->assertStringStartsWith('Runalyze/5.0.0 host-', $this->history[0]['request']->getHeaderLine('User-Agent'));
+        $headers = strtolower(implode("\n", $this->history[0]['options']['headers']));
+        $this->assertMatchesRegularExpression('/user-agent: runalyze\/\d+\.\d+\.\d+ host-.+/', $headers);
     }
 
     public function testRequestIncludesProxyOptionWhenProxyIsConfigured(): void
     {
-        $service = $this->createServiceWithResponses([new Response(200, [], 'ok')], '127.0.0.1:8080');
+        $service = $this->createServiceWithResponses([new MockResponse('ok')], '127.0.0.1:8080');
 
-        $this->invokeRequest($service, 1, 'payload');
+        $this->invokeRequest($service, 'payload');
 
         $this->assertSame('127.0.0.1:8080', $this->history[0]['options']['proxy']);
     }
 
     public function testRequestOmitsProxyOptionWhenProxyIsEmpty(): void
     {
-        $service = $this->createServiceWithResponses([new Response(200, [], 'ok')]);
+        $service = $this->createServiceWithResponses([new MockResponse('ok')]);
 
-        $this->invokeRequest($service, 1, 'payload');
+        $this->invokeRequest($service, 'payload');
 
-        $this->assertSame('', $this->history[0]['options']['proxy']);
+        $this->assertEmpty($this->history[0]['options']['proxy'] ?? null);
     }
 
     public function testCreateOsmPayloadContainsTimeoutAndCsvHeader(): void
     {
-        $service = new RouteNameEvalOsm(self::API_URL, '', new Client());
+        $service = new RouteNameEvalOsm(self::API_URL, '', new OverpassClient(new MockHttpClient(), $this->clock));
 
         $payload = $this->invokeCreateOsmPayload($service, $this->createRouteWithCoordinates(20), 5.0);
 
@@ -420,7 +483,7 @@ final class RouteNameEvalOsmTest extends TestCase
 
     public function testCreateOsmPayloadContainsWellFormedBoundingBox(): void
     {
-        $service = new RouteNameEvalOsm(self::API_URL, '', new Client());
+        $service = new RouteNameEvalOsm(self::API_URL, '', new OverpassClient(new MockHttpClient(), $this->clock));
 
         $payload = $this->invokeCreateOsmPayload($service, $this->createRouteWithCoordinates(20), 5.0);
 
@@ -429,7 +492,7 @@ final class RouteNameEvalOsmTest extends TestCase
 
     public function testCreateOsmPayloadUsesDefaultRadiusWhenWithinLimits(): void
     {
-        $service = new RouteNameEvalOsm(self::API_URL, '', new Client());
+        $service = new RouteNameEvalOsm(self::API_URL, '', new OverpassClient(new MockHttpClient(), $this->clock));
 
         $payload = $this->invokeCreateOsmPayload($service, $this->createRouteWithCoordinates(20), 5.0);
 
@@ -438,7 +501,7 @@ final class RouteNameEvalOsmTest extends TestCase
 
     public function testCreateOsmPayloadRecalculatesRadiusFromDistanceForLongRoutes(): void
     {
-        $service = new RouteNameEvalOsm(self::API_URL, '', new Client());
+        $service = new RouteNameEvalOsm(self::API_URL, '', new OverpassClient(new MockHttpClient(), $this->clock));
 
         $payload = $this->invokeCreateOsmPayload($service, $this->createRouteWithCoordinates(20), 15.0);
 
@@ -447,7 +510,7 @@ final class RouteNameEvalOsmTest extends TestCase
 
     public function testCreateOsmPayloadClampsRadiusToRadiusLimitForVeryLongRoutes(): void
     {
-        $service = new RouteNameEvalOsm(self::API_URL, '', new Client());
+        $service = new RouteNameEvalOsm(self::API_URL, '', new OverpassClient(new MockHttpClient(), $this->clock));
 
         $payload = $this->invokeCreateOsmPayload($service, $this->createRouteWithCoordinates(20), 30.0);
 
@@ -456,13 +519,12 @@ final class RouteNameEvalOsmTest extends TestCase
 
     public function testCreateOsmPayloadVisitsEachCoordinateExactlyOnceForDenseRoutes(): void
     {
-        $service = new RouteNameEvalOsm(self::API_URL, '', new Client());
+        $service = new RouteNameEvalOsm(self::API_URL, '', new OverpassClient(new MockHttpClient(), $this->clock));
         $pointCount = 20;
 
         $payload = $this->invokeCreateOsmPayload($service, $this->createRouteWithCoordinates($pointCount), 5.0);
 
-        $this->assertMatchesRegularExpression('/around:20\.00,([\d.,-]+)\)\["name"\]->\.named_node;/', $payload, $payload);
-        preg_match('/around:20\.00,([\d.,-]+)\)\["name"\]->\.named_node;/', $payload, $matches);
+        $this->assertSame(1, preg_match('/around:20\.00,([\d.,-]+)\)\["name"\]->\.named_node;/', $payload, $matches), $payload);
         $numbers = explode(',', $matches[1]);
 
         $this->assertCount(($pointCount + 2) * 2, $numbers);

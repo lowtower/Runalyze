@@ -5,9 +5,19 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Tool\Backup;
 
 use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\FilenameHandler;
+use Symfony\Component\Clock\MockClock;
 
 final class FilenameHandlerTest extends \PHPUnit\Framework\TestCase
 {
+    public function testGeneratedFilenamesUseTheInjectedClock(): void
+    {
+        $clock = new MockClock('2026-12-31 23:59:59 UTC');
+        $handler = new FilenameHandler(42, $clock);
+        $this->assertStringStartsWith('42-runalyze-backup-20261231-2359-', $handler->generateInternalFilename('json.gz'));
+        $clock->sleep(1);
+        $this->assertStringStartsWith('42-import-20270101-0000-', $handler->generateImportFilename());
+    }
+
     public function testThatCreatedFilenamesAreUnique(): void
     {
         $Handler = new FilenameHandler(42);
@@ -44,6 +54,17 @@ final class FilenameHandlerTest extends \PHPUnit\Framework\TestCase
         $this->assertNotSame($internalFilenameA, $internalFilenameB);
         $this->assertFalse($HandlerA->validateInternalFilename($internalFilenameB));
         $this->assertFalse($HandlerB->validateInternalFilename($internalFilenameA));
+    }
+
+    public function testOnlyJsonCanBeReimportedAndBothFormatsCanBeExported(): void
+    {
+        $handler = new FilenameHandler(1);
+
+        $this->assertTrue($handler->isValidImportExtension(FilenameHandler::JSON_FORMAT));
+        $this->assertFalse($handler->isValidImportExtension(FilenameHandler::SQL_FORMAT));
+        $this->assertTrue($handler->isValidExportExtension(FilenameHandler::JSON_FORMAT));
+        $this->assertTrue($handler->isValidExportExtension(FilenameHandler::SQL_FORMAT));
+        $this->assertFalse($handler->isValidExportExtension('zip'));
     }
 
     public function testValidateFileExtension(): void

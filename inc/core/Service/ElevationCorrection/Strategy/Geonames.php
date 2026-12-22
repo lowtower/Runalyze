@@ -2,12 +2,13 @@
 
 namespace Runalyze\Service\ElevationCorrection\Strategy;
 
-use GuzzleHttp\Client;
 use Monolog\Attribute\WithMonologChannel;
 use Psr\Log\LoggerInterface;
+use Psr\Log\NullLogger;
 use Runalyze\Service\ElevationCorrection\Exception\InvalidResponseException;
 use Runalyze\Service\ElevationCorrection\Exception\OverQueryLimitException;
 use Runalyze\Service\ElevationCorrection\Exception\StrategyException;
+use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
  * Elevation corrector strategy: ws.geonames.org
@@ -27,8 +28,8 @@ class Geonames extends AbstractStrategyFromExternalAPI
 
     public function __construct(
         protected string $GeonamesUsername,
-        Client $client,
-        ?LoggerInterface $logger = null
+        HttpClientInterface $client,
+        LoggerInterface $logger = new NullLogger()
     ) {
         parent::__construct($client, $logger);
     }
@@ -42,9 +43,7 @@ class Geonames extends AbstractStrategyFromExternalAPI
     {
         $altitudes = parent::loadAltitudeData($latitudes, $longitudes);
 
-        $this->guessUnknown($altitudes, -32768);
-
-        return $altitudes;
+        return $altitudes === null ? null : $this->guessUnknown($altitudes, -32768);
     }
 
     /**
@@ -64,6 +63,9 @@ class Geonames extends AbstractStrategyFromExternalAPI
         return $elevationData;
     }
 
+    /**
+     * @param array<string, mixed> $json
+     */
     protected function checkApiResult(array $json): bool
     {
         if (isset($json['status']) && isset($json['status']['value'])) {

@@ -140,4 +140,26 @@ final class TimeSeriesTest extends \PHPUnit\Framework\TestCase
             $series->histogram()
         );
     }
+
+    public function testMissingValuesAreIgnored(): void
+    {
+        $series = new TimeSeries([null, 10, null, 20], [5, 15, 100, 110]);
+        $series->calculateStatistic();
+
+        $this->assertSame([
+            10 => 10,
+            20 => 10,
+        ], $series->histogram());
+        $this->assertEqualsWithDelta(15.0, $series->mean(), PHP_FLOAT_EPSILON);
+    }
+
+    public function testFractionalValuesKeepTheirPrecision(): void
+    {
+        $series = new TimeSeries([7.25, 7.75], [10, 20]);
+        $series->calculateStatistic();
+
+        $this->assertEqualsWithDelta(7.5, $series->mean(), PHP_FLOAT_EPSILON);
+        $this->assertEqualsWithDelta(7.25, $series->min(), PHP_FLOAT_EPSILON);
+        $this->assertEqualsWithDelta(7.75, $series->max(), PHP_FLOAT_EPSILON);
+    }
 }

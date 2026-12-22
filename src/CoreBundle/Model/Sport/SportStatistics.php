@@ -22,9 +22,9 @@ class SportStatistics
             $sport = $row[0];
 
             $sportStatistic = new SportStatistic($sport);
-            $sportStatistic->setNumberOfActivities($row['num'], $row['count_distance']);
-            $sportStatistic->setTotalDistance($row['distance']);
-            $sportStatistic->setTotalDuration($row['time_in_s']);
+            $sportStatistic->setNumberOfActivities((int) $row['num'], $row['count_distance'] === null ? null : (int) $row['count_distance']);
+            $sportStatistic->setTotalDistance($row['distance'] === null ? null : (float) $row['distance']);
+            $sportStatistic->setTotalDuration($row['time_in_s'] === null ? null : (float) $row['time_in_s']);
 
             $this->Sports[(string) $sport->getId()] = $sportStatistic;
         }

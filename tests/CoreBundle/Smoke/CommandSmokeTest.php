@@ -92,6 +92,7 @@ final class CommandSmokeTest extends KernelTestCase
 
         foreach ($commandClasses as $commandClass) {
             $command = self::getContainer()->get($commandClass);
+            $this->assertInstanceOf(Command::class, $command);
 
             $this->assertNotNull(
                 $command->getName(),

@@ -6,6 +6,7 @@ use ArrayAccess;
 use Countable;
 use InvalidArgumentException;
 use Iterator;
+use OutOfBoundsException;
 
 /**
  * @implements ArrayAccess<int, FileImportResult>
@@ -65,10 +66,13 @@ class FileImportResultCollection implements Countable, ArrayAccess, Iterator
 
     /**
      * @param int $offset
+     *
+     * @throws OutOfBoundsException if there is no result at this offset
      */
-    public function offsetGet(mixed $offset): mixed
+    public function offsetGet(mixed $offset): FileImportResult
     {
-        return $this->Elements[$offset];
+        return $this->Elements[$offset]
+            ?? throw new OutOfBoundsException(sprintf('There is no import result at offset %d.', $offset));
     }
 
     /**
@@ -95,12 +99,12 @@ class FileImportResultCollection implements Countable, ArrayAccess, Iterator
         unset($this->Elements[$offset]);
     }
 
-    public function current(): mixed
+    public function current(): FileImportResult
     {
         return $this->Elements[$this->CurrentOffset];
     }
 
-    public function key(): mixed
+    public function key(): int
     {
         return $this->CurrentOffset;
     }

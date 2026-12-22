@@ -30,13 +30,13 @@ class Swimdata implements AccountRelatedEntityInterface
     ])]
     private int $poolLength = 0;
 
-    #[ORM\JoinColumn(name: 'accountid', referencedColumnName: 'id')]
+    #[ORM\JoinColumn(name: 'accountid', referencedColumnName: 'id', onDelete: 'CASCADE')]
     #[ORM\Id]
     #[ORM\GeneratedValue(strategy: 'NONE')]
     #[ORM\ManyToOne(targetEntity: Account::class)]
     private Account $account;
 
-    #[ORM\JoinColumn(name: 'activityid', referencedColumnName: 'id')]
+    #[ORM\JoinColumn(name: 'activityid', referencedColumnName: 'id', onDelete: 'CASCADE')]
     #[ORM\Id]
     #[ORM\GeneratedValue(strategy: 'NONE')]
     #[ORM\OneToOne(targetEntity: Training::class, inversedBy: 'swimdata')]

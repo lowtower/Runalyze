@@ -6,7 +6,7 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Doctrine;
 
 use DateTimeImmutable;
 use DateTimeZone;
-use Doctrine\Persistence\ManagerRegistry;
+use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -26,9 +26,7 @@ final class LegacyShapePlotTimezoneTest extends KernelTestCase
             'environment' => 'test_empty',
         ]);
 
-        /** @var ManagerRegistry $doctrine */
-        $doctrine = self::getContainer()->get('doctrine');
-        $connection = $doctrine->getConnection();
+        $connection = self::getContainer()->get(Connection::class);
         $originalTimezone = (string) $connection->fetchOne('SELECT @@session.time_zone');
         $timestamp = new DateTimeImmutable($utcTime, new DateTimeZone('UTC'))->getTimestamp();
         $accountDay = new DateTimeImmutable('@' . $timestamp)

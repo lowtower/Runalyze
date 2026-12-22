@@ -78,6 +78,9 @@ final class SummaryMode extends AbstractEnum
         };
     }
 
+    /**
+     * @param array<int, string>|string $key
+     */
     public static function queryForAvg(string|array $key): string
     {
         if (is_array($key)) {
@@ -107,6 +110,9 @@ final class SummaryMode extends AbstractEnum
         return 'AVG(NULLIF(`' . $key . '`,0)) as `' . $key . '`';
     }
 
+    /**
+     * @param array<int, string>|string $key
+     */
     public static function queryForAvgWithZero(string|array $key): string
     {
         if (is_array($key)) {

@@ -89,6 +89,8 @@ class ClimbProfile implements \Countable
     }
 
     /**
+     * Samples without a distance or an elevation are skipped.
+     *
      * @param array<int, mixed> $distances
      * @param array<int, mixed> $elevations
      * @param float $segmentLength
@@ -98,12 +100,20 @@ class ClimbProfile implements \Countable
         $profile = new self();
 
         $num = count($distances);
-        $lastIndex = 0;
-        $currentIndex = 1;
 
         if (count($elevations) !== $num) {
             throw new \InvalidArgumentException(sprintf('Arrays must be of same size. (size(distances) = %u, size(elevations) = %u)', $num, count($elevations)));
         }
+
+        $knownSamples = array_filter(
+            array_map(null, $distances, $elevations),
+            static fn (array $sample): bool => $sample[0] !== null && $sample[1] !== null
+        );
+        $distances = array_column($knownSamples, 0);
+        $elevations = array_column($knownSamples, 1);
+        $num = count($distances);
+        $lastIndex = 0;
+        $currentIndex = 1;
 
         while ($currentIndex < $num) {
             if ($segmentLength <= $distances[$currentIndex] - $distances[$lastIndex]) {

@@ -1,29 +1,38 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Runalyze\Bundle\CoreBundle\Controller\My\Tools;
 
 use Doctrine\DBAL\Connection;
-use LogicException;
+use Psr\Log\LoggerInterface;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\FilenameHandler;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\JsonBackupAnalyzer;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\JsonImporter;
 use Runalyze\Bundle\CoreBundle\Component\Tool\UploadFilename;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
+use SplFileInfo;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\Filesystem\Exception\IOException;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpFoundation\File\Exception\FileException;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\JsonResponse;
-use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpFoundation\Session\Session;
+use Symfony\Component\HttpFoundation\Session\SessionInterface;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Core\Exception\AccessDeniedException;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[Route(path: '/my/tools/backup-import')]
+#[IsGranted('ROLE_USER')]
 class JsonImportToolController extends AbstractController
 {
     public function __construct(
@@ -33,9 +42,11 @@ class JsonImportToolController extends AbstractController
         private readonly string $databasePrefix,
         #[Autowire(param: 'RUNALYZE_VERSION')]
         private readonly string $runalyzeVersion,
-        private readonly RequestStack $requestStack,
+        private readonly Filesystem $filesystem,
+        private readonly LoggerInterface $logger,
         private readonly TranslatorInterface $translator,
-        private readonly Connection $connection
+        private readonly Connection $connection,
+        private readonly ClockInterface $clock
     ) {}
 
     protected function getImportFilePath(): string
@@ -43,40 +54,32 @@ class JsonImportToolController extends AbstractController
         return $this->dataDirectory . '/backup-tool/import/';
     }
 
+    private function getStoredImportFilename(SessionInterface $session, Account $account): ?string
+    {
+        $filename = $session->get('json-import.file');
+        if (
+            ! is_string($filename)
+            || UploadFilename::fromClientOriginalName($filename) !== $filename
+            || ! str_starts_with($filename, $account->getId() . '-import-')
+            || ! FilenameHandler::validateImportFileExtension($filename)
+        ) {
+            return null;
+        }
+
+        $path = $this->getImportFilePath() . $filename;
+
+        return is_file($path) && ! is_link($path) ? $filename : null;
+    }
+
     /**
-     * @throws LogicException if the current session is not a flash-bag-capable Session instance
+     * @throws AccessDeniedException
      */
-    private function getFlashBagAwareSession(): Session
-    {
-        $session = $this->requestStack->getSession();
-
-        if (! $session instanceof Session) {
-            throw new LogicException(sprintf('Expected an instance of %s, got %s.', Session::class, get_debug_type($session)));
-        }
-
-        return $session;
-    }
-
-    private function getStoredImportFilename(Session $session): ?string
-    {
-        $storedFilename = $session->getFlashBag()
-            ->get('json-import.file')[0] ?? null;
-
-        return is_string($storedFilename) ? UploadFilename::fromClientOriginalName($storedFilename) : null;
-    }
-
     #[Route(path: '/upload', name: 'tools-backup-json-upload', methods: ['GET', 'POST'])]
-    public function backupUploadAction(Request $request, ?Account $account = null): JsonResponse
+    public function backupUploadAction(Request $request, #[CurrentUser] Account $account): JsonResponse
     {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-
-        if (! $account instanceof \Runalyze\Bundle\CoreBundle\Entity\Account) {
-            throw $this->createAccessDeniedException();
-        }
-
         $backupFile = $request->files->get('qqfile');
 
-        if ($backupFile === null) {
+        if (! $backupFile instanceof UploadedFile) {
             return $this->json([
                 'error' => 'File upload did not work.',
             ]);
@@ -101,117 +104,138 @@ class JsonImportToolController extends AbstractController
         // collide with another account's pending import in the shared import
         // directory. Uploads are stored under a server-generated,
         // account-prefixed filename instead.
-        $filename = new FilenameHandler($account->getId())->generateImportFilename();
+        $filename = new FilenameHandler($account->requireId(), $this->clock)->generateImportFilename();
 
         try {
             $backupFile->move($this->getImportFilePath(), $filename);
-        } catch (FileException $fileException) {
+        } catch (FileException $exception) {
+            $this->logger->error('Backup upload failed.', [
+                'exception' => $exception,
+            ]);
+
             return $this->json([
-                'error' => 'Moving file did not work. Set chmod 777 for data/backup-tool/import/ ' . $fileException->getMessage(),
+                'error' => 'Moving file did not work.',
             ]);
         }
 
-        $this->getFlashBagAwareSession()
-            ->getFlashBag()
-            ->set('json-import.file', $filename);
+        $session = $request->getSession();
+        $previous = $this->getStoredImportFilename($session, $account);
+        $session->set('json-import.file', $filename);
+        if ($previous !== null && $previous !== $filename) {
+            $this->removeImportFile($this->getImportFilePath() . $previous);
+        }
 
         return $this->json([
             'success' => true,
         ]);
     }
 
+    /**
+     * @throws AccessDeniedException
+     */
     #[Route(path: '/import', name: 'tools-backup-json-import', methods: ['GET', 'POST'])]
-    public function backupImportAction(): RedirectResponse|Response
+    public function backupImportAction(Request $request, #[CurrentUser] Account $account): Response
     {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-
-        $session = $this->getFlashBagAwareSession();
-        $sessionFlashBag = $session->getFlashBag();
-
-        if (! $sessionFlashBag->has('json-import.file')) {
-            return $this->redirectToRoute('tools-backup-json');
-        }
-
-        $filename = $this->getStoredImportFilename($session);
+        $session = $request->getSession();
+        $filename = $this->getStoredImportFilename($session, $account);
 
         if ($filename === null) {
             return $this->redirectToRoute('tools-backup-json');
         }
 
         $filePath = $this->getImportFilePath();
-        $fileInfo = new \SplFileInfo($filePath . $filename);
+        $fileInfo = new SplFileInfo($filePath . $filename);
         $analyzer = new JsonBackupAnalyzer($filePath . $filename, $this->runalyzeVersion);
 
         if (! $analyzer->fileIsOkay()) {
+            $session->remove('json-import.file');
+
             return $this->renderBadBackup($filePath . $filename, $analyzer);
         }
 
-        $sessionFlashBag->set('json-import.file', $filename);
-
         return $this->render('tools/backup/import_form.html.twig', [
             'file' => $fileInfo,
-            'numActivities' => $analyzer->count('runalyze_training'),
-            'numBodyValues' => $analyzer->count('runalyze_user'),
+            'num_activities' => $analyzer->count('runalyze_training'),
+            'num_body_values' => $analyzer->count('runalyze_user'),
         ]);
     }
 
-    #[Route(path: '/import/do', name: 'tools-backup-json-import-do', methods: ['GET', 'POST'])]
-    public function backupImportDoAction(Request $request, LegacyCache $legacyCache, ?Account $account = null): RedirectResponse|Response
+    /**
+     * @throws AccessDeniedException
+     * @throws AccessDeniedHttpException
+     */
+    #[Route(path: '/import/do', name: 'tools-backup-json-import-do', methods: ['POST'])]
+    public function backupImportDoAction(Request $request, LegacyCache $legacyCache, #[CurrentUser] Account $account): Response
     {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-
-        if (! $account instanceof Account) {
-            throw $this->createAccessDeniedException();
-        }
-
-        $session = $this->getFlashBagAwareSession();
-
-        if (! $session->getFlashBag()->has('json-import.file')) {
-            return $this->redirectToRoute('tools-backup-json');
-        }
-
-        $filename = $this->getStoredImportFilename($session);
+        $session = $request->getSession();
+        $filename = $this->getStoredImportFilename($session, $account);
 
         if ($filename === null) {
             return $this->redirectToRoute('tools-backup-json');
         }
 
+        if (! $this->isCsrfTokenValid('backup-import-' . $filename, $request->request->getString('_token'))) {
+            throw new AccessDeniedHttpException();
+        }
+
+        $overwriteConfig = $request->request->getBoolean('overwrite_config');
+        $overwriteDataset = $request->request->getBoolean('overwrite_dataset');
+        $overwritePlugins = $request->request->getBoolean('overwrite_plugin');
+        $deleteActivities = $request->request->getBoolean('delete_trainings');
+        $deleteBodyValues = $request->request->getBoolean('delete_user_data');
+
         $filePath = $this->getImportFilePath();
         $analyzer = new JsonBackupAnalyzer($filePath . $filename, $this->runalyzeVersion);
 
         if (! $analyzer->fileIsOkay()) {
+            $session->remove('json-import.file');
+
             return $this->renderBadBackup($filePath . $filename, $analyzer);
         }
 
         $importer = new JsonImporter(
             $filePath . $filename,
             $this->connection,
-            $account->getId(),
+            $account->requireId(),
             $this->databasePrefix,
             $this->translator,
             $legacyCache
         );
 
-        $importer->enableOverwritingConfig((bool) $request->request->get('overwrite_config'));
-        $importer->enableOverwritingDataset((bool) $request->request->get('overwrite_dataset'));
-        $importer->enableOverwritingPlugins((bool) $request->request->get('overwrite_plugin'));
+        $importer->enableOverwritingConfig($overwriteConfig);
+        $importer->enableOverwritingDataset($overwriteDataset);
+        $importer->enableOverwritingPlugins($overwritePlugins);
         $importer->importData(
-            deleteActivities: (bool) $request->request->get('delete_trainings'),
-            deleteBodyValues: (bool) $request->request->get('delete_user_data'),
+            deleteActivities: $deleteActivities,
+            deleteBodyValues: $deleteBodyValues,
             synchronizeConfiguration: true
         );
+
+        $session->remove('json-import.file');
+        $this->removeImportFile($filePath . $filename);
 
         return $this->render('tools/backup/import_finish.html.twig', [
             'results' => $importer->resultsAsString(),
         ]);
     }
 
+    private function removeImportFile(string $path): void
+    {
+        try {
+            $this->filesystem->remove($path);
+        } catch (IOException $exception) {
+            $this->logger->warning('Backup upload could not be removed.', [
+                'exception' => $exception,
+            ]);
+        }
+    }
+
     private function renderBadBackup(string $filename, JsonBackupAnalyzer $analyzer): Response
     {
-        new Filesystem()->remove($filename);
+        $this->removeImportFile($filename);
 
         return $this->render('tools/backup/import_bad_file.html.twig', [
-            'file' => new \SplFileInfo($filename),
+            'file' => new SplFileInfo($filename),
             'versionIsOkay' => $analyzer->versionIsOkay(),
             'runalyzeVersion' => $this->runalyzeVersion,
             'runalyzeVersionFile' => $analyzer->fileVersion(),
@@ -221,8 +245,6 @@ class JsonImportToolController extends AbstractController
     #[Route(path: '', name: 'tools-backup-json', methods: ['GET'])]
     public function uploadFormAction(): Response
     {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-
         return $this->render('tools/backup/upload_form.html.twig', [
             'runalyzeVersion' => $this->runalyzeVersion,
         ]);

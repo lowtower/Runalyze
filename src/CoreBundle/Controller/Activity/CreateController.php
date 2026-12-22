@@ -2,9 +2,12 @@
 
 namespace Runalyze\Bundle\CoreBundle\Controller\Activity;
 
+use Exception;
 use LogicException;
+use Runalyze\Bundle\CoreBundle\Component\Account\AccountLocalDate;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPreview;
+use Runalyze\Bundle\CoreBundle\Component\Tool\UploadFilename;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Raceresult;
 use Runalyze\Bundle\CoreBundle\Entity\Route as RouteEntity;
@@ -20,20 +23,26 @@ use Runalyze\Bundle\CoreBundle\Services\Import\ActivityCache;
 use Runalyze\Bundle\CoreBundle\Services\Import\ActivityContextAdapterFactory;
 use Runalyze\Bundle\CoreBundle\Services\Import\ActivityDataContainerFilter;
 use Runalyze\Bundle\CoreBundle\Services\Import\ActivityDataContainerToActivityContextConverter;
+use Runalyze\Bundle\CoreBundle\Services\Import\ActivityUploadDirectory;
 use Runalyze\Bundle\CoreBundle\Services\Import\FileImporter;
 use Runalyze\Bundle\CoreBundle\Services\Import\FileImportResultCollection;
 use Runalyze\Parser\Activity\Common\Data\ActivityDataContainer;
 use Runalyze\Util\LocalTime;
 use Runalyze\Util\ServerParams;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Core\Exception\AccessDeniedException;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
+#[IsGranted('ROLE_USER')]
 class CreateController extends AbstractController
 {
     public function __construct(
@@ -46,16 +55,16 @@ class CreateController extends AbstractController
         private readonly ActivityCache $activityCache,
         private readonly TranslatorInterface $translator,
         private readonly ActivityContextAdapterFactory $activityContextAdapterFactory,
-        private readonly AutomaticReloadFlagSetter $automaticReloadFlagSetter
+        private readonly AutomaticReloadFlagSetter $automaticReloadFlagSetter,
+        private readonly ActivityUploadDirectory $uploadDirectory,
+        private readonly ClockInterface $clock
     ) {}
 
     #[Route(path: '/activity/add', name: 'activity-add', methods: ['GET'])]
-    public function createAction(): Response
+    public function createAction(#[CurrentUser] Account $account): Response
     {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-
         $defaultUploadMode = $this->configurationManager
-            ->getList()
+            ->getList($account)
             ->getActivityForm()
             ->get('TRAINING_CREATE_MODE');
 
@@ -66,53 +75,62 @@ class CreateController extends AbstractController
         return $this->getUploadFormResponse();
     }
 
+    /**
+     * @throws AccessDeniedException
+     * @throws BadRequestHttpException
+     */
     #[Route(path: '/activity/upload', name: 'activity-upload', methods: ['GET', 'POST'])]
-    public function uploadAction(Request $request, ?Account $account = null): Response
+    public function uploadAction(Request $request, #[CurrentUser] Account $account): Response
     {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-
-        $importResult = null;
+        if ($request->query->has('file') && $request->query->has('files')) {
+            throw new BadRequestHttpException('Ambiguous activity upload.');
+        }
 
         if ($request->query->has('file')) {
-            $importer = $this->fileImporter;
-
-            $importResult = $importer->importSingleFile($this->getImportFilePath($request->query->get('file')));
+            $path = $this->getImportFilePath($account, $request->query->getString('file'));
+            $results = $this->fileImporter->importSingleFile($path);
         } elseif ($request->query->has('files')) {
-            $importer = $this->fileImporter;
-            $importResult = $importer->importFiles(
-                array_map($this->getImportFilePath(...), explode(';', $request->query->get('files')))
-            );
+            $names = explode(';', $request->query->getString('files'));
+            $paths = array_map(fn (string $name): string => $this->getImportFilePath($account, $name), $names);
+            if (count($paths) !== count(array_unique($paths))) {
+                throw new BadRequestHttpException('Duplicate activity upload.');
+            }
+
+            $results = $this->fileImporter->importFiles($paths);
+        } else {
+            return $this->getUploadFormResponse();
         }
 
-        if ($importResult instanceof FileImportResultCollection) {
-            return $this->getResponseForImportResults($importResult, $account, $request);
-        }
-
-        return $this->getUploadFormResponse();
+        return $this->getResponseForImportResults($results, $account, $request);
     }
 
-    private function getImportFilePath(string $fileName): string
+    /**
+     * @throws BadRequestHttpException
+     */
+    private function getImportFilePath(Account $account, string $fileName): string
     {
-        if (
-            $fileName === ''
-            || in_array($fileName, ['.', '..'], true)
-            || $fileName !== basename($fileName)
-            || str_contains($fileName, '\\')
-            || str_contains($fileName, "\0")
-        ) {
+        $fileName = UploadFilename::normalize($fileName);
+        if ($fileName === null || UploadFilename::fromClientOriginalName($fileName) !== $fileName) {
             throw new BadRequestHttpException('Invalid import file name.');
         }
 
-        return $this->getParameter('app.data_directory') . '/import/' . $fileName;
+        $path = $this->uploadDirectory->path($account) . '/' . $fileName;
+        if (! is_file($path) || is_link($path)) {
+            throw new BadRequestHttpException('Invalid or expired activity upload.');
+        }
+
+        return $path;
     }
 
-    protected function getResponseForImportResults(FileImportResultCollection $results, ?Account $account = null, ?Request $request = null): Response
+    protected function getResponseForImportResults(FileImportResultCollection $results, Account $account, Request $request): Response
     {
         $results->completeAndFilterResults($this->activityDataContainerFilter);
 
         foreach ($results as $result) {
-            if ($result->isFailed()) {
-                $this->addFlash('error', sprintf('%s: %s', pathinfo($result->getOriginalFileName(), PATHINFO_BASENAME), $result->getException()->getMessage()));
+            $exception = $result->getException();
+
+            if ($exception instanceof Exception) {
+                $this->addFlash('error', sprintf('%s: %s', pathinfo($result->getOriginalFileName(), PATHINFO_BASENAME), $exception->getMessage()));
             }
         }
 
@@ -138,7 +156,7 @@ class CreateController extends AbstractController
     private function findFirstActivityDataContainer(FileImportResultCollection $results): ActivityDataContainer
     {
         foreach ($results as $result) {
-            foreach ($result->getContainer() as $container) {
+            foreach ($result->getContainers() as $container) {
                 return $container;
             }
         }
@@ -156,22 +174,24 @@ class CreateController extends AbstractController
         ]);
     }
 
-    protected function containerToActivity(ActivityDataContainer $container, ?Account $account = null): Training
+    protected function containerToActivity(ActivityDataContainer $container, Account $account): Training
     {
         return $this->activityDataContainerToActivityContextConverter->getActivityFor($container, $account);
     }
 
-    protected function getResponseForMultipleNewActivities(FileImportResultCollection $results, Request $request, ?Account $account = null): Response
+    protected function getResponseForMultipleNewActivities(FileImportResultCollection $results, Request $request, Account $account): Response
     {
         $activityHashes = [];
         $errors = [];
         $previews = [];
 
         foreach ($results as $result) {
-            if ($result->isFailed()) {
-                $errors[] = sprintf('%s: %s', $result->getOriginalFileName(), $result->getException()->getMessage());
+            $exception = $result->getException();
+
+            if ($exception instanceof Exception) {
+                $errors[] = sprintf('%s: %s', basename($result->getOriginalFileName()), $exception->getMessage());
             } else {
-                foreach ($result->getContainer() as $container) {
+                foreach ($result->getContainers() as $container) {
                     $activity = $this->containerToActivity($container, $account);
                     $activity->getAdapter()->setActivityIdIfEmpty();
                     $previews[] = new ActivityPreview($activity, $this->trainingRepository->isPossibleDuplicate($activity));
@@ -192,32 +212,43 @@ class CreateController extends AbstractController
         ]);
     }
 
+    /**
+     * @throws AccessDeniedException if the authenticated account is missing
+     * @throws BadRequestHttpException if a staged import is invalid or expired
+     */
     #[Route(path: '/activity/multi-import', name: 'activity-multi-importer', methods: ['POST'])]
-    public function multiImporterAction(Request $request, ?Account $account = null): RedirectResponse|Response
+    public function multiImporterAction(Request $request, #[CurrentUser] Account $account): RedirectResponse|Response
     {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-
         $form = $this->createForm(MultiImporterType::class, [], [
             'action' => $this->generateUrl('activity-multi-importer'),
         ]);
         $form->handleRequest($request);
 
-        if ($form->isSubmitted()) {
+        if ($form->isSubmitted() && $form->isValid()) {
             $hashes = $form->get('activity')
                 ->getData();
 
-            if (! is_array($hashes)) {
+            if (! is_array($hashes) || $hashes === []) {
                 return $this->redirectToRoute('activity-upload');
             }
 
+            $activities = [];
+            foreach ($hashes as $hash) {
+                $activity = $this->activityCache->get($account, $hash);
+                if (! $activity instanceof Training) {
+                    throw new BadRequestHttpException('Invalid or expired activity import.');
+                }
+
+                $activities[$hash] = $activity;
+            }
+
             $defaultLocation = $this->configurationManager
-                ->getList()
+                ->getList($account)
                 ->getActivityForm()
                 ->getDefaultLocationForWeatherForecast();
             $activityIds = [];
 
-            foreach ($hashes as $hash) {
-                $activity = $this->activityCache->get($hash, null, true);
+            foreach ($activities as $hash => $activity) {
                 $activity->setAccount($account);
                 $activity->getAdapter()
                     ->setAccountToRelatedEntities();
@@ -227,6 +258,7 @@ class CreateController extends AbstractController
                     ->guessWeatherConditions($defaultLocation, $account);
 
                 $activityIds[] = $this->trainingRepository->save($activity, true);
+                $this->activityCache->remove($account, $hash);
             }
 
             $this->automaticReloadFlagSetter->set(AutomaticReloadFlagSetter::FLAG_ALL);
@@ -246,24 +278,30 @@ class CreateController extends AbstractController
     }
 
     #[Route(path: '/activity/new', name: 'activity-new', methods: ['GET', 'POST'])]
-    public function newAction(Request $request, ?Account $account = null): Response
+    public function newAction(Request $request, #[CurrentUser] Account $account): Response
     {
-        $this->denyAccessUnlessGranted('ROLE_USER');
+        $sport = $this->getMainSport($account);
+
+        if (! $sport instanceof Sport) {
+            $this->addFlash('error', $this->translator->trans('You need to create a sport before you can add an activity.'));
+
+            return $this->redirectToRoute('settings-sports');
+        }
 
         if ($request->query->has('date')) {
-            $time = LocalTime::fromString($request->query->get('date'))->getTimestamp();
+            $time = LocalTime::fromString($request->query->getString('date'))->getTimestamp();
         } else {
             $time = null;
         }
 
         return $this->getResponseForNewSingleActivity(
-            $this->getDefaultNewActivity($account, $time),
+            $this->getDefaultNewActivity($account, $sport, $time),
             $request,
             false
         );
     }
 
-    protected function getResponseForNewSingleActivity(Training $activity, ?Request $request = null, bool $setCache = true): Response
+    protected function getResponseForNewSingleActivity(Training $activity, Request $request, bool $setCache = true): Response
     {
         $form = $this->createForm(ActivityType::class, $activity, [
             'action' => $this->generateUrl('activity-new'),
@@ -294,29 +332,36 @@ class CreateController extends AbstractController
             'prev_activity_id' => null,
             'next_activity_id' => null,
             'activity_id' => null,
-            'isMulti' => (bool) ($request?->attributes->get('multi') ?? $request?->query->get('multi') ?? $request?->request->get('multi') ?? false),
+            'isMulti' => (bool) ($request->attributes->get('multi') ?? $request->query->get('multi') ?? $request->request->get('multi') ?? false),
         ]);
     }
 
     /**
      * @param FormInterface<covariant Training> $form
+     * @throws BadRequestHttpException if the staged import is invalid or expired
      */
     protected function handleSubmitOfNewActivityForm(Training $newActivity, FormInterface $form): void
     {
-        $activity = $this->activityCache->get($form->get('temporaryHash')->getData(), $newActivity, true);
+        $account = $newActivity->getAccount();
+        $hash = $form->get('temporaryHash')->getData();
+        $activity = $this->activityCache->get($account, $hash, $newActivity);
 
-        if ($activity->getRouteName() != '') {
-            if (! $activity->hasRoute()) {
-                $activity->setRoute(new RouteEntity()->setAccount($activity->getAccount()));
+        if (! $activity instanceof Training) {
+            throw new BadRequestHttpException('Invalid or expired activity import.');
+        }
+
+        $routeName = $activity->getRouteName() ?? '';
+
+        if ($routeName !== '') {
+            $route = $activity->getRoute() ?? new RouteEntity()->setAccount($activity->getAccount());
+            $route->setName($routeName);
+            $elevation = $activity->getElevation() ?? 0;
+
+            if ($elevation !== 0 && $route->getElevation() === 0) {
+                $route->setElevation($elevation);
             }
 
-            $activity->getRoute()
-                ->setName($activity->getRouteName());
-
-            if ((int) $activity->getElevation() !== 0 && $activity->getRoute()->getElevation() === 0) {
-                $activity->getRoute()
-                    ->setElevation($activity->getElevation());
-            }
+            $activity->setRoute($route);
         }
 
         if ($form->get('is_race')->getData()) {
@@ -326,24 +371,28 @@ class CreateController extends AbstractController
 
         $this->trainingRepository
             ->save($activity);
+
+        if (is_string($hash) && $hash !== '') {
+            $this->activityCache->remove($account, $hash);
+        }
     }
 
-    protected function getDefaultNewActivity(?Account $account = null, ?int $time = null): Training
+    protected function getDefaultNewActivity(Account $account, Sport $sport, ?int $time = null): Training
     {
         $activity = new Training();
         $activity->setAccount($account);
-        $activity->setTime($time ?: LocalTime::now());
-        $activity->setSport($this->getMainSport($account));
-        $activity->setPublic(! $activity->getSport()->getDefaultPrivacy());
-        $activity->setType($activity->getSport()->getDefaultType());
+        $activity->setTime($time ?? AccountLocalDate::localTimeFromInstant($account, $this->clock->now())->getTimestamp());
+        $activity->setSport($sport);
+        $activity->setPublic(! $sport->getDefaultPrivacy());
+        $activity->setType($sport->getDefaultType());
 
         return $activity;
     }
 
-    protected function getMainSport(?Account $account = null): ?Sport
+    protected function getMainSport(Account $account): ?Sport
     {
         $mainSportId = $this->configurationManager
-            ->getList()
+            ->getList($account)
             ->getGeneral()
             ->getMainSport();
         $sport = $this->sportRepository->findThisOrAny($mainSportId, $account);

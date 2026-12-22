@@ -64,4 +64,16 @@ final class YearTest extends TestCase
             2024 => '2024',
         ], $result);
     }
+
+    public function testGroupsCannotBeLoadedWithoutDateRange(): void
+    {
+        $anovaData = $this->createStub(AnovaData::class);
+        $anovaData->method('getDateFrom')
+            ->willReturn(null);
+
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessageIsOrContains('No start date has been selected.');
+
+        new Year()->loadAllGroups($this->createStub(Account::class), $anovaData);
+    }
 }

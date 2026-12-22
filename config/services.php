@@ -2,8 +2,6 @@
 
 declare(strict_types=1);
 
-use GuzzleHttp\Client;
-use Runalyze\Bundle\CoreBundle\ArgumentResolver\AccountValueResolver;
 use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\ClimbFinder;
 use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\ClimbScoreCalculator;
 use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
@@ -46,12 +44,15 @@ use Runalyze\Bundle\CoreBundle\Services\Import\TimezoneLookup;
 use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
 use Runalyze\Bundle\CoreBundle\Services\LegacyContentResponseFactory;
 use Runalyze\Bundle\CoreBundle\Services\LegacyPluginOutputRenderer;
+use Runalyze\Bundle\CoreBundle\Services\OverpassClient;
 use Runalyze\Bundle\CoreBundle\Services\PluginConfigurationStorageInterface;
 use Runalyze\Bundle\CoreBundle\Services\PluginDiscovery;
 use Runalyze\Bundle\CoreBundle\Services\PluginInstallationManager;
 use Runalyze\Bundle\CoreBundle\Services\PluginSettingsProvider;
 use Runalyze\Bundle\CoreBundle\Services\PrivacyGuard;
 use Runalyze\Bundle\CoreBundle\Services\Recalculation\RecalculationManager;
+use Runalyze\Bundle\CoreBundle\Services\RouteNameEvaluation\RouteNameEval;
+use Runalyze\Bundle\CoreBundle\Services\RouteNameEvaluation\RouteNameEvalOsm;
 use Runalyze\Bundle\CoreBundle\Services\Selection\SportSelectionFactory;
 use Runalyze\Bundle\CoreBundle\Services\SessionRequestProcessor;
 use Runalyze\Bundle\CoreBundle\Services\Sha256SaltedEncoder;
@@ -72,9 +73,6 @@ use Runalyze\Parser\Activity\Converter\TtbinConverter;
 use Runalyze\Service\ElevationCorrection\Strategy\Geonames;
 use Runalyze\Service\ElevationCorrection\Strategy\GeoTiff;
 use Runalyze\Service\ElevationCorrection\Strategy\GoogleMaps;
-use Runalyze\Service\RouteNameEvaluation\RouteNameEvalFactory;
-use Runalyze\Service\RouteNameEvaluation\RouteNameEvalOsm;
-use Runalyze\Service\WeatherForecast\Strategy\DarkSky;
 use Runalyze\Service\WeatherForecast\Strategy\DatabaseCache;
 use Runalyze\Service\WeatherForecast\Strategy\MeteostatNet;
 use Runalyze\Service\WeatherForecast\Strategy\OpenWeatherMap;
@@ -141,8 +139,6 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $parameters->set('app.openweathermap_api_key', '%env(string:OPENWEATHERMAP_API_KEY)%');
 
     $parameters->set('app.meteostatnet_api_key', '%env(string:METEOSTAT_API_KEY)%');
-
-    $parameters->set('app.darksky_api_key', '%env(string:DARKSKY_API_KEY)%');
 
     $parameters->set('app.nokia_here_appid', '%env(string:NOKIA_HERE_APPID)%');
 
@@ -236,10 +232,8 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $services->set(ClimbScoreCalculator::class);
     $services->set(FietsIndex::class);
 
-    $services->set(AccountValueResolver::class);
-
     $services->load('Runalyze\Bundle\CoreBundle\EventListener\\', __DIR__ . '/../src/CoreBundle/EventListener/*.php')
-        ->exclude(__DIR__ . '/../src/CoreBundle/EventListener/{ConsoleErrorStatusListener.php,SecurityExceptionListener.php,SwitchUserListener.php,WorkerReadinessListener.php}');
+        ->exclude(__DIR__ . '/../src/CoreBundle/EventListener/{SecurityExceptionListener.php,SwitchUserListener.php,WorkerReadinessListener.php}');
 
     $services->set(UserLocaleSynchronizer::class);
 
@@ -382,8 +376,6 @@ return static function (ContainerConfigurator $containerConfigurator): void {
 
     $services->set(ActivityFeedRenderer::class);
 
-    $services->set(Client::class);
-
     $services->set(FitConverter::class)
         ->arg('$PathToPerl', '%app.perl_path%')
         ->arg('$PathToFitPerlScript', '%kernel.project_dir%/call/perl/fittorunalyze.pl');
@@ -393,10 +385,6 @@ return static function (ContainerConfigurator $containerConfigurator): void {
 
     $services->load('Runalyze\Bundle\CoreBundle\Services\Import\\', __DIR__ . '/../src/CoreBundle/Services/Import/*.php')
         ->exclude(__DIR__ . '/../src/CoreBundle/Services/Import/{FileImportResult.php,FileImportResultCollection.php,TimezoneLookup.php,TimezoneLookupException.php,WeatherDataToActivityConverter.php}');
-
-    // Dark Sky shut down in 2023. Keep it out of the weather fallback chain.
-    $services->set(DarkSky::class)
-        ->arg('$ApiKey', '%app.darksky_api_key%');
 
     $services->set(OpenWeatherMap::class)
         ->tag('runalyze.weather_strategy', [
@@ -435,8 +423,9 @@ return static function (ContainerConfigurator $containerConfigurator): void {
             'priority' => 0,
         ]);
 
-    $services->set(RouteNameEvalFactory::class);
+    $services->alias(RouteNameEval::class, RouteNameEvalOsm::class);
 
+    $services->set(OverpassClient::class);
     $services->set(RouteNameEvalOsm::class)
         ->arg('$Url', '%app.osm_overpass_url%')
         ->arg('$Proxy', '%app.osm_overpass_proxy%');

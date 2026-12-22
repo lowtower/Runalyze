@@ -4,6 +4,7 @@ namespace Runalyze\Bundle\CoreBundle\Form;
 
 use League\Geotools\Geohash\Geohash;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
+use Runalyze\Bundle\CoreBundle\Entity\Route;
 use Runalyze\Bundle\CoreBundle\Entity\Tag;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Form\Type\ActivityEquipmentType;
@@ -312,15 +313,18 @@ class ActivityType extends AbstractType
     {
         $data = '';
 
-        if ($activity->hasRoute() && $activity->getRoute()->hasGeohashes()) {
-            if ($activity->getRoute()->getStartpoint() === null) {
-                $activity->getRoute()
-                    ->setStartEndGeohashes();
+        $route = $activity->getRoute();
+
+        if ($route instanceof Route && $route->hasGeohashes()) {
+            if ($route->getStartpoint() === null) {
+                $route->setStartEndGeohashes();
             }
 
-            if ($activity->getRoute()->getStartpoint() !== null) {
+            $startpoint = $route->getStartpoint();
+
+            if ($startpoint !== null) {
                 /** @var Geohash $geohashObj */
-                $geohashObj = new Geohash()->decode($activity->getRoute()->getStartpoint());
+                $geohashObj = new Geohash()->decode($startpoint);
                 $coordinate = $geohashObj->getCoordinate();
                 $data = $coordinate->getLatitude() . ',' . $coordinate->getLongitude();
             }

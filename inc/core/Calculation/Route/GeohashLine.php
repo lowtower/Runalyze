@@ -7,6 +7,10 @@ use League\Geotools\Geohash\Geohash;
 
 class GeohashLine
 {
+    /**
+     * @param array<int, string> $geolineHashes
+     * @return list<string>
+     */
     public static function extend(array $geolineHashes): array
     {
         $geohashes = [];
@@ -15,13 +19,17 @@ class GeohashLine
             if (empty($hash)) {
                 $geohashes[] = end($geohashes) ?: '7zzzzzzzzzzz';
             } else {
-                $geohashes[] = substr(end($geohashes), 0, 12 - strlen($hash)) . $hash;
+                $geohashes[] = substr((string) end($geohashes), 0, 12 - strlen($hash)) . $hash;
             }
         }
 
         return $geohashes;
     }
 
+    /**
+     * @param array<int, string> $geolineHashes
+     * @return list<string>
+     */
     public static function shorten(array $geolineHashes): array
     {
         $last = '';
@@ -42,6 +50,9 @@ class GeohashLine
         return $newgeoline;
     }
 
+    /**
+     * @param array<int, string> $geohashes
+     */
     public static function findFirstNonNullGeohash(array $geohashes, int $precision): ?string
     {
         /** @var Geohash $nullGeohashObj */

@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace Runalyze\Parameter\Application;
 
+use Runalyze\Common\Enum\AbstractEnum;
+
 /**
  * Timezones
  *
@@ -19,8 +21,10 @@ namespace Runalyze\Parameter\Application;
  *
  * @author Michael Pohl
  * @package Runalyze\Util
+ *
+ * @extends AbstractEnum<int>
  */
-class Timezone extends \Runalyze\Common\Enum\AbstractEnum
+class Timezone extends AbstractEnum
 {
     public const int UTC = 0;
 
@@ -1261,6 +1265,9 @@ class Timezone extends \Runalyze\Common\Enum\AbstractEnum
         'utc' => 'UTC',
     ];
 
+    /**
+     * @return array<string, string>
+     */
     public static function getMapping(): array
     {
         return self::$Mapping;

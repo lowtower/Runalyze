@@ -24,9 +24,7 @@ class GoogleMaps extends AbstractStrategyFromExternalAPI
     {
         $altitudes = parent::loadAltitudeData($latitudes, $longitudes);
 
-        $this->guessUnknown($altitudes, -3492);
-
-        return $altitudes;
+        return $altitudes === null ? null : $this->guessUnknown($altitudes, -3492);
     }
 
     /**
@@ -46,6 +44,9 @@ class GoogleMaps extends AbstractStrategyFromExternalAPI
         return $altitudes;
     }
 
+    /**
+     * @param array<string, mixed> $json
+     */
     protected function checkApiResult(array $json): bool
     {
         if (isset($json['error_message'])) {

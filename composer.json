@@ -15,13 +15,12 @@
         "doctrine/doctrine-migrations-bundle": "^4.0",
         "doctrine/orm": "^3.8",
         "egulias/email-validator": "^4.0",
-        "guzzlehttp/guzzle": "^8.8",
         "league/geotools": "v2.x-dev",
         "monolog/monolog": "^3.14",
         "predis/predis": "^3.8.1",
         "psr/cache": "^3.0",
         "runalyze/age-grade": "v2.2.0",
-        "runalyze/common": "v4.3.0",
+        "runalyze/common": "v4.4.0",
         "runalyze/dem-reader": "v2.0.0",
         "runalyze/devices": "v0.5.31",
         "runalyze/glossary": "dev-main",
@@ -40,6 +39,8 @@
         "symfony/flex": "^2.12",
         "symfony/form": "8.1.*",
         "symfony/framework-bundle": "8.1.*",
+        "symfony/http-client": "8.1.*",
+        "symfony/lock": "8.1.*",
         "symfony/mailer": "8.1.*",
         "symfony/messenger": "8.1.*",
         "symfony/monolog-bundle": "^4.1",
@@ -55,7 +56,7 @@
         "symfony/twig-bundle": "8.1.*",
         "symfony/validator": "8.1.*",
         "symfony/yaml": "8.1.*",
-        "twig/twig": "^3.31"
+        "twig/twig": "^3.32"
     },
     "require-dev": {
         "doctrine/doctrine-fixtures-bundle": "^4.3",
@@ -138,11 +139,11 @@
             "type": "package",
             "package": {
                 "name": "runalyze/common",
-                "version": "v4.3.0",
+                "version": "v4.4.0",
                 "source": {
                     "url": "https://github.com/lowtower/Runalyze_common.git",
                     "type": "git",
-                    "reference": "4f2bcce87222beb6e2a69602c6fc05ca979236d4"
+                    "reference": "9db21ecd5efe45def4669b2149a7fe058a954da5"
                 }
             }
         },

@@ -21,44 +21,46 @@ class WithKernel extends AbstractMovingAverage
 {
     protected ?AbstractKernel $Kernel = null;
 
-    public function setKernel(?AbstractKernel $kernel): void
+    public function setKernel(AbstractKernel $kernel): void
     {
         $this->Kernel = $kernel;
     }
 
     /**
-     * Check that kernel is set
-     * @throws \RuntimeException
+     * @throws \RuntimeException if no kernel has been set
      */
-    protected function checkThatKernelExists() {}
+    private function kernel(): AbstractKernel
+    {
+        return $this->Kernel ?? throw new \RuntimeException('A kernel must be set before the moving average can be calculated.');
+    }
 
     /**
      * Calculate if index data is there
      *
      * Y_hat (X_0) = sum(K(X_0, X_i) * Y(X_i)) / sum(K(X_0, X_i))
      *
-     * @throws \RuntimeException
+     * @throws \RuntimeException if no kernel has been set
      */
     public function calculateWithIndexData(): void
     {
-        $this->checkThatKernelExists();
+        $kernel = $this->kernel();
 
         $this->IndexData[-1] = 0;
-        $maxDiff = $this->Kernel->width() / 2;
+        $maxDiff = $kernel->width() / 2;
 
         for ($i = 0; $i < $this->Length; ++$i) {
             $upper = 0;
             $lower = 0;
 
             foreach ($this->deltasToRespect($i, $maxDiff) as $deltaIndex => $delta) {
-                $kernelFactor = $this->Kernel->at($delta);
+                $kernelFactor = $kernel->at($delta);
                 $indexDelta = $this->IndexData[$i + $deltaIndex] - $this->IndexData[$i + $deltaIndex - 1];
                 $upper += $kernelFactor * $indexDelta * $this->Data[$i + $deltaIndex];
                 $lower += $kernelFactor * $indexDelta;
             }
 
             if ($lower == 0) {
-                $this->MovingAverage[] = $this->Data[$i];
+                $this->MovingAverage[] = ($this->Data[$i] ?? 0) + 0;
             } else {
                 $this->MovingAverage[] = $upper / $lower;
             }
@@ -66,7 +68,7 @@ class WithKernel extends AbstractMovingAverage
     }
 
     /**
-     * @return array deltaIndex => delta
+     * @return array<int, float|int> deltaIndex => delta
      */
     protected function deltasToRespect(int $currentIndex, float $maxDiff): array
     {
@@ -97,14 +99,14 @@ class WithKernel extends AbstractMovingAverage
      *
      * Y_hat (X_0) = sum(K(X_0, X_i) * Y(X_i)) / sum(K(X_0, X_i))
      *
-     * @throws \RuntimeException
+     * @throws \RuntimeException if no kernel has been set
      */
     public function calculateWithoutIndexData(): void
     {
-        $this->checkThatKernelExists();
+        $kernel = $this->kernel();
 
-        $linearIndices = $this->linearIndicesFor($this->Kernel->width());
-        $kernelFactors = $this->Kernel->valuesAt($linearIndices);
+        $linearIndices = $this->linearIndicesFor($kernel->width());
+        $kernelFactors = $kernel->valuesAt($linearIndices);
         $y = $this->enlargedData($linearIndices);
         $normalizer = array_sum($kernelFactors);
 
@@ -119,6 +121,10 @@ class WithKernel extends AbstractMovingAverage
         }
     }
 
+    /**
+     * @param array<int, int> $linearIndices
+     * @return array<int, float|int|numeric-string|null>
+     */
     protected function enlargedData(array $linearIndices): array
     {
         $prepend = [];
@@ -135,18 +141,21 @@ class WithKernel extends AbstractMovingAverage
         return $prepend + $this->Data + $append;
     }
 
+    /**
+     * @return list<int>
+     */
     protected function linearIndicesFor(float $width): array
     {
-        $width = floor($width);
+        $width = (int) floor($width);
 
         if ($width <= 1) {
-            return [0.0];
+            return [0];
         }
 
         if ($width % 2 === 1) {
-            return range(-($width - 1) / 2, ($width - 1) / 2);
+            return range(-intdiv($width - 1, 2), intdiv($width - 1, 2));
         }
 
-        return range(-$width / 2, $width / 2);
+        return range(-intdiv($width, 2), intdiv($width, 2));
     }
 }

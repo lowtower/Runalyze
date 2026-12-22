@@ -44,14 +44,39 @@ final class RunalyzeConfigurationListTest extends \PHPUnit\Framework\TestCase
         $this->assertSame('imperial', $config->get('general.DISTANCE_UNIT_SYSTEM'));
     }
 
-    public function testTableReferencesAreDerivedFromConfigurationCategories(): void
+    public function testDataAndPrivacyUpdatesStayLocalToTheAccount(): void
     {
-        $config = new RunalyzeConfigurationList(new FakeTranslator());
+        $translator = new FakeTranslator();
+        $owner = new RunalyzeConfigurationList($translator);
+        $other = new RunalyzeConfigurationList($translator);
+        $data = $owner->getData();
+        $privacy = $owner->getPrivacy();
 
-        $this->assertSame([
-            'MAINSPORT' => 'sport',
-            'RUNNINGSPORT' => 'sport',
-        ], $config->getTableReferences());
+        $owner->set('data.START_TIME', '1700000000');
+        $owner->set('data.HF_MAX', '182');
+        $owner->set('data.HF_REST', '48');
+        $owner->set('data.VO2MAX_CORRECTOR', '0.85');
+        $owner->set('privacy.TRAINING_LIST_PUBLIC', 'true');
+        $owner->set('privacy.TRAINING_LIST_ALL', 'true');
+        $owner->set('privacy.TRAINING_LIST_STATISTICS', 'true');
+
+        $this->assertSame(1700000000, $data->getStartTime());
+        $this->assertSame(182, $data->getMaximalHeartRate());
+        $this->assertSame(48, $data->getRestingHeartRate());
+        $this->assertSame(0.85, $owner->getVO2maxCorrectionFactor());
+        $owner->set('vo2max.VO2MAX_MANUAL_CORRECTOR', '1.2');
+        $this->assertSame(1.2, $owner->getVO2maxCorrectionFactor());
+        $this->assertTrue($privacy->isListPublic());
+        $this->assertTrue($privacy->isListShowingAllActivities());
+        $this->assertTrue($privacy->isListWithStatistics());
+
+        $this->assertSame(0, $other->getData()->getStartTime());
+        $this->assertSame(200, $other->getData()->getMaximalHeartRate());
+        $this->assertSame(60, $other->getData()->getRestingHeartRate());
+        $this->assertSame(1.0, $other->getVO2maxCorrectionFactor());
+        $this->assertFalse($other->getPrivacy()->isListPublic());
+        $this->assertFalse($other->getPrivacy()->isListShowingAllActivities());
+        $this->assertFalse($other->getPrivacy()->isListWithStatistics());
     }
 
     public function testActivityPresentationSettingsAreIsolatedBetweenAccounts(): void

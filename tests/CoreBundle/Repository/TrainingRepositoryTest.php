@@ -6,6 +6,8 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Repository;
 
 use DateTimeImmutable;
 use DateTimeZone;
+use Doctrine\ORM\EntityNotFoundException;
+use Doctrine\Persistence\ManagerRegistry;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Category\BasicEndurance;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Category\VO2max;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
@@ -409,28 +411,31 @@ final class TrainingRepositoryTest extends AbstractRepositoryTestCase
         $early->setVO2max(45.0)->setVO2maxWithElevation(50.0)->setUseVO2max(true);
         $this->getEntityManager()->flush();
 
-        $today = new DateTimeImmutable('today', new DateTimeZone('UTC'));
-        $earlyAge = (int) $today->diff(new DateTimeImmutable('2026-01-10', new DateTimeZone('UTC')))->format('%r%a');
-        $laterAge = (int) $today->diff(new DateTimeImmutable('2026-01-11', new DateTimeZone('UTC')))->format('%r%a');
+        $clock = new MockClock('2026-01-11T00:59:59+01:00');
+        $registry = self::getContainer()->get('doctrine');
+        $this->assertInstanceOf(ManagerRegistry::class, $registry);
+        $repository = new TrainingRepository($registry, $clock);
 
         $this->assertSame([
             [
-                'date_age' => $earlyAge,
+                'date_age' => 0,
                 'date' => '2026-01-10',
                 'distance' => 10.0,
                 'vo2max_weighted' => 162000.0,
                 'vo2max_sum_time' => 3600.0,
             ],
             [
-                'date_age' => $laterAge,
+                'date_age' => 1,
                 'date' => '2026-01-11',
                 'distance' => 12.0,
                 'vo2max_weighted' => 0.0,
                 'vo2max_sum_time' => 0.0,
             ],
-        ], $this->TrainingRepository->findPrognosisTrendHistory($this->Account, $runningSport->getId(), false));
+        ], $repository->findPrognosisTrendHistory($this->Account, $runningSport->getId(), false));
 
-        $elevationHistory = $this->TrainingRepository->findPrognosisTrendHistory($this->Account, $runningSport->getId(), true);
+        $clock->sleep(1);
+        $elevationHistory = $repository->findPrognosisTrendHistory($this->Account, $runningSport->getId(), true);
+        $this->assertSame([-1, 0], array_column($elevationHistory, 'date_age'));
         $this->assertEqualsWithDelta(180000.0, $elevationHistory[0]['vo2max_weighted'], PHP_FLOAT_EPSILON);
         $this->assertEqualsWithDelta(3600.0, $elevationHistory[0]['vo2max_sum_time'], PHP_FLOAT_EPSILON);
         $this->assertEqualsWithDelta(0.0, $elevationHistory[1]['vo2max_weighted'], PHP_FLOAT_EPSILON);
@@ -483,6 +488,27 @@ final class TrainingRepositoryTest extends AbstractRepositoryTestCase
         $this->assertNotSame($detachedSport, $managedSport);
         $this->assertSame($sportId, $managedSport->getId());
         $this->assertTrue($entityManager->contains($managedSport));
+    }
+
+    public function testDetachedSportThatWasDeletedIsRejected(): void
+    {
+        $entityManager = $this->getEntityManager();
+        $sport = new Sport();
+        $sport->setAccount($this->getDefaultAccount());
+        $sport->setName('Deleted sport');
+
+        $entityManager->persist($sport);
+        $entityManager->flush();
+        $detachedSport = clone $sport;
+        $entityManager->remove($sport);
+        $entityManager->flush();
+
+        $activity = new Training();
+        $activity->setSport($detachedSport);
+
+        $this->expectException(EntityNotFoundException::class);
+
+        $this->TrainingRepository->ensureThatSportAndTypeAreManaged($activity);
     }
 
     public function testThatSportIsSetToDefaultIfEmpty(): void
@@ -565,10 +591,10 @@ final class TrainingRepositoryTest extends AbstractRepositoryTestCase
 
     public function testNumberOfActivities(): void
     {
-        $this->insertActivityForDefaultAccount(mktime(12, 0, 0, 6, 1, 2015));
-        $this->insertActivityForDefaultAccount(mktime(12, 0, 0, 6, 1, 2016));
-        $this->insertActivityForDefaultAccount(mktime(12, 0, 0, 6, 30, 2016));
-        $this->insertActivityForDefaultAccount(mktime(12, 0, 0, 7, 1, 2016), 3600, null, $this->getDefaultAccountsCyclingSport());
+        $this->insertActivityForDefaultAccount(new DateTimeImmutable('2015-06-01 12:00')->getTimestamp());
+        $this->insertActivityForDefaultAccount(new DateTimeImmutable('2016-06-01 12:00')->getTimestamp());
+        $this->insertActivityForDefaultAccount(new DateTimeImmutable('2016-06-30 12:00')->getTimestamp());
+        $this->insertActivityForDefaultAccount(new DateTimeImmutable('2016-07-01 12:00')->getTimestamp(), 3600, null, $this->getDefaultAccountsCyclingSport());
 
         $this->assertSame(4, $this->TrainingRepository->getNumberOfActivitiesFor($this->Account));
         $this->assertSame(1, $this->TrainingRepository->getNumberOfActivitiesFor($this->Account, 2015));
@@ -603,39 +629,35 @@ final class TrainingRepositoryTest extends AbstractRepositoryTestCase
 
     public function testPosterStats(): void
     {
-        $this->insertActivityForDefaultAccount(mktime(12, 0, 0, 6, 1, 2015), 5400, 17.5);
-        $this->insertActivityForDefaultAccount(mktime(12, 0, 0, 6, 1, 2016), 3600, 12.5);
-        $this->insertActivityForDefaultAccount(mktime(12, 0, 0, 6, 30, 2016), 3600, 10.0);
-        $this->insertActivityForDefaultAccount(mktime(12, 0, 0, 7, 1, 2016), 3600, 33.3, $this->getDefaultAccountsCyclingSport());
+        $this->insertActivityForDefaultAccount(new DateTimeImmutable('2015-06-01 12:00')->getTimestamp(), 5400, 17.5);
+        $this->insertActivityForDefaultAccount(new DateTimeImmutable('2016-06-01 12:00')->getTimestamp(), 3600, 12.5);
+        $this->insertActivityForDefaultAccount(new DateTimeImmutable('2016-06-30 12:00')->getTimestamp(), 3600, 10.0);
+        $this->insertActivityForDefaultAccount(new DateTimeImmutable('2016-07-01 12:00')->getTimestamp(), 3600, 33.3, $this->getDefaultAccountsCyclingSport());
 
         $this->assertEquals([
             'num' => '1',
             'total_distance' => '17.5',
             'min_distance' => '17.5',
             'max_distance' => '17.5',
-        ], $this->TrainingRepository->getStatsForPoster($this->Account, $this->getDefaultAccountsRunningSport(), 2015)
-            ->getScalarResult()[0]);
+        ], $this->TrainingRepository->getStatsForPoster($this->Account, $this->getDefaultAccountsRunningSport(), 2015));
         $this->assertEquals([
             'num' => '2',
             'total_distance' => '22.5',
             'min_distance' => '10',
             'max_distance' => '12.5',
-        ], $this->TrainingRepository->getStatsForPoster($this->Account, $this->getDefaultAccountsRunningSport(), 2016)
-            ->getScalarResult()[0]);
+        ], $this->TrainingRepository->getStatsForPoster($this->Account, $this->getDefaultAccountsRunningSport(), 2016));
         $this->assertEquals([
             'num' => '0',
             'total_distance' => null,
             'min_distance' => null,
             'max_distance' => null,
-        ], $this->TrainingRepository->getStatsForPoster($this->Account, $this->getDefaultAccountsCyclingSport(), 2015)
-            ->getScalarResult()[0]);
+        ], $this->TrainingRepository->getStatsForPoster($this->Account, $this->getDefaultAccountsCyclingSport(), 2015));
         $this->assertEquals([
             'num' => '1',
             'total_distance' => '33.3',
             'min_distance' => '33.3',
             'max_distance' => '33.3',
-        ], $this->TrainingRepository->getStatsForPoster($this->Account, $this->getDefaultAccountsCyclingSport(), 2016)
-            ->getScalarResult()[0]);
+        ], $this->TrainingRepository->getStatsForPoster($this->Account, $this->getDefaultAccountsCyclingSport(), 2016));
     }
 
     public function testLockedActivities(): void
@@ -1201,7 +1223,7 @@ final class TrainingRepositoryTest extends AbstractRepositoryTestCase
 
     public function testMarathonShapeCalculationForOnlyLongJog(): void
     {
-        $date = mktime(12, 0, 0, 1, 10, 2015);
+        $date = new DateTimeImmutable('2015-01-10 12:00')->getTimestamp();
         $config = new BasicEndurance(new FakeTranslator());
         $config->set('BE_DAYS_FOR_LONGJOGS', '10');
         $config->set('BE_DAYS_FOR_WEEK_KM', '365');
@@ -1221,7 +1243,7 @@ final class TrainingRepositoryTest extends AbstractRepositoryTestCase
 
     public function testMarathonShapeCalculationForWithRespectingFirstActivityData(): void
     {
-        $date = mktime(12, 0, 0, 1, 10, 2015);
+        $date = new DateTimeImmutable('2015-01-10 12:00')->getTimestamp();
         $config = new BasicEndurance(new FakeTranslator());
         $config->set('BE_DAYS_FOR_LONGJOGS', '100');
         $config->set('BE_DAYS_FOR_WEEK_KM', '14');
@@ -1251,7 +1273,7 @@ final class TrainingRepositoryTest extends AbstractRepositoryTestCase
 
     public function testMarathonShapeCalculationTreatsUnknownFirstActivityAsFullyEstablished(): void
     {
-        $date = mktime(12, 0, 0, 1, 10, 2015);
+        $date = new DateTimeImmutable('2015-01-10 12:00')->getTimestamp();
         $config = new BasicEndurance(new FakeTranslator());
         $config->set('BE_DAYS_FOR_LONGJOGS', '10');
         $config->set('BE_DAYS_FOR_WEEK_KM', '14');
@@ -1291,7 +1313,7 @@ final class TrainingRepositoryTest extends AbstractRepositoryTestCase
 
     public function testMarathonShapeUsesTheSameAdjustedWindowForMileageAndAverage(): void
     {
-        $date = mktime(12, 0, 0, 1, 10, 2015);
+        $date = new DateTimeImmutable('2015-01-10 12:00')->getTimestamp();
         $config = new BasicEndurance(new FakeTranslator());
         $config->set('BE_DAYS_FOR_LONGJOGS', '100');
         $config->set('BE_DAYS_FOR_WEEK_KM', '14');
@@ -1330,11 +1352,11 @@ final class TrainingRepositoryTest extends AbstractRepositoryTestCase
 
     public function testActivityNavigation(): void
     {
-        $activity1 = $this->insertActivityForDefaultAccount(mktime(12, 0, 0, 6, 1, 2015));
-        $activity2 = $this->insertActivityForDefaultAccount(mktime(12, 0, 0, 6, 1, 2015));
-        $activity3 = $this->insertActivityForDefaultAccount(mktime(12, 0, 0, 6, 1, 2016));
-        $activity4 = $this->insertActivityForDefaultAccount(mktime(12, 0, 0, 6, 30, 2016));
-        $activity5 = $this->insertActivityForDefaultAccount(mktime(12, 0, 0, 6, 30, 2016));
+        $activity1 = $this->insertActivityForDefaultAccount(new DateTimeImmutable('2015-06-01 12:00')->getTimestamp());
+        $activity2 = $this->insertActivityForDefaultAccount(new DateTimeImmutable('2015-06-01 12:00')->getTimestamp());
+        $activity3 = $this->insertActivityForDefaultAccount(new DateTimeImmutable('2016-06-01 12:00')->getTimestamp());
+        $activity4 = $this->insertActivityForDefaultAccount(new DateTimeImmutable('2016-06-30 12:00')->getTimestamp());
+        $activity5 = $this->insertActivityForDefaultAccount(new DateTimeImmutable('2016-06-30 12:00')->getTimestamp());
 
         $this->assertNull($this->TrainingRepository->getIdOfPreviousActivity($activity1));
         $this->assertEquals($activity2->getId(), $this->TrainingRepository->getIdOfNextActivity($activity1));
@@ -1438,10 +1460,10 @@ final class TrainingRepositoryTest extends AbstractRepositoryTestCase
 
     public function testActiveYearsFor(): void
     {
-        $this->insertActivityForDefaultAccount(mktime(12, 0, 0, 6, 1, 2015));
-        $this->insertActivityForDefaultAccount(mktime(12, 0, 0, 6, 1, 2016));
-        $this->insertActivityForDefaultAccount(mktime(12, 0, 0, 6, 30, 2016));
-        $this->insertActivityForDefaultAccount(mktime(12, 0, 0, 7, 1, 2016), 3600, null, $this->getDefaultAccountsCyclingSport());
+        $this->insertActivityForDefaultAccount(new DateTimeImmutable('2015-06-01 12:00')->getTimestamp());
+        $this->insertActivityForDefaultAccount(new DateTimeImmutable('2016-06-01 12:00')->getTimestamp());
+        $this->insertActivityForDefaultAccount(new DateTimeImmutable('2016-06-30 12:00')->getTimestamp());
+        $this->insertActivityForDefaultAccount(new DateTimeImmutable('2016-07-01 12:00')->getTimestamp(), 3600, null, $this->getDefaultAccountsCyclingSport());
 
         $allYears = array_map(strval(...), $this->TrainingRepository->getActiveYearsFor($this->Account));
         sort($allYears);
@@ -1540,10 +1562,10 @@ final class TrainingRepositoryTest extends AbstractRepositoryTestCase
 
     public function testMonthlyStatsFor(): void
     {
-        $this->insertActivityForDefaultAccount(mktime(12, 0, 0, 3, 1, 2016), 3600, 10.0);
-        $this->insertActivityForDefaultAccount(mktime(12, 0, 0, 3, 15, 2016), 3600, 5.0);
-        $this->insertActivityForDefaultAccount(mktime(12, 0, 0, 4, 1, 2016), 3600, 8.0);
-        $this->insertActivityForDefaultAccount(mktime(12, 0, 0, 4, 2, 2016), 3600, 12.0, $this->getDefaultAccountsCyclingSport());
+        $this->insertActivityForDefaultAccount(new DateTimeImmutable('2016-03-01 12:00')->getTimestamp(), 3600, 10.0);
+        $this->insertActivityForDefaultAccount(new DateTimeImmutable('2016-03-15 12:00')->getTimestamp(), 3600, 5.0);
+        $this->insertActivityForDefaultAccount(new DateTimeImmutable('2016-04-01 12:00')->getTimestamp(), 3600, 8.0);
+        $this->insertActivityForDefaultAccount(new DateTimeImmutable('2016-04-02 12:00')->getTimestamp(), 3600, 12.0, $this->getDefaultAccountsCyclingSport());
 
         $activityCountsByMonth = $this->indexMonthlyStatsByYearAndMonth(
             $this->TrainingRepository->getMonthlyStatsFor($this->Account)
@@ -1591,8 +1613,8 @@ final class TrainingRepositoryTest extends AbstractRepositoryTestCase
     {
         $this->assertSame([], $this->TrainingRepository->getPartialEntitiesForPreview([], $this->Account));
 
-        $activity1 = $this->insertActivityForDefaultAccount(mktime(12, 0, 0, 6, 1, 2016));
-        $activity2 = $this->insertActivityForDefaultAccount(mktime(12, 0, 0, 6, 2, 2016));
+        $activity1 = $this->insertActivityForDefaultAccount(new DateTimeImmutable('2016-06-01 12:00')->getTimestamp());
+        $activity2 = $this->insertActivityForDefaultAccount(new DateTimeImmutable('2016-06-02 12:00')->getTimestamp());
 
         $results = $this->TrainingRepository->getPartialEntitiesForPreview([], $this->Account);
 
@@ -1613,8 +1635,8 @@ final class TrainingRepositoryTest extends AbstractRepositoryTestCase
 
     public function testPartialEntitiesForPreviewByIds(): void
     {
-        $activity1 = $this->insertActivityForDefaultAccount(mktime(12, 0, 0, 6, 1, 2016));
-        $this->insertActivityForDefaultAccount(mktime(12, 0, 0, 6, 2, 2016));
+        $activity1 = $this->insertActivityForDefaultAccount(new DateTimeImmutable('2016-06-01 12:00')->getTimestamp());
+        $this->insertActivityForDefaultAccount(new DateTimeImmutable('2016-06-02 12:00')->getTimestamp());
 
         $results = $this->TrainingRepository->getPartialEntitiesForPreview([$activity1->getId()], $this->Account);
 
@@ -1627,9 +1649,9 @@ final class TrainingRepositoryTest extends AbstractRepositoryTestCase
     {
         $this->assertEquals([], $this->TrainingRepository->getLatestActivities($this->Account));
 
-        $activity1 = $this->insertActivityForDefaultAccount(mktime(12, 0, 0, 6, 1, 2016));
-        $activity2 = $this->insertActivityForDefaultAccount(mktime(12, 0, 0, 6, 2, 2016));
-        $activity3 = $this->insertActivityForDefaultAccount(mktime(12, 0, 0, 6, 3, 2016));
+        $activity1 = $this->insertActivityForDefaultAccount(new DateTimeImmutable('2016-06-01 12:00')->getTimestamp());
+        $activity2 = $this->insertActivityForDefaultAccount(new DateTimeImmutable('2016-06-02 12:00')->getTimestamp());
+        $activity3 = $this->insertActivityForDefaultAccount(new DateTimeImmutable('2016-06-03 12:00')->getTimestamp());
 
         $latest = $this->TrainingRepository->getLatestActivities($this->Account);
 
@@ -1647,8 +1669,8 @@ final class TrainingRepositoryTest extends AbstractRepositoryTestCase
 
     public function testLatestActivitiesOnlyPublicFilter(): void
     {
-        $privateActivity = $this->insertActivityForDefaultAccount(mktime(12, 0, 0, 6, 1, 2016));
-        $publicActivity = $this->getActivityForDefaultAccount(mktime(12, 0, 0, 6, 2, 2016));
+        $privateActivity = $this->insertActivityForDefaultAccount(new DateTimeImmutable('2016-06-01 12:00')->getTimestamp());
+        $publicActivity = $this->getActivityForDefaultAccount(new DateTimeImmutable('2016-06-02 12:00')->getTimestamp());
         $publicActivity->setPublic(true);
 
         $this->TrainingRepository->save($publicActivity);
@@ -1672,8 +1694,8 @@ final class TrainingRepositoryTest extends AbstractRepositoryTestCase
 
     public function testLatestPublicActivitiesDelegatesToLatestActivities(): void
     {
-        $this->insertActivityForDefaultAccount(mktime(12, 0, 0, 6, 1, 2016));
-        $publicActivity = $this->getActivityForDefaultAccount(mktime(12, 0, 0, 6, 2, 2016));
+        $this->insertActivityForDefaultAccount(new DateTimeImmutable('2016-06-01 12:00')->getTimestamp());
+        $publicActivity = $this->getActivityForDefaultAccount(new DateTimeImmutable('2016-06-02 12:00')->getTimestamp());
         $publicActivity->setPublic(true);
 
         $this->TrainingRepository->save($publicActivity);
@@ -1687,7 +1709,7 @@ final class TrainingRepositoryTest extends AbstractRepositoryTestCase
     public function testLatestPublicActivitiesRespectsLimit(): void
     {
         for ($day = 1; $day <= 3; $day++) {
-            $activity = $this->getActivityForDefaultAccount(mktime(12, 0, 0, 6, $day, 2016));
+            $activity = $this->getActivityForDefaultAccount(new DateTimeImmutable('2016-06-' . $day . ' 12:00')->getTimestamp());
             $activity->setPublic(true);
 
             $this->TrainingRepository->save($activity);
@@ -1704,7 +1726,7 @@ final class TrainingRepositoryTest extends AbstractRepositoryTestCase
         $sport = $this->getDefaultAccountsRunningSport();
 
         $matchingActivity = $this->getActivityForDefaultAccount(
-            mktime(12, 0, 0, 6, 1, $year),
+            new DateTimeImmutable($year . '-06-01 12:00')->getTimestamp(),
             3600,
             10.0,
             $sport
@@ -1716,10 +1738,10 @@ final class TrainingRepositoryTest extends AbstractRepositoryTestCase
 
         $this->TrainingRepository->save($matchingActivity);
 
-        $this->insertActivityForDefaultAccount(mktime(12, 0, 0, 6, 2, $year), 3600, 12.0, $sport);
+        $this->insertActivityForDefaultAccount(new DateTimeImmutable($year . '-06-02 12:00')->getTimestamp(), 3600, 12.0, $sport);
 
         $zeroDistanceActivity = $this->getActivityForDefaultAccount(
-            mktime(12, 0, 0, 6, 3, $year),
+            new DateTimeImmutable($year . '-06-03 12:00')->getTimestamp(),
             3600,
             null,
             $sport
@@ -1732,7 +1754,7 @@ final class TrainingRepositoryTest extends AbstractRepositoryTestCase
         $this->TrainingRepository->save($zeroDistanceActivity);
 
         $cyclingActivity = $this->getActivityForDefaultAccount(
-            mktime(12, 0, 0, 6, 4, $year),
+            new DateTimeImmutable($year . '-06-04 12:00')->getTimestamp(),
             3600,
             20.0,
             $this->getDefaultAccountsCyclingSport()
@@ -1745,7 +1767,7 @@ final class TrainingRepositoryTest extends AbstractRepositoryTestCase
         $this->TrainingRepository->save($cyclingActivity);
 
         $wrongYearActivity = $this->getActivityForDefaultAccount(
-            mktime(12, 0, 0, 6, 1, $year - 1),
+            new DateTimeImmutable(($year - 1) . '-06-01 12:00')->getTimestamp(),
             3600,
             15.0,
             $sport
@@ -1757,10 +1779,10 @@ final class TrainingRepositoryTest extends AbstractRepositoryTestCase
 
         $this->TrainingRepository->save($wrongYearActivity);
 
-        $results = $this->TrainingRepository->getQueryForJsonPosterData($this->Account, $sport, $year)
-            ->getArrayResult();
+        $results = iterator_to_array($this->TrainingRepository->iteratePosterActivities($this->Account, $sport, $year), false);
 
         $this->assertCount(1, $results);
         $this->assertEqualsWithDelta(10.0, (float) $results[0]['distance'], PHP_FLOAT_EPSILON);
+        $this->assertNull($results[0]['geohashes']);
     }
 }

@@ -60,7 +60,7 @@ class Steffny implements PrognosisInterface
      * @param float $distance [km]
      * @param float $timeInSeconds [s]
      */
-    protected function transformToNear10k(float &$distance, float &$timeInSeconds)
+    protected function transformToNear10k(float &$distance, float &$timeInSeconds): void
     {
         if ($distance < 10.0) {
             $this->transformFromBelowToNear10k($distance, $timeInSeconds);
@@ -73,7 +73,7 @@ class Steffny implements PrognosisInterface
      * @param float $distance [km]
      * @param float $timeInSeconds [s]
      */
-    protected function transformFromBelowToNear10k(float &$distance, float &$timeInSeconds)
+    protected function transformFromBelowToNear10k(float &$distance, float &$timeInSeconds): void
     {
         if ($distance <= 2.25) {
             $timeInSeconds = $this->from1500mTo3000m(1.5 * $timeInSeconds / $distance);
@@ -95,7 +95,7 @@ class Steffny implements PrognosisInterface
      * @param float $distance [km]
      * @param float $timeInSeconds [s]
      */
-    protected function transformFromAboveToNear10k(float &$distance, float &$timeInSeconds)
+    protected function transformFromAboveToNear10k(float &$distance, float &$timeInSeconds): void
     {
         if ($distance >= 31.6) {
             $timeInSeconds = $this->fromHalfMarathonToMarathon(42.195 * $timeInSeconds / $distance, true);

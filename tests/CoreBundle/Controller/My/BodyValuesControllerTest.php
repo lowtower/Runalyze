@@ -8,6 +8,8 @@ use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\User;
 use Runalyze\Bundle\CoreBundle\Repository\UserRepository;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Component\DomCrawler\Crawler;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
 #[\PHPUnit\Framework\Attributes\Group('requiresClient')]
@@ -205,22 +207,105 @@ final class BodyValuesControllerTest extends AbstractFixturesAwareWebTestCase
         );
     }
 
+    private function deleteForm(KernelBrowser $client, int $id): Crawler
+    {
+        $page = $client->request('GET', '/my/body-values/table');
+        $this->assertStatusCode(200, $client);
+
+        $form = $page->filter('form[action$="/my/body-values/' . $id . '/delete"]');
+        $this->assertCount(1, $form);
+        $this->assertSame('post', $form->attr('method'));
+
+        return $form;
+    }
+
+    private function deleteToken(KernelBrowser $client, int $id): string
+    {
+        $token = $this->deleteForm($client, $id)->filter('input[name="_token"]')->attr('value');
+        $this->assertNotNull($token);
+
+        return $token;
+    }
+
+    public function testAnonymousDeleteRequestDoesNotRemoveEntry(): void
+    {
+        $id = $this->insertBodyValuesFor($this->Account);
+        $client = $this->makeClient();
+        $client->request('POST', '/my/body-values/' . $id . '/delete');
+
+        $this->isSuccessful($client->getResponse(), false);
+        $this->assertInstanceOf(User::class, $this->reloadUser($id));
+    }
+
     public function testDeleteActionThrowsNotFoundForUnknownId(): void
     {
+        $id = $this->insertBodyValuesFor($this->Account);
         $client = $this->makeAuthenticatedClient();
-        $client->request('GET', '/my/body-values/314159/delete');
+        $token = $this->deleteToken($client, $id);
+        $client->request('POST', '/my/body-values/314159/delete', [
+            '_token' => $token,
+        ]);
 
         $this->assertStatusCode(404, $client);
     }
 
     public function testDeleteActionThrowsNotFoundForWrongUser(): void
     {
+        $ownId = $this->insertBodyValuesFor($this->Account);
         $id = $this->insertBodyValuesFor($this->getEmptyAccount());
 
         $client = $this->makeAuthenticatedClient();
-        $client->request('GET', '/my/body-values/' . $id . '/delete');
+        $token = $this->deleteToken($client, $ownId);
+        $client->request('POST', '/my/body-values/' . $id . '/delete', [
+            '_token' => $token,
+        ]);
 
         $this->assertStatusCode(404, $client);
+        $this->assertInstanceOf(User::class, $this->reloadUser($id));
+        $this->assertInstanceOf(User::class, $this->reloadUser($ownId));
+    }
+
+    public function testDeleteActionRejectsSafeMethodsAndMissingInvalidOrQueryTokens(): void
+    {
+        $id = $this->insertBodyValuesFor($this->Account);
+        $client = $this->makeClient();
+        $this->loginClient($client, $this->Account, 'default');
+        $token = $this->deleteToken($client, $id);
+        $path = '/my/body-values/' . $id . '/delete';
+        $query = $path . '?_token=' . rawurlencode($token);
+
+        foreach (['GET', 'HEAD'] as $method) {
+            $client->request($method, $query);
+            $this->assertStatusCode(405, $client);
+            $this->assertInstanceOf(User::class, $this->reloadUser($id));
+        }
+
+        $client = $this->makeClient();
+        $this->loginClient($client, $this->Account, 'default');
+        $this->deleteForm($client, $id);
+        $client->request('POST', $path);
+        $this->assertStatusCode(403, $client);
+        $this->assertInstanceOf(User::class, $this->reloadUser($id));
+
+        $client = $this->makeClient();
+        $this->loginClient($client, $this->Account, 'default');
+        $this->deleteForm($client, $id);
+        $client->request('POST', $path, [
+            '_token' => 'invalid',
+        ]);
+        $this->assertStatusCode(403, $client);
+        $this->assertInstanceOf(User::class, $this->reloadUser($id));
+
+        $client = $this->makeClient();
+        $this->loginClient($client, $this->Account, 'default');
+        $token = $this->deleteToken($client, $id);
+        $client->request('POST', $path . '?_token=' . rawurlencode($token));
+        $this->assertStatusCode(403, $client);
+        $client->jsonRequest('POST', $path, [
+            '_token' => $token,
+        ]);
+        $this->assertStatusCode(403, $client);
+        $this->assertInstanceOf(User::class, $this->reloadUser($id));
     }
 
     public function testDeleteActionRemovesEntryAndRedirectsForCorrectUser(): void
@@ -228,9 +313,10 @@ final class BodyValuesControllerTest extends AbstractFixturesAwareWebTestCase
         $id = $this->insertBodyValuesFor($this->Account);
 
         $client = $this->makeAuthenticatedClient();
-        $client->request('GET', '/my/body-values/' . $id . '/delete');
+        $client->submit($this->deleteForm($client, $id)->form());
 
         $this->assertStatusCode(302, $client);
+        $this->assertSame('/my/body-values/table', $client->getResponse()->headers->get('Location'));
         $this->assertNull($this->reloadUser($id));
     }
 

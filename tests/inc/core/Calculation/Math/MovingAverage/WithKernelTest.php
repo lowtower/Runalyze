@@ -8,9 +8,18 @@ final class WithKernelTest extends \PHPUnit\Framework\TestCase
 {
     public function testWithoutKernel(): void
     {
-        $this->expectException(\Error::class);
-        $Object = new WithKernel([1, 2, 3]);
-        $Object->calculate();
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessageIsOrContains('A kernel must be set');
+
+        new WithKernel([1, 2, 3])->calculate();
+    }
+
+    public function testIndexDataWithoutKernel(): void
+    {
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessageIsOrContains('A kernel must be set');
+
+        new WithKernel([1, 2, 3], [1, 2, 3])->calculate();
     }
 
     public function testWithUniformKernelWithoutIndexData(): void

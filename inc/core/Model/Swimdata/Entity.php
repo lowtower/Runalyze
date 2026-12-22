@@ -51,6 +51,7 @@ class Entity extends Model\Entity implements Model\Loopable
 
     /**
      * Construct
+     * @param array<string, mixed> $data
      */
     public function __construct(array $data = [])
     {
@@ -92,6 +93,9 @@ class Entity extends Model\Entity implements Model\Loopable
         return $key !== self::ACTIVITYID && $key !== self::POOL_LENGTH;
     }
 
+    /**
+     * @return array<int, string>
+     */
     public function properties(): array
     {
         return self::allProperties();
@@ -107,7 +111,7 @@ class Entity extends Model\Entity implements Model\Loopable
     /**
      * Ensure that numeric fields get numeric values
      */
-    protected function ensureAllNumericValues()
+    protected function ensureAllNumericValues(): void
     {
         $this->ensureNumericValue([
             self::POOL_LENGTH,
@@ -138,21 +142,33 @@ class Entity extends Model\Entity implements Model\Loopable
         return (int) $this->Data[self::ACTIVITYID];
     }
 
+    /**
+     * @return array<int, float|int|numeric-string|null>
+     */
     public function stroke(): array
     {
         return $this->Data[self::STROKE];
     }
 
+    /**
+     * @return array<int, float|int|numeric-string|null>
+     */
     public function stroketype(): array
     {
         return $this->Data[self::STROKETYPE];
     }
 
+    /**
+     * @return array<int, float|int|numeric-string|null>
+     */
     public function swolf(): array
     {
         return $this->Data[self::SWOLF];
     }
 
+    /**
+     * @return array<int, float|int|numeric-string|null>
+     */
     public function swolfcycles(): array
     {
         return $this->Data[self::SWOLFCYCLES];

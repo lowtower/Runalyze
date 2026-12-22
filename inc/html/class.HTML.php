@@ -19,14 +19,6 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 class HTML
 {
     /**
-     * Encode opening and ending tag-character
-     */
-    public static function encodeTags(string $string): string
-    {
-        return str_replace(['<', '>'], ['<', '>'], $string);
-    }
-
-    /**
      * Return an empty td-Tag
      */
     public static function emptyTD(int $colspan = 0, string $string = '&nbsp;', string $class = ''): string
@@ -239,61 +231,6 @@ class HTML
 
         return ($value === true)
             ? ' checked'
-            : '';
-    }
-
-    /**
-     * Get a select box with given options
-     * @param string $name Name for this select-box
-     * @param array $options Array containing values as indices, displayed text as values (may be array: 'text' => ..., 'data-...' => ...)
-     * @param mixed $selected Value to be selected
-     * @param string $id [optional]
-     */
-    public static function selectBox(string $name, array $options, $selected = false, string $id = '', string $class = ''): string
-    {
-        if ($selected === false && isset($_POST[$name])) {
-            $selected = $_POST[$name];
-        }
-
-        $html = '<select name="' . $name . '"' . (! empty($id) ? ' id="' . $id . '"' : '') . (! empty($class) ? ' class="' . $class . '"' : '') . '>';
-
-        foreach ($options as $value => $text) {
-            $additionalAttributes = [];
-            $displayedText = $text;
-
-            if (is_array($text)) {
-                $displayedText = $text['text'] ?? '?';
-
-                foreach ($text as $attr => $attrVal) {
-                    if ($attr != 'text') {
-                        $additionalAttributes[] = ' ' . $attr . '="' . $attrVal . '"';
-                    }
-                }
-            }
-
-            $html .= '<option value="' . $value . '"' . self::Selected($value, $selected) . implode('', $additionalAttributes) . '>' . $displayedText . '</option>';
-        }
-
-        return $html . '</select>';
-    }
-
-    /**
-     * Get ' selected' if boolean value is true
-     * @param mixed $value
-     * @param mixed $value_to_be_checked
-     */
-    public static function Selected($value, $value_to_be_checked = null): string
-    {
-        if ($value_to_be_checked !== null) {
-            if (is_array($value_to_be_checked)) {
-                $value = in_array($value, $value_to_be_checked);
-            } else {
-                $value = ($value_to_be_checked === '') ? ($value === $value_to_be_checked) : ($value == $value_to_be_checked);
-            }
-        }
-
-        return ($value === true)
-            ? ' selected'
             : '';
     }
 }

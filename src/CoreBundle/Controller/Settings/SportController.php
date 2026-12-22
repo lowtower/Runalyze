@@ -20,26 +20,28 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[Route(path: '/settings/sport')]
+#[IsGranted('ROLE_USER')]
 class SportController extends AbstractController
 {
     public function __construct(
         private readonly SportRepository $sportRepository,
         private readonly TypeRepository $typeRepository,
         private readonly TrainingRepository $trainingRepository,
-        private readonly AutomaticReloadFlagSetter $automaticReloadFlagSetter
+        private readonly AutomaticReloadFlagSetter $automaticReloadFlagSetter,
+        private readonly TranslatorInterface $translator
     ) {}
 
     /**
      * @throws AccessDeniedException
      */
     #[Route(path: '', name: 'settings-sports', methods: ['GET'])]
-    public function overviewAction(?Account $account = null, ?TranslatorInterface $translator = null): Response
+    public function overviewAction(#[CurrentUser] Account $account): Response
     {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-
         return $this->render('settings/sport/overview.html.twig', [
             'sports' => $this->sportRepository
                 ->findAllFor($account),
@@ -47,7 +49,7 @@ class SportController extends AbstractController
             'freeInternalTypes' => $this->sportRepository
                 ->getFreeInternalTypes($account),
             'calendarView' => new DataBrowserRowProfile(),
-            'translator' => $translator,
+            'translator' => $this->translator,
         ]);
     }
 
@@ -58,13 +60,11 @@ class SportController extends AbstractController
     #[Route(path: '/{sportid}/type/add', name: 'sport-type-add', requirements: [
         'sportid' => '\d+',
     ], methods: ['GET', 'POST'])]
-    public function typeAddAction(Request $request, int $sportid, ?Account $account = null): RedirectResponse|Response
+    public function typeAddAction(Request $request, int $sportid, #[CurrentUser] Account $account): RedirectResponse|Response
     {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-
         $sport = $this->sportRepository->findOneBy([
             'id' => $sportid,
-            'account' => $account?->getId(),
+            'account' => $account->getId(),
         ]);
         if (! $sport instanceof Sport) {
             throw $this->createNotFoundException('Sport not found or access denied.');
@@ -104,10 +104,8 @@ class SportController extends AbstractController
     #[Route(path: '/type/{id}/edit', name: 'sport-type-edit', requirements: [
         'id' => '\d+',
     ], methods: ['GET', 'POST'])]
-    public function typeEditAction(Request $request, int $id, ?Account $account = null): RedirectResponse|Response
+    public function typeEditAction(Request $request, int $id, #[CurrentUser] Account $account): RedirectResponse|Response
     {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-
         $type = $this->typeRepository
             ->find($id);
         if (! $type instanceof Type || $type->getAccount()->getId() != $account->getId()) {
@@ -145,13 +143,11 @@ class SportController extends AbstractController
     #[Route(path: '/type/{id}/delete', name: 'sport-type-delete', requirements: [
         'id' => '\d+',
     ], methods: ['GET', 'POST'])]
-    public function deleteSportTypeAction(Request $request, int $id, ?Account $account = null, ?TranslatorInterface $translator = null): RedirectResponse
+    public function deleteSportTypeAction(Request $request, int $id, #[CurrentUser] Account $account): RedirectResponse
     {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-
-        $token = $request->query->get('t') ?? $request->request->get('t');
+        $token = $request->query->getString('t', $request->request->getString('t'));
         if (! $this->isCsrfTokenValid('deleteSportType', $token)) {
-            $this->addFlash('error', $translator->trans('Invalid token.'));
+            $this->addFlash('error', $this->translator->trans('Invalid token.'));
 
             return $this->redirectToRoute('settings-sports');
         }
@@ -165,9 +161,9 @@ class SportController extends AbstractController
         if ($type->getTrainings()->count() === 0) {
             $this->typeRepository->remove($type);
             $this->automaticReloadFlagSetter->set(AutomaticReloadFlagSetter::FLAG_DATA_BROWSER);
-            $this->addFlash('success', $translator->trans('The object has been deleted.'));
+            $this->addFlash('success', $this->translator->trans('The object has been deleted.'));
         } else {
-            $this->addFlash('error', $translator->trans('Object cannot be deleted.') . ' ' . $translator->trans('You have activities associated with this type.'));
+            $this->addFlash('error', $this->translator->trans('Object cannot be deleted.') . ' ' . $this->translator->trans('You have activities associated with this type.'));
         }
 
         return $this->redirectToRoute('settings-sports');
@@ -180,16 +176,14 @@ class SportController extends AbstractController
         'internalType' => '\d+',
     ], methods: ['GET', 'POST'])]
     #[Route(path: '/add/custom', name: 'sport-add-custom', methods: ['GET', 'POST'])]
-    public function sportAddAction(Request $request, TranslatorInterface $translator, ?Account $account = null, ?string $internalType = null): Response
+    public function sportAddAction(Request $request, #[CurrentUser] Account $account, ?string $internalType = null): Response
     {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-
         $sport = new Sport();
         $sport->setAccount($account);
 
         if ($internalType !== null && $this->sportRepository->isInternalTypeFree((int) $internalType, $account)) {
             $profile = SportProfileFactory::get((int) $internalType);
-            $sport->setDataFrom($profile, $profile->getName($translator));
+            $sport->setDataFrom($profile, $profile->getName($this->translator));
             $this->sportRepository
                 ->save($sport);
 
@@ -225,10 +219,8 @@ class SportController extends AbstractController
     #[Route(path: '/{id}/edit', name: 'sport-edit', requirements: [
         'id' => '\d+',
     ], methods: ['GET', 'POST'])]
-    public function sportEditAction(Request $request, int $id, ?Account $account = null, ?TranslatorInterface $translator = null): RedirectResponse|Response
+    public function sportEditAction(Request $request, int $id, #[CurrentUser] Account $account): RedirectResponse|Response
     {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-
         $sport = $this->sportRepository
             ->find($id);
         if (! $sport instanceof Sport || $sport->getAccount()->getId() != $account->getId()) {
@@ -258,7 +250,7 @@ class SportController extends AbstractController
                 ->findAllFor($account, $sport),
             'calendarView' => new DataBrowserRowProfile(),
             'hasTrainings' => array_flip($this->trainingRepository->getTypesWithTraining($account)),
-            'translator' => $translator,
+            'translator' => $this->translator,
         ]);
     }
 
@@ -269,13 +261,11 @@ class SportController extends AbstractController
     #[Route(path: '/{id}/delete', name: 'sport-delete', requirements: [
         'id' => '\d+',
     ], methods: ['GET', 'POST'])]
-    public function sportDeleteAction(Request $request, int $id, ?Account $account = null, ?TranslatorInterface $translator = null): RedirectResponse
+    public function sportDeleteAction(Request $request, int $id, #[CurrentUser] Account $account): RedirectResponse
     {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-
-        $token = $request->query->get('t') ?? $request->request->get('t');
+        $token = $request->query->getString('t', $request->request->getString('t'));
         if (! $this->isCsrfTokenValid('deleteSport', $token)) {
-            $this->addFlash('error', $translator->trans('Invalid token.'));
+            $this->addFlash('error', $this->translator->trans('Invalid token.'));
 
             return $this->redirectToRoute('settings-sports');
         }
@@ -289,9 +279,9 @@ class SportController extends AbstractController
         if ($sport->getTrainings()->count() === 0) {
             $this->sportRepository->remove($sport);
             $this->automaticReloadFlagSetter->set(AutomaticReloadFlagSetter::FLAG_DATA_BROWSER);
-            $this->addFlash('success', $translator->trans('The object has been deleted.'));
+            $this->addFlash('success', $this->translator->trans('The object has been deleted.'));
         } else {
-            $this->addFlash('error', $translator->trans('Object cannot be deleted.') . ' ' . $translator->trans('You have activities associated with this sport.'));
+            $this->addFlash('error', $this->translator->trans('Object cannot be deleted.') . ' ' . $this->translator->trans('You have activities associated with this sport.'));
         }
 
         return $this->redirectToRoute('settings-sports');

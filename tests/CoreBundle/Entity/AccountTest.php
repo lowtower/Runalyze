@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Tests\Entity;
 
 use InvalidArgumentException;
+use LogicException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use ReflectionProperty;
@@ -47,7 +48,7 @@ final class AccountTest extends TestCase
         $this->assertNull($this->Account->getDeletionHash());
         $this->assertFalse($this->Account->knowsGender());
         $this->assertFalse($this->Account->knowsBirthYear());
-        $this->assertNull($this->Account->getAge());
+        $this->assertNull($this->Account->getBirthyear());
     }
 
     public function testMailAndPlainPasswordAreEmptyForNewAccount(): void
@@ -249,6 +250,9 @@ final class AccountTest extends TestCase
         yield 'zero as text is a hash' => ['0', false];
     }
 
+    /**
+     * @param int<1, max> $bytes
+     */
     #[DataProvider('hashLengthsInBytes')]
     public function testGetRandomHashHasTwoHexCharactersPerByte(int $bytes): void
     {
@@ -256,7 +260,7 @@ final class AccountTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{int}>
+     * @return iterable<string, array{int<1, max>}>
      */
     public static function hashLengthsInBytes(): iterable
     {
@@ -298,21 +302,21 @@ final class AccountTest extends TestCase
         $this->assertFalse($this->Account->isMale());
     }
 
-    public function testAge(): void
+    public function testBirthyear(): void
     {
-        $this->Account->setBirthyear((int) date('Y') - 42);
+        $this->Account->setBirthyear(1980);
 
         $this->assertTrue($this->Account->knowsBirthYear());
-        $this->assertSame(42, $this->Account->getAge());
+        $this->assertSame(1980, $this->Account->getBirthyear());
     }
 
-    public function testRemovingBirthyearRemovesAge(): void
+    public function testRemovingBirthyearMakesItUnknown(): void
     {
         $this->Account->setBirthyear(1980);
         $this->Account->setBirthyear(null);
 
         $this->assertFalse($this->Account->knowsBirthYear());
-        $this->assertNull($this->Account->getAge());
+        $this->assertNull($this->Account->getBirthyear());
     }
 
     public function testSportsCollectionIsInitializedByConstructor(): void
@@ -568,5 +572,30 @@ final class AccountTest extends TestCase
         $otherUser = $this->createStub(UserInterface::class);
 
         $this->assertFalse($this->createAccount()->isEqualTo($otherUser));
+    }
+
+    public function testAccountWithoutUsernameCannotBeIdentified(): void
+    {
+        $this->Account->setUsername('');
+
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessageIsOrContains('An account without username cannot be identified.');
+
+        $this->Account->getUserIdentifier();
+    }
+
+    public function testAccountWithoutStoredRoleIsARegularUser(): void
+    {
+        new ReflectionProperty(Account::class, 'role')->setValue($this->Account, null);
+
+        $this->assertSame(['ROLE_USER'], $this->Account->getRoles());
+    }
+
+    public function testMissingGenderInTheDatabaseIsNotKnown(): void
+    {
+        new \ReflectionProperty(Account::class, 'gender')->setValue($this->Account, null);
+
+        $this->assertFalse($this->Account->knowsGender());
+        $this->assertSame(Gender::NONE, $this->Account->getGender());
     }
 }

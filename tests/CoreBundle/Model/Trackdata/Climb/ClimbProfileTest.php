@@ -66,4 +66,12 @@ final class ClimbProfileTest extends \PHPUnit\Framework\TestCase
         $this->assertEqualsWithDelta([1.0, 1.0, 3.0, 1.1, 0.2], $profile->getDistances(), 0.0001);
         $this->assertEqualsWithDelta([20, 30, 50, 30, 10], $profile->getElevations(), 0.0001);
     }
+
+    public function testProfileGenerationSkipsSamplesWithMissingValues(): void
+    {
+        $profile = ClimbProfile::getClimbProfileFor([0.0, 1.0, null, 3.0], [500, null, 505, 520], 1.0);
+
+        $this->assertSame([3.0], $profile->getDistances());
+        $this->assertSame([20], $profile->getElevations());
+    }
 }

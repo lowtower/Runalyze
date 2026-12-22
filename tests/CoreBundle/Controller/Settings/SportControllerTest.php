@@ -105,7 +105,7 @@ final class SportControllerTest extends AbstractFixturesAwareWebTestCase
         $href = (string) $link->attr('href');
         parse_str((string) parse_url($href, PHP_URL_QUERY), $query);
 
-        if (! isset($query['t'])) {
+        if (! is_string($query['t'] ?? null)) {
             throw new RuntimeException(sprintf('No CSRF token query parameter found in delete link "%s".', $href));
         }
 

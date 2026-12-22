@@ -19,7 +19,7 @@ class Foggy extends \Runalyze\View\Icon\WeatherIcon
     /**
      * Display
      */
-    protected function setLayer()
+    protected function setLayer(): void
     {
         $this->setLayerClass('weather-mist');
     }

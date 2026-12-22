@@ -4,19 +4,17 @@ declare(strict_types=1);
 
 namespace Runalyze\Tests\Bundle\CoreBundle\Services\Import;
 
-use GuzzleHttp\Psr7\Response;
 use Runalyze\Bundle\CoreBundle\Services\Import\WeatherForecast;
 use Runalyze\Service\WeatherForecast\DatabaseCacheInterface;
 use Runalyze\Service\WeatherForecast\Location;
 use Runalyze\Service\WeatherForecast\Strategy\DatabaseCache;
 use Runalyze\Service\WeatherForecast\Strategy\MeteostatNet;
 use Runalyze\Service\WeatherForecast\Strategy\OpenWeatherMap;
-use Runalyze\Tests\Service\HttpClientAwareTestCaseTrait;
+use Symfony\Component\HttpClient\MockHttpClient;
+use Symfony\Component\HttpClient\Response\MockResponse;
 
 final class WeatherForecastTest extends \PHPUnit\Framework\TestCase
 {
-    use HttpClientAwareTestCaseTrait;
-
     /**
      * @return DatabaseCacheInterface&\PHPUnit\Framework\MockObject\MockObject
      */
@@ -38,7 +36,7 @@ final class WeatherForecastTest extends \PHPUnit\Framework\TestCase
             [
                 new DatabaseCache($databaseCache),
                 $openWeatherMap,
-                new MeteostatNet('', null, new \GuzzleHttp\Client()),
+                new MeteostatNet('', null, new MockHttpClient()),
             ],
             $databaseCache
         );
@@ -46,8 +44,8 @@ final class WeatherForecastTest extends \PHPUnit\Framework\TestCase
 
     public function testResultWithNoUsableMeasurementsIsNotCached(): void
     {
-        $openWeatherMap = new OpenWeatherMap('dummy-api-key', null, $this->getMockForResponses([
-            new Response(200, [], '{"cod":200}'),
+        $openWeatherMap = new OpenWeatherMap('dummy-api-key', null, new MockHttpClient([
+            new MockResponse('{"cod":200}'),
         ]));
 
         $databaseCache = $this->getDatabaseCacheMock();
@@ -74,8 +72,8 @@ final class WeatherForecastTest extends \PHPUnit\Framework\TestCase
 
     public function testResultWithRealMeasurementsIsStillCached(): void
     {
-        $openWeatherMap = new OpenWeatherMap('dummy-api-key', null, $this->getMockForResponses([
-            new Response(200, [], '{
+        $openWeatherMap = new OpenWeatherMap('dummy-api-key', null, new MockHttpClient([
+            new MockResponse('{
                 "weather":[{"id":800,"main":"Clear","description":"clear sky","icon":"01d"}],
                 "main":{"temp":290,"pressure":1013,"humidity":50},
                 "wind":{"speed":2.0,"deg":90},
@@ -105,8 +103,8 @@ final class WeatherForecastTest extends \PHPUnit\Framework\TestCase
 
     public function testNoResultAtAllIsNeverCached(): void
     {
-        $openWeatherMap = new OpenWeatherMap('dummy-api-key', null, $this->getMockForResponses([
-            new Response(200, [], ''),
+        $openWeatherMap = new OpenWeatherMap('dummy-api-key', null, new MockHttpClient([
+            new MockResponse(''),
         ]));
 
         $databaseCache = $this->getDatabaseCacheMock();

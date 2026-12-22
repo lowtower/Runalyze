@@ -8,7 +8,7 @@ use Runalyze\Parser\Activity\Common\Data\ActivityDataContainer;
 
 interface ParserInterface
 {
-    public function parse();
+    public function parse(): void;
 
     public function getNumberOfActivities(): int;
 

@@ -2,7 +2,7 @@
 
 namespace Runalyze\Bundle\CoreBundle\Command;
 
-use Symfony\Component\Console\Application;
+use LogicException;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Input\InputInterface;
@@ -12,10 +12,8 @@ use Symfony\Component\Console\Output\OutputInterface;
 #[\Symfony\Component\Console\Attribute\AsCommand(name: 'runalyze:install', description: 'Install RUNALYZE and setup database.')]
 class InstallCommand extends Command
 {
-    protected ?Application $Application = null;
-
     /**
-     * @var array<mixed, array<string, string>>
+     * @var array<int, array{command: string, message: string, skip?: bool}>
      */
     protected array $Commands = [
         [
@@ -46,7 +44,6 @@ class InstallCommand extends Command
 
     protected function initialize(InputInterface $input, OutputInterface $output): void
     {
-        $this->Application = $this->getApplication();
         $this->removeCommandsThatShouldBeSkipped($input);
     }
 
@@ -61,8 +58,13 @@ class InstallCommand extends Command
         }
     }
 
+    /**
+     * @throws LogicException if the command does not belong to an application
+     */
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
+        $application = $this->getApplication() ?? throw new LogicException('The command requires a console application.');
+
         $output->writeln('<info>Installing RUNALYZE...</info>');
         $output->writeln('');
 
@@ -80,7 +82,7 @@ class InstallCommand extends Command
                 continue;
             }
 
-            $subCommand = $this->Application->find('runalyze:install:' . $command['command']);
+            $subCommand = $application->find('runalyze:install:' . $command['command']);
             $subInput = new ArrayInput([
                 'command' => $subCommand->getName(),
             ]);

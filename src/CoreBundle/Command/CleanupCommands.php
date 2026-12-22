@@ -29,14 +29,14 @@ final readonly class CleanupCommands
     public function backups(
         OutputInterface $output,
         #[Argument(description: 'min. age backups')]
-        ?string $days = null,
+        ?int $days = null,
     ): int {
         return $this->cleanup(
             $output,
             'backups',
             $this->dataDirectory . '/backup-tool/backup',
             '*.gz',
-            $days ?: (string) $this->backupStoragePeriod,
+            $days ?: $this->backupStoragePeriod,
         );
     }
 
@@ -44,27 +44,76 @@ final readonly class CleanupCommands
     public function posters(
         OutputInterface $output,
         #[Argument(description: 'min. age posters')]
-        ?string $days = null,
+        ?int $days = null,
     ): int {
         return $this->cleanup(
             $output,
             'posters',
             $this->dataDirectory . '/poster/',
             '*.png',
-            $days ?: (string) $this->posterStoragePeriod,
+            $days ?: $this->posterStoragePeriod,
         );
     }
 
-    private function cleanup(OutputInterface $output, string $kind, string $directory, string $pattern, string $days): int
+    #[AsCommand(name: 'runalyze:cleanup:imports', description: 'Remove expired pending and failed uploads')]
+    public function imports(
+        OutputInterface $output,
+        #[Argument(description: 'Minimum age in days, at least one')]
+        int $days,
+    ): int {
+        if ($days < 1) {
+            $output->writeln('<error>Retention must be at least one day.</error>');
+
+            return Command::INVALID;
+        }
+
+        $deleted = 0;
+        foreach ([
+            'import/accounts' => '~^\d+/[^/]+$~D',
+            'import/activity/failed' => '~^[a-f0-9]{32}/[^/]+$~D',
+            'backup-tool/import' => '~^\d+-import-\d{8}-\d{4}-[a-f0-9]{8}\.json\.gz$~D',
+        ] as $folder => $pattern) {
+            $directory = $this->dataDirectory . '/' . $folder;
+            if (! is_dir($directory) || is_link($directory)) {
+                continue;
+            }
+
+            $files = $this->finderFactory->create()
+                ->files()
+                ->ignoreDotFiles(false)
+                ->depth('<= 1')
+                ->date(sprintf('before %d days ago', $days))
+                ->in($directory);
+
+            foreach ($files as $file) {
+                if ($file->isLink() || ! preg_match($pattern, $file->getRelativePathname())) {
+                    continue;
+                }
+
+                $this->filesystem->remove($file->getPathname());
+                ++$deleted;
+                if ($folder === 'import/activity/failed') {
+                    // Only remove an empty directory, even if a writer has just added a file.
+                    @rmdir($file->getPath());
+                }
+            }
+        }
+
+        $output->writeln(sprintf('<info>%d expired uploads deleted</info>', $deleted));
+
+        return Command::SUCCESS;
+    }
+
+    private function cleanup(OutputInterface $output, string $kind, string $directory, string $pattern, int $days): int
     {
-        $output->writeln(sprintf('<info>Delete all %s older than %s days</info>', $kind, $days));
+        $output->writeln(sprintf('<info>Delete all %s older than %d days</info>', $kind, $days));
 
         $finder = $this->finderFactory->create();
         $finder
             ->files()
             ->name($pattern)
             ->in($directory)
-            ->date(sprintf('until %s days ago', $days));
+            ->date(sprintf('until %d days ago', $days));
 
         $deleted = $finder->count();
 

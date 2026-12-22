@@ -4,7 +4,6 @@ namespace Runalyze\Bundle\CoreBundle\Services\Import;
 
 use Monolog\Attribute\WithMonologChannel;
 use Psr\Log\LoggerAwareInterface;
-use Psr\Log\LoggerAwareTrait;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 use Runalyze\Import\Exception\ParserException;
@@ -24,20 +23,16 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Filesystem\Exception\IOException;
 use Symfony\Component\Filesystem\Filesystem;
 
-class FileImporter implements LoggerAwareInterface
+class FileImporter
 {
-    use LoggerAwareTrait;
-
     /**
-     * @var FileTypeConverterInterface[]
+     * @var list<FileTypeConverterInterface>
      */
     protected array $Converter;
 
     protected ZipConverter $ZipConverter;
 
     protected FileExtensionToParserMapping $ParserMapping;
-
-    protected Filesystem $Filesystem;
 
     /**
      * @var ParserException[]
@@ -52,13 +47,12 @@ class FileImporter implements LoggerAwareInterface
         #[Autowire('%app.data_directory%/import/activity/failed')]
         protected ?string $DirectoryForFailedImports = null,
         #[WithMonologChannel('activity_uploads')]
-        ?LoggerInterface $logger = null
+        private readonly LoggerInterface $logger = new NullLogger(),
+        protected readonly Filesystem $Filesystem = new Filesystem()
     ) {
         $this->ParserMapping = new FileExtensionToParserMapping();
         $this->Converter = [$fitConverter, $ttbinConverter, new KmzConverter()];
         $this->ZipConverter = new ZipConverter($this->getSupportedFileExtensions());
-        $this->Filesystem = new Filesystem();
-        $this->logger = $logger ?: new NullLogger();
     }
 
     public function disableFileDeletion(bool $flag = true): void
@@ -80,7 +74,7 @@ class FileImporter implements LoggerAwareInterface
     {
         return array_merge(
             array_keys(FileExtensionToParserMapping::MAPPING),
-            array_map(fn (FileTypeConverterInterface $converter) => $converter->getConvertibleFileExtension(), $this->Converter),
+            array_map(fn (FileTypeConverterInterface $converter): string => $converter->getConvertibleFileExtension(), $this->Converter),
             ['zip']
         );
     }
@@ -150,7 +144,7 @@ class FileImporter implements LoggerAwareInterface
     protected function mergeResultsOfRelatedHrmAndGpx(FileImportResultCollection $results, array $matchingIndices): void
     {
         foreach ($matchingIndices as $firstIndex => $secondIndex) {
-            if ($results[$firstIndex]->getNumberOfActivities() == 0 || $results[$secondIndex]->getNumberOfActivities() == 0) {
+            if ($results[$firstIndex]->getNumberOfActivities() === 0 || $results[$secondIndex]->getNumberOfActivities() === 0) {
                 continue;
             }
 
@@ -164,7 +158,8 @@ class FileImporter implements LoggerAwareInterface
                 new FileImportResult(
                     [$merger->getResultingContainer()],
                     $results[$firstIndex]->getFileName(),
-                    $results[$firstIndex]->getOriginalFileName()
+                    $results[$firstIndex]->getOriginalFileName(),
+                    relatedOriginalFileName: $results[$secondIndex]->getOriginalFileName()
                 )
             );
 
@@ -304,8 +299,17 @@ class FileImporter implements LoggerAwareInterface
 
     protected function logFileImports(FileImportResultCollection $results): void
     {
+        // A successful ZIP entry must not delete an archive needed for failure diagnostics.
         foreach ($results as $result) {
-            $this->logSingleFileImport($result);
+            if ($result->isFailed()) {
+                $this->logSingleFileImport($result);
+            }
+        }
+
+        foreach ($results as $result) {
+            if (! $result->isFailed()) {
+                $this->logSingleFileImport($result);
+            }
         }
     }
 
@@ -318,7 +322,12 @@ class FileImporter implements LoggerAwareInterface
 
             if ($this->DirectoryForFailedImports !== null && $this->DirectoryForFailedImports !== '') {
                 try {
-                    $this->Filesystem->rename($result->getOriginalFileName(), $this->DirectoryForFailedImports . '/' . pathinfo($result->getOriginalFileName(), PATHINFO_BASENAME), true);
+                    $source = $result->getOriginalFileName();
+                    if (is_file($source)) {
+                        $directory = $this->DirectoryForFailedImports . '/' . bin2hex(random_bytes(16));
+                        $this->Filesystem->mkdir($directory, 0700);
+                        $this->Filesystem->rename($source, $directory . '/' . basename($source));
+                    }
                 } catch (IOException $e) {
                     $this->logger->warning('File cannot be renamed.', [
                         'file' => $result->getOriginalFileName(),
@@ -329,7 +338,7 @@ class FileImporter implements LoggerAwareInterface
                 $this->remove($result->getOriginalFileName());
             }
         } else {
-            $this->logger->info(sprintf('Successfull file upload of %s.', $this->getFileNameForLog($result)));
+            $this->logger->info(sprintf('Successful file upload of %s.', $this->getFileNameForLog($result)));
             $this->remove($result->getOriginalFileName());
         }
 

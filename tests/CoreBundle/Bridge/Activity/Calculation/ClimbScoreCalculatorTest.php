@@ -275,4 +275,13 @@ final class ClimbScoreCalculatorTest extends TestCase
 
         $this->assertSame($score->getScore(), $capturedScore);
     }
+
+    public function testCalculateForSetsAnUnknownScoreWhenThePercentageOfFlatPartsIsUnknown(): void
+    {
+        $activity = $this->createTraining(true, true, $this->createRoute(10.0), null);
+
+        $score = $this->calculator->calculateFor($activity);
+
+        $this->assertFalse($score->isKnown());
+    }
 }

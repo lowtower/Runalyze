@@ -58,16 +58,6 @@ class Kernel extends BaseKernel
         return $this->serviceConfigurationHash === '' ? $class : $class . '_' . $this->serviceConfigurationHash;
     }
 
-    public function registerBundles(): iterable
-    {
-        $contents = require $this->getProjectDir() . '/config/bundles.php';
-        foreach ($contents as $class => $envs) {
-            if ($envs[$this->environment] ?? $envs['all'] ?? false) {
-                yield new $class();
-            }
-        }
-    }
-
     protected function configureContainer(ContainerBuilder $container, LoaderInterface $loader): void
     {
         $confDir = $this->getProjectDir() . '/config';

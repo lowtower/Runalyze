@@ -17,7 +17,7 @@ final class EntityTest extends \PHPUnit\Framework\TestCase
             Entity::SPORTID => 1,
             Entity::SHORT => 1,
             Entity::HR_AVG => 123,
-            Entity::QUALITY_SESSION,
+            Entity::QUALITY_SESSION => 0,
         ]);
 
         $this->assertSame('Type name', $Type->name());

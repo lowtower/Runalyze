@@ -67,6 +67,10 @@ jobs:
         uses: actions/checkout@v7
 
       # Static analysis and standalone checks (no database services).
+      - name: Check production configuration COPY allowlist
+        if: matrix.check == 'qa'
+        run: bash tests/shell/production-config-allowlist-test.sh
+
       - name: Check retired shared activity scope references
         if: matrix.check == 'qa'
         run: |
@@ -475,6 +479,10 @@ jobs:
           python3 tests/shell/symfony-version-policy-test.py
           python3 tests/shell/symfony-version-policy.py
 
+      - name: Test coverage comparison policy
+        if: matrix.check == 'qa'
+        run: php tests/shell/coverage-comparison-test.php
+
       - name: Install Composer dependencies
         if: matrix.check == 'qa'
         uses: ramsey/composer-install@v4
@@ -499,8 +507,8 @@ jobs:
         if: matrix.check == 'qa'
         run: composer twig:lint
 
-      # Required PHPStan scopes (#517): one baseline-free level 6 production
-      # check, one level 5 legacy check, and one baseline-free level 6 test check.
+      # Required PHPStan scopes (#517): production and tests are
+      # baseline-free, the legacy scope keeps its narrowly scoped baseline.
       - name: Warm up PHPStan containers
         if: matrix.check == 'qa'
         id: phpstan-warmup
@@ -508,7 +516,7 @@ jobs:
           composer cache:dev:warmup
           composer cache:test:warmup
 
-      - name: PHPStan production (level 6)
+      - name: PHPStan production (level 8)
         if: ${{ matrix.check == 'qa' && !cancelled() && steps.phpstan-warmup.outcome == 'success' }}
         id: phpstan-production
         run: |
@@ -524,7 +532,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
-      - name: PHPStan inc (level 5)
+      - name: PHPStan inc (level 8)
         if: ${{ matrix.check == 'qa' && !cancelled() && steps.phpstan-warmup.outcome == 'success' }}
         id: phpstan-inc
         run: |
@@ -540,7 +548,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
-      - name: PHPStan tests (level 6)
+      - name: PHPStan tests (level 7)
         if: ${{ matrix.check == 'qa' && !cancelled() && steps.phpstan-warmup.outcome == 'success' }}
         id: phpstan-tests
         run: |

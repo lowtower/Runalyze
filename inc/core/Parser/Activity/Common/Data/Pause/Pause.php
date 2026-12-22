@@ -57,13 +57,13 @@ class Pause
     }
 
     /**
-     * @param int|null $atStart [bpm]
-     * @param int|null $atEnd [bpm]
+     * @param float|int|null $atStart [bpm]
+     * @param float|int|null $atEnd [bpm]
      */
-    public function setHeartRateDetails(?int $atStart, ?int $atEnd): self
+    public function setHeartRateDetails(float|int|null $atStart, float|int|null $atEnd): self
     {
-        $this->HeartRateAtStart = $atStart;
-        $this->HeartRateAtEnd = $atEnd;
+        $this->HeartRateAtStart = $atStart === null ? null : (int) round($atStart);
+        $this->HeartRateAtEnd = $atEnd === null ? null : (int) round($atEnd);
 
         return $this;
     }

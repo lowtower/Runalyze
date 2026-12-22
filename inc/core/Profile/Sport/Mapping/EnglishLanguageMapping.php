@@ -8,7 +8,7 @@ use Runalyze\Profile\Sport\SportProfile;
 class EnglishLanguageMapping implements ToInternalMappingInterface
 {
     /**
-     * @var array
+     * @var array<string, int>
      */
     protected $Mapping = [
         'run' => SportProfile::RUNNING,
@@ -30,9 +30,9 @@ class EnglishLanguageMapping implements ToInternalMappingInterface
         'cardio' => SportProfile::HIIT_CARDIO,
     ];
 
-    public function toInternal($value)
+    public function toInternal($value): int
     {
-        $value = mb_strtolower($value);
+        $value = mb_strtolower((string) $value);
 
         return $this->Mapping[$value] ?? SportProfile::GENERIC;
     }

@@ -24,21 +24,34 @@ abstract class AbstractModel
      */
     public const PERFORMANCE = 2;
 
+    /**
+     * @var array<int, float|int>
+     */
     protected array $Trimp = [];
 
+    /**
+     * @var array<int, float|int>
+     */
     protected array $Fitness = [];
 
+    /**
+     * @var array<int, float|int>
+     */
     protected array $Fatigue = [];
 
+    /**
+     * @var array<int, float|int>
+     */
     protected array $Performance = [];
 
-    /**
-     * @var array array('from' => int, 'to' => int)
-     */
-    protected array $Range = [];
+    protected int $RangeStart = 0;
+
+    protected int $RangeEnd = 0;
+
+    private bool $hasRange = false;
 
     /**
-     * @param array $trimpData array('days back' => 'trimp value')
+     * @param array<int, float|int> $trimpData array('days back' => 'trimp value')
      */
     public function __construct(array $trimpData)
     {
@@ -49,15 +62,14 @@ abstract class AbstractModel
 
     final public function setRange(int $from, int $to): void
     {
-        $this->Range = [
-            'from' => $from,
-            'to' => $to,
-        ];
+        $this->RangeStart = $from;
+        $this->RangeEnd = $to;
+        $this->hasRange = true;
     }
 
     final public function calculate(): void
     {
-        if ($this->Range === []) {
+        if (! $this->hasRange) {
             if ($this->Trimp === []) {
                 $this->setRange(0, 0);
             } else {
@@ -71,21 +83,21 @@ abstract class AbstractModel
         $this->finishArrays();
     }
 
-    protected function prepareArrays()
+    protected function prepareArrays(): void
     {
-        $this->Fitness[$this->Range['from'] - 1] = 0;
-        $this->Fatigue[$this->Range['from'] - 1] = 0;
-        $this->Performance[$this->Range['from'] - 1] = 0;
+        $this->Fitness[$this->RangeStart - 1] = 0;
+        $this->Fatigue[$this->RangeStart - 1] = 0;
+        $this->Performance[$this->RangeStart - 1] = 0;
     }
 
-    protected function finishArrays()
+    protected function finishArrays(): void
     {
-        unset($this->Fitness[$this->Range['from'] - 1]);
-        unset($this->Fatigue[$this->Range['from'] - 1]);
-        unset($this->Performance[$this->Range['from'] - 1]);
+        unset($this->Fitness[$this->RangeStart - 1]);
+        unset($this->Fatigue[$this->RangeStart - 1]);
+        unset($this->Performance[$this->RangeStart - 1]);
     }
 
-    abstract protected function calculateArrays();
+    abstract protected function calculateArrays(): void;
 
     /**
      * @return array<int, mixed[]> array(enum => data)
@@ -101,22 +113,22 @@ abstract class AbstractModel
 
     final public function maxFitness(): int
     {
-        return (int) round(max($this->Fitness));
+        return $this->Fitness === [] ? 0 : (int) round(max($this->Fitness));
     }
 
     final public function maxFatigue(): int
     {
-        return (int) round(max($this->Fatigue));
+        return $this->Fatigue === [] ? 0 : (int) round(max($this->Fatigue));
     }
 
     final public function maxPerformance(): int
     {
-        return (int) round(max($this->Performance));
+        return $this->Performance === [] ? 0 : (int) round(max($this->Performance));
     }
 
     final public function minPerformance(): int
     {
-        return (int) round(min($this->Performance));
+        return $this->Performance === [] ? 0 : (int) round(min($this->Performance));
     }
 
     /**
@@ -158,6 +170,9 @@ abstract class AbstractModel
         return 0;
     }
 
+    /**
+     * @return array<int, float|int>
+     */
     private function arrayFor(int $enum): array
     {
         return match ($enum) {

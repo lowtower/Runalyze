@@ -17,10 +17,7 @@ class Hrm extends AbstractSingleParser implements FileContentAwareParserInterfac
      */
     public const int RR_DATA_INTERVAL = 238;
 
-    /**
-     * @var string|bool
-     */
-    protected $CurrentLine = false;
+    protected string $CurrentLine = '';
 
     protected string $CurrentHeader = '';
 
@@ -58,20 +55,22 @@ class Hrm extends AbstractSingleParser implements FileContentAwareParserInterfac
 
     public function parse(): void
     {
-        $this->CurrentLine = strtok($this->FileContent, "\r\n");
+        $line = strtok($this->FileContent, "\r\n");
 
-        while ($this->CurrentLine !== false) {
-            if ($this->CurrentLine[0] == '[') {
+        while ($line !== false) {
+            $this->CurrentLine = $line;
+
+            if (str_starts_with($line, '[')) {
                 $this->CurrentHeader = substr($this->CurrentLine, 1, -1);
             } else {
                 $this->parseLine();
             }
 
-            $this->CurrentLine = strtok("\r\n");
+            $line = strtok("\r\n");
         }
     }
 
-    protected function parseLine()
+    protected function parseLine(): void
     {
         switch ($this->CurrentHeader) {
             case 'Params':
@@ -86,7 +85,7 @@ class Hrm extends AbstractSingleParser implements FileContentAwareParserInterfac
         }
     }
 
-    protected function readParam()
+    protected function readParam(): void
     {
         if (str_starts_with($this->CurrentLine, 'Date')) {
             $this->Container->Metadata->setTimestampAndTimezoneOffsetFrom(substr($this->CurrentLine, 5) . ' 00:00');
@@ -116,13 +115,13 @@ class Hrm extends AbstractSingleParser implements FileContentAwareParserInterfac
         }
     }
 
-    protected function setImperialFactors()
+    protected function setImperialFactors(): void
     {
         $this->PaceFactor = 3600.0 / 1.609344;
         $this->DistanceFactor = 0.305;
     }
 
-    protected function readLap()
+    protected function readLap(): void
     {
         if (strpos($this->CurrentLine, ':')) {
             $time = new Duration(substr($this->CurrentLine, 0, 10));
@@ -132,9 +131,9 @@ class Hrm extends AbstractSingleParser implements FileContentAwareParserInterfac
         }
     }
 
-    protected function readHeartRateData()
+    protected function readHeartRateData(): void
     {
-        $values = preg_split('/[\s]+/', $this->CurrentLine);
+        $values = preg_split('/[\s]+/', $this->CurrentLine) ?: [''];
 
         if ($this->RecordingInterval === self::RR_DATA_INTERVAL) {
             $rr = (int) trim($values[0]);
@@ -160,8 +159,8 @@ class Hrm extends AbstractSingleParser implements FileContentAwareParserInterfac
             $this->Container->ContinuousData->Distance[] = $this->Container->ContinuousData->Distance === [] ? $dist : $dist + end($this->Container->ContinuousData->Distance);
 
             if (count($values) > 3) {
-                $this->Container->ContinuousData->Cadence[] = isset($values[2]) ? (int) trim($values[2]) : null;
-                $this->Container->ContinuousData->Altitude[] = isset($values[3]) ? round((int) trim($values[3]) * $this->DistanceFactor) : null;
+                $this->Container->ContinuousData->Cadence[] = (int) trim($values[2]);
+                $this->Container->ContinuousData->Altitude[] = round((int) trim($values[3]) * $this->DistanceFactor);
                 $this->Container->ContinuousData->Power[] = isset($values[4]) ? (int) trim($values[4]) : null;
             } elseif ($this->RecordsAltitude) {
                 $this->Container->ContinuousData->Altitude[] = isset($values[2]) ? round((int) trim($values[2]) * $this->DistanceFactor) : null;

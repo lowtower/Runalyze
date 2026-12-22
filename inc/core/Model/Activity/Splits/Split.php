@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /**
  * This file contains class::Split
  * @package Runalyze\Model\Activity\Splits
@@ -41,14 +43,10 @@ class Split extends StringObject
 
     protected LapIntensity $Intensity;
 
-    /**
-     * Construct
-     * @param string|float $dataOrDistance
-     */
-    public function __construct($dataOrDistance = '', ?int $time = null, bool $active = true)
+    public function __construct(string|float $dataOrDistance = '', ?int $time = null, bool $active = true)
     {
         if ($time === null) {
-            parent::__construct($dataOrDistance);
+            parent::__construct((string) $dataOrDistance);
         } else {
             $this->Distance = (float) $dataOrDistance;
             $this->Time = $time;
@@ -70,7 +68,7 @@ class Split extends StringObject
             $this->Intensity = LapIntensity::getInstanceActive();
         }
 
-        $Duration = new Duration(substr(strrchr($string, self::SEPARATOR), 1));
+        $Duration = new Duration(substr((string) strrchr($string, self::SEPARATOR), 1));
 
         $this->Distance = (float) strstr($string, self::SEPARATOR, true);
         $this->Time = (int) $Duration->seconds();

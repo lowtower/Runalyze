@@ -22,6 +22,7 @@ use Runalyze\Bundle\CoreBundle\EventListener\UserLocaleListener;
 use Runalyze\Bundle\CoreBundle\EventListener\UserTimezoneListener;
 use Runalyze\Bundle\CoreBundle\EventListener\WorkerReadinessListener;
 use Runalyze\Bundle\CoreBundle\MessageHandler\BackupGenerationMessageHandler;
+use Runalyze\Bundle\CoreBundle\MessageHandler\GenerationMailHandler;
 use Runalyze\Bundle\CoreBundle\MessageHandler\PosterGenerationMessageHandler;
 use Runalyze\Bundle\CoreBundle\Repository\DatasetRepository;
 use Runalyze\Bundle\CoreBundle\Repository\HrvRepository;
@@ -35,10 +36,12 @@ use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationUpdater;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\GeneralSettingsRenderer;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\GeneralSettingsUpdater;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\SettingsSubmissionValidator;
+use Runalyze\Bundle\CoreBundle\Services\Import\ActivityBulkImporter;
 use Runalyze\Bundle\CoreBundle\Services\Import\ActivityCache;
 use Runalyze\Bundle\CoreBundle\Services\Import\ActivityContextAdapterFactory;
 use Runalyze\Bundle\CoreBundle\Services\Import\ActivityDataContainerFilter;
 use Runalyze\Bundle\CoreBundle\Services\Import\ActivityDataContainerToActivityContextConverter;
+use Runalyze\Bundle\CoreBundle\Services\Import\ActivityUploadDirectory;
 use Runalyze\Bundle\CoreBundle\Services\Import\ElevationCorrection;
 use Runalyze\Bundle\CoreBundle\Services\Import\FileImporter;
 use Runalyze\Bundle\CoreBundle\Services\Import\GeoTiffReader;
@@ -90,16 +93,19 @@ final class ServiceDiscoveryTest extends TestCase
             UserLocaleListener::class,
             UserTimezoneListener::class,
             BackupGenerationMessageHandler::class,
+            GenerationMailHandler::class,
             PosterGenerationMessageHandler::class,
             ConfigurationManager::class,
             ConfigurationUpdater::class,
             GeneralSettingsRenderer::class,
             GeneralSettingsUpdater::class,
             SettingsSubmissionValidator::class,
+            ActivityBulkImporter::class,
             ActivityCache::class,
             ActivityContextAdapterFactory::class,
             ActivityDataContainerFilter::class,
             ActivityDataContainerToActivityContextConverter::class,
+            ActivityUploadDirectory::class,
             ElevationCorrection::class,
             FileImporter::class,
             GeoTiffReader::class,

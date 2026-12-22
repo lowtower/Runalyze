@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Calculation;
 
+use DateTimeImmutable;
 use League\Geotools\Coordinate\Coordinate;
 use League\Geotools\Geohash\Geohash;
 use Runalyze\Model\Activity;
@@ -71,14 +72,14 @@ final class NightDetectorTest extends \PHPUnit\Framework\TestCase
     }
 
     /**
-     * @param array<int, array<int, float[]>>|array<int, string[]>|array<int, bool[]> $testData [['time string', [lat, lng], true|false], ...]
+     * @param list<array{string, array{float, float}, bool}> $testData [['time string', [lat, lng], true|false], ...]
      */
     protected function checkData(array $testData): void
     {
         foreach ($testData as $data) {
             $this->assertEquals(
                 $data[2],
-                new NightDetector(strtotime($data[0]), new Coordinate($data[1]))->isNight(),
+                new NightDetector(new DateTimeImmutable($data[0])->getTimestamp(), new Coordinate($data[1]))->isNight(),
                 'Tried to test ' . $data[0] . ' at ' . implode('/', $data[1])
             );
         }

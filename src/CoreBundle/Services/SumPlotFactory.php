@@ -62,6 +62,23 @@ final readonly class SumPlotFactory
             ];
         }
 
+        $markings = [];
+        $annotations = [];
+
+        foreach ($data['lines'] as $line) {
+            $markings[] = [
+                'axis' => 'y',
+                'from' => $line['value'],
+                'color' => '#999',
+            ];
+            $annotations[] = [
+                'x' => $line['index'],
+                'y' => $line['value'],
+                'text' => html_entity_decode($line['label'], ENT_QUOTES | ENT_HTML5, 'UTF-8'),
+                'offsetY' => -10,
+            ];
+        }
+
         $series = [];
         $names = [];
         $totals = [];
@@ -84,30 +101,14 @@ final readonly class SumPlotFactory
                 'name' => $name,
                 'type' => 'bar',
                 'stack' => 'activity-totals',
+                ...($series === [] ? [
+                    'markings' => $markings,
+                    'annotations' => $annotations,
+                ] : []),
             ];
         }
 
-        $markings = [];
-        $annotations = [];
-        $maximum = max([10.0, ...array_values($totals)]);
-
-        foreach ($data['lines'] as $line) {
-            $maximum = max($maximum, $line['value']);
-            $markings[] = [
-                'axis' => 'y',
-                'from' => $line['value'],
-                'color' => '#999',
-            ];
-            $annotations[] = [
-                'x' => $line['index'],
-                'y' => $line['value'],
-                'text' => html_entity_decode($line['label'], ENT_QUOTES | ENT_HTML5, 'UTF-8'),
-                'offsetY' => -10,
-            ];
-        }
-
-        $series[0]['markings'] = $markings;
-        $series[0]['annotations'] = $annotations;
+        $maximum = max([10.0, ...array_values($totals), ...array_column($data['lines'], 'value')]);
         $chart = new ChartDefinition(
             $data['id'],
             800,

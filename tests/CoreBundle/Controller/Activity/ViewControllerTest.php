@@ -356,7 +356,9 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
             $this->assertCount($isPublic ? 1 : 0, $page->filter('.panel-menu a[href="' . $sharedUrl . '"]'));
             $twitter = $page->filter('.panel-menu a[href^="https://twitter.com/intent/tweet?"]');
             parse_str((string) parse_url((string) $twitter->attr('href'), PHP_URL_QUERY), $tweet);
-            $this->assertStringContainsString('Tempo & hills', (string) $tweet['text']);
+            $tweetText = $tweet['text'] ?? null;
+            $this->assertIsString($tweetText);
+            $this->assertStringContainsString('Tempo & hills', $tweetText);
 
             $facebook = $page->filter('.panel-menu a[href^="https://www.facebook.com/dialog/feed?"]');
             $googlePlus = $page->filter('.panel-menu a[href^="https://plus.google.com/share?"]');
@@ -463,6 +465,13 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
             $this->assertStatusCode(403, $this->Client);
             $this->Client->request('POST', $url, [
                 '_token' => 'invalid',
+            ]);
+            $this->assertStatusCode(403, $this->Client);
+            $token = $action === 'delete' ? $deleteToken : $privacyToken;
+            $this->Client->request('POST', $url . '?_token=' . rawurlencode($token));
+            $this->assertStatusCode(403, $this->Client);
+            $this->Client->jsonRequest('POST', $url, [
+                '_token' => $token,
             ]);
             $this->assertStatusCode(403, $this->Client);
             $this->Client->request('POST', $url, [

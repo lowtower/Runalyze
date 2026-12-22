@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Runalyze\Bundle\CoreBundle\Services;
 
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Category\Privacy;
@@ -28,7 +30,9 @@ class PrivacyGuard
 
     public function isMapVisible(Training $activity, ?Raceresult $raceresult = null): bool
     {
-        if ($this->knowsUser() && $this->getUser()->getId() == $activity->getAccount()->getId()) {
+        $user = $this->getUser();
+
+        if ($user instanceof Account && $user->getId() === $activity->getAccount()->getId()) {
             return true;
         }
 

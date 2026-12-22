@@ -6,5 +6,5 @@ namespace Runalyze\Parser\Activity\Common;
 
 interface PauseDetectionCapableParserInterface
 {
-    public function activatePauseDetection(bool $flag = true);
+    public function activatePauseDetection(bool $flag = true): void;
 }

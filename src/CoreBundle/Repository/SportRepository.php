@@ -150,11 +150,15 @@ class SportRepository extends ServiceEntityRepository
         return $allTypes;
     }
 
+    public function getSportStatisticsSince(?int $timestamp, Account $account): SportStatistics
+    {
+        return new SportStatistics(new LocalTime($timestamp)->toServerTime(), $this->findSportTotalsSince($timestamp, $account));
+    }
+
     /**
-     * @param bool $raw if enabled, raw array data is returned
-     * @return SportStatistics|list<array{0: Sport, num: int|numeric-string, count_distance: int|numeric-string|null, distance: float|int|numeric-string|null, time_in_s: float|int|numeric-string|null}>
+     * @return list<array{0: Sport, num: int|numeric-string, count_distance: int|numeric-string|null, distance: float|int|numeric-string|null, time_in_s: float|int|numeric-string|null}>
      */
-    public function getSportStatisticsSince(?int $timestamp, Account $account, bool $raw = false): SportStatistics|array
+    public function findSportTotalsSince(?int $timestamp, Account $account): array
     {
         $queryBuilder = $this->getEntityManager()->createQueryBuilder()
             ->select('s')
@@ -171,16 +175,11 @@ class SportRepository extends ServiceEntityRepository
             ->addOrderBy('time_in_s', \SortDirection::Descending);
 
         if ($timestamp !== null) {
-            $queryBuilder->andWhere('t.time > :startTime');
+            $queryBuilder->andWhere('t.time >= :startTime');
             $queryBuilder->setParameter(':startTime', $timestamp);
         }
 
-        if ($raw) {
-            return $queryBuilder->getQuery()
-                ->getResult();
-        }
-
-        return new SportStatistics(new LocalTime($timestamp)->toServerTime(), $queryBuilder->getQuery()->getResult());
+        return $queryBuilder->getQuery()->getResult();
     }
 
     public function save(Sport $sport): void
@@ -189,8 +188,15 @@ class SportRepository extends ServiceEntityRepository
         $this->getEntityManager()->flush();
     }
 
+    /**
+     * The activity types of the sport are removed as well, since they cannot exist without it.
+     */
     public function remove(Sport $sport): void
     {
+        foreach ($sport->getTypes() as $type) {
+            $this->getEntityManager()->remove($type);
+        }
+
         $this->getEntityManager()->remove($sport);
         $this->getEntityManager()->flush();
     }

@@ -1,65 +1,36 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Runalyze\Bundle\CoreBundle\Command;
 
-use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityContext;
+use FilesystemIterator;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityImportStatus;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
-use Runalyze\Bundle\CoreBundle\Entity\Equipment;
-use Runalyze\Bundle\CoreBundle\Entity\EquipmentType;
-use Runalyze\Bundle\CoreBundle\Entity\Training;
-use Runalyze\Bundle\CoreBundle\Entity\User;
 use Runalyze\Bundle\CoreBundle\Repository\AccountRepository;
-use Runalyze\Bundle\CoreBundle\Repository\ConfRepository;
-use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
-use Runalyze\Bundle\CoreBundle\Repository\UserRepository;
-use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
-use Runalyze\Bundle\CoreBundle\Services\Import\ActivityContextAdapterFactory;
-use Runalyze\Bundle\CoreBundle\Services\Import\ActivityDataContainerFilter;
-use Runalyze\Bundle\CoreBundle\Services\Import\ActivityDataContainerToActivityContextConverter;
-use Runalyze\Bundle\CoreBundle\Services\Import\FileImporter;
-use Runalyze\Bundle\CoreBundle\Services\Import\FileImportResult;
-use Runalyze\Parser\Activity\Common\Data\ActivityDataContainer;
+use Runalyze\Bundle\CoreBundle\Services\Import\ActivityBulkImporter;
+use SplFileInfo;
+use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
-use Symfony\Component\Console\Output\BufferedOutput;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 
-#[\Symfony\Component\Console\Attribute\AsCommand(name: 'runalyze:activity:bulk-import', description: 'Bulk import of activity files')]
+#[AsCommand(name: 'runalyze:activity:bulk-import', description: 'Bulk import of activity files')]
 class ActivityBulkImportCommand extends Command
 {
-    // move files after import to "this"-folder
-    private ?string $moveFolder = null;
-
-    /**
-     * @var array<string, string> File names mapped to error messages.
-     */
-    protected array $FailedImports = [];
-
-    /**
-     * @var array<int|string, list<Equipment>> Equipment grouped by sport ID.
-     */
-    private array $sportEquipment = [];
-
     public function __construct(
         #[Autowire(param: 'app.data_directory')]
         private readonly string $dataDirectory,
         private readonly AccountRepository $accountRepository,
-        private readonly TrainingRepository $trainingRepository,
-        private readonly ConfRepository $confRepository,
-        private readonly UserRepository $userRepository,
         private readonly TokenStorageInterface $tokenStorage,
         private readonly Filesystem $filesystem,
-        private readonly FileImporter $fileImporter,
-        private readonly ActivityDataContainerFilter $activityDataContainerFilter,
-        private readonly ActivityDataContainerToActivityContextConverter $activityDataContainerConverter,
-        private readonly ActivityContextAdapterFactory $activityContextAdapterFactory,
-        private readonly ConfigurationManager $configurationManager
+        private readonly ActivityBulkImporter $importer
     ) {
         parent::__construct();
     }
@@ -69,31 +40,8 @@ class ActivityBulkImportCommand extends Command
         $this
             ->addArgument('username', InputArgument::REQUIRED, 'username')
             ->addArgument('path', InputArgument::REQUIRED, 'Path to files')
-            // #TSC: new optional to set the sports profile if the imported file has no sport (f.e. GPX files) -> usage "--sport=mountaineering"
             ->addOption('sport', null, InputOption::VALUE_OPTIONAL, 'Override sport profile')
-            // #TSC: new optional to move files to other folder under the path-argument -> usage "--move=foldername"
             ->addOption('move', null, InputOption::VALUE_OPTIONAL, 'Move imported files to specified folder');
-    }
-
-    protected function getTrainingRepository(): TrainingRepository
-    {
-        return $this->trainingRepository;
-    }
-
-    /**
-     * DIAGNOSTIC ONLY: reads the private BufferedOutput::$buffer via reflection, WITHOUT
-     * draining it (unlike ::fetch(), which would clear the buffer and thus falsify the
-     * result the controller reads afterwards). To be removed once the root cause is found.
-     */
-    private function debugPeekBufferedOutput(OutputInterface $output): string
-    {
-        if (! $output instanceof BufferedOutput) {
-            return 'n/a (not a BufferedOutput, class=' . $output::class . ')';
-        }
-
-        $reflectionProperty = new \ReflectionProperty(BufferedOutput::class, 'buffer');
-
-        return $reflectionProperty->getValue($output);
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int
@@ -103,234 +51,72 @@ class ActivityBulkImportCommand extends Command
         if (! $user instanceof Account) {
             $output->writeln('<fg=red>Unknown User</>');
 
-            return \Symfony\Component\Console\Command\Command::FAILURE;
+            return Command::FAILURE;
         }
 
-        # TSC create equipment array for automatic mapping
-        $this->createEquiqmentArray($user, $output);
-
-        $token = new UsernamePasswordToken($user, 'main', $user->getRoles());
-        $this->tokenStorage->setToken($token);
-
         $path = $input->getArgument('path');
-
-        // #TSC - new arguments/options
         $sport = $input->getOption('sport');
-        $this->moveFolder = $input->getOption('move');
+        $moveFolder = $input->getOption('move');
 
         if (! empty($sport)) {
             $output->writeln('<info>using sport=' . $sport . '</info>');
         }
 
-        if (! empty($this->moveFolder)) {
-            $output->writeln('<info>move imported files to ' . $this->moveFolder . '</info>');
+        if (! empty($moveFolder)) {
+            $output->writeln('<info>move imported files to ' . $moveFolder . '</info>');
         }
 
-        $it = new \FilesystemIterator($path);
+        $stagingDirectory = $this->dataDirectory . '/import/bulk-' . bin2hex(random_bytes(16));
+        $this->filesystem->mkdir($stagingDirectory, 0700);
+        $previousToken = $this->tokenStorage->getToken();
 
-        $files = [];
-
-        foreach ($it as $fileinfo) {
-            $file = $fileinfo->getFilename();
-
-            if (! is_file($path . '/' . $file)) {
-                continue;
-            }
-
-            // TSC: do not use "'bulk-import'.uniqid()" for bulk uploads, because the filename is set in the activity title
-            // $filename = 'bulk-import'.uniqid().$file;
-            $filename = $file;
-            $this->filesystem->copy($path . '/' . $file, $this->dataDirectory . '/import/' . $filename);
-            $files[] = $this->dataDirectory . '/import/' . $filename;
+        try {
+            $this->tokenStorage->setToken(new UsernamePasswordToken($user, 'main', $user->getRoles()));
+            $files = $this->stageFiles($path, $stagingDirectory);
+            $report = $this->importer->import($user, $files, $sport, $output->writeln(...));
+        } finally {
+            $this->tokenStorage->setToken($previousToken);
+            $this->filesystem->remove($stagingDirectory);
         }
 
-        asort($files);
-
-        $importResult = $this->fileImporter->importFiles($files);
-        $importResult->completeAndFilterResults($this->activityDataContainerFilter);
-
-        $defaultLocation = $this->configurationManager
-            ->getList()
-            ->getActivityForm()
-            ->getDefaultLocationForWeatherForecast();
-
-        $maxZoneHR = new MaxZoneHR($user, $this->confRepository);
-
-        /** @var FileImportResult $result */
-        foreach ($importResult as $result) {
-            foreach ($result->getContainer() as $container) {
-                // #TSC override the sportname to set the sport profile
-                if (! empty($sport)) {
-                    $container->Metadata->setSportName($sport);
+        if (! empty($moveFolder)) {
+            foreach ($files as $file) {
+                if ($report->statusFor($file) === ActivityImportStatus::Failed) {
+                    continue;
                 }
 
-                $activity = $this->containerToActivity($container, $user);
-
-                // #TSC set the equipments for this training
-                $this->setEquipmentIfPossible($activity, $output);
-
-                $context = new ActivityContext($activity, Route: $activity->getRoute());
-                $contextAdapter = $this->activityContextAdapterFactory->getAdapterFor($context);
-                $output->writeln('<info>' . $result->getOriginalFileName() . '</info>');
-
-                if ($contextAdapter->isPossibleDuplicate()) {
-                    $output->writeln('<fg=yellow> ... is a duplicate</>');
-
-                    $this->moveFile($path, $result->getOriginalFileName(), $output);
-                    break;
+                $moveTo = $path . '/' . $moveFolder . '/' . basename($file);
+                if (! is_dir(dirname($moveTo)) || ! rename($path . '/' . basename($file), $moveTo)) {
+                    $output->writeln('<fg=red>Cant move to ' . $moveTo . '</>');
                 }
-
-                $contextAdapter->guessWeatherConditions($defaultLocation, $user);
-                $contextAdapter->guessRouteDetails();
-                $this->getTrainingRepository()
-                    ->save($activity);
-                $output->writeln('<fg=green> ... successfully imported</>');
-                $this->moveFile($path, $result->getOriginalFileName(), $output);
-
-                // collect the max pulse from the ZoneTarget in case of main-sports
-                $maxZoneHR->collect($activity, $container);
-            }
-        }
-
-        if ($maxZoneHR->isCollected()) {
-            $this->checkStoreMaxZoneHR($user, $output, $maxZoneHR);
-        }
-
-        if ($this->FailedImports !== []) {
-            $output->writeln('');
-            $output->writeln('<fg=red>Failed imports:</>');
-
-            foreach ($this->FailedImports as $fileName => $message) {
-                $output->writeln('<fg=red> - ' . $fileName . ': ' . $message . '</>');
             }
         }
 
         $output->writeln('');
         $output->writeln('Done.');
 
-        $this->debugPeekBufferedOutput($output);
-
-        return \Symfony\Component\Console\Command\Command::SUCCESS;
+        return Command::SUCCESS;
     }
 
     /**
-     * TSC: move the imported file to a specified folder under path-argument.
+     * @return list<string>
      */
-    private function moveFile(string $path, string $importedFilename, OutputInterface $output): void
+    private function stageFiles(string $path, string $stagingDirectory): array
     {
-        if (! empty($this->moveFolder)) {
-            $path_parts = pathinfo($importedFilename);
-            $source = $path . '/' . $path_parts['basename'];
-            $moveTo = $path . '/' . $this->moveFolder . '/' . $path_parts['basename'];
+        $files = [];
 
-            if (! rename($source, $moveTo)) {
-                $output->writeln('<fg=red>Cant move to ' . $moveTo . '</>');
+        foreach (new FilesystemIterator($path) as $file) {
+            if (! $file instanceof SplFileInfo || ! $file->isFile()) {
+                continue;
             }
-        }
-    }
 
-    protected function containerToActivity(ActivityDataContainer $container, Account $account): Training
-    {
-        return $this->activityDataContainerConverter->getActivityFor($container, $account);
-    }
-
-    /**
-     * #TSC
-     * Creates a two-array where first IDX=sportsId and second IDX=the_equipment.
-     * this is only build for "single-choice" equipments of the account.
-     * if there are more sports assigned, every sport/equipment combination is stored in the array.
-     */
-    private function createEquiqmentArray(Account $account, OutputInterface $output): void
-    {
-        $accountEquipment = $account->getEquipment();
-
-        // build a array where first index is the sports-id
-        $this->sportEquipment = [];
-        $output->writeln('Use account equipments for automatic-equipment-mapping of ' . $account->getUsername() . ':');
-        foreach ($accountEquipment as $eqp) {
-            if ($eqp->getType()->getInput() == EquipmentType::CHOICE_SINGLE) {
-                // use only the sports from the equipment (for the bulk import)
-                foreach ($eqp->getSport() as $sport) {
-                    $idx = $sport->getId();
-                    $this->sportEquipment[$idx][] = $eqp;
-
-                    $output->writeln('- ' . $eqp->getType()->getName() . ':' . $eqp->getName() . ' -> sport=' . $idx . '/' . $sport->getName());
-                }
-            }
-        }
-    }
-
-    /**
-     * #TSC
-     * automatic mapping of preloaded/preselected equipments (in method createEquiqmentArray) to the imported activity.
-     * this means, that the equipments stored in the sportEquipment array are searched for relevant equipment that
-     * fits to the activity date. if there more than one equipment found within ONE type/category, the mapping is ignored.
-     */
-    private function setEquipmentIfPossible(Training $activity, OutputInterface $output): void
-    {
-        $actDate = $activity->getDateTime();
-        $sportId = $activity->getSport()
-            ->getId();
-
-        // use equipmentId as key
-        $equipments = [];
-
-        // use typeId(categoryId) as key
-        $typeUnique = [];
-
-        // are there equipments for this (activity) sport?
-        if (isset($this->sportEquipment[$sportId])) {
-            // got to all equipments for this sport
-            // its possible that several equipments exists with different time-ranges
-            foreach ($this->sportEquipment[$sportId] as $eqp) {
-                $endDate = $eqp->getDateEnd()?->setTime(23, 59, 59);
-
-                if (($eqp->getDateStart() === null || $eqp->getDateStart() < $actDate) && ($endDate === null || $actDate <= $endDate)) {
-                    // the date fits
-                    $equipments[$eqp->getId()] = $eqp;
-
-                    // store if this type already selected (to avoid multiple mappings of the same category)
-                    if (! array_key_exists((string) $eqp->getType()->getId(), $typeUnique)) {
-                        $typeUnique[$eqp->getType()->getId()] = true;
-                    } else {
-                        $typeUnique[$eqp->getType()->getId()] = false;
-                    }
-                }
-            }
+            $target = $stagingDirectory . '/' . $file->getFilename();
+            $this->filesystem->copy($file->getPathname(), $target);
+            $files[] = $target;
         }
 
-        foreach ($equipments as $v) {
-            // add every equipment, if it not "unique"
-            if ($typeUnique[$v->getType()->getId()]) {
-                $activity->addEquipment($v);
-            } else {
-                $output->writeln('<fg=yellow>more than one active equipment found for activity-date=' . $actDate->format('Y-m-d H:i')
-                    . ': category=' . $v->getType()->getName() . ' and equipment=' . $v->getId() . '/' . $v->getName()
-                    . '; mapping canceled for this category!</>');
-            }
-        }
-    }
+        sort($files);
 
-    /**
-     * #TSC
-     * Check if the reported max pulse differs from the current one. If yes, create new "User" entity.
-     */
-    private function checkStoreMaxZoneHR(Account $account, OutputInterface $output, MaxZoneHR $maxZoneHR): void
-    {
-        $timestamp = $maxZoneHR->Time;
-        if ($timestamp === null) {
-            return;
-        }
-
-        $oldUser = $this->userRepository->getLatestEntryFor($account);
-
-        if ($oldUser instanceof User && $maxZoneHR->MaxHR != $oldUser->getPulseMax()) {
-            $newUser = $oldUser->copyForNewEntry($timestamp);
-            $newUser->setPulseMax($maxZoneHR->MaxHR);
-            $newUser->setNotes('New max pulse is set while importing main-sports activity.');
-            $this->userRepository->save($newUser, $account);
-
-            $output->writeln('<fg=yellow>Max heart-rate of user is changed from ' . $oldUser->getPulseMax() . ' to ' . $maxZoneHR->MaxHR . '</>');
-        }
+        return $files;
     }
 }

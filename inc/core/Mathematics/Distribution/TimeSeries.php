@@ -10,8 +10,8 @@ namespace Runalyze\Mathematics\Distribution;
 class TimeSeries extends EmpiricalDistribution
 {
     /**
-     * @param array $data array of data points
-     * @param array $time continuous time points
+     * @param array<int, float|int|numeric-string|null> $data array of data points
+     * @param array<int, float|int|numeric-string|null> $time continuous time points
      *
      * @throws \InvalidArgumentException
      */
@@ -25,7 +25,7 @@ class TimeSeries extends EmpiricalDistribution
             throw new \InvalidArgumentException('Time array must be at least as large as data array.');
         }
 
-        $histogram = [];
+        $this->Histogram = [];
         $lastTime = 0;
 
         foreach ($data as $i => $val) {
@@ -35,15 +35,12 @@ class TimeSeries extends EmpiricalDistribution
                 );
             }
 
-            if (! isset($histogram[$val])) {
-                $histogram[$val] = (int) ($time[$i] - $lastTime);
-            } else {
-                $histogram[$val] += (int) ($time[$i] - $lastTime);
+            if ($val !== null) {
+                $key = (string) $val;
+                $this->Histogram[$key] = ($this->Histogram[$key] ?? 0) + (int) ($time[$i] - $lastTime);
             }
 
             $lastTime = $time[$i];
         }
-
-        parent::__construct($histogram, true);
     }
 }

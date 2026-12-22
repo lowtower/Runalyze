@@ -6,7 +6,6 @@ use HTML;
 use Icon;
 use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
 use Runalyze\Dataset\Keys;
-use Runalyze\Dataset\Keys\AbstractKey;
 use Runalyze\Model\Sport;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -33,7 +32,7 @@ class DatasetTable
     protected float $LastDistance = 0.0;
 
     /**
-     * @var array<int, AbstractKey>
+     * @var array<int, AbstractDatasetColumn>
      */
     private array $keys = [];
 
@@ -59,9 +58,9 @@ class DatasetTable
     }
 
     /**
-     * @param string|bool $icon optional icon instead of text
+     * @param string $icon optional icon instead of text
      */
-    public function codeForColumnLabels($icon = false): string
+    public function codeForColumnLabels(string $icon = ''): string
     {
         $Code = '';
         foreach ($this->ActiveKeys as $keyid) {
@@ -86,7 +85,7 @@ class DatasetTable
         if ($this->AutomaticDistanceComparison) {
             $context->setData(Keys\Distance::KEY_DISTANCE_COMPARISON, $this->LastDistance);
             $this->LastDistance = $context->activity()
-                ->distance();
+                ->distance() ?? 0.0;
         }
 
         foreach ($this->ActiveKeys as $keyid) {

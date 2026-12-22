@@ -6,6 +6,7 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Command;
 
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Command\InstallCommand;
+use Runalyze\Bundle\CoreBundle\Tests\Environment\QuietShellVerbosityTrait;
 use RuntimeException;
 use Symfony\Component\Console\Application;
 use Symfony\Component\Console\Command\Command;
@@ -16,29 +17,13 @@ use Throwable;
 
 final class InstallCommandTest extends TestCase
 {
-    private InvocationRecorder $recorder;
+    use QuietShellVerbosityTrait;
 
-    private string|false $previousShellVerbosity = false;
+    private InvocationRecorder $recorder;
 
     protected function setUp(): void
     {
         $this->recorder = new InvocationRecorder();
-    }
-
-    protected function tearDown(): void
-    {
-        if ($this->previousShellVerbosity !== false) {
-            putenv('SHELL_VERBOSITY=' . $this->previousShellVerbosity);
-            $this->previousShellVerbosity = false;
-        }
-
-        parent::tearDown();
-    }
-
-    private function poisonShellVerbosityAsQuiet(): void
-    {
-        $this->previousShellVerbosity = getenv('SHELL_VERBOSITY');
-        putenv('SHELL_VERBOSITY=-1');
     }
 
     /**
@@ -68,6 +53,14 @@ final class InstallCommandTest extends TestCase
         $definition = $command->getDefinition();
         $this->assertTrue($definition->hasOption('skip'));
         $this->assertSame([''], $definition->getOption('skip')->getDefault());
+    }
+
+    public function testExecuteRequiresAnApplication(): void
+    {
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessageIsOrContains('The command requires a console application.');
+
+        new CommandTester(new InstallCommand())->execute([]);
     }
 
     public function testExecuteRunsAllThreeStepsInOrderAndSucceeds(): void

@@ -8,7 +8,6 @@
 namespace Runalyze\Model\Trackdata;
 
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
-use Runalyze\Model\Loopable;
 
 /**
  * Loop through trackdata object
@@ -18,10 +17,7 @@ use Runalyze\Model\Loopable;
  */
 class Loop extends \Runalyze\Model\Loop
 {
-    #[\Override]
-    protected ?Loopable $Object = null;
-
-    public function __construct(?Entity $object)
+    public function __construct(Entity $object)
     {
         parent::__construct($object);
     }

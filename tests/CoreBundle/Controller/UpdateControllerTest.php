@@ -5,11 +5,14 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Tests\Controller;
 
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
+use Runalyze\Bundle\CoreBundle\Tests\Environment\QuietShellVerbosityTrait;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
 #[\PHPUnit\Framework\Attributes\Group('requiresClient')]
 final class UpdateControllerTest extends AbstractFixturesAwareWebTestCase
 {
+    use QuietShellVerbosityTrait;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -17,11 +20,6 @@ final class UpdateControllerTest extends AbstractFixturesAwareWebTestCase
         if (self::getContainer()->getParameter('app.update_disabled') !== 'no') {
             self::markTestSkipped('The /update routes are disabled (app.update_disabled != "no") in this environment.');
         }
-    }
-
-    private function poisonShellVerbosityAsQuiet(): void
-    {
-        putenv('SHELL_VERBOSITY=-1');
     }
 
     public function testUpdateActionIsReachableWithoutBeingLoggedIn(): void

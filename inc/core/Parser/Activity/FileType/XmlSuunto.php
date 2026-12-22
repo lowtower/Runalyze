@@ -7,6 +7,7 @@ use Runalyze\Parser\Activity\Common\AbstractSingleParser;
 use Runalyze\Parser\Activity\Common\Data\Round\Round;
 use Runalyze\Parser\Activity\Common\StrtotimeWithLocalTimezoneOffsetTrait;
 use Runalyze\Parser\Common\FileContentAwareParserInterface;
+use Runalyze\Parser\Common\NumericStringConverter;
 use Runalyze\Parser\Common\XmlParserTrait;
 use SimpleXMLElement;
 
@@ -116,7 +117,7 @@ class XmlSuunto extends AbstractSingleParser implements FileContentAwareParserIn
         $this->parseSamples();
     }
 
-    protected function checkThatXmlIsValid()
+    protected function checkThatXmlIsValid(): void
     {
         if (
             (! property_exists($this->Xml, 'header') && ! property_exists($this->Xml, 'Header'))
@@ -126,12 +127,12 @@ class XmlSuunto extends AbstractSingleParser implements FileContentAwareParserIn
         }
     }
 
-    protected function setHeader()
+    protected function setHeader(): void
     {
         $this->Header = $this->Xml->header;
     }
 
-    protected function readRRIntervals()
+    protected function readRRIntervals(): void
     {
         $this->Container->RRIntervals = $this->getRRIntervals();
 
@@ -141,16 +142,22 @@ class XmlSuunto extends AbstractSingleParser implements FileContentAwareParserIn
         }
     }
 
+    /**
+     * @return list<float|int> [ms]
+     */
     protected function getRRIntervals(): array
     {
         if (property_exists($this->Xml, 'R-R') && ! empty($this->Xml->{'R-R'}->Data)) {
-            return explode(' ', (string) $this->Xml->{'R-R'}->Data);
+            return array_values(array_filter(
+                NumericStringConverter::toNumbers(explode(' ', (string) $this->Xml->{'R-R'}->Data)),
+                static fn (float|int|null $interval): bool => $interval !== null
+            ));
         }
 
         return [];
     }
 
-    protected function parseGeneralValues()
+    protected function parseGeneralValues(): void
     {
         $this->Container->Metadata->setCreator($this->getDeviceName(), 'Suunto');
         $this->Container->Metadata->setTimestampAndTimezoneOffsetWithUtcFixFrom((string) $this->Header->DateTime);
@@ -169,7 +176,7 @@ class XmlSuunto extends AbstractSingleParser implements FileContentAwareParserIn
         return '';
     }
 
-    protected function parseOptionalValues()
+    protected function parseOptionalValues(): void
     {
         if (! empty($this->Header->Duration)) {
             $this->Container->ActivityData->Duration = (int) $this->Header->Duration;
@@ -192,7 +199,7 @@ class XmlSuunto extends AbstractSingleParser implements FileContentAwareParserIn
         }
     }
 
-    protected function parseSamples()
+    protected function parseSamples(): void
     {
         if (! empty($this->Xml->Samples)) {
             $this->parseSamplesFrom($this->Xml->Samples->Sample);
@@ -200,21 +207,28 @@ class XmlSuunto extends AbstractSingleParser implements FileContentAwareParserIn
             $this->parseSamplesFrom($this->Xml->samples->sample);
         }
 
-        if (min($this->Container->ContinuousData->Altitude) > 0) {
+        $altitudes = $this->Container->ContinuousData->Altitude;
+
+        if ($altitudes !== [] && min($altitudes) > 0) {
             $this->Container->ContinuousData->IsAltitudeDataBarometric = true;
         }
     }
 
-    protected function parseSamplesFrom(SimpleXMLElement $samples)
+    protected function parseSamplesFrom(SimpleXMLElement $samples): void
     {
+        $lastSample = null;
+
         foreach ($samples as $sample) {
             $this->parseSample($sample);
+            $lastSample = $sample;
         }
 
-        $this->readElapsedTimeFrom($samples[$samples->count() - 1]);
+        if ($lastSample instanceof SimpleXMLElement) {
+            $this->readElapsedTimeFrom($lastSample);
+        }
     }
 
-    protected function readElapsedTimeFrom(SimpleXMLElement $sample)
+    protected function readElapsedTimeFrom(SimpleXMLElement $sample): void
     {
         if (! empty($sample->UTC)) {
             $lastTimestamp = $this->strtotime((string) $sample->UTC);
@@ -225,7 +239,7 @@ class XmlSuunto extends AbstractSingleParser implements FileContentAwareParserIn
         }
     }
 
-    protected function parseSample(SimpleXMLElement $sample)
+    protected function parseSample(SimpleXMLElement $sample): void
     {
         $this->addRoundIfAvailableFrom($sample);
         $this->readCurrentLocationFrom($sample);
@@ -235,7 +249,7 @@ class XmlSuunto extends AbstractSingleParser implements FileContentAwareParserIn
         }
     }
 
-    protected function addRoundIfAvailableFrom(SimpleXMLElement $sample)
+    protected function addRoundIfAvailableFrom(SimpleXMLElement $sample): void
     {
         if (! empty($sample->Events)) {
             if (! empty($sample->Events->Lap) && ! empty($sample->Events->Lap->Distance) && ! empty($sample->Events->Lap->Duration)) {
@@ -249,7 +263,7 @@ class XmlSuunto extends AbstractSingleParser implements FileContentAwareParserIn
         }
     }
 
-    protected function readCurrentLocationFrom(SimpleXMLElement $sample)
+    protected function readCurrentLocationFrom(SimpleXMLElement $sample): void
     {
         if (! empty($sample->Latitude) && ! empty($sample->Longitude)) {
             $this->CurrentLatitude = round((float) $sample->Latitude * 180 / M_PI, 7);
@@ -257,7 +271,7 @@ class XmlSuunto extends AbstractSingleParser implements FileContentAwareParserIn
         }
     }
 
-    protected function parsePeriodicSample(SimpleXMLElement $sample)
+    protected function parsePeriodicSample(SimpleXMLElement $sample): void
     {
         if (
             (! empty($sample->Distance) && (int) $sample->Distance <= $this->CurrentDistance)
@@ -278,7 +292,7 @@ class XmlSuunto extends AbstractSingleParser implements FileContentAwareParserIn
         $this->setContinuousDataFrom($sample);
     }
 
-    protected function setContinuousDataFrom(SimpleXMLElement $sample)
+    protected function setContinuousDataFrom(SimpleXMLElement $sample): void
     {
         if (! empty($sample->HR)) {
             $hr = round(60 * (float) $sample->HR);
@@ -293,7 +307,7 @@ class XmlSuunto extends AbstractSingleParser implements FileContentAwareParserIn
                 $hr = null;
             }
         } else {
-            $hr = $this->getCurrentValueOf($this->Container->ContinuousData->HeartRate);
+            $hr = array_last($this->Container->ContinuousData->HeartRate);
         }
 
         $this->Container->ContinuousData->Time[] = $this->CurrentTime;
@@ -301,20 +315,8 @@ class XmlSuunto extends AbstractSingleParser implements FileContentAwareParserIn
         $this->Container->ContinuousData->Latitude[] = $this->CurrentLatitude;
         $this->Container->ContinuousData->Longitude[] = $this->CurrentLongitude;
         $this->Container->ContinuousData->HeartRate[] = $hr;
-        $this->Container->ContinuousData->Altitude[] = ! empty($sample->Altitude) ? (int) $sample->Altitude : $this->getCurrentValueOf($this->Container->ContinuousData->Altitude);
-        $this->Container->ContinuousData->Temperature[] = ! empty($sample->Temperature) ? round((float) $sample->Temperature - 273.15) : $this->getCurrentValueOf($this->Container->ContinuousData->Temperature);
-        $this->Container->ContinuousData->Cadence[] = ! empty($sample->Cadence) ? (float) $sample->Cadence * 60 : $this->getCurrentValueOf($this->Container->ContinuousData->Cadence);
-    }
-
-    /**
-     * @return mixed|null
-     */
-    protected function getCurrentValueOf(array $data)
-    {
-        if ($data !== []) {
-            return end($data);
-        }
-
-        return null;
+        $this->Container->ContinuousData->Altitude[] = ! empty($sample->Altitude) ? (int) $sample->Altitude : array_last($this->Container->ContinuousData->Altitude);
+        $this->Container->ContinuousData->Temperature[] = ! empty($sample->Temperature) ? round((float) $sample->Temperature - 273.15) : array_last($this->Container->ContinuousData->Temperature);
+        $this->Container->ContinuousData->Cadence[] = ! empty($sample->Cadence) ? (float) $sample->Cadence * 60 : array_last($this->Container->ContinuousData->Cadence);
     }
 }

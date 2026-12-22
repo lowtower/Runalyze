@@ -8,7 +8,9 @@ use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 use Exception;
+use LogicException;
 use Runalyze\Bundle\CoreBundle\Entity\Common\IdentifiableEntityInterface;
+use Runalyze\Bundle\CoreBundle\Entity\Common\RequiredIdTrait;
 use Runalyze\Bundle\CoreBundle\Repository\AccountRepository;
 use Runalyze\Bundle\CoreBundle\Validator\Constraints as RunalyzeAssert;
 use Runalyze\Model\Account\UserRole;
@@ -28,6 +30,8 @@ use Symfony\Component\Validator\Constraints as Assert;
 #[UniqueEntity('username', message: 'This username is already in use')]
 class Account implements UserInterface, LegacyPasswordAuthenticatedUserInterface, EquatableInterface, IdentifiableEntityInterface
 {
+    use RequiredIdTrait;
+
     #[Assert\Length(min: 8, minMessage: 'Your password must be at least {{ limit }} characters long')]
     private ?string $plainPassword = null;
 
@@ -215,8 +219,15 @@ class Account implements UserInterface, LegacyPasswordAuthenticatedUserInterface
         return $this->username;
     }
 
+    /**
+     * @throws LogicException if the account has no username
+     */
     public function getUserIdentifier(): string
     {
+        if ($this->username === '') {
+            throw new LogicException('An account without username cannot be identified.');
+        }
+
         return $this->username;
     }
 
@@ -288,14 +299,14 @@ class Account implements UserInterface, LegacyPasswordAuthenticatedUserInterface
     /**
      * @see Gender
      */
-    public function getGender(): ?int
+    public function getGender(): int
     {
-        return $this->gender;
+        return $this->gender ?? Gender::NONE;
     }
 
     public function knowsGender(): bool
     {
-        return $this->gender !== Gender::NONE;
+        return $this->getGender() !== Gender::NONE;
     }
 
     public function isMale(): bool
@@ -323,14 +334,6 @@ class Account implements UserInterface, LegacyPasswordAuthenticatedUserInterface
     public function knowsBirthYear(): bool
     {
         return $this->birthyear !== null;
-    }
-
-    /**
-     * @return ?int [years]
-     */
-    public function getAge(): ?int
-    {
-        return $this->knowsBirthYear() ? (int) date('Y') - $this->birthyear : null;
     }
 
     public function setPassword(string $password): self
@@ -379,6 +382,7 @@ class Account implements UserInterface, LegacyPasswordAuthenticatedUserInterface
 
     /**
      * @return string hash of length 2*$bytes
+     * @param int<1, max> $bytes
      *
      * @throws Exception if no secure random source is available
      */
@@ -560,7 +564,7 @@ class Account implements UserInterface, LegacyPasswordAuthenticatedUserInterface
      */
     public function getRoles(): array
     {
-        return [UserRole::getRoleName($this->role)];
+        return [UserRole::getRoleName($this->role ?? UserRole::ROLE_USER)];
     }
 
     /**

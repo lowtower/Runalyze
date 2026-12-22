@@ -300,6 +300,9 @@ final class ContextTest extends TestCase
         $this->assertFalse($settings->distanceUnit->isImperial());
     }
 
+    /**
+     * @param class-string $class
+     */
     private function newInstanceOf(string $class): object
     {
         return new \ReflectionClass($class)->newInstanceWithoutConstructor();

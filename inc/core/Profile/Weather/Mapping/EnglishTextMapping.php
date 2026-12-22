@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Runalyze\Profile\Weather\Mapping;
 
 use Runalyze\Profile\Mapping\ToInternalMappingInterface;
@@ -16,7 +18,7 @@ class EnglishTextMapping implements ToInternalMappingInterface
      */
     public function toInternal($value): int
     {
-        return match (strtolower($value)) {
+        return match (strtolower((string) $value)) {
             'mostly sunny', 'sunny', 'clear' => WeatherConditionProfile::SUNNY,
             'partly sunny', 'partly cloudy' => WeatherConditionProfile::FAIR,
             'overcast', 'mostly cloudy', 'cloudy' => WeatherConditionProfile::CLOUDY,

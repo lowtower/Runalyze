@@ -1,12 +1,16 @@
 {% extends 'base_not_logged_in.html.twig' %}
 
 {% block content %}
-    <form action="{% block action %}{{ path('account_recover') }}{% endblock %}" method="post">
-        <fieldset>
-            <legend>{% trans %}Password reset{% endtrans %}</legend>
+    {% if form is defined %}
+        {{ form_start(form, {action: recoverHash is defined ? path('account_recover_hash', {hash: recoverHash}) : path('account_recover')}) }}
+    {% endif %}
 
-            {% block form %}
-            {% endblock %}
-        </fieldset>
-    </form>
+    <fieldset>
+        <legend>{% trans %}Password reset{% endtrans %}</legend>
+        {% block form %}{% endblock %}
+    </fieldset>
+
+    {% if form is defined %}
+        {{ form_end(form) }}
+    {% endif %}
 {% endblock %}

@@ -5,12 +5,12 @@ namespace Runalyze\Mathematics\Filter\Butterworth;
 abstract class AbstractButterworthCoefficients
 {
     /**
-     * @var array
+     * @var array<int, float>
      */
     protected $InputCoefficients = [];
 
     /**
-     * @var array
+     * @var array<int, float>
      */
     protected $OutputCoefficients = [];
 
@@ -27,10 +27,10 @@ abstract class AbstractButterworthCoefficients
     /**
      * @param float $frequencyRatio
      */
-    abstract protected function calculateCoefficients($frequencyRatio);
+    abstract protected function calculateCoefficients($frequencyRatio): void;
 
     /**
-     * @return array
+     * @return array<int, float>
      */
     public function getInputCoefficients()
     {
@@ -38,7 +38,7 @@ abstract class AbstractButterworthCoefficients
     }
 
     /**
-     * @return array
+     * @return array<int, float>
      */
     public function getOutputCoefficients()
     {

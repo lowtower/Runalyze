@@ -61,7 +61,7 @@ class TcxActivity extends AbstractSingleParser implements PauseDetectionCapableP
         $this->Xml = $activity;
     }
 
-    protected function checkThatActivityXmlIsValid(SimpleXMLElement $xml)
+    protected function checkThatActivityXmlIsValid(SimpleXMLElement $xml): void
     {
         if (! property_exists($xml, 'Id') || ! property_exists($xml, 'Lap')) {
             throw new UnsupportedFileException('Given XML object is not a valid tcx activity. <Id>- or <Lap>-tag could not be located.');
@@ -74,7 +74,7 @@ class TcxActivity extends AbstractSingleParser implements PauseDetectionCapableP
         $this->parseLaps();
     }
 
-    protected function parseGeneralValues()
+    protected function parseGeneralValues(): void
     {
         $this->Container->Metadata->setTimestampAndTimezoneOffsetWithUtcFixFrom((string) $this->Xml->Id);
 
@@ -95,7 +95,7 @@ class TcxActivity extends AbstractSingleParser implements PauseDetectionCapableP
         }
     }
 
-    protected function parseLaps()
+    protected function parseLaps(): void
     {
         // NOTE: SimpleXMLElement::key() always returns a string (see the
         // SimpleXML manual). When there is exactly one <Lap> element, the
@@ -136,13 +136,13 @@ class TcxActivity extends AbstractSingleParser implements PauseDetectionCapableP
         }
     }
 
-    protected function parseLap(SimpleXMLElement &$lap)
+    protected function parseLap(SimpleXMLElement &$lap): void
     {
         $this->parseLapValues($lap);
         $this->parseTrackpoints($lap);
     }
 
-    protected function parseLapValues(SimpleXMLElement &$lap)
+    protected function parseLapValues(SimpleXMLElement &$lap): void
     {
         if (! empty($lap->Calories)) {
             $this->Container->ActivityData->EnergyConsumption += (int) $lap->Calories;
@@ -163,7 +163,7 @@ class TcxActivity extends AbstractSingleParser implements PauseDetectionCapableP
         );
     }
 
-    protected function parseTrackpoints(SimpleXMLElement &$trackPoints)
+    protected function parseTrackpoints(SimpleXMLElement &$trackPoints): void
     {
         $this->LastPoint = 0;
 
@@ -172,10 +172,10 @@ class TcxActivity extends AbstractSingleParser implements PauseDetectionCapableP
                 $this->LastPointWasEmpty = true;
             }
 
-            if (count($track->xpath('./Trackpoint')) > 0) {
-                $this->DistancesAreEmpty = count($track->xpath('./Trackpoint/DistanceMeters')) == 0;
+            if (isset($track->Trackpoint)) {
+                $this->DistancesAreEmpty = ($track->xpath('./Trackpoint/DistanceMeters') ?: []) === [];
 
-                if ($this->strtotime((string) $trackPoints['StartTime']) + 8 < $this->strtotime((string) $track->Trackpoint[0]->Time)) {
+                if ($this->strtotime((string) $trackPoints['StartTime']) + 8 < $this->strtotime((string) $track->Trackpoint->Time)) {
                     $this->LastPointWasEmpty = true;
                 }
 
@@ -189,14 +189,14 @@ class TcxActivity extends AbstractSingleParser implements PauseDetectionCapableP
     /**
      * @phpstan-impure This method mutates $this->LastPoint (among other properties).
      */
-    protected function parseTrackpoint(SimpleXMLElement &$trackPoint)
+    protected function parseTrackpoint(SimpleXMLElement &$trackPoint): void
     {
         if ($this->DistancesAreEmpty) {
             $trackPoint->addChild('DistanceMeters', (string) (1000 * $this->distanceToTrackpoint($trackPoint)));
         }
 
         $thisBreakInMeter = (float) $trackPoint->DistanceMeters - $this->LastDistance;
-        $thisBreakInSeconds = ($this->strtotime((string) $trackPoint->Time) - $this->Container->Metadata->getTimestamp() - end($this->Container->ContinuousData->Time)) - $this->PauseInSeconds;
+        $thisBreakInSeconds = (int) ($this->strtotime((string) $trackPoint->Time) - $this->Container->Metadata->getTimestamp() - end($this->Container->ContinuousData->Time)) - $this->PauseInSeconds;
 
         if ($thisBreakInSeconds <= 0) {
             return;
@@ -239,14 +239,14 @@ class TcxActivity extends AbstractSingleParser implements PauseDetectionCapableP
 
         if ($this->LastPointWasEmpty && $this->Container->ContinuousData->Time !== []) {
             $OldPauseInSeconds = $this->PauseInSeconds;
-            $this->PauseInSeconds = ($this->strtotime((string) $trackPoint->Time) - $this->Container->Metadata->getTimestamp() - end($this->Container->ContinuousData->Time));
+            $this->PauseInSeconds = (int) ($this->strtotime((string) $trackPoint->Time) - $this->Container->Metadata->getTimestamp() - end($this->Container->ContinuousData->Time));
             $this->PauseDuration += $this->PauseInSeconds - $OldPauseInSeconds;
             $this->WasPause = true;
         }
 
         if ($this->WasPause) {
-            $pause = new Pause(end($this->Container->ContinuousData->Time), $this->PauseDuration);
-            $pause->setHeartRateDetails(end($this->Container->ContinuousData->HeartRate), ! empty($trackPoint->HeartRateBpm) ? (int) round((float) $trackPoint->HeartRateBpm->Value) : null);
+            $pause = new Pause((int) end($this->Container->ContinuousData->Time), $this->PauseDuration);
+            $pause->setHeartRateDetails(array_last($this->Container->ContinuousData->HeartRate), ! empty($trackPoint->HeartRateBpm) ? (int) round((float) $trackPoint->HeartRateBpm->Value) : null);
 
             $this->Container->Pauses->add($pause);
 
@@ -267,8 +267,8 @@ class TcxActivity extends AbstractSingleParser implements PauseDetectionCapableP
             $this->Container->ContinuousData->Latitude[] = (float) $trackPoint->Position->LatitudeDegrees;
             $this->Container->ContinuousData->Longitude[] = (float) $trackPoint->Position->LongitudeDegrees;
         } elseif ($this->Container->ContinuousData->Latitude !== []) {
-            $this->Container->ContinuousData->Latitude[] = end($this->Container->ContinuousData->Latitude);
-            $this->Container->ContinuousData->Longitude[] = end($this->Container->ContinuousData->Longitude);
+            $this->Container->ContinuousData->Latitude[] = array_last($this->Container->ContinuousData->Latitude);
+            $this->Container->ContinuousData->Longitude[] = array_last($this->Container->ContinuousData->Longitude);
         } else {
             $this->Container->ContinuousData->Latitude[] = 0;
             $this->Container->ContinuousData->Longitude[] = 0;
@@ -277,7 +277,7 @@ class TcxActivity extends AbstractSingleParser implements PauseDetectionCapableP
         $this->parseExtensionValues($trackPoint);
     }
 
-    protected function parseExtensionValues(SimpleXMLElement &$point)
+    protected function parseExtensionValues(SimpleXMLElement &$point): void
     {
         $power = null;
         $rpm = null;
@@ -295,8 +295,8 @@ class TcxActivity extends AbstractSingleParser implements PauseDetectionCapableP
                 $power = (int) $point->Extensions->TPX->Watts;
             }
 
-            foreach ($point->Extensions[0]->getNamespaces(true) as $uri) {
-                $this->parsePowerFromExtensionValues($point->Extensions[0], $uri, $power, $rpm);
+            foreach ($point->Extensions->getNamespaces(true) as $uri) {
+                $this->parsePowerFromExtensionValues($point->Extensions, $uri, $power, $rpm);
             }
         }
 
@@ -311,8 +311,7 @@ class TcxActivity extends AbstractSingleParser implements PauseDetectionCapableP
             return;
         }
 
-        $trackPointExtension = $extensionChildren->TPX[0];
-        $values = $trackPointExtension->children($namespaceUri);
+        $values = $extensionChildren->TPX->children($namespaceUri);
         if (isset($values->Watts)) {
             $watts = trim((string) $values->Watts);
             if ($watts !== '') {
@@ -328,22 +327,22 @@ class TcxActivity extends AbstractSingleParser implements PauseDetectionCapableP
         }
     }
 
-    protected function distanceToTrackpoint(SimpleXMLElement &$trackPoint)
+    protected function distanceToTrackpoint(SimpleXMLElement &$trackPoint): float
     {
         if ($this->Container->ContinuousData->Distance === []) {
             return empty($trackPoint->Position) ? 0.0 : 0.001;
         }
 
-        $currentDistance = end($this->Container->ContinuousData->Distance);
+        $currentDistance = (float) end($this->Container->ContinuousData->Distance);
 
         if (empty($trackPoint->Position)) {
             return $currentDistance;
         }
 
-        $currentLatitude = end($this->Container->ContinuousData->Latitude);
-        $currentLongitude = end($this->Container->ContinuousData->Longitude);
+        $currentLatitude = array_last($this->Container->ContinuousData->Latitude);
+        $currentLongitude = array_last($this->Container->ContinuousData->Longitude);
 
-        if ($currentLatitude == 0 && $currentLongitude == 0) {
+        if ($currentLatitude === null || $currentLongitude === null || ($currentLatitude == 0 && $currentLongitude == 0)) {
             return $currentDistance + 0.001;
         }
 

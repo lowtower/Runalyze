@@ -94,7 +94,7 @@ class EffectiveVO2max
      */
     public function uncorrectedValue(): string
     {
-        return number_format($this->Value, self::$Precision);
+        return number_format($this->Value ?? 0.0, self::$Precision);
     }
 
     /**

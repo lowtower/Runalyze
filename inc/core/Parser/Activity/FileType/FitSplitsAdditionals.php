@@ -111,6 +111,7 @@ class FitSplitsAdditionals
     /**
      * #TSC collect additional informations of the lap.
      * @param array<string, mixed> $values
+     * @param array<string, float|int>|null $adds
      */
     public function collectLap(array &$values, bool $isActiveLap, bool $isSwimming, ?array $adds = null): void
     {
@@ -138,6 +139,9 @@ class FitSplitsAdditionals
         }
     }
 
+    /**
+     * @return list<string>
+     */
     private function getUniqueKeys(): array
     {
         $keys = [];
