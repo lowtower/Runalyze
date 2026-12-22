@@ -313,7 +313,7 @@ class FitActivity extends AbstractSingleParser
 
         $devFieldName = str_replace(['"', ' '], ['', '_'], $this->text('field_name', 0));
         $fieldName = $this->Values['developer_data_index'][0] . '_' . $this->Values['field_definition_number'][0] . '_' . $devFieldName;
-        $fieldName = preg_replace_callback('/(\W)/i', fn (array $char): string => sprintf('_%02x_', ord($char[0])), preg_replace('/(\s+)/i', '_', $fieldName));
+        $fieldName = $this->normalizeFieldName($fieldName);
 
         if (
             isset($this->Values['native_field_num'])
@@ -347,6 +347,17 @@ class FitActivity extends AbstractSingleParser
         } elseif (isset($fieldMapping[$devFieldName])) {
             $fieldMapping[$fieldName] = $fieldMapping[$devFieldName];
         }
+    }
+
+    private function normalizeFieldName(string $fieldName): string
+    {
+        $normalized = '';
+
+        foreach (str_split((string) preg_replace('/\s+/', '_', $fieldName)) as $char) {
+            $normalized .= preg_match('/\W/', $char) === 1 ? sprintf('_%02x_', ord($char[0])) : $char;
+        }
+
+        return $normalized;
     }
 
     protected function adjustFieldDescriptionForDeveloperApp(string $appId): void
