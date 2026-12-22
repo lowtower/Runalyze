@@ -27,6 +27,7 @@ modernized to PHP 8.5 and Symfony 8.1.
 - [CHANGELOG](https://github.com/lowtower/Runalyze/blob/develop/CHANGELOG.md)
 - [Docker documentation](https://github.com/lowtower/Runalyze/blob/develop/docker/README.md)
 - [Upstream project](https://github.com/Runalyze/Runalyze)
+- Preceding fork by Hawk: [codeproducer198/Runalyze](https://github.com/codeproducer198/Runalyze)
 
 ## Status
 

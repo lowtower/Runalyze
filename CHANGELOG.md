@@ -9,6 +9,9 @@ Every fork change made after the upstream base
 part of **5.0.0**, the first fork release version. Upstream release history
 (RUNALYZE v1.0 – v4.3.0) is kept at the bottom of this file.
 
+The entries up to 2026-06-11 describe the work of Hawk (codeproducer198) in the
+preceding fork [codeproducer198/Runalyze](https://github.com/codeproducer198/Runalyze).
+
 ## 5.0.0
 
 > [!CAUTION]
