@@ -11,6 +11,26 @@ part of **5.0.0**, the first fork release version. Upstream release history
 
 ## 5.0.0
 
+> [!CAUTION]
+> **Create a full backup before updating to 5.0.0.** The update contains
+> irreversible database migrations, see
+> [Back up and restore](docs/wiki/Backup-and-Restore.md).
+
+### 2026-12-22
+
+#### Changed
+
+- Fresh installations and upgraded databases now have the same schema.
+
+#### Fixed
+
+- Databases from 2016 and 2017 can be upgraded again.
+
+**Migration required:** `Version20261222120000`. It is irreversible and can
+take a while with many activities. It stops before changing anything if an
+account has several sports with the same internal sport, or if additional
+splits are not valid JSON.
+
 ### 2026-06-11
 
 #### Changed
