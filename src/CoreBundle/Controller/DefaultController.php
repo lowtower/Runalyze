@@ -248,7 +248,7 @@ class DefaultController extends AbstractPluginsAwareController
         $numDistance = (float) $this->trainingRepository->getAmountOfLoggedKilometers();
 
         return [
-            'user' => (int) $numUser,
+            'user' => $numUser,
             'distance' => new Distance($this->translator, $numDistance, $this->configurationManager->getList()->getGeneral()->getDistanceUnitSystem())->string(),
         ];
     }
@@ -352,8 +352,10 @@ class DefaultController extends AbstractPluginsAwareController
 
         $form->handleRequest($request);
 
-        if ($form->isSubmitted() && $form->isValid()) {
-            $this->accountMailer->sendCustomFeedbackToSystem($account, $feedbackMail, $form->getData()['message']);
+        $message = $form->isSubmitted() && $form->isValid() ? $form->get('message')->getData() : null;
+
+        if (is_string($message)) {
+            $this->accountMailer->sendCustomFeedbackToSystem($account, $feedbackMail, $message);
         }
 
         return $this->render('feedback.html.twig', [

@@ -57,6 +57,7 @@ final class RouteSmokeTest extends WebTestCase
         bool $requiresAuth
     ): void {
         $resolvedPath = preg_replace('/\{[^}]+\}/', '1', $path);
+        $this->assertNotNull($resolvedPath);
         $this->client->request($method, $resolvedPath);
 
         $statusCode = $this->client->getResponse()->getStatusCode();
@@ -83,6 +84,7 @@ final class RouteSmokeTest extends WebTestCase
 
         $this->client->loginUser($this->user);
         $resolvedPath = preg_replace('/\{[^}]+\}/', '1', $path);
+        $this->assertNotNull($resolvedPath);
 
         $this->client->request($method, $resolvedPath);
 

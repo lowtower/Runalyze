@@ -350,7 +350,7 @@ final class SettingsControllerTest extends AbstractFixturesAwareWebTestCase
         $secondCrawler = $this->Client->request('GET', '/settings/account');
         $secondForm = $this->getSingleForm($secondCrawler);
 
-        $this->assertSame('Updated Test Name', $secondForm[$nameField]->getValue());
+        $this->assertSame('Updated Test Name', $secondForm->getValues()[$nameField] ?? null);
     }
 
     public function testSubmittingAccountLanguageChangesTranslationInCurrentResponseAndNextRequest(): void
@@ -379,7 +379,7 @@ final class SettingsControllerTest extends AbstractFixturesAwareWebTestCase
             $nextForm = $this->getSingleForm($nextCrawler);
 
             $this->assertStatusCode(200, $this->Client);
-            $this->assertSame('de', $nextForm[$languageField]->getValue());
+            $this->assertSame('de', $nextForm->getValues()[$languageField] ?? null);
             $this->assertSame('de', $this->Client->getRequest()->getLocale());
             $this->assertSame('de', $this->Client->getRequest()->attributes->get('_locale'));
             $this->assertSame('Kontoeinstellungen', $nextCrawler->filter('h1')->text());

@@ -8,11 +8,12 @@ use Doctrine\ORM\Mapping as ORM;
 use Runalyze\Bundle\CoreBundle\Component\Notifications\Message\MessageInterface;
 use Runalyze\Bundle\CoreBundle\Component\Notifications\MessageFactory;
 use Runalyze\Bundle\CoreBundle\Entity\Common\AccountRelatedEntityInterface;
+use Runalyze\Bundle\CoreBundle\Entity\Common\IdentifiableEntityInterface;
 use Runalyze\Bundle\CoreBundle\Repository\NotificationRepository;
 
 #[ORM\Table(name: 'notification')]
 #[ORM\Entity(repositoryClass: NotificationRepository::class)]
-class Notification implements AccountRelatedEntityInterface
+class Notification implements IdentifiableEntityInterface, AccountRelatedEntityInterface
 {
     #[ORM\Column(name: 'id', type: \Doctrine\DBAL\Types\Types::INTEGER, options: [
         'unsigned' => true,
@@ -51,7 +52,7 @@ class Notification implements AccountRelatedEntityInterface
     #[ORM\Column(name: 'wasRead', type: \Doctrine\DBAL\Types\Types::BOOLEAN)]
     protected bool $wasRead = false;
 
-    #[ORM\JoinColumn(name: 'account_id', referencedColumnName: 'id', nullable: false)]
+    #[ORM\JoinColumn(name: 'account_id', referencedColumnName: 'id', nullable: false, onDelete: 'CASCADE')]
     #[ORM\ManyToOne(targetEntity: Account::class)]
     private Account $account;
 

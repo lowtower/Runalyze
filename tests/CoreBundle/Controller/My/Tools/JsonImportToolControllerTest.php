@@ -88,6 +88,7 @@ final class JsonImportToolControllerTest extends AbstractFixturesAwareWebTestCas
     protected function createBackupGzipFile(string $path, array $tableNames, string $version, array $rowsByTable = []): void
     {
         $resource = gzopen($path, 'wb9');
+        $this->assertIsResource($resource);
 
         foreach ($tableNames as $tableName) {
             gzwrite($resource, '{"TABLE":"' . $tableName . '"}' . "\n");
@@ -179,9 +180,8 @@ final class JsonImportToolControllerTest extends AbstractFixturesAwareWebTestCas
         $this->assertJsonStringEqualsJsonString(
             json_encode([
                 'error' => 'File upload did not work.',
-            ]),
-            $client->getResponse()
-                ->getContent()
+            ], JSON_THROW_ON_ERROR),
+            (string) $client->getResponse()->getContent()
         );
     }
 
@@ -248,9 +248,8 @@ final class JsonImportToolControllerTest extends AbstractFixturesAwareWebTestCas
             $this->assertJsonStringEqualsJsonString(
                 json_encode([
                     'error' => 'Wrong file extension.',
-                ]),
-                $client->getResponse()
-                    ->getContent()
+                ], JSON_THROW_ON_ERROR),
+                (string) $client->getResponse()->getContent()
             );
         } finally {
             if (file_exists($localPath)) {
@@ -265,7 +264,7 @@ final class JsonImportToolControllerTest extends AbstractFixturesAwareWebTestCas
         $filesystem = new Filesystem();
         $filesystem->mkdir($importPath);
 
-        $accountId = $this->getDefaultAccount()->getId();
+        $accountId = $this->idOf($this->getDefaultAccount());
 
         $localPath = sys_get_temp_dir() . '/' . uniqid('backup-test-', true) . '.json.gz';
         file_put_contents($localPath, 'dummy content, only the extension is validated at upload time');
@@ -280,9 +279,8 @@ final class JsonImportToolControllerTest extends AbstractFixturesAwareWebTestCas
             $this->assertJsonStringEqualsJsonString(
                 json_encode([
                     'success' => true,
-                ]),
-                $client->getResponse()
-                    ->getContent()
+                ], JSON_THROW_ON_ERROR),
+                (string) $client->getResponse()->getContent()
             );
 
             $generatedFile = $this->findGeneratedImportFile($importPath, $accountId);
@@ -312,7 +310,7 @@ final class JsonImportToolControllerTest extends AbstractFixturesAwareWebTestCas
         $filesystem = new Filesystem();
         $filesystem->mkdir($importPath);
 
-        $accountId = $this->getDefaultAccount()->getId();
+        $accountId = $this->idOf($this->getDefaultAccount());
 
         $localPath = sys_get_temp_dir() . '/' . uniqid('backup-test-', true) . '.json.gz';
         file_put_contents($localPath, 'dummy content, only the extension is validated at upload time');
@@ -327,9 +325,8 @@ final class JsonImportToolControllerTest extends AbstractFixturesAwareWebTestCas
             $this->assertJsonStringEqualsJsonString(
                 json_encode([
                     'success' => true,
-                ]),
-                $client->getResponse()
-                    ->getContent()
+                ], JSON_THROW_ON_ERROR),
+                (string) $client->getResponse()->getContent()
             );
 
             // the upload must not escape the import directory
@@ -400,7 +397,7 @@ final class JsonImportToolControllerTest extends AbstractFixturesAwareWebTestCas
         $filesystem = new Filesystem();
         $filesystem->mkdir($importPath);
 
-        $accountId = $this->getDefaultAccount()->getId();
+        $accountId = $this->idOf($this->getDefaultAccount());
 
         $matchingVersion = JsonBackupAnalyzer::extractMajorAndMinorVersion($this->getRunalyzeVersion());
         [$major, $minor] = array_map(intval(...), explode('.', $matchingVersion !== '' ? $matchingVersion : '1.0'));
@@ -437,7 +434,7 @@ final class JsonImportToolControllerTest extends AbstractFixturesAwareWebTestCas
         $filesystem = new Filesystem();
         $filesystem->mkdir($importPath);
 
-        $accountId = $this->getDefaultAccount()->getId();
+        $accountId = $this->idOf($this->getDefaultAccount());
 
         $tables = $this->allExpectedBackupTables();
         array_pop($tables);
@@ -469,7 +466,7 @@ final class JsonImportToolControllerTest extends AbstractFixturesAwareWebTestCas
         $filesystem = new Filesystem();
         $filesystem->mkdir($importPath);
 
-        $accountId = $this->getDefaultAccount()->getId();
+        $accountId = $this->idOf($this->getDefaultAccount());
 
         $matchingVersion = JsonBackupAnalyzer::extractMajorAndMinorVersion($this->getRunalyzeVersion());
 
@@ -506,7 +503,7 @@ final class JsonImportToolControllerTest extends AbstractFixturesAwareWebTestCas
     public function testImportRequiresPostAndTheTokenForTheCurrentBackup(): void
     {
         $importPath = $this->getImportFilePath();
-        $accountId = $this->getDefaultAccount()->getId();
+        $accountId = $this->idOf($this->getDefaultAccount());
         $version = JsonBackupAnalyzer::extractMajorAndMinorVersion($this->getRunalyzeVersion());
         $path = sys_get_temp_dir() . '/' . uniqid('backup-confirmation-', true) . '.json.gz';
         $client = $this->makeAuthenticatedClient();
@@ -560,7 +557,7 @@ final class JsonImportToolControllerTest extends AbstractFixturesAwareWebTestCas
         $filesystem = new Filesystem();
         $filesystem->mkdir($importPath);
 
-        $accountId = $this->getDefaultAccount()->getId();
+        $accountId = $this->idOf($this->getDefaultAccount());
         $matchingVersion = JsonBackupAnalyzer::extractMajorAndMinorVersion($this->getRunalyzeVersion());
         $localPath = sys_get_temp_dir() . '/' . uniqid('backup-test-', true) . '.json.gz';
         $this->createBackupGzipFile($localPath, $this->allExpectedBackupTables(), $matchingVersion !== '' ? $matchingVersion : '1.0');
@@ -622,8 +619,8 @@ final class JsonImportToolControllerTest extends AbstractFixturesAwareWebTestCas
         $importPath = $this->getImportFilePath();
         $filesystem->mkdir($importPath);
 
-        $accountId = (int) $this->getDefaultAccount()->getId();
-        $otherAccountId = (int) $this->getEmptyAccount()->getId();
+        $accountId = $this->idOf($this->getDefaultAccount());
+        $otherAccountId = $this->idOf($this->getEmptyAccount());
         $matchingVersion = JsonBackupAnalyzer::extractMajorAndMinorVersion($this->getRunalyzeVersion());
         $localPath = sys_get_temp_dir() . '/' . uniqid('backup-cold-', true) . '.json.gz';
         $sportName = uniqid('Backup sport ', true);
@@ -780,7 +777,7 @@ final class JsonImportToolControllerTest extends AbstractFixturesAwareWebTestCas
         $filesystem = new Filesystem();
         $filesystem->mkdir($importPath);
 
-        $accountId = $this->getDefaultAccount()->getId();
+        $accountId = $this->idOf($this->getDefaultAccount());
 
         $matchingVersion = JsonBackupAnalyzer::extractMajorAndMinorVersion($this->getRunalyzeVersion());
 

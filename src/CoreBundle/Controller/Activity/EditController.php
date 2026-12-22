@@ -6,6 +6,7 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPreview;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Common\AccountRelatedEntityInterface;
 use Runalyze\Bundle\CoreBundle\Entity\Raceresult;
+use Runalyze\Bundle\CoreBundle\Entity\Route as RouteEntity;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Form\ActivityType;
 use Runalyze\Bundle\CoreBundle\Repository\RaceresultRepository;
@@ -61,9 +62,9 @@ class EditController extends AbstractController
     /**
      * @throws NotFoundHttpException if the entity does not belong to the given account
      */
-    protected function checkThatEntityBelongsToActivity(AccountRelatedEntityInterface $entity, ?Account $account = null): void
+    protected function checkThatEntityBelongsToActivity(AccountRelatedEntityInterface $entity, Account $account): void
     {
-        if ($entity->getAccount()->getId() != $account->getId()) {
+        if ($entity->getAccount()?->getId() !== $account->getId()) {
             throw $this->createNotFoundException();
         }
     }
@@ -99,11 +100,12 @@ class EditController extends AbstractController
                     ->handleRequest($form->get('data_series_remover')->getData(), $activity);
             }
 
-            if ($form->get('is_race')->getData() && ! $activity->hasRaceresult()) {
-                $raceResult = new Raceresult()->fillFromActivity($activity);
-                $activity->setRaceresult($raceResult);
-            } elseif (! $form->get('is_race')->getData() && $activity->hasRaceresult()) {
-                $this->raceresultRepository->delete($activity->getRaceresult());
+            $raceResult = $activity->getRaceresult();
+
+            if ($form->get('is_race')->getData() && ! $raceResult instanceof Raceresult) {
+                $activity->setRaceresult(new Raceresult()->fillFromActivity($activity));
+            } elseif (! $form->get('is_race')->getData() && $raceResult instanceof Raceresult) {
+                $this->raceresultRepository->delete($raceResult);
                 $activity->setRaceresult();
             }
 
@@ -129,6 +131,7 @@ class EditController extends AbstractController
 
         $context = $this->activityContextFactory
             ->getContext($activity);
+        $route = $activity->getRoute();
 
         return $this->render('activity/form.html.twig', [
             'form' => $form->createView(),
@@ -140,9 +143,7 @@ class EditController extends AbstractController
                 ->getIdOfPreviousActivity($activity),
             'next_activity_id' => $this->trainingRepository
                 ->getIdOfNextActivity($activity),
-            'showElevationCorrectionLink' => $activity->hasRoute() && $activity->getRoute()
-                ->hasGeohashes() && ! $activity->getRoute()
-                ->hasCorrectedElevations(),
+            'showElevationCorrectionLink' => $route instanceof RouteEntity && $route->hasGeohashes() && ! $route->hasCorrectedElevations(),
             'isPowerLocked' => $activity->isPowerCalculated() !== null,
         ]);
     }
@@ -228,9 +229,10 @@ class EditController extends AbstractController
         $success = false;
         $specificErrorMessageAlreadyShown = false;
 
-        if ($activity->hasRoute()) {
-            $routeAdapter = $activity->getRoute()
-                ->getAdapter();
+        $route = $activity->getRoute();
+
+        if ($route instanceof RouteEntity) {
+            $routeAdapter = $route->getAdapter();
             $strategy = null;
 
             if ($request->query->get('strategy') == 'none') {
@@ -250,8 +252,8 @@ class EditController extends AbstractController
             }
         }
 
-        if ($success) {
-            $this->adjustAndSaveRouteAndActivityForElevationCorrection($activity);
+        if ($route instanceof RouteEntity && $success) {
+            $this->adjustAndSaveRouteAndActivityForElevationCorrection($activity, $route);
         } elseif (! $specificErrorMessageAlreadyShown) {
             $this->addFlash('error', $this->translator->trans('Elevation data could not be retrieved.'));
         }
@@ -328,14 +330,13 @@ class EditController extends AbstractController
         );
     }
 
-    protected function adjustAndSaveRouteAndActivityForElevationCorrection(Training $activity): void
+    protected function adjustAndSaveRouteAndActivityForElevationCorrection(Training $activity, RouteEntity $route): void
     {
         $configuration = $this->configurationManager
             ->getList($activity->getAccount())
             ->getActivityView();
 
-        $activity->getRoute()
-            ->getAdapter()
+        $route->getAdapter()
             ->calculateElevation(
                 $configuration->getElevationCalculationMethod(),
                 $configuration->getElevationCalculationThreshold()

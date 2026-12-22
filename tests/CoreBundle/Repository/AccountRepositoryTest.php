@@ -40,10 +40,10 @@ final class AccountRepositoryTest extends AbstractRepositoryTestCase
     protected function persistAccounts(Account ...$accounts): void
     {
         foreach ($accounts as $account) {
-            $this->EntityManager->persist($account);
+            $this->getEntityManager()->persist($account);
         }
 
-        $this->EntityManager->flush();
+        $this->getEntityManager()->flush();
     }
 
     public function testLoadingUnknownUser(): void
@@ -117,7 +117,7 @@ final class AccountRepositoryTest extends AbstractRepositoryTestCase
 
         $this->persistAccounts(...$accountsToPersist);
 
-        $this->assertEquals($activeAccounts + 3, $this->AccountRepository->getAmountOfActivatedUsers(false));
+        $this->assertSame($activeAccounts + 3, $this->AccountRepository->getAmountOfActivatedUsers(false));
     }
 
     public function testDeletingNonActivatedUsers(): void
@@ -179,7 +179,7 @@ final class AccountRepositoryTest extends AbstractRepositoryTestCase
         $this->assertFalse($this->AccountRepository->deleteByHash('unknownHash'));
         $this->assertTrue($this->AccountRepository->deleteByHash($deletionHash));
         $this->assertNull($this->AccountRepository->loadUserByUsername('foo'));
-        $this->assertInstanceOf(\Runalyze\Bundle\CoreBundle\Entity\Account::class, $this->AccountRepository->loadUserByUsername('bar'));
+        $this->assertInstanceOf(Account::class, $this->AccountRepository->loadUserByUsername('bar'));
     }
 
     public function testActivatingByHash(): void
@@ -187,6 +187,7 @@ final class AccountRepositoryTest extends AbstractRepositoryTestCase
         $fooAccount = $this->getNewAccount('foo')
             ->setNewActivationHash();
         $activationHash = $fooAccount->getActivationHash();
+        $this->assertNotNull($activationHash);
 
         $this->AccountRepository->save($fooAccount);
 
@@ -199,7 +200,7 @@ final class AccountRepositoryTest extends AbstractRepositoryTestCase
 
         $reloaded = $this->AccountRepository->find($fooAccount->getId());
 
-        $this->assertInstanceOf(\Runalyze\Bundle\CoreBundle\Entity\Account::class, $reloaded);
+        $this->assertInstanceOf(Account::class, $reloaded);
         $this->assertNull($reloaded->getActivationHash());
     }
 

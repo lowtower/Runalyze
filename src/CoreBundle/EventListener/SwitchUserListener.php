@@ -120,13 +120,18 @@ class SwitchUserListener implements FirewallListenerInterface
     /**
      * Attempts to switch to another user.
      *
-     * @throws LogicException
-     * @throws AccessDeniedException
+     * @throws LogicException if the current user has already been switched
+     * @throws AccessDeniedException if nobody is logged in or switching is not allowed
      */
     private function attemptSwitchUser(Request $request, Account|string $target): TokenInterface
     {
         $username = $target instanceof Account ? $target->getUserIdentifier() : $target;
-        $token = $this->tokenStorage->getToken() ?? throw new AccessDeniedException();
+        $token = $this->tokenStorage->getToken();
+
+        if (! $token instanceof TokenInterface) {
+            throw new AccessDeniedException('Switching to another user requires a logged in user.');
+        }
+
         $originalToken = $this->getOriginalToken($token);
 
         if ($originalToken !== false) {
@@ -175,7 +180,7 @@ class SwitchUserListener implements FirewallListenerInterface
         );
 
         if ($this->dispatcher instanceof EventDispatcherInterface) {
-            $switchEvent = new SwitchUserEvent($request, $newToken->getUser());
+            $switchEvent = new SwitchUserEvent($request, $user);
             $this->dispatcher->dispatch($switchEvent);
         }
 

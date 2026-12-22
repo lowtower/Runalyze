@@ -294,7 +294,8 @@ RUN install-php-extensions \
     mysqli \
     gd
 # Dev only: xdebug for debugging, ast for static analysis
-RUN if [ "$APP_ENV" = "dev" ]; then \
+RUN set -eux; \
+    if [ "$APP_ENV" = "dev" ]; then \
       install-php-extensions xdebug ast pcntl; \
       echo "zend_extension=$(find /usr/local/lib/php/extensions/ -name xdebug.so)" > /usr/local/etc/php/conf.d/docker-php-ext-xdebug.ini; \
       echo "xdebug.mode=develop,coverage"  >> /usr/local/etc/php/conf.d/docker-php-ext-xdebug.ini; \

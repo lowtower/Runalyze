@@ -27,12 +27,9 @@ class GeoTiff extends AbstractStrategy implements StrategyInterface
     public function loadAltitudeData(array $latitudes, array $longitudes): ?array
     {
         if ($this->canHandleData($latitudes, $longitudes)) {
-            $altitudes = $this->Reader->getElevations($latitudes, $longitudes);
+            $altitudes = $this->guessUnknown($this->Reader->getElevations($latitudes, $longitudes), false);
 
-            $this->guessUnknown($altitudes, false);
-            $this->smoothAltitudes($altitudes);
-
-            return $altitudes;
+            return $this->smoothAltitudes($altitudes);
         }
 
         return null;
@@ -81,12 +78,13 @@ class GeoTiff extends AbstractStrategy implements StrategyInterface
      * Although this could be more exact, a smoothing has to be used.
      * Otherwise this corrector would result in much higher cumulative elevations.
      *
-     * @param int[] $altitudes [m]
+     * @param list<int|null> $altitudes [m]
+     * @return array<int, int|null> [m]
      */
-    protected function smoothAltitudes(array &$altitudes): void
+    protected function smoothAltitudes(array $altitudes): array
     {
         if ($altitudes === [] || ! $this->UseSmoothing) {
-            return;
+            return $altitudes;
         }
 
         $arraySize = count($altitudes);
@@ -99,5 +97,7 @@ class GeoTiff extends AbstractStrategy implements StrategyInterface
                 $altitudes[$i] = $currentValue;
             }
         }
+
+        return $altitudes;
     }
 }

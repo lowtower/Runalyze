@@ -48,10 +48,7 @@ class FitActivity extends AbstractSingleParser
 
     protected bool $WasPaused = false;
 
-    /**
-     * @var int|bool
-     */
-    protected $LastStopTimestamp = false;
+    protected ?int $LastStopTimestamp = null;
 
     /**
      * @var float [s]
@@ -76,7 +73,7 @@ class FitActivity extends AbstractSingleParser
     protected ?int $RecoveryTimeFallback = null;
 
     /**
-     * @var array<string, array<mixed>>
+     * @var array<string, array{string, float|int}>
      */
     protected array $DeveloperFieldMappingForRecord = [
         'Power' => ['power', 1],
@@ -140,7 +137,7 @@ class FitActivity extends AbstractSingleParser
     ];
 
     /**
-     * @var array<string, array<mixed>>
+     * @var array<string, array{string, float|int}>
      */
     protected array $DeveloperFieldMappingForSession = [];
 
@@ -162,7 +159,7 @@ class FitActivity extends AbstractSingleParser
     ];
 
     /**
-     * @var array<string, array<mixed>>
+     * @var array<string, array{string, float|int}>
      */
     protected array $DeveloperFieldMappingForLap = [];
 
@@ -228,7 +225,7 @@ class FitActivity extends AbstractSingleParser
     public function finishParsing(): void
     {
         if ($this->Container->Metadata->getCreator() === 'suunto') {
-            $this->Container->ActivityData->Duration = end($this->Container->ContinuousData->Time);
+            $this->Container->ActivityData->Duration = array_last($this->Container->ContinuousData->Time);
             $this->Container->Rounds->add(new Round(
                 end($this->Container->ContinuousData->Distance) - $this->Container->Rounds->getTotalDistance(),
                 $this->Container->ActivityData->Duration - $this->Container->Rounds->getTotalDuration()
@@ -256,7 +253,7 @@ class FitActivity extends AbstractSingleParser
 
         // #TSC: set the
         if (empty($this->Container->ActivityData->AvgTemperature) && $this->batteryTemperature !== []) {
-            $this->Container->ActivityData->AvgTemperature = array_sum($this->batteryTemperature) / count($this->batteryTemperature);
+            $this->Container->ActivityData->AvgTemperature = (int) round(array_sum($this->batteryTemperature) / count($this->batteryTemperature));
         }
 
         // #TSC: Save additional infos of splits (f.e. strong-training) as JSON
@@ -279,7 +276,7 @@ class FitActivity extends AbstractSingleParser
     protected function readDeveloperDataId(): void
     {
         if ($this->Values['application_id']) {
-            $this->DeveloperDataAppIds[(int) $this->Values['developer_data_index'][0]] = $this->Values['application_id'][1];
+            $this->DeveloperDataAppIds[$this->integer('developer_data_index')] = $this->text('application_id');
         }
     }
 
@@ -302,29 +299,28 @@ class FitActivity extends AbstractSingleParser
 
     /**
      * @param array<array-key, mixed[]> $nativeFieldMapping
-     * @param array<string, array<mixed>> $fieldMapping
+     * @param array<string, array{string, float|int}> $fieldMapping
      */
     protected function readFieldDescriptionFor(array &$nativeFieldMapping, array &$fieldMapping): void
     {
-        if (isset($this->Values['developer_data_index']) && isset($this->DeveloperDataAppIds[(int) $this->Values['developer_data_index'][0]])) {
-            $this->adjustFieldDescriptionForDeveloperApp($this->DeveloperDataAppIds[(int) $this->Values['developer_data_index'][0]]);
+        if (isset($this->Values['developer_data_index']) && isset($this->DeveloperDataAppIds[$this->integer('developer_data_index')])) {
+            $this->adjustFieldDescriptionForDeveloperApp($this->DeveloperDataAppIds[$this->integer('developer_data_index')]);
         }
 
         if (! isset($this->Values['developer_data_index']) || ! isset($this->Values['field_name']) || ! isset($this->Values['field_definition_number'])) {
             return;
         }
 
-        $devFieldName = str_replace(['"', ' '], ['', '_'], $this->Values['field_name'][0]);
+        $devFieldName = str_replace(['"', ' '], ['', '_'], $this->text('field_name', 0));
         $fieldName = $this->Values['developer_data_index'][0] . '_' . $this->Values['field_definition_number'][0] . '_' . $devFieldName;
-        $fieldName = preg_replace_callback('/(\W)/i', fn (array $char): string => sprintf('_%02x_', ord($char[0])), preg_replace('/(\s+)/i', '_', $fieldName));
+        $fieldName = $this->normalizeFieldName($fieldName);
 
         if (
             isset($this->Values['native_field_num'])
-            && isset($nativeFieldMapping[$this->Values['native_field_num'][0]])
-            && ! empty($nativeFieldMapping[$this->Values['native_field_num'][0]][0])
+            && ! empty($nativeFieldMapping[$this->text('native_field_num', 0)][0])
         ) {
-            $nativeFieldNum = $this->Values['native_field_num'][0];
-            $unitDefinition = str_replace('"', '', $this->Values['units'][0]);
+            $nativeFieldNum = $this->text('native_field_num', 0);
+            $unitDefinition = str_replace('"', '', $this->text('units', 0));
 
             $mappingKey = $nativeFieldMapping[$nativeFieldNum][0];
             $mappingFactor = $nativeFieldMapping[$nativeFieldNum][1] ?? 1;
@@ -332,8 +328,8 @@ class FitActivity extends AbstractSingleParser
             if (is_array($mappingFactor)) {
                 if (isset($mappingFactor[$unitDefinition])) {
                     $mappingFactor = $mappingFactor[$unitDefinition];
-                } elseif (isset($this->Values['fit_base_type_id']) && isset($mappingFactor['base_type']) && isset($mappingFactor['base_type'][$this->Values['fit_base_type_id'][1]])) {
-                    $mappingFactor = $mappingFactor['base_type'][$this->Values['fit_base_type_id'][1]];
+                } elseif (isset($this->Values['fit_base_type_id']) && isset($mappingFactor['base_type'][$this->text('fit_base_type_id')])) {
+                    $mappingFactor = $mappingFactor['base_type'][$this->text('fit_base_type_id')];
                 } else {
                     $mappingFactor = $mappingFactor['default'];
                 }
@@ -347,10 +343,21 @@ class FitActivity extends AbstractSingleParser
                 $mappingKey = array_shift($nativeFieldMapping[$nativeFieldNum][0]);
             }
 
-            $fieldMapping[$fieldName] = [$mappingKey, $mappingFactor];
+            $fieldMapping[$fieldName] = [(string) $mappingKey, (float) $mappingFactor];
         } elseif (isset($fieldMapping[$devFieldName])) {
             $fieldMapping[$fieldName] = $fieldMapping[$devFieldName];
         }
+    }
+
+    private function normalizeFieldName(string $fieldName): string
+    {
+        $normalized = '';
+
+        foreach (str_split((string) preg_replace('/\s+/', '_', $fieldName)) as $char) {
+            $normalized .= preg_match('/\W/', $char) === 1 ? sprintf('_%02x_', ord($char[0])) : $char;
+        }
+
+        return $normalized;
     }
 
     protected function adjustFieldDescriptionForDeveloperApp(string $appId): void
@@ -378,18 +385,15 @@ class FitActivity extends AbstractSingleParser
             12 => 'power',
         ];
 
-        if (isset($resultingFieldNames[(int) $this->Values['field_definition_number'][0]])) {
+        if (isset($resultingFieldNames[$this->integer('field_definition_number')])) {
             $this->DeveloperFieldMappingForRecord[$fieldName] = [
-                $resultingFieldNames[(int) $this->Values['field_definition_number'][0]],
+                $resultingFieldNames[$this->integer('field_definition_number')],
                 1.0,
             ];
         }
     }
 
-    /**
-     * @param string $line
-     */
-    public function parseLine($line): void
+    public function parseLine(string $line): void
     {
         if ($line[0] == '=') {
             if ($this->Header === []) {
@@ -405,10 +409,7 @@ class FitActivity extends AbstractSingleParser
         }
     }
 
-    /**
-     * @param string $line
-     */
-    protected function setHeaderFrom($line): void
+    protected function setHeaderFrom(string $line): void
     {
         foreach (explode(' ', substr($line, 2)) as $info) {
             $info = explode('=', $info);
@@ -416,10 +417,7 @@ class FitActivity extends AbstractSingleParser
         }
     }
 
-    /**
-     * @param string $line
-     */
-    protected function addValueFrom($line): void
+    protected function addValueFrom(string $line): void
     {
         $line = substr($line, 4);
         $values = explode('=', $line);
@@ -429,6 +427,30 @@ class FitActivity extends AbstractSingleParser
         } elseif (count($values) >= 2) {
             $this->Values[$values[0]] = [$values[1]];
         }
+    }
+
+    /**
+     * @param int $index 0 for the raw value, 1 for the value interpreted by the converter
+     */
+    private function text(string $field, int $index = 1): string
+    {
+        return (string) $this->Values[$field][$index];
+    }
+
+    /**
+     * @param int $index 0 for the raw value, 1 for the value interpreted by the converter
+     */
+    private function number(string $field, int $index = 0): float
+    {
+        return (float) $this->Values[$field][$index];
+    }
+
+    /**
+     * @param int $index 0 for the raw value, 1 for the value interpreted by the converter
+     */
+    private function integer(string $field, int $index = 0): int
+    {
+        return (int) $this->Values[$field][$index];
     }
 
     protected function interpretCurrentValues(): void
@@ -531,11 +553,11 @@ class FitActivity extends AbstractSingleParser
         }
 
         if (isset($this->Values['time_created'])) {
-            $this->Container->Metadata->setTimestampAndTimezoneOffsetWithUtcFixFrom((string) $this->Values['time_created'][1]);
+            $this->Container->Metadata->setTimestampAndTimezoneOffsetWithUtcFixFrom($this->text('time_created'));
         }
 
         if (isset($this->Values['manufacturer'])) {
-            $this->Container->Metadata->setCreator($this->Values['manufacturer'][1]);
+            $this->Container->Metadata->setCreator($this->text('manufacturer'));
         }
     }
 
@@ -543,11 +565,11 @@ class FitActivity extends AbstractSingleParser
     {
         if (isset($this->Values['device_index']) && $this->Values['device_index'][0] == 0) {
             if (isset($this->Values['garmin_product'])) {
-                $this->Container->Metadata->setCreator($this->Values['garmin_product'][1]);
+                $this->Container->Metadata->setCreator($this->text('garmin_product'));
             }
 
             if (isset($this->Values['software_version'])) {
-                $this->SoftwareVersion = $this->Values['software_version'][1];
+                $this->SoftwareVersion = $this->text('software_version');
 
                 $this->Container->Metadata->setCreator($this->Container->Metadata->getCreator(), 'firmware ' . $this->SoftwareVersion);
             }
@@ -564,50 +586,50 @@ class FitActivity extends AbstractSingleParser
                 || $this->Container->Metadata->getInternalSportId() == \Runalyze\Profile\Sport\SportProfile::HIIT_CARDIO)
                 && isset($this->Values['total_active_time'])) {
             // #TSC: if special activity and "total_active_time" is available, this is the real swim time without rests (this was introduced with a new FW-version)
-            $this->Container->ActivityData->Duration += round($this->Values['total_active_time'][0] / 1e3);
+            $this->Container->ActivityData->Duration += round($this->number('total_active_time') / 1e3);
         } else {
             // if no "new" total_active_time or "no swimming" use the "default" time
             if (isset($this->Values['total_timer_time'])) {
-                $this->Container->ActivityData->Duration += round($this->Values['total_timer_time'][0] / 1e3);
+                $this->Container->ActivityData->Duration += round($this->number('total_timer_time') / 1e3);
             }
         }
 
         if (isset($this->Values['total_elapsed_time'])) {
-            $this->Container->ActivityData->ElapsedTime += round($this->Values['total_elapsed_time'][0] / 1e3);
+            $this->Container->ActivityData->ElapsedTime += round($this->number('total_elapsed_time') / 1e3);
         }
 
         if (isset($this->Values['total_distance'])) {
-            $this->Container->ActivityData->Distance += round($this->Values['total_distance'][0] / 1e5, 3);
+            $this->Container->ActivityData->Distance += round($this->number('total_distance') / 1e5, 3);
         }
 
         if (isset($this->Values['total_calories'])) {
-            $this->Container->ActivityData->EnergyConsumption += $this->Values['total_calories'][0];
+            $this->Container->ActivityData->EnergyConsumption += $this->integer('total_calories');
         }
 
         // #TSC calories in rest
         if (isset($this->Values['total_calories_rest'])) {
-            $this->Container->ActivityData->EnergyInRest += $this->Values['total_calories_rest'][0];
+            $this->Container->ActivityData->EnergyInRest += $this->integer('total_calories_rest');
         }
 
         if (isset($this->Values['total_strokes'])) {
-            $this->Container->ActivityData->TotalStrokes = $this->Values['total_strokes'][0];
+            $this->Container->ActivityData->TotalStrokes = $this->integer('total_strokes');
         }
 
         if (isset($this->Values['avg_swimming_cadence'])) {
-            $this->Container->ActivityData->AvgCadence = $this->Values['avg_swimming_cadence'][0];
+            $this->Container->ActivityData->AvgCadence = NumericStringConverter::toNumber($this->text('avg_swimming_cadence', 0));
         }
 
         if (isset($this->Values['pool_length'])) {
-            $this->Container->ActivityData->PoolLength = $this->Values['pool_length'][0];
+            $this->Container->ActivityData->PoolLength = $this->integer('pool_length');
         }
 
         // #TSC add respiration rate AVG + MAX
         if (isset($this->Values['avg_respiration_rate'])) {
-            $this->Container->ActivityData->AvgRespirationRate = (int) round($this->Values['avg_respiration_rate'][0] / 100, 0);
+            $this->Container->ActivityData->AvgRespirationRate = (int) round($this->number('avg_respiration_rate') / 100, 0);
         }
 
         if (isset($this->Values['max_respiration_rate'])) {
-            $this->Container->ActivityData->MaxRespirationRate = (int) round($this->Values['max_respiration_rate'][0] / 100, 0);
+            $this->Container->ActivityData->MaxRespirationRate = (int) round($this->number('max_respiration_rate') / 100, 0);
         }
 
         if (isset($this->Values['sport'])) {
@@ -618,56 +640,56 @@ class FitActivity extends AbstractSingleParser
 
         // #TSC: save effect (import at least is greater 0 - see also inc/core/Parser/Activity/Common/Filter/OutOfRangeValueFilter.php)
         if (isset($this->Values['training_effect_benefit']) && $this->Values['training_effect_benefit'][0] > 0 && $this->Values['training_effect_benefit'][0] <= 99) {
-            $this->Container->FitDetails->TrainingEffectBenefit = $this->Values['training_effect_benefit'][0];
+            $this->Container->FitDetails->TrainingEffectBenefit = $this->integer('training_effect_benefit');
         }
 
         // #TSC: save effect (import at least is greater 0 - see also inc/core/Parser/Activity/Common/Filter/OutOfRangeValueFilter.php)
         if (isset($this->Values['total_training_effect']) && $this->Values['total_training_effect'][0] > 0 && $this->Values['total_training_effect'][0] <= 99.0) {
-            $this->Container->FitDetails->TrainingEffect = $this->Values['total_training_effect'][0] / 10;
+            $this->Container->FitDetails->TrainingEffect = $this->number('total_training_effect') / 10;
         }
 
         // #TSC: save anaerob effect (import at least is greater 0 - see also inc/core/Parser/Activity/Common/Filter/OutOfRangeValueFilter.php)
         if (isset($this->Values['total_anaerobic_training_effect']) && $this->Values['total_anaerobic_training_effect'][0] > 0 && $this->Values['total_anaerobic_training_effect'][0] <= 99.0) {
-            $this->Container->FitDetails->AnaerobicTrainingEffect = $this->Values['total_anaerobic_training_effect'][0] / 10;
+            $this->Container->FitDetails->AnaerobicTrainingEffect = $this->number('total_anaerobic_training_effect') / 10;
         }
 
         // #TSC: fit ascent / descent
         if (isset($this->Values['total_ascent']) && $this->Values['total_ascent'][0] != 0) {
-            $this->Container->FitDetails->TotalAscent = $this->Values['total_ascent'][0];
+            $this->Container->FitDetails->TotalAscent = $this->integer('total_ascent');
         }
 
         if (isset($this->Values['total_descent']) && $this->Values['total_descent'][0] != 0) {
-            $this->Container->FitDetails->TotalDescent = $this->Values['total_descent'][0];
+            $this->Container->FitDetails->TotalDescent = $this->integer('total_descent');
         }
 
         // #TSC: fit self evaluation
         if (isset($this->Values['self_evaluation_felt'])) {
-            $v = Activity\SelfEvaluationFeeling::fromFitToEnum($this->Values['self_evaluation_felt'][0]);
+            $v = Activity\SelfEvaluationFeeling::fromFitToEnum($this->number('self_evaluation_felt'));
             $this->Container->FitDetails->SelfEvaluationFeeling = $v;
         }
 
         if (isset($this->Values['self_evaluation_perceived_effort'])) {
-            $this->Container->FitDetails->SelfEvaluationPerceivedEffort = $this->Values['self_evaluation_perceived_effort'][0] / 10;
+            $this->Container->FitDetails->SelfEvaluationPerceivedEffort = (int) ($this->number('self_evaluation_perceived_effort') / 10);
         }
 
         // #TSC: set avg temperature
         if (isset($this->Values['avg_temperature']) && $this->Values['avg_temperature'][0] != 0) {
-            $this->Container->ActivityData->AvgTemperature = $this->Values['avg_temperature'][0];
+            $this->Container->ActivityData->AvgTemperature = $this->integer('avg_temperature');
         }
 
         // #TSC: total cycles (for strength training)
         if (isset($this->Values['total_cycles']) && $this->Values['total_cycles'][0] > 0) {
-            $this->Container->ActivityData->TotalCycles = $this->Values['total_cycles'][0];
+            $this->Container->ActivityData->TotalCycles = $this->integer('total_cycles');
         }
 
         // #TSC: training load peak
         if (isset($this->Values['xxx168']) && $this->Values['xxx168'][0] > 0) {
-            $this->Container->FitDetails->LoadPeak = (int) round($this->Values['xxx168'][0] / 65536, 0);
+            $this->Container->FitDetails->LoadPeak = (int) round($this->number('xxx168') / 65536, 0);
         }
 
         // #TSC: sweat loss (Schweisverlust)
         if (isset($this->Values['sweat_loss']) && $this->Values['sweat_loss'][0] != 0) {
-            $this->Container->FitDetails->SweatLoss = $this->Values['sweat_loss'][0];
+            $this->Container->FitDetails->SweatLoss = $this->integer('sweat_loss');
         }
     }
 
@@ -677,7 +699,7 @@ class FitActivity extends AbstractSingleParser
 
         // #TSC: set original sport-name to notes
         if (isset($this->Values['name'])) {
-            $v = 'Profile: ' . substr($this->Values['name'][0], 1, -1);
+            $v = 'Profile: ' . substr($this->text('name', 0), 1, -1);
             if (! empty($this->Container->Metadata->getNotes())) {
                 $v = $v . "\n" . $this->Container->Metadata->getNotes();
             }
@@ -704,7 +726,7 @@ class FitActivity extends AbstractSingleParser
         // Some FIT messages contain a profile name but no sport field.
         if (! isset($this->Values['sport'][0])) {
             if (isset($this->Values['name'][0])) {
-                $metadata->setSportName($this->normalizeSportName($this->Values['name'][0]));
+                $metadata->setSportName($this->normalizeSportName($this->text('name', 0)));
             }
 
             return;
@@ -714,13 +736,13 @@ class FitActivity extends AbstractSingleParser
         $internalId = null;
         // Prefer a specific sport/sub-sport mapping when available.
         if (isset($this->Values['sub_sport'][0])) {
-            $internalId = $fitSdkMapping->sportWithSubsportToInternal($this->Values['sport'][0], $this->Values['sub_sport'][0]);
+            $internalId = $fitSdkMapping->sportWithSubsportToInternal($this->text('sport', 0), $this->text('sub_sport', 0));
         }
 
         // Fall back to the generic FIT sport mapping.
-        $internalId ??= $fitSdkMapping->toInternal($this->Values['sport'][0]);
+        $internalId ??= (int) $fitSdkMapping->toInternal($this->text('sport', 0));
 
-        $fitSportName = $this->Values['sport'][1] ?? '';
+        $fitSportName = (string) ($this->Values['sport'][1] ?? '');
         $metadata->setInternalSportId($internalId);
         $metadata->setSportName($this->getSportNameFor($internalId, $fitSportName));
     }
@@ -728,7 +750,7 @@ class FitActivity extends AbstractSingleParser
     protected function readUserProfile(): void
     {
         if (isset($this->Values['xxx39'])) {
-            $this->Container->FitDetails->VO2maxEstimate = round((float) $this->Values['xxx39'][1] * 3.5, 2);
+            $this->Container->FitDetails->VO2maxEstimate = round($this->number('xxx39', 1) * 3.5, 2);
         }
     }
 
@@ -736,14 +758,14 @@ class FitActivity extends AbstractSingleParser
     {
         if (isset($this->Values['unknown0']) && $this->Container->FitDetails->VO2maxEstimate == 0.0) {
             // TSC: used on fenix6
-            $this->Container->FitDetails->VO2maxEstimate = round((int) $this->Values['unknown0'][1] * 3.5 / 1024, 2);
+            $this->Container->FitDetails->VO2maxEstimate = round($this->integer('unknown0', 1) * 3.5 / 1024, 2);
         }
     }
 
     protected function readUndocumentedDataBlob140(): void
     {
         if (isset($this->Values['performance_condition_end'])) {
-            $this->Container->FitDetails->PerformanceConditionEnd = (int) (100 + (float) $this->Values['performance_condition_end'][1]);
+            $this->Container->FitDetails->PerformanceConditionEnd = (int) (100 + $this->number('performance_condition_end', 1));
             if ($this->Container->FitDetails->PerformanceCondition === null && $this->Container->FitDetails->HrvAnalysis !== null) {
                 $this->Container->FitDetails->PerformanceCondition = $this->Container->FitDetails->HrvAnalysis;
                 $this->Container->FitDetails->HrvAnalysis = null;
@@ -751,12 +773,12 @@ class FitActivity extends AbstractSingleParser
         }
 
         if (isset($this->Values['recovery_time'])) {
-            $this->RecoveryTimeFallback = (int) $this->Values['recovery_time'][1];
+            $this->RecoveryTimeFallback = $this->integer('recovery_time', 1);
         }
 
         // #TSC: set Running Lactate Threshold Heart Rate, (in bpm) from 140er unknown14
         if (isset($this->Values['lactate_threshold_hr_bpm'])) {
-            $lthr = (int) $this->Values['lactate_threshold_hr_bpm'][1];
+            $lthr = $this->integer('lactate_threshold_hr_bpm', 1);
             if ($lthr > 0 && $lthr <= 250) {
                 $this->Container->FitDetails->LactateThresholdHR = $lthr;
             }
@@ -764,7 +786,7 @@ class FitActivity extends AbstractSingleParser
 
         // #TSC: set Running Lactate Threshold Pace, (in m/s) from 140er (should always be filled if lactate_threshold_hr_bpm is)
         if (isset($this->Values['lactate_threshold_pace'])) {
-            $ltp = (float) $this->Values['lactate_threshold_pace'][0];
+            $ltp = $this->number('lactate_threshold_pace');
             // a value of 999 means 99 km/h
             if ($ltp > 0 && $ltp <= 999) {
                 // see https://forum.intervals.icu/t/all-fields-from-garmin-activity/28097
@@ -776,13 +798,13 @@ class FitActivity extends AbstractSingleParser
     protected function readEvent(): void
     {
         if (isset($this->Values['event']) && isset($this->Values['data'])) {
-            switch ((int) $this->Values['event'][1]) {
+            switch ($this->integer('event', 1)) {
                 case 37:
-                    $this->Container->FitDetails->VO2maxEstimate = (int) $this->Values['data'][1];
+                    $this->Container->FitDetails->VO2maxEstimate = $this->integer('data', 1);
                     return;
 
                 case 38:
-                    $this->Container->FitDetails->RecoveryTime = (int) $this->Values['data'][1];
+                    $this->Container->FitDetails->RecoveryTime = $this->integer('data', 1);
                     return;
 
                 case 39:
@@ -790,14 +812,14 @@ class FitActivity extends AbstractSingleParser
 
                     // TODO: this may need more device and firmware specific conditions
                     if ($this->hasPerformanceCondition($creator) && is_numeric($this->Values['data'][1])) {
-                        $v = (int) $this->Values['data'][1];
+                        $v = $this->integer('data', 1);
                         if ($v >= 0 && $v <= 255) {
                             // must set the original value around 100, because the UI substracts 100 - see class.SectionMiscellaneousRow.php
                             // (and there is inc/core/Parser/Activity/Common/Filter/OutOfRangeValueFilter.php)
                             $this->Container->FitDetails->PerformanceCondition = $v;
                         }
                     } else {
-                        $this->Container->FitDetails->HrvAnalysis = (int) $this->Values['data'][1];
+                        $this->Container->FitDetails->HrvAnalysis = $this->integer('data', 1);
                     }
 
                     return;
@@ -808,7 +830,7 @@ class FitActivity extends AbstractSingleParser
             return;
         }
 
-        $thisTimestamp = $this->strtotime((string) $this->Values['timestamp'][1]);
+        $thisTimestamp = $this->strtotime($this->text('timestamp'));
 
         if ($this->Container->ContinuousData->Time !== [] && ($this->Values['event_type'][1] == 'stop_all' || $this->Values['event_type'][1] == 'stop')) {
             $this->IsPaused = true;
@@ -825,8 +847,8 @@ class FitActivity extends AbstractSingleParser
 
             $this->IsPaused = false;
 
-            if ($this->LastStopTimestamp === false) {
-                $this->Container->Metadata->setTimestampAndTimezoneOffsetWithUtcFixFrom((string) $this->Values['timestamp'][1]);
+            if ($this->LastStopTimestamp === null) {
+                $this->Container->Metadata->setTimestampAndTimezoneOffsetWithUtcFixFrom($this->text('timestamp'));
             } elseif ($thisTimestamp > $this->LastStopTimestamp) {
                 $this->PauseInSeconds += $thisTimestamp - $this->LastStopTimestamp;
             }
@@ -841,7 +863,7 @@ class FitActivity extends AbstractSingleParser
     {
         // set temperature of battery; besser als gar nichts ;-) will stored every 5 minutes on a Fenix 6
         if (isset($this->Values['temperature'])) {
-            $this->batteryTemperature[] = (int) $this->Values['temperature'][0];
+            $this->batteryTemperature[] = $this->integer('temperature');
         }
     }
 
@@ -882,11 +904,11 @@ class FitActivity extends AbstractSingleParser
 
         if ($this->IsSwimming) {
             // #TSC: if swimming, also save this values (if available)
-            $this->Container->ContinuousData->HeartRate[] = isset($this->Values['heart_rate']) ? (int) $this->Values['heart_rate'][0] : null;
-            $this->Container->ContinuousData->Temperature[] = isset($this->Values['temperature']) ? (int) $this->Values['temperature'][0] : null;
+            $this->Container->ContinuousData->HeartRate[] = isset($this->Values['heart_rate']) ? $this->integer('heart_rate') : null;
+            $this->Container->ContinuousData->Temperature[] = isset($this->Values['temperature']) ? $this->integer('temperature') : null;
 
             // save also the timestamp of the record
-            $this->RecordTime[] = isset($this->Values['timestamp']) ? (int) $this->Values['timestamp'][0] : null;
+            $this->RecordTime[] = isset($this->Values['timestamp']) ? $this->integer('timestamp') : null;
 
             return;
         }
@@ -898,27 +920,27 @@ class FitActivity extends AbstractSingleParser
             $last = -1;
         } else {
             if ($this->Container->ContinuousData->Time === []) {
-                $startTime = $this->strtotime((string) $this->Values['timestamp'][1]);
+                $startTime = $this->strtotime($this->text('timestamp'));
 
                 if ($startTime < $this->Container->Metadata->getTimestamp()) {
-                    $this->Container->Metadata->setTimestampAndTimezoneOffsetWithUtcFixFrom((string) $this->Values['timestamp'][1]);
+                    $this->Container->Metadata->setTimestampAndTimezoneOffsetWithUtcFixFrom($this->text('timestamp'));
                 }
             }
 
-            $time = $this->strtotime((string) $this->Values['timestamp'][1]) - $this->Container->Metadata->getTimestamp() - $this->PauseInSeconds - $this->TimeJumpsInSeconds;
-            $last = end($this->Container->ContinuousData->Time);
+            $time = $this->strtotime($this->text('timestamp')) - $this->Container->Metadata->getTimestamp() - $this->PauseInSeconds - $this->TimeJumpsInSeconds;
+            $last = array_last($this->Container->ContinuousData->Time);
 
             if ($this->WasPaused) {
-                $pause = new Pause($last, $this->strtotime((string) $this->Values['timestamp'][1]) - $this->LastStopTimestamp);
+                $pause = new Pause((int) $last, $this->strtotime($this->text('timestamp')) - $this->LastStopTimestamp);
                 $pause->setHeartRateDetails(
-                    end($this->Container->ContinuousData->HeartRate),
-                    isset($this->Values['heart_rate']) ? (int) $this->Values['heart_rate'][0] : null
+                    array_last($this->Container->ContinuousData->HeartRate),
+                    isset($this->Values['heart_rate']) ? $this->integer('heart_rate') : null
                 );
 
                 $this->Container->Pauses->add($pause);
                 $this->WasPaused = false;
             } elseif ($time - $last > self::TIME_LIMIT_FOR_TIME_JUMP) {
-                $this->TimeJumpsInSeconds += $time - $last;
+                $this->TimeJumpsInSeconds += (int) ($time - $last);
 
                 return;
             }
@@ -929,10 +951,10 @@ class FitActivity extends AbstractSingleParser
         }
 
         // #TSC: save also the timestamp of the record
-        $this->RecordTime[] = isset($this->Values['timestamp']) ? (int) $this->Values['timestamp'][0] : null;
+        $this->RecordTime[] = isset($this->Values['timestamp']) ? $this->integer('timestamp') : null;
 
-        $this->Container->ContinuousData->Latitude[] = isset($this->Values['position_lat']) ? NumericStringConverter::toNumber(substr((string) $this->Values['position_lat'][1], 0, -4)) : null;
-        $this->Container->ContinuousData->Longitude[] = isset($this->Values['position_long']) ? NumericStringConverter::toNumber(substr((string) $this->Values['position_long'][1], 0, -4)) : null;
+        $this->Container->ContinuousData->Latitude[] = isset($this->Values['position_lat']) ? NumericStringConverter::toNumber(substr($this->text('position_lat'), 0, -4)) : null;
+        $this->Container->ContinuousData->Longitude[] = isset($this->Values['position_long']) ? NumericStringConverter::toNumber(substr($this->text('position_long'), 0, -4)) : null;
 
         // TSC: check if altitude baro is not yet set; try to set it one time
         if ($this->Container->ContinuousData->IsAltitudeDataBarometric === null) {
@@ -945,48 +967,48 @@ class FitActivity extends AbstractSingleParser
         }
 
         if ($this->Container->ContinuousData->IsAltitudeDataBarometric) {
-            $this->Container->ContinuousData->Altitude[] = isset($this->Values['enhanced_altitude']) && $this->Values['enhanced_altitude'][0] != 0 ? NumericStringConverter::toNumber(substr((string) $this->Values['enhanced_altitude'][1], 0, -4)) : null;
+            $this->Container->ContinuousData->Altitude[] = isset($this->Values['enhanced_altitude']) && $this->Values['enhanced_altitude'][0] != 0 ? NumericStringConverter::toNumber(substr($this->text('enhanced_altitude'), 0, -4)) : null;
         } else {
-            $this->Container->ContinuousData->Altitude[] = isset($this->Values['altitude']) && $this->Values['altitude'][0] != 0 ? NumericStringConverter::toNumber(substr((string) $this->Values['altitude'][1], 0, -4)) : null;
+            $this->Container->ContinuousData->Altitude[] = isset($this->Values['altitude']) && $this->Values['altitude'][0] != 0 ? NumericStringConverter::toNumber(substr($this->text('altitude'), 0, -4)) : null;
         }
 
-        $this->Container->ContinuousData->Distance[] = isset($this->Values['distance']) ? $this->Values['distance'][0] / 1e5 : end($this->Container->ContinuousData->Distance);
-        $this->Container->ContinuousData->HeartRate[] = isset($this->Values['heart_rate']) ? (int) $this->Values['heart_rate'][0] : null;
-        $this->Container->ContinuousData->Cadence[] = isset($this->Values['cadence']) ? (int) $this->Values['cadence'][0] : null;
-        $this->Container->ContinuousData->Power[] = isset($this->Values['power']) ? (int) $this->Values['power'][0] : null;
-        $this->Container->ContinuousData->LeftRightBalance[] = isset($this->Values['left_right_balance']) ? (int) $this->Values['left_right_balance'][0] : null;
-        $this->Container->ContinuousData->Temperature[] = isset($this->Values['temperature']) ? (int) $this->Values['temperature'][0] : null;
+        $this->Container->ContinuousData->Distance[] = isset($this->Values['distance']) ? $this->number('distance') / 1e5 : array_last($this->Container->ContinuousData->Distance);
+        $this->Container->ContinuousData->HeartRate[] = isset($this->Values['heart_rate']) ? $this->integer('heart_rate') : null;
+        $this->Container->ContinuousData->Cadence[] = isset($this->Values['cadence']) ? $this->integer('cadence') : null;
+        $this->Container->ContinuousData->Power[] = isset($this->Values['power']) ? $this->integer('power') : null;
+        $this->Container->ContinuousData->LeftRightBalance[] = isset($this->Values['left_right_balance']) ? $this->integer('left_right_balance') : null;
+        $this->Container->ContinuousData->Temperature[] = isset($this->Values['temperature']) ? $this->integer('temperature') : null;
         // #TSC added performance-condition and respiration-rate
-        $this->Container->ContinuousData->PerformanceCondition[] = isset($this->Values['perf_cond']) ? (int) $this->Values['perf_cond'][0] : null;
+        $this->Container->ContinuousData->PerformanceCondition[] = isset($this->Values['perf_cond']) ? $this->integer('perf_cond') : null;
         // respiration-rate is 1000er; means 3500 => 35 per minute
-        $this->Container->ContinuousData->RespirationRate[] = isset($this->Values['respiration_rate']) ? round((int) ($this->Values['respiration_rate'][0] / 100), 0) : null;
+        $this->Container->ContinuousData->RespirationRate[] = isset($this->Values['respiration_rate']) ? round((int) ($this->number('respiration_rate') / 100), 0) : null;
 
         $this->Container->ContinuousData->Time[] = $time;
 
         // Running Dynamics
-        $this->Container->ContinuousData->GroundContactTime[] = isset($this->Values['stance_time']) ? round($this->Values['stance_time'][0] / 10) : (
-            isset($this->Values['stance_time_left']) && isset($this->Values['stance_time_right']) ? round(($this->Values['stance_time_left'][0] + $this->Values['stance_time_right'][0]) / 2 / 10) : null
+        $this->Container->ContinuousData->GroundContactTime[] = isset($this->Values['stance_time']) ? round($this->number('stance_time') / 10) : (
+            isset($this->Values['stance_time_left']) && isset($this->Values['stance_time_right']) ? round(($this->number('stance_time_left') + $this->number('stance_time_right')) / 2 / 10) : null
         );
-        $this->Container->ContinuousData->VerticalOscillation[] = isset($this->Values['vertical_oscillation']) ? round($this->Values['vertical_oscillation'][0] / 10) : null;
-        $this->Container->ContinuousData->GroundContactBalance[] = isset($this->Values['stance_time_balance']) ? (int) $this->Values['stance_time_balance'][0] : (
-            isset($this->Values['stance_time_left']) && isset($this->Values['stance_time_right']) ? round(10000 * $this->Values['stance_time_left'][0] / ($this->Values['stance_time_left'][0] + $this->Values['stance_time_right'][0])) : null
+        $this->Container->ContinuousData->VerticalOscillation[] = isset($this->Values['vertical_oscillation']) ? round($this->number('vertical_oscillation') / 10) : null;
+        $this->Container->ContinuousData->GroundContactBalance[] = isset($this->Values['stance_time_balance']) ? $this->integer('stance_time_balance') : (
+            isset($this->Values['stance_time_left']) && isset($this->Values['stance_time_right']) ? round(10000 * $this->number('stance_time_left') / ($this->number('stance_time_left') + $this->number('stance_time_right'))) : null
         );
 
         // Fit developer fields
-        $this->Container->ContinuousData->MuscleOxygenation[] = isset($this->Values['smo2_0']) ? (int) $this->Values['smo2_0'][0] : null;
-        $this->Container->ContinuousData->MuscleOxygenation_2[] = isset($this->Values['smo2_1']) ? (int) $this->Values['smo2_1'][0] : null;
-        $this->Container->ContinuousData->TotalHaemoglobin[] = isset($this->Values['thb_0']) ? (int) $this->Values['thb_0'][0] : null;
-        $this->Container->ContinuousData->TotalHaemoglobin_2[] = isset($this->Values['thb_1']) ? (int) $this->Values['thb_1'][0] : null;
+        $this->Container->ContinuousData->MuscleOxygenation[] = isset($this->Values['smo2_0']) ? $this->integer('smo2_0') : null;
+        $this->Container->ContinuousData->MuscleOxygenation_2[] = isset($this->Values['smo2_1']) ? $this->integer('smo2_1') : null;
+        $this->Container->ContinuousData->TotalHaemoglobin[] = isset($this->Values['thb_0']) ? $this->integer('thb_0') : null;
+        $this->Container->ContinuousData->TotalHaemoglobin_2[] = isset($this->Values['thb_1']) ? $this->integer('thb_1') : null;
 
         // RunScribe fields
-        $this->Container->ContinuousData->ImpactGsLeft[] = isset($this->Values['impact_gs_left']) ? round($this->Values['impact_gs_left'][0], 1) : null;
-        $this->Container->ContinuousData->ImpactGsRight[] = isset($this->Values['impact_gs_right']) ? round($this->Values['impact_gs_right'][0], 1) : null;
-        $this->Container->ContinuousData->BrakingGsLeft[] = isset($this->Values['braking_gs_left']) ? round($this->Values['braking_gs_left'][0], 1) : null;
-        $this->Container->ContinuousData->BrakingGsRight[] = isset($this->Values['braking_gs_right']) ? round($this->Values['braking_gs_right'][0], 1) : null;
-        $this->Container->ContinuousData->FootstrikeTypeLeft[] = isset($this->Values['fs_type_left']) ? (int) $this->Values['fs_type_left'][0] : null;
-        $this->Container->ContinuousData->FootstrikeTypeRight[] = isset($this->Values['fs_type_right']) ? (int) $this->Values['fs_type_right'][0] : null;
-        $this->Container->ContinuousData->PronationExcursionLeft[] = isset($this->Values['pronation_left']) ? round($this->Values['pronation_left'][0], 1) : null;
-        $this->Container->ContinuousData->PronationExcursionRight[] = isset($this->Values['pronation_right']) ? round($this->Values['pronation_right'][0], 1) : null;
+        $this->Container->ContinuousData->ImpactGsLeft[] = isset($this->Values['impact_gs_left']) ? round($this->number('impact_gs_left'), 1) : null;
+        $this->Container->ContinuousData->ImpactGsRight[] = isset($this->Values['impact_gs_right']) ? round($this->number('impact_gs_right'), 1) : null;
+        $this->Container->ContinuousData->BrakingGsLeft[] = isset($this->Values['braking_gs_left']) ? round($this->number('braking_gs_left'), 1) : null;
+        $this->Container->ContinuousData->BrakingGsRight[] = isset($this->Values['braking_gs_right']) ? round($this->number('braking_gs_right'), 1) : null;
+        $this->Container->ContinuousData->FootstrikeTypeLeft[] = isset($this->Values['fs_type_left']) ? $this->integer('fs_type_left') : null;
+        $this->Container->ContinuousData->FootstrikeTypeRight[] = isset($this->Values['fs_type_right']) ? $this->integer('fs_type_right') : null;
+        $this->Container->ContinuousData->PronationExcursionLeft[] = isset($this->Values['pronation_left']) ? round($this->number('pronation_left'), 1) : null;
+        $this->Container->ContinuousData->PronationExcursionRight[] = isset($this->Values['pronation_right']) ? round($this->number('pronation_right'), 1) : null;
 
         if ($time === $last) {
             $this->mergeRecord();
@@ -994,7 +1016,7 @@ class FitActivity extends AbstractSingleParser
     }
 
     /**
-     * @param array<string, array<float|string|int>> $developerFieldMapping
+     * @param array<string, array{string, float|int}> $developerFieldMapping
      */
     protected function mapDeveloperFieldsToNativeFieldsFor(array $developerFieldMapping): void
     {
@@ -1035,7 +1057,7 @@ class FitActivity extends AbstractSingleParser
             throw new \RuntimeException('compressed_speed_distance is not set.');
         }
 
-        $values = array_map(intval(...), explode(',', $this->Values['compressed_speed_distance'][1]));
+        $values = array_map(intval(...), explode(',', $this->text('compressed_speed_distance')));
 
         if (count($values) === 3) {
             $speed100 = $values[0] | (($values[1] & 0x0F) << 8);
@@ -1056,17 +1078,17 @@ class FitActivity extends AbstractSingleParser
     {
         $this->mapDeveloperFieldsToNativeFieldsFor($this->DeveloperFieldMappingForLap);
 
-        if (isset($this->Values['total_timer_time']) && isset($this->Values['total_distance']) && round($this->Values['total_timer_time'][0] / 1e3) > 0) {
+        if (isset($this->Values['total_timer_time']) && isset($this->Values['total_distance']) && round($this->number('total_timer_time') / 1e3) > 0) {
             $r = new Round(
-                $this->Values['total_distance'][0] / 1e5,
-                $this->Values['total_timer_time'][0] / 1e3,
+                $this->number('total_distance') / 1e5,
+                $this->number('total_timer_time') / 1e3,
                 $this->isActiveLap() // #TSC is swimming and no real activity in this lap ==> pause/rest
             );
 
             // if there is a Garmin training with workout(_steps) some more details can be set/stored
             $splitAdds = null;
             if (isset($this->Values['wkt_step_index'])) {
-                $i = $this->Values['wkt_step_index'][0];
+                $i = $this->integer('wkt_step_index');
 
                 // #TSC set more detailed intensity (like warmup or recovery) for this lap
                 $v = $this->fitWorkoutStep->getIntensity($i);
@@ -1117,25 +1139,25 @@ class FitActivity extends AbstractSingleParser
             $this->IsSwimming = true;
         }
 
-        $this->Container->ContinuousData->Strokes[] = isset($this->Values['total_strokes']) ? (int) $this->Values['total_strokes'][0] : null;
+        $this->Container->ContinuousData->Strokes[] = isset($this->Values['total_strokes']) ? $this->integer('total_strokes') : null;
 
         // #TSC: if there is a rest/pause-lap ("length_type=0=idle" means nothink happens in this interval), set the BREAK-type
-        $stroketype = isset($this->Values['swim_stroke']) ? (int) $this->Values['swim_stroke'][0] : null;
+        $stroketype = isset($this->Values['swim_stroke']) ? $this->integer('swim_stroke') : null;
         if ($stroketype == null && isset($this->Values['length_type']) && $this->Values['length_type'][0] == '0') {
             $this->Container->ContinuousData->StrokeType[] = StrokeTypeProfile::BREAK;
         } else {
             $this->Container->ContinuousData->StrokeType[] = $stroketype;
         }
 
-        $this->Container->ContinuousData->Cadence[] = isset($this->Values['avg_swimming_cadence']) ? (int) $this->Values['avg_swimming_cadence'][0] : null;
+        $this->Container->ContinuousData->Cadence[] = isset($this->Values['avg_swimming_cadence']) ? $this->integer('avg_swimming_cadence') : null;
 
         if ($this->Container->ContinuousData->Time === []) {
             // at first time set the start time and the first "round/lane" duration
-            $this->Container->Metadata->setTimestampAndTimezoneOffsetWithUtcFixFrom((string) $this->Values['start_time'][1]);
-            $this->Container->ContinuousData->Time[] = round(((int) $this->Values['total_timer_time'][0]) / 1000);
+            $this->Container->Metadata->setTimestampAndTimezoneOffsetWithUtcFixFrom($this->text('start_time'));
+            $this->Container->ContinuousData->Time[] = round($this->integer('total_timer_time') / 1000);
         } else {
             // save the duration of this lane
-            $this->Container->ContinuousData->Time[] = end($this->Container->ContinuousData->Time) + round(((int) $this->Values['total_timer_time'][0]) / 1000);
+            $this->Container->ContinuousData->Time[] = end($this->Container->ContinuousData->Time) + round($this->integer('total_timer_time') / 1000);
         }
 
         // #TSC: calculate the heart-rate / temp for this lane
@@ -1153,8 +1175,8 @@ class FitActivity extends AbstractSingleParser
     protected function setSwimAdditionalInfos(): void
     {
         // get start- and end-time of this lane
-        $startTime = (int) $this->Values['start_time'][0];
-        $endTime = (int) ($startTime + round(((int) $this->Values['total_timer_time'][0]) / 1000));
+        $startTime = $this->integer('start_time');
+        $endTime = (int) ($startTime + round($this->integer('total_timer_time') / 1000));
 
         // get the relevant records-times for this lane (inside the start/end-time)
         $recordTimes = array_filter($this->RecordTime, fn ($v, $k): bool => isset($v) && $v >= $startTime && $v <= $endTime, ARRAY_FILTER_USE_BOTH);
@@ -1189,7 +1211,7 @@ class FitActivity extends AbstractSingleParser
     protected function readHRV(): void
     {
         if (! $this->IsPaused) {
-            $values = explode(',', $this->Values['time'][1]);
+            $values = explode(',', $this->text('time'));
 
             foreach ($values as $value) {
                 if ($value !== '65535') {
@@ -1201,13 +1223,8 @@ class FitActivity extends AbstractSingleParser
 
     /**
      * Determines the canonical sport name.
-     *
-     * @param int|string|null $internalId
-     * @param string $fitSportName
-     *
-     * @return string
      */
-    protected function getSportNameFor($internalId, $fitSportName = '')
+    protected function getSportNameFor(int $internalId, string $fitSportName): string
     {
         if ($internalId === SportProfile::BOULDERING) {
             return 'Bouldering';
@@ -1222,10 +1239,8 @@ class FitActivity extends AbstractSingleParser
 
     /**
      * Removes quotation marks added by the FIT converter.
-     *
-     * @param string $name
      */
-    protected function normalizeSportName($name): string
+    protected function normalizeSportName(string $name): string
     {
         return trim($name, "\" \t\n\r\0\x0B");
     }
@@ -1250,7 +1265,7 @@ class FitActivity extends AbstractSingleParser
         // #TSC: set workout-name to end of the notes
         if (isset($this->Values['wkt_name'])) {
             // remove leading "
-            $n = ltrim($this->Values['wkt_name'][0], '"');
+            $n = ltrim($this->text('wkt_name', 0), '"');
             $n = rtrim($n, '"');
 
             $v = 'Workout name: ' . $n;
@@ -1275,7 +1290,7 @@ class FitActivity extends AbstractSingleParser
         }
 
         $split_type = $this->Values['split_type'][0];
-        $total_timer_time_s = (int) (round((int) ($this->Values['total_timer_time'][0]) / 1000));
+        $total_timer_time_s = (int) (round($this->integer('total_timer_time') / 1000));
 
         // pace-pro
         if ($split_type == 0
@@ -1286,10 +1301,10 @@ class FitActivity extends AbstractSingleParser
             $split = [];
             // real running values
             $split['t_s'] = $total_timer_time_s;
-            $split['dist_m'] = round((int) ($this->Values['total_distance'][0]) / 100);
+            $split['dist_m'] = round($this->integer('total_distance') / 100);
             // pace-pro plan values
-            $split['pp_t_s'] = round((int) ($this->Values['pacep_plan_duration'][0]) / 1000);
-            $split['pp_dist_m'] = round((int) ($this->Values['pacep_plan_distance'][0]) / 100);
+            $split['pp_t_s'] = round($this->integer('pacep_plan_duration') / 1000);
+            $split['pp_dist_m'] = round($this->integer('pacep_plan_distance') / 100);
             // add it to the existing JSON array
             $this->Container->ActivityData->PaceGoal[] = $split;
             return;
@@ -1327,32 +1342,26 @@ class FitActivity extends AbstractSingleParser
         if (isset($this->Values['reference_mesg']) && $this->Values['reference_mesg'][1] == 'session') {
             // max hr of the user
             if (isset($this->Values['max_hr']) && $this->Values['max_hr'][0] != 0) {
-                $this->Container->ActivityData->MaxHeartRateUser = (int) $this->Values['max_hr'][0];
+                $this->Container->ActivityData->MaxHeartRateUser = $this->integer('max_hr');
             }
 
             // the zones: example "104,129,144,153,160,182"
             if (isset($this->Values['hr_zone_high_boundary'])) {
-                $zones = explode(',', $this->Values['hr_zone_high_boundary'][1]);
-                if (count($zones) > 0) {
-                    $this->Container->ActivityData->HeartRateZoneBounds = $zones;
-                }
+                $this->Container->ActivityData->HeartRateZoneBounds = NumericStringConverter::toNumbers(
+                    explode(',', $this->text('hr_zone_high_boundary'))
+                );
             }
 
             // time in zones: example "19.997 s,160.374 s,604.612 s,1754.220 s,2425.061 s,1260.011 s,0.000 s"
             if (isset($this->Values['time_in_hr_zone'])) {
-                $str = $this->Values['time_in_hr_zone'][1];
+                $str = $this->text('time_in_hr_zone');
                 // remove the unit
                 $str = str_replace(' s', '', $str);
 
-                $zones = explode(',', $str);
-                if (count($zones) > 0) {
-                    // round to ganzzahl
-                    foreach ($zones as &$v) {
-                        $v = round((float) $v);
-                    }
-
-                    $this->Container->FitDetails->SecondsInHrZones = $zones;
-                }
+                $this->Container->FitDetails->SecondsInHrZones = array_map(
+                    static fn (string $seconds): float => round((float) $seconds),
+                    explode(',', $str)
+                );
             }
 
             /*

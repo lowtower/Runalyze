@@ -23,7 +23,7 @@ final class UserRepositoryTest extends AbstractRepositoryTestCase
     {
         parent::setUp();
 
-        $this->UserRepository = $this->EntityManager->getRepository(User::class);
+        $this->UserRepository = $this->getEntityManager()->getRepository(User::class);
         $this->Account = $this->getDefaultAccount();
     }
 
@@ -157,9 +157,9 @@ final class UserRepositoryTest extends AbstractRepositoryTestCase
         $this->assertSame(48, $this->UserRepository->getCurrentRestingHeartRate($this->Account));
 
         /** @var ConfRepository $confRepository */
-        $confRepository = $this->EntityManager->getRepository(Conf::class);
-        $this->assertEquals('197', $confRepository->findForAccountAndKey($this->Account, 'HF_MAX')->getValue());
-        $this->assertEquals('48', $confRepository->findForAccountAndKey($this->Account, 'HF_REST')->getValue());
+        $confRepository = $this->getEntityManager()->getRepository(Conf::class);
+        $this->assertEquals('197', $confRepository->findForAccountAndKey($this->Account, 'HF_MAX')?->getValue());
+        $this->assertEquals('48', $confRepository->findForAccountAndKey($this->Account, 'HF_REST')?->getValue());
     }
 
     public function testThatZeroesAreIgnored(): void
@@ -173,7 +173,7 @@ final class UserRepositoryTest extends AbstractRepositoryTestCase
         $this->assertSame(53, $this->UserRepository->getCurrentRestingHeartRate($this->Account));
 
         $latestEntry = $this->UserRepository->getLatestEntryFor($this->Account);
-        $this->assertInstanceOf(\Runalyze\Bundle\CoreBundle\Entity\User::class, $latestEntry);
+        $this->assertInstanceOf(User::class, $latestEntry);
         $this->assertSame(0, $latestEntry->getPulseMax());
         $this->assertSame(0, $latestEntry->getPulseRest());
     }
@@ -191,7 +191,7 @@ final class UserRepositoryTest extends AbstractRepositoryTestCase
         self::getContainer()->get(HeartRateStatisticsUpdater::class)->recalculate($account);
 
         /** @var ConfRepository $repository */
-        $repository = $this->EntityManager->getRepository(Conf::class);
+        $repository = $this->getEntityManager()->getRepository(Conf::class);
         $this->assertSame('200', $repository->findForAccountAndKey($account, 'HF_MAX')?->getValue());
         $this->assertSame('60', $repository->findForAccountAndKey($account, 'HF_REST')?->getValue());
     }
@@ -212,7 +212,7 @@ final class UserRepositoryTest extends AbstractRepositoryTestCase
         self::getContainer()->get(HeartRateStatisticsUpdater::class)->recalculate($this->Account);
 
         /** @var ConfRepository $repository */
-        $repository = $this->EntityManager->getRepository(Conf::class);
+        $repository = $this->getEntityManager()->getRepository(Conf::class);
         $this->assertSame('190', $repository->findForAccountAndKey($this->Account, 'HF_MAX')?->getValue());
         $this->assertSame('50', $repository->findForAccountAndKey($this->Account, 'HF_REST')?->getValue());
     }
@@ -241,7 +241,7 @@ final class UserRepositoryTest extends AbstractRepositoryTestCase
         self::getContainer()->get(HeartRateStatisticsUpdater::class)->recalculate($otherAccount);
 
         /** @var ConfRepository $repository */
-        $repository = $this->EntityManager->getRepository(Conf::class);
+        $repository = $this->getEntityManager()->getRepository(Conf::class);
         $this->assertSame('200', $repository->findForAccountAndKey($this->Account, 'HF_MAX')?->getValue());
         $this->assertSame('60', $repository->findForAccountAndKey($this->Account, 'HF_REST')?->getValue());
         $this->assertSame('183', $repository->findForAccountAndKey($otherAccount, 'HF_MAX')?->getValue());

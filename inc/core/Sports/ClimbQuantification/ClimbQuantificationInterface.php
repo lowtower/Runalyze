@@ -8,7 +8,7 @@ interface ClimbQuantificationInterface
 {
     /**
      * @param float $distance [km]
-     * @param int $elevation [m]
+     * @param float|int $elevation [m]
      * @param int $altitudeAtTop [m]
      * @return mixed
      */

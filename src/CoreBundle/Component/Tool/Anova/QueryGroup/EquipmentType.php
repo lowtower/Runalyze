@@ -35,7 +35,7 @@ class EquipmentType implements QueryGroupInterface
         $groups = [];
 
         foreach ($this->equipmentRepository->findForTypeId($this->EquipmentTypeId, $account) as $equipment) {
-            $groups[$equipment->getId()] = $equipment->getName();
+            $groups[$equipment->requireId()] = $equipment->getName();
         }
 
         return $groups;

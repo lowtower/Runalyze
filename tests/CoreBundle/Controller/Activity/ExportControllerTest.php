@@ -6,14 +6,12 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Controller\Activity;
 
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
-use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Export\File\Types as FileTypes;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Export\Share\Types;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
 use Runalyze\Util\LocalTime;
 use SimpleXMLElement;
-use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
 #[\PHPUnit\Framework\Attributes\Group('requiresClient')]
@@ -32,25 +30,6 @@ final class ExportControllerTest extends AbstractFixturesAwareWebTestCase
         $this->databasePrefix = (string) self::getContainer()->getParameter('database_prefix.unittest');
 
         $this->Account = $this->registerUniqueAccount();
-    }
-
-    private function registerUniqueAccount(): Account
-    {
-        $account = new Account(1_700_000_000)
-            ->setUsername('export_test_' . uniqid('', true))
-            ->setMail('export_test_' . uniqid('', true) . '@example.test');
-
-        /** @var UserPasswordHasherInterface $passwordEncoder */
-        $passwordEncoder = self::getContainer()->get('security.user_password_hasher');
-
-        $registration = self::getContainer()->get(Registration::class);
-        $registration->setAccount($account);
-
-        $account->setPassword($passwordEncoder->hashPassword($account, 'irrelevant-for-this-test'));
-        $registeredAccount = $registration->registerAccount();
-
-        return $this->getEntityManager()
-            ->getRepository(Account::class)->find($registeredAccount->getId());
     }
 
     public function testExporterExportActionRequiresAuthentication(): void
@@ -99,7 +78,7 @@ final class ExportControllerTest extends AbstractFixturesAwareWebTestCase
 
     public function testFitlogDownloadUsesTheAccountAndLocalActivityTimeInItsFilename(): void
     {
-        $accountId = $this->Account->getId();
+        $accountId = $this->idOf($this->Account);
         $this->Account->setName('Private account name');
         $this->getEntityManager()->flush();
 
@@ -129,7 +108,7 @@ final class ExportControllerTest extends AbstractFixturesAwareWebTestCase
 
     public function testAllFileDownloadsContainTrackData(): void
     {
-        $accountId = $this->Account->getId();
+        $accountId = $this->idOf($this->Account);
         $activityId = 2301;
         $sportId = 2302;
         $routeId = null;
@@ -203,7 +182,7 @@ final class ExportControllerTest extends AbstractFixturesAwareWebTestCase
     #[DataProvider('embedVariants')]
     public function testEmbedUrlsUseTheSymfonyRequestContext(int $typeId, bool $isPublic, string $host): void
     {
-        $accountId = $this->Account->getId();
+        $accountId = $this->idOf($this->Account);
         $activityId = 2301;
         $sportId = 2302;
         $db = $this->insertExportFixture($accountId, $activityId, $sportId, time(), $isPublic);
@@ -241,7 +220,7 @@ final class ExportControllerTest extends AbstractFixturesAwareWebTestCase
 
     public function testWidgetDimensionsUseValidatedRequestParameters(): void
     {
-        $accountId = $this->Account->getId();
+        $accountId = $this->idOf($this->Account);
         $activityId = 2301;
         $sportId = 2302;
         $db = $this->insertExportFixture($accountId, $activityId, $sportId, time(), true);
@@ -277,7 +256,7 @@ final class ExportControllerTest extends AbstractFixturesAwareWebTestCase
 
     public function testHtmlSnippetEscapesSportNameInCodeAndPreview(): void
     {
-        $accountId = $this->Account->getId();
+        $accountId = $this->idOf($this->Account);
         $activityId = 2301;
         $sportId = 2302;
         $db = $this->insertExportFixture($accountId, $activityId, $sportId, time());
@@ -305,7 +284,7 @@ final class ExportControllerTest extends AbstractFixturesAwareWebTestCase
     public function testExportsDoNotReadAnotherAccountsActivity(): void
     {
         $owner = $this->registerUniqueAccount();
-        $accountId = $owner->getId();
+        $accountId = $this->idOf($owner);
         $activityId = 2301;
         $sportId = 2302;
         $db = $this->insertExportFixture($accountId, $activityId, $sportId, time(), true);
@@ -361,5 +340,25 @@ final class ExportControllerTest extends AbstractFixturesAwareWebTestCase
         yield 'HTML on localhost' => [Types::HTML, true, 'localhost'];
         yield 'widget on localhost' => [Types::IFRAME, true, 'localhost'];
         yield 'public widget' => [Types::IFRAME, true, 'example.test'];
+    }
+
+    public function testFormatsThatNeedMissingDataAreNotFound(): void
+    {
+        $accountId = $this->idOf($this->Account);
+        $activityId = 2301;
+        $sportId = 2302;
+        $db = $this->insertExportFixture($accountId, $activityId, $sportId, time());
+
+        try {
+            $this->loginClient($this->Client, $this->Account, 'default');
+
+            foreach ([FileTypes::GPX, FileTypes::KML, FileTypes::TCX] as $type) {
+                $this->Client->request('GET', '/activity/' . $activityId . '/export/file/' . $type);
+
+                $this->assertStatusCode(404, $this->Client);
+            }
+        } finally {
+            $this->deleteExportFixture($db, $accountId, $activityId, $sportId);
+        }
     }
 }

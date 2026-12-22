@@ -4,6 +4,9 @@ namespace Runalyze\Metrics\HeartRate\Unit;
 
 use Runalyze\Common\Enum\AbstractEnum;
 
+/**
+ * @extends AbstractEnum<int>
+ */
 class HeartRateEnum extends AbstractEnum
 {
     public const int BEATS_PER_MINUTE = 0;

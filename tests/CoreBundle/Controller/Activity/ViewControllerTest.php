@@ -8,17 +8,14 @@ use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Runalyze\AgeGrade\Lookup;
 use Runalyze\AgeGrade\Table\FemaleTable;
-use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Conf;
-use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
 use Runalyze\Profile\Athlete\Gender;
 use Runalyze\Profile\Sport\SportProfile;
-use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
 #[\PHPUnit\Framework\Attributes\Group('requiresClient')]
@@ -39,35 +36,6 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
         $this->Account = $this->registerUniqueAccount();
     }
 
-    private function registerUniqueAccount(): Account
-    {
-        $account = new Account(1_700_000_000)
-            ->setUsername('view_test_' . uniqid('', true))
-            ->setMail('view_test_' . uniqid('', true) . '@example.test');
-
-        /** @var UserPasswordHasherInterface $passwordEncoder */
-        $passwordEncoder = self::getContainer()->get('security.user_password_hasher');
-
-        $registration = self::getContainer()->get(Registration::class);
-        $registration->setAccount($account);
-
-        $account->setPassword($passwordEncoder->hashPassword($account, 'irrelevant-for-this-test'));
-        $registeredAccount = $registration->registerAccount();
-
-        return $this->getEntityManager()
-            ->getRepository(Account::class)->find($registeredAccount->getId());
-    }
-
-    private function getRunningSportForAccount(Account $account): Sport
-    {
-        return $this->getEntityManager()
-            ->getRepository(Sport::class)
-            ->findOneBy([
-                'account' => $account->getId(),
-                'name' => 'Running',
-            ]);
-    }
-
     private function getTrainingRepository(): TrainingRepository
     {
         return $this->getEntityManager()
@@ -85,7 +53,7 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
     {
         $activity = new Training()
             ->setAccount($account)
-            ->setSport($this->getRunningSportForAccount($account))
+            ->setSport($this->findSportOf($account, SportProfile::RUNNING))
             ->setTime(time())
             ->setS(1800.0)
             ->setPublic($isPublic);
@@ -168,9 +136,9 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
         $ownersPrivateActivity = $this->createTrainingForAccount($owner)->setTime($activity->getTime());
         $this->getEntityManager()->flush();
 
-        $id = $activity->getId();
-        $ownerId = $owner->getId();
-        $sportId = $activity->getSport()->getId();
+        $id = $this->idOf($activity);
+        $ownerId = $this->idOf($owner);
+        $sportId = $this->idOf($activity->getSport());
         /** @var Connection $db */
         $db = self::getContainer()->get('doctrine.dbal.unittest_connection');
         $typeId = null;
@@ -229,8 +197,8 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
             );
 
             $db->commit();
-            self::getContainer()->get(LegacyCache::class)->delete('training' . $id, (int) $ownerId);
-            self::getContainer()->get(LegacyCache::class)->delete('raceresult' . $id, (int) $ownerId);
+            self::getContainer()->get(LegacyCache::class)->delete('training' . $id, $ownerId);
+            self::getContainer()->get(LegacyCache::class)->delete('raceresult' . $id, $ownerId);
 
             $this->loginClient($this->Client, $viewer, 'default');
             $page = $this->Client->request('GET', '/activity/' . $id);
@@ -239,7 +207,7 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
             $this->assertSame('Owner intervals: Morning run', $page->filter('.panel-heading h1')->text());
             $equipmentLink = $page->filter('.boxed-value a[href*="equipmentid"]');
             $this->assertSame('Road <2026>', $equipmentLink->text());
-            $this->assertSame('<Shoes>', $equipmentLink->closest('.boxed-value')->nextAll()->first()->text());
+            $this->assertSame('<Shoes>', $equipmentLink->closest('.boxed-value')?->nextAll()->first()->text());
             $this->assertSame('#Run & walk', $page->filter('.boxed-value a[href*="tagid"]')->text());
             $this->assertCount(1, $page->filter('.panel-heading a[href="activity/' . $previous->getId() . '"] .fa-chevron-left'));
             $this->assertCount(1, $page->filter('.panel-heading a[href="activity/' . $next->getId() . '"] .fa-chevron-right'));
@@ -311,8 +279,8 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
                     'id' => $ownerId,
                 ]);
             }
-            self::getContainer()->get(LegacyCache::class)->delete('training' . $id, (int) $ownerId);
-            self::getContainer()->get(LegacyCache::class)->delete('raceresult' . $id, (int) $ownerId);
+            self::getContainer()->get(LegacyCache::class)->delete('training' . $id, $ownerId);
+            self::getContainer()->get(LegacyCache::class)->delete('raceresult' . $id, $ownerId);
         }
     }
 
@@ -322,9 +290,9 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
         $activity = $this->createTrainingForAccount($this->Account, $isPublic);
         $next = $this->createTrainingForAccount($this->Account)->setTime($activity->getTime());
         $this->getEntityManager()->flush();
-        $id = $activity->getId();
-        $sportId = $activity->getSport()->getId();
-        $accountId = $this->Account->getId();
+        $id = $this->idOf($activity);
+        $sportId = $this->idOf($activity->getSport());
+        $accountId = $this->idOf($this->Account);
         /** @var Connection $db */
         $db = self::getContainer()->get('doctrine.dbal.unittest_connection');
         $db->beginTransaction();
@@ -338,7 +306,7 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
                 [$id, $accountId, $sportId, $activity->getTime(), (int) $isPublic, 'Tempo & hills', 'Alex & Sam']
             );
             $db->commit();
-            self::getContainer()->get(LegacyCache::class)->delete('training' . $id, (int) $accountId);
+            self::getContainer()->get(LegacyCache::class)->delete('training' . $id, $accountId);
 
             $this->loginClient($this->Client, $this->Account, 'default');
             $base = 'https://' . $host . '/runalyze';
@@ -356,7 +324,9 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
             $this->assertCount($isPublic ? 1 : 0, $page->filter('.panel-menu a[href="' . $sharedUrl . '"]'));
             $twitter = $page->filter('.panel-menu a[href^="https://twitter.com/intent/tweet?"]');
             parse_str((string) parse_url((string) $twitter->attr('href'), PHP_URL_QUERY), $tweet);
-            $this->assertStringContainsString('Tempo & hills', (string) $tweet['text']);
+            $tweetText = $tweet['text'] ?? null;
+            $this->assertIsString($tweetText);
+            $this->assertStringContainsString('Tempo & hills', $tweetText);
 
             $facebook = $page->filter('.panel-menu a[href^="https://www.facebook.com/dialog/feed?"]');
             $googlePlus = $page->filter('.panel-menu a[href^="https://plus.google.com/share?"]');
@@ -384,7 +354,7 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
                     'accountid' => $accountId,
                 ]);
             }
-            self::getContainer()->get(LegacyCache::class)->delete('training' . $id, (int) $accountId);
+            self::getContainer()->get(LegacyCache::class)->delete('training' . $id, $accountId);
         }
     }
 
@@ -426,7 +396,7 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
     public function testActivityWritesRequireAuthentication(): void
     {
         $activity = $this->createTrainingForAccount($this->Account);
-        $id = $activity->getId();
+        $id = $this->idOf($activity);
 
         foreach (['delete', 'privacy'] as $action) {
             $this->Client->request('POST', '/activity/' . $id . '/' . $action);
@@ -444,7 +414,7 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
     public function testActivityWritesRejectObsoleteGetActionsAndInvalidTokens(): void
     {
         $activity = $this->createTrainingForAccount($this->Account);
-        $id = $activity->getId();
+        $id = $this->idOf($activity);
         $this->loginClient($this->Client, $this->Account, 'default');
 
         foreach (['delete', 'changePrivacy'] as $action) {
@@ -507,7 +477,7 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
             ->clear();
         $reloadedActivity = $this->getTrainingRepository()
             ->find($activity->getId());
-        $this->assertInstanceOf(\Runalyze\Bundle\CoreBundle\Entity\Training::class, $reloadedActivity);
+        $this->assertInstanceOf(Training::class, $reloadedActivity);
         $this->assertTrue($reloadedActivity->isPublic());
     }
 
@@ -528,14 +498,14 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
             ->clear();
         $reloadedActivity = $this->getTrainingRepository()
             ->find($activity->getId());
-        $this->assertInstanceOf(\Runalyze\Bundle\CoreBundle\Entity\Training::class, $reloadedActivity);
+        $this->assertInstanceOf(Training::class, $reloadedActivity);
         $this->assertTrue($reloadedActivity->isPublic(), "The other account's activity must remain unchanged.");
     }
 
     public function testDisplayActionDeleteRemovesOwnActivity(): void
     {
         $activity = $this->createTrainingForAccount($this->Account);
-        $activityId = $activity->getId();
+        $activityId = $this->idOf($activity);
         $this->loginClient($this->Client, $this->Account, 'default');
 
         $token = $this->activityWriteToken('delete');
@@ -561,7 +531,7 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
     {
         $otherAccount = $this->registerUniqueAccount();
         $activity = $this->createTrainingForAccount($otherAccount, isPublic: true);
-        $activityId = $activity->getId();
+        $activityId = $this->idOf($activity);
 
         $this->loginClient($this->Client, $this->Account, 'default');
         $token = $this->activityWriteToken('delete');
@@ -575,7 +545,7 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->getEntityManager()
             ->clear();
-        $this->assertInstanceOf(\Runalyze\Bundle\CoreBundle\Entity\Training::class, $this->getTrainingRepository()->find($activityId), "The other account's activity must not have been deleted.");
+        $this->assertInstanceOf(Training::class, $this->getTrainingRepository()->find($activityId), "The other account's activity must not have been deleted.");
     }
 
     public function testVo2maxInfoActionRequiresAuthentication(): void
@@ -638,9 +608,9 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
     public function testSplitsInfoUsesTheSubmittedDistanceAndRouteActivity(): void
     {
         $activity = $this->createTrainingForAccount($this->Account);
-        $id = $activity->getId();
-        $sportId = $activity->getSport()->getId();
-        $accountId = $this->Account->getId();
+        $id = $this->idOf($activity);
+        $sportId = $this->idOf($activity->getSport());
+        $accountId = $this->idOf($this->Account);
         /** @var Connection $db */
         $db = self::getContainer()->get('doctrine.dbal.unittest_connection');
         $db->beginTransaction();
@@ -662,8 +632,8 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
                 [$id, $accountId, '0|280|450|590', '0|1|1.5|2']
             );
             $db->commit();
-            self::getContainer()->get(LegacyCache::class)->delete('training' . $id, (int) $accountId);
-            self::getContainer()->get(LegacyCache::class)->delete('trackdata' . $id, (int) $accountId);
+            self::getContainer()->get(LegacyCache::class)->delete('training' . $id, $accountId);
+            self::getContainer()->get(LegacyCache::class)->delete('trackdata' . $id, $accountId);
 
             $this->loginClient($this->Client, $this->Account, 'default');
             $action = '/runalyze/activity/' . $id . '/splits-info';
@@ -714,8 +684,8 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
                     'id' => $accountId,
                 ]);
             }
-            self::getContainer()->get(LegacyCache::class)->delete('training' . $id, (int) $accountId);
-            self::getContainer()->get(LegacyCache::class)->delete('trackdata' . $id, (int) $accountId);
+            self::getContainer()->get(LegacyCache::class)->delete('training' . $id, $accountId);
+            self::getContainer()->get(LegacyCache::class)->delete('trackdata' . $id, $accountId);
         }
     }
 
@@ -759,9 +729,9 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
         }
         $entityManager->flush();
         $activity = $this->createTrainingForAccount($this->Account);
-        $id = $activity->getId();
-        $sportId = $activity->getSport()->getId();
-        $accountId = $this->Account->getId();
+        $id = $this->idOf($activity);
+        $sportId = $this->idOf($activity->getSport());
+        $accountId = $this->idOf($this->Account);
         /** @var Connection $db */
         $db = self::getContainer()->get('doctrine.dbal.unittest_connection');
         $routeId = null;
@@ -789,9 +759,9 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
                 [$id, $accountId, '0|900|1800', '0|1|2']
             );
             $db->commit();
-            self::getContainer()->get(LegacyCache::class)->delete('training' . $id, (int) $accountId);
-            self::getContainer()->get(LegacyCache::class)->delete('trackdata' . $id, (int) $accountId);
-            self::getContainer()->get(LegacyCache::class)->delete('route' . $routeId, (int) $accountId);
+            self::getContainer()->get(LegacyCache::class)->delete('training' . $id, $accountId);
+            self::getContainer()->get(LegacyCache::class)->delete('trackdata' . $id, $accountId);
+            self::getContainer()->get(LegacyCache::class)->delete('route' . $routeId, $accountId);
 
             $this->loginClient($this->Client, $this->Account, 'default');
             $this->request('GET', '/activity/' . $id . '/elevation-info');
@@ -848,10 +818,10 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
                     'id' => $accountId,
                 ]);
             }
-            self::getContainer()->get(LegacyCache::class)->delete('training' . $id, (int) $accountId);
-            self::getContainer()->get(LegacyCache::class)->delete('trackdata' . $id, (int) $accountId);
+            self::getContainer()->get(LegacyCache::class)->delete('training' . $id, $accountId);
+            self::getContainer()->get(LegacyCache::class)->delete('trackdata' . $id, $accountId);
             if ($routeId !== null) {
-                self::getContainer()->get(LegacyCache::class)->delete('route' . $routeId, (int) $accountId);
+                self::getContainer()->get(LegacyCache::class)->delete('route' . $routeId, $accountId);
             }
         }
     }

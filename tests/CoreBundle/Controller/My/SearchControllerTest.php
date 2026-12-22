@@ -4,13 +4,12 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Controller\My;
 
+use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
-use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Entity\Tag;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
-use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Process\Process;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
@@ -29,25 +28,6 @@ final class SearchControllerTest extends AbstractFixturesAwareWebTestCase
         $this->databasePrefix = (string) self::getContainer()->getParameter('database_prefix.unittest');
 
         $this->Account = $this->registerUniqueAccount();
-    }
-
-    private function registerUniqueAccount(): Account
-    {
-        $account = new Account(1_700_000_000)
-            ->setUsername('search_test_' . uniqid('', true))
-            ->setMail('search_test_' . uniqid('', true) . '@example.test');
-
-        /** @var UserPasswordHasherInterface $passwordEncoder */
-        $passwordEncoder = self::getContainer()->get('security.user_password_hasher');
-
-        $registration = self::getContainer()->get(Registration::class);
-        $registration->setAccount($account);
-
-        $account->setPassword($passwordEncoder->hashPassword($account, 'irrelevant-for-this-test'));
-        $registeredAccount = $registration->registerAccount();
-
-        return $this->getEntityManager()
-            ->getRepository(Account::class)->find($registeredAccount->getId());
     }
 
     public function testSearchActionRequiresAuthentication(): void
@@ -83,8 +63,8 @@ final class SearchControllerTest extends AbstractFixturesAwareWebTestCase
         $sport = $entityManager->getRepository(Sport::class)->findRunningFor($this->Account, returnNull: true);
         $this->assertInstanceOf(Sport::class, $sport);
 
-        $otherActivity = $this->getActivityForDefaultAccount(gmmktime(12, 0, 0, 6, 15, 2019));
-        $firstActivity = $this->getActivityForDefaultAccount(gmmktime(12, 0, 0, 6, 15, 2020))
+        $otherActivity = $this->getActivityForDefaultAccount(new DateTimeImmutable('2019-06-15 12:00 UTC')->getTimestamp());
+        $firstActivity = $this->getActivityForDefaultAccount(new DateTimeImmutable('2020-06-15 12:00 UTC')->getTimestamp())
             ->setAccount($this->Account)
             ->setSport($sport);
 
@@ -123,7 +103,7 @@ final class SearchControllerTest extends AbstractFixturesAwareWebTestCase
     {
         $db = self::getContainer()->get('doctrine.dbal.unittest_connection');
         $this->assertInstanceOf(Connection::class, $db);
-        $accountId = $this->Account->getId();
+        $accountId = $this->idOf($this->Account);
         $otherAccount = $this->registerUniqueAccount();
         $entityManager = $this->getEntityManager();
         $sportRepository = $entityManager->getRepository(Sport::class);
@@ -131,8 +111,8 @@ final class SearchControllerTest extends AbstractFixturesAwareWebTestCase
         $otherSport = $sportRepository->findRunningFor($otherAccount, returnNull: true);
         $this->assertInstanceOf(Sport::class, $sport);
         $this->assertInstanceOf(Sport::class, $otherSport);
-        $sportId = $sport->getId();
-        $otherSportId = $otherSport->getId();
+        $sportId = $this->idOf($sport);
+        $otherSportId = $this->idOf($otherSport);
 
         $managedAccount = $entityManager->getReference(Account::class, $accountId);
         $managedOtherAccount = $entityManager->getReference(Account::class, $otherAccount->getId());
@@ -150,10 +130,10 @@ final class SearchControllerTest extends AbstractFixturesAwareWebTestCase
             $training = 'INSERT INTO `' . $this->databasePrefix . 'training`
                 (`accountid`, `sportid`, `time`, `s`, `distance`) VALUES (?, ?, ?, ?, 5)';
             foreach ([1500, 1500, 1800] as $i => $seconds) {
-                $db->executeStatement($training, [$accountId, $sportId, gmmktime(12, 0, $i, 6, 1, 2025), $seconds]);
+                $db->executeStatement($training, [$accountId, $sportId, new DateTimeImmutable('2025-06-01 12:00:0' . $i . ' UTC')->getTimestamp(), $seconds]);
             }
 
-            $db->executeStatement($training, [$otherAccount->getId(), $otherSportId, gmmktime(12, 0, 3, 6, 1, 2025), 1500]);
+            $db->executeStatement($training, [$otherAccount->getId(), $otherSportId, new DateTimeImmutable('2025-06-01 12:00:03 UTC')->getTimestamp(), 1500]);
 
             $this->loginClient($this->Client, $this->Account, 'default');
             $crawler = $this->Client->request(
@@ -230,7 +210,7 @@ final class SearchControllerTest extends AbstractFixturesAwareWebTestCase
             try {
                 $title = 'Cold search ' . uniqid('', true);
                 $statement = 'INSERT INTO `' . $prefix . 'training` (`accountid`, `sportid`, `time`, `s`, `distance`, `title`) VALUES (?, ?, ?, 1500, 5, ?)';
-                $time = gmmktime(12, 0, 0, 6, 1, 2025);
+                $time = new DateTimeImmutable('2025-06-01 12:00 UTC')->getTimestamp();
                 $db->executeStatement($statement, [$account->getId(), 765432, $time, $title]);
                 $db->executeStatement($statement, [0, 765432, $time, $title]);
 

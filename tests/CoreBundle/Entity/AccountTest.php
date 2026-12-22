@@ -284,6 +284,9 @@ final class AccountTest extends TestCase
         $this->assertFalse($this->Account->isEqualTo($other));
     }
 
+    /**
+     * @param int<1, max> $bytes
+     */
     #[DataProvider('hashLengthsInBytes')]
     public function testGetRandomHashHasTwoHexCharactersPerByte(int $bytes): void
     {
@@ -291,7 +294,7 @@ final class AccountTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{int}>
+     * @return iterable<string, array{int<1, max>}>
      */
     public static function hashLengthsInBytes(): iterable
     {
@@ -615,5 +618,20 @@ final class AccountTest extends TestCase
         $this->expectExceptionMessageIsOrContains('An account without username cannot be identified.');
 
         $this->Account->getUserIdentifier();
+    }
+
+    public function testAccountWithoutStoredRoleIsARegularUser(): void
+    {
+        new ReflectionProperty(Account::class, 'role')->setValue($this->Account, null);
+
+        $this->assertSame(['ROLE_USER'], $this->Account->getRoles());
+    }
+
+    public function testMissingGenderInTheDatabaseIsNotKnown(): void
+    {
+        new \ReflectionProperty(Account::class, 'gender')->setValue($this->Account, null);
+
+        $this->assertFalse($this->Account->knowsGender());
+        $this->assertSame(Gender::NONE, $this->Account->getGender());
     }
 }

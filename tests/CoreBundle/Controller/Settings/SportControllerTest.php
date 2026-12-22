@@ -105,7 +105,7 @@ final class SportControllerTest extends AbstractFixturesAwareWebTestCase
         $href = (string) $link->attr('href');
         parse_str((string) parse_url($href, PHP_URL_QUERY), $query);
 
-        if (! isset($query['t'])) {
+        if (! is_string($query['t'] ?? null)) {
             throw new RuntimeException(sprintf('No CSRF token query parameter found in delete link "%s".', $href));
         }
 
@@ -163,24 +163,6 @@ final class SportControllerTest extends AbstractFixturesAwareWebTestCase
             ->refresh($type);
 
         return $type;
-    }
-
-    private function reloadSport(int $id): ?Sport
-    {
-        $this->getEntityManager()
-            ->clear();
-
-        return $this->getEntityManager()
-            ->getRepository(Sport::class)->find($id);
-    }
-
-    private function reloadType(int $id): ?Type
-    {
-        $this->getEntityManager()
-            ->clear();
-
-        return $this->getEntityManager()
-            ->getRepository(Type::class)->find($id);
     }
 
     public function testOverviewActionRequiresAuthentication(): void
@@ -306,8 +288,8 @@ final class SportControllerTest extends AbstractFixturesAwareWebTestCase
         $this->Client->submit($form);
         $this->assertStatusCode(302, $this->Client);
 
-        $reloaded = $this->reloadType($type->getId());
-        $this->assertInstanceOf(\Runalyze\Bundle\CoreBundle\Entity\Type::class, $reloaded);
+        $reloaded = $this->findFresh(Type::class, $this->idOf($type));
+        $this->assertInstanceOf(Type::class, $reloaded);
         $this->assertSame('Updated Name', $reloaded->getName());
     }
 
@@ -327,8 +309,8 @@ final class SportControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertStatusCode(200, $this->Client);
 
-        $reloaded = $this->reloadType($type->getId());
-        $this->assertInstanceOf(\Runalyze\Bundle\CoreBundle\Entity\Type::class, $reloaded);
+        $reloaded = $this->findFresh(Type::class, $this->idOf($type));
+        $this->assertInstanceOf(Type::class, $reloaded);
         $this->assertSame($originalAbbr, $reloaded->getAbbr(), 'A rejected, invalid submission must not have persisted the blank value.');
     }
 
@@ -351,7 +333,7 @@ final class SportControllerTest extends AbstractFixturesAwareWebTestCase
         $this->Client->request('GET', '/settings/sport/type/' . $type->getId() . '/delete?t=invalid-token');
 
         $this->assertStatusCode(302, $this->Client);
-        $this->assertInstanceOf(\Runalyze\Bundle\CoreBundle\Entity\Type::class, $this->reloadType($type->getId()));
+        $this->assertInstanceOf(Type::class, $this->findFresh(Type::class, $this->idOf($type)));
     }
 
     public function testDeleteSportTypeActionRejectsTypeOwnedByAnotherAccount(): void
@@ -364,14 +346,14 @@ final class SportControllerTest extends AbstractFixturesAwareWebTestCase
         $this->Client->request('GET', '/settings/sport/type/' . $type->getId() . '/delete?t=' . $token);
 
         $this->assertStatusCode(404, $this->Client);
-        $this->assertInstanceOf(Type::class, $this->reloadType($type->getId()));
+        $this->assertInstanceOf(Type::class, $this->findFresh(Type::class, $this->idOf($type)));
     }
 
     public function testDeleteSportTypeActionDeletesTypeWithoutTrainings(): void
     {
         $sport = $this->persistSportForAccount($this->Account);
         $type = $this->persistTypeForSport($sport, $this->Account);
-        $typeId = $type->getId();
+        $typeId = $this->idOf($type);
 
         $this->loginClient($this->Client, $this->Account, 'default');
         $token = $this->extractDeleteSportTypeCsrfToken();
@@ -379,7 +361,7 @@ final class SportControllerTest extends AbstractFixturesAwareWebTestCase
         $this->Client->request('GET', '/settings/sport/type/' . $typeId . '/delete?t=' . $token);
 
         $this->assertStatusCode(302, $this->Client);
-        $this->assertNull($this->reloadType($typeId));
+        $this->assertNull($this->findFresh(Type::class, $typeId));
     }
 
     public function testDeleteSportTypeActionDoesNotDeleteTypeWithTrainings(): void
@@ -400,7 +382,7 @@ final class SportControllerTest extends AbstractFixturesAwareWebTestCase
         $this->Client->request('GET', '/settings/sport/type/' . $type->getId() . '/delete?t=' . $token);
 
         $this->assertStatusCode(302, $this->Client);
-        $this->assertInstanceOf(\Runalyze\Bundle\CoreBundle\Entity\Type::class, $this->reloadType($type->getId()));
+        $this->assertInstanceOf(Type::class, $this->findFresh(Type::class, $this->idOf($type)));
     }
 
     public function testSportAddActionRequiresAuthentication(): void
@@ -539,7 +521,8 @@ final class SportControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertStatusCode(302, $this->Client);
 
-        $reloaded = $this->reloadSport($sport->getId());
+        $reloaded = $this->findFresh(Sport::class, $this->idOf($sport));
+        $this->assertInstanceOf(Sport::class, $reloaded);
         $this->assertSame('Updated Sport Name', $reloaded->getName());
         $this->assertSame('icons8-Running', $reloaded->getImg());
     }
@@ -563,8 +546,8 @@ final class SportControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertStatusCode(200, $this->Client);
 
-        $reloaded = $this->reloadSport($sport->getId());
-        $this->assertSame('Original Sport Name', $reloaded->getName(), 'A rejected, invalid submission must not have persisted the blank value.');
+        $reloaded = $this->findFresh(Sport::class, $this->idOf($sport));
+        $this->assertSame('Original Sport Name', $reloaded?->getName(), 'A rejected, invalid submission must not have persisted the blank value.');
     }
 
     public function testSportDeleteActionRequiresAuthentication(): void
@@ -584,7 +567,7 @@ final class SportControllerTest extends AbstractFixturesAwareWebTestCase
         $this->Client->request('GET', '/settings/sport/' . $sport->getId() . '/delete?t=invalid-token');
 
         $this->assertStatusCode(302, $this->Client);
-        $this->assertInstanceOf(\Runalyze\Bundle\CoreBundle\Entity\Sport::class, $this->reloadSport($sport->getId()));
+        $this->assertInstanceOf(Sport::class, $this->findFresh(Sport::class, $this->idOf($sport)));
     }
 
     public function testSportDeleteActionRejectsSportOwnedByAnotherAccount(): void
@@ -596,13 +579,13 @@ final class SportControllerTest extends AbstractFixturesAwareWebTestCase
         $this->Client->request('GET', '/settings/sport/' . $sport->getId() . '/delete?t=' . $token);
 
         $this->assertStatusCode(404, $this->Client);
-        $this->assertInstanceOf(Sport::class, $this->reloadSport($sport->getId()));
+        $this->assertInstanceOf(Sport::class, $this->findFresh(Sport::class, $this->idOf($sport)));
     }
 
     public function testSportDeleteActionDeletesSportWithoutTrainings(): void
     {
         $sport = $this->persistSportForAccount($this->Account);
-        $sportId = $sport->getId();
+        $sportId = $this->idOf($sport);
 
         $this->loginClient($this->Client, $this->Account, 'default');
         $token = $this->extractDeleteSportCsrfToken();
@@ -610,7 +593,7 @@ final class SportControllerTest extends AbstractFixturesAwareWebTestCase
         $this->Client->request('GET', '/settings/sport/' . $sportId . '/delete?t=' . $token);
 
         $this->assertStatusCode(302, $this->Client);
-        $this->assertNull($this->reloadSport($sportId));
+        $this->assertNull($this->findFresh(Sport::class, $sportId));
     }
 
     public function testSportDeleteActionDoesNotDeleteSportWithTrainings(): void
@@ -629,6 +612,6 @@ final class SportControllerTest extends AbstractFixturesAwareWebTestCase
         $this->Client->request('GET', '/settings/sport/' . $sport->getId() . '/delete?t=' . $token);
 
         $this->assertStatusCode(302, $this->Client);
-        $this->assertInstanceOf(\Runalyze\Bundle\CoreBundle\Entity\Sport::class, $this->reloadSport($sport->getId()));
+        $this->assertInstanceOf(Sport::class, $this->findFresh(Sport::class, $this->idOf($sport)));
     }
 }

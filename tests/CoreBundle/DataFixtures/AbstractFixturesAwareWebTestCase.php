@@ -9,17 +9,22 @@ use Doctrine\ORM\EntityManager;
 use Doctrine\Persistence\ObjectManager;
 use Liip\TestFixturesBundle\Services\DatabaseToolCollection;
 use LogicException;
+use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
+use Runalyze\Bundle\CoreBundle\Entity\Common\IdentifiableEntityInterface;
 use Runalyze\Bundle\CoreBundle\Entity\EquipmentType;
+use Runalyze\Bundle\CoreBundle\Entity\Plugin;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\ORM\LoadAccountData;
+use Runalyze\Model\Account\UserRole;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\BrowserKit\Cookie;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\SessionFactoryInterface;
+use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
 use Throwable;
 
@@ -36,11 +41,11 @@ abstract class AbstractFixturesAwareWebTestCase extends WebTestCase
     protected ReferenceRepository $Fixtures;
 
     /**
-     * @var array<int, class-string>|null
+     * @var list<class-string>|null
      */
     protected ?array $FixtureClasses = null;
 
-    protected ?ObjectManager $EntityManager = null;
+    private ?ObjectManager $EntityManager = null;
 
     private string $PreviousPhpTimezone;
 
@@ -49,12 +54,12 @@ abstract class AbstractFixturesAwareWebTestCase extends WebTestCase
     private function rememberTimezone(): void
     {
         $this->PreviousPhpTimezone = date_default_timezone_get();
-        $this->PreviousEnvironmentTimezone = getenv('TZ');
+        $this->PreviousEnvironmentTimezone = getenv('TZ') ?: null;
     }
 
     private function restoreTimezone(): void
     {
-        if (! $this->PreviousEnvironmentTimezone) {
+        if ($this->PreviousEnvironmentTimezone === null) {
             putenv('TZ');
         } else {
             putenv('TZ=' . $this->PreviousEnvironmentTimezone);
@@ -215,12 +220,80 @@ abstract class AbstractFixturesAwareWebTestCase extends WebTestCase
     }
 
     /**
-     * Reloads a fixture reference through the EntityManager instead of returning the fixture
-     * reference proxy directly, to avoid "A new entity was found through the relationship ...
-     * that was not configured to cascade persist operations for entity" errors. Centralizes
-     * what used to be four nearly identical getDefault*()/getEmpty*() method bodies.
+     * @throws LogicException if the entity has not been persisted yet
+     */
+    protected function idOf(IdentifiableEntityInterface $entity): int
+    {
+        return $entity->getId() ?? throw new LogicException(sprintf('%s has no id yet.', $entity::class));
+    }
+
+    /**
+     * @template T of object
+     * @param class-string<T> $entityClass
+     * @return T
+     *
+     * @throws LogicException if the entity does not exist in the database
+     */
+    protected function findExisting(string $entityClass, int $id): object
+    {
+        return $this->getEntityManager()
+            ->find($entityClass, $id)
+            ?? throw new LogicException(sprintf('%s with id %d does not exist.', $entityClass, $id));
+    }
+
+    /**
+     * Requests of the test client use their own EntityManager, so this one has to forget its
+     * entities before it can see changes made by a request.
      *
      * @template T of object
+     * @param class-string<T> $entityClass
+     * @return T|null
+     */
+    protected function findFresh(string $entityClass, int $id): ?object
+    {
+        $this->getEntityManager()
+            ->clear();
+
+        return $this->getEntityManager()
+            ->find($entityClass, $id);
+    }
+
+    /**
+     * @throws LogicException if the account has no such sport
+     */
+    protected function findSportOf(Account $account, int $internalSportId): Sport
+    {
+        return $this->getEntityManager()
+            ->getRepository(Sport::class)
+            ->findInternalIdFor($internalSportId, $account)
+            ?? throw new LogicException(sprintf(
+                'Account "%s" has no sport with internal id %d.',
+                $account->getUsername(),
+                $internalSportId
+            ));
+    }
+
+    /**
+     * @throws LogicException if the plugin is not installed for the account
+     */
+    protected function findPluginOf(Account $account, string $key): Plugin
+    {
+        return $this->getEntityManager()
+            ->getRepository(Plugin::class)
+            ->findForAccountAndKey($account, $key)
+            ?? throw new LogicException(sprintf(
+                'Account "%s" has no plugin "%s".',
+                $account->getUsername(),
+                $key
+            ));
+    }
+
+    /**
+     * Reloads a fixture reference through the EntityManager instead of returning the fixture
+     * reference proxy directly, to avoid "A new entity was found through the relationship ...
+     * that was not configured to cascade persist operations for entity" errors.
+     *
+     * @template T of IdentifiableEntityInterface
      * @param class-string<T> $entityClass
      * @return T
      *
@@ -228,22 +301,35 @@ abstract class AbstractFixturesAwareWebTestCase extends WebTestCase
      */
     private function reloadFixtureReference(string $referenceName, string $entityClass): object
     {
-        $reference = $this->Fixtures->getReference($referenceName, $entityClass);
+        return $this->findExisting(
+            $entityClass,
+            $this->idOf($this->Fixtures->getReference($referenceName, $entityClass))
+        );
+    }
 
-        $entity = $this->getEntityManager()
-            ->getRepository($entityClass)
-            ->find($reference->getId());
+    protected function registerUniqueAccount(
+        string $password = 'irrelevant-for-this-test',
+        int $role = UserRole::ROLE_USER,
+        bool $requiresActivation = false
+    ): Account {
+        $username = 'test_' . uniqid('', true);
+        $account = new Account(1_700_000_000)
+            ->setUsername($username)
+            ->setMail($username . '@example.test')
+            ->setRole($role);
 
-        if (! $entity instanceof $entityClass) {
-            throw new LogicException(sprintf(
-                'Fixture reference "%s" (%s with id %s) could not be reloaded from the database.',
-                $referenceName,
-                $entityClass,
-                (string) $reference->getId()
-            ));
+        $passwordHasher = static::getContainer()->get('security.user_password_hasher');
+        $this->assertInstanceOf(UserPasswordHasherInterface::class, $passwordHasher);
+        $account->setPassword($passwordHasher->hashPassword($account, $password));
+
+        $registration = static::getContainer()->get(Registration::class);
+        $registration->setAccount($account);
+
+        if ($requiresActivation) {
+            $registration->requireAccountActivation();
         }
 
-        return $entity;
+        return $this->findExisting(Account::class, $this->idOf($registration->registerAccount()));
     }
 
     protected function getDefaultAccount(): Account

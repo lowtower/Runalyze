@@ -21,6 +21,22 @@ final class ElevationTypeTest extends TestCase
         $this->assertEqualsWithDelta($expected, $type->reverseTransform($submitted), 0.000001);
     }
 
+    public function testMissingElevationStaysEmpty(): void
+    {
+        $type = new ElevationType(new Meter());
+
+        $this->assertSame('', $type->transform(null));
+        $this->assertNull($type->reverseTransform(null));
+    }
+
+    public function testFlatActivityKeepsItsZeroElevation(): void
+    {
+        $type = new ElevationType(new Meter());
+
+        $this->assertSame('0', $type->transform(0));
+        $this->assertSame(0.0, $type->reverseTransform('0'));
+    }
+
     /**
      * @return iterable<string, array{string, float}>
      */
@@ -28,6 +44,6 @@ final class ElevationTypeTest extends TestCase
     {
         yield 'integer' => ['120', 120.0];
         yield 'decimal point' => ['120.6', 120.6];
-        yield 'decimal comma' => ['120.6', 120.6];
+        yield 'decimal comma' => ['120,6', 120.6];
     }
 }

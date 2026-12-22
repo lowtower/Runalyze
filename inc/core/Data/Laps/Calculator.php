@@ -105,7 +105,7 @@ class Calculator
         foreach ($this->Distances as $i => $kilometer) {
             // Ignore empty splits
             if ($i == 0 && $kilometer > 0 || $this->Distances[$i - 1] < $kilometer) {
-                $this->moveToDistance($kilometer);
+                $this->moveToDistance((float) $kilometer);
                 $this->readLap();
             }
         }
@@ -123,7 +123,7 @@ class Calculator
                 // #TSC in some cases we are at the last split-lap, but the "move" "has a further" (1 sec-) lap; so go NOW to the end
                 $this->goToEnd();
             } else {
-                $this->moveToTime($seconds);
+                $this->moveToTime((int) $seconds);
             }
 
             $this->readLap();

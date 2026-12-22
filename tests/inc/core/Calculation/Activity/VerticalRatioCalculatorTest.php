@@ -110,4 +110,19 @@ final class VerticalRatioCalculatorTest extends \PHPUnit\Framework\TestCase
             )
         );
     }
+
+    public function testAverageIgnoresGapsInOscillation(): void
+    {
+        $calculator = new VerticalRatioCalculator(
+            new Trackdata\Entity([
+                Trackdata\Entity::TIME => [10, 20, 30],
+                Trackdata\Entity::VERTICAL_OSCILLATION => [50, null, 100],
+                Trackdata\Entity::STRIDE_LENGTH => [100, 100, 100],
+            ])
+        );
+
+        $calculator->calculate();
+
+        $this->assertEqualsWithDelta(75.0, $calculator->average(), PHP_FLOAT_EPSILON);
+    }
 }

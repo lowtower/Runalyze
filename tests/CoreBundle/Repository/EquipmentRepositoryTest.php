@@ -52,7 +52,7 @@ final class EquipmentRepositoryTest extends AbstractRepositoryTestCase
 
     public function testFindForPanelScopesResultsToTheAccount(): void
     {
-        $equipmentTypeId = (int) $this->getDefaultAccountsClothesType()->getId();
+        $equipmentTypeId = $this->idOf($this->getDefaultAccountsClothesType());
 
         $this->assertSame([], $this->EquipmentRepository->findForPanel($equipmentTypeId, $this->getEmptyAccount()));
     }
@@ -60,7 +60,7 @@ final class EquipmentRepositoryTest extends AbstractRepositoryTestCase
     public function testFindForPanelOrdersActiveEquipmentFirstAndThenByDistance(): void
     {
         $equipment = $this->EquipmentRepository->findForTypeId(
-            (int) $this->getDefaultAccountsClothesType()->getId(),
+            $this->idOf($this->getDefaultAccountsClothesType()),
             $this->Account
         );
 
@@ -81,7 +81,7 @@ final class EquipmentRepositoryTest extends AbstractRepositoryTestCase
         );
 
         $result = $this->EquipmentRepository->findForPanel(
-            (int) $this->getDefaultAccountsClothesType()->getId(),
+            $this->idOf($this->getDefaultAccountsClothesType()),
             $this->Account
         );
 
@@ -93,7 +93,7 @@ final class EquipmentRepositoryTest extends AbstractRepositoryTestCase
 
     public function testFindForPanelHydratesImmutableEquipmentDates(): void
     {
-        $equipmentTypeId = (int) $this->getDefaultAccountsClothesType()->getId();
+        $equipmentTypeId = $this->idOf($this->getDefaultAccountsClothesType());
         $equipment = $this->EquipmentRepository->findForTypeId($equipmentTypeId, $this->Account)[0];
         $equipmentId = $equipment->getId();
 
@@ -119,7 +119,7 @@ final class EquipmentRepositoryTest extends AbstractRepositoryTestCase
     public function testEquipmentDatesRoundTripAsImmutableValues(): void
     {
         $equipment = $this->EquipmentRepository->findForTypeId(
-            (int) $this->getDefaultAccountsClothesType()->getId(),
+            $this->idOf($this->getDefaultAccountsClothesType()),
             $this->Account
         )[0];
 
@@ -142,7 +142,7 @@ final class EquipmentRepositoryTest extends AbstractRepositoryTestCase
     public function testReplacingEquipmentAndEditingTheActivityInOneFlushUsesTheOriginalTotals(): void
     {
         [$removed, $retained, $added] = $this->EquipmentRepository->findForTypeId(
-            $this->getDefaultAccountsClothesType()->getId(),
+            $this->idOf($this->getDefaultAccountsClothesType()),
             $this->Account
         );
         $activity = $this->getActivityForDefaultAccount(duration: 1800, distance: 5.0)
@@ -163,7 +163,7 @@ final class EquipmentRepositoryTest extends AbstractRepositoryTestCase
 
     public function testEquipmentStatistics(): void
     {
-        $clothes = $this->EquipmentRepository->findForTypeId($this->getDefaultAccountsClothesType()->getId(), $this->Account);
+        $clothes = $this->EquipmentRepository->findForTypeId($this->idOf($this->getDefaultAccountsClothesType()), $this->Account);
 
         $this->assertNotEmpty($clothes);
 
@@ -180,7 +180,7 @@ final class EquipmentRepositoryTest extends AbstractRepositoryTestCase
                 ->addEquipment($clothes[1])
         );
 
-        $statistics = $this->EquipmentRepository->getStatisticsForType($this->getDefaultAccountsClothesType()->getId(), $this->Account);
+        $statistics = $this->EquipmentRepository->getStatisticsForType($this->idOf($this->getDefaultAccountsClothesType()), $this->Account);
 
         $this->assertSame(2, $statistics->getCount());
         $this->assertEquals(2, $statistics->getStatistics()[0]->getNumberOfActivities());

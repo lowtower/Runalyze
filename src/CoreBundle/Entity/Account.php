@@ -11,6 +11,7 @@ use Doctrine\ORM\Mapping as ORM;
 use Exception;
 use LogicException;
 use Runalyze\Bundle\CoreBundle\Entity\Common\IdentifiableEntityInterface;
+use Runalyze\Bundle\CoreBundle\Entity\Common\RequiredIdTrait;
 use Runalyze\Bundle\CoreBundle\Repository\AccountRepository;
 use Runalyze\Bundle\CoreBundle\Validator\Constraints as RunalyzeAssert;
 use Runalyze\Model\Account\UserRole;
@@ -30,6 +31,8 @@ use Symfony\Component\Validator\Constraints as Assert;
 #[UniqueEntity('username', message: 'This username is already in use')]
 class Account implements UserInterface, LegacyPasswordAuthenticatedUserInterface, EquatableInterface, IdentifiableEntityInterface
 {
+    use RequiredIdTrait;
+
     #[Assert\Length(min: 8, minMessage: 'Your password must be at least {{ limit }} characters long')]
     private ?string $plainPassword = null;
 
@@ -308,14 +311,14 @@ class Account implements UserInterface, LegacyPasswordAuthenticatedUserInterface
     /**
      * @see Gender
      */
-    public function getGender(): ?int
+    public function getGender(): int
     {
-        return $this->gender;
+        return $this->gender ?? Gender::NONE;
     }
 
     public function knowsGender(): bool
     {
-        return $this->gender !== Gender::NONE;
+        return $this->getGender() !== Gender::NONE;
     }
 
     public function isMale(): bool
@@ -602,7 +605,7 @@ class Account implements UserInterface, LegacyPasswordAuthenticatedUserInterface
      */
     public function getRoles(): array
     {
-        return [UserRole::getRoleName($this->role)];
+        return [UserRole::getRoleName($this->role ?? UserRole::ROLE_USER)];
     }
 
     /**

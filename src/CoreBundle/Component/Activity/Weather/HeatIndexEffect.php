@@ -13,6 +13,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * Heat index effect as defined by the U.S. National Oceanic and Atmospheric Administration
  *
  * @see http://www.nws.noaa.gov/os/heat/heat_index.shtml
+ *
+ * @extends AbstractEnum<int>
  */
 class HeatIndexEffect extends AbstractEnum
 {

@@ -11,6 +11,7 @@ use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
 use Runalyze\Model\Account\UserRole;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Component\HttpKernel\KernelInterface;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 
@@ -310,6 +311,7 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
         $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
         $target = $this->getEmptyAccount();
         $this->getEntityManager()->flush();
+        $this->assertInstanceOf(KernelInterface::class, self::$kernel);
         $targetClient = new KernelBrowser(self::$kernel);
         $targetClient->disableReboot();
         $this->loginClient($targetClient, $target, 'default');

@@ -256,4 +256,12 @@ final class TrendAnalysisDataQueryTest extends TestCase
 
         $this->assertSame([], $result);
     }
+
+    public function testConstructorThrowsWithoutValueToLookAt(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessageIsOrContains('No value to look at has been selected.');
+
+        new TrendAnalysisDataQuery(new TrendAnalysisData());
+    }
 }

@@ -11,6 +11,7 @@ use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Plugin;
 use Runalyze\Bundle\CoreBundle\Entity\PluginConf;
 use Runalyze\Bundle\CoreBundle\Entity\Raceresult;
+use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
 use Runalyze\Profile\Athlete\Gender;
 
@@ -37,7 +38,7 @@ final class RaceResultsControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->isSuccessful($this->Client->getResponse());
 
-        return json_decode($this->Client->getResponse()->getContent(), true);
+        return json_decode((string) $this->Client->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
     }
 
     private function persistRaceResult(
@@ -181,7 +182,9 @@ final class RaceResultsControllerTest extends AbstractFixturesAwareWebTestCase
         $funRace = $this->persistRaceResult(1700000000, 10.0, 2400.0, name: 'Fun run');
         $this->persistRaceResult(1700100000, 21.1, 5400.0, name: 'Half marathon');
 
-        $this->markActivitiesAsFunRaces($this->Account, [$funRace->getActivity()->getId()]);
+        $activity = $funRace->getActivity();
+        $this->assertInstanceOf(Training::class, $activity);
+        $this->markActivitiesAsFunRaces($this->Account, [$this->idOf($activity)]);
 
         $data = $this->requestRaceResults($this->Account);
         $byName = [];
@@ -229,11 +232,29 @@ final class RaceResultsControllerTest extends AbstractFixturesAwareWebTestCase
     public function testRaceResultsIgnoreAnotherAccountsFunRaceSettings(): void
     {
         $race = $this->persistRaceResult(1700000000, 10.0, 2400.0);
-        $this->markActivitiesAsFunRaces($this->getEmptyAccount(), [$race->getActivity()->getId()]);
+        $activity = $race->getActivity();
+        $this->assertInstanceOf(Training::class, $activity);
+        $this->markActivitiesAsFunRaces($this->getEmptyAccount(), [$this->idOf($activity)]);
 
         $data = $this->requestRaceResults($this->Account);
 
         $this->assertCount(1, $data);
         $this->assertFalse($data[0]['is_fun']);
+    }
+
+    public function testRacesWithoutTimeOrDistanceHaveNoAgeGrade(): void
+    {
+        $this->persistRaceResult(1700000000, 10.0, 0.0, name: 'Without time');
+        $this->persistRaceResult(1700100000, 10.0, 2400.0, name: 'Without distance')
+            ->setOfficialDistance(null);
+        $this->persistRaceResult(1700200000, 10.0, 2400.0, name: 'Complete');
+        $this->getEntityManager()
+            ->flush();
+
+        $ageGrades = array_column($this->requestRaceResults($this->Account), 'age_grade', 'name');
+
+        $this->assertNull($ageGrades['Without time']);
+        $this->assertNull($ageGrades['Without distance']);
+        $this->assertIsFloat($ageGrades['Complete']);
     }
 }

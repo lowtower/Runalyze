@@ -105,7 +105,7 @@ class ActivityBulkRouteNameEvaluationCommand extends Command
     protected function processActivity(OutputInterface $output, int $activityId, Account $user, bool $override): ?Training
     {
         $activity = $this->getTrainingRepository()
-            ->findForAccount($activityId, $user->getId());
+            ->findForAccount($activityId, $user->requireId());
 
         if (! $activity instanceof Training) {
             $output->writeln('<fg=red>Activity not found: id=' . $activityId . '</>');

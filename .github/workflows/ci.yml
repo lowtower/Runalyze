@@ -516,7 +516,7 @@ jobs:
           composer cache:dev:warmup
           composer cache:test:warmup
 
-      - name: PHPStan production (level 7)
+      - name: PHPStan production (level 8)
         if: ${{ matrix.check == 'qa' && !cancelled() && steps.phpstan-warmup.outcome == 'success' }}
         id: phpstan-production
         run: |
@@ -532,7 +532,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
-      - name: PHPStan inc (level 6)
+      - name: PHPStan inc (level 8)
         if: ${{ matrix.check == 'qa' && !cancelled() && steps.phpstan-warmup.outcome == 'success' }}
         id: phpstan-inc
         run: |
@@ -548,7 +548,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
-      - name: PHPStan tests (level 6)
+      - name: PHPStan tests (level 8)
         if: ${{ matrix.check == 'qa' && !cancelled() && steps.phpstan-warmup.outcome == 'success' }}
         id: phpstan-tests
         run: |

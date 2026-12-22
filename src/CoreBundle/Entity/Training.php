@@ -8,6 +8,7 @@ use Doctrine\ORM\Mapping as ORM;
 use Runalyze\Bundle\CoreBundle\Entity\Adapter\ActivityAdapter;
 use Runalyze\Bundle\CoreBundle\Entity\Common\AccountRelatedEntityInterface;
 use Runalyze\Bundle\CoreBundle\Entity\Common\IdentifiableEntityInterface;
+use Runalyze\Bundle\CoreBundle\Entity\Common\RequiredIdTrait;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Parser\Activity\Common\Data\Round\RoundCollection;
 use Runalyze\Util\LocalTime;
@@ -21,6 +22,8 @@ use Symfony\Component\Validator\Constraints as Assert;
 #[ORM\HasLifecycleCallbacks]
 class Training implements IdentifiableEntityInterface, AccountRelatedEntityInterface
 {
+    use RequiredIdTrait;
+
     #[ORM\Column(name: 'id', type: \Doctrine\DBAL\Types\Types::INTEGER, precision: 10, unique: true, nullable: false, options: [
         'unsigned' => true,
     ])]
@@ -610,7 +613,7 @@ class Training implements IdentifiableEntityInterface, AccountRelatedEntityInter
     #[ORM\Column(name: 'notes', type: \Doctrine\DBAL\Types\Types::TEXT, length: 65535, nullable: true)]
     private ?string $notes = null;
 
-    #[ORM\JoinColumn(name: 'accountid', referencedColumnName: 'id', nullable: false)]
+    #[ORM\JoinColumn(name: 'accountid', referencedColumnName: 'id', nullable: false, onDelete: 'CASCADE')]
     #[ORM\ManyToOne(targetEntity: Account::class)]
     private Account $account;
 
@@ -634,8 +637,8 @@ class Training implements IdentifiableEntityInterface, AccountRelatedEntityInter
      * @var Collection<int, Equipment>
      */
     #[ORM\JoinTable(name: 'activity_equipment')]
-    #[ORM\JoinColumn(name: 'activityid', referencedColumnName: 'id')]
-    #[ORM\InverseJoinColumn(name: 'equipmentid', referencedColumnName: 'id')]
+    #[ORM\JoinColumn(name: 'activityid', referencedColumnName: 'id', onDelete: 'CASCADE')]
+    #[ORM\InverseJoinColumn(name: 'equipmentid', referencedColumnName: 'id', onDelete: 'CASCADE')]
     #[ORM\ManyToMany(targetEntity: Equipment::class, inversedBy: 'activity')]
     private Collection $equipment;
 
@@ -643,8 +646,8 @@ class Training implements IdentifiableEntityInterface, AccountRelatedEntityInter
      * @var Collection<int, Tag>
      */
     #[ORM\JoinTable(name: 'activity_tag')]
-    #[ORM\JoinColumn(name: 'activityid', referencedColumnName: 'id')]
-    #[ORM\InverseJoinColumn(name: 'tagid', referencedColumnName: 'id')]
+    #[ORM\JoinColumn(name: 'activityid', referencedColumnName: 'id', onDelete: 'CASCADE')]
+    #[ORM\InverseJoinColumn(name: 'tagid', referencedColumnName: 'id', onDelete: 'CASCADE')]
     #[ORM\ManyToMany(targetEntity: Tag::class, inversedBy: 'activity')]
     private Collection $tag;
 
@@ -1942,10 +1945,7 @@ class Training implements IdentifiableEntityInterface, AccountRelatedEntityInter
     {
         $this->routeName = $routeName;
 
-        if ($this->hasRoute()) {
-            $this->getRoute()
-                ->setName($routeName);
-        }
+        $this->route?->setName($routeName ?? '');
 
         return $this;
     }
@@ -1981,11 +1981,6 @@ class Training implements IdentifiableEntityInterface, AccountRelatedEntityInter
         $this->splits = $splits;
 
         return $this;
-    }
-
-    public function setSplitsToClone(): void
-    {
-        $this->splits = clone $this->splits;
     }
 
     public function getSplits(): ?RoundCollection

@@ -48,7 +48,7 @@ final class PanelControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->isSuccessful($client->getResponse());
 
-        return json_decode($client->getResponse()->getContent(), true);
+        return json_decode((string) $client->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
     }
 
     public function testSportStatActionRequiresAuthentication(): void

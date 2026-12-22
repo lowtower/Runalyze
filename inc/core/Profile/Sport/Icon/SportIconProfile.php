@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Profile\Sport\Icon;
 
-use Runalyze\Util\InterfaceChoosable;
-
-class SportIconProfile implements InterfaceChoosable
+class SportIconProfile
 {
     /**
      * @return mixed[]

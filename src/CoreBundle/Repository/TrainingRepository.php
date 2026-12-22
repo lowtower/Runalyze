@@ -6,11 +6,13 @@ use DateTimeImmutable;
 use DateTimeZone;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\AbstractQuery;
+use Doctrine\ORM\EntityNotFoundException;
 use Doctrine\ORM\NonUniqueResultException;
 use Doctrine\ORM\NoResultException;
 use Doctrine\ORM\Query;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
+use LogicException;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Category\BasicEndurance;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Category\VO2max;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
@@ -31,6 +33,7 @@ use Symfony\Component\Clock\NativeClock;
 /**
  * @extends ServiceEntityRepository<Training>
  * @phpstan-type TrainingTimeSample array{id: int, time: int, sportId: int, duration: float, distance: float, isTrack: bool, shortSport: bool, sportIcon: string}
+ * @phpstan-type TopResult array{time: int, distance: float, s: float, vo2max_by_time?: float|null}
  */
 class TrainingRepository extends ServiceEntityRepository
 {
@@ -751,7 +754,7 @@ class TrainingRepository extends ServiceEntityRepository
      * @param int $sportId id of the running sport
      * @param int $numberOfResults number of distances to return
      * @param float $minimalDistanceRequired in [km]
-     * @return array<int, array<string, int|float|null>> rows with keys `time`, `distance`, `s`, `vo2max_by_time`
+     * @return list<TopResult>
      */
     public function findTopResults(Account $account, int $sportId, int $numberOfResults = 1, float $minimalDistanceRequired = 3.0): array
     {
@@ -1041,9 +1044,9 @@ class TrainingRepository extends ServiceEntityRepository
     }
 
     /**
-     * @return Query<int, array{s: float|null, time: int, distance: float|null, geohashes: list<string>|null}>
+     * @return iterable<array{s: float|int, time: int, distance: float|int, geohashes: string|null}>
      */
-    public function getQueryForJsonPosterData(Account $account, Sport $sport, int $year): Query
+    public function iteratePosterActivities(Account $account, Sport $sport, int $year): iterable
     {
         return $this->getEntityManager()->createQueryBuilder()
             ->select(
@@ -1062,13 +1065,14 @@ class TrainingRepository extends ServiceEntityRepository
             ->setParameter('sport', $sport->getId())
             ->setParameter('startTime', mktime(0, 0, 0, 1, 1, $year))
             ->setParameter('endTime', mktime(23, 59, 59, 12, 31, $year))
-            ->getQuery();
+            ->getQuery()
+            ->toIterable([], Query::HYDRATE_SCALAR);
     }
 
     /**
-     * @return Query<int, array{num: int|numeric-string, total_distance: int|float|numeric-string|null, min_distance: int|float|numeric-string|null, max_distance: int|float|numeric-string|null}>
+     * @return array{num: int|numeric-string, total_distance: int|float|numeric-string|null, min_distance: int|float|numeric-string|null, max_distance: int|float|numeric-string|null}
      */
-    public function getStatsForPoster(Account $account, Sport $sport, int $year): Query
+    public function getStatsForPoster(Account $account, Sport $sport, int $year): array
     {
         return $this->getEntityManager()->createQueryBuilder()
             ->select(
@@ -1085,7 +1089,8 @@ class TrainingRepository extends ServiceEntityRepository
             ->setParameter('sport', $sport->getId())
             ->setParameter('startTime', mktime(0, 0, 0, 1, 1, $year))
             ->setParameter('endTime', mktime(23, 59, 59, 12, 31, $year))
-            ->getQuery();
+            ->getQuery()
+            ->getSingleResult(Query::HYDRATE_ARRAY);
     }
 
     public function accountHasLockedTrainings(Account $account): bool
@@ -1253,6 +1258,9 @@ class TrainingRepository extends ServiceEntityRepository
 
     /**
      * @return int activity id
+     *
+     * @throws EntityNotFoundException if the sport no longer exists
+     * @throws LogicException if no id was assigned
      */
     public function save(Training $training, bool $ensureThatSportAndTypeAreManaged = false): int
     {
@@ -1283,9 +1291,12 @@ class TrainingRepository extends ServiceEntityRepository
         $this->getEntityManager()->persist($training);
         $this->getEntityManager()->flush();
 
-        return $training->getId();
+        return $training->getId() ?? throw new LogicException('The activity has no id after it was saved.');
     }
 
+    /**
+     * @throws EntityNotFoundException if the sport no longer exists
+     */
     public function ensureThatSportAndTypeAreManaged(Training $activity): void
     {
         $sport = $activity->getSport();
@@ -1294,6 +1305,7 @@ class TrainingRepository extends ServiceEntityRepository
         if ($sport->getId() && ! $this->getEntityManager()->getUnitOfWork()->isInIdentityMap($sport)) {
             $activity->setSport(
                 $this->getEntityManager()->find(Sport::class, $sport->getId())
+                    ?? throw EntityNotFoundException::fromClassNameAndIdentifier(Sport::class, [(string) $sport->getId()])
             );
         }
 

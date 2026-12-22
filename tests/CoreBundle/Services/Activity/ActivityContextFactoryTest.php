@@ -5,14 +5,12 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Tests\Services\Activity;
 
 use InvalidArgumentException;
-use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
-use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Activity\ActivityContextFactory;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
-use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
+use Runalyze\Profile\Sport\SportProfile;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
 #[\PHPUnit\Framework\Attributes\Group('requiresDoctrine')]
@@ -27,35 +25,6 @@ final class ActivityContextFactoryTest extends AbstractFixturesAwareWebTestCase
         $this->Account = $this->registerUniqueAccount();
     }
 
-    private function registerUniqueAccount(): Account
-    {
-        $account = new Account(1_700_000_000)
-            ->setUsername('activity_context_test_' . uniqid('', true))
-            ->setMail('activity_context_test_' . uniqid('', true) . '@example.test');
-
-        /** @var UserPasswordHasherInterface $passwordHasher */
-        $passwordHasher = self::getContainer()->get('security.user_password_hasher');
-
-        $registration = self::getContainer()->get(Registration::class);
-        $registration->setAccount($account);
-
-        $account->setPassword($passwordHasher->hashPassword($account, 'irrelevant-for-this-test'));
-        $registeredAccount = $registration->registerAccount();
-
-        return $this->getEntityManager()
-            ->getRepository(Account::class)->find($registeredAccount->getId());
-    }
-
-    private function getRunningSportForAccount(Account $account): Sport
-    {
-        return $this->getEntityManager()
-            ->getRepository(Sport::class)
-            ->findOneBy([
-                'account' => $account->getId(),
-                'name' => 'Running',
-            ]);
-    }
-
     private function getTrainingRepository(): TrainingRepository
     {
         return $this->getEntityManager()
@@ -66,7 +35,7 @@ final class ActivityContextFactoryTest extends AbstractFixturesAwareWebTestCase
     {
         $activity = new Training()
             ->setAccount($account)
-            ->setSport($this->getRunningSportForAccount($account))
+            ->setSport($this->findSportOf($account, SportProfile::RUNNING))
             ->setTime(time())
             ->setS(1800.0);
 
@@ -114,7 +83,7 @@ final class ActivityContextFactoryTest extends AbstractFixturesAwareWebTestCase
         $activity = $this->createTrainingForAccount($this->Account);
 
         $context = $this->createFactory()
-            ->getContextById($activity->getId(), $this->Account->getId());
+            ->getContextById($this->idOf($activity), $this->idOf($this->Account));
 
         $this->assertSame($activity->getId(), $context->getActivity()->getId());
     }
@@ -124,7 +93,7 @@ final class ActivityContextFactoryTest extends AbstractFixturesAwareWebTestCase
         $this->expectException(InvalidArgumentException::class);
 
         $this->createFactory()
-            ->getContextById(999999999, $this->Account->getId());
+            ->getContextById(999999999, $this->idOf($this->Account));
     }
 
     public function testGetContextByIdThrowsWhenTheActivityBelongsToADifferentAccount(): void
@@ -135,6 +104,6 @@ final class ActivityContextFactoryTest extends AbstractFixturesAwareWebTestCase
         $this->expectException(InvalidArgumentException::class);
 
         $this->createFactory()
-            ->getContextById($activity->getId(), $this->Account->getId());
+            ->getContextById($this->idOf($activity), $this->idOf($this->Account));
     }
 }

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Runalyze\Tests\Bundle\CoreBundle\Services;
+namespace Runalyze\Bundle\CoreBundle\Tests\Services;
 
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Services\DisposableDomainProvider;

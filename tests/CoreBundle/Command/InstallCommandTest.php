@@ -53,6 +53,14 @@ final class InstallCommandTest extends TestCase
         $this->assertSame([''], $definition->getOption('skip')->getDefault());
     }
 
+    public function testExecuteRequiresAnApplication(): void
+    {
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessageIsOrContains('The command requires a console application.');
+
+        new CommandTester(new InstallCommand())->execute([]);
+    }
+
     public function testExecuteRunsAllThreeStepsInOrderAndSucceeds(): void
     {
         $tester = $this->createInstallCommandTester([
@@ -170,7 +178,7 @@ final class RecordingStubCommand extends Command
 
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
-        $this->recorder->invocations[] = $this->getName();
+        $this->recorder->invocations[] = (string) $this->getName();
 
         if ($this->exceptionToThrow instanceof Throwable) {
             throw $this->exceptionToThrow;

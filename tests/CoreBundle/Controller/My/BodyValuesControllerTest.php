@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Runalyze\Bundle\CoreBundle\Tests\Entity;
+namespace Runalyze\Bundle\CoreBundle\Tests\Controller\My;
 
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\User;
@@ -24,7 +24,7 @@ final class BodyValuesControllerTest extends AbstractFixturesAwareWebTestCase
         parent::setUp();
 
         $this->Account = $this->getDefaultAccount();
-        $this->UserRepository = $this->EntityManager->getRepository(User::class);
+        $this->UserRepository = $this->getEntityManager()->getRepository(User::class);
     }
 
     protected function insertBodyValuesFor(Account $account): int
@@ -36,14 +36,7 @@ final class BodyValuesControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->UserRepository->save($user, $account);
 
-        return $user->getId();
-    }
-
-    protected function reloadUser(int $id): ?User
-    {
-        $this->EntityManager->clear();
-
-        return $this->UserRepository->find($id);
+        return $this->idOf($user);
     }
 
     public function testAddAction(): void
@@ -71,8 +64,7 @@ final class BodyValuesControllerTest extends AbstractFixturesAwareWebTestCase
             ->setPulseRest(50)
             ->setNotes('Previous entry');
         $this->UserRepository->save($oldUser, $this->Account);
-        $id = $oldUser->getId();
-        $this->assertNotNull($id);
+        $id = $this->idOf($oldUser);
 
         $client = $this->makeAuthenticatedClient();
         $crawler = $client->request('GET', '/my/body-values/add');
@@ -82,7 +74,7 @@ final class BodyValuesControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertSame('50', $crawler->filter('input[name="body_values[pulse_rest]"]')->attr('value'));
         $this->assertSame('', $crawler->filter('textarea[name="body_values[notes]"]')->text());
 
-        $previous = $this->reloadUser($id);
+        $previous = $this->findFresh(User::class, $id);
         $this->assertInstanceOf(User::class, $previous);
         $this->assertSame(1_700_000_000, $previous->getTime());
     }
@@ -116,7 +108,7 @@ final class BodyValuesControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertStatusCode(302, $client);
 
-        $this->EntityManager->clear();
+        $this->getEntityManager()->clear();
 
         $newUsers = array_values(array_filter(
             $this->UserRepository->findAllFor($this->Account),
@@ -191,8 +183,8 @@ final class BodyValuesControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertStatusCode(302, $client);
 
-        $updated = $this->reloadUser($id);
-        $this->assertInstanceOf(\Runalyze\Bundle\CoreBundle\Entity\User::class, $updated);
+        $updated = $this->findFresh(User::class, $id);
+        $this->assertInstanceOf(User::class, $updated);
 
         $this->assertNotNull($updated->getWeight());
         $this->assertEqualsWithDelta(18.0, $updated->getFat(), PHP_FLOAT_EPSILON);
@@ -234,7 +226,7 @@ final class BodyValuesControllerTest extends AbstractFixturesAwareWebTestCase
         $client->request('POST', '/my/body-values/' . $id . '/delete');
 
         $this->isSuccessful($client->getResponse(), false);
-        $this->assertInstanceOf(User::class, $this->reloadUser($id));
+        $this->assertInstanceOf(User::class, $this->findFresh(User::class, $id));
     }
 
     public function testDeleteActionThrowsNotFoundForUnknownId(): void
@@ -261,8 +253,8 @@ final class BodyValuesControllerTest extends AbstractFixturesAwareWebTestCase
         ]);
 
         $this->assertStatusCode(404, $client);
-        $this->assertInstanceOf(User::class, $this->reloadUser($id));
-        $this->assertInstanceOf(User::class, $this->reloadUser($ownId));
+        $this->assertInstanceOf(User::class, $this->findFresh(User::class, $id));
+        $this->assertInstanceOf(User::class, $this->findFresh(User::class, $ownId));
     }
 
     public function testDeleteActionRejectsSafeMethodsAndMissingInvalidOrQueryTokens(): void
@@ -277,7 +269,7 @@ final class BodyValuesControllerTest extends AbstractFixturesAwareWebTestCase
         foreach (['GET', 'HEAD'] as $method) {
             $client->request($method, $query);
             $this->assertStatusCode(405, $client);
-            $this->assertInstanceOf(User::class, $this->reloadUser($id));
+            $this->assertInstanceOf(User::class, $this->findFresh(User::class, $id));
         }
 
         $client = $this->makeClient();
@@ -285,7 +277,7 @@ final class BodyValuesControllerTest extends AbstractFixturesAwareWebTestCase
         $this->deleteForm($client, $id);
         $client->request('POST', $path);
         $this->assertStatusCode(403, $client);
-        $this->assertInstanceOf(User::class, $this->reloadUser($id));
+        $this->assertInstanceOf(User::class, $this->findFresh(User::class, $id));
 
         $client = $this->makeClient();
         $this->loginClient($client, $this->Account, 'default');
@@ -294,7 +286,7 @@ final class BodyValuesControllerTest extends AbstractFixturesAwareWebTestCase
             '_token' => 'invalid',
         ]);
         $this->assertStatusCode(403, $client);
-        $this->assertInstanceOf(User::class, $this->reloadUser($id));
+        $this->assertInstanceOf(User::class, $this->findFresh(User::class, $id));
 
         $client = $this->makeClient();
         $this->loginClient($client, $this->Account, 'default');
@@ -305,7 +297,7 @@ final class BodyValuesControllerTest extends AbstractFixturesAwareWebTestCase
             '_token' => $token,
         ]);
         $this->assertStatusCode(403, $client);
-        $this->assertInstanceOf(User::class, $this->reloadUser($id));
+        $this->assertInstanceOf(User::class, $this->findFresh(User::class, $id));
     }
 
     public function testDeleteActionRemovesEntryAndRedirectsForCorrectUser(): void
@@ -317,7 +309,7 @@ final class BodyValuesControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertStatusCode(302, $client);
         $this->assertSame('/my/body-values/table', $client->getResponse()->headers->get('Location'));
-        $this->assertNull($this->reloadUser($id));
+        $this->assertNull($this->findFresh(User::class, $id));
     }
 
     public function testTableAction(): void

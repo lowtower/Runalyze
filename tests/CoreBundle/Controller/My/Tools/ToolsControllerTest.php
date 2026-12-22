@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Controller\My\Tools;
 
+use DateTimeImmutable;
 use InvalidArgumentException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Runalyze\Bundle\CoreBundle\Component\Tool\DatabaseCleanup\EquipmentStatisticsUpdater;
 use Runalyze\Bundle\CoreBundle\Component\Tool\DatabaseCleanup\JobGeneral;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
@@ -70,20 +72,23 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
     {
         $activity = new Training()
             ->setSport($sport)
-            ->setTime(mktime(12, 0, 0, 6, 15, $year))
+            ->setTime(new DateTimeImmutable($year . '-06-15 12:00')->getTimestamp())
             ->setS(3600.0)
             ->setDistance(10.0)
             ->setAccount($this->Account);
 
-        $this->EntityManager->persist($activity);
-        $this->EntityManager->flush();
+        $this->getEntityManager()->persist($activity);
+        $this->getEntityManager()->flush();
     }
 
     protected function findOptionValueByText(Crawler $options, string $text): string
     {
-        return $options->reduce(fn ($node): bool => trim($node->text()) === $text)
+        $value = $options->reduce(fn ($node): bool => trim($node->text()) === $text)
             ->first()
             ->attr('value');
+        $this->assertNotNull($value);
+
+        return $value;
     }
 
     /**
@@ -184,7 +189,7 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
     public function testTableVo2maxPaceActionIsAccessibleForLoggedInUser(): void
     {
         $this->getDefaultAccountsRunningSport()->setSpeed(PaceEnum::MILES_PER_HOUR);
-        $this->EntityManager->flush();
+        $this->getEntityManager()->flush();
         $client = $this->makeAuthenticatedClient();
         $page = $client->request('GET', '/my/tools/tables/vo2max-pace');
 
@@ -197,16 +202,16 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
         $sport = new Sport()
             ->setAccount($this->getEmptyAccount())
             ->setSpeed(PaceEnum::MILES_PER_HOUR);
-        $this->EntityManager->persist($sport);
-        $this->EntityManager->flush();
+        $this->getEntityManager()->persist($sport);
+        $this->getEntityManager()->flush();
 
-        $setting = $this->EntityManager->getRepository(Conf::class)->findOneBy([
+        $setting = $this->getEntityManager()->getRepository(Conf::class)->findOneBy([
             'account' => $this->Account,
             'key' => 'RUNNINGSPORT',
         ]);
         $this->assertInstanceOf(Conf::class, $setting);
         $setting->setValue((string) $sport->getId());
-        $this->EntityManager->flush();
+        $this->getEntityManager()->flush();
 
         $client = $this->makeAuthenticatedClient();
         $page = $client->request('GET', '/my/tools/tables/vo2max-pace');
@@ -328,7 +333,7 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertJsonStringEqualsJsonString(
             json_encode([
                 'status' => 'There was a problem.',
-            ]),
+            ], JSON_THROW_ON_ERROR),
             (string) $client->getResponse()
                 ->getContent()
         );
@@ -364,7 +369,7 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
     public function testPeriodSelectorOffersYearsAndEntirePeriodForActivityHistory(string $route, string $selector): void
     {
         $year = (int) date('Y') - 2;
-        $activity = $this->getActivityForDefaultAccount(mktime(12, 0, 0, 6, 15, $year));
+        $activity = $this->getActivityForDefaultAccount(new DateTimeImmutable($year . '-06-15 12:00')->getTimestamp());
         $this->getEntityManager()->persist($activity);
         $this->getEntityManager()->flush();
         self::getContainer()->get(ConfigurationUpdater::class)->updateStartTime($this->Account, $activity->getTime());
@@ -436,7 +441,7 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertJsonStringEqualsJsonString(
             json_encode([
                 'status' => 'There was a problem.',
-            ]),
+            ], JSON_THROW_ON_ERROR),
             (string) $client->getResponse()
                 ->getContent()
         );
@@ -483,6 +488,7 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
 
         $token = $crawler->filter('input[name="poster[_token]"]')
             ->attr('value');
+        $this->assertNotNull($token);
         $sportOptionValue = $this->findOptionValueByText($crawler->filter('#poster_sport option'), $runningSport->getName());
         $yearOptionValue = $this->findOptionValueByText($crawler->filter('#poster_year option'), (string) $year);
 
@@ -515,6 +521,7 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
         $client = $this->makeAuthenticatedClient();
         $crawler = $client->request('GET', '/my/tools/poster');
         $token = $crawler->filter('input[name="poster[_token]"]')->attr('value');
+        $this->assertNotNull($token);
         $sportOptionValue = $this->findOptionValueByText($crawler->filter('#poster_sport option'), $runningSport->getName());
         $yearOptionValue = $this->findOptionValueByText($crawler->filter('#poster_year option'), (string) $year);
 
@@ -567,6 +574,7 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
 
         $token = $crawler->filter('input[name="poster[_token]"]')
             ->attr('value');
+        $this->assertNotNull($token);
         $sportOptionValue = $this->findOptionValueByText($crawler->filter('#poster_sport option'), $runningSport->getName());
         $yearOptionValue = $this->findOptionValueByText($crawler->filter('#poster_year option'), (string) $year);
 
@@ -708,11 +716,11 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
                 ->setTitle($title)
                 ->setPulseAvg(160)
                 ->setUseVO2max(true);
-            $this->EntityManager->persist($activity);
-            $this->EntityManager->flush();
-            $this->EntityManager->persist(new Raceresult()->fillFromActivity($activity)->setAccount($raceOwner));
+            $this->getEntityManager()->persist($activity);
+            $this->getEntityManager()->flush();
+            $this->getEntityManager()->persist(new Raceresult()->fillFromActivity($activity)->setAccount($raceOwner));
         }
-        $this->EntityManager->flush();
+        $this->getEntityManager()->flush();
 
         $client = $this->makeAuthenticatedClient();
         $page = $client->request('GET', '/my/tools/vo2max-analysis');
@@ -1189,5 +1197,34 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStatusCode(200, $client);
         $this->assertCount(1, $result->filter('#cleanup-job-result .progress-bar[style="width: 100%;"]'));
         $this->assertStringNotContainsString('$("#cleanup-job-result")', (string) $client->getResponse()->getContent());
+    }
+
+    #[DataProvider('provideToolsWithRequiredSelection')]
+    public function testToolsReportAProblemWhenNoValueIsSelected(string $path, string $formName): void
+    {
+        $client = $this->makeAuthenticatedClient();
+        $page = $client->request('GET', $path);
+        $client->request('POST', $path, [
+            $formName => [
+                '_token' => $page->filter('input[name="' . $formName . '[_token]"]')->attr('value'),
+                'dateFrom' => '01.01.2024',
+                'dateTo' => '31.12.2024',
+                'sport' => [$this->findOptionValueByText($page->filter('#' . $formName . '_sport option'), 'Running')],
+            ],
+        ]);
+
+        $this->assertStatusCode(200, $client);
+        $this->assertSame([
+            'status' => 'There was a problem.',
+        ], $this->decodeJsonResponse($client));
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function provideToolsWithRequiredSelection(): iterable
+    {
+        yield 'anova' => ['/my/tools/anova', 'anova'];
+        yield 'trend analysis' => ['/my/tools/trend-analysis', 'trend_analysis'];
     }
 }

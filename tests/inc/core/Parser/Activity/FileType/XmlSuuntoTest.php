@@ -129,4 +129,16 @@ final class XmlSuuntoTest extends AbstractActivityParserTestCase
             [316, 1.000],
         ]);
     }
+
+    public function testImportsActivityWithoutAltitude(): void
+    {
+        $content = file_get_contents($this->pathToTestFiles() . 'xml/Suunto-Ambit-reduced.xml');
+        $this->assertIsString($content);
+
+        $this->parseFileContent($this->Parser, (string) preg_replace('~<samples>.*</samples>~is', '<samples></samples>', $content));
+
+        $this->assertEqualsWithDelta(0.264, $this->Container->ActivityData->Distance, 0.001);
+        $this->assertSame([], $this->Container->ContinuousData->Altitude);
+        $this->assertNull($this->Container->ContinuousData->IsAltitudeDataBarometric);
+    }
 }

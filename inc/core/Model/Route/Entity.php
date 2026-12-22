@@ -387,43 +387,6 @@ class Entity extends Model\EntityWithID implements Model\Loopable, Model\Common\
     }
 
     /**
-     * create latitude and longitude array
-     * @return array{lat?: list<float>, lng?: list<float>} Array with coordiantes: ['lat' => array, 'lng' => array]
-     */
-    public function latitudesAndLongitudesFromGeohash(): array
-    {
-        $Coordinates = [];
-        $Geohashes = $this->Data[self::GEOHASHES];
-        $size = count($this->Data[self::GEOHASHES]);
-
-        for ($i = 0; $i < $size; $i++) {
-            $geo = $this->coordinate($Geohashes[$i]);
-            $Coordinates['lat'][] = round((float) $geo->getLatitude(), 6);
-            $Coordinates['lng'][] = round((float) $geo->getLongitude(), 6);
-        }
-
-        return $Coordinates;
-    }
-
-    /**
-     * get latitudes array from geohashes
-     * @return list<float> latitudes
-     */
-    public function latitudesFromGeohash()
-    {
-        return $this->latitudesAndLongitudesFromGeohash()['lat'];
-    }
-
-    /**
-     * get longitudes array from geohashes
-     * @return list<float> longitudes
-     */
-    public function longitudesFromGeohash()
-    {
-        return $this->latitudesAndLongitudesFromGeohash()['lng'];
-    }
-
-    /**
      * @param float[]|bool[]|int[] $latitudes
      * @param float[]|bool[]|int[] $longitudes
      */

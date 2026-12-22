@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Tests\Controller\Activity;
 
 use PHPUnit\Framework\Attributes\DataProvider;
-use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Conf;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
@@ -15,7 +14,6 @@ use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Import\ActivityCache;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
 use Symfony\Component\Filesystem\Filesystem;
-use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
 #[\PHPUnit\Framework\Attributes\Group('requiresClient')]
@@ -50,25 +48,6 @@ final class CreateControllerTest extends AbstractFixturesAwareWebTestCase
         }
 
         parent::tearDown();
-    }
-
-    private function registerUniqueAccount(): Account
-    {
-        $account = new Account(1_700_000_000)
-            ->setUsername('create_test_' . uniqid('', true))
-            ->setMail('create_test_' . uniqid('', true) . '@example.test');
-
-        /** @var UserPasswordHasherInterface $passwordEncoder */
-        $passwordEncoder = self::getContainer()->get('security.user_password_hasher');
-
-        $registration = self::getContainer()->get(Registration::class);
-        $registration->setAccount($account);
-
-        $account->setPassword($passwordEncoder->hashPassword($account, 'irrelevant-for-this-test'));
-        $registeredAccount = $registration->registerAccount();
-
-        return $this->getEntityManager()
-            ->getRepository(Account::class)->find($registeredAccount->getId());
     }
 
     private function setTrainingCreateMode(string $mode): void
@@ -263,7 +242,7 @@ final class CreateControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertIsString($ownerHash);
 
         foreach ($formCrawler->filter('.split-prototype') as $prototypeNode) {
-            $prototypeNode->parentNode->removeChild($prototypeNode);
+            $prototypeNode->parentNode?->removeChild($prototypeNode);
         }
 
         $form = $formCrawler->form();
@@ -508,5 +487,21 @@ final class CreateControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertStatusCode(200, $this->Client);
         $this->assertStringContainsString('id="activity"', $this->responseContent());
+    }
+
+    public function testNewActivityWithoutAnySportLeadsToTheSportSettings(): void
+    {
+        $account = $this->getEmptyAccount();
+        $this->assertCount(0, $account->getSports());
+
+        $this->loginClient($this->Client, $account, 'default');
+        $this->Client->request('GET', '/activity/new');
+
+        $this->assertTrue($this->Client->getResponse()->isRedirect('/settings/sport'));
+        $this->Client->followRedirect();
+        $this->assertStringContainsString(
+            'You need to create a sport before you can add an activity.',
+            (string) $this->Client->getResponse()->getContent()
+        );
     }
 }

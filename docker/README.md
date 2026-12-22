@@ -253,11 +253,31 @@ docker compose --env-file .env.compose.prod.local -f docker-compose.prod.yaml up
 
 The install action validates the administrator credentials before preparing the schema. On an empty database, it imports the baseline SQL, records the migrations and configures Messenger. The same command can resume pending administrator setup after the schema has been prepared. The startup gate reports a pending first administrator until setup is complete. A repeated install after completion preserves the existing database and administrator credentials.
 
+> [!CAUTION]
+> **Create a full backup before every database migration, and check that you can restore it.**
+>
+> - MariaDB cannot roll back schema changes. If a migration stops halfway, only the backup brings the database back.
+> - Some migrations are irreversible: `Version20260924120000`, `Version20261101120000` and `Version20261222120000`. After them, only the backup restores the previous state.
+> - `--dry-run` is not a substitute. The data migrations of 2016 and 2017 write to the database even then.
+> - The backup tool inside the application only exports the data of one account. It does not replace a full backup.
+
 For upgrades, back up the database and application volumes, stop **all** application services and workers, build the release images, review pending migrations, provision volumes, then explicitly run:
 
 ```sh
 docker compose --env-file .env.compose.prod.local -f docker-compose.prod.yaml run --rm database-check bash docker/prepare-production-database.sh migrate
 ```
+
+Before the migration, while the application services are stopped and the database is still running, save the database with:
+
+```sh
+docker compose --env-file .env.compose.prod.local -f docker-compose.prod.yaml exec -T db \
+  sh -c 'MYSQL_PWD="$MARIADB_PASSWORD" exec mariadb-dump --no-tablespaces --single-transaction --user="$MARIADB_USER" "$MARIADB_DATABASE"' > runalyze-before-migration.sql
+tail -n 1 runalyze-before-migration.sql
+```
+
+The last line of a complete dump starts with `-- Dump completed`. The dump only contains the database; back up the application volumes as well. Keep both outside the host together with the release they belong to. For the release bundle, use the [cold system backup](release/README.md#cold-system-backup) instead.
+
+`Version20261222120000` checks the data first. It stops without changing anything if an account has several sports with the same internal sport, or if additional splits are not valid JSON, and names the affected entries. Correct them and run the migration again. With many activities it can take a while, because the `training` table is rebuilt.
 
 The migrate action refuses missing or empty migration history; it uses Doctrine migrations, not schema:update or baseline SQL. Unregistered executed migration versions are rejected. The database user requires DDL privileges for these operations; a separate least-privilege migration account remains a possible improvement. Do not run installation/migration concurrently with other maintenance commands or live application processes. MariaDB DDL is not fully transactional: if installation or migration fails, inspect the database and restore the backup or repair explicitly rather than automatically retrying installation on a partially populated database. The web setup/update routes remain disabled. The default check service can be rerun before starting app/worker containers, but is not continuous schema monitoring.
 
@@ -513,4 +533,4 @@ The shared `production-poster-test.sh` persists a deterministic synthetic runnin
 
 ### Historical password schema migration
 
-The production historical migration test imports the unchanged installer schema from commit `9991d2deea3b39050c8e82f0f7a192f5a9387845` (Git blob `5a740d5fd59126b97b758e8bc6385a09358c0543`) into a separate disposable project on Docker. Its synthetic migration history represents the 65 versions through Version20260924120000. A synthetic legacy account, sport and training are inserted. The actual startup gate must refuse the pending migration; the production maintenance helper then executes Version20261101120000 and verifies the schema. The test compares account/sport/training data before and after, checks the password column width and unchanged SHA-256 hash, exercises Symfony's migration-aware hasher and the real account repository's password upgrade, verifies the persisted modern hash and starts the actual production services. This is a historical installer-schema fixture, not an old running application or a production database dump. It does not exercise browser-triggered password rehash or historical-release backup/restore orchestration; the separate deployment tests cover backup and recovery with synthetic migrations.
+The production historical migration test imports the unchanged installer schema from commit `9991d2deea3b39050c8e82f0f7a192f5a9387845` (Git blob `5a740d5fd59126b97b758e8bc6385a09358c0543`) into a separate disposable project on Docker. Its synthetic migration history represents the 65 versions through Version20260924120000. A synthetic legacy account, sport and training are inserted. The actual startup gate must refuse the pending migrations; the production maintenance helper then executes Version20261101120000 and Version20261222120000 and verifies the password column. The test compares account/sport/training data before and after, checks the password column width and unchanged SHA-256 hash, exercises Symfony's migration-aware hasher and the real account repository's password upgrade, verifies the persisted modern hash and starts the actual production services. This is a historical installer-schema fixture, not an old running application or a production database dump. It does not exercise browser-triggered password rehash or historical-release backup/restore orchestration; the separate deployment tests cover backup and recovery with synthetic migrations.

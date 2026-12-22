@@ -66,7 +66,7 @@ class Splits extends AbstractKey
                 $context->activity()
                     ->splits()
                     ->hasActiveAndInactiveLaps()
-                || round($context->activity()->splits()->totalDistance()) !== round($context->activity()->distance())
+                || round($context->activity()->splits()->totalDistance()) !== round($context->activity()->distance() ?? 0.0)
             ) {
                 $Icon = new Icon(Icon::CLOCK);
                 $Icon->setTooltip($this->stringForActiveLaps($context->activity()->splits()));

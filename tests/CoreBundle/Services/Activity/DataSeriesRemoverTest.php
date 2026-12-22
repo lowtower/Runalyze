@@ -32,11 +32,11 @@ final class DataSeriesRemoverTest extends TestCase
     {
         $activity = $this->createMock(Training::class);
         $activity->expects($this->never())
-            ->method('hasTrackdata');
+            ->method('getTrackdata');
         $activity->expects($this->never())
-            ->method('hasRoute');
+            ->method('getRoute');
         $activity->expects($this->never())
-            ->method('hasHrv');
+            ->method('getHrv');
 
         $this->EntityManagerMock->expects($this->never())
             ->method('remove');
@@ -69,11 +69,11 @@ final class DataSeriesRemoverTest extends TestCase
     {
         $activity = $this->createMock(Training::class);
         $activity->expects($this->never())
-            ->method('hasTrackdata');
+            ->method('getTrackdata');
         $activity->expects($this->never())
-            ->method('hasRoute');
+            ->method('getRoute');
         $activity->expects($this->never())
-            ->method('hasHrv');
+            ->method('getHrv');
 
         $this->EntityManagerMock->expects($this->never())
             ->method('remove');
@@ -93,11 +93,11 @@ final class DataSeriesRemoverTest extends TestCase
     {
         $activity = $this->createMock(Training::class);
         $activity->expects($this->never())
-            ->method('hasTrackdata');
+            ->method('getTrackdata');
         $activity->expects($this->never())
-            ->method('hasRoute');
+            ->method('getRoute');
         $activity->expects($this->never())
-            ->method('hasHrv');
+            ->method('getHrv');
 
         $this->Remover->handleRequest(
             [DataSeriesRemover::KEY_TRACKDATA_TIME, new \stdClass(), DataSeriesRemover::KEY_ROUTE_GEOHASHES],
@@ -105,59 +105,47 @@ final class DataSeriesRemoverTest extends TestCase
         );
     }
 
-    /**
-     * Gegenprobe: ein Array, das ausschließlich aus gültigen Strings besteht,
-     * muss weiterhin ganz normal verarbeitet werden - die neue Guard-Clause
-     * darf valide Requests nicht fälschlich blockieren.
-     */
-    public function testHandleRequestProcessesValidArrayOfStrings(): void
+    public function testSelectedSeriesIsRemovedAndOthersAreKept(): void
     {
-        $activity = $this->createMock(Training::class);
-        $activity->method('hasTrackdata')
-            ->willReturn(false);
-        $activity->method('hasRoute')
-            ->willReturn(false);
-        $activity->method('hasHrv')
-            ->willReturn(false);
+        $trackdata = new Trackdata();
+        $trackdata->setTime([0, 10]);
+        $trackdata->setDistance([0.0, 0.1]);
 
-        $activity->expects($this->once())
-            ->method('hasTrackdata');
+        $activity = new Training();
+        $activity->setTrackdata($trackdata);
+
+        $this->EntityManagerMock->expects($this->never())
+            ->method('remove');
 
         $this->Remover->handleRequest([DataSeriesRemover::KEY_TRACKDATA_TIME], $activity);
+
+        $this->assertNull($trackdata->getTime());
+        $this->assertSame([0.0, 0.1], $trackdata->getDistance());
+        $this->assertSame($trackdata, $activity->getTrackdata());
     }
 
-    public function testHandleRequestSkipsTrackDataWhenActivityHasNone(): void
+    public function testActivityWithoutAnyDataIsLeftUnchanged(): void
     {
-        $activity = $this->createMock(Training::class);
-        $activity->method('hasTrackdata')
-            ->willReturn(false);
-        $activity->method('hasRoute')
-            ->willReturn(false);
-        $activity->method('hasHrv')
-            ->willReturn(false);
+        $activity = new Training();
 
-        $activity->expects($this->never())
-            ->method('getTrackdata');
+        $this->EntityManagerMock->expects($this->never())
+            ->method('remove');
 
-        $this->Remover->handleRequest(['time'], $activity);
+        $this->Remover->handleRequest([
+            DataSeriesRemover::KEY_TRACKDATA_TIME,
+            DataSeriesRemover::KEY_ROUTE_GEOHASHES,
+            DataSeriesRemover::KEY_HRV,
+        ], $activity);
+
+        $this->assertNull($activity->getTrackdata());
+        $this->assertNull($activity->getRoute());
+        $this->assertNull($activity->getHrv());
     }
 
-    public function testHandleRequestSkipsRouteWhenActivityHasNone(): void
-    {
-        $activity = $this->createMock(Training::class);
-        $activity->method('hasTrackdata')
-            ->willReturn(false);
-        $activity->method('hasRoute')
-            ->willReturn(false);
-        $activity->method('hasHrv')
-            ->willReturn(false);
-
-        $activity->expects($this->never())
-            ->method('getRoute');
-
-        $this->Remover->handleRequest(['geohashes'], $activity);
-    }
-
+    /**
+     * @param non-empty-string $hasMethod
+     * @param non-empty-string $setMethod
+     */
     #[DataProvider('provideSimpleTrackDataFields')]
     public function testSimpleTrackDataFieldIsRemovedWhenSelectedAndPresent(
         string $formKey,
@@ -186,6 +174,10 @@ final class DataSeriesRemoverTest extends TestCase
         $this->Remover->handleRequest([$formKey], $activity);
     }
 
+    /**
+     * @param non-empty-string $hasMethod
+     * @param non-empty-string $setMethod
+     */
     #[DataProvider('provideSimpleTrackDataFields')]
     public function testSimpleTrackDataFieldIsNotTouchedWhenNotPresent(
         string $formKey,
@@ -213,6 +205,10 @@ final class DataSeriesRemoverTest extends TestCase
         $this->Remover->handleRequest([$formKey], $activity);
     }
 
+    /**
+     * @param non-empty-string $hasMethod
+     * @param non-empty-string $setMethod
+     */
     #[DataProvider('provideSimpleTrackDataFields')]
     public function testSimpleTrackDataFieldIsNotTouchedWhenNotSelected(
         string $formKey,
@@ -241,7 +237,7 @@ final class DataSeriesRemoverTest extends TestCase
     }
 
     /**
-     * @return \Iterator<string, array<string>>
+     * @return \Iterator<string, list<non-empty-string>>
      */
     public static function provideSimpleTrackDataFields(): \Iterator
     {
@@ -259,6 +255,11 @@ final class DataSeriesRemoverTest extends TestCase
         yield 'respiration_rate' => [DataSeriesRemover::KEY_TRACKDATA_RESPIRATION_RATE, 'hasRespirationRate', 'setRespirationRate'];
     }
 
+    /**
+     * @param non-empty-string $hasMethod
+     * @param non-empty-string $trackDataSetMethod
+     * @param non-empty-string $activitySetMethod
+     */
     #[DataProvider('provideCascadingTrackDataFields')]
     public function testCascadingTrackDataFieldClearsBothTrackDataAndActivity(
         string $formKey,
@@ -292,7 +293,7 @@ final class DataSeriesRemoverTest extends TestCase
     }
 
     /**
-     * @return \Iterator<string, array<string>>
+     * @return \Iterator<string, list<non-empty-string>>
      */
     public static function provideCascadingTrackDataFields(): \Iterator
     {
@@ -399,6 +400,10 @@ final class DataSeriesRemoverTest extends TestCase
         $this->Remover->handleRequest([DataSeriesRemover::KEY_TRACKDATA_TIME], $activity);
     }
 
+    /**
+     * @param non-empty-string $hasMethod
+     * @param non-empty-string $setMethod
+     */
     #[DataProvider('provideRouteFields')]
     public function testRouteFieldIsRemovedWhenSelectedAndPresent(
         string $formKey,
@@ -428,7 +433,7 @@ final class DataSeriesRemoverTest extends TestCase
     }
 
     /**
-     * @return \Iterator<string, array<string>>
+     * @return \Iterator<string, list<non-empty-string>>
      */
     public static function provideRouteFields(): \Iterator
     {
@@ -522,37 +527,16 @@ final class DataSeriesRemoverTest extends TestCase
 
     public function testHrvIsNotRemovedWhenNotSelected(): void
     {
-        $activity = $this->createMock(Training::class);
-        $activity->method('hasTrackdata')
-            ->willReturn(false);
-        $activity->method('hasRoute')
-            ->willReturn(false);
-        $activity->method('hasHrv')
-            ->willReturn(true);
-        $activity->expects($this->never())
-            ->method('getHrv');
-        $activity->expects($this->never())
-            ->method('setHrv');
+        $hrv = new Hrv();
+        $activity = new Training();
+        $activity->setHrv($hrv);
 
         $this->EntityManagerMock->expects($this->never())
             ->method('remove');
 
         $this->Remover->handleRequest(['__unrelated_key__'], $activity);
-    }
 
-    public function testHrvIsNotRemovedWhenActivityHasNone(): void
-    {
-        $activity = $this->createMock(Training::class);
-        $activity->method('hasTrackdata')
-            ->willReturn(false);
-        $activity->method('hasRoute')
-            ->willReturn(false);
-        $activity->method('hasHrv')
-            ->willReturn(false);
-        $activity->expects($this->never())
-            ->method('getHrv');
-
-        $this->Remover->handleRequest([DataSeriesRemover::KEY_HRV], $activity);
+        $this->assertSame($hrv, $activity->getHrv());
     }
 
     public function testGetChoicesForActivityReturnsEmptyArrayWithoutAnyData(): void

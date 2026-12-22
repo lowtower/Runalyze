@@ -5,10 +5,9 @@ declare(strict_types=1);
 namespace Runalyze\Profile\Sport\Settings;
 
 use Runalyze\Common\Enum\AbstractEnum;
-use Runalyze\Util\InterfaceChoosable;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
-class SportRelevanceProfile extends AbstractEnum implements InterfaceChoosable
+class SportRelevanceProfile extends AbstractEnum
 {
     public const int ALTERNATIVE_SPORT = 0;
 
@@ -29,7 +28,7 @@ class SportRelevanceProfile extends AbstractEnum implements InterfaceChoosable
     /**
      * @return array<string, int>
      */
-    public static function getChoices(?TranslatorInterface $translator = null): array
+    public static function getChoices(TranslatorInterface $translator): array
     {
         return [
             self::stringFor($translator, self::ALTERNATIVE_SPORT) => self::ALTERNATIVE_SPORT,

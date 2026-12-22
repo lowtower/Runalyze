@@ -61,12 +61,7 @@ final class TrackdataTest extends \PHPUnit\Framework\TestCase
         $this->Data->setCadence([90, 90, 90, 90]);
         $this->Data->setVerticalOscillation([110, 110, 110, 110]);
 
-        $this->Data->setActivity(new Training());
-        $this->Data->getActivity()
-            ->setRoute(new Route());
-        $this->Data->getActivity()
-            ->getRoute()
-            ->setElevationsCorrected([0, 50, 100, 50]);
+        $this->Data->setActivity(new Training()->setRoute(new Route()->setElevationsCorrected([0, 50, 100, 50])));
 
         $this->assertEquals([111, 111, 111, 111], $this->Data->getStrideLength());
         $this->assertEquals([99, 99, 99, 99], $this->Data->getVerticalRatio());
@@ -89,18 +84,15 @@ final class TrackdataTest extends \PHPUnit\Framework\TestCase
         $this->Data->setTime(range(0, 900, 15));
         $this->Data->setDistance(range(0.0, 3.0, 0.05));
 
-        $this->Data->setActivity(new Training());
-        $this->Data->getActivity()
-            ->setRoute(new Route());
-        $this->Data->getActivity()
-            ->getRoute()
-            ->setElevationsCorrected(
-                array_fill(0, 10, 0) + array_fill(10, 20, 50) + array_fill(30, 20, 100) + array_fill(50, 11, 50)
-            );
+        $this->Data->setActivity(new Training()->setRoute(new Route()->setElevationsCorrected(
+            array_fill(0, 10, 0) + array_fill(10, 20, 50) + array_fill(30, 20, 100) + array_fill(50, 11, 50)
+        )));
 
         $gradeAdjustedPace = $this->Data->getGradeAdjustedPace();
         $gradient = $this->Data->getGradient();
 
+        $this->assertNotNull($gradeAdjustedPace);
+        $this->assertNotNull($gradient);
         $this->assertLessThan(300, $gradeAdjustedPace[10]);
         $this->assertLessThan(300, $gradeAdjustedPace[30]);
         $this->assertGreaterThan(300, $gradeAdjustedPace[50]);
@@ -420,5 +412,14 @@ final class TrackdataTest extends \PHPUnit\Framework\TestCase
 
         $this->assertSame([0, 30, 60], $result->time());
         $this->assertSame([0.0, 0.1, 0.2], $result->distance());
+    }
+
+    public function testTotalsUseTheLastKnownValue(): void
+    {
+        $this->Data->setTime([0, 300, null]);
+        $this->Data->setDistance([0.0, 1.5, null]);
+
+        $this->assertSame(300, $this->Data->getTotalDuration());
+        $this->assertEqualsWithDelta(1.5, $this->Data->getTotalDistance(), PHP_FLOAT_EPSILON);
     }
 }

@@ -3,6 +3,7 @@
 namespace Runalyze\Bundle\CoreBundle\Command;
 
 use Doctrine\DBAL\Connection;
+use LogicException;
 use Runalyze\Bundle\CoreBundle\Component\Account\FirstAdministrator;
 use RuntimeException;
 use Symfony\Component\Console\Command\Command;
@@ -108,9 +109,12 @@ class InstallDatabaseCommand extends Command
         }
     }
 
+    /**
+     * @throws LogicException if the command does not belong to an application
+     */
     private function addAllMigrationsToDatabase(): int
     {
-        $app = $this->getApplication();
+        $app = $this->getApplication() ?? throw new LogicException('The command requires a console application.');
         $app->setAutoExit(false);
 
         $input = new StringInput('doctrine:migrations:version --add --all -n -q');

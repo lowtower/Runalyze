@@ -54,11 +54,6 @@ class Calculator
         $this->Size = $this->Trackdata->num();
     }
 
-    protected function knowsRoute(): bool
-    {
-        return $this->Route instanceof Entity;
-    }
-
     /**
      * Air density
      * Depends on temperature and  barometric pressure.
@@ -89,14 +84,14 @@ class Calculator
             return [];
         }
 
-        $everyNthPoint = ceil($this->Size / 1000);
+        $everyNthPoint = (int) ceil($this->Size / 1000);
         $n = $everyNthPoint;
         $grade = 0;
-        $calcGrade = $this->knowsRoute() && $this->Route->hasElevations();
+        $calcGrade = $this->Route?->hasElevations() ?? false;
 
         $ArrayTime = $this->Trackdata->time();
         $ArrayDist = $this->Trackdata->distance();
-        $ArrayElev = $this->knowsRoute() ? $this->Route->elevations() : [];
+        $ArrayElev = $this->Route?->elevations() ?? [];
 
         $Frl = $weight * self::GRAVITY * self::CRR;
         $Fwpr = 0.5 * self::AREA * self::CW * $this->rho();

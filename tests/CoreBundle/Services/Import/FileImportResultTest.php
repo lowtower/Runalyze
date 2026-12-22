@@ -19,7 +19,7 @@ final class FileImportResultTest extends TestCase
         $result = new FileImportResult([], 'foo.bar', 'bar.foo', new Exception('Test'));
 
         $this->assertTrue($result->isFailed());
-        $this->assertSame('Test', $result->getException()->getMessage());
+        $this->assertSame('Test', $result->getException()?->getMessage());
     }
 
     public function testEmptyResult(): void

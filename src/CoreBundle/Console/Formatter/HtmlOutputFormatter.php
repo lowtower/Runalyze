@@ -35,7 +35,7 @@ class HtmlOutputFormatter extends OutputFormatter
 
     public function format(?string $message): ?string
     {
-        $formatted = parent::format($message);
+        $formatted = $this->formatAndWrap($message, 0);
         $escaped = htmlspecialchars($formatted, ENT_QUOTES, 'UTF-8');
 
         return preg_replace_callback(self::CLI_COLORS_PATTERN, $this->replaceFormat(...), $escaped);

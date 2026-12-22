@@ -39,7 +39,7 @@ final class GpxTest extends TestCase
         $this->assertStringContainsString('<trkpt', (string) $response->getContent());
         $this->assertSame('application/gpx+xml', $response->headers->get('Content-Type'));
         $this->assertStringContainsString('.gpx', (string) $response->headers->get('Content-Disposition'));
-        $this->assertStringStartsWith('attachment', $response->headers->get('Content-Disposition'));
+        $this->assertStringStartsWith('attachment', (string) $response->headers->get('Content-Disposition'));
     }
 
     public function testIsPossibleIsTrueForAnOutdoorActivityWithPositionData(): void

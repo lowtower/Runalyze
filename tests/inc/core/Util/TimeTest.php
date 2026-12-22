@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Util;
 
+use DateTimeImmutable;
 use PHPUnit\Framework\Attributes\Group;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\WeekStart;
 use Runalyze\Tests\Fake\FakeTranslator;
@@ -13,13 +14,13 @@ final class TimeTest extends \PHPUnit\Framework\TestCase
 {
     public function testDiffInDays(): void
     {
-        $this->assertEquals(0, Time::diffInDays(mktime(0, 0, 0, 12, 5, 2000), mktime(0, 0, 0, 12, 5, 2000)));
-        $this->assertEquals(0, Time::diffInDays(mktime(0, 0, 0, 12, 5, 2000), mktime(23, 59, 0, 12, 5, 2000)));
-        $this->assertEquals(1, Time::diffInDays(mktime(0, 0, 0, 12, 5, 2000), mktime(0, 0, 0, 12, 6, 2000)));
-        $this->assertEquals(5, Time::diffInDays(mktime(0, 0, 0, 12, 5, 2000), mktime(0, 0, 0, 12, 10, 2000)));
-        $this->assertEquals(4, Time::diffInDays(mktime(17, 0, 0, 12, 5, 2000), mktime(15, 0, 0, 12, 10, 2000)));
-        $this->assertEquals(5, Time::diffInDays(mktime(18, 0, 0, 12, 5, 2000), mktime(13, 0, 0, 12, 11, 2000)));
-        $this->assertEquals(365, Time::diffInDays(mktime(0, 0, 0, 12, 5, 2000), mktime(0, 0, 0, 12, 5, 2001)));
+        $this->assertEquals(0, Time::diffInDays(new DateTimeImmutable('2000-12-05 00:00')->getTimestamp(), new DateTimeImmutable('2000-12-05 00:00')->getTimestamp()));
+        $this->assertEquals(0, Time::diffInDays(new DateTimeImmutable('2000-12-05 00:00')->getTimestamp(), new DateTimeImmutable('2000-12-05 23:59')->getTimestamp()));
+        $this->assertEquals(1, Time::diffInDays(new DateTimeImmutable('2000-12-05 00:00')->getTimestamp(), new DateTimeImmutable('2000-12-06 00:00')->getTimestamp()));
+        $this->assertEquals(5, Time::diffInDays(new DateTimeImmutable('2000-12-05 00:00')->getTimestamp(), new DateTimeImmutable('2000-12-10 00:00')->getTimestamp()));
+        $this->assertEquals(4, Time::diffInDays(new DateTimeImmutable('2000-12-05 17:00')->getTimestamp(), new DateTimeImmutable('2000-12-10 15:00')->getTimestamp()));
+        $this->assertEquals(5, Time::diffInDays(new DateTimeImmutable('2000-12-05 18:00')->getTimestamp(), new DateTimeImmutable('2000-12-11 13:00')->getTimestamp()));
+        $this->assertEquals(365, Time::diffInDays(new DateTimeImmutable('2000-12-05 00:00')->getTimestamp(), new DateTimeImmutable('2001-12-05 00:00')->getTimestamp()));
     }
 
     public function testDiffOfDays(): void
@@ -36,49 +37,49 @@ final class TimeTest extends \PHPUnit\Framework\TestCase
     public function testIsToday(): void
     {
         $this->assertTrue(Time::isToday(time()));
-        $this->assertTrue(Time::isToday(mktime(0, 0, 0)));
-        $this->assertTrue(Time::isToday(mktime(23, 59, 0)));
-        $this->assertFalse(Time::isToday(mktime(-1, 0, 0)));
-        $this->assertFalse(Time::isToday(mktime(24, 10, 0)));
+        $this->assertTrue(Time::isToday(new DateTimeImmutable('today')->getTimestamp()));
+        $this->assertTrue(Time::isToday(new DateTimeImmutable('today 23:59')->getTimestamp()));
+        $this->assertFalse(Time::isToday(new DateTimeImmutable('yesterday 23:00')->getTimestamp()));
+        $this->assertFalse(Time::isToday(new DateTimeImmutable('tomorrow 00:10')->getTimestamp()));
     }
 
     public function testWeekstartAndWeekend(): void
     {
         $weekStart = new WeekStart(new FakeTranslator(), WeekStart::MONDAY);
 
-        $today = mktime(10, 22, 20, 9, 17, 2015);
-        $start = mktime(0, 0, 0, 9, 14, 2015);
-        $end = mktime(23, 59, 59, 9, 20, 2015);
+        $today = new DateTimeImmutable('2015-09-17 10:22:20')->getTimestamp();
+        $start = new DateTimeImmutable('2015-09-14 00:00')->getTimestamp();
+        $end = new DateTimeImmutable('2015-09-20 23:59:59')->getTimestamp();
 
         $this->assertSame($start, Time::weekstart($today));
         $this->assertSame($end, Time::weekend($today));
         $this->assertSame($start, Time::weekstart($end));
-        $this->assertEquals($start, Time::weekstart($today, weekStart: $weekStart));
-        $this->assertEquals($end, Time::weekend($today, weekStart: $weekStart));
+        $this->assertSame($start, Time::weekstart($today, weekStart: $weekStart));
+        $this->assertSame($end, Time::weekend($today, weekStart: $weekStart));
     }
 
     public function testWeekstartAndWeekendForSundaySimple(): void
     {
         $weekStart = new WeekStart(new FakeTranslator(), WeekStart::SUNDAY);
 
-        $today = mktime(10, 22, 20, 9, 17, 2015);
-        $start = mktime(0, 0, 0, 9, 13, 2015);
-        $end = mktime(23, 59, 59, 9, 19, 2015);
+        $today = new DateTimeImmutable('2015-09-17 10:22:20')->getTimestamp();
+        $start = new DateTimeImmutable('2015-09-13 00:00')->getTimestamp();
+        $end = new DateTimeImmutable('2015-09-19 23:59:59')->getTimestamp();
 
-        $this->assertEquals($start, Time::weekstart($today, weekStart: $weekStart));
-        $this->assertEquals($end, Time::weekend($today, weekStart: $weekStart));
+        $this->assertSame($start, Time::weekstart($today, weekStart: $weekStart));
+        $this->assertSame($end, Time::weekend($today, weekStart: $weekStart));
     }
 
     public function testWeekstartAndWeekendForSundayBug(): void
     {
         $weekStart = new WeekStart(new FakeTranslator(), WeekStart::SUNDAY);
 
-        $today = mktime(0, 0, 0, 10, 25, 2015);
-        $end = mktime(23, 59, 59, 10, 31, 2015);
+        $today = new DateTimeImmutable('2015-10-25 00:00')->getTimestamp();
+        $end = new DateTimeImmutable('2015-10-31 23:59:59')->getTimestamp();
 
-        $this->assertEquals($today, Time::weekstart($today, weekStart: $weekStart));
-        $this->assertEquals($today, Time::weekstart($end, weekStart: $weekStart));
-        $this->assertEquals($end, Time::weekend($today, weekStart: $weekStart));
-        $this->assertEquals($end, Time::weekend($end, weekStart: $weekStart));
+        $this->assertSame($today, Time::weekstart($today, weekStart: $weekStart));
+        $this->assertSame($today, Time::weekstart($end, weekStart: $weekStart));
+        $this->assertSame($end, Time::weekend($today, weekStart: $weekStart));
+        $this->assertSame($end, Time::weekend($end, weekStart: $weekStart));
     }
 }

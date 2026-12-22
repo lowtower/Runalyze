@@ -88,7 +88,7 @@ final class TagsControllerTest extends AbstractFixturesAwareWebTestCase
         $href = (string) $link->attr('href');
         parse_str((string) parse_url($href, PHP_URL_QUERY), $query);
 
-        if (! isset($query['t'])) {
+        if (! is_string($query['t'] ?? null)) {
             throw new RuntimeException(sprintf('No CSRF token query parameter found in delete link "%s".', $href));
         }
 
@@ -109,15 +109,6 @@ final class TagsControllerTest extends AbstractFixturesAwareWebTestCase
             ->refresh($tag);
 
         return $tag;
-    }
-
-    private function reloadTag(int $id): ?Tag
-    {
-        $this->getEntityManager()
-            ->clear();
-
-        return $this->getEntityManager()
-            ->getRepository(Tag::class)->find($id);
     }
 
     public function testOverviewActionRequiresAuthentication(): void
@@ -191,8 +182,8 @@ final class TagsControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStatusCode(302, $this->Client);
         $this->assertSame('/settings/tags', $this->Client->getResponse()->headers->get('Location'));
 
-        $reloaded = $this->reloadTag($tag->getId());
-        $this->assertInstanceOf(\Runalyze\Bundle\CoreBundle\Entity\Tag::class, $reloaded);
+        $reloaded = $this->findFresh(Tag::class, $this->idOf($tag));
+        $this->assertInstanceOf(Tag::class, $reloaded);
         $this->assertSame('updated-tag', $reloaded->getTag());
     }
 
@@ -210,8 +201,8 @@ final class TagsControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertStatusCode(200, $this->Client);
 
-        $reloaded = $this->reloadTag($tag->getId());
-        $this->assertInstanceOf(\Runalyze\Bundle\CoreBundle\Entity\Tag::class, $reloaded);
+        $reloaded = $this->findFresh(Tag::class, $this->idOf($tag));
+        $this->assertInstanceOf(Tag::class, $reloaded);
         $this->assertSame('original-tag', $reloaded->getTag());
     }
 
@@ -244,25 +235,25 @@ final class TagsControllerTest extends AbstractFixturesAwareWebTestCase
         $this->Client->request('GET', '/settings/tags/' . $otherTag->getId() . '/delete?t=' . $token);
 
         $this->assertStatusCode(404, $this->Client);
-        $this->assertInstanceOf(Tag::class, $this->reloadTag($otherTag->getId()));
+        $this->assertInstanceOf(Tag::class, $this->findFresh(Tag::class, $this->idOf($otherTag)));
     }
 
     public function testTagDeleteActionWithInvalidCsrfTokenDoesNotDelete(): void
     {
         $tag = $this->persistTagForAccount($this->Account);
-        $tagId = $tag->getId();
+        $tagId = $this->idOf($tag);
 
         $this->loginClient($this->Client, $this->Account, 'default');
         $this->Client->request('GET', '/settings/tags/' . $tagId . '/delete?t=invalid-token');
 
         $this->assertStatusCode(302, $this->Client);
-        $this->assertInstanceOf(\Runalyze\Bundle\CoreBundle\Entity\Tag::class, $this->reloadTag($tagId));
+        $this->assertInstanceOf(Tag::class, $this->findFresh(Tag::class, $tagId));
     }
 
     public function testTagDeleteActionDeletesTag(): void
     {
         $tag = $this->persistTagForAccount($this->Account, 'tag-to-be-deleted');
-        $tagId = $tag->getId();
+        $tagId = $this->idOf($tag);
 
         $this->loginClient($this->Client, $this->Account, 'default');
         $crawler = $this->Client->request('GET', '/settings/tags');
@@ -274,6 +265,6 @@ final class TagsControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertStatusCode(302, $this->Client);
         $this->assertSame('/settings/tags', $this->Client->getResponse()->headers->get('Location'));
-        $this->assertNull($this->reloadTag($tagId));
+        $this->assertNull($this->findFresh(Tag::class, $tagId));
     }
 }

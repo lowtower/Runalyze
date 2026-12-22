@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /**
  * This file contains class::Lap
  * @package Runalyze\Data\Laps
@@ -33,7 +35,7 @@ class Lap
      * #TSC Mode is the "old" name and i dont want to change it.
      * @var LapIntensity enum
      */
-    protected ?LapIntensity $Mode;
+    protected LapIntensity $Mode;
 
     protected ?Duration $TrackDurationAtEnd = null;
 
@@ -44,14 +46,14 @@ class Lap
     protected ?HeartRate $HRmax = null;
 
     /**
-     * @var int|bool [m]
+     * @var int|null [m]
      */
-    protected $ElevationUp = false;
+    protected ?int $ElevationUp = null;
 
     /**
-     * @var int|bool [m]
+     * @var int|null [m]
      */
-    protected $ElevationDown = false;
+    protected ?int $ElevationDown = null;
 
     /**
      * @var array<string, mixed>
@@ -215,15 +217,15 @@ class Lap
 
     public function hasElevation(): bool
     {
-        return $this->ElevationUp !== false;
+        return $this->ElevationUp !== null;
     }
 
     /**
      * @return int [m]
      */
-    public function elevationUp()
+    public function elevationUp(): int
     {
-        return $this->ElevationUp;
+        return $this->ElevationUp ?? 0;
     }
 
     /**
@@ -231,7 +233,7 @@ class Lap
      */
     public function elevationDown(): int
     {
-        return $this->ElevationDown;
+        return $this->ElevationDown ?? 0;
     }
 
     /**

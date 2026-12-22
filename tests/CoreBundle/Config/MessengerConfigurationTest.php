@@ -38,7 +38,7 @@ final class MessengerConfigurationTest extends TestCase
     }
 
     /**
-     * @return array<string, string|int|null>
+     * @return array<int|string, array<mixed>|string>
      */
     private function optionsOfFailedTransportDsn(): array
     {

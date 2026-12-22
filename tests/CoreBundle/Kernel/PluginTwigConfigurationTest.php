@@ -28,8 +28,8 @@ final class PluginTwigConfigurationTest extends TestCase
 
             $paths = $this->loadTwigPaths($projectDir);
 
-            $this->assertSame('ExamplePanel', $paths[realpath($panelDir)]);
-            $this->assertSame('ExampleStats', $paths[realpath($statisticsDir)]);
+            $this->assertSame('ExamplePanel', $paths[(string) realpath($panelDir)]);
+            $this->assertSame('ExampleStats', $paths[(string) realpath($statisticsDir)]);
         } finally {
             $filesystem->remove($projectDir);
         }

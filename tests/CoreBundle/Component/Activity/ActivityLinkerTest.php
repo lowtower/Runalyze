@@ -128,4 +128,12 @@ final class ActivityLinkerTest extends \PHPUnit\Framework\TestCase
 
         $this->assertSame('activity/42/splits-info?foo=bar', $Linker->urlToRoundsInfo('foo=bar'));
     }
+
+    public function testUnsavedActivityCannotBeLinked(): void
+    {
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessageIsOrContains('An activity without an id cannot be linked.');
+
+        new ActivityLinker(new Activity\Entity([], new FakeTranslator()))->link('Run');
+    }
 }

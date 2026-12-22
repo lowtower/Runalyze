@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Runalyze\Bundle\CoreBundle\Tests\Services;
+namespace Runalyze\Bundle\CoreBundle\Tests\Services\RouteNameEvaluation;
 
 use Exception;
 use LogicException;
@@ -10,6 +10,8 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
+use Psr\Log\LoggerInterface;
+use Psr\Log\NullLogger;
 use ReflectionMethod;
 use Runalyze\Bundle\CoreBundle\Entity\Route;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
@@ -130,7 +132,7 @@ final class RouteNameEvalOsmTest extends TestCase
     private function createServiceWithResponses(
         array $responses,
         string $proxy = '',
-        ?RouteNameEvalOsmRecordingLogger $logger = null
+        LoggerInterface $logger = new NullLogger()
     ): RouteNameEvalOsm {
         $client = $this->createClientWithResponses($responses);
 
@@ -269,7 +271,7 @@ final class RouteNameEvalOsmTest extends TestCase
 
         $result = $this->underTest->createResult($this->getSportRunning(), $this->coll);
 
-        $this->assertSame(implode(' - ', array_slice($places, 0, 7)), $result->getNames());
+        $this->assertSame(implode(' - ', array_slice($places, 0, 7)), $result?->getNames());
     }
 
     public function testEvaluateReturnsNullImmediatelyWhenUrlIsEmpty(): void
@@ -279,6 +281,22 @@ final class RouteNameEvalOsmTest extends TestCase
         $result = $service->evaluate($this->getSportRunning(), $this->createRouteWithCoordinates(5), 5.0);
 
         $this->assertNull($result);
+    }
+
+    public function testRouteWithoutCoordinatesIsNotRequested(): void
+    {
+        $service = $this->createServiceWithResponses([]);
+
+        $this->assertNull($service->evaluate($this->getSportRunning(), new Route(), 5.0));
+        $this->assertSame([], $this->history);
+    }
+
+    public function testRouteWithoutDistanceIsNotRequested(): void
+    {
+        $service = $this->createServiceWithResponses([]);
+
+        $this->assertNull($service->evaluate($this->getSportRunning(), $this->createRouteWithCoordinates(5), 0.0));
+        $this->assertSame([], $this->history);
     }
 
     public function testEvaluateReturnsNullWhenHttpResponseBodyIsEmpty(): void
@@ -506,8 +524,7 @@ final class RouteNameEvalOsmTest extends TestCase
 
         $payload = $this->invokeCreateOsmPayload($service, $this->createRouteWithCoordinates($pointCount), 5.0);
 
-        $this->assertMatchesRegularExpression('/around:20\.00,([\d.,-]+)\)\["name"\]->\.named_node;/', $payload, $payload);
-        preg_match('/around:20\.00,([\d.,-]+)\)\["name"\]->\.named_node;/', $payload, $matches);
+        $this->assertSame(1, preg_match('/around:20\.00,([\d.,-]+)\)\["name"\]->\.named_node;/', $payload, $matches), $payload);
         $numbers = explode(',', $matches[1]);
 
         $this->assertCount(($pointCount + 2) * 2, $numbers);

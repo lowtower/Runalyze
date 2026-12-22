@@ -32,7 +32,7 @@ class EnglishLanguageMapping implements ToInternalMappingInterface
 
     public function toInternal($value): int
     {
-        $value = mb_strtolower($value);
+        $value = mb_strtolower((string) $value);
 
         return $this->Mapping[$value] ?? SportProfile::GENERIC;
     }

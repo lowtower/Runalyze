@@ -877,7 +877,7 @@ class Entity extends Model\EntityWithID
 
     /**
      * Average lower bounds of the hr zones
-     * @return array<int, float|int|string|null>|null [bpm]
+     * @return array<int, float|int|numeric-string|null>|null [bpm]
      */
     public function hrZoneBounds(): ?array
     {
@@ -1326,13 +1326,9 @@ class Entity extends Model\EntityWithID
         return $this->Data[self::IS_NIGHT] !== null;
     }
 
-    public function splits(): ?\Runalyze\Model\Activity\Splits\Entity
+    public function splits(): Splits\Entity
     {
-        if (! $this->Splits instanceof \Runalyze\Model\Activity\Splits\Entity) {
-            $this->Splits = new Splits\Entity($this->Data[self::SPLITS]);
-        }
-
-        return $this->Splits;
+        return $this->Splits ??= new Splits\Entity($this->Data[self::SPLITS]);
     }
 
     /**
@@ -1349,13 +1345,9 @@ class Entity extends Model\EntityWithID
         return $this->Data[self::TITLE];
     }
 
-    public function partner(): ?Partner
+    public function partner(): Partner
     {
-        if (! $this->Partner instanceof Partner) {
-            $this->Partner = new Partner($this->Data[self::PARTNER]);
-        }
-
-        return $this->Partner;
+        return $this->Partner ??= new Partner($this->Data[self::PARTNER]);
     }
 
     /**

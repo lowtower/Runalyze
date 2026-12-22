@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Runalyze\Parser\Activity\Common\Data;
 
 use Runalyze\Util\LocalTime;
@@ -108,7 +110,13 @@ class Metadata
     public function setTimestampAndTimezoneOffsetWithUtcFixFrom(string $string): void
     {
         if (str_ends_with($string, 'Z')) {
-            $localTimestamp = LocalTime::fromServerTime(strtotime(substr($string, 0, -1) . ' UTC'))->getTimestamp();
+            $timestamp = strtotime(substr($string, 0, -1) . ' UTC');
+
+            if ($timestamp === false) {
+                return;
+            }
+
+            $localTimestamp = LocalTime::fromServerTime($timestamp)->getTimestamp();
 
             $this->setTimestamp(
                 $localTimestamp,

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Runalyze\Bundle\CoreBundle\Tests\Component\Tool\Anova\QueryValue;
+namespace Runalyze\Bundle\CoreBundle\Tests\Component\Tool\Anova;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -29,6 +29,7 @@ use Runalyze\Bundle\CoreBundle\Component\Tool\Anova\QueryValue\PercentageHilly;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Anova\QueryValue\Power;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Anova\QueryValue\PronationExcursionLeft;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Anova\QueryValue\PronationExcursionRight;
+use Runalyze\Bundle\CoreBundle\Component\Tool\Anova\QueryValue\QueryValueInterface;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Anova\QueryValue\Rpe;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Anova\QueryValue\Trimp;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Anova\QueryValue\VerticalOscillation;
@@ -38,12 +39,17 @@ use Runalyze\Metrics\Common\Unit\Factorial;
 use Runalyze\Metrics\Common\Unit\Linear;
 use Runalyze\Metrics\Common\Unit\None;
 use Runalyze\Metrics\Common\Unit\Simple;
+use Runalyze\Metrics\Common\UnitInterface;
 use Runalyze\Metrics\GroundContactBalance\Unit\PercentLeft;
 use Runalyze\Metrics\Power\Unit\Watts;
 use Runalyze\Metrics\Time\Unit\Hours;
 
 final class QueryValueDirectUnitInstantiationTest extends TestCase
 {
+    /**
+     * @param class-string<QueryValueInterface> $className
+     * @param class-string<UnitInterface> $expectedUnitClass
+     */
     #[DataProvider('provideClassesAndExpectedUnitTypes')]
     public function testGetValueUnitReturnsExpectedUnitType(string $className, string $expectedUnitClass): void
     {
@@ -56,7 +62,7 @@ final class QueryValueDirectUnitInstantiationTest extends TestCase
     }
 
     /**
-     * @return \Iterator<string, array<mixed>>
+     * @return \Iterator<string, array{class-string<QueryValueInterface>, class-string<UnitInterface>}>
      */
     public static function provideClassesAndExpectedUnitTypes(): \Iterator
     {

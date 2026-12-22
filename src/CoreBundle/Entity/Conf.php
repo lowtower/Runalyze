@@ -4,12 +4,13 @@ namespace Runalyze\Bundle\CoreBundle\Entity;
 
 use Doctrine\ORM\Mapping as ORM;
 use Runalyze\Bundle\CoreBundle\Entity\Common\AccountRelatedEntityInterface;
+use Runalyze\Bundle\CoreBundle\Entity\Common\IdentifiableEntityInterface;
 use Runalyze\Bundle\CoreBundle\Repository\ConfRepository;
 
 #[ORM\Table(name: 'conf')]
 #[ORM\Index(name: 'accountid', columns: ['accountid'])]
 #[ORM\Entity(repositoryClass: ConfRepository::class)]
-class Conf implements AccountRelatedEntityInterface
+class Conf implements IdentifiableEntityInterface, AccountRelatedEntityInterface
 {
     #[ORM\Column(name: 'id', type: \Doctrine\DBAL\Types\Types::INTEGER, options: [
         'unsigned' => true,
@@ -27,7 +28,7 @@ class Conf implements AccountRelatedEntityInterface
     #[ORM\Column(name: 'value', type: \Doctrine\DBAL\Types\Types::STRING, length: 255, nullable: false)]
     private string $value;
 
-    #[ORM\JoinColumn(name: 'accountid', referencedColumnName: 'id', nullable: false)]
+    #[ORM\JoinColumn(name: 'accountid', referencedColumnName: 'id', nullable: false, onDelete: 'CASCADE')]
     #[ORM\ManyToOne(targetEntity: Account::class)]
     private Account $account;
 

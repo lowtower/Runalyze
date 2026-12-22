@@ -16,6 +16,7 @@ use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Console\Tester\CommandTester;
+use Symfony\Component\HttpKernel\KernelInterface;
 use Symfony\Component\Lock\LockFactory;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
@@ -33,8 +34,8 @@ final class InstallDatabaseCommandTest extends KernelTestCase
             'environment' => 'test_empty',
         ]);
 
-        $this->Connection = self::$kernel->getContainer()->get('doctrine')->getConnection();
-        $this->DatabasePrefix = self::$kernel->getContainer()->getParameter('database_prefix');
+        $this->Connection = self::getContainer()->get(Connection::class);
+        $this->DatabasePrefix = self::getContainer()->getParameter('database_prefix');
 
         $this->dropAllTables();
     }
@@ -89,6 +90,7 @@ final class InstallDatabaseCommandTest extends KernelTestCase
 
     public function testExecute(): void
     {
+        $this->assertInstanceOf(KernelInterface::class, self::$kernel);
         $application = new Application(self::$kernel);
 
         $command = $application->find('runalyze:install:database');
@@ -104,6 +106,7 @@ final class InstallDatabaseCommandTest extends KernelTestCase
 
     public function testFreshSetupCreatesOneActiveAdministratorWithDefaults(): void
     {
+        $this->assertInstanceOf(KernelInterface::class, self::$kernel);
         $application = new Application(self::$kernel);
         $installDatabase = new CommandTester($application->find('runalyze:install:database'));
         $installAdmin = new CommandTester($application->find('runalyze:install:admin'));
@@ -157,6 +160,7 @@ final class InstallDatabaseCommandTest extends KernelTestCase
         $_ENV['INSTALL_SETUP_SECRET_FILE'] = $setupSecretFile;
 
         try {
+            $this->assertInstanceOf(KernelInterface::class, self::$kernel);
             $client = new KernelBrowser(self::$kernel);
             $client->disableReboot();
 
@@ -206,6 +210,7 @@ final class InstallDatabaseCommandTest extends KernelTestCase
             $client->request('GET', '/admin/accounts');
             $this->assertSame(200, $client->getResponse()->getStatusCode());
 
+            $this->assertInstanceOf(KernelInterface::class, self::$kernel);
             $freshClient = new KernelBrowser(self::$kernel);
             $freshClient->disableReboot();
             $freshClient->request('GET', '/install');
@@ -213,5 +218,21 @@ final class InstallDatabaseCommandTest extends KernelTestCase
         } finally {
             unlink($setupSecretFile);
         }
+    }
+
+    public function testExecuteRequiresAnApplication(): void
+    {
+        $command = new InstallDatabaseCommand(
+            $this->Connection,
+            self::getContainer()->getParameter('kernel.project_dir'),
+            $this->DatabasePrefix,
+            self::getContainer()->get(FirstAdministrator::class),
+            self::getContainer()->get(LockFactory::class),
+        );
+
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessageIsOrContains('The command requires a console application.');
+
+        new CommandTester($command)->execute([]);
     }
 }

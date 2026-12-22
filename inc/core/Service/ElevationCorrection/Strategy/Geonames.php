@@ -4,6 +4,7 @@ namespace Runalyze\Service\ElevationCorrection\Strategy;
 
 use Monolog\Attribute\WithMonologChannel;
 use Psr\Log\LoggerInterface;
+use Psr\Log\NullLogger;
 use Runalyze\Service\ElevationCorrection\Exception\InvalidResponseException;
 use Runalyze\Service\ElevationCorrection\Exception\OverQueryLimitException;
 use Runalyze\Service\ElevationCorrection\Exception\StrategyException;
@@ -28,7 +29,7 @@ class Geonames extends AbstractStrategyFromExternalAPI
     public function __construct(
         protected string $GeonamesUsername,
         HttpClientInterface $client,
-        ?LoggerInterface $logger = null
+        LoggerInterface $logger = new NullLogger()
     ) {
         parent::__construct($client, $logger);
     }
@@ -42,9 +43,7 @@ class Geonames extends AbstractStrategyFromExternalAPI
     {
         $altitudes = parent::loadAltitudeData($latitudes, $longitudes);
 
-        $this->guessUnknown($altitudes, -32768);
-
-        return $altitudes;
+        return $altitudes === null ? null : $this->guessUnknown($altitudes, -32768);
     }
 
     /**

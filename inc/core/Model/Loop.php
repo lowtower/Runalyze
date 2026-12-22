@@ -47,7 +47,7 @@ abstract class Loop
      * Construct
      */
     public function __construct(
-        protected ?Loopable $Object
+        protected Loopable $Object
     ) {
         $this->countTotalSize();
         $this->reset();
@@ -115,7 +115,9 @@ abstract class Loop
      */
     public function move(string $key, float $value): void
     {
-        $this->moveTo($key, $this->Index === 0 && $value > $this->current($key) ? $value : $this->current($key) + $value);
+        $current = (float) $this->current($key);
+
+        $this->moveTo($key, $this->Index === 0 && $value > $current ? $value : $current + $value);
     }
 
     public function index(): int
@@ -284,7 +286,7 @@ abstract class Loop
             return null;
         }
 
-        return $max;
+        return (float) $max;
     }
 
     /**

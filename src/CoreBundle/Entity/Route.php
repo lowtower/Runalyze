@@ -8,13 +8,14 @@ use League\Geotools\Coordinate\Coordinate;
 use League\Geotools\Geohash\Geohash;
 use Runalyze\Bundle\CoreBundle\Entity\Adapter\RouteAdapter;
 use Runalyze\Bundle\CoreBundle\Entity\Common\AccountRelatedEntityInterface;
+use Runalyze\Bundle\CoreBundle\Entity\Common\IdentifiableEntityInterface;
 use Runalyze\Bundle\CoreBundle\Repository\RouteRepository;
 use Runalyze\Calculation\Route\GeohashLine;
 
 #[ORM\Table(name: 'route')]
 #[ORM\Entity(repositoryClass: RouteRepository::class)]
 #[ORM\HasLifecycleCallbacks]
-class Route implements AccountRelatedEntityInterface
+class Route implements IdentifiableEntityInterface, AccountRelatedEntityInterface
 {
     public const int PATH_GEOHASH_PRECISION = 12;
 
@@ -130,7 +131,7 @@ class Route implements AccountRelatedEntityInterface
     #[ORM\Column(name: 'in_routenet', type: \Doctrine\DBAL\Types\Types::BOOLEAN)]
     private bool $inRoutenet = false;
 
-    #[ORM\JoinColumn(name: 'accountid', referencedColumnName: 'id', nullable: false)]
+    #[ORM\JoinColumn(name: 'accountid', referencedColumnName: 'id', nullable: false, onDelete: 'CASCADE')]
     #[ORM\ManyToOne(targetEntity: Account::class)]
     private Account $account;
 

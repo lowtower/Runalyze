@@ -42,10 +42,10 @@ final class ActivityDataContainerToActivityContextConverterTest extends Abstract
         $this->Container = new ActivityDataContainer();
         $this->clock = new MockClock('2026-06-15 12:00:00 UTC');
         $this->Converter = new ActivityDataContainerToActivityContextConverter(
-            $this->EntityManager->getRepository(Sport::class),
-            $this->EntityManager->getRepository(Type::class),
-            $this->EntityManager->getRepository(Equipment::class),
-            new ConfigurationManager($this->EntityManager->getRepository(Conf::class), $tokenStorage, $translator),
+            $this->getEntityManager()->getRepository(Sport::class),
+            $this->getEntityManager()->getRepository(Type::class),
+            $this->getEntityManager()->getRepository(Equipment::class),
+            new ConfigurationManager($this->getEntityManager()->getRepository(Conf::class), $tokenStorage, $translator),
             $this->clock
         );
     }
@@ -78,14 +78,14 @@ final class ActivityDataContainerToActivityContextConverterTest extends Abstract
         $this->assertInstanceOf(Type::class, $activityContext->getActivity()->getType());
         $this->assertSame('Fartlek', $activityContext->getActivity()->getType()->getName());
         $this->assertCount(1, $activityContext->getActivity()->getEquipment());
-        $this->assertEquals('singlet', $activityContext->getActivity()->getEquipment()[0]->getName());
+        $this->assertEquals('singlet', $activityContext->getActivity()->getEquipment()[0]?->getName());
     }
 
     public function testThatSportsDefaultTypeIsUsed(): void
     {
         $this->Container->Metadata->setSportName('Running');
 
-        $defaultType = $this->EntityManager->getRepository(Type::class)
+        $defaultType = $this->getEntityManager()->getRepository(Type::class)
             ->findOneBy([
                 'name' => 'Fartlek',
             ]);
@@ -146,7 +146,7 @@ final class ActivityDataContainerToActivityContextConverterTest extends Abstract
         $this->Container->ContinuousData->Altitude = [117, 118];
 
         $activityContext = $this->Converter->getContextFor($this->Container, $this->getDefaultAccount());
-        $this->assertTrue($activityContext->getRoute()->getAltitudeBarometric());
+        $this->assertTrue($activityContext->getRoute()?->getAltitudeBarometric());
     }
 
     public function testThatRRIntervalsAreConverted(): void
@@ -155,7 +155,7 @@ final class ActivityDataContainerToActivityContextConverterTest extends Abstract
 
         $activityContext = $this->Converter->getContextFor($this->Container, $this->getDefaultAccount());
 
-        $this->assertEquals($this->Container->RRIntervals, $activityContext->getHrv()->getData());
+        $this->assertEquals($this->Container->RRIntervals, $activityContext->getHrv()?->getData());
     }
 
     public function testDistanceRounding(): void
@@ -164,7 +164,7 @@ final class ActivityDataContainerToActivityContextConverterTest extends Abstract
 
         $activityContext = $this->Converter->getContextFor($this->Container, $this->getDefaultAccount());
 
-        $this->assertEquals([0.12346, 0.98765], $activityContext->getTrackdata()->getDistance());
+        $this->assertEquals([0.12346, 0.98765], $activityContext->getTrackdata()?->getDistance());
     }
 
     public function testThatMissingTimestampFallsBackToNow(): void

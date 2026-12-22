@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Component\Activity;
 
 use Icon;
+use LogicException;
 use Runalyze\Activity\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\WeekStart;
 use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
@@ -39,7 +40,7 @@ class ActivityLinker
      */
     public function link(string $name): string
     {
-        return ActivityLinkRenderer::link($this->Activity->id(), $name);
+        return ActivityLinkRenderer::link($this->activityId(), $name);
     }
 
     /**
@@ -123,6 +124,14 @@ class ActivityLinker
 
     public function smallEditLink(): string
     {
-        return self::editLink($this->Activity->id());
+        return self::editLink($this->activityId());
+    }
+
+    /**
+     * @throws LogicException if the activity has not been saved yet
+     */
+    private function activityId(): int
+    {
+        return $this->Activity->id() ?? throw new LogicException('An activity without an id cannot be linked.');
     }
 }

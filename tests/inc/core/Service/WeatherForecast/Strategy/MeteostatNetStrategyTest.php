@@ -193,7 +193,7 @@ final class MeteostatNetStrategyTest extends \PHPUnit\Framework\TestCase
                         'temp' => 12.0,
                     ],
                 ],
-            ])),
+            ], JSON_THROW_ON_ERROR)),
         ]);
 
         $logger = $this->createStub(LoggerInterface::class);
@@ -236,5 +236,19 @@ final class MeteostatNetStrategyTest extends \PHPUnit\Framework\TestCase
             \Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface::class,
             $strategy->getLastException()
         );
+    }
+
+    public function testUrlUsesTheCurrentDateWhenLocationHasNeitherDateNorTimezone(): void
+    {
+        $location = new Location();
+        $location->setPosition(52.4, 10.7);
+
+        $before = date('Y-m-d');
+        $url = $this->GetUrlForMethod->invoke($this->Strategy, $location);
+
+        $this->assertContains($url, array_map(
+            static fn (string $date): string => MeteostatNet::URL . '?lat=52.4&lon=10.7&start=' . $date . '&end=' . $date . '&tz=',
+            [$before, date('Y-m-d')]
+        ));
     }
 }

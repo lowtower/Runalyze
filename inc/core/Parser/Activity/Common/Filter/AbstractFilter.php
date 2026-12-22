@@ -3,12 +3,12 @@
 namespace Runalyze\Parser\Activity\Common\Filter;
 
 use Psr\Log\LoggerAwareInterface;
-use Psr\Log\LoggerAwareTrait;
 use Psr\Log\NullLogger;
+use Runalyze\Parser\Common\LoggerTrait;
 
 abstract class AbstractFilter implements FilterInterface, LoggerAwareInterface
 {
-    use LoggerAwareTrait;
+    use LoggerTrait;
 
     public function __construct()
     {
