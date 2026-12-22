@@ -40,39 +40,39 @@ class GZipReader
      */
     public function __destruct()
     {
-        if ($this->isOpen()) {
-            $this->close();
-        }
+        $this->close();
     }
 
     /**
-     * Read one line
+     * @throws \LogicException if the file has already been closed
      */
     public function readLine(): string|false
     {
-        return gzgets($this->Resource);
+        return gzgets($this->resource());
     }
 
     /**
-     * End of file?
+     * @throws \LogicException if the file has already been closed
      */
     public function eof(): bool
     {
-        return gzeof($this->Resource);
-    }
-
-    /**
-     * Is file open?
-     */
-    protected function isOpen(): bool
-    {
-        return $this->Resource !== null;
+        return gzeof($this->resource());
     }
 
     public function close(): void
     {
-        gzclose($this->Resource);
+        if ($this->Resource !== null) {
+            gzclose($this->Resource);
+            $this->Resource = null;
+        }
+    }
 
-        $this->Resource = null;
+    /**
+     * @return resource
+     * @throws \LogicException if the file has already been closed
+     */
+    private function resource()
+    {
+        return $this->Resource ?? throw new \LogicException('The file has already been closed.');
     }
 }

@@ -77,10 +77,10 @@ class LapIntensity extends AbstractEnum
      * Converts the value from the FIT file to an enum.
      * See com.garmin.fit.Intensity
      *
-     * @return ?LapIntensity internal enum
+     * @return LapIntensity internal enum
      * @throws \InvalidArgumentException
      */
-    public static function fromFitToEnum(float $fitValue): ?self
+    public static function fromFitToEnum(float $fitValue): self
     {
         if ($fitValue < 0.0 || $fitValue > 6.0) {
             throw new \InvalidArgumentException(sprintf('Provided workout_step intensity %s is invalid.', $fitValue));

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /**
  * This file contains class::Lap
  * @package Runalyze\Data\Laps
@@ -33,7 +35,7 @@ class Lap
      * #TSC Mode is the "old" name and i dont want to change it.
      * @var LapIntensity enum
      */
-    protected ?LapIntensity $Mode;
+    protected LapIntensity $Mode;
 
     protected ?Duration $TrackDurationAtEnd = null;
 

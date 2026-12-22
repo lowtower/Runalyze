@@ -3,8 +3,6 @@
 namespace Runalyze\Service\ElevationCorrection\Strategy;
 
 use Psr\Http\Message\UriInterface;
-use Psr\Log\LoggerAwareInterface;
-use Psr\Log\LoggerAwareTrait;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 use Runalyze\Service\ElevationCorrection\Exception\InvalidResponseException;
@@ -13,20 +11,16 @@ use Runalyze\Service\ElevationCorrection\Exception\StrategyException;
 use Symfony\Contracts\HttpClient\Exception\ExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
-abstract class AbstractStrategyFromExternalAPI extends AbstractStrategy implements LoggerAwareInterface, LastExceptionAwareInterface
+abstract class AbstractStrategyFromExternalAPI extends AbstractStrategy implements LastExceptionAwareInterface
 {
-    use LoggerAwareTrait;
-
     protected int $PointsPerCall = 20;
 
     protected ?\Throwable $LastException = null;
 
     public function __construct(
         protected HttpClientInterface $HttpClient,
-        ?LoggerInterface $logger = null
-    ) {
-        $this->logger = $logger ?: new NullLogger();
-    }
+        protected readonly LoggerInterface $logger = new NullLogger()
+    ) {}
 
     public function getLastException(): ?\Throwable
     {
