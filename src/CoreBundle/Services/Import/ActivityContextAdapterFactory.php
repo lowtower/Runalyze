@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Services\Import;
 
 use Psr\Log\LoggerInterface;
+use Psr\Log\NullLogger;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityContextAdapter;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
@@ -16,7 +17,7 @@ class ActivityContextAdapterFactory
         protected WeatherForecast $WeatherForecast,
         protected TrainingRepository $TrainingRepository,
         private readonly RouteNameEval $routeNameEval,
-        protected ?LoggerInterface $logger = null
+        private readonly LoggerInterface $logger = new NullLogger()
     ) {}
 
     public function getAdapterFor(ActivityContext $context): ActivityContextAdapter

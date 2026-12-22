@@ -8,6 +8,7 @@ use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Export\File\AbstractFileExporter;
 use Runalyze\Model\Activity\Entity;
+use Runalyze\Tests\Fake\FakeContext;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Runalyze\Util\LocalTime;
 use Symfony\Component\HttpFoundation\Response;
@@ -45,7 +46,7 @@ final class AbstractFileExporterTest extends TestCase
 {
     private function createExporter(): ConcreteFileExporterForTest
     {
-        return new ConcreteFileExporterForTest(null, new FakeTranslator());
+        return new ConcreteFileExporterForTest(FakeContext::emptyContext(), new FakeTranslator());
     }
 
     public function testToResponseReturnsASymfonyResponseWithTheFileContentAsBody(): void
@@ -75,12 +76,12 @@ final class AbstractFileExporterTest extends TestCase
 
         $contentDisposition = $response->headers->get('Content-Disposition');
         $this->assertStringStartsWith('attachment', $contentDisposition);
-        $this->assertStringContainsString('undefined.txt', $contentDisposition);
+        $this->assertStringContainsString($exporter->filename(), $contentDisposition);
     }
 
     public function testToResponseCallsCreateFileExactlyOnce(): void
     {
-        $exporter = new class(null, new FakeTranslator()) extends AbstractFileExporter {
+        $exporter = new class(FakeContext::emptyContext(), new FakeTranslator()) extends AbstractFileExporter {
             public int $CreateFileCallCount = 0;
 
             public function extension(): string
@@ -127,13 +128,6 @@ final class AbstractFileExporterTest extends TestCase
         $exporter = new ConcreteFileExporterForTest($context, new FakeTranslator());
 
         $this->assertSame('73-Activity_2025-02-10_12-34_5.txt', $exporter->filename());
-    }
-
-    public function testFilenameFallsBackToUndefinedWhenContextIsNull(): void
-    {
-        $exporter = $this->createExporter();
-
-        $this->assertSame('undefined.txt', $exporter->filename());
     }
 
     public function testFileContentReturnsEmptyStringBeforeCreateFileWasCalled(): void

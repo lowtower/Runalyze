@@ -12,7 +12,7 @@ use Runalyze\Bundle\CoreBundle\Entity\Training;
 final class ActivityEquipmentMap
 {
     /**
-     * @var array<int|string, list<Equipment>>
+     * @var array<int, list<Equipment>>
      */
     private array $sportEquipment = [];
 
@@ -25,7 +25,7 @@ final class ActivityEquipmentMap
             }
 
             foreach ($equipment->getSport() as $sport) {
-                $id = $sport->getId();
+                $id = $sport->requireId();
                 $this->sportEquipment[$id][] = $equipment;
                 $report->log('- ' . $equipment->getType()->getName() . ':' . $equipment->getName() . ' -> sport=' . $id . '/' . $sport->getName());
             }
@@ -35,7 +35,8 @@ final class ActivityEquipmentMap
     public function apply(Training $activity, ActivityImportReport $report): void
     {
         $date = $activity->getDateTime();
-        $sportId = $activity->getSport()->getId();
+        $sportId = $activity->getSport()
+            ->requireId();
         $byType = [];
 
         foreach ($this->sportEquipment[$sportId] ?? [] as $equipment) {
@@ -43,7 +44,7 @@ final class ActivityEquipmentMap
             $end = $equipment->getDateEnd()?->setTime(23, 59, 59);
 
             if (($start === null || $start < $date) && ($end === null || $date <= $end)) {
-                $byType[$equipment->getType()->getId()][$equipment->getId()] = $equipment;
+                $byType[$equipment->getType()->requireId()][$equipment->requireId()] = $equipment;
             }
         }
 

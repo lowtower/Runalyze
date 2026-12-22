@@ -5,6 +5,7 @@ namespace Runalyze\Bundle\CoreBundle\Component\Tool\Anova;
 use Doctrine\ORM\AbstractQuery;
 use Doctrine\ORM\Query;
 use Doctrine\ORM\QueryBuilder;
+use InvalidArgumentException;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\UnitSystem;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Anova\QueryGroup\QueryGroupFactory;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Anova\QueryGroup\QueryGroupInterface;
@@ -28,12 +29,15 @@ class AnovaDataQuery
      */
     protected array $Groups = [];
 
+    /**
+     * @throws InvalidArgumentException if a value has not been selected
+     */
     public function __construct(
         protected AnovaData $AnovaData,
         QueryGroupFactory $queryGroups
     ) {
-        $this->QueryGroup = $queryGroups->create($this->AnovaData->getValueToGroupBy());
-        $this->QueryValue = QueryValues::get($this->AnovaData->getValueToLookAt());
+        $this->QueryGroup = $queryGroups->create($this->AnovaData->getValueToGroupBy() ?? throw new InvalidArgumentException('No value to group by has been selected.'));
+        $this->QueryValue = QueryValues::get($this->AnovaData->getValueToLookAt() ?? throw new InvalidArgumentException('No value to look at has been selected.'));
     }
 
     public function loadAllGroups(Account $account): void

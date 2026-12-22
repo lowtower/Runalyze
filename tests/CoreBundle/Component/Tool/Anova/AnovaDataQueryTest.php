@@ -447,4 +447,23 @@ final class AnovaDataQueryTest extends TestCase
             $result
         );
     }
+
+    public function testConstructorThrowsWithoutValueToGroupBy(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessageIsOrContains('No value to group by has been selected.');
+
+        new AnovaDataQuery(new AnovaData(), $this->createQueryGroupFactory());
+    }
+
+    public function testConstructorThrowsWithoutValueToLookAt(): void
+    {
+        $anovaData = new AnovaData();
+        $anovaData->setValueToGroupBy(QueryGroups::MONTH);
+
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessageIsOrContains('No value to look at has been selected.');
+
+        new AnovaDataQuery($anovaData, $this->createQueryGroupFactory());
+    }
 }

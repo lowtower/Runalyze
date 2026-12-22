@@ -85,7 +85,7 @@ class DatasetTable
         if ($this->AutomaticDistanceComparison) {
             $context->setData(Keys\Distance::KEY_DISTANCE_COMPARISON, $this->LastDistance);
             $this->LastDistance = $context->activity()
-                ->distance();
+                ->distance() ?? 0.0;
         }
 
         foreach ($this->ActiveKeys as $keyid) {

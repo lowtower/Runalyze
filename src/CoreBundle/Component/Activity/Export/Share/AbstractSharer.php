@@ -17,7 +17,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 abstract class AbstractSharer extends AbstractExporter
 {
     public function __construct(
-        ?ActivityPresentationContext $context,
+        ActivityPresentationContext $context,
         protected readonly TranslatorInterface $translator,
         protected readonly ?string $publicActivityUrl = null,
         protected readonly ?string $shareImageUrl = null

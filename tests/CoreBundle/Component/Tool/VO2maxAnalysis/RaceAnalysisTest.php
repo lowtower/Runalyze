@@ -214,4 +214,14 @@ final class RaceAnalysisTest extends TestCase
 
         $this->assertMatchesRegularExpression('/^\d+:\d{2}:\d{2}$/', $result);
     }
+
+    public function testRaceWithoutVO2maxHasNoPrognosisByHeartRate(): void
+    {
+        $activity = new Training()->setDistance(10.0);
+        $race = new RaceAnalysis($activity, 0.9, 50.0, new \Runalyze\Tests\Fake\FakeTranslator());
+
+        $this->assertNull($race->getVO2maxByHeartRateAfterCorrection());
+        $this->assertSame('-', $race->getPrognosisByHeartRate());
+        $this->assertSame('-', $race->getPrognosisByHeartRateAfterCorrection());
+    }
 }
