@@ -75,8 +75,17 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $account->setPassword($passwordEncoder->hashPassword($account, 'irrelevant-for-this-test'));
         $registeredAccount = $registration->registerAccount();
 
-        return $this->getEntityManager()
-            ->getRepository(Account::class)->find($registeredAccount->getId());
+        return $this->findExisting(Account::class, $this->idOf($registeredAccount));
+    }
+
+    private function findPluginOf(Account $account, string $key): Plugin
+    {
+        $plugin = $this->getEntityManager()
+            ->getRepository(Plugin::class)
+            ->findForAccountAndKey($account, $key);
+        $this->assertInstanceOf(Plugin::class, $plugin);
+
+        return $plugin;
     }
 
     private function request(string $method, string $uri): void
@@ -209,14 +218,9 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
     {
         $entityManager = $this->getEntityManager();
         $otherAccount = $this->registerUniqueAccount();
-        $account = $entityManager->find(Account::class, $this->Account->getId());
-        $this->assertInstanceOf(Account::class, $account);
+        $account = $this->findExisting(Account::class, $this->idOf($this->Account));
 
-        $plugin = $entityManager->getRepository(Plugin::class)->findOneBy([
-            'account' => $account,
-            'key' => 'RunalyzePluginStat_Trainingspartner',
-        ]);
-        $this->assertInstanceOf(Plugin::class, $plugin);
+        $plugin = $this->findPluginOf($account, 'RunalyzePluginStat_Trainingspartner');
         $this->assertSame(Plugin::TYPE_STAT, $plugin->getType());
 
         $sports = $entityManager->getRepository(Sport::class);
@@ -314,21 +318,11 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
     {
         $entityManager = $this->getEntityManager();
         $otherAccount = $this->registerUniqueAccount();
-        $account = $entityManager->find(Account::class, $this->Account->getId());
-        $this->assertInstanceOf(Account::class, $account);
-        $plugin = $entityManager->getRepository(Plugin::class)->findOneBy([
-            'account' => $account,
-            'key' => 'RunalyzePluginStat_Tag',
-        ]);
-        $this->assertInstanceOf(Plugin::class, $plugin);
-
-        $sports = $entityManager->getRepository(Sport::class);
-        $running = $sports->findInternalIdFor(SportProfile::RUNNING, $account);
-        $cycling = $sports->findInternalIdFor(SportProfile::CYCLING, $account);
-        $otherSport = $sports->findInternalIdFor(SportProfile::RUNNING, $otherAccount);
-        $this->assertInstanceOf(Sport::class, $running);
-        $this->assertInstanceOf(Sport::class, $cycling);
-        $this->assertInstanceOf(Sport::class, $otherSport);
+        $account = $this->findExisting(Account::class, $this->idOf($this->Account));
+        $plugin = $this->findPluginOf($account, 'RunalyzePluginStat_Tag');
+        $running = $this->findSportOf($account, SportProfile::RUNNING);
+        $cycling = $this->findSportOf($account, SportProfile::CYCLING);
+        $otherSport = $this->findSportOf($otherAccount, SportProfile::RUNNING);
 
         $trail = new Tag()->setAccount($account)->setTag('Trail & <Hill>');
         $intervals = new Tag()->setAccount($account)->setTag('Intervals');
@@ -357,7 +351,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         }
 
         $entityManager->flush();
-        $id = (int) $plugin->getId();
+        $id = $this->idOf($plugin);
         $display = '/my/plugin/' . $id;
         $config = '/call/call.Plugin.config.php?id=' . $id;
         $settings = $entityManager->getRepository(PluginConf::class);
@@ -427,11 +421,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
     public function testTagStatisticsSavesTheFirstSelection(): void
     {
         $entityManager = $this->getEntityManager();
-        $plugin = $entityManager->getRepository(Plugin::class)->findOneBy([
-            'account' => $this->Account,
-            'key' => 'RunalyzePluginStat_Tag',
-        ]);
-        $this->assertInstanceOf(Plugin::class, $plugin);
+        $plugin = $this->findPluginOf($this->Account, 'RunalyzePluginStat_Tag');
         $this->loginClient($this->Client, $this->Account, 'default');
         $display = '/my/plugin/' . $plugin->getId();
 
@@ -459,21 +449,11 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
     {
         $entityManager = $this->getEntityManager();
         $otherAccount = $this->registerUniqueAccount();
-        $account = $entityManager->find(Account::class, $this->Account->getId());
-        $this->assertInstanceOf(Account::class, $account);
-        $plugin = $entityManager->getRepository(Plugin::class)->findOneBy([
-            'account' => $account,
-            'key' => 'RunalyzePluginStat_Hoehenmeter',
-        ]);
-        $this->assertInstanceOf(Plugin::class, $plugin);
-
-        $sports = $entityManager->getRepository(Sport::class);
-        $running = $sports->findInternalIdFor(SportProfile::RUNNING, $account);
-        $cycling = $sports->findInternalIdFor(SportProfile::CYCLING, $account);
-        $otherSport = $sports->findInternalIdFor(SportProfile::RUNNING, $otherAccount);
-        $this->assertInstanceOf(Sport::class, $running);
-        $this->assertInstanceOf(Sport::class, $cycling);
-        $this->assertInstanceOf(Sport::class, $otherSport);
+        $account = $this->findExisting(Account::class, $this->idOf($this->Account));
+        $plugin = $this->findPluginOf($account, 'RunalyzePluginStat_Hoehenmeter');
+        $running = $this->findSportOf($account, SportProfile::RUNNING);
+        $cycling = $this->findSportOf($account, SportProfile::CYCLING);
+        $otherSport = $this->findSportOf($otherAccount, SportProfile::RUNNING);
 
         $steep = new Route()->setAccount($account)->setName('Short & <Steep>')->setDistance(2.0)->setAltitudeBarometric(true);
         $highest = new Route()->setAccount($account)->setName('Long climb')->setDistance(20.0)->setAltitudeBarometric(true);
@@ -563,11 +543,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
     public function testElevationStatisticsRendersEmptyStatesAndTheAccountsUnits(): void
     {
         $entityManager = $this->getEntityManager();
-        $plugin = $entityManager->getRepository(Plugin::class)->findOneBy([
-            'account' => $this->Account,
-            'key' => 'RunalyzePluginStat_Hoehenmeter',
-        ]);
-        $this->assertInstanceOf(Plugin::class, $plugin);
+        $plugin = $this->findPluginOf($this->Account, 'RunalyzePluginStat_Hoehenmeter');
 
         $sports = $entityManager->getRepository(Sport::class);
         $running = $sports->findInternalIdFor(SportProfile::RUNNING, $this->Account);
@@ -597,21 +573,11 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
     {
         $entityManager = $this->getEntityManager();
         $otherAccount = $this->registerUniqueAccount();
-        $account = $entityManager->find(Account::class, $this->Account->getId());
-        $this->assertInstanceOf(Account::class, $account);
-        $plugin = $entityManager->getRepository(Plugin::class)->findOneBy([
-            'account' => $account,
-            'key' => 'RunalyzePluginStat_Rekorde',
-        ]);
-        $this->assertInstanceOf(Plugin::class, $plugin);
-
-        $sports = $entityManager->getRepository(Sport::class);
-        $running = $sports->findInternalIdFor(SportProfile::RUNNING, $account);
-        $cycling = $sports->findInternalIdFor(SportProfile::CYCLING, $account);
-        $otherSport = $sports->findInternalIdFor(SportProfile::RUNNING, $otherAccount);
-        $this->assertInstanceOf(Sport::class, $running);
-        $this->assertInstanceOf(Sport::class, $cycling);
-        $this->assertInstanceOf(Sport::class, $otherSport);
+        $account = $this->findExisting(Account::class, $this->idOf($this->Account));
+        $plugin = $this->findPluginOf($account, 'RunalyzePluginStat_Rekorde');
+        $running = $this->findSportOf($account, SportProfile::RUNNING);
+        $cycling = $this->findSportOf($account, SportProfile::CYCLING);
+        $otherSport = $this->findSportOf($otherAccount, SportProfile::RUNNING);
 
         $year = (int) gmdate('Y');
         $activities = array_map(static fn (array $row): Training => new Training()
@@ -678,11 +644,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
     public function testRecordStatisticsGroupsSundayWeeksAcrossNewYear(): void
     {
         $entityManager = $this->getEntityManager();
-        $plugin = $entityManager->getRepository(Plugin::class)->findOneBy([
-            'account' => $this->Account,
-            'key' => 'RunalyzePluginStat_Rekorde',
-        ]);
-        $this->assertInstanceOf(Plugin::class, $plugin);
+        $plugin = $this->findPluginOf($this->Account, 'RunalyzePluginStat_Rekorde');
         $sports = $entityManager->getRepository(Sport::class);
         $running = $sports->findInternalIdFor(SportProfile::RUNNING, $this->Account);
         $cycling = $sports->findInternalIdFor(SportProfile::CYCLING, $this->Account);
@@ -720,7 +682,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStatusCode(200, $this->Client);
         $week = $allYears->filter('.statistics-container a[rel=week-link]')->first();
         $this->assertSame("21,000\u{00a0}km", $week->text());
-        $this->assertSame('Week 1 2025', $week->closest('span')->attr('title'));
+        $this->assertSame('Week 1 2025', $week->closest('span')?->attr('title'));
         $this->assertSame('data-browser-inner', $week->attr('target'));
         $this->assertCount(1, $week->filter('a[data-runalyze-restart-pace]'));
         $this->assertNull($week->attr('onclick'));
@@ -739,20 +701,11 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
     {
         $entityManager = $this->getEntityManager();
         $otherAccount = $this->registerUniqueAccount();
-        $account = $entityManager->find(Account::class, $this->Account->getId());
-        $this->assertInstanceOf(Account::class, $account);
-        $plugin = $entityManager->getRepository(Plugin::class)->findOneBy([
-            'account' => $account,
-            'key' => 'RunalyzePluginStat_Trainingszeiten',
-        ]);
-        $this->assertInstanceOf(Plugin::class, $plugin);
-        $sports = $entityManager->getRepository(Sport::class);
-        $running = $sports->findInternalIdFor(SportProfile::RUNNING, $account);
-        $cycling = $sports->findInternalIdFor(SportProfile::CYCLING, $account);
-        $otherSport = $sports->findInternalIdFor(SportProfile::RUNNING, $otherAccount);
-        $this->assertInstanceOf(Sport::class, $running);
-        $this->assertInstanceOf(Sport::class, $cycling);
-        $this->assertInstanceOf(Sport::class, $otherSport);
+        $account = $this->findExisting(Account::class, $this->idOf($this->Account));
+        $plugin = $this->findPluginOf($account, 'RunalyzePluginStat_Trainingszeiten');
+        $running = $this->findSportOf($account, SportProfile::RUNNING);
+        $cycling = $this->findSportOf($account, SportProfile::CYCLING);
+        $otherSport = $this->findSportOf($otherAccount, SportProfile::RUNNING);
         $cycling->setShort(true);
         $cycling->setName('Ride & <Hill>');
 
@@ -772,7 +725,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         }
 
         $entityManager->flush();
-        $id = (int) $plugin->getId();
+        $id = $this->idOf($plugin);
         $this->loginClient($this->Client, $account, 'default');
         $dashboard = $this->Client->request('GET', '/dashboard?pluginid=' . $id . '&jahr=2025');
         $this->assertStatusCode(200, $this->Client);
@@ -835,15 +788,11 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
     {
         $entityManager = $this->getEntityManager();
         $otherAccount = $this->registerUniqueAccount();
-        $account = $entityManager->find(Account::class, $this->Account->getId());
-        $plugin = $entityManager->getRepository(Plugin::class)->findOneBy([
-            'account' => $account,
-            'key' => 'RunalyzePluginStat_Analyse',
-        ]);
-        $sports = $entityManager->getRepository(Sport::class);
-        $running = $sports->findInternalIdFor(SportProfile::RUNNING, $account);
-        $cycling = $sports->findInternalIdFor(SportProfile::CYCLING, $account);
-        $otherRunning = $sports->findInternalIdFor(SportProfile::RUNNING, $otherAccount);
+        $account = $this->findExisting(Account::class, $this->idOf($this->Account));
+        $plugin = $this->findPluginOf($account, 'RunalyzePluginStat_Analyse');
+        $running = $this->findSportOf($account, SportProfile::RUNNING);
+        $cycling = $this->findSportOf($account, SportProfile::CYCLING);
+        $otherRunning = $this->findSportOf($otherAccount, SportProfile::RUNNING);
         $type = new Type()->setAccount($account)->setSport($running)->setName('Run & <fast>')->setAbbr('Fast')->setHrAvg(80);
         $entityManager->persist($type);
         $entityManager->persist(new Conf()->setAccount($account)->setCategory('data')->setKey('HF_MAX')->setValue('200'));
@@ -876,7 +825,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
 
         $entityManager->flush();
 
-        $id = (int) $plugin->getId();
+        $id = $this->idOf($plugin);
         $this->loginClient($this->Client, $account, 'default');
         $dashboard = $this->Client->request('GET', '/dashboard?pluginid=' . $id . '&jahr=2025');
         $this->assertStatusCode(200, $this->Client);
@@ -940,11 +889,8 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
     {
         $account = $this->Account->setTimezone(Timezone::UTC);
         $entityManager = $this->getEntityManager();
-        $plugin = $entityManager->getRepository(Plugin::class)->findOneBy([
-            'account' => $account,
-            'key' => 'RunalyzePluginStat_Analyse',
-        ]);
-        $sport = $entityManager->getRepository(Sport::class)->findInternalIdFor(SportProfile::CYCLING, $account);
+        $plugin = $this->findPluginOf($account, 'RunalyzePluginStat_Analyse');
+        $sport = $this->findSportOf($account, SportProfile::CYCLING);
         $sport->setDistances(false);
         foreach ([
             ['data', 'HF_MAX', '200'],
@@ -998,17 +944,12 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
     {
         $entityManager = $this->getEntityManager();
         $other = $this->registerUniqueAccount();
-        $account = $entityManager->find(Account::class, $this->Account->getId());
-        $plugin = $entityManager->getRepository(Plugin::class)->findOneBy([
-            'account' => $account,
-            'key' => 'RunalyzePluginStat_Strecken',
-        ]);
+        $account = $this->findExisting(Account::class, $this->idOf($this->Account));
+        $plugin = $this->findPluginOf($account, 'RunalyzePluginStat_Strecken');
         $plugin->setActive(Plugin::STATE_ACTIVE);
-
-        $sports = $entityManager->getRepository(Sport::class);
-        $running = $sports->findInternalIdFor(SportProfile::RUNNING, $account);
-        $cycling = $sports->findInternalIdFor(SportProfile::CYCLING, $account);
-        $foreignSport = $sports->findInternalIdFor(SportProfile::RUNNING, $other);
+        $running = $this->findSportOf($account, SportProfile::RUNNING);
+        $cycling = $this->findSportOf($account, SportProfile::CYCLING);
+        $foreignSport = $this->findSportOf($other, SportProfile::RUNNING);
         $route = new Route()->setAccount($account)->setName('City & <Park> - Potsdam');
         $past = new Route()->setAccount($account)->setName('Potsdam - Lake');
         $private = new Route()->setAccount($other)->setName('Private town');
@@ -1029,7 +970,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
 
         $entityManager->flush();
 
-        $id = (int) $plugin->getId();
+        $id = $this->idOf($plugin);
         $this->loginClient($this->Client, $account, 'default');
         $dashboard = $this->Client->request('GET', '/dashboard?pluginid=' . $id . '&jahr=2025&sport=' . $running->getId());
         $this->assertStatusCode(200, $this->Client);
@@ -1079,11 +1020,10 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
     {
         $entityManager = $this->getEntityManager();
         $other = $this->registerUniqueAccount();
-        $account = $entityManager->find(Account::class, $this->Account->getId());
-        $sports = $entityManager->getRepository(Sport::class);
-        $running = $sports->findInternalIdFor(SportProfile::RUNNING, $account);
-        $cycling = $sports->findInternalIdFor(SportProfile::CYCLING, $account);
-        $foreignSport = $sports->findInternalIdFor(SportProfile::RUNNING, $other);
+        $account = $this->findExisting(Account::class, $this->idOf($this->Account));
+        $running = $this->findSportOf($account, SportProfile::RUNNING);
+        $cycling = $this->findSportOf($account, SportProfile::CYCLING);
+        $foreignSport = $this->findSportOf($other, SportProfile::RUNNING);
         $route = new Route()->setName('Hill <trail>')->setLatitudesAndLongitudes(
             [52.50, 52.5003, 52.5006, 52.5009, 52.5012, 52.5015, 52.5018],
             [13.30, 13.3003, 13.3006, 13.3009, 13.3012, 13.3015, 13.3018]
@@ -1190,15 +1130,11 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
     {
         $entityManager = $this->getEntityManager();
         $other = $this->registerUniqueAccount();
-        $account = $entityManager->find(Account::class, $this->Account->getId());
-        $plugin = $entityManager->getRepository(Plugin::class)->findOneBy([
-            'account' => $account,
-            'key' => 'RunalyzePluginStat_Wetter',
-        ]);
-        $sports = $entityManager->getRepository(Sport::class);
-        $running = $sports->findInternalIdFor(SportProfile::RUNNING, $account);
-        $cycling = $sports->findInternalIdFor(SportProfile::CYCLING, $account);
-        $foreignRunning = $sports->findInternalIdFor(SportProfile::RUNNING, $other);
+        $account = $this->findExisting(Account::class, $this->idOf($this->Account));
+        $plugin = $this->findPluginOf($account, 'RunalyzePluginStat_Wetter');
+        $running = $this->findSportOf($account, SportProfile::RUNNING);
+        $cycling = $this->findSportOf($account, SportProfile::CYCLING);
+        $foreignRunning = $this->findSportOf($other, SportProfile::RUNNING);
         $type = new EquipmentType()->setAccount($account)->setName('Winter & road');
         $foreignType = new EquipmentType()->setAccount($other)->setName('Private equipment');
         $shoes = new Equipment()->setAccount($account)->setType($type)->setName('Shoes <winter>');
@@ -1231,7 +1167,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $entityManager->persist(new PluginConf()->setPlugin($plugin)->setConfig('equipment_type')->setValue($typeId));
         $entityManager->flush();
 
-        $id = (int) $plugin->getId();
+        $id = $this->idOf($plugin);
         $this->loginClient($this->Client, $account, 'default');
         $dashboard = $this->Client->request('GET', '/dashboard?pluginid=' . $id . '&jahr=2025&sport=' . $running->getId());
         $this->assertStatusCode(200, $this->Client);
@@ -1276,10 +1212,9 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
     {
         $entityManager = $this->getEntityManager();
         $other = $this->registerUniqueAccount();
-        $account = $entityManager->find(Account::class, $this->Account->getId());
-        $sports = $entityManager->getRepository(Sport::class);
-        $running = $sports->findInternalIdFor(SportProfile::RUNNING, $account);
-        $foreignRunning = $sports->findInternalIdFor(SportProfile::RUNNING, $other);
+        $account = $this->findExisting(Account::class, $this->idOf($this->Account));
+        $running = $this->findSportOf($account, SportProfile::RUNNING);
+        $foreignRunning = $this->findSportOf($other, SportProfile::RUNNING);
         $entityManager->persist(new Conf()->setAccount($account)->setCategory('general')->setKey('TEMPERATURE_UNIT')->setValue('°F'));
         foreach ([
             [$account, $running, '2025-01-01 08:00:00', 0],
@@ -1333,15 +1268,11 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
     {
         $entityManager = $this->getEntityManager();
         $other = $this->registerUniqueAccount();
-        $account = $entityManager->find(Account::class, $this->Account->getId());
-        $plugin = $entityManager->getRepository(Plugin::class)->findOneBy([
-            'account' => $account,
-            'key' => 'RunalyzePluginStat_Statistiken',
-        ]);
-        $sports = $entityManager->getRepository(Sport::class);
-        $running = $sports->findInternalIdFor(SportProfile::RUNNING, $account);
-        $cycling = $sports->findInternalIdFor(SportProfile::CYCLING, $account);
-        $foreign = $sports->findInternalIdFor(SportProfile::RUNNING, $other);
+        $account = $this->findExisting(Account::class, $this->idOf($this->Account));
+        $plugin = $this->findPluginOf($account, 'RunalyzePluginStat_Statistiken');
+        $running = $this->findSportOf($account, SportProfile::RUNNING);
+        $cycling = $this->findSportOf($account, SportProfile::CYCLING);
+        $foreign = $this->findSportOf($other, SportProfile::RUNNING);
         $entityManager->persist(new Dataset()->setAccount($account)->setKeyId(Keys::DISTANCE)->setStyle('font-weight:bold;'));
         $entityManager->persist(new Dataset()->setAccount($account)->setKeyId(Keys::HEARTRATE_AVG)->setPosition(1));
         $entityManager->persist(new Dataset()->setAccount($account)->setKeyId(Keys::PACE)->setPosition(2));
@@ -1397,13 +1328,9 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
     {
         $account = $this->Account->setTimezone(Timezone::UTC);
         $entityManager = $this->getEntityManager();
-        $plugin = $entityManager->getRepository(Plugin::class)->findOneBy([
-            'account' => $account,
-            'key' => 'RunalyzePluginStat_Statistiken',
-        ]);
-        $sports = $entityManager->getRepository(Sport::class);
-        $running = $sports->findInternalIdFor(SportProfile::RUNNING, $account);
-        $cycling = $sports->findInternalIdFor(SportProfile::CYCLING, $account);
+        $plugin = $this->findPluginOf($account, 'RunalyzePluginStat_Statistiken');
+        $running = $this->findSportOf($account, SportProfile::RUNNING);
+        $cycling = $this->findSportOf($account, SportProfile::CYCLING);
         $entityManager->persist(new PluginConf()->setPlugin($plugin)->setConfig('show_streak_days')->setValue('3'));
         $entityManager->persist(new Conf()->setAccount($account)->setCategory('general')->setKey('WEEK_START')->setValue('0'));
 
@@ -1422,7 +1349,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         }
 
         $entityManager->flush();
-        $id = (int) $plugin->getId();
+        $id = $this->idOf($plugin);
         $this->loginClient($this->Client, $account, 'default');
         $url = '/my/plugin/' . $id;
         $overview = $this->Client->xmlHttpRequest('GET', $url);
@@ -1461,11 +1388,10 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
     {
         $entityManager = $this->getEntityManager();
         $visitor = $this->registerUniqueAccount();
-        $owner = $entityManager->find(Account::class, $this->Account->getId());
-        $sports = $entityManager->getRepository(Sport::class);
-        $running = $sports->findInternalIdFor(SportProfile::RUNNING, $owner);
-        $cycling = $sports->findInternalIdFor(SportProfile::CYCLING, $owner);
-        $visitorRunning = $sports->findInternalIdFor(SportProfile::RUNNING, $visitor);
+        $owner = $this->findExisting(Account::class, $this->idOf($this->Account));
+        $running = $this->findSportOf($owner, SportProfile::RUNNING);
+        $cycling = $this->findSportOf($owner, SportProfile::CYCLING);
+        $visitorRunning = $this->findSportOf($visitor, SportProfile::RUNNING);
         $sharing = new Conf()->setAccount($owner)->setCategory('privacy')->setKey('TRAINING_LIST_STATISTICS')->setValue('true');
         $entityManager->persist($sharing);
         $entityManager->persist(new Conf()->setAccount($owner)->setCategory('privacy')->setKey('TRAINING_LIST_PUBLIC')->setValue('true'));
@@ -1499,7 +1425,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertCount(4, $year->filter('td'));
         $this->assertSame("6.21\u{00a0}mi", $year->filter('td')->last()->text());
 
-        $sharing = $entityManager->find(Conf::class, $sharing->getId());
+        $sharing = $this->findExisting(Conf::class, $this->idOf($sharing));
         $sharing->setValue('false');
 
         $entityManager->flush();
@@ -1513,17 +1439,15 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
     {
         $entityManager = $this->getEntityManager();
         $other = $this->registerUniqueAccount();
-        $account = $entityManager->find(Account::class, $this->Account->getId());
+        $account = $this->findExisting(Account::class, $this->idOf($this->Account));
         $account->setGender(Gender::FEMALE)->setBirthyear(1985);
         $entityManager->persist(new Conf()->setAccount($account)->setCategory('general')->setKey('WEEK_START')->setValue('0'));
         $entityManager->persist(new Conf()->setAccount($other)->setCategory('general')->setKey('WEEK_START')->setValue('1'));
-
-        $sports = $entityManager->getRepository(Sport::class);
-        $running = $sports->findInternalIdFor(SportProfile::RUNNING, $account);
-        $cycling = $sports->findInternalIdFor(SportProfile::CYCLING, $account);
-        $foreignRunning = $sports->findInternalIdFor(SportProfile::RUNNING, $other);
-        $plugin = $entityManager->getRepository(Plugin::class)->findForAccountAndKey($account, 'RunalyzePluginStat_Wettkampf');
-        $id = (int) $plugin->getId();
+        $running = $this->findSportOf($account, SportProfile::RUNNING);
+        $cycling = $this->findSportOf($account, SportProfile::CYCLING);
+        $foreignRunning = $this->findSportOf($other, SportProfile::RUNNING);
+        $plugin = $this->findPluginOf($account, 'RunalyzePluginStat_Wettkampf');
+        $id = $this->idOf($plugin);
         $activities = [];
         foreach ([
             [$account, $running, '2025-02-09', 10.0, 3200.0, 'Spring <race>'],
@@ -1558,8 +1482,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
             $dashboard->filter('#pb-table a[rel="week-link"]')->attr('href')
         );
 
-        $foreignPlugin = $entityManager->getRepository(Plugin::class)->findForAccountAndKey($other, 'RunalyzePluginStat_Wettkampf');
-        $this->assertInstanceOf(Plugin::class, $foreignPlugin);
+        $foreignPlugin = $this->findPluginOf($other, 'RunalyzePluginStat_Wettkampf');
         $presenter = self::getContainer()->get(RaceStatisticsPresenter::class);
         $foreignData = $presenter->present($other, $foreignPlugin, new InputBag());
         $this->assertSame([$otherResult], array_keys($foreignData['races']));
@@ -1628,11 +1551,10 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
     {
         $entityManager = $this->getEntityManager();
         $visitor = $this->registerUniqueAccount();
-        $owner = $entityManager->find(Account::class, $this->Account->getId());
-        $sports = $entityManager->getRepository(Sport::class);
-        $ownerSport = $sports->findInternalIdFor(SportProfile::RUNNING, $owner);
-        $visitorSport = $sports->findInternalIdFor(SportProfile::RUNNING, $visitor);
-        $plugin = $entityManager->getRepository(Plugin::class)->findForAccountAndKey($owner, 'RunalyzePluginStat_Wettkampf');
+        $owner = $this->findExisting(Account::class, $this->idOf($this->Account));
+        $ownerSport = $this->findSportOf($owner, SportProfile::RUNNING);
+        $visitorSport = $this->findSportOf($visitor, SportProfile::RUNNING);
+        $plugin = $this->findPluginOf($owner, 'RunalyzePluginStat_Wettkampf');
         $entityManager->persist(new PluginConf()->setPlugin($plugin)->setConfig('pb_distances')->setValue('10'));
         foreach (['TRAINING_LIST_PUBLIC', 'TRAINING_LIST_STATISTICS'] as $key) {
             $entityManager->persist(new Conf()->setAccount($owner)->setCategory('privacy')->setKey($key)->setValue('true'));
@@ -1655,7 +1577,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertSame('1x', $comparison->filter('tr.no-zebra td')->last()->text());
         $this->assertStringNotContainsString('Private race name', $comparison->text());
 
-        $entityManager->remove($entityManager->find(Plugin::class, $plugin->getId()));
+        $entityManager->remove($this->findExisting(Plugin::class, $this->idOf($plugin)));
         $entityManager->flush();
 
         $page = $this->Client->request('GET', $url);
@@ -1778,14 +1700,9 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         }
 
         $otherAccount = $this->registerUniqueAccount();
-        $account = $entityManager->find(Account::class, $this->Account->getId());
-        $this->assertInstanceOf(Account::class, $account);
-
-        $sports = $entityManager->getRepository(Sport::class);
-        $running = $sports->findInternalIdFor(SportProfile::RUNNING, $account);
-        $otherRunning = $sports->findInternalIdFor(SportProfile::RUNNING, $otherAccount);
-        $this->assertInstanceOf(Sport::class, $running);
-        $this->assertInstanceOf(Sport::class, $otherRunning);
+        $account = $this->findExisting(Account::class, $this->idOf($this->Account));
+        $running = $this->findSportOf($account, SportProfile::RUNNING);
+        $otherRunning = $this->findSportOf($otherAccount, SportProfile::RUNNING);
 
         $activity = new Training()
             ->setAccount($account)
@@ -2244,7 +2161,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
 
         $configuration = $this->getEntityManager()
             ->getRepository(PluginConf::class)
-            ->findForPluginAndKey($plugin->getId(), 'tagssummary_timescale');
+            ->findForPluginAndKey($this->idOf($plugin), 'tagssummary_timescale');
 
         $this->assertInstanceOf(PluginConf::class, $configuration);
         $this->assertSame('3', $configuration->getValue());
@@ -2285,7 +2202,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
 
         $configuration = $this->getEntityManager()
             ->getRepository(PluginConf::class)
-            ->findForPluginAndKey($plugin->getId(), 'tagssummary_timescale');
+            ->findForPluginAndKey($this->idOf($plugin), 'tagssummary_timescale');
 
         $this->assertInstanceOf(PluginConf::class, $configuration);
         $this->assertSame('6', $configuration->getValue());
@@ -2360,7 +2277,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $plugin->setActive(Plugin::STATE_ACTIVE);
         $this->getEntityManager()->flush();
 
-        $pluginId = (int) $plugin->getId();
+        $pluginId = $this->idOf($plugin);
         $this->loginClient($this->Client, $this->Account, 'default');
 
         $this->request('GET', '/call/call.Plugin.config.php?id=' . $pluginId);
@@ -2417,7 +2334,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->getEntityManager()->persist($equipmentType);
         $this->getEntityManager()->flush();
 
-        $pluginId = (int) $plugin->getId();
+        $pluginId = $this->idOf($plugin);
         $typeId = (int) $equipmentType->getId();
 
         $this->loginClient($this->Client, $this->Account, 'default');
@@ -2466,7 +2383,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         ]);
 
         $this->assertInstanceOf(Plugin::class, $plugin);
-        $pluginId = (int) $plugin->getId();
+        $pluginId = $this->idOf($plugin);
 
         $this->loginClient($this->Client, $this->Account, 'default');
         $this->request('GET', '/call/call.Plugin.config.php?id=' . $pluginId);
@@ -2534,7 +2451,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $plugin = $plugins->findForAccountAndKey($this->Account, 'RunalyzePluginPanel_Rechenspiele');
         $this->assertInstanceOf(Plugin::class, $plugin);
         $this->assertSame(Plugin::TYPE_PANEL, $plugin->getType());
-        $id = (int) $plugin->getId();
+        $id = $this->idOf($plugin);
         $url = '/call/call.Plugin.config.php?id=' . $id;
         $settings = [
             'show_trimpvalues' => '1',
@@ -2620,7 +2537,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         ]);
 
         $this->assertInstanceOf(Plugin::class, $plugin);
-        $id = (int) $plugin->getId();
+        $id = $this->idOf($plugin);
 
         $this->loginClient($this->Client, $this->Account, 'default');
         $this->request('GET', '/call/call.Plugin.config.php?id=' . $id);
