@@ -7,6 +7,7 @@ namespace Runalyze\Bundle\CoreBundle\Form\Tools;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\FormBuilderInterface;
+use Symfony\Component\Validator\Constraints\NotBlank;
 
 /**
  * @extends AbstractType<array<string, string|null>>
@@ -17,7 +18,7 @@ class BackupExportType extends AbstractType
     {
         $builder
             ->add('fileFormat', ChoiceType::class, [
-                'data' => 'general',
+                'constraints' => [new NotBlank()],
                 'choices' => [
                     'Portable backup (*.json.gz)' => 'json',
                     'Database backup (*.sql.gz)' => 'sql',

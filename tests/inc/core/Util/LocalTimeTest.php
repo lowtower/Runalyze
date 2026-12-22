@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Util;
 
+use DateTimeImmutable;
 use PHPUnit\Framework\Attributes\Group;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\WeekStart;
 use Runalyze\Tests\Fake\FakeTranslator;
@@ -57,16 +58,16 @@ final class LocalTimeTest extends \PHPUnit\Framework\TestCase
     public function testThatServerTimezoneIsIgnored(): void
     {
         $this->assertSame(date('d.m.Y H:i'), LocalTime::fromServerTime(time())->format('d.m.Y H:i'));
-        $this->assertSame('01.03.2016 12:34', LocalTime::fromServerTime(mktime(12, 34, 0, 3, 1, 2016))->format('d.m.Y H:i'));
-        $this->assertSame('01.04.2016 12:34', LocalTime::fromServerTime(mktime(12, 34, 0, 4, 1, 2016))->format('d.m.Y H:i'));
+        $this->assertSame('01.03.2016 12:34', LocalTime::fromServerTime(new DateTimeImmutable('2016-03-01 12:34')->getTimestamp())->format('d.m.Y H:i'));
+        $this->assertSame('01.04.2016 12:34', LocalTime::fromServerTime(new DateTimeImmutable('2016-04-01 12:34')->getTimestamp())->format('d.m.Y H:i'));
     }
 
     public function testThatCurrentHourKeepsCurrentHourWithDSTchange(): void
     {
         date_default_timezone_set('Europe/Berlin');
 
-        $this->assertSame('01.03.2016 12:34', LocalTime::fromServerTime(mktime(12, 34, 0, 3, 1, 2016))->format('d.m.Y H:i'));
-        $this->assertSame('01.04.2016 12:34', LocalTime::fromServerTime(mktime(12, 34, 0, 4, 1, 2016))->format('d.m.Y H:i'));
+        $this->assertSame('01.03.2016 12:34', LocalTime::fromServerTime(new DateTimeImmutable('2016-03-01 12:34')->getTimestamp())->format('d.m.Y H:i'));
+        $this->assertSame('01.04.2016 12:34', LocalTime::fromServerTime(new DateTimeImmutable('2016-04-01 12:34')->getTimestamp())->format('d.m.Y H:i'));
     }
 
     public function testThatObjectHasUTCTimezone(): void
@@ -118,8 +119,8 @@ final class LocalTimeTest extends \PHPUnit\Framework\TestCase
         foreach ($testArray as $setup) {
             foreach ($setup['input'] as $input) {
                 $date = LocalTime::fromString($input);
-                $this->assertEquals($setup['start'], $date->monthStart(true)->format('Y-m-d H:i:s'), 'Input was "' . $input . '"');
-                $this->assertEquals($setup['end'], $date->monthEnd(true)->format('Y-m-d H:i:s'), 'Input was "' . $input . '"');
+                $this->assertEquals($setup['start'], $date->startOfMonth()->format('Y-m-d H:i:s'), 'Input was "' . $input . '"');
+                $this->assertEquals($setup['end'], $date->endOfMonth()->format('Y-m-d H:i:s'), 'Input was "' . $input . '"');
             }
         }
     }
@@ -144,8 +145,8 @@ final class LocalTimeTest extends \PHPUnit\Framework\TestCase
         foreach ($testArray as $setup) {
             foreach ($setup['input'] as $input) {
                 $date = LocalTime::fromString($input);
-                $this->assertEquals($setup['start'], $date->yearStart(true)->format('Y-m-d H:i:s'), 'Input was "' . $input . '"');
-                $this->assertEquals($setup['end'], $date->yearEnd(true)->format('Y-m-d H:i:s'), 'Input was "' . $input . '"');
+                $this->assertEquals($setup['start'], $date->startOfYear()->format('Y-m-d H:i:s'), 'Input was "' . $input . '"');
+                $this->assertEquals($setup['end'], $date->endOfYear()->format('Y-m-d H:i:s'), 'Input was "' . $input . '"');
             }
         }
     }
@@ -154,44 +155,58 @@ final class LocalTimeTest extends \PHPUnit\Framework\TestCase
     {
         $weekStart = new WeekStart(new FakeTranslator(), WeekStart::MONDAY);
 
-        $today = mktime(10, 22, 20, 9, 17, 2015);
+        $today = new DateTimeImmutable('2015-09-17 10:22:20')->getTimestamp();
 
-        $this->assertSame('14.09.2015 00:00:00', LocalTime::fromServerTime($today)->weekstart(true, $weekStart)->format('d.m.Y H:i:s'));
-        $this->assertSame('20.09.2015 23:59:50', LocalTime::fromServerTime($today)->weekend(true, $weekStart)->format('d.m.Y H:i:s'));
+        $this->assertSame('14.09.2015 00:00:00', LocalTime::fromServerTime($today)->startOfWeek($weekStart)->format('d.m.Y H:i:s'));
+        $this->assertSame('20.09.2015 23:59:59', LocalTime::fromServerTime($today)->endOfWeek($weekStart)->format('d.m.Y H:i:s'));
     }
 
     public function testWeekstartAndWeekendForSunday(): void
     {
         $weekStart = new WeekStart(new FakeTranslator(), WeekStart::SUNDAY);
 
-        $today = mktime(10, 22, 20, 9, 17, 2015);
+        $today = new DateTimeImmutable('2015-09-17 10:22:20')->getTimestamp();
 
-        $this->assertSame('13.09.2015 00:00:00', LocalTime::fromServerTime($today)->weekstart(true, $weekStart)->format('d.m.Y H:i:s'));
-        $this->assertSame('19.09.2015 23:59:50', LocalTime::fromServerTime($today)->weekend(true, $weekStart)->format('d.m.Y H:i:s'));
+        $this->assertSame('13.09.2015 00:00:00', LocalTime::fromServerTime($today)->startOfWeek($weekStart)->format('d.m.Y H:i:s'));
+        $this->assertSame('19.09.2015 23:59:59', LocalTime::fromServerTime($today)->endOfWeek($weekStart)->format('d.m.Y H:i:s'));
     }
 
     public function testWeekstartAndWeekendForSundayThatWasABug(): void
     {
         $weekStart = new WeekStart(new FakeTranslator(), WeekStart::SUNDAY);
 
-        $today = mktime(0, 0, 0, 10, 25, 2015);
-        $end = mktime(23, 59, 50, 10, 31, 2015);
+        $today = new DateTimeImmutable('2015-10-25 00:00')->getTimestamp();
+        $end = new DateTimeImmutable('2015-10-31 23:59:59')->getTimestamp();
 
-        $this->assertSame('25.10.2015 00:00:00', LocalTime::fromServerTime($today)->weekstart(true, $weekStart)->format('d.m.Y H:i:s'));
-        $this->assertSame('25.10.2015 00:00:00', LocalTime::fromServerTime($end)->weekstart(true, $weekStart)->format('d.m.Y H:i:s'));
-        $this->assertSame('31.10.2015 23:59:50', LocalTime::fromServerTime($today)->weekend(true, $weekStart)->format('d.m.Y H:i:s'));
-        $this->assertSame('31.10.2015 23:59:50', LocalTime::fromServerTime($end)->weekend(true, $weekStart)->format('d.m.Y H:i:s'));
+        $this->assertSame('25.10.2015 00:00:00', LocalTime::fromServerTime($today)->startOfWeek($weekStart)->format('d.m.Y H:i:s'));
+        $this->assertSame('25.10.2015 00:00:00', LocalTime::fromServerTime($end)->startOfWeek($weekStart)->format('d.m.Y H:i:s'));
+        $this->assertSame('31.10.2015 23:59:59', LocalTime::fromServerTime($today)->endOfWeek($weekStart)->format('d.m.Y H:i:s'));
+        $this->assertSame('31.10.2015 23:59:59', LocalTime::fromServerTime($end)->endOfWeek($weekStart)->format('d.m.Y H:i:s'));
+    }
+
+    public function testPeriodBoundariesDoNotChangeTheOriginalObject(): void
+    {
+        $date = LocalTime::fromString('2016-02-17 12:34:56');
+
+        $date->startOfWeek();
+        $date->endOfWeek();
+        $date->startOfMonth();
+        $date->endOfMonth();
+        $date->startOfYear();
+        $date->endOfYear();
+
+        $this->assertSame('2016-02-17 12:34:56', $date->format('Y-m-d H:i:s'));
     }
 
     public function testServerTimeWeekCalculations(): void
     {
-        $localTime = LocalTime::fromServerTime(mktime(10, 22, 20, 9, 17, 2015));
+        $localTime = LocalTime::fromServerTime(new DateTimeImmutable('2015-09-17 10:22:20')->getTimestamp());
 
-        $this->assertSame('14.09.2015 00:00:00', $localTime->weekstart(true)->format('d.m.Y H:i:s'));
-        $this->assertSame('20.09.2015 23:59:50', $localTime->weekend(true)->format('d.m.Y H:i:s'));
+        $this->assertSame('14.09.2015 00:00:00', $localTime->startOfWeek()->format('d.m.Y H:i:s'));
+        $this->assertSame('20.09.2015 23:59:59', $localTime->endOfWeek()->format('d.m.Y H:i:s'));
         $this->assertSame(38, $localTime->week());
-        $this->assertSame(mktime(0, 0, 0, 9, 14, 2015), Time::weekstart($localTime->toServerTimestamp()));
-        $this->assertSame(mktime(23, 59, 50, 9, 20, 2015), Time::weekend($localTime->toServerTimestamp()));
+        $this->assertSame(new DateTimeImmutable('2015-09-14 00:00')->getTimestamp(), Time::weekstart($localTime->toServerTimestamp()));
+        $this->assertSame(new DateTimeImmutable('2015-09-20 23:59:59')->getTimestamp(), Time::weekend($localTime->toServerTimestamp()));
     }
 
     public function testWeekNumberUsesExplicitWeekStartAtTheYearBoundary(): void
@@ -204,8 +219,28 @@ final class LocalTimeTest extends \PHPUnit\Framework\TestCase
         $this->assertSame(53, $date->week());
         $this->assertSame(53, $date->week($monday));
         $this->assertSame(1, $date->week($sunday));
-        $this->assertSame('2015-12-28', $date->weekstart(true, $monday)->format('Y-m-d'));
-        $this->assertSame('2016-01-03', $date->weekstart(true, $sunday)->format('Y-m-d'));
+        $this->assertSame('2015-12-28', $date->startOfWeek($monday)->format('Y-m-d'));
+        $this->assertSame('2016-01-03', $date->startOfWeek($sunday)->format('Y-m-d'));
+    }
+
+    public function testWeekNumberDoesNotNormalizeASkippedLocalDate(): void
+    {
+        date_default_timezone_set('Pacific/Kiritimati');
+
+        $date = new LocalTime(new DateTimeImmutable('1994-12-31 12:00:00 UTC')->getTimestamp());
+        $monday = new WeekStart(new FakeTranslator(), WeekStart::MONDAY);
+        $sunday = new WeekStart(new FakeTranslator(), WeekStart::SUNDAY);
+
+        $this->assertSame(52, $date->week());
+        $this->assertSame(52, $date->week($monday));
+        $this->assertSame(52, $date->week($sunday));
+        $this->assertSame('1994-12-31', $date->format('Y-m-d'));
+
+        $date->modify('+1 day');
+
+        $this->assertSame(52, $date->week());
+        $this->assertSame(52, $date->week($monday));
+        $this->assertSame(1, $date->week($sunday));
     }
 
     public function testToday(): void

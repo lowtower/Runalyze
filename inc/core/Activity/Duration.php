@@ -48,7 +48,7 @@ class Duration
     public function __construct(int|float|string $input = 0)
     {
         if (is_numeric($input)) {
-            $this->fromSeconds($input);
+            $this->fromSeconds((float) $input);
         } else {
             $this->fromString($input);
         }

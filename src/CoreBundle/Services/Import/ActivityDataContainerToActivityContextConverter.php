@@ -44,23 +44,13 @@ class ActivityDataContainerToActivityContextConverter
         protected TypeRepository $TypeRepository,
         protected EquipmentRepository $EquipmentRepository,
         protected ConfigurationManager $ConfigurationManager,
-        private readonly ClockInterface $clock,
-        protected ?Account $Account = null
+        private readonly ClockInterface $clock
     ) {}
 
-    public function setAccount(Account $account): void
+    public function getActivityFor(ActivityDataContainer $container, Account $account): Training
     {
-        $this->Account = $account;
-    }
-
-    public function getActivityFor(ActivityDataContainer $container, ?Account $account = null): Training
-    {
-        if ($account instanceof Account) {
-            $this->Account = $account;
-        }
-
         $activity = new Training();
-        $activity->setAccount($this->Account);
+        $activity->setAccount($account);
 
         $this->setActivityDetailsFor($activity, $container);
         $this->setTrackdataFor($activity, $container);
@@ -72,7 +62,7 @@ class ActivityDataContainerToActivityContextConverter
         return $activity;
     }
 
-    public function getContextFor(ActivityDataContainer $container, ?Account $account = null): ActivityContext
+    public function getContextFor(ActivityDataContainer $container, Account $account): ActivityContext
     {
         $activity = $this->getActivityFor($container, $account);
 
@@ -129,20 +119,20 @@ class ActivityDataContainerToActivityContextConverter
         $internalId = $this->getInternalSportIdFrom($metadata);
 
         if ($internalId !== null) {
-            $sport = $this->SportRepository->findInternalIdFor($internalId, $this->Account);
+            $sport = $this->SportRepository->findInternalIdFor($internalId, $activity->getAccount());
         }
 
         $sport ??= $this->SportRepository->findThisOrAny(
-            $this->ConfigurationManager->getList($this->Account)
+            $this->ConfigurationManager->getList($activity->getAccount())
                 ->getGeneral()
                 ->getMainSport(),
-            $this->Account
+            $activity->getAccount()
         );
 
         if (! $sport instanceof Sport) {
             throw new RuntimeException(sprintf(
                 'Cannot import activity: account #%d has no sport configured.',
-                $this->Account->getId()
+                $activity->getAccount()->getId()
             ));
         }
 
@@ -163,7 +153,7 @@ class ActivityDataContainerToActivityContextConverter
         if ($metadata->getSportName() !== '') {
             $internalId = new EnglishLanguageMapping()->toInternal($metadata->getSportName());
 
-            if ($internalId != SportProfile::GENERIC) {
+            if ($internalId !== SportProfile::GENERIC) {
                 return $internalId;
             }
         }
@@ -179,14 +169,14 @@ class ActivityDataContainerToActivityContextConverter
         $typeName = $metadata->getTypeName();
 
         if ($typeName !== '') {
-            $type = $this->TypeRepository->findForNameAndAccount($typeName, $this->Account, $activity->getSport());
+            $type = $this->TypeRepository->findForNameAndAccount($typeName, $activity->getAccount(), $activity->getSport());
             // #TSC if the name not found, try it with the short-cut
-            $type ??= $this->TypeRepository->findForShortCutAndAccount($typeName, $this->Account, $activity->getSport());
+            $type ??= $this->TypeRepository->findForShortCutAndAccount($typeName, $activity->getAccount(), $activity->getSport());
         }
 
         // #TSC: if not set, try from workoutName
         if (! $type instanceof Type && ! empty($metadata->getWorkoutName())) {
-            $type = $this->TypeRepository->findForNameAndAccount($metadata->getWorkoutName(), $this->Account, $activity->getSport());
+            $type = $this->TypeRepository->findForNameAndAccount($metadata->getWorkoutName(), $activity->getAccount(), $activity->getSport());
         }
 
         if ($type instanceof Type) {
@@ -200,7 +190,7 @@ class ActivityDataContainerToActivityContextConverter
     protected function tryToSetEquipmentFor(Training $activity, array $equipmentNames): void
     {
         if ($equipmentNames !== []) {
-            foreach ($this->EquipmentRepository->findForName($equipmentNames, $this->Account) as $equipment) {
+            foreach ($this->EquipmentRepository->findForName($equipmentNames, $activity->getAccount()) as $equipment) {
                 $activity->addEquipment($equipment);
             }
         }
@@ -214,23 +204,23 @@ class ActivityDataContainerToActivityContextConverter
         $activity->setElevation($activityData->Elevation);
         $activity->setKcal($activityData->EnergyConsumption);
         $activity->setKcalInRest($activityData->EnergyInRest); // #TSC
-        $activity->setPower($this->getRoundedValue($activityData->AvgPower));
-        $activity->setPulseAvg($this->getRoundedValue($activityData->AvgHeartRate));
+        $activity->setPower($this->getRoundedInteger($activityData->AvgPower));
+        $activity->setPulseAvg($this->getRoundedInteger($activityData->AvgHeartRate));
         $activity->setPulseMax($activityData->MaxHeartRate);
         // #TSC: hr for active rounds
-        $activity->setPulseAvgActive($this->getRoundedValue($activityData->AvgHeartRateActive));
+        $activity->setPulseAvgActive($this->getRoundedInteger($activityData->AvgHeartRateActive));
         $activity->setMaxHrUser($activityData->MaxHeartRateUser);
         $activity->setHrZoneBounds($activityData->HeartRateZoneBounds);
-        $activity->setCadence($this->getRoundedValue($activityData->AvgCadence));
-        $activity->setGroundcontact($this->getRoundedValue($activityData->AvgGroundContactTime));
-        $activity->setGroundcontactBalance($this->getRoundedValue($activityData->AvgGroundContactBalance));
-        $activity->setVerticalOscillation($this->getRoundedValue($activityData->AvgVerticalOscillation));
+        $activity->setCadence($this->getRoundedInteger($activityData->AvgCadence));
+        $activity->setGroundcontact($this->getRoundedInteger($activityData->AvgGroundContactTime));
+        $activity->setGroundcontactBalance($this->getRoundedInteger($activityData->AvgGroundContactBalance));
+        $activity->setVerticalOscillation($this->getRoundedInteger($activityData->AvgVerticalOscillation));
         $activity->setAvgImpactGsLeft($this->getRoundedValue($activityData->AvgImpactGsLeft, 1));
         $activity->setAvgImpactGsRight($this->getRoundedValue($activityData->AvgImpactGsRight, 1));
         $activity->setAvgBrakingGsLeft($this->getRoundedValue($activityData->AvgBrakingGsLeft, 1));
         $activity->setAvgBrakingGsRight($this->getRoundedValue($activityData->AvgBrakingGsRight, 1));
-        $activity->setAvgFootstrikeTypeLeft($this->getRoundedValue($activityData->AvgFootstrikeTypeLeft));
-        $activity->setAvgFootstrikeTypeRight($this->getRoundedValue($activityData->AvgFootstrikeTypeRight));
+        $activity->setAvgFootstrikeTypeLeft($this->getRoundedInteger($activityData->AvgFootstrikeTypeLeft));
+        $activity->setAvgFootstrikeTypeRight($this->getRoundedInteger($activityData->AvgFootstrikeTypeRight));
         $activity->setAvgPronationExcursionLeft($this->getRoundedValue($activityData->AvgPronationExcursionLeft, 1));
         $activity->setAvgPronationExcursionRight($this->getRoundedValue($activityData->AvgPronationExcursionRight, 1));
         $activity->setTotalStrokes($activityData->TotalStrokes);
@@ -244,17 +234,14 @@ class ActivityDataContainerToActivityContextConverter
         $activity->setWithGoal($activityData->WithGoal);
     }
 
-    protected function getRoundedValue(mixed $value, int $precision = 0): int|float|null
+    protected function getRoundedInteger(float|int|null $value): ?int
     {
-        if ($value === null) {
-            return null;
-        }
+        return $value === null ? null : (int) round($value);
+    }
 
-        if ($precision === 0) {
-            return (int) round($value);
-        }
-
-        return round($value, $precision);
+    protected function getRoundedValue(float|int|null $value, int $precision): ?float
+    {
+        return $value === null ? null : round($value, $precision);
     }
 
     protected function setActivityFitDetailsFor(Training $activity, FitDetails $fitDetails): void
@@ -340,8 +327,8 @@ class ActivityDataContainerToActivityContextConverter
     }
 
     /**
-     * @param array<int|float> $distance [km]
-     * @return float[]|null [km]
+     * @param array<int, float|int|null> $distance [km]
+     * @return array<int, float>|null [km]
      */
     protected function getRoundedContinuousDistanceData(array $distance): ?array
     {
@@ -349,7 +336,7 @@ class ActivityDataContainerToActivityContextConverter
             return null;
         }
 
-        return array_map(fn ($v): float => round($v, self::DISTANCE_PRECISION_FOR_TRACK_DATA), $distance);
+        return array_map(fn (float|int|null $v): float => round((float) $v, self::DISTANCE_PRECISION_FOR_TRACK_DATA), $distance);
     }
 
     protected function setSwimdataFor(Training $activity, ActivityDataContainer $container): void

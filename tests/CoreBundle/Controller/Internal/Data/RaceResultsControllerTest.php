@@ -37,7 +37,7 @@ final class RaceResultsControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->isSuccessful($this->Client->getResponse());
 
-        return json_decode($this->Client->getResponse()->getContent(), true);
+        return json_decode((string) $this->Client->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
     }
 
     private function persistRaceResult(
@@ -235,5 +235,21 @@ final class RaceResultsControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertCount(1, $data);
         $this->assertFalse($data[0]['is_fun']);
+    }
+
+    public function testRacesWithoutTimeOrDistanceHaveNoAgeGrade(): void
+    {
+        $this->persistRaceResult(1700000000, 10.0, 0.0, name: 'Without time');
+        $this->persistRaceResult(1700100000, 10.0, 2400.0, name: 'Without distance')
+            ->setOfficialDistance(null);
+        $this->persistRaceResult(1700200000, 10.0, 2400.0, name: 'Complete');
+        $this->getEntityManager()
+            ->flush();
+
+        $ageGrades = array_column($this->requestRaceResults($this->Account), 'age_grade', 'name');
+
+        $this->assertNull($ageGrades['Without time']);
+        $this->assertNull($ageGrades['Without distance']);
+        $this->assertIsFloat($ageGrades['Complete']);
     }
 }

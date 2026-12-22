@@ -19,16 +19,17 @@ use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Notification;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Message\PosterGenerationMessage;
+use Runalyze\Bundle\CoreBundle\Message\PosterReadyMail;
 use Runalyze\Bundle\CoreBundle\Repository\AccountRepository;
 use Runalyze\Bundle\CoreBundle\Repository\NotificationRepository;
 use Runalyze\Bundle\CoreBundle\Repository\SportRepository;
-use Runalyze\Bundle\CoreBundle\Services\AccountMailer;
 use RuntimeException;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Finder\Finder;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
+use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Process\Exception\ProcessFailedException;
 
 #[AsMessageHandler]
@@ -48,7 +49,7 @@ class PosterGenerationMessageHandler
         private readonly GenerateJsonData $generateJsonData,
         private readonly GeneratePoster $generatePoster,
         private readonly FileHandler $fileHandler,
-        private readonly AccountMailer $accountMailer,
+        private readonly MessageBusInterface $bus,
         private readonly PosterGenerationStateResolver $stateResolver,
         #[Autowire(param: 'app.data_directory')]
         string $dataDirectory,
@@ -85,7 +86,7 @@ class PosterGenerationMessageHandler
             );
 
             if ($state !== PosterGeneratedMessage::STATE_FAILED) {
-                $this->accountMailer->sendPosterGeneratedTo($account, $state);
+                $this->bus->dispatch(new PosterReadyMail($message->getAccountId(), $state));
             }
         } finally {
             $this->generateJsonData->deleteGeneratedFiles();
@@ -103,8 +104,11 @@ class PosterGenerationMessageHandler
         }
 
         $generatedFiles = 0;
+        $filesystem = new Filesystem();
 
         foreach ($message->getTypes() as $type) {
+            $temporaryFile = null;
+
             try {
                 $this->generatePoster->buildCommand(
                     $type,
@@ -124,45 +128,57 @@ class PosterGenerationMessageHandler
                 $converter = $this->getConverter();
                 $converter->setHeight($message->getSize());
                 $svgFile = $this->generatePoster->generate();
-                $hashFinalFile = $this->exportDirectory() . md5($finalName) . '.png';
+                $temporaryFile = $this->exportDirectory() . 'poster-tmp-' . bin2hex(random_bytes(16)) . '.png';
 
                 if (! file_exists($svgFile)) {
                     throw new RuntimeException('Generated SVG file does not exist: ' . $svgFile);
                 }
 
-                $exitCode = $converter->callConverter($svgFile, $hashFinalFile);
+                $exitCode = $converter->callConverter($svgFile, $temporaryFile);
 
                 if ($exitCode > 0) {
                     throw new RuntimeException('Error while converting with error-code=' . $exitCode);
                 }
 
-                $filesystem = new Filesystem();
-                if ($filesystem->exists($finalFile)) {
-                    $filesystem->remove($finalFile);
-                }
-
-                $filesystem->rename($hashFinalFile, $finalFile);
+                $filesystem->rename($temporaryFile, $finalFile, true);
 
                 if ($filesystem->exists($finalFile)) {
                     $generatedFiles++;
                 }
-
-                $this->generatePoster->deleteSvg();
             } catch (Exception $e) {
-                $context = [
-                    'type' => $type,
-                    'exception' => $e,
-                ];
-
-                if ($e instanceof ProcessFailedException) {
-                    $context['processErrorOutput'] = $e->getProcess()->getErrorOutput();
+                $this->logPosterFailure($type, $e);
+            } finally {
+                try {
+                    $this->generatePoster->deleteSvg();
+                } catch (Exception $e) {
+                    $this->logPosterFailure($type, $e);
                 }
 
-                $this->logger->error('Poster creation failed', $context);
+                if ($temporaryFile !== null) {
+                    try {
+                        $filesystem->remove($temporaryFile);
+                    } catch (Exception $e) {
+                        $this->logPosterFailure($type, $e);
+                    }
+                }
             }
         }
 
         return $generatedFiles;
+    }
+
+    private function logPosterFailure(string $type, Exception $e): void
+    {
+        $context = [
+            'type' => $type,
+            'exception' => $e,
+        ];
+
+        if ($e instanceof ProcessFailedException) {
+            $context['processErrorOutput'] = $e->getProcess()->getErrorOutput();
+        }
+
+        $this->logger->error('Poster creation failed', $context);
     }
 
     private function getConverter(): AbstractSvgToPngConverter

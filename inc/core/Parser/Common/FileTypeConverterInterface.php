@@ -6,10 +6,7 @@ namespace Runalyze\Parser\Common;
 
 interface FileTypeConverterInterface
 {
-    /**
-     * @return string|string[]
-     */
-    public function getConvertibleFileExtension();
+    public function getConvertibleFileExtension(): string;
 
     /**
      * @return string|string[]

@@ -14,9 +14,10 @@ use Runalyze\Bundle\CoreBundle\Services\Recalculation\Task\VO2maxCorrectionFacto
 use Runalyze\Bundle\CoreBundle\Services\Recalculation\Task\VO2maxShapeCalculation;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\DependencyInjection\Attribute\Lazy;
+use Symfony\Contracts\Service\ResetInterface;
 
 #[Lazy]
-class RecalculationManager
+class RecalculationManager implements ResetInterface
 {
     protected RecalculationTaskCollection $Tasks;
 
@@ -160,7 +161,15 @@ class RecalculationManager
 
     public function runScheduledTasks(): void
     {
-        $this->Tasks->runAllTasks();
+        try {
+            $this->Tasks->runAllTasks();
+        } finally {
+            $this->reset();
+        }
+    }
+
+    public function reset(): void
+    {
         $this->Tasks->clear();
 
         $this->AccountRelatedTaskNames = [];

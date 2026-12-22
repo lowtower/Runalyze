@@ -68,7 +68,7 @@ class Icon
      */
     public function code(): string
     {
-        return '<i class="fa fa-fw ' . $this->FontAwesomeName . '"' . $this->tooltipAttributes() . '></i>';
+        return '<i class="fa fa-fw ' . htmlspecialchars($this->FontAwesomeName) . '"' . $this->tooltipAttributes() . '></i>';
     }
 
     protected function tooltipAttributes(): string
@@ -83,7 +83,7 @@ class Icon
     /**
      * @param string $code
      */
-    protected function addTooltipToCode(&$code)
+    protected function addTooltipToCode(&$code): void
     {
         if (! empty($this->Tooltip)) {
             $code = TooltipRenderer::wrap($code, $this->Tooltip, doubleEncode: false);

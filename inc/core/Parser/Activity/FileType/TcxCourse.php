@@ -19,7 +19,7 @@ class TcxCourse extends AbstractSingleParser
         $this->Xml = $activity;
     }
 
-    protected function checkThatActivityXmlIsValid(SimpleXMLElement $xml)
+    protected function checkThatActivityXmlIsValid(SimpleXMLElement $xml): void
     {
         if (! property_exists($xml, 'Track')) {
             throw new UnsupportedFileException('Given XML object is not a valid tcx activity. &lt;Track&gt;-tag could not be located.');
@@ -35,14 +35,14 @@ class TcxCourse extends AbstractSingleParser
         }
     }
 
-    protected function parseTrackpoint(SimpleXMLElement &$trackPoint)
+    protected function parseTrackpoint(SimpleXMLElement &$trackPoint): void
     {
         if (! empty($trackPoint->Position)) {
             $this->Container->ContinuousData->Latitude[] = (float) $trackPoint->Position->LatitudeDegrees;
             $this->Container->ContinuousData->Longitude[] = (float) $trackPoint->Position->LongitudeDegrees;
         } elseif ($this->Container->ContinuousData->Latitude !== []) {
-            $this->Container->ContinuousData->Latitude[] = end($this->Container->ContinuousData->Latitude);
-            $this->Container->ContinuousData->Longitude[] = end($this->Container->ContinuousData->Longitude);
+            $this->Container->ContinuousData->Latitude[] = array_last($this->Container->ContinuousData->Latitude);
+            $this->Container->ContinuousData->Longitude[] = array_last($this->Container->ContinuousData->Longitude);
         } else {
             $this->Container->ContinuousData->Latitude[] = 0;
             $this->Container->ContinuousData->Longitude[] = 0;

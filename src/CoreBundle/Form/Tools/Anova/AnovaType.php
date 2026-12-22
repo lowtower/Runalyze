@@ -120,6 +120,7 @@ class AnovaType extends AbstractType
                 },
             ])
             ->add('valueToGroupBy', ChoiceType::class, [
+                'constraints' => [new NotBlank()],
                 'choices' => [
                     'Time related' => [
                         'Month' => QueryGroups::MONTH,
@@ -133,6 +134,7 @@ class AnovaType extends AbstractType
                 ],
             ])
             ->add('valueToLookAt', ChoiceType::class, [
+                'constraints' => [new NotBlank()],
                 'choices' => [
                     'Main values' => [
                         'Pace' => QueryValues::PACE,

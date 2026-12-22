@@ -22,9 +22,12 @@ use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Throwable;
 use Twig\Environment;
 
+#[IsGranted('ROLE_USER')]
 final class RechenspieleWindowController extends AbstractController
 {
     public function __construct(
@@ -41,14 +44,9 @@ final class RechenspieleWindowController extends AbstractController
         Request $request,
         Environment $twig,
         RechenspieleExplanationWindowProvider $explanationWindowProvider,
-        ?Account $account = null
+        #[CurrentUser]
+        Account $account
     ): Response {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-
-        if (! $account instanceof Account) {
-            throw $this->createAccessDeniedException();
-        }
-
         if (! $this->pluginRepository->findForAccountAndKey($account, 'RunalyzePluginPanel_Rechenspiele') instanceof PluginInstallation) {
             throw $this->createNotFoundException('The Rechenspiele panel is not installed.');
         }
@@ -69,14 +67,9 @@ final class RechenspieleWindowController extends AbstractController
         RechenspieleShapePlotDataProvider $dataProvider,
         RechenspieleShapePlotOutputAdapter $outputAdapter,
         RechenspieleShapePlotMaximaUpdater $maximaUpdater,
-        ?Account $account = null
+        #[CurrentUser]
+        Account $account
     ): Response {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-
-        if (! $account instanceof Account) {
-            throw $this->createAccessDeniedException();
-        }
-
         if (! $this->pluginRepository->findForAccountAndKey($account, 'RunalyzePluginPanel_Rechenspiele') instanceof PluginInstallation) {
             throw $this->createNotFoundException('The Rechenspiele panel is not installed.');
         }

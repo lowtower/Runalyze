@@ -193,7 +193,7 @@ final readonly class TrainingTimeStatisticsPresenter implements StatisticsInterf
             'duration' => $row['duration'],
             'value' => $value,
             'weekStart' => $weekStart->getTimestamp(),
-            'weekEnd' => $weekStart->modify('+6 days')->setTime(23, 59, 50)->getTimestamp(),
+            'weekEnd' => $weekStart->modify('+6 days')->setTime(23, 59, 59)->getTimestamp(),
         ];
     }
 

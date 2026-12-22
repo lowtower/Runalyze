@@ -59,12 +59,11 @@ class ActivityPreview
     protected function setSimplePropertiesFromActivity(Training $activity): void
     {
         $this->ActivityId = $activity->getId();
-        $this->Duration = $activity->getS();
+        $this->Duration = $activity->getS() ?? 0.0;
         $this->Distance = $activity->getDistance();
         $this->HasHeartRate = $activity->getPulseAvg() !== null;
         $this->HasRoute = $activity->hasRoute();
-        $this->HasRounds = ! $activity->getSplits()
-            ->isEmpty();
+        $this->HasRounds = ! ($activity->getSplits()?->isEmpty() ?? true);
     }
 
     protected function setPropertiesFromSport(?Sport $sport = null): void

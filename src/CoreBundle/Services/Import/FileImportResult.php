@@ -3,6 +3,7 @@
 namespace Runalyze\Bundle\CoreBundle\Services\Import;
 
 use Exception;
+use OutOfBoundsException;
 use Runalyze\Import\Exception\ParserException;
 use Runalyze\Parser\Activity\Common\Data\ActivityDataContainer;
 
@@ -15,19 +16,25 @@ class FileImportResult
         protected array $Container,
         protected string $FileName,
         protected string $OriginalFileName,
-        protected ?Exception $Exception = null
+        protected ?Exception $Exception = null,
+        private readonly ?string $relatedOriginalFileName = null
     ) {}
 
     /**
-     * @return ActivityDataContainer|ActivityDataContainer[]
+     * @return ActivityDataContainer[]
      */
-    public function getContainer(?int $index = null): ActivityDataContainer|array
+    public function getContainers(): array
     {
-        if ($index !== null && isset($this->Container[$index])) {
-            return $this->Container[$index];
-        }
-
         return $this->Container;
+    }
+
+    /**
+     * @throws OutOfBoundsException
+     */
+    public function getContainer(int $index): ActivityDataContainer
+    {
+        return $this->Container[$index]
+            ?? throw new OutOfBoundsException(sprintf('Import result has no activity with index %d.', $index));
     }
 
     public function getNumberOfActivities(): int
@@ -47,6 +54,18 @@ class FileImportResult
     public function getOriginalFileName(): string
     {
         return $this->OriginalFileName;
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function getSourceFileNames(): array
+    {
+        if ($this->relatedOriginalFileName === null || $this->relatedOriginalFileName === $this->OriginalFileName) {
+            return [$this->OriginalFileName];
+        }
+
+        return [$this->OriginalFileName, $this->relatedOriginalFileName];
     }
 
     public function isFailed(): bool

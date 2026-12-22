@@ -1,12 +1,14 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Runalyze\Parser\Common;
 
 use Runalyze\Import\Exception\UnsupportedFileException;
 
 abstract class AbstractShellBasedFileTypeConverter implements FileTypeConverterInterface
 {
-    abstract public function getConvertibleFileExtension();
+    abstract public function getConvertibleFileExtension(): string;
 
     abstract public function getConvertedFileName(string $inputFile): string;
 
@@ -23,7 +25,7 @@ abstract class AbstractShellBasedFileTypeConverter implements FileTypeConverterI
         return $outputFile;
     }
 
-    private function readFirstLineOfOutputAndForwardToSubclass(string $outputFile)
+    private function readFirstLineOfOutputAndForwardToSubclass(string $outputFile): void
     {
         $handle = @fopen($outputFile, 'r');
 
@@ -33,7 +35,7 @@ abstract class AbstractShellBasedFileTypeConverter implements FileTypeConverterI
 
         try {
             $this->checkFirstLineOfOutput(
-                stream_get_line($handle, 4096, PHP_EOL)
+                (string) stream_get_line($handle, 4096, PHP_EOL)
             );
         } catch (\Exception $exception) {
             unlink($outputFile);
@@ -44,5 +46,5 @@ abstract class AbstractShellBasedFileTypeConverter implements FileTypeConverterI
         }
     }
 
-    abstract protected function checkFirstLineOfOutput(string $firstLine);
+    abstract protected function checkFirstLineOfOutput(string $firstLine): void;
 }

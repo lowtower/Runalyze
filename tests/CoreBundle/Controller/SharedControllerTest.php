@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Controller;
 
+use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use DOMDocument;
 use DOMXPath;
@@ -222,7 +223,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
     {
         $this->Account->setGender(Gender::MALE)->setBirthyear(1970)->setTimezone(Timezone::NEW_YORK);
         $activity = $this->createTrainingForAccount($this->Account, isPublic: true)
-            ->setTime(gmmktime(0, 15, 0, 1, 1, 2020));
+            ->setTime(new DateTimeImmutable('2020-01-01 00:15 UTC')->getTimestamp());
         $this->getTrainingRepository()->save($activity);
         $this->getEntityManager()->flush();
         $viewer = $this->getDefaultAccount();
@@ -242,8 +243,8 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
             );
             $db->executeStatement(
                 'INSERT INTO `' . $this->databasePrefix . 'training`
-                (`id`, `accountid`, `sportid`, `time`, `s`, `distance`, `kcal`, `is_public`, `partner`) VALUES (?, ?, ?, ?, 1800, 5, 200, 1, ?)',
-                [$activity->getId(), $this->Account->getId(), $activity->getSport()->getId(), $activity->getTime(), 'Alex & Sam']
+                (`id`, `accountid`, `sportid`, `time`, `s`, `distance`, `kcal`, `is_public`, `partner`, `notes`, `title`) VALUES (?, ?, ?, ?, 1800, 5, 200, 1, ?, ?, ?)',
+                [$activity->getId(), $this->Account->getId(), $activity->getSport()->getId(), $activity->getTime(), 'Alex & <img src=partner>', '<img src=notes>', '<img src=title>']
             );
             $db->executeStatement(
                 'INSERT INTO `' . $this->databasePrefix . 'raceresult` (`activity_id`, `accountid`, `official_distance`, `official_time`, `officially_measured`, `name`) VALUES (?, ?, ?, ?, ?, ?)',
@@ -276,9 +277,12 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
             $this->assertCount(1, $crawler->filter('.panel-menu a[href="' . $activityUrl . '"][target="_blank"] .fa-link'));
             $this->assertCount(1, $crawler->filter('.panel-menu a[href="' . $athleteUrl . '"][target="_blank"] .fa-table'));
             $this->assertCount(1, $crawler->filter('.boxed-value')->reduce(
-                static fn ($value): bool => $value->text() === 'Alex & Sam'
+                static fn ($value): bool => $value->text() === 'Alex & <img src=partner>'
             ));
             $this->assertCount(0, $crawler->filter('.boxed-value a[href*="partner"]'));
+            $this->assertCount(0, $crawler->filter('img[src="partner"], img[src="notes"], img[src="title"]'));
+            $this->assertStringContainsString('Owner running: <img src=title>', $crawler->filter('h1')->text());
+            $this->assertStringContainsString('<img src=notes>', $crawler->filter('p.file')->text());
             $this->assertStringContainsString($expectedAgeGrade, $crawler->text());
 
             if ($basePath === '') {
@@ -286,7 +290,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
                     $freshPage = $this->requestWithoutLegacyBootstrap('/shared/' . $hash, $processTimezone);
                     $this->assertStringContainsString('Owner running', (string) $freshPage->filter('meta[property="og:title"]')->attr('content'));
                     $this->assertCount(1, $freshPage->filter('.boxed-value')->reduce(
-                        static fn ($value): bool => $value->text() === 'Alex & Sam'
+                        static fn ($value): bool => $value->text() === 'Alex & <img src=partner>'
                     ));
                     $this->assertCount(0, $freshPage->filter('meta[name="runalyze-panel-write-token"]'));
                     $this->assertStringContainsString($expectedAgeGrade, $freshPage->text());
@@ -331,7 +335,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
         $this->Account->setTimezone(Timezone::NEW_YORK);
         $activity = $this->createTrainingForAccount($this->Account, isPublic: true)
             ->setDistance(5.0)
-            ->setTime(gmmktime(0, 15, 0, 6, 15, 2010))
+            ->setTime(new DateTimeImmutable('2010-06-15 00:15 UTC')->getTimestamp())
             ->setElevation(30)
             ->setKcal(250)
             ->setPulseAvg(145)
@@ -672,7 +676,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
         $privateActivity = $this->createTrainingForAccount($this->Account, isPublic: false);
         $privateActivity->setTitle('Private feed activity');
         $publicActivity->setDistance(5.0)->setTitle('Public & <activity>')->setNotes('Notes & <img src=x onerror=alert(1)> ]]>');
-        $publicActivity->setTime(gmmktime(0, 15, 0, 6, 15, 2010));
+        $publicActivity->setTime(new DateTimeImmutable('2010-06-15 00:15 UTC')->getTimestamp());
 
         $em = $this->getEntityManager();
         $em->persist(new Conf()->setAccount($this->Account)->setCategory('general')->setKey('DISTANCE_UNIT_SYSTEM')->setValue('imperial'));
@@ -729,12 +733,12 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
         $ownerSport = $this->getRunningSportForAccount($this->Account);
         $sport = $ownerSport->getId();
         $year = (int) date('Y') - 2;
-        $ownerTime = gmmktime(12, 0, 0, 6, 15, $year);
+        $ownerTime = new DateTimeImmutable($year . '-06-15 12:00 UTC')->getTimestamp();
         $viewer = $this->getDefaultAccount();
-        $viewerTime = gmmktime(12, 0, 0, 6, 15, $year + 1);
+        $viewerTime = new DateTimeImmutable(($year + 1) . '-06-15 12:00 UTC')->getTimestamp();
         $publicActivity = new Training()->setAccount($this->Account)->setSport($ownerSport)->setTime($ownerTime)->setS(1800.0)->setDistance(5.0)->setPublic(true);
         $privateActivity = new Training()->setAccount($this->Account)->setSport($ownerSport)->setTime($ownerTime)->setS(1800.0)->setDistance(5.0)->setPublic(false);
-        $olderPrivateActivity = new Training()->setAccount($this->Account)->setSport($ownerSport)->setTime(gmmktime(12, 0, 0, 6, 15, $year - 1))->setS(1800.0)->setDistance(5.0)->setPublic(false);
+        $olderPrivateActivity = new Training()->setAccount($this->Account)->setSport($ownerSport)->setTime(new DateTimeImmutable(($year - 1) . '-06-15 12:00 UTC')->getTimestamp())->setS(1800.0)->setDistance(5.0)->setPublic(false);
         $em->persist($publicActivity);
         $em->persist($privateActivity);
         $em->persist($olderPrivateActivity);
@@ -798,7 +802,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
     {
         yield 'empty account' => [0, '—'];
         yield 'account with history' => [1276603200, '15.06.2010'];
-        yield 'local time just after midnight' => [gmmktime(0, 15, 0, 6, 15, 2010), '15.06.2010'];
+        yield 'local time just after midnight' => [new DateTimeImmutable('2010-06-15 00:15 UTC')->getTimestamp(), '15.06.2010'];
     }
 
     #[DataProvider('sharedStartTimes')]
@@ -933,5 +937,18 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
     {
         yield 'all activities without private links' => [true];
         yield 'public activities only' => [false];
+    }
+
+    public function testIframeShowsActivityWithoutVO2max(): void
+    {
+        $activity = $this->createTrainingForAccount($this->Account, isPublic: true)
+            ->setSport($this->getDefaultAccountsCyclingSport());
+        $this->getTrainingRepository()->save($activity);
+        $this->assertNull($activity->getVO2max());
+
+        $crawler = $this->Client->request('GET', '/shared/' . $this->encodeActivityHash($activity->getId()) . '?mode=iframe');
+
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertStringStartsWith('-', $crawler->filter('#training-overview .boxed-value-outer')->eq(4)->filter('.boxed-value')->text());
     }
 }

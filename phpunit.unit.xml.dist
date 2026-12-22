@@ -40,6 +40,7 @@
             <file>tests/CoreBundle/Component/Activity/ActivityDataviewTest.php</file>
             <file>tests/CoreBundle/Component/Activity/RaceResultDataviewTest.php</file>
             <file>tests/CoreBundle/Component/Chart/Activity/Collector/DataCollectorTest.php</file>
+            <file>tests/CoreBundle/Component/Chart/Activity/Collector/PoincareCollectorTest.php</file>
             <file>tests/CoreBundle/Component/Chart/Activity/TemperatureChartFactoryTest.php</file>
             <file>tests/CoreBundle/Component/Chart/Activity/HeartRateChartFactoryTest.php</file>
             <file>tests/CoreBundle/Component/Chart/Activity/SensorChartFactoryTest.php</file>
@@ -56,12 +57,16 @@
             <file>tests/CoreBundle/Component/Map/RouteTest.php</file>
             <file>tests/CoreBundle/Component/Activity/ActivityLinkRendererTest.php</file>
             <file>tests/CoreBundle/Component/Activity/DataBrowserLinkerTest.php</file>
+            <file>tests/CoreBundle/Component/Activity/ActivityLinkerTest.php</file>
             <file>tests/CoreBundle/Component/Activity/DbalActivityPresentationDataProviderTest.php</file>
             <file>tests/CoreBundle/Component/Search/SearchFormFieldsTest.php</file>
             <file>tests/CoreBundle/Component/Search/SearchLinkTest.php</file>
             <file>tests/CoreBundle/Component/Dataset/DatasetConfigurationLoaderTest.php</file>
             <file>tests/CoreBundle/Component/Dataset/DatasetProjectionTest.php</file>
             <file>tests/CoreBundle/Component/Dataset/DatasetContextTest.php</file>
+            <file>tests/CoreBundle/Bridge/Activity/Calculation/PaceCalculatorTest.php</file>
+            <file>tests/CoreBundle/Component/Configuration/UnitSystemTest.php</file>
+            <file>tests/inc/core/TimezoneTest.php</file>
             <file>tests/inc/core/Dataset/KeysTest.php</file>
             <file>tests/inc/core/Dataset/SummaryModeTest.php</file>
             <file>tests/CoreBundle/Component/Dataset/DatasetConfigurationTest.php</file>
@@ -74,9 +79,6 @@
             <file>tests/CoreBundle/Component/Activity/TrainingView/Box/BoxedValueTest.php</file>
             <file>tests/inc/core/ConfigurationTest.php</file>
             <file>tests/inc/core/View/Icon/EffectiveVO2maxIconTest.php</file>
-            <file>tests/inc/html/FormularSelectBoxTest.php</file>
-            <file>tests/inc/html/FormularTest.php</file>
-            <file>tests/inc/html/FormularFieldsetTest.php</file>
             <file>tests/CoreBundle/Component/Activity/LapWindowFormTest.php</file>
             <file>tests/CoreBundle/Component/Activity/LapWindowTableHeaderTest.php</file>
             <file>tests/CoreBundle/Component/Activity/LapWindowPaceTest.php</file>
@@ -110,7 +112,7 @@
             <directory suffix="Test.php">tests/CoreBundle/Component/Activity/Cadence</directory>
             <directory suffix="Test.php">tests/CoreBundle/Component/Activity/Weather</directory>
             <file>tests/CoreBundle/Component/Activity/StroketypeTest.php</file>
-            <file>tests/inc/core/Data/Weather/LocationTest.php</file>
+            <file>tests/inc/core/Service/WeatherForecast/LocationTest.php</file>
             <file>tests/CoreBundle/Services/Configuration/ConfigurationManagerTest.php</file>
             <file>tests/CoreBundle/Twig/ValueExtensionTest.php</file>
             <file>tests/CoreBundle/Form/Type/AbstractUnitBasedTypeTest.php</file>
@@ -138,7 +140,12 @@
             <file>tests/CoreBundle/Command/CleanupRegistrationsCommandTest.php</file>
             <file>tests/CoreBundle/Command/DeleteExpiredNotificationsCommandTest.php</file>
             <file>tests/CoreBundle/MessageHandler/PosterGenerationMessageHandlerTest.php</file>
+            <file>tests/CoreBundle/Component/Tool/Poster/GenerateJsonDataTest.php</file>
+            <file>tests/CoreBundle/Component/Tool/Poster/GeneratePosterTest.php</file>
             <file>tests/CoreBundle/Services/LegacyCacheTest.php</file>
+            <file>tests/CoreBundle/Services/Import/ActivityCacheTest.php</file>
+            <file>tests/CoreBundle/Services/Import/ActivityContextAdapterFactoryTest.php</file>
+            <directory suffix="Test.php">tests/CoreBundle/Services/RouteNameEvaluation</directory>
             <file>tests/inc/core/Util/TimeTest.php</file>
             <file>tests/inc/core/Util/LocalTimeTest.php</file>
             <file>tests/inc/core/Model/Trackdata/LoopTest.php</file>
@@ -221,7 +228,7 @@
             <directory suffix=".php">src/CoreBundle/Component/Activity/Weather</directory>
             <file>src/CoreBundle/Component/Activity/Weather.php</file>
             <file>src/CoreBundle/Component/Activity/Stroketype.php</file>
-            <file>inc/core/Data/Weather/Location.php</file>
+            <file>inc/core/Service/WeatherForecast/Location.php</file>
             <directory suffix=".php">src/CoreBundle/Component/Sport/Profile</directory>
             <file>src/CoreBundle/Component/Activity/Value/AnaerobicTrainingEffect.php</file>
             <file>src/CoreBundle/Component/Activity/Value/Distance.php</file>
@@ -247,7 +254,12 @@
             <file>src/CoreBundle/Command/CleanupRegistrationsCommand.php</file>
             <file>src/CoreBundle/Command/DeleteExpiredNotificationsCommand.php</file>
             <file>src/CoreBundle/MessageHandler/PosterGenerationMessageHandler.php</file>
+            <file>src/CoreBundle/Component/Tool/Poster/GenerateJsonData.php</file>
+            <file>src/CoreBundle/Component/Tool/Poster/GeneratePoster.php</file>
             <file>src/CoreBundle/Services/LegacyCache.php</file>
+            <file>src/CoreBundle/Services/Import/ActivityCache.php</file>
+            <file>src/CoreBundle/Services/Import/ActivityContextAdapterFactory.php</file>
+            <directory suffix=".php">src/CoreBundle/Services/RouteNameEvaluation</directory>
             <file>src/CoreBundle/Component/Activity/AccountActivityViewSettings.php</file>
             <file>src/CoreBundle/Component/Activity/ActivityCalculator.php</file>
             <file>src/CoreBundle/Component/Activity/ElevationDistanceModifier.php</file>

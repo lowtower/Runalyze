@@ -19,7 +19,7 @@ class Thunderstorm extends \Runalyze\View\Icon\WeatherIcon
     /**
      * Display
      */
-    protected function setLayer()
+    protected function setLayer(): void
     {
         $this->setBaseClass('weather-basethundercloud');
         $this->setLayerClass('weather-thunder');

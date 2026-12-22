@@ -8,6 +8,8 @@ use Psr\Log\LoggerInterface;
 use Runalyze\Profile\Weather\WeatherConditionProfile;
 use Runalyze\Service\WeatherForecast\Location;
 use Runalyze\Service\WeatherForecast\Strategy\MeteostatNet;
+use Symfony\Component\HttpClient\MockHttpClient;
+use Symfony\Component\HttpClient\Response\MockResponse;
 
 final class MeteostatNetStrategyTest extends \PHPUnit\Framework\TestCase
 {
@@ -21,7 +23,7 @@ final class MeteostatNetStrategyTest extends \PHPUnit\Framework\TestCase
 
     protected function setUp(): void
     {
-        $this->Strategy = new MeteostatNet('test-api-key', null, new \GuzzleHttp\Client(), $this->createStub(LoggerInterface::class));
+        $this->Strategy = new MeteostatNet('test-api-key', null, new MockHttpClient(), $this->createStub(LoggerInterface::class));
 
         $this->GetUrlForMethod = new \ReflectionMethod($this->Strategy, 'getUrlFor');
 
@@ -151,37 +153,31 @@ final class MeteostatNetStrategyTest extends \PHPUnit\Framework\TestCase
 
     public function testProxyIsPassedToHttpClient(): void
     {
-        /** @var \Psr\Log\LoggerInterface&\PHPUnit\Framework\MockObject\MockObject $logger */
         $logger = $this->createStub(LoggerInterface::class);
         $location = new Location();
         $location->setPosition(52.4, 10.7);
         $location->setTimezone('Europe/Berlin');
         $location->setDateTime(new \DateTime('2020-10-01 15:30:00'));
 
-        $container = [];
-        $history = \GuzzleHttp\Middleware::history($container);
+        $requestMethod = null;
+        $requestOptions = [];
+        $client = new MockHttpClient(
+            static function (string $method, string $url, array $options) use (&$requestMethod, &$requestOptions): MockResponse {
+                $requestMethod = $method;
+                $requestOptions = $options;
 
-        $mock = new \GuzzleHttp\Handler\MockHandler([
-            new \GuzzleHttp\Psr7\Response(200, [], json_encode([
-                'data' => [],
-            ])),
-        ]);
-
-        $handlerStack = \GuzzleHttp\HandlerStack::create($mock);
-        $handlerStack->push($history);
-
-        $client = new \GuzzleHttp\Client([
-            'handler' => $handlerStack,
-        ]);
+                return new MockResponse('{"data":[]}');
+            }
+        );
 
         $strategy = new MeteostatNet('api-key', 'http://proxy.example:8080', $client, $logger);
-
-        // Call the public method that triggers the request.
-        // Adapt this to the actual StrategyInterface method.
         $strategy->loadForecast($location);
 
-        $this->assertCount(1, $container);
-        $this->assertSame('http://proxy.example:8080', $container[0]['options']['proxy']);
+        $this->assertSame('GET', $requestMethod);
+        $this->assertSame('http://proxy.example:8080', $requestOptions['proxy']);
+        $headers = implode("\n", $requestOptions['headers']);
+        $this->assertStringContainsString('x-rapidapi-host: meteostat.p.rapidapi.com', $headers);
+        $this->assertStringContainsString('x-rapidapi-key: api-key', $headers);
     }
 
     public function testHandlesLocationWithoutDateTime(): void
@@ -189,25 +185,15 @@ final class MeteostatNetStrategyTest extends \PHPUnit\Framework\TestCase
         $timezone = new \DateTimeZone('Europe/Berlin');
         $nowInLocationTimezone = new \DateTime('now', $timezone);
 
-        $container = [];
-        $history = \GuzzleHttp\Middleware::history($container);
-
-        $mock = new \GuzzleHttp\Handler\MockHandler([
-            new \GuzzleHttp\Psr7\Response(200, [], json_encode([
+        $client = new MockHttpClient([
+            new MockResponse(json_encode([
                 'data' => [
                     [
                         'time' => $nowInLocationTimezone->format('Y-m-d H:i:s'),
                         'temp' => 12.0,
                     ],
                 ],
-            ])),
-        ]);
-
-        $handlerStack = \GuzzleHttp\HandlerStack::create($mock);
-        $handlerStack->push($history);
-
-        $client = new \GuzzleHttp\Client([
-            'handler' => $handlerStack,
+            ], JSON_THROW_ON_ERROR)),
         ]);
 
         $logger = $this->createStub(LoggerInterface::class);
@@ -222,23 +208,17 @@ final class MeteostatNetStrategyTest extends \PHPUnit\Framework\TestCase
         $this->assertInstanceOf(
             \Runalyze\Parser\Activity\Common\Data\WeatherData::class,
             $result,
-            'loadForecast() must not crash and must return usable weather '
-            . 'data for a Location without an explicitly set DateTime, '
-            . 'using "now" in the Location\'s own timezone - not UTC or '
-            . "the test runner's ambient default timezone."
+            'loadForecast() must return weather data for a Location without an explicitly set DateTime.'
         );
         $this->assertEquals(12, $result->Temperature);
     }
 
     public function testNetworkFailureIsCaughtAndRecordsException(): void
     {
-        $request = new \GuzzleHttp\Psr7\Request('GET', 'https://meteostat.p.rapidapi.com/point/hourly');
-        $mock = new \GuzzleHttp\Handler\MockHandler([
-            new \GuzzleHttp\Exception\RequestException('Connection refused', $request),
-        ]);
-        $handlerStack = \GuzzleHttp\HandlerStack::create($mock);
-        $client = new \GuzzleHttp\Client([
-            'handler' => $handlerStack,
+        $client = new MockHttpClient([
+            new MockResponse('', [
+                'error' => 'Connection refused',
+            ]),
         ]);
 
         $logger = $this->createStub(LoggerInterface::class);
@@ -253,8 +233,22 @@ final class MeteostatNetStrategyTest extends \PHPUnit\Framework\TestCase
 
         $this->assertNull($result);
         $this->assertInstanceOf(
-            \GuzzleHttp\Exception\RequestException::class,
+            \Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface::class,
             $strategy->getLastException()
         );
+    }
+
+    public function testUrlUsesTheCurrentDateWhenLocationHasNeitherDateNorTimezone(): void
+    {
+        $location = new Location();
+        $location->setPosition(52.4, 10.7);
+
+        $before = date('Y-m-d');
+        $url = $this->GetUrlForMethod->invoke($this->Strategy, $location);
+
+        $this->assertContains($url, array_map(
+            static fn (string $date): string => MeteostatNet::URL . '?lat=52.4&lon=10.7&start=' . $date . '&end=' . $date . '&tz=',
+            [$before, date('Y-m-d')]
+        ));
     }
 }

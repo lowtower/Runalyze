@@ -1,41 +1,31 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Runalyze\Service\ElevationCorrection\Strategy;
 
 trait GuessUnknownValuesTrait
 {
-    protected bool $GuessUnknown = true;
-
-    public function setGuessUnknownFlag(bool $flag = true): void
-    {
-        $this->GuessUnknown = $flag;
-    }
-
     /**
-     * @param array $altitudes [m]
-     * @param int|bool $unknownValue
+     * Replaces unknown altitudes by the previous known one, leading ones by the first known altitude.
+     *
+     * @param array<int|bool|null> $altitudes [m]
+     * @return list<int|null> [m]
      */
-    public function guessUnknown(?array &$altitudes = null, $unknownValue = -32768): void
+    private function guessUnknown(array $altitudes, int|false $unknownValue): array
     {
-        if (! $this->GuessUnknown || $altitudes === null) {
-            return;
-        }
+        $lastKnown = null;
+        $guessed = [];
 
-        $numberOfPoints = count($altitudes);
-        $i = 0;
-
-        while ($i < $numberOfPoints && $altitudes[$i] === $unknownValue) {
-            $i++;
-        }
-
-        $lastKnown = $i < $numberOfPoints ? $altitudes[$i] : null;
-
-        for ($i = 0; $i < $numberOfPoints; $i++) {
-            if ($altitudes[$i] === $unknownValue) {
-                $altitudes[$i] = $lastKnown;
-            } else {
-                $lastKnown = $altitudes[$i];
+        foreach ($altitudes as $altitude) {
+            if (is_int($altitude) && $altitude !== $unknownValue) {
+                $guessed = $lastKnown === null ? array_fill(0, count($guessed), $altitude) : $guessed;
+                $lastKnown = $altitude;
             }
+
+            $guessed[] = $lastKnown;
         }
+
+        return $guessed;
     }
 }

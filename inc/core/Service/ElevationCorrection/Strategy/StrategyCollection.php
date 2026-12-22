@@ -53,7 +53,9 @@ class StrategyCollection
     }
 
     /**
-     * @return array|null altitude [m]
+     * @param float[] $latitudes
+     * @param float[] $longitudes
+     * @return array<int, float|int|null>|null altitude [m]
      *
      * @throws \InvalidArgumentException
      */

@@ -1,7 +1,10 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Runalyze\Parser\Activity\Common;
 
+use DateTimeImmutable;
 use Runalyze\Util\LocalTime;
 
 trait StrtotimeWithLocalTimezoneOffsetTrait
@@ -12,7 +15,7 @@ trait StrtotimeWithLocalTimezoneOffsetTrait
     protected function strtotime(string $string): int
     {
         if (str_ends_with($string, 'Z')) {
-            return LocalTime::fromServerTime(strtotime(substr($string, 0, -1) . ' UTC'))->getTimestamp();
+            return LocalTime::fromServerTime(new DateTimeImmutable(substr($string, 0, -1) . ' UTC')->getTimestamp())->getTimestamp();
         }
 
         return LocalTime::fromString($string)->getTimestamp();

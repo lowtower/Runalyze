@@ -6,6 +6,8 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Form\Type;
 
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
+use LogicException;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Entity\Equipment;
 use Runalyze\Bundle\CoreBundle\Entity\EquipmentType;
@@ -13,6 +15,7 @@ use Runalyze\Bundle\CoreBundle\Form\Type\ActivityEquipmentType;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorage;
 
+#[Group('default')]
 final class ActivityEquipmentTypeTest extends TestCase
 {
     public function testSingleAndMultipleEquipmentChoicesRoundTrip(): void
@@ -42,5 +45,16 @@ final class ActivityEquipmentTypeTest extends TestCase
         $this->assertSame($equipment, $formType->reverseTransform($choices + [
             3 => null,
         ])->getValues());
+    }
+
+    public function testEquipmentOfAnUnsavedCategoryIsRejected(): void
+    {
+        $formType = new ActivityEquipmentType(new TokenStorage(), $this->createStub(ConfigurationManager::class));
+        $equipment = new Equipment()->setType(new EquipmentType());
+
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessageIsOrContains('The equipment type has not been persisted.');
+
+        $formType->transform(new ArrayCollection([$equipment]));
     }
 }

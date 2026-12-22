@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Box;
 
-use Helper;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\CardinalDirection;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -24,9 +23,9 @@ class WeatherWindDegree extends AbstractBox
         $WindDirection = $Context->dataview()
             ->weather()
             ->windDegree();
-        $CardinalDirection = CardinalDirection::getDirection($WindDirection->value(), $translator);
+        $degrees = $WindDirection->value();
         parent::__construct(
-            Helper::Unknown($CardinalDirection . ' / ' . $WindDirection->string(false), '-'),
+            $degrees === null ? '-' : CardinalDirection::getDirection($degrees, $translator) . ' / ' . $WindDirection->string(false),
             $WindDirection->unit(),
             $WindDirection->label()
         );

@@ -8,6 +8,7 @@ use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Services\SupportedLocales;
 use Runalyze\Profile\Athlete\Gender;
 use Runalyze\Timezone;
+use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
@@ -25,7 +26,8 @@ class AccountType extends AbstractType
 {
     public function __construct(
         private readonly TranslatorInterface $translator,
-        private readonly SupportedLocales $supportedLocales
+        private readonly SupportedLocales $supportedLocales,
+        private readonly ClockInterface $clock
     ) {}
 
     public function buildForm(FormBuilderInterface $builder, array $options): void
@@ -58,7 +60,7 @@ class AccountType extends AbstractType
             ->add('birthyear', IntegerType::class, [
                 'attr' => [
                     'min' => 1900,
-                    'max' => date('Y'),
+                    'max' => date('Y', $this->clock->now()->getTimestamp()),
                 ],
                 'required' => false,
                 'label' => 'Year of birth',

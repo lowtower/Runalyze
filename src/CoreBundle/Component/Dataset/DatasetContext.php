@@ -100,7 +100,7 @@ class DatasetContext
         return $this->Activity;
     }
 
-    public function weather(): ?Weather
+    public function weather(): Weather
     {
         return $this->Dataview->weather();
     }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Entity;
 
+use Runalyze\Bundle\CoreBundle\Entity\Route;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
 
 #[\PHPUnit\Framework\Attributes\Group('default')]
@@ -16,12 +17,16 @@ final class TrainingTest extends \PHPUnit\Framework\TestCase
         $this->Activity = new Training();
     }
 
-    public function testCloningSplits(): void
+    public function testRemovingTheRouteNameClearsTheNameOfTheRoute(): void
     {
-        $oldSplits = $this->Activity->getSplits();
-        $this->Activity->setSplitsToClone();
+        $route = new Route();
+        $this->Activity->setRoute($route);
+        $this->Activity->setRouteName('River loop');
 
-        $this->assertNotSame($this->Activity->getSplits(), $oldSplits);
+        $this->Activity->setRouteName(null);
+
+        $this->assertNull($this->Activity->getRouteName());
+        $this->assertSame('', $route->getName());
     }
 
     public function testSetWindDegNormalizesExactly360ToZero(): void

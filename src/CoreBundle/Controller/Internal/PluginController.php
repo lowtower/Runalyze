@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Runalyze\Bundle\CoreBundle\Controller\Internal;
 
 use Runalyze\Bundle\CoreBundle\Controller\AbstractPluginsAwareController;
@@ -15,9 +17,12 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[Route(path: '/_internal/plugin')]
+#[IsGranted('ROLE_USER')]
 class PluginController extends AbstractPluginsAwareController
 {
     public function __construct(
@@ -50,9 +55,10 @@ class PluginController extends AbstractPluginsAwareController
      * @throws AccessDeniedException
      */
     #[Route(path: '/toggle/{id}', name: 'internal-plugin-toggle', methods: ['POST'])]
-    public function togglePanelAction(int $id, Request $request): JsonResponse
+    public function togglePanelAction(int $id, Request $request, #[CurrentUser] Account $account): JsonResponse
     {
-        $plugin = $this->getPluginOwnedByAccountOrFail($id, $this->getAccountForPanelWrite($request));
+        $this->checkPanelWriteToken($request);
+        $plugin = $this->getPluginOwnedByAccountOrFail($id, $account);
 
         $this->pluginRepository
             ->toggleHidden($plugin);
@@ -64,9 +70,10 @@ class PluginController extends AbstractPluginsAwareController
      * @throws AccessDeniedException
      */
     #[Route(path: '/move/{id}/up', name: 'internal-plugin-move-up', methods: ['POST'])]
-    public function movePanelUpAction(int $id, Request $request): JsonResponse
+    public function movePanelUpAction(int $id, Request $request, #[CurrentUser] Account $account): JsonResponse
     {
-        $plugin = $this->getPluginOwnedByAccountOrFail($id, $this->getAccountForPanelWrite($request));
+        $this->checkPanelWriteToken($request);
+        $plugin = $this->getPluginOwnedByAccountOrFail($id, $account);
 
         $this->pluginRepository
             ->movePanelUp($plugin);
@@ -78,9 +85,10 @@ class PluginController extends AbstractPluginsAwareController
      * @throws AccessDeniedException
      */
     #[Route(path: '/move/{id}/down', name: 'internal-plugin-move-down', methods: ['POST'])]
-    public function movePanelDownAction(int $id, Request $request): JsonResponse
+    public function movePanelDownAction(int $id, Request $request, #[CurrentUser] Account $account): JsonResponse
     {
-        $plugin = $this->getPluginOwnedByAccountOrFail($id, $this->getAccountForPanelWrite($request));
+        $this->checkPanelWriteToken($request);
+        $plugin = $this->getPluginOwnedByAccountOrFail($id, $account);
 
         $this->pluginRepository
             ->movePanelDown($plugin);
@@ -91,20 +99,11 @@ class PluginController extends AbstractPluginsAwareController
     /**
      * @throws AccessDeniedException
      */
-    private function getAccountForPanelWrite(Request $request): Account
+    private function checkPanelWriteToken(Request $request): void
     {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-        $account = $this->getUser();
-
-        if (! $account instanceof Account) {
-            throw $this->createAccessDeniedException();
-        }
-
         if (! $this->isCsrfTokenValid('panel-write', $request->request->getString('_token'))) {
             throw $this->createAccessDeniedException('Invalid CSRF token.');
         }
-
-        return $account;
     }
 
     /**
@@ -112,10 +111,8 @@ class PluginController extends AbstractPluginsAwareController
      * @throws \Throwable if a registered plugin throws while building the panels' content
      */
     #[Route(path: '/all-panels', name: 'internal-plugin-all-panels', methods: ['GET'])]
-    public function contentPanelsAction(Request $request, ?Account $account = null): Response
+    public function contentPanelsAction(Request $request, #[CurrentUser] Account $account): Response
     {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-
         return $this->getResponseForAllEnabledPanels($request, $account);
     }
 }

@@ -2,7 +2,7 @@
 
 {% block form %}
 
-    {{ form_start(form, {'attr': {'novalidate': 'novalidate'}}) }}
+    {{ form_errors(form) }}
     {{ form_row(form.username) }}
 
     <p class="info">
@@ -12,5 +12,4 @@
     <div class="c">
         <input type="submit" value="{% trans %}Send link{% endtrans %}" name="submit">
     </div>
-    {{ form_end(form) }}
 {% endblock %}

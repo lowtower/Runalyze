@@ -118,7 +118,7 @@ final class PrivacyControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertTrue($reloadedAthletePageActiveField->hasValue());
         $this->assertTrue($reloadedShowPrivateInListField->hasValue());
         $this->assertFalse($reloadedShowStatisticsInListField->hasValue());
-        $this->assertSame('race', $secondForm->get($mapPrivacyField)->getValue());
+        $this->assertSame('race', $this->getChoiceField($secondForm, $mapPrivacyField)->getValue());
     }
 
     public function testSubmittingAnInvalidMapPrivacyValueDoesNotPersistItAndDoesNotCrash(): void
@@ -147,8 +147,7 @@ final class PrivacyControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertSame(
             'never',
-            $verificationForm->get($mapPrivacyField)
-                ->getValue(),
+            $this->getChoiceField($verificationForm, $mapPrivacyField)->getValue(),
             'An invalid MapPrivacy value must not overwrite the previously persisted valid value.'
         );
     }

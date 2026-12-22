@@ -38,7 +38,7 @@ class ActivityView extends \Runalyze\Configuration\Category implements ActivityP
         return 'activity-view';
     }
 
-    protected function createHandles()
+    protected function createHandles(): void
     {
         $this->createMapOptions();
         $this->createPlotOptions();
@@ -52,7 +52,7 @@ class ActivityView extends \Runalyze\Configuration\Category implements ActivityP
      * - GMAP_PATH_BREAK
      * - TRAINING_LEAFLET_LAYER
      */
-    protected function createMapOptions()
+    protected function createMapOptions(): void
     {
         $this->createHandle('GMAP_PATH_PRECISION', new ActivityRoutePrecision($this->translator));
         $this->createHandle('GMAP_PATH_BREAK', new ActivityRouteBreak($this->translator));
@@ -109,7 +109,7 @@ class ActivityView extends \Runalyze\Configuration\Category implements ActivityP
      * - TRAINING_PLOT_MODE
      * - TRAINING_PLOT_PRECISION
      */
-    protected function createPlotOptions()
+    protected function createPlotOptions(): void
     {
         $this->createHandle('TRAINING_PLOT_SMOOTH', new Boolean(false));
         $this->createHandle('TRAINING_PLOT_XAXIS_TIME', new Boolean(false));
@@ -271,7 +271,7 @@ class ActivityView extends \Runalyze\Configuration\Category implements ActivityP
     }
 
     /**
-     * @return array<int, string>
+     * @return array<int|string, string>
      */
     public function decimalsOptions(): array
     {

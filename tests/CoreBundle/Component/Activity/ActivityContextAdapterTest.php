@@ -13,8 +13,8 @@ use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Import\WeatherForecast;
-use Runalyze\Service\RouteNameEvaluation\RouteNameEval;
-use Runalyze\Service\RouteNameEvaluation\RouteNameEvalResult;
+use Runalyze\Bundle\CoreBundle\Services\RouteNameEvaluation\RouteNameEval;
+use Runalyze\Bundle\CoreBundle\Services\RouteNameEvaluation\RouteNameEvalResult;
 use Runalyze\Service\WeatherForecast\Location;
 
 #[\PHPUnit\Framework\Attributes\Group('default')]
@@ -287,5 +287,23 @@ final class ActivityContextAdapterTest extends TestCase
         $adapter->isPossibleDuplicate();
 
         $this->assertSame(42, $activity->getActivityId());
+    }
+
+    public function testWeatherLookupUsesTheDefaultLocationWhenTheRouteHasNoValidPosition(): void
+    {
+        $route = new Route();
+        $route->setGeohashes(['7zzzzzzzzzzz', '7zzzzzzzzzzz']);
+        $activity = new Training();
+        $activity->setSport(new Sport()->setOutside(true));
+        $activity->setTime(1700000000);
+        $activity->setElapsedTime(1800);
+
+        $weatherForecast = $this->createMock(WeatherForecast::class);
+        $weatherForecast->expects($this->once())
+            ->method('loadForecast')
+            ->with(self::callback(static fn (Location $location): bool => $location->getLocationName() === 'Wolfsburg' && ! $location->hasPosition()));
+
+        $this->createAdapter(new ActivityContext($activity, null, null, $route), $weatherForecast)
+            ->guessWeatherConditions('Wolfsburg', new Account(1_700_000_000));
     }
 }

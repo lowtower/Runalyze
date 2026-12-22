@@ -6,7 +6,10 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Controller\ExternalRestApi;
 
 use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
+use Runalyze\Bundle\CoreBundle\Entity\Training;
+use Runalyze\Bundle\CoreBundle\Services\Recalculation\RecalculationManager;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
+use Runalyze\Bundle\CoreBundle\Tests\Environment\QuietShellVerbosityTrait;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
@@ -17,6 +20,8 @@ use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 #[\PHPUnit\Framework\Attributes\Group('import')]
 final class ImportActivityControllerTest extends AbstractFixturesAwareWebTestCase
 {
+    use QuietShellVerbosityTrait;
+
     private const string FIXTURE_FIT_FILE = 'fit/FR265-with-self-evaluation.fit';
 
     private const string IMPORT_URL = '/api/import/activity';
@@ -29,8 +34,6 @@ final class ImportActivityControllerTest extends AbstractFixturesAwareWebTestCas
      * @var string[]
      */
     private array $temporaryUploadCopies = [];
-
-    private string|false $previousShellVerbosity = false;
 
     protected function setUp(): void
     {
@@ -45,11 +48,6 @@ final class ImportActivityControllerTest extends AbstractFixturesAwareWebTestCas
 
         foreach ($this->temporaryUploadCopies as $path) {
             $filesystem->remove($path);
-        }
-
-        if ($this->previousShellVerbosity !== false) {
-            putenv('SHELL_VERBOSITY=' . $this->previousShellVerbosity);
-            $this->previousShellVerbosity = false;
         }
 
         parent::tearDown();
@@ -74,9 +72,9 @@ final class ImportActivityControllerTest extends AbstractFixturesAwareWebTestCas
             ->getRepository(Account::class)->find($registeredAccount->getId());
     }
 
-    private function makeUploadedFitFile(?string $clientFileName = null): UploadedFile
+    private function makeUploadedFitFile(?string $clientFileName = null, string $fixture = self::FIXTURE_FIT_FILE): UploadedFile
     {
-        $fixtureFitFile = __DIR__ . '/../../../testfiles/' . self::FIXTURE_FIT_FILE;
+        $fixtureFitFile = __DIR__ . '/../../../testfiles/' . $fixture;
 
         $temporaryPath = rtrim(sys_get_temp_dir(), DIRECTORY_SEPARATOR)
             . DIRECTORY_SEPARATOR . 'import_test_' . uniqid('', true) . '.fit';
@@ -94,14 +92,8 @@ final class ImportActivityControllerTest extends AbstractFixturesAwareWebTestCas
         );
     }
 
-    private function poisonShellVerbosityAsQuiet(): void
-    {
-        $this->previousShellVerbosity = getenv('SHELL_VERBOSITY');
-        putenv('SHELL_VERBOSITY=-1');
-    }
-
     /**
-     * @param UploadedFile[] $files
+     * @param array<string, UploadedFile|array<string, UploadedFile>> $files
      * @param string|null $password null sends no credentials at all
      */
     private function requestImport(array $files = [], ?string $password = self::PASSWORD): void
@@ -180,7 +172,7 @@ final class ImportActivityControllerTest extends AbstractFixturesAwareWebTestCas
 
     public function testPostImportActivityReturns202WhenTheSameFileIsImportedTwice(): void
     {
-        $sharedClientFileName = 'shared-within-this-test-' . uniqid('', true) . '.fit';
+        $sharedClientFileName = 'successfully imported.fit';
 
         $this->requestImport([
             'file1' => $this->makeUploadedFitFile($sharedClientFileName),
@@ -195,6 +187,61 @@ final class ImportActivityControllerTest extends AbstractFixturesAwareWebTestCas
         $this->assertStatusCode(202, $this->Client);
         $this->assertStringContainsString('is a duplicate', (string) $this->Client->getResponse()->getContent());
         $this->assertStringContainsString('NOT imported successfully', (string) $this->Client->getResponse()->getContent());
+    }
+
+    public function testMultipleSessionsCountOnceWithoutExposingConsoleOrDirectoryDetails(): void
+    {
+        $this->requestImport([
+            'file' => $this->makeUploadedFitFile('sessions.fit', 'fit/Multisession.fit'),
+        ]);
+
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertSame('sessions.fit ... successfully imported' . PHP_EOL, $this->Client->getResponse()->getContent());
+    }
+
+    public function testPersistedImportAndBatchedRecalculation(): void
+    {
+        $file = $this->makeUploadedFitFile('sessions.fit', 'fit/Multisession.fit');
+        $start = hrtime(true);
+        $this->requestImport([
+            'file' => $file,
+        ]);
+        $importTime = hrtime(true) - $start;
+        $this->assertStatusCode(200, $this->Client);
+        $repository = $this->getEntityManager()->getRepository(Training::class);
+        $this->assertSame(2, $repository->count([
+            'account' => $this->Account,
+        ]));
+
+        $manager = self::getContainer()->get(RecalculationManager::class);
+        $this->assertInstanceOf(RecalculationManager::class, $manager);
+        $start = hrtime(true);
+        for ($i = 0; $i < 10; ++$i) {
+            $manager->scheduleStartTimeCalculation($this->Account);
+            $manager->scheduleEffectiveVO2maxShapeCalculation($this->Account);
+        }
+        $this->assertSame(3, $manager->getNumberOfScheduledTasksFor($this->Account));
+        $manager->runScheduledTasks();
+        $recalculationTime = hrtime(true) - $start;
+        $this->assertSame(0, $manager->getNumberOfScheduledTasksFor($this->Account));
+
+        if (getenv('RUNALYZE_MEASURE') === '1') {
+            fprintf(STDERR, "Runalyze measurement persisted-import sessions=2 elapsed_ms=%.3f\n", $importTime / 1e6);
+            fprintf(STDERR, "Runalyze measurement recalculation scheduled=30 executed=3 elapsed_ms=%.3f\n", $recalculationTime / 1e6);
+        }
+    }
+
+    public function testMixedUploadCountsTheDuplicateOnceRegardlessOfItsName(): void
+    {
+        $this->requestImport([
+            'first' => $this->makeUploadedFitFile('a.fit'),
+            'second' => $this->makeUploadedFitFile('successfully imported.fit'),
+        ]);
+
+        $this->assertStatusCode(202, $this->Client);
+        $content = (string) $this->Client->getResponse()->getContent();
+        $this->assertStringContainsString('successfully imported.fit ... is a duplicate', $content);
+        $this->assertStringContainsString('WARNING: 1 of 2 files', $content);
     }
 
     public function testPostImportActivityReturns500ForTwoFilesWithTheSameClientFileName(): void
@@ -249,6 +296,19 @@ final class ImportActivityControllerTest extends AbstractFixturesAwareWebTestCas
         $this->requestImportOfTwoFilesWithTheSameName();
 
         $this->assertStatusCode(500, $this->Client);
+        $this->assertSame([], $this->findTemporaryUploadDirectoriesOfAccount());
+    }
+
+    public function testPostImportActivityRejectsNestedUploads(): void
+    {
+        $this->requestImport([
+            'files' => [
+                'activity' => $this->makeUploadedFitFile(),
+            ],
+        ]);
+
+        $this->assertStatusCode(400, $this->Client);
+        $this->assertStringContainsString('Invalid uploaded file', (string) $this->Client->getResponse()->getContent());
         $this->assertSame([], $this->findTemporaryUploadDirectoriesOfAccount());
     }
 

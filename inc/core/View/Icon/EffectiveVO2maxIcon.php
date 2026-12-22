@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Runalyze\View\Icon;
 
 class EffectiveVO2maxIcon extends \Runalyze\View\Icon
@@ -16,23 +18,13 @@ class EffectiveVO2maxIcon extends \Runalyze\View\Icon
 
     public const string DIRECTION_DOWN = 'fa-arrow-down';
 
-    /**
-     * @var bool
-     */
-    protected $IsTransparent = false;
+    protected bool $IsTransparent = false;
 
-    /**
-     * @var string
-     */
-    protected $Direction = '';
+    protected string $Direction = '';
 
-    /**
-     * @param float $value
-     * @param float $currentShape
-     */
     public function __construct(
-        $value = null,
-        $currentShape = null
+        ?float $value = null,
+        float $currentShape = 0.0
     ) {
         parent::__construct(self::BASE_CLASS);
 
@@ -42,22 +34,13 @@ class EffectiveVO2maxIcon extends \Runalyze\View\Icon
         }
     }
 
-    /**
-     * @param float $value
-     */
-    protected function setTooltipFor($value)
+    protected function setTooltipFor(float $value): void
     {
         $this->setTooltip('VO<sub>2</sub>max: ' . number_format($value, 2));
     }
 
-    /**
-     * @param float $value
-     * @param float $currentShape
-     */
-    protected function setDirectionBasedOn($value, $currentShape)
+    protected function setDirectionBasedOn(float $value, float $currentShape): void
     {
-        $currentShape ??= 0.0;
-
         $diff = $value - $currentShape;
 
         if ($diff > 3.0) {

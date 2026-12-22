@@ -6,6 +6,7 @@ use Runalyze\Activity\Duration;
 use Runalyze\Import\Exception\UnsupportedFileException;
 use Runalyze\Parser\Activity\Common\AbstractSingleParser;
 use Runalyze\Parser\Activity\Common\Data\Round\Round;
+use Runalyze\Parser\Common\NumericStringConverter;
 use SimpleXMLElement;
 
 class XmlPolarExercise extends AbstractSingleParser
@@ -21,7 +22,7 @@ class XmlPolarExercise extends AbstractSingleParser
         $this->Xml = $exercise;
     }
 
-    protected function checkThatActivityXmlIsValid(SimpleXMLElement $exercise)
+    protected function checkThatActivityXmlIsValid(SimpleXMLElement $exercise): void
     {
         if (empty($exercise->result)) {
             throw new UnsupportedFileException('Given XML object is not from Polar. &lt;result&gt;-tag could not be located.');
@@ -36,12 +37,12 @@ class XmlPolarExercise extends AbstractSingleParser
         $this->parseSamples();
     }
 
-    protected function parseGeneralValues()
+    protected function parseGeneralValues(): void
     {
         $this->Container->Metadata->setTimestampAndTimezoneOffsetWithUtcFixFrom((string) $this->Xml->time);
     }
 
-    protected function parseOptionalValues()
+    protected function parseOptionalValues(): void
     {
         if (isset($this->Xml->result->distance)) {
             $this->Container->ActivityData->Distance = (float) $this->Xml->result->distance / 1000;
@@ -69,7 +70,7 @@ class XmlPolarExercise extends AbstractSingleParser
         }
     }
 
-    protected function parseLaps()
+    protected function parseLaps(): void
     {
         if (isset($this->Xml->result->laps)) {
             foreach ($this->Xml->result->laps->lap as $lap) {
@@ -87,7 +88,7 @@ class XmlPolarExercise extends AbstractSingleParser
         }
     }
 
-    protected function parseSamples()
+    protected function parseSamples(): void
     {
         $num = 0;
         $interval = (int) $this->Xml->result->{'recording-rate'};
@@ -104,11 +105,11 @@ class XmlPolarExercise extends AbstractSingleParser
 
                 switch ((string) $sample->type) {
                     case 'HEARTRATE':
-                        $this->Container->ContinuousData->HeartRate = $data;
+                        $this->Container->ContinuousData->HeartRate = NumericStringConverter::toNumbers($data);
                         break;
 
                     case 'ALTITUDE':
-                        $this->Container->ContinuousData->Altitude = $data;
+                        $this->Container->ContinuousData->Altitude = NumericStringConverter::toNumbers($data);
                         break;
 
                     case 'DISTANCE':
@@ -116,7 +117,7 @@ class XmlPolarExercise extends AbstractSingleParser
                         break;
 
                     case 'RUN_CADENCE':
-                        $this->Container->ContinuousData->Cadence = $data;
+                        $this->Container->ContinuousData->Cadence = NumericStringConverter::toNumbers($data);
                         break;
                 }
             }

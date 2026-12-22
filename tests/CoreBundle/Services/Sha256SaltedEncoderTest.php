@@ -101,6 +101,12 @@ final class Sha256SaltedEncoderTest extends TestCase
         $this->assertTrue($this->Encoder->verify(self::SHA256_OF_ABC, 'abc'));
     }
 
+    public function testValidLegacyPasswordHashStillRequiresRehash(): void
+    {
+        $this->assertTrue($this->Encoder->verify(self::SHA256_OF_PASSWORD_AND_SALT, 'password', 'salt'));
+        $this->assertTrue($this->Encoder->needsRehash(self::SHA256_OF_PASSWORD_AND_SALT));
+    }
+
     public function testLegacyEncoderPasswordOfAccountIsItsSalt(): void
     {
         $account = new Account(1_700_000_000);

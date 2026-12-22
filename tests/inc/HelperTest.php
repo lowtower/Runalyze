@@ -126,6 +126,12 @@ final class HelperTest extends \PHPUnit\Framework\TestCase
         $this->assertSame('<span rel="tooltip" title="abcdef">ab...</span>', Helper::Cut('abcdef', 5));
     }
 
+    public function testCutEscapesTheText(): void
+    {
+        $this->assertSame('&lt;b&gt;', Helper::Cut('<b>'));
+        $this->assertSame('<span rel="tooltip" title="&lt;b&gt;bold">&lt;b...</span>', Helper::Cut('<b>bold', 5));
+    }
+
     public function testArrayTrimTrimsAllStringValues(): void
     {
         $result = Helper::arrayTrim([' foo ', 'bar  ', '  baz']);

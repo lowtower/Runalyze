@@ -8,9 +8,9 @@ use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DataBrowserMode
 use Runalyze\Configuration\Category\DataBrowser as LegacyDataBrowser;
 
 /**
- * @extends AbstractCategory<LegacyDataBrowser>
+ * @extends AbstractFormCategory<LegacyDataBrowser>
  */
-class DataBrowser extends AbstractCategory
+class DataBrowser extends AbstractFormCategory
 {
     /**
      * @return array<string, string>

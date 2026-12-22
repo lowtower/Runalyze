@@ -24,7 +24,7 @@ final class UploadControllerTest extends AbstractFixturesAwareWebTestCase
 
     private function getPathToImportedFiles(): string
     {
-        return self::getContainer()->getParameter('app.data_directory') . '/import/';
+        return self::getContainer()->getParameter('app.data_directory') . '/import/accounts/' . $this->Account->getId() . '/';
     }
 
     private function createTempFileWithContent(string $content): string
@@ -33,6 +33,28 @@ final class UploadControllerTest extends AbstractFixturesAwareWebTestCase
         file_put_contents($path, $content);
 
         return $path;
+    }
+
+    public function testUploadActionRejectsNestedFiles(): void
+    {
+        $this->loginClient($this->Client, $this->Account, 'default');
+        $sourcePath = $this->createTempFileWithContent('data');
+
+        try {
+            $this->Client->request('POST', '/_internal/upload', [], [
+                'qqfile' => [
+                    new UploadedFile($sourcePath, 'nested.gpx', null, null, true),
+                ],
+            ]);
+
+            $this->isSuccessful($this->Client->getResponse());
+            $this->assertSame([
+                'error' => 'No file given.',
+            ], json_decode((string) $this->Client->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR));
+            $this->assertFileExists($sourcePath);
+        } finally {
+            new Filesystem()->remove($sourcePath);
+        }
     }
 
     public function testUploadActionRequiresAuthentication(): void
@@ -52,8 +74,26 @@ final class UploadControllerTest extends AbstractFixturesAwareWebTestCase
             [
                 'error' => 'No file given.',
             ],
-            json_decode($this->Client->getResponse()->getContent(), true)
+            json_decode((string) $this->Client->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR)
         );
+    }
+
+    public function testPartialUploadDoesNotExposeFilesystemDetails(): void
+    {
+        $this->loginClient($this->Client, $this->Account, 'default');
+        $path = $this->createTempFileWithContent('partial');
+
+        try {
+            $this->Client->request('POST', '/_internal/upload', [], [
+                'qqfile' => new UploadedFile($path, 'partial.fit', null, UPLOAD_ERR_PARTIAL, true),
+            ]);
+
+            $this->assertStatusCode(200, $this->Client);
+            $this->assertJsonStringEqualsJsonString('{"error":"Moving file did not work."}', (string) $this->Client->getResponse()->getContent());
+            $this->assertFileExists($path);
+        } finally {
+            new Filesystem()->remove($path);
+        }
     }
 
     public function testUploadActionMovesUploadedFileAndReturnsSuccess(): void
@@ -74,7 +114,7 @@ final class UploadControllerTest extends AbstractFixturesAwareWebTestCase
                 [
                     'success' => true,
                 ],
-                json_decode($this->Client->getResponse()->getContent(), true)
+                json_decode((string) $this->Client->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR)
             );
             $this->assertFileExists($targetPath);
             $this->assertSame('fake activity data', file_get_contents($targetPath));
@@ -83,6 +123,46 @@ final class UploadControllerTest extends AbstractFixturesAwareWebTestCase
             if (file_exists($sourcePath)) {
                 unlink($sourcePath);
             }
+        }
+    }
+
+    public function testFailedPublicationRemovesThePrivateStagingFile(): void
+    {
+        $this->loginClient($this->Client, $this->Account, 'default');
+        $directory = $this->getPathToImportedFiles();
+        $source = $this->createTempFileWithContent('data');
+
+        try {
+            $this->Client->request('POST', '/_internal/upload', [], [
+                'qqfile' => new UploadedFile($source, str_repeat('a', 300) . '.fit', null, null, true),
+            ]);
+
+            $this->assertJsonStringEqualsJsonString('{"error":"Moving file did not work."}', (string) $this->Client->getResponse()->getContent());
+            $this->assertSame([], glob($directory . '.upload-*'));
+        } finally {
+            new Filesystem()->remove($source);
+        }
+    }
+
+    public function testCollidingNormalizedNamesPreserveThePendingUpload(): void
+    {
+        $this->loginClient($this->Client, $this->Account, 'default');
+        $directory = $this->getPathToImportedFiles();
+        $target = $directory . 'a_-_b.fit';
+        $filesystem = new Filesystem();
+        $filesystem->dumpFile($target, 'first');
+        $source = $this->createTempFileWithContent('second');
+
+        try {
+            $this->Client->request('POST', '/_internal/upload', [], [
+                'qqfile' => new UploadedFile($source, 'a;b.fit', null, null, true),
+            ]);
+
+            $this->assertJsonStringEqualsJsonString('{"error":"An upload with this name is already pending."}', (string) $this->Client->getResponse()->getContent());
+            $this->assertSame('first', file_get_contents($target));
+            $this->assertSame([], glob($directory . '.upload-*'));
+        } finally {
+            $filesystem->remove([$target, $source]);
         }
     }
 
@@ -155,167 +235,12 @@ final class UploadControllerTest extends AbstractFixturesAwareWebTestCase
                 [
                     'error' => 'The given file name is not valid UTF-8 and could not be normalized.',
                 ],
-                json_decode($this->Client->getResponse()->getContent(), true)
+                json_decode((string) $this->Client->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR)
             );
         } finally {
             if (file_exists($sourcePath)) {
                 unlink($sourcePath);
             }
         }
-    }
-
-    public function testAjaxSaveTcxActionRequiresAuthentication(): void
-    {
-        $this->Client->request('POST', '/_internal/upload/tcx');
-
-        $this->isSuccessful($this->Client->getResponse(), false);
-    }
-
-    public function testAjaxSaveTcxActionReturnsErrorWhenActivityIdIsMissing(): void
-    {
-        $this->loginClient($this->Client, $this->Account, 'default');
-        $this->Client->request('POST', '/_internal/upload/tcx', [
-            'data' => '<tcx></tcx>',
-        ]);
-
-        $this->isSuccessful($this->Client->getResponse());
-        $this->assertSame(
-            [
-                'error' => 'No data given.',
-            ],
-            json_decode($this->Client->getResponse()->getContent(), true)
-        );
-    }
-
-    public function testAjaxSaveTcxActionReturnsErrorWhenDataIsMissing(): void
-    {
-        $this->loginClient($this->Client, $this->Account, 'default');
-        $this->Client->request('POST', '/_internal/upload/tcx', [
-            'activityId' => 'some-activity-id',
-        ]);
-
-        $this->isSuccessful($this->Client->getResponse());
-        $this->assertSame(
-            [
-                'error' => 'No data given.',
-            ],
-            json_decode($this->Client->getResponse()->getContent(), true)
-        );
-    }
-
-    public function testAjaxSaveTcxActionAppendsDataAndReturnsSuccess(): void
-    {
-        $this->loginClient($this->Client, $this->Account, 'default');
-
-        $activityId = 'test-activity-' . uniqid('', true);
-        $targetPath = $this->getPathToImportedFiles() . $activityId . '.tcx';
-
-        try {
-            $this->Client->request('POST', '/_internal/upload/tcx', [
-                'activityId' => $activityId,
-                'data' => '<tcx>first-chunk</tcx>',
-            ]);
-
-            $this->isSuccessful($this->Client->getResponse());
-            $this->assertSame(
-                [
-                    'success' => true,
-                ],
-                json_decode($this->Client->getResponse()->getContent(), true)
-            );
-            $this->assertFileExists($targetPath);
-            $this->assertSame('<tcx>first-chunk</tcx>', file_get_contents($targetPath));
-        } finally {
-            new Filesystem()->remove($targetPath);
-        }
-    }
-
-    public function testAjaxSaveTcxActionAppendsToExistingFileInsteadOfOverwritingIt(): void
-    {
-        $this->loginClient($this->Client, $this->Account, 'default');
-
-        $activityId = 'test-activity-' . uniqid('', true);
-        $targetPath = $this->getPathToImportedFiles() . $activityId . '.tcx';
-
-        try {
-            $this->Client->request('POST', '/_internal/upload/tcx', [
-                'activityId' => $activityId,
-                'data' => 'first-',
-            ]);
-            $this->Client->request('POST', '/_internal/upload/tcx', [
-                'activityId' => $activityId,
-                'data' => 'second',
-            ]);
-
-            $this->assertSame('first-second', file_get_contents($targetPath));
-        } finally {
-            new Filesystem()->remove($targetPath);
-        }
-    }
-
-    public function testAjaxSaveTcxActionReturnsErrorForActivityIdThatIsNotValidUtf8(): void
-    {
-        if (! class_exists('Normalizer')) {
-            $this->markTestSkipped('ext-intl (Normalizer) is not installed.');
-        }
-
-        $this->loginClient($this->Client, $this->Account, 'default');
-
-        $this->Client->request('POST', '/_internal/upload/tcx', [
-            'activityId' => "\xB1\x31-invalid",
-            'data' => 'irrelevant',
-        ]);
-
-        $this->isSuccessful($this->Client->getResponse());
-        $this->assertSame(
-            [
-                'error' => 'The given file name is not valid UTF-8 and could not be normalized.',
-            ],
-            json_decode($this->Client->getResponse()->getContent(), true)
-        );
-    }
-
-    public function testAjaxSaveTcxActionRejectsActivityIdWithPathSeparator(): void
-    {
-        $this->loginClient($this->Client, $this->Account, 'default');
-
-        $activityId = '../escaped-activity-' . uniqid('', true);
-        $escapedPath = $this->getPathToImportedFiles() . $activityId . '.tcx';
-
-        try {
-            $this->Client->request('POST', '/_internal/upload/tcx', [
-                'activityId' => $activityId,
-                'data' => 'irrelevant',
-            ]);
-
-            $this->isSuccessful($this->Client->getResponse());
-            $this->assertSame(
-                [
-                    'error' => 'The given activity id is not valid.',
-                ],
-                json_decode($this->Client->getResponse()->getContent(), true)
-            );
-            $this->assertFileDoesNotExist($escapedPath);
-        } finally {
-            new Filesystem()->remove($escapedPath);
-        }
-    }
-
-    public function testAjaxSaveTcxActionRejectsActivityIdWithBackslash(): void
-    {
-        $this->loginClient($this->Client, $this->Account, 'default');
-
-        $this->Client->request('POST', '/_internal/upload/tcx', [
-            'activityId' => '..\\escaped-activity',
-            'data' => 'irrelevant',
-        ]);
-
-        $this->isSuccessful($this->Client->getResponse());
-        $this->assertSame(
-            [
-                'error' => 'The given activity id is not valid.',
-            ],
-            json_decode($this->Client->getResponse()->getContent(), true)
-        );
     }
 }

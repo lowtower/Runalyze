@@ -45,12 +45,12 @@ class LapWindow
     protected float $demandedSecondsPerKilometer = 0.0;
 
     /**
-     * @var list<int|float|string>
+     * @var array<int, int|float|string>
      */
     protected array $ManualDistances = [];
 
     /**
-     * @var list<float>
+     * @var array<int, int|float>
      */
     protected array $ManualTimes = [];
 
@@ -117,7 +117,10 @@ class LapWindow
             $this->ManualDistances = Calculator::getDistancesFromString($this->options->manualDistances);
 
             if ($this->distanceUnit()->isImperial()) {
-                $this->ManualDistances = array_map($this->distanceToKm(...), $this->ManualDistances);
+                $this->ManualDistances = array_map(
+                    fn (float|int|string $distance): float => $this->distanceToKm((float) $distance),
+                    $this->ManualDistances
+                );
             }
         }
 
@@ -294,46 +297,6 @@ class LapWindow
             'handmade_laps_differ' => $hasHandmadeSplits && $this->handmadeLapsDiffer(),
             'table_html' => $this->createTable()->html(),
         ];
-    }
-
-    public function display(): void
-    {
-        echo '<div class="panel-heading">';
-        echo '<h1>' . htmlspecialchars($this->Context->titleWithComment(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</h1>';
-        echo '</div>';
-
-        // #TSC allow scrollbar if width is to small
-        echo '<div class="panel-content" style="overflow-x: auto;">';
-        $this->displayForm();
-        $this->displayTable();
-        echo '</div>';
-    }
-
-    /**
-     * Display formular
-     */
-    protected function displayForm(): void
-    {
-        $hasHandmadeSplits = ! $this->Context->activity()->splits()->isEmpty();
-        $Form = new LapWindowForm($this->options, $hasHandmadeSplits, $this->translator, $this->distanceUnit());
-
-        if ($hasHandmadeSplits) {
-            if ($this->handmadeLapsDiffer()) {
-                $Form->activateHandmadeDifference();
-            }
-
-            $Form->activateHandmadeInfo();
-        }
-
-        $Form->display($this->formAction, $this->Context->activity()->id());
-    }
-
-    /**
-     * Display rounds
-     */
-    protected function displayTable(): void
-    {
-        $this->createTable()->display();
     }
 
     private function createTable(): LapWindowTable

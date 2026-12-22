@@ -22,6 +22,9 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 class Entity extends Model\EntityWithID
 {
+    /**
+     * @param array<string, mixed> $data
+     */
     public function __construct(
         array $data,
         private readonly TranslatorInterface $translator,
@@ -446,11 +449,7 @@ class Entity extends Model\EntityWithID
 
     protected ?\Runalyze\Model\Activity\Splits\Entity $Splits = null;
 
-    protected array $SplitsAdditional;
-
     protected ?Partner $Partner = null;
-
-    protected array $PaceGoal;
 
     public function __clone()
     {
@@ -554,6 +553,9 @@ class Entity extends Model\EntityWithID
         ];
     }
 
+    /**
+     * @return array<int, string>
+     */
     public function properties(): array
     {
         return self::allDatabaseProperties();
@@ -593,7 +595,7 @@ class Entity extends Model\EntityWithID
         $this->synchronizeObjects();
     }
 
-    protected function ensureAllNullOrNumericValues()
+    protected function ensureAllNullOrNumericValues(): void
     {
         $this->ensureNullIfEmpty([
             self::TYPEID,
@@ -660,7 +662,7 @@ class Entity extends Model\EntityWithID
     /**
      * Ensure that numeric fields get numeric values
      */
-    protected function ensureAllNumericValues()
+    protected function ensureAllNumericValues(): void
     {
         $this->ensureNumericValue([
             self::SPORTID,
@@ -672,7 +674,7 @@ class Entity extends Model\EntityWithID
         ]);
     }
 
-    protected function synchronizeObjects()
+    protected function synchronizeObjects(): void
     {
         $this->Data[self::TEMPERATURE] = $this->weather()->temperature()->value();
         $this->Data[self::WINDSPEED] = $this->weather()->windSpeed()->value();
@@ -875,7 +877,7 @@ class Entity extends Model\EntityWithID
 
     /**
      * Average lower bounds of the hr zones
-     * @return null|array [bpm]
+     * @return array<int, float|int|numeric-string|null>|null [bpm]
      */
     public function hrZoneBounds(): ?array
     {
@@ -1057,7 +1059,7 @@ class Entity extends Model\EntityWithID
 
     /**
      * Average seconds in the HR zones of hrZoneBounds()
-     * @return null|array [bpm]
+     * @return array<int, float|int|null>|null [bpm]
      */
     public function fitSecondsInHrZones(): ?array
     {
@@ -1324,13 +1326,9 @@ class Entity extends Model\EntityWithID
         return $this->Data[self::IS_NIGHT] !== null;
     }
 
-    public function splits(): ?\Runalyze\Model\Activity\Splits\Entity
+    public function splits(): Splits\Entity
     {
-        if (! $this->Splits instanceof \Runalyze\Model\Activity\Splits\Entity) {
-            $this->Splits = new Splits\Entity($this->Data[self::SPLITS]);
-        }
-
-        return $this->Splits;
+        return $this->Splits ??= new Splits\Entity($this->Data[self::SPLITS]);
     }
 
     /**
@@ -1347,13 +1345,9 @@ class Entity extends Model\EntityWithID
         return $this->Data[self::TITLE];
     }
 
-    public function partner(): ?Partner
+    public function partner(): Partner
     {
-        if (! $this->Partner instanceof Partner) {
-            $this->Partner = new Partner($this->Data[self::PARTNER]);
-        }
-
-        return $this->Partner;
+        return $this->Partner ??= new Partner($this->Data[self::PARTNER]);
     }
 
     /**

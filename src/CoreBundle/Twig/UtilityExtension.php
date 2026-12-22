@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Runalyze\Bundle\CoreBundle\Twig;
 
 class UtilityExtension
@@ -27,13 +29,13 @@ class UtilityExtension
     private function formatDuration(float $seconds, string $format, int $decimals = 0): string
     {
         if (str_ends_with($format, 'u')) {
-            $time = \DateTime::createFromFormat('!U', (string) (int) floor($seconds), new \DateTimeZone('UTC'));
+            $time = new \DateTimeImmutable('@' . (int) floor($seconds));
             $fraction = str_pad((string) round(fmod($seconds, 1) * 10 ** $decimals), $decimals, '0', STR_PAD_LEFT);
 
             return $time->format(substr($format, 0, -1)) . $fraction;
         }
 
-        $time = \DateTime::createFromFormat('!U', (string) (int) round($seconds), new \DateTimeZone('UTC'));
+        $time = new \DateTimeImmutable('@' . (int) round($seconds));
 
         return $time->format($format);
     }

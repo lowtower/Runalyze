@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Controller\My\Tools;
 
+use DateTimeImmutable;
 use InvalidArgumentException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Runalyze\Bundle\CoreBundle\Component\Tool\DatabaseCleanup\EquipmentStatisticsUpdater;
 use Runalyze\Bundle\CoreBundle\Component\Tool\DatabaseCleanup\JobGeneral;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
@@ -42,6 +44,7 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
     {
         parent::setUp();
 
+        self::getContainer()->get('app.cache.generation')->clear();
         $this->Account = $this->getDefaultAccount();
     }
 
@@ -69,7 +72,7 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
     {
         $activity = new Training()
             ->setSport($sport)
-            ->setTime(mktime(12, 0, 0, 6, 15, $year))
+            ->setTime(new DateTimeImmutable($year . '-06-15 12:00')->getTimestamp())
             ->setS(3600.0)
             ->setDistance(10.0)
             ->setAccount($this->Account);
@@ -327,7 +330,7 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertJsonStringEqualsJsonString(
             json_encode([
                 'status' => 'There was a problem.',
-            ]),
+            ], JSON_THROW_ON_ERROR),
             (string) $client->getResponse()
                 ->getContent()
         );
@@ -363,7 +366,7 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
     public function testPeriodSelectorOffersYearsAndEntirePeriodForActivityHistory(string $route, string $selector): void
     {
         $year = (int) date('Y') - 2;
-        $activity = $this->getActivityForDefaultAccount(mktime(12, 0, 0, 6, 15, $year));
+        $activity = $this->getActivityForDefaultAccount(new DateTimeImmutable($year . '-06-15 12:00')->getTimestamp());
         $this->getEntityManager()->persist($activity);
         $this->getEntityManager()->flush();
         self::getContainer()->get(ConfigurationUpdater::class)->updateStartTime($this->Account, $activity->getTime());
@@ -435,7 +438,7 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertJsonStringEqualsJsonString(
             json_encode([
                 'status' => 'There was a problem.',
-            ]),
+            ], JSON_THROW_ON_ERROR),
             (string) $client->getResponse()
                 ->getContent()
         );
@@ -455,6 +458,18 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
         $client->request('GET', '/my/tools/poster');
 
         $this->assertStatusCode(200, $client);
+    }
+
+    public function testPosterFormPreselectsHeatmapAndPreviousYear(): void
+    {
+        $previousYear = (int) date('Y') - 1;
+        $this->insertActivityForSportAndYear($this->getDefaultAccountsRunningSport(), $previousYear);
+        $this->insertActivityForSportAndYear($this->getDefaultAccountsRunningSport(), $previousYear);
+
+        $crawler = $this->makeAuthenticatedClient()->request('GET', '/my/tools/poster');
+
+        $this->assertSame(['heatmap'], $crawler->filter('#poster_postertype option[selected]')->extract(['value']));
+        $this->assertSame((string) $previousYear, $crawler->filter('#poster_year option[selected]')->text());
     }
 
     public function testPosterActionQueuesGenerationForValidSubmissionWithEnoughActivities(): void
@@ -486,6 +501,58 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertInstanceOf(PosterGenerationMessage::class, $message);
         $this->assertSame($this->Account->getId(), $message->getAccountId());
         $this->assertSame($year, $message->getYear());
+        $this->assertSame($runningSport->getId(), $message->getSportId());
+        $this->assertSame('4000', $message->getSize());
+        $this->assertSame(['heatmap'], $message->getTypes());
+        $this->assertSame('Test', $message->getTitle());
+    }
+
+    public function testPosterRateLimitBlocksAdditionalJobsButAllowsReadingThePosterPage(): void
+    {
+        $runningSport = $this->getDefaultAccountsRunningSport();
+        $year = (int) date('Y') - 2;
+        $this->insertActivityForSportAndYear($runningSport, $year);
+        $this->insertActivityForSportAndYear($runningSport, $year);
+
+        $client = $this->makeAuthenticatedClient();
+        $crawler = $client->request('GET', '/my/tools/poster');
+        $token = $crawler->filter('input[name="poster[_token]"]')->attr('value');
+        $sportOptionValue = $this->findOptionValueByText($crawler->filter('#poster_sport option'), $runningSport->getName());
+        $yearOptionValue = $this->findOptionValueByText($crawler->filter('#poster_year option'), (string) $year);
+
+        $client->request('POST', '/my/tools/poster', $this->posterFormData($token, $yearOptionValue, 'invalid'));
+        $this->assertStatusCode(200, $client);
+        $this->assertCount(0, $this->getTransportFromClientKernel($client)->getSent());
+
+        foreach ([
+            'postertype' => [],
+            'size' => '',
+            'title' => 'Twelve chars',
+            'trackColor' => 'invalid',
+        ] as $field => $value) {
+            $data = $this->posterFormData($token, $yearOptionValue, $sportOptionValue);
+            $data['poster'][$field] = $value;
+            $client->request('POST', '/my/tools/poster', $data);
+            $this->assertStatusCode(200, $client);
+            $this->assertCount(0, $this->getTransportFromClientKernel($client)->getSent());
+        }
+
+        for ($attempt = 0; $attempt < 10; ++$attempt) {
+            $client->request('POST', '/my/tools/poster', $this->posterFormData($token, $yearOptionValue, $sportOptionValue));
+            $this->assertStatusCode(200, $client);
+            $this->assertCount(1, $this->getTransportFromClientKernel($client)->getSent());
+        }
+
+        $client->setServerParameter('REMOTE_ADDR', '198.51.100.51');
+        $client->request('GET', '/my/tools/poster');
+        $this->assertStatusCode(200, $client);
+        $client->request('POST', '/my/tools/poster', $this->posterFormData($token, $yearOptionValue, $sportOptionValue));
+        $this->assertStatusCode(429, $client);
+        $retryAfter = $client->getResponse()->headers->get('Retry-After');
+        $this->assertNotNull($retryAfter);
+        $this->assertStringEndsWith(' GMT', $retryAfter);
+        $this->assertGreaterThan(time(), strtotime($retryAfter));
+        $this->assertCount(0, $this->getTransportFromClientKernel($client)->getSent());
     }
 
     public function testPosterActionShowsFlashErrorWhenNotEnoughActivitiesForChosenSport(): void
@@ -1124,5 +1191,34 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStatusCode(200, $client);
         $this->assertCount(1, $result->filter('#cleanup-job-result .progress-bar[style="width: 100%;"]'));
         $this->assertStringNotContainsString('$("#cleanup-job-result")', (string) $client->getResponse()->getContent());
+    }
+
+    #[DataProvider('provideToolsWithRequiredSelection')]
+    public function testToolsReportAProblemWhenNoValueIsSelected(string $path, string $formName): void
+    {
+        $client = $this->makeAuthenticatedClient();
+        $page = $client->request('GET', $path);
+        $client->request('POST', $path, [
+            $formName => [
+                '_token' => $page->filter('input[name="' . $formName . '[_token]"]')->attr('value'),
+                'dateFrom' => '01.01.2024',
+                'dateTo' => '31.12.2024',
+                'sport' => [$this->findOptionValueByText($page->filter('#' . $formName . '_sport option'), 'Running')],
+            ],
+        ]);
+
+        $this->assertStatusCode(200, $client);
+        $this->assertSame([
+            'status' => 'There was a problem.',
+        ], $this->decodeJsonResponse($client));
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function provideToolsWithRequiredSelection(): iterable
+    {
+        yield 'anova' => ['/my/tools/anova', 'anova'];
+        yield 'trend analysis' => ['/my/tools/trend-analysis', 'trend_analysis'];
     }
 }

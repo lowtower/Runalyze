@@ -7,9 +7,9 @@ namespace Runalyze\Bundle\CoreBundle\Component\Configuration\Category;
 use Runalyze\Configuration\Category\Trimp as LegacyTrimp;
 
 /**
- * @extends AbstractCategory<LegacyTrimp>
+ * @extends AbstractFormCategory<LegacyTrimp>
  */
-class Trimp extends AbstractCategory
+class Trimp extends AbstractFormCategory
 {
     /**
      * @return array<string, string>

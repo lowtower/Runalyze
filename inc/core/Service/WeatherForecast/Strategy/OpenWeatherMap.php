@@ -2,11 +2,7 @@
 
 namespace Runalyze\Service\WeatherForecast\Strategy;
 
-use GuzzleHttp\Client;
-use GuzzleHttp\Exception\RequestException;
 use Monolog\Attribute\WithMonologChannel;
-use Psr\Log\LoggerAwareInterface;
-use Psr\Log\LoggerAwareTrait;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 use Runalyze\Parser\Activity\Common\Data\WeatherData;
@@ -15,6 +11,8 @@ use Runalyze\Profile\Weather\Source\WeatherSourceProfile;
 use Runalyze\Profile\Weather\WeatherConditionProfile;
 use Runalyze\Service\WeatherForecast\Exception\TooOldForCurrentConditionsException;
 use Runalyze\Service\WeatherForecast\Location;
+use Symfony\Contracts\HttpClient\Exception\ExceptionInterface;
+use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
  * Forecast-strategy for using openweathermap.org
@@ -24,10 +22,8 @@ use Runalyze\Service\WeatherForecast\Location;
  *
  * @see http://openweathermap.org/weather-conditions
  */
-class OpenWeatherMap implements StrategyInterface, LoggerAwareInterface, LastExceptionAwareInterface
+class OpenWeatherMap implements StrategyInterface, LastExceptionAwareInterface
 {
-    use LoggerAwareTrait;
-
     public const string URL = 'http://api.openweathermap.org/data/2.5/weather';
 
     public const string URL_HISTORICAL = 'http://api.openweathermap.org/data/2.5/history';
@@ -44,12 +40,11 @@ class OpenWeatherMap implements StrategyInterface, LoggerAwareInterface, LastExc
     public function __construct(
         protected string $ApiKey,
         protected ?string $Proxy,
-        protected Client $HttpClient,
+        protected HttpClientInterface $HttpClient,
         #[WithMonologChannel('external_services')]
-        ?LoggerInterface $logger = null,
+        private readonly LoggerInterface $logger = new NullLogger(),
         ?int $maxAgeInSeconds = null
     ) {
-        $this->logger = $logger ?: new NullLogger();
         $this->MaxAgeInSeconds = $maxAgeInSeconds ?? self::DEFAULT_MAX_AGE_IN_SECONDS;
     }
 
@@ -107,7 +102,7 @@ class OpenWeatherMap implements StrategyInterface, LoggerAwareInterface, LastExc
     /**
      * @param array<string, mixed> $main
      */
-    protected function setMainConditions(WeatherData $data, array $main)
+    protected function setMainConditions(WeatherData $data, array $main): void
     {
         if (isset($main['temp'])) {
             $data->Temperature = (int) round($main['temp'] - 273.15);
@@ -125,7 +120,7 @@ class OpenWeatherMap implements StrategyInterface, LoggerAwareInterface, LastExc
     /**
      * @param array<string, mixed> $wind
      */
-    protected function setWindConditions(WeatherData $data, array $wind)
+    protected function setWindConditions(WeatherData $data, array $wind): void
     {
         if (isset($wind['speed'])) {
             $data->WindSpeed = 3.6 * $wind['speed'];
@@ -148,17 +143,21 @@ class OpenWeatherMap implements StrategyInterface, LoggerAwareInterface, LastExc
         return WeatherConditionProfile::UNKNOWN;
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     protected function tryToLoadForecast(Location $location): array
     {
         if (! $location->isOlderThan($this->MaxAgeInSeconds)) {
             try {
-                $headers = [];
+                $options = [];
+
                 if (! empty($this->Proxy)) {
-                    $headers['proxy'] = $this->Proxy;
+                    $options['proxy'] = $this->Proxy;
                 }
 
-                $response = $this->HttpClient->get($this->getUrlFor($location), $headers);
-                $result = json_decode($response->getBody()->getContents(), true);
+                $response = $this->HttpClient->request('GET', $this->getUrlFor($location), $options);
+                $result = json_decode($response->getContent(), true);
 
                 if (is_array($result)) {
                     if (isset($result['list']) && ! empty($result['list'])) {
@@ -179,7 +178,7 @@ class OpenWeatherMap implements StrategyInterface, LoggerAwareInterface, LastExc
 
                     return $result;
                 }
-            } catch (RequestException $e) {
+            } catch (ExceptionInterface $e) {
                 $this->logger->warning('OpenWeatherMap API request failed.', [
                     'exception' => $e,
                 ]);
@@ -221,14 +220,14 @@ class OpenWeatherMap implements StrategyInterface, LoggerAwareInterface, LastExc
     /**
      * @param array<string, mixed> $result
      */
-    protected function updateLocationFromResult(Location $location, array $result)
+    protected function updateLocationFromResult(Location $location, array $result): void
     {
         if (isset($result['coord']) && isset($result['coord']['lat']) && isset($result['coord']['lon'])) {
             $location->setPosition($result['coord']['lat'], $result['coord']['lon']);
         }
 
         if (isset($result['dt']) && is_numeric($result['dt'])) {
-            $location->setDateTime(new \DateTime()->setTimestamp($result['dt']));
+            $location->setDateTime(new \DateTime()->setTimestamp((int) $result['dt']));
         }
     }
 }

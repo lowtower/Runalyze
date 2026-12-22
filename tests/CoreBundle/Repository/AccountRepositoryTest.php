@@ -117,7 +117,7 @@ final class AccountRepositoryTest extends AbstractRepositoryTestCase
 
         $this->persistAccounts(...$accountsToPersist);
 
-        $this->assertEquals($activeAccounts + 3, $this->AccountRepository->getAmountOfActivatedUsers(false));
+        $this->assertSame($activeAccounts + 3, $this->AccountRepository->getAmountOfActivatedUsers(false));
     }
 
     public function testDeletingNonActivatedUsers(): void

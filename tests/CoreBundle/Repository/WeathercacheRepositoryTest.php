@@ -80,6 +80,19 @@ final class WeathercacheRepositoryTest extends AbstractRepositoryTestCase
         $this->assertNull($this->Repository->getCachedWeatherDataFor($this->Location, 1800));
     }
 
+    public function testLocationWithoutPositionOrTimeHasNoCachedWeatherData(): void
+    {
+        $this->insertExampleWeatherData();
+
+        $withoutPosition = new Location();
+        $withoutPosition->setDateTime(new \DateTime()->setTimestamp(1234567890));
+        $withoutTime = new Location();
+        $withoutTime->setGeohash('u1xjn3n74zxv');
+
+        $this->assertNull($this->Repository->getCachedWeatherDataFor($withoutPosition, 1800));
+        $this->assertNull($this->Repository->getCachedWeatherDataFor($withoutTime, 1234567890));
+    }
+
     public function testTimeTolerance(): void
     {
         $this->insertExampleWeatherData();

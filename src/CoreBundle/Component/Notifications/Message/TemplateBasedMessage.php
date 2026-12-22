@@ -75,7 +75,7 @@ class TemplateBasedMessage implements MessageInterface
 
     protected function loadTemplateIfNotDoneYet(): void
     {
-        $this->TemplateContent ??= Yaml::parse(file_get_contents(__DIR__ . '/' . self::BASE_PATH . $this->TemplateName));
+        $this->TemplateContent ??= Yaml::parseFile(__DIR__ . '/' . self::BASE_PATH . $this->TemplateName);
     }
 
     public function isLinkInternal(): bool

@@ -8,11 +8,15 @@ use Runalyze\Activity\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Distance;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
+use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Metrics\Velocity\Unit\AbstractPaceUnit;
 use Runalyze\Util\LocalTime;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Twig\Environment;
 
+/**
+ * @phpstan-import-type TopResult from TrainingRepository
+ */
 final readonly class PrognoseCalculatorWindowRenderer
 {
     private const int DISTANCE_PRECISION = 2;
@@ -28,7 +32,7 @@ final readonly class PrognoseCalculatorWindowRenderer
     ) {}
 
     /**
-     * @param array<int, array<string, int|float|null>> $topResults
+     * @param list<TopResult> $topResults
      * @param list<float|int> $configuredDistances
      * @param array<string, mixed> $submittedInput
      */
@@ -88,7 +92,7 @@ final readonly class PrognoseCalculatorWindowRenderer
     }
 
     /**
-     * @param array<int, array<string, int|float|null>> $topResults
+     * @param list<TopResult> $topResults
      *
      * @return array<string, string>
      */
@@ -102,17 +106,17 @@ final readonly class PrognoseCalculatorWindowRenderer
         if (count($topResults) >= 2) {
             $resultLine = sprintf(
                 $this->translator->trans('%s in %s <small>(%s)</small> and %s in %s <small>(%s)</small>'),
-                new Distance($this->translator, (float) $topResults[0]['distance'], $unitSystem)->string(),
+                new Distance($this->translator, $topResults[0]['distance'], $unitSystem)->string(),
                 Duration::format($topResults[0]['s']),
                 new LocalTime($topResults[0]['time'])->format('d.m.Y'),
-                new Distance($this->translator, (float) $topResults[1]['distance'], $unitSystem)->string(),
+                new Distance($this->translator, $topResults[1]['distance'], $unitSystem)->string(),
                 Duration::format($topResults[1]['s']),
                 new LocalTime($topResults[1]['time'])->format('d.m.Y')
             );
         } elseif (count($topResults) === 1) {
             $resultLine = sprintf(
                 $this->translator->trans('%s in %s <small>(%s)</small>'),
-                new Distance($this->translator, (float) $topResults[0]['distance'], $unitSystem)->string(),
+                new Distance($this->translator, $topResults[0]['distance'], $unitSystem)->string(),
                 Duration::format($topResults[0]['s']),
                 new LocalTime($topResults[0]['time'])->format('d.m.Y')
             );

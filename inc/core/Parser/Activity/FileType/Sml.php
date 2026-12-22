@@ -6,7 +6,7 @@ use Runalyze\Import\Exception\UnsupportedFileException;
 
 class Sml extends XmlSuunto
 {
-    public function setFileContent($content): void
+    public function setFileContent(string $content): void
     {
         $this->setFileContentInTrait($content);
     }
@@ -22,7 +22,7 @@ class Sml extends XmlSuunto
         parent::parse();
     }
 
-    protected function setHeader()
+    protected function setHeader(): void
     {
         $this->Header = $this->Xml->Header;
     }

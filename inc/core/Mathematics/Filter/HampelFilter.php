@@ -47,7 +47,7 @@ class HampelFilter
     /**
      * @param array<int, mixed> $inputData
      * @param bool $returnCorrectedData by default, outlier indices are returned
-     * @return array outlier indices or corrected data
+     * @return array<int, float|int> outlier indices or corrected data
      */
     public function filter(array $inputData, $returnCorrectedData = false): array
     {

@@ -17,6 +17,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  *
  * @author Hannes Christiansen
  * @package Runalyze\Dataset
+ *
+ * @extends AbstractEnum<int>
  */
 final class Keys extends AbstractEnum
 {
@@ -152,6 +154,9 @@ final class Keys extends AbstractEnum
 
     public const int WITH_GOAL = 67;
 
+    /**
+     * @var array<int|string, string>|null
+     */
     private static ?array $ClassNames = null;
 
     /**
@@ -169,7 +174,10 @@ final class Keys extends AbstractEnum
 
         $className = 'Runalyze\\Dataset\\Keys\\' . self::$ClassNames[$keyid];
 
-        return new $className($translator);
+        $key = new $className($translator);
+        assert($key instanceof AbstractKey);
+
+        return $key;
     }
 
     /**

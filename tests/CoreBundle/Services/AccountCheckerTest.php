@@ -59,20 +59,19 @@ final class AccountCheckerTest extends TestCase
         $this->addToAssertionCount(1); // no exception was thrown
     }
 
-    #[\PHPUnit\Framework\Attributes\DoesNotPerformAssertions]
-    public function testCheckPostAuthIsANoOpForEnabledAccount(): void
+    public function testCheckPostAuthRejectsAnAccountWithoutAnId(): void
     {
-        $account = new Account(1_700_000_000);
+        $this->expectException(DisabledException::class);
 
-        $this->checker->checkPostAuth($account);
+        $this->checker->checkPostAuth(new Account(1_700_000_000));
     }
 
-    #[\PHPUnit\Framework\Attributes\DoesNotPerformAssertions]
-    public function testCheckPostAuthIsANoOpEvenForAccountWithActivationHash(): void
+    public function testCheckPostAuthAcceptsPersistedAccountsIncludingIdZero(): void
     {
-        $account = new Account(1_700_000_000);
-        $account->setNewActivationHash();
-
-        $this->checker->checkPostAuth($account);
+        foreach ([0, 1] as $id) {
+            $account = $this->createMock(Account::class);
+            $account->expects($this->once())->method('getId')->willReturn($id);
+            $this->checker->checkPostAuth($account);
+        }
     }
 }

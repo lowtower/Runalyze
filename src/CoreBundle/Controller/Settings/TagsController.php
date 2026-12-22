@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Runalyze\Bundle\CoreBundle\Controller\Settings;
 
 use Runalyze\Bundle\CoreBundle\Entity\Account;
@@ -13,9 +15,12 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[Route(path: '/settings/tags')]
+#[IsGranted('ROLE_USER')]
 class TagsController extends AbstractController
 {
     public function __construct(
@@ -26,10 +31,8 @@ class TagsController extends AbstractController
      * @throws AccessDeniedException
      */
     #[Route(path: '', name: 'settings-tags', methods: ['GET'])]
-    public function overviewAction(?Account $account = null): Response
+    public function overviewAction(#[CurrentUser] Account $account): Response
     {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-
         return $this->render('settings/tag/overview.html.twig', [
             'tags' => $this->tagRepository
                 ->findAllFor($account),
@@ -41,10 +44,8 @@ class TagsController extends AbstractController
      * @throws NotFoundHttpException if the tag does not exist or belongs to another account
      */
     #[Route(path: '/{id}/edit', name: 'settings-tags-edit', methods: ['GET', 'POST'])]
-    public function tagEditAction(Request $request, int $id, ?Account $account = null): Response
+    public function tagEditAction(Request $request, int $id, #[CurrentUser] Account $account): Response
     {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-
         $tag = $this->getTagForAccount($id, $account);
 
         $form = $this->createForm(TagType::class, $tag, [
@@ -71,10 +72,9 @@ class TagsController extends AbstractController
      * @throws NotFoundHttpException if the tag does not exist or belongs to another account
      */
     #[Route(path: '/{id}/delete', name: 'settings-tags-delete', methods: ['GET', 'POST'])]
-    public function tagDeleteAction(Request $request, TranslatorInterface $translator, int $id, ?Account $account = null): RedirectResponse
+    public function tagDeleteAction(Request $request, TranslatorInterface $translator, int $id, #[CurrentUser] Account $account): RedirectResponse
     {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-        $token = $request->query->get('t') ?? $request->request->get('t');
+        $token = $request->query->getString('t', $request->request->getString('t'));
         if (! $this->isCsrfTokenValid('deleteTag', $token)) {
             $this->addFlash('notice', $translator->trans('Invalid token.'));
 
@@ -94,11 +94,11 @@ class TagsController extends AbstractController
     /**
      * @throws NotFoundHttpException if the tag does not exist or belongs to another account
      */
-    private function getTagForAccount(int $id, ?Account $account): Tag
+    private function getTagForAccount(int $id, Account $account): Tag
     {
         $tag = $this->tagRepository->findOneBy([
             'id' => $id,
-            'account' => $account?->getId(),
+            'account' => $account->getId(),
         ]);
         if (! $tag instanceof Tag) {
             throw $this->createNotFoundException('Tag not found or access denied.');

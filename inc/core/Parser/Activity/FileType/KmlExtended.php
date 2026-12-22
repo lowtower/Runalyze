@@ -2,10 +2,13 @@
 
 namespace Runalyze\Parser\Activity\FileType;
 
+use Runalyze\Import\Exception\UnsupportedFileException;
 use Runalyze\Parser\Activity\Common\AbstractSingleParser;
 use Runalyze\Parser\Activity\Common\Data\Pause\Pause;
 use Runalyze\Parser\Common\FileContentAwareParserInterface;
+use Runalyze\Parser\Common\NumericStringConverter;
 use Runalyze\Parser\Common\XmlParserTrait;
+use SimpleXMLElement;
 
 class KmlExtended extends AbstractSingleParser implements FileContentAwareParserInterface
 {
@@ -28,56 +31,61 @@ class KmlExtended extends AbstractSingleParser implements FileContentAwareParser
      */
     protected array $ResumeTimes = [];
 
+    /**
+     * @throws UnsupportedFileException if the track has no timestamps
+     */
     public function parse(): void
     {
+        $startTime = $this->getStartTime();
+
         $this->preparePauses();
-        $this->parseGeneralValues();
         $this->parseCoordinates();
-        $this->parseTimeSteps();
+        $this->parseTimeSteps($startTime);
         $this->parseExtendedData();
-        $this->interpretTimestampAsServerTime();
+        $this->Container->Metadata->interpretTimestampAsServerTime($startTime);
     }
 
-    protected function parseGeneralValues()
+    /**
+     * @throws UnsupportedFileException if the track has no timestamps
+     */
+    private function getStartTime(): int
     {
-        $when = $this->Xml->xpath('//when');
+        $when = $this->Xml->xpath('//when') ?: [];
 
-        $this->Container->Metadata->setTimestamp(strtotime((string) $when[0]));
+        if ($when === []) {
+            throw new UnsupportedFileException('Kml track does not contain any timestamps. &lt;when&gt;-tag could not be located.');
+        }
+
+        return (int) strtotime((string) $when[0]);
     }
 
-    protected function interpretTimestampAsServerTime()
+    protected function parseCoordinates(): void
     {
-        $this->Container->Metadata->interpretTimestampAsServerTime($this->Container->Metadata->getTimestamp());
-    }
-
-    protected function parseCoordinates()
-    {
-        foreach ($this->Xml->xpath('//gx:coord') as $coord) {
+        foreach ($this->Xml->xpath('//gx:coord') ?: [] as $coord) {
             $parts = explode(' ', (string) $coord);
             $num = count($parts);
 
             if (($num === 3 || $num === 2) && ($parts[0] != 0.0 || $parts[1] != 0.0)) {
-                $this->Container->ContinuousData->Latitude[] = $parts[1];
-                $this->Container->ContinuousData->Longitude[] = $parts[0];
-                $this->Container->ContinuousData->Altitude[] = ($num > 2) ? $parts[2] : null;
+                $this->Container->ContinuousData->Latitude[] = NumericStringConverter::toNumber($parts[1]);
+                $this->Container->ContinuousData->Longitude[] = NumericStringConverter::toNumber($parts[0]);
+                $this->Container->ContinuousData->Altitude[] = ($num > 2) ? NumericStringConverter::toNumber($parts[2]) : null;
             }
         }
     }
 
-    protected function parseTimeSteps()
+    protected function parseTimeSteps(int $startTime): void
     {
-        $startTime = $this->Container->Metadata->getTimestamp();
         $DstCorrector = date('I') - date('I', $startTime);
 
-        foreach ($this->Xml->xpath('//when') as $step) {
-            $time = strtotime((string) $step);
+        foreach ($this->Xml->xpath('//when') ?: [] as $step) {
+            $time = (int) strtotime((string) $step);
 
             if ($this->hasMorePauses()) {
                 $currentTime = date('H:i:s', $time + $DstCorrector * 3600);
 
                 if ($currentTime == $this->ResumeTimes[$this->PauseIndex]) {
                     $this->Container->Pauses->add(new Pause(
-                        end($this->Container->ContinuousData->Time),
+                        (int) end($this->Container->ContinuousData->Time),
                         $this->PauseTimes[$this->PauseIndex]
                     ));
 
@@ -90,12 +98,12 @@ class KmlExtended extends AbstractSingleParser implements FileContentAwareParser
         }
     }
 
-    protected function parseExtendedData()
+    protected function parseExtendedData(): void
     {
-        foreach ($this->Xml->xpath('//gx:SimpleArrayData') as $array) {
-            $values = $array->xpath('gx:value');
+        foreach ($this->Xml->xpath('//gx:SimpleArrayData') ?: [] as $array) {
+            $values = $array->xpath('gx:value') ?: [];
 
-            switch (strtolower($array['name'])) {
+            switch (strtolower((string) $array['name'])) {
                 case 'calories':
                     $this->parseExtendedCalories($values);
                     break;
@@ -119,9 +127,9 @@ class KmlExtended extends AbstractSingleParser implements FileContentAwareParser
     }
 
     /**
-     * @param \SimpleXMLElement[]|bool $values
+     * @param array<int, SimpleXMLElement> $values
      */
-    protected function parseExtendedCalories($values)
+    protected function parseExtendedCalories(array $values): void
     {
         $kcal = array_pop($values);
 
@@ -129,9 +137,9 @@ class KmlExtended extends AbstractSingleParser implements FileContentAwareParser
     }
 
     /**
-     * @param \SimpleXMLElement[]|bool $values
+     * @param array<int, SimpleXMLElement> $values
      */
-    protected function parseExtendedDistance($values)
+    protected function parseExtendedDistance(array $values): void
     {
         foreach ($values as $value) {
             $this->Container->ContinuousData->Distance[] = (float) $value / 1000;
@@ -139,9 +147,9 @@ class KmlExtended extends AbstractSingleParser implements FileContentAwareParser
     }
 
     /**
-     * @param \SimpleXMLElement[]|bool $values
+     * @param array<int, SimpleXMLElement> $values
      */
-    protected function parseExtendedHeartRate($values)
+    protected function parseExtendedHeartRate(array $values): void
     {
         foreach ($values as $value) {
             $this->Container->ContinuousData->HeartRate[] = (int) $value;
@@ -149,9 +157,9 @@ class KmlExtended extends AbstractSingleParser implements FileContentAwareParser
     }
 
     /**
-     * @param \SimpleXMLElement[]|bool $values
+     * @param array<int, SimpleXMLElement> $values
      */
-    protected function parseExtendedPower($values)
+    protected function parseExtendedPower(array $values): void
     {
         foreach ($values as $value) {
             $this->Container->ContinuousData->Power[] = (int) $value;
@@ -159,16 +167,19 @@ class KmlExtended extends AbstractSingleParser implements FileContentAwareParser
     }
 
     /**
-     * @param \SimpleXMLElement[]|bool $values
+     * @param array<int, SimpleXMLElement> $values
      */
-    protected function parseExtendedCadence($values)
+    protected function parseExtendedCadence(array $values): void
     {
         foreach ($values as $value) {
             $this->Container->ContinuousData->Cadence[] = (int) $value;
         }
     }
 
-    protected function parseExtendedAltitude(array $values)
+    /**
+     * @param array<int, SimpleXMLElement> $values
+     */
+    protected function parseExtendedAltitude(array $values): void
     {
         foreach ($values as $value) {
             $this->Container->ContinuousData->Altitude[] = (int) $value;
@@ -176,16 +187,16 @@ class KmlExtended extends AbstractSingleParser implements FileContentAwareParser
     }
 
     /**
-     * @param \SimpleXMLElement[]|bool $values
+     * @param array<int, SimpleXMLElement> $values
      */
-    protected function parseExtendedTemperature($values)
+    protected function parseExtendedTemperature(array $values): void
     {
         foreach ($values as $value) {
             $this->Container->ContinuousData->Temperature[] = (int) $value;
         }
     }
 
-    protected function preparePauses()
+    protected function preparePauses(): void
     {
         $start = 0;
 
@@ -193,9 +204,9 @@ class KmlExtended extends AbstractSingleParser implements FileContentAwareParser
             if ($folder['id'] == 'pause_resume') {
                 foreach ($folder->Placemark as $mark) {
                     if ($mark->styleUrl == '#pause') {
-                        $start = strtotime($mark->description . 'Z');
+                        $start = (int) strtotime($mark->description . 'Z');
                     } elseif ($mark->styleUrl == '#resume') {
-                        $end = strtotime($mark->description . 'Z');
+                        $end = (int) strtotime($mark->description . 'Z');
 
                         $this->ResumeTimes[] = date('H:i:s', $end);
                         $this->PauseTimes[] = ($end - $start) % 86400;

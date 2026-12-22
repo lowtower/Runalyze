@@ -9,6 +9,9 @@ use Runalyze\Common\Enum\AbstractEnumFactoryTrait;
 
 class TemperatureEnum extends AbstractEnum
 {
+    /**
+     * @use AbstractEnumFactoryTrait<AbstractTemperatureUnit>
+     */
     use AbstractEnumFactoryTrait;
 
     public const int CELSIUS = 0;

@@ -62,7 +62,7 @@ final class ActivityDistanceMarkerTest extends TestCase
             [
                 'kind' => 'elapsed-time',
             ],
-        ], $data['segmentsInfoFormatters']);
+        ], $data['segmentsInfoFormatters'] ?? null);
         $this->assertSame([
             'options' => [
                 'color' => '#FF5500',
@@ -98,8 +98,8 @@ final class ActivityDistanceMarkerTest extends TestCase
         $this->assertCount(2, $imperialData['segments'][0]);
         $this->assertSame(['distance', 'distance', 'start', 'end'], array_column(array_column($metricData['markers'], 'icon'), 'type'));
         $this->assertSame(['distance', 'start', 'end'], array_column(array_column($imperialData['markers'], 'icon'), 'type'));
-        $this->assertSame('km', $metricData['segmentsInfoFormatters'][0]['unit']);
-        $this->assertSame('mi', $imperialData['segmentsInfoFormatters'][0]['unit']);
+        $this->assertSame('km', $metricData['segmentsInfoFormatters'][0]['unit'] ?? null);
+        $this->assertSame('mi', $imperialData['segmentsInfoFormatters'][0]['unit'] ?? null);
         $this->assertStringContainsString('1. mi', $imperialData['markers'][0]['tooltip']);
         $this->assertStringContainsString('mi', $imperialData['markers'][2]['tooltip']);
         $this->assertSame($metricData, new ActivityRoute('test', $route, $translator, ActivityMapSettings::fromConfiguration($metric), $trackdata)->data());
@@ -130,6 +130,8 @@ final class ActivityDistanceMarkerTest extends TestCase
         $this->assertCount(1, $continuousData['segments']);
         $this->assertCount(3, $segmentedData['segments']);
         $this->assertSame($continuousData['segments'][0], array_merge(...$segmentedData['segments']));
+        $this->assertArrayHasKey('segmentsInfo', $continuousData);
+        $this->assertArrayHasKey('segmentsInfo', $segmentedData);
         $this->assertSame($continuousData['segmentsInfo'][0], array_merge(...$segmentedData['segmentsInfo']));
         $this->assertSame($continuousData['markers'], $segmentedData['markers']);
         $this->assertSame($continuousData, new ActivityRoute('test', $route, $translator, ActivityMapSettings::fromConfiguration($continuous), $trackdata)->data());

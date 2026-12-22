@@ -24,7 +24,7 @@ abstract class AbstractFileExporter extends AbstractExporter
     protected string $FileContent = '';
 
     public function __construct(
-        ?ActivityPresentationContext $context,
+        ActivityPresentationContext $context,
         protected readonly TranslatorInterface $translator
     ) {
         parent::__construct($context);
@@ -91,10 +91,6 @@ abstract class AbstractFileExporter extends AbstractExporter
 
     final public function filename(): string
     {
-        if (! $this->Context instanceof ActivityPresentationContext) {
-            return 'undefined.' . $this->extension();
-        }
-
         return $this->Context->accountId() . '-Activity_'
             . LocalTime::date('Y-m-d_H-i', $this->Context->activity()->timestamp())
             . '_' . $this->Context->activity()->id() . '.' . $this->extension();

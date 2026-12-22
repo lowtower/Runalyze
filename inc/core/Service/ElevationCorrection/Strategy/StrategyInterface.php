@@ -12,7 +12,7 @@ interface StrategyInterface
      * @param float[] $latitudes
      * @param float[] $longitudes
      *
-     * @return int[]|null altitude [m]
+     * @return array<int, int|null>|null altitude [m]
      */
     public function loadAltitudeData(array $latitudes, array $longitudes): ?array;
 }

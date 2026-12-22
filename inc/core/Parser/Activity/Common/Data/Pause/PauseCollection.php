@@ -2,6 +2,10 @@
 
 namespace Runalyze\Parser\Activity\Common\Data\Pause;
 
+/**
+ * @implements \ArrayAccess<int, Pause>
+ * @implements \IteratorAggregate<int, Pause>
+ */
 class PauseCollection implements \Countable, \ArrayAccess, \IteratorAggregate
 {
     /**
@@ -26,6 +30,9 @@ class PauseCollection implements \Countable, \ArrayAccess, \IteratorAggregate
         }
     }
 
+    /**
+     * @return \ArrayIterator<int, Pause>
+     */
     public function getIterator(): \ArrayIterator
     {
         return new \ArrayIterator($this->Elements);

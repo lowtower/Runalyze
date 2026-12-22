@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Tests\Services\Import;
 
 use InvalidArgumentException;
+use OutOfBoundsException;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Services\Import\FileImportResult;
 use Runalyze\Bundle\CoreBundle\Services\Import\FileImportResultCollection;
@@ -190,5 +191,13 @@ final class FileImportResultCollectionTest extends TestCase
         }
 
         $this->assertSame([$first, $second], $visited);
+    }
+
+    public function testAccessingAnUnknownOffsetIsRejected(): void
+    {
+        $this->expectException(OutOfBoundsException::class);
+        $this->expectExceptionMessageIsOrContains('There is no import result at offset 3.');
+
+        new FileImportResultCollection()->offsetGet(3);
     }
 }

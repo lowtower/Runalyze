@@ -46,10 +46,13 @@ final readonly class DatasetSummaryRepository
         foreach ($keys as $key) {
             if ($key->isInDatabase()) {
                 $mode = $key->summaryMode();
-                $column = $mode === SummaryMode::VO2MAX
-                    ? ($elevationCorrection ? 'vo2max_with_elevation' : 'vo2max')
-                    : $key->column();
-                $columns[$column] ??= SummaryMode::query($mode, $column, $elevationCorrection);
+                $fields = $mode === SummaryMode::VO2MAX
+                    ? [$elevationCorrection ? 'vo2max_with_elevation' : 'vo2max']
+                    : (array) $key->column();
+
+                foreach ($fields as $field) {
+                    $columns[$field] ??= SummaryMode::query($mode, $field, $elevationCorrection);
+                }
             }
         }
 

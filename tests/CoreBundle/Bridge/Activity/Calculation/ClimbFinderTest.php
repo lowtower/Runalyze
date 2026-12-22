@@ -42,7 +42,7 @@ final class ClimbFinderTest extends TestCase
     }
 
     /**
-     * @param list<int>|null $elevations
+     * @param list<int|null>|null $elevations
      */
     private function createRoute(bool $hasElevations, ?array $elevations): Route&Stub
     {
@@ -56,7 +56,7 @@ final class ClimbFinderTest extends TestCase
     }
 
     /**
-     * @param list<float>|null $distance
+     * @param list<float|null>|null $distance
      */
     private function createTrackdata(?array $distance): Trackdata&Stub
     {
@@ -273,5 +273,34 @@ final class ClimbFinderTest extends TestCase
         $result = $this->invokeCreateClimbsForIndices([0], [0.0], [100]);
 
         $this->assertTrue($result->isEmpty());
+    }
+
+    public function testSamplesWithMissingValuesAreSkippedAndKeepTheirTrackdataIndices(): void
+    {
+        $route = $this->createRoute(true, [null, 100, null, 120, 130, 140]);
+        $trackdata = $this->createTrackdata([0.0, 1.0, 2.0, 3.0, null, 5.0]);
+        $training = $this->createTraining(true, $route, true, $trackdata);
+
+        $result = $this->climbFinder->findClimbsFor($training);
+
+        $this->assertCount(1, $result);
+
+        $climb = $result->getElements()[0];
+        $this->assertSame(1, $climb->getTrackdataStartIndex());
+        $this->assertSame(5, $climb->getTrackdataEndIndex());
+        $this->assertEqualsWithDelta(4.0, $climb->getDistance(), PHP_FLOAT_EPSILON);
+        $this->assertSame(40, $climb->getElevation());
+
+        $profile = $climb->getClimbProfile();
+        $this->assertInstanceOf(\Runalyze\Bundle\CoreBundle\Model\Trackdata\Climb\ClimbProfile::class, $profile);
+        $this->assertSame([2.0, 2.0], $profile->getDistances());
+        $this->assertSame([20, 20], $profile->getElevations());
+    }
+
+    public function testReturnsEmptyCollectionWhenEveryElevationIsMissing(): void
+    {
+        $training = $this->createTraining(true, $this->createRoute(true, [null, null]), true, $this->createTrackdata([0.0, 1.0]));
+
+        $this->assertTrue($this->climbFinder->findClimbsFor($training)->isEmpty());
     }
 }

@@ -34,7 +34,7 @@ class Fit extends AbstractMultipleParserWithSubParser implements FileNameAwarePa
         $this->finishCurrentSubParser();
     }
 
-    protected function parseLine(string $line)
+    protected function parseLine(string $line): void
     {
         if (! $this->ParsingStarted) {
             $this->checkFirstLine($line);
@@ -54,24 +54,25 @@ class Fit extends AbstractMultipleParserWithSubParser implements FileNameAwarePa
             ->ContinuousData->isEmpty();
     }
 
-    protected function finishCurrentSubParser()
+    protected function finishCurrentSubParser(): void
     {
         $this->CurrentSubParser->finishParsing();
 
         $this->Container[] = $this->CurrentSubParser->getActivityDataContainer();
     }
 
-    protected function startAnotherSubParser()
+    protected function startAnotherSubParser(): void
     {
+        $metadata = $this->CurrentSubParser->getActivityDataContainer()
+            ->Metadata;
+
         $this->CurrentSubParser = new FitActivity();
-        $this->CurrentSubParser->readMetadataForMultiSessionFrom(end($this->Container)->Metadata);
+        $this->CurrentSubParser->readMetadataForMultiSessionFrom($metadata);
     }
 
-    protected function checkFirstLine(string $line)
+    protected function checkFirstLine(string $line): void
     {
         if (trim($line) !== 'SUCCESS') {
-            fclose($this->Handle);
-
             $this->throwErrorForFirstLine($line);
         }
 
@@ -85,7 +86,7 @@ class Fit extends AbstractMultipleParserWithSubParser implements FileNameAwarePa
      * @throws UnexpectedContentException
      * @throws UnsupportedFileException
      */
-    protected function throwErrorForFirstLine($line)
+    protected function throwErrorForFirstLine($line): void
     {
         $message = 'Reading *.fit-file failed. First line was "' . $line . '".';
 

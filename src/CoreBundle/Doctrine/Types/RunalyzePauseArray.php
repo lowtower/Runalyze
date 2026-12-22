@@ -4,6 +4,7 @@ namespace Runalyze\Bundle\CoreBundle\Doctrine\Types;
 
 use Doctrine\DBAL\Platforms\AbstractPlatform;
 use Doctrine\DBAL\Types\Type;
+use JsonException;
 use Runalyze\Parser\Activity\Common\Data\Pause\Pause;
 use Runalyze\Parser\Activity\Common\Data\Pause\PauseCollection;
 
@@ -16,6 +17,9 @@ class RunalyzePauseArray extends Type
         return $platform->getClobTypeDeclarationSQL($column);
     }
 
+    /**
+     * @throws JsonException if the pauses cannot be encoded
+     */
     public function convertToDatabaseValue(mixed $value, AbstractPlatform $platform): ?string
     {
         if (! ($value instanceof PauseCollection) || $value->isEmpty()) {
@@ -28,7 +32,7 @@ class RunalyzePauseArray extends Type
             $pauses[] = $this->getNativeValueForPause($pause);
         }
 
-        return json_encode($pauses, JSON_HEX_QUOT);
+        return json_encode($pauses, JSON_HEX_QUOT | JSON_THROW_ON_ERROR);
     }
 
     public function convertToPHPValue(mixed $value, AbstractPlatform $platform): PauseCollection

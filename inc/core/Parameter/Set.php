@@ -21,6 +21,9 @@ class Set extends \Runalyze\Parameter
      */
     public const string SEPARATOR = ',';
 
+    /**
+     * @param array<int, string> $array
+     */
     public static function arrayToString(array $array): string
     {
         $string = '';
@@ -47,7 +50,8 @@ class Set extends \Runalyze\Parameter
 
     /**
      * Construct
-     * @param array $options [optional]
+     * @param array<string, mixed> $options [optional]
+     * @param array<int, string> $default
      */
     public function __construct(array $default, array $options = [])
     {

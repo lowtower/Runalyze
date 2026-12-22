@@ -3,13 +3,13 @@
 namespace Runalyze\Parser\Activity\Common;
 
 use Psr\Log\LoggerAwareInterface;
-use Psr\Log\LoggerAwareTrait;
 use Psr\Log\NullLogger;
 use Runalyze\Parser\Activity\Common\Data\ActivityDataContainer;
+use Runalyze\Parser\Common\LoggerTrait;
 
 abstract class AbstractMultipleParser implements ParserInterface, LoggerAwareInterface
 {
-    use LoggerAwareTrait;
+    use LoggerTrait;
 
     /**
      * @var ActivityDataContainer[]

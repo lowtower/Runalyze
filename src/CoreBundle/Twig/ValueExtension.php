@@ -174,7 +174,7 @@ class ValueExtension
     {
         return $this->vo2max(
             $activityContext->getDecorator()
-                ->getUncorrectedVO2max($configurationList),
+                ->getUncorrectedVO2max($configurationList) ?? 0.0,
             $configurationList,
             $activityContext->getActivity()
                 ->getUseVO2max()

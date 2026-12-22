@@ -3,6 +3,7 @@
 namespace Runalyze\Bundle\CoreBundle\Component\Activity\Tool;
 
 use InvalidArgumentException;
+use LogicException;
 use Runalyze\Mathematics\Distribution\EmpiricalDistribution;
 use Runalyze\Mathematics\Distribution\MultipleTimeSeries;
 use Runalyze\Model\Trackdata;
@@ -120,9 +121,15 @@ class TimeSeriesStatistics
 
     /**
      * @param mixed $key enum from trackdata model class
+     *
+     * @throws LogicException if the statistics have not been calculated yet
      */
     public function getStatisticsFor(mixed $key): EmpiricalDistribution
     {
+        if (! $this->MultipleTimeSeries instanceof MultipleTimeSeries) {
+            throw new LogicException('Statistics have to be calculated first.');
+        }
+
         return $this->MultipleTimeSeries->getDistribution($key);
     }
 
@@ -133,7 +140,7 @@ class TimeSeriesStatistics
 
     public function getStatisticsForPace(): EmpiricalDistribution
     {
-        return $this->MultipleTimeSeries->getDistribution(Trackdata\Entity::PACE);
+        return $this->getStatisticsFor(Trackdata\Entity::PACE);
     }
 
     public function hasStatisticsForHeartRate(): bool
@@ -143,7 +150,7 @@ class TimeSeriesStatistics
 
     public function getStatisticsForHeartRate(): EmpiricalDistribution
     {
-        return $this->MultipleTimeSeries->getDistribution(Trackdata\Entity::HEARTRATE);
+        return $this->getStatisticsFor(Trackdata\Entity::HEARTRATE);
     }
 
     public function hasStatisticsForCadence(): bool
@@ -153,7 +160,7 @@ class TimeSeriesStatistics
 
     public function getStatisticsForCadence(): EmpiricalDistribution
     {
-        return $this->MultipleTimeSeries->getDistribution(Trackdata\Entity::CADENCE);
+        return $this->getStatisticsFor(Trackdata\Entity::CADENCE);
     }
 
     public function hasStatisticsForStrideLength(): bool
@@ -163,7 +170,7 @@ class TimeSeriesStatistics
 
     public function getStatisticsForStrideLength(): EmpiricalDistribution
     {
-        return $this->MultipleTimeSeries->getDistribution(Trackdata\Entity::STRIDE_LENGTH);
+        return $this->getStatisticsFor(Trackdata\Entity::STRIDE_LENGTH);
     }
 
     public function hasStatisticsForPower(): bool
@@ -173,7 +180,7 @@ class TimeSeriesStatistics
 
     public function getStatisticsForPower(): EmpiricalDistribution
     {
-        return $this->MultipleTimeSeries->getDistribution(Trackdata\Entity::POWER);
+        return $this->getStatisticsFor(Trackdata\Entity::POWER);
     }
 
     public function hasStatisticsForGroundcontact(): bool
@@ -183,7 +190,7 @@ class TimeSeriesStatistics
 
     public function getStatisticsForGroundcontact(): EmpiricalDistribution
     {
-        return $this->MultipleTimeSeries->getDistribution(Trackdata\Entity::GROUNDCONTACT);
+        return $this->getStatisticsFor(Trackdata\Entity::GROUNDCONTACT);
     }
 
     public function hasStatisticsForGroundcontactBalance(): bool
@@ -193,7 +200,7 @@ class TimeSeriesStatistics
 
     public function getStatisticsForGroundcontactBalance(): EmpiricalDistribution
     {
-        return $this->MultipleTimeSeries->getDistribution(Trackdata\Entity::GROUNDCONTACT_BALANCE);
+        return $this->getStatisticsFor(Trackdata\Entity::GROUNDCONTACT_BALANCE);
     }
 
     public function hasStatisticsForVerticalOscillation(): bool
@@ -203,7 +210,7 @@ class TimeSeriesStatistics
 
     public function getStatisticsForVerticalOscillation(): EmpiricalDistribution
     {
-        return $this->MultipleTimeSeries->getDistribution(Trackdata\Entity::VERTICAL_OSCILLATION);
+        return $this->getStatisticsFor(Trackdata\Entity::VERTICAL_OSCILLATION);
     }
 
     public function hasStatisticsForVerticalRatio(): bool
@@ -213,7 +220,7 @@ class TimeSeriesStatistics
 
     public function getStatisticsForVerticalRatio(): EmpiricalDistribution
     {
-        return $this->MultipleTimeSeries->getDistribution(Trackdata\Entity::VERTICAL_RATIO);
+        return $this->getStatisticsFor(Trackdata\Entity::VERTICAL_RATIO);
     }
 
     public function hasStatisticsForSaturatedHemoglobin(): bool
@@ -223,7 +230,7 @@ class TimeSeriesStatistics
 
     public function getStatisticsForSaturatedHemoglobin(): EmpiricalDistribution
     {
-        return $this->MultipleTimeSeries->getDistribution(Trackdata\Entity::SMO2_0);
+        return $this->getStatisticsFor(Trackdata\Entity::SMO2_0);
     }
 
     public function hasStatisticsForSaturatedHemoglobin2(): bool
@@ -233,7 +240,7 @@ class TimeSeriesStatistics
 
     public function getStatisticsForSaturatedHemoglobin2(): EmpiricalDistribution
     {
-        return $this->MultipleTimeSeries->getDistribution(Trackdata\Entity::SMO2_1);
+        return $this->getStatisticsFor(Trackdata\Entity::SMO2_1);
     }
 
     public function hasStatisticsForTotalHemoglobin(): bool
@@ -243,7 +250,7 @@ class TimeSeriesStatistics
 
     public function getStatisticsForTotalHemoglobin(): EmpiricalDistribution
     {
-        return $this->MultipleTimeSeries->getDistribution(Trackdata\Entity::THB_0);
+        return $this->getStatisticsFor(Trackdata\Entity::THB_0);
     }
 
     public function hasStatisticsForTotalHemoglobin2(): bool
@@ -253,7 +260,7 @@ class TimeSeriesStatistics
 
     public function getStatisticsForTotalHemoglobin2(): EmpiricalDistribution
     {
-        return $this->MultipleTimeSeries->getDistribution(Trackdata\Entity::THB_1);
+        return $this->getStatisticsFor(Trackdata\Entity::THB_1);
     }
 
     public function hasStatisticsForImpactGsLeft(): bool
@@ -263,7 +270,7 @@ class TimeSeriesStatistics
 
     public function getStatisticsForImpactGsLeft(): EmpiricalDistribution
     {
-        return $this->MultipleTimeSeries->getDistribution(Trackdata\Entity::IMPACT_GS_LEFT);
+        return $this->getStatisticsFor(Trackdata\Entity::IMPACT_GS_LEFT);
     }
 
     public function hasStatisticsForImpactGsRight(): bool
@@ -273,7 +280,7 @@ class TimeSeriesStatistics
 
     public function getStatisticsForImpactGsRight(): EmpiricalDistribution
     {
-        return $this->MultipleTimeSeries->getDistribution(Trackdata\Entity::IMPACT_GS_RIGHT);
+        return $this->getStatisticsFor(Trackdata\Entity::IMPACT_GS_RIGHT);
     }
 
     public function hasStatisticsForBrakingGsLeft(): bool
@@ -283,7 +290,7 @@ class TimeSeriesStatistics
 
     public function getStatisticsForBrakingGsLeft(): EmpiricalDistribution
     {
-        return $this->MultipleTimeSeries->getDistribution(Trackdata\Entity::BRAKING_GS_LEFT);
+        return $this->getStatisticsFor(Trackdata\Entity::BRAKING_GS_LEFT);
     }
 
     public function hasStatisticsForBrakingGsRight(): bool
@@ -293,7 +300,7 @@ class TimeSeriesStatistics
 
     public function getStatisticsForBrakingGsRight(): EmpiricalDistribution
     {
-        return $this->MultipleTimeSeries->getDistribution(Trackdata\Entity::BRAKING_GS_RIGHT);
+        return $this->getStatisticsFor(Trackdata\Entity::BRAKING_GS_RIGHT);
     }
 
     public function hasStatisticsForFootstrikeTypeLeft(): bool
@@ -303,7 +310,7 @@ class TimeSeriesStatistics
 
     public function getStatisticsForFootstrikeTypeLeft(): EmpiricalDistribution
     {
-        return $this->MultipleTimeSeries->getDistribution(Trackdata\Entity::FOOTSTRIKE_TYPE_LEFT);
+        return $this->getStatisticsFor(Trackdata\Entity::FOOTSTRIKE_TYPE_LEFT);
     }
 
     public function hasStatisticsForFootstrikeTypeRight(): bool
@@ -313,7 +320,7 @@ class TimeSeriesStatistics
 
     public function getStatisticsForFootstrikeTypeRight(): EmpiricalDistribution
     {
-        return $this->MultipleTimeSeries->getDistribution(Trackdata\Entity::FOOTSTRIKE_TYPE_RIGHT);
+        return $this->getStatisticsFor(Trackdata\Entity::FOOTSTRIKE_TYPE_RIGHT);
     }
 
     public function hasStatisticsForPronationExcursionLeft(): bool
@@ -323,7 +330,7 @@ class TimeSeriesStatistics
 
     public function getStatisticsForPronationExcursionLeft(): EmpiricalDistribution
     {
-        return $this->MultipleTimeSeries->getDistribution(Trackdata\Entity::PRONATION_EXCURSION_LEFT);
+        return $this->getStatisticsFor(Trackdata\Entity::PRONATION_EXCURSION_LEFT);
     }
 
     public function hasStatisticsForPronationExcursionRight(): bool
@@ -333,6 +340,6 @@ class TimeSeriesStatistics
 
     public function getStatisticsForPronationExcursionRight(): EmpiricalDistribution
     {
-        return $this->MultipleTimeSeries->getDistribution(Trackdata\Entity::PRONATION_EXCURSION_RIGHT);
+        return $this->getStatisticsFor(Trackdata\Entity::PRONATION_EXCURSION_RIGHT);
     }
 }

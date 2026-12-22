@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Entity;
 
+use DateTimeImmutable;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Equipment;
 use Runalyze\Bundle\CoreBundle\Entity\EquipmentType;
@@ -54,7 +55,7 @@ final class EquipmentControllerTest extends AbstractFixturesAwareWebTestCase
         $href = (string) $link->attr('href');
         parse_str((string) parse_url($href, PHP_URL_QUERY), $query);
 
-        if (! isset($query['t'])) {
+        if (! is_string($query['t'] ?? null)) {
             throw new RuntimeException(sprintf('No CSRF token query parameter found in delete link "%s".', $href));
         }
 
@@ -387,6 +388,7 @@ final class EquipmentControllerTest extends AbstractFixturesAwareWebTestCase
 
         $client = $this->makeAuthenticatedClient();
         $crawler = $client->request('GET', '/my/equipment/add/' . $typeId);
+        $this->assertSame('01.01.2027', $crawler->filter('input[name="equipment[dateStart]"]')->attr('value'));
         $token = $crawler->filter('input[name="equipment[_token]"]')
             ->attr('value');
 
@@ -420,7 +422,7 @@ final class EquipmentControllerTest extends AbstractFixturesAwareWebTestCase
             $newEquipment[0]->getNotes()
         );
         $this->assertTrue($newEquipment[0]->isActive());
-        $this->assertInstanceOf(\DateTimeImmutable::class, $newEquipment[0]->getDateStart());
+        $this->assertInstanceOf(DateTimeImmutable::class, $newEquipment[0]->getDateStart());
         $this->assertSame('2026-01-01', $newEquipment[0]->getDateStart()->format('Y-m-d'));
         $this->assertNull($newEquipment[0]->getDateEnd());
     }
@@ -476,10 +478,13 @@ final class EquipmentControllerTest extends AbstractFixturesAwareWebTestCase
     {
         $equipmentType = $this->insertEquipmentTypeFor($this->Account);
         $equipment = $this->insertEquipmentFor($this->Account, $equipmentType);
+        $equipment->setDateStart(new DateTimeImmutable('2024-03-31'));
+        $this->EquipmentRepository->save($equipment);
         $id = $equipment->getId();
 
         $client = $this->makeAuthenticatedClient();
         $crawler = $client->request('GET', '/my/equipment/' . $id . '/edit');
+        $this->assertSame('31.03.2024', $crawler->filter('input[name="equipment[dateStart]"]')->attr('value'));
         $token = $crawler->filter('input[name="equipment[_token]"]')
             ->attr('value');
 
@@ -511,8 +516,8 @@ final class EquipmentControllerTest extends AbstractFixturesAwareWebTestCase
             $updated->getNotes()
         );
         $this->assertFalse($updated->isActive());
-        $this->assertInstanceOf(\DateTimeImmutable::class, $updated->getDateStart());
-        $this->assertInstanceOf(\DateTimeImmutable::class, $updated->getDateEnd());
+        $this->assertInstanceOf(DateTimeImmutable::class, $updated->getDateStart());
+        $this->assertInstanceOf(DateTimeImmutable::class, $updated->getDateEnd());
         $this->assertSame('2026-01-01', $updated->getDateStart()->format('Y-m-d'));
         $this->assertSame('2026-12-31', $updated->getDateEnd()->format('Y-m-d'));
     }
@@ -525,6 +530,7 @@ final class EquipmentControllerTest extends AbstractFixturesAwareWebTestCase
 
         $client = $this->makeAuthenticatedClient();
         $crawler = $client->request('GET', '/my/equipment/' . $id . '/edit');
+        $this->assertSame('', $crawler->filter('input[name="equipment[dateStart]"]')->attr('value') ?? '');
         $token = $crawler->filter('input[name="equipment[_token]"]')
             ->attr('value');
 

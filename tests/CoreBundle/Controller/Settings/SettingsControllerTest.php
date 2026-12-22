@@ -6,6 +6,8 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Controller\Settings;
 
 use Locale;
 use PHPUnit\Framework\Attributes\DataProvider;
+use ReflectionMethod;
+use Runalyze\Bundle\CoreBundle\Controller\Settings\SettingsController;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Dataset;
 use Runalyze\Bundle\CoreBundle\Entity\Tag;
@@ -194,6 +196,43 @@ final class SettingsControllerTest extends AbstractFixturesAwareWebTestCase
         return $token;
     }
 
+    public function testActivitySettingsAcceptOnlyFormTokensForTheMatchingAction(): void
+    {
+        $repository = self::getContainer()->get(ConfRepository::class);
+        $repository->updateOrInsert($this->Account, 'activity-form', 'FORMULAR_SHOW_SPORT', 'true');
+        $repository->updateOrInsert($this->Account, 'activity-view', 'TRAINING_LEAFLET_LAYER', 'OpenStreetMap');
+
+        $this->loginClient($this->Client, $this->Account, 'default');
+        $fieldToken = $this->fieldVisibilityToken();
+        $layerToken = $this->mapLayerToken();
+        foreach ([
+            [
+                '/settings/activity-form/field-visibility', $fieldToken, $layerToken, [
+                    'key' => 'SPORT',
+                    'value' => 'false',
+                ]],
+            [
+                '/settings/activity-view/map-layer', $layerToken, $fieldToken, [
+                    'value' => 'MapboxOutdoor',
+                ]],
+        ] as [$url, $token, $otherToken, $fields]) {
+            $this->Client->request('POST', $url . '?_token=' . rawurlencode($token), $fields);
+            $this->assertStatusCode(403, $this->Client);
+            $this->Client->jsonRequest('POST', $url, $fields + [
+                '_token' => $token,
+            ]);
+            $this->assertStatusCode(403, $this->Client);
+            $this->Client->request('POST', $url, $fields + [
+                '_token' => $otherToken,
+            ]);
+            $this->assertStatusCode(403, $this->Client);
+        }
+
+        $repository = self::getContainer()->get(ConfRepository::class);
+        $this->assertSame('true', $repository->findForAccountAndKey($this->Account, 'FORMULAR_SHOW_SPORT')?->getValue());
+        $this->assertSame('OpenStreetMap', $repository->findForAccountAndKey($this->Account, 'TRAINING_LEAFLET_LAYER')?->getValue());
+    }
+
     public function testMapLayerRequiresAuthentication(): void
     {
         $this->Client->request('POST', '/settings/activity-view/map-layer', [
@@ -282,6 +321,8 @@ final class SettingsControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertStatusCode(200, $this->Client);
 
+        $this->assertSame('2027', $crawler->filter('input[name="account[birthyear]"]')->attr('max'));
+
         for ($i = 0; $i < 6; ++$i) {
             $id = 'legend' . $i;
             $expanded = $i < 2 ? 'true' : 'false';
@@ -309,7 +350,7 @@ final class SettingsControllerTest extends AbstractFixturesAwareWebTestCase
         $secondCrawler = $this->Client->request('GET', '/settings/account');
         $secondForm = $this->getSingleForm($secondCrawler);
 
-        $this->assertSame('Updated Test Name', $secondForm[$nameField]->getValue());
+        $this->assertSame('Updated Test Name', $secondForm->getValues()[$nameField] ?? null);
     }
 
     public function testSubmittingAccountLanguageChangesTranslationInCurrentResponseAndNextRequest(): void
@@ -338,7 +379,7 @@ final class SettingsControllerTest extends AbstractFixturesAwareWebTestCase
             $nextForm = $this->getSingleForm($nextCrawler);
 
             $this->assertStatusCode(200, $this->Client);
-            $this->assertSame('de', $nextForm[$languageField]->getValue());
+            $this->assertSame('de', $nextForm->getValues()[$languageField] ?? null);
             $this->assertSame('de', $this->Client->getRequest()->getLocale());
             $this->assertSame('de', $this->Client->getRequest()->attributes->get('_locale'));
             $this->assertSame('Kontoeinstellungen', $nextCrawler->filter('h1')->text());
@@ -611,6 +652,19 @@ final class SettingsControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStatusCode(200, $this->Client);
     }
 
+    public function testDatasetPreviewUsesOneClockTimestamp(): void
+    {
+        $controller = self::getContainer()->get(SettingsController::class);
+        $this->assertInstanceOf(SettingsController::class, $controller);
+        $example = new ReflectionMethod(SettingsController::class, 'getExampleTraining')->invoke($controller, $this->Account);
+        $this->assertIsArray($example);
+
+        $expected = gmmktime(12, 0, 0, 1, 1, 2027);
+        $this->assertSame($expected, $example['time']);
+        $this->assertSame($expected, $example['created']);
+        $this->assertSame($expected, $example['edited']);
+    }
+
     public function testDatasetSettingsRenderAllExamplesWithoutLegacyFrontend(): void
     {
         $entityManager = $this->getEntityManager();
@@ -624,6 +678,7 @@ final class SettingsControllerTest extends AbstractFixturesAwareWebTestCase
         $configuration = self::getContainer()->get(ConfRepository::class);
         $configuration->updateOrInsert($account, 'general', 'HEART_RATE_UNIT', 'bpm');
         $configuration->updateOrInsert($account, 'general', 'DISTANCE_UNIT_SYSTEM', 'metric');
+        $configuration->updateOrInsert($account, 'data', 'VO2MAX_FORM', '42.75');
 
         $script = <<<'PHP_WRAP'
         use App\Kernel;
@@ -672,6 +727,8 @@ final class SettingsControllerTest extends AbstractFixturesAwareWebTestCase
             Assert::assertSame('10.000m', $examples[Keys::DISTANCE]);
             Assert::assertStringContainsString('186', $examples[Keys::HEARTRATE_AVG]);
             Assert::assertStringContainsString('bpm', $examples[Keys::HEARTRATE_AVG]);
+            Assert::assertSame('7', $examples[Keys::RPE]);
+            Assert::assertSame('43.00', $examples[Keys::FIT_VO2MAX_ESTIMATE]);
             Assert::assertSame('#cold-preview', $examples[Keys::TAGS]);
             Assert::assertStringNotContainsString('foreign-preview', $page->filter('#conf-tab-dataset')->text());
             Assert::assertCount(1, $page->filter('#conf-tab-dataset tbody i.fa-cubes'));

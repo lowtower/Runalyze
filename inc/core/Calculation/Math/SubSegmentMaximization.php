@@ -26,16 +26,34 @@ class SubSegmentMaximization
 
     protected int $NumSegmentLengths;
 
+    /**
+     * @var array<int, int>
+     */
     protected array $StartIndex;
 
+    /**
+     * @var array<int, float|int>
+     */
     protected array $CurrentSum;
 
+    /**
+     * @var array<int, float|int>
+     */
     protected array $CurrentLength;
 
+    /**
+     * @var array<int, float|int>
+     */
     protected array $DataMax;
 
+    /**
+     * @var array<int, int|false>
+     */
     protected array $DataMaxFromIndex;
 
+    /**
+     * @var array<int, int|false>
+     */
     protected array $DataMaxToIndex;
 
     protected bool $InterpolateOverlength = true;
@@ -51,9 +69,9 @@ class SubSegmentMaximization
      *  - segment lengths must be distinct and strictly positive
      *  - both input and index data are treated as deltas, i.e. time data is expected as e.g. [2, 1, 3, 1, 2, 1, 1, ...]
      *
-     * @param array $Data input data that should be maximized (wrt to its sum for a given segment length)
-     * @param array $IndexData index data used to select segments of appropriate length
-     * @param array $SegmentLengths lengths for segments to look at
+     * @param array<int, float|int> $Data input data that should be maximized (wrt to its sum for a given segment length)
+     * @param array<int, float|int> $IndexData index data used to select segments of appropriate length
+     * @param array<int, float|int> $SegmentLengths lengths for segments to look at
      *
      * @throws \InvalidArgumentException
      */
@@ -84,7 +102,7 @@ class SubSegmentMaximization
     /**
      * @throws \InvalidArgumentException
      */
-    protected function checkInputData()
+    protected function checkInputData(): void
     {
         if ($this->NumData === 0 || $this->NumSegmentLengths === 0) {
             throw new \InvalidArgumentException('Input data must not be empty.');
@@ -95,7 +113,7 @@ class SubSegmentMaximization
         }
     }
 
-    protected function prepareInternalVariables()
+    protected function prepareInternalVariables(): void
     {
         $this->StartIndex = [];
         $this->DataMax = [];
@@ -161,13 +179,16 @@ class SubSegmentMaximization
     }
 
     /**
-     * @return float[] [from, to]
+     * @return array{int|false, int|false} [from, to]
      */
     public function getIndizesOfMaximumForLengthIndex(int $t): array
     {
         return [$this->DataMaxFromIndex[$t], $this->DataMaxToIndex[$t]];
     }
 
+    /**
+     * @return array<int, float|int>
+     */
     public function getAvailableSegmentLengths(): array
     {
         $lengths = [];
