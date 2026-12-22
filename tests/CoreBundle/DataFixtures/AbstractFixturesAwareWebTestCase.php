@@ -216,10 +216,46 @@ abstract class AbstractFixturesAwareWebTestCase extends WebTestCase
     }
 
     /**
+     * @throws LogicException if the entity has not been persisted yet
+     */
+    protected function idOf(IdentifiableEntityInterface $entity): int
+    {
+        return $entity->getId() ?? throw new LogicException(sprintf('%s has no id yet.', $entity::class));
+    }
+
+    /**
+     * @template T of object
+     * @param class-string<T> $entityClass
+     * @return T
+     *
+     * @throws LogicException if the entity does not exist in the database
+     */
+    protected function findExisting(string $entityClass, int $id): object
+    {
+        return $this->getEntityManager()
+            ->find($entityClass, $id)
+            ?? throw new LogicException(sprintf('%s with id %d does not exist.', $entityClass, $id));
+    }
+
+    /**
+     * @throws LogicException if the account has no such sport
+     */
+    protected function findSportOf(Account $account, int $internalSportId): Sport
+    {
+        return $this->getEntityManager()
+            ->getRepository(Sport::class)
+            ->findInternalIdFor($internalSportId, $account)
+            ?? throw new LogicException(sprintf(
+                'Account "%s" has no sport with internal id %d.',
+                $account->getUsername(),
+                $internalSportId
+            ));
+    }
+
+    /**
      * Reloads a fixture reference through the EntityManager instead of returning the fixture
      * reference proxy directly, to avoid "A new entity was found through the relationship ...
-     * that was not configured to cascade persist operations for entity" errors. Centralizes
-     * what used to be four nearly identical getDefault*()/getEmpty*() method bodies.
+     * that was not configured to cascade persist operations for entity" errors.
      *
      * @template T of IdentifiableEntityInterface
      * @param class-string<T> $entityClass
@@ -229,22 +265,10 @@ abstract class AbstractFixturesAwareWebTestCase extends WebTestCase
      */
     private function reloadFixtureReference(string $referenceName, string $entityClass): object
     {
-        $reference = $this->Fixtures->getReference($referenceName, $entityClass);
-
-        $entity = $this->getEntityManager()
-            ->getRepository($entityClass)
-            ->find($reference->getId());
-
-        if (! $entity instanceof $entityClass) {
-            throw new LogicException(sprintf(
-                'Fixture reference "%s" (%s with id %s) could not be reloaded from the database.',
-                $referenceName,
-                $entityClass,
-                (string) $reference->getId()
-            ));
-        }
-
-        return $entity;
+        return $this->findExisting(
+            $entityClass,
+            $this->idOf($this->Fixtures->getReference($referenceName, $entityClass))
+        );
     }
 
     protected function getDefaultAccount(): Account
