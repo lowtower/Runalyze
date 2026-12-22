@@ -2,6 +2,7 @@
 
 namespace Runalyze\Parser\Activity\FileType;
 
+use Runalyze\Import\Exception\UnsupportedFileException;
 use Runalyze\Parser\Activity\Common\AbstractSingleParser;
 use Runalyze\Parser\Activity\Common\Data\Pause\Pause;
 use Runalyze\Parser\Common\FileContentAwareParserInterface;
@@ -30,26 +31,32 @@ class KmlExtended extends AbstractSingleParser implements FileContentAwareParser
      */
     protected array $ResumeTimes = [];
 
+    /**
+     * @throws UnsupportedFileException if the track has no timestamps
+     */
     public function parse(): void
     {
+        $startTime = $this->getStartTime();
+
         $this->preparePauses();
-        $this->parseGeneralValues();
         $this->parseCoordinates();
-        $this->parseTimeSteps();
+        $this->parseTimeSteps($startTime);
         $this->parseExtendedData();
-        $this->interpretTimestampAsServerTime();
+        $this->Container->Metadata->interpretTimestampAsServerTime($startTime);
     }
 
-    protected function parseGeneralValues(): void
+    /**
+     * @throws UnsupportedFileException if the track has no timestamps
+     */
+    private function getStartTime(): int
     {
-        $when = $this->Xml->xpath('//when');
+        $when = $this->Xml->xpath('//when') ?: [];
 
-        $this->Container->Metadata->setTimestamp((int) strtotime((string) $when[0]));
-    }
+        if ($when === []) {
+            throw new UnsupportedFileException('Kml track does not contain any timestamps. &lt;when&gt;-tag could not be located.');
+        }
 
-    protected function interpretTimestampAsServerTime(): void
-    {
-        $this->Container->Metadata->interpretTimestampAsServerTime($this->Container->Metadata->getTimestamp());
+        return (int) strtotime((string) $when[0]);
     }
 
     protected function parseCoordinates(): void
@@ -66,9 +73,8 @@ class KmlExtended extends AbstractSingleParser implements FileContentAwareParser
         }
     }
 
-    protected function parseTimeSteps(): void
+    protected function parseTimeSteps(int $startTime): void
     {
-        $startTime = $this->Container->Metadata->getTimestamp();
         $DstCorrector = date('I') - date('I', $startTime);
 
         foreach ($this->Xml->xpath('//when') ?: [] as $step) {
@@ -97,7 +103,7 @@ class KmlExtended extends AbstractSingleParser implements FileContentAwareParser
         foreach ($this->Xml->xpath('//gx:SimpleArrayData') ?: [] as $array) {
             $values = $array->xpath('gx:value') ?: [];
 
-            switch (strtolower($array['name'])) {
+            switch (strtolower((string) $array['name'])) {
                 case 'calories':
                     $this->parseExtendedCalories($values);
                     break;

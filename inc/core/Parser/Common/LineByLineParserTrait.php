@@ -8,11 +8,6 @@ trait LineByLineParserTrait
 {
     protected string $FileName;
 
-    /**
-     * @var resource|null
-     */
-    protected $Handle;
-
     public function setFileName(string $file): void
     {
         $this->FileName = $file;
@@ -30,12 +25,12 @@ trait LineByLineParserTrait
             throw new ParserException(sprintf('File "%s" can\'t be opened for reading.', $this->FileName));
         }
 
-        $this->Handle = $handle;
-
-        while (($line = stream_get_line($this->Handle, 4096, PHP_EOL)) !== false && ! feof($this->Handle)) {
-            $this->parseLine($line);
+        try {
+            while (($line = stream_get_line($handle, 4096, PHP_EOL)) !== false && ! feof($handle)) {
+                $this->parseLine($line);
+            }
+        } finally {
+            fclose($handle);
         }
-
-        fclose($this->Handle);
     }
 }

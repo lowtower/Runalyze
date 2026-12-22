@@ -216,7 +216,7 @@ class GpxTrack extends AbstractSingleParser
         $altitude = null;
 
         if (isset($point->extensions)) {
-            foreach ($this->getExtensionNodesOf($point->extensions[0]) as $extensionNode) {
+            foreach ($this->getExtensionNodesOf($point->extensions) as $extensionNode) {
                 if ($extensionNode instanceof SimpleXMLElement) {
                     if (isset($extensionNode->hr)) {
                         $bpm = (int) $extensionNode->hr;
