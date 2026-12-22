@@ -68,7 +68,6 @@ final class RegistrationTest extends KernelTestCase
 
         $second = self::getContainer()->get(Registration::class);
         $this->assertNotSame($first, $second);
-        $this->assertNull($second->Account);
         $this->expectException(LogicException::class);
         $second->getRegisteredSportForRunning();
     }

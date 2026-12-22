@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Runalyze\Bundle\CoreBundle\Component\Tool\VO2maxAnalysis;
 
 use Runalyze\Activity\Duration;
@@ -81,12 +83,14 @@ class RaceAnalysis
      */
     public function getVO2maxByHeartRateAfterCorrection(): ?float
     {
-        return $this->VO2maxFactor * $this->Activity->getVO2max();
+        $vo2max = $this->Activity->getVO2max();
+
+        return $vo2max === null ? null : $this->VO2maxFactor * $vo2max;
     }
 
     public function getPrognosisByHeartRateAfterCorrection(): string
     {
-        return $this->prognosisFor($this->VO2maxFactor * $this->Activity->getVO2max(), $this->Activity->getDistance());
+        return $this->prognosisFor($this->getVO2maxByHeartRateAfterCorrection(), $this->Activity->getDistance());
     }
 
     /**
@@ -136,12 +140,12 @@ class RaceAnalysis
     }
 
     /**
-     * @param float $vo2max [ml/kg/min]
-     * @param float $distance [km]
+     * @param ?float $vo2max [ml/kg/min]
+     * @param ?float $distance [km]
      */
-    protected function prognosisFor(float $vo2max, ?float $distance): string
+    protected function prognosisFor(?float $vo2max, ?float $distance): string
     {
-        if ($distance === null) {
+        if ($vo2max === null || $distance === null) {
             return '-';
         }
 

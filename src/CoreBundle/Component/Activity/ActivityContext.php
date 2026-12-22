@@ -91,6 +91,6 @@ class ActivityContext
 
     public function canShowMap(): bool
     {
-        return $this->hasRoute() && $this->Route->hasGeohashes();
+        return $this->Route?->hasGeohashes() ?? false;
     }
 }

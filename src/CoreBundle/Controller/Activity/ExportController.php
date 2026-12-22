@@ -103,6 +103,10 @@ class ExportController extends AbstractController
             $context = $this->getContext($id, $account);
             $exporter = File\Types::get($typeid, $context, $this->translator);
 
+            if (! $exporter->isPossible()) {
+                throw $this->createNotFoundException('The activity cannot be exported in this format.');
+            }
+
             return $exporter->toResponse();
         }
 

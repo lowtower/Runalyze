@@ -282,11 +282,16 @@ class ActivityRoute extends Route
 
     protected function handleExactPausePosition(): void
     {
-        assert($this->Trackdata instanceof TrackdataEntity && $this->TrackdataLoop instanceof TrackdataLoop);
+        $trackdata = $this->Trackdata;
+        $trackdataLoop = $this->TrackdataLoop;
 
+        assert($trackdata instanceof TrackdataEntity && $trackdataLoop instanceof TrackdataLoop);
+
+        $pauseTime = $trackdata->pauses()[$this->PauseIndex]
+            ->getTimeIndex();
         $this->goToIndex($this->RouteLoop->index() - $this->RouteLoop->currentStepSize() + 1);
 
-        while ($this->Trackdata->pauses()[$this->PauseIndex]->getTimeIndex() > $this->Trackdata->at($this->TrackdataLoop->index(), TrackdataEntity::TIME)) {
+        while ($pauseTime > $trackdata->at($trackdataLoop->index(), TrackdataEntity::TIME)) {
             $this->goToIndex($this->RouteLoop->index() + 1);
         }
 
