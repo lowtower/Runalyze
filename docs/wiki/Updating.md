@@ -1,5 +1,11 @@
 # Update an existing release
 
+> [!CAUTION]
+> **Create a full backup before every update, and check that you can restore it.**
+> Database migrations cannot be undone reliably: MariaDB does not roll back schema changes, and some migrations are irreversible. After a failed or completed migration, only the backup brings the previous state back.
+>
+> The helper below creates a cold backup before it migrates. If you migrate by hand, follow [Back up and restore](Backup-and-Restore.md) first. The backup tool inside the application only exports the data of one account and is not enough.
+
 Use this procedure for a bundle installation with unchanged service layout, database and Redis images, and private settings. For infrastructure changes, plan a separate migration. Never run the fresh installer against existing data.
 
 1. Keep the current bundle and private configuration. [Verify the candidate](Release-Bundle.md) in a separate directory and review the [changelog](../../CHANGELOG.md).

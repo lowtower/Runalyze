@@ -24,7 +24,7 @@ Check the development database in [phpMyAdmin](http://localhost:8081). Only for 
 docker compose exec app php bin/console runalyze:install:database
 ```
 
-For an existing development database, back it up and review pending migrations instead:
+For an existing development database, **create a backup first**, then review pending migrations instead:
 
 ```sh
 docker compose exec app php bin/console doctrine:migrations:status

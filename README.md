@@ -23,6 +23,12 @@ Use Docker Engine with Docker Compose v2.
 - **Optional integrations** — [API keys, map credentials and proxies](docs/wiki/Configuration.md). No provider key is needed for basic installation.
 - **Maintenance** — [Update](docs/wiki/Updating.md) or [back up and restore](docs/wiki/Backup-and-Restore.md).
 
+> [!CAUTION]
+> **Create a full backup before every update, and check that you can restore it.**
+> Database migrations cannot be undone reliably: MariaDB does not roll back schema changes, and some migrations are irreversible. After a failed or completed migration, only the backup brings the previous state back.
+>
+> See [Back up and restore](docs/wiki/Backup-and-Restore.md).
+
 ## Highlights of this fork
 
 - Extended Garmin FIT import: training effects (aerobic/anaerobic/benefit),

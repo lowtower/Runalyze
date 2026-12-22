@@ -1,5 +1,8 @@
 # Back up and restore RUNALYZE
 
+> [!IMPORTANT]
+> **A backup is mandatory before every update**, not optional. Keep the matching release with it: an older release may not work with a database that has already been migrated.
+
 A full system backup includes all seven persistent volumes. Store the matching release and private environment file separately. Protect backups as sensitive data and keep an encrypted copy off the host.
 
 ## Cold backup
