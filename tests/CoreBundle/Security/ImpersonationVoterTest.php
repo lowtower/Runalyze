@@ -12,6 +12,7 @@ use Runalyze\Bundle\CoreBundle\Security\AdministrationVoter;
 use Runalyze\Bundle\CoreBundle\Security\ImpersonationVoter;
 use Runalyze\Model\Account\UserRole;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
+use Symfony\Component\Security\Core\Authorization\AccessDecision;
 use Symfony\Component\Security\Core\Authorization\AccessDecisionManagerInterface;
 use Symfony\Component\Security\Core\Authorization\Voter\Vote;
 use Symfony\Component\Security\Core\Authorization\Voter\VoterInterface;
@@ -52,6 +53,29 @@ final class ImpersonationVoterTest extends TestCase
             self::createSupportedAccount(),
             [ImpersonationVoter::IMPERSONATE]
         ));
+    }
+
+    public function testAdministratorWithOlderLoginIsAskedForThePassword(): void
+    {
+        $decisions = $this->createStub(AccessDecisionManagerInterface::class);
+        $decisions->method('decide')->willReturnCallback(
+            static function (TokenInterface $token, array $attributes, mixed $object, AccessDecision $decision): bool {
+                $adminVote = new Vote();
+                $adminVote->requestReAuthentication(AdministrationVoter::ACCESS);
+                $decision->votes[] = $adminVote;
+
+                return false;
+            }
+        );
+        $vote = new Vote();
+
+        $this->assertSame(VoterInterface::ACCESS_DENIED, new ImpersonationVoter($decisions)->vote(
+            $this->createStub(TokenInterface::class),
+            self::createSupportedAccount(),
+            [ImpersonationVoter::IMPERSONATE],
+            $vote
+        ));
+        $this->assertSame(ImpersonationVoter::IMPERSONATE, $vote->reAuthenticationAttribute);
     }
 
     /**

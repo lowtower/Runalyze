@@ -10,6 +10,8 @@ use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigura
 
 return static function (ContainerConfigurator $containerConfigurator): void {
     $containerConfigurator->extension('security', [
+        // The administration area asks for the password again after this number of seconds.
+        'recent_authentication_lifetime' => 1800,
         'password_hashers' => [
             // legacy hasher (sha256 + per-account salt): only used to verify
             // old hashes during login until each account has been migrated

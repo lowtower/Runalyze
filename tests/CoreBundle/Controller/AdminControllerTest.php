@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Tests\Controller;
 
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\Attributes\WithEnvironmentVariable;
 use Runalyze\Bundle\CoreBundle\Component\Account\AccountAccessManager;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
@@ -19,6 +20,8 @@ use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInt
 #[Group('requiresClient')]
 final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
 {
+    private const string ADMIN_PASSWORD = 'administrator-password';
+
     public function testGuestIsRedirectedToLogin(): void
     {
         $this->Client->request('GET', '/admin/accounts');
@@ -44,6 +47,85 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->switchUser($this->Client, $this->getEmptyAccount()->getUsername());
         $this->assertStatusCode(403, $this->Client);
+    }
+
+    private function loginAdministratorWithPasswordEnteredMinutesAgo(int $minutes): Account
+    {
+        $admin = $this->registerUniqueAccount(self::ADMIN_PASSWORD, UserRole::ROLE_ADMIN);
+        $this->loginClient($this->Client, $admin, 'default', time() - $minutes * 60);
+
+        return $admin;
+    }
+
+    #[TestWith(['/admin/accounts'])]
+    #[TestWith(['/admin/system'])]
+    #[TestWith(['/update'])]
+    public function testAdministrationAsksForThePasswordAgainAfterHalfAnHour(string $url): void
+    {
+        $this->loginAdministratorWithPasswordEnteredMinutesAgo(29);
+        $this->Client->request('GET', $url);
+        $this->assertStatusCode(200, $this->Client);
+
+        $this->loginAdministratorWithPasswordEnteredMinutesAgo(31);
+        $this->Client->request('GET', $url);
+        $this->assertStatusCode(302, $this->Client);
+        $this->assertStringEndsWith('/login', (string) $this->Client->getResponse()->headers->get('Location'));
+    }
+
+    public function testAdministratorReturnsToTheRequestedPageAfterConfirmingThePassword(): void
+    {
+        $admin = $this->loginAdministratorWithPasswordEnteredMinutesAgo(31);
+        $this->Client->request('GET', '/admin/accounts?q=runner');
+        $crawler = $this->Client->followRedirect();
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertSame($admin->getUsername(), $crawler->filter('input[name="_username"][readonly]')->attr('value'));
+        $this->assertCount(0, $crawler->filter('a[href$="/register"]'));
+
+        $this->Client->submitForm('Confirm', [
+            '_password' => 'wrong-password',
+        ]);
+        $crawler = $this->Client->followRedirect();
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertCount(1, $crawler->filter('p.error'));
+
+        $this->Client->submitForm('Confirm', [
+            '_password' => self::ADMIN_PASSWORD,
+        ]);
+        $this->assertStatusCode(302, $this->Client);
+        $this->Client->followRedirect();
+
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertSame('/admin/accounts?q=runner', $this->Client->getRequest()->getRequestUri());
+    }
+
+    public function testChangesWithOlderLoginAreNotExecuted(): void
+    {
+        $target = $this->getEmptyAccount()->setAllowSupport(true);
+        $this->getEntityManager()->flush();
+        $admin = $this->loginAdministratorWithPasswordEnteredMinutesAgo(31);
+
+        foreach (['suspend', 'restore'] as $action) {
+            $this->Client->request('POST', '/admin/accounts/' . $target->getId() . '/' . $action);
+            $this->assertStatusCode(302, $this->Client);
+        }
+
+        $this->switchUser($this->Client, $target->getUsername());
+        $this->assertStatusCode(302, $this->Client);
+        $this->assertStringEndsWith('/login', (string) $this->Client->getResponse()->headers->get('Location'));
+        $this->assertSame(
+            $admin->getUsername(),
+            self::getContainer()->get(TokenStorageInterface::class)->getToken()?->getUserIdentifier()
+        );
+    }
+
+    public function testMenuStillLeadsToTheAdministrationAfterHalfAnHour(): void
+    {
+        $this->loginAdministratorWithPasswordEnteredMinutesAgo(31);
+
+        $dashboard = $this->Client->request('GET', '/dashboard');
+
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertCount(1, $dashboard->filter('a[href="/admin"]'));
     }
 
     public function testAdministratorCanFindUpdatesUnderSystem(): void
