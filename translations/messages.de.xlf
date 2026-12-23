@@ -118,6 +118,14 @@
                 <source>Request deletion</source>
                 <target>Löschung anfordern</target>
             </trans-unit>
+            <trans-unit id="account-deletion-link-invalid">
+                <source>The link is wrong or has expired.</source>
+                <target>Der Link ist falsch oder abgelaufen.</target>
+            </trans-unit>
+            <trans-unit id="account-deletion-link-validity">
+                <source>The link is valid for 24 hours.</source>
+                <target>Der Link ist 24 Stunden gültig.</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>
