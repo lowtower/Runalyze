@@ -54,6 +54,10 @@ class MeteostatNet implements StrategyInterface, LastExceptionAwareInterface
     {
         $this->LastException = null;
 
+        if (! $location->hasPosition()) {
+            return null;
+        }
+
         $result = $this->tryToLoadForecast($location);
 
         if ($result === []) {
@@ -204,15 +208,10 @@ class MeteostatNet implements StrategyInterface, LastExceptionAwareInterface
 
     protected function getUrlFor(Location $location): string
     {
-        $parameter = [];
-
-        if ($location->hasPosition()) {
-            $parameter[] = 'lat=' . $location->getLatitude();
-            $parameter[] = 'lon=' . $location->getLongitude();
-        } else {
-            $this->logger->error('MeteostatNet cant build URL because we have no location.');
-            throw new \Exception('MeteostatNet cant build URL because we have no location.');
-        }
+        $parameter = [
+            'lat=' . $location->getLatitude(),
+            'lon=' . $location->getLongitude(),
+        ];
 
         $dateTime = $this->getReferenceDateTime($location);
 
