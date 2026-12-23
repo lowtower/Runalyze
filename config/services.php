@@ -27,6 +27,7 @@ use Runalyze\Bundle\CoreBundle\Plugin\Panel\PanelRegistry;
 use Runalyze\Bundle\CoreBundle\Plugin\Statistics\StatisticsFilterFactory;
 use Runalyze\Bundle\CoreBundle\Plugin\Statistics\StatisticsRegistry;
 use Runalyze\Bundle\CoreBundle\Security\AdministrationVoter;
+use Runalyze\Bundle\CoreBundle\Security\ImpersonationVoter;
 use Runalyze\Bundle\CoreBundle\Services\AccountChecker;
 use Runalyze\Bundle\CoreBundle\Services\AccountMailer;
 use Runalyze\Bundle\CoreBundle\Services\Activity\ActivityContextFactory;
@@ -238,7 +239,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $services->set(FietsIndex::class);
 
     $services->load('Runalyze\Bundle\CoreBundle\EventListener\\', __DIR__ . '/../src/CoreBundle/EventListener/*.php')
-        ->exclude(__DIR__ . '/../src/CoreBundle/EventListener/{SecurityExceptionListener.php,SwitchUserListener.php,WorkerReadinessListener.php}');
+        ->exclude(__DIR__ . '/../src/CoreBundle/EventListener/{SecurityExceptionListener.php,WorkerReadinessListener.php}');
 
     $services->set(UserLocaleSynchronizer::class);
 
@@ -251,6 +252,8 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $services->set(AccountChecker::class);
 
     $services->set(AdministrationVoter::class);
+
+    $services->set(ImpersonationVoter::class);
 
     $services->set(ConsoleCommandRunner::class);
 

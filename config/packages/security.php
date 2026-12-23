@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Runalyze\Bundle\CoreBundle\Entity\Account;
+use Runalyze\Bundle\CoreBundle\Security\ImpersonationVoter;
 use Runalyze\Bundle\CoreBundle\Services\AccountChecker;
 use Runalyze\Bundle\CoreBundle\Services\Sha256SaltedEncoder;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
@@ -50,8 +51,9 @@ return static function (ContainerConfigurator $containerConfigurator): void {
                 'http_basic' => null,
                 'provider' => 'runalyzeuser',
                 'switch_user' => [
-                    'role' => 'ROLE_ADMIN',
-                    'parameter' => '_switch_user',
+                    'role' => ImpersonationVoter::IMPERSONATE,
+                    'path' => 'switch_user',
+                    'enable_csrf' => true,
                 ],
                 'user_checker' => AccountChecker::class,
                 'logout' => [
