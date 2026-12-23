@@ -134,7 +134,7 @@ final class NotificationsControllerTest extends AbstractFixturesAwareWebTestCase
         $userId = $this->insertMessageFor($this->Account);
         $this->loginClient($this->Client, $admin, 'default');
 
-        $this->Client->request('GET', '/dashboard?_switch_user=' . $this->Account->getUsername());
+        $this->switchUser($this->Client, $this->Account->getUsername());
         $this->assertStatusCode(302, $this->Client);
         $this->Client->request('POST', '/_internal/notifications/read/all', [
             '_token' => $this->readToken($this->Client),
@@ -144,7 +144,7 @@ final class NotificationsControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertTrue($this->findFresh(Notification::class, $userId)?->wasRead());
         $this->assertFalse($this->findFresh(Notification::class, $adminId)?->wasRead());
 
-        $this->Client->request('GET', '/dashboard?_switch_user=_exit');
+        $this->exitImpersonation($this->Client);
         $this->assertStatusCode(302, $this->Client);
         $this->Client->request('POST', '/_internal/notifications/read/all', [
             '_token' => $this->readToken($this->Client),
