@@ -6,7 +6,6 @@ namespace Runalyze\Bundle\CoreBundle\Controller;
 
 use Runalyze\Bundle\CoreBundle\Component\Account\AccountAccessManager;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
-use Runalyze\Bundle\CoreBundle\EventListener\SwitchUserListener;
 use Runalyze\Bundle\CoreBundle\Repository\AccountAccessEventRepository;
 use Runalyze\Bundle\CoreBundle\Repository\AccountRepository;
 use Runalyze\Bundle\CoreBundle\Security\AdministrationVoter;
@@ -127,33 +126,6 @@ final class AdminController extends AbstractController
     public function restore(int $id, Request $request): RedirectResponse
     {
         return $this->changeAccountAccess($id, $request, false);
-    }
-
-    #[Route('/accounts/{id}/impersonate', name: 'admin_account_impersonate', requirements: [
-        'id' => '\\d{1,10}',
-    ], methods: ['POST'])]
-    public function impersonate(
-        int $id,
-        Request $request,
-        #[Autowire(service: 'security.authentication.switchuser_listener.default')]
-        SwitchUserListener $switchUser,
-    ): RedirectResponse {
-        if (! $this->isCsrfTokenValid('impersonate-account-' . $id, $request->request->getString('_token'))) {
-            throw $this->createAccessDeniedException('Invalid CSRF token.');
-        }
-
-        $account = $this->accounts->find($id);
-        if (! $account instanceof Account) {
-            throw $this->createNotFoundException();
-        }
-        $administrator = $this->getUser();
-        if ($administrator instanceof Account && $administrator->getId() === $id) {
-            throw $this->createAccessDeniedException('Cannot switch to the current account.');
-        }
-
-        $switchUser->switchTo($request, $account);
-
-        return $this->redirectToRoute('dashboard', status: Response::HTTP_SEE_OTHER);
     }
 
     /**

@@ -24,7 +24,10 @@ use Symfony\Component\BrowserKit\Cookie;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\SessionFactoryInterface;
+use Symfony\Component\HttpFoundation\Session\SessionInterface;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
+use Symfony\Component\Security\Core\Authentication\AuthenticationMethod;
+use Symfony\Component\Security\Core\Authentication\Token\AbstractToken;
 use Symfony\Component\Security\Core\User\UserInterface;
 use Throwable;
 
@@ -101,9 +104,50 @@ abstract class AbstractFixturesAwareWebTestCase extends WebTestCase
      * ContextListener then never finds it again on the next request for firewalls not named "main"
      * (e.g. this project's "default" firewall), leaving every subsequent request unauthenticated.
      */
-    public function loginClient(KernelBrowser $client, UserInterface $user, string $firewallName): void
+    public function loginClient(KernelBrowser $client, UserInterface $user, string $firewallName, ?int $passwordEnteredAt = null): void
     {
         $client->loginUser($user, $firewallName);
+
+        $token = $client->getContainer()
+            ->get('security.untracked_token_storage')
+            ->getToken();
+        $this->assertInstanceOf(AbstractToken::class, $token);
+        $token->setAuthenticationProofs([
+            AuthenticationMethod::PASSWORD => $passwordEnteredAt ?? time(),
+        ]);
+
+        $session = $client->getSession();
+        $this->assertInstanceOf(SessionInterface::class, $session);
+        $session->set('_security_' . $firewallName, serialize($token));
+        $session->save();
+    }
+
+    protected function switchUser(KernelBrowser $client, string $username): void
+    {
+        $client->request('GET', '/dashboard');
+        $request = $client->getRequest();
+        $container = $client->getContainer()
+            ->get('test.service_container');
+        $requestStack = $container->get('request_stack');
+        $requestStack->push($request);
+        $token = $container->get('security.csrf.token_manager')
+            ->getToken('switch_user')
+            ->getValue();
+        $request->getSession()
+            ->save();
+        $requestStack->pop();
+
+        $client->request('POST', '/switch-user', [
+            '_switch_user' => $username,
+            '_csrf_token' => $token,
+            '_target_path' => '/dashboard',
+        ]);
+    }
+
+    protected function exitImpersonation(KernelBrowser $client): void
+    {
+        $client->request('GET', '/dashboard');
+        $client->submitForm('Exit impersonation');
     }
 
     /**

@@ -34,10 +34,7 @@
     {% endif %}
 
     {% if account.activated and not account.suspended and account.allowSupport and account.role == constant('Runalyze\\Model\\Account\\UserRole::ROLE_USER') and account.id != app.user.id %}
-        <form method="post" action="{{ path('admin_account_impersonate', {id: account.id}) }}">
-            <input type="hidden" name="_token" value="{{ csrf_token('impersonate-account-' ~ account.id) }}">
-            <button type="submit" class="button">{% trans %}Switch to this account{% endtrans %}</button>
-        </form>
+        {{ impersonation_button('Switch to this account'|trans, account.username, path('dashboard'), {class: 'button'}) }}
     {% endif %}
 
     <h2>{% trans %}Access audit{% endtrans %}</h2>
