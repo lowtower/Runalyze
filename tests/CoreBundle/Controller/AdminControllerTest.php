@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Tests\Controller;
 
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\Attributes\WithEnvironmentVariable;
 use Runalyze\Bundle\CoreBundle\Component\Account\AccountAccessManager;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
@@ -19,6 +20,8 @@ use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInt
 #[Group('requiresClient')]
 final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
 {
+    private const string ADMIN_PASSWORD = 'administrator-password';
+
     public function testGuestIsRedirectedToLogin(): void
     {
         $this->Client->request('GET', '/admin/accounts');
@@ -42,8 +45,87 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
         $this->Client->request('GET', '/admin/system');
         $this->assertStatusCode(403, $this->Client);
 
-        $this->Client->request('POST', '/admin/accounts/' . $this->getEmptyAccount()->getId() . '/impersonate');
+        $this->switchUser($this->Client, $this->getEmptyAccount()->getUsername());
         $this->assertStatusCode(403, $this->Client);
+    }
+
+    private function loginAdministratorWithPasswordEnteredMinutesAgo(int $minutes): Account
+    {
+        $admin = $this->registerUniqueAccount(self::ADMIN_PASSWORD, UserRole::ROLE_ADMIN);
+        $this->loginClient($this->Client, $admin, 'default', time() - $minutes * 60);
+
+        return $admin;
+    }
+
+    #[TestWith(['/admin/accounts'])]
+    #[TestWith(['/admin/system'])]
+    #[TestWith(['/update'])]
+    public function testAdministrationAsksForThePasswordAgainAfterHalfAnHour(string $url): void
+    {
+        $this->loginAdministratorWithPasswordEnteredMinutesAgo(29);
+        $this->Client->request('GET', $url);
+        $this->assertStatusCode(200, $this->Client);
+
+        $this->loginAdministratorWithPasswordEnteredMinutesAgo(31);
+        $this->Client->request('GET', $url);
+        $this->assertStatusCode(302, $this->Client);
+        $this->assertStringEndsWith('/login', (string) $this->Client->getResponse()->headers->get('Location'));
+    }
+
+    public function testAdministratorReturnsToTheRequestedPageAfterConfirmingThePassword(): void
+    {
+        $admin = $this->loginAdministratorWithPasswordEnteredMinutesAgo(31);
+        $this->Client->request('GET', '/admin/accounts?q=runner');
+        $crawler = $this->Client->followRedirect();
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertSame($admin->getUsername(), $crawler->filter('input[name="_username"][readonly]')->attr('value'));
+        $this->assertCount(0, $crawler->filter('a[href$="/register"]'));
+
+        $this->Client->submitForm('Confirm', [
+            '_password' => 'wrong-password',
+        ]);
+        $crawler = $this->Client->followRedirect();
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertCount(1, $crawler->filter('p.error'));
+
+        $this->Client->submitForm('Confirm', [
+            '_password' => self::ADMIN_PASSWORD,
+        ]);
+        $this->assertStatusCode(302, $this->Client);
+        $this->Client->followRedirect();
+
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertSame('/admin/accounts?q=runner', $this->Client->getRequest()->getRequestUri());
+    }
+
+    public function testChangesWithOlderLoginAreNotExecuted(): void
+    {
+        $target = $this->getEmptyAccount()->setAllowSupport(true);
+        $this->getEntityManager()->flush();
+        $admin = $this->loginAdministratorWithPasswordEnteredMinutesAgo(31);
+
+        foreach (['suspend', 'restore'] as $action) {
+            $this->Client->request('POST', '/admin/accounts/' . $target->getId() . '/' . $action);
+            $this->assertStatusCode(302, $this->Client);
+        }
+
+        $this->switchUser($this->Client, $target->getUsername());
+        $this->assertStatusCode(302, $this->Client);
+        $this->assertStringEndsWith('/login', (string) $this->Client->getResponse()->headers->get('Location'));
+        $this->assertSame(
+            $admin->getUsername(),
+            self::getContainer()->get(TokenStorageInterface::class)->getToken()?->getUserIdentifier()
+        );
+    }
+
+    public function testMenuStillLeadsToTheAdministrationAfterHalfAnHour(): void
+    {
+        $this->loginAdministratorWithPasswordEnteredMinutesAgo(31);
+
+        $dashboard = $this->Client->request('GET', '/dashboard');
+
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertCount(1, $dashboard->filter('a[href="/admin"]'));
     }
 
     public function testAdministratorCanFindUpdatesUnderSystem(): void
@@ -110,7 +192,7 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStatusCode(200, $this->Client);
         $this->assertStringContainsString('operator@example.org', $details->filter('dd')->first()->text());
         $this->assertTrue($this->Client->getResponse()->headers->hasCacheControlDirective('no-store'));
-        $this->assertCount(0, $details->filter('form[action$="/impersonate"]'));
+        $this->assertCount(0, $details->filter('form[action="/switch-user"]'));
     }
 
     public function testAdministratorCanSwitchToAnAccountFromItsDetailsAndReturn(): void
@@ -121,17 +203,17 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
         $this->loginClient($this->Client, $admin, 'default');
 
         $details = $this->Client->request('GET', '/admin/accounts/' . $target->getId());
-        $this->Client->submit($details->filter('form[action$="/impersonate"] button')->form());
-        $this->assertStatusCode(303, $this->Client);
+        $this->Client->submit($details->filter('form[action="/switch-user"] button')->form());
+        $this->assertStatusCode(302, $this->Client);
 
-        $dashboard = $this->Client->followRedirect();
+        $this->Client->followRedirect();
         $this->assertStatusCode(200, $this->Client);
         $this->assertSame(
             $target->getUsername(),
             self::getContainer()->get(TokenStorageInterface::class)->getToken()?->getUserIdentifier()
         );
 
-        $this->Client->click($dashboard->filter('a[href$="_switch_user=_exit"]')->link());
+        $this->exitImpersonation($this->Client);
         $this->assertStatusCode(302, $this->Client);
         $this->Client->request('GET', '/admin/accounts');
         $this->assertStatusCode(200, $this->Client);
@@ -147,11 +229,10 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
         $dashboard = $this->Client->request('GET', '/dashboard');
         $this->assertCount(0, $dashboard->filter('.impersonation-bar, .impersonation-frame'));
 
-        foreach (['/dashboard?_switch_user=' . $target->getUsername(), '/dashboard', '/settings', '/dashboard/help'] as $url) {
+        $this->switchUser($this->Client, $target->getUsername());
+
+        foreach (['/dashboard', '/settings', '/dashboard/help'] as $url) {
             $page = $this->Client->request('GET', $url);
-            if ($this->Client->getResponse()->isRedirect()) {
-                $page = $this->Client->followRedirect();
-            }
 
             $this->assertStatusCode(200, $this->Client);
             $this->assertCount(1, $page->filter('.impersonation-frame'), $url);
@@ -161,13 +242,12 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
         $fragment = $this->Client->xmlHttpRequest('GET', '/settings');
         $this->assertCount(0, $fragment->filter('.impersonation-bar, .impersonation-frame'));
 
-        $this->Client->request('GET', '/dashboard');
-        $this->Client->clickLink('Exit impersonation');
+        $this->exitImpersonation($this->Client);
         $dashboard = $this->Client->followRedirect();
         $this->assertCount(0, $dashboard->filter('.impersonation-bar, .impersonation-frame'));
     }
 
-    public function testAdministratorNeedsConsentAndCsrfTokenToSwitchFromAccountDetails(): void
+    public function testAdministratorNeedsConsentToSwitchFromAccountDetails(): void
     {
         $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
         $target = $this->getEmptyAccount()->setAllowSupport(true);
@@ -175,18 +255,15 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
         $this->loginClient($this->Client, $admin, 'default');
         $detailsPath = '/admin/accounts/' . $target->getId();
 
-        $this->Client->request('POST', $detailsPath . '/impersonate');
-        $this->assertStatusCode(403, $this->Client);
-
         $details = $this->Client->request('GET', $detailsPath);
-        $form = $details->filter('form[action$="/impersonate"] button')->form();
+        $form = $details->filter('form[action="/switch-user"] button')->form();
         $this->getEmptyAccount()->setAllowSupport(false);
         $this->getEntityManager()->flush();
 
         $this->Client->submit($form);
         $this->assertStatusCode(403, $this->Client);
         $details = $this->Client->request('GET', $detailsPath);
-        $this->assertCount(0, $details->filter('form[action$="/impersonate"]'));
+        $this->assertCount(0, $details->filter('form[action="/switch-user"]'));
     }
 
     public function testAdministratorCannotSwitchToSuspendedOrAdministratorAccounts(): void
@@ -197,18 +274,18 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
         $this->loginClient($this->Client, $admin, 'default');
         $detailsPath = '/admin/accounts/' . $target->getId();
 
-        $form = $this->Client->request('GET', $detailsPath)->filter('form[action$="/impersonate"] button')->form();
+        $form = $this->Client->request('GET', $detailsPath)->filter('form[action="/switch-user"] button')->form();
         $this->getEmptyAccount()->setSuspended(true);
         $this->getEntityManager()->flush();
 
-        $this->assertCount(0, $this->Client->request('GET', $detailsPath)->filter('form[action$="/impersonate"]'));
+        $this->assertCount(0, $this->Client->request('GET', $detailsPath)->filter('form[action="/switch-user"]'));
         $this->Client->submit($form);
         $this->assertStatusCode(403, $this->Client);
 
         $this->getEmptyAccount()->setSuspended(false)->setRole(UserRole::ROLE_ADMIN);
         $this->getEntityManager()->flush();
 
-        $this->assertCount(0, $this->Client->request('GET', $detailsPath)->filter('form[action$="/impersonate"]'));
+        $this->assertCount(0, $this->Client->request('GET', $detailsPath)->filter('form[action="/switch-user"]'));
         $this->Client->submit($form);
         $this->assertStatusCode(403, $this->Client);
         $this->assertSame(
@@ -387,11 +464,9 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
         $this->getEntityManager()->flush();
         $this->loginClient($this->Client, $admin, 'default');
 
-        $this->Client->request('GET', '/admin/accounts', [
-            '_switch_user' => $target->getUsername(),
-        ]);
+        $this->switchUser($this->Client, $target->getUsername());
         $this->assertStatusCode(302, $this->Client);
-        $this->Client->followRedirect();
+        $this->Client->request('GET', '/admin/accounts');
 
         $this->assertStatusCode(403, $this->Client);
 

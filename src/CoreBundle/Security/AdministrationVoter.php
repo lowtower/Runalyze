@@ -10,8 +10,8 @@ use Symfony\Component\Security\Core\Authorization\Voter\Vote;
 use Symfony\Component\Security\Core\Authorization\Voter\Voter;
 
 /**
- * Grants the administration area to fully authenticated administrators
- * that are not acting on behalf of another account.
+ * Grants the administration area to administrators that entered their password recently
+ * and are not acting on behalf of another account.
  *
  * @extends Voter<string, mixed>
  */
@@ -30,8 +30,17 @@ final class AdministrationVoter extends Voter
 
     protected function voteOnAttribute(string $attribute, mixed $subject, TokenInterface $token, ?Vote $vote = null): bool
     {
-        return $this->accessDecisionManager->decide($token, ['ROLE_ADMIN'])
-            && $this->accessDecisionManager->decide($token, ['IS_AUTHENTICATED_FULLY'])
-            && ! $this->accessDecisionManager->decide($token, ['IS_IMPERSONATOR']);
+        if (! $this->accessDecisionManager->decide($token, ['ROLE_ADMIN'])
+            || $this->accessDecisionManager->decide($token, ['IS_IMPERSONATOR'])) {
+            return false;
+        }
+
+        if ($this->accessDecisionManager->decide($token, ['IS_AUTHENTICATED_RECENTLY'])) {
+            return true;
+        }
+
+        $vote?->requestReAuthentication($attribute);
+
+        return false;
     }
 }
