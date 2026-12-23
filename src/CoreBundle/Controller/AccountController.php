@@ -43,7 +43,7 @@ class AccountController extends AbstractController
                 'deletionHash' => $hash,
             ]);
 
-        if (! $accountToDelete instanceof Account) {
+        if (! $accountToDelete instanceof Account || ! $accountToDelete->hasValidDeletionHashAt($this->clock->now()->getTimestamp())) {
             return $this->render('account/delete/problem.html.twig');
         }
 
@@ -79,7 +79,7 @@ class AccountController extends AbstractController
                 'deletionHash' => $hash,
             ]);
 
-        if (! $account instanceof Account) {
+        if (! $account instanceof Account || ! $account->hasValidDeletionHashAt($this->clock->now()->getTimestamp())) {
             return $this->render('account/delete/problem.html.twig');
         }
 

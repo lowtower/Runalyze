@@ -338,7 +338,7 @@ final class AccountMailerTest extends TestCase
 
         $service = $this->createMailerService($mailer, $twig, $this->createTranslator());
         $account = $this->createAccount(username: 'janedoe', language: 'en');
-        $account->setNewDeletionHash();
+        $account->setNewDeletionHash(1_700_000_000);
 
         $service->sendDeleteLinkTo($account);
 
