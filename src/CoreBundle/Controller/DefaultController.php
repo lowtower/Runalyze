@@ -214,7 +214,10 @@ class DefaultController extends AbstractPluginsAwareController
     #[Route(path: '/{_locale}/login', name: 'login', methods: ['GET', 'POST'])]
     public function loginAction(Request $request, AjaxLoginResponseFactory $ajaxLoginResponseFactory): RedirectResponse|Response
     {
-        if ($this->authorizationChecker->isGranted('IS_AUTHENTICATED_FULLY')) {
+        $user = $this->getUser();
+        $mustConfirmPassword = $user instanceof Account && $this->authenticationUtils->getReAuthenticationAttribute() !== null;
+
+        if (! $mustConfirmPassword && $this->authorizationChecker->isGranted('IS_AUTHENTICATED_FULLY')) {
             return $this->redirectToRoute('dashboard');
         }
 
@@ -223,6 +226,14 @@ class DefaultController extends AbstractPluginsAwareController
         }
 
         $error = $this->authenticationUtils->getLastAuthenticationError();
+
+        if ($mustConfirmPassword) {
+            return $this->render('login/confirm_password.html.twig', [
+                'error' => $error,
+                'username' => $user->getUserIdentifier(),
+                'remember_me' => $request->cookies->has('REMEMBERME'),
+            ]);
+        }
 
         return $this->render('login/form.html.twig', [
             'error' => $error,

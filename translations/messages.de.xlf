@@ -114,6 +114,26 @@
                 <source>You are using RUNALYZE as %username%.</source>
                 <target>Du verwendest RUNALYZE als %username%.</target>
             </trans-unit>
+            <trans-unit id="confirm-password">
+                <source>Confirm your password</source>
+                <target>Passwort bestätigen</target>
+            </trans-unit>
+            <trans-unit id="confirm-password-explanation">
+                <source>You entered your password some time ago. Please enter it again to use the administration.</source>
+                <target>Deine letzte Passworteingabe liegt schon länger zurück. Bitte gib es erneut ein, um die Administration zu nutzen.</target>
+            </trans-unit>
+            <trans-unit id="confirm-password-submit">
+                <source>Confirm</source>
+                <target>Bestätigen</target>
+            </trans-unit>
+            <trans-unit id="confirm-password-cancel">
+                <source>Back to the dashboard</source>
+                <target>Zurück zum Dashboard</target>
+            </trans-unit>
+            <trans-unit id="account-request-deletion">
+                <source>Request deletion</source>
+                <target>Löschung anfordern</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>
