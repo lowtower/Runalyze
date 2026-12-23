@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Runalyze\Tests\Parser\Activity\FileType;
 
-use Runalyze\Bundle\CoreBundle\Services\Import\TimezoneLookup;
 use Runalyze\Parser\Activity\FileType\Tcx;
 use Runalyze\Util\LocalTime;
 
@@ -265,22 +264,15 @@ final class TcxTest extends AbstractActivityParserTestCase
      * @see https://github.com/Runalyze/Runalyze/issues/1782
      * @see https://github.com/Runalyze/Runalyze/issues/1779
      */
+    #[\PHPUnit\Framework\Attributes\Group('dependsOnTimezoneDatabase')]
     public function testWrongTimeZoneByPolarThatShouldBeFixedWithTimeZoneLookup(): void
     {
         $this->parseFile($this->Parser, 'tcx/Wrong-time-zone-by-polar.tcx');
 
-        $lookup = $this->availableTimezoneLookup();
-        if ($lookup instanceof TimezoneLookup) {
-            $this->assertTrue($this->applyTimezoneLookup($this->Container, $lookup), 'Timezone lookup could not be applied.');
-        }
+        $this->assertTrue($this->applyTimezoneLookup($this->Container, $this->createTimezoneLookup()), 'Timezone lookup could not be applied.');
 
-        if ($lookup instanceof TimezoneLookup) {
-            $this->assertSame('2016-04-10 19:40', LocalTime::date('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
-            $this->assertSame(120, $this->Container->Metadata->getTimezoneOffset());
-        } else {
-            $this->assertSame('2016-04-10 18:40', LocalTime::date('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
-            $this->assertSame(60, $this->Container->Metadata->getTimezoneOffset());
-        }
+        $this->assertSame('2016-04-10 19:40', LocalTime::date('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
+        $this->assertSame(120, $this->Container->Metadata->getTimezoneOffset());
 
         $this->assertEqualsWithDelta(1765, $this->Container->ActivityData->Duration, 10);
         $this->assertEqualsWithDelta(3.64, $this->Container->ActivityData->Distance, 0.01);
