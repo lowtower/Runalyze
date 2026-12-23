@@ -24,9 +24,7 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  */
 class OpenWeatherMap implements StrategyInterface, LastExceptionAwareInterface
 {
-    public const string URL = 'http://api.openweathermap.org/data/2.5/weather';
-
-    public const string URL_HISTORICAL = 'http://api.openweathermap.org/data/2.5/history';
+    public const string URL = 'https://api.openweathermap.org/data/2.5/weather';
 
     /**
      * @var int [s]

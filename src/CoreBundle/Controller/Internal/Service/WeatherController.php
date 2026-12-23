@@ -112,7 +112,7 @@ class WeatherController extends AbstractController
     }
 
     /**
-     * @return array<int, array{source: string, reason: string, detail: ?string}>
+     * @return array<int, array{source: string, reason: string}>
      */
     private function buildSourceDiagnostics(WeatherForecast $weatherForecastService): array
     {
@@ -134,17 +134,13 @@ class WeatherController extends AbstractController
                 continue;
             }
 
-            $detail = null;
-
             if ($reason === 'no_data' && isset($exceptions[$strategyClass])) {
                 $reason = $this->classifyException($exceptions[$strategyClass]);
-                $detail = $exceptions[$strategyClass]->getMessage();
             }
 
             $diagnostics[] = [
                 'source' => $sourceKey,
                 'reason' => $reason,
-                'detail' => $detail,
             ];
         }
 
