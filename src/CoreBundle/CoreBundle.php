@@ -1,9 +1,9 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Runalyze\Bundle\CoreBundle;
 
-use Runalyze\Bundle\CoreBundle\DependencyInjection\Compiler\OverrideServiceCompilerPass;
-use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\HttpKernel\Bundle\Bundle;
 
 /**
@@ -11,12 +11,4 @@ use Symfony\Component\HttpKernel\Bundle\Bundle;
  * So having this will bootstrap a lot of boilerplate for console commands
  * and so on.
  */
-class CoreBundle extends Bundle
-{
-    public function build(ContainerBuilder $container): void
-    {
-        parent::build($container);
-
-        $container->addCompilerPass(new OverrideServiceCompilerPass());
-    }
-}
+class CoreBundle extends Bundle {}

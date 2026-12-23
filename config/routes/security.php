@@ -6,4 +6,7 @@ use Symfony\Component\Routing\Loader\Configurator\RoutingConfigurator;
 
 return static function (RoutingConfigurator $routingConfigurator): void {
     $routingConfigurator->import('security.route_loader', 'service');
+
+    $routingConfigurator->add('switch_user', '/switch-user')
+        ->methods(['POST']);
 };
