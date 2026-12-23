@@ -8,6 +8,7 @@ You can install RUNALYZE and import local files without provider keys. External 
 | --- | --- | --- |
 | OpenWeatherMap | `OPENWEATHERMAP_API_KEY` | Current weather for recent activities |
 | Meteostat | `METEOSTAT_API_KEY` | Historical weather observations |
+| Open-Meteo | `OPEN_METEO_ENABLED` | Historical weather without a key, set to `true` to enable; free for non-commercial use only |
 | Thunderforest | `THUNDERFOREST_API_KEY` | Map tiles |
 | Mapbox | `MAPBOX_API_KEY` | Map access token |
 | HERE | `NOKIA_HERE_APPID` and `NOKIA_HERE_TOKEN` | Legacy map credentials |
@@ -33,6 +34,10 @@ Restart long-running workers after changes. For weather during bulk import, use 
 ### Production
 
 The [production Compose file](../../docker-compose.prod.yaml) does not forward these optional provider settings. Adding them to the private interpolation file alone has no effect. Leave the verified bundle intact. Provider support in production requires a release that explicitly passes the settings to the relevant containers. Registry authentication and mail delivery are separate from these integrations.
+
+## Application secret
+
+`APP_SECRET` signs remember-me cookies and queued messages, and it encrypts the secrets of [two-factor authentication](Two-Factor-Authentication.md#for-operators). Keep it with your backups, but not in the same place. After changing it, codes of authenticator apps no longer work and queued messages are rejected.
 
 ## Activity import
 

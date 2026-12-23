@@ -17,18 +17,27 @@ Hawk (codeproducer198) developed most of these features in the preceding fork
 - REST endpoint `POST /api/import/activity` for programmatic bulk upload:
 
 ```sh
-curl -k -u "<runalyze-account>:<pwd>" -H "Accept-Language: de,en" \
+curl -u "<username>:<api-token>" -H "Accept-Language: de,en" \
   -X POST https://<domain>/api/import/activity \
   -F 'file1=@afile.fit' -F 'file2=@another.fit' -w 'HttpCode: %{http_code}\n'
 ```
 
+- Create the token in the account settings, see
+  [API tokens](Two-Factor-Authentication.md#api-tokens). The password also
+  works as long as two-factor authentication is disabled.
 - HTTP 200 when all files are imported, 202 on duplicates or failures, 400 on
-  invalid uploads, 500 on technical errors; details are returned as `text/plain`.
+  invalid uploads, 401 on wrong credentials, 500 on technical errors; details are returned as `text/plain`.
 - Existing activities can be enriched with route information afterwards:
 
 ```sh
 bin/console runalyze:activity:bulk-routeval --env=prod [--nexted] [--override] username trainingId
 ```
+
+## Account security
+
+- Optional two-factor authentication with an authenticator app and recovery
+  codes, and revocable API tokens for upload scripts (see
+  [Two-factor authentication](Two-Factor-Authentication.md)).
 
 ## Routes and maps
 
@@ -43,7 +52,7 @@ bin/console runalyze:activity:bulk-routeval --env=prod [--nexted] [--override] u
 
 ## Weather
 
-- OpenWeatherMap and MeteostatNet (historical data) support, with HTTP proxy
+- OpenWeatherMap, MeteostatNet and optionally Open-Meteo (historical data) support, with HTTP proxy
   configuration and per-activity temperature fallback chain (see
   [Configuration](Configuration.md) and [Devices](Devices.md)).
 

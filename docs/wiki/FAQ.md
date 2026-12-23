@@ -11,10 +11,26 @@ The base application keeps the upstream translations; new fork features are
 German-language only so far.
 
 **What happened to the old Debian/PHP versions?**
-The fork moved from PHP 7.2/7.3/7.4 images to a PHP 8.5 / Symfony 8.1 base.
+The fork moved from PHP 7.2/7.3/7.4 images to a PHP 8.5 / Symfony 8.2 base.
 The old `v4.3.0_Debian10_PHP73` tag is no longer maintained.
 
+## Login
+
+**My authenticator code is rejected. What can I do?**
+Check that the time on your phone is set automatically, and wait for the next
+code: each code works only once. You can also use a recovery code.
+
+**I have lost my phone.**
+Log in with a recovery code and disable two-factor authentication. Without
+recovery codes, only the operator can disable it. See
+[Two-factor authentication](Two-Factor-Authentication.md#new-phone).
+
 ## Imports
+
+**Why does my upload script get HTTP 401?**
+With two-factor authentication, the API no longer accepts your password.
+Use an [API token](Two-Factor-Authentication.md#api-tokens). After several
+wrong attempts, correct credentials are also rejected for a short time.
 
 **Why is my training type not auto-detected?**
 Auto detection works in batch/bulk import only and requires the training type

@@ -20,6 +20,10 @@ The helper performs a cold backup and migration. On failure keep traffic blocked
 
 After success check the app and worker health, HTTPS login and a saved activity before reopening access. Record which release is now active.
 
+## Updating to the state of 2026-12-23 or later
+
+Queued messages are signed from this state on, and messages without a signature are rejected. Before updating, stop creating backups and posters and let the workers finish. See [import and worker operations](../import-and-worker-operations.md).
+
 ## Update the database in the browser
 
 If web updates are enabled with `UPDATE_DISABLED=no`, sign in as an administrator and open **Administration → System → Database update**. Create a backup first. Production Compose deployments use the documented database maintenance command instead.
