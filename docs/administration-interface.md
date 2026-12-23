@@ -13,7 +13,7 @@ Self-hosted operators need to find accounts, review sign-in status, suspend or r
 
 ## 1. Protected account directory
 
-Use a thin Symfony controller with attribute routes under `/admin`, Twig templates under `templates/admin/`, and a query in `AccountRepository` for the paginated list. Add an Administration link in the existing account menu. Use the same access rules for navigation and direct requests. Every admin page and action requires `ROLE_ADMIN`, full authentication, and a session outside support impersonation. [Route imports](../config/routes.php) · [Account menu](../templates/base_logged_in.twig)
+Use a thin Symfony controller with attribute routes under `/admin`, Twig templates under `templates/admin/`, and a query in `AccountRepository` for the paginated list. Add an Administration link in the existing account menu. Use the same access rules for navigation and direct requests. Every admin page and action requires `ROLE_ADMIN`, a password entered within the last 30 minutes (`recent_authentication_lifetime`), and a session outside support impersonation. An older login leads to a form that only asks for the password and then returns to the requested page. A form submitted with an older login is not executed and must be submitted again. [Route imports](../config/routes.php) · [Account menu](../templates/base_logged_in.twig)
 
 | Route | Purpose |
 | --- | --- |
