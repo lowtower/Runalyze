@@ -20,7 +20,7 @@ use Symfony\Component\DomCrawler\Form;
  * These tests exercise EditController through real HTTP requests against the actual routes.
  *
  * The elevation correction tests are limited to branches that do not perform any real HTTP call
- * to an external elevation provider (Geonames/Google Maps): the "no route present" case and the
+ * to an external elevation provider (Geonames): the "no route present" case and the
  * "strategy=none" (remove corrected elevation) case.
  */
 #[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
