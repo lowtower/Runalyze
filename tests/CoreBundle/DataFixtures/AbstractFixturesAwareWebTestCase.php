@@ -150,6 +150,34 @@ abstract class AbstractFixturesAwareWebTestCase extends WebTestCase
         $client->submitForm('Exit impersonation');
     }
 
+    protected function switchUser(KernelBrowser $client, string $username): void
+    {
+        $client->request('GET', '/dashboard');
+        $request = $client->getRequest();
+        $container = $client->getContainer()
+            ->get('test.service_container');
+        $requestStack = $container->get('request_stack');
+        $requestStack->push($request);
+        $token = $container->get('security.csrf.token_manager')
+            ->getToken('switch_user')
+            ->getValue();
+        $request->getSession()
+            ->save();
+        $requestStack->pop();
+
+        $client->request('POST', '/switch-user', [
+            '_switch_user' => $username,
+            '_csrf_token' => $token,
+            '_target_path' => '/dashboard',
+        ]);
+    }
+
+    protected function exitImpersonation(KernelBrowser $client): void
+    {
+        $client->request('GET', '/dashboard');
+        $client->submitForm('Exit impersonation');
+    }
+
     /**
      * Boots a fresh kernel and returns a new client for it.
      *
