@@ -40,6 +40,7 @@ final class EventSubscribersTest extends KernelTestCase
                 if (
                     str_starts_with($listenerClass, 'Symfony')
                     || str_starts_with($listenerClass, 'Sensio')
+                    || str_starts_with($listenerClass, 'Scheb')
                 ) {
                     continue;
                 }
@@ -54,12 +55,12 @@ final class EventSubscribersTest extends KernelTestCase
     public function testNarrowCounts(): void
     {
         $this->assertCount(
-            14,
+            16,
             $this->eventDispatcher->getListeners(KernelEvents::RESPONSE)
         );
 
         $this->assertCount(
-            13,
+            15,
             $this->eventDispatcher->getListeners(KernelEvents::REQUEST)
         );
 
@@ -127,6 +128,6 @@ final class EventSubscribersTest extends KernelTestCase
             }
         }
 
-        $this->assertSame(33, $nonPluginControllerCount);
+        $this->assertSame(34, $nonPluginControllerCount);
     }
 }
