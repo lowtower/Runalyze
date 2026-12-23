@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Tests\DataFixtures;
 
 use Doctrine\Common\DataFixtures\ReferenceRepository;
+use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManager;
 use Doctrine\Persistence\ObjectManager;
 use Liip\TestFixturesBundle\Services\DatabaseToolCollection;
@@ -81,11 +82,16 @@ abstract class AbstractFixturesAwareWebTestCase extends WebTestCase
             LoadAccountData::class,
         ];
 
+        // Sport and Type reference each other, so there is no order in which all tables can be purged.
+        $connection = static::getContainer()->get(Connection::class);
+        $this->assertInstanceOf(Connection::class, $connection);
+        $connection->executeStatement('PRAGMA foreign_keys = OFF');
         $databaseTool = static::getContainer()->get(DatabaseToolCollection::class);
         $this->Fixtures = $databaseTool->get()
             ->withDatabaseCacheEnabled(false)
             ->loadFixtures($this->FixtureClasses)
             ->getReferenceRepository();
+        $connection->executeStatement('PRAGMA foreign_keys = ON');
 
         $this->Client = $this->getContainer()
             ->get('test.client');

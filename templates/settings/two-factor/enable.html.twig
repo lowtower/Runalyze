@@ -1,0 +1,18 @@
+{% extends "settings/two-factor/base.html.twig" %}
+
+{% block two_factor_content %}
+    <p class="info">{% trans %}After enabling it, you need your password and a code from an authenticator app to log in.{% endtrans %}</p>
+    <p class="warning">{% trans %}Uploads via the API are not possible with two-factor authentication, because the API only accepts a password.{% endtrans %}</p>
+    <p class="text">{% trans %}Scan the QR code with your authenticator app or enter the key manually. Then confirm with the code that the app shows.{% endtrans %}</p>
+
+    <p class="c"><img src="{{ qr_code }}" width="220" height="220" alt="{{ 'QR code for your authenticator app'|trans }}"></p>
+    <p class="c">{% trans %}Key{% endtrans %}: <samp id="two-factor-secret">{{ secret|split('', 4)|join(' ') }}</samp></p>
+
+    {{ form_start(form) }}
+        {{ form_row(form.code) }}
+        {{ form_rest(form) }}
+        <div class="c">
+            <button type="submit" class="button">{% trans %}Enable two-factor authentication{% endtrans %}</button>
+        </div>
+    {{ form_end(form) }}
+{% endblock %}

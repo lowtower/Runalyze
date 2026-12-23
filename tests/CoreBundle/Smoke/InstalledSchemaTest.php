@@ -121,7 +121,7 @@ final class InstalledSchemaTest extends KernelTestCase
         $comparableRules = array_intersect_key($mappedRules, $installedRules);
         ksort($comparableRules);
 
-        $this->assertCount(25, $installedRules);
+        $this->assertCount(26, $installedRules);
         $this->assertSame($installedRules, $comparableRules);
     }
 

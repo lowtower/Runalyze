@@ -1,0 +1,32 @@
+{% extends "base_not_logged_in.html.twig" %}
+
+{% block content %}
+    <form action="{{ path(checkPathRoute) }}" method="post">
+        <fieldset>
+            <legend>{% trans %}Two-factor authentication{% endtrans %}</legend>
+
+            <p class="info">{% trans %}Enter the code from your authenticator app or one of your recovery codes.{% endtrans %}</p>
+
+            <div class="w100">
+                <label for="auth-code">{% trans %}Code{% endtrans %}</label>
+                <input id="auth-code" name="{{ authCodeParameterName }}" class="middle-size{% if authenticationError %} validation-failed{% endif %}" type="text" autocomplete="one-time-code" autocapitalize="none" spellcheck="false" autofocus>
+            </div>
+
+            <input type="hidden" name="{{ csrfParameterName }}" value="{{ csrf_token(csrfTokenId) }}">
+        </fieldset>
+
+        {% if authenticationError == 'code_invalid' %}
+            <p class="error">{% trans %}This code is not valid or has already been used.{% endtrans %}</p>
+        {% elseif authenticationError %}
+            <p class="error">{{ authenticationError|trans(authenticationErrorData, 'security') }}</p>
+        {% endif %}
+
+        <div class="c">
+            <input type="submit" value="{% trans %}Confirm{% endtrans %}">
+
+            <p class="text small"><a href="{{ logoutPath }}">{% trans %}Cancel login{% endtrans %}</a></p>
+        </div>
+    </form>
+{% endblock %}
+
+{% block login_panel %}{% endblock %}

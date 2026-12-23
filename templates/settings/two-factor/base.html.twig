@@ -1,0 +1,20 @@
+{% extends "base_logged_in.twig" %}
+
+{% set page_title = 'Two-factor authentication'|trans %}
+
+{% block content %}
+    <main class="admin-area" data-runalyze-dashboard-url="{{ path('dashboard') }}">
+        {% include 'flashmessages.html.twig' %}
+
+        <div class="panel">
+            <div class="panel-heading">
+                <h1>{% trans %}Two-factor authentication{% endtrans %}</h1>
+            </div>
+            <div class="panel-content">
+                {% block two_factor_content %}{% endblock %}
+
+                <p class="text"><a href="{{ path('dashboard') }}">{% trans %}Back to the dashboard{% endtrans %}</a></p>
+            </div>
+        </div>
+    </main>
+{% endblock %}

@@ -34,6 +34,9 @@
             <legend data-runalyze-fieldset-toggle=""><button type="button" aria-expanded="false" aria-controls="legend2">{% trans %}Change your password{% endtrans %}</button></legend>
             <div class="fieldset-messages">
                 <p class="info"><a class="window" href="{{ path('settings-password') }}">{% trans %}Change your password{% endtrans %} &raquo;</a></p>
+                {% if not is_granted('IS_IMPERSONATOR') %}
+                    <p class="info"><a href="{{ path('settings-two-factor') }}">{% trans %}Two-factor authentication{% endtrans %} &raquo;</a></p>
+                {% endif %}
             </div>
         </fieldset>
 

@@ -8,6 +8,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
+use Runalyze\Bundle\CoreBundle\Security\TwoFactor\ApiAccountChecker;
 use Runalyze\Bundle\CoreBundle\Services\AccountChecker;
 use Runalyze\Bundle\CoreBundle\Services\Sha256SaltedEncoder;
 use Symfony\Bundle\SecurityBundle\DependencyInjection\SecurityExtension;
@@ -125,7 +126,7 @@ final class SecurityConfigurationTest extends TestCase
 
     public function testApiFirewallAndUserFirewallRejectAccountsThatAreNotActivated(): void
     {
-        $this->assertSame(self::ACCOUNT_CHECKER, $this->firewalls()['externalapi']['user_checker']);
+        $this->assertSame(ApiAccountChecker::class, $this->firewalls()['externalapi']['user_checker']);
         $this->assertSame(self::ACCOUNT_CHECKER, $this->firewalls()['default']['user_checker']);
     }
 

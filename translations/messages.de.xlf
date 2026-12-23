@@ -119,8 +119,8 @@
                 <target>Passwort bestätigen</target>
             </trans-unit>
             <trans-unit id="confirm-password-explanation">
-                <source>You entered your password some time ago. Please enter it again to use the administration.</source>
-                <target>Deine letzte Passworteingabe liegt schon länger zurück. Bitte gib es erneut ein, um die Administration zu nutzen.</target>
+                <source>You entered your password some time ago. Please enter it again to continue.</source>
+                <target>Deine letzte Passworteingabe liegt schon länger zurück. Bitte gib es erneut ein, um fortzufahren.</target>
             </trans-unit>
             <trans-unit id="confirm-password-submit">
                 <source>Confirm</source>
@@ -141,6 +141,86 @@
             <trans-unit id="account-deletion-link-validity">
                 <source>The link is valid for 24 hours.</source>
                 <target>Der Link ist 24 Stunden gültig.</target>
+            </trans-unit>
+            <trans-unit id="two-factor-title">
+                <source>Two-factor authentication</source>
+                <target>Zwei-Faktor-Anmeldung</target>
+            </trans-unit>
+            <trans-unit id="two-factor-introduction">
+                <source>After enabling it, you need your password and a code from an authenticator app to log in.</source>
+                <target>Danach brauchst du zum Anmelden dein Passwort und einen Code aus einer Authenticator-App.</target>
+            </trans-unit>
+            <trans-unit id="two-factor-api-warning">
+                <source>Uploads via the API are not possible with two-factor authentication, because the API only accepts a password.</source>
+                <target>Mit Zwei-Faktor-Anmeldung sind keine Uploads über die API möglich, weil die API nur ein Passwort akzeptiert.</target>
+            </trans-unit>
+            <trans-unit id="two-factor-scan">
+                <source>Scan the QR code with your authenticator app or enter the key manually. Then confirm with the code that the app shows.</source>
+                <target>Scanne den QR-Code mit deiner Authenticator-App oder gib den Schlüssel von Hand ein. Bestätige danach mit dem Code, den die App anzeigt.</target>
+            </trans-unit>
+            <trans-unit id="two-factor-qr-code">
+                <source>QR code for your authenticator app</source>
+                <target>QR-Code für deine Authenticator-App</target>
+            </trans-unit>
+            <trans-unit id="two-factor-key">
+                <source>Key</source>
+                <target>Schlüssel</target>
+            </trans-unit>
+            <trans-unit id="two-factor-app-code">
+                <source>Code from your app</source>
+                <target>Code aus deiner App</target>
+            </trans-unit>
+            <trans-unit id="two-factor-enable">
+                <source>Enable two-factor authentication</source>
+                <target>Zwei-Faktor-Anmeldung aktivieren</target>
+            </trans-unit>
+            <trans-unit id="two-factor-enrolment-code-invalid">
+                <source>This code is not valid. Please try the current one.</source>
+                <target>Dieser Code ist nicht gültig. Bitte versuche es mit dem aktuellen.</target>
+            </trans-unit>
+            <trans-unit id="two-factor-enabled">
+                <source>Two-factor authentication is enabled.</source>
+                <target>Die Zwei-Faktor-Anmeldung ist aktiv.</target>
+            </trans-unit>
+            <trans-unit id="two-factor-store-recovery-codes">
+                <source>Store these recovery codes in a safe place. They are shown only once. Each of them replaces a code from your app one time.</source>
+                <target>Bewahre diese Wiederherstellungscodes sicher auf. Sie werden nur einmal angezeigt. Jeder von ihnen ersetzt einmalig einen Code aus deiner App.</target>
+            </trans-unit>
+            <trans-unit id="two-factor-unused-recovery-codes">
+                <source>Unused recovery codes: %count%</source>
+                <target>Unbenutzte Wiederherstellungscodes: %count%</target>
+            </trans-unit>
+            <trans-unit id="two-factor-replace-recovery-codes">
+                <source>New recovery codes replace all previous ones.</source>
+                <target>Neue Wiederherstellungscodes ersetzen alle bisherigen.</target>
+            </trans-unit>
+            <trans-unit id="two-factor-create-recovery-codes">
+                <source>Create new recovery codes</source>
+                <target>Neue Wiederherstellungscodes erzeugen</target>
+            </trans-unit>
+            <trans-unit id="two-factor-password-sufficient">
+                <source>Without two-factor authentication, your password is sufficient to log in.</source>
+                <target>Ohne Zwei-Faktor-Anmeldung genügt dein Passwort zum Anmelden.</target>
+            </trans-unit>
+            <trans-unit id="two-factor-disable">
+                <source>Disable two-factor authentication</source>
+                <target>Zwei-Faktor-Anmeldung abschalten</target>
+            </trans-unit>
+            <trans-unit id="two-factor-disabled">
+                <source>Two-factor authentication has been disabled.</source>
+                <target>Die Zwei-Faktor-Anmeldung wurde abgeschaltet.</target>
+            </trans-unit>
+            <trans-unit id="two-factor-enter-code">
+                <source>Enter the code from your authenticator app or one of your recovery codes.</source>
+                <target>Gib den Code aus deiner Authenticator-App oder einen deiner Wiederherstellungscodes ein.</target>
+            </trans-unit>
+            <trans-unit id="two-factor-code-invalid">
+                <source>This code is not valid or has already been used.</source>
+                <target>Dieser Code ist nicht gültig oder wurde bereits verwendet.</target>
+            </trans-unit>
+            <trans-unit id="two-factor-cancel">
+                <source>Cancel login</source>
+                <target>Anmeldung abbrechen</target>
             </trans-unit>
         </body>
     </file>

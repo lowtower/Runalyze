@@ -62,6 +62,12 @@ final class AbstractBackupTest extends KernelTestCase
         $this->assertSame(['.', '..', 'backup.json.gz'], scandir($this->directory));
     }
 
+    public function testBackupsDoNotContainTheSecondFactor(): void
+    {
+        $this->assertContains('account', AbstractBackup::TABLES);
+        $this->assertNotContains('account_two_factor', AbstractBackup::TABLES);
+    }
+
     public function testJsonBackupPublishesArchiveAndRemovesTemporaryFile(): void
     {
         $connection = $this->connection();

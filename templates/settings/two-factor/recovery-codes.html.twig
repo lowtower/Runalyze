@@ -1,0 +1,12 @@
+{% extends "settings/two-factor/base.html.twig" %}
+
+{% block two_factor_content %}
+    <p class="okay">{% trans %}Two-factor authentication is enabled.{% endtrans %}</p>
+    <p class="warning">{% trans %}Store these recovery codes in a safe place. They are shown only once. Each of them replaces a code from your app one time.{% endtrans %}</p>
+
+    <ul id="recovery-codes">
+        {% for code in recovery_codes %}
+            <li><samp>{{ code }}</samp></li>
+        {% endfor %}
+    </ul>
+{% endblock %}

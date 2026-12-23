@@ -31,6 +31,9 @@ return [
     Runalyze\Bundle\GlossaryBundle\GlossaryBundle::class => [
         'all' => true,
     ],
+    Scheb\TwoFactorBundle\SchebTwoFactorBundle::class => [
+        'all' => true,
+    ],
     Snc\RedisBundle\SncRedisBundle::class => [
         'all' => true,
     ],
