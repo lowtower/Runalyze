@@ -114,6 +114,10 @@
                 <source>You are using RUNALYZE as %username%.</source>
                 <target>Du verwendest RUNALYZE als %username%.</target>
             </trans-unit>
+            <trans-unit id="account-request-deletion">
+                <source>Request deletion</source>
+                <target>Löschung anfordern</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>
