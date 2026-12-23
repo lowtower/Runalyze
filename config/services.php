@@ -82,6 +82,7 @@ use Runalyze\Service\ElevationCorrection\Strategy\Geonames;
 use Runalyze\Service\ElevationCorrection\Strategy\GeoTiff;
 use Runalyze\Service\WeatherForecast\Strategy\DatabaseCache;
 use Runalyze\Service\WeatherForecast\Strategy\MeteostatNet;
+use Runalyze\Service\WeatherForecast\Strategy\OpenMeteo;
 use Runalyze\Service\WeatherForecast\Strategy\OpenWeatherMap;
 use Runalyze\Sports\ClimbQuantification\FietsIndex;
 use Symfony\Component\Cache\Adapter\FilesystemAdapter;
@@ -146,6 +147,8 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $parameters->set('app.openweathermap_api_key', '%env(string:OPENWEATHERMAP_API_KEY)%');
 
     $parameters->set('app.meteostatnet_api_key', '%env(string:METEOSTAT_API_KEY)%');
+
+    $parameters->set('app.open_meteo_enabled', '%env(bool:OPEN_METEO_ENABLED)%');
 
     $parameters->set('app.nokia_here_appid', '%env(string:NOKIA_HERE_APPID)%');
 
@@ -421,6 +424,14 @@ return static function (ContainerConfigurator $containerConfigurator): void {
         ->arg('$ApiKey', '%app.meteostatnet_api_key%')
         ->arg('$HttpClient', service('external_provider.client'))
         ->arg('$Proxy', '%app.weather_proxy%');
+
+    $services->set(OpenMeteo::class)
+        ->tag('runalyze.weather_strategy', [
+            'priority' => -100,
+        ])
+        ->arg('$enabled', '%app.open_meteo_enabled%')
+        ->arg('$proxy', '%app.weather_proxy%')
+        ->arg('$httpClient', service('external_provider.client'));
 
     $services->set(DatabaseCache::class)
         ->tag('runalyze.weather_strategy', [

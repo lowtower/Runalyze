@@ -14,6 +14,7 @@ use Runalyze\Service\ElevationCorrection\Strategy\GeoTiff;
 use Runalyze\Service\WeatherForecast\Location;
 use Runalyze\Service\WeatherForecast\Strategy\DatabaseCache;
 use Runalyze\Service\WeatherForecast\Strategy\MeteostatNet;
+use Runalyze\Service\WeatherForecast\Strategy\OpenMeteo;
 use Runalyze\Service\WeatherForecast\Strategy\OpenWeatherMap;
 use RuntimeException;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -37,12 +38,13 @@ final class ImportStrategyTest extends KernelTestCase
         $this->assertSame($cached, $forecast->loadForecast(new Location()));
         $this->assertSame([], $forecast->getLastAttemptReasons());
 
-        // External API keys are empty in the test container.
+        // External providers are not configured in the test container.
         $this->assertNull($forecast->loadForecast(new Location()));
         $this->assertSame([
             DatabaseCache::class => 'no_data',
             OpenWeatherMap::class => 'not_possible',
             MeteostatNet::class => 'not_possible',
+            OpenMeteo::class => 'not_possible',
         ], $forecast->getLastAttemptReasons());
 
         $forecast->reset();
