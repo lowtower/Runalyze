@@ -10,6 +10,12 @@ Users can enable two-factor authentication under *Account settings → Change yo
 - A password reset keeps two-factor authentication active.
 - Administrators cannot manage it while impersonating an account.
 
+## Operation
+
+- Run the migration `Version20261223120000` before starting the new version. It creates two empty tables and does not change existing accounts.
+- Keep the clock of the server synchronized. Codes of the current, the previous and the next 30-second step are accepted.
+- Do not change `APP_SECRET` without need, see [Storage and `APP_SECRET`](#storage-and-app_secret).
+
 ## Import API
 
 Clients of `/api` authenticate with HTTP Basic. Instead of the password they can send an API token, which users create under *Account settings → Change your password → API tokens*:
