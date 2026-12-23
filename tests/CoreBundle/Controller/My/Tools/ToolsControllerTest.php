@@ -30,7 +30,6 @@ use Runalyze\Tests\Fake\FakeTranslator;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\Filesystem\Filesystem;
-use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
 use Symfony\Component\Process\Process;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
@@ -51,21 +50,6 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
     protected function getPathToPosterFiles(): string
     {
         return self::getContainer()->getParameter('app.data_directory') . '/poster/';
-    }
-
-    protected function getTransportFromClientKernel(KernelBrowser $client): InMemoryTransport
-    {
-        $container = $client->getKernel()
-            ->getContainer();
-
-        if ($container->has('test.service_container')) {
-            $container = $container->get('test.service_container');
-        }
-
-        $transport = $container->get('messenger.transport.poster');
-        $this->assertInstanceOf(InMemoryTransport::class, $transport);
-
-        return $transport;
     }
 
     protected function insertActivityForSportAndYear(Sport $sport, int $year): void
@@ -496,12 +480,8 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertStatusCode(200, $client);
 
-        $envelopes = $this->getTransportFromClientKernel($client)
-            ->getSent();
-
-        $this->assertNotEmpty($envelopes, 'Expected a poster generation message to have been dispatched.');
-
-        $message = array_last($envelopes)->getMessage();
+        $this->assertQueuedMessageCount(1, 'poster');
+        $message = $this->getQueuedMessages('poster')[0]->getMessage();
         $this->assertInstanceOf(PosterGenerationMessage::class, $message);
         $this->assertSame($this->Account->getId(), $message->getAccountId());
         $this->assertSame($year, $message->getYear());
@@ -527,7 +507,7 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
 
         $client->request('POST', '/my/tools/poster', $this->posterFormData($token, $yearOptionValue, 'invalid'));
         $this->assertStatusCode(200, $client);
-        $this->assertCount(0, $this->getTransportFromClientKernel($client)->getSent());
+        $this->assertQueuedMessageCount(0, 'poster');
 
         foreach ([
             'postertype' => [],
@@ -539,13 +519,13 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
             $data['poster'][$field] = $value;
             $client->request('POST', '/my/tools/poster', $data);
             $this->assertStatusCode(200, $client);
-            $this->assertCount(0, $this->getTransportFromClientKernel($client)->getSent());
+            $this->assertQueuedMessageCount(0, 'poster');
         }
 
         for ($attempt = 0; $attempt < 10; ++$attempt) {
             $client->request('POST', '/my/tools/poster', $this->posterFormData($token, $yearOptionValue, $sportOptionValue));
             $this->assertStatusCode(200, $client);
-            $this->assertCount(1, $this->getTransportFromClientKernel($client)->getSent());
+            $this->assertQueuedMessageCount($attempt + 1, 'poster');
         }
 
         $client->setServerParameter('REMOTE_ADDR', '198.51.100.51');
@@ -557,7 +537,7 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertNotNull($retryAfter);
         $this->assertStringEndsWith(' GMT', $retryAfter);
         $this->assertGreaterThan(time(), strtotime($retryAfter));
-        $this->assertCount(0, $this->getTransportFromClientKernel($client)->getSent());
+        $this->assertQueuedMessageCount(10, 'poster');
     }
 
     public function testPosterActionShowsFlashErrorWhenNotEnoughActivitiesForChosenSport(): void
@@ -578,17 +558,10 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
         $sportOptionValue = $this->findOptionValueByText($crawler->filter('#poster_sport option'), $runningSport->getName());
         $yearOptionValue = $this->findOptionValueByText($crawler->filter('#poster_year option'), (string) $year);
 
-        $transport = $this->getTransportFromClientKernel($client);
-        $envelopesBefore = count($transport->getSent());
-
         $client->request('POST', '/my/tools/poster', $this->posterFormData($token, $yearOptionValue, $sportOptionValue));
 
         $this->assertStatusCode(200, $client);
-        $this->assertCount(
-            $envelopesBefore,
-            $transport->getSent(),
-            'Expected no poster generation message to have been dispatched when there are not enough activities.'
-        );
+        $this->assertQueuedMessageCount(0, 'poster');
     }
 
     public function testPosterActionShowsNoPostersMessageWhenListIsEmpty(): void

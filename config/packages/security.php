@@ -58,6 +58,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
                     'enable_csrf' => true,
                 ],
                 'user_checker' => AccountChecker::class,
+                'user_checker_on_refresh' => true,
                 'logout' => [
                     'path' => '/logout',
                     'target' => '/',
@@ -93,19 +94,4 @@ return static function (ContainerConfigurator $containerConfigurator): void {
             ],
         ],
     ]);
-    if ($containerConfigurator->env() === 'test') {
-        $containerConfigurator->extension('security', [
-            'password_hashers' => [
-                Account::class => [
-                    'algorithm' => 'auto',
-                    'cost' => 4,
-                    'time_cost' => 3,
-                    'memory_cost' => 10,
-                    'migrate_from' => [
-                        'legacy_sha256salted',
-                    ],
-                ],
-            ],
-        ]);
-    }
 };
