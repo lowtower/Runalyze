@@ -14,6 +14,7 @@ use Runalyze\Service\WeatherForecast\Exception\TooOldForCurrentConditionsExcepti
 use Runalyze\Service\WeatherForecast\Location;
 use Runalyze\Service\WeatherForecast\Strategy\DatabaseCache;
 use Runalyze\Service\WeatherForecast\Strategy\MeteostatNet;
+use Runalyze\Service\WeatherForecast\Strategy\OpenMeteo;
 use Runalyze\Service\WeatherForecast\Strategy\OpenWeatherMap;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -123,6 +124,7 @@ class WeatherController extends AbstractController
             DatabaseCache::class => 'cache',
             OpenWeatherMap::class => 'openweathermap',
             MeteostatNet::class => 'meteostatnet',
+            OpenMeteo::class => 'openmeteo',
         ];
 
         $diagnostics = [];

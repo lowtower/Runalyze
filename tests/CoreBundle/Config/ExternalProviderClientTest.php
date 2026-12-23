@@ -10,6 +10,7 @@ use PHPUnit\Framework\Attributes\Group;
 use Runalyze\Service\ElevationCorrection\Strategy\Geonames;
 use Runalyze\Service\WeatherForecast\Location;
 use Runalyze\Service\WeatherForecast\Strategy\MeteostatNet;
+use Runalyze\Service\WeatherForecast\Strategy\OpenMeteo;
 use Runalyze\Service\WeatherForecast\Strategy\OpenWeatherMap;
 use Runalyze\Service\WeatherForecast\Strategy\StrategyInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -55,6 +56,7 @@ final class ExternalProviderClientTest extends KernelTestCase
     {
         yield 'OpenWeatherMap' => [OpenWeatherMap::class];
         yield 'Meteostat' => [MeteostatNet::class];
+        yield 'Open-Meteo' => [OpenMeteo::class];
         yield 'GeoNames' => [Geonames::class];
     }
 
