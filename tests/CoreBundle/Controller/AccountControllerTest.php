@@ -384,7 +384,7 @@ final class AccountControllerTest extends AbstractFixturesAwareWebTestCase
             $crawler = $this->submitRecoveryRequest($identifier);
             $this->assertStatusCode(200, $this->Client);
             $this->assertStringContainsString(self::RECOVERY_MESSAGE, $crawler->filter('body')->text());
-            $this->assertEmailCount(1);
+            $this->assertEmailCount($index + 1);
         }
 
         $reloaded = $this->findFresh(Account::class, $accountId);
@@ -398,7 +398,7 @@ final class AccountControllerTest extends AbstractFixturesAwareWebTestCase
         $crawler = $this->submitRecoveryRequest($mail);
         $this->assertStatusCode(200, $this->Client);
         $this->assertStringContainsString(self::RECOVERY_MESSAGE, $crawler->filter('body')->text());
-        $this->assertEmailCount(0);
+        $this->assertEmailCount(3);
 
         $reloaded = $this->findFresh(Account::class, $accountId);
         $this->assertInstanceOf(Account::class, $reloaded);
@@ -409,7 +409,7 @@ final class AccountControllerTest extends AbstractFixturesAwareWebTestCase
         $crawler = $this->submitRecoveryRequest($otherAccount->getUsername());
         $this->assertStatusCode(200, $this->Client);
         $this->assertStringContainsString(self::RECOVERY_MESSAGE, $crawler->filter('body')->text());
-        $this->assertEmailCount(1);
+        $this->assertEmailCount(4);
         $other = $this->findFresh(Account::class, $this->idOf($otherAccount));
         $this->assertInstanceOf(Account::class, $other);
         $this->assertNotNull($other->getChangepwHash());
