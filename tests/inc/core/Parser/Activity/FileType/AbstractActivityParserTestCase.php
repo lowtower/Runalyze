@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Runalyze\Tests\Parser\Activity\FileType;
 
 use Runalyze\Bundle\CoreBundle\Services\Import\TimezoneLookup;
-use Runalyze\Bundle\CoreBundle\Services\Import\TimezoneLookupException;
 use Runalyze\Parser\Activity\Common\Data\ActivityDataContainer;
 use Runalyze\Parser\Activity\Common\Filter\DefaultFilterCollection;
 use Runalyze\Parser\Activity\Common\ParserInterface;
@@ -152,18 +151,12 @@ abstract class AbstractActivityParserTestCase extends \PHPUnit\Framework\TestCas
         }
     }
 
-    protected function availableTimezoneLookup(): ?TimezoneLookup
+    protected function createTimezoneLookup(): TimezoneLookup
     {
-        $lookup = new TimezoneLookup(
+        return new TimezoneLookup(
             __DIR__ . '/../../../../../../data/timezone.sqlite',
             getenv('SQLITE_MOD_SPATIALITE') ?: 'mod_spatialite.so'
         );
-
-        try {
-            return $lookup->getTimezoneForCoordinate(13.41, 52.52) === 'Europe/Berlin' ? $lookup : null;
-        } catch (TimezoneLookupException) {
-            return null;
-        }
     }
 
     /**

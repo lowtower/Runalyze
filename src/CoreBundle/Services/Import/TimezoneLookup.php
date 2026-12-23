@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Services\Import;
 
+use Monolog\Attribute\WithMonologChannel;
+use Psr\Log\LoggerInterface;
+use Psr\Log\NullLogger;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 class TimezoneLookup
@@ -21,7 +24,9 @@ class TimezoneLookup
         protected string $PathToTimeZoneDatabase,
         #[Autowire(param: 'app.sqlite_mod_spatialite')]
         protected string $SpatialiteExtensionName,
-        protected bool $SilentExceptions = false
+        protected bool $SilentExceptions = false,
+        #[WithMonologChannel('activity_uploads')]
+        private readonly LoggerInterface $logger = new NullLogger()
     ) {}
 
     public function silentExceptions(bool $flag = true): void
@@ -44,6 +49,10 @@ class TimezoneLookup
             if (! $this->SilentExceptions) {
                 throw $timezoneLookupException;
             }
+
+            $this->logger->warning('Timezone lookup is not available.', [
+                'exception' => $timezoneLookupException,
+            ]);
         }
 
         return false;
