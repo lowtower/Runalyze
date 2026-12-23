@@ -94,6 +94,8 @@ return static function (ContainerConfigurator $containerConfigurator): void {
 
     $parameters->set('app.meteostatnet_api_key', '');
 
+    $parameters->set('app.open_meteo_enabled', false);
+
     $parameters->set('app.darksky_api_key', '');
 
     $parameters->set('test_sqlite_path', '%kernel.cache_dir%/test.db');
