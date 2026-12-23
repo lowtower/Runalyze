@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Runalyze\Tests\Parser\Activity\FileType;
 
 use Runalyze\Activity\SelfEvaluationFeeling;
-use Runalyze\Bundle\CoreBundle\Services\Import\TimezoneLookup;
 use Runalyze\Parser\Activity\Common\Data\ActivityDataContainer;
 use Runalyze\Parser\Activity\Converter\FitConverter;
 use Runalyze\Parser\Activity\FileType\Fit;
@@ -241,17 +240,15 @@ final class FitTest extends AbstractActivityParserTestCase
         );
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('dependsOnTimezoneDatabase')]
     public function testOutdoorSwimmingFileFromFR910XT(): void
     {
         $this->convertAndParse('fit/swim-outdoor.fit');
 
-        $lookup = $this->availableTimezoneLookup();
-        if ($lookup instanceof TimezoneLookup) {
-            $this->assertTrue($this->applyTimezoneLookup($this->Container, $lookup), 'Timezone lookup could not be applied.');
-        }
+        $this->assertTrue($this->applyTimezoneLookup($this->Container, $this->createTimezoneLookup()), 'Timezone lookup could not be applied.');
 
-        $this->assertEquals($lookup instanceof TimezoneLookup ? '2011-10-15 14:31' : '2011-10-15 21:31', LocalTime::date('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
-        $this->assertEquals($lookup instanceof TimezoneLookup ? -300 : 120, $this->Container->Metadata->getTimezoneOffset());
+        $this->assertSame('2011-10-15 14:31', LocalTime::date('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
+        $this->assertSame(-300, $this->Container->Metadata->getTimezoneOffset());
 
         $this->assertEquals(1007, $this->Container->ActivityData->Duration);
         $this->assertEquals(1007, $this->Container->ActivityData->ElapsedTime);

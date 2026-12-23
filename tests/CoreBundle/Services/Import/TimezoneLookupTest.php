@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Services\Import;
 
+use Psr\Log\LoggerInterface;
 use Runalyze\Bundle\CoreBundle\Services\Import\TimezoneLookup;
 use Runalyze\Bundle\CoreBundle\Services\Import\TimezoneLookupException;
 
@@ -31,6 +32,38 @@ final class TimezoneLookupTest extends \PHPUnit\Framework\TestCase
         $this->assertNull($lookup->getTimezoneForCoordinate(13.41, 52.52));
     }
 
+    public function testSilencedFailureIsLoggedOnceForAMissingExtension(): void
+    {
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->once())
+            ->method('warning')
+            ->with(
+                'Timezone lookup is not available.',
+                $this->callback(function (array $context): bool {
+                    $this->assertInstanceOf(TimezoneLookupException::class, $context['exception']);
+                    $this->assertSame(TimezoneLookupException::SPATIALITE_NOT_AVAILABLE, $context['exception']->getMessage());
+
+                    return true;
+                })
+            );
+
+        $lookup = new TimezoneLookup(__DIR__ . '/../../../../data/timezone.sqlite', 'non-existant-extension.so', true, $logger);
+
+        $this->assertNull($lookup->getTimezoneForCoordinate(13.41, 52.52));
+        $this->assertNull($lookup->getTimezoneForCoordinate(13.41, 52.52));
+    }
+
+    public function testSuccessfulLookupIsNotLogged(): void
+    {
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->never())
+            ->method('warning');
+
+        $lookup = new TimezoneLookup(__DIR__ . '/../../../../data/timezone.sqlite', $this->spatialiteExtensionName, true, $logger);
+
+        $this->assertSame('Europe/Berlin', $lookup->getTimezoneForCoordinate(13.41, 52.52));
+    }
+
     public function testConstructorWithException(): void
     {
         $lookup = new TimezoneLookup('here/is/no/timezone/database.sqlite', $this->spatialiteExtensionName);
@@ -51,12 +84,8 @@ final class TimezoneLookupTest extends \PHPUnit\Framework\TestCase
 
     public function testSimpleLocations(): void
     {
-        try {
-            $this->assertSame('Europe/Berlin', $this->Lookup->getTimezoneForCoordinate(13.41, 52.52));
-            $this->assertSame('America/Los_Angeles', $this->Lookup->getTimezoneForCoordinate(-122.420706, 37.776685));
-        } catch (TimezoneLookupException $timezoneLookupException) {
-            $this->markTestSkipped('Timezone lookup is not possible: ' . $timezoneLookupException->getMessage());
-        }
+        $this->assertSame('Europe/Berlin', $this->Lookup->getTimezoneForCoordinate(13.41, 52.52));
+        $this->assertSame('America/Los_Angeles', $this->Lookup->getTimezoneForCoordinate(-122.420706, 37.776685));
     }
 
     public function testInvalidLongitudeThrowsTypeError(): void
