@@ -54,7 +54,7 @@ final class GeonamesTest extends \PHPUnit\Framework\TestCase
     }
 
     /**
-     * @see http://api.geonames.org/srtm3JSON?lats=50.01,51.01&lngs=10.2,11.2&username=demo
+     * @see https://secure.geonames.org/srtm3JSON?lats=50.01,51.01&lngs=10.2,11.2&username=demo
      */
     public function testSimpleResponse(): void
     {
@@ -64,5 +64,24 @@ final class GeonamesTest extends \PHPUnit\Framework\TestCase
         $geonames->setPointsToGroup(1);
 
         $this->assertEquals([206, 239], $geonames->loadAltitudeData([50.01, 51.01], [10.2, 11.2]));
+    }
+
+    public function testUnknownElevationsAreGuessedFromNeighbours(): void
+    {
+        $geonames = new Geonames('foobar', new MockHttpClient([
+            new MockResponse('{"geonames":[{"srtm3":237},{"srtm3":-32768},{"srtm3":264}]}'),
+        ]));
+        $geonames->setPointsToGroup(1);
+
+        $this->assertSame([237, 237, 264], $geonames->loadAltitudeData([49.445, 0.0, 49.45], [7.765, 0.0, 7.77]));
+    }
+
+    public function testCredentialsAndCoordinatesAreSentEncrypted(): void
+    {
+        $response = new MockResponse('{"geonames":[{"srtm3":206}]}');
+
+        new Geonames('foobar', new MockHttpClient($response))->loadAltitudeData([50.01], [10.2]);
+
+        $this->assertStringStartsWith('https://secure.geonames.org/', $response->getRequestUrl());
     }
 }
