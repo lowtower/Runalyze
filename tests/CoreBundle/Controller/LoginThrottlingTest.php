@@ -60,8 +60,9 @@ final class LoginThrottlingTest extends AbstractFixturesAwareWebTestCase
     {
         $username = $this->uniqueUsername();
 
+        $client = $this->makeClient();
+
         for ($attempt = 1; $attempt <= self::MAX_ATTEMPTS; ++$attempt) {
-            $client = $this->makeClient();
             $this->submitLoginForm($client, $username);
 
             $this->assertStatusCode(302, $client);
@@ -72,7 +73,6 @@ final class LoginThrottlingTest extends AbstractFixturesAwareWebTestCase
             );
         }
 
-        $client = $this->makeClient();
         $this->submitLoginForm($client, $username);
 
         $this->assertStatusCode(302, $client);
@@ -87,14 +87,14 @@ final class LoginThrottlingTest extends AbstractFixturesAwareWebTestCase
     {
         $exhaustedUsername = $this->uniqueUsername();
 
+        $client = $this->makeClient();
+
         for ($attempt = 1; $attempt <= self::MAX_ATTEMPTS; ++$attempt) {
-            $client = $this->makeClient();
             $this->submitLoginForm($client, $exhaustedUsername);
 
             $this->assertStatusCode(302, $client);
         }
 
-        $client = $this->makeClient();
         $this->submitLoginForm($client, $this->uniqueUsername());
 
         $this->assertStatusCode(302, $client);
