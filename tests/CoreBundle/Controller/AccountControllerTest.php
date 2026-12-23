@@ -111,9 +111,34 @@ final class AccountControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStringContainsString($this->Account->getUsername(), $crawler->filter('body')->text());
     }
 
+    private function confirmDeletion(?string $hash): void
+    {
+        $this->assertNotNull($hash);
+        $this->Client->request('GET', '/en/account/delete/' . $hash);
+        $this->Client->submitForm('Delete account');
+    }
+
+    public function testAccountIsNotDeletedByLinkOrWithoutCsrfToken(): void
+    {
+        $this->Account->setNewDeletionHash();
+        $this->getEntityManager()
+            ->flush();
+        $url = '/en/account/delete/' . $this->Account->getDeletionHash() . '/confirmed';
+        $accountId = $this->idOf($this->Account);
+
+        $this->Client->request('GET', $url);
+        $this->assertStatusCode(405, $this->Client);
+
+        $this->Client->request('POST', $url);
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertCount(1, $this->Client->getCrawler()->filter('form button[type="submit"]'));
+
+        $this->assertInstanceOf(Account::class, $this->findFresh(Account::class, $accountId));
+    }
+
     public function testDeleteAccountConfirmedActionShowsProblemPageForUnknownHash(): void
     {
-        $this->Client->request('GET', '/en/account/delete/00000000000000000000000000000000/confirmed');
+        $this->Client->request('POST', '/en/account/delete/00000000000000000000000000000000/confirmed');
 
         $this->assertStatusCode(200, $this->Client);
     }
@@ -126,7 +151,7 @@ final class AccountControllerTest extends AbstractFixturesAwareWebTestCase
         $hash = $this->Account->getDeletionHash();
         $accountId = $this->idOf($this->Account);
 
-        $this->Client->request('GET', '/en/account/delete/' . $hash . '/confirmed');
+        $this->confirmDeletion($hash);
 
         $this->assertStatusCode(200, $this->Client);
         $this->assertNull($this->findFresh(Account::class, $accountId));
@@ -143,7 +168,7 @@ final class AccountControllerTest extends AbstractFixturesAwareWebTestCase
         $this->Client->request('GET', '/settings/account');
         $this->assertStatusCode(200, $this->Client);
 
-        $this->Client->request('GET', '/en/account/delete/' . $hash . '/confirmed');
+        $this->confirmDeletion($hash);
         $this->assertStatusCode(200, $this->Client);
 
         $this->Client->request('GET', '/settings/account');
@@ -162,7 +187,7 @@ final class AccountControllerTest extends AbstractFixturesAwareWebTestCase
         $this->Client->request('GET', '/settings/account');
         $this->assertStatusCode(200, $this->Client);
 
-        $this->Client->request('GET', '/en/account/delete/' . $hash . '/confirmed');
+        $this->confirmDeletion($hash);
         $this->assertStatusCode(200, $this->Client);
 
         $this->Client->request('GET', '/settings/account');
