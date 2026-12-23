@@ -7,6 +7,7 @@ namespace Runalyze\Bundle\CoreBundle\Security;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Model\Account\UserRole;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
+use Symfony\Component\Security\Core\Authorization\AccessDecision;
 use Symfony\Component\Security\Core\Authorization\AccessDecisionManagerInterface;
 use Symfony\Component\Security\Core\Authorization\Voter\Vote;
 use Symfony\Component\Security\Core\Authorization\Voter\Voter;
@@ -49,6 +50,16 @@ final class ImpersonationVoter extends Voter
             return false;
         }
 
-        return $this->accessDecisionManager->decide($token, [AdministrationVoter::ACCESS]);
+        $decision = new AccessDecision();
+
+        if ($this->accessDecisionManager->decide($token, [AdministrationVoter::ACCESS], accessDecision: $decision)) {
+            return true;
+        }
+
+        if (array_any($decision->votes, static fn (Vote $adminVote): bool => $adminVote->reAuthenticationAttribute !== null)) {
+            $vote?->requestReAuthentication($attribute);
+        }
+
+        return false;
     }
 }
