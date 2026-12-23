@@ -14,7 +14,7 @@ use Symfony\Component\Clock\ClockInterface;
 
 final readonly class ApiTokenManager
 {
-    private const string PREFIX = 'runalyze_';
+    private const string TOKEN_PREFIX = 'runalyze_';
 
     private const string ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
 
@@ -31,7 +31,7 @@ final readonly class ApiTokenManager
      */
     public function create(Account $account, string $name): string
     {
-        $token = self::PREFIX . new Randomizer()->getBytesFromString(self::ALPHABET, self::LENGTH);
+        $token = self::TOKEN_PREFIX . new Randomizer()->getBytesFromString(self::ALPHABET, self::LENGTH);
         $this->entityManager->persist(new AccountApiToken($account, $name, $this->hash($token), $this->clock->now()->getTimestamp()));
         $this->entityManager->flush();
 
@@ -40,7 +40,7 @@ final readonly class ApiTokenManager
 
     public function isToken(#[SensitiveParameter] string $credentials): bool
     {
-        return preg_match('/\A' . self::PREFIX . '[A-Za-z0-9]{' . self::LENGTH . '}\z/', $credentials) === 1;
+        return preg_match('/\A' . self::TOKEN_PREFIX . '[A-Za-z0-9]{' . self::LENGTH . '}\z/', $credentials) === 1;
     }
 
     public function use(Account $account, #[SensitiveParameter] string $token): bool
