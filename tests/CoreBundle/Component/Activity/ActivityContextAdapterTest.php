@@ -20,6 +20,7 @@ use Runalyze\Bundle\CoreBundle\Services\RouteNameEvaluation\RouteNameEvalResult;
 use Runalyze\Parameter\Application\Timezone;
 use Runalyze\Service\WeatherForecast\DatabaseCacheInterface;
 use Runalyze\Service\WeatherForecast\Location;
+use Runalyze\Service\WeatherForecast\Strategy\MeteostatNet;
 use Runalyze\Service\WeatherForecast\Strategy\OpenWeatherMap;
 use Runalyze\Util\LocalTime;
 use Symfony\Component\HttpClient\MockHttpClient;
@@ -120,6 +121,24 @@ final class ActivityContextAdapterTest extends TestCase
             ->guessWeatherConditions('Wolfsburg', new Account(1_700_000_000));
 
         $this->assertNull($activity->getTemperature());
+    }
+
+    public function testActivityWithoutPositionIsImportedWithoutWeatherOfMeteostat(): void
+    {
+        $activity = new Training()
+            ->setSport(new Sport()->setOutside(true))
+            ->setTime(1_700_000_000);
+        $client = new MockHttpClient();
+        $weatherForecast = new WeatherForecast([new MeteostatNet('test-api-key', null, $client)], $this->createStub(DatabaseCacheInterface::class));
+
+        $this->createAdapter(new ActivityContext($activity), $weatherForecast)
+            ->guessWeatherConditions('Wolfsburg', new Account(1_700_000_000));
+
+        $this->assertNull($activity->getTemperature());
+        $this->assertSame([
+            MeteostatNet::class => 'no_data',
+        ], $weatherForecast->getLastAttemptReasons());
+        $this->assertSame(0, $client->getRequestsCount());
     }
 
     public function testGuessRouteDetailsReturnsFalseWhenActivityHasNoRoute(): void
