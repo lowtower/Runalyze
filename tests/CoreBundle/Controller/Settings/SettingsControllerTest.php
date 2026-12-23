@@ -6,6 +6,7 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Controller\Settings;
 
 use Locale;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use ReflectionMethod;
 use Runalyze\Bundle\CoreBundle\Controller\Settings\SettingsController;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
@@ -18,6 +19,7 @@ use RuntimeException;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\DomCrawler\Field\ChoiceFormField;
 use Symfony\Component\DomCrawler\Form;
+use Symfony\Component\Mime\Email;
 use Symfony\Component\Process\Process;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 
@@ -574,22 +576,47 @@ final class SettingsControllerTest extends AbstractFixturesAwareWebTestCase
         $this->isSuccessful($this->Client->getResponse(), false);
     }
 
-    public function testWindowDeleteActionSetsADeletionHashForTheAccount(): void
+    private function requestDeletion(string $password): void
     {
         $this->loginClient($this->Client, $this->Account, 'default');
-        $this->assertNull($this->Account->getDeletionHash());
+        $form = $this->getSingleForm($this->Client->request('GET', '/settings/account/delete'));
+        $form[$this->findFieldName($form, 'password')] = $password;
 
+        $this->Client->submit($form);
+        $this->assertStatusCode(200, $this->Client);
+    }
+
+    public function testOpeningTheDeletionWindowSendsNoMail(): void
+    {
+        $this->loginClient($this->Client, $this->Account, 'default');
         $this->Client->request('GET', '/settings/account/delete');
 
         $this->assertStatusCode(200, $this->Client);
+        $this->assertEmailCount(0);
+        $this->assertNull($this->findFresh(Account::class, $this->idOf($this->Account))?->getDeletionHash());
+    }
 
-        $this->getEntityManager()
-            ->clear();
-        $reloadedAccount = $this->getEntityManager()
-            ->getRepository(Account::class)->find($this->Account->getId());
-        $this->assertInstanceOf(\Runalyze\Bundle\CoreBundle\Entity\Account::class, $reloadedAccount);
+    #[TestWith([''])]
+    #[TestWith(['wrong-password'])]
+    public function testDeletionCannotBeRequestedWithoutTheCurrentPassword(string $password): void
+    {
+        $this->requestDeletion($password);
 
-        $this->assertNotNull($reloadedAccount->getDeletionHash());
+        $this->assertEmailCount(0);
+        $this->assertCount(1, $this->Client->getCrawler()->filter('form input[type="password"]'));
+        $this->assertNull($this->findFresh(Account::class, $this->idOf($this->Account))?->getDeletionHash());
+    }
+
+    public function testDeletionLinkIsSentAfterEnteringTheCurrentPassword(): void
+    {
+        $this->requestDeletion('defaultPassword');
+
+        $hash = $this->findFresh(Account::class, $this->idOf($this->Account))?->getDeletionHash();
+        $this->assertNotNull($hash);
+        $this->assertEmailCount(1);
+        $email = $this->getMailerMessage();
+        $this->assertInstanceOf(Email::class, $email);
+        $this->assertEmailHtmlBodyContains($email, '/account/delete/' . $hash);
     }
 
     /**

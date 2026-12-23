@@ -100,7 +100,7 @@ final class RouteSmokeTest extends WebTestCase
 
     public static function routesProvider(): \Generator
     {
-        yield ['account_delete_confirmed', '/{_locale}/account/delete/{hash}/confirmed', 'GET', 404, false];
+        yield ['account_delete_confirmed', '/{_locale}/account/delete/{hash}/confirmed', 'POST', 404, false];
         yield ['account_delete', '/{_locale}/account/delete/{hash}', 'GET', 404, false];
         yield ['account_recover_hash', '/{_locale}/account/recover/{hash}', 'GET', 404, false];
         yield ['account_recover', '/{_locale}/account/recover', 'GET', 200, false];

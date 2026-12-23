@@ -29,7 +29,8 @@ export function createActivityForm({ $ = globalThis.jQuery, common = commonModul
     var weatherSourceLabels = {
         darksky: 'Dark Sky',
         openweathermap: 'OpenWeatherMap',
-        meteostatnet: 'meteostat.net'
+        meteostatnet: 'meteostat.net',
+        openmeteo: 'open-meteo.com'
     };
     var weatherReasonLabels = {
         not_possible: 'not configured on this server',
