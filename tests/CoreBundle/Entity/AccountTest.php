@@ -7,6 +7,7 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Entity;
 use InvalidArgumentException;
 use LogicException;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use ReflectionProperty;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
@@ -225,10 +226,39 @@ final class AccountTest extends TestCase
     public function testNewActivationHashAndNewDeletionHashHaveThirtyTwoHexCharacters(): void
     {
         $this->Account->setNewActivationHash();
-        $this->Account->setNewDeletionHash();
+        $this->Account->setNewDeletionHash(1_700_000_000);
 
         $this->assertMatchesRegularExpression('/^[0-9a-f]{32}$/', (string) $this->Account->getActivationHash());
         $this->assertMatchesRegularExpression('/^[0-9a-f]{32}$/', (string) $this->Account->getDeletionHash());
+    }
+
+    /**
+     * @return iterable<string, array{int, bool}>
+     */
+    public static function provideDeletionHashAges(): iterable
+    {
+        yield 'just requested' => [0, true];
+        yield 'last valid second' => [86399, true];
+        yield 'expired' => [86400, false];
+    }
+
+    #[DataProvider('provideDeletionHashAges')]
+    public function testDeletionHashIsValidForOneDay(int $age, bool $expected): void
+    {
+        $this->Account->setNewDeletionHash(1_700_000_000);
+
+        $this->assertSame($expected, $this->Account->hasValidDeletionHashAt(1_700_000_000 + $age));
+    }
+
+    #[TestWith([null])]
+    #[TestWith([''])]
+    #[TestWith(['00000000d41d8cd98f00b204e9800998'])]
+    #[TestWith(['ffffffffd41d8cd98f00b204e9800998'])]
+    public function testMissingAndPreviousDeletionHashesAreInvalid(?string $hash): void
+    {
+        $this->Account->setDeletionHash($hash);
+
+        $this->assertFalse($this->Account->hasValidDeletionHashAt(1_700_000_000));
     }
 
     #[DataProvider('activationHashes')]

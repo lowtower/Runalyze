@@ -33,6 +33,11 @@ class Account implements UserInterface, LegacyPasswordAuthenticatedUserInterface
 {
     use RequiredIdTrait;
 
+    /**
+     * @var int [s]
+     */
+    private const int DELETION_HASH_LIFETIME = 86400;
+
     #[Assert\Length(min: 8, minMessage: 'Your password must be at least {{ limit }} characters long')]
     private ?string $plainPassword = null;
 
@@ -545,11 +550,28 @@ class Account implements UserInterface, LegacyPasswordAuthenticatedUserInterface
     }
 
     /**
+     * The hash starts with its expiration time, so that no additional column is needed. Changing the time
+     * in a link has no effect, because the complete hash is compared with the stored one.
+     *
      * @throws Exception if no secure random source is available
      */
-    public function setNewDeletionHash(): self
+    public function setNewDeletionHash(int $requestedAt): self
     {
-        return $this->setDeletionHash(self::getRandomHash(16));
+        return $this->setDeletionHash(sprintf('%08x', $requestedAt + self::DELETION_HASH_LIFETIME) . self::getRandomHash(12));
+    }
+
+    /**
+     * Hashes without expiration time from previous versions are rejected as well.
+     */
+    public function hasValidDeletionHashAt(int $timestamp): bool
+    {
+        if ($this->deletionHash === null || $this->deletionHash === '') {
+            return false;
+        }
+
+        $expiresAt = (int) hexdec(substr($this->deletionHash, 0, 8));
+
+        return $timestamp < $expiresAt && $expiresAt <= $timestamp + self::DELETION_HASH_LIFETIME;
     }
 
     public function setDeletionHash(?string $deletionHash): self

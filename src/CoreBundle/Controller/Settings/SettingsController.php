@@ -215,7 +215,7 @@ class SettingsController extends AbstractController
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            $account->setNewDeletionHash();
+            $account->setNewDeletionHash($this->clock->now()->getTimestamp());
             $this->accountRepository
                 ->save($account);
 
