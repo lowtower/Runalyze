@@ -46,7 +46,7 @@ validate_production_configuration() {
         exit 1
     fi
 
-    # Symfony 8.1 supports these environment variables natively. Derive a
+    # Symfony supports these environment variables natively. Derive a
     # literal host pattern; never accept an operator-supplied wildcard host.
     export SYMFONY_TRUSTED_HOSTS="^${hostname//./\\.}$"
     export SYMFONY_TRUSTED_HEADERS=x-forwarded-for,x-forwarded-proto,x-forwarded-port

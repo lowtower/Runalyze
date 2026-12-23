@@ -13,6 +13,7 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\DependencyInjection\Attribute\Target;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
+use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\RateLimit;
@@ -34,7 +35,7 @@ class AccountController extends AbstractController
 
     #[Route(path: '/delete/{hash}/confirmed', name: 'account_delete_confirmed', requirements: [
         'hash' => '[[:xdigit:]]{32}',
-    ], methods: ['GET'])]
+    ], methods: ['POST'])]
     public function deleteAccountConfirmedAction(string $hash, Request $request): Response
     {
         $accountToDelete = $this->accountRepository
@@ -42,8 +43,15 @@ class AccountController extends AbstractController
                 'deletionHash' => $hash,
             ]);
 
-        if (! $accountToDelete instanceof Account) {
+        if (! $accountToDelete instanceof Account || ! $accountToDelete->hasValidDeletionHashAt($this->clock->now()->getTimestamp())) {
             return $this->render('account/delete/problem.html.twig');
+        }
+
+        $form = $this->createDeletionForm($hash);
+        $form->handleRequest($request);
+
+        if (! $form->isSubmitted() || ! $form->isValid()) {
+            return $this->renderDeletionConfirmation($accountToDelete, $form);
         }
 
         $currentUser = $this->getUser();
@@ -71,12 +79,32 @@ class AccountController extends AbstractController
                 'deletionHash' => $hash,
             ]);
 
-        if (! $account instanceof Account) {
+        if (! $account instanceof Account || ! $account->hasValidDeletionHashAt($this->clock->now()->getTimestamp())) {
             return $this->render('account/delete/problem.html.twig');
         }
 
+        return $this->renderDeletionConfirmation($account, $this->createDeletionForm($hash));
+    }
+
+    /**
+     * @return FormInterface<null>
+     */
+    private function createDeletionForm(string $hash): FormInterface
+    {
+        return $this->createFormBuilder(null, [
+            'action' => $this->generateUrl('account_delete_confirmed', [
+                'hash' => $hash,
+            ]),
+        ])->getForm();
+    }
+
+    /**
+     * @param FormInterface<null> $form
+     */
+    private function renderDeletionConfirmation(Account $account, FormInterface $form): Response
+    {
         return $this->render('account/delete/please_confirm.html.twig', [
-            'deletionHash' => $hash,
+            'form' => $form,
             'username' => $account->getUsername(),
         ]);
     }

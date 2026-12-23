@@ -12,6 +12,7 @@ use Runalyze\Bundle\CoreBundle\Services\Import\ActivityDataContainerFilter;
 use Runalyze\Bundle\CoreBundle\Services\Import\FileImporter;
 use Runalyze\Bundle\CoreBundle\Services\RouteNameEvaluation\RouteNameEval;
 use Runalyze\Service\WeatherForecast\Strategy\MeteostatNet;
+use Runalyze\Service\WeatherForecast\Strategy\OpenMeteo;
 use Runalyze\Service\WeatherForecast\Strategy\OpenWeatherMap;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
@@ -43,5 +44,6 @@ final class LogChannelTest extends KernelTestCase
         yield 'route names' => [RouteNameEval::class, 'external_services'];
         yield 'OpenWeatherMap' => [OpenWeatherMap::class, 'external_services'];
         yield 'Meteostat' => [MeteostatNet::class, 'external_services'];
+        yield 'Open-Meteo' => [OpenMeteo::class, 'external_services'];
     }
 }

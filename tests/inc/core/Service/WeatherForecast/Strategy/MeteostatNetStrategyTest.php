@@ -213,6 +213,41 @@ final class MeteostatNetStrategyTest extends \PHPUnit\Framework\TestCase
         $this->assertEquals(12, $result->Temperature);
     }
 
+    public function testLooksUpTheHourInTheTimezoneOfTheLocation(): void
+    {
+        $requestedUrl = '';
+        $client = new MockHttpClient(static function (string $method, string $url) use (&$requestedUrl): MockResponse {
+            $requestedUrl = $url;
+
+            return new MockResponse((string) json_encode([
+                'data' => [
+                    [
+                        'time' => '2025-07-10 19:00:00',
+                        'temp' => 19,
+                    ],
+                    [
+                        'time' => '2025-07-10 20:00:00',
+                        'temp' => 20,
+                    ],
+                    [
+                        'time' => '2025-07-10 21:00:00',
+                        'temp' => 21,
+                    ],
+                ],
+            ]));
+        });
+        $location = new Location();
+        $location->setPosition(40.7, -74.0);
+        $location->setTimezone('America/New_York');
+        $location->setDateTime(new \DateTime('2025-07-11 00:30:00 UTC'));
+
+        $weather = new MeteostatNet('test-api-key', null, $client)->loadForecast($location);
+
+        $this->assertStringContainsString('start=2025-07-10&end=2025-07-10', $requestedUrl);
+        $this->assertSame(20, $weather?->Temperature);
+        $this->assertSame(new \DateTime('2025-07-11 00:00:00 UTC')->getTimestamp(), $location->getTimestamp());
+    }
+
     public function testNetworkFailureIsCaughtAndRecordsException(): void
     {
         $client = new MockHttpClient([

@@ -319,7 +319,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         $admin = $this->registerUniqueAccount(self::KNOWN_PASSWORD, UserRole::ROLE_ADMIN);
         $this->loginClient($this->Client, $admin, 'default');
 
-        $this->Client->request('GET', '/dashboard?_switch_user=' . $this->Account->getUsername());
+        $this->switchUser($this->Client, $this->Account->getUsername());
 
         $this->assertStatusCode(302, $this->Client);
         $this->assertSame('http://localhost/dashboard', $this->Client->getResponse()->headers->get('Location'));
@@ -332,7 +332,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertSame($this->Account->getUsername(), $impersonatedUser->getUserIdentifier());
     }
 
-    public function testSwitchUserExitReturnsToOriginalUser(): void
+    public function testLinksCannotSwitchTheUser(): void
     {
         $this->allowSupportFor($this->Account);
 
@@ -340,10 +340,44 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         $this->loginClient($this->Client, $admin, 'default');
 
         $this->Client->request('GET', '/dashboard?_switch_user=' . $this->Account->getUsername());
+
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertSame(
+            $admin->getUsername(),
+            self::getContainer()->get('security.token_storage')->getToken()?->getUserIdentifier()
+        );
+
+        $this->Client->request('GET', '/switch-user?_switch_user=' . $this->Account->getUsername());
+
+        $this->assertStatusCode(405, $this->Client);
+    }
+
+    public function testSwitchUserRequiresCsrfToken(): void
+    {
+        $this->allowSupportFor($this->Account);
+
+        $admin = $this->registerUniqueAccount(self::KNOWN_PASSWORD, UserRole::ROLE_ADMIN);
+        $this->loginClient($this->Client, $admin, 'default');
+
+        $this->Client->request('POST', '/switch-user', [
+            '_switch_user' => $this->Account->getUsername(),
+        ]);
+
+        $this->assertStatusCode(403, $this->Client);
+    }
+
+    public function testSwitchUserExitReturnsToOriginalUser(): void
+    {
+        $this->allowSupportFor($this->Account);
+
+        $admin = $this->registerUniqueAccount(self::KNOWN_PASSWORD, UserRole::ROLE_ADMIN);
+        $this->loginClient($this->Client, $admin, 'default');
+
+        $this->switchUser($this->Client, $this->Account->getUsername());
         $this->assertStatusCode(302, $this->Client);
         $this->assertSame('http://localhost/dashboard', $this->Client->getResponse()->headers->get('Location'));
 
-        $this->Client->request('GET', '/dashboard?_switch_user=_exit');
+        $this->exitImpersonation($this->Client);
         $this->assertStatusCode(302, $this->Client);
         $this->assertSame('http://localhost/dashboard', $this->Client->getResponse()->headers->get('Location'));
 
@@ -360,7 +394,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         $otherAccount = $this->registerUniqueAccount(self::KNOWN_PASSWORD);
         $this->loginClient($this->Client, $this->Account, 'default');
 
-        $this->Client->request('GET', '/dashboard?_switch_user=' . $otherAccount->getUsername());
+        $this->switchUser($this->Client, $otherAccount->getUsername());
 
         $this->isSuccessful($this->Client->getResponse(), false);
     }
@@ -373,7 +407,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         $admin = $this->registerUniqueAccount(self::KNOWN_PASSWORD, UserRole::ROLE_ADMIN);
         $this->loginClient($this->Client, $admin, 'default');
 
-        $this->Client->request('GET', '/dashboard?_switch_user=' . $target->getUsername());
+        $this->switchUser($this->Client, $target->getUsername());
 
         $this->assertStatusCode(403, $this->Client);
         $this->assertSame(
@@ -389,7 +423,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         $admin = $this->registerUniqueAccount(self::KNOWN_PASSWORD, UserRole::ROLE_ADMIN);
         $this->loginClient($this->Client, $admin, 'default');
 
-        $this->Client->request('GET', '/dashboard?_switch_user=' . $this->Account->getUsername());
+        $this->switchUser($this->Client, $this->Account->getUsername());
 
         $this->isSuccessful($this->Client->getResponse(), false);
     }
@@ -1302,7 +1336,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         $admin = $this->registerUniqueAccount(self::KNOWN_PASSWORD, UserRole::ROLE_ADMIN);
         $this->loginClient($this->Client, $admin, 'default');
 
-        $this->Client->request('GET', '/dashboard?_switch_user=' . $this->Account->getUsername());
+        $this->switchUser($this->Client, $this->Account->getUsername());
         $this->assertStatusCode(302, $this->Client);
 
         $this->Client->request('GET', '/dashboard');
@@ -1699,7 +1733,9 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
 
     public function testSwitchUserRequiresLogin(): void
     {
-        $this->Client->request('GET', '/dashboard?_switch_user=' . $this->Account->getUsername());
+        $this->Client->request('POST', '/switch-user', [
+            '_switch_user' => $this->Account->getUsername(),
+        ]);
 
         $this->assertStatusCode(302, $this->Client);
         $this->assertSame('http://localhost/en/login', $this->Client->getResponse()->headers->get('Location'));

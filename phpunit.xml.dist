@@ -23,7 +23,7 @@
         <server name="APP_DEBUG" value="1" force="true" />
         <server name="SHELL_VERBOSITY" value="-1" />
 
-        <env name="KERNEL_CLASS" value="App\Kernel" />
+        <server name="KERNEL_CLASS" value="App\Kernel" />
 
         <!-- Symfony deprecation handling -->
 <!--

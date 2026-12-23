@@ -13,6 +13,7 @@ use Runalyze\Bundle\CoreBundle\Form\Settings\AccountType;
 use Runalyze\Bundle\CoreBundle\Form\Settings\ChangeMailType;
 use Runalyze\Bundle\CoreBundle\Form\Settings\ChangePasswordType;
 use Runalyze\Bundle\CoreBundle\Form\Settings\DatasetCollectionType;
+use Runalyze\Bundle\CoreBundle\Form\Settings\DeleteAccountType;
 use Runalyze\Bundle\CoreBundle\Repository\AccountRepository;
 use Runalyze\Bundle\CoreBundle\Repository\DatasetRepository;
 use Runalyze\Bundle\CoreBundle\Repository\EquipmentRepository;
@@ -206,15 +207,26 @@ class SettingsController extends AbstractController
      * @throws AccessDeniedException
      */
     #[Route(path: '/settings/account/delete', name: 'settings-account-delete', methods: ['GET', 'POST'])]
-    public function windowDeleteAction(#[CurrentUser] Account $account): Response
+    public function windowDeleteAction(Request $request, #[CurrentUser] Account $account): Response
     {
-        $account->setNewDeletionHash();
-        $this->accountRepository
-            ->save($account);
+        $form = $this->createForm(DeleteAccountType::class, null, [
+            'action' => $this->generateUrl('settings-account-delete'),
+        ]);
+        $form->handleRequest($request);
 
-        $this->accountMailer->sendDeleteLinkTo($account);
+        if ($form->isSubmitted() && $form->isValid()) {
+            $account->setNewDeletionHash($this->clock->now()->getTimestamp());
+            $this->accountRepository
+                ->save($account);
 
-        return $this->render('settings/account-delete.html.twig');
+            $this->accountMailer->sendDeleteLinkTo($account);
+
+            return $this->render('settings/account-delete-requested.html.twig');
+        }
+
+        return $this->render('settings/account-delete.html.twig', [
+            'form' => $form->createView(),
+        ]);
     }
 
     /**

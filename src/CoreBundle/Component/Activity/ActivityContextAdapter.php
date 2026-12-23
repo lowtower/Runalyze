@@ -2,6 +2,8 @@
 
 namespace Runalyze\Bundle\CoreBundle\Component\Activity;
 
+use DateTime;
+use DateTimeZone;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
@@ -45,12 +47,9 @@ class ActivityContextAdapter
         $location = new Location();
         $location->setLocationName($defaultLocationName);
 
-        // #TSC set the time to the mid of the activity
-        $time = new LocalTime($this->Context->getActivity()->getTime());
-        // we add here the elapsed time, not the duration; half this time to set the mid of the activity
-        $time->add(new \DateInterval('PT' . round($this->Context->getActivity()->getElapsedTime() / 2) . 'S'));
-
-        $location->setDateTime($time);
+        $timezone = Timezone::getFullNameByEnum($account->getTimezone());
+        $location->setTimezone($timezone);
+        $location->setDateTime($this->getMidpointOfActivity(new DateTimeZone($timezone)));
 
         $route = $this->Context->getRoute();
 
@@ -63,11 +62,6 @@ class ActivityContextAdapter
             }
         }
 
-        // #TSC set also the timezone for fetch historical time based data
-        $timezone = $account->getTimezone();
-        $timezoneName = Timezone::getFullNameByEnum($timezone);
-        $location->setTimezone($timezoneName);
-
         // if we have no valid location-object, no forecast is meaningful
         if (! $location->isValid()) {
             return;
@@ -79,6 +73,21 @@ class ActivityContextAdapter
             $converter = new WeatherDataToActivityConverter();
             $converter->setActivityWeatherDataFor($this->Context->getActivity(), $weather);
         }
+    }
+
+    /**
+     * Activities store their local time as if it was UTC, but weather is looked up by the actual point in time.
+     */
+    private function getMidpointOfActivity(DateTimeZone $accountTimezone): DateTime
+    {
+        $activity = $this->Context->getActivity();
+        $timezoneOffset = $activity->getTimezoneOffset();
+
+        $start = $timezoneOffset === null
+            ? new DateTime(new LocalTime($activity->getTime())->format('Y-m-d H:i:s'), $accountTimezone)
+            : new DateTime('@' . ($activity->getTime() - 60 * $timezoneOffset))->setTimezone($accountTimezone);
+
+        return $start->setTimestamp($start->getTimestamp() + (int) round($activity->getElapsedTime() / 2));
     }
 
     /**

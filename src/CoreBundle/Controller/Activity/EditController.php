@@ -22,7 +22,6 @@ use Runalyze\Service\ElevationCorrection\Exception\NoResponseException;
 use Runalyze\Service\ElevationCorrection\Exception\OverQueryLimitException;
 use Runalyze\Service\ElevationCorrection\Strategy\Geonames;
 use Runalyze\Service\ElevationCorrection\Strategy\GeoTiff;
-use Runalyze\Service\ElevationCorrection\Strategy\GoogleMaps;
 use Runalyze\Service\ElevationCorrection\Strategy\StrategyInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -49,7 +48,6 @@ class EditController extends AbstractController
         private readonly ConfigurationManager $configurationManager,
         private readonly GeoTiff $elevationCorrectionGeoTiff,
         private readonly Geonames $elevationCorrectionGeonames,
-        private readonly GoogleMaps $elevationCorrectionGoogleMaps,
         private readonly TranslatorInterface $translator
     ) {}
 
@@ -280,7 +278,6 @@ class EditController extends AbstractController
         $strategyLabels = [
             GeoTiff::class => $translator->trans('Local elevation data') . ' (SRTM)',
             Geonames::class => 'Geonames',
-            GoogleMaps::class => 'Google Maps',
         ];
 
         $exceptionReasonLabels = [
@@ -363,10 +360,6 @@ class EditController extends AbstractController
 
         if ($string === 'Geonames') {
             return $this->elevationCorrectionGeonames;
-        }
-
-        if ($string === 'GoogleMaps') {
-            return $this->elevationCorrectionGoogleMaps;
         }
 
         return null;

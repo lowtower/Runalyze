@@ -23,11 +23,20 @@ Cache keys, expiration and invalidation retain their existing account scope.
 Garmin has a configured transport without a routed application message. Keep
 that configuration compatible until a sync producer and consumer exist.
 
-Treat queue write access as application access. The transport DSNs are supplied
-by each deployment. Before enabling signing, identify all publishers and
-consumers, arrange key distribution and rotation, and drain or explicitly
-migrate the existing backlog and failed messages. Enforcing signatures on an
-existing queue without a rollout plan could strand queued work.
+Queued messages are serialized PHP objects. Every transport therefore signs its
+messages with `APP_SECRET` and refuses messages without a valid signature. The
+application and all workers need the same secret.
+
+Messages that were queued before signing was enabled have no signature. Before
+that upgrade, let the workers finish and check with
+`php bin/console messenger:stats` that every queue is empty. Retry or remove
+the entries of the `failed` transport as well. An unsigned message is not
+executed but moved to the `failed` transport, and a retry there discards it. The
+user has to request the backup or poster again. The same applies to messages
+that are still queued when `APP_SECRET` changes, unless
+`messenger.serializer.signing_secret` lists the new and the old secret during
+the transition. Rolling back to a version without signing needs no preparation,
+because it ignores the signatures.
 
 ## Pending uploads
 

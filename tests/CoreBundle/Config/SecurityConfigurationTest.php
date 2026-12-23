@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Tests\Config;
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Services\AccountChecker;
@@ -174,19 +175,18 @@ final class SecurityConfigurationTest extends TestCase
         $this->assertSame(Sha256SaltedEncoder::class, $hashers['legacy_sha256salted']['id']);
     }
 
-    public function testPasswordHashingCostsAreReducedOnlyInTheTestEnvironment(): void
+    #[TestWith(['dev'])]
+    #[TestWith(['prod'])]
+    #[TestWith(['test'])]
+    #[TestWith(['test_empty'])]
+    public function testPasswordHashingCostsAreLeftToTheFramework(string $environment): void
     {
-        $developmentHasher = $this->security['password_hashers'][Account::class];
-        $testHasher = $this->loadSecurityConfiguration('test')['password_hashers'][Account::class];
-
-        $this->assertArrayNotHasKey('cost', $developmentHasher);
-        $this->assertArrayNotHasKey('time_cost', $developmentHasher);
-        $this->assertArrayNotHasKey('memory_cost', $developmentHasher);
-
-        $this->assertSame('auto', $testHasher['algorithm']);
-        $this->assertSame(['legacy_sha256salted'], $testHasher['migrate_from']);
-        $this->assertSame(4, $testHasher['cost']);
-        $this->assertSame(3, $testHasher['time_cost']);
-        $this->assertSame(10, $testHasher['memory_cost']);
+        $this->assertSame(
+            [
+                'algorithm' => 'auto',
+                'migrate_from' => ['legacy_sha256salted'],
+            ],
+            $this->loadSecurityConfiguration($environment)['password_hashers'][Account::class]
+        );
     }
 }
