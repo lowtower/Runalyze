@@ -13,7 +13,7 @@ use Runalyze\Bundle\CoreBundle\Validator\Constraints\IsValidTimezoneValidator;
 use Runalyze\Parameter\Application\Timezone as TimezoneEnum;
 use Symfony\Component\Validator\Constraints\NotBlank;
 use Symfony\Component\Validator\Context\ExecutionContextInterface;
-use Symfony\Component\Validator\Violation\ConstraintViolationBuilderInterface;
+use Symfony\Component\Validator\Violation\ConstraintViolationBuilder;
 
 final class IsValidTimezoneValidatorTest extends TestCase
 {
@@ -73,7 +73,7 @@ final class IsValidTimezoneValidatorTest extends TestCase
         [$validator, $context] = $this->createValidatorWithMockContext();
         $constraint = new IsValidTimezone();
 
-        $builder = $this->createMock(ConstraintViolationBuilderInterface::class);
+        $builder = $this->createMock(ConstraintViolationBuilder::class);
         $builder->expects($this->once())
             ->method('setParameter')
             ->with('{{ value }}', (string) $value)

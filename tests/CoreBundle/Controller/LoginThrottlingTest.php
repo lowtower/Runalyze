@@ -16,10 +16,12 @@ use Symfony\Component\Security\Http\SecurityRequestAttributes;
 final class LoginThrottlingTest extends AbstractFixturesAwareWebTestCase
 {
     /**
-     * Failed attempts before the rate limiter kicks in; must match
+     * Failed attempts before the rate limiter kicks in; must match both
      * 'login_throttling' => ['max_attempts' => 5] in config/packages/security.php.
      */
     private const int MAX_ATTEMPTS = 5;
+
+    private const string CORRECT_PASSWORD = 'throttling-test-correct-password';
 
     private const string WRONG_PASSWORD = 'throttling-test-wrong-password';
 
@@ -60,8 +62,9 @@ final class LoginThrottlingTest extends AbstractFixturesAwareWebTestCase
     {
         $username = $this->uniqueUsername();
 
+        $client = $this->makeClient();
+
         for ($attempt = 1; $attempt <= self::MAX_ATTEMPTS; ++$attempt) {
-            $client = $this->makeClient();
             $this->submitLoginForm($client, $username);
 
             $this->assertStatusCode(302, $client);
@@ -72,7 +75,6 @@ final class LoginThrottlingTest extends AbstractFixturesAwareWebTestCase
             );
         }
 
-        $client = $this->makeClient();
         $this->submitLoginForm($client, $username);
 
         $this->assertStatusCode(302, $client);
@@ -87,14 +89,14 @@ final class LoginThrottlingTest extends AbstractFixturesAwareWebTestCase
     {
         $exhaustedUsername = $this->uniqueUsername();
 
+        $client = $this->makeClient();
+
         for ($attempt = 1; $attempt <= self::MAX_ATTEMPTS; ++$attempt) {
-            $client = $this->makeClient();
             $this->submitLoginForm($client, $exhaustedUsername);
 
             $this->assertStatusCode(302, $client);
         }
 
-        $client = $this->makeClient();
         $this->submitLoginForm($client, $this->uniqueUsername());
 
         $this->assertStatusCode(302, $client);
@@ -103,5 +105,38 @@ final class LoginThrottlingTest extends AbstractFixturesAwareWebTestCase
             $this->lastAuthenticationError($client),
             'Other usernames must have their own rate limiter bucket.'
         );
+    }
+
+    private function requestApi(KernelBrowser $client, string $username, string $password): void
+    {
+        $client->request('POST', '/api/import/activity', server: [
+            'PHP_AUTH_USER' => $username,
+            'PHP_AUTH_PW' => $password,
+            'REMOTE_ADDR' => '198.51.100.60',
+        ]);
+    }
+
+    public function testApiRejectsTheCorrectPasswordAfterTooManyWrongOnes(): void
+    {
+        $username = $this->registerUniqueAccount(self::CORRECT_PASSWORD)->getUsername();
+
+        for ($attempt = 1; $attempt <= self::MAX_ATTEMPTS; ++$attempt) {
+            $this->requestApi($this->Client, $username, self::WRONG_PASSWORD);
+            $this->assertStatusCode(401, $this->Client);
+        }
+
+        $this->requestApi($this->Client, $username, self::CORRECT_PASSWORD);
+
+        $this->assertStatusCode(401, $this->Client);
+    }
+
+    public function testApiDoesNotLimitRequestsWithTheCorrectPassword(): void
+    {
+        $username = $this->registerUniqueAccount(self::CORRECT_PASSWORD)->getUsername();
+
+        for ($request = 1; $request <= 5 * self::MAX_ATTEMPTS + 1; ++$request) {
+            $this->requestApi($this->Client, $username, self::CORRECT_PASSWORD);
+            $this->assertNotSame(401, $this->Client->getResponse()->getStatusCode());
+        }
     }
 }

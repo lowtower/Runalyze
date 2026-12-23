@@ -22,4 +22,6 @@ class WeatherSourceProfile extends AbstractEnum
 
     // #TSC
     public const int METEOSTAT_NET = 4;
+
+    public const int OPEN_METEO = 5;
 }

@@ -11,7 +11,7 @@ use Runalyze\Service\ElevationCorrection\Exception\StrategyException;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
- * Elevation corrector strategy: ws.geonames.org
+ * Elevation corrector strategy: secure.geonames.org
  *
  * We use SRTM3 data from GeoNames.
  * ASTER data (resolution of 30m) are available but are not processed (i.e. contain holes).
@@ -94,7 +94,7 @@ class Geonames extends AbstractStrategyFromExternalAPI
     protected function getUrlFor(array $latitudes, array $longitudes): string
     {
         return sprintf(
-            'http://api.geonames.org/srtm3JSON?lats=%s&lngs=%s&username=%s',
+            'https://secure.geonames.org/srtm3JSON?lats=%s&lngs=%s&username=%s',
             implode(',', $latitudes),
             implode(',', $longitudes),
             $this->GeonamesUsername

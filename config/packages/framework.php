@@ -20,7 +20,28 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $containerConfigurator->extension('framework', [
         'secret' => '%env(APP_SECRET)%',
         'http_method_override' => false,
-        'http_client' => true,
+        'http_client' => [
+            'scoped_clients' => [
+                // Used while a user waits for the response, so an unavailable provider must fail fast.
+                // Status codes that usually carry a Retry-After header (429, 503) are not retried,
+                // because the client would wait as long as the provider demands.
+                'external_provider.client' => [
+                    'scope' => 'https://.+',
+                    'max_connect_duration' => 5,
+                    'timeout' => 8,
+                    'max_duration' => 10,
+                    'retry_failed' => [
+                        'max_retries' => 1,
+                        'delay' => 500,
+                        'http_codes' => [
+                            0 => ['GET'],
+                            502 => ['GET'],
+                            504 => ['GET'],
+                        ],
+                    ],
+                ],
+            ],
+        ],
         'handle_all_throwables' => true,
         'serializer' => [
             'enable_attributes' => true,

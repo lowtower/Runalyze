@@ -14,6 +14,7 @@ use Runalyze\Service\WeatherForecast\Exception\TooOldForCurrentConditionsExcepti
 use Runalyze\Service\WeatherForecast\Location;
 use Runalyze\Service\WeatherForecast\Strategy\DatabaseCache;
 use Runalyze\Service\WeatherForecast\Strategy\MeteostatNet;
+use Runalyze\Service\WeatherForecast\Strategy\OpenMeteo;
 use Runalyze\Service\WeatherForecast\Strategy\OpenWeatherMap;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -112,7 +113,7 @@ class WeatherController extends AbstractController
     }
 
     /**
-     * @return array<int, array{source: string, reason: string, detail: ?string}>
+     * @return array<int, array{source: string, reason: string}>
      */
     private function buildSourceDiagnostics(WeatherForecast $weatherForecastService): array
     {
@@ -123,6 +124,7 @@ class WeatherController extends AbstractController
             DatabaseCache::class => 'cache',
             OpenWeatherMap::class => 'openweathermap',
             MeteostatNet::class => 'meteostatnet',
+            OpenMeteo::class => 'openmeteo',
         ];
 
         $diagnostics = [];
@@ -134,17 +136,13 @@ class WeatherController extends AbstractController
                 continue;
             }
 
-            $detail = null;
-
             if ($reason === 'no_data' && isset($exceptions[$strategyClass])) {
                 $reason = $this->classifyException($exceptions[$strategyClass]);
-                $detail = $exceptions[$strategyClass]->getMessage();
             }
 
             $diagnostics[] = [
                 'source' => $sourceKey,
                 'reason' => $reason,
-                'detail' => $detail,
             ];
         }
 

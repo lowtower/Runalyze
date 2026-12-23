@@ -28,9 +28,8 @@ docker run --rm --network host --shm-size=512m \
         export COMPOSER_HOME="$(mktemp -d /tmp/composer-home.XXXXXX)"
         export COMPOSER_CACHE_DIR="$COMPOSER_HOME/cache"
         mkdir -p "$COMPOSER_CACHE_DIR"
-        SQLITE_MOD_SPATIALITE="$(dpkg -L libsqlite3-mod-spatialite | grep -m1 "/mod_spatialite.so$")"
-        export SQLITE_MOD_SPATIALITE
-        test -f "$SQLITE_MOD_SPATIALITE"
+        # PHP prepends sqlite3.extension_dir, so this must be a file name, not a path.
+        export SQLITE_MOD_SPATIALITE=mod_spatialite.so
         php -v
         composer install --no-interaction --prefer-dist --no-progress --no-scripts
         composer download:timezone-database
