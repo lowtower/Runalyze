@@ -4,12 +4,12 @@
 [![Stable CI](https://github.com/lowtower/Runalyze/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/lowtower/Runalyze/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/lowtower/Runalyze/actions/workflows/codeql.yml/badge.svg?branch=develop)](https://github.com/lowtower/Runalyze/actions/workflows/codeql.yml)
 [![PHP](https://img.shields.io/badge/PHP-%E2%89%A5%208.5.14-777BB4?logo=php&logoColor=white)](composer.json)
-[![Symfony](https://img.shields.io/badge/Symfony-8.1-000000?logo=symfony&logoColor=white)](composer.json)
+[![Symfony](https://img.shields.io/badge/Symfony-8.2-000000?logo=symfony&logoColor=white)](composer.json)
 [![Deployment](https://img.shields.io/badge/deployment-Docker%20Compose-2496ED?logo=docker&logoColor=white)](docker/README.md)
 [![License](https://img.shields.io/badge/license-see%20scope-lightgrey)](LICENSING.md)
 
 RUNALYZE is a training analysis platform for athletes. This fork is based on
-[Runalyze v4.3.0](https://github.com/Runalyze/Runalyze/releases/tag/v4.3.0) and is being modernized step by step to **PHP 8.5** and **Symfony 8.1**
+[Runalyze v4.3.0](https://github.com/Runalyze/Runalyze/releases/tag/v4.3.0) and is being modernized step by step to **PHP 8.5** and **Symfony 8.2**
 while staying a self-hosted, Docker-based instance.
 
 It continues the fork [codeproducer198/Runalyze](https://github.com/codeproducer198/Runalyze)
@@ -44,7 +44,9 @@ Use Docker Engine with Docker Compose v2.
   (rest laps, SWOLF, 100 m intervals)
 - Route enrichment via OpenStreetMap/Overpass and historical weather data
   via [MeteostatNet](https://meteostat.net)
-- REST endpoint `POST /api/import/activity` for bulk activity upload
+- REST endpoint `POST /api/import/activity` for bulk activity upload, with
+  revocable API tokens
+- Optional [two-factor authentication](docs/wiki/Two-Factor-Authentication.md)
 - Auto detection of training types (interval, regeneration, tempo, basic
   endurance) from Garmin self-evaluation data
 

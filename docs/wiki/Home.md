@@ -3,7 +3,7 @@
 Welcome to the user wiki of the lowtower fork of [RUNALYZE](https://github.com/lowtower/Runalyze),
 a self-hosted training analysis platform for athletes, based on
 [RUNALYZE v4.3.0](https://github.com/Runalyze/Runalyze/releases/tag/v4.3.0) and
-modernized to PHP 8.5 and Symfony 8.1.
+modernized to PHP 8.5 and Symfony 8.2.
 
 ## Pages
 
@@ -17,6 +17,8 @@ modernized to PHP 8.5 and Symfony 8.1.
   self-evaluation shortcuts
 - [Features](Features.md) — feature guide by area (swimming, strength training,
   routes, weather, imports)
+- [Two-factor authentication and API tokens](Two-Factor-Authentication.md) —
+  protect an account and connect upload scripts
 - [Database](Database.md) — migration instructions and repair snippets
 - [FAQ](FAQ.md) — known issues, troubleshooting and backup hints
 - [Licensing](Licensing.md) — current licensing status
