@@ -9,14 +9,20 @@ use Runalyze\Bundle\CoreBundle\Message\PosterReadyMail;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 
 return static function (ContainerConfigurator $containerConfigurator): void {
+    // Queued messages are serialized PHP objects, so only messages signed with the application secret are read.
+    $signedTransport = static fn (string $dsn): array => [
+        'dsn' => $dsn,
+        'sign' => true,
+    ];
+
     $containerConfigurator->extension('framework', [
         'messenger' => [
             'failure_transport' => 'failed',
             'transports' => [
-                'backup' => '%env(MESSENGER_BACKUP_TRANSPORT_DSN)%',
-                'poster' => '%env(MESSENGER_POSTER_TRANSPORT_DSN)%',
-                'garmin' => '%env(MESSENGER_GARMIN_TRANSPORT_DSN)%',
-                'failed' => 'doctrine://default?queue_name=failed&auto_setup=0',
+                'backup' => $signedTransport('%env(MESSENGER_BACKUP_TRANSPORT_DSN)%'),
+                'poster' => $signedTransport('%env(MESSENGER_POSTER_TRANSPORT_DSN)%'),
+                'garmin' => $signedTransport('%env(MESSENGER_GARMIN_TRANSPORT_DSN)%'),
+                'failed' => $signedTransport('doctrine://default?queue_name=failed&auto_setup=0'),
             ],
             'routing' => [
                 BackupGenerationMessage::class => 'backup',
@@ -30,10 +36,10 @@ return static function (ContainerConfigurator $containerConfigurator): void {
         $containerConfigurator->extension('framework', [
             'messenger' => [
                 'transports' => [
-                    'backup' => 'in-memory://',
-                    'poster' => 'in-memory://',
-                    'garmin' => 'in-memory://',
-                    'failed' => 'in-memory://',
+                    'backup' => 'in-memory://?serialize=true',
+                    'poster' => 'in-memory://?serialize=true',
+                    'garmin' => 'in-memory://?serialize=true',
+                    'failed' => 'in-memory://?serialize=true',
                 ],
             ],
         ]);
