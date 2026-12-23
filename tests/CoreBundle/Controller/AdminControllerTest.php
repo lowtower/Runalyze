@@ -435,6 +435,43 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
         $this->isSuccessful($targetClient->getResponse(), false);
     }
 
+    public function testAccountWithPendingActivationIsLoggedOutOnTheNextRequest(): void
+    {
+        $account = $this->getEmptyAccount();
+        $this->loginClient($this->Client, $account, 'default');
+        $this->Client->request('GET', '/settings/account');
+        $this->assertStatusCode(200, $this->Client);
+
+        $this->getEmptyAccount()->setNewActivationHash();
+        $this->getEntityManager()->flush();
+        $this->Client->request('GET', '/settings/account');
+
+        $this->assertStatusCode(302, $this->Client);
+        $this->assertStringEndsWith('/login', (string) $this->Client->getResponse()->headers->get('Location'));
+        $this->assertNull(self::getContainer()->get(TokenStorageInterface::class)->getToken());
+    }
+
+    public function testAccountWithPendingActivationCannotReturnWithTheRememberMeCookie(): void
+    {
+        $account = $this->registerUniqueAccount('remembered-password');
+        $this->Client->request('GET', '/en/login');
+        $this->Client->submitForm('Login', [
+            '_username' => $account->getUsername(),
+            '_password' => 'remembered-password',
+            '_remember_me' => 'on',
+        ]);
+        $this->Client->getCookieJar()->expire('MOCKSESSID');
+        $this->Client->request('GET', '/settings/account');
+        $this->assertStatusCode(200, $this->Client);
+
+        $this->findExisting(Account::class, $this->idOf($account))->setNewActivationHash();
+        $this->getEntityManager()->flush();
+        $this->Client->request('GET', '/settings/account');
+
+        $this->assertStatusCode(302, $this->Client);
+        $this->assertStringEndsWith('/login', (string) $this->Client->getResponse()->headers->get('Location'));
+    }
+
     public function testSuspendedAccountIsRejectedByApiAuthentication(): void
     {
         $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
