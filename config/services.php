@@ -406,6 +406,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
             'priority' => 100,
         ])
         ->arg('$ApiKey', '%app.openweathermap_api_key%')
+        ->arg('$HttpClient', service('external_provider.client'))
         ->arg('$Proxy', '%app.weather_proxy%')
         ->arg('$maxAgeInSeconds', '%app.weather_max_age_for_current_conditions%');
 
@@ -414,6 +415,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
             'priority' => 0,
         ])
         ->arg('$ApiKey', '%app.meteostatnet_api_key%')
+        ->arg('$HttpClient', service('external_provider.client'))
         ->arg('$Proxy', '%app.weather_proxy%');
 
     $services->set(DatabaseCache::class)
@@ -431,7 +433,8 @@ return static function (ContainerConfigurator $containerConfigurator): void {
         ->tag('runalyze.elevation_strategy', [
             'priority' => 100,
         ])
-        ->arg('$GeonamesUsername', '%app.geonames_username%');
+        ->arg('$GeonamesUsername', '%app.geonames_username%')
+        ->arg('$client', service('external_provider.client'));
 
     $services->alias(RouteNameEval::class, RouteNameEvalOsm::class);
 
