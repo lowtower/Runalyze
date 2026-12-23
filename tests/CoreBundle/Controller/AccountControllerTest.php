@@ -100,7 +100,7 @@ final class AccountControllerTest extends AbstractFixturesAwareWebTestCase
 
     public function testDeleteAccountActionShowsConfirmationPageForKnownHash(): void
     {
-        $this->Account->setNewDeletionHash();
+        $this->Account->setNewDeletionHash($this->clock->now()->getTimestamp());
         $this->getEntityManager()
             ->flush();
         $hash = $this->Account->getDeletionHash();
@@ -118,9 +118,30 @@ final class AccountControllerTest extends AbstractFixturesAwareWebTestCase
         $this->Client->submitForm('Delete account');
     }
 
+    public function testDeletionLinkExpiresAfterOneDay(): void
+    {
+        $this->Account->setNewDeletionHash($this->clock->now()->getTimestamp());
+        $this->getEntityManager()
+            ->flush();
+        $hash = $this->Account->getDeletionHash();
+        $accountId = $this->idOf($this->Account);
+
+        $this->clock->sleep(86399);
+        $this->Client->request('GET', '/en/account/delete/' . $hash);
+        $form = $this->Client->getCrawler()->selectButton('Delete account')->form();
+
+        $this->clock->sleep(1);
+        $page = $this->Client->request('GET', '/en/account/delete/' . $hash);
+        $this->assertStringContainsString('The link is wrong or has expired.', $page->filter('p.error')->text());
+
+        $page = $this->Client->submit($form);
+        $this->assertStringContainsString('The link is wrong or has expired.', $page->filter('p.error')->text());
+        $this->assertInstanceOf(Account::class, $this->findFresh(Account::class, $accountId));
+    }
+
     public function testAccountIsNotDeletedByLinkOrWithoutCsrfToken(): void
     {
-        $this->Account->setNewDeletionHash();
+        $this->Account->setNewDeletionHash($this->clock->now()->getTimestamp());
         $this->getEntityManager()
             ->flush();
         $url = '/en/account/delete/' . $this->Account->getDeletionHash() . '/confirmed';
@@ -145,7 +166,7 @@ final class AccountControllerTest extends AbstractFixturesAwareWebTestCase
 
     public function testDeleteAccountConfirmedActionDeletesTheAccount(): void
     {
-        $this->Account->setNewDeletionHash();
+        $this->Account->setNewDeletionHash($this->clock->now()->getTimestamp());
         $this->getEntityManager()
             ->flush();
         $hash = $this->Account->getDeletionHash();
@@ -159,7 +180,7 @@ final class AccountControllerTest extends AbstractFixturesAwareWebTestCase
 
     public function testDeleteAccountConfirmedActionInvalidatesSessionOfLoggedInAccountBeingDeleted(): void
     {
-        $this->Account->setNewDeletionHash();
+        $this->Account->setNewDeletionHash($this->clock->now()->getTimestamp());
         $this->getEntityManager()
             ->flush();
         $hash = $this->Account->getDeletionHash();
@@ -178,7 +199,7 @@ final class AccountControllerTest extends AbstractFixturesAwareWebTestCase
     public function testDeleteAccountConfirmedActionDoesNotInvalidateSessionOfADifferentLoggedInAccount(): void
     {
         $otherAccount = $this->getEmptyAccount();
-        $otherAccount->setNewDeletionHash();
+        $otherAccount->setNewDeletionHash($this->clock->now()->getTimestamp());
         $this->getEntityManager()
             ->flush();
         $hash = $otherAccount->getDeletionHash();
