@@ -36,14 +36,6 @@ final class MessengerTransportsTest extends KernelTestCase
         self::bootKernel();
     }
 
-    private function transport(string $name): InMemoryTransport
-    {
-        $transport = self::getContainer()->get('messenger.transport.' . $name);
-        $this->assertInstanceOf(InMemoryTransport::class, $transport);
-
-        return $transport;
-    }
-
     private function createPosterMessage(): PosterGenerationMessage
     {
         return new PosterGenerationMessage(
@@ -153,11 +145,11 @@ final class MessengerTransportsTest extends KernelTestCase
             'backup' => new BackupReadyMail(1),
             'poster' => new PosterReadyMail(2, 1),
         ] as $queue => $mail) {
-            $this->transport($queue)->reset();
-            $failed = $this->transport('failed');
+            $this->getMessengerTransport($queue)->reset();
+            $failed = $this->getMessengerTransport('failed');
             $failed->reset();
             $bus->dispatch($mail);
-            $sent = $this->transport($queue)->getSent();
+            $sent = $this->getMessengerTransport($queue)->getSent();
             $this->assertCount(1, $sent);
             $this->assertEquals($mail, $sent[0]->getMessage());
 
@@ -171,15 +163,15 @@ final class MessengerTransportsTest extends KernelTestCase
             $envelope = $failed->getSent()[0];
             $this->assertEquals($mail, $envelope->getMessage());
             $this->assertSame($queue, $envelope->last(SentToFailureTransportStamp::class)?->getOriginalReceiverName());
-            $this->assertCount(1, $this->transport($queue)->getSent());
+            $this->assertCount(1, $this->getMessengerTransport($queue)->getSent());
         }
     }
 
     public function testPosterMessageIsSentToThePosterTransportAndNowhereElse(): void
     {
-        $poster = $this->transport('poster');
-        $backup = $this->transport('backup');
-        $failed = $this->transport('failed');
+        $poster = $this->getMessengerTransport('poster');
+        $backup = $this->getMessengerTransport('backup');
+        $failed = $this->getMessengerTransport('failed');
         $poster->reset();
         $backup->reset();
         $failed->reset();
@@ -198,9 +190,9 @@ final class MessengerTransportsTest extends KernelTestCase
 
     public function testBackupMessageIsSentToTheBackupTransportAndNowhereElse(): void
     {
-        $poster = $this->transport('poster');
-        $backup = $this->transport('backup');
-        $failed = $this->transport('failed');
+        $poster = $this->getMessengerTransport('poster');
+        $backup = $this->getMessengerTransport('backup');
+        $failed = $this->getMessengerTransport('failed');
         $poster->reset();
         $backup->reset();
         $failed->reset();
