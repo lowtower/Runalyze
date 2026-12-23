@@ -115,7 +115,7 @@ or synchronization mechanism. Keep Symfony's translation providers disabled
 unless a separate reviewed provider workflow becomes necessary.
 
 References:
-- [Symfony 8.1 translation documentation](https://symfony.com/doc/8.1/translation.html)
+- [Symfony 8.2 translation documentation](https://symfony.com/doc/8.2/translation.html)
 - [Weblate XLIFF format](https://docs.weblate.org/en/latest/formats/xliff.html)
 - [Weblate component configuration](https://docs.weblate.org/en/latest/admin/projects.html)
 - [Weblate code-hosting integration](https://docs.weblate.org/en/latest/admin/code-hosting.html)

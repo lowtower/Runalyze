@@ -8,7 +8,6 @@ use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Services\SystemHealthProvider;
 use RuntimeException;
-use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
 use Symfony\Component\Messenger\Transport\Receiver\MessageCountAwareInterface;
 use Symfony\Component\Messenger\Transport\TransportInterface;
 
@@ -45,7 +44,7 @@ final class SystemHealthProviderTest extends TestCase
 
     public function testFailedTransportWithoutMessageCountIsReportedAsUnavailable(): void
     {
-        $provider = new SystemHealthProvider($this->availableDatabase(), new InMemoryTransport(), '5.0.0', true);
+        $provider = new SystemHealthProvider($this->availableDatabase(), $this->createStub(TransportInterface::class), '5.0.0', true);
 
         $this->assertTrue($provider->getStatus()['databaseAvailable']);
         $this->assertNull($provider->getStatus()['failedJobs']);
