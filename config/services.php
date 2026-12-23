@@ -39,6 +39,7 @@ use Runalyze\Bundle\CoreBundle\Services\Activity\DataSeriesRemover;
 use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
 use Runalyze\Bundle\CoreBundle\Services\AjaxLoginResponseFactory;
 use Runalyze\Bundle\CoreBundle\Services\AutomaticReloadFlagSetter;
+use Runalyze\Bundle\CoreBundle\Services\CompiledFilesClearer;
 use Runalyze\Bundle\CoreBundle\Services\Dashboard\DashboardStatisticsProvider;
 use Runalyze\Bundle\CoreBundle\Services\Dashboard\DataBrowserFactory;
 use Runalyze\Bundle\CoreBundle\Services\DisposableDomainProvider;
@@ -449,6 +450,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $services->set(TimezoneLookup::class)
         ->arg('$SilentExceptions', true);
 
+    $services->set(CompiledFilesClearer::class);
     $services->set(SensitiveUrlParameterProcessor::class);
     $services->set(SessionRequestProcessor::class);
 
