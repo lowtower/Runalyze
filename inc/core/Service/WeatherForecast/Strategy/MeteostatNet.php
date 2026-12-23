@@ -179,21 +179,27 @@ class MeteostatNet implements StrategyInterface, LastExceptionAwareInterface
         return [];
     }
 
+    /**
+     * The API expects and returns times in the timezone of the location.
+     */
     protected function getReferenceDateTime(Location $location): \DateTime
     {
         $dateTime = $location->getDateTime();
 
-        if ($dateTime instanceof \DateTime) {
+        if ($dateTime instanceof \DateTime && $location->getTimezone() === null) {
             return $dateTime;
         }
 
-        try {
-            $timezone = new \DateTimeZone($location->getTimezone() ?? date_default_timezone_get());
-        } catch (\Exception) {
-            $timezone = new \DateTimeZone(date_default_timezone_get());
-        }
+        return new \DateTime('@' . ($dateTime?->getTimestamp() ?? time()))->setTimezone($this->getTimezoneFor($location));
+    }
 
-        return new \DateTime('now', $timezone);
+    private function getTimezoneFor(Location $location): \DateTimeZone
+    {
+        try {
+            return new \DateTimeZone($location->getTimezone() ?? date_default_timezone_get());
+        } catch (\Exception) {
+            return new \DateTimeZone(date_default_timezone_get());
+        }
     }
 
     protected function getUrlFor(Location $location): string
@@ -228,7 +234,7 @@ class MeteostatNet implements StrategyInterface, LastExceptionAwareInterface
     protected function updateLocationFromResult(Location $location, array $result): void
     {
         if (isset($result['time'])) {
-            $date = \DateTime::createFromFormat('Y-m-d H:i:s', $result['time']);
+            $date = \DateTime::createFromFormat('Y-m-d H:i:s', $result['time'], $this->getTimezoneFor($location));
 
             $location->setDateTime($date ?: null);
         }
