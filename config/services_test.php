@@ -29,6 +29,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
         ->public();
 
     $services->alias('test.registration', Registration::class);
+    $services->alias('test.messenger_backup_serializer', '.messenger.transport.backup.signing_serializer');
 
     $services->set(EnableForeignKeys::class)
         ->tag('doctrine.middleware', [
