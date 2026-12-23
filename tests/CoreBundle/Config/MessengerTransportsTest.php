@@ -19,6 +19,8 @@ use Symfony\Component\Messenger\Event\WorkerMessageFailedEvent;
 use Symfony\Component\Messenger\Event\WorkerRunningEvent;
 use Symfony\Component\Messenger\EventListener\ResetServicesListener;
 use Symfony\Component\Messenger\EventListener\SendFailedMessageToFailureTransportListener;
+use Symfony\Component\Messenger\Exception\InvalidMessageSignatureException;
+use Symfony\Component\Messenger\Exception\MessageDecodingFailedException;
 use Symfony\Component\Messenger\Exception\UnrecoverableMessageHandlingException;
 use Symfony\Component\Messenger\Handler\HandlersLocator;
 use Symfony\Component\Messenger\MessageBus;
@@ -26,6 +28,8 @@ use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Middleware\HandleMessageMiddleware;
 use Symfony\Component\Messenger\Stamp\SentToFailureTransportStamp;
 use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
+use Symfony\Component\Messenger\Transport\Serialization\PhpSerializer;
+use Symfony\Component\Messenger\Transport\Serialization\SerializerInterface;
 use Symfony\Component\Messenger\Worker;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
@@ -72,6 +76,45 @@ final class MessengerTransportsTest extends KernelTestCase
         yield 'poster' => ['poster'];
         yield 'garmin' => ['garmin'];
         yield 'failed' => ['failed'];
+    }
+
+    private function backupSerializer(): SerializerInterface
+    {
+        $serializer = self::getContainer()->get('test.messenger_backup_serializer');
+        $this->assertInstanceOf(SerializerInterface::class, $serializer);
+
+        return $serializer;
+    }
+
+    public function testMessageSignedByTheApplicationIsRead(): void
+    {
+        $serializer = $this->backupSerializer();
+
+        $envelope = $serializer->decode($serializer->encode(new Envelope($this->createBackupMessage())));
+
+        $this->assertEquals($this->createBackupMessage(), $envelope->getMessage());
+    }
+
+    public function testUnsignedMessageIsRefused(): void
+    {
+        $envelope = $this->backupSerializer()
+            ->decode(new PhpSerializer()->encode(new Envelope($this->createBackupMessage())));
+
+        $failure = $envelope->getMessage();
+        $this->assertInstanceOf(MessageDecodingFailedException::class, $failure);
+        $this->assertInstanceOf(InvalidMessageSignatureException::class, $failure->getPrevious());
+    }
+
+    public function testMessageChangedInTheQueueIsRefused(): void
+    {
+        $serializer = $this->backupSerializer();
+        $signed = $serializer->encode(new Envelope($this->createBackupMessage()));
+        $signed['body'] = new PhpSerializer()->encode(new Envelope(new BackupGenerationMessage(2, 'json')))['body'];
+
+        $failure = $serializer->decode($signed)->getMessage();
+
+        $this->assertInstanceOf(MessageDecodingFailedException::class, $failure);
+        $this->assertInstanceOf(InvalidMessageSignatureException::class, $failure->getPrevious());
     }
 
     public function testListenerThatMovesFailedMessagesToTheFailureTransportIsRegistered(): void
