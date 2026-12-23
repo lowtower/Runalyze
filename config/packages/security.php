@@ -47,6 +47,9 @@ return static function (ContainerConfigurator $containerConfigurator): void {
                 'provider' => 'runalyzeuser',
                 'stateless' => true,
                 'user_checker' => AccountChecker::class,
+                'login_throttling' => [
+                    'max_attempts' => 5,
+                ],
             ],
             'default' => [
                 'entry_point' => 'form_login',
