@@ -12,7 +12,17 @@ Users can enable two-factor authentication under *Account settings → Change yo
 
 ## Import API
 
-`/api` only supports a username and password. It therefore rejects accounts with two-factor authentication with status 401. External upload scripts of these accounts stop working.
+Clients of `/api` authenticate with HTTP Basic. Instead of the password they can send an API token, which users create under *Account settings → Change your password → API tokens*:
+
+```sh
+curl -u "<username>:<api-token>" -X POST https://<domain>/api/import/activity -F 'file1=@activity.fit'
+```
+
+- An account with two-factor authentication needs a token. Its password is rejected with status 401.
+- Accounts without two-factor authentication can use a token or their password.
+- A token is only valid for `/api` and its own account. It is shown once and stored as a SHA-256 hash.
+- Wrong tokens are throttled like wrong passwords.
+- Tokens stay valid when the password is changed or two-factor authentication is disabled. They can be revoked individually, and a suspended account cannot use them.
 
 ## Lost device
 
@@ -24,6 +34,6 @@ php bin/console runalyze:account:disable-two-factor <username>
 
 ## Storage and `APP_SECRET`
 
-The table `account_two_factor` contains the secret of the app, encrypted with a key derived from `APP_SECRET`, and SHA-256 hashes of the recovery codes. It is not part of the account backups that users can create, but of a complete database backup.
+Tokens of the import API are stored in `account_api_token`. The table `account_two_factor` contains the secret of the app, encrypted with a key derived from `APP_SECRET`, and SHA-256 hashes of the recovery codes. Both tables are not part of the account backups that users can create, but of a complete database backup.
 
 Codes of the app are rejected after `APP_SECRET` has been changed, and an error is logged. Recovery codes keep working. Affected users have to disable and enable two-factor authentication again.

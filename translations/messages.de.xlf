@@ -150,10 +150,6 @@
                 <source>After enabling it, you need your password and a code from an authenticator app to log in.</source>
                 <target>Danach brauchst du zum Anmelden dein Passwort und einen Code aus einer Authenticator-App.</target>
             </trans-unit>
-            <trans-unit id="two-factor-api-warning">
-                <source>Uploads via the API are not possible with two-factor authentication, because the API only accepts a password.</source>
-                <target>Mit Zwei-Faktor-Anmeldung sind keine Uploads über die API möglich, weil die API nur ein Passwort akzeptiert.</target>
-            </trans-unit>
             <trans-unit id="two-factor-scan">
                 <source>Scan the QR code with your authenticator app or enter the key manually. Then confirm with the code that the app shows.</source>
                 <target>Scanne den QR-Code mit deiner Authenticator-App oder gib den Schlüssel von Hand ein. Bestätige danach mit dem Code, den die App anzeigt.</target>
@@ -221,6 +217,46 @@
             <trans-unit id="two-factor-cancel">
                 <source>Cancel login</source>
                 <target>Anmeldung abbrechen</target>
+            </trans-unit>
+            <trans-unit id="two-factor-api-warning">
+                <source>Upload scripts can then no longer use your password. They need an API token.</source>
+                <target>Upload-Skripte können dann nicht mehr dein Passwort verwenden. Sie brauchen ein API-Token.</target>
+            </trans-unit>
+            <trans-unit id="api-tokens">
+                <source>API tokens</source>
+                <target>API-Tokens</target>
+            </trans-unit>
+            <trans-unit id="api-tokens-introduction">
+                <source>Upload scripts can use an API token instead of your password. A token only gives access to the API and can be revoked at any time.</source>
+                <target>Upload-Skripte können statt deines Passworts ein API-Token verwenden. Ein Token gilt nur für die API und kann jederzeit widerrufen werden.</target>
+            </trans-unit>
+            <trans-unit id="api-token-copy">
+                <source>Copy the new token now. It is shown only once.</source>
+                <target>Kopiere das neue Token jetzt. Es wird nur einmal angezeigt.</target>
+            </trans-unit>
+            <trans-unit id="api-token-name">
+                <source>Name, e.g. of the script</source>
+                <target>Name, z. B. des Skripts</target>
+            </trans-unit>
+            <trans-unit id="api-token-created">
+                <source>Created</source>
+                <target>Erstellt</target>
+            </trans-unit>
+            <trans-unit id="api-token-last-used">
+                <source>Last used</source>
+                <target>Zuletzt verwendet</target>
+            </trans-unit>
+            <trans-unit id="api-token-revoke">
+                <source>Revoke</source>
+                <target>Widerrufen</target>
+            </trans-unit>
+            <trans-unit id="api-token-create">
+                <source>Create API token</source>
+                <target>API-Token erstellen</target>
+            </trans-unit>
+            <trans-unit id="api-token-revoked">
+                <source>The API token has been revoked.</source>
+                <target>Das API-Token wurde widerrufen.</target>
             </trans-unit>
         </body>
     </file>

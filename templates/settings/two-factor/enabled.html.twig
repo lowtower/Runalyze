@@ -1,6 +1,8 @@
-{% extends "settings/two-factor/base.html.twig" %}
+{% extends "settings/base.html.twig" %}
 
-{% block two_factor_content %}
+{% set page_title = 'Two-factor authentication'|trans %}
+
+{% block settings_content %}
     <p class="okay">{% trans %}Two-factor authentication is enabled.{% endtrans %}</p>
     <p class="{{ remaining_recovery_codes > 2 ? 'info' : 'warning' }}">{{ 'Unused recovery codes: %count%'|trans({'%count%': remaining_recovery_codes}) }}</p>
 

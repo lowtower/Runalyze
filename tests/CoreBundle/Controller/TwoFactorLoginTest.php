@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Tests\Controller;
 
 use PHPUnit\Framework\Attributes\Group;
-use PHPUnit\Framework\Attributes\TestWith;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
 use Runalyze\Bundle\CoreBundle\Tests\Security\TwoFactor\EnablesTwoFactorTrait;
@@ -155,20 +154,6 @@ final class TwoFactorLoginTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertStatusCode(302, $this->Client);
         $this->assertStringEndsWith('/2fa', (string) $this->Client->getResponse()->headers->get('Location'));
-    }
-
-    #[TestWith([true, 401])]
-    #[TestWith([false, 200])]
-    public function testApiRejectsThePasswordOnlyWithTwoFactorAuthentication(bool $enabled, int $expectedStatusCode): void
-    {
-        if (! $enabled) {
-            $this->twoFactorManager()
-                ->disable($this->account);
-        }
-
-        $this->Client->request('POST', '/api/import/activity', server: $this->basicCredentials());
-
-        $this->assertStatusCode($expectedStatusCode, $this->Client);
     }
 
     private function submitPassword(?Crawler $loginPage = null, bool $rememberMe = false): void

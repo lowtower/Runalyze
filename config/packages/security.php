@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 use Runalyze\Bundle\CoreBundle\Entity\Account;
+use Runalyze\Bundle\CoreBundle\Security\Api\ApiAuthenticator;
 use Runalyze\Bundle\CoreBundle\Security\ImpersonationVoter;
-use Runalyze\Bundle\CoreBundle\Security\TwoFactor\ApiAccountChecker;
 use Runalyze\Bundle\CoreBundle\Services\AccountChecker;
 use Runalyze\Bundle\CoreBundle\Services\Sha256SaltedEncoder;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
@@ -44,10 +44,10 @@ return static function (ContainerConfigurator $containerConfigurator): void {
             ],
             'externalapi' => [
                 'pattern' => '^/api',
-                'http_basic' => true,
+                'custom_authenticators' => [ApiAuthenticator::class],
                 'provider' => 'runalyzeuser',
                 'stateless' => true,
-                'user_checker' => ApiAccountChecker::class,
+                'user_checker' => AccountChecker::class,
                 'login_throttling' => [
                     'max_attempts' => 5,
                 ],
