@@ -130,6 +130,10 @@
                 <source>Back to the dashboard</source>
                 <target>Zurück zum Dashboard</target>
             </trans-unit>
+            <trans-unit id="account-request-deletion">
+                <source>Request deletion</source>
+                <target>Löschung anfordern</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

@@ -5,10 +5,28 @@
     <h1>{% trans %}Delete your account{% endtrans %}</h1>
 </div>
 <div class="panel-content">
-    <p class="info">
-        <em>{% trans %}A confirmation has been sent via mail.{% endtrans %}</em><br />
-        {% trans %}How sad, that you've decided to delete your account.<br />
-            Your account will be deleted as soon as you click on the confirmation link in your mail.{% endtrans %}
+    {{ form_start(form, {'attr': {'class': 'ajax no-automatic-reload'}}) }}
+
+    <fieldset>
+        <legend>{% trans %}Delete your account{% endtrans %}</legend>
+
+        <p class="warning">
+            {% trans %}You'll receive an email with a link to confirm the deletion.{% endtrans %}<br>
+            {% trans %}The deletion is permanent and cannot be reversed. Therefore, you should backup your data.{% endtrans %}
+        </p>
+
+        {{ form_row(form.password) }}
+        {{ form_rest(form) }}
+
+        <div class="c">
+            <input type="submit" value="{% trans %}Request deletion{% endtrans %}">
+        </div>
+    </fieldset>
+
+    {{ form_end(form) }}
+
+    <p class="text">
+        <a class="window" href="{{ path('settings-account') }}">&laquo; {% trans %}go back{% endtrans %}</a>
     </p>
 </div>
 {% endblock %}
