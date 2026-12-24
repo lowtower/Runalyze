@@ -1,9 +1,17 @@
-# Only container infrastructure settings are injected as real environment variables.
-# Symfony reads its local Dotenv files directly from the mounted source directory.
-x-app-environment: &app-environment
-  LANG: C.UTF-8
-  LANGUAGE: C.UTF-8
-  LC_ALL: C.UTF-8
+# Development only. Production installations are described in docs/lamp-installation.md and docker/README.md.
+# Only infrastructure settings are real environment variables here.
+# Symfony reads its Dotenv files from the mounted source directory.
+x-app: &app
+  # One image for the web server and the worker, built by "docker compose build app".
+  image: localhost/runalyze-full:${APP_ENV:-dev}
+  pull_policy: never
+  volumes:
+    - .:/var/www/html
+    - vendor:/var/www/html/vendor
+    - composer-cache:/tmp/composer-cache
+  restart: unless-stopped
+
+x-environment: &environment
   TZ: ${TZ:-Europe/Berlin}
   APP_ENV: ${APP_ENV:-dev}
   DATABASE_HOST: db
@@ -13,53 +21,34 @@ x-app-environment: &app-environment
   DATABASE_PASSWORD: ${DATABASE_PASSWORD:-runalyze}
   SQLITE_MOD_SPATIALITE: mod_spatialite.so
 
-x-worker-environment: &worker-environment
-  <<: *app-environment
-  XDEBUG_MODE: "off"
-  ENTRYPOINT_ROLE: worker
-
-x-worker-depends-on: &worker-depends-on
-  db:
-    condition: service_healthy
-  redis:
-    condition: service_healthy
-
-x-worker-volumes: &worker-volumes
-  - .:/var/www/html
-  - vendor:/var/www/html/vendor
-  - composer-cache:/tmp/composer-cache
+x-mariadb: &mariadb
+  image: docker.io/library/mariadb:12.3
+  command:
+    - --character-set-server=utf8mb4
+    - --collation-server=utf8mb4_unicode_ci
+    - --sql-mode=TRADITIONAL
+    - --max-allowed-packet=134217728
+  healthcheck:
+    test: ["CMD-SHELL", "mariadb-admin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+    interval: 5s
+    timeout: 3s
+    retries: 30
+    start_period: 20s
+  restart: unless-stopped
 
 services:
 
-  redis:
-    image: docker.io/library/redis:6.2-alpine
-    container_name: runalyze-redis
-    command: ["redis-server", "--appendonly", "yes"]
-    volumes:
-      - redis-data:/data
-    healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
-      interval: 5s
-      timeout: 3s
-      retries: 20
-    restart: unless-stopped
-
   app:
-    # All runalyze services share one full image (app + python stack): one
-    # build, one artifact, every role served via ENTRYPOINT_ROLE and compose
-    # command overrides. The lean split targets (app, worker, worker-poster,
-    # worker-garmin) remain available for production deployments.
-    image: localhost/runalyze-full:${APP_ENV:-dev}
-    pull_policy: never
+    <<: *app
     build:
       context: .
-      dockerfile: Dockerfile
       target: full
       args:
         APP_ENV: ${APP_ENV:-dev}
     container_name: runalyze-app
     environment:
-      <<: *app-environment
+      <<: *environment
+      ENTRYPOINT_ROLE: app
       DB_ROOT_USER: root
       DB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-root}
       DB_TEST_HOST: db-test
@@ -70,73 +59,35 @@ services:
       DB_UNITTEST_NAME: ${DB_UNITTEST_NAME:-runalyze_unittest}
       DB_TEST_EMPTY_NAME: ${DB_TEST_EMPTY_NAME:-runalyze_test_empty}
       TEST_TIMEZONE: Europe/Berlin
-      # The lean app image keeps only the system python3 and rsvg-convert for the
-      # poster availability check (Component/Tool/Poster/Availability); the
-      # gpxtrackposter venv at /opt/venv lives in worker-poster only, so do not
-      # use the venv path from .env here.
-      PYTHON3_PATH: /usr/bin/python3
-      ENTRYPOINT_ROLE: app
     depends_on:
       db:
         condition: service_healthy
       db-test:
         condition: service_healthy
-      redis:
-        condition: service_healthy
     ports:
       - "${APP_BIND_ADDRESS:-127.0.0.1}:${APP_PORT:-8080}:80"
-    volumes:
-      - .:/var/www/html
-      - vendor:/var/www/html/vendor
-      - composer-cache:/tmp/composer-cache
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS http://127.0.0.1/ >/dev/null || exit 1"]
       interval: 15s
       timeout: 5s
       retries: 20
       start_period: 60s
-    restart: unless-stopped
 
-  worker-backup:
-    image: localhost/runalyze-full:${APP_ENV:-dev}
-    pull_policy: never
-    container_name: runalyze-worker-backup
-    entrypoint: ["/usr/local/bin/runalyze-entrypoint.sh"]
-    command: ["php", "bin/console", "messenger:consume", "backup", "--time-limit=3600", "--memory-limit=256M", "--no-interaction"]
-    environment: *worker-environment
-    depends_on: *worker-depends-on
-    volumes: *worker-volumes
-    restart: unless-stopped
-
-  worker-poster:
-    image: localhost/runalyze-full:${APP_ENV:-dev}
-    pull_policy: never
-    container_name: runalyze-worker-poster
-    entrypoint: ["/usr/local/bin/runalyze-entrypoint.sh"]
-    command: ["php", "bin/console", "messenger:consume", "poster", "--time-limit=3600", "--memory-limit=256M", "--no-interaction"]
+  worker:
+    <<: *app
+    container_name: runalyze-worker
+    # Reads from the queues in this order.
+    command: ["php", "bin/console", "messenger:consume", "backup", "poster", "--time-limit=3600", "--memory-limit=256M", "--no-interaction"]
     environment:
-      <<: *worker-environment
-      # gpxtrackposter is pip-installed into /opt/venv in this image (see Dockerfile)
-      PYTHON3_PATH: /opt/venv/bin/python3
-    depends_on: *worker-depends-on
-    volumes: *worker-volumes
-    restart: unless-stopped
+      <<: *environment
+      XDEBUG_MODE: "off"
+      ENTRYPOINT_ROLE: worker
+    depends_on:
+      db:
+        condition: service_healthy
 
-  worker-garmin:
-    image: localhost/runalyze-full:${APP_ENV:-dev}
-    pull_policy: never
-    container_name: runalyze-worker-garmin
-    entrypoint: ["/usr/local/bin/runalyze-entrypoint.sh"]
-    command: ["php", "bin/console", "messenger:consume", "garmin", "--time-limit=3600", "--memory-limit=256M", "--no-interaction"]
-    environment: *worker-environment
-    depends_on: *worker-depends-on
-    volumes: *worker-volumes
-    profiles: ["garmin"]
-    restart: unless-stopped
-
-###> doctrine/doctrine-bundle ###
   db:
-    image: docker.io/library/mariadb:12.3
+    <<: *mariadb
     container_name: runalyze-db
     environment:
       MYSQL_DATABASE: ${DATABASE_NAME:-runalyze}
@@ -144,63 +95,69 @@ services:
       MYSQL_PASSWORD: ${DATABASE_PASSWORD:-runalyze}
       MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-root}
       TZ: ${TZ:-Europe/Berlin}
-    command:
-      - --character-set-server=utf8mb4
-      - --collation-server=utf8mb4_unicode_ci
-      - --sql-mode=TRADITIONAL
-      - --innodb-file-format=Barracuda
-      - --innodb-file-per-table=1
-      - --innodb-large-prefix=1
-      - --wait-timeout=36000
-      - --max-allowed-packet=134217728
     ports:
       - "${DB_BIND_ADDRESS:-127.0.0.1}:${DB_PORT:-3307}:3306"
     volumes:
       - database_data:/var/lib/mysql
       - ./docker/mysql:/docker-entrypoint-initdb.d
-    healthcheck:
-      test: ["CMD-SHELL", "mariadb-admin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
-      interval: 5s
-      timeout: 3s
-      retries: 30
-      start_period: 20s
-    restart: unless-stopped
-###< doctrine/doctrine-bundle ###
 
+  # Keeps its data in memory. Run "composer test:setup" again after a restart.
   db-test:
-    image: docker.io/library/mariadb:12.3
+    <<: *mariadb
     container_name: runalyze-db-test
     environment:
       MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-root}
       TZ: ${TZ:-Europe/Berlin}
-    command:
-      - --character-set-server=utf8mb4
-      - --collation-server=utf8mb4_unicode_ci
-      - --sql-mode=TRADITIONAL
-      - --innodb-file-format=Barracuda
-      - --innodb-file-per-table=1
-      - --innodb-large-prefix=1
-      - --innodb-flush-method=fsync
-      - --wait-timeout=36000
-      - --max-allowed-packet=134217728
     tmpfs:
       - /var/lib/mysql
     volumes:
       - ./docker/mysql:/docker-entrypoint-initdb.d
-    healthcheck:
-      test: ["CMD-SHELL", "mariadb-admin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
-      interval: 5s
-      timeout: 3s
-      retries: 30
-      start_period: 20s
+
+  # Catches all outgoing mail.
+  mailpit:
+    image: docker.io/axllent/mailpit:v1.35
+    container_name: runalyze-mailpit
+    ports:
+      - "${MAILPIT_SMTP_BIND_ADDRESS:-127.0.0.1}:${MAILPIT_SMTP_PORT:-1025}:1025"
+      - "${MAILPIT_UI_BIND_ADDRESS:-127.0.0.1}:${MAILPIT_UI_PORT:-8025}:8025"
     restart: unless-stopped
 
+  # Optional: docker compose --profile tools up -d
+  phpmyadmin:
+    image: docker.io/phpmyadmin/phpmyadmin:5.2
+    container_name: runalyze-phpmyadmin
+    profiles: [tools]
+    environment:
+      PMA_HOST: db
+      PMA_PORT: 3306
+      PMA_USER: ${DATABASE_USER:-runalyze}
+      PMA_PASSWORD: ${DATABASE_PASSWORD:-runalyze}
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "${PMA_BIND_ADDRESS:-127.0.0.1}:${PMA_UI_PORT:-8081}:80"
+
+  # Builds the committed assets: docker compose run --rm frontend
+  frontend:
+    # Qualified multi-platform image; see CI 47366407354 and #536.
+    image: docker.io/library/node:22.23.5@sha256:7c400d78797d8cbe3f6bb21d2227b86af4cd24b0014cc9f62ff989cc16de988e
+    container_name: runalyze-frontend
+    profiles: [frontend]
+    working_dir: /var/www/html
+    volumes:
+      - ./:/var/www/html
+      - node-modules:/var/www/html/node_modules
+    mem_limit: 2g
+    mem_reservation: 1g
+    stop_grace_period: 60s
+    command: ["bash", "-lc", "set -e && npm ci --no-audit --no-fund && npm run build && echo 'Build complete'"]
+    stdin_open: true
+    tty: true
+
 volumes:
-  redis-data:
   composer-cache:
   vendor:
     name: runalyze-vendor-${APP_ENV:-dev}
-
-###> doctrine/doctrine-bundle ###
   database_data:
-###< doctrine/doctrine-bundle ###
+  node-modules:

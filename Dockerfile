@@ -29,7 +29,7 @@ COPY templates/ /sources/templates/
 COPY translations/ /sources/translations/
 COPY public/ /sources/public/
 COPY config/bundles.php config/locales.php config/preload.php config/reference.php config/routes.php config/services.php /sources/config/
-COPY config/packages/cache.php config/packages/csrf.php config/packages/deprecations.php config/packages/doctrine.php config/packages/doctrine_migrations.php config/packages/framework.php config/packages/lock.php config/packages/mailer.php config/packages/messenger.php config/packages/monolog.php config/packages/property_info.php config/packages/reprise.yaml config/packages/routing.php config/packages/security.php config/packages/snc_redis.php config/packages/translation.php config/packages/twig.php config/packages/validator.php /sources/config/packages/
+COPY config/packages/cache.php config/packages/csrf.php config/packages/deprecations.php config/packages/doctrine.php config/packages/doctrine_migrations.php config/packages/framework.php config/packages/lock.php config/packages/mailer.php config/packages/messenger.php config/packages/monolog.php config/packages/property_info.php config/packages/reprise.yaml config/packages/routing.php config/packages/security.php config/packages/translation.php config/packages/twig.php config/packages/validator.php /sources/config/packages/
 COPY config/routes/framework.php config/routes/security.php /sources/config/routes/
 COPY bin/console bin/download-data-common.sh bin/download-disposable-email-domains.sh bin/download-timezone-sqlite.sh /sources/bin/
 COPY data/timezone.sqlite /sources/data/timezone.sqlite
@@ -81,7 +81,6 @@ RUN ln -snf /usr/share/zoneinfo/Europe/Berlin /etc/localtime; \
 COPY --from=php_extension_installer /usr/bin/install-php-extensions /usr/local/bin/
 RUN install-php-extensions \
     bcmath \
-    gettext \
     intl \
     pdo_mysql \
     pcntl \
@@ -146,7 +145,8 @@ RUN chmod +x /usr/local/bin/runalyze-entrypoint.sh
 ###############################################################################
 FROM base AS worker
 
-ENV ENTRYPOINT_ROLE=worker
+ENV ENTRYPOINT_ROLE=worker \
+    WORKER_READINESS_FILE=/tmp/runalyze-worker-ready
 
 COPY docker/worker-healthcheck.php /usr/local/bin/runalyze-worker-healthcheck.php
 HEALTHCHECK --interval=5s --timeout=3s --start-period=60s --retries=3 CMD ["php", "/usr/local/bin/runalyze-worker-healthcheck.php"]
@@ -286,13 +286,9 @@ RUN if [ "$APP_ENV" = "dev" ]; then \
 COPY --from=php_extension_installer /usr/bin/install-php-extensions /usr/local/bin/
 RUN install-php-extensions \
     bcmath \
-    gettext \
     intl \
     pdo_mysql \
-    xsl \
-    zip \
-    mysqli \
-    gd
+    zip
 # Dev only: xdebug for debugging, ast for static analysis
 RUN set -eux; \
     if [ "$APP_ENV" = "dev" ]; then \
@@ -376,19 +372,24 @@ ENTRYPOINT ["/usr/local/bin/runalyze-entrypoint.sh"]
 CMD ["apache2-foreground"]
 
 ###############################################################################
-# Full image (dev): app + Python stack in one artifact, so a single image
-# can serve every role (web, backup, poster, garmin) via ENTRYPOINT_ROLE and
-# compose command overrides. Production keeps the lean split targets.
+# Full image (dev): app + poster tools in one artifact, so a single image can
+# serve the web and worker roles via ENTRYPOINT_ROLE and compose command
+# overrides. Production keeps the lean split targets.
 ###############################################################################
 FROM app AS full
 
 RUN test "$APP_ENV" = dev || { echo 'The full image target is development-only.' >&2; exit 1; }
 
-# Reuse the populated poster environment and add the Garmin dependencies.
-COPY --from=worker-poster /opt/venv /opt/venv
+# Installed here instead of copied from worker-poster, so that a development
+# build does not have to compile the PHP extensions of the worker images.
+COPY docker/python/poster.lock /tmp/runalyze-poster.lock
+RUN set -eux; \
+    apt-get update; \
+    apt-get install -y --no-install-recommends python3-venv; \
+    rm -rf /var/lib/apt/lists/*; \
+    python3 -m venv /opt/venv; \
+    /opt/venv/bin/python3 -m pip install --no-cache-dir --upgrade "pip==26.3"; \
+    /opt/venv/bin/python3 -m pip install --no-cache-dir --no-deps -r /tmp/runalyze-poster.lock vendor/runalyze/gpxtrackposter/.; \
+    /opt/venv/bin/python3 -m pip check; \
+    /opt/venv/bin/python3 -c "import gpxtrackposter.cli"
 ENV PATH="/opt/venv/bin:$PATH"
-
-COPY docker/python/garmin.lock /tmp/runalyze-garmin.lock
-RUN python3 -m pip install --no-cache-dir --no-deps -r /tmp/runalyze-garmin.lock \
-    && python3 -m pip check \
-    && python3 -c "import gpxtrackposter.cli; import garminconnect"
