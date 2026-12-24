@@ -55,4 +55,4 @@ curl -u "<username>:<api-token>" -X POST https://<domain>/api/import/activity \
 - **`APP_SECRET`** encrypts the secrets of the authenticator apps. If you change it, codes of the app no longer work. Affected users can log in with a recovery code and set up two-factor authentication again. API tokens and recovery codes are not affected.
 - **Backups:** the account backup in the tools contains neither the second factor nor API tokens. A full system backup contains both and has to be restored together with the matching `APP_SECRET`.
 
-Technical details: [two-factor-authentication.md](https://github.com/lowtower/Runalyze/blob/develop/docs/two-factor-authentication.md)
+Technical details: [two-factor-authentication.md](../two-factor-authentication.md)
