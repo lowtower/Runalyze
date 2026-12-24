@@ -340,13 +340,12 @@ Please notice:
 
 ## Setup
 
-- Development: [Docker Compose](docker/README.md#development)
+- Development: [Docker Compose](docker/README.md)
 - Production: [LAMP server](docs/lamp-installation.md)
-- Production with Docker Compose: [operator documentation](docker/README.md#standalone-production-deployment), see [#767](https://github.com/lowtower/Runalyze/issues/767) for its state
 
 ## Database migration
 
-If web updates are enabled with `UPDATE_DISABLED=no`, sign in as an administrator and open **Administration → System → Database update**. Production Compose deployments use the documented database maintenance command.
+If web updates are enabled with `UPDATE_DISABLED=no`, sign in as an administrator and open **Administration → System → Database update**.
 
 For Migration of the Database use the commands:
 - Check state: `/usr/bin/php /app/runalyze/bin/console doctrine:migrations:status --env=prod --show-versions`

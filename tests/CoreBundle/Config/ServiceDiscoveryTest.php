@@ -20,7 +20,6 @@ use Runalyze\Bundle\CoreBundle\EventListener\RecalculationTasksPerformerListener
 use Runalyze\Bundle\CoreBundle\EventListener\TablePrefixSubscriber;
 use Runalyze\Bundle\CoreBundle\EventListener\UserLocaleListener;
 use Runalyze\Bundle\CoreBundle\EventListener\UserTimezoneListener;
-use Runalyze\Bundle\CoreBundle\EventListener\WorkerReadinessListener;
 use Runalyze\Bundle\CoreBundle\MessageHandler\BackupGenerationMessageHandler;
 use Runalyze\Bundle\CoreBundle\MessageHandler\GenerationMailHandler;
 use Runalyze\Bundle\CoreBundle\MessageHandler\PosterGenerationMessageHandler;
@@ -113,10 +112,6 @@ final class ServiceDiscoveryTest extends TestCase
             WeatherForecast::class,
             RecalculationManager::class,
         ];
-
-        if ($environment === 'prod') {
-            $expected[] = WorkerReadinessListener::class;
-        }
 
         $prefixes = [
             'Runalyze\\Bundle\\CoreBundle\\EventListener\\',
