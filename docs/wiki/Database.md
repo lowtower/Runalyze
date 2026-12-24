@@ -15,7 +15,7 @@ Irreversible migrations: `Version20260924120000`, `Version20261101120000` and `V
 
 `Version20261222120000` stops before changing anything if an account has several sports with the same internal sport, or if additional splits are not valid JSON. It names the affected entries. Correct them and run the migration again.
 
-For release bundles follow [Updating](Updating.md). For local schema checks and migrations see [Development](Development.md).
+For an installation follow [Updating](Updating.md). For local schema checks and migrations see [Development](Development.md).
 
 Changelog entries that require a migration name the version explicitly, for
 example `20230111150000` or `Version20251007210000`.

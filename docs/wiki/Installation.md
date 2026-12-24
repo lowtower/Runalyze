@@ -1,16 +1,15 @@
-# Install RUNALYZE with Docker Compose
+# Install RUNALYZE
 
-**The single-file installer is planned, but no verified download is available yet.** Track [release availability](https://github.com/lowtower/Runalyze/issues/448) and the [clean installation test](https://github.com/lowtower/Runalyze/issues/716). To try the app today, use the [local development setup](Development.md).
+RUNALYZE runs on a LAMP server with Apache, PHP-FPM and MariaDB. Two cron jobs create backups and posters and clean up old files. You need neither Docker nor Redis.
 
-## Planned quick start
+1. Prepare a server with root access, a host name and an HTTPS certificate. Continuous integration tests the installation on Ubuntu 26.04 with PHP 8.5 and MariaDB 11.8.
+2. Follow the [installation guide](../lamp-installation.md). It creates the database and the first administrator.
+3. Optionally add [weather and map keys](Configuration.md). Importing local files works without them.
+4. Sign in, import an activity and test a [backup and its restoration](Backup-and-Restore.md) before you rely on the installation.
 
-1. Save the release's `docker-compose.yaml` in an empty directory.
-2. Optionally add [weather and map keys](Configuration.md) at the top of the file. Leave them empty for local activity imports. Keep the file private.
-3. In that directory, run `docker compose up -d`.
+Public registration is closed by default. Set `USER_CAN_REGISTER=true` in `.env.local` if other people should create accounts themselves. This also requires working mail delivery through `MAILER_DSN`.
 
-The first start should prepare storage and the database automatically. You should only need to create your first account in the browser.
+> [!IMPORTANT]
+> The terms for distributing or hosting the complete application are unresolved. Read [Licensing](Licensing.md) before you offer it to other people.
 
-## Other installation options
-
-- [Signed release bundle](Release-Bundle.md) for operators managing the database, workers, proxy and release verification.
-- [Update an existing bundle](Updating.md) or [restore a backup](Backup-and-Restore.md).
+To try RUNALYZE on your own computer, use the [development setup](Development.md).

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-image="${1:?Usage: coverage-runtime-fingerprint.sh IMAGE MARIADB_CONTAINER REDIS_CONTAINER}"
+image="${1:?Usage: coverage-runtime-fingerprint.sh IMAGE MARIADB_CONTAINER}"
 temporary="$(mktemp -d)"
 trap 'rm -rf "$temporary"' EXIT
 
@@ -31,17 +31,10 @@ docker run --rm --network none --entrypoint bash "$image" -euo pipefail -c '
 # Service versions matter for integration-test execution. Keep exact service
 # image identities, but avoid the unrelated host kernel and image build ID.
 mariadb_container="${2:?Specify the MariaDB service container ID}"
-redis_container="${3:?Specify the Redis service container ID}"
-for service in mariadb redis; do
-    case "$service" in
-        mariadb) container="$mariadb_container" ;;
-        redis) container="$redis_container" ;;
-    esac
-    [[ "$container" =~ ^[0-9a-f]{64}$ ]] || { echo "Invalid $service container ID." >&2; exit 1; }
-    identity="$(docker inspect --type container --format '{{.Image}}' "$container")"
-    [[ "$identity" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "Invalid $service image ID." >&2; exit 1; }
-    printf '%s %s\n' "$service" "$identity"
-done > "$temporary/services"
+[[ "$mariadb_container" =~ ^[0-9a-f]{64}$ ]] || { echo 'Invalid MariaDB container ID.' >&2; exit 1; }
+mariadb_image="$(docker inspect --type container --format '{{.Image}}' "$mariadb_container")"
+[[ "$mariadb_image" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo 'Invalid MariaDB image ID.' >&2; exit 1; }
+printf 'mariadb %s\n' "$mariadb_image" > "$temporary/services"
 
 {
     sha256sum tests/shell/run-ci-phpunit.sh "$0"

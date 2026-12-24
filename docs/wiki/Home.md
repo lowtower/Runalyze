@@ -7,8 +7,7 @@ modernized to PHP 8.5 and Symfony 8.2.
 
 ## Pages
 
-- [Installation](Installation.md) — single-file Docker Compose setup and availability
-- [Release bundle](Release-Bundle.md) — operator installation and verification
+- [Installation](Installation.md) — LAMP server with Apache, PHP-FPM and MariaDB
 - [Development](Development.md) — clone, initialize and test a local checkout
 - [Updating](Updating.md) — upgrade an existing installation
 - [Backup and restore](Backup-and-Restore.md) — save and recover the full system
@@ -27,7 +26,7 @@ modernized to PHP 8.5 and Symfony 8.2.
 
 - [README](https://github.com/lowtower/Runalyze#readme)
 - [CHANGELOG](https://github.com/lowtower/Runalyze/blob/develop/CHANGELOG.md)
-- [Docker documentation](https://github.com/lowtower/Runalyze/blob/develop/docker/README.md)
+- [Development setup with Docker](https://github.com/lowtower/Runalyze/blob/develop/docker/README.md)
 - [Upstream project](https://github.com/Runalyze/Runalyze)
 - Preceding fork by Hawk: [codeproducer198/Runalyze](https://github.com/codeproducer198/Runalyze)
 

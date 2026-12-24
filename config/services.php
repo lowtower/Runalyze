@@ -22,7 +22,6 @@ use Runalyze\Bundle\CoreBundle\Component\Tool\Poster\GenerateJsonData;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Poster\GeneratePoster;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Poster\PosterGenerationStateResolver;
 use Runalyze\Bundle\CoreBundle\Console\ConsoleCommandRunner;
-use Runalyze\Bundle\CoreBundle\EventListener\WorkerReadinessListener;
 use Runalyze\Bundle\CoreBundle\Plugin\Panel\PanelRegistry;
 use Runalyze\Bundle\CoreBundle\Plugin\Statistics\StatisticsFilterFactory;
 use Runalyze\Bundle\CoreBundle\Plugin\Statistics\StatisticsRegistry;
@@ -179,8 +178,6 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $parameters->set('app.data_directory', '%kernel.project_dir%/data');
     $parameters->set('app.legacy_cache_directory', '%kernel.project_dir%/var/cache/legacy');
 
-    $parameters->set('redis.default.dsn', '%env(string:REDIS_URL)%');
-
     $services = $containerConfigurator->services();
 
     $services->defaults()
@@ -243,7 +240,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $services->set(FietsIndex::class);
 
     $services->load('Runalyze\Bundle\CoreBundle\EventListener\\', __DIR__ . '/../src/CoreBundle/EventListener/*.php')
-        ->exclude(__DIR__ . '/../src/CoreBundle/EventListener/{SecurityExceptionListener.php,WorkerReadinessListener.php}');
+        ->exclude(__DIR__ . '/../src/CoreBundle/EventListener/SecurityExceptionListener.php');
 
     $services->set(UserLocaleSynchronizer::class);
 
@@ -387,10 +384,6 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $services->set(Availability::class);
 
     $services->set(FileHandler::class);
-
-    if ($containerConfigurator->env() === 'prod') {
-        $services->set(WorkerReadinessListener::class);
-    }
 
     $services->load('Runalyze\Bundle\CoreBundle\MessageHandler\\', __DIR__ . '/../src/CoreBundle/MessageHandler/*.php');
 

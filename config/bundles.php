@@ -31,9 +31,6 @@ return [
     Runalyze\Bundle\GlossaryBundle\GlossaryBundle::class => [
         'all' => true,
     ],
-    Snc\RedisBundle\SncRedisBundle::class => [
-        'all' => true,
-    ],
     Symfony\Bundle\MonologBundle\MonologBundle::class => [
         'all' => true,
     ],
