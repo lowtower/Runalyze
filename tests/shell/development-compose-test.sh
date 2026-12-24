@@ -5,7 +5,6 @@ cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 
-export APP_ENV=dev
 unset COMPOSE_PROFILES
 docker compose -f docker-compose.yml config --format json > "$tmp/default.json"
 docker compose -f docker-compose.yml --profile '*' config --format json > "$tmp/all.json"
@@ -24,7 +23,7 @@ assert {name for name, service in services.items() if service.get("build")} == {
 
 app = services["app"]
 assert app["build"]["target"] == "full"
-assert app["build"]["args"]["APP_ENV"] == "dev"
+assert app["environment"]["APP_ENV"] == "dev"
 assert app["image"] == "localhost/runalyze-full:dev"
 assert app["environment"]["ENTRYPOINT_ROLE"] == "app"
 

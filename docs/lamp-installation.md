@@ -2,7 +2,7 @@
 
 RUNALYZE runs in production on Apache, PHP-FPM and MariaDB without Docker, Redis or a permanent worker process. A cron job creates backups and posters. CI installs RUNALYZE on Ubuntu 26.04 with the files from [`deploy/lamp`](../deploy/lamp) and the steps below (`tests/shell/lamp-installation-test.sh`).
 
-The license of the combined application is unresolved. Read [#767](https://github.com/lowtower/Runalyze/issues/767) before you distribute it or run it for other people.
+The license of the combined application is unresolved. Read [#648](https://github.com/lowtower/Runalyze/pull/648) before you distribute it or run it for other people.
 
 ## Requirements
 
@@ -148,3 +148,13 @@ Save these three parts together:
    ```
 
 3. Remove `MAINTENANCE=true` and move the cron file back.
+
+MariaDB cannot roll back schema changes, and some migrations are irreversible. If one fails, restore the backup from step 1. `--dry-run` is no safe trial, because the data migrations of 2016 and 2017 write to the database even then.
+
+## Administrators
+
+Give an existing, activated account administrator rights with:
+
+```sh
+sudo -u www-data php bin/console runalyze:admin:promote username
+```
