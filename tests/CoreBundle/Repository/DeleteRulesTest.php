@@ -128,7 +128,7 @@ final class DeleteRulesTest extends AbstractRepositoryTestCase
             }
         }
 
-        $this->assertCount(16, $entities);
+        $this->assertCount(18, $entities);
 
         return $entities;
     }
