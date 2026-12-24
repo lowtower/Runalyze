@@ -15,6 +15,7 @@ use Runalyze\Bundle\CoreBundle\Controller\My\Tools\ToolsController;
 use Runalyze\Bundle\CoreBundle\Controller\Settings\SettingsController;
 use Runalyze\Bundle\CoreBundle\EntityListener\ActivityListener;
 use Runalyze\Bundle\CoreBundle\Form\Settings\AccountType;
+use Runalyze\Bundle\CoreBundle\Security\TwoFactor\TotpAuthenticator;
 use Runalyze\Bundle\CoreBundle\Services\Activity\ActivityPresentationContextFactory;
 use Runalyze\Bundle\CoreBundle\Services\Dashboard\DataBrowserFactory;
 use Symfony\Component\Clock\MockClock;
@@ -41,6 +42,9 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $services->get(AccountController::class)
         ->arg('$clock', service(MockClock::class));
     $services->get(BodyValuesController::class)
+        ->arg('$clock', service(MockClock::class));
+
+    $services->get(TotpAuthenticator::class)
         ->arg('$clock', service(MockClock::class));
 
     $services->set('test.activity_timestamp_clock', NativeClock::class);

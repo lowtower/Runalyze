@@ -26,7 +26,15 @@ use Runalyze\Bundle\CoreBundle\Plugin\Panel\PanelRegistry;
 use Runalyze\Bundle\CoreBundle\Plugin\Statistics\StatisticsFilterFactory;
 use Runalyze\Bundle\CoreBundle\Plugin\Statistics\StatisticsRegistry;
 use Runalyze\Bundle\CoreBundle\Security\AdministrationVoter;
+use Runalyze\Bundle\CoreBundle\Security\Api\ApiAuthenticator;
+use Runalyze\Bundle\CoreBundle\Security\Api\ApiTokenManager;
 use Runalyze\Bundle\CoreBundle\Security\ImpersonationVoter;
+use Runalyze\Bundle\CoreBundle\Security\TwoFactor\SecretCipher;
+use Runalyze\Bundle\CoreBundle\Security\TwoFactor\TotpAuthenticator;
+use Runalyze\Bundle\CoreBundle\Security\TwoFactor\TwoFactorEnrolment;
+use Runalyze\Bundle\CoreBundle\Security\TwoFactor\TwoFactorFormRenderer;
+use Runalyze\Bundle\CoreBundle\Security\TwoFactor\TwoFactorManager;
+use Runalyze\Bundle\CoreBundle\Security\TwoFactor\TwoFactorProvider;
 use Runalyze\Bundle\CoreBundle\Services\AccountChecker;
 use Runalyze\Bundle\CoreBundle\Services\AccountMailer;
 use Runalyze\Bundle\CoreBundle\Services\Activity\ActivityContextFactory;
@@ -86,7 +94,9 @@ use Runalyze\Service\WeatherForecast\Strategy\OpenWeatherMap;
 use Runalyze\Sports\ClimbQuantification\FietsIndex;
 use Symfony\Component\Cache\Adapter\FilesystemAdapter;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
+use Symfony\Component\Security\Http\Authenticator\HttpBasicAuthenticator;
 
+use function Symfony\Component\DependencyInjection\Loader\Configurator\inline_service;
 use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
 
 return static function (ContainerConfigurator $containerConfigurator): void {
@@ -255,6 +265,29 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $services->set(AdministrationVoter::class);
 
     $services->set(ImpersonationVoter::class);
+
+    $services->set(ApiTokenManager::class);
+
+    $services->set(ApiAuthenticator::class)
+        ->arg('$httpBasicAuthenticator', inline_service(HttpBasicAuthenticator::class)
+            ->args(['Runalyze API', service('security.user.provider.concrete.runalyzeuser'), service('logger')]))
+        ->arg('$userProvider', service('security.user.provider.concrete.runalyzeuser'));
+
+    $services->set(SecretCipher::class)
+        ->arg('$appSecret', '%app.secret%');
+
+    $services->set(TotpAuthenticator::class);
+
+    $services->set(TwoFactorManager::class);
+
+    $services->set(TwoFactorEnrolment::class);
+
+    $services->set(TwoFactorFormRenderer::class);
+
+    $services->set(TwoFactorProvider::class)
+        ->tag('scheb_two_factor.provider', [
+            'alias' => TwoFactorProvider::NAME,
+        ]);
 
     $services->set(ConsoleCommandRunner::class);
 
