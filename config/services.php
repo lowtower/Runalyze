@@ -179,8 +179,6 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $parameters->set('app.data_directory', '%kernel.project_dir%/data');
     $parameters->set('app.legacy_cache_directory', '%kernel.project_dir%/var/cache/legacy');
 
-    $parameters->set('redis.default.dsn', '%env(string:REDIS_URL)%');
-
     $services = $containerConfigurator->services();
 
     $services->defaults()
@@ -389,7 +387,8 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $services->set(FileHandler::class);
 
     if ($containerConfigurator->env() === 'prod') {
-        $services->set(WorkerReadinessListener::class);
+        $services->set(WorkerReadinessListener::class)
+            ->arg('$markerPath', '%env(string:WORKER_READINESS_FILE)%');
     }
 
     $services->load('Runalyze\Bundle\CoreBundle\MessageHandler\\', __DIR__ . '/../src/CoreBundle/MessageHandler/*.php');

@@ -4,7 +4,7 @@
 
 | Command | Infrastructure |
 | --- | --- |
-| `composer test:unit` | Composer dependencies only; no database or Redis services |
+| `composer test:unit` | Composer dependencies only; no database service |
 | `composer test:setup` | Recreates the dedicated MariaDB schemas and prepares the SQLite schema |
 | `composer test` | Full integration suite, after test setup |
 | `composer test:coverage-clover` | Same full suite with Xdebug and Clover coverage |

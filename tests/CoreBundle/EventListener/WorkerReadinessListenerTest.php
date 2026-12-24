@@ -7,6 +7,7 @@ namespace Runalyze\Bundle\CoreBundle\Tests\EventListener;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\EventListener\WorkerReadinessListener;
+use RuntimeException;
 
 #[Group('default')]
 final class WorkerReadinessListenerTest extends TestCase
@@ -30,5 +31,20 @@ final class WorkerReadinessListenerTest extends TestCase
                 unlink($path);
             }
         }
+    }
+
+    public function testDoesNothingWithoutAMarkerPath(): void
+    {
+        $this->expectNotToPerformAssertions();
+
+        new WorkerReadinessListener('')->markReady();
+    }
+
+    public function testRejectsAMarkerPathThatCannotBeWritten(): void
+    {
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('Cannot write Messenger worker readiness marker.');
+
+        @new WorkerReadinessListener(sys_get_temp_dir() . '/missing-' . bin2hex(random_bytes(8)) . '/marker')->markReady();
     }
 }
