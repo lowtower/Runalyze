@@ -68,8 +68,10 @@ cp deploy/lamp/crontab /etc/cron.d/runalyze
 openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj /CN=runalyze.example.org \
     -keyout /etc/ssl/private/runalyze.key -out /etc/ssl/certs/runalyze.pem 2> /dev/null
 cp deploy/lamp/apache.conf /etc/apache2/sites-available/runalyze.conf
-a2enmod --quiet rewrite ssl
+a2enmod --quiet headers http2 proxy_fcgi rewrite setenvif ssl
+a2enconf --quiet php8.5-fpm
 a2ensite --quiet runalyze
+service php8.5-fpm start
 service apache2 restart
 
 console doctrine:migrations:up-to-date
@@ -78,6 +80,16 @@ expect 'the redirect to HTTPS' 301 "$(curl --silent --output /dev/null --write-o
 expect 'the request for .env.local' 404 "$(curl --silent --insecure --output /dev/null --write-out '%{http_code}' "$url/.env.local")"
 expect 'a request for an unknown host name' 400 "$(curl --silent --insecure --output /dev/null --write-out '%{http_code}' --header 'Host: other.example.net' "$url/en/login")"
 
+headers() {
+    curl --silent --insecure --output /dev/null --dump-header - --write-out 'HTTP version: %{http_version}' "$url/$1" | tr -d '\r'
+}
+headers en/login > /tmp/headers
+for line in 'strict-transport-security: max-age=31536000' 'x-content-type-options: nosniff' \
+    'referrer-policy: strict-origin-when-cross-origin' "content-security-policy: frame-ancestors 'self'" 'HTTP version: 2'; do
+    expect "$line" "$line" "$(grep -iFx "$line" /tmp/headers)"
+done
+expect 'no limit for embedding shared activities' 0 "$(headers shared/unknown | grep -ic content-security-policy || true)"
+
 page --output /tmp/login "$url/en/login" > /dev/null
 token="$(sed -nE 's/.*name="_csrf_token"[^>]*value="([^"]*)".*/\1/p' /tmp/login)"
 page --output /dev/null --data-urlencode _username=admin --data-urlencode "_password=$password" \
@@ -85,7 +97,7 @@ page --output /dev/null --data-urlencode _username=admin --data-urlencode "_pass
 expect 'the dashboard after signing in' 200 "$(page --output /dev/null "$url/dashboard")"
 
 expect 'an import with a wrong password' 401 "$(api_status wrong Fenix-2.fit)"
-expect 'an import with mod_php' 200 "$(api_status "$password" Fenix-2.fit)"
+expect 'an import' 200 "$(api_status "$password" Fenix-2.fit)"
 expect 'the number of activities' 1 "$(mariadb --skip-column-names --batch runalyze --execute='SELECT COUNT(*) FROM runalyze_training')"
 
 service cron start
@@ -104,11 +116,3 @@ console messenger:stats
     command="$(sed -n 's/^15 3 \* \* \* www-data //p' /etc/cron.d/runalyze)"
     sudo -u www-data sh -c "$command"
 )
-
-a2dismod --quiet php8.5
-a2enmod --quiet proxy_fcgi setenvif
-a2enconf --quiet php8.5-fpm
-service php8.5-fpm start
-service apache2 restart
-expect 'an import with PHP-FPM' 200 "$(api_status "$password" FR630-with-lth.fit)"
-expect 'an import with PHP-FPM and a wrong password' 401 "$(api_status wrong Fenix-2.fit)"

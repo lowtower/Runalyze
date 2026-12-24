@@ -42,7 +42,7 @@ jobs:
             timeout: 45
     services:
       mariadb:
-        image: ${{ matrix.check == 'phpunit' && 'mariadb:12.3@sha256:b34e1f2b9d369e43e98f3345357ad009bbbe05ccba97c83f1ee616b6f614d021' || '' }}
+        image: ${{ matrix.check == 'phpunit' && 'mariadb:11.8@sha256:2b25eed044d8a905fc485627cd479a424b44561ae5f5a39b63cc3e89edbb20d8' || '' }}
         env:
           MYSQL_ROOT_PASSWORD: root
           TZ: Europe/Berlin
