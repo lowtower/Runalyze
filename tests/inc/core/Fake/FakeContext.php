@@ -2,6 +2,7 @@
 
 namespace Runalyze\Tests\Fake;
 
+use DateTimeZone;
 use Runalyze\Bundle\CoreBundle\Component\Activity\AccountActivityViewSettings;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
@@ -27,7 +28,8 @@ final class FakeContext extends ActivityPresentationContext
         Swimdata\Entity $swimdata,
         Route\Entity $route,
         HRV\Entity $hrv,
-        Sport\Entity $sport
+        Sport\Entity $sport,
+        DateTimeZone $accountTimezone = new DateTimeZone('UTC')
     ) {
         $translator = new FakeTranslator();
 
@@ -36,7 +38,8 @@ final class FakeContext extends ActivityPresentationContext
             0,
             $translator,
             new InMemoryActivityPresentationDataProvider($activity, $trackdata, $swimdata, $route, $hrv, $sport),
-            new AccountActivityViewSettings(new RunalyzeConfigurationList($translator))
+            new AccountActivityViewSettings(new RunalyzeConfigurationList($translator)),
+            $accountTimezone
         );
 
         // Export fixtures can contain a route without a persisted route id.
@@ -58,7 +61,8 @@ final class FakeContext extends ActivityPresentationContext
     public static function withDefaultSport(
         Activity\Entity $activity,
         ?Trackdata\Entity $trackdata = null,
-        ?Route\Entity $route = null
+        ?Route\Entity $route = null,
+        DateTimeZone $accountTimezone = new DateTimeZone('UTC')
     ): self {
         if (! $trackdata instanceof Trackdata\Entity) {
             $trackdata = new Trackdata\Entity([]);
@@ -79,7 +83,8 @@ final class FakeContext extends ActivityPresentationContext
                 Sport\Entity::PACE_UNIT => PaceEnum::SECONDS_PER_KILOMETER,
                 Sport\Entity::HAS_DISTANCES => true,
                 Sport\Entity::IS_OUTSIDE => true,
-            ])
+            ]),
+            $accountTimezone
         );
     }
 

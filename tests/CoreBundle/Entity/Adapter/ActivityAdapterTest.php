@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Entity\Adapter;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use Runalyze\Bundle\CoreBundle\Entity\Adapter\ActivityAdapter;
 use Runalyze\Bundle\CoreBundle\Entity\Route;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Entity\Swimdata;
 use Runalyze\Bundle\CoreBundle\Entity\Trackdata;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
+use Runalyze\Bundle\CoreBundle\Services\Import\TimezoneLookup;
 use Runalyze\Profile\Athlete\Gender;
 use Runalyze\Profile\FitSdk\StrokeTypeProfile;
 use Runalyze\Profile\Sport\SportProfile;
@@ -212,5 +214,34 @@ final class ActivityAdapterTest extends \PHPUnit\Framework\TestCase
 
         $this->assertNull($this->Activity->getStrideLength());
         $this->assertNull($this->Activity->getVerticalRatio());
+    }
+
+    #[DataProvider('localTimesCloseToAClockChange')]
+    public function testTimezoneOffsetFromCoordinatesIsTheOffsetAtTheLocalTime(string $localTime, string $timezone, int $offset): void
+    {
+        $route = new Route();
+        $route->setGeohashes(['u0v90mey4wr9', 'u0v90rp9092c']);
+
+        $this->Activity->setTime(LocalTime::fromString($localTime)->getTimestamp());
+        $this->Activity->setRoute($route);
+
+        $timezoneLookup = $this->createStub(TimezoneLookup::class);
+        $timezoneLookup->method('isPossible')->willReturn(true);
+        $timezoneLookup->method('getTimezoneForCoordinate')->willReturn($timezone);
+
+        $this->Adapter->guessTimezoneBasedOnCoordinates($timezoneLookup);
+
+        $this->assertSame($offset, $this->Activity->getTimezoneOffset());
+        $this->assertSame($localTime, LocalTime::date('Y-m-d H:i:s', $this->Activity->getTime()));
+    }
+
+    /**
+     * @return iterable<string, array{string, string, int}>
+     */
+    public static function localTimesCloseToAClockChange(): iterable
+    {
+        yield 'Berlin before summer time' => ['2026-03-29 01:30:00', 'Europe/Berlin', 60];
+        yield 'Berlin after summer time started' => ['2026-03-29 03:30:00', 'Europe/Berlin', 120];
+        yield 'New York after summer time started' => ['2026-03-08 04:00:00', 'America/New_York', -240];
     }
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Activity\Export\File;
 
+use DateTimeInterface;
 use DOMDocument;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Export\AbstractExporter;
@@ -58,6 +59,17 @@ abstract class AbstractFileExporter extends AbstractExporter
         $XML->formatOutput = true;
 
         $this->FileContent = (string) $XML->saveXML();
+    }
+
+    /**
+     * Activities store their local time as if it was UTC, but files contain the actual point in time.
+     */
+    final protected function timeToString(int $secondsSinceStart = 0): string
+    {
+        $activity = $this->Context->activity();
+        $start = new LocalTime($activity->timestamp())->toInstant($activity->timezoneOffset(), $this->Context->accountTimezone());
+
+        return $start->setTimestamp($start->getTimestamp() + $secondsSinceStart)->format(DateTimeInterface::ATOM);
     }
 
     final public function fileContent(): string
