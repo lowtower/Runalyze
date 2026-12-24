@@ -76,6 +76,7 @@ console doctrine:migrations:up-to-date
 [[ -z "$(find . -xdev -path ./data -prune -o -path ./var -prune -o -user www-data -print -quit)" ]]
 expect 'the redirect to HTTPS' 301 "$(curl --silent --output /dev/null --write-out '%{http_code}' http://runalyze.example.org/)"
 expect 'the request for .env.local' 404 "$(curl --silent --insecure --output /dev/null --write-out '%{http_code}' "$url/.env.local")"
+expect 'a request for an unknown host name' 400 "$(curl --silent --insecure --output /dev/null --write-out '%{http_code}' --header 'Host: other.example.net' "$url/en/login")"
 
 page --output /tmp/login "$url/en/login" > /dev/null
 token="$(sed -nE 's/.*name="_csrf_token"[^>]*value="([^"]*)".*/\1/p' /tmp/login)"
