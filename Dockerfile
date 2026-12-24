@@ -34,7 +34,7 @@ COPY config/routes/framework.php config/routes/security.php /sources/config/rout
 COPY bin/console bin/download-data-common.sh bin/download-disposable-email-domains.sh bin/download-timezone-sqlite.sh /sources/bin/
 COPY data/timezone.sqlite /sources/data/timezone.sqlite
 COPY data/email/disposable-domains.txt /sources/data/email/disposable-domains.txt
-COPY docker/initialize-production-volumes.sh docker/initialize-secrets.sh docker/prepare-production-database.sh docker/prepare-production-permissions.sh docker/remove-production-build-tools.sh docker/runalyze-entrypoint-common.sh /sources/docker/
+COPY docker/initialize-production-volumes.sh docker/prepare-production-database.sh docker/prepare-production-permissions.sh docker/remove-production-build-tools.sh docker/runalyze-entrypoint-common.sh /sources/docker/
 
 FROM sources-${APP_ENV} AS application-sources
 
