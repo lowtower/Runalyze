@@ -27,6 +27,18 @@ Put personal additions into `docker-compose.override.yaml`. Compose loads it aut
 
 After updating a checkout from the setup with separate workers, Redis and MailHog, remove the old containers with `docker compose up -d --remove-orphans`. A `MAILER_DSN` or `MAILHOG_*` setting of your own has to name `mailpit` and `MAILPIT_*` instead. The volume `redis-data` is no longer used.
 
+### Moving the database from MariaDB 12.3 to 11.8
+
+The development setup uses MariaDB 11.8, like the LAMP installation. It cannot read the files of version 12.3, so it starts with an empty volume. To keep your development data, write a dump while the old containers still run, before `docker compose up`:
+
+```sh
+docker compose exec -T db sh -c 'exec mariadb-dump -uroot -p"$MYSQL_ROOT_PASSWORD" --single-transaction "$MYSQL_DATABASE"' > runalyze-12.3.sql
+docker compose up -d --remove-orphans
+docker compose exec -T db sh -c 'exec mariadb -uroot -p"$MYSQL_ROOT_PASSWORD" "$MYSQL_DATABASE"' < runalyze-12.3.sql
+```
+
+The old volume `database_data` stays until you remove it.
+
 ## Branch and release workflow
 
 `develop` is the integration branch and intended repository default. `main` is the stable release branch. Start feature and fix branches from `develop` and open pull requests against it. Promote a tested development revision through a release pull request from `develop` to `main`. For an urgent production fix, branch from `main`, merge through a pull request into `main`, then merge the resulting `main` back into `develop` through a pull request. Preserve shared branch history; do not force-push either permanent branch. Prefer merge commits for promotion and back-merges so the common history is retained.
