@@ -3,14 +3,14 @@
 [![Development CI](https://github.com/lowtower/Runalyze/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/lowtower/Runalyze/actions/workflows/ci.yml)
 [![Stable CI](https://github.com/lowtower/Runalyze/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/lowtower/Runalyze/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/lowtower/Runalyze/actions/workflows/codeql.yml/badge.svg?branch=develop)](https://github.com/lowtower/Runalyze/actions/workflows/codeql.yml)
-[![PHP](https://img.shields.io/badge/PHP-%E2%89%A5%208.5.14-777BB4?logo=php&logoColor=white)](composer.json)
+[![PHP](https://img.shields.io/badge/PHP-8.5-777BB4?logo=php&logoColor=white)](composer.json)
 [![Symfony](https://img.shields.io/badge/Symfony-8.2-000000?logo=symfony&logoColor=white)](composer.json)
-[![Deployment](https://img.shields.io/badge/deployment-Docker%20Compose-2496ED?logo=docker&logoColor=white)](docker/README.md)
+[![Production](https://img.shields.io/badge/production-LAMP-D22128?logo=apache&logoColor=white)](docs/lamp-installation.md)
 [![License](https://img.shields.io/badge/license-see%20scope-lightgrey)](LICENSING.md)
 
 RUNALYZE is a training analysis platform for athletes. This fork is based on
 [Runalyze v4.3.0](https://github.com/Runalyze/Runalyze/releases/tag/v4.3.0) and is being modernized step by step to **PHP 8.5** and **Symfony 8.2**
-while staying a self-hosted, Docker-based instance.
+while staying a self-hosted application.
 
 It continues the fork [codeproducer198/Runalyze](https://github.com/codeproducer198/Runalyze)
 by Hawk (codeproducer198), who developed most of the additions listed under
@@ -21,10 +21,8 @@ by Hawk (codeproducer198), who developed most of the additions listed under
 
 ## Get started
 
-Use Docker Engine with Docker Compose v2.
-
-- **Self-hosting** — [Docker Compose installation and availability](docs/wiki/Installation.md) · [Signed release bundle for operators](docs/wiki/Release-Bundle.md)
-- **Development** — [Clone the repository and start the local stack](docs/wiki/Development.md).
+- **Self-hosting** — [Install RUNALYZE on a LAMP server](docs/wiki/Installation.md) with Apache, PHP-FPM and MariaDB.
+- **Development** — [Clone the repository and start the local stack](docs/wiki/Development.md) with Docker Compose.
 - **Optional integrations** — [API keys, map credentials and proxies](docs/wiki/Configuration.md). No provider key is needed for basic installation.
 - **Maintenance** — [Update](docs/wiki/Updating.md) or [back up and restore](docs/wiki/Backup-and-Restore.md).
 
@@ -55,7 +53,8 @@ required database migrations.
 
 ## Documentation
 
-- [Docker environment and branch/release workflow](docker/README.md)
+- [LAMP installation](docs/lamp-installation.md)
+- [Development setup with Docker and branch/release workflow](docker/README.md)
 - [docs/](docs/) — administration interface, frontend build, plugin
   architecture, security inventory and modernization notes
 - [Wiki](docs/wiki/Home.md) — user guide,
@@ -74,7 +73,8 @@ required database migrations.
   `plugin`, `requiresDoctrine`, `requiresSqlite`, `requiresKernel`,
   `requiresClient`)
 - CI: PHPUnit job against the exact base revision with a coverage gate,
-  CodeQL, static analysis, dependency audits and production image smoke tests
+  CodeQL, static analysis, dependency audits, a LAMP installation and
+  a start of the development setup
 
 ## Status and support
 

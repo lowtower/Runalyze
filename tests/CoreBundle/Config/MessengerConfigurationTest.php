@@ -84,7 +84,6 @@ final class MessengerConfigurationTest extends TestCase
     {
         $this->assertSame('%env(MESSENGER_BACKUP_TRANSPORT_DSN)%', $this->messenger()['transports']['backup']['dsn']);
         $this->assertSame('%env(MESSENGER_POSTER_TRANSPORT_DSN)%', $this->messenger()['transports']['poster']['dsn']);
-        $this->assertSame('%env(MESSENGER_GARMIN_TRANSPORT_DSN)%', $this->messenger()['transports']['garmin']['dsn']);
     }
 
     /**
@@ -125,7 +124,6 @@ final class MessengerConfigurationTest extends TestCase
             [
                 'backup' => 'in-memory://?serialize=true',
                 'poster' => 'in-memory://?serialize=true',
-                'garmin' => 'in-memory://?serialize=true',
                 'failed' => 'in-memory://?serialize=true',
             ],
             $this->messenger('test')['transports']

@@ -15,11 +15,9 @@ You can install RUNALYZE and import local files without provider keys. External 
 | GeoNames | `GEONAMES_USERNAME` | Username for elevation correction |
 | OpenStreetMap Overpass | `OSM_OVERPASS_URL` | Endpoint for route names, peaks, waters and hiking ways during bulk import |
 
-These are [application settings](../../config/services.php). A configured variable alone does not establish that a provider still supports the integration. Dark Sky is excluded from the weather fallback chain. The `GARMIN_API_KEY` entry in [the defaults](../../.env) is currently not used by the application; local FIT import does not need it. Starting the Garmin worker alone does not establish synchronization.
+These are [application settings](../../config/services.php). A configured variable alone does not establish that a provider still supports the integration. Dark Sky is excluded from the weather fallback chain. The `GARMIN_API_KEY` entry in [the defaults](../../.env) is currently not used by the application; local FIT import does not need it.
 
-### Development
-
-Add only the entries you need to the untracked `.env.local` in your checkout. Replace the empty values with credentials issued by the respective provider. Never commit secrets or share configuration dumps.
+Add only the entries you need to the untracked `.env.local` of your installation or development checkout. Replace the empty values with credentials issued by the respective provider. Never commit secrets or share configuration dumps.
 
 ```dotenv
 OPENWEATHERMAP_API_KEY=
@@ -29,11 +27,7 @@ MAPBOX_API_KEY=
 GEONAMES_USERNAME=
 ```
 
-Restart long-running workers after changes. For weather during bulk import, use an outdoor activity. Check `WEATHER_PROXY` and `OSM_OVERPASS_PROXY` if outbound requests require a proxy. An empty Overpass URL disables route lookup.
-
-### Production
-
-The [production Compose file](../../docker-compose.prod.yaml) does not forward these optional provider settings. Adding them to the private interpolation file alone has no effect. Leave the verified bundle intact. Provider support in production requires a release that explicitly passes the settings to the relevant containers. Registry authentication and mail delivery are separate from these integrations.
+In the development setup, restart the worker after changes with `docker compose restart worker`. On a LAMP server, clear the cache with `sudo -u www-data php bin/console cache:clear`. For weather during bulk import, use an outdoor activity. Check `WEATHER_PROXY` and `OSM_OVERPASS_PROXY` if outbound requests require a proxy. An empty Overpass URL disables route lookup.
 
 ## Application secret
 

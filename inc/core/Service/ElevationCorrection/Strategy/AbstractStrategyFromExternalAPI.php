@@ -2,7 +2,6 @@
 
 namespace Runalyze\Service\ElevationCorrection\Strategy;
 
-use Psr\Http\Message\UriInterface;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 use Runalyze\Service\ElevationCorrection\Exception\InvalidResponseException;
@@ -92,10 +91,10 @@ abstract class AbstractStrategyFromExternalAPI extends AbstractStrategy implemen
      * @return array<string, mixed>
      * @throws StrategyException
      */
-    protected function tryToLoadJsonFromUrl(string|UriInterface $url): array
+    protected function tryToLoadJsonFromUrl(string $url): array
     {
         try {
-            $response = $this->HttpClient->request('GET', (string) $url);
+            $response = $this->HttpClient->request('GET', $url);
             $result = json_decode($response->getContent(), true);
 
             if (is_array($result) && $this->checkApiResult($result)) {
