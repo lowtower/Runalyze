@@ -126,9 +126,7 @@ initialize_development() {
     echo "Port        : 8080"
     echo "web-address : http://localhost:8080"
     echo "DB Host     : ${DATABASE_HOST}"
-    echo "phpMyAdmin  : http://localhost:8081"
-    echo "Redis Host  : redis"
-    echo "MailHog Host: http://localhost:8025"
+    echo "Mailpit     : http://localhost:8025"
     echo "=================================================="
     echo ""
 }

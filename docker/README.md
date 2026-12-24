@@ -1,17 +1,31 @@
-# Development environment configuration
+# Docker setup
 
-The default Compose files are for development. They mount the checkout into the app and all workers. Only the app service builds the shared `localhost/runalyze-full:dev` image; the workers reuse it without pulling or building it. The explicit local registry prefix prevents accidental lookup of the development image on a public registry.
+- [Development with Docker Compose](#development): `docker-compose.yml`
+- [Production with Docker Compose](#standalone-production-deployment): `docker-compose.prod.yaml`. A simpler version and the question whether images may be published are tracked in [#767](https://github.com/lowtower/Runalyze/issues/767).
+- [Production without Docker](../docs/lamp-installation.md)
 
-Build the image before the first startup and after changing build inputs (including Composer dependencies):
+## Development
+
+`docker-compose.yml` mounts the checkout into the containers. Build the image before the first start and after changing the Dockerfile or the Composer dependencies:
 
 ```sh
 docker compose build app
-docker compose up -d --no-build
+docker compose up -d
 ```
 
-Run the startup command only if the build succeeds. Use `--profile garmin` before `up` to include the optional Garmin worker. Starting an individual worker also requires the shared image to exist locally. The explicit two-step workflow avoids relying on provider-specific ordering of builds and image resolution.
+| Service | Purpose | Started by default |
+| --- | --- | --- |
+| `app` | Web server, Composer and tests | yes |
+| `worker` | Backups and posters, with the image of `app` | yes |
+| `db` | Development database | yes |
+| `db-test` | Test databases, kept in memory | yes |
+| `mailpit` | Shows outgoing mail at `http://localhost:8025` | yes |
+| `phpmyadmin` | Database administration at `http://localhost:8081` | `docker compose --profile tools up -d` |
+| `frontend` | Builds the committed assets | `docker compose run --rm frontend` |
 
-Existing local Docker images with the old unqualified tag may remain until removed manually; do not prune persistent volumes. The image contents and the four specialized production targets are unchanged.
+Put personal additions into `docker-compose.override.yaml`. Compose loads it automatically and Git ignores it.
+
+After updating a checkout from the setup with separate workers, Redis and MailHog, remove the old containers with `docker compose up -d --remove-orphans`. A `MAILER_DSN` or `MAILHOG_*` setting of your own has to name `mailpit` and `MAILPIT_*` instead. The volume `redis-data` is no longer used.
 
 ## Branch and release workflow
 
@@ -44,7 +58,7 @@ docker compose --env-file .env.compose.local up -d
 
 The explicit env file replaces Compose's default interpolation file; the Compose configuration supplies defaults for omitted variables. Alternatively, export the infrastructure variables in the shell before invoking Compose.
 
-The app, workers, MariaDB and phpMyAdmin use the same interpolated database credentials. `DATABASE_HOST=db` and `DATABASE_PORT=3306` are fixed inside the development network. `DB_PORT` is only the published host port. Changing MariaDB initialization variables does not change existing database accounts in an initialized volume; update those accounts separately before changing credentials.
+The app, the worker, MariaDB and phpMyAdmin use the same interpolated database credentials. `DATABASE_HOST=db` and `DATABASE_PORT=3306` are fixed inside the development network. `DB_PORT` is only the published host port. Changing MariaDB initialization variables does not change existing database accounts in an initialized volume; update those accounts separately before changing credentials.
 
 Migrate old Compose overrides `DB_NAME`, `DB_USER` and `DB_PASSWORD` to `DATABASE_NAME`, `DATABASE_USER` and `DATABASE_PASSWORD`. Do not put Compose database credential overrides solely in Symfony's local Dotenv files. Doctrine reads the individual `DATABASE_*` settings directly; a database connection URL is not used.
 
@@ -57,8 +71,8 @@ Published ports bind to IPv4 loopback by default. This prevents accidental expos
 | App | `APP_BIND_ADDRESS` | 8080 |
 | MariaDB | `DB_BIND_ADDRESS` | 3307 |
 | phpMyAdmin | `PMA_BIND_ADDRESS` | 8081 |
-| MailHog SMTP | `MAILHOG_SMTP_BIND_ADDRESS` | 1025 |
-| MailHog UI | `MAILHOG_UI_BIND_ADDRESS` | 8025 |
+| Mailpit SMTP | `MAILPIT_SMTP_BIND_ADDRESS` | 1025 |
+| Mailpit UI | `MAILPIT_UI_BIND_ADDRESS` | 8025 |
 
 All five bind address variables default to `127.0.0.1`. To allow access to the app from another device, set `APP_BIND_ADDRESS` to an appropriate host interface IPv4 address in `.env.compose.local` and recreate the containers. Setting it to `0.0.0.0` exposes the app on all IPv4 interfaces; only do so intentionally on a trusted network. Keep the database and development tools on loopback unless remote access is specifically needed. These settings do not affect inter-container networking.
 
@@ -163,7 +177,7 @@ Keep new local runtime paths and secret files covered by the ignore rules. Do no
 
 ## Symfony configuration
 
-The committed `.env` contains development defaults. `.env.dist` is a reference for non-development configuration, not a complete production deployment. Supply a unique application secret and database password for production; do not copy development credentials.
+The committed `.env` contains development defaults. `.env.dist` is the template for an [installation on a LAMP server](../docs/lamp-installation.md). Supply a unique application secret and database password for production; do not copy development credentials.
 
 Symfony reads Dotenv files directly from the mounted checkout. Compose no longer injects the entire `.env.local` as real environment variables. A local file is not required for startup.
 
@@ -172,20 +186,19 @@ Symfony's usual precedence is `.env`, `.env.local`, `.env.<environment>`, then `
 For example, in `.env.dev.local`:
 
 ```dotenv
-MAILER_DSN=smtp://mailhog:1025
-REDIS_URL=redis://redis:6379
+MAILER_DSN=smtp://mailpit:1025
 MAIL_LOCALDOMAIN=http://localhost:8080
 ```
 
 For authenticated SMTP, use a DSN such as `smtps://username:password@smtp.example.com:465` with URL-encoded credentials. Do not commit credentials.
 
-Variables explicitly injected by Compose (including database credentials, test database connection settings, APP_ENV and role-specific Python paths) cannot be overridden through Symfony Dotenv. Configure infrastructure variables through Compose instead. Settings consumed directly by shell scripts must also be provided explicitly to those scripts or containers; Symfony Dotenv is not a shell environment file.
+Variables explicitly injected by Compose (including database credentials, test database connection settings, APP_ENV and container roles) cannot be overridden through Symfony Dotenv. Configure infrastructure variables through Compose instead. Settings consumed directly by shell scripts must also be provided explicitly to those scripts or containers; Symfony Dotenv is not a shell environment file.
 
 The test setup script defaults to the dedicated `db-test` service, never to `db`. It recreates the two configured test databases. For tests outside Compose, explicitly set `DB_TEST_HOST` and `DB_TEST_PORT` in the shell, along with any custom test database names and credentials. Use the same values for setup and PHPUnit. Never point test setup at a production database server. Both test environments disable mail and live Overpass requests by default. PHPUnit also sets its own application environment and mail transport. The local Compose and Symfony files are excluded from Git and the image build context.
 
-### Shared request limits
+### Request limits
 
-All web replicas of one installation must share the same Redis database through `REDIS_URL`. The three limiter pools use stable, environment-specific namespaces. Use separate Redis databases for independent installations and for automated tests. Keep sessions available across requests, for example through sticky routing when using local session files. Password changes require the same session that rendered the current recovery link's form.
+The counters are files below `var/share` and need no Redis. An installation therefore runs on one web server, which also keeps the session files. Password changes require the same session that rendered the current recovery link's form.
 
 The existing sliding windows have the following defaults. Set positive integers in the PHP process environment to tune the counts. The standalone production Compose file uses the defaults. An extra variable in the Compose interpolation file alone will not pass it to PHP.
 
@@ -199,11 +212,11 @@ The existing sliding windows have the following defaults. Set positive integers 
 
 Registration and recovery count POSTs across all locales. Symfony resolves the client address using the [trusted proxy configuration](#https-reverse-proxy-and-public-url). Each IPv4 address and each IPv6 /64 has a separate quota. Exceeding the recovery account quota still returns the generic confirmation without sending another email. Other exhausted quotas return HTTP 429 with `Retry-After`. Backup and poster quotas apply only to eligible submissions.
 
-Symfony Lock serializes updates to each counter through the same Redis server. Allow Redis scripting for these locks. A Redis outage can interrupt protected submissions. Clearing limiter pools or evicting their keys resets quotas. The initial switch from local counters starts fresh windows. Keep independent rate limiting at the reverse proxy for traffic spikes.
+Symfony Lock serializes the updates of each counter with lock files in `var`. Clearing the limiter pools resets the quotas. The switch from Redis to files starts fresh windows. Keep independent rate limiting at the reverse proxy for traffic spikes.
 
 ## Standalone production deployment
 
-Use `docker-compose.prod.yaml` explicitly, never merge it with the development Compose files. The default project name is `runalyze-prod`; keep it distinct from development. It requires four explicit application image references and has no build directives, source/vendor bind mounts, no development tools, and no published database or Redis ports. The optional Garmin worker uses the `garmin` profile. Only the HTTP app port is published, on loopback by default for a host-side HTTPS reverse proxy. Choose a different local port if the development stack is already using 8080.
+Use `docker-compose.prod.yaml` explicitly, never merge it with the development Compose files. The default project name is `runalyze-prod`; keep it distinct from development. It requires four explicit application image references and has no build directives, source/vendor bind mounts, no development tools, and no published database or Redis ports. The application no longer uses the `redis` service; [#767](https://github.com/lowtower/Runalyze/issues/767) removes it together with its volume and backup steps. The optional Garmin worker uses the `garmin` profile. Only the HTTP app port is published, on loopback by default for a host-side HTTPS reverse proxy. Choose a different local port if the development stack is already using 8080.
 
 Create a private interpolation file from `.env.compose.prod.example`, then fill in the required values using independent randomly generated credentials. The example is not a deployable configuration.
 
