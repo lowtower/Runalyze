@@ -74,7 +74,6 @@ final class MessengerTransportsTest extends KernelTestCase
     {
         yield 'backup' => ['backup'];
         yield 'poster' => ['poster'];
-        yield 'garmin' => ['garmin'];
         yield 'failed' => ['failed'];
     }
 

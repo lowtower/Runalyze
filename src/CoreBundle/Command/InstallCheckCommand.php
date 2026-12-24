@@ -11,7 +11,15 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 #[\Symfony\Component\Console\Attribute\AsCommand(name: 'runalyze:install:check', description: 'Check requirements for installing RUNALYZE.')]
 class InstallCheckCommand extends Command
 {
-    public const string REQUIRED_PHP_VERSION = '8.5.14';
+    /**
+     * PHP branch that composer.json allows.
+     */
+    public const string REQUIRED_PHP_BRANCH = '8.5';
+
+    /**
+     * Earlier releases of the branch contain known bugs.
+     */
+    public const string RECOMMENDED_PHP_VERSION = '8.5.14';
 
     /**
      * @var int exit code
@@ -45,6 +53,10 @@ class InstallCheckCommand extends Command
         [
             'method' => 'checkPhpVersion',
             'message' => 'Check PHP version',
+            'hint' => [
+                'RUNALYZE requires PHP ' . self::REQUIRED_PHP_BRANCH . '.',
+                'Use PHP ' . self::RECOMMENDED_PHP_VERSION . ' or later, because earlier releases contain known bugs.',
+            ],
         ],
         [
             'method' => 'prefixIsNotUsed',
@@ -161,8 +173,12 @@ class InstallCheckCommand extends Command
 
     protected function evaluatePhpVersion(string $runningVersion): int
     {
-        if (version_compare($runningVersion, self::REQUIRED_PHP_VERSION, '<')) {
+        if (! str_starts_with($runningVersion, self::REQUIRED_PHP_BRANCH . '.')) {
             return self::ERROR;
+        }
+
+        if (version_compare($runningVersion, self::RECOMMENDED_PHP_VERSION, '<')) {
+            return self::WARNING;
         }
 
         return self::OKAY;
