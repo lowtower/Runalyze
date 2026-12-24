@@ -39,7 +39,7 @@
 
     <h2>{% trans %}Access audit{% endtrans %}</h2>
     {% if accessEvents is empty %}
-        <p>{% trans %}No access changes have been recorded.{% endtrans %}</p>
+        <p>{% trans %}No access events have been recorded.{% endtrans %}</p>
     {% else %}
         <table class="fullwidth zebra-style admin-table account-access-events">
             <thead>
@@ -55,8 +55,14 @@
                         <td>
                             {% if event.action == 'suspended' %}
                                 {% trans %}Suspended{% endtrans %}
-                            {% else %}
+                            {% elseif event.action == 'restored' %}
                                 {% trans %}Restored{% endtrans %}
+                            {% elseif event.action == 'switch_started' %}
+                                {% trans %}Switched to the account{% endtrans %}
+                            {% elseif event.action == 'switch_ended' %}
+                                {% trans %}Left the account{% endtrans %}
+                            {% else %}
+                                {{ event.action }}
                             {% endif %}
                         </td>
                         <td>

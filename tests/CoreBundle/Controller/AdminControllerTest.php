@@ -9,6 +9,8 @@ use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\Attributes\WithEnvironmentVariable;
 use Runalyze\Bundle\CoreBundle\Component\Account\AccountAccessManager;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
+use Runalyze\Bundle\CoreBundle\Entity\AccountAccessEvent;
+use Runalyze\Bundle\CoreBundle\Repository\AccountAccessEventRepository;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
 use Runalyze\Model\Account\UserRole;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -217,6 +219,59 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStatusCode(302, $this->Client);
         $this->Client->request('GET', '/admin/accounts');
         $this->assertStatusCode(200, $this->Client);
+    }
+
+    public function testAccountSwitchIsRecordedInTheAuditOfTheSwitchedAccount(): void
+    {
+        $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
+        $target = $this->getEmptyAccount()->setAllowSupport(true);
+        $this->getEntityManager()->flush();
+        $this->loginClient($this->Client, $admin, 'default');
+
+        $this->switchUser($this->Client, $target->getUsername());
+        $this->assertSame(
+            [AccountAccessEvent::ACTION_SWITCH_STARTED],
+            array_column($this->accessEventsFor((int) $target->getId()), 'action')
+        );
+
+        $this->exitImpersonation($this->Client);
+        $events = $this->accessEventsFor((int) $target->getId());
+        $this->assertSame(
+            [AccountAccessEvent::ACTION_SWITCH_ENDED, AccountAccessEvent::ACTION_SWITCH_STARTED],
+            array_column($events, 'action')
+        );
+        $this->assertSame([$admin->getId(), $admin->getId()], array_column($events, 'actorId'));
+        $this->assertSame([], $this->accessEventsFor((int) $admin->getId()));
+
+        $details = $this->Client->request('GET', '/admin/accounts/' . $target->getId());
+        $rows = $details->filter('.account-access-events tbody tr');
+        $this->assertCount(2, $rows);
+        $this->assertSame('Left the account', trim($rows->eq(0)->filter('td')->eq(0)->text()));
+        $this->assertSame('Switched to the account', trim($rows->eq(1)->filter('td')->eq(0)->text()));
+        $this->assertSame($admin->getUsername(), $rows->eq(1)->filter('td')->eq(1)->filter('a')->text());
+    }
+
+    public function testRejectedAccountSwitchIsNotRecorded(): void
+    {
+        $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
+        $target = $this->getEmptyAccount()->setAllowSupport(false);
+        $this->getEntityManager()->flush();
+        $this->loginClient($this->Client, $admin, 'default');
+
+        $this->switchUser($this->Client, $target->getUsername());
+
+        $this->assertStatusCode(403, $this->Client);
+        $this->assertSame([], $this->accessEventsFor((int) $target->getId()));
+    }
+
+    /**
+     * @return list<array{action: string, actorId: int, actorName: ?string, createdAt: int}>
+     */
+    private function accessEventsFor(int $accountId): array
+    {
+        $this->getEntityManager()->clear();
+
+        return self::getContainer()->get(AccountAccessEventRepository::class)->findLatestForAccount($accountId);
     }
 
     public function testPagesAreMarkedOnlyWhileImpersonating(): void

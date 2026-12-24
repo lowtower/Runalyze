@@ -28,6 +28,26 @@ final readonly class AccountAccessManager
         return $this->changeAccess($target, $actor, false);
     }
 
+    /**
+     * Records that an administrator started or ended acting as another account.
+     */
+    public function recordAccountSwitch(Account $target, Account $actor, bool $started): void
+    {
+        $targetId = $target->getId();
+        $actorId = $actor->getId();
+        if ($targetId === null || $actorId === null) {
+            throw new \LogicException('Account switches can only be recorded for stored accounts.');
+        }
+
+        $this->entityManager->persist(new AccountAccessEvent(
+            $targetId,
+            $actorId,
+            $started ? AccountAccessEvent::ACTION_SWITCH_STARTED : AccountAccessEvent::ACTION_SWITCH_ENDED,
+            $this->clock->now()->getTimestamp(),
+        ));
+        $this->entityManager->flush();
+    }
+
     private function changeAccess(Account $target, Account $actor, bool $suspend): bool
     {
         $targetId = $target->getId();

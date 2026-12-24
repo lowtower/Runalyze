@@ -38,13 +38,21 @@
                 <source>Restored</source>
                 <target>Wiederhergestellt</target>
             </trans-unit>
+            <trans-unit id="admin-switch-started">
+                <source>Switched to the account</source>
+                <target>Zum Konto gewechselt</target>
+            </trans-unit>
+            <trans-unit id="admin-switch-ended">
+                <source>Left the account</source>
+                <target>Konto verlassen</target>
+            </trans-unit>
             <trans-unit id="admin-access-audit">
                 <source>Access audit</source>
                 <target>Zugriffsaudit</target>
             </trans-unit>
             <trans-unit id="admin-no-access-events">
-                <source>No access changes have been recorded.</source>
-                <target>Es wurden keine Zugriffsänderungen protokolliert.</target>
+                <source>No access events have been recorded.</source>
+                <target>Es wurden keine Zugriffsereignisse protokolliert.</target>
             </trans-unit>
             <trans-unit id="admin-action">
                 <source>Action</source>

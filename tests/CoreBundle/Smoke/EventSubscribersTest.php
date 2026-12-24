@@ -49,7 +49,7 @@ final class EventSubscribersTest extends KernelTestCase
             }
         }
 
-        $this->assertCount(10, $eventSubscriberClasses);
+        $this->assertCount(11, $eventSubscriberClasses);
     }
 
     public function testNarrowCounts(): void

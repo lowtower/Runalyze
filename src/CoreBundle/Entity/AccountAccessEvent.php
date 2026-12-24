@@ -16,6 +16,10 @@ class AccountAccessEvent
 
     public const string ACTION_RESTORED = 'restored';
 
+    public const string ACTION_SWITCH_STARTED = 'switch_started';
+
+    public const string ACTION_SWITCH_ENDED = 'switch_ended';
+
     #[ORM\Column(name: 'id', type: Types::INTEGER, options: [
         'unsigned' => true,
     ])]
