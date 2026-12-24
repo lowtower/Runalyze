@@ -50,7 +50,10 @@ composer install --no-dev --no-scripts --optimize-autoloader --no-interaction --
 
 console cache:clear
 console runalyze:install:check | tee /tmp/check
-grep -Fq 'All requirements are fulfilled.' /tmp/check
+# Ubuntu 26.04 has an older release of PHP 8.5, which only causes a warning.
+grep -Eq 'All requirements are fulfilled|There were some warnings' /tmp/check
+grep -Eq 'database prefix is not used \.\.\. info' /tmp/check
+grep -Eq 'are writable \.\.\. info' /tmp/check
 console runalyze:install:database --prepare-admin
 console messenger:setup-transports
 install -m 600 -o www-data /dev/null /run/runalyze-password

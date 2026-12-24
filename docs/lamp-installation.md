@@ -6,7 +6,7 @@ The license of the combined application is unresolved. Read [#767](https://githu
 
 ## Requirements
 
-- PHP 8.5.4 or later. Ubuntu 26.04 includes it. Debian 13 has PHP 8.4 and needs another package source.
+- PHP 8.5, preferably 8.5.14 or later, because earlier releases contain known bugs. Ubuntu 26.04 has 8.5.4 with backported security fixes. RUNALYZE runs with it, but `runalyze:install:check` shows a warning. Debian 13 has PHP 8.4. Both can get a newer version from another package source.
 - MariaDB. CI covers the version in Ubuntu 26.04. MySQL is untested.
 - A host name with an HTTPS certificate. Browsers do not send the session cookie without HTTPS.
 - Root access. The commands use `sudo` and the web server user `www-data`.
