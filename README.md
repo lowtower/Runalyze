@@ -344,6 +344,8 @@ See [Docker development configuration](docker/README.md) for local environment o
 
 ## Database migration
 
+If web updates are enabled with `UPDATE_DISABLED=no`, sign in as an administrator and open **Administration → System → Database update**. Production Compose deployments use the documented database maintenance command.
+
 For Migration of the Database use the commands:
 - Check state: `/usr/bin/php /app/runalyze/bin/console doctrine:migrations:status --env=prod --show-versions`
 - Do it: `/usr/bin/php /app/runalyze/bin/console doctrine:migrations:migrate --env=prod [--dry-run]`

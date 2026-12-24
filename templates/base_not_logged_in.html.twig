@@ -49,6 +49,7 @@
                         {% endblock %}
                     </div>
 
+                    {% block login_panel %}
                     <div id="login-panel">
                         {% if app.request.attributes.get('_route') == 'login' or app.request.attributes.get('_route') == 'base_url' %}
                         <a href="{{ path('register') }}"><i class="fa fa-fw fa-lg fa-user"></i> {% trans %}Sign up now{% endtrans %}</a>
@@ -56,6 +57,7 @@
                         <a href="{{ path('login') }}"><i class="fa far fa-fw fa-lg fa-sign-in-alt"></i> {% trans %}Login{% endtrans %}</a>
                         {% endif %}
                     </div>
+                    {% endblock %}
 
                     {% block showcase %}
                         {% include 'home_feature_showcase.html.twig' %}

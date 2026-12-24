@@ -139,25 +139,29 @@ final class AccountRepositoryTest extends AbstractRepositoryTestCase
             ->setRegisterdate($cutoff + 1);
         $activated = $this->getNewAccount('activated')
             ->setRegisterdate($cutoff - 1);
+        $suspended = $this->getNewAccount('suspended')
+            ->setSuspended(true)
+            ->setRegisterdate($cutoff - 1);
 
-        $this->persistAccounts($expired, $atCutoff, $recent, $activated);
+        $this->persistAccounts($expired, $atCutoff, $recent, $activated, $suspended);
 
         $this->assertSame([$expired->getId()], array_map(intval(...), $repository->deleteNotActivatedAccounts(7)));
         $this->assertNull($repository->loadUserByUsername('expired'));
         $this->assertInstanceOf(Account::class, $repository->loadUserByUsername('at_cutoff'));
         $this->assertInstanceOf(Account::class, $repository->loadUserByUsername('recent'));
         $this->assertInstanceOf(Account::class, $repository->loadUserByUsername('activated'));
+        $this->assertInstanceOf(Account::class, $repository->loadUserByUsername('suspended'));
 
         $clock->sleep(1);
 
         $this->assertSame([$atCutoff->getId()], array_map(intval(...), $repository->deleteNotActivatedAccounts(7)));
         $this->assertNull($repository->loadUserByUsername('at_cutoff'));
         $this->assertEqualsCanonicalizing(
-            [$recent->getId(), $activated->getId()],
+            [$recent->getId(), $activated->getId(), $suspended->getId()],
             array_map(
                 static fn (Account $account): ?int => $account->getId(),
                 $repository->findBy([
-                    'username' => ['recent', 'activated'],
+                    'username' => ['recent', 'activated', 'suspended'],
                 ])
             )
         );

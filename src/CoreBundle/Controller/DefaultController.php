@@ -3,6 +3,7 @@
 namespace Runalyze\Bundle\CoreBundle\Controller;
 
 use Runalyze\Bundle\CoreBundle\Component\Account\ClientIpRateLimitKey;
+use Runalyze\Bundle\CoreBundle\Component\Account\FirstAdministrator;
 use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationNotFoundException;
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\TrainingView;
@@ -163,12 +164,13 @@ class DefaultController extends AbstractPluginsAwareController
         Request $request,
         Registration $registration,
         ClockInterface $clock,
+        FirstAdministrator $firstAdministrator,
         #[Autowire(param: 'app.user_can_register')]
         bool $canRegister,
         #[Autowire(param: 'app.user_disable_account_activation')]
         bool $disableAccountActivation
     ): Response {
-        if (! $canRegister) {
+        if (! $canRegister || $firstAdministrator->blocksPublicRegistration()) {
             return $this->render('register/disabled.html.twig');
         }
 
@@ -212,7 +214,10 @@ class DefaultController extends AbstractPluginsAwareController
     #[Route(path: '/{_locale}/login', name: 'login', methods: ['GET', 'POST'])]
     public function loginAction(Request $request, AjaxLoginResponseFactory $ajaxLoginResponseFactory): RedirectResponse|Response
     {
-        if ($this->authorizationChecker->isGranted('IS_AUTHENTICATED_FULLY')) {
+        $user = $this->getUser();
+        $mustConfirmPassword = $user instanceof Account && $this->authenticationUtils->getReAuthenticationAttribute() !== null;
+
+        if (! $mustConfirmPassword && $this->authorizationChecker->isGranted('IS_AUTHENTICATED_FULLY')) {
             return $this->redirectToRoute('dashboard');
         }
 
@@ -221,6 +226,14 @@ class DefaultController extends AbstractPluginsAwareController
         }
 
         $error = $this->authenticationUtils->getLastAuthenticationError();
+
+        if ($mustConfirmPassword) {
+            return $this->render('login/confirm_password.html.twig', [
+                'error' => $error,
+                'username' => $user->getUserIdentifier(),
+                'remember_me' => $request->cookies->has('REMEMBERME'),
+            ]);
+        }
 
         return $this->render('login/form.html.twig', [
             'error' => $error,

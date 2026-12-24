@@ -5,7 +5,10 @@
 {% block content %}
     {% if updateAvailable == true %}
         <div class="button-group">
-            <a class="button" role="button" href="{{ path('update_start') }}">{% trans %}Click here to update RUNALYZE{% endtrans %}</a>
+            <form method="post" action="{{ path('update_start') }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('database-update') }}">
+                <button class="button" type="submit">{% trans %}Click here to update RUNALYZE{% endtrans %}</button>
+            </form>
 
             <p>{% trans %}For large databases (several gigabytes) we recommend updating RUNALYZE via console.{% endtrans %}</p>
         </div>
@@ -15,9 +18,11 @@
         </div>
     {% endif %}
 
+    <p><a href="{{ path('admin_system') }}">{% trans %}Back to system{% endtrans %}</a></p>
+
     {% if migrationDump %}
         <div class="console-output">
-            <pre>{{ migrationDump|raw }}</pre>
+            <pre>{{ migrationDump }}</pre>
         </div>
     {% endif %}
 {% endblock content %}
