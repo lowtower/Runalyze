@@ -1104,61 +1104,18 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *     keep_database_and_schema?: bool|Param, // Default: false
  *     cache_metadata?: bool|Param, // Default: true
  * }
- * @psalm-type SncRedisConfig = array{
- *     class?: array{
- *         client?: scalar|Param|null, // Default: "Predis\\Client"
- *         client_options?: scalar|Param|null, // Default: "Predis\\Configuration\\Options"
- *         connection_parameters?: scalar|Param|null, // Default: "Predis\\Connection\\Parameters"
- *         connection_factory?: scalar|Param|null, // Default: "Snc\\RedisBundle\\Client\\Predis\\Connection\\ConnectionFactory"
- *         connection_wrapper?: scalar|Param|null, // Default: "Snc\\RedisBundle\\Client\\Predis\\Connection\\ConnectionWrapper"
- *         phpredis_client?: scalar|Param|null, // Default: "Redis"
- *         relay_client?: scalar|Param|null, // Default: "Relay\\Relay"
- *         phpredis_clusterclient?: scalar|Param|null, // Default: "RedisCluster"
- *         phpredis_arrayclient?: scalar|Param|null, // Default: "RedisArray"
- *         logger?: scalar|Param|null, // Default: "Snc\\RedisBundle\\Logger\\RedisLogger"
- *         data_collector?: scalar|Param|null, // Default: "Snc\\RedisBundle\\DataCollector\\RedisDataCollector"
- *         monolog_handler?: scalar|Param|null, // Default: "Monolog\\Handler\\RedisHandler"
- *     },
- *     clients?: array<array{ // Default: []
- *         type?: scalar|Param|null,
- *         alias?: scalar|Param|null,
- *         class?: scalar|Param|null, // Default: null
- *         logging?: bool|Param, // Default: true
- *         dsns?: Param|string|list<mixed>,
- *         options?: array{
- *             commands?: array<scalar|Param|null>,
- *             connection_async?: bool|Param, // Default: false
- *             connection_persistent?: mixed, // Default: false
- *             connection_timeout?: scalar|Param|null, // Default: 5
- *             scan?: int|Param|null, // Default: null
- *             read_write_timeout?: scalar|Param|null, // Default: null
- *             iterable_multibulk?: bool|Param, // Default: false
- *             throw_errors?: bool|Param, // Default: true
- *             serialization?: scalar|Param|null, // Default: "default"
- *             compression?: scalar|Param|null, // Default: null
- *             compression_level?: int|Param|null, // Default: null
- *             cluster?: scalar|Param|null, // Default: null
- *             array?: bool|Param, // Default: false
- *             prefix?: scalar|Param|null, // Default: null
- *             replication?: true|"predis"|"sentinel"|Param,
- *             service?: scalar|Param|null, // Default: null
- *             slave_failover?: "none"|"error"|"distribute"|"distribute_slaves"|Param,
- *             parameters?: array{
- *                 database?: scalar|Param|null, // Default: null
- *                 username?: scalar|Param|null, // Default: null
- *                 password?: scalar|Param|null, // Default: null
- *                 sentinel_username?: scalar|Param|null, // Default: null
- *                 sentinel_password?: scalar|Param|null, // Default: null
- *                 logging?: bool|Param, // Default: true
- *                 ssl_context?: mixed, // Default: null
- *             },
- *         },
- *     }>,
- *     monolog?: array{
- *         client?: scalar|Param|null,
- *         key?: scalar|Param|null,
- *         formatter?: scalar|Param|null,
- *     },
+ * @psalm-type SchebTwoFactorConfig = array{
+ *     persister?: scalar|Param|null, // Default: "scheb_two_factor.persister.doctrine"
+ *     model_manager_name?: scalar|Param|null, // Default: null
+ *     security_tokens?: list<scalar|Param|null>,
+ *     ip_whitelist?: list<scalar|Param|null>,
+ *     ip_whitelist_provider?: scalar|Param|null, // Default: "scheb_two_factor.default_ip_whitelist_provider"
+ *     two_factor_token_factory?: scalar|Param|null, // Default: "scheb_two_factor.default_token_factory"
+ *     two_factor_provider_decider?: scalar|Param|null, // Default: "scheb_two_factor.default_provider_decider"
+ *     two_factor_condition?: scalar|Param|null, // Default: null
+ *     code_reuse_cache?: scalar|Param|null, // Default: null
+ *     code_reuse_cache_duration?: int|Param, // Default: 60
+ *     code_reuse_default_handler?: scalar|Param|null, // Default: null
  * }
  * @psalm-type MonologConfig = array{
  *     use_microseconds?: scalar|Param|null, // Default: true
@@ -1782,6 +1739,29 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *             always_remember_me?: bool|Param, // Default: false
  *             remember_me_parameter?: scalar|Param|null, // Default: "_remember_me"
  *         },
+ *         two_factor?: array{
+ *             check_path?: scalar|Param|null, // Default: "/2fa_check"
+ *             post_only?: bool|Param, // Default: true
+ *             auth_form_path?: scalar|Param|null, // Default: "/2fa"
+ *             always_use_default_target_path?: bool|Param, // Default: false
+ *             default_target_path?: scalar|Param|null, // Default: "/"
+ *             success_handler?: scalar|Param|null, // Default: null
+ *             failure_handler?: scalar|Param|null, // Default: null
+ *             authentication_required_handler?: scalar|Param|null, // Default: null
+ *             auth_code_parameter_name?: scalar|Param|null, // Default: "_auth_code"
+ *             trusted_parameter_name?: scalar|Param|null, // Default: "_trusted"
+ *             remember_me_sets_trusted?: scalar|Param|null, // Default: false
+ *             multi_factor?: bool|Param, // Default: false
+ *             prepare_on_login?: bool|Param, // Default: false
+ *             prepare_on_access_denied?: bool|Param, // Default: false
+ *             enable_csrf?: scalar|Param|null, // Default: false
+ *             csrf_parameter?: scalar|Param|null, // Default: "_csrf_token"
+ *             csrf_token_id?: scalar|Param|null, // Default: "two_factor"
+ *             csrf_header?: scalar|Param|null, // Default: null
+ *             csrf_token_manager?: scalar|Param|null, // Default: "scheb_two_factor.csrf_token_manager"
+ *             time_limit?: scalar|Param|null, // Default: 300
+ *             provider?: scalar|Param|null, // Default: null
+ *         },
  *     }>,
  *     access_control?: list<array{ // Default: []
  *         request_matcher?: scalar|Param|null, // Resolved at compile time // Default: null
@@ -1827,7 +1807,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *     reprise?: RepriseConfig,
  *     doctrine?: DoctrineConfig,
  *     doctrine_migrations?: DoctrineMigrationsConfig,
- *     snc_redis?: SncRedisConfig,
+ *     scheb_two_factor?: SchebTwoFactorConfig,
  *     monolog?: MonologConfig,
  *     twig?: TwigConfig,
  *     security?: SecurityConfig,
@@ -1854,7 +1834,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         doctrine?: DoctrineConfig,
  *         doctrine_migrations?: DoctrineMigrationsConfig,
  *         liip_test_fixtures?: LiipTestFixturesConfig,
- *         snc_redis?: SncRedisConfig,
+ *         scheb_two_factor?: SchebTwoFactorConfig,
  *         monolog?: MonologConfig,
  *         twig?: TwigConfig,
  *         web_profiler?: WebProfilerConfig,
@@ -1883,7 +1863,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         reprise?: RepriseConfig,
  *         doctrine?: DoctrineConfig,
  *         doctrine_migrations?: DoctrineMigrationsConfig,
- *         snc_redis?: SncRedisConfig,
+ *         scheb_two_factor?: SchebTwoFactorConfig,
  *         monolog?: MonologConfig,
  *         twig?: TwigConfig,
  *         security?: SecurityConfig,
@@ -1911,7 +1891,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         doctrine?: DoctrineConfig,
  *         doctrine_migrations?: DoctrineMigrationsConfig,
  *         liip_test_fixtures?: LiipTestFixturesConfig,
- *         snc_redis?: SncRedisConfig,
+ *         scheb_two_factor?: SchebTwoFactorConfig,
  *         monolog?: MonologConfig,
  *         twig?: TwigConfig,
  *         web_profiler?: WebProfilerConfig,
@@ -1940,7 +1920,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         doctrine?: DoctrineConfig,
  *         doctrine_migrations?: DoctrineMigrationsConfig,
  *         liip_test_fixtures?: LiipTestFixturesConfig,
- *         snc_redis?: SncRedisConfig,
+ *         scheb_two_factor?: SchebTwoFactorConfig,
  *         monolog?: MonologConfig,
  *         twig?: TwigConfig,
  *         security?: SecurityConfig,

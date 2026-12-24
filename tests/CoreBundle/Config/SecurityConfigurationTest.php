@@ -8,6 +8,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
+use Runalyze\Bundle\CoreBundle\Security\Api\ApiAuthenticator;
 use Runalyze\Bundle\CoreBundle\Services\AccountChecker;
 use Runalyze\Bundle\CoreBundle\Services\Sha256SaltedEncoder;
 use Symfony\Bundle\SecurityBundle\DependencyInjection\SecurityExtension;
@@ -103,12 +104,13 @@ final class SecurityConfigurationTest extends TestCase
         yield 'path that only contains api' => ['/my/api', 'default'];
     }
 
-    public function testApiFirewallIsStatelessAndUsesHttpBasicAuthentication(): void
+    public function testApiFirewallIsStatelessAndOnlyUsesTheApiAuthenticator(): void
     {
         $api = $this->firewalls()['externalapi'];
 
         $this->assertTrue($api['stateless']);
-        $this->assertTrue($api['http_basic']);
+        $this->assertSame([ApiAuthenticator::class], $api['custom_authenticators']);
+        $this->assertArrayNotHasKey('http_basic', $api);
     }
 
     public function testFirewallForUsersIsNotStateless(): void

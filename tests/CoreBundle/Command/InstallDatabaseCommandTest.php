@@ -100,7 +100,7 @@ final class InstallDatabaseCommandTest extends KernelTestCase
         $query = 'SHOW TABLES LIKE "' . $this->DatabasePrefix . '%"';
         $tableCount = count($this->Connection->executeQuery($query)->fetchAllAssociative());
 
-        $this->assertSame(26, $tableCount);
+        $this->assertSame(28, $tableCount);
         $this->assertStringContainsString('Database has been successfully initialized.', $commandTester->getDisplay());
     }
 

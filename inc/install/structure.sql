@@ -59,6 +59,27 @@ CREATE TABLE IF NOT EXISTS `runalyze_account_access_event` (
   PRIMARY KEY (`id`)
 ) DEFAULT CHARACTER SET utf8 COLLATE utf8_unicode_ci ENGINE = InnoDB;
 
+CREATE TABLE IF NOT EXISTS `runalyze_account_two_factor` (
+  `account_id` INT UNSIGNED NOT NULL,
+  `secret` VARCHAR(255) NOT NULL,
+  `recovery_code_hashes` LONGTEXT NOT NULL,
+  `last_used_timestep` INT UNSIGNED NOT NULL,
+  `enabled_at` INT UNSIGNED NOT NULL,
+  PRIMARY KEY (`account_id`)
+) DEFAULT CHARACTER SET utf8 COLLATE utf8_unicode_ci ENGINE = InnoDB;
+
+CREATE TABLE IF NOT EXISTS `runalyze_account_api_token` (
+  `id` INT UNSIGNED AUTO_INCREMENT NOT NULL,
+  `account_id` INT UNSIGNED NOT NULL,
+  `name` VARCHAR(100) NOT NULL,
+  `token_hash` VARCHAR(64) NOT NULL,
+  `created_at` INT UNSIGNED NOT NULL,
+  `last_used_at` INT UNSIGNED DEFAULT NULL,
+  UNIQUE INDEX `UNIQ_account_api_token_hash` (`token_hash`),
+  INDEX `IDX_account_api_token_account` (`account_id`),
+  PRIMARY KEY (`id`)
+) DEFAULT CHARACTER SET utf8 COLLATE utf8_unicode_ci ENGINE = InnoDB;
+
 --
 -- Trigger `runalyze_account`
 --
@@ -867,3 +888,15 @@ ALTER TABLE `runalyze_sport` ADD FOREIGN KEY (`default_typeid`) REFERENCES `runa
 -- Constraints der Tabelle `runalyze_notification`
 --
 ALTER TABLE runalyze_notification ADD CONSTRAINT FK_F99B51889B6B5FBA FOREIGN KEY (account_id) REFERENCES runalyze_account (id) ON DELETE CASCADE ON UPDATE CASCADE;
+
+--
+-- Constraints der Tabelle `runalyze_account_two_factor`
+--
+ALTER TABLE `runalyze_account_two_factor`
+ADD CONSTRAINT `FK_account_two_factor_account` FOREIGN KEY (`account_id`) REFERENCES `runalyze_account` (`id`) ON DELETE CASCADE;
+
+--
+-- Constraints der Tabelle `runalyze_account_api_token`
+--
+ALTER TABLE `runalyze_account_api_token`
+ADD CONSTRAINT `FK_account_api_token_account` FOREIGN KEY (`account_id`) REFERENCES `runalyze_account` (`id`) ON DELETE CASCADE;

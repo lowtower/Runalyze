@@ -89,6 +89,19 @@
             "tests/bootstrap.php"
         ]
     },
+    "scheb/2fa-bundle": {
+        "version": "8.11",
+        "recipe": {
+            "repo": "github.com/symfony/recipes",
+            "branch": "main",
+            "version": "6.0",
+            "ref": "1e6f68089146853a790b5da9946fc5974f6fcd49"
+        },
+        "files": [
+            "config/packages/scheb_2fa.php",
+            "config/routes/scheb_2fa.php"
+        ]
+    },
     "symfony/console": {
         "version": "5.4",
         "recipe": {

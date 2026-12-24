@@ -133,6 +133,8 @@ Save these three parts together:
 - the directory `data`
 - the file `.env.local`
 
+`APP_SECRET` in `.env.local` encrypts the secrets of [two-factor authentication](two-factor-authentication.md#storage-and-app_secret) and signs queued messages. Keep it when you restore or move an installation.
+
 ## Update
 
 1. Move `/etc/cron.d/runalyze` out of `/etc/cron.d`, set `MAINTENANCE=true` in `.env.local` and create a backup.

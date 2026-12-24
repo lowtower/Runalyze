@@ -1,0 +1,20 @@
+{% extends "settings/base.html.twig" %}
+
+{% set page_title = 'Two-factor authentication'|trans %}
+
+{% block settings_content %}
+    <p class="okay">{% trans %}Two-factor authentication is enabled.{% endtrans %}</p>
+    <p class="{{ remaining_recovery_codes > 2 ? 'info' : 'warning' }}">{{ 'Unused recovery codes: %count%'|trans({'%count%': remaining_recovery_codes}) }}</p>
+
+    <form id="two-factor-recovery-codes" action="{{ path('settings-two-factor-recovery-codes') }}" method="post">
+        <input type="hidden" name="_token" value="{{ csrf_token('two-factor-recovery-codes') }}">
+        <p class="text">{% trans %}New recovery codes replace all previous ones.{% endtrans %}</p>
+        <button type="submit" class="button">{% trans %}Create new recovery codes{% endtrans %}</button>
+    </form>
+
+    <form id="two-factor-disable" action="{{ path('settings-two-factor-disable') }}" method="post">
+        <input type="hidden" name="_token" value="{{ csrf_token('two-factor-disable') }}">
+        <p class="text">{% trans %}Without two-factor authentication, your password is sufficient to log in.{% endtrans %}</p>
+        <button type="submit" class="button">{% trans %}Disable two-factor authentication{% endtrans %}</button>
+    </form>
+{% endblock %}
