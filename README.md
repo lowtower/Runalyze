@@ -339,13 +339,14 @@ Please notice:
 * I don't take any responsibility if you running this version on your infrastructure and have problems.
 * The extensions i made was done on a release version. So i do not build a release. I have no translations for the new features (always use german language).
 
-## Development environment
+## Setup
 
-See [Docker development configuration](docker/README.md) for local environment overrides and database configuration.
+- Development: [Docker Compose](docker/README.md)
+- Production: [LAMP server](docs/lamp-installation.md)
 
 ## Database migration
 
-If web updates are enabled with `UPDATE_DISABLED=no`, sign in as an administrator and open **Administration → System → Database update**. Production Compose deployments use the documented database maintenance command.
+If web updates are enabled with `UPDATE_DISABLED=no`, sign in as an administrator and open **Administration → System → Database update**.
 
 For Migration of the Database use the commands:
 - Check state: `/usr/bin/php /app/runalyze/bin/console doctrine:migrations:status --env=prod --show-versions`

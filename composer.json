@@ -6,10 +6,17 @@
     "minimum-stability": "dev",
     "prefer-stable": true,
     "require": {
-        "php": ">=8.5.14",
+        "php": "8.5.*",
         "ext-ctype": "*",
+        "ext-dom": "*",
         "ext-iconv": "*",
+        "ext-intl": "*",
+        "ext-mbstring": "*",
+        "ext-pdo_mysql": "*",
+        "ext-simplexml": "*",
         "ext-sodium": "*",
+        "ext-sqlite3": "*",
+        "ext-zlib": "*",
         "bacon/bacon-qr-code": "^3.1",
         "beberlei/doctrineextensions": "^1.5",
         "doctrine/dbal": "^4.6",
@@ -19,7 +26,6 @@
         "egulias/email-validator": "^4.0",
         "league/geotools": "v2.x-dev",
         "monolog/monolog": "^3.14",
-        "predis/predis": "^3.8.1",
         "psr/cache": "^3.0",
         "runalyze/age-grade": "v2.2.0",
         "runalyze/common": "v4.4.0",
@@ -29,7 +35,6 @@
         "runalyze/gpxtrackposter": "dev-runalyze",
         "runalyze/translations": "dev-main",
         "scheb/2fa-bundle": "^8.11",
-        "snc/redis-bundle": "^4.13",
         "spomky-labs/otphp": "^11.6",
         "symfony/asset": "8.2.*",
         "symfony/cache": "8.2.*",
@@ -83,6 +88,9 @@
         "symplify/easy-coding-standard": "^13.3",
         "tomasvotruba/type-coverage": "^2.5",
         "vincentlanglet/twig-cs-fixer": "^4.2"
+    },
+    "suggest": {
+        "ext-zip": "Imports activities from ZIP archives"
     },
     "autoload": {
         "classmap": ["inc/"],

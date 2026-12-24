@@ -1117,62 +1117,6 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *     code_reuse_cache_duration?: int|Param, // Default: 60
  *     code_reuse_default_handler?: scalar|Param|null, // Default: null
  * }
- * @psalm-type SncRedisConfig = array{
- *     class?: array{
- *         client?: scalar|Param|null, // Default: "Predis\\Client"
- *         client_options?: scalar|Param|null, // Default: "Predis\\Configuration\\Options"
- *         connection_parameters?: scalar|Param|null, // Default: "Predis\\Connection\\Parameters"
- *         connection_factory?: scalar|Param|null, // Default: "Snc\\RedisBundle\\Client\\Predis\\Connection\\ConnectionFactory"
- *         connection_wrapper?: scalar|Param|null, // Default: "Snc\\RedisBundle\\Client\\Predis\\Connection\\ConnectionWrapper"
- *         phpredis_client?: scalar|Param|null, // Default: "Redis"
- *         relay_client?: scalar|Param|null, // Default: "Relay\\Relay"
- *         phpredis_clusterclient?: scalar|Param|null, // Default: "RedisCluster"
- *         phpredis_arrayclient?: scalar|Param|null, // Default: "RedisArray"
- *         logger?: scalar|Param|null, // Default: "Snc\\RedisBundle\\Logger\\RedisLogger"
- *         data_collector?: scalar|Param|null, // Default: "Snc\\RedisBundle\\DataCollector\\RedisDataCollector"
- *         monolog_handler?: scalar|Param|null, // Default: "Monolog\\Handler\\RedisHandler"
- *     },
- *     clients?: array<array{ // Default: []
- *         type?: scalar|Param|null,
- *         alias?: scalar|Param|null,
- *         class?: scalar|Param|null, // Default: null
- *         logging?: bool|Param, // Default: true
- *         dsns?: Param|string|list<mixed>,
- *         options?: array{
- *             commands?: array<scalar|Param|null>,
- *             connection_async?: bool|Param, // Default: false
- *             connection_persistent?: mixed, // Default: false
- *             connection_timeout?: scalar|Param|null, // Default: 5
- *             scan?: int|Param|null, // Default: null
- *             read_write_timeout?: scalar|Param|null, // Default: null
- *             iterable_multibulk?: bool|Param, // Default: false
- *             throw_errors?: bool|Param, // Default: true
- *             serialization?: scalar|Param|null, // Default: "default"
- *             compression?: scalar|Param|null, // Default: null
- *             compression_level?: int|Param|null, // Default: null
- *             cluster?: scalar|Param|null, // Default: null
- *             array?: bool|Param, // Default: false
- *             prefix?: scalar|Param|null, // Default: null
- *             replication?: true|"predis"|"sentinel"|Param,
- *             service?: scalar|Param|null, // Default: null
- *             slave_failover?: "none"|"error"|"distribute"|"distribute_slaves"|Param,
- *             parameters?: array{
- *                 database?: scalar|Param|null, // Default: null
- *                 username?: scalar|Param|null, // Default: null
- *                 password?: scalar|Param|null, // Default: null
- *                 sentinel_username?: scalar|Param|null, // Default: null
- *                 sentinel_password?: scalar|Param|null, // Default: null
- *                 logging?: bool|Param, // Default: true
- *                 ssl_context?: mixed, // Default: null
- *             },
- *         },
- *     }>,
- *     monolog?: array{
- *         client?: scalar|Param|null,
- *         key?: scalar|Param|null,
- *         formatter?: scalar|Param|null,
- *     },
- * }
  * @psalm-type MonologConfig = array{
  *     use_microseconds?: scalar|Param|null, // Default: true
  *     timezone?: string|Param|null, // The timezone used for the timestamp of every log record (e.g. "UTC" or "Europe/Paris"). Defaults to the PHP default timezone. // Default: null
@@ -1864,7 +1808,6 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *     doctrine?: DoctrineConfig,
  *     doctrine_migrations?: DoctrineMigrationsConfig,
  *     scheb_two_factor?: SchebTwoFactorConfig,
- *     snc_redis?: SncRedisConfig,
  *     monolog?: MonologConfig,
  *     twig?: TwigConfig,
  *     security?: SecurityConfig,
@@ -1892,7 +1835,6 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         doctrine_migrations?: DoctrineMigrationsConfig,
  *         liip_test_fixtures?: LiipTestFixturesConfig,
  *         scheb_two_factor?: SchebTwoFactorConfig,
- *         snc_redis?: SncRedisConfig,
  *         monolog?: MonologConfig,
  *         twig?: TwigConfig,
  *         web_profiler?: WebProfilerConfig,
@@ -1922,7 +1864,6 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         doctrine?: DoctrineConfig,
  *         doctrine_migrations?: DoctrineMigrationsConfig,
  *         scheb_two_factor?: SchebTwoFactorConfig,
- *         snc_redis?: SncRedisConfig,
  *         monolog?: MonologConfig,
  *         twig?: TwigConfig,
  *         security?: SecurityConfig,
@@ -1951,7 +1892,6 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         doctrine_migrations?: DoctrineMigrationsConfig,
  *         liip_test_fixtures?: LiipTestFixturesConfig,
  *         scheb_two_factor?: SchebTwoFactorConfig,
- *         snc_redis?: SncRedisConfig,
  *         monolog?: MonologConfig,
  *         twig?: TwigConfig,
  *         web_profiler?: WebProfilerConfig,
@@ -1981,7 +1921,6 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         doctrine_migrations?: DoctrineMigrationsConfig,
  *         liip_test_fixtures?: LiipTestFixturesConfig,
  *         scheb_two_factor?: SchebTwoFactorConfig,
- *         snc_redis?: SncRedisConfig,
  *         monolog?: MonologConfig,
  *         twig?: TwigConfig,
  *         security?: SecurityConfig,
