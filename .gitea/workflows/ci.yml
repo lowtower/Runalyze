@@ -82,15 +82,6 @@ jobs:
           --health-interval=5s
           --health-timeout=3s
           --health-retries=30
-      redis:
-        image: redis:6.2-alpine
-        ports:
-          - 6379:6379
-        options: >
-          --health-cmd="redis-cli ping"
-          --health-interval=5s
-          --health-timeout=3s
-          --health-retries=20
     env:
       TZ: Europe/Berlin
       TEST_TIMEZONE: Europe/Berlin
@@ -103,7 +94,6 @@ jobs:
       DB_TEST_EMPTY_NAME: runalyze_test_empty
       TEST_SQLITE_PATH: /dev/shm/runalyze-test.db
       SQLITE_MOD_SPATIALITE: mod_spatialite.so
-      REDIS_URL: redis://127.0.0.1
       MAILER_DSN: null://null
     steps:
       - name: Checkout

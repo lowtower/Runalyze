@@ -13,8 +13,11 @@ final class WorkerReadinessListener
 {
     private bool $ready = false;
 
+    /**
+     * @param string $markerPath empty to disable the marker
+     */
     public function __construct(
-        private readonly string $markerPath = '/tmp/runalyze-worker-ready'
+        private readonly string $markerPath
     ) {}
 
     /**
@@ -24,7 +27,7 @@ final class WorkerReadinessListener
     #[AsEventListener(event: WorkerMessageReceivedEvent::class)]
     public function markReady(): void
     {
-        if ($this->ready) {
+        if ($this->ready || $this->markerPath === '') {
             return;
         }
 

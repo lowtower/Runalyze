@@ -2,17 +2,15 @@
 
 declare(strict_types=1);
 
-use Predis\ClientInterface;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 
 return static function (ContainerConfigurator $containerConfigurator): void {
-    // Keep counters shared when the release directory or compiled container class changes.
+    // Keep the counters when the compiled container class changes.
     $services = $containerConfigurator->services();
     foreach (['registration', 'generation', 'password_recovery'] as $name) {
         $services->set('app.cache.' . $name)
-            ->parent('cache.adapter.redis')
+            ->parent('cache.adapter.filesystem')
             ->tag('cache.pool', [
-                'provider' => ClientInterface::class,
                 'namespace' => 'runalyze.%kernel.environment%.limits.' . $name,
             ]);
     }
