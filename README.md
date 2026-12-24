@@ -338,9 +338,11 @@ Please notice:
 * I don't take any responsibility if you running this version on your infrastructure and have problems.
 * The extensions i made was done on a release version. So i do not build a release. I have no translations for the new features (always use german language).
 
-## Development environment
+## Setup
 
-See [Docker development configuration](docker/README.md) for local environment overrides and database configuration.
+- Development: [Docker Compose](docker/README.md#development)
+- Production: [LAMP server](docs/lamp-installation.md)
+- Production with Docker Compose: [operator documentation](docker/README.md#standalone-production-deployment), see [#767](https://github.com/lowtower/Runalyze/issues/767) for its state
 
 ## Database migration
 
