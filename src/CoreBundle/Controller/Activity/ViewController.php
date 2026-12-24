@@ -24,6 +24,7 @@ use Runalyze\Bundle\CoreBundle\Services\Activity\ActivityContextFactory;
 use Runalyze\Bundle\CoreBundle\Services\Activity\ActivityPresentationContextFactory;
 use Runalyze\Bundle\CoreBundle\Services\Activity\ActivityShareMenu;
 use Runalyze\Bundle\CoreBundle\Services\Activity\AgeGradeLookup;
+use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
 use Runalyze\Bundle\CoreBundle\Services\LegacyContentResponseFactory;
@@ -57,10 +58,10 @@ class ViewController extends AbstractController
     /**
      * @throws NotFoundHttpException
      */
-    private function getPresentationContext(int $id, Account $account, ?Lookup $ageGradeLookup = null, ?int $ageGradeReferenceYear = null): ActivityPresentationContext
+    private function getPresentationContext(int $id, Account $account, bool $isShared = false, ?Lookup $ageGradeLookup = null, ?int $ageGradeReferenceYear = null): ActivityPresentationContext
     {
         try {
-            return $this->activityPresentationContextFactory->create($id, $account, ageGradeLookup: $ageGradeLookup, ageGradeReferenceYear: $ageGradeReferenceYear);
+            return $this->activityPresentationContextFactory->create($id, $account, $isShared, ageGradeLookup: $ageGradeLookup, ageGradeReferenceYear: $ageGradeReferenceYear);
         } catch (ActivityPresentationNotFoundException $activityPresentationNotFoundException) {
             throw $this->createNotFoundException('Activity not found.', $activityPresentationNotFoundException);
         }
@@ -91,7 +92,7 @@ class ViewController extends AbstractController
         'id' => '\d+',
     ], methods: ['GET'])]
     #[IsGranted('ROLE_USER')]
-    public function displayAction(Request $request, int $id, ActivityShareMenu $shareMenu, AgeGradeLookup $ageGradeLookup, #[CurrentUser] Account $account): Response
+    public function displayAction(Request $request, int $id, ActivityShareMenu $shareMenu, SharedActivityUrlGenerator $sharedActivityUrls, AgeGradeLookup $ageGradeLookup, #[CurrentUser] Account $account): Response
     {
         if (in_array($request->query->get('action'), ['changePrivacy', 'delete'], true)) {
             throw new BadRequestHttpException('Use the dedicated activity write endpoint.');
@@ -113,18 +114,22 @@ class ViewController extends AbstractController
         if (! $request->query->get('silent')) {
             $owner = $activity->getAccount();
             $referenceYear = (int) $activity->getDateTime()->format('Y');
-            $context = $this->getPresentationContext($activity->requireId(), $owner, $ageGradeLookup->getLookup($owner, $referenceYear), $referenceYear);
+            $context = $this->getPresentationContext($activity->requireId(), $owner, ! $isOwnActivity, $ageGradeLookup->getLookup($owner, $referenceYear), $referenceYear);
             $repository = $this->trainingRepository;
             $view = new TrainingView(
                 $context,
                 $this->translator,
-                $shareMenu->links($context, $request),
+                $isOwnActivity ? $shareMenu->links($context, $request) : [],
                 $repository->getIdOfPreviousActivityForAccount($account, $id, $activity->getTime()),
                 $repository->getIdOfNextActivityForAccount($account, $id, $activity->getTime())
             );
 
             return $this->legacyContentResponseFactory->create(
-                $this->renderView('activity/training_view.html.twig', $view->templateData()),
+                $this->renderView('activity/training_view.html.twig', [
+                    ...$view->templateData(),
+                    'activityUrl' => $sharedActivityUrls->generate($activity->requireId()),
+                    'username' => $owner->getUsername(),
+                ]),
                 $request
             );
         }

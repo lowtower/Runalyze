@@ -237,13 +237,14 @@ class TrainingView
     public function templateData(): array
     {
         $isShared = $this->Context->isShared();
+        $showNavigation = ! $isShared || $this->previousActivityId !== null || $this->nextActivityId !== null;
 
         return [
             'is_shared' => $isShared,
             'title' => $this->Context->titleWithComment(),
             'toolbar_links' => $this->ToolbarLinks,
-            'navigation_prev' => $isShared ? '' : $this->navigationLink($this->previousActivityId, 'left'),
-            'navigation_next' => $isShared ? '' : $this->navigationLink($this->nextActivityId, 'right'),
+            'navigation_prev' => $showNavigation ? $this->navigationLink($this->previousActivityId, 'left') : '',
+            'navigation_next' => $showNavigation ? $this->navigationLink($this->nextActivityId, 'right') : '',
             'refresh_icon' => Icon::$REFRESH_SMALL,
             'sections' => $this->sectionsTemplateData(),
         ];
