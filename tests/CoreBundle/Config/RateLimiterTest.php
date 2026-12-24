@@ -5,9 +5,8 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Tests\Config;
 
 use PHPUnit\Framework\Attributes\Group;
-use Predis\ClientInterface;
+use Psr\Cache\CacheItemPoolInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
-use Symfony\Component\Cache\Adapter\RedisAdapter;
 use Symfony\Component\RateLimiter\LimiterStateInterface;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\RateLimiter\Storage\CacheStorage;
@@ -34,10 +33,10 @@ final class RateLimiterTest extends KernelTestCase
         }
 
         self::ensureKernelShutdown();
-        $redis = self::getContainer()->get(ClientInterface::class);
-        $this->assertInstanceOf(ClientInterface::class, $redis);
         foreach (self::LIMITS as $name => [$pool]) {
-            $storage = new CacheStorage(new RedisAdapter($redis, 'runalyze.test.limits.' . $pool));
+            $cache = self::getContainer()->get('app.cache.' . $pool);
+            $this->assertInstanceOf(CacheItemPoolInterface::class, $cache);
+            $storage = new CacheStorage($cache);
             $id = $name . '-' . $key;
             $this->assertInstanceOf(LimiterStateInterface::class, $storage->fetch($id), $name);
 

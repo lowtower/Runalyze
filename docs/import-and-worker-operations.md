@@ -20,8 +20,6 @@ Keep the existing worker reset cycle enabled. Account configuration is reset
 between messages and the recalculation manager also clears its pending work on
 exceptions. The poster handler removes temporary render inputs on failure.
 Cache keys, expiration and invalidation retain their existing account scope.
-Garmin has a configured transport without a routed application message. Keep
-that configuration compatible until a sync producer and consumer exist.
 
 Queued messages are serialized PHP objects. Every transport therefore signs its
 messages with `APP_SECRET` and refuses messages without a valid signature. The

@@ -1,8 +1,9 @@
 # Changelog
 
 All notable changes of this fork are documented here. Entries are grouped by
-date and category (Added / Changed / Fixed) below the heading of the release
-they belong to. Database migrations required by an entry are named explicitly.
+date and category (Added / Changed / Fixed / Removed) below the heading of the
+release they belong to. Database migrations required by an entry are named
+explicitly.
 
 Every fork change made after the upstream base
 [RUNALYZE v4.3.0](https://github.com/Runalyze/Runalyze/releases/tag/v4.3.0) is
@@ -18,6 +19,33 @@ preceding fork [codeproducer198/Runalyze](https://github.com/codeproducer198/Run
 > **Create a full backup before updating to 5.0.0.** The update contains
 > irreversible database migrations, see
 > [Back up and restore](docs/wiki/Backup-and-Restore.md).
+
+### 2026-12-24
+
+#### Added
+
+- Installation on a LAMP server with Apache, PHP-FPM and MariaDB, see
+  [LAMP installation](docs/lamp-installation.md). A cron job replaces the
+  permanent workers, and CI tests the installation.
+- `runalyze:install:check` warns about PHP releases before 8.5.14, because
+  they contain known bugs.
+
+#### Changed
+
+- Docker is only used for development and tests. It needs one worker instead
+  of several, Mailpit replaces MailHog, and MariaDB 11.8 replaces 12.3. **The
+  development database starts empty**, see
+  [Moving the database](docker/README.md#moving-the-database-from-mariadb-123-to-118).
+- Request limits are stored in files. Redis is no longer needed.
+- An installation can restrict the accepted host names with
+  `SYMFONY_TRUSTED_HOSTS`. Set it on every server, because links in password
+  mails contain the requested host name.
+
+#### Removed
+
+- The production setup with Docker Compose, its images and release scripts.
+  Move the database, the `data` volume and `APP_SECRET` to a LAMP server.
+- The unused Garmin queue. The import of Garmin FIT files is not affected.
 
 ### 2026-12-23
 

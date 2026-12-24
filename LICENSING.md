@@ -51,7 +51,7 @@ metadata and third-party notices for the version you use.
 ## Distributing or hosting the application
 
 The grant for independent software does not establish permission to distribute
-the combined application as source, a release bundle or a Docker image, or to
+the combined application as source or as a build, or to
 operate it as a public service. The upstream comment addresses a fork and
 sharing changes. It leaves these other uses open. Establish the relevant rights
 with the rights holders before relying on permission for those uses.
