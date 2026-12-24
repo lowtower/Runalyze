@@ -1,13 +1,13 @@
 # Installation on a LAMP server
 
-RUNALYZE runs in production on Apache, PHP and MariaDB without Docker, Redis or a permanent worker process. A cron job creates backups and posters. CI installs RUNALYZE on Ubuntu 26.04 with the files from [`deploy/lamp`](../deploy/lamp) and the steps below (`tests/shell/lamp-installation-test.sh`).
+RUNALYZE runs in production on Apache, PHP-FPM and MariaDB without Docker, Redis or a permanent worker process. A cron job creates backups and posters. CI installs RUNALYZE on Ubuntu 26.04 with the files from [`deploy/lamp`](../deploy/lamp) and the steps below (`tests/shell/lamp-installation-test.sh`).
 
 The license of the combined application is unresolved. Read [#767](https://github.com/lowtower/Runalyze/issues/767) before you distribute it or run it for other people.
 
 ## Requirements
 
 - PHP 8.5, preferably 8.5.14 or later, because earlier releases contain known bugs. Ubuntu 26.04 has 8.5.4 with backported security fixes. RUNALYZE runs with it, but `runalyze:install:check` shows a warning. Debian 13 has PHP 8.4. Both can get a newer version from another package source.
-- MariaDB. CI covers the version in Ubuntu 26.04. MySQL is untested.
+- MariaDB 11.8, the version in Ubuntu 26.04. CI and the development setup use it too. MySQL is untested.
 - A host name with an HTTPS certificate. Browsers do not send the session cookie without HTTPS.
 - Root access. The commands use `sudo` and the web server user `www-data`.
 
@@ -16,7 +16,7 @@ The license of the combined application is unresolved. Read [#767](https://githu
 1. Install the packages:
 
    ```sh
-   sudo apt install apache2 libapache2-mod-php8.5 mariadb-server composer git unzip perl cron \
+   sudo apt install apache2 php8.5-fpm mariadb-server composer git unzip perl cron \
        php8.5-{bcmath,cli,curl,intl,mbstring,mysql,sqlite3,xml,zip} libsqlite3-mod-spatialite
    ```
 
@@ -72,6 +72,7 @@ The license of the combined application is unresolved. Read [#767](https://githu
    ```sh
    sudo cp deploy/lamp/runalyze.ini /etc/php/8.5/mods-available/runalyze.ini
    sudo phpenmod runalyze
+   sudo systemctl restart php8.5-fpm
    sudo cp deploy/lamp/crontab /etc/cron.d/runalyze
    ```
 
@@ -80,14 +81,15 @@ The license of the combined application is unresolved. Read [#767](https://githu
    ```sh
    sudo cp deploy/lamp/apache.conf /etc/apache2/sites-available/runalyze.conf
    sudoedit /etc/apache2/sites-available/runalyze.conf
-   sudo a2enmod rewrite ssl
+   sudo a2enmod headers http2 proxy_fcgi rewrite setenvif ssl
+   sudo a2enconf php8.5-fpm
    sudo a2ensite runalyze
    sudo systemctl restart apache2
    ```
 
 9. Sign in, import an activity and request a backup under **Tools**. The backup is ready after about one minute.
 
-With PHP-FPM instead of `libapache2-mod-php8.5`, install `php8.5-fpm` and run `sudo a2enmod proxy_fcgi setenvif` and `sudo a2enconf php8.5-fpm`. The rest stays the same.
+Do not install `libapache2-mod-php8.5`. It runs PHP inside the web server, which makes security holes in PHP easier to exploit and rules out HTTP/2.
 
 ## Reverse proxy
 

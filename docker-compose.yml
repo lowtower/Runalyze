@@ -21,8 +21,9 @@ x-environment: &environment
   DATABASE_PASSWORD: ${DATABASE_PASSWORD:-runalyze}
   SQLITE_MOD_SPATIALITE: mod_spatialite.so
 
+# The version of Ubuntu 26.04, see docs/lamp-installation.md.
 x-mariadb: &mariadb
-  image: docker.io/library/mariadb:12.3
+  image: docker.io/library/mariadb:11.8
   command:
     - --character-set-server=utf8mb4
     - --collation-server=utf8mb4_unicode_ci
@@ -98,7 +99,7 @@ services:
     ports:
       - "${DB_BIND_ADDRESS:-127.0.0.1}:${DB_PORT:-3307}:3306"
     volumes:
-      - database_data:/var/lib/mysql
+      - database-11.8:/var/lib/mysql
       - ./docker/mysql:/docker-entrypoint-initdb.d
 
   # Keeps its data in memory. Run "composer test:setup" again after a restart.
@@ -159,5 +160,6 @@ volumes:
   composer-cache:
   vendor:
     name: runalyze-vendor-${APP_ENV:-dev}
-  database_data:
+  # MariaDB cannot read the files of a newer version, so the name contains the version.
+  database-11.8:
   node-modules:
