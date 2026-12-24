@@ -3,12 +3,15 @@
 declare(strict_types=1);
 
 use Runalyze\Bundle\CoreBundle\Entity\Account;
+use Runalyze\Bundle\CoreBundle\Security\ImpersonationVoter;
 use Runalyze\Bundle\CoreBundle\Services\AccountChecker;
 use Runalyze\Bundle\CoreBundle\Services\Sha256SaltedEncoder;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 
 return static function (ContainerConfigurator $containerConfigurator): void {
     $containerConfigurator->extension('security', [
+        // The administration area asks for the password again after this number of seconds.
+        'recent_authentication_lifetime' => 1800,
         'password_hashers' => [
             // legacy hasher (sha256 + per-account salt): only used to verify
             // old hashes during login until each account has been migrated
@@ -35,7 +38,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
                 'security' => false,
             ],
             'setup' => [
-                'pattern' => '^/(update|install)',
+                'pattern' => '^/install(/|$)',
                 'security' => false,
             ],
             'externalapi' => [
@@ -44,16 +47,21 @@ return static function (ContainerConfigurator $containerConfigurator): void {
                 'provider' => 'runalyzeuser',
                 'stateless' => true,
                 'user_checker' => AccountChecker::class,
+                'login_throttling' => [
+                    'max_attempts' => 5,
+                ],
             ],
             'default' => [
                 'entry_point' => 'form_login',
                 'http_basic' => null,
                 'provider' => 'runalyzeuser',
                 'switch_user' => [
-                    'role' => 'ROLE_ADMIN',
-                    'parameter' => '_switch_user',
+                    'role' => ImpersonationVoter::IMPERSONATE,
+                    'path' => 'switch_user',
+                    'enable_csrf' => true,
                 ],
                 'user_checker' => AccountChecker::class,
+                'user_checker_on_refresh' => true,
                 'logout' => [
                     'path' => '/logout',
                     'target' => '/',
@@ -70,6 +78,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
                 ],
                 'remember_me' => [
                     'secret' => '%app.secret%',
+                    'signature_properties' => ['password', 'authenticationVersion'],
                     'lifetime' => 604800,
                     'path' => '/',
                     'secure' => $containerConfigurator->env() === 'prod' ? true : 'auto',
@@ -88,19 +97,4 @@ return static function (ContainerConfigurator $containerConfigurator): void {
             ],
         ],
     ]);
-    if ($containerConfigurator->env() === 'test') {
-        $containerConfigurator->extension('security', [
-            'password_hashers' => [
-                Account::class => [
-                    'algorithm' => 'auto',
-                    'cost' => 4,
-                    'time_cost' => 3,
-                    'memory_cost' => 10,
-                    'migrate_from' => [
-                        'legacy_sha256salted',
-                    ],
-                ],
-            ],
-        ]);
-    }
 };

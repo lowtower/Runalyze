@@ -100,7 +100,7 @@ final class AccountControllerTest extends AbstractFixturesAwareWebTestCase
 
     public function testDeleteAccountActionShowsConfirmationPageForKnownHash(): void
     {
-        $this->Account->setNewDeletionHash();
+        $this->Account->setNewDeletionHash($this->clock->now()->getTimestamp());
         $this->getEntityManager()
             ->flush();
         $hash = $this->Account->getDeletionHash();
@@ -111,22 +111,68 @@ final class AccountControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStringContainsString($this->Account->getUsername(), $crawler->filter('body')->text());
     }
 
+    private function confirmDeletion(?string $hash): void
+    {
+        $this->assertNotNull($hash);
+        $this->Client->request('GET', '/en/account/delete/' . $hash);
+        $this->Client->submitForm('Delete account');
+    }
+
+    public function testDeletionLinkExpiresAfterOneDay(): void
+    {
+        $this->Account->setNewDeletionHash($this->clock->now()->getTimestamp());
+        $this->getEntityManager()
+            ->flush();
+        $hash = $this->Account->getDeletionHash();
+        $accountId = $this->idOf($this->Account);
+
+        $this->clock->sleep(86399);
+        $this->Client->request('GET', '/en/account/delete/' . $hash);
+        $form = $this->Client->getCrawler()->selectButton('Delete account')->form();
+
+        $this->clock->sleep(1);
+        $page = $this->Client->request('GET', '/en/account/delete/' . $hash);
+        $this->assertStringContainsString('The link is wrong or has expired.', $page->filter('p.error')->text());
+
+        $page = $this->Client->submit($form);
+        $this->assertStringContainsString('The link is wrong or has expired.', $page->filter('p.error')->text());
+        $this->assertInstanceOf(Account::class, $this->findFresh(Account::class, $accountId));
+    }
+
+    public function testAccountIsNotDeletedByLinkOrWithoutCsrfToken(): void
+    {
+        $this->Account->setNewDeletionHash($this->clock->now()->getTimestamp());
+        $this->getEntityManager()
+            ->flush();
+        $url = '/en/account/delete/' . $this->Account->getDeletionHash() . '/confirmed';
+        $accountId = $this->idOf($this->Account);
+
+        $this->Client->request('GET', $url);
+        $this->assertStatusCode(405, $this->Client);
+
+        $this->Client->request('POST', $url);
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertCount(1, $this->Client->getCrawler()->filter('form button[type="submit"]'));
+
+        $this->assertInstanceOf(Account::class, $this->findFresh(Account::class, $accountId));
+    }
+
     public function testDeleteAccountConfirmedActionShowsProblemPageForUnknownHash(): void
     {
-        $this->Client->request('GET', '/en/account/delete/00000000000000000000000000000000/confirmed');
+        $this->Client->request('POST', '/en/account/delete/00000000000000000000000000000000/confirmed');
 
         $this->assertStatusCode(200, $this->Client);
     }
 
     public function testDeleteAccountConfirmedActionDeletesTheAccount(): void
     {
-        $this->Account->setNewDeletionHash();
+        $this->Account->setNewDeletionHash($this->clock->now()->getTimestamp());
         $this->getEntityManager()
             ->flush();
         $hash = $this->Account->getDeletionHash();
         $accountId = $this->idOf($this->Account);
 
-        $this->Client->request('GET', '/en/account/delete/' . $hash . '/confirmed');
+        $this->confirmDeletion($hash);
 
         $this->assertStatusCode(200, $this->Client);
         $this->assertNull($this->findFresh(Account::class, $accountId));
@@ -134,7 +180,7 @@ final class AccountControllerTest extends AbstractFixturesAwareWebTestCase
 
     public function testDeleteAccountConfirmedActionInvalidatesSessionOfLoggedInAccountBeingDeleted(): void
     {
-        $this->Account->setNewDeletionHash();
+        $this->Account->setNewDeletionHash($this->clock->now()->getTimestamp());
         $this->getEntityManager()
             ->flush();
         $hash = $this->Account->getDeletionHash();
@@ -143,7 +189,7 @@ final class AccountControllerTest extends AbstractFixturesAwareWebTestCase
         $this->Client->request('GET', '/settings/account');
         $this->assertStatusCode(200, $this->Client);
 
-        $this->Client->request('GET', '/en/account/delete/' . $hash . '/confirmed');
+        $this->confirmDeletion($hash);
         $this->assertStatusCode(200, $this->Client);
 
         $this->Client->request('GET', '/settings/account');
@@ -153,7 +199,7 @@ final class AccountControllerTest extends AbstractFixturesAwareWebTestCase
     public function testDeleteAccountConfirmedActionDoesNotInvalidateSessionOfADifferentLoggedInAccount(): void
     {
         $otherAccount = $this->getEmptyAccount();
-        $otherAccount->setNewDeletionHash();
+        $otherAccount->setNewDeletionHash($this->clock->now()->getTimestamp());
         $this->getEntityManager()
             ->flush();
         $hash = $otherAccount->getDeletionHash();
@@ -162,7 +208,7 @@ final class AccountControllerTest extends AbstractFixturesAwareWebTestCase
         $this->Client->request('GET', '/settings/account');
         $this->assertStatusCode(200, $this->Client);
 
-        $this->Client->request('GET', '/en/account/delete/' . $hash . '/confirmed');
+        $this->confirmDeletion($hash);
         $this->assertStatusCode(200, $this->Client);
 
         $this->Client->request('GET', '/settings/account');
@@ -384,7 +430,7 @@ final class AccountControllerTest extends AbstractFixturesAwareWebTestCase
             $crawler = $this->submitRecoveryRequest($identifier);
             $this->assertStatusCode(200, $this->Client);
             $this->assertStringContainsString(self::RECOVERY_MESSAGE, $crawler->filter('body')->text());
-            $this->assertEmailCount(1);
+            $this->assertEmailCount($index + 1);
         }
 
         $reloaded = $this->findFresh(Account::class, $accountId);
@@ -398,7 +444,7 @@ final class AccountControllerTest extends AbstractFixturesAwareWebTestCase
         $crawler = $this->submitRecoveryRequest($mail);
         $this->assertStatusCode(200, $this->Client);
         $this->assertStringContainsString(self::RECOVERY_MESSAGE, $crawler->filter('body')->text());
-        $this->assertEmailCount(0);
+        $this->assertEmailCount(3);
 
         $reloaded = $this->findFresh(Account::class, $accountId);
         $this->assertInstanceOf(Account::class, $reloaded);
@@ -409,7 +455,7 @@ final class AccountControllerTest extends AbstractFixturesAwareWebTestCase
         $crawler = $this->submitRecoveryRequest($otherAccount->getUsername());
         $this->assertStatusCode(200, $this->Client);
         $this->assertStringContainsString(self::RECOVERY_MESSAGE, $crawler->filter('body')->text());
-        $this->assertEmailCount(1);
+        $this->assertEmailCount(4);
         $other = $this->findFresh(Account::class, $this->idOf($otherAccount));
         $this->assertInstanceOf(Account::class, $other);
         $this->assertNotNull($other->getChangepwHash());

@@ -1,0 +1,7 @@
+{% if is_granted('IS_IMPERSONATOR') %}
+    <div class="impersonation-bar" role="status">
+        <span><i class="fa fa-fw fa-user" aria-hidden="true"></i> {{ 'You are using RUNALYZE as %username%.'|trans({'%username%': app.user.userIdentifier}) }}</span>
+        {{ impersonation_exit_button('Exit impersonation'|trans, path('dashboard')) }}
+    </div>
+    <div class="impersonation-frame" aria-hidden="true"></div>
+{% endif %}

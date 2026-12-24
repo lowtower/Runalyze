@@ -4,6 +4,8 @@ set -euo pipefail
 image="${1:?Specify the production app image}"
 name="runalyze-db-test-$$"
 tmp="$(mktemp -d)"
+printf '%s\n' 'fixture-only-admin-password' > "$tmp/admin-password"
+chmod 644 "$tmp/admin-password"
 cleanup() {
     docker rm -f -v "$name" >/dev/null 2>&1 || true
     docker network rm "$name" >/dev/null 2>&1 || true
@@ -31,6 +33,8 @@ maintenance() {
         --tmpfs /tmp:rw,nosuid,nodev,mode=1777 \
         --mount type=volume,target=/var/www/html/data \
         --mount type=volume,target=/var/www/html/var \
+        --mount "type=bind,src=$tmp/admin-password,dst=/run/secrets/runalyze_admin_password,readonly" \
+        -e RUNALYZE_ADMIN_USERNAME=operator -e RUNALYZE_ADMIN_EMAIL=operator@example.org \
         -e APP_ENV=prod -e APP_DEBUG=0 -e UPDATE_DISABLED=yes -e MAIL_LOCALDOMAIN=https://runalyze.example.invalid \
         -e APP_SECRET=fixture-secret-not-for-real-use-0123456789 \
         -e DATABASE_HOST=db -e DATABASE_PORT=3306 \
@@ -62,14 +66,18 @@ expect_failure check 'Missing application tables or migration history'
 expect_failure migrate 'Missing application tables or migration history'
 query 'CREATE TABLE partial_install (id INT PRIMARY KEY)'
 expect_failure install 'Installation requires an entirely empty database'
-expect_failure install-if-empty 'Missing application tables or migration history'
 [[ "$(query 'SELECT COUNT(*) FROM partial_install')" == 0 ]]
 query 'DROP TABLE partial_install'
 
-maintenance install-if-empty
-maintenance install-if-empty
+maintenance install
+[[ "$(query "SELECT COUNT(*) FROM runalyze_account WHERE username = 'operator' AND role = 2 AND activation_hash IS NULL")" == 1 ]]
+# The baseline tables match the collation of their migrations.
+[[ "$(query "SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ('runalyze_installation', 'runalyze_account_access_event') AND TABLE_COLLATION='utf8mb3_unicode_ci'")" == 2 ]]
+admin_hash="$(query "SELECT password FROM runalyze_account WHERE username = 'operator'")"
+[[ -n "$admin_hash" && "$admin_hash" != 'fixture-only-admin-password' ]]
 maintenance check
 expect_failure install 'Installation requires an entirely empty database'
+[[ "$(query "SELECT password FROM runalyze_account WHERE username = 'operator'")" == "$admin_hash" ]]
 
 query 'CREATE TABLE deployment_fixture (id INT PRIMARY KEY); INSERT INTO deployment_fixture VALUES (42)'
 maintenance migrate

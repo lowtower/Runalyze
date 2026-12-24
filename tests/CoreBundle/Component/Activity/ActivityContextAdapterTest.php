@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Activity;
 
+use DateTime;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityContextAdapter;
@@ -15,7 +17,14 @@ use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Import\WeatherForecast;
 use Runalyze\Bundle\CoreBundle\Services\RouteNameEvaluation\RouteNameEval;
 use Runalyze\Bundle\CoreBundle\Services\RouteNameEvaluation\RouteNameEvalResult;
+use Runalyze\Parameter\Application\Timezone;
+use Runalyze\Service\WeatherForecast\DatabaseCacheInterface;
 use Runalyze\Service\WeatherForecast\Location;
+use Runalyze\Service\WeatherForecast\Strategy\MeteostatNet;
+use Runalyze\Service\WeatherForecast\Strategy\OpenWeatherMap;
+use Runalyze\Util\LocalTime;
+use Symfony\Component\HttpClient\MockHttpClient;
+use Symfony\Component\HttpClient\Response\MockResponse;
 
 #[\PHPUnit\Framework\Attributes\Group('default')]
 final class ActivityContextAdapterTest extends TestCase
@@ -57,34 +66,79 @@ final class ActivityContextAdapterTest extends TestCase
         $adapter->guessWeatherConditions('Wolfsburg', $account);
     }
 
-    public function testGuessWeatherConditionsUsesActivityMidpoint(): void
+    /**
+     * @return iterable<string, array{int, string, ?int, string}>
+     */
+    public static function provideLocalStartTimes(): iterable
     {
-        $sport = $this->createStub(Sport::class);
-        $sport->method('getOutside')
-            ->willReturn(true);
+        yield 'summer in Berlin' => [Timezone::BERLIN, '2025-07-10 10:00:00', 120, '2025-07-10 08:15:00'];
+        yield 'winter in Berlin' => [Timezone::BERLIN, '2025-01-10 10:00:00', 60, '2025-01-10 09:15:00'];
+        yield 'summer in New York' => [Timezone::NEW_YORK, '2025-07-10 10:00:00', -240, '2025-07-10 14:15:00'];
+        yield 'abroad' => [Timezone::BERLIN, '2025-07-10 10:00:00', -240, '2025-07-10 14:15:00'];
+        yield 'unknown offset in summer' => [Timezone::BERLIN, '2025-07-10 10:00:00', null, '2025-07-10 08:15:00'];
+        yield 'unknown offset in winter' => [Timezone::NEW_YORK, '2025-01-10 10:00:00', null, '2025-01-10 15:15:00'];
+    }
 
-        $activity = $this->createStub(Training::class);
-        $activity->method('getSport')
-            ->willReturn($sport);
-        $activity->method('getTime')
-            ->willReturn(1700000000);
-        $activity->method('getElapsedTime')
-            ->willReturn(1800);
-        $activity->method('hasRoute')
-            ->willReturn(false);
+    #[DataProvider('provideLocalStartTimes')]
+    public function testWeatherIsLookedUpForTheActualMidpointOfTheActivity(
+        int $accountTimezone,
+        string $localStart,
+        ?int $timezoneOffset,
+        string $expectedMidpointInUtc
+    ): void {
+        $activity = new Training()
+            ->setSport(new Sport()->setOutside(true))
+            ->setTime(LocalTime::fromString($localStart)->getTimestamp())
+            ->setTimezoneOffset($timezoneOffset)
+            ->setElapsedTime(1800);
+        $account = new Account(1_700_000_000);
+        $account->setTimezone($accountTimezone);
 
         $weatherForecast = $this->createMock(WeatherForecast::class);
         $weatherForecast->expects($this->once())
             ->method('loadForecast')
-            ->willReturnCallback(function (Location $location): null {
-                $this->assertSame(1700000900, $location->getTimestamp());
+            ->willReturnCallback(function (Location $location) use ($expectedMidpointInUtc): null {
+                $this->assertSame($expectedMidpointInUtc, gmdate('Y-m-d H:i:s', (int) $location->getTimestamp()));
                 $this->assertSame('Wolfsburg', $location->getLocationName());
+
                 return null;
             });
 
-        $context = new ActivityContext($activity);
-        $this->createAdapter($context, $weatherForecast)
+        $this->createAdapter(new ActivityContext($activity), $weatherForecast)
+            ->guessWeatherConditions('Wolfsburg', $account);
+    }
+
+    public function testActivityFinishedHoursAgoDoesNotGetTheCurrentWeather(): void
+    {
+        $activity = new Training()
+            ->setSport(new Sport()->setOutside(true))
+            ->setTime(LocalTime::fromServerTime(time() - 9000)->getTimestamp())
+            ->setTimezoneOffset(intdiv(new DateTime()->getOffset(), 60))
+            ->setElapsedTime(0);
+        $currentWeather = new OpenWeatherMap('test-api-key', null, new MockHttpClient(new MockResponse('{"main":{"temp":283.15}}')));
+
+        $this->createAdapter(new ActivityContext($activity), new WeatherForecast([$currentWeather], $this->createStub(DatabaseCacheInterface::class)))
             ->guessWeatherConditions('Wolfsburg', new Account(1_700_000_000));
+
+        $this->assertNull($activity->getTemperature());
+    }
+
+    public function testActivityWithoutPositionIsImportedWithoutWeatherOfMeteostat(): void
+    {
+        $activity = new Training()
+            ->setSport(new Sport()->setOutside(true))
+            ->setTime(1_700_000_000);
+        $client = new MockHttpClient();
+        $weatherForecast = new WeatherForecast([new MeteostatNet('test-api-key', null, $client)], $this->createStub(DatabaseCacheInterface::class));
+
+        $this->createAdapter(new ActivityContext($activity), $weatherForecast)
+            ->guessWeatherConditions('Wolfsburg', new Account(1_700_000_000));
+
+        $this->assertNull($activity->getTemperature());
+        $this->assertSame([
+            MeteostatNet::class => 'no_data',
+        ], $weatherForecast->getLastAttemptReasons());
+        $this->assertSame(0, $client->getRequestsCount());
     }
 
     public function testGuessRouteDetailsReturnsFalseWhenActivityHasNoRoute(): void

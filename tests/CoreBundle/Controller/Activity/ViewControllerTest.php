@@ -16,6 +16,7 @@ use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
 use Runalyze\Profile\Athlete\Gender;
 use Runalyze\Profile\Sport\SportProfile;
+use Symfony\Component\DomCrawler\Crawler;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
 #[\PHPUnit\Framework\Attributes\Group('requiresClient')]
@@ -783,7 +784,12 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
             $this->assertCount(1, $crawler->filter('#elevation-algorithm-table tbody tr:nth-child(3) td:nth-child(6).highlight'));
             $this->assertStringContainsString('131', $crawler->filter('#elevation-algorithm-table td.highlight')->text());
             $this->assertStringContainsString('ft', $crawler->filter('#elevation-algorithm-table td.highlight')->text());
-            $this->assertCount(4, $crawler->filter('a[target="gps-results"]'));
+            $this->assertSame(
+                ['strategy=GeoTIFF', 'strategy=Geonames', 'strategy=none'],
+                $crawler->filter('a[target="gps-results"]')->each(
+                    static fn (Crawler $link): ?string => parse_url((string) $link->attr('href'), PHP_URL_QUERY) ?: null
+                )
+            );
 
             $db->executeStatement(
                 'UPDATE ' . $this->databasePrefix . 'route SET elevations_original = ?, elevations_corrected = ? WHERE id = ? AND accountid = ?',

@@ -70,7 +70,6 @@
             {% if corrected %}
                 <a class="ajax" target="gps-results" href="{{ correction_url }}?strategy=GeoTIFF"><strong>&raquo; {{ 'correct again using %s'|trans|format('srtm files'|trans) }}</strong></a><br>
                 <a class="ajax" target="gps-results" href="{{ correction_url }}?strategy=Geonames"><strong>&raquo; {{ 'correct again using %s'|trans|format('geonames.org') }}</strong></a><br>
-                <a class="ajax" target="gps-results" href="{{ correction_url }}?strategy=GoogleMaps"><strong>&raquo; {{ 'correct again using %s'|trans|format('maps.google.com') }}</strong></a><br>
                 <a class="ajax" target="gps-results" href="{{ correction_url }}?strategy=none"><strong>&raquo; {{ 'remove corrected elevation data'|trans }}</strong></a>
             {% else %}
                 <a class="ajax" target="gps-results" href="{{ correction_url }}"><strong>&raquo; {{ 'correct now'|trans }}</strong></a>

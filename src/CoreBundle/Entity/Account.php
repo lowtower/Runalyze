@@ -6,6 +6,7 @@ namespace Runalyze\Bundle\CoreBundle\Entity;
 
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Exception;
 use LogicException;
@@ -31,6 +32,11 @@ use Symfony\Component\Validator\Constraints as Assert;
 class Account implements UserInterface, LegacyPasswordAuthenticatedUserInterface, EquatableInterface, IdentifiableEntityInterface
 {
     use RequiredIdTrait;
+
+    /**
+     * @var int [s]
+     */
+    private const int DELETION_HASH_LIFETIME = 86400;
 
     #[Assert\Length(min: 8, minMessage: 'Your password must be at least {{ limit }} characters long')]
     private ?string $plainPassword = null;
@@ -151,6 +157,17 @@ class Account implements UserInterface, LegacyPasswordAuthenticatedUserInterface
     #[ORM\Column(name: 'allow_support', type: \Doctrine\DBAL\Types\Types::BOOLEAN)]
     #[Assert\Type('bool')]
     private bool $allowSupport = false;
+
+    #[ORM\Column(name: 'suspended', type: Types::BOOLEAN, options: [
+        'default' => false,
+    ])]
+    private bool $suspended = false;
+
+    #[ORM\Column(name: 'authentication_version', type: Types::INTEGER, options: [
+        'unsigned' => true,
+        'default' => 0,
+    ])]
+    private int $authenticationVersion = 0;
 
     /**
      * @var Collection<int, Sport>
@@ -503,12 +520,58 @@ class Account implements UserInterface, LegacyPasswordAuthenticatedUserInterface
         return $this->activationHash;
     }
 
+    public function isActivated(): bool
+    {
+        return $this->activationHash === null || $this->activationHash === '';
+    }
+
+    public function isSuspended(): bool
+    {
+        return $this->suspended;
+    }
+
+    public function setSuspended(bool $suspended): self
+    {
+        $this->suspended = $suspended;
+
+        return $this;
+    }
+
+    public function getAuthenticationVersion(): int
+    {
+        return $this->authenticationVersion;
+    }
+
+    public function setAuthenticationVersion(int $authenticationVersion): self
+    {
+        $this->authenticationVersion = $authenticationVersion;
+
+        return $this;
+    }
+
     /**
+     * The hash starts with its expiration time, so that no additional column is needed. Changing the time
+     * in a link has no effect, because the complete hash is compared with the stored one.
+     *
      * @throws Exception if no secure random source is available
      */
-    public function setNewDeletionHash(): self
+    public function setNewDeletionHash(int $requestedAt): self
     {
-        return $this->setDeletionHash(self::getRandomHash(16));
+        return $this->setDeletionHash(sprintf('%08x', $requestedAt + self::DELETION_HASH_LIFETIME) . self::getRandomHash(12));
+    }
+
+    /**
+     * Hashes without expiration time from previous versions are rejected as well.
+     */
+    public function hasValidDeletionHashAt(int $timestamp): bool
+    {
+        if ($this->deletionHash === null || $this->deletionHash === '') {
+            return false;
+        }
+
+        $expiresAt = (int) hexdec(substr($this->deletionHash, 0, 8));
+
+        return $timestamp < $expiresAt && $expiresAt <= $timestamp + self::DELETION_HASH_LIFETIME;
     }
 
     public function setDeletionHash(?string $deletionHash): self
@@ -610,7 +673,7 @@ class Account implements UserInterface, LegacyPasswordAuthenticatedUserInterface
     /**
      * Intentionally leaves out the plain password, so that it never ends up in the session.
      *
-     * @return array{id: ?int, username: string, mail: string, password: string, salt: string, activationHash: ?string, language: string, role: ?int, allowSupport: bool}
+     * @return array{id: ?int, username: string, mail: string, password: string, salt: string, activationHash: ?string, language: string, role: ?int, allowSupport: bool, suspended: bool, authenticationVersion: int}
      */
     public function __serialize(): array
     {
@@ -624,6 +687,8 @@ class Account implements UserInterface, LegacyPasswordAuthenticatedUserInterface
             'language' => $this->language,
             'role' => $this->role,
             'allowSupport' => $this->allowSupport,
+            'suspended' => $this->suspended,
+            'authenticationVersion' => $this->authenticationVersion,
         ];
     }
 
@@ -643,11 +708,13 @@ class Account implements UserInterface, LegacyPasswordAuthenticatedUserInterface
         $this->language = $data['language'] ?? 'en';
         $this->role = $data['role'] ?? UserRole::ROLE_USER;
         $this->allowSupport = $data['allowSupport'] ?? false;
+        $this->suspended = $data['suspended'] ?? false;
+        $this->authenticationVersion = $data['authenticationVersion'] ?? 0;
     }
 
     public function isEnabled(): bool
     {
-        return $this->activationHash === null || $this->activationHash === '';
+        return $this->isActivated() && ! $this->suspended;
     }
 
     private function initializeCollections(): void
@@ -666,6 +733,8 @@ class Account implements UserInterface, LegacyPasswordAuthenticatedUserInterface
         && $this->username === $user->getUsername()
         && $this->password === $user->getPassword()
         && $this->salt === $user->getSalt()
-        && $this->role === $user->getRole();
+        && $this->role === $user->getRole()
+        && $this->suspended === $user->isSuspended()
+        && $this->authenticationVersion === $user->getAuthenticationVersion();
     }
 }

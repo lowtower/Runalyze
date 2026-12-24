@@ -54,6 +54,10 @@ class MeteostatNet implements StrategyInterface, LastExceptionAwareInterface
     {
         $this->LastException = null;
 
+        if (! $location->hasPosition()) {
+            return null;
+        }
+
         $result = $this->tryToLoadForecast($location);
 
         if ($result === []) {
@@ -179,34 +183,35 @@ class MeteostatNet implements StrategyInterface, LastExceptionAwareInterface
         return [];
     }
 
+    /**
+     * The API expects and returns times in the timezone of the location.
+     */
     protected function getReferenceDateTime(Location $location): \DateTime
     {
         $dateTime = $location->getDateTime();
 
-        if ($dateTime instanceof \DateTime) {
+        if ($dateTime instanceof \DateTime && $location->getTimezone() === null) {
             return $dateTime;
         }
 
-        try {
-            $timezone = new \DateTimeZone($location->getTimezone() ?? date_default_timezone_get());
-        } catch (\Exception) {
-            $timezone = new \DateTimeZone(date_default_timezone_get());
-        }
+        return new \DateTime('@' . ($dateTime?->getTimestamp() ?? time()))->setTimezone($this->getTimezoneFor($location));
+    }
 
-        return new \DateTime('now', $timezone);
+    private function getTimezoneFor(Location $location): \DateTimeZone
+    {
+        try {
+            return new \DateTimeZone($location->getTimezone() ?? date_default_timezone_get());
+        } catch (\Exception) {
+            return new \DateTimeZone(date_default_timezone_get());
+        }
     }
 
     protected function getUrlFor(Location $location): string
     {
-        $parameter = [];
-
-        if ($location->hasPosition()) {
-            $parameter[] = 'lat=' . $location->getLatitude();
-            $parameter[] = 'lon=' . $location->getLongitude();
-        } else {
-            $this->logger->error('MeteostatNet cant build URL because we have no location.');
-            throw new \Exception('MeteostatNet cant build URL because we have no location.');
-        }
+        $parameter = [
+            'lat=' . $location->getLatitude(),
+            'lon=' . $location->getLongitude(),
+        ];
 
         $dateTime = $this->getReferenceDateTime($location);
 
@@ -228,7 +233,7 @@ class MeteostatNet implements StrategyInterface, LastExceptionAwareInterface
     protected function updateLocationFromResult(Location $location, array $result): void
     {
         if (isset($result['time'])) {
-            $date = \DateTime::createFromFormat('Y-m-d H:i:s', $result['time']);
+            $date = \DateTime::createFromFormat('Y-m-d H:i:s', $result['time'], $this->getTimezoneFor($location));
 
             $location->setDateTime($date ?: null);
         }

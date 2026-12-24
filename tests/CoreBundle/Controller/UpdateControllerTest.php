@@ -4,15 +4,14 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Controller;
 
+use PHPUnit\Framework\Attributes\WithEnvironmentVariable;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
-use Runalyze\Bundle\CoreBundle\Tests\Environment\QuietShellVerbosityTrait;
+use Runalyze\Model\Account\UserRole;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
 #[\PHPUnit\Framework\Attributes\Group('requiresClient')]
 final class UpdateControllerTest extends AbstractFixturesAwareWebTestCase
 {
-    use QuietShellVerbosityTrait;
-
     protected function setUp(): void
     {
         parent::setUp();
@@ -22,11 +21,35 @@ final class UpdateControllerTest extends AbstractFixturesAwareWebTestCase
         }
     }
 
-    public function testUpdateActionIsReachableWithoutBeingLoggedIn(): void
+    public function testGuestCannotAccessUpdates(): void
     {
+        $this->Client->request('GET', '/update');
+        $this->assertStatusCode(302, $this->Client);
+        $this->assertStringEndsWith('/login', (string) $this->Client->getResponse()->headers->get('Location'));
+
+        $this->Client->request('POST', '/update/start');
+        $this->assertStatusCode(302, $this->Client);
+        $this->assertStringEndsWith('/login', (string) $this->Client->getResponse()->headers->get('Location'));
+    }
+
+    public function testRegularUserCannotAccessUpdates(): void
+    {
+        $this->loginClient($this->Client, $this->getDefaultAccount(), 'default');
+
+        $this->Client->request('GET', '/update');
+        $this->assertStatusCode(403, $this->Client);
+
+        $this->Client->request('POST', '/update/start');
+        $this->assertStatusCode(403, $this->Client);
+    }
+
+    public function testAdministratorCanViewUpdateStatus(): void
+    {
+        $this->loginAsAdmin();
         $page = $this->Client->request('GET', '/update');
 
         $this->assertStatusCode(200, $this->Client);
+        $this->assertCount(1, $page->filter('a[href="/admin/system"]'));
         $this->assertCount(1, $page->filter('link[rel="stylesheet"][href^="/build/installer-"][href$=".css"]'));
         $this->assertCount(0, $page->filter('link[href*="runalyze-installer.css"]'));
         $this->assertCount(0, $page->filter('script'));
@@ -34,6 +57,7 @@ final class UpdateControllerTest extends AbstractFixturesAwareWebTestCase
 
     public function testUpdateActionUsesInstallerStylesheetBelowWebRoot(): void
     {
+        $this->loginAsAdmin();
         $page = $this->Client->request('GET', '/runalyze/update', server: [
             'SCRIPT_NAME' => '/runalyze/index.php',
             'SCRIPT_FILENAME' => '/var/www/public/index.php',
@@ -47,6 +71,7 @@ final class UpdateControllerTest extends AbstractFixturesAwareWebTestCase
 
     public function testUpdateActionRendersRealMigrationCommandOutput(): void
     {
+        $this->loginAsAdmin();
         $this->Client->request('GET', '/update');
 
         $this->assertStatusCode(200, $this->Client);
@@ -61,15 +86,35 @@ final class UpdateControllerTest extends AbstractFixturesAwareWebTestCase
         );
     }
 
+    #[WithEnvironmentVariable('SHELL_VERBOSITY', '-1')]
     public function testUpdateActionSucceedsEvenWhenShellVerbosityWasLeftQuietByAnEarlierCommand(): void
     {
-        $this->poisonShellVerbosityAsQuiet();
-
+        $this->loginAsAdmin();
         $this->Client->request('GET', '/update');
 
         $this->assertStatusCode(200, $this->Client);
-        $content = (string) $this->Client->getResponse()
-            ->getContent();
+        $content = (string) $this->Client->getResponse()->getContent();
         $this->assertStringContainsString('doctrine:migrations:status', $content);
+        $this->assertSame('-1', $_ENV['SHELL_VERBOSITY']);
+    }
+
+    public function testAdministratorNeedsAValidCsrfTokenToStartAnUpdate(): void
+    {
+        $this->loginAsAdmin();
+
+        $this->Client->request('GET', '/update/start');
+        $this->assertStatusCode(405, $this->Client);
+
+        $this->Client->request('POST', '/update/start', [
+            '_token' => 'invalid',
+        ]);
+        $this->assertStatusCode(403, $this->Client);
+    }
+
+    private function loginAsAdmin(): void
+    {
+        $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
+        $this->getEntityManager()->flush();
+        $this->loginClient($this->Client, $admin, 'default');
     }
 }

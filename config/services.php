@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\ClimbFinder;
 use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\ClimbScoreCalculator;
+use Runalyze\Bundle\CoreBundle\Component\Account\AccountAccessManager;
+use Runalyze\Bundle\CoreBundle\Component\Account\FirstAdministrator;
 use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ElevationInfoPresenter;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TerrainChartFactory;
@@ -19,10 +21,13 @@ use Runalyze\Bundle\CoreBundle\Component\Tool\Poster\FileHandler;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Poster\GenerateJsonData;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Poster\GeneratePoster;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Poster\PosterGenerationStateResolver;
+use Runalyze\Bundle\CoreBundle\Console\ConsoleCommandRunner;
 use Runalyze\Bundle\CoreBundle\EventListener\WorkerReadinessListener;
 use Runalyze\Bundle\CoreBundle\Plugin\Panel\PanelRegistry;
 use Runalyze\Bundle\CoreBundle\Plugin\Statistics\StatisticsFilterFactory;
 use Runalyze\Bundle\CoreBundle\Plugin\Statistics\StatisticsRegistry;
+use Runalyze\Bundle\CoreBundle\Security\AdministrationVoter;
+use Runalyze\Bundle\CoreBundle\Security\ImpersonationVoter;
 use Runalyze\Bundle\CoreBundle\Services\AccountChecker;
 use Runalyze\Bundle\CoreBundle\Services\AccountMailer;
 use Runalyze\Bundle\CoreBundle\Services\Activity\ActivityContextFactory;
@@ -34,6 +39,7 @@ use Runalyze\Bundle\CoreBundle\Services\Activity\DataSeriesRemover;
 use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
 use Runalyze\Bundle\CoreBundle\Services\AjaxLoginResponseFactory;
 use Runalyze\Bundle\CoreBundle\Services\AutomaticReloadFlagSetter;
+use Runalyze\Bundle\CoreBundle\Services\CompiledFilesClearer;
 use Runalyze\Bundle\CoreBundle\Services\Dashboard\DashboardStatisticsProvider;
 use Runalyze\Bundle\CoreBundle\Services\Dashboard\DataBrowserFactory;
 use Runalyze\Bundle\CoreBundle\Services\DisposableDomainProvider;
@@ -54,11 +60,13 @@ use Runalyze\Bundle\CoreBundle\Services\Recalculation\RecalculationManager;
 use Runalyze\Bundle\CoreBundle\Services\RouteNameEvaluation\RouteNameEval;
 use Runalyze\Bundle\CoreBundle\Services\RouteNameEvaluation\RouteNameEvalOsm;
 use Runalyze\Bundle\CoreBundle\Services\Selection\SportSelectionFactory;
+use Runalyze\Bundle\CoreBundle\Services\SensitiveUrlParameterProcessor;
 use Runalyze\Bundle\CoreBundle\Services\SessionRequestProcessor;
 use Runalyze\Bundle\CoreBundle\Services\Sha256SaltedEncoder;
 use Runalyze\Bundle\CoreBundle\Services\SharedAthleteStatisticsProvider;
 use Runalyze\Bundle\CoreBundle\Services\SumPlotFactory;
 use Runalyze\Bundle\CoreBundle\Services\SupportedLocales;
+use Runalyze\Bundle\CoreBundle\Services\SystemHealthProvider;
 use Runalyze\Bundle\CoreBundle\Services\UnitSystemFactory;
 use Runalyze\Bundle\CoreBundle\Services\UnsubscribeHashGenerator;
 use Runalyze\Bundle\CoreBundle\Services\UserLocaleSynchronizer;
@@ -72,9 +80,9 @@ use Runalyze\Parser\Activity\Converter\FitConverter;
 use Runalyze\Parser\Activity\Converter\TtbinConverter;
 use Runalyze\Service\ElevationCorrection\Strategy\Geonames;
 use Runalyze\Service\ElevationCorrection\Strategy\GeoTiff;
-use Runalyze\Service\ElevationCorrection\Strategy\GoogleMaps;
 use Runalyze\Service\WeatherForecast\Strategy\DatabaseCache;
 use Runalyze\Service\WeatherForecast\Strategy\MeteostatNet;
+use Runalyze\Service\WeatherForecast\Strategy\OpenMeteo;
 use Runalyze\Service\WeatherForecast\Strategy\OpenWeatherMap;
 use Runalyze\Sports\ClimbQuantification\FietsIndex;
 use Symfony\Component\Cache\Adapter\FilesystemAdapter;
@@ -139,6 +147,8 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $parameters->set('app.openweathermap_api_key', '%env(string:OPENWEATHERMAP_API_KEY)%');
 
     $parameters->set('app.meteostatnet_api_key', '%env(string:METEOSTAT_API_KEY)%');
+
+    $parameters->set('app.open_meteo_enabled', '%env(bool:OPEN_METEO_ENABLED)%');
 
     $parameters->set('app.nokia_here_appid', '%env(string:NOKIA_HERE_APPID)%');
 
@@ -233,7 +243,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $services->set(FietsIndex::class);
 
     $services->load('Runalyze\Bundle\CoreBundle\EventListener\\', __DIR__ . '/../src/CoreBundle/EventListener/*.php')
-        ->exclude(__DIR__ . '/../src/CoreBundle/EventListener/{SecurityExceptionListener.php,SwitchUserListener.php,WorkerReadinessListener.php}');
+        ->exclude(__DIR__ . '/../src/CoreBundle/EventListener/{SecurityExceptionListener.php,WorkerReadinessListener.php}');
 
     $services->set(UserLocaleSynchronizer::class);
 
@@ -245,10 +255,22 @@ return static function (ContainerConfigurator $containerConfigurator): void {
 
     $services->set(AccountChecker::class);
 
+    $services->set(AdministrationVoter::class);
+
+    $services->set(ImpersonationVoter::class);
+
+    $services->set(ConsoleCommandRunner::class);
+
+    $services->set(SystemHealthProvider::class);
+
     $services->set(AccountMailer::class);
 
     // Each registration holds the new account and its default sports and equipment.
     $services->set(Registration::class)->share(false);
+
+    $services->set(FirstAdministrator::class);
+
+    $services->set(AccountAccessManager::class);
 
     $services->set(QueryGroupFactory::class);
 
@@ -391,6 +413,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
             'priority' => 100,
         ])
         ->arg('$ApiKey', '%app.openweathermap_api_key%')
+        ->arg('$HttpClient', service('external_provider.client'))
         ->arg('$Proxy', '%app.weather_proxy%')
         ->arg('$maxAgeInSeconds', '%app.weather_max_age_for_current_conditions%');
 
@@ -399,7 +422,16 @@ return static function (ContainerConfigurator $containerConfigurator): void {
             'priority' => 0,
         ])
         ->arg('$ApiKey', '%app.meteostatnet_api_key%')
+        ->arg('$HttpClient', service('external_provider.client'))
         ->arg('$Proxy', '%app.weather_proxy%');
+
+    $services->set(OpenMeteo::class)
+        ->tag('runalyze.weather_strategy', [
+            'priority' => -100,
+        ])
+        ->arg('$enabled', '%app.open_meteo_enabled%')
+        ->arg('$proxy', '%app.weather_proxy%')
+        ->arg('$httpClient', service('external_provider.client'));
 
     $services->set(DatabaseCache::class)
         ->tag('runalyze.weather_strategy', [
@@ -416,12 +448,8 @@ return static function (ContainerConfigurator $containerConfigurator): void {
         ->tag('runalyze.elevation_strategy', [
             'priority' => 100,
         ])
-        ->arg('$GeonamesUsername', '%app.geonames_username%');
-
-    $services->set(GoogleMaps::class)
-        ->tag('runalyze.elevation_strategy', [
-            'priority' => 0,
-        ]);
+        ->arg('$GeonamesUsername', '%app.geonames_username%')
+        ->arg('$client', service('external_provider.client'));
 
     $services->alias(RouteNameEval::class, RouteNameEvalOsm::class);
 
@@ -433,6 +461,8 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $services->set(TimezoneLookup::class)
         ->arg('$SilentExceptions', true);
 
+    $services->set(CompiledFilesClearer::class);
+    $services->set(SensitiveUrlParameterProcessor::class);
     $services->set(SessionRequestProcessor::class);
 
     $services->set(DisposableDomainProvider::class);

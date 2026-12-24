@@ -29,6 +29,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
         ->public();
 
     $services->alias('test.registration', Registration::class);
+    $services->alias('test.messenger_backup_serializer', '.messenger.transport.backup.signing_serializer');
 
     $services->set(EnableForeignKeys::class)
         ->tag('doctrine.middleware', [
@@ -93,6 +94,8 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $parameters->set('app.openweathermap_api_key', '');
 
     $parameters->set('app.meteostatnet_api_key', '');
+
+    $parameters->set('app.open_meteo_enabled', false);
 
     $parameters->set('app.darksky_api_key', '');
 
