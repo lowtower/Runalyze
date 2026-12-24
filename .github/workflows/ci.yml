@@ -53,6 +53,7 @@ jobs:
           --health-interval=5s
           --health-timeout=3s
           --health-retries=30
+      # Only for the coverage of a base revision from before #749. Remove it after the merge, see #767.
       redis:
         image: ${{ matrix.check == 'phpunit' && 'redis:6.2-alpine@sha256:3f9c6e23ed6bea3b41d0ef709fc164c1a0b7c00d5a21a60e0e9c33ada5496881' || '' }}
         ports:
@@ -966,6 +967,35 @@ jobs:
           path: ${{ runner.temp }}/dependency-audit/
           if-no-files-found: error
           retention-days: 7
+
+  lamp-installation:
+    name: LAMP installation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install RUNALYZE on Apache, PHP and MariaDB
+        run: bash tests/shell/lamp-installation-test.sh
+
+  development-setup:
+    name: Development setup
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Build the development image
+        run: docker compose build app
+
+      - name: Start the development setup
+        run: bash tests/shell/development-startup-test.sh
 
   build-production-images:
     name: Build production images
