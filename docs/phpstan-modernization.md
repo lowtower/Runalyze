@@ -8,7 +8,7 @@ The consolidated setup uses three configurations. All share `phpstan-common.neon
 
 | Configuration | Level | Paths | Container | Baseline |
 | --- | --- | --- | --- | --- |
-| `phpstan.dist.neon` | 8 | `bin/`, `bin/console`, `config/`, `docker/worker-healthcheck.php`, `lib/`, `migrations/`, `plugins/`, `public/`, `src/` | dev | No |
+| `phpstan.dist.neon` | 8 | `bin/`, `bin/console`, `config/`, `lib/`, `migrations/`, `plugins/`, `public/`, `src/` | dev | No |
 | `phpstan-inc.neon` | 8 | `inc/` | dev | Existing legacy baseline |
 | `phpstan-tests.neon` | 7 | `tests/`, `.github/scripts/` | test | No |
 

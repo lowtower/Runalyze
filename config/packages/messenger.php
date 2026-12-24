@@ -21,7 +21,6 @@ return static function (ContainerConfigurator $containerConfigurator): void {
             'transports' => [
                 'backup' => $signedTransport('%env(MESSENGER_BACKUP_TRANSPORT_DSN)%'),
                 'poster' => $signedTransport('%env(MESSENGER_POSTER_TRANSPORT_DSN)%'),
-                'garmin' => $signedTransport('%env(MESSENGER_GARMIN_TRANSPORT_DSN)%'),
                 'failed' => $signedTransport('doctrine://default?queue_name=failed&auto_setup=0'),
             ],
             'routing' => [
@@ -38,7 +37,6 @@ return static function (ContainerConfigurator $containerConfigurator): void {
                 'transports' => [
                     'backup' => 'in-memory://?serialize=true',
                     'poster' => 'in-memory://?serialize=true',
-                    'garmin' => 'in-memory://?serialize=true',
                     'failed' => 'in-memory://?serialize=true',
                 ],
             ],

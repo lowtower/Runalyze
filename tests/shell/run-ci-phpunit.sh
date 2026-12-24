@@ -9,7 +9,7 @@ fi
 image="$1"
 checkout="$(cd "$2" && pwd)"
 
-# GitHub Actions service containers expose MariaDB and Redis on the runner.
+# GitHub Actions service containers expose MariaDB on the runner.
 # Keep the schema setup and PHPUnit in one container so they share /dev/shm.
 docker run --rm --network host --shm-size=512m \
     --user "$(id -u):$(id -g)" \
@@ -17,7 +17,7 @@ docker run --rm --network host --shm-size=512m \
     --env TZ --env TEST_TIMEZONE --env DATABASE_PREFIX \
     --env DB_TEST_HOST --env DB_TEST_PORT --env DB_TEST_USER --env DB_TEST_PASSWORD \
     --env DB_UNITTEST_NAME --env DB_TEST_EMPTY_NAME \
-    --env TEST_SQLITE_PATH --env REDIS_URL --env MAILER_DSN \
+    --env TEST_SQLITE_PATH --env MAILER_DSN \
     --mount "type=bind,source=$checkout,target=/var/www/html" \
     --workdir /var/www/html --entrypoint bash "$image" -euo pipefail -c '
         # The development image sets APP_ENV=dev; use the checked-out Dotenv
