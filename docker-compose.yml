@@ -1,9 +1,9 @@
-# Development only. Production installations are described in docs/lamp-installation.md and docker/README.md.
+# Development only. Production installations are described in docs/lamp-installation.md.
 # Only infrastructure settings are real environment variables here.
 # Symfony reads its Dotenv files from the mounted source directory.
 x-app: &app
   # One image for the web server and the worker, built by "docker compose build app".
-  image: localhost/runalyze-full:${APP_ENV:-dev}
+  image: localhost/runalyze-full:dev
   pull_policy: never
   volumes:
     - .:/var/www/html
@@ -13,7 +13,7 @@ x-app: &app
 
 x-environment: &environment
   TZ: ${TZ:-Europe/Berlin}
-  APP_ENV: ${APP_ENV:-dev}
+  APP_ENV: dev
   DATABASE_HOST: db
   DATABASE_PORT: 3306
   DATABASE_NAME: ${DATABASE_NAME:-runalyze}
@@ -44,8 +44,6 @@ services:
     build:
       context: .
       target: full
-      args:
-        APP_ENV: ${APP_ENV:-dev}
     container_name: runalyze-app
     environment:
       <<: *environment
@@ -159,7 +157,7 @@ services:
 volumes:
   composer-cache:
   vendor:
-    name: runalyze-vendor-${APP_ENV:-dev}
+    name: runalyze-vendor-dev
   # MariaDB cannot read the files of a newer version, so the name contains the version.
   database-11.8:
   node-modules:

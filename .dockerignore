@@ -49,6 +49,5 @@ ecs.php
 # local/CI orchestration
 docker-compose.yml
 docker-compose.override.y*ml
-docker-compose.prod.yaml
 .scrutinizer.yml
 .travis.yml
