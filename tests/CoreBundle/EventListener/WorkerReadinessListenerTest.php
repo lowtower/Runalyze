@@ -43,7 +43,7 @@ final class WorkerReadinessListenerTest extends TestCase
     public function testRejectsAMarkerPathThatCannotBeWritten(): void
     {
         $this->expectException(RuntimeException::class);
-        $this->expectExceptionMessage('Cannot write Messenger worker readiness marker.');
+        $this->expectExceptionMessageIsOrContains('Cannot write Messenger worker readiness marker.');
 
         @new WorkerReadinessListener(sys_get_temp_dir() . '/missing-' . bin2hex(random_bytes(8)) . '/marker')->markReady();
     }
