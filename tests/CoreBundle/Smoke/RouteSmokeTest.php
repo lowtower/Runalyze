@@ -113,7 +113,7 @@ final class RouteSmokeTest extends WebTestCase
         yield ['activity-new_post', '/activity/new', 'POST', 302, false];
         yield ['activity-edit', '/activity/{id}/edit', 'GET', 302, true];
         yield ['multi-editor', '/activity/multi-editor', 'GET', 302, true];
-        yield ['activity-elevation-correction', '/activity/{id}/elevation-correction', 'GET', 302, true];
+        yield ['activity-elevation-correction', '/activity/{id}/elevation-correction', 'POST', 302, true];
         yield ['runalyze_core_activity_export_exporterexport', '/activity/{id}/export/social/{typeid}', 'GET', 302, true];
         yield ['runalyze_core_activity_export_fileexport', '/activity/{id}/export/file/{typeid}', 'GET', 302, true];
         yield ['ActivityShow', '/activity/{id}', 'GET', 302, true];
@@ -121,6 +121,7 @@ final class RouteSmokeTest extends WebTestCase
         yield ['runalyze_core_activity_view_splitsinfo', '/activity/{id}/splits-info', 'GET', 302, true];
         yield ['runalyze_core_activity_view_splitsinfo_post', '/activity/{id}/splits-info', 'POST', 302, true];
         yield ['runalyze_core_activity_view_elevationinfo', '/activity/{id}/elevation-info', 'GET', 302, true];
+        yield ['activity-use-calculated-elevation', '/activity/{id}/use-calculated-elevation', 'POST', 302, true];
         yield ['activity-tool-time-series-info', '/activity/{id}/time-series-info', 'GET', 302, true];
         yield ['activity-tool-sub-segments-info', '/activity/{id}/sub-segments-info', 'GET', 302, true];
         yield ['activity-tool-climb-score', '/activity/{id}/climb-score', 'GET', 404, true];
