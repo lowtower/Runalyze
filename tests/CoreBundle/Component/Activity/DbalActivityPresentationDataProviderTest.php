@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Activity;
 
+use DateTimeZone;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\DriverManager;
 use InvalidArgumentException;
@@ -124,7 +125,7 @@ final class DbalActivityPresentationDataProviderTest extends TestCase
         ]);
         $provider = new DbalActivityPresentationDataProvider($this->connection, 10, 'custom_', $translator, $configuration);
         $settings = new AccountActivityViewSettings($configuration);
-        $context = new ActivityPresentationContext(42, 10, $translator, $provider, $settings, isShared: true);
+        $context = new ActivityPresentationContext(42, 10, $translator, $provider, $settings, new DateTimeZone('UTC'), isShared: true);
 
         $this->assertSame($configuration, $context->configuration());
         $this->assertSame($settings, $context->viewSettings());
@@ -166,8 +167,8 @@ final class DbalActivityPresentationDataProviderTest extends TestCase
         $ownerProvider = $this->provider(10);
         $viewerProvider = $this->provider(20);
         $translator = new FakeTranslator();
-        $ownerContext = new ActivityPresentationContext(42, 10, $translator, $ownerProvider, new AccountActivityViewSettings(new RunalyzeConfigurationList($translator)));
-        $viewerContext = new ActivityPresentationContext(43, 20, $translator, $viewerProvider, new AccountActivityViewSettings(new RunalyzeConfigurationList($translator)), isShared: true);
+        $ownerContext = new ActivityPresentationContext(42, 10, $translator, $ownerProvider, new AccountActivityViewSettings(new RunalyzeConfigurationList($translator)), new DateTimeZone('UTC'));
+        $viewerContext = new ActivityPresentationContext(43, 20, $translator, $viewerProvider, new AccountActivityViewSettings(new RunalyzeConfigurationList($translator)), new DateTimeZone('UTC'), isShared: true);
 
         $this->assertSame([21, 25], array_map(static fn (EquipmentEntity $equipment): ?int => $equipment->id(), $ownerContext->equipment()));
         $this->assertSame('Road <2026>', $ownerContext->equipment()[0]->name());
@@ -234,7 +235,7 @@ final class DbalActivityPresentationDataProviderTest extends TestCase
         $translator = new FakeTranslator();
 
         $this->expectException(InvalidArgumentException::class);
-        new ActivityPresentationContext(42, 10, $translator, $this->provider(20), new AccountActivityViewSettings(new RunalyzeConfigurationList($translator)));
+        new ActivityPresentationContext(42, 10, $translator, $this->provider(20), new AccountActivityViewSettings(new RunalyzeConfigurationList($translator)), new DateTimeZone('UTC'));
     }
 
     public function testFactoryRejectsAnAccountWithoutAnId(): void

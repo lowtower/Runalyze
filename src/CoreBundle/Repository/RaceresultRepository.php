@@ -211,8 +211,8 @@ class RaceresultRepository extends ServiceEntityRepository
             ->andWhere('t.time BETWEEN :startTime and :endTime')
             ->setParameter('account', $account->getId())
             ->setParameter('sport', $sport->getId())
-            ->setParameter('startTime', mktime(0, 0, 0, 1, 1, $year))
-            ->setParameter('endTime', mktime(23, 59, 59, 12, 31, $year))
+            ->setParameter('startTime', gmmktime(0, 0, 0, 1, 1, $year))
+            ->setParameter('endTime', gmmktime(23, 59, 59, 12, 31, $year))
             ->getQuery()
             ->getArrayResult());
     }

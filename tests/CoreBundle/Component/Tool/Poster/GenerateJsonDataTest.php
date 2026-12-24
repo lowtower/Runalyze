@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Tool\Poster;
 
 use LogicException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Poster\GenerateJsonData;
@@ -18,18 +19,24 @@ use Symfony\Component\Filesystem\Filesystem;
 #[Group('default')]
 final class GenerateJsonDataTest extends TestCase
 {
-    private const int ACTIVITY_TIME = 1_704_110_400;
+    private const int ACTIVITY_TIME = 1_704_065_400;
+
+    private const string ACTIVITY_FILE = '2023-12-31-233000.json';
+
+    private string $originalTimezone;
 
     private string $projectDir;
 
     protected function setUp(): void
     {
+        $this->originalTimezone = date_default_timezone_get();
         $this->projectDir = sys_get_temp_dir() . '/poster-json-test-' . bin2hex(random_bytes(8));
         new Filesystem()->mkdir($this->projectDir);
     }
 
     protected function tearDown(): void
     {
+        date_default_timezone_set($this->originalTimezone);
         new Filesystem()->remove($this->projectDir);
     }
 
@@ -57,22 +64,47 @@ final class GenerateJsonDataTest extends TestCase
         return new GenerateJsonData($trainingRepository, $raceRepository, $this->projectDir);
     }
 
-    public function testActivityWithoutGpsTrackIsExportedWithAnEmptySegment(): void
+    #[DataProvider('serverTimezones')]
+    public function testActivityWithoutGpsTrackIsExportedWithItsLocalTimeAndAnEmptySegment(string $serverTimezone): void
     {
+        date_default_timezone_set($serverTimezone);
         $generator = $this->createGenerator(10.0, geohashes: null);
 
         $generator->createJsonFilesFor($this->createStub(Account::class), $this->createStub(Sport::class), 2024);
 
-        $json = file_get_contents($generator->getPathToJsonFiles() . '/' . date('Y-m-d-His', self::ACTIVITY_TIME) . '.json');
+        $json = file_get_contents($generator->getPathToJsonFiles() . '/' . self::ACTIVITY_FILE);
         $this->assertIsString($json);
         $this->assertSame([
-            'start' => date('Y-m-d H:i:s', self::ACTIVITY_TIME),
-            'end' => date('Y-m-d H:i:s', self::ACTIVITY_TIME + 60),
+            'start' => '2023-12-31 23:30:00',
+            'end' => '2023-12-31 23:31:00',
             'length' => 10000,
             'segments' => [[]],
         ], json_decode($json, true, flags: JSON_THROW_ON_ERROR));
 
         $generator->deleteGeneratedFiles();
+    }
+
+    #[DataProvider('serverTimezones')]
+    public function testRacesAreHighlightedByTheFileOfTheirLocalTime(string $serverTimezone): void
+    {
+        date_default_timezone_set($serverTimezone);
+        $generator = $this->createGenerator(10.0, withRace: true);
+
+        $generator->createJsonFilesFor($this->createStub(Account::class), $this->createStub(Sport::class), 2023);
+
+        $this->assertFileExists($generator->getPathToJsonFiles() . '/' . self::ACTIVITY_FILE);
+        $this->assertStringEqualsFile($generator->getPathToJsonFiles() . '/special.params', ' --special ' . self::ACTIVITY_FILE);
+
+        $generator->deleteGeneratedFiles();
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function serverTimezones(): iterable
+    {
+        yield 'Berlin' => ['Europe/Berlin'];
+        yield 'New York' => ['America/New_York'];
     }
 
     public function testIndependentJobsForTheSameAccountDoNotShareTheirWorkspaces(): void
@@ -90,7 +122,7 @@ final class GenerateJsonDataTest extends TestCase
         $first = $firstGenerator->getPathToJsonFiles();
         $second = $secondGenerator->getPathToJsonFiles();
         $this->assertNotSame($first, $second);
-        $filename = date('Y-m-d-His', self::ACTIVITY_TIME) . '.json';
+        $filename = self::ACTIVITY_FILE;
         $firstJson = file_get_contents($first . '/' . $filename);
         $secondJson = file_get_contents($second . '/' . $filename);
         $this->assertIsString($firstJson);

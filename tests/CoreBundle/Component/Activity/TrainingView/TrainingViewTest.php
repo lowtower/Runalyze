@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Activity\TrainingView;
 
+use DateTimeZone;
 use Doctrine\DBAL\Connection;
 use Icon;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -266,7 +267,7 @@ final class TrainingViewTest extends KernelTestCase
         $configuration = new RunalyzeConfigurationList($translator, [
             'general.WEEK_START' => '0',
         ]);
-        $context = new class(self::TRAINING_ID, self::ACCOUNT_ID, $translator, new DbalActivityPresentationDataProvider($this->connection, self::ACCOUNT_ID, $this->tablePrefix, $translator, $configuration), new AccountActivityViewSettings($configuration)) extends ActivityPresentationContext {
+        $context = new class(self::TRAINING_ID, self::ACCOUNT_ID, $translator, new DbalActivityPresentationDataProvider($this->connection, self::ACCOUNT_ID, $this->tablePrefix, $translator, $configuration), new AccountActivityViewSettings($configuration), new DateTimeZone('UTC')) extends ActivityPresentationContext {
             #[\Override]
             public function configuration(): ?RunalyzeConfigurationList
             {
@@ -294,7 +295,7 @@ final class TrainingViewTest extends KernelTestCase
             'general.TEMPERATURE_UNIT' => TemperatureUnit::FAHRENHEIT,
             'general.DISTANCE_UNIT_SYSTEM' => DistanceUnitSystem::IMPERIAL,
         ]);
-        $context = new class(self::TRAINING_ID, self::ACCOUNT_ID, $translator, new DbalActivityPresentationDataProvider($this->connection, self::ACCOUNT_ID, $this->tablePrefix, $translator, $configuration), new AccountActivityViewSettings($configuration)) extends ActivityPresentationContext {
+        $context = new class(self::TRAINING_ID, self::ACCOUNT_ID, $translator, new DbalActivityPresentationDataProvider($this->connection, self::ACCOUNT_ID, $this->tablePrefix, $translator, $configuration), new AccountActivityViewSettings($configuration), new DateTimeZone('UTC')) extends ActivityPresentationContext {
             #[\Override]
             public function configuration(): ?RunalyzeConfigurationList
             {
@@ -919,6 +920,7 @@ final class TrainingViewTest extends KernelTestCase
             $translator,
             new DbalActivityPresentationDataProvider($this->connection, self::ACCOUNT_ID, $this->tablePrefix, $translator, $configuration),
             new AccountActivityViewSettings($configuration),
+            new DateTimeZone('UTC'),
             $isShared
         );
     }
