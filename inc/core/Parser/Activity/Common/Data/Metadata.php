@@ -120,7 +120,7 @@ class Metadata
 
             $this->setTimestamp(
                 $localTimestamp,
-                (int) round(new \DateTime()->setTimestamp($localTimestamp)->getOffset() / 60)
+                (int) round(new \DateTime()->setTimestamp($timestamp)->getOffset() / 60)
             );
         } else {
             $this->setTimestampAndTimezoneOffsetFrom($string);
