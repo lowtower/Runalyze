@@ -20,15 +20,6 @@ return static function (ContainerConfigurator $containerConfigurator): void {
                 'level' => 'error',
                 'max_files' => 7,
             ],
-            'main' => [
-                'type' => 'fingers_crossed',
-                'action_level' => 'warning',
-                'handler' => 'file',
-            ],
-            'file' => [
-                'type' => 'stream',
-                'level' => 'debug',
-            ],
             'syslog' => [
                 'type' => 'syslog',
                 'level' => 'error',
@@ -71,6 +62,23 @@ return static function (ContainerConfigurator $containerConfigurator): void {
             ],
         ],
     ]);
+
+    if ($containerConfigurator->env() === 'test_empty') {
+        $containerConfigurator->extension('monolog', [
+            'handlers' => [
+                'main' => [
+                    'type' => 'fingers_crossed',
+                    'action_level' => 'warning',
+                    'handler' => 'file',
+                ],
+                'file' => [
+                    'type' => 'stream',
+                    'level' => 'debug',
+                ],
+            ],
+        ]);
+    }
+
     if ($containerConfigurator->env() === 'prod') {
         $containerConfigurator->extension('monolog', [
             'handlers' => [
