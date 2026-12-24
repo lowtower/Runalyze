@@ -464,6 +464,16 @@ try {
     equal(requests[1].url, '/save');
     equal(JSON.stringify(requests[1].data), JSON.stringify([{name: 'name', value: 'run'}, {name: 'submit', value: 'submit'}]));
 
+    $('<button type="button" id="post-button" data-runalyze-post-url="/post?strategy=none" data-target="ajax" data-csrf-token="secret">Post</button>').appendTo('#container');
+    initialize();
+    initialize();
+    $('#post-button')[0].click();
+    equal(requests.length, 3);
+    equal(requests[2].target, 'ajax');
+    equal(requests[2].url, '/post?strategy=none');
+    equal(JSON.stringify(requests[2].data), JSON.stringify({_token: 'secret'}));
+    $('#post-button').remove();
+
     let paceRestarts = 0;
     window.Pace = {restart: () => { paceRestarts++; }};
     const beforeNavigation = requests.length;

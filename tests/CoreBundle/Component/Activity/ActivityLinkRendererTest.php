@@ -53,7 +53,7 @@ final class ActivityLinkRendererTest extends TestCase
 
         $this->assertSame('activity/42/edit', $linker->editUrl());
         $this->assertSame('activity/42/elevation-correction', $linker->urlToElevationCorrection());
-        $this->assertSame('activity/42/elevation-info?foo=bar', $linker->urlToElevationInfo('foo=bar'));
+        $this->assertSame('activity/42/elevation-info', $linker->urlToElevationInfo());
         $this->assertSame('activity/42/climb-score', $linker->urlToClimbScore());
         $this->assertSame('activity/42/vo2max-info?foo=bar', $linker->urlToVO2maxinfo('foo=bar'));
         $this->assertSame('activity/42/splits-info?foo=bar', $linker->urlToRoundsInfo('foo=bar'));

@@ -85,9 +85,14 @@ class ActivityLinker
         return 'activity/' . $this->Activity->id() . '/elevation-correction';
     }
 
-    public function urlToElevationInfo(string $data = ''): string
+    public function urlToElevationInfo(): string
     {
-        return 'activity/' . $this->Activity->id() . '/elevation-info' . ($data !== '' ? '?' . $data : '');
+        return 'activity/' . $this->Activity->id() . '/elevation-info';
+    }
+
+    public function urlToUseCalculatedElevation(): string
+    {
+        return 'activity/' . $this->Activity->id() . '/use-calculated-elevation';
     }
 
     public function urlToClimbScore(): string

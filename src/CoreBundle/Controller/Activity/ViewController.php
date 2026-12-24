@@ -228,21 +228,6 @@ class ViewController extends AbstractController
     #[IsGranted('ROLE_USER')]
     public function elevationInfoAction(int $id, Request $request, TerrainChartFactory $terrainCharts, ElevationInfoPresenter $presenter, #[CurrentUser] Account $account): Response
     {
-        if ($request->query->get('use-calculated-value') == 'true') {
-            $activity = $this->getTraining($id);
-
-            if (! $activity instanceof Training) {
-                throw $this->createNotFoundException('Activity not found.');
-            }
-
-            $this->checkThatEntityBelongsToActivity($activity, $account);
-
-            $activity->getAdapter()
-                ->useElevationFromRoute();
-            $this->trainingRepository
-                ->save($activity);
-        }
-
         $context = $this->getPresentationContext($id, $account);
 
         if (! $context->hasRoute() || ! $context->route()->hasElevations()) {
@@ -262,6 +247,38 @@ class ViewController extends AbstractController
             ]),
             $request
         );
+    }
+
+    /**
+     * @throws AccessDeniedException if the CSRF token is invalid
+     * @throws NotFoundHttpException if the activity does not exist or does not belong to the account
+     */
+    #[Route(path: '/activity/{id}/use-calculated-elevation', name: 'activity-use-calculated-elevation', requirements: [
+        'id' => '\d+',
+    ], methods: ['POST'])]
+    #[IsGranted('ROLE_USER')]
+    public function useCalculatedElevationAction(Request $request, int $id, #[CurrentUser] Account $account): Response
+    {
+        if (! $this->isCsrfTokenValid('activity-elevation', $request->request->getString('_token'))) {
+            throw $this->createAccessDeniedException('Invalid CSRF token.');
+        }
+
+        $activity = $this->getTraining($id);
+        if (! $activity instanceof Training) {
+            throw $this->createNotFoundException('Activity not found.');
+        }
+
+        $this->checkThatEntityBelongsToActivity($activity, $account);
+        $activity->getAdapter()
+            ->useElevationFromRoute();
+        $this->trainingRepository
+            ->save($activity);
+        $this->legacyCache
+            ->clearActivityCache($activity);
+
+        return $this->redirectToRoute('runalyze_core_activity_view_elevationinfo', [
+            'id' => $id,
+        ], Response::HTTP_SEE_OTHER);
     }
 
     #[Route(path: '/activity/{id}/time-series-info', name: 'activity-tool-time-series-info', requirements: [

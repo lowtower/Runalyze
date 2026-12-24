@@ -371,12 +371,65 @@ final class EditControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStatusCode(404, $this->Client);
     }
 
+    private function elevationCorrectionToken(): string
+    {
+        $account = $this->findExisting(Account::class, $this->idOf($this->Account));
+        $activity = $this->createTrainingForAccount($account, time(), withRoute: true);
+        $activity->getRoute()?->setGeohashes(['u1xjhxf507s1', 'u1xjhxf6b7s9']);
+        $this->getTrainingRepository()
+            ->save($activity);
+
+        $crawler = $this->Client->request('GET', '/activity/' . $activity->getId() . '/edit');
+        $this->assertStatusCode(200, $this->Client);
+        $button = $crawler->filter('button[data-runalyze-post-url$="/activity/' . $activity->getId() . '/elevation-correction"]');
+        $this->assertSame('gps-results', $button->attr('data-target'));
+
+        return (string) $button->attr('data-csrf-token');
+    }
+
+    public function testElevationCorrectionActionRejectsGetRequestsAndInvalidTokens(): void
+    {
+        $activity = $this->createTrainingForAccount($this->Account, time(), withRoute: true);
+        $activity->getRoute()?->setElevationsCorrected([100, 120]);
+        $this->getTrainingRepository()
+            ->save($activity);
+        $url = '/activity/' . $activity->getId() . '/elevation-correction?strategy=none';
+        $this->loginClient($this->Client, $this->Account, 'default');
+
+        $this->Client->request('GET', $url);
+        $this->assertStatusCode(405, $this->Client);
+        $this->Client->request('POST', $url);
+        $this->assertStatusCode(403, $this->Client);
+        $this->Client->request('POST', $url, [
+            '_token' => 'invalid',
+        ]);
+        $this->assertStatusCode(403, $this->Client);
+
+        $this->getEntityManager()
+            ->clear();
+        $this->assertTrue($this->getTrainingRepository()->find($activity->getId())?->getRoute()?->hasCorrectedElevations());
+    }
+
+    public function testElevationCorrectionActionReturns404ForAnActivityBelongingToAnotherAccount(): void
+    {
+        $activity = $this->createTrainingForAccount($this->registerUniqueAccount(), time(), withRoute: true);
+        $this->loginClient($this->Client, $this->Account, 'default');
+
+        $this->Client->request('POST', '/activity/' . $activity->getId() . '/elevation-correction?strategy=none', [
+            '_token' => $this->elevationCorrectionToken(),
+        ]);
+
+        $this->assertStatusCode(404, $this->Client);
+    }
+
     public function testElevationCorrectionActionShowsAnErrorWhenTheActivityHasNoRoute(): void
     {
         $activity = $this->createTrainingForAccount($this->Account, time(), withRoute: false);
         $this->loginClient($this->Client, $this->Account, 'default');
 
-        $this->Client->request('GET', '/activity/' . $activity->getId() . '/elevation-correction');
+        $this->Client->request('POST', '/activity/' . $activity->getId() . '/elevation-correction', [
+            '_token' => $this->elevationCorrectionToken(),
+        ]);
 
         $this->assertStatusCode(200, $this->Client);
         $content = (string) $this->Client->getResponse()->getContent();
@@ -387,9 +440,14 @@ final class EditControllerTest extends AbstractFixturesAwareWebTestCase
     public function testElevationCorrectionActionWithStrategyNoneRemovesCorrectedElevationWithoutContactingAnExternalProvider(): void
     {
         $activity = $this->createTrainingForAccount($this->Account, time(), withRoute: true);
+        $activity->getRoute()?->setElevationsCorrected([100, 120]);
+        $this->getTrainingRepository()
+            ->save($activity);
         $this->loginClient($this->Client, $this->Account, 'default');
 
-        $this->Client->request('GET', '/activity/' . $activity->getId() . '/elevation-correction?strategy=none');
+        $this->Client->request('POST', '/activity/' . $activity->getId() . '/elevation-correction?strategy=none', [
+            '_token' => $this->elevationCorrectionToken(),
+        ]);
 
         $this->assertStatusCode(200, $this->Client);
         $content = (string) $this->Client->getResponse()->getContent();

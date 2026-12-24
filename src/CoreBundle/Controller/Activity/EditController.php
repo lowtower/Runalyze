@@ -210,13 +210,18 @@ class EditController extends AbstractController
     }
 
     /**
+     * @throws AccessDeniedException if the CSRF token is invalid
      * @throws NotFoundHttpException if the activity does not exist or does not belong to the account
      */
     #[Route(path: '/activity/{id}/elevation-correction', name: 'activity-elevation-correction', requirements: [
         'id' => '\d+',
-    ], methods: ['GET', 'POST'])]
+    ], methods: ['POST'])]
     public function elevationCorrectionAction(Request $request, int $id, #[CurrentUser] Account $account): Response
     {
+        if (! $this->isCsrfTokenValid('activity-elevation', $request->request->getString('_token'))) {
+            throw $this->createAccessDeniedException('Invalid CSRF token.');
+        }
+
         $activity = $this->getTraining($id);
         if (! $activity instanceof Training) {
             throw $this->createNotFoundException('Activity not found.');
