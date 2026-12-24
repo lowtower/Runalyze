@@ -10,6 +10,7 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\Export\File\Types as FileTypes
 use Runalyze\Bundle\CoreBundle\Component\Activity\Export\Share\Types;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
+use Runalyze\Parameter\Application\Timezone;
 use Runalyze\Util\LocalTime;
 use SimpleXMLElement;
 
@@ -76,10 +77,11 @@ final class ExportControllerTest extends AbstractFixturesAwareWebTestCase
         );
     }
 
-    public function testFitlogDownloadUsesTheAccountAndLocalActivityTimeInItsFilename(): void
+    public function testFitlogDownloadUsesTheLocalTimeInItsFilenameAndTheAccountTimezoneInItsContent(): void
     {
         $accountId = $this->idOf($this->Account);
         $this->Account->setName('Private account name');
+        $this->Account->setTimezone(Timezone::getEnumByOriginalName('America/New_York'));
         $this->getEntityManager()->flush();
 
         $activityId = 2301;
@@ -99,6 +101,7 @@ final class ExportControllerTest extends AbstractFixturesAwareWebTestCase
                 'attachment; filename=' . $accountId . '-Activity_2025-02-10_12-34_' . $activityId . '.fitlog',
                 $response->headers->get('Content-Disposition')
             );
+            $this->assertStringContainsString('StartTime="2025-02-10T12:34:00-05:00"', (string) $response->getContent());
             $this->assertStringContainsString('TotalMeters="5000"', (string) $response->getContent());
             $this->assertStringNotContainsString('Private account name', (string) $response->getContent());
         } finally {

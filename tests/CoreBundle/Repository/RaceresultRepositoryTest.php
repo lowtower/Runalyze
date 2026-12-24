@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Tests\Repository;
 
 use DateTimeImmutable;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Raceresult;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Repository\RaceresultRepository;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Recalculation\Task\VO2maxCorrectionFactorCalculation;
+use Runalyze\Util\LocalTime;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresDoctrine')]
 final class RaceresultRepositoryTest extends AbstractRepositoryTestCase
@@ -357,5 +359,36 @@ final class RaceresultRepositoryTest extends AbstractRepositoryTestCase
         $this->RaceresultRepository->save($race);
 
         return $race;
+    }
+
+    #[DataProvider('serverTimezones')]
+    public function testRacesOfAYearStartAndEndAtLocalMidnightInAnyServerTimezone(string $serverTimezone): void
+    {
+        foreach (['2015-12-31 23:59:59', '2016-01-01 00:00:00', '2016-12-31 23:59:59', '2017-01-01 00:00:00'] as $localTime) {
+            $this->insertRace($localTime, $this->getActivityForDefaultAccount(LocalTime::fromString($localTime)->getTimestamp(), 2400, 10.0));
+        }
+
+        $originalTimezone = date_default_timezone_get();
+        date_default_timezone_set($serverTimezone);
+
+        try {
+            $races = $this->RaceresultRepository->findForSportAndYear($this->Account, $this->getDefaultAccountsRunningSport(), 2016);
+        } finally {
+            date_default_timezone_set($originalTimezone);
+        }
+
+        $names = array_column(array_column($races, 0), 'name');
+        sort($names);
+
+        $this->assertSame(['2016-01-01 00:00:00', '2016-12-31 23:59:59'], $names);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function serverTimezones(): iterable
+    {
+        yield 'Berlin' => ['Europe/Berlin'];
+        yield 'New York' => ['America/New_York'];
     }
 }

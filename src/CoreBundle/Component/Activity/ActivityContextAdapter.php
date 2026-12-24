@@ -81,13 +81,10 @@ class ActivityContextAdapter
     private function getMidpointOfActivity(DateTimeZone $accountTimezone): DateTime
     {
         $activity = $this->Context->getActivity();
-        $timezoneOffset = $activity->getTimezoneOffset();
+        $start = new LocalTime($activity->getTime())->toInstant($activity->getTimezoneOffset(), $accountTimezone);
 
-        $start = $timezoneOffset === null
-            ? new DateTime(new LocalTime($activity->getTime())->format('Y-m-d H:i:s'), $accountTimezone)
-            : new DateTime('@' . ($activity->getTime() - 60 * $timezoneOffset))->setTimezone($accountTimezone);
-
-        return $start->setTimestamp($start->getTimestamp() + (int) round($activity->getElapsedTime() / 2));
+        return new DateTime('@' . ($start->getTimestamp() + (int) round($activity->getElapsedTime() / 2)))
+            ->setTimezone($accountTimezone);
     }
 
     /**
