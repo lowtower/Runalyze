@@ -6,6 +6,7 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Command;
 
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Result;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Command\InstallCheckCommand;
@@ -87,14 +88,14 @@ final class InstallCheckCommandTest extends TestCase
             ->willReturn($result);
     }
 
-    private function createCommand(?Connection $connection = null, string $databasePrefix = 'runalyze_'): InstallCheckCommand
+    private function createCommand(?Connection $connection = null, string $databasePrefix = 'runalyze_'): InstallCheckCommandWithFixedPhpCheck
     {
-        return new InstallCheckCommand($this->tempRootDirectory . '/app', $databasePrefix, $connection ?? $this->connection);
+        return new InstallCheckCommandWithFixedPhpCheck($this->tempRootDirectory . '/app', $databasePrefix, $connection ?? $this->connection);
     }
 
     public function testCommandConfiguration(): void
     {
-        $command = $this->createCommand();
+        $command = new InstallCheckCommand($this->tempRootDirectory . '/app', 'runalyze_', $this->connection);
 
         $this->assertSame('runalyze:install:check', $command->getName());
         $this->assertSame('Check requirements for installing RUNALYZE.', $command->getDescription());
@@ -201,31 +202,32 @@ final class InstallCheckCommandTest extends TestCase
         $tester->execute([]);
     }
 
-    public function testEvaluatePhpVersionReturnsOkayWhenRunningVersionMeetsRequirement(): void
+    #[DataProvider('phpVersions')]
+    public function testPhpVersionIsEvaluated(int $expected, string $version): void
     {
         $command = new TestableInstallCheckCommand($this->tempRootDirectory . '/app', 'runalyze_', $this->connection);
 
-        $this->assertSame(InstallCheckCommand::OKAY, $command->evaluatePhpVersionPublic(InstallCheckCommand::REQUIRED_PHP_VERSION));
-        $this->assertSame(InstallCheckCommand::OKAY, $command->evaluatePhpVersionPublic('8.6.0'));
+        $this->assertSame($expected, $command->evaluatePhpVersionPublic($version));
     }
 
-    public function testEvaluatePhpVersionReturnsErrorWhenRunningVersionIsTooOld(): void
+    /**
+     * @return iterable<string, array{int, string}>
+     */
+    public static function phpVersions(): iterable
     {
-        $command = new TestableInstallCheckCommand($this->tempRootDirectory . '/app', 'runalyze_', $this->connection);
-
-        [$requiredMajor] = explode('.', InstallCheckCommand::REQUIRED_PHP_VERSION);
-        $belowRequiredMajor = max(0, ((int) $requiredMajor) - 1);
-        $versionOneMajorBelowRequired = $belowRequiredMajor . '.0.0';
-
-        $this->assertSame(InstallCheckCommand::ERROR, $command->evaluatePhpVersionPublic($versionOneMajorBelowRequired));
-        $this->assertSame(InstallCheckCommand::ERROR, $command->evaluatePhpVersionPublic('0.1.0'));
+        yield 'recommended release' => [InstallCheckCommand::OKAY, InstallCheckCommand::RECOMMENDED_PHP_VERSION];
+        yield 'later release' => [InstallCheckCommand::OKAY, '8.5.20'];
+        yield 'release with known bugs' => [InstallCheckCommand::WARNING, '8.5.4'];
+        yield 'older branch' => [InstallCheckCommand::ERROR, '8.4.30'];
+        yield 'newer branch' => [InstallCheckCommand::ERROR, '8.6.0'];
+        yield 'branch with the same prefix' => [InstallCheckCommand::ERROR, '8.50.0'];
     }
 
-    public function testCheckPhpVersionUsesTheActualRunningPhpVersion(): void
+    public function testRunningPhpVersionCanBeInstalled(): void
     {
         $command = new TestableInstallCheckCommand($this->tempRootDirectory . '/app', 'runalyze_', $this->connection);
 
-        $this->assertSame(InstallCheckCommand::OKAY, $command->checkPhpVersionPublic());
+        $this->assertNotSame(InstallCheckCommand::ERROR, $command->checkPhpVersionPublic());
     }
 
     public function testExecuteFailsOverallWhenPhpVersionCheckReturnsError(): void
@@ -233,7 +235,8 @@ final class InstallCheckCommandTest extends TestCase
         $this->mockPrefixQuery(0);
         $this->createRequiredDirectories(self::REQUIRED_WRITABLE_DIRECTORIES);
 
-        $command = new TestableInstallCheckCommandForcingPhpVersionError($this->tempRootDirectory . '/app', 'runalyze_', $this->connection);
+        $command = new InstallCheckCommandWithFixedPhpCheck($this->tempRootDirectory . '/app', 'runalyze_', $this->connection);
+        $command->phpCheckResult = InstallCheckCommand::ERROR;
 
         $tester = new CommandTester($command);
         $exitCode = $tester->execute([]);
@@ -256,10 +259,12 @@ final class TestableInstallCheckCommand extends InstallCheckCommand
     }
 }
 
-final class TestableInstallCheckCommandForcingPhpVersionError extends InstallCheckCommand
+final class InstallCheckCommandWithFixedPhpCheck extends InstallCheckCommand
 {
+    public int $phpCheckResult = self::OKAY;
+
     protected function checkPhpVersion(): int
     {
-        return self::ERROR;
+        return $this->phpCheckResult;
     }
 }
