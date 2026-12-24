@@ -1,0 +1,46 @@
+{% extends "settings/base.html.twig" %}
+
+{% set page_title = 'API tokens'|trans %}
+
+{% block settings_content %}
+    <p class="info">{% trans %}Upload scripts can use an API token instead of your password. A token only gives access to the API and can be revoked at any time.{% endtrans %}</p>
+
+    {% if new_token %}
+        <p class="warning">{% trans %}Copy the new token now. It is shown only once.{% endtrans %}</p>
+        <p class="text"><samp id="new-api-token">{{ new_token }}</samp></p>
+    {% endif %}
+
+    {% if tokens is not empty %}
+        <table id="api-tokens" class="fullwidth zebra-style">
+            <thead>
+                <tr>
+                    <th scope="col">{% trans %}Name{% endtrans %}</th>
+                    <th scope="col">{% trans %}Created{% endtrans %}</th>
+                    <th scope="col">{% trans %}Last used{% endtrans %}</th>
+                    <th scope="col"></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for token in tokens %}
+                    <tr>
+                        <td>{{ token.name }}</td>
+                        <td>{{ token.createdAt|date('Y-m-d H:i') }}</td>
+                        <td>{{ token.lastUsedAt ? token.lastUsedAt|date('Y-m-d H:i') : '-' }}</td>
+                        <td>
+                            <form action="{{ path('settings-api-tokens-revoke', {id: token.id}) }}" method="post">
+                                <input type="hidden" name="_token" value="{{ csrf_token('revoke-api-token') }}">
+                                <button type="submit" class="button">{% trans %}Revoke{% endtrans %}</button>
+                            </form>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
+
+    {{ form_start(form) }}
+        {{ form_row(form.name) }}
+        {{ form_rest(form) }}
+        <button type="submit" class="button">{% trans %}Create API token{% endtrans %}</button>
+    {{ form_end(form) }}
+{% endblock %}

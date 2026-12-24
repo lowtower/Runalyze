@@ -1,0 +1,18 @@
+{% extends "base_logged_in.twig" %}
+
+{% block content %}
+    <main class="admin-area" data-runalyze-dashboard-url="{{ path('dashboard') }}">
+        {% include 'flashmessages.html.twig' %}
+
+        <div class="panel">
+            <div class="panel-heading">
+                <h1>{{ page_title }}</h1>
+            </div>
+            <div class="panel-content">
+                {% block settings_content %}{% endblock %}
+
+                <p class="text"><a href="{{ path('dashboard') }}">{% trans %}Back to the dashboard{% endtrans %}</a></p>
+            </div>
+        </div>
+    </main>
+{% endblock %}

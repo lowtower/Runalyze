@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Runalyze\Bundle\CoreBundle\Entity\Account;
+use Runalyze\Bundle\CoreBundle\Security\Api\ApiAuthenticator;
 use Runalyze\Bundle\CoreBundle\Security\ImpersonationVoter;
 use Runalyze\Bundle\CoreBundle\Services\AccountChecker;
 use Runalyze\Bundle\CoreBundle\Services\Sha256SaltedEncoder;
@@ -43,7 +44,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
             ],
             'externalapi' => [
                 'pattern' => '^/api',
-                'http_basic' => true,
+                'custom_authenticators' => [ApiAuthenticator::class],
                 'provider' => 'runalyzeuser',
                 'stateless' => true,
                 'user_checker' => AccountChecker::class,
@@ -75,6 +76,12 @@ return static function (ContainerConfigurator $containerConfigurator): void {
                 ],
                 'login_throttling' => [
                     'max_attempts' => 5,
+                ],
+                'two_factor' => [
+                    'auth_form_path' => '2fa_login',
+                    'check_path' => '2fa_login_check',
+                    'enable_csrf' => true,
+                    'time_limit' => 600,
                 ],
                 'remember_me' => [
                     'secret' => '%app.secret%',
