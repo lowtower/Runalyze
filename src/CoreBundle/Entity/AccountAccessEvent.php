@@ -1,0 +1,76 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Runalyze\Bundle\CoreBundle\Entity;
+
+use Doctrine\DBAL\Types\Types;
+use Doctrine\ORM\Mapping as ORM;
+use Runalyze\Bundle\CoreBundle\Repository\AccountAccessEventRepository;
+
+#[ORM\Table(name: 'account_access_event')]
+#[ORM\Entity(repositoryClass: AccountAccessEventRepository::class)]
+class AccountAccessEvent
+{
+    public const string ACTION_SUSPENDED = 'suspended';
+
+    public const string ACTION_RESTORED = 'restored';
+
+    #[ORM\Column(name: 'id', type: Types::INTEGER, options: [
+        'unsigned' => true,
+    ])]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
+    private ?int $id = null;
+
+    #[ORM\Column(name: 'account_id', type: Types::INTEGER, options: [
+        'unsigned' => true,
+    ])]
+    private int $accountId;
+
+    #[ORM\Column(name: 'actor_id', type: Types::INTEGER, options: [
+        'unsigned' => true,
+    ])]
+    private int $actorId;
+
+    #[ORM\Column(name: 'action', type: Types::STRING, length: 20)]
+    private string $action;
+
+    #[ORM\Column(name: 'created_at', type: Types::INTEGER, options: [
+        'unsigned' => true,
+    ])]
+    private int $createdAt;
+
+    public function __construct(int $accountId, int $actorId, string $action, int $createdAt)
+    {
+        $this->accountId = $accountId;
+        $this->actorId = $actorId;
+        $this->action = $action;
+        $this->createdAt = $createdAt;
+    }
+
+    public function getId(): ?int
+    {
+        return $this->id;
+    }
+
+    public function getAccountId(): int
+    {
+        return $this->accountId;
+    }
+
+    public function getActorId(): int
+    {
+        return $this->actorId;
+    }
+
+    public function getAction(): string
+    {
+        return $this->action;
+    }
+
+    public function getCreatedAt(): int
+    {
+        return $this->createdAt;
+    }
+}

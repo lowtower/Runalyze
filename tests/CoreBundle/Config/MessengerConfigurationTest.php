@@ -42,7 +42,7 @@ final class MessengerConfigurationTest extends TestCase
      */
     private function optionsOfFailedTransportDsn(): array
     {
-        $dsn = $this->messenger()['transports']['failed'];
+        $dsn = $this->messenger()['transports']['failed']['dsn'];
         $query = (string) parse_url($dsn, PHP_URL_QUERY);
         parse_str($query, $options);
 
@@ -55,9 +55,16 @@ final class MessengerConfigurationTest extends TestCase
         $this->assertArrayHasKey('failed', $this->messenger()['transports']);
     }
 
+    public function testEveryTransportAcceptsOnlySignedMessages(): void
+    {
+        foreach ($this->messenger()['transports'] as $name => $transport) {
+            $this->assertTrue($transport['sign'], $name);
+        }
+    }
+
     public function testFailureTransportUsesTheDefaultConnectionOfDoctrine(): void
     {
-        $dsn = $this->messenger()['transports']['failed'];
+        $dsn = $this->messenger()['transports']['failed']['dsn'];
 
         $this->assertSame('doctrine', parse_url($dsn, PHP_URL_SCHEME));
         $this->assertSame('default', parse_url($dsn, PHP_URL_HOST));
@@ -75,9 +82,9 @@ final class MessengerConfigurationTest extends TestCase
 
     public function testQueueTransportsReadTheirDsnsFromTheEnvironment(): void
     {
-        $this->assertSame('%env(MESSENGER_BACKUP_TRANSPORT_DSN)%', $this->messenger()['transports']['backup']);
-        $this->assertSame('%env(MESSENGER_POSTER_TRANSPORT_DSN)%', $this->messenger()['transports']['poster']);
-        $this->assertSame('%env(MESSENGER_GARMIN_TRANSPORT_DSN)%', $this->messenger()['transports']['garmin']);
+        $this->assertSame('%env(MESSENGER_BACKUP_TRANSPORT_DSN)%', $this->messenger()['transports']['backup']['dsn']);
+        $this->assertSame('%env(MESSENGER_POSTER_TRANSPORT_DSN)%', $this->messenger()['transports']['poster']['dsn']);
+        $this->assertSame('%env(MESSENGER_GARMIN_TRANSPORT_DSN)%', $this->messenger()['transports']['garmin']['dsn']);
     }
 
     /**
@@ -116,10 +123,10 @@ final class MessengerConfigurationTest extends TestCase
     {
         $this->assertSame(
             [
-                'backup' => 'in-memory://',
-                'poster' => 'in-memory://',
-                'garmin' => 'in-memory://',
-                'failed' => 'in-memory://',
+                'backup' => 'in-memory://?serialize=true',
+                'poster' => 'in-memory://?serialize=true',
+                'garmin' => 'in-memory://?serialize=true',
+                'failed' => 'in-memory://?serialize=true',
             ],
             $this->messenger('test')['transports']
         );

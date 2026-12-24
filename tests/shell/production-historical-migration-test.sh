@@ -77,12 +77,19 @@ check_id="$("${compose[@]}" ps -a -q database-check)"
 [[ -z "$("${compose[@]}" ps -q app)" ]]
 [[ "$(width)" == 64 ]]
 
-# Execute the actual pending migrations via the production maintenance helper.
+# Execute the pending migrations via the production maintenance helper.
 "${compose[@]}" run --rm --no-deps --pull never database-check bash docker/prepare-production-database.sh migrate
 [[ "$(width)" == 255 ]]
-[[ "$(sql --execute='SELECT COUNT(*) FROM runalyze_migration_versions')" == 67 ]]
+[[ "$(sql --execute='SELECT COUNT(*) FROM runalyze_migration_versions')" == 69 ]]
 [[ "$(sql --execute="SELECT COUNT(*) FROM runalyze_migration_versions WHERE version LIKE '%Version20261101120000'")" == 1 ]]
+[[ "$(sql --execute="SELECT COUNT(*) FROM runalyze_migration_versions WHERE version LIKE '%Version20261211180000'")" == 1 ]]
+[[ "$(sql --execute="SELECT COUNT(*) FROM runalyze_migration_versions WHERE version LIKE '%Version20261219120000'")" == 1 ]]
 [[ "$(sql --execute="SELECT COUNT(*) FROM runalyze_migration_versions WHERE version LIKE '%Version20261222120000'")" == 1 ]]
+[[ "$(sql --execute="SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='runalyze_account' AND COLUMN_NAME IN ('suspended', 'authentication_version')")" == 2 ]]
+[[ "$(sql --execute="SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='runalyze_account_access_event'")" == 1 ]]
+# The migrated tables match the collation of the installation baseline.
+[[ "$(sql --execute="SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ('runalyze_installation', 'runalyze_account_access_event') AND TABLE_COLLATION='utf8mb3_unicode_ci'")" == 2 ]]
+[[ "$(sql --execute='SELECT COUNT(*) FROM runalyze_installation')" == 0 ]]
 [[ "$(sql --execute='SELECT password FROM runalyze_account WHERE id=1')" == "$legacy_hash" ]]
 snapshot > "$temporary/after"
 cmp "$temporary/before" "$temporary/after"

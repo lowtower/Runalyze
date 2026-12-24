@@ -1,0 +1,21 @@
+{% extends "base_logged_in.twig" %}
+
+{% block content %}
+    <main class="admin-area" data-runalyze-dashboard-url="{{ dashboardAvailable ? path('dashboard') : '' }}">
+        {% include 'flashmessages.html.twig' %}
+
+        <div class="panel">
+            <div class="panel-heading">
+                <nav class="panel-menu" aria-label="{{ 'Administration'|trans }}">
+                    <ul>
+                        <li{% if app.current_route starts with 'admin_account' %} class="active"{% endif %}><a href="{{ path('admin_accounts') }}"{% if app.current_route starts with 'admin_account' %} aria-current="{{ app.current_route == 'admin_accounts' ? 'page' : 'location' }}"{% endif %}>{% trans %}Accounts{% endtrans %}</a></li><li{% if app.current_route == 'admin_system' %} class="active"{% endif %}><a href="{{ path('admin_system') }}"{% if app.current_route == 'admin_system' %} aria-current="page"{% endif %}>{% trans %}System{% endtrans %}</a></li>
+                    </ul>
+                </nav>
+                <h1>{% block admin_title %}{% trans %}Administration{% endtrans %}{% endblock %}</h1>
+            </div>
+            <div class="panel-content">
+                {% block admin_content %}{% endblock %}
+            </div>
+        </div>
+    </main>
+{% endblock %}

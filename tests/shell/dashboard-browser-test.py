@@ -1776,6 +1776,79 @@ document.addEventListener('DOMContentLoaded', async () => {
     assert not any("scripts.min.js" in path for path, _ in responses), responses
 
 
+def run_admin_menu(browser):
+    public = ROOT / "public"
+    manifest = json.loads((public / "build/entrypoints.json").read_text(encoding="utf-8"))
+    entries = manifest["entryPoints"]
+    assets = "".join(f'<link rel="stylesheet" href="/runalyze/{path.lstrip("/")}">' for path in entries["application"]["css"])
+    assets += "".join(f'<script type="module" src="/runalyze/{path.lstrip("/")}"></script>' for path in entries["runtime-full"]["js"])
+    shell = (
+        '<!doctype html><meta charset="utf-8"><base href="/runalyze/">'
+        + assets
+        + '<div hidden data-runalyze-bootstrap data-runalyze-options data-shared-view="false"></div>'
+        + '<div id="headline"><a class="window" data-size="small" href="account-settings.html?tab=account">Account settings</a></div>'
+    )
+    checks = """
+<script>
+async function until(check) {
+    for (let attempt = 0; attempt < 100; attempt++) {
+        if (check()) return;
+        await new Promise(resolve => setTimeout(resolve, 50));
+    }
+    throw new Error('Timed out on ' + location.pathname + ' waiting for ' + check);
+}
+const report = result => fetch('/result', {method: 'POST', body: JSON.stringify(result)});
+document.addEventListener('DOMContentLoaded', async () => {
+    try {
+        await until(() => window.Runalyze?.isReady());
+        const headline = document.getElementById('headline');
+        if (document.querySelector('[data-runalyze-dashboard-url]')) {
+            if (headline.closest('#ajax') || document.body.classList.contains('overlay')) {
+                throw new Error('The admin page started inside a dialog');
+            }
+            headline.querySelector('a').click();
+            return;
+        }
+
+        await until(() => document.querySelector('#ajax.small-window #account-settings'));
+        if (headline.closest('#ajax') || !document.querySelector('#statistics-inner') || !document.querySelector('#panels .panel')) {
+            throw new Error('The dialog replaced part of the dashboard');
+        }
+        document.querySelector('#ajax #close').click();
+        await until(() => !document.body.classList.contains('overlay'));
+        if (!jQuery('#headline, #statistics-inner, #panels .panel').toArray().every(element => jQuery(element).is(':visible'))) {
+            throw new Error('Dashboard content is hidden after closing the dialog');
+        }
+        await report({passed: true});
+    } catch (error) {
+        await report({error: error.stack || String(error)});
+    }
+});
+</script>
+"""
+    with tempfile.TemporaryDirectory() as temp:
+        directory = Path(temp)
+        mount = directory / "runalyze"
+        mount.mkdir()
+        (mount / "build").symlink_to(public / "build", target_is_directory=True)
+        (directory / "index.html").write_text('<meta http-equiv="refresh" content="0;url=/runalyze/admin.html">', encoding="utf-8")
+        (mount / "admin.html").write_text(
+            shell + '<main data-runalyze-dashboard-url="/runalyze/dashboard.html">Administration</main>' + checks,
+            encoding="utf-8",
+        )
+        (mount / "dashboard.html").write_text(
+            shell + '<div id="container"><div id="statistics-inner">Statistics plugin</div>'
+            '<div id="panels"><div class="panel">Dashboard panel</div></div></div>' + checks,
+            encoding="utf-8",
+        )
+        (mount / "account-settings.html").write_text('<div id="account-settings">Account settings</div>', encoding="utf-8")
+        _, responses = run_browser_fixture(browser, directory, "Admin menu")
+
+    dashboard = responses.index(("/runalyze/dashboard.html", 200))
+    dialog = responses.index(("/runalyze/account-settings.html", 200))
+    assert dashboard < dialog, responses
+
+
 if __name__ == "__main__":
     for prefix in ("", "/runalyze"):
         run_vite_runtime(sys.argv[1], prefix)
@@ -1785,4 +1858,5 @@ if __name__ == "__main__":
     run_bootstrap(sys.argv[1], standalone=False)
     run_bootstrap(sys.argv[1], standalone=True)
     run_iframe_resize(sys.argv[1])
-    print("Dashboard, response commands, overlay animations and shared iframe resize passed with the Vite runtime.")
+    run_admin_menu(sys.argv[1])
+    print("Dashboard, admin menu, response commands, overlay animations and shared iframe resize passed with the Vite runtime.")
