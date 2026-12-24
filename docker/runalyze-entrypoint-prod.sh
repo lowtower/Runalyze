@@ -1,26 +1,5 @@
 #!/usr/bin/env bash
 
-# Read values such as APP_SECRET from the file named in APP_SECRET_FILE.
-load_secret_files() {
-    local variable file_variable file
-    for variable in APP_SECRET DATABASE_PASSWORD; do
-        file_variable="${variable}_FILE"
-        file="${!file_variable:-}"
-        [[ -n "$file" ]] || continue
-        if [[ -n "${!variable:-}" ]]; then
-            log "ERROR: Set either $variable or $file_variable, not both." >&2
-            exit 1
-        fi
-        if [[ ! -r "$file" ]]; then
-            log "ERROR: Cannot read the file given in $file_variable." >&2
-            exit 1
-        fi
-        printf -v "$variable" '%s' "$(< "$file")"
-        export "${variable?}"
-        unset "$file_variable"
-    done
-}
-
 validate_production_configuration() {
     if [ "${APP_DEBUG:-}" != "0" ]; then
         log "ERROR: Production requires APP_DEBUG=0." >&2
@@ -52,13 +31,12 @@ validate_production_configuration() {
         exit 1
     fi
 
-    # A single external HTTPS origin, or plain HTTP on localhost for local use.
-    # Subpath deployments and IPv6 literals require separate proxy configuration.
+    # A single external HTTPS origin. Subpath deployments and IPv6 literals
+    # require separate proxy configuration.
     local origin="${MAIL_LOCALDOMAIN:-}"
     local hostname port
-    if [[ ! "$origin" =~ ^https://([a-zA-Z0-9][a-zA-Z0-9.-]*)(:([0-9]{1,5}))?/?$ &&
-          ! "$origin" =~ ^http://(localhost)(:([0-9]{1,5}))?/?$ ]]; then
-        log "ERROR: Production requires MAIL_LOCALDOMAIN to be an HTTPS origin (hostname and optional port) or http://localhost." >&2
+    if [[ ! "$origin" =~ ^https://([a-zA-Z0-9][a-zA-Z0-9.-]*)(:([0-9]{1,5}))?/?$ ]]; then
+        log "ERROR: Production requires MAIL_LOCALDOMAIN to be an HTTPS origin (hostname and optional port)." >&2
         exit 1
     fi
     hostname="${BASH_REMATCH[1],,}"
@@ -91,7 +69,6 @@ initialize_production() {
     # Dependencies are installed during the image build. No shared readiness file
     # or development-only initialization is needed for either role.
     require_dependencies
-    load_secret_files
     validate_production_configuration
     case "${ENTRYPOINT_ROLE}" in
         app|worker) ;;
