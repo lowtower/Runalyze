@@ -46,6 +46,46 @@
                 <source>Left the account</source>
                 <target>Konto verlassen</target>
             </trans-unit>
+            <trans-unit id="admin-two-factor-not-enabled">
+                <source>Two-factor authentication is not enabled.</source>
+                <target>Die Zwei-Faktor-Anmeldung ist nicht eingeschaltet.</target>
+            </trans-unit>
+            <trans-unit id="admin-two-factor-enabled-since">
+                <source>Enabled since</source>
+                <target>Eingeschaltet seit</target>
+            </trans-unit>
+            <trans-unit id="admin-two-factor-recovery-codes">
+                <source>Remaining recovery codes</source>
+                <target>Verbleibende Wiederherstellungscodes</target>
+            </trans-unit>
+            <trans-unit id="admin-two-factor-disable-confirmation">
+                <source>Disable two-factor authentication for %username%? The account can then log in with the password alone.</source>
+                <target>Zwei-Faktor-Anmeldung für %username% abschalten? Das Konto kann sich dann allein mit dem Passwort anmelden.</target>
+            </trans-unit>
+            <trans-unit id="admin-two-factor-disable-failed">
+                <source>Two-factor authentication could not be disabled.</source>
+                <target>Die Zwei-Faktor-Anmeldung konnte nicht abgeschaltet werden.</target>
+            </trans-unit>
+            <trans-unit id="admin-two-factor-disabled-event">
+                <source>Two-factor authentication disabled</source>
+                <target>Zwei-Faktor-Anmeldung abgeschaltet</target>
+            </trans-unit>
+            <trans-unit id="admin-no-api-tokens">
+                <source>The account has no API tokens.</source>
+                <target>Das Konto hat keine API-Tokens.</target>
+            </trans-unit>
+            <trans-unit id="admin-api-token-revoke-label">
+                <source>Revoke API token %name%</source>
+                <target>API-Token %name% widerrufen</target>
+            </trans-unit>
+            <trans-unit id="admin-api-token-revoke-failed">
+                <source>The API token could not be revoked.</source>
+                <target>Das API-Token konnte nicht widerrufen werden.</target>
+            </trans-unit>
+            <trans-unit id="admin-api-token-revoked-event">
+                <source>API token revoked</source>
+                <target>API-Token widerrufen</target>
+            </trans-unit>
             <trans-unit id="admin-access-audit">
                 <source>Access audit</source>
                 <target>Zugriffsaudit</target>

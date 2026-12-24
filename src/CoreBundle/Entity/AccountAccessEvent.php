@@ -20,6 +20,10 @@ class AccountAccessEvent
 
     public const string ACTION_SWITCH_ENDED = 'switch_ended';
 
+    public const string ACTION_TWO_FACTOR_DISABLED = 'two_factor_disabled';
+
+    public const string ACTION_API_TOKEN_REVOKED = 'api_token_revoked';
+
     #[ORM\Column(name: 'id', type: Types::INTEGER, options: [
         'unsigned' => true,
     ])]

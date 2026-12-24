@@ -7,7 +7,9 @@ namespace Runalyze\Bundle\CoreBundle\Controller;
 use Runalyze\Bundle\CoreBundle\Component\Account\AccountAccessManager;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Repository\AccountAccessEventRepository;
+use Runalyze\Bundle\CoreBundle\Repository\AccountApiTokenRepository;
 use Runalyze\Bundle\CoreBundle\Repository\AccountRepository;
+use Runalyze\Bundle\CoreBundle\Repository\AccountTwoFactorRepository;
 use Runalyze\Bundle\CoreBundle\Security\AdministrationVoter;
 use Runalyze\Bundle\CoreBundle\Services\SystemHealthProvider;
 use Runalyze\Model\Account\UserRole;
@@ -32,6 +34,8 @@ final class AdminController extends AbstractController
         private readonly AccountRepository $accounts,
         private readonly AccountAccessEventRepository $accessEvents,
         private readonly AccountAccessManager $accessManager,
+        private readonly AccountTwoFactorRepository $twoFactors,
+        private readonly AccountApiTokenRepository $apiTokens,
         private readonly SystemHealthProvider $systemHealth,
         private readonly TranslatorInterface $translator,
         #[Autowire(param: 'app.update_disabled')]
@@ -100,8 +104,17 @@ final class AdminController extends AbstractController
     public function account(int $id): Response
     {
         $account = $this->accounts->findAdministrationDetails($id);
-        if ($account === null) {
+        $entity = $this->accounts->find($id);
+        if ($account === null || ! $entity instanceof Account) {
             throw $this->createNotFoundException();
+        }
+
+        $twoFactor = $this->twoFactors->findForAccount($entity);
+        $apiTokens = $this->apiTokens->findAllForAccount($entity);
+        $revokeTokenForms = [];
+        foreach ($apiTokens as $apiToken) {
+            $tokenId = (int) $apiToken->getId();
+            $revokeTokenForms[$tokenId] = $this->createRevokeApiTokenForm($id, $tokenId)->createView();
         }
 
         return $this->renderPrivate('admin/account.html.twig', [
@@ -109,6 +122,13 @@ final class AdminController extends AbstractController
             'accessEvents' => $this->accessEvents->findLatestForAccount($id),
             'suspendForm' => $this->createAccessForm($id, true)->createView(),
             'restoreForm' => $this->createAccessForm($id, false)->createView(),
+            'twoFactor' => $twoFactor instanceof \Runalyze\Bundle\CoreBundle\Entity\AccountTwoFactor ? [
+                'enabledAt' => $twoFactor->getEnabledAt(),
+                'recoveryCodes' => $twoFactor->countRecoveryCodes(),
+            ] : null,
+            'disableTwoFactorForm' => $this->createDisableTwoFactorForm($id)->createView(),
+            'api_tokens' => $apiTokens,
+            'revoke_token_forms' => $revokeTokenForms,
         ]);
     }
 
@@ -128,6 +148,41 @@ final class AdminController extends AbstractController
         return $this->changeAccountAccess($id, $request, false);
     }
 
+    #[Route('/accounts/{id}/two-factor/disable', name: 'admin_account_two_factor_disable', requirements: [
+        'id' => '\\d{1,10}',
+    ], methods: ['POST'])]
+    public function disableTwoFactor(int $id, Request $request): RedirectResponse
+    {
+        $this->requireSubmitted($this->createDisableTwoFactorForm($id), $request);
+        [$target, $actor] = $this->findTargetAndActor($id);
+        $changed = $this->accessManager->disableTwoFactor($target, $actor);
+
+        return $this->redirectWithResult(
+            $id,
+            $changed,
+            'Two-factor authentication has been disabled.',
+            'Two-factor authentication could not be disabled.'
+        );
+    }
+
+    #[Route('/accounts/{id}/api-tokens/{tokenId}/revoke', name: 'admin_account_api_token_revoke', requirements: [
+        'id' => '\\d{1,10}',
+        'tokenId' => '\\d{1,10}',
+    ], methods: ['POST'])]
+    public function revokeApiToken(int $id, int $tokenId, Request $request): RedirectResponse
+    {
+        $this->requireSubmitted($this->createRevokeApiTokenForm($id, $tokenId), $request);
+        [$target, $actor] = $this->findTargetAndActor($id);
+        $changed = $this->accessManager->revokeApiToken($target, $actor, $tokenId);
+
+        return $this->redirectWithResult(
+            $id,
+            $changed,
+            'The API token has been revoked.',
+            'The API token could not be revoked.'
+        );
+    }
+
     /**
      * @return FormInterface<null>
      */
@@ -135,22 +190,60 @@ final class AdminController extends AbstractController
     {
         $action = $suspend ? 'suspend' : 'restore';
 
+        return $this->createActionForm('admin_account_' . $action, [
+            'id' => $id,
+        ], $action . '-account-' . $id);
+    }
+
+    /**
+     * @return FormInterface<null>
+     */
+    private function createDisableTwoFactorForm(int $id): FormInterface
+    {
+        return $this->createActionForm('admin_account_two_factor_disable', [
+            'id' => $id,
+        ], 'disable-two-factor-' . $id);
+    }
+
+    /**
+     * @return FormInterface<null>
+     */
+    private function createRevokeApiTokenForm(int $id, int $tokenId): FormInterface
+    {
+        return $this->createActionForm('admin_account_api_token_revoke', [
+            'id' => $id,
+            'tokenId' => $tokenId,
+        ], 'revoke-api-token-' . $id . '-' . $tokenId);
+    }
+
+    /**
+     * @param array<string, int> $routeParameters
+     * @return FormInterface<null>
+     */
+    private function createActionForm(string $route, array $routeParameters, string $csrfTokenId): FormInterface
+    {
         return $this->createFormBuilder(null, [
-            'action' => $this->generateUrl('admin_account_' . $action, [
-                'id' => $id,
-            ]),
-            'csrf_token_id' => $action . '-account-' . $id,
+            'action' => $this->generateUrl($route, $routeParameters),
+            'csrf_token_id' => $csrfTokenId,
         ])->getForm();
     }
 
-    private function changeAccountAccess(int $id, Request $request, bool $suspend): RedirectResponse
+    /**
+     * @param FormInterface<null> $form
+     */
+    private function requireSubmitted(FormInterface $form, Request $request): void
     {
-        $form = $this->createAccessForm($id, $suspend);
         $form->handleRequest($request);
         if (! $form->isSubmitted() || ! $form->isValid()) {
             throw $this->createAccessDeniedException('Invalid CSRF token.');
         }
+    }
 
+    /**
+     * @return array{Account, Account}
+     */
+    private function findTargetAndActor(int $id): array
+    {
         $target = $this->accounts->find($id);
         if (! $target instanceof Account || $target->getRole() !== UserRole::ROLE_USER || ! $target->isActivated()) {
             throw $this->createNotFoundException();
@@ -161,13 +254,28 @@ final class AdminController extends AbstractController
             throw $this->createAccessDeniedException();
         }
 
+        return [$target, $actor];
+    }
+
+    private function changeAccountAccess(int $id, Request $request, bool $suspend): RedirectResponse
+    {
+        $this->requireSubmitted($this->createAccessForm($id, $suspend), $request);
+        [$target, $actor] = $this->findTargetAndActor($id);
         $changed = $suspend
             ? $this->accessManager->suspend($target, $actor)
             : $this->accessManager->restore($target, $actor);
-        $message = $changed
-            ? ($suspend ? 'Account suspended.' : 'Access restored.')
-            : 'The account access state could not be changed.';
-        $this->addFlash($changed ? 'success' : 'error', $this->translator->trans($message));
+
+        return $this->redirectWithResult(
+            $id,
+            $changed,
+            $suspend ? 'Account suspended.' : 'Access restored.',
+            'The account access state could not be changed.'
+        );
+    }
+
+    private function redirectWithResult(int $id, bool $changed, string $success, string $failure): RedirectResponse
+    {
+        $this->addFlash($changed ? 'success' : 'error', $this->translator->trans($changed ? $success : $failure));
 
         return $this->redirectToRoute('admin_account', [
             'id' => $id,

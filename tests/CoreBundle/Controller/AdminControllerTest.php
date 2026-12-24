@@ -11,7 +11,10 @@ use Runalyze\Bundle\CoreBundle\Component\Account\AccountAccessManager;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\AccountAccessEvent;
 use Runalyze\Bundle\CoreBundle\Repository\AccountAccessEventRepository;
+use Runalyze\Bundle\CoreBundle\Repository\AccountApiTokenRepository;
+use Runalyze\Bundle\CoreBundle\Security\Api\ApiTokenManager;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
+use Runalyze\Bundle\CoreBundle\Tests\Security\TwoFactor\EnablesTwoFactorTrait;
 use Runalyze\Model\Account\UserRole;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Component\HttpKernel\KernelInterface;
@@ -22,6 +25,8 @@ use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInt
 #[Group('requiresClient')]
 final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
 {
+    use EnablesTwoFactorTrait;
+
     private const string ADMIN_PASSWORD = 'administrator-password';
 
     public function testGuestIsRedirectedToLogin(): void
@@ -262,6 +267,165 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertStatusCode(403, $this->Client);
         $this->assertSame([], $this->accessEventsFor((int) $target->getId()));
+    }
+
+    public function testAccountDetailsShowTwoFactorAuthenticationAndApiTokens(): void
+    {
+        $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
+        $target = $this->getEmptyAccount();
+        $this->getEntityManager()->flush();
+        $recoveryCodes = $this->enableTwoFactor($target);
+        $this->apiTokenManager()->create($target, 'Upload script');
+        $this->apiTokenManager()->create($admin, 'Administrator script');
+        $this->loginClient($this->Client, $admin, 'default');
+
+        $details = $this->Client->request('GET', '/admin/accounts/' . $target->getId());
+
+        $this->assertStatusCode(200, $this->Client);
+        $twoFactor = $details->filter('dl.account-two-factor dd');
+        $this->assertCount(2, $twoFactor);
+        $this->assertSame((string) count($recoveryCodes), trim($twoFactor->eq(1)->text()));
+        $this->assertCount(1, $details->filter('form[action$="/two-factor/disable"]'));
+        $tokens = $details->filter('.account-api-tokens tbody tr');
+        $this->assertCount(1, $tokens);
+        $this->assertSame('Upload script', trim($tokens->filter('td')->eq(0)->text()));
+        $this->assertSame('—', trim($tokens->filter('td')->eq(2)->text()));
+        $this->assertCount(1, $tokens->filter('form[action*="/api-tokens/"]'));
+        $this->assertStringNotContainsString('Administrator script', (string) $this->Client->getResponse()->getContent());
+    }
+
+    public function testAccountDetailsWithoutTwoFactorAuthenticationOrApiTokens(): void
+    {
+        $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
+        $target = $this->getEmptyAccount();
+        $this->getEntityManager()->flush();
+        $this->loginClient($this->Client, $admin, 'default');
+
+        $details = $this->Client->request('GET', '/admin/accounts/' . $target->getId());
+
+        $this->assertSame('Two-factor authentication is not enabled.', trim($details->filter('p.account-two-factor')->text()));
+        $this->assertCount(0, $details->filter('form[action$="/two-factor/disable"]'));
+        $this->assertCount(0, $details->filter('.account-api-tokens'));
+    }
+
+    public function testAdministratorCanDisableTwoFactorAuthenticationWithAuditTrail(): void
+    {
+        $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
+        $target = $this->getEmptyAccount();
+        $this->getEntityManager()->flush();
+        $this->enableTwoFactor($target);
+        $this->loginClient($this->Client, $admin, 'default');
+        $detailsPath = '/admin/accounts/' . $target->getId();
+
+        $details = $this->Client->request('GET', $detailsPath);
+        $this->Client->submit($details->filter('form[action$="/two-factor/disable"] button')->form());
+
+        $this->assertStatusCode(303, $this->Client);
+        $this->getEntityManager()->clear();
+        $this->assertFalse($this->twoFactorManager()->isEnabledFor($this->reloadAccount($target)));
+        $this->assertSame(
+            [AccountAccessEvent::ACTION_TWO_FACTOR_DISABLED],
+            array_column($this->accessEventsFor((int) $target->getId()), 'action')
+        );
+        $details = $this->Client->followRedirect();
+        $this->assertStringContainsString('Two-factor authentication has been disabled.', $details->text());
+        $this->assertStringContainsString('Two-factor authentication disabled', $details->filter('.account-access-events')->text());
+    }
+
+    public function testAdministratorCanRevokeAnApiTokenWithAuditTrail(): void
+    {
+        $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
+        $target = $this->getEmptyAccount();
+        $this->getEntityManager()->flush();
+        $this->apiTokenManager()->create($target, 'First');
+        $this->apiTokenManager()->create($target, 'Second');
+        $this->loginClient($this->Client, $admin, 'default');
+
+        $details = $this->Client->request('GET', '/admin/accounts/' . $target->getId());
+        $this->Client->submit($details->filter('.account-api-tokens tbody tr')->eq(0)->filter('button')->form());
+
+        $this->assertStatusCode(303, $this->Client);
+        $this->getEntityManager()->clear();
+        $remaining = self::getContainer()->get(AccountApiTokenRepository::class)->findAllForAccount($this->reloadAccount($target));
+        $this->assertSame(['Second'], array_map(static fn ($token): string => $token->getName(), $remaining));
+        $this->assertSame(
+            [AccountAccessEvent::ACTION_API_TOKEN_REVOKED],
+            array_column($this->accessEventsFor((int) $target->getId()), 'action')
+        );
+        $details = $this->Client->followRedirect();
+        $this->assertStringContainsString('The API token has been revoked.', $details->text());
+        $this->assertStringContainsString('API token revoked', $details->filter('.account-access-events')->text());
+    }
+
+    public function testAccessManagerRejectsInvalidTwoFactorAndApiTokenChanges(): void
+    {
+        $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
+        $regular = $this->getEmptyAccount();
+        $this->getEntityManager()->flush();
+        $manager = self::getContainer()->get(AccountAccessManager::class);
+        $this->apiTokenManager()->create($admin, 'Administrator script');
+        $adminTokenId = (int) self::getContainer()->get(AccountApiTokenRepository::class)->findAllForAccount($admin)[0]->getId();
+
+        $this->assertFalse($manager->disableTwoFactor($regular, $admin), 'not enabled');
+        $this->assertFalse($manager->revokeApiToken($regular, $admin, $adminTokenId), 'token of another account');
+
+        $this->enableTwoFactor($regular);
+        $this->apiTokenManager()->create($regular, 'Script');
+        $regularTokenId = (int) self::getContainer()->get(AccountApiTokenRepository::class)->findAllForAccount($regular)[0]->getId();
+        $this->assertFalse($manager->disableTwoFactor($regular, $regular), 'own account');
+        $this->assertFalse($manager->revokeApiToken($regular, $regular, $regularTokenId), 'own account');
+
+        $regular->setRole(UserRole::ROLE_ADMIN);
+        $this->getEntityManager()->flush();
+        $this->assertFalse($manager->disableTwoFactor($regular, $admin), 'administrator');
+        $this->assertFalse($manager->revokeApiToken($regular, $admin, $regularTokenId), 'administrator');
+
+        $regular->setRole(UserRole::ROLE_USER);
+        $this->getEntityManager()->flush();
+        $this->assertTrue($manager->disableTwoFactor($regular, $admin));
+        $this->assertTrue($manager->revokeApiToken($regular, $admin, $regularTokenId));
+        $this->assertFalse($manager->revokeApiToken($regular, $admin, $regularTokenId), 'already revoked');
+        $this->assertCount(1, self::getContainer()->get(AccountApiTokenRepository::class)->findAllForAccount($admin));
+        $this->assertSame(
+            [AccountAccessEvent::ACTION_API_TOKEN_REVOKED, AccountAccessEvent::ACTION_TWO_FACTOR_DISABLED],
+            array_column($this->accessEventsFor((int) $regular->getId()), 'action')
+        );
+    }
+
+    public function testTwoFactorAndApiTokensOfAdministratorsAreShownWithoutActions(): void
+    {
+        $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
+        $otherAdmin = $this->getEmptyAccount()->setRole(UserRole::ROLE_ADMIN);
+        $this->getEntityManager()->flush();
+        $this->enableTwoFactor($otherAdmin);
+        $this->apiTokenManager()->create($otherAdmin, 'Script');
+        $this->loginClient($this->Client, $admin, 'default');
+
+        $details = $this->Client->request('GET', '/admin/accounts/' . $otherAdmin->getId());
+
+        $this->assertCount(1, $details->filter('dl.account-two-factor'));
+        $this->assertCount(1, $details->filter('.account-api-tokens tbody tr'));
+        $this->assertCount(0, $details->filter('form[action$="/two-factor/disable"], form[action*="/api-tokens/"]'));
+    }
+
+    public function testDisablingTwoFactorAuthenticationRequiresCsrfToken(): void
+    {
+        $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
+        $target = $this->getEmptyAccount();
+        $this->getEntityManager()->flush();
+        $this->enableTwoFactor($target);
+        $this->loginClient($this->Client, $admin, 'default');
+
+        $this->Client->request('POST', '/admin/accounts/' . $target->getId() . '/two-factor/disable');
+
+        $this->assertStatusCode(403, $this->Client);
+        $this->getEntityManager()->clear();
+        $this->assertTrue($this->twoFactorManager()->isEnabledFor($this->reloadAccount($target)));
+    }
+
+    private function apiTokenManager(): ApiTokenManager
+    {
+        return self::getContainer()->get(ApiTokenManager::class);
     }
 
     /**
