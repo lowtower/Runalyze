@@ -178,6 +178,19 @@ final class TrainingViewTest extends KernelTestCase
         $this->assertThatSectionsProvideTheOverviewRow($data);
     }
 
+    public function testThatASharedActivityKeepsTheNavigationOfASignedInViewer(): void
+    {
+        $translator = new FakeTranslator();
+        $data = new TrainingView(
+            $this->presentationContext(self::TRAINING_ID, isShared: true, translator: $translator),
+            $translator,
+            nextActivityId: self::NEXT_TRAINING_ID
+        )->templateData();
+
+        $this->assertStringContainsString('transparent-70', (string) $data['navigation_prev']);
+        $this->assertStringContainsString('activity/' . self::NEXT_TRAINING_ID, (string) $data['navigation_next']);
+    }
+
     public function testSharedNotesHideCreationAndModificationTimesButRetainActivityNotes(): void
     {
         $created = 1579082400;
@@ -932,7 +945,7 @@ final class TrainingViewTest extends KernelTestCase
         return new TrainingView(
             $this->presentationContext($trainingId, $isShared, $translator, $configuration),
             $translator,
-            nextActivityId: self::NEXT_TRAINING_ID
+            nextActivityId: $isShared ? null : self::NEXT_TRAINING_ID
         );
     }
 

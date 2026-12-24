@@ -206,10 +206,13 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
 
             $this->assertStatusCode(200, $this->Client);
             $this->assertSame('Owner intervals: Morning run', $page->filter('.panel-heading h1')->text());
-            $equipmentLink = $page->filter('.boxed-value a[href*="equipmentid"]');
-            $this->assertSame('Road <2026>', $equipmentLink->text());
-            $this->assertSame('<Shoes>', $equipmentLink->closest('.boxed-value')?->nextAll()->first()->text());
-            $this->assertSame('#Run & walk', $page->filter('.boxed-value a[href*="tagid"]')->text());
+            $equipment = $page->filter('.boxed-value')->reduce(static fn ($value): bool => $value->text() === 'Road <2026>');
+            $this->assertCount(1, $equipment);
+            $this->assertSame('<Shoes>', $equipment->nextAll()->first()->text());
+            $this->assertCount(1, $page->filter('.boxed-value')->reduce(static fn ($value): bool => $value->text() === '#Run & walk'));
+            $this->assertCount(0, $page->filter('.boxed-value a[href*="equipmentid"], .boxed-value a[href*="tagid"]'));
+            $this->assertCount(0, $page->filter('a[href*="/export/"], a[href*="/edit"], a[href*="/elevation-info"], a[href*="/vo2max-info"]'));
+            $this->assertCount(1, $page->filter('.panel-menu a[href$="/shared/' . base_convert((string) $id, 10, 35) . '"]'));
             $this->assertCount(1, $page->filter('.panel-heading a[href="activity/' . $previous->getId() . '"] .fa-chevron-left'));
             $this->assertCount(1, $page->filter('.panel-heading a[href="activity/' . $next->getId() . '"] .fa-chevron-right'));
             $this->assertCount(0, $page->filter('.panel-heading a[href="activity/' . $ownersPrivateActivity->getId() . '"]'));
