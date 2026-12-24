@@ -36,7 +36,7 @@ final class EquipmentControllerTest extends AbstractFixturesAwareWebTestCase
     /**
      * @return array{0: KernelBrowser, 1: string}
      *
-     * @throws RuntimeException if the equipment overview renders no deletable category link
+     * @throws RuntimeException if the equipment overview renders no deletable category
      */
     protected function createAuthenticatedClientWithDeleteEquipmentCategoryCsrfToken(): array
     {
@@ -45,21 +45,14 @@ final class EquipmentControllerTest extends AbstractFixturesAwareWebTestCase
         $client = $this->makeAuthenticatedClient();
 
         $crawler = $client->request('GET', '/my/equipment/overview');
-        $link = $crawler->filter('a.color-danger[href*="/equipment/category/"]')
+        $input = $crawler->filter('form[action*="/equipment/category/"] input[name="_token"]')
             ->first();
 
-        if ($link->count() === 0) {
-            throw new RuntimeException('Expected the equipment overview to render at least one deletable category link to extract a valid CSRF token from.');
+        if ($input->count() === 0) {
+            throw new RuntimeException('Expected the equipment overview to render at least one deletable category to extract a valid CSRF token from.');
         }
 
-        $href = (string) $link->attr('href');
-        parse_str((string) parse_url($href, PHP_URL_QUERY), $query);
-
-        if (! is_string($query['t'] ?? null)) {
-            throw new RuntimeException(sprintf('No CSRF token query parameter found in delete link "%s".', $href));
-        }
-
-        return [$client, $query['t']];
+        return [$client, (string) $input->attr('value')];
     }
 
     /**
@@ -75,7 +68,7 @@ final class EquipmentControllerTest extends AbstractFixturesAwareWebTestCase
         $client = $this->makeAuthenticatedClient();
 
         $crawler = $client->request('GET', '/my/equipment/' . $equipment->getId() . '/edit');
-        $input = $crawler->filter('input[name="t"]')
+        $input = $crawler->filter('form[action$="/delete"] input[name="_token"]')
             ->first();
 
         if ($input->count() === 0) {
@@ -283,8 +276,8 @@ final class EquipmentControllerTest extends AbstractFixturesAwareWebTestCase
     public function testDeleteEquipmentTypeActionRedirectsToOverviewForInvalidCsrfToken(): void
     {
         $client = $this->makeAuthenticatedClient();
-        $client->request('GET', '/my/equipment/category/1/delete', [
-            't' => 'invalid-token',
+        $client->request('POST', '/my/equipment/category/1/delete', [
+            '_token' => 'invalid-token',
         ]);
 
         $this->assertStatusCode(302, $client);
@@ -299,8 +292,8 @@ final class EquipmentControllerTest extends AbstractFixturesAwareWebTestCase
     {
         [$client, $token] = $this->createAuthenticatedClientWithDeleteEquipmentCategoryCsrfToken();
 
-        $client->request('GET', '/my/equipment/category/314159/delete', [
-            't' => $token,
+        $client->request('POST', '/my/equipment/category/314159/delete', [
+            '_token' => $token,
         ]);
 
         $this->assertStatusCode(404, $client);
@@ -312,8 +305,8 @@ final class EquipmentControllerTest extends AbstractFixturesAwareWebTestCase
 
         [$client, $token] = $this->createAuthenticatedClientWithDeleteEquipmentCategoryCsrfToken();
 
-        $client->request('GET', '/my/equipment/category/' . $equipmentType->getId() . '/delete', [
-            't' => $token,
+        $client->request('POST', '/my/equipment/category/' . $equipmentType->getId() . '/delete', [
+            '_token' => $token,
         ]);
 
         $this->assertStatusCode(404, $client);
@@ -326,8 +319,8 @@ final class EquipmentControllerTest extends AbstractFixturesAwareWebTestCase
 
         [$client, $token] = $this->createAuthenticatedClientWithDeleteEquipmentCategoryCsrfToken();
 
-        $client->request('GET', '/my/equipment/category/' . $id . '/delete', [
-            't' => $token,
+        $client->request('POST', '/my/equipment/category/' . $id . '/delete', [
+            '_token' => $token,
         ]);
 
         $this->assertStatusCode(302, $client);
@@ -528,8 +521,8 @@ final class EquipmentControllerTest extends AbstractFixturesAwareWebTestCase
     public function testDeleteEquipmentActionRedirectsToOverviewForInvalidCsrfToken(): void
     {
         $client = $this->makeAuthenticatedClient();
-        $client->request('GET', '/my/equipment/1/delete', [
-            't' => 'invalid-token',
+        $client->request('POST', '/my/equipment/1/delete', [
+            '_token' => 'invalid-token',
         ]);
 
         $this->assertStatusCode(302, $client);
@@ -544,8 +537,8 @@ final class EquipmentControllerTest extends AbstractFixturesAwareWebTestCase
     {
         [$client, $token] = $this->createAuthenticatedClientWithDeleteEquipmentCsrfToken();
 
-        $client->request('GET', '/my/equipment/314159/delete', [
-            't' => $token,
+        $client->request('POST', '/my/equipment/314159/delete', [
+            '_token' => $token,
         ]);
 
         $this->assertStatusCode(404, $client);
@@ -558,8 +551,8 @@ final class EquipmentControllerTest extends AbstractFixturesAwareWebTestCase
 
         [$client, $token] = $this->createAuthenticatedClientWithDeleteEquipmentCsrfToken();
 
-        $client->request('GET', '/my/equipment/' . $equipment->getId() . '/delete', [
-            't' => $token,
+        $client->request('POST', '/my/equipment/' . $equipment->getId() . '/delete', [
+            '_token' => $token,
         ]);
 
         $this->assertStatusCode(404, $client);
@@ -573,8 +566,8 @@ final class EquipmentControllerTest extends AbstractFixturesAwareWebTestCase
 
         [$client, $token] = $this->createAuthenticatedClientWithDeleteEquipmentCsrfToken();
 
-        $client->request('GET', '/my/equipment/' . $id . '/delete', [
-            't' => $token,
+        $client->request('POST', '/my/equipment/' . $id . '/delete', [
+            '_token' => $token,
         ]);
 
         $this->assertStatusCode(302, $client);
