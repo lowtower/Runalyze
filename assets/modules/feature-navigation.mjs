@@ -29,6 +29,14 @@ export function createFeatureNavigation({ $, runalyze, browser }) {
         });
     }
 
+    function initPostButtons() {
+        $('button[data-runalyze-post-url]').off('click.post').on('click.post', function () {
+            const { runalyzePostUrl, target, csrfToken } = this.dataset;
+
+            $('#' + target).loadDiv(runalyzePostUrl, { _token: csrfToken });
+        });
+    }
+
     function initToggle() {
         $(".toggle").off('click').on('click', function (e) {
             e.preventDefault();
@@ -124,5 +132,5 @@ export function createFeatureNavigation({ $, runalyze, browser }) {
         });
     }
 
-    return { initAjaxLinks, initToggle, initToolbars, initChangeDiv, initCalendarLink };
+    return { initAjaxLinks, initPostButtons, initToggle, initToolbars, initChangeDiv, initCalendarLink };
 }
