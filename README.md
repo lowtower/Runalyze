@@ -50,7 +50,8 @@ Here some fixes/improvements i have done in RUNALYZE (see details in the commits
 	* If no problems occur and all uploaded files are imported successfully a HTTP state 200 is returned otherwise (duplicates or failed) a state 202 is returned.
 	* If there are technical trouble (while creating the tmp-folder, moving files ...) a HTTP state 500 is returned.
 	* Additional infos and the output of the "runalyze:activity:bulk-import" are set in the response content as "Content-Type: text/plain"
-	* Example curl to use: curl -k -u "<runalyze-account>:<pwd>" -H "Accept-Language: de,en" -X POST https://<domain>/api/import/activity -F 'file1=@afile.fit' -F 'file2=@another.fit' [-w 'HttpCode: %{http_code}\n']
+	* Create the API token under Account settings → API tokens. The password of the account also works, unless two-factor authentication is enabled
+	* Example curl to use: curl -k -u "<runalyze-account>:<api-token>" -H "Accept-Language: de,en" -X POST https://<domain>/api/import/activity -F 'file1=@afile.fit' -F 'file2=@another.fit' [-w 'HttpCode: %{http_code}\n']
 * 2021-11-05: Add tests(-folder) from the archived repository to ensure dependency changes
 	1. database preperation script `tests/scripts/preparetests.sh` (one time action per DB instance)
 	2. wrapper script for all tests `tests/scripts/runtests.sh`

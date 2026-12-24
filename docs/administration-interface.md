@@ -38,6 +38,8 @@ Permit account creation only in a verified fresh-install state. An empty account
 
 For existing installations and admin recovery, provide a separate operator CLI command, provisionally `runalyze:admin:promote <username>`, that promotes an explicitly selected, activated account. Treat repeated promotion as a no-op.
 
+An account that has lost its second factor is recovered with `runalyze:account:disable-two-factor <username>`, see [Two-factor authentication](two-factor-authentication.md#lost-device).
+
 ## 2. Suspend and restore access
 
 Add a Doctrine migration for independent suspension state and an audit record. Treat existing accounts as unsuspended. Show an activated regular user as Active or Suspended and a pending registration as Pending activation. Keep the two states independent in storage and derive the visible status consistently.
