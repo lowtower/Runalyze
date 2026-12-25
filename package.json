@@ -19,6 +19,8 @@
     "test": "./vendor/bin/phpunit --bootstrap ./tests/bootstrap.php"
   },
   "dependencies": {
+    "@popperjs/core": "2.11.8",
+    "bootstrap": "5.3.9",
     "d3-array": "3.2.5",
     "d3-axis": "3.0.1",
     "d3-scale": "4.0.3",

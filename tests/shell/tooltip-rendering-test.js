@@ -2,62 +2,26 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const vm = require('node:vm');
-const path = require('node:path');
+async function format(title) {
+    const { formatTooltipContent } = await import('../../assets/modules/tooltip-content.mjs');
 
-function render(title) {
-    function element(name) {
-        return {
-            nodeName: name.toUpperCase(),
-            children: [],
-            appendChild(child) { this.children.push(child); }
-        };
-    }
-    const document = {
-        createElement: element,
-        createTextNode: text => ({ text })
-    };
-    const jQuery = { fn: {} };
-    vm.runInNewContext(
-        fs.readFileSync(path.join(__dirname, '../../lib/bootstrap-tooltip.js'), 'utf8'),
-        { window: { jQuery }, document }
-    );
-    const inner = element('div');
-    const tip = {
-        find: () => ({ empty: () => [inner] }),
-        removeClass() {}
-    };
-    jQuery.fn.tooltip.Constructor.prototype.setContent.call({
-        tip: () => tip,
-        getTitle: () => title
-    });
-    return JSON.parse(JSON.stringify(inner.children));
+    return formatTooltipContent(title);
 }
 
-test('renders line breaks and nested emphasis', () => {
-    assert.deepEqual(render('First<br />Second <em><strong>third</strong></em>'), [
-        { text: 'First' },
-        { nodeName: 'BR', children: [] },
-        { text: 'Second ' },
-        { nodeName: 'EM', children: [{ nodeName: 'STRONG', children: [{ text: 'third' }] }] }
-    ]);
+test('keeps line breaks and nested emphasis', async () => {
+    const input = 'First<br />Second<BR><em><strong>third</strong></em> <b>x</b> <i>y</i>';
+    assert.equal(await format(input), input);
 });
 
-test('renders unknown tags and attributes as literal text', () => {
-    const input = '<img src=x onerror=alert(1)><em onclick=alert(1)>text</em>';
-    assert.deepEqual(render(input), [
-        { text: '<img src=x onerror=alert(1)><em onclick=alert(1)>text' },
-        { text: '</em>' }
-    ]);
-});
-
-test('does not interpret encoded markup or plain comparison text', () => {
-    const input = '&lt;img src=x&gt; 2 < 3';
-    assert.deepEqual(render(input), [{ text: input }]);
-});
-
-test('renders unsupported scripts and SVG as literal text', () => {
-    const input = '<script>alert(1)</script><svg onload=alert(1)></svg>';
-    assert.deepEqual(render(input), [{ text: input }]);
-});
+for (const [name, input, expected] of [
+    ['attributes on emphasis', '<em onclick=alert(1)>text', '&lt;em onclick=alert(1)&gt;text'],
+    ['images', '<img src=x onerror="alert(1)">', '&lt;img src=x onerror=&quot;alert(1)&quot;&gt;'],
+    ['scripts', '<script>alert(1)</script>', '&lt;script&gt;alert(1)&lt;/script&gt;'],
+    ['tags split by emphasis', '<<b>img src=x>', '&lt;<b>img src=x&gt;'],
+    ['encoded markup', '&lt;img src=x&gt;', '&amp;lt;img src=x&amp;gt;'],
+    ['comparisons', '2 < 3', '2 &lt; 3']
+]) {
+    test('escapes ' + name, async () => {
+        assert.equal(await format(input), expected);
+    });
+}

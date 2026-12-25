@@ -50,7 +50,7 @@ export function createFeatureForms({ $, runalyze, browser }) {
 
         $('form label, form .checkbox-collection > div').each(function () {
             if (this.offsetWidth < this.scrollWidth) {
-                $(this).attr('title', $(this).text().trim()).tooltip({animation: true});
+                $(this).attr({rel: 'tooltip', title: $(this).text().trim()});
             }
         });
     }
