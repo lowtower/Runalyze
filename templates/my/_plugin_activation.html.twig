@@ -1,0 +1,4 @@
+<fieldset>
+    <legend>{{ 'Activation'|trans }}</legend>
+    <button type="button" class="link" data-runalyze-post-url="{{ path('plugin-config', {'id': plugin_id, 'active': inactive ? 1 : 0}) }}" data-target="ajax" data-csrf-token="{{ csrf_token('panel-write') }}">{{ inactive ? 'Activate plugin'|trans : 'Deactivate plugin'|trans }}</button>
+</fieldset>
