@@ -7,6 +7,7 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Component\Tool\Backup;
 use App\Tests\Fixture\MariaDbAccountFixture;
 use Doctrine\DBAL\Connection;
 use InvalidArgumentException;
+use PHPUnit\Framework\Attributes\TestWith;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\JsonBackup;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\JsonBackupAnalyzer;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\JsonImporter;
@@ -292,6 +293,43 @@ final class JsonImporterTest extends KernelTestCase
                     'img' => 'cycling.gif',
                 ],
             ], $this->DB->fetchAllAssociative('SELECT name, img FROM runalyze_sport WHERE accountid = ? AND name IN (?, ?) ORDER BY name', [$this->AccountID, 'Ordered sport', 'Reordered sport']));
+        } finally {
+            unlink($filename);
+        }
+    }
+
+    #[TestWith(['training', 'route', 'RouteId'])]
+    #[TestWith(['sport', 'equipment_type', 'Main_EquipmentTypeId'])]
+    public function testRejectsForeignReferencesInDifferentlyCasedColumns(string $table, string $foreignTable, string $column): void
+    {
+        $foreignAccountId = $this->insertRoundTripEntity('account', [
+            'username' => 'backup-foreign-columns',
+            'mail' => 'backup-foreign-columns@example.test',
+        ]);
+        $foreignId = $this->insertRoundTripEntity($foreignTable, [
+            'accountid' => $foreignAccountId,
+            'name' => 'Foreign entity',
+        ]);
+        $values = $table === 'training' ? '"time":1700000000,"s":60,"sportid":1' : '"name":"Forged sport"';
+        $filename = tempnam(sys_get_temp_dir(), 'runalyze-import-');
+        $this->assertNotFalse($filename);
+
+        try {
+            $this->writeImportArchive($filename, [
+                'version=test',
+                '',
+                '{"TABLE":"runalyze_sport"}',
+                '{"1":{"name":"Backup sport"}}',
+                '',
+                '{"TABLE":"runalyze_' . $table . '"}',
+                sprintf('{"1":{%s,"%s":%d}}', $values, $column, $foreignId),
+                '',
+            ]);
+            $importer = new JsonImporter($filename, $this->DB, $this->AccountID, $this->Prefix, new FakeTranslator(), $this->legacyCache);
+
+            $this->expectException(InvalidArgumentException::class);
+            $this->expectExceptionMessageIsOrContains('Backup row contains unknown columns.');
+            $importer->importData();
         } finally {
             unlink($filename);
         }
