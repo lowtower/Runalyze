@@ -164,6 +164,7 @@ class SettingsController extends AbstractController
             $formdata = $request->request->all($form->getName());
             $account->setPlainPassword($formdata['plainPassword']['first']);
             $this->hashPassword($account);
+            $account->removeRequestedLinks();
             $this->accountRepository
                 ->save($account);
 
@@ -188,7 +189,7 @@ class SettingsController extends AbstractController
 
         if ($form->isSubmitted() && $form->isValid()) {
             $this->accountRepository
-                ->save($account);
+                ->save($account->removeRequestedLinks());
             $this->addFlash('success', $this->translator->trans('Your mail address has been changed!'));
         }
 

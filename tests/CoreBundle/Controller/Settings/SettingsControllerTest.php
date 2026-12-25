@@ -507,6 +507,50 @@ final class SettingsControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertNotSame($originalPasswordHash, $reloadedAccount->getPassword());
     }
 
+    /**
+     * @param array<string, string|array<string, string>> $changes
+     */
+    #[DataProvider('credentialChanges')]
+    public function testLinksRequestedEarlierAreInvalidAfterChangingCredentials(string $uri, array $changes): void
+    {
+        $now = time();
+        $this->Account->setNewChangePasswordHash($now)->setNewDeletionHash($now);
+        $this->getEntityManager()->flush();
+        $accountId = $this->Account->getId();
+        $this->loginClient($this->Client, $this->Account, 'default');
+
+        $form = $this->getSingleForm($this->Client->request('GET', $uri));
+        $values = $form->getPhpValues();
+        $values[$form->getName()] = [...$values[$form->getName()], ...$changes];
+        $this->Client->request('POST', $uri, $values);
+
+        $this->assertStatusCode(200, $this->Client);
+        $this->getEntityManager()->clear();
+        $account = $this->getEntityManager()->find(Account::class, $accountId);
+        $this->assertInstanceOf(Account::class, $account);
+        $this->assertNull($account->getChangepwHash());
+        $this->assertNull($account->getChangepwTimelimit());
+        $this->assertNull($account->getDeletionHash());
+    }
+
+    /**
+     * @return iterable<string, array{string, array<string, string|array<string, string>>}>
+     */
+    public static function credentialChanges(): iterable
+    {
+        yield 'password' => ['/settings/password', [
+            'password' => 'defaultPassword',
+            'plainPassword' => [
+                'first' => 'brand-new-password-123',
+                'second' => 'brand-new-password-123',
+            ],
+        ]];
+        yield 'mail address' => ['/settings/mail', [
+            'password' => 'defaultPassword',
+            'mail' => 'new-address@example.test',
+        ]];
+    }
+
     public function testSettingsMailActionRequiresAuthentication(): void
     {
         $this->Client->request('GET', '/settings/mail');

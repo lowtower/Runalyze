@@ -470,6 +470,16 @@ class Account implements UserInterface, LegacyPasswordAuthenticatedUserInterface
         return $this;
     }
 
+    /**
+     * Links that were sent before a change of the password or mail address must not work afterwards.
+     */
+    public function removeRequestedLinks(): self
+    {
+        $this->removeChangePasswordHash();
+
+        return $this->setDeletionHash(null);
+    }
+
     public function setChangepwHash(?string $changepwHash): self
     {
         $this->changepwHash = $changepwHash;

@@ -149,7 +149,7 @@ class AccountController extends AbstractController
         if ($form->isSubmitted() && $form->isValid()) {
             $account->setNewSalt();
             $account->setPassword($passwordHasher->hashPassword($account, $account->getPlainPassword()));
-            $account->removeChangePasswordHash();
+            $account->removeRequestedLinks();
 
             $this->accountRepository
                 ->save($account);
@@ -219,7 +219,7 @@ class AccountController extends AbstractController
             return $this->render('account/activate/success.html.twig');
         }
 
-        if ($username !== null && $this->accountRepository->loadUserByIdentifier($username) instanceof Account) {
+        if ($username !== null && $this->accountRepository->findForUsername($username)?->isActivated() === true) {
             return $this->render('account/activate/success.html.twig', [
                 'username' => $username,
                 'alreadyActivated' => true,

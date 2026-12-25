@@ -791,6 +791,48 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
         yield 'local time just after midnight' => [new DateTimeImmutable('2010-06-15 00:15 UTC')->getTimestamp(), '15.06.2010'];
     }
 
+    #[DataProvider('privateActivityModes')]
+    public function testPublicStatisticsContainPrivateActivitiesOnlyIfTheyAreListed(bool $showPrivateActivities, string $activities, string $firstActivity): void
+    {
+        self::getContainer()->get(ConfigurationUpdater::class)->updatePrivacyDetails($this->Account, [
+            'TRAINING_LIST_PUBLIC' => 'true',
+            'TRAINING_LIST_STATISTICS' => 'true',
+            'TRAINING_LIST_ALL' => $showPrivateActivities ? 'true' : 'false',
+        ]);
+        $this->createTrainingForAccount($this->Account, isPublic: true)->setTime(new DateTimeImmutable('2020-06-15 UTC')->getTimestamp());
+        $this->createTrainingForAccount($this->Account, isPublic: false)->setTime(new DateTimeImmutable('2019-05-10 UTC')->getTimestamp());
+        $this->getEntityManager()->flush();
+
+        $rows = $this->Client->request('GET', '/athlete/' . $this->Account->getUsername())->filter('#statistics-general tr');
+
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertSame($activities, $rows->eq(0)->filter('td')->last()->text());
+        $this->assertSame($firstActivity, $rows->eq(1)->filter('td')->last()->text());
+    }
+
+    /**
+     * @return iterable<string, array{bool, string, string}>
+     */
+    public static function privateActivityModes(): iterable
+    {
+        yield 'only public activities' => [false, '1x', '15.06.2020'];
+        yield 'all activities' => [true, '2x', '10.05.2019'];
+    }
+
+    public function testOnlySharedActivitiesMayBeEmbeddedByOtherWebsites(): void
+    {
+        foreach (['/shared/1', '/shared/1&legacy', '/shared/1?mode=iframe'] as $uri) {
+            $this->request('GET', $uri);
+            $this->assertFalse($this->Client->getResponse()->headers->has('Content-Security-Policy'));
+        }
+
+        foreach (['/athlete/unknown', '/en/login'] as $uri) {
+            $this->request('GET', $uri);
+            $this->assertSame("frame-ancestors 'self'", $this->Client->getResponse()->headers->get('Content-Security-Policy'));
+            $this->assertSame('nosniff', $this->Client->getResponse()->headers->get('X-Content-Type-Options'));
+        }
+    }
+
     #[DataProvider('sharedStartTimes')]
     public function testPublicAthleteShowsOnlyTheOwnersFirstActivityDate(int $startTime, string $expectedDate): void
     {

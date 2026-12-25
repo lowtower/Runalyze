@@ -52,7 +52,8 @@ final readonly class SummaryTableProvider
 
         $today = $this->filters->todayFor($account);
         $currentYear = (int) $today->format('Y');
-        $firstActivity = $this->trainingRepository->getStartTime($account);
+        $onlyPublic = $public && ! $this->configurationManager->getList($account)->getPrivacy()->isListShowingAllActivities();
+        $firstActivity = $this->trainingRepository->getStartTime($account, $onlyPublic);
         $firstYear = $firstActivity === null ? $currentYear : min($currentYear, (int) gmdate('Y', $firstActivity));
 
         return $this->table(
@@ -110,7 +111,8 @@ final readonly class SummaryTableProvider
             $starts,
             $until->getTimestamp(),
             array_column($columns, 'key'),
-            $configuration->getVO2max()->useCorrectionForElevation()
+            $configuration->getVO2max()->useCorrectionForElevation(),
+            $public && ! $configuration->getPrivacy()->isListShowingAllActivities()
         );
 
         $datasetSport = $sport instanceof Sport ? new DatasetSport([

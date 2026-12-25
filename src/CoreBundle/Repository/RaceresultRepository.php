@@ -126,9 +126,9 @@ class RaceresultRepository extends ServiceEntityRepository
     /**
      * @return list<RaceStatisticsRow>
      */
-    public function findForStatistics(Account $account, int $sportId): array
+    public function findForStatistics(Account $account, int $sportId, bool $onlyPublic = false): array
     {
-        return array_values($this->createQueryBuilder('race')
+        $queryBuilder = $this->createQueryBuilder('race')
             ->select(
                 'race.officialTime AS officialTime',
                 'race.officialDistance AS officialDistance',
@@ -154,9 +154,13 @@ class RaceresultRepository extends ServiceEntityRepository
             ->andWhere('activity.sport = :sport')
             ->setParameter('account', $account)
             ->setParameter('sport', $sportId)
-            ->orderBy('activity.time', \SortDirection::Descending)
-            ->getQuery()
-            ->getArrayResult());
+            ->orderBy('activity.time', \SortDirection::Descending);
+
+        if ($onlyPublic) {
+            $queryBuilder->andWhere('activity.isPublic = 1');
+        }
+
+        return array_values($queryBuilder->getQuery()->getArrayResult());
     }
 
     /**
