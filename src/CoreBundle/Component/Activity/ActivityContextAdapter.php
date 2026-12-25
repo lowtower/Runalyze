@@ -6,6 +6,7 @@ use DateTime;
 use DateTimeZone;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
+use Runalyze\Bundle\CoreBundle\Component\Date\LocalTime;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Route;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
@@ -15,7 +16,6 @@ use Runalyze\Bundle\CoreBundle\Services\RouteNameEvaluation\RouteNameEval;
 use Runalyze\Bundle\CoreBundle\Services\WeatherForecast\Location;
 use Runalyze\Parameter\Application\Timezone;
 use Runalyze\Parser\Activity\Common\Data\WeatherData;
-use Runalyze\Util\LocalTime;
 
 class ActivityContextAdapter
 {

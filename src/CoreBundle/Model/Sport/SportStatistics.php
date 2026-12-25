@@ -15,7 +15,7 @@ class SportStatistics
      * @param array<array{0: Sport, num: int|numeric-string, count_distance: int|numeric-string|null, distance: float|int|numeric-string|null, time_in_s: float|int|numeric-string|null}> $queryResult
      */
     public function __construct(
-        protected \DateTime $StartDate,
+        protected \DateTimeImmutable $StartDate,
         array $queryResult
     ) {
         foreach ($queryResult as $row) {
@@ -30,7 +30,7 @@ class SportStatistics
         }
     }
 
-    public function getStartDate(): \DateTime
+    public function getStartDate(): \DateTimeImmutable
     {
         return $this->StartDate;
     }

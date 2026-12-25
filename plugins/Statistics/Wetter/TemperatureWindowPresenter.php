@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace Runalyze\Plugins\Statistics\Wetter;
 
 use Runalyze\Bundle\CoreBundle\Component\Chart\ChartDefinition;
+use Runalyze\Bundle\CoreBundle\Component\Date\CalendarNames;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Plugin\Statistics\StatisticsFilterFactory;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Metrics\Temperature\Unit\AbstractTemperatureUnit;
-use Runalyze\Util\Time;
 use Symfony\Component\HttpFoundation\InputBag;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -77,7 +77,7 @@ final readonly class TemperatureWindowPresenter
     {
         $labels = [];
         for ($i = 0; $i < 12; ++$i) {
-            $labels[] = Time::month($this->translator, (string) ($i + 1), true);
+            $labels[] = CalendarNames::shortMonth($this->translator, $i + 1);
         }
 
         $months = [];

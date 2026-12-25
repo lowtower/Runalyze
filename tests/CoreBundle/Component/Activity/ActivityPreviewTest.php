@@ -7,10 +7,10 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Component\Activity;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityDecorator;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPreview;
+use Runalyze\Bundle\CoreBundle\Component\Date\LocalTime;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Parser\Activity\Common\Data\Round\RoundCollection;
-use Runalyze\Util\LocalTime;
 
 #[\PHPUnit\Framework\Attributes\Group('default')]
 final class ActivityPreviewTest extends TestCase

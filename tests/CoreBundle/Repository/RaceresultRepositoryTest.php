@@ -6,13 +6,13 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Repository;
 
 use DateTimeImmutable;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Runalyze\Bundle\CoreBundle\Component\Date\LocalTime;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Raceresult;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Repository\RaceresultRepository;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Recalculation\Task\VO2maxCorrectionFactorCalculation;
-use Runalyze\Util\LocalTime;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresDoctrine')]
 final class RaceresultRepositoryTest extends AbstractRepositoryTestCase

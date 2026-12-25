@@ -13,8 +13,10 @@ use Runalyze\Bundle\CoreBundle\Entity\Plugin;
 use Runalyze\Bundle\CoreBundle\Model\Sport\SportStatistics;
 use Runalyze\Bundle\CoreBundle\Repository\SportRepository;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
+use Runalyze\Parameter\Application\Timezone;
 use Runalyze\Plugins\Panels\Sports\SportsPanelPresenter;
 use Symfony\Component\Clock\ClockInterface;
+use Symfony\Component\Clock\MockClock;
 
 #[Group('plugin')]
 final class SportsPanelPresenterTest extends TestCase
@@ -49,10 +51,10 @@ final class SportsPanelPresenterTest extends TestCase
         $actualTimestamps = [];
 
         $statistics = [
-            new SportStatistics(new \DateTime('2026-11-18'), []),
-            new SportStatistics(new \DateTime('2026-11-01'), []),
-            new SportStatistics(new \DateTime('2026-01-01'), []),
-            new SportStatistics(new \DateTime('2020-01-01'), []),
+            new SportStatistics(new \DateTimeImmutable('2026-11-18'), []),
+            new SportStatistics(new \DateTimeImmutable('2026-11-01'), []),
+            new SportStatistics(new \DateTimeImmutable('2026-01-01'), []),
+            new SportStatistics(new \DateTimeImmutable('2020-01-01'), []),
         ];
 
         $repository = $this->createMock(SportRepository::class);
@@ -107,7 +109,7 @@ final class SportsPanelPresenterTest extends TestCase
             ->with($account)
             ->willReturn($configurationList);
 
-        $statistics = new SportStatistics(new \DateTime('2026-11-18'), []);
+        $statistics = new SportStatistics(new \DateTimeImmutable('2026-11-18'), []);
         $actualTimestamps = [];
         $repository = $this->createMock(SportRepository::class);
         $repository->expects($this->exactly(4))
@@ -124,5 +126,31 @@ final class SportsPanelPresenterTest extends TestCase
         $presenter->present($account, new Plugin());
 
         $this->assertSame(new DateTimeImmutable('2026-11-15T00:00:00+00:00')->getTimestamp(), $actualTimestamps[0]);
+    }
+
+    public function testPeriodsStartAtTheLocalDateOfTheAccount(): void
+    {
+        $account = new Account(1_700_000_000);
+        $account->setTimezone(Timezone::getEnumByOriginalName('Europe/Berlin'));
+
+        $configurationList = $this->createStub(RunalyzeConfigurationList::class);
+        $configurationList->method('get')->willReturn('1');
+        $configurationManager = $this->createStub(ConfigurationManager::class);
+        $configurationManager->method('getList')->willReturn($configurationList);
+
+        $timestamps = [];
+        $repository = $this->createStub(SportRepository::class);
+        $repository->method('getSportStatisticsSince')
+            ->willReturnCallback(static function (?int $timestamp) use (&$timestamps): SportStatistics {
+                $timestamps[] = $timestamp;
+
+                return new SportStatistics(new \DateTimeImmutable(), []);
+            });
+
+        new SportsPanelPresenter($repository, $configurationManager, new MockClock('2026-05-31 22:30:00 UTC'), new \Runalyze\Tests\Fake\FakeTranslator())
+            ->present($account, new Plugin());
+
+        $firstOfJune = gmmktime(0, 0, 0, 6, 1, 2026);
+        $this->assertSame([$firstOfJune, $firstOfJune, gmmktime(0, 0, 0, 1, 1, 2026), null], $timestamps);
     }
 }

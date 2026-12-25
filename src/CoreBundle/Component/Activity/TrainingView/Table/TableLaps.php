@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Table;
 
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
+use Runalyze\Bundle\CoreBundle\Component\Activity\DemandedPace;
 use Runalyze\Model\Trackdata;
-use Runalyze\Util\StringReader;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -38,11 +38,10 @@ class TableLaps extends TableLapsAbstract
 
     private function createSplitTable(): SplitTable
     {
-        $Reader = new StringReader($this->Context->activity()->title());
         $Splits = $this->Context->activity()
             ->splits();
         $SplitsView = new SplitTable($Splits, $this->Context->sport()->getSpeedUnit(), $this->translator, $this->Context->viewSettings()->distanceUnitSystem());
-        $SplitsView->setDemandedPace($Reader->findDemandedPace());
+        $SplitsView->setDemandedPace(DemandedPace::fromTitle($this->Context->activity()->title()));
 
         if ($this->Context->trackdata()->has(Trackdata\Entity::DISTANCE) && $this->Context->hasRaceResult()) {
             $SplitsView->setHalfsOfCompetition($this->computeHalfs());

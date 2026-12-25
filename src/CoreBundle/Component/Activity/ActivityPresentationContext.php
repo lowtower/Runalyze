@@ -12,7 +12,6 @@ use Runalyze\Bundle\CoreBundle\Component\Configuration\ActivityPlotSettings;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Component\Map\ActivityMapSettings;
 use Runalyze\Model;
-use Runalyze\Util\LocalTime;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 class ActivityPresentationContext
@@ -134,7 +133,7 @@ class ActivityPresentationContext
             return (int) date('Y') - (int) date('Y', $this->Activity->timestamp());
         }
 
-        return $this->ageGradeReferenceYear - (int) LocalTime::date('Y', $this->Activity->timestamp());
+        return $this->ageGradeReferenceYear - (int) gmdate('Y', $this->Activity->timestamp());
     }
 
     public function activity(): Model\Activity\Entity

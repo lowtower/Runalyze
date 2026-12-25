@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Services\Activity;
 
 use Runalyze\Bundle\CoreBundle\Component\Configuration\UnitSystem;
+use Runalyze\Bundle\CoreBundle\Component\Date\LocalTime;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Twig\ValueExtension;
-use Runalyze\Util\LocalTime;
 use Twig\Environment;
 
 final readonly class ActivityFeedRenderer

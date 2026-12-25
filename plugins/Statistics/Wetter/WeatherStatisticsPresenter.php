@@ -7,6 +7,7 @@ namespace Runalyze\Plugins\Statistics\Wetter;
 use DateTimeImmutable;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\Condition;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WindSpeed;
+use Runalyze\Bundle\CoreBundle\Component\Date\CalendarNames;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Plugin;
 use Runalyze\Bundle\CoreBundle\Plugin\Statistics\StatisticsConfigurationInterface;
@@ -19,7 +20,6 @@ use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\DoctrinePluginConfigurationStorage;
 use Runalyze\Profile\Weather\WeatherConditionProfile;
-use Runalyze\Util\Time;
 use Symfony\Component\HttpFoundation\InputBag;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -114,7 +114,7 @@ final readonly class WeatherStatisticsPresenter implements StatisticsInterface, 
         $months = [];
         for ($index = 0; $index < 12; ++$index) {
             $month = ($firstMonth - 1 + $index) % 12 + 1;
-            $months[$month] = Time::month($this->translator, (string) $month, true);
+            $months[$month] = CalendarNames::shortMonth($this->translator, $month);
         }
 
         $configuration = $this->configurationManager->getList($account);

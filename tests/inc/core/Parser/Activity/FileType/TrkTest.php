@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Runalyze\Tests\Parser\Activity\FileType;
 
 use Runalyze\Parser\Activity\FileType\Trk;
-use Runalyze\Util\LocalTime;
 
 #[\PHPUnit\Framework\Attributes\Group('import')]
 final class TrkTest extends AbstractActivityParserTestCase
@@ -24,7 +23,7 @@ final class TrkTest extends AbstractActivityParserTestCase
     {
         $this->parseFile($this->Parser, 'trk/minimal-example.trk');
 
-        $this->assertSame('06-04-2015 15:37:38', LocalTime::date('d-m-Y H:i:s', $this->Container->Metadata->getTimestamp()));
+        $this->assertSame('06-04-2015 15:37:38', gmdate('d-m-Y H:i:s', $this->Container->Metadata->getTimestamp()));
         $this->assertSame(120, $this->Container->Metadata->getTimezoneOffset());
 
         $this->assertEquals(
@@ -52,7 +51,7 @@ final class TrkTest extends AbstractActivityParserTestCase
     {
         $this->parseFile($this->Parser, 'trk/with-pause.trk');
 
-        $this->assertSame('12-04-2015 11:23:00', LocalTime::date('d-m-Y H:i:s', $this->Container->Metadata->getTimestamp()));
+        $this->assertSame('12-04-2015 11:23:00', gmdate('d-m-Y H:i:s', $this->Container->Metadata->getTimestamp()));
         $this->assertSame(120, $this->Container->Metadata->getTimezoneOffset());
 
         $this->assertEquals(range(0, 20), $this->Container->ContinuousData->Time);

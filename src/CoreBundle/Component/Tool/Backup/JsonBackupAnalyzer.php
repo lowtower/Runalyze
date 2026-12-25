@@ -5,7 +5,6 @@ namespace Runalyze\Bundle\CoreBundle\Component\Tool\Backup;
 use InvalidArgumentException;
 use JsonException;
 use OverflowException;
-use Runalyze\Util\File\GZipReader;
 
 class JsonBackupAnalyzer
 {

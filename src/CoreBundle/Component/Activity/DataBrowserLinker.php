@@ -3,7 +3,7 @@
 namespace Runalyze\Bundle\CoreBundle\Component\Activity;
 
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\WeekStart;
-use Runalyze\Util\LocalTime;
+use Runalyze\Bundle\CoreBundle\Component\Date\LocalTime;
 
 final readonly class DataBrowserLinker
 {
@@ -47,14 +47,13 @@ final readonly class DataBrowserLinker
     /**
      * Get a ajax-link to a specified DataBrowser
      * @param string $name Name to be displayed as link
-     * @param int $time Timestamp of the week
-     * @param bool $transformToLocalTime
+     * @param int $timestampInNoTimezone Timestamp of the week
      * @param int $sportid sport-id to filter one sport
      * @return string HTML-link
      */
-    public function weekLink(string $name, $time, $transformToLocalTime = true, ?int $sportid = null): string
+    public function weekLink(string $name, int $timestampInNoTimezone, ?int $sportid = null): string
     {
-        $localTime = $transformToLocalTime ? LocalTime::fromServerTime($time) : new LocalTime($time);
+        $localTime = new LocalTime($timestampInNoTimezone);
 
         return $this->link($name, $localTime->startOfWeek($this->weekStart)->getTimestamp(), $localTime->endOfWeek($this->weekStart)->getTimestamp(), '', 'week-link', $sportid);
     }

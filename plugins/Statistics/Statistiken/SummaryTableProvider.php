@@ -10,6 +10,7 @@ use LogicException;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetConfiguration;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DbalDatasetMetadata;
+use Runalyze\Bundle\CoreBundle\Component\Date\CalendarNames;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Plugin\Statistics\StatisticsFilterFactory;
@@ -21,7 +22,6 @@ use Runalyze\Dataset\Keys;
 use Runalyze\Dataset\Keys\AbstractKey;
 use Runalyze\Dataset\Keys\Distance;
 use Runalyze\Model\Sport\Entity as DatasetSport;
-use Runalyze\Util\Time;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -158,7 +158,7 @@ final readonly class SummaryTableProvider
                 'end' => $end,
                 'label' => match ($period) {
                     'year' => $date->format('Y'),
-                    'month' => Time::month($this->translator, $date->format('m')),
+                    'month' => CalendarNames::month($this->translator, (int) $date->format('m')),
                     default => $this->translator->trans('Week') . ' ' . (int) ($sundayStart ? $date->modify('+1 day') : $date)->format('W'),
                 },
                 'range' => $period === 'week' ? $date->format('d.m') . ' - ' . gmdate('d.m', $end) : '',

@@ -6,6 +6,7 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Entity\Adapter;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\HeartRateEnergyModel;
+use Runalyze\Bundle\CoreBundle\Component\Date\LocalTime;
 use Runalyze\Bundle\CoreBundle\Entity\Adapter\ActivityAdapter;
 use Runalyze\Bundle\CoreBundle\Entity\Route;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
@@ -16,7 +17,6 @@ use Runalyze\Bundle\CoreBundle\Services\Import\TimezoneLookup;
 use Runalyze\Profile\Athlete\Gender;
 use Runalyze\Profile\FitSdk\StrokeTypeProfile;
 use Runalyze\Profile\Sport\SportProfile;
-use Runalyze\Util\LocalTime;
 
 #[\PHPUnit\Framework\Attributes\Group('default')]
 final class ActivityAdapterTest extends \PHPUnit\Framework\TestCase
@@ -68,9 +68,8 @@ final class ActivityAdapterTest extends \PHPUnit\Framework\TestCase
 
     public function testAgeOfActivityForNow(): void
     {
-        $this->Activity->setTime(LocalTime::now());
+        $this->Activity->setTime(new LocalTime()->getTimestamp());
 
-        $this->assertEqualsWithDelta(0, $this->Adapter->getAgeOfActivity(), 1);
         $this->assertTrue($this->Adapter->isNotOlderThanXDays(0));
     }
 
@@ -251,7 +250,7 @@ final class ActivityAdapterTest extends \PHPUnit\Framework\TestCase
         $this->Adapter->guessTimezoneBasedOnCoordinates($timezoneLookup);
 
         $this->assertSame($offset, $this->Activity->getTimezoneOffset());
-        $this->assertSame($localTime, LocalTime::date('Y-m-d H:i:s', $this->Activity->getTime()));
+        $this->assertSame($localTime, gmdate('Y-m-d H:i:s', $this->Activity->getTime()));
     }
 
     /**

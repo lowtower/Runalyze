@@ -6,9 +6,9 @@ namespace Runalyze\Bundle\CoreBundle\Component\Tool\VO2maxAnalysis;
 
 use Runalyze\Activity\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Distance;
+use Runalyze\Bundle\CoreBundle\Component\Date\LocalTime;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Sports\Running\Prognosis\VO2max;
-use Runalyze\Util\LocalTime;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 class RaceAnalysis
@@ -25,7 +25,7 @@ class RaceAnalysis
      */
     public function getDate(): string
     {
-        return LocalTime::date('d.m.Y', $this->Activity->getTime());
+        return gmdate('d.m.Y', $this->Activity->getTime());
     }
 
     public function getName(): string

@@ -7,11 +7,11 @@ namespace Runalyze\Bundle\CoreBundle\Component\Activity;
 use LogicException;
 use Runalyze\Activity\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\WeekStart;
+use Runalyze\Bundle\CoreBundle\Component\Date\LocalTime;
 use Runalyze\Bundle\CoreBundle\Component\Html\ActionIcon;
 use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
 use Runalyze\Model\Activity;
 use Runalyze\Model\Sport;
-use Runalyze\Util\LocalTime;
 
 /**
  * Linker for activities

@@ -6,7 +6,6 @@ use Doctrine\DBAL\Connection;
 use Generator;
 use PDO;
 use Pdo\Mysql;
-use Runalyze\Util\File\GZipWriter;
 use Symfony\Component\Filesystem\Filesystem;
 use Throwable;
 
