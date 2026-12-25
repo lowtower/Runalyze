@@ -8,8 +8,6 @@ use Runalyze\Bundle\CoreBundle\Entity\Route;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Model\Trackdata\Climb\Climb;
 use Runalyze\Bundle\CoreBundle\Model\Trackdata\Climb\ClimbProfile;
-use Runalyze\Sports\ClimbQuantification\FietsIndex;
-use Runalyze\Sports\ClimbScore\ClimbScore;
 
 class ClimbScoreCalculator
 {
@@ -28,22 +26,21 @@ class ClimbScoreCalculator
         private readonly ClimbFinder $climbFinder
     ) {}
 
-    public function calculateFor(Training $activity): ClimbScore
+    public function calculateFor(Training $activity): ?float
     {
-        $score = new ClimbScore();
-
+        $score = null;
         $route = $activity->getRoute();
         $percentageFlat = $activity->getPercentageFlat();
 
         if ($route instanceof Route && $activity->hasTrackdata() && $percentageFlat !== null) {
-            $score->setScoreFromClassifiedClimbs(
+            $score = new ClimbScore()->calculate(
                 $this->getFietsIndicesFor($activity),
                 $route->getDistance(),
                 $percentageFlat
             );
         }
 
-        $activity->setClimbScore($score->getScore());
+        $activity->setClimbScore($score);
 
         return $score;
     }
