@@ -370,6 +370,74 @@
                 <source>Recently deleted accounts</source>
                 <target>Kürzlich gelöschte Konten</target>
             </trans-unit>
+            <trans-unit id="admin-notifications-send-notification">
+                <source>Send notification</source>
+                <target>Benachrichtigung senden</target>
+            </trans-unit>
+            <trans-unit id="admin-notifications-all-activated-accounts-that-are-not-suspended">
+                <source>All activated accounts that are not suspended receive the notification in their menu. Accounts registered later do not see it.</source>
+                <target>Alle aktivierten, nicht gesperrten Konten erhalten die Benachrichtigung in ihrem Menü. Später registrierte Konten sehen sie nicht.</target>
+            </trans-unit>
+            <trans-unit id="admin-notifications-link-optional">
+                <source>Link (optional)</source>
+                <target>Link (optional)</target>
+            </trans-unit>
+            <trans-unit id="admin-notifications-only-accounts-with-the-language">
+                <source>Only accounts with the language</source>
+                <target>Nur Konten mit der Sprache</target>
+            </trans-unit>
+            <trans-unit id="admin-notifications-all-languages">
+                <source>All languages</source>
+                <target>Alle Sprachen</target>
+            </trans-unit>
+            <trans-unit id="admin-notifications-lifetime-in-days">
+                <source>Lifetime in days</source>
+                <target>Laufzeit in Tagen</target>
+            </trans-unit>
+            <trans-unit id="admin-notifications-sent-notifications">
+                <source>Sent notifications</source>
+                <target>Gesendete Benachrichtigungen</target>
+            </trans-unit>
+            <trans-unit id="admin-notifications-no-notifications-have-been-sent">
+                <source>No notifications have been sent.</source>
+                <target>Es wurden keine Benachrichtigungen gesendet.</target>
+            </trans-unit>
+            <trans-unit id="admin-notifications-sent">
+                <source>Sent</source>
+                <target>Gesendet</target>
+            </trans-unit>
+            <trans-unit id="admin-notifications-expires">
+                <source>Expires</source>
+                <target>Läuft ab</target>
+            </trans-unit>
+            <trans-unit id="admin-notifications-read">
+                <source>Read</source>
+                <target>Gelesen</target>
+            </trans-unit>
+            <trans-unit id="admin-notifications-the-text-and-the-link-are-too-long-together">
+                <source>The text and the link are too long together.</source>
+                <target>Text und Link sind zusammen zu lang.</target>
+            </trans-unit>
+            <trans-unit id="admin-notifications-the-notification-has-been-deleted-for-all-acc">
+                <source>The notification has been deleted for all accounts.</source>
+                <target>Die Benachrichtigung wurde für alle Konten gelöscht.</target>
+            </trans-unit>
+            <trans-unit id="admin-notifications-the-notification-does-not-exist-anymore">
+                <source>The notification does not exist anymore.</source>
+                <target>Die Benachrichtigung existiert nicht mehr.</target>
+            </trans-unit>
+            <trans-unit id="admin-notifications-the-same-notification-has-just-been-sent">
+                <source>The same notification has just been sent.</source>
+                <target>Dieselbe Benachrichtigung wurde gerade erst gesendet.</target>
+            </trans-unit>
+            <trans-unit id="admin-notifications-the-notification-has-been-sent-recipients-cou">
+                <source>The notification has been sent. Recipients: %count%</source>
+                <target>Die Benachrichtigung wurde gesendet. Empfänger: %count%</target>
+            </trans-unit>
+            <trans-unit id="admin-notifications-there-is-no-account-with-this-language">
+                <source>There is no account with this language.</source>
+                <target>Es gibt kein Konto mit dieser Sprache.</target>
+            </trans-unit>
             <trans-unit id="admin-access-audit">
                 <source>Access audit</source>
                 <target>Zugriffsaudit</target>

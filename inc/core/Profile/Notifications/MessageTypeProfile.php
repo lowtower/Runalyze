@@ -13,4 +13,6 @@ class MessageTypeProfile extends AbstractEnum
     public const int POSTER_GENERATED_MESSAGE = 2;
 
     public const int BACKUP_READY_MESSAGE = 3;
+
+    public const int ANNOUNCEMENT_MESSAGE = 4;
 }
