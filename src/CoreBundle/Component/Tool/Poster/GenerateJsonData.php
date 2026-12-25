@@ -9,7 +9,6 @@ use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Repository\RaceresultRepository;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Model;
-use Runalyze\Util\LocalTime;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Filesystem\Filesystem;
 
@@ -49,12 +48,12 @@ class GenerateJsonData
 
         foreach ($this->TrainingRepository->iteratePosterActivities($account, $sport, $year) as $data) {
             $json = [
-                'start' => LocalTime::date('Y-m-d H:i:s', $data['time']),
-                'end' => LocalTime::date('Y-m-d H:i:s', $data['time'] + (int) $data['s']),
+                'start' => gmdate('Y-m-d H:i:s', $data['time']),
+                'end' => gmdate('Y-m-d H:i:s', $data['time'] + (int) $data['s']),
                 'length' => 1000.0 * (float) $data['distance'],
                 'segments' => $this->getSegmentsFor($data['geohashes'] ?? '', $data['distance']),
             ];
-            $filesystem->dumpFile($this->getPathToJsonFiles() . '/' . LocalTime::date('Y-m-d-His', $data['time']) . '.json', json_encode($json, JSON_THROW_ON_ERROR));
+            $filesystem->dumpFile($this->getPathToJsonFiles() . '/' . gmdate('Y-m-d-His', $data['time']) . '.json', json_encode($json, JSON_THROW_ON_ERROR));
         }
 
         $this->listSpecialFiles($account, $sport, $year);
@@ -106,7 +105,7 @@ class GenerateJsonData
             $argument = '';
 
             foreach ($races as $race) {
-                $argument .= ' --special ' . LocalTime::date('Y-m-d-His', (int) $race['time']) . '.json';
+                $argument .= ' --special ' . gmdate('Y-m-d-His', (int) $race['time']) . '.json';
             }
 
             $filesystem = new Filesystem();

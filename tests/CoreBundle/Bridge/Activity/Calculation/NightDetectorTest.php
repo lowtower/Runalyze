@@ -9,9 +9,9 @@ use League\Geotools\Coordinate\Coordinate;
 use League\Geotools\Geohash\Geohash;
 use PHPUnit\Framework\Attributes\Group;
 use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\NightDetector;
+use Runalyze\Bundle\CoreBundle\Component\Date\LocalTime;
 use Runalyze\Bundle\CoreBundle\Entity\Route;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
-use Runalyze\Util\LocalTime;
 
 #[Group('default')]
 final class NightDetectorTest extends \PHPUnit\Framework\TestCase

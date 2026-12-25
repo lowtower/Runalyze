@@ -7,7 +7,6 @@ namespace Runalyze\Tests\Parser\Activity\FileType;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Runalyze\Import\Exception\UnsupportedFileException;
 use Runalyze\Parser\Activity\FileType\Gpx;
-use Runalyze\Util\LocalTime;
 
 #[\PHPUnit\Framework\Attributes\Group('import')]
 final class GpxTest extends AbstractActivityParserTestCase
@@ -95,7 +94,7 @@ final class GpxTest extends AbstractActivityParserTestCase
         $this->assertCount(1, $this->Containers);
 
         // assume that '...Z' time strings are converted to Europe/Berlin (see bootstrap.php)
-        $this->assertSame('2013-02-04 21:38', LocalTime::date('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
+        $this->assertSame('2013-02-04 21:38', gmdate('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
         $this->assertSame(60, $this->Container->Metadata->getTimezoneOffset());
 
         $this->assertEqualsWithDelta(2295, $this->Container->ActivityData->Duration, 15);
@@ -146,7 +145,7 @@ final class GpxTest extends AbstractActivityParserTestCase
         $this->assertCount(1, $this->Containers);
 
         // Assume '...Z' is converted to Europe/Berlin
-        $this->assertSame('2013-02-04 21:38', LocalTime::date('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
+        $this->assertSame('2013-02-04 21:38', gmdate('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
         $this->assertSame(60, $this->Container->Metadata->getTimezoneOffset());
 
         $this->assertEquals(10, $this->Container->ActivityData->Duration);
@@ -166,7 +165,7 @@ final class GpxTest extends AbstractActivityParserTestCase
         $this->assertCount(1, $this->Containers);
 
         // assume that '...Z' time strings are converted to Europe/Berlin (see bootstrap.php)
-        $this->assertSame('2013-09-29 11:36', LocalTime::date('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
+        $this->assertSame('2013-09-29 11:36', gmdate('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
         $this->assertSame(120, $this->Container->Metadata->getTimezoneOffset());
 
         $this->assertEqualsWithDelta(112, $this->Container->ActivityData->AvgHeartRate, 0.5);
@@ -180,7 +179,7 @@ final class GpxTest extends AbstractActivityParserTestCase
         $this->assertCount(1, $this->Containers);
 
         // assume that '...Z' time strings are converted to Europe/Berlin (see bootstrap.php)
-        $this->assertSame('2014-07-01 10:18', LocalTime::date('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
+        $this->assertSame('2014-07-01 10:18', gmdate('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
         $this->assertSame(120, $this->Container->Metadata->getTimezoneOffset());
 
         $this->assertEqualsWithDelta(106, $this->Container->ActivityData->AvgHeartRate, 0.5);
@@ -194,7 +193,7 @@ final class GpxTest extends AbstractActivityParserTestCase
         $this->assertCount(1, $this->Containers);
 
         // assume that '...Z' time strings are converted to Europe/Berlin (see bootstrap.php)
-        $this->assertSame('2015-05-25 14:40', LocalTime::date('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
+        $this->assertSame('2015-05-25 14:40', gmdate('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
         $this->assertSame(120, $this->Container->Metadata->getTimezoneOffset());
 
         // Original start: 2015-05-25T11:05:01Z
@@ -240,7 +239,7 @@ final class GpxTest extends AbstractActivityParserTestCase
         $this->assertCount(1, $this->Containers);
 
         // Assume '...Z' is converted to Europe/Berlin
-        $this->assertSame('2015-12-01 21:11', LocalTime::date('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
+        $this->assertSame('2015-12-01 21:11', gmdate('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
         $this->assertSame(60, $this->Container->Metadata->getTimezoneOffset());
 
         $this->assertEqualsWithDelta(87, $this->Container->ActivityData->AvgCadence, 0.5);
@@ -299,7 +298,7 @@ final class GpxTest extends AbstractActivityParserTestCase
         $this->assertCount(1, $this->Containers);
 
         // Assume '...Z' is converted to Europe/Berlin
-        $this->assertSame('2010-04-02 10:26', LocalTime::date('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
+        $this->assertSame('2010-04-02 10:26', gmdate('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
         $this->assertSame(120, $this->Container->Metadata->getTimezoneOffset());
 
         $this->assertEqualsWithDelta(5 * 3600 + 17 * 60 + 21, $this->Container->ActivityData->Duration, 10);

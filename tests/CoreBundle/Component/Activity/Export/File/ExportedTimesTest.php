@@ -10,6 +10,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Export\File\Types;
+use Runalyze\Bundle\CoreBundle\Component\Date\LocalTime;
 use Runalyze\Model\Activity;
 use Runalyze\Model\Route;
 use Runalyze\Model\Trackdata;
@@ -19,7 +20,6 @@ use Runalyze\Parser\Activity\FileType\Gpx as GpxParser;
 use Runalyze\Parser\Activity\FileType\Tcx as TcxParser;
 use Runalyze\Tests\Fake\FakeContext;
 use Runalyze\Tests\Fake\FakeTranslator;
-use Runalyze\Util\LocalTime;
 use SimpleXMLElement;
 
 #[Group('default')]
@@ -78,7 +78,7 @@ final class ExportedTimesTest extends TestCase
 
         $metadata = $parser->getActivityDataContainer()->Metadata;
 
-        $this->assertSame('2026-07-01 06:00:00', LocalTime::date('Y-m-d H:i:s', $metadata->getTimestamp()));
+        $this->assertSame('2026-07-01 06:00:00', gmdate('Y-m-d H:i:s', $metadata->getTimestamp()));
         $this->assertSame(330, $metadata->getTimezoneOffset());
     }
 

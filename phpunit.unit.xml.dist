@@ -145,8 +145,8 @@
             <file>tests/CoreBundle/Services/Import/ActivityCacheTest.php</file>
             <file>tests/CoreBundle/Services/Import/ActivityContextAdapterFactoryTest.php</file>
             <directory suffix="Test.php">tests/CoreBundle/Services/RouteNameEvaluation</directory>
-            <file>tests/inc/core/Util/TimeTest.php</file>
-            <file>tests/inc/core/Util/LocalTimeTest.php</file>
+            <file>tests/CoreBundle/Component/Date/CalendarNamesTest.php</file>
+            <file>tests/CoreBundle/Component/Date/LocalTimeTest.php</file>
             <file>tests/inc/core/Model/Trackdata/LoopTest.php</file>
             <file>tests/inc/core/Model/LoopTest.php</file>
             <directory suffix="Test.php">tests/inc/core/Model/Activity/Splits</directory>
@@ -279,7 +279,7 @@
             <file>src/CoreBundle/Component/Tool/Backup/JsonBackupAnalyzer.php</file>
             <file>src/CoreBundle/Component/Tool/Backup/JsonBackupRow.php</file>
             <file>src/CoreBundle/Message/BackupGenerationMessage.php</file>
-            <file>inc/core/Util/File/GZipReader.php</file>
+            <file>src/CoreBundle/Component/Tool/Backup/GZipReader.php</file>
             <file>src/CoreBundle/Services/Dashboard/DataBrowserFactory.php</file>
             <file>src/CoreBundle/Services/SumPlotFactory.php</file>
             <file>src/CoreBundle/Services/PrivacyGuard.php</file>

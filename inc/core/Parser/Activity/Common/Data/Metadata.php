@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Parser\Activity\Common\Data;
 
-use Runalyze\Util\LocalTime;
+use Runalyze\Bundle\CoreBundle\Component\Date\LocalTime;
 
 class Metadata
 {

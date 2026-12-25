@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Runalyze\Tests\Parser\Activity\FileType;
 
 use Runalyze\Parser\Activity\FileType\XmlPolar;
-use Runalyze\Util\LocalTime;
 
 #[\PHPUnit\Framework\Attributes\Group('import')]
 final class XmlPolarTest extends AbstractActivityParserTestCase
@@ -24,7 +23,7 @@ final class XmlPolarTest extends AbstractActivityParserTestCase
     {
         $this->parseFile($this->Parser, 'xml/Polar.xml');
 
-        $this->assertSame('2013-03-24 11:33', LocalTime::date('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
+        $this->assertSame('2013-03-24 11:33', gmdate('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
         $this->assertSame(60, $this->Container->Metadata->getTimezoneOffset());
 
         $this->assertEqualsWithDelta(6.6, $this->Container->ActivityData->Distance, 0.001);
@@ -40,7 +39,7 @@ final class XmlPolarTest extends AbstractActivityParserTestCase
     {
         $this->parseFile($this->Parser, 'xml/Polar-with-arrays.xml');
 
-        $this->assertSame('2014-09-07 09:58', LocalTime::date('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
+        $this->assertSame('2014-09-07 09:58', gmdate('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
         $this->assertSame(120, $this->Container->Metadata->getTimezoneOffset());
 
         $this->assertEqualsWithDelta(20.05, $this->Container->ActivityData->Distance, 0.001);
@@ -73,36 +72,36 @@ final class XmlPolarTest extends AbstractActivityParserTestCase
         $this->assertCount(6, $this->Containers);
 
         $this->assertEquals(
-            LocalTime::mktime(7, 9, 34, 5, 11, 2011),
+            gmmktime(7, 9, 34, 5, 11, 2011),
             $this->Containers[0]->Metadata->getTimestamp()
         );
         $this->assertEqualsWithDelta(17.1, $this->Containers[0]->ActivityData->Distance, PHP_FLOAT_EPSILON);
 
         $this->assertEquals(
-            LocalTime::mktime(17, 31, 19, 5, 11, 2011),
+            gmmktime(17, 31, 19, 5, 11, 2011),
             $this->Containers[1]->Metadata->getTimestamp()
         );
         $this->assertEqualsWithDelta(16.7, $this->Containers[1]->ActivityData->Distance, PHP_FLOAT_EPSILON);
 
         $this->assertEquals(
-            LocalTime::mktime(7, 14, 49, 5, 12, 2011),
+            gmmktime(7, 14, 49, 5, 12, 2011),
             $this->Containers[2]->Metadata->getTimestamp()
         );
         $this->assertEqualsWithDelta(17.0, $this->Containers[2]->ActivityData->Distance, PHP_FLOAT_EPSILON);
 
         $this->assertEquals(
-            LocalTime::mktime(17, 35, 32, 5, 12, 2011),
+            gmmktime(17, 35, 32, 5, 12, 2011),
             $this->Containers[3]->Metadata->getTimestamp()
         );
         $this->assertEqualsWithDelta(16.5, $this->Containers[3]->ActivityData->Distance, PHP_FLOAT_EPSILON);
 
         $this->assertEquals(
-            LocalTime::mktime(7, 12, 15, 5, 13, 2011),
+            gmmktime(7, 12, 15, 5, 13, 2011),
             $this->Containers[4]->Metadata->getTimestamp()
         );
 
         $this->assertEquals(
-            LocalTime::mktime(17, 5, 28, 5, 13, 2011),
+            gmmktime(17, 5, 28, 5, 13, 2011),
             $this->Containers[5]->Metadata->getTimestamp()
         );
     }
