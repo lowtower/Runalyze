@@ -593,6 +593,39 @@ final class CreateControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertTrue($this->Client->getResponse()->isRedirect('/activity/multi-editor?ids=' . $saved->getId()));
     }
 
+    #[DataProvider('uploadParameters')]
+    public function testUploadFollowsThePauseDetectionSetting(string $parameter): void
+    {
+        $this->loginClient($this->Client, $this->Account, 'default');
+        $durations = [];
+
+        foreach (['true', 'false'] as $setting) {
+            $this->getEntityManager()
+                ->getRepository(Conf::class)
+                ->updateOrInsert($this->Account, 'activity-form', 'DETECT_PAUSES', $setting);
+            $fileName = $this->copyFixtureIntoImportDirectory('create_test_' . uniqid('', true) . '.tcx', 'tcx/Wrong-time-zone-by-polar.tcx');
+
+            $crawler = $this->Client->request('GET', '/activity/upload?' . $parameter . '=' . $fileName);
+
+            $this->assertStatusCode(200, $this->Client);
+            $durations[$setting] = $crawler->filter('#activity_s')->attr('value');
+        }
+
+        $this->assertSame([
+            'true' => '29:19',
+            'false' => '32:01',
+        ], $durations);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function uploadParameters(): iterable
+    {
+        yield 'single file' => ['file'];
+        yield 'list of files' => ['files'];
+    }
+
     public function testUnreadableFileLeadsBackToTheUploadForm(): void
     {
         $fileName = $this->createUnsupportedDummyFileInImportDirectory('create_test_' . uniqid('', true) . '.xyz');

@@ -40,14 +40,14 @@ class ActivityBulkImporter
 
         $equipment = new ActivityEquipmentMap($user, $report);
 
-        $defaultLocation = $this->configurationManager
+        $configuration = $this->configurationManager
             ->getList($user)
-            ->getActivityForm()
-            ->getDefaultLocationForWeatherForecast();
+            ->getActivityForm();
+        $defaultLocation = $configuration->getDefaultLocationForWeatherForecast();
 
         $maxZoneHR = new MaxZoneHR($user, $this->confRepository);
 
-        foreach ($this->results($files) as $result) {
+        foreach ($this->results($files, $configuration->isAutomaticPauseDetectionActivated()) as $result) {
             $status = $result->getNumberOfActivities() > 0 ? ActivityImportStatus::Imported : ActivityImportStatus::Failed;
 
             foreach ($result->getContainers() as $container) {
@@ -95,10 +95,10 @@ class ActivityBulkImporter
      * @param list<string> $files
      * @return Generator<int, FileImportResult>
      */
-    private function results(array $files): Generator
+    private function results(array $files, bool $detectPauses): Generator
     {
         foreach ($this->groupRelatedFiles($files) as $relatedFiles) {
-            $results = $this->fileImporter->importFiles($relatedFiles);
+            $results = $this->fileImporter->importFiles($relatedFiles, $detectPauses);
             $results->completeAndFilterResults($this->activityDataContainerFilter);
 
             foreach ($results as $result) {

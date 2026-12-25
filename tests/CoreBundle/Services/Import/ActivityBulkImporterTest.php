@@ -121,6 +121,40 @@ final class ActivityBulkImporterTest extends TestCase
         $this->assertSame(ActivityImportStatus::Failed, $report->statusFor('/b/2.hrm'));
     }
 
+    #[DataProvider('pauseDetectionSettings')]
+    public function testPauseDetectionFollowsTheAccountSetting(string $setting, bool $expected): void
+    {
+        $files = $this->createMock(FileImporter::class);
+        $files->expects($this->once())
+            ->method('importFiles')
+            ->with(['/a/1.tcx'], $expected)
+            ->willReturn(new FileImportResultCollection());
+        $configuration = $this->createStub(ConfigurationManager::class);
+        $configuration->method('getList')->willReturn(new RunalyzeConfigurationList(new FakeTranslator(), [
+            'activity-form.DETECT_PAUSES' => $setting,
+        ]));
+
+        new ActivityBulkImporter(
+            $this->createStub(TrainingRepository::class),
+            $this->createStub(ConfRepository::class),
+            $this->createStub(UserRepository::class),
+            $files,
+            $this->createStub(ActivityDataContainerFilter::class),
+            $this->createStub(ActivityDataContainerToActivityContextConverter::class),
+            $this->createStub(ActivityContextAdapterFactory::class),
+            $configuration
+        )->import(new Account(1_700_000_000), ['/a/1.tcx']);
+    }
+
+    /**
+     * @return iterable<string, array{string, bool}>
+     */
+    public static function pauseDetectionSettings(): iterable
+    {
+        yield 'activated' => ['true', true];
+        yield 'deactivated' => ['false', false];
+    }
+
     public function testActivitiesAreReleasedAfterTheyWereSaved(): void
     {
         $account = new Account(1_700_000_000);
