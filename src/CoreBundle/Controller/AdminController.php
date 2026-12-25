@@ -13,7 +13,6 @@ use Runalyze\Bundle\CoreBundle\Repository\AccountTwoFactorRepository;
 use Runalyze\Bundle\CoreBundle\Security\AdministrationVoter;
 use Runalyze\Bundle\CoreBundle\Services\SystemHealthProvider;
 use Runalyze\Model\Account\UserRole;
-use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -26,7 +25,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[Route('/admin')]
 #[IsGranted(AdministrationVoter::ACCESS)]
-final class AdminController extends AbstractController
+final class AdminController extends AbstractAdminController
 {
     private const int PAGE_SIZE = 25;
 
@@ -40,8 +39,6 @@ final class AdminController extends AbstractController
         private readonly TranslatorInterface $translator,
         #[Autowire(param: 'app.update_disabled')]
         private readonly string $updateDisabled,
-        #[Autowire(param: 'app.maintenance')]
-        private readonly bool $maintenance,
     ) {}
 
     #[Route('', name: 'admin_overview', methods: ['GET'])]
@@ -247,29 +244,6 @@ final class AdminController extends AbstractController
     }
 
     /**
-     * @param array<string, int> $routeParameters
-     * @return FormInterface<null>
-     */
-    private function createActionForm(string $route, array $routeParameters, string $csrfTokenId): FormInterface
-    {
-        return $this->createFormBuilder(null, [
-            'action' => $this->generateUrl($route, $routeParameters),
-            'csrf_token_id' => $csrfTokenId,
-        ])->getForm();
-    }
-
-    /**
-     * @param FormInterface<null> $form
-     */
-    private function requireSubmitted(FormInterface $form, Request $request): void
-    {
-        $form->handleRequest($request);
-        if (! $form->isSubmitted() || ! $form->isValid()) {
-            throw $this->createAccessDeniedException('Invalid CSRF token.');
-        }
-    }
-
-    /**
      * @return array{Account, Account}
      */
     private function findTargetAndActor(int $id, bool $regularOnly = true): array
@@ -327,19 +301,5 @@ final class AdminController extends AbstractController
         return $this->redirectToRoute('admin_account', [
             'id' => $id,
         ], Response::HTTP_SEE_OTHER);
-    }
-
-    /**
-     * @param array<string, mixed> $parameters
-     */
-    private function renderPrivate(string $template, array $parameters): Response
-    {
-        $parameters['dashboardAvailable'] = ! $this->maintenance;
-        $response = $this->render($template, $parameters);
-        $response->setPrivate();
-        $response->headers->addCacheControlDirective('no-store');
-        $response->headers->set('Referrer-Policy', 'no-referrer');
-
-        return $response;
     }
 }

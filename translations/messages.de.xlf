@@ -122,6 +122,74 @@
                 <source>Administrator rights revoked</source>
                 <target>Administratorrechte entzogen</target>
             </trans-unit>
+            <trans-unit id="admin-failed-job-the-failed-jobs-cannot-be-read">
+                <source>The failed jobs cannot be read.</source>
+                <target>Die fehlgeschlagenen Jobs können nicht gelesen werden.</target>
+            </trans-unit>
+            <trans-unit id="admin-failed-job-there-are-no-failed-jobs">
+                <source>There are no failed jobs.</source>
+                <target>Es gibt keine fehlgeschlagenen Jobs.</target>
+            </trans-unit>
+            <trans-unit id="admin-failed-job-a-retried-job-goes-back-to-its-queue-and">
+                <source>A retried job goes back to its queue and is handled by the next worker. Fix the cause of the error first.</source>
+                <target>Ein erneut gestarteter Job kommt zurück in seine Warteschlange und wird vom nächsten Worker bearbeitet. Behebe zuerst die Fehlerursache.</target>
+            </trans-unit>
+            <trans-unit id="admin-failed-job-only-limit-jobs-are-shown">
+                <source>Only %limit% jobs are shown.</source>
+                <target>Es werden nur %limit% Jobs angezeigt.</target>
+            </trans-unit>
+            <trans-unit id="admin-failed-job-job">
+                <source>Job</source>
+                <target>Job</target>
+            </trans-unit>
+            <trans-unit id="admin-failed-job-queue">
+                <source>Queue</source>
+                <target>Warteschlange</target>
+            </trans-unit>
+            <trans-unit id="admin-failed-job-account">
+                <source>Account</source>
+                <target>Konto</target>
+            </trans-unit>
+            <trans-unit id="admin-failed-job-failed-at">
+                <source>Failed at</source>
+                <target>Fehlgeschlagen am</target>
+            </trans-unit>
+            <trans-unit id="admin-failed-job-error">
+                <source>Error</source>
+                <target>Fehler</target>
+            </trans-unit>
+            <trans-unit id="admin-failed-job-unreadable-message">
+                <source>Unreadable message</source>
+                <target>Nicht lesbare Nachricht</target>
+            </trans-unit>
+            <trans-unit id="admin-failed-job-retry">
+                <source>Retry</source>
+                <target>Erneut versuchen</target>
+            </trans-unit>
+            <trans-unit id="admin-failed-job-retry-job-id">
+                <source>Retry job %id%</source>
+                <target>Job %id% erneut versuchen</target>
+            </trans-unit>
+            <trans-unit id="admin-failed-job-remove-job-id">
+                <source>Remove job %id%</source>
+                <target>Job %id% entfernen</target>
+            </trans-unit>
+            <trans-unit id="admin-failed-job-the-job-has-been-queued-again">
+                <source>The job has been queued again.</source>
+                <target>Der Job wurde wieder eingereiht.</target>
+            </trans-unit>
+            <trans-unit id="admin-failed-job-the-job-could-not-be-queued-again">
+                <source>The job could not be queued again.</source>
+                <target>Der Job konnte nicht wieder eingereiht werden.</target>
+            </trans-unit>
+            <trans-unit id="admin-failed-job-the-job-has-been-removed">
+                <source>The job has been removed.</source>
+                <target>Der Job wurde entfernt.</target>
+            </trans-unit>
+            <trans-unit id="admin-failed-job-the-job-is-no-longer-in-the-list">
+                <source>The job is no longer in the list.</source>
+                <target>Der Job ist nicht mehr in der Liste.</target>
+            </trans-unit>
             <trans-unit id="admin-access-audit">
                 <source>Access audit</source>
                 <target>Zugriffsaudit</target>

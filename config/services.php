@@ -51,6 +51,7 @@ use Runalyze\Bundle\CoreBundle\Services\Dashboard\DashboardStatisticsProvider;
 use Runalyze\Bundle\CoreBundle\Services\Dashboard\DataBrowserFactory;
 use Runalyze\Bundle\CoreBundle\Services\DisposableDomainProvider;
 use Runalyze\Bundle\CoreBundle\Services\DoctrinePluginConfigurationStorage;
+use Runalyze\Bundle\CoreBundle\Services\FailedJobs\FailedJobManager;
 use Runalyze\Bundle\CoreBundle\Services\HeartRateStatisticsUpdater;
 use Runalyze\Bundle\CoreBundle\Services\Import\GeoTiffReader;
 use Runalyze\Bundle\CoreBundle\Services\Import\TimezoneLookup;
@@ -292,6 +293,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $services->set(ConsoleCommandRunner::class);
 
     $services->set(SystemHealthProvider::class);
+    $services->set(FailedJobManager::class);
 
     $services->set(AccountMailer::class);
 

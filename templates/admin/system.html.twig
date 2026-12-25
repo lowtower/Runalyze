@@ -13,7 +13,15 @@
         <dt>{% trans %}Database{% endtrans %}</dt>
         <dd>{{ health.databaseAvailable ? 'Available'|trans : 'Unavailable'|trans }}</dd>
         <dt>{% trans %}Failed background jobs{% endtrans %}</dt>
-        <dd>{{ health.failedJobs is null ? 'Unavailable'|trans : health.failedJobs }}</dd>
+        <dd>
+            {% if health.failedJobs is null %}
+                {% trans %}Unavailable{% endtrans %}
+            {% elseif health.failedJobs > 0 and dashboardAvailable %}
+                <a href="{{ path('admin_system_failed_jobs') }}">{{ health.failedJobs }}</a>
+            {% else %}
+                {{ health.failedJobs }}
+            {% endif %}
+        </dd>
     </dl>
 
     {% if webUpdatesEnabled %}
