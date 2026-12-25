@@ -211,8 +211,8 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
             );
             $db->executeStatement(
                 'INSERT INTO `' . $this->databasePrefix . 'training`
-                (`id`, `accountid`, `sportid`, `time`, `s`, `distance`, `kcal`, `is_public`, `partner`, `notes`, `title`) VALUES (?, ?, ?, ?, 1800, 5, 200, 1, ?, ?, ?)',
-                [$activity->getId(), $this->Account->getId(), $activity->getSport()->getId(), $activity->getTime(), 'Alex & <img src=partner>', '<img src=notes>', '<img src=title>']
+                (`id`, `accountid`, `sportid`, `time`, `s`, `distance`, `kcal`, `is_public`, `partner`, `notes`, `title`, `creator`, `creator_details`) VALUES (?, ?, ?, ?, 1800, 5, 200, 1, ?, ?, ?, ?, ?)',
+                [$activity->getId(), $this->Account->getId(), $activity->getSport()->getId(), $activity->getTime(), 'Alex & <img src=partner>', '<img src=notes>', '<img src=title>', '<img src=creator>', '<img src=details>']
             );
             $db->executeStatement(
                 'INSERT INTO `' . $this->databasePrefix . 'raceresult` (`activity_id`, `accountid`, `official_distance`, `official_time`, `officially_measured`, `name`) VALUES (?, ?, ?, ?, ?, ?)',
@@ -248,7 +248,10 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
                 static fn ($value): bool => $value->text() === 'Alex & <img src=partner>'
             ));
             $this->assertCount(0, $crawler->filter('.boxed-value a[href*="partner"]'));
-            $this->assertCount(0, $crawler->filter('img[src="partner"], img[src="notes"], img[src="title"]'));
+            $this->assertCount(0, $crawler->filter('img[src="partner"], img[src="notes"], img[src="title"], img[src="creator"], img[src="details"]'));
+            $fitDetails = $crawler->filter('table.fitdetail')->text();
+            $this->assertStringContainsString('<img src=creator>', $fitDetails);
+            $this->assertStringContainsString('<img src=details>', $fitDetails);
             $this->assertStringContainsString('Owner running: <img src=title>', $crawler->filter('h1')->text());
             $this->assertStringContainsString('<img src=notes>', $crawler->filter('p.file')->text());
             $this->assertStringContainsString($expectedAgeGrade, $crawler->text());

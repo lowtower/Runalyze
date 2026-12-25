@@ -5,7 +5,7 @@
     {% set conf = config() %}
 
     <div class="panel-heading">
-        <h1>{% trans with {'%title%': context.decorator.title} %}VO2max estimation for: %title%{% endtrans %}</h1>
+        <h1>{% trans with {'%title%': context.decorator.title|e} %}VO2max estimation for: %title%{% endtrans %}</h1>
     </div>
 
     <div class="panel-content">

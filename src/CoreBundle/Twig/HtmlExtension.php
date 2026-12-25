@@ -42,7 +42,7 @@ class HtmlExtension
         return '<p class="okay">' . $string . '</p>';
     }
 
-    #[\Twig\Attribute\AsTwigFilter(name: 'nbsp', isSafe: ['html'])]
+    #[\Twig\Attribute\AsTwigFilter(name: 'nbsp', isSafe: ['html'], preEscape: 'html')]
     public function nbsp(string $string): string
     {
         return str_replace(' ', '&nbsp;', $string);

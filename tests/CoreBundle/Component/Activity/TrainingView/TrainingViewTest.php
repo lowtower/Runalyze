@@ -817,7 +817,7 @@ final class TrainingViewTest extends KernelTestCase
     public static function fitThresholds(): iterable
     {
         yield 'running pace' => [PaceEnum::SECONDS_PER_KILOMETER, 165, 3.22, '165 | 5:11/km'];
-        yield 'speed without heart rate' => [PaceEnum::KILOMETER_PER_HOUR, null, 3.22, '- | 11,6&nbsp;km/h'];
+        yield 'speed without heart rate' => [PaceEnum::KILOMETER_PER_HOUR, null, 3.22, "- | 11,6\u{A0}km/h"];
         yield 'heart rate without speed' => [PaceEnum::SECONDS_PER_KILOMETER, 165, null, '165 | -'];
         yield 'missing values' => [PaceEnum::SECONDS_PER_KILOMETER, null, null, '-'];
         yield 'zero speed' => [PaceEnum::SECONDS_PER_KILOMETER, 165, 0.0, '165 | -'];
