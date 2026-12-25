@@ -265,6 +265,51 @@ final class JsonImporterTest extends KernelTestCase
         $this->assertNotFalse(file_put_contents($filename, $backup));
     }
 
+    #[TestWith(['runalyze_type', '{"name":"Type without sport","sportid":null}', 'Backup row contains an invalid reference.'])]
+    #[TestWith(['runalyze_type', '{"name":"Type with a wrong sport","sportid":"abc"}', 'Backup row contains an invalid reference.'])]
+    #[TestWith(['runalyze_equipment_sport', '{"sportid":1.5,"equipment_typeid":1}', 'Backup row contains an invalid reference.'])]
+    #[TestWith(['runalyze_equipment_to_sport', '{"sportid":1}', 'Backup row contains an invalid reference.'])]
+    #[TestWith(['runalyze_conf', '{"key":"MAINSPORT"}', 'Backup row does not contain all required columns.'])]
+    #[TestWith(['runalyze_dataset', '{"keyid":1}', 'Backup row does not contain all required columns.'])]
+    public function testRejectsDamagedRows(string $table, string $row, string $expectedMessage): void
+    {
+        $filename = tempnam(sys_get_temp_dir(), 'runalyze-import-');
+        $this->assertNotFalse($filename);
+        $this->writeImportArchive($filename, ['{"TABLE":"' . $table . '"}', '{"1":' . $row . '}', '']);
+
+        $importer = new JsonImporter($filename, $this->DB, $this->AccountID, $this->Prefix, new FakeTranslator(), $this->legacyCache);
+        $importer->enableOverwritingConfig();
+        $importer->enableOverwritingDataset();
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessageIsOrContains($expectedMessage);
+
+        try {
+            $importer->importData();
+        } finally {
+            unlink($filename);
+        }
+    }
+
+    public function testExistingEntriesAreFoundByNameInAnyColumnOrder(): void
+    {
+        $sportId = $this->insertRoundTripEntity('sport', [
+            'accountid' => $this->AccountID,
+            'name' => 'Existing sport',
+        ]);
+        $filename = tempnam(sys_get_temp_dir(), 'runalyze-import-');
+        $this->assertNotFalse($filename);
+
+        try {
+            $this->writeImportArchive($filename, ['{"TABLE":"runalyze_sport"}', '{"1":{"img":"unknown.gif","name":"Existing sport"}}', '']);
+            new JsonImporter($filename, $this->DB, $this->AccountID, $this->Prefix, new FakeTranslator(), $this->legacyCache)->importData();
+
+            $this->assertEquals([$sportId], $this->DB->fetchFirstColumn('SELECT id FROM runalyze_sport WHERE accountid = ? AND name = ?', [$this->AccountID, 'Existing sport']));
+        } finally {
+            unlink($filename);
+        }
+    }
+
     public function testImportUsesColumnNamesWhenRowOrderDiffers(): void
     {
         $filename = tempnam(sys_get_temp_dir(), 'runalyze-import-');
