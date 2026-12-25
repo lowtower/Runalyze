@@ -138,16 +138,29 @@ final readonly class AccountAccessManager
      */
     public function recordAccountSwitch(Account $target, Account $actor, bool $started): void
     {
+        $this->record($target, $actor, $started ? AccountAccessEvent::ACTION_SWITCH_STARTED : AccountAccessEvent::ACTION_SWITCH_ENDED);
+    }
+
+    /**
+     * Records that an administrator sent the activation link of an account again.
+     */
+    public function recordActivationMail(Account $target, Account $actor): void
+    {
+        $this->record($target, $actor, AccountAccessEvent::ACTION_ACTIVATION_RESENT);
+    }
+
+    private function record(Account $target, Account $actor, string $action): void
+    {
         $targetId = $target->getId();
         $actorId = $actor->getId();
         if ($targetId === null || $actorId === null) {
-            throw new \LogicException('Account switches can only be recorded for stored accounts.');
+            throw new \LogicException('Access events can only be recorded for stored accounts.');
         }
 
         $this->entityManager->persist(new AccountAccessEvent(
             $targetId,
             $actorId,
-            $started ? AccountAccessEvent::ACTION_SWITCH_STARTED : AccountAccessEvent::ACTION_SWITCH_ENDED,
+            $action,
             $this->clock->now()->getTimestamp(),
         ));
         $this->entityManager->flush();

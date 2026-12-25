@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\ClimbFinder;
 use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\ClimbScoreCalculator;
 use Runalyze\Bundle\CoreBundle\Component\Account\AccountAccessManager;
+use Runalyze\Bundle\CoreBundle\Component\Account\ActivationMailSender;
 use Runalyze\Bundle\CoreBundle\Component\Account\FirstAdministrator;
 use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ElevationInfoPresenter;
@@ -305,6 +306,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $services->set(FirstAdministrator::class);
 
     $services->set(AccountAccessManager::class);
+    $services->set(ActivationMailSender::class);
 
     $services->set(QueryGroupFactory::class);
 

@@ -19,6 +19,12 @@
         <dt>{% trans %}Last access{% endtrans %}</dt>
         <dd>{{ fields.date(account.lastaction) }}</dd>
     </dl>
+    {% if not account.activated and not account.suspended %}
+        {{ form_start(activationMailForm) }}
+        <p>{{ 'Send the activation link to %mail% again?'|trans({'%mail%': account.mail}) }}</p>
+        <button type="submit" class="button">{% trans %}Resend activation mail{% endtrans %}</button>
+        {{ form_end(activationMailForm) }}
+    {% endif %}
     {% if account.activated and account.role == constant('Runalyze\\Model\\Account\\UserRole::ROLE_USER') %}
         {% if account.suspended %}
             {{ form_start(restoreForm) }}
@@ -134,6 +140,8 @@
                                 {% trans %}Administrator rights granted{% endtrans %}
                             {% elseif event.action == 'demoted' %}
                                 {% trans %}Administrator rights revoked{% endtrans %}
+                            {% elseif event.action == 'activation_resent' %}
+                                {% trans %}Activation mail resent{% endtrans %}
                             {% else %}
                                 {{ event.action }}
                             {% endif %}

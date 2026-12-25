@@ -980,6 +980,101 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStatusCode(403, $this->Client);
     }
 
+    public function testActivationMailIsSentAgainInTheLanguageOfTheAccount(): void
+    {
+        $hash = str_repeat('a1', 16);
+        $target = $this->getEmptyAccount()->setActivationHash($hash)->setLanguage('de');
+
+        $this->resendActivationMail($target);
+
+        $this->assertEmailCount(1);
+        $mail = $this->getMailerMessage();
+        $this->assertInstanceOf(Email::class, $mail);
+        $this->assertEmailAddressContains($mail, 'To', $target->getMail());
+        $this->assertEmailHtmlBodyContains($mail, 'Bitte aktiviere');
+        $this->assertEmailHtmlBodyContains($mail, 'http://localhost/de/account/activate/' . $hash);
+
+        $details = $this->Client->followRedirect();
+        $this->assertStringContainsString('The activation mail has been sent.', $details->filter('.flash-messages .okay')->text());
+        $this->assertStringContainsString('Activation mail resent', $details->filter('.account-access-events tbody tr')->text());
+        $this->assertSame($hash, $this->reloadAccount($target)->getActivationHash());
+
+        $this->Client->request('GET', '/de/account/activate/' . $hash);
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertTrue($this->reloadAccount($target)->isActivated());
+    }
+
+    #[WithEnvironmentVariable('MAILER_DSN', 'smtp://127.0.0.1:1')]
+    public function testActivationMailReportsUnreachableMailServer(): void
+    {
+        $this->assertActivationMailFails('Connection could not be established');
+    }
+
+    #[WithEnvironmentVariable('MAIL_SENDER', 'invalid')]
+    public function testActivationMailReportsInvalidSenderAddress(): void
+    {
+        $this->assertActivationMailFails('Email "invalid"');
+    }
+
+    private function assertActivationMailFails(string $error): void
+    {
+        $this->resendActivationMail($this->getEmptyAccount()->setActivationHash(str_repeat('a1', 16)));
+
+        $details = $this->Client->followRedirect();
+        $this->assertStringContainsString('The activation mail could not be sent: ' . $error, $details->filter('.flash-messages .error')->text());
+        $this->assertCount(0, $details->filter('.account-access-events'));
+    }
+
+    public function testActivationMailIsOnlyAvailableForPendingAccounts(): void
+    {
+        $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
+        $target = $this->getEmptyAccount()->setActivationHash(str_repeat('a1', 16));
+        $this->getEntityManager()->flush();
+        $this->loginClient($this->Client, $admin, 'default');
+        $path = '/admin/accounts/' . $target->getId();
+        $form = $this->Client->request('GET', $path)->filter('form[action$="/activation-mail"] button')->form();
+
+        $this->getEmptyAccount()->setSuspended(true);
+        $this->getEntityManager()->flush();
+        $this->assertCount(0, $this->Client->request('GET', $path)->filter('form[action$="/activation-mail"]'));
+        $this->Client->submit($form);
+        $this->assertEmailCount(0);
+        $this->assertStringContainsString(
+            'The account cannot be activated by mail.',
+            $this->Client->followRedirect()->filter('.flash-messages .error')->text()
+        );
+
+        $this->getEmptyAccount()->setSuspended(false)->setActivationHash(null);
+        $this->getEntityManager()->flush();
+        $this->assertCount(0, $this->Client->request('GET', $path)->filter('form[action$="/activation-mail"]'));
+        $this->Client->submit($form);
+        $this->assertStatusCode(404, $this->Client);
+    }
+
+    public function testActivationMailRequiresCsrfToken(): void
+    {
+        $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
+        $target = $this->getEmptyAccount()->setActivationHash(str_repeat('a1', 16));
+        $this->getEntityManager()->flush();
+        $this->loginClient($this->Client, $admin, 'default');
+
+        $this->Client->request('POST', '/admin/accounts/' . $target->getId() . '/activation-mail');
+
+        $this->assertStatusCode(403, $this->Client);
+        $this->assertEmailCount(0);
+    }
+
+    private function resendActivationMail(Account $target): void
+    {
+        $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
+        $this->getEntityManager()->flush();
+        $this->loginClient($this->Client, $admin, 'default');
+
+        $details = $this->Client->request('GET', '/admin/accounts/' . $target->getId());
+        $this->Client->submit($details->filter('form[action$="/activation-mail"] button')->form());
+        $this->assertStatusCode(303, $this->Client);
+    }
+
     private function reloadAccount(Account $account): Account
     {
         $reloaded = $this->getEntityManager()->find(Account::class, $account->getId());

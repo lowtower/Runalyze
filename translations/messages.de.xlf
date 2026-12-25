@@ -254,6 +254,30 @@
                 <source>Registered in the last %days% days</source>
                 <target>In den letzten %days% Tagen registriert</target>
             </trans-unit>
+            <trans-unit id="admin-activation-the-activation-mail-has-been-sent">
+                <source>The activation mail has been sent.</source>
+                <target>Die Aktivierungsmail wurde versendet.</target>
+            </trans-unit>
+            <trans-unit id="admin-activation-the-activation-mail-could-not-be-sent-er">
+                <source>The activation mail could not be sent: %error%</source>
+                <target>Die Aktivierungsmail konnte nicht versendet werden: %error%</target>
+            </trans-unit>
+            <trans-unit id="admin-activation-the-account-cannot-be-activated-by-mail">
+                <source>The account cannot be activated by mail.</source>
+                <target>Das Konto kann nicht per E-Mail aktiviert werden.</target>
+            </trans-unit>
+            <trans-unit id="admin-activation-send-the-activation-link-to-mail-again">
+                <source>Send the activation link to %mail% again?</source>
+                <target>Den Aktivierungslink erneut an %mail% senden?</target>
+            </trans-unit>
+            <trans-unit id="admin-activation-resend-activation-mail">
+                <source>Resend activation mail</source>
+                <target>Aktivierungsmail erneut senden</target>
+            </trans-unit>
+            <trans-unit id="admin-activation-activation-mail-resent">
+                <source>Activation mail resent</source>
+                <target>Aktivierungsmail erneut gesendet</target>
+            </trans-unit>
             <trans-unit id="admin-access-audit">
                 <source>Access audit</source>
                 <target>Zugriffsaudit</target>

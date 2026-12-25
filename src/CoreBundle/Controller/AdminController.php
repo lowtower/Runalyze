@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Controller;
 
 use Runalyze\Bundle\CoreBundle\Component\Account\AccountAccessManager;
+use Runalyze\Bundle\CoreBundle\Component\Account\ActivationMailSender;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Repository\AccountAccessEventRepository;
 use Runalyze\Bundle\CoreBundle\Repository\AccountApiTokenRepository;
@@ -168,6 +169,7 @@ final class AdminController extends AbstractAdminController
         return $this->renderPrivate('admin/account.html.twig', [
             'account' => $account,
             'accessEvents' => $this->accessEvents->findLatestForAccount($id),
+            'activationMailForm' => $this->createActivationMailForm($id)->createView(),
             'suspendForm' => $this->createAccessForm($id, true)->createView(),
             'restoreForm' => $this->createAccessForm($id, false)->createView(),
             'twoFactor' => $twoFactor instanceof \Runalyze\Bundle\CoreBundle\Entity\AccountTwoFactor ? [
@@ -250,6 +252,53 @@ final class AdminController extends AbstractAdminController
     }
 
     /**
+     * An invalid sender address already prevents the mailer from being created, so the sender is created on demand.
+     *
+     * @param \Closure(): ActivationMailSender $activationMails
+     */
+    #[Route('/accounts/{id}/activation-mail', name: 'admin_account_activation_mail', requirements: [
+        'id' => '\\d{1,10}',
+    ], methods: ['POST'])]
+    public function resendActivationMail(
+        int $id,
+        Request $request,
+        #[AutowireServiceClosure(ActivationMailSender::class)]
+        \Closure $activationMails,
+    ): RedirectResponse {
+        $this->requireSubmitted($this->createActivationMailForm($id), $request);
+        [$target, $actor] = $this->findTargetAndActor($id, activated: false);
+
+        try {
+            $sent = $activationMails()->resend($target, $actor);
+        } catch (MailerException|MimeException $exception) {
+            $this->addFlash('error', $this->translator->trans('The activation mail could not be sent: %error%', [
+                '%error%' => mb_strimwidth($exception->getMessage(), 0, 500, '…'),
+            ]));
+
+            return $this->redirectToRoute('admin_account', [
+                'id' => $id,
+            ], Response::HTTP_SEE_OTHER);
+        }
+
+        return $this->redirectWithResult(
+            $id,
+            $sent,
+            'The activation mail has been sent.',
+            'The account cannot be activated by mail.'
+        );
+    }
+
+    /**
+     * @return FormInterface<null>
+     */
+    private function createActivationMailForm(int $id): FormInterface
+    {
+        return $this->createActionForm('admin_account_activation_mail', [
+            'id' => $id,
+        ], 'send-activation-mail-' . $id);
+    }
+
+    /**
      * @return FormInterface<null>
      */
     private function createAccessForm(int $id, bool $suspend): FormInterface
@@ -305,10 +354,10 @@ final class AdminController extends AbstractAdminController
     /**
      * @return array{Account, Account}
      */
-    private function findTargetAndActor(int $id, bool $regularOnly = true): array
+    private function findTargetAndActor(int $id, bool $regularOnly = true, bool $activated = true): array
     {
         $target = $this->accounts->find($id);
-        if (! $target instanceof Account || ! $target->isActivated()
+        if (! $target instanceof Account || $target->isActivated() !== $activated
             || ($regularOnly && $target->getRole() !== UserRole::ROLE_USER)) {
             throw $this->createNotFoundException();
         }
