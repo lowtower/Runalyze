@@ -71,11 +71,10 @@ class TagsController extends AbstractController
      * @throws AccessDeniedException
      * @throws NotFoundHttpException if the tag does not exist or belongs to another account
      */
-    #[Route(path: '/{id}/delete', name: 'settings-tags-delete', methods: ['GET', 'POST'])]
+    #[Route(path: '/{id}/delete', name: 'settings-tags-delete', methods: ['POST'])]
     public function tagDeleteAction(Request $request, TranslatorInterface $translator, int $id, #[CurrentUser] Account $account): RedirectResponse
     {
-        $token = $request->query->getString('t', $request->request->getString('t'));
-        if (! $this->isCsrfTokenValid('deleteTag', $token)) {
+        if (! $this->isCsrfTokenValid('deleteTag', $request->request->getString('_token'))) {
             $this->addFlash('notice', $translator->trans('Invalid token.'));
 
             return $this->redirectToRoute('settings-tags');

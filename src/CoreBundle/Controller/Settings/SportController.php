@@ -142,11 +142,10 @@ class SportController extends AbstractController
      */
     #[Route(path: '/type/{id}/delete', name: 'sport-type-delete', requirements: [
         'id' => '\d+',
-    ], methods: ['GET', 'POST'])]
+    ], methods: ['POST'])]
     public function deleteSportTypeAction(Request $request, int $id, #[CurrentUser] Account $account): RedirectResponse
     {
-        $token = $request->query->getString('t', $request->request->getString('t'));
-        if (! $this->isCsrfTokenValid('deleteSportType', $token)) {
+        if (! $this->isCsrfTokenValid('deleteSportType', $request->request->getString('_token'))) {
             $this->addFlash('error', $this->translator->trans('Invalid token.'));
 
             return $this->redirectToRoute('settings-sports');
@@ -260,11 +259,10 @@ class SportController extends AbstractController
      */
     #[Route(path: '/{id}/delete', name: 'sport-delete', requirements: [
         'id' => '\d+',
-    ], methods: ['GET', 'POST'])]
+    ], methods: ['POST'])]
     public function sportDeleteAction(Request $request, int $id, #[CurrentUser] Account $account): RedirectResponse
     {
-        $token = $request->query->getString('t', $request->request->getString('t'));
-        if (! $this->isCsrfTokenValid('deleteSport', $token)) {
+        if (! $this->isCsrfTokenValid('deleteSport', $request->request->getString('_token'))) {
             $this->addFlash('error', $this->translator->trans('Invalid token.'));
 
             return $this->redirectToRoute('settings-sports');
