@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Runalyze\Tests\Parser\Activity\FileType;
 
+use DateTimeImmutable;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Runalyze\Activity\SelfEvaluationFeeling;
 use Runalyze\Parser\Activity\Common\Data\ActivityDataContainer;
 use Runalyze\Parser\Activity\Converter\FitConverter;
@@ -916,5 +918,62 @@ final class FitTest extends AbstractActivityParserTestCase
         $mapping = new \Runalyze\Profile\Sport\Mapping\FitSdkMapping();
 
         $this->assertNull($mapping->sportWithSubsportToInternal(31, 999));
+    }
+
+    #[DataProvider('daylightSavingChangeProvider')]
+    public function testDaylightSavingChangeDoesNotAffectTimes(string $start, string $expectedLocalStart, int $expectedOffset): void
+    {
+        $time = new DateTimeImmutable($start);
+        $records = '';
+
+        for ($i = 0; $i < 5; ++$i) {
+            $records .= sprintf(
+                "= TYPE=6 NAME=record NUMBER=20\n--- timestamp=%d=%s\n--- heart_rate=120=120 bpm\n==\n",
+                $i,
+                $time->modify(sprintf('+%d minutes', $i))->format('Y-m-d\TH:i:s\Z')
+            );
+        }
+
+        $this->parseConvertedFit(sprintf(
+            "= TYPE=0 NAME=file_id NUMBER=0\n--- time_created=0=%1\$s\n--- type=4=activity\n==\n= TYPE=2 NAME=event NUMBER=21\n--- timestamp=0=%1\$s\n--- event=0=timer\n--- event_type=0=start\n==\n%2\$s",
+            $start,
+            $records
+        ));
+
+        $this->assertSame($expectedLocalStart, LocalTime::date('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
+        $this->assertSame($expectedOffset, $this->Container->Metadata->getTimezoneOffset());
+        $this->assertSame([0, 60, 120, 180, 240], $this->Container->ContinuousData->Time);
+    }
+
+    /**
+     * @return iterable<string, array{string, string, int}>
+     */
+    public static function daylightSavingChangeProvider(): iterable
+    {
+        yield 'start of daylight saving time' => ['2026-03-29T00:58:00Z', '2026-03-29 01:58', 60];
+        yield 'end of daylight saving time' => ['2026-10-25T00:58:00Z', '2026-10-25 02:58', 120];
+    }
+
+    public function testAverageTemperatureOfZeroDegreesIsPreferredOverBatteryTemperature(): void
+    {
+        $this->parseConvertedFit(
+            "= TYPE=0 NAME=file_id NUMBER=0\n--- time_created=0=2026-01-10T09:00:00Z\n--- type=4=activity\n==\n"
+            . "= TYPE=1 NAME=battery NUMBER=104\n--- temperature=21=21 deg.C\n==\n"
+            . "= TYPE=2 NAME=session NUMBER=18\n--- timestamp=0=2026-01-10T09:10:00Z\n--- start_time=0=2026-01-10T09:00:00Z\n--- avg_temperature=0=0 deg.C\n==\n"
+        );
+
+        $this->assertSame(0, $this->Container->ActivityData->AvgTemperature);
+    }
+
+    private function parseConvertedFit(string $content): void
+    {
+        $file = (string) tempnam(sys_get_temp_dir(), 'fit');
+        $this->FilesToClear[] = $file;
+        file_put_contents($file, "SUCCESS\n" . $content);
+
+        $this->Parser->setFileName($file);
+        $this->Parser->parse();
+
+        $this->setContainerFrom($this->Parser);
     }
 }

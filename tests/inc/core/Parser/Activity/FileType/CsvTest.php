@@ -83,6 +83,8 @@ final class CsvTest extends AbstractActivityParserTestCase
         $this->assertNotEmpty($this->Container->ContinuousData->Cadence);
         $this->assertNotEmpty($this->Container->ContinuousData->GroundContactTime);
         $this->assertNotEmpty($this->Container->ContinuousData->VerticalOscillation);
+        $this->assertSame([], $this->Container->ContinuousData->Temperature);
+        $this->assertNull($this->Container->ActivityData->AvgTemperature);
 
         $this->assertCount(11, $this->Container->Rounds);
         $this->assertEqualsWithDelta(4618, $this->Container->Rounds->getTotalDuration(), 5);

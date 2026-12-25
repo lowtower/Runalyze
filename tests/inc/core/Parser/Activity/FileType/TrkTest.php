@@ -61,4 +61,14 @@ final class TrkTest extends AbstractActivityParserTestCase
         $this->assertNotEmpty($this->Container->ContinuousData->Longitude);
         $this->assertNotEmpty($this->Container->ContinuousData->Altitude);
     }
+
+    public function testMissingAltitudeAndTemperatureAreNotImportedAsZero(): void
+    {
+        $content = "T A 50.2 8.8 06-APR-15 13:37:38 S -1\nT A 50.2 8.8 06-APR-15 13:37:39 S 189";
+
+        $this->parseFileContent($this->Parser, $content, false);
+
+        $this->assertSame([null, 189.0], $this->Container->ContinuousData->Altitude);
+        $this->assertSame([null, null], $this->Container->ContinuousData->Temperature);
+    }
 }

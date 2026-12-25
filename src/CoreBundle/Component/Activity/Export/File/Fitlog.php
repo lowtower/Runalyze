@@ -80,6 +80,7 @@ class Fitlog extends AbstractFileExporter
         $Route = ($this->Context->hasRoute() && $this->Context->route()->hasPositionData())
             ? new Route\Loop($this->Context->route()) : null;
 
+        $hasElevation = $this->Context->hasRoute() && $this->Context->route()->hasOriginalElevations();
         $hasHeartrate = $this->Context->trackdata()
             ->has(Trackdata\Entity::HEARTRATE);
 
@@ -94,12 +95,19 @@ class Fitlog extends AbstractFileExporter
                 $coordinate = $Route->coordinate();
                 $Point->addAttribute('lat', (string) $coordinate->getLatitude());
                 $Point->addAttribute('lon', (string) $coordinate->getLongitude());
-                $Point->addAttribute('ele', (string) $Route->current(Route\Entity::ELEVATIONS_ORIGINAL));
+                $elevation = $Route->current(Route\Entity::ELEVATIONS_ORIGINAL);
+
+                if ($hasElevation && is_numeric($elevation)) {
+                    $Point->addAttribute('ele', (string) $elevation);
+                }
+
                 $Route->nextStep();
             }
 
-            if ($hasHeartrate) {
-                $Point->addAttribute('hr', (string) $Trackdata->current(Trackdata\Entity::HEARTRATE));
+            $heartRate = $Trackdata->current(Trackdata\Entity::HEARTRATE);
+
+            if ($hasHeartrate && is_numeric($heartRate)) {
+                $Point->addAttribute('hr', (string) $heartRate);
             }
         } while ($Trackdata->nextStep());
     }

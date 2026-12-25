@@ -14,22 +14,11 @@ class SqlBackup extends AbstractBackup
 
     protected function saveTableRows(string $tableName): void
     {
-        $columnInfo = $this->connection->fetchAllAssociative('SHOW COLUMNS FROM ' . $tableName);
-
         foreach ($this->rows($tableName, numeric: true) as $row) {
-            $values = '';
-
-            foreach ($row as $i => $value) {
-                if ($i > 0) {
-                    $values .= ',';
-                }
-
-                if (empty($value) && $columnInfo[$i]['Null'] == 'YES') {
-                    $values .= 'NULL';
-                } else {
-                    $values .= '"' . addslashes($value) . '"';
-                }
-            }
+            $values = implode(',', array_map(
+                static fn (mixed $value): string => $value === null ? 'NULL' : '"' . addslashes((string) $value) . '"',
+                $row
+            ));
 
             $this->Writer->addToFile('INSERT INTO ' . $tableName . ' VALUES(' . str_replace("\n", '\\n', $values) . ');' . "\n");
         }
