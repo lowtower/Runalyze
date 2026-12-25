@@ -1277,6 +1277,25 @@ class TrainingRepository extends ServiceEntityRepository
     }
 
     /**
+     * Releases the activity and its data series, e.g. while many activities are imported.
+     */
+    public function detach(Training $training): void
+    {
+        $entities = [
+            $training->getRoute(),
+            $training->getTrackdata(),
+            $training->getSwimdata(),
+            $training->getHrv(),
+            $training->getRaceresult(),
+            $training,
+        ];
+
+        foreach (array_filter($entities) as $entity) {
+            $this->getEntityManager()->detach($entity);
+        }
+    }
+
+    /**
      * @throws EntityNotFoundException if the sport no longer exists
      */
     public function ensureThatSportAndTypeAreManaged(Training $activity): void
