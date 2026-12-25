@@ -21,6 +21,13 @@ class Tcx extends AbstractFileExporter
 
     protected bool $HasRoute = false;
 
+    private ElapsedTimeline $timeline;
+
+    /**
+     * @var array<int, SimpleXMLElement> the key is the index of the first point of the lap
+     */
+    private array $laps = [];
+
     /**
      * @var array<string, bool> indicators if route has specific data, use const from Route\Entity as array key
      */
@@ -62,6 +69,9 @@ class Tcx extends AbstractFileExporter
     {
         $this->XML = new SimpleXMLElement($this->emptyXml());
         $this->Activity = $this->XML->Activities->Activity;
+
+        $this->timeline = ElapsedTimeline::fromTrackdata($this->Context->trackdata());
+        $this->laps = [];
 
         $this->setInternalIndicators();
         $this->setGeneralInfo();
@@ -129,7 +139,7 @@ class Tcx extends AbstractFileExporter
             $TimeInSeconds = $Loop->difference(Trackdata\Entity::TIME);
 
             $Lap = $this->Activity->addChild('Lap');
-            $Lap->addAttribute('StartTime', $this->timeToString((int) ($Loop->time() - $TimeInSeconds)));
+            $Lap->addAttribute('StartTime', $this->timeToString($this->timeline->elapsedTimeWithoutPauseBefore($Loop->lastIndex())));
             $Lap->addChild('TotalTimeSeconds', (string) $TimeInSeconds);
             $Lap->addChild('DistanceMeters', (string) (1000 * $Loop->difference(Trackdata\Entity::DISTANCE)));
 
@@ -140,7 +150,8 @@ class Tcx extends AbstractFileExporter
 
             $Lap->addChild('Intensity', 'Active');
             $Lap->addChild('TriggerMethod', 'Distance');
-            $Lap->addChild('Track');
+
+            $this->laps[$Loop->lastIndex()] = $Lap;
 
             // TODO: Calories?
         }
@@ -156,14 +167,21 @@ class Tcx extends AbstractFileExporter
         $Trackdata = new Trackdata\Loop($this->Context->trackdata());
 
         $Route = $this->HasRoute ? new Route\Loop($this->Context->route()) : null;
-        $lastLapIndex = count($this->Activity->Lap) - 1;
+        $lap = null;
+        $track = null;
 
         do {
-            $lap = $this->Activity->Lap[min((int) floor($Trackdata->distance()), $lastLapIndex)];
+            $index = $Trackdata->index();
+            $startsLap = isset($this->laps[$index]);
+            $lap = $this->laps[$index] ?? $lap;
 
-            if ($lap instanceof SimpleXMLElement) {
-                $Trackpoint = $lap->Track->addChild('Trackpoint');
-                $Trackpoint->addChild('Time', $this->timeToString($Trackdata->time()));
+            if ($startsLap || $this->timeline->hasPauseBefore($index)) {
+                $track = $lap?->addChild('Track');
+            }
+
+            if ($track instanceof SimpleXMLElement) {
+                $Trackpoint = $track->addChild('Trackpoint');
+                $Trackpoint->addChild('Time', $this->timeToString($this->timeline->elapsedTimeAt($index)));
 
                 if ($Route instanceof Route\Loop) {
                     $this->addRouteDetailsTo($Trackpoint, $Route);

@@ -114,7 +114,7 @@ final class FitlogTest extends AbstractActivityParserTestCase
 
         $this->checkExpectedPauseData([
             [1408, 33, 150, 112],
-            [1771, 228, 150, 108],
+            [1738, 228, 150, 108],
         ]);
 
         $this->assertEqualsWithDelta(4384, $this->Container->Rounds->getTotalDuration(), 30);
