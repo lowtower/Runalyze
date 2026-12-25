@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace Runalyze\Tests\Sports\ClimbQuantification;
+namespace Runalyze\Bundle\CoreBundle\Tests\Bridge\Activity\Calculation;
 
-use Runalyze\Sports\ClimbQuantification\FietsIndex;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\FietsIndex;
 
-final class FietsIndexTest extends \PHPUnit\Framework\TestCase
+#[Group('default')]
+final class FietsIndexTest extends TestCase
 {
-    /**
-     * @var FietsIndex
-     */
-    protected $Fiets;
+    private FietsIndex $Fiets;
 
     protected function setUp(): void
     {
@@ -51,12 +51,12 @@ final class FietsIndexTest extends \PHPUnit\Framework\TestCase
 
     public function testThatAltitudeAtTopIsRespected(): void
     {
-        $this->assertEquals(
+        $this->assertSame(
             $this->Fiets->getScoreFor(7.0, 350) + 0.0,
             $this->Fiets->getScoreFor(7.0, 350, 200)
         );
 
-        $this->assertEquals(
+        $this->assertSame(
             $this->Fiets->getScoreFor(7.0, 350) + 0.0,
             $this->Fiets->getScoreFor(7.0, 350, 1000)
         );
@@ -84,7 +84,7 @@ final class FietsIndexTest extends \PHPUnit\Framework\TestCase
 
     public function testAdditiveCalculationForExactProfile(): void
     {
-        $this->assertEquals(
+        $this->assertSame(
             $this->Fiets->getScoreFor(10.0, 500),
             $this->Fiets->getScoreForProfile([[5.0, 0.05], [5.0, 0.05]])
         );
@@ -92,5 +92,19 @@ final class FietsIndexTest extends \PHPUnit\Framework\TestCase
         $this->assertEqualsWithDelta(2.5, $this->Fiets->getScoreForProfile([[5.0, 0.05], [5.0, 0.05]]), 0.01);
         $this->assertEqualsWithDelta(3.33, $this->Fiets->getScoreForProfile([[2.5, 0.10], [7.5, 0.0333]]), 0.01);
         $this->assertEqualsWithDelta(4.33, $this->Fiets->getScoreForProfile([[2.5, 0.10], [7.5, 0.0333]], 2000), 0.01);
+    }
+
+    public function testDescentsDoNotCount(): void
+    {
+        $this->assertEqualsWithDelta(0.0, $this->Fiets->getScoreFor(1.0, -50), PHP_FLOAT_EPSILON);
+    }
+
+    public function testGradientsInProfilesAreLimited(): void
+    {
+        $this->assertEqualsWithDelta(
+            $this->Fiets->getScoreForProfile([[1.0, 0.25]]),
+            $this->Fiets->getScoreForProfile([[1.0, 0.50]]),
+            PHP_FLOAT_EPSILON
+        );
     }
 }

@@ -9,12 +9,12 @@ use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\ClimbFinder;
 use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\ClimbScoreCalculator;
+use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\FietsIndex;
 use Runalyze\Bundle\CoreBundle\Entity\Route;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Model\Trackdata\Climb\Climb;
 use Runalyze\Bundle\CoreBundle\Model\Trackdata\Climb\ClimbCollection;
 use Runalyze\Bundle\CoreBundle\Model\Trackdata\Climb\ClimbProfile;
-use Runalyze\Sports\ClimbQuantification\FietsIndex;
 
 final class ClimbScoreCalculatorTest extends TestCase
 {
@@ -102,8 +102,7 @@ final class ClimbScoreCalculatorTest extends TestCase
 
         $score = $calculator->calculateFor($activity);
 
-        $this->assertNull($score->getScore());
-        $this->assertNull($score->getScore());
+        $this->assertNull($score);
     }
 
     public function testCalculateForSetsAnUnknownScoreWhenActivityHasNoTrackdata(): void
@@ -117,7 +116,7 @@ final class ClimbScoreCalculatorTest extends TestCase
 
         $score = $calculator->calculateFor($activity);
 
-        $this->assertNull($score->getScore());
+        $this->assertNull($score);
     }
 
     public function testCalculateForReturnsAKnownButZeroScoreWhenThereAreNoClimbs(): void
@@ -132,8 +131,8 @@ final class ClimbScoreCalculatorTest extends TestCase
 
         $score = $this->calculator->calculateFor($activity);
 
-        $this->assertNotNull($score->getScore());
-        $this->assertEqualsWithDelta(0.0, $score->getScore(), PHP_FLOAT_EPSILON);
+        $this->assertNotNull($score);
+        $this->assertEqualsWithDelta(0.0, $score, PHP_FLOAT_EPSILON);
     }
 
     public function testCalculateForIgnoresClimbsBelowTheGradientThreshold(): void
@@ -149,7 +148,7 @@ final class ClimbScoreCalculatorTest extends TestCase
         $score = $this->calculator->calculateFor($activity);
 
         $expected = 2.0 * log(1.5, 2.0);
-        $this->assertEqualsWithDelta($expected, $score->getScore(), 0.0001);
+        $this->assertEqualsWithDelta($expected, $score, 0.0001);
     }
 
     public function testCalculateForIgnoresClimbsAtOrBelowTheDistanceThreshold(): void
@@ -165,7 +164,7 @@ final class ClimbScoreCalculatorTest extends TestCase
         $score = $this->calculator->calculateFor($activity);
 
         $expected = 2.0 * log(1.5, 2.0);
-        $this->assertEqualsWithDelta($expected, $score->getScore(), 0.0001);
+        $this->assertEqualsWithDelta($expected, $score, 0.0001);
     }
 
     public function testCalculateForUsesClimbProfileWhenAvailable(): void
@@ -180,8 +179,7 @@ final class ClimbScoreCalculatorTest extends TestCase
 
         $score = $this->calculator->calculateFor($activity);
 
-        $this->assertNotNull($score->getScore());
-        $this->assertIsFloat($score->getScore());
+        $this->assertIsFloat($score);
     }
 
     public function testCalculateForDelegatesToFietsIndexGetScoreForProfileWhenClimbHasAProfile(): void
@@ -251,7 +249,7 @@ final class ClimbScoreCalculatorTest extends TestCase
         $score = $calculator->calculateFor($activity);
 
         $expected = 2.0 * log(4.5, 2.0);
-        $this->assertEqualsWithDelta($expected, $score->getScore(), 0.0001);
+        $this->assertEqualsWithDelta($expected, $score, 0.0001);
     }
 
     public function testCalculateForSetsClimbScoreOnTheActivityItself(): void
@@ -273,7 +271,7 @@ final class ClimbScoreCalculatorTest extends TestCase
 
         $score = $this->calculator->calculateFor($activity);
 
-        $this->assertSame($score->getScore(), $capturedScore);
+        $this->assertSame($score, $capturedScore);
     }
 
     public function testCalculateForSetsAnUnknownScoreWhenThePercentageOfFlatPartsIsUnknown(): void
@@ -282,6 +280,6 @@ final class ClimbScoreCalculatorTest extends TestCase
 
         $score = $this->calculator->calculateFor($activity);
 
-        $this->assertNull($score->getScore());
+        $this->assertNull($score);
     }
 }
