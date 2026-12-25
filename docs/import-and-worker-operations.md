@@ -10,6 +10,11 @@ An SMTP failure retries only delivery. Replaying a failed mail message cannot
 start another export. Inspect the failed transport with
 `php bin/console messenger:failed:show` before retrying.
 
+Administrators find the same jobs under *Administration > System > Failed
+background jobs*. *Retry* puts a job back into its queue, where the next worker
+handles it. *Remove* deletes it. A job that cannot be queued again, for example
+because of an invalid signature, stays in the list.
+
 Delivery is still at least once. A crash between publishing a file, saving a
 notification, enqueuing the mail and acknowledging the original job may repeat
 a side effect. A durable job key and transactional outbox would be needed for

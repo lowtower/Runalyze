@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\ClimbFinder;
 use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\ClimbScoreCalculator;
 use Runalyze\Bundle\CoreBundle\Component\Account\AccountAccessManager;
+use Runalyze\Bundle\CoreBundle\Component\Account\ActivationMailSender;
 use Runalyze\Bundle\CoreBundle\Component\Account\FirstAdministrator;
 use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ElevationInfoPresenter;
@@ -36,6 +37,7 @@ use Runalyze\Bundle\CoreBundle\Security\TwoFactor\TwoFactorFormRenderer;
 use Runalyze\Bundle\CoreBundle\Security\TwoFactor\TwoFactorManager;
 use Runalyze\Bundle\CoreBundle\Security\TwoFactor\TwoFactorProvider;
 use Runalyze\Bundle\CoreBundle\Services\AccountChecker;
+use Runalyze\Bundle\CoreBundle\Services\AccountFiles;
 use Runalyze\Bundle\CoreBundle\Services\AccountMailer;
 use Runalyze\Bundle\CoreBundle\Services\Activity\ActivityContextFactory;
 use Runalyze\Bundle\CoreBundle\Services\Activity\ActivityFeedRenderer;
@@ -51,6 +53,7 @@ use Runalyze\Bundle\CoreBundle\Services\Dashboard\DashboardStatisticsProvider;
 use Runalyze\Bundle\CoreBundle\Services\Dashboard\DataBrowserFactory;
 use Runalyze\Bundle\CoreBundle\Services\DisposableDomainProvider;
 use Runalyze\Bundle\CoreBundle\Services\DoctrinePluginConfigurationStorage;
+use Runalyze\Bundle\CoreBundle\Services\FailedJobs\FailedJobManager;
 use Runalyze\Bundle\CoreBundle\Services\HeartRateStatisticsUpdater;
 use Runalyze\Bundle\CoreBundle\Services\Import\GeoTiffReader;
 use Runalyze\Bundle\CoreBundle\Services\Import\TimezoneLookup;
@@ -77,6 +80,7 @@ use Runalyze\Bundle\CoreBundle\Services\SystemHealthProvider;
 use Runalyze\Bundle\CoreBundle\Services\UnitSystemFactory;
 use Runalyze\Bundle\CoreBundle\Services\UnsubscribeHashGenerator;
 use Runalyze\Bundle\CoreBundle\Services\UserLocaleSynchronizer;
+use Runalyze\Bundle\CoreBundle\Services\WritableDirectories;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\ORM\LoadAccountData;
 use Runalyze\Metrics\Distance\Unit\AbstractDistanceUnit;
 use Runalyze\Metrics\Energy\Unit\AbstractEnergyUnit;
@@ -292,7 +296,10 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $services->set(ConsoleCommandRunner::class);
 
     $services->set(SystemHealthProvider::class);
+    $services->set(WritableDirectories::class);
+    $services->set(FailedJobManager::class);
 
+    $services->set(AccountFiles::class);
     $services->set(AccountMailer::class);
 
     // Each registration holds the new account and its default sports and equipment.
@@ -301,6 +308,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $services->set(FirstAdministrator::class);
 
     $services->set(AccountAccessManager::class);
+    $services->set(ActivationMailSender::class);
 
     $services->set(QueryGroupFactory::class);
 
