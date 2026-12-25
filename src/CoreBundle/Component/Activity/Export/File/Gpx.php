@@ -54,6 +54,7 @@ class Gpx extends AbstractFileExporter
 
     protected function setTrack(): void
     {
+        $timeline = ElapsedTimeline::fromTrackdata($this->Context->trackdata());
         $Trackdata = new Trackdata\Loop($this->Context->trackdata());
         $Route = new Route\Loop($this->Context->route());
 
@@ -63,6 +64,10 @@ class Gpx extends AbstractFileExporter
             ->has(Trackdata\Entity::HEARTRATE);
 
         do {
+            if ($Trackdata->index() > 0 && $timeline->hasPauseBefore($Trackdata->index())) {
+                $this->Track = $this->XML->trk->addChild('trkseg');
+            }
+
             $coordinate = $Route->coordinate();
             $Trackpoint = $this->Track->addChild('trkpt');
             if (abs((float) $coordinate->getLatitude()) > 1e-5 || abs((float) $coordinate->getLongitude()) > 1e-5) {
@@ -76,7 +81,7 @@ class Gpx extends AbstractFileExporter
                 $Trackpoint->addChild('ele', (string) $elevation);
             }
 
-            $Trackpoint->addChild('time', $this->timeToString($Trackdata->time()));
+            $Trackpoint->addChild('time', $this->timeToString($timeline->elapsedTimeAt($Trackdata->index())));
             $heartRate = $Trackdata->current(Trackdata\Entity::HEARTRATE);
 
             if ($hasHeartrate && is_numeric($heartRate)) {
