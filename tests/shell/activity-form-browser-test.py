@@ -25,6 +25,7 @@ FIXTURE = """
 <input name="distance-to-km-factor" value="1">
 <input id="activity_s" value="50:00">
 <input id="activity_kcal" name="activity[kcal]" value="">
+<input id="activity_pulseAvg" value="">
 <input id="activity_pace"><span id="pace-unit"></span>
 <input id="activity_is_race" type="checkbox">
 <div class="only-race">Race</div>
@@ -86,6 +87,16 @@ try {
     $('#activity_s').val('1:00:00').trigger('change');
     equal($('#activity_pace').val(), '6:00');
     equal($('#activity_kcal').val(), '600');
+    $('#activity_pulseAvg').val('150').trigger('change');
+    equal($('#activity_kcal').val(), '600');
+    activityForm.setOptions({heartRateEnergyModel: {offset: -500, slope: 9}});
+    $('#activity_pulseAvg').trigger('change');
+    equal($('#activity_kcal').val(), '850');
+    $('#activity_pulseAvg').val('50').trigger('change');
+    equal($('#activity_kcal').val(), '600');
+    $('#activity_pulseAvg').val('').trigger('change');
+    equal($('#activity_kcal').val(), '600');
+    activityForm.setOptions({heartRateEnergyModel: null});
     $('#activity_is_race').prop('checked', true).trigger('change');
     equal($('.only-race').css('display'), 'block');
     $('#activity_is_race').prop('checked', false).trigger('change');
