@@ -37,6 +37,7 @@ use Runalyze\Bundle\CoreBundle\Security\TwoFactor\TwoFactorFormRenderer;
 use Runalyze\Bundle\CoreBundle\Security\TwoFactor\TwoFactorManager;
 use Runalyze\Bundle\CoreBundle\Security\TwoFactor\TwoFactorProvider;
 use Runalyze\Bundle\CoreBundle\Services\AccountChecker;
+use Runalyze\Bundle\CoreBundle\Services\AccountFiles;
 use Runalyze\Bundle\CoreBundle\Services\AccountMailer;
 use Runalyze\Bundle\CoreBundle\Services\Activity\ActivityContextFactory;
 use Runalyze\Bundle\CoreBundle\Services\Activity\ActivityFeedRenderer;
@@ -298,6 +299,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $services->set(WritableDirectories::class);
     $services->set(FailedJobManager::class);
 
+    $services->set(AccountFiles::class);
     $services->set(AccountMailer::class);
 
     // Each registration holds the new account and its default sports and equipment.

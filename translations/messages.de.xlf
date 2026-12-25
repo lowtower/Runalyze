@@ -342,6 +342,34 @@
                 <source>Active</source>
                 <target>Aktiv</target>
             </trans-unit>
+            <trans-unit id="admin-deletion-the-username-does-not-match-the-account-has-not-be">
+                <source>The username does not match. The account has not been deleted.</source>
+                <target>Der Benutzername stimmt nicht überein. Das Konto wurde nicht gelöscht.</target>
+            </trans-unit>
+            <trans-unit id="admin-deletion-the-account-could-not-be-deleted">
+                <source>The account could not be deleted.</source>
+                <target>Das Konto konnte nicht gelöscht werden.</target>
+            </trans-unit>
+            <trans-unit id="admin-deletion-the-account-username-has-been-deleted">
+                <source>The account %username% has been deleted.</source>
+                <target>Das Konto %username% wurde gelöscht.</target>
+            </trans-unit>
+            <trans-unit id="admin-deletion-the-account-username-has-been-deleted-but-not-all">
+                <source>The account %username% has been deleted, but not all of its files. Remove the files starting with "%id%-" from the data directory.</source>
+                <target>Das Konto %username% wurde gelöscht, aber nicht alle seine Dateien. Entferne die Dateien, die mit „%id%-“ beginnen, aus dem Datenverzeichnis.</target>
+            </trans-unit>
+            <trans-unit id="admin-deletion-enter-the-username-to-confirm">
+                <source>Enter the username to confirm</source>
+                <target>Zur Bestätigung den Benutzernamen eingeben</target>
+            </trans-unit>
+            <trans-unit id="admin-deletion-delete-username-with-all-activities-backups-and-ot">
+                <source>Delete %username% with all activities, backups and other files? This cannot be undone.</source>
+                <target>%username% mit allen Aktivitäten, Backups und anderen Dateien löschen? Das lässt sich nicht rückgängig machen.</target>
+            </trans-unit>
+            <trans-unit id="admin-deletion-recently-deleted-accounts">
+                <source>Recently deleted accounts</source>
+                <target>Kürzlich gelöschte Konten</target>
+            </trans-unit>
             <trans-unit id="admin-access-audit">
                 <source>Access audit</source>
                 <target>Zugriffsaudit</target>

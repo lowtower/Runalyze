@@ -30,6 +30,8 @@ class AccountAccessEvent
 
     public const string ACTION_ACTIVATION_RESENT = 'activation_resent';
 
+    public const string ACTION_DELETED = 'deleted';
+
     #[ORM\Column(name: 'id', type: Types::INTEGER, options: [
         'unsigned' => true,
     ])]

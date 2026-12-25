@@ -159,4 +159,12 @@
             </tbody>
         </table>
     {% endif %}
+    {% if account.role == constant('Runalyze\\Model\\Account\\UserRole::ROLE_USER') and account.id != app.user.id %}
+        <h2>{% trans %}Delete account{% endtrans %}</h2>
+        {{ form_start(deleteForm) }}
+        <p>{{ 'Delete %username% with all activities, backups and other files? This cannot be undone.'|trans({'%username%': account.username}) }}</p>
+        <p><label for="{{ deleteForm.username.vars.id }}">{% trans %}Enter the username to confirm{% endtrans %}</label> {{ form_widget(deleteForm.username) }}</p>
+        <button type="submit" class="button">{% trans %}Delete account{% endtrans %}</button>
+        {{ form_end(deleteForm) }}
+    {% endif %}
 {% endblock %}
