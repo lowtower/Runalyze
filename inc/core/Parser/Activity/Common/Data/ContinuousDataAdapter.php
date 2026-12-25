@@ -2,6 +2,7 @@
 
 namespace Runalyze\Parser\Activity\Common\Data;
 
+use Runalyze\Parser\Activity\Common\Data\Pause\Pause;
 use Runalyze\Parser\Activity\Common\Data\Pause\PauseCollection;
 
 class ContinuousDataAdapter
@@ -214,7 +215,8 @@ class ContinuousDataAdapter
 
             if ($isPause && $this->ContinuousData->Time[$i] >= $pauseUntil) {
                 $isPause = false;
-                $newPause = clone $pausesToApply[$pauseIndex - 1];
+                $pause = $pausesToApply[$pauseIndex - 1];
+                $newPause = new Pause((int) ($pause->getTimeIndex() - ($pauseInSeconds - $pause->getDuration())), $pause->getDuration());
                 $newPause->setHeartRateDetails($hrStart, $hasHeartRate ? $this->ContinuousData->HeartRate[$i] : null);
 
                 $resultingPauses->add($newPause);

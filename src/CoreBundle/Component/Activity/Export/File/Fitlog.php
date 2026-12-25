@@ -6,6 +6,7 @@ namespace Runalyze\Bundle\CoreBundle\Component\Activity\Export\File;
 
 use Runalyze\Model\Route;
 use Runalyze\Model\Trackdata;
+use Runalyze\Parser\Activity\Common\Data\Pause\Pause;
 use SimpleXMLElement;
 
 /**
@@ -76,6 +77,7 @@ class Fitlog extends AbstractFileExporter
             return;
         }
 
+        $timeline = ElapsedTimeline::fromTrackdata($this->Context->trackdata());
         $Trackdata = new Trackdata\Loop($this->Context->trackdata());
         $Route = ($this->Context->hasRoute() && $this->Context->route()->hasPositionData())
             ? new Route\Loop($this->Context->route()) : null;
@@ -89,7 +91,7 @@ class Fitlog extends AbstractFileExporter
 
         do {
             $Point = $Track->addChild('pt');
-            $Point->addAttribute('tm', (string) $Trackdata->time());
+            $Point->addAttribute('tm', (string) $timeline->elapsedTimeAt($Trackdata->index()));
 
             if ($Route instanceof Route\Loop) {
                 $coordinate = $Route->coordinate();
@@ -110,6 +112,26 @@ class Fitlog extends AbstractFileExporter
                 $Point->addAttribute('hr', (string) $heartRate);
             }
         } while ($Trackdata->nextStep());
+
+        $this->addPauses($timeline->pauses());
+    }
+
+    /**
+     * @param array<int, Pause> $pauses pauses in elapsed time
+     */
+    private function addPauses(array $pauses): void
+    {
+        if ($pauses === []) {
+            return;
+        }
+
+        $trackClock = $this->Activity->addChild('TrackClock');
+
+        foreach ($pauses as $pause) {
+            $element = $trackClock->addChild('Pause');
+            $element->addAttribute('EndTime', $this->timeToString($pause->getTimeIndex() + (int) $pause->getDuration()));
+            $element->addAttribute('StartTime', $this->timeToString($pause->getTimeIndex()));
+        }
     }
 
     /**
