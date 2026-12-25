@@ -229,4 +229,20 @@ final class ViewControllerTrackdataTest extends AbstractFixturesAwareWebTestCase
         $this->getEntityManager()
             ->refresh($trackdata);
     }
+
+    public function testTrackdataToolsSupportAnUnknownSpeedUnit(): void
+    {
+        $activity = $this->createTrainingForAccount($this->Account);
+        $this->createTrackdataForActivity($activity);
+        $activity->getSport()->setSpeed(255);
+        $this->getEntityManager()->flush();
+        $this->loginClient($this->Client, $this->Account, 'default');
+
+        foreach (['time-series-info', 'sub-segments-info'] as $tool) {
+            $page = $this->Client->request('GET', '/activity/' . $activity->getId() . '/' . $tool);
+
+            $this->assertStatusCode(200, $this->Client);
+            $this->assertStringContainsString('km/h', $page->text());
+        }
+    }
 }

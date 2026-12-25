@@ -28,7 +28,7 @@ use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
 use Runalyze\Bundle\CoreBundle\Services\LegacyContentResponseFactory;
-use Runalyze\Metrics\Velocity\Unit\PaceEnum;
+use Runalyze\Metrics\Velocity\Unit\AbstractPaceUnit;
 use Runalyze\Model\Trackdata\Entity as TrackdataModel;
 use Runalyze\Service\ElevationCorrection\StepwiseElevationProfileFixer;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -300,15 +300,11 @@ class ViewController extends AbstractController
         }
 
         $trackdataModel = $trackdata->getLegacyModel();
+        $paceUnit = $trackdata->getActivity()?->getSport()->getSpeedUnit();
 
-        if (! $trackdataModel->has(TrackdataModel::TIME)) {
+        if (! $paceUnit instanceof AbstractPaceUnit || ! $trackdataModel->has(TrackdataModel::TIME)) {
             return $this->render('activity/tool/not_possible.html.twig');
         }
-
-        $paceUnit = PaceEnum::get(
-            $this->trainingRepository
-                ->getSpeedUnitFor($id, $account->requireId())
-        );
 
         $statistics = new TimeSeriesStatistics($trackdataModel);
         $statistics->calculateStatistics([0.1, 0.9]);
@@ -334,15 +330,11 @@ class ViewController extends AbstractController
         }
 
         $trackdataModel = $trackdata->getLegacyModel();
+        $paceUnit = $trackdata->getActivity()?->getSport()->getSpeedUnit();
 
-        if (! $trackdataModel->has(TrackdataModel::TIME) || ! $trackdataModel->has(TrackdataModel::DISTANCE)) {
+        if (! $paceUnit instanceof AbstractPaceUnit || ! $trackdataModel->has(TrackdataModel::TIME) || ! $trackdataModel->has(TrackdataModel::DISTANCE)) {
             return $this->render('activity/tool/not_possible.html.twig');
         }
-
-        $paceUnit = PaceEnum::get(
-            $this->trainingRepository
-                ->getSpeedUnitFor($id, $account->requireId())
-        );
 
         $statistics = new BestSubSegmentsStatistics($trackdataModel);
         $statistics->setDistancesToAnalyze([0.2, 1.0, 1.609, 3.0, 5.0, 10.0, 16.09, 21.1, 42.2, 50, 100]);

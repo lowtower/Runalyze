@@ -109,11 +109,11 @@ class RaceAnalysis
     public function getShapeDeviation(): string
     {
         $prognosis = $this->prognosisInSecondsFor($this->VO2maxShape, $this->Activity->getDistance());
-        if ($prognosis === null) {
+        $duration = (int) $this->Activity->getS();
+        if ($prognosis === null || $duration === 0) {
             return '-';
         }
 
-        $duration = (int) $this->Activity->getS();
         $difference = 100 * ($prognosis - $duration) / $duration;
         return sprintf('%01.2f', $difference);
     }

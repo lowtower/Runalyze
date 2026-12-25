@@ -267,9 +267,12 @@ class Sport implements IdentifiableEntityInterface, NamedEntityInterface, Accoun
         return $this->speed;
     }
 
+    /**
+     * @return AbstractPaceUnit kilometers per hour if the stored unit is unknown
+     */
     public function getSpeedUnit(): AbstractPaceUnit
     {
-        return PaceEnum::get($this->speed);
+        return PaceEnum::get(PaceEnum::isValidValue($this->speed) ? $this->speed : PaceEnum::KILOMETER_PER_HOUR);
     }
 
     public function setPower(bool $flag): self

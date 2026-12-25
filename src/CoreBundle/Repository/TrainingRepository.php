@@ -798,24 +798,6 @@ class TrainingRepository extends ServiceEntityRepository
             ->getResult();
     }
 
-    /**
-     * @see \Runalyze\Metrics\Velocity\Unit\PaceEnum
-     * @throws NoResultException
-     * @throws NonUniqueResultException
-     */
-    public function getSpeedUnitFor(int $activityid, int $accountid): mixed
-    {
-        return $this->getEntityManager()->createQueryBuilder()
-            ->select('s.speed')
-            ->from(Training::class, 't')
-            ->join('t.sport', 's')
-            ->where('t.id = :id AND t.account = :account')
-            ->setParameter('id', $activityid)
-            ->setParameter('account', $accountid)
-            ->getQuery()
-            ->getSingleScalarResult();
-    }
-
     public function isPossibleDuplicate(Training $activity): bool
     {
         if (! $activity->hasAccount() || ! is_numeric($activity->getAccount()->getId()) || $activity->getActivityId() === null) {

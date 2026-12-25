@@ -821,6 +821,15 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
             $this->assertStatusCode(400, $this->Client);
         }
 
+        foreach (['VO2MAX_DAYS', 'ATL_DAYS', 'CTL_DAYS', 'BE_DAYS_FOR_LONGJOGS', 'BE_DAYS_FOR_WEEK_KM', 'BE_DAYS_FOR_WEEK_KM_MIN'] as $key) {
+            $this->Client->xmlHttpRequest('POST', '/settings?key=config_tab_general&form=true', [
+                '_token' => $token,
+                'DISTANCE_UNIT_SYSTEM' => 'imperial',
+                $key => '36501',
+            ]);
+            $this->assertStatusCode(400, $this->Client);
+        }
+
         foreach (['ATL_DAYS', 'BE_PERCENTAGE_WEEK_KM'] as $key) {
             $this->Client->xmlHttpRequest('POST', '/settings?key=config_tab_general&form=true', [
                 '_token' => $token,
