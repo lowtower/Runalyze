@@ -438,6 +438,10 @@
                 <source>There is no account with this language.</source>
                 <target>Es gibt kein Konto mit dieser Sprache.</target>
             </trans-unit>
+            <trans-unit id="search">
+                <source>Search</source>
+                <target>Suchen</target>
+            </trans-unit>
             <trans-unit id="admin-access-audit">
                 <source>Access audit</source>
                 <target>Zugriffsaudit</target>

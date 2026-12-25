@@ -6,6 +6,7 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Repository;
 
 use Doctrine\Persistence\ManagerRegistry;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
+use Runalyze\Bundle\CoreBundle\Entity\AccountAccessEvent;
 use Runalyze\Bundle\CoreBundle\Repository\AccountRepository;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
@@ -209,6 +210,63 @@ final class AccountRepositoryTest extends AbstractRepositoryTestCase
                 ])
             )
         );
+    }
+
+    public function testResendingTheActivationMailRestartsThePeriod(): void
+    {
+        $clock = new MockClock('2026-03-30 10:00:00 Europe/Berlin');
+        $registry = self::getContainer()->get('doctrine');
+        $this->assertInstanceOf(ManagerRegistry::class, $registry);
+        $repository = new AccountRepository($registry, $clock);
+        $cutoff = $clock->now()->getTimestamp() - 7 * 86400;
+
+        $accounts = [];
+        foreach (['resent', 'resent_long_ago', 'other_event', 'resent_twice'] as $name) {
+            $accounts[$name] = $this->getNewAccount($name)
+                ->setActivationHash(bin2hex(random_bytes(16)))
+                ->setRegisterdate($cutoff - 86400);
+        }
+
+        $this->persistAccounts(...array_values($accounts));
+        foreach ([
+            ['resent', AccountAccessEvent::ACTION_ACTIVATION_RESENT, $cutoff],
+            ['resent_long_ago', AccountAccessEvent::ACTION_ACTIVATION_RESENT, $cutoff - 1],
+            ['other_event', AccountAccessEvent::ACTION_RESTORED, $cutoff],
+            ['resent_twice', AccountAccessEvent::ACTION_ACTIVATION_RESENT, $cutoff - 1],
+            ['resent_twice', AccountAccessEvent::ACTION_ACTIVATION_RESENT, $cutoff + 1],
+        ] as [$name, $action, $createdAt]) {
+            $this->getEntityManager()->persist(new AccountAccessEvent((int) $accounts[$name]->getId(), 1, $action, $createdAt));
+        }
+
+        $this->getEntityManager()->flush();
+
+        $this->assertEqualsCanonicalizing(
+            [$accounts['resent_long_ago']->getId(), $accounts['other_event']->getId()],
+            array_map(intval(...), $repository->deleteNotActivatedAccounts(7))
+        );
+        $this->assertNull($repository->loadUserByUsername('resent_long_ago'));
+        $this->assertNull($repository->loadUserByUsername('other_event'));
+        $this->assertInstanceOf(Account::class, $repository->loadUserByUsername('resent'));
+        $this->assertInstanceOf(Account::class, $repository->loadUserByUsername('resent_twice'));
+
+        $clock->sleep(1);
+
+        $this->assertSame([$accounts['resent']->getId()], array_map(intval(...), $repository->deleteNotActivatedAccounts(7)));
+        $this->assertSame(1, $repository->count([
+            'username' => 'resent_twice',
+        ]));
+    }
+
+    public function testActivatedAccountWithEmptyHashIsNotDeleted(): void
+    {
+        $account = $this->getNewAccount('empty_hash')
+            ->setActivationHash('')
+            ->setRegisterdate(1);
+        $this->persistAccounts($account);
+
+        $this->assertTrue($account->isEnabled());
+        $this->assertSame([], $this->AccountRepository->deleteNotActivatedAccounts(7));
+        $this->assertInstanceOf(Account::class, $this->AccountRepository->loadUserByUsername('empty_hash'));
     }
 
     public function testDeletingByHash(): void

@@ -9,6 +9,7 @@ use Doctrine\ORM\NoResultException;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
+use Runalyze\Bundle\CoreBundle\Entity\AccountAccessEvent;
 use Symfony\Bridge\Doctrine\Security\User\UserLoaderInterface;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
@@ -221,23 +222,32 @@ class AccountRepository extends ServiceEntityRepository implements UserLoaderInt
     }
 
     /**
+     * The period starts again when an administrator resends the activation mail.
+     *
      * @return list<int|numeric-string> Deleted account IDs.
      */
     public function deleteNotActivatedAccounts(int $days = 7): array
     {
         $minimumAge = $this->clock->now()->getTimestamp() - $days * 86400;
+        // An empty hash belongs to an activated account. The subquery must not refer to the account, because
+        // a DELETE statement has no alias and its "id" would be the one of the event.
+        $expired = "u.activationHash IS NOT NULL AND u.activationHash <> '' AND u.registerdate < :minimumAge"
+            . ' AND u.id NOT IN (SELECT e.accountId FROM ' . AccountAccessEvent::class . ' e'
+            . ' WHERE e.action = :resent AND e.createdAt >= :minimumAge)';
 
         $deletedAccounts = $this->createQueryBuilder('u')
             ->select('u.id')
-            ->where('u.activationHash IS NOT NULL AND u.registerdate < :minimumAge')
+            ->where($expired)
             ->setParameter('minimumAge', $minimumAge)
+            ->setParameter('resent', AccountAccessEvent::ACTION_ACTIVATION_RESENT)
             ->getQuery()
             ->getResult('COLUMN_HYDRATOR');
 
         $this->createQueryBuilder('u')
             ->delete()
-            ->where('u.activationHash IS NOT NULL AND u.registerdate < :minimumAge')
+            ->where($expired)
             ->setParameter('minimumAge', $minimumAge)
+            ->setParameter('resent', AccountAccessEvent::ACTION_ACTIVATION_RESENT)
             ->getQuery()
             ->execute();
 
