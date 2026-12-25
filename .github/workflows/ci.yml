@@ -516,7 +516,6 @@ jobs:
           cat >> "$GITHUB_ENV" <<'EOF'
           TZ=Europe/Berlin
           TEST_TIMEZONE=Europe/Berlin
-          DATABASE_PREFIX=runalyze_
           DB_TEST_HOST=127.0.0.1
           DB_TEST_PORT=3306
           DB_TEST_USER=root
@@ -614,6 +613,9 @@ jobs:
           matrix.check == 'phpunit' &&
           github.event_name == 'pull_request' &&
           (steps.coverage-scope.outputs.changed == 'true' || steps.baseline-cache.outputs.cache-hit != 'true')
+        env:
+          # Older base revisions use different prefixes in .env.test and .env.test_empty.
+          DATABASE_PREFIX: runalyze_
         run: bash tests/shell/run-ci-phpunit.sh runalyze-ci-phpunit:dev coverage-baseline
 
       - name: Compare code coverage
