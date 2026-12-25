@@ -13,6 +13,7 @@ use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Entity\Type;
 use Runalyze\Bundle\CoreBundle\Repository\EquipmentRepository;
 use Runalyze\Bundle\CoreBundle\Repository\SportRepository;
+use Runalyze\Bundle\CoreBundle\Services\Activity\HeartRateEnergyModelFactory;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\Import\TimezoneLookup;
 use Runalyze\Bundle\CoreBundle\Services\Recalculation\RecalculationManager;
@@ -31,7 +32,8 @@ class ActivityListener
         protected SportRepository $SportRepository,
         protected EquipmentRepository $EquipmentRepository,
         protected TimezoneLookup $TimezoneLookup,
-        private readonly ClockInterface $clock
+        private readonly ClockInterface $clock,
+        private readonly HeartRateEnergyModelFactory $heartRateEnergyModelFactory
     ) {
         $this->TimezoneLookup->silentExceptions();
     }
@@ -164,8 +166,12 @@ class ActivityListener
 
     protected function calculateEnergyConsumptionIfEmpty(Training $activity): void
     {
-        $activity->getAdapter()
-            ->calculateEnergyConsumptionIfEmpty();
+        $adapter = $activity->getAdapter();
+        $requiresModel = $adapter->isEnergyConsumptionEmpty() && $activity->getPulseAvg() > 0;
+
+        $adapter->calculateEnergyConsumptionIfEmpty(
+            $requiresModel ? $this->heartRateEnergyModelFactory->createFor($activity) : null
+        );
     }
 
     protected function calculateTrimp(Training $activity): void

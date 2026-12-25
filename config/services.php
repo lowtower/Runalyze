@@ -45,6 +45,7 @@ use Runalyze\Bundle\CoreBundle\Services\Activity\ActivityPresentationContextFact
 use Runalyze\Bundle\CoreBundle\Services\Activity\ActivityShareMenu;
 use Runalyze\Bundle\CoreBundle\Services\Activity\AgeGradeLookup;
 use Runalyze\Bundle\CoreBundle\Services\Activity\DataSeriesRemover;
+use Runalyze\Bundle\CoreBundle\Services\Activity\HeartRateEnergyModelFactory;
 use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
 use Runalyze\Bundle\CoreBundle\Services\AjaxLoginResponseFactory;
 use Runalyze\Bundle\CoreBundle\Services\AutomaticReloadFlagSetter;
@@ -349,6 +350,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $services->set(ActivityShareMenu::class);
 
     $services->set(AgeGradeLookup::class);
+    $services->set(HeartRateEnergyModelFactory::class);
 
     $services->set(DataSeriesRemover::class);
 

@@ -7,6 +7,7 @@ use League\Geotools\Geohash\Geohash;
 use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\ClimbFinder;
 use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\ClimbScoreCalculator;
 use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\FlatOrHillyAnalyzer;
+use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\HeartRateEnergyModel;
 use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\NightDetector;
 use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\PowerCalculator;
 use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\TrimpCalculator;
@@ -153,9 +154,22 @@ class ActivityAdapter
         ;
     }
 
-    public function calculateEnergyConsumptionIfEmpty(): void
+    public function isEnergyConsumptionEmpty(): bool
     {
-        if (($this->Activity->getKcal() === null || $this->Activity->getKcal() === 0) && $this->Activity->hasSport()) {
+        return $this->Activity->getKcal() === null || $this->Activity->getKcal() === 0;
+    }
+
+    public function calculateEnergyConsumptionIfEmpty(?HeartRateEnergyModel $heartRateModel = null): void
+    {
+        if (! $this->isEnergyConsumptionEmpty()) {
+            return;
+        }
+
+        $estimate = $heartRateModel?->estimate($this->Activity->getPulseAvg() ?? 0, $this->Activity->getS() ?? 0.0);
+
+        if ($estimate !== null) {
+            $this->Activity->setKcal($estimate);
+        } elseif ($this->Activity->hasSport()) {
             $energyConsumption = $this->Activity->getSport()
                 ->getKcal() * $this->Activity->getS() / 3600.0;
 

@@ -18,6 +18,7 @@ use Runalyze\Bundle\CoreBundle\Form\ActivityType;
 use Runalyze\Bundle\CoreBundle\Form\MultiImporterType;
 use Runalyze\Bundle\CoreBundle\Repository\SportRepository;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
+use Runalyze\Bundle\CoreBundle\Services\Activity\HeartRateEnergyModelFactory;
 use Runalyze\Bundle\CoreBundle\Services\AutomaticReloadFlagSetter;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\Import\ActivityCache;
@@ -58,7 +59,8 @@ class CreateController extends AbstractController
         private readonly ActivityContextAdapterFactory $activityContextAdapterFactory,
         private readonly AutomaticReloadFlagSetter $automaticReloadFlagSetter,
         private readonly ActivityUploadDirectory $uploadDirectory,
-        private readonly ClockInterface $clock
+        private readonly ClockInterface $clock,
+        private readonly HeartRateEnergyModelFactory $heartRateEnergyModelFactory
     ) {}
 
     #[Route(path: '/activity/add', name: 'activity-add', methods: ['GET'])]
@@ -337,6 +339,7 @@ class CreateController extends AbstractController
             'isNew' => true,
             'isDuplicate' => $this->trainingRepository->isPossibleDuplicate($activity),
             'isPowerLocked' => $activity->isPowerCalculated() !== null,
+            'heartRateEnergyModel' => $this->heartRateEnergyModelFactory->createFor($activity),
             'prev_activity_id' => null,
             'next_activity_id' => null,
             'activity_id' => null,

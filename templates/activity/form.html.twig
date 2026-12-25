@@ -38,6 +38,7 @@
             'data-activity-form': 'true',
             'data-activity-form-is-new': isNew ? 'true' : 'false',
             'data-activity-form-calculate-calories': form_config.isComputingEnergyActivated() ? 'true' : 'false',
+            'data-activity-form-heart-rate-energy-model': heartRateEnergyModel ? heartRateEnergyModel|json_encode : '',
             'data-activity-form-load-weather': form_config.isAutomaticWeatherForecastActivated() ? 'true' : 'false',
             'data-activity-form-multi-id': isMulti ? activity_id : '',
             'data-activity-form-visibility-url': path('settings-activity-form-field-visibility'),
@@ -65,7 +66,7 @@
             {{ form_row(form.time.time, {'div_class': 'w50', 'attr': {'class': 'small-size'}}) }}
 
             {{ form_row(form.s, {'div_class': 'w50', 'attr': {'class': 'small-size'}}) }}
-            {{ form_row(form.kcal, {'div_class': 'w50', 'attr': {'class': 'small-size'}, 'help': 'This value will be calculated automatically from duration and sport settings (if activated in your configuration) only if you change the duration or the type of sport.'}) }}
+            {{ form_row(form.kcal, {'div_class': 'w50', 'attr': {'class': 'small-size'}, 'help': 'This value will be calculated automatically from duration and average heart rate, or from duration and sport settings if heart rate, gender, year of birth or weight are unknown. If activated in your configuration, it is updated when you change the duration, the average heart rate or the type of sport.'}) }}
 
             {{ form_row(form.pulseAvg, {'div_class': 'w50', 'attr': {'class': 'small-size'}}) }}
             {{ form_row(form.pulseMax, {'div_class': 'w50', 'attr': {'class': 'small-size'}}) }}
