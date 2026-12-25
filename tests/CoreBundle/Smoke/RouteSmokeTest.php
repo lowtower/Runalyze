@@ -141,7 +141,7 @@ final class RouteSmokeTest extends WebTestCase
         yield ['runalyze_core_default_indexphp', '/index.php', 'GET', 302, false];
         yield ['runalyze_core_default_loginphp', '/login.php', 'GET', 302, false];
         yield ['unsubscribe-mail', '/unsubscribe/{mail}/{hash}', 'GET', 200, false];
-        yield ['unsubscribe-mail-confirm', '/unsubscribe/{mail}/{hash}/confirm', 'GET', 200, false];
+        yield ['unsubscribe-mail-confirm', '/unsubscribe/{mail}/{hash}/confirm', 'POST', 200, false];
         yield ['feedback', '/feedback', 'GET', 302, false];
         yield ['runalyze_core_externalrestapi_importactivity_postimportactivity', '/api/import/activity', 'POST', 401, true];
         // the installer is one-shot: on an instance that already has accounts,
@@ -191,7 +191,7 @@ final class RouteSmokeTest extends WebTestCase
         yield ['poster-download', '/my/tools/poster/{name}', 'GET', 302, true];
         yield ['tools', '/my/tools', 'GET', 302, true];
         yield ['notifications-list', '/notifications', 'GET', 302, true];
-        yield ['runalyze_core_plugin_plugininstall', '/call/call.Plugin.install.php', 'GET', 302, true];
+        yield ['runalyze_core_plugin_plugininstall', '/call/call.Plugin.install.php', 'POST', 302, true];
         yield ['plugin-display', '/my/plugin/{id}', 'GET', 302, true];
         yield ['plugin-config', '/call/call.Plugin.config.php', 'GET', 302, true];
         yield ['settings-privacy', '/settings/privacy', 'GET', 302, true];
@@ -205,7 +205,7 @@ final class RouteSmokeTest extends WebTestCase
         yield ['sport-type-add', '/settings/sport/{sportid}/type/add', 'GET', 302, true];
         yield ['sport-type-edit', '/settings/sport/type/{id}/edit', 'GET', 302, true];
         yield ['sport-type-delete', '/settings/sport/type/{id}/delete', 'POST', 302, true];
-        yield ['sport-add', '/settings/sport/add/{internalType}', 'GET', 302, true];
+        yield ['sport-add', '/settings/sport/add/{internalType}', 'POST', 302, true];
         yield ['sport-add-custom', '/settings/sport/add/custom', 'GET', 302, true];
         yield ['sport-edit', '/settings/sport/{id}/edit', 'GET', 302, true];
         yield ['sport-delete', '/settings/sport/{id}/delete', 'POST', 302, true];

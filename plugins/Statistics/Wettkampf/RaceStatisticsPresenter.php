@@ -18,10 +18,10 @@ use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Plugin;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
+use Runalyze\Bundle\CoreBundle\Plugin\Statistics\StatisticsActionHandlerInterface;
 use Runalyze\Bundle\CoreBundle\Plugin\Statistics\StatisticsConfigurationInterface;
 use Runalyze\Bundle\CoreBundle\Plugin\Statistics\StatisticsFilterFactory;
 use Runalyze\Bundle\CoreBundle\Plugin\Statistics\StatisticsInterface;
-use Runalyze\Bundle\CoreBundle\Plugin\Statistics\StatisticsRequestHandlerInterface;
 use Runalyze\Bundle\CoreBundle\Repository\RaceresultRepository;
 use Runalyze\Bundle\CoreBundle\Repository\SportRepository;
 use Runalyze\Bundle\CoreBundle\Services\Activity\AgeGradeLookup;
@@ -32,7 +32,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 /**
  * @phpstan-import-type RaceStatisticsRow from RaceresultRepository
  */
-final readonly class RaceStatisticsPresenter implements StatisticsInterface, StatisticsConfigurationInterface, StatisticsRequestHandlerInterface
+final readonly class RaceStatisticsPresenter implements StatisticsInterface, StatisticsConfigurationInterface, StatisticsActionHandlerInterface
 {
     public const string KEY = 'RunalyzePluginStat_Wettkampf';
 
@@ -90,7 +90,7 @@ final readonly class RaceStatisticsPresenter implements StatisticsInterface, Sta
         $this->settings->update($account, $installation, $data, $factor);
     }
 
-    public function handleRequest(Account $account, Plugin $installation, InputBag $query): void
+    public function handleAction(Account $account, Plugin $installation, InputBag $query): void
     {
         $selection = $query->all()['dat'] ?? null;
         if ($selection !== null && $selection !== '') {

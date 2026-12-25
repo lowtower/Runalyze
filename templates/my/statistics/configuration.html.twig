@@ -18,12 +18,5 @@
             <p class="info">{{ 'There are no settings.'|trans }}</p>
         </fieldset>
     {% endblock %}
-    <fieldset>
-        <legend>{{ 'Activation'|trans }}</legend>
-        {% if inactive %}
-            <a class="window" href="{{ path('plugin-config', {'id': plugin_id, 'active': 1}) }}">{{ 'Activate plugin'|trans }}</a>
-        {% else %}
-            <a class="window" href="{{ path('plugin-config', {'id': plugin_id, 'active': 0}) }}">{{ 'Deactivate plugin'|trans }}</a>
-        {% endif %}
-    </fieldset>
+    {{ include('my/_plugin_activation.html.twig') }}
 </div>

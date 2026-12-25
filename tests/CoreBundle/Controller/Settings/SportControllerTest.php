@@ -172,7 +172,7 @@ final class SportControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertStatusCode(200, $this->Client);
         $this->assertCount(1, $crawler->filter('#sports'));
-        $this->assertGreaterThan(0, $crawler->filter('a[href*="/settings/sport/add/"]:not([href$="/custom"])')->count());
+        $this->assertGreaterThan(0, $crawler->filter('button[data-runalyze-post-url*="/settings/sport/add/"][data-target="ajax"]')->count());
     }
 
     public function testTypeAddActionRequiresAuthentication(): void
@@ -415,7 +415,11 @@ final class SportControllerTest extends AbstractFixturesAwareWebTestCase
         $freeInternalTypeId = array_key_first($freeInternalTypes);
 
         $this->loginClient($this->Client, $this->Account, 'default');
-        $this->Client->request('GET', '/settings/sport/add/' . $freeInternalTypeId);
+        $button = $this->Client->request('GET', '/settings/sport')
+            ->filter('button[data-runalyze-post-url$="/settings/sport/add/' . $freeInternalTypeId . '"]');
+        $this->Client->request('POST', (string) $button->attr('data-runalyze-post-url'), [
+            '_token' => (string) $button->attr('data-csrf-token'),
+        ]);
 
         $this->assertStatusCode(302, $this->Client);
         $this->assertStringContainsString('/settings/sport/', (string) $this->Client->getResponse()->headers->get('Location'));
@@ -432,9 +436,34 @@ final class SportControllerTest extends AbstractFixturesAwareWebTestCase
     public function testSportAddActionWithAlreadyUsedInternalTypeFallsBackToCustomForm(): void
     {
         $this->loginClient($this->Client, $this->Account, 'default');
-        $this->Client->request('GET', '/settings/sport/add/' . SportProfile::CYCLING);
+        $token = $this->Client->request('GET', '/settings/sport')
+            ->filter('button[data-runalyze-post-url*="/settings/sport/add/"]')
+            ->attr('data-csrf-token');
+        $this->Client->request('POST', '/settings/sport/add/' . SportProfile::CYCLING, [
+            '_token' => (string) $token,
+        ]);
 
-        $this->assertStatusCode(200, $this->Client);
+        $this->assertStatusCode(302, $this->Client);
+        $this->assertSame('/settings/sport/add/custom', $this->Client->getResponse()->headers->get('Location'));
+    }
+
+    public function testSportAddActionRejectsGetRequestsAndInvalidTokens(): void
+    {
+        $repository = $this->getEntityManager()->getRepository(Sport::class);
+        $freeInternalTypeId = (int) array_key_first($repository->getFreeInternalTypes($this->Account));
+        $url = '/settings/sport/add/' . $freeInternalTypeId;
+        $this->loginClient($this->Client, $this->Account, 'default');
+
+        $this->Client->request('GET', $url);
+        $this->assertStatusCode(405, $this->Client);
+        $this->Client->request('POST', $url);
+        $this->assertStatusCode(403, $this->Client);
+        $this->Client->request('POST', $url, [
+            '_token' => 'invalid',
+        ]);
+        $this->assertStatusCode(403, $this->Client);
+
+        $this->assertTrue($repository->isInternalTypeFree($freeInternalTypeId, $this->Account));
     }
 
     public function testSubmittingValidCustomSportFormPersistsNewSport(): void

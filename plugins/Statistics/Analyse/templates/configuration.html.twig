@@ -3,6 +3,7 @@
 {% block pluginConfiguration %}
     <form class="ajax no-automatic-reload" action="{{ path('plugin-config', {id: plugin_id}) }}" method="post">
         <input type="hidden" name="edit" value="true">
+        <input type="hidden" name="_token" value="{{ csrf_token('panel-write') }}">
         <fieldset>
             <legend>{{ 'Configuration'|trans }}</legend>
             {% for key, setting in config_data.settings %}
