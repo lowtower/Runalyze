@@ -550,7 +550,7 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
         $thresholdPace = null;
         if ($thresholdSpeed !== null && $thresholdSpeed > 0.0) {
             $secondsPerKilometer = round(new MeterPerSecond()->toBaseUnit($thresholdSpeed));
-            $thresholdPace = new PaceFormatter($this->Context->sport()->getSpeedUnit())->format($secondsPerKilometer);
+            $thresholdPace = html_entity_decode(new PaceFormatter($this->Context->sport()->getSpeedUnit())->format($secondsPerKilometer));
         }
 
         $lt = $thresholdHeartRate === null && $thresholdPace === null
