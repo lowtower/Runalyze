@@ -22,7 +22,7 @@ final class ClimbScoreTest extends \PHPUnit\Framework\TestCase
     {
         $score = new ClimbScore();
 
-        $this->assertFalse($score->isKnown());
+        $this->assertNull($score->getScore());
         $this->assertNull($score->getScore());
     }
 

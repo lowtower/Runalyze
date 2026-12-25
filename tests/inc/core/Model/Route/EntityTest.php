@@ -30,7 +30,6 @@ final class EntityTest extends \PHPUnit\Framework\TestCase
         $this->assertFalse($T->hasPositionData());
         $this->assertFalse($T->has(Entity::NAME));
         $this->assertFalse($T->has(Entity::DISTANCE));
-        $this->assertFalse($T->inRoutenet());
     }
 
     public function testSimpleObject(): void
@@ -38,28 +37,15 @@ final class EntityTest extends \PHPUnit\Framework\TestCase
         $T = $this->simpleObject();
 
         $this->assertSame('Test route', $T->name());
-        $this->assertEquals(['City A', 'City B'], $T->citiesAsArray());
-        $this->assertEqualsWithDelta(3.14, $T->distance(), PHP_FLOAT_EPSILON);
+        $this->assertEquals(['City A', 'City B'], explode(' - ', (string) $T->get(Entity::CITIES)));
+        $this->assertEqualsWithDelta(3.14, $T->get(Entity::DISTANCE), PHP_FLOAT_EPSILON);
         $this->assertSame(20, $T->elevation());
         $this->assertSame(20, $T->elevationUp());
         $this->assertSame(15, $T->elevationDown());
-        $this->assertEquals(['u1xjhpfe7yvs', 'u1xjhzdtjx62'], $T->geohashes());
+        $this->assertEquals(['u1xjhpfe7yvs', 'u1xjhzdtjx62'], $T->get(Entity::GEOHASHES));
         $this->assertEquals([195, 210], $T->elevationsOriginal());
         $this->assertEquals([200, 220], $T->elevationsCorrected());
         $this->assertEquals('unknown', $T->get(Entity::ELEVATIONS_SOURCE));
-        $this->assertTrue($T->inRoutenet());
-    }
-
-    public function testSynchronization(): void
-    {
-        $T = $this->simpleObject();
-        $T->synchronize();
-        $T->forceToSetMinMaxFromGeohashes();
-        $this->assertEquals('u1xjhpfe7y', $T->get(Entity::STARTPOINT));
-        $this->assertEquals('u1xjhzdtjx', $T->get(Entity::ENDPOINT));
-
-        $this->assertEquals('u1xjhpdt5z', $T->get(Entity::MIN));
-        $this->assertEquals('u1xjhzfemw', $T->get(Entity::MAX));
     }
 
     /**
@@ -75,61 +61,5 @@ final class EntityTest extends \PHPUnit\Framework\TestCase
 
         $this->assertSame(11, $Object->num());
         $this->assertCount(11, $Object->elevationsCorrected());
-    }
-
-    public function testSetLatitudesLongitudes(): void
-    {
-        $Object = new Entity();
-        $Object->setLatitudesLongitudes([47.7, 47.8], [7.8, 7.7]);
-        $Object->forceToSetMinMaxFromGeohashes();
-
-        $this->assertEquals(['u0mx37xb9hmx', 'u0mrzjwzpjb4'], $Object->get(Entity::GEOHASHES));
-        $this->assertEquals('u0mrr5wbxh', $Object->get(Entity::MIN));
-        $this->assertEquals('u0mxcmxz1j', $Object->get(Entity::MAX));
-    }
-
-    public function testThatSetLatitudesLongitudesMustHaveExpectedSize(): void
-    {
-        $this->expectException(\RuntimeException::class);
-        $Object = new Entity([
-            Entity::ELEVATIONS_ORIGINAL => [240, 238, 240],
-            Entity::ELEVATIONS_CORRECTED => [240, 240, 240],
-        ]);
-        $Object->setLatitudesLongitudes([47.7, 47.8, 47.7, 47.8], [7.8, 7.7, 7.8, 7.7]);
-        $Object->forceToSetMinMaxFromGeohashes();
-    }
-
-    public function testEmptyArraysFromTrainingForm(): void
-    {
-        $Object = new Entity();
-        $Object->setLatitudesLongitudes([''], ['']);
-
-        $this->assertEquals(['7zzzzzzzzzzz'], $Object->get(Entity::GEOHASHES));
-    }
-
-    public function testEmptyLocationsSynchronized(): void
-    {
-        $Object = new Entity();
-        $Object->setLatitudesLongitudes(['0.0', '0.0', '0.0'], ['0.0', '0.0', '0.0']);
-        $Object->synchronize();
-
-        $this->assertEquals([], $Object->get(Entity::GEOHASHES));
-        $this->assertTrue($Object->isEmpty());
-    }
-
-    public function testSynchronizationOfStartAndEndpoint(): void
-    {
-        $Object = new Entity([]);
-        $Object->setLatitudesLongitudes(
-            [0.0, 0.0, 47.7, 47.8, 47.7, 47.8],
-            [0.0, 0.0, 7.8, 7.7, 7.8, 7.7]
-        );
-        $Object->forceToSetMinMaxFromGeohashes();
-        $Object->synchronize();
-
-        $this->assertEquals('u0mx37xb9h', $Object->get(Entity::STARTPOINT));
-        $this->assertEquals('u0mrzjwzpj', $Object->get(Entity::ENDPOINT));
-        $this->assertEquals('u0mrr5wbxh', $Object->get(Entity::MIN));
-        $this->assertEquals('u0mxcmxz1j', $Object->get(Entity::MAX));
     }
 }

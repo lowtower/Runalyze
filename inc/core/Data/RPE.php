@@ -38,18 +38,4 @@ class RPE
             10 => '10 - ' . $translator->trans('Maximal exertion'),
         ];
     }
-
-    public static function validRPE(int $value): bool
-    {
-        return $value >= 1 && $value <= 10;
-    }
-
-    public static function getString(TranslatorInterface $translator, int $value): ?string
-    {
-        if (self::validRPE($value)) {
-            return self::completeList($translator)[$value];
-        }
-
-        return null;
-    }
 }

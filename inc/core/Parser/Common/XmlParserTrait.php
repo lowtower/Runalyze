@@ -9,11 +9,6 @@ trait XmlParserTrait
 {
     protected SimpleXMLElement $Xml;
 
-    public function setXml(SimpleXMLElement $xml): void
-    {
-        $this->Xml = $xml;
-    }
-
     /**
      * @throws UnsupportedFileException
      */

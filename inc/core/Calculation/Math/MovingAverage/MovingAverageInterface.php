@@ -21,9 +21,4 @@ interface MovingAverageInterface
      * @return array<int, float|int|null>
      */
     public function movingAverage(): array;
-
-    /**
-     * @param int $index
-     */
-    public function at($index): float;
 }

@@ -24,14 +24,4 @@ abstract class AbstractAdditiveClimbQuantification implements AdditiveClimbQuant
 
         return $score;
     }
-
-    public function setMaximalGradient(float $gradient): void
-    {
-        $this->MaximalGradient = $gradient;
-    }
-
-    public function getMaximalGradient(): float
-    {
-        return $this->MaximalGradient;
-    }
 }

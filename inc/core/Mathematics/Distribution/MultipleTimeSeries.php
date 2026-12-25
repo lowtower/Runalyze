@@ -116,21 +116,6 @@ class MultipleTimeSeries
     }
 
     /**
-     * @param int[]|string[] $keys keys that will appear as indices
-     * @return array<int|string, array{}> ['key a' => [], ...]
-     */
-    protected function getEmptyArraysForKeys(array $keys): array
-    {
-        $collection = [];
-
-        foreach ($keys as $key) {
-            $collection[$key] = [];
-        }
-
-        return $collection;
-    }
-
-    /**
      * @param mixed $key key must have been a key in array of data series
      *
      * @throws \InvalidArgumentException

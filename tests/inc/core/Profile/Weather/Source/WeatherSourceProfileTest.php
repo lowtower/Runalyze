@@ -16,8 +16,6 @@ final class WeatherSourceProfileTest extends \PHPUnit\Framework\TestCase
             $source = WeatherSourceProfile::get($enum);
 
             $this->assertInstanceOf(SourceInterface::class, $source);
-            $this->assertEquals($enum, $source->getInternalProfileEnum());
-            $this->assertIsBool($source->requiresAttribution());
 
             if ($source->hasAttributionUrl()) {
                 $this->assertNotEmpty($source->getAttributionUrl());

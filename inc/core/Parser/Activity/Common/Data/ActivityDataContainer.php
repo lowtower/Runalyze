@@ -7,7 +7,6 @@ use Runalyze\Data\RPE;
 use Runalyze\Parser\Activity\Common\Data\Pause\PauseCollection;
 use Runalyze\Parser\Activity\Common\Data\Round\RoundCollection;
 use Runalyze\Parser\Activity\Common\Data\Round\RoundCollectionFiller;
-use Runalyze\Parser\Activity\Common\Filter\FilterCollection;
 
 class ActivityDataContainer
 {
@@ -131,11 +130,6 @@ class ActivityDataContainer
             // if PG not exists, no error and no mapping will be done
             $this->Metadata->setTypeName('PG');
         }
-    }
-
-    public function filterActivityData(FilterCollection $filter): void
-    {
-        $filter->filter($this);
     }
 
     protected function completeRoundsIfRequired(): void

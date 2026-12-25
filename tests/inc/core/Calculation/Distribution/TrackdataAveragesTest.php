@@ -25,18 +25,6 @@ final class TrackdataAveragesTest extends \PHPUnit\Framework\TestCase
         );
     }
 
-    public function testNoRequestedKeys(): void
-    {
-        $Averages = new TrackdataAverages(
-            new Trackdata\Entity([
-                Trackdata\Entity::TIME => [1, 2, 3, 4, 5],
-            ]),
-            []
-        );
-
-        $this->assertEquals([], $Averages->averages());
-    }
-
     public function testInvalidAverageKey(): void
     {
         $this->expectException(\InvalidArgumentException::class);

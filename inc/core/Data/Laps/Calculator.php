@@ -453,15 +453,4 @@ class Calculator
 
         return true;
     }
-
-    /**
-     * Use previous trackpoints for sparse time-based lap boundaries.
-     *
-     * Intended for swimming data where trackpoints commonly represent
-     * complete pool lengths rather than one-second samples.
-     */
-    public function usePreviousTrackpointForTimeLaps(bool $flag = true): void
-    {
-        $this->UsePreviousTrackpointForTimeLaps = $flag;
-    }
 }

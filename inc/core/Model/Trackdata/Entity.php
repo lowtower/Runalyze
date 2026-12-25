@@ -24,10 +24,8 @@ use Runalyze\Parser\Activity\Common\Data\Pause\PauseCollection;
  * @author Hannes Christiansen
  * @package Runalyze\Model\Trackdata
  */
-class Entity extends Model\Entity implements Model\Loopable, Model\Common\WithNullableArraysInterface
+class Entity extends Model\Entity implements Model\Loopable
 {
-    use Model\Common\WithNullableArraysTrait;
-
     /**
      * Key: activity id
      */
@@ -306,23 +304,6 @@ class Entity extends Model\Entity implements Model\Loopable, Model\Common\WithNu
         }
     }
 
-    public function synchronize(): void
-    {
-        if ($this->Pauses->isEmpty()) {
-            $this->Data[self::PAUSES] = null;
-        } else {
-            $this->Data[self::PAUSES] = json_encode(array_map(
-                static fn (ParserPause $Pause): array => [
-                    'time' => $Pause->getTimeIndex(),
-                    'duration' => $Pause->getDuration(),
-                    'hr-start' => $Pause->getHeartRateAtStart(),
-                    'hr-end' => $Pause->getHeartRateAtEnd(),
-                ],
-                $this->Pauses->getElements()
-            ));
-        }
-    }
-
     /**
      * @return array<int, string>
      */
@@ -387,17 +368,6 @@ class Entity extends Model\Entity implements Model\Loopable, Model\Common\WithNu
     {
         return match ($key) {
             self::TIME, self::DISTANCE, self::HEARTRATE, self::CADENCE, self::POWER, self::TEMPERATURE, self::GROUNDCONTACT, self::VERTICAL_OSCILLATION, self::GROUNDCONTACT_BALANCE, self::SMO2_0, self::SMO2_1, self::THB_0, self::THB_1, self::IMPACT_GS_LEFT, self::IMPACT_GS_RIGHT, self::BRAKING_GS_LEFT, self::BRAKING_GS_RIGHT, self::FOOTSTRIKE_TYPE_LEFT, self::FOOTSTRIKE_TYPE_RIGHT, self::PRONATION_EXCURSION_LEFT, self::PRONATION_EXCURSION_RIGHT, self::PERFORMANCE_CONDITION, self::RESPIRATION_RATE, self::PAUSES => true,
-            default => false,
-        };
-    }
-
-    /**
-     * Is not in Database?
-     */
-    protected function notInDatabase(string $key): bool
-    {
-        return match ($key) {
-            self::PACE, self::STRIDE_LENGTH, self::VERTICAL_RATIO => true,
             default => false,
         };
     }

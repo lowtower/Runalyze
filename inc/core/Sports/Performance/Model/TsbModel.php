@@ -56,15 +56,6 @@ class TsbModel extends AbstractModel
     }
 
     /**
-     * @param int $index 0 for today
-     * @return float number of days required to reach TSB[n+x] <= 0
-     */
-    public function restDaysAt(int $index): float
-    {
-        return $this->restDays($this->fitnessAt($index), $this->fatigueAt($index));
-    }
-
-    /**
      * @return float maximal trimp value to keep TSB[n+1] >= 0
      */
     public function maxTrimpToBalanced(float $ctl, float $atl): int|float
@@ -74,14 +65,5 @@ class TsbModel extends AbstractModel
         }
 
         return ($atl - $ctl) / ($this->LambdaCTL - $this->LambdaATL);
-    }
-
-    /**
-     * @param int $index 0 for today
-     * @return float maximal trimp value to keep TSB[n+1] >= 0
-     */
-    public function maxTrimpToBalancedAt(int $index): float
-    {
-        return $this->maxTrimpToBalanced($this->fitnessAt($index), $this->fatigueAt($index));
     }
 }

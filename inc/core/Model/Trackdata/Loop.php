@@ -7,8 +7,6 @@
 
 namespace Runalyze\Model\Trackdata;
 
-use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
-
 /**
  * Loop through trackdata object
  *
@@ -39,18 +37,6 @@ class Loop extends \Runalyze\Model\Loop
     }
 
     /**
-     * Move Distance
-     */
-    public function nextDistance(?DistanceUnitSystem $unitSystem = null): bool
-    {
-        if ($unitSystem?->isImperial()) {
-            return $this->nextMile();
-        }
-
-        return $this->nextKilometer();
-    }
-
-    /**
      * Alias for <code>moveDistance(1.0)</code>
      */
     public function nextKilometer(): bool
@@ -58,25 +44,6 @@ class Loop extends \Runalyze\Model\Loop
         $this->moveDistance(1.0);
 
         return $this->isAtEnd();
-    }
-
-    /**
-     * Alias for <code>moveDistance(1.60934)</code>
-     */
-    public function nextMile(): bool
-    {
-        $this->moveDistance(1.60934);
-
-        return $this->isAtEnd();
-    }
-
-    /**
-     * Move for time
-     * @throws \RuntimeException for negative values or if time is empty
-     */
-    public function moveTime(int $seconds): void
-    {
-        $this->move(Entity::TIME, $seconds);
     }
 
     /**
@@ -186,33 +153,5 @@ class Loop extends \Runalyze\Model\Loop
     public function moveToTimeBeforeOrAt($seconds): void
     {
         $this->moveTo(Entity::TIME, $seconds, self::BOUNDARY_AT_OR_BEFORE_IF_POSSIBLE);
-    }
-
-    /**
-     * @param int|float $kilometer
-     */
-    public function moveToDistanceBeforeOrAt($kilometer): void
-    {
-        $this->moveTo(Entity::DISTANCE, $kilometer, self::BOUNDARY_AT_OR_BEFORE_IF_POSSIBLE);
-    }
-
-    /**
-     * Move to the recorded time closest to the target.
-     *
-     * @param int|float $seconds
-     */
-    public function moveToTimeNearest($seconds): void
-    {
-        $this->moveTo(Entity::TIME, $seconds, self::BOUNDARY_NEAREST);
-    }
-
-    /**
-     * Move to the recorded distance closest to the target.
-     *
-     * @param int|float $kilometer
-     */
-    public function moveToDistanceNearest($kilometer): void
-    {
-        $this->moveTo(Entity::DISTANCE, $kilometer, self::BOUNDARY_NEAREST);
     }
 }

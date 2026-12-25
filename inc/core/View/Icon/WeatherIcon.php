@@ -20,12 +20,6 @@ namespace Runalyze\View\Icon;
 abstract class WeatherIcon extends \Runalyze\View\Icon
 {
     /**
-     * Base layer: cloud
-     * @var string
-     */
-    public const BASE_CLOUD = 'weather-basecloud';
-
-    /**
      * Base layer
      * @var string
      */

@@ -56,39 +56,6 @@ final class EntityTest extends \PHPUnit\Framework\TestCase
         $this->assertTrue($B->weather()->humidity()->isUnknown());
     }
 
-    public function testSynchronizationOfWeather(): void
-    {
-        $A = new Entity([
-            Entity::TEMPERATURE => null,
-            Entity::WINDDEG => null,
-            Entity::WINDSPEED => null,
-            Entity::PRESSURE => null,
-            Entity::HUMIDITY => null,
-        ], new FakeTranslator());
-        $A->weather()
-            ->temperature()
-            ->set(17);
-        $A->weather()
-            ->windSpeed()
-            ->set(10);
-        $A->weather()
-            ->windDegree()
-            ->set(180);
-        $A->weather()
-            ->humidity()
-            ->set(65);
-        $A->weather()
-            ->pressure()
-            ->set(1025);
-        $A->synchronize();
-
-        $this->assertEquals(17, $A->get(Entity::TEMPERATURE));
-        $this->assertEquals(10, $A->get(Entity::WINDSPEED));
-        $this->assertEquals(180, $A->get(Entity::WINDDEG));
-        $this->assertEquals(65, $A->get(Entity::HUMIDITY));
-        $this->assertEquals(1025, $A->get(Entity::PRESSURE));
-    }
-
     public function testIsNight(): void
     {
         $EmptyEntity = new Entity([], new FakeTranslator());

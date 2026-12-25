@@ -7,7 +7,6 @@
 
 namespace Runalyze\Configuration\Category;
 
-use Runalyze\Bundle\CoreBundle\Component\Configuration\Category\Design as DesignSettings;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\SettingsFieldset;
 use Runalyze\Parameter\SelectFile;
 
@@ -32,14 +31,6 @@ class Design extends \Runalyze\Configuration\Category
             'folder' => 'public/assets/v2.x/img/backgrounds/',
             'extensions' => ['jpg', 'png', 'gif', 'jpeg', 'svg', 'tiff', 'bmp'],
         ]));
-    }
-
-    /**
-     * @return string path without leading 'public/'
-     */
-    public function backgroundImage(): string
-    {
-        return DesignSettings::backgroundImagePath((string) $this->get('DESIGN_BG_FILE'));
     }
 
     /**

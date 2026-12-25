@@ -50,32 +50,6 @@ final class SetTest extends \PHPUnit\Framework\TestCase
         $this->assertSame([], $this->object->value());
     }
 
-    public function testAppendAddsValueToTheEnd(): void
-    {
-        $this->object->append('one');
-
-        $this->assertSame(['one'], $this->object->value());
-
-        $this->object->append('two');
-
-        $this->assertSame(['one', 'two'], $this->object->value());
-    }
-
-    public function testAppendDropsOldestEntryOnceMaxLengthIsExceeded(): void
-    {
-        $maxString = str_repeat('a', \Runalyze\Parameter::MAX_LENGTH);
-
-        $this->object->append($maxString);
-        $this->object->setFromString($this->object->valueAsString());
-
-        $this->assertSame([$maxString], $this->object->value());
-
-        $this->object->append('foo');
-        $this->object->setFromString($this->object->valueAsString());
-
-        $this->assertSame(['foo'], $this->object->value());
-    }
-
     public function testArrayToStringReturnsEmptyStringForEmptyArray(): void
     {
         $this->assertSame('', Set::arrayToString([]));

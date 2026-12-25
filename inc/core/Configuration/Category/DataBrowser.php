@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /**
  * This file contains class::DataBrowser
  * @package Runalyze\Configuration\Category
@@ -34,39 +36,6 @@ class DataBrowser extends \Runalyze\Configuration\Category
         $this->createHandle('DB_SHOW_CREATELINK_FOR_DAYS', new Boolean(false));
         $this->createHandle('DB_SHOW_ACTIVE_DAYS_ONLY', new Boolean(false));
         $this->createHandle('DB_REVERSE_MODE', new Boolean(false));
-    }
-
-    public function mode(): DataBrowserMode
-    {
-        /** @var DataBrowserMode $parameter */
-        $parameter = $this->object('DB_DISPLAY_MODE');
-        return $parameter;
-    }
-
-    /**
-     * Show dataset labels
-     */
-    public function showLabels(): bool
-    {
-        return (bool) $this->get('DB_SHOW_DATASET_LABELS');
-    }
-
-    public function showCreateLink(): bool
-    {
-        return (bool) $this->get('DB_SHOW_CREATELINK_FOR_DAYS');
-    }
-
-    /**
-     * Show days with activities only
-     */
-    public function showActiveDaysOnly(): bool
-    {
-        return (bool) $this->get('DB_SHOW_ACTIVE_DAYS_ONLY');
-    }
-
-    public function reverseMode(): bool
-    {
-        return (bool) $this->get('DB_REVERSE_MODE');
     }
 
     protected function registerReloadFlags(): void

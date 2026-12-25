@@ -14,11 +14,6 @@ class GeoTiff extends AbstractStrategy implements StrategyInterface
         protected Reader $Reader
     ) {}
 
-    public function setUseSmoothing(bool $flag): void
-    {
-        $this->UseSmoothing = $flag;
-    }
-
     public function isPossible(): bool
     {
         return true;
@@ -99,5 +94,10 @@ class GeoTiff extends AbstractStrategy implements StrategyInterface
         }
 
         return $altitudes;
+    }
+
+    public function setUseSmoothing(bool $flag): void
+    {
+        $this->UseSmoothing = $flag;
     }
 }

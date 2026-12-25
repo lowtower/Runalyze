@@ -68,11 +68,4 @@ final class StringArrayObjectTest extends \PHPUnit\Framework\TestCase
         $Array = new StringArrayObject_MockTester();
         $Array->at(0);
     }
-
-    public function testElementsThatCannotBeEncodedAreRejected(): void
-    {
-        $this->expectException(\JsonException::class);
-
-        new StringArrayObject_MockTester(["\xB1"])->asString();
-    }
 }

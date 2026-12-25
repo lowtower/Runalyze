@@ -12,17 +12,7 @@ final class RpeColorTest extends \PHPUnit\Framework\TestCase
     {
         $object = new RpeColor();
 
-        $this->assertNull($object->value());
         $this->assertSame('transparent', $object->borderColor());
-    }
-
-    public function testSetting(): void
-    {
-        $viaConstructor = new RpeColor(7);
-        $this->assertSame(7, $viaConstructor->value());
-
-        $viaSet = new RpeColor();
-        $this->assertSame(9, $viaSet->setValue(9)->value());
     }
 
     public function testBackgroundColor(): void
@@ -43,16 +33,5 @@ final class RpeColorTest extends \PHPUnit\Framework\TestCase
         $this->assertSame('#e31a1c', $rpe->setValue(10)->borderColor());
 
         $this->assertSame('transparent', $rpe->setValue(11)->borderColor());
-    }
-
-    public function testInvalidValues(): void
-    {
-        $rpe = new RpeColor();
-
-        $this->assertNull($rpe->setValue(null)->value());
-        $this->assertNull($rpe->setValue(0)->value());
-        $this->assertNull($rpe->setValue(11)->value());
-        // @phpstan-ignore argument.type (Intentionally invalid RPE to verify fallback to unknown.)
-        $this->assertNull($rpe->setValue('invalid')->value());
     }
 }

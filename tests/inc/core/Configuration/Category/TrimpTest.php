@@ -17,62 +17,6 @@ final class TrimpTest extends \PHPUnit\Framework\TestCase
         $this->object = new Trimp(new FakeTranslator());
     }
 
-    public function testDaysForATLDefaultsToSeven(): void
-    {
-        $this->assertSame(7, $this->object->daysForATL());
-    }
-
-    public function testDaysForATLCanBeChanged(): void
-    {
-        $this->object->setValues([
-            'ATL_DAYS' => '10',
-        ]);
-
-        $this->assertSame(10, $this->object->daysForATL());
-    }
-
-    public function testDaysForCTLDefaultsToFortyTwo(): void
-    {
-        $this->assertSame(42, $this->object->daysForCTL());
-    }
-
-    public function testDaysForCTLCanBeChanged(): void
-    {
-        $this->object->setValues([
-            'CTL_DAYS' => '28',
-        ]);
-
-        $this->assertSame(28, $this->object->daysForCTL());
-    }
-
-    public function testShowInPercentDefaultsToTrue(): void
-    {
-        $this->assertTrue($this->object->showInPercent());
-    }
-
-    public function testShowInPercentCanBeDisabled(): void
-    {
-        $this->object->setValues([
-            'TRIMP_MODEL_IN_PERCENT' => 'false',
-        ]);
-
-        $this->assertFalse($this->object->showInPercent());
-    }
-
-    public function testShowTSBinPercentDefaultsToFalse(): void
-    {
-        $this->assertFalse($this->object->showTSBinPercent());
-    }
-
-    public function testShowTSBinPercentCanBeEnabled(): void
-    {
-        $this->object->setValues([
-            'TSB_IN_PERCENT' => 'true',
-        ]);
-
-        $this->assertTrue($this->object->showTSBinPercent());
-    }
-
     public function testKeysReturnsAllRegisteredHandlesInDeclarationOrder(): void
     {
         $this->assertSame([
@@ -88,6 +32,5 @@ final class TrimpTest extends \PHPUnit\Framework\TestCase
         $this->assertSame(ReloadFlag::PLUGINS, $this->object->updateFromValidatedValues([
             'TSB_IN_PERCENT' => true,
         ]));
-        $this->assertTrue($this->object->showTSBinPercent());
     }
 }

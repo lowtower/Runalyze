@@ -236,7 +236,6 @@ final class EffectiveVO2maxTest extends \PHPUnit\Framework\TestCase
         // since v1.5
         $epsilon1 = 1.25;
         foreach ($Table as $vVO2max => $HR) {
-            $this->assertEqualsWithDelta($HR / 100, EffectiveVO2max::HRat($vVO2max / 100), $epsilon1 / 100, 'EffectiveVO2max::HRat(' . $vVO2max . ')[log] failed');
             $this->assertEqualsWithDelta($vVO2max / 100, EffectiveVO2max::percentageAt($HR / 100), $epsilon1 / 100, 'EffectiveVO2max::percentageAt(' . $HR . ')[log] failed');
         }
     }

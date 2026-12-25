@@ -12,9 +12,6 @@ final class PercentReserveTest extends \PHPUnit\Framework\TestCase
     {
         $unit = new PercentReserve(200, 60);
 
-        $this->assertSame(200, $unit->getMaximalHeartRate());
-        $this->assertSame(60, $unit->getRestingHeartRate());
-
         $this->assertEqualsWithDelta(0.29, $unit->fromBaseUnit(100), 0.01);
         $this->assertEqualsWithDelta(100.6, $unit->toBaseUnit(0.29), 0.01);
 
@@ -25,9 +22,6 @@ final class PercentReserveTest extends \PHPUnit\Framework\TestCase
     public function testWithOtherMaximalHeartRate(): void
     {
         $unit = new PercentReserve(175, 75);
-
-        $this->assertSame(175, $unit->getMaximalHeartRate());
-        $this->assertSame(75, $unit->getRestingHeartRate());
 
         $this->assertEqualsWithDelta(0.45, $unit->fromBaseUnit(120), PHP_FLOAT_EPSILON);
         $this->assertEquals(120, $unit->toBaseUnit(0.45));

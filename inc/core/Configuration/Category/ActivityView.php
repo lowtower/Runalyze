@@ -84,25 +84,6 @@ class ActivityView extends \Runalyze\Configuration\Category implements ActivityP
         return $this->get('TRAINING_MAP_SHOW_FIRST');
     }
 
-    public function mapLayer(): string
-    {
-        return $this->get('TRAINING_LEAFLET_LAYER');
-    }
-
-    public function updateLayer(string $layer): void
-    {
-        $this->object('TRAINING_LEAFLET_LAYER')
-            ->set($layer);
-    }
-
-    /**
-     * Map: zoom on scroll
-     */
-    public function mapZoomOnScroll(): bool
-    {
-        return $this->get('TRAINING_MAP_ZOOM_ON_SCROLL');
-    }
-
     /**
      * Create: Plot options
      * - TRAINING_PLOT_SMOOTH
@@ -263,14 +244,6 @@ class ActivityView extends \Runalyze\Configuration\Category implements ActivityP
     }
 
     /**
-     * Decimals to display
-     */
-    public function decimals(): int
-    {
-        return (int) $this->get('TRAINING_DECIMALS');
-    }
-
-    /**
      * @return array<int|string, string>
      */
     public function decimalsOptions(): array
@@ -294,11 +267,6 @@ class ActivityView extends \Runalyze\Configuration\Category implements ActivityP
         /** @var ElevationMethod $parameter */
         $parameter = $this->object('ELEVATION_METHOD');
         return $parameter;
-    }
-
-    public function elevationMinDiff(): int
-    {
-        return $this->get('ELEVATION_TRESHOLD');
     }
 
     protected function registerReloadFlags(): void
