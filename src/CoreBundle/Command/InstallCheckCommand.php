@@ -3,6 +3,7 @@
 namespace Runalyze\Bundle\CoreBundle\Command;
 
 use Doctrine\DBAL\Connection;
+use Runalyze\Bundle\CoreBundle\Services\WritableDirectories;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
@@ -73,23 +74,6 @@ class InstallCheckCommand extends Command
                 'Respective directories in data/ and var/ must be writable.',
             ],
         ],
-    ];
-
-    /**
-     * @var list<string>
-     */
-    protected array $DirectoriesThatMustBeWritable = [
-        'data/backup-tool/backup/',
-        'data/backup-tool/import/',
-        'data/cache/',
-        'data/import/',
-        'data/poster/',
-        'data/sessions/',
-        'var/cache/',
-        'var/log/',
-        'var/poster/',
-        'var/queue/',
-        'var/tmp/',
     ];
 
     public function __construct(
@@ -195,14 +179,6 @@ class InstallCheckCommand extends Command
 
     protected function directoriesAreWritable(): int
     {
-        $root = $this->projectDirectory . '/';
-
-        foreach ($this->DirectoriesThatMustBeWritable as $directory) {
-            if (! is_writable($root . $directory)) {
-                return self::WARNING;
-            }
-        }
-
-        return self::OKAY;
+        return new WritableDirectories($this->projectDirectory)->findUnwritable() === [] ? self::OKAY : self::WARNING;
     }
 }

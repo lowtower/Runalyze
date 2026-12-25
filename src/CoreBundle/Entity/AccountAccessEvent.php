@@ -16,6 +16,20 @@ class AccountAccessEvent
 
     public const string ACTION_RESTORED = 'restored';
 
+    public const string ACTION_SWITCH_STARTED = 'switch_started';
+
+    public const string ACTION_SWITCH_ENDED = 'switch_ended';
+
+    public const string ACTION_TWO_FACTOR_DISABLED = 'two_factor_disabled';
+
+    public const string ACTION_API_TOKEN_REVOKED = 'api_token_revoked';
+
+    public const string ACTION_PROMOTED = 'promoted';
+
+    public const string ACTION_DEMOTED = 'demoted';
+
+    public const string ACTION_ACTIVATION_RESENT = 'activation_resent';
+
     #[ORM\Column(name: 'id', type: Types::INTEGER, options: [
         'unsigned' => true,
     ])]

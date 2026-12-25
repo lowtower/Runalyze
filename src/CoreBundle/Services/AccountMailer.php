@@ -82,6 +82,21 @@ class AccountMailer
         $this->mailer->send($email);
     }
 
+    /**
+     * @throws RfcComplianceException if the mail address of the account is invalid
+     * @throws TransportExceptionInterface
+     */
+    public function sendTestMailTo(Account $account): void
+    {
+        $this->mailer->send(
+            new Email()
+                ->from($this->sender)
+                ->to(new Address($account->getMail(), $account->getUsername()))
+                ->subject($this->translator->trans('RUNALYZE test mail'))
+                ->text($this->translator->trans('This installation can send mails.'))
+        );
+    }
+
     protected function customLanguageTemplates(string $template, string $language): string
     {
         $template = str_replace('html.twig', '', $template);

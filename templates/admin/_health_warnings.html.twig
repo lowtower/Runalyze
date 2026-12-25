@@ -1,0 +1,6 @@
+{% if health.pendingMigrations %}
+    <p class="warning">{% trans %}The database is not up to date. Create a backup and run the database update.{% endtrans %}</p>
+{% endif %}
+{% if health.unwritableDirectories is not empty %}
+    <p class="warning">{% trans %}The web server cannot write to all required directories. Check that they exist and belong to its user.{% endtrans %}</p>
+{% endif %}
