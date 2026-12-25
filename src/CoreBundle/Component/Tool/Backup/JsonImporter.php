@@ -351,6 +351,7 @@ class JsonImporter
 
         [, $row] = JsonBackupRow::decode($line);
         $columns = array_keys($row);
+        $this->checkColumns($tableName, $columns);
 
         $bulkInserter = new BulkInserter($this->DB, $tableName, $columns, $this->AccountID, $this->DatabasePrefix);
 
@@ -430,6 +431,22 @@ class JsonImporter
             }
 
             $line = $this->Reader->readLine();
+        }
+    }
+
+    /**
+     * Column names are case-insensitive in the database, but references are corrected by their exact name.
+     *
+     * @param list<string> $columns
+     * @throws InvalidArgumentException if a column does not exist with exactly this name
+     */
+    private function checkColumns(string $tableName, array $columns): void
+    {
+        $table = str_replace('runalyze_', $this->DatabasePrefix, $tableName);
+        $knownColumns = $this->DB->fetchFirstColumn('SHOW COLUMNS FROM ' . $this->DB->quoteSingleIdentifier($table));
+
+        if (array_diff($columns, $knownColumns) !== []) {
+            throw new InvalidArgumentException('Backup row contains unknown columns.');
         }
     }
 
