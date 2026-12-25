@@ -3,6 +3,7 @@
 namespace Runalyze\Bundle\CoreBundle\Repository;
 
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\Persistence\ManagerRegistry;
 use Runalyze\Bundle\CoreBundle\Entity\Weathercache;
 use Runalyze\Parser\Activity\Common\Data\WeatherData;
@@ -51,14 +52,33 @@ class WeathercacheRepository extends ServiceEntityRepository implements Database
         return null;
     }
 
+    /**
+     * The row is inserted without the entity manager, because it would be closed
+     * if another process stores the weather of the same place and time meanwhile.
+     */
     public function cacheWeatherData(WeatherData $data, Location $location): void
     {
-        if (! $this->getCachedWeatherDataFor($location, DatabaseCache::TIME_PRECISION) instanceof \Runalyze\Parser\Activity\Common\Data\WeatherData) {
-            $cache = new Weathercache();
-            $cache->setWeatherData($data);
-            $cache->setLocation($location);
+        if (! $location->hasPosition() || ! $location->hasDateTime()
+            || $this->getCachedWeatherDataFor($location, DatabaseCache::TIME_PRECISION) instanceof WeatherData) {
+            return;
+        }
 
-            $this->save($cache);
+        $cache = new Weathercache();
+        $cache->setWeatherData($data);
+        $cache->setLocation($location);
+
+        $metadata = $this->getClassMetadata();
+        $row = [];
+        foreach ($metadata->getFieldNames() as $field) {
+            $row[$metadata->getColumnName($field)] = $metadata->getFieldValue($cache, $field);
+        }
+
+        try {
+            $this->getEntityManager()
+                ->getConnection()
+                ->insert($metadata->getTableName(), $row);
+        } catch (UniqueConstraintViolationException) {
+            return;
         }
     }
 

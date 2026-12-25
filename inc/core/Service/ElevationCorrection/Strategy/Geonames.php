@@ -26,6 +26,12 @@ class Geonames extends AbstractStrategyFromExternalAPI
 {
     use GuessUnknownValuesTrait;
 
+    private const int UNKNOWN_ELEVATION = -32768;
+
+    private const int LOWEST_ELEVATION = -500;
+
+    private const int HIGHEST_ELEVATION = 9000;
+
     public function __construct(
         protected string $GeonamesUsername,
         HttpClientInterface $client,
@@ -43,24 +49,38 @@ class Geonames extends AbstractStrategyFromExternalAPI
     {
         $altitudes = parent::loadAltitudeData($latitudes, $longitudes);
 
-        return $altitudes === null ? null : $this->guessUnknown($altitudes, -32768);
+        if ($altitudes === null || array_all($altitudes, static fn (?int $altitude): bool => $altitude === self::UNKNOWN_ELEVATION)) {
+            return null;
+        }
+
+        return $this->guessUnknown($altitudes, self::UNKNOWN_ELEVATION);
     }
 
     /**
      * @return int[]
+     *
+     * @throws StrategyException
      */
     protected function fetchElevationFor(array $latitudes, array $longitudes): array
     {
         $response = $this->tryToLoadJsonFromUrl($this->getUrlFor($latitudes, $longitudes));
 
-        $elevationData = [];
-        $responseLength = count($response['geonames']);
+        $elevations = array_values($response['geonames']);
 
-        for ($i = 0; $i < $responseLength; $i++) {
-            $elevationData[] = (int) $response['geonames'][$i]['srtm3'];
+        if (count($elevations) !== count($latitudes)) {
+            throw new InvalidResponseException('Geonames returned another number of elevations than requested.');
         }
 
-        return $elevationData;
+        return array_map($this->elevationFrom(...), $elevations);
+    }
+
+    private function elevationFrom(mixed $point): int
+    {
+        $elevation = is_array($point) ? $point['srtm3'] ?? null : null;
+
+        return is_numeric($elevation) && $elevation >= self::LOWEST_ELEVATION && $elevation <= self::HIGHEST_ELEVATION
+            ? (int) $elevation
+            : self::UNKNOWN_ELEVATION;
     }
 
     /**
@@ -68,8 +88,8 @@ class Geonames extends AbstractStrategyFromExternalAPI
      */
     protected function checkApiResult(array $json): bool
     {
-        if (isset($json['status']) && isset($json['status']['value'])) {
-            if (isset($json['status']['message'])) {
+        if (is_array($json['status'] ?? null) && isset($json['status']['value'])) {
+            if (is_string($json['status']['message'] ?? null)) {
                 $this->logger->warning(sprintf('Geonames request failed: %s', $json['status']['message']));
             }
 

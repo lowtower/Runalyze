@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Tests\Service\WeatherForecast\Strategy;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use Psr\Log\LoggerInterface;
 use Runalyze\Profile\Weather\WeatherConditionProfile;
 use Runalyze\Service\WeatherForecast\Location;
@@ -285,5 +286,31 @@ final class MeteostatNetStrategyTest extends \PHPUnit\Framework\TestCase
             static fn (string $date): string => MeteostatNet::URL . '?lat=52.4&lon=10.7&start=' . $date . '&end=' . $date . '&tz=',
             [$before, date('Y-m-d')]
         ));
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function provideResponsesWithoutUsableData(): iterable
+    {
+        yield 'text' => ['"unavailable"'];
+        yield 'text instead of hours' => ['{"data":"foo"}'];
+        yield 'hours without values' => ['{"data":["foo",null,{"time":["2020-10-01"]},{"time":"2020-10-01 15:00:00"}]}'];
+        yield 'unknown time format' => ['{"data":[{"time":"2020-10-01","temp":12}]}'];
+        yield 'text instead of numbers' => ['{"data":[{"time":"2020-10-01 15:00:00","temp":"warm","pres":[],"rhum":true,"wspd":{},"wdir":"north","coco":[1]}]}'];
+        yield 'impossible numbers' => ['{"data":[{"time":"2020-10-01 15:00:00","temp":-9999,"pres":1e300,"rhum":-1,"wspd":999,"wdir":-1}]}'];
+    }
+
+    #[DataProvider('provideResponsesWithoutUsableData')]
+    public function testReturnsNothingWithoutUsableData(string $response): void
+    {
+        $time = new \DateTime('2020-10-01 15:30:00 Europe/Berlin');
+        $location = new Location();
+        $location->setPosition(52.4, 10.7);
+        $location->setTimezone('Europe/Berlin');
+        $location->setDateTime($time);
+
+        $this->assertNull(new MeteostatNet('test-api-key', null, new MockHttpClient(new MockResponse($response)))->loadForecast($location));
+        $this->assertSame($time->getTimestamp(), $location->getTimestamp());
     }
 }

@@ -11,6 +11,7 @@ use Runalyze\Profile\Weather\Source\WeatherSourceProfile;
 use Runalyze\Profile\Weather\WeatherConditionProfile;
 use Runalyze\Service\WeatherForecast\Exception\TooOldForCurrentConditionsException;
 use Runalyze\Service\WeatherForecast\Location;
+use Runalyze\Service\WeatherForecast\WeatherValues;
 use Symfony\Contracts\HttpClient\Exception\ExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
@@ -67,84 +68,40 @@ class OpenWeatherMap implements StrategyInterface, LastExceptionAwareInterface
 
         $result = $this->tryToLoadForecast($location);
 
-        if ($result === []) {
+        $weather = $this->getWeatherDataFromResult($result);
+
+        if ($weather->hasNoUsableData()) {
             return null;
         }
 
         $this->updateLocationFromResult($location, $result);
 
-        return $this->getWeatherDataFromResult($result);
+        return $weather;
     }
 
-    /**
-     * @param array<string, mixed> $result
-     */
-    protected function getWeatherDataFromResult(array $result): \Runalyze\Parser\Activity\Common\Data\WeatherData
+    private function getWeatherDataFromResult(WeatherValues $result): WeatherData
     {
+        $main = $result->section('main');
+        $wind = $result->section('wind');
+        $condition = $result->section('weather')
+            ->section(0)
+            ->integer('id', 0, 999);
+
         $data = new WeatherData();
         $data->Source = WeatherSourceProfile::OPEN_WEATHER_MAP;
-
-        if (isset($result['main'])) {
-            $this->setMainConditions($data, $result['main']);
-        }
-
-        if (isset($result['wind'])) {
-            $this->setWindConditions($data, $result['wind']);
-        }
-
-        $data->InternalConditionId = $this->getInternalConditionId($result);
+        $data->Temperature = $main->temperature('temp', 273.15);
+        $data->AirPressure = $main->airPressure('pressure');
+        $data->Humidity = $main->humidity('humidity');
+        $data->WindSpeed = $wind->windSpeed('speed', 3.6);
+        $data->WindDirection = $wind->windDirection('deg');
+        $data->InternalConditionId = $condition === null
+            ? WeatherConditionProfile::UNKNOWN
+            : new OpenWeatherMapMapping()->toInternal($condition);
 
         return $data;
     }
 
-    /**
-     * @param array<string, mixed> $main
-     */
-    protected function setMainConditions(WeatherData $data, array $main): void
-    {
-        if (isset($main['temp'])) {
-            $data->Temperature = (int) round($main['temp'] - 273.15);
-        }
-
-        if (isset($main['pressure'])) {
-            $data->AirPressure = (int) round($main['pressure']);
-        }
-
-        if (isset($main['humidity'])) {
-            $data->Humidity = (int) round($main['humidity']);
-        }
-    }
-
-    /**
-     * @param array<string, mixed> $wind
-     */
-    protected function setWindConditions(WeatherData $data, array $wind): void
-    {
-        if (isset($wind['speed'])) {
-            $data->WindSpeed = 3.6 * $wind['speed'];
-        }
-
-        if (isset($wind['deg'])) {
-            $data->WindDirection = ((int) round($wind['deg'])) % 360;
-        }
-    }
-
-    /**
-     * @param array<string, mixed> $result
-     */
-    protected function getInternalConditionId(array $result): int
-    {
-        if (isset($result['weather']) && isset($result['weather'][0]) && isset($result['weather'][0]['id'])) {
-            return new OpenWeatherMapMapping()->toInternal($result['weather'][0]['id']);
-        }
-
-        return WeatherConditionProfile::UNKNOWN;
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    protected function tryToLoadForecast(Location $location): array
+    private function tryToLoadForecast(Location $location): WeatherValues
     {
         if (! $location->isOlderThan($this->MaxAgeInSeconds)) {
             try {
@@ -155,27 +112,25 @@ class OpenWeatherMap implements StrategyInterface, LastExceptionAwareInterface
                 }
 
                 $response = $this->HttpClient->request('GET', $this->getUrlFor($location), $options);
-                $result = json_decode($response->getContent(), true);
+                $content = json_decode($response->getContent(), true);
+                $result = new WeatherValues($content);
 
-                if (is_array($result)) {
-                    if (isset($result['list']) && ! empty($result['list'])) {
-                        return $result['list'][0];
-                    }
+                if (is_array($content) && ! empty($content['list'])) {
+                    return $result->section('list')
+                        ->section(0);
+                }
 
-                    if (isset($result['cod']) && (int) $result['cod'] >= 400) {
-                        $this->LastException = new \RuntimeException(
-                            sprintf(
-                                'OpenWeatherMap request failed (cod: %s): %s',
-                                $result['cod'],
-                                $result['message'] ?? 'unknown error'
-                            )
-                        );
+                $errorCode = $result->integer('cod', 400, 999);
 
-                        return [];
-                    }
-
+                if ($errorCode === null) {
                     return $result;
                 }
+
+                $this->LastException = new \RuntimeException(sprintf(
+                    'OpenWeatherMap request failed (cod: %d): %s',
+                    $errorCode,
+                    $result->text('message') ?? 'unknown error'
+                ));
             } catch (ExceptionInterface $e) {
                 $this->logger->warning('OpenWeatherMap API request failed.', [
                     'exception' => $e,
@@ -193,7 +148,7 @@ class OpenWeatherMap implements StrategyInterface, LastExceptionAwareInterface
             ));
         }
 
-        return [];
+        return new WeatherValues([]);
     }
 
     protected function getUrlFor(Location $location): string
@@ -215,17 +170,20 @@ class OpenWeatherMap implements StrategyInterface, LastExceptionAwareInterface
         );
     }
 
-    /**
-     * @param array<string, mixed> $result
-     */
-    protected function updateLocationFromResult(Location $location, array $result): void
+    private function updateLocationFromResult(Location $location, WeatherValues $result): void
     {
-        if (isset($result['coord']) && isset($result['coord']['lat']) && isset($result['coord']['lon'])) {
-            $location->setPosition($result['coord']['lat'], $result['coord']['lon']);
+        $latitude = $result->section('coord')
+            ->number('lat', -90, 90);
+        $longitude = $result->section('coord')
+            ->number('lon', -180, 180);
+        $timestamp = $result->integer('dt', 0, time() + 86400);
+
+        if ($latitude !== null && $longitude !== null) {
+            $location->setPosition($latitude, $longitude);
         }
 
-        if (isset($result['dt']) && is_numeric($result['dt'])) {
-            $location->setDateTime(new \DateTime()->setTimestamp((int) $result['dt']));
+        if ($timestamp !== null) {
+            $location->setDateTime(new \DateTime()->setTimestamp($timestamp));
         }
     }
 }
