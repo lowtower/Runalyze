@@ -4,14 +4,17 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Controller;
 
+use Psr\Log\LoggerInterface;
 use Runalyze\Bundle\CoreBundle\Component\Account\ClientIpRateLimitKey;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Form\RecoverPasswordType;
 use Runalyze\Bundle\CoreBundle\Repository\AccountRepository;
+use Runalyze\Bundle\CoreBundle\Services\AccountFiles;
 use Runalyze\Bundle\CoreBundle\Services\AccountMailer;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\DependencyInjection\Attribute\Target;
+use Symfony\Component\Filesystem\Exception\IOException;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Request;
@@ -36,7 +39,7 @@ class AccountController extends AbstractController
     #[Route(path: '/delete/{hash}/confirmed', name: 'account_delete_confirmed', requirements: [
         'hash' => '[[:xdigit:]]{32}',
     ], methods: ['POST'])]
-    public function deleteAccountConfirmedAction(string $hash, Request $request): Response
+    public function deleteAccountConfirmedAction(string $hash, Request $request, AccountFiles $files, LoggerInterface $logger): Response
     {
         $accountToDelete = $this->accountRepository
             ->findOneBy([
@@ -54,8 +57,10 @@ class AccountController extends AbstractController
             return $this->renderDeletionConfirmation($accountToDelete, $form);
         }
 
+        // The entity loses its id when it is removed.
+        $accountId = (int) $accountToDelete->getId();
         $currentUser = $this->getUser();
-        $isCurrentUser = $currentUser instanceof Account && $currentUser->getId() === $accountToDelete->getId();
+        $isCurrentUser = $currentUser instanceof Account && $currentUser->getId() === $accountId;
 
         $this->accountRepository
             ->deleteByHash($hash);
@@ -66,7 +71,20 @@ class AccountController extends AbstractController
                 ->invalidate();
         }
 
-        return $this->render('account/delete/success.html.twig');
+        $filesRemoved = true;
+        try {
+            $files->remove($accountId);
+        } catch (IOException $exception) {
+            $filesRemoved = false;
+            $logger->error('Not all files of the deleted account {account} could be removed.', [
+                'account' => $accountId,
+                'exception' => $exception,
+            ]);
+        }
+
+        return $this->render('account/delete/success.html.twig', [
+            'files_removed' => $filesRemoved,
+        ]);
     }
 
     #[Route(path: '/delete/{hash}', name: 'account_delete', requirements: [
