@@ -538,6 +538,10 @@
                 <source>The link is wrong or has expired.</source>
                 <target>Der Link ist falsch oder abgelaufen.</target>
             </trans-unit>
+            <trans-unit id="account-deletion-files-remaining">
+                <source>Some of your files could not be removed. The administrator has to remove them.</source>
+                <target>Einige deiner Dateien konnten nicht entfernt werden. Der Administrator muss sie entfernen.</target>
+            </trans-unit>
             <trans-unit id="account-deletion-link-validity">
                 <source>The link is valid for 24 hours.</source>
                 <target>Der Link ist 24 Stunden gültig.</target>
