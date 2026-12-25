@@ -58,6 +58,18 @@ final class ConfigurationManagerTest extends TestCase
         $this->assertEquals('imperial', $list->get('general.DISTANCE_UNIT_SYSTEM'));
     }
 
+    public function testInvalidStoredNumbersUseTheirDefaultValues(): void
+    {
+        $repository = $this->getConfRepositoryMock([
+            new Conf()->setCategory('trimp')->setKey('CTL_DAYS')->setValue('-1'),
+            new Conf()->setCategory('basic-endurance')->setKey('BE_DAYS_FOR_LONGJOGS')->setValue('abc'),
+        ]);
+        $list = new ConfigurationManager($repository, new TokenStorage(), new FakeTranslator())->getList(new Account(1_700_000_000));
+
+        $this->assertSame('42', $list->get('trimp.CTL_DAYS'));
+        $this->assertSame(70, $list->getBasicEndurance()->getDaysToConsiderForLongJogs());
+    }
+
     public function testGetListWithNullAccountAndNoLoggedInUserNeverQueriesRepository(): void
     {
         /** @var ConfRepository&MockObject $repository */

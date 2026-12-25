@@ -463,4 +463,17 @@ final class SportlerPanelDataProviderTest extends TestCase
 
         return $installation;
     }
+
+    public function testTooLongPlotTimeRangeIsLimited(): void
+    {
+        $account = $this->createAccount(7);
+        $installation = $this->createInstallation($account, 17);
+        $provider = $this->createProvider($this->createStub(UserRepository::class), [
+            17 => [
+                'plot_timerange' => '9223372036854775807',
+            ],
+        ]);
+
+        $this->assertSame(36500, $provider->getData($account, $installation)['configuration']['plotTimerange']);
+    }
 }

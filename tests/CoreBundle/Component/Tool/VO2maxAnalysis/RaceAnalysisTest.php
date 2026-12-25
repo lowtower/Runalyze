@@ -8,6 +8,7 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Tool\VO2maxAnalysis\RaceAnalysis;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
+use Runalyze\Tests\Fake\FakeTranslator;
 
 #[Group('default')]
 #[\PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations]
@@ -24,7 +25,7 @@ final class RaceAnalysisTest extends TestCase
         $activity->method('getTitle')
             ->willReturn('Sunday Long Run');
 
-        $race = new RaceAnalysis($activity, 1.0, 50.0, new \Runalyze\Tests\Fake\FakeTranslator());
+        $race = new RaceAnalysis($activity, 1.0, 50.0, new FakeTranslator());
 
         $this->assertSame('Sunday Long Run', $race->getName());
     }
@@ -35,7 +36,7 @@ final class RaceAnalysisTest extends TestCase
         $activity->method('getVO2maxByTime')
             ->willReturn(55.5);
 
-        $race = new RaceAnalysis($activity, 1.0, 50.0, new \Runalyze\Tests\Fake\FakeTranslator());
+        $race = new RaceAnalysis($activity, 1.0, 50.0, new FakeTranslator());
 
         $this->assertEqualsWithDelta(55.5, $race->getVO2maxByTime(), PHP_FLOAT_EPSILON);
     }
@@ -46,7 +47,7 @@ final class RaceAnalysisTest extends TestCase
         $activity->method('getPulseAvg')
             ->willReturn(165);
 
-        $race = new RaceAnalysis($activity, 1.0, 50.0, new \Runalyze\Tests\Fake\FakeTranslator());
+        $race = new RaceAnalysis($activity, 1.0, 50.0, new FakeTranslator());
 
         $this->assertSame(165, $race->getHeartRateInBpm());
     }
@@ -57,14 +58,14 @@ final class RaceAnalysisTest extends TestCase
         $activity->method('getVO2max')
             ->willReturn(48.2);
 
-        $race = new RaceAnalysis($activity, 1.0, 50.0, new \Runalyze\Tests\Fake\FakeTranslator());
+        $race = new RaceAnalysis($activity, 1.0, 50.0, new FakeTranslator());
 
         $this->assertEqualsWithDelta(48.2, $race->getVO2maxByHeartRate(), PHP_FLOAT_EPSILON);
     }
 
     public function testGetVO2maxByShapeReturnsConstructorValue(): void
     {
-        $race = new RaceAnalysis($this->createActivityMock(), 1.0, 52.3, new \Runalyze\Tests\Fake\FakeTranslator());
+        $race = new RaceAnalysis($this->createActivityMock(), 1.0, 52.3, new FakeTranslator());
 
         $this->assertEqualsWithDelta(52.3, $race->getVO2maxByShape(), PHP_FLOAT_EPSILON);
     }
@@ -75,7 +76,7 @@ final class RaceAnalysisTest extends TestCase
         $activity->method('getVO2max')
             ->willReturn(50.0);
 
-        $race = new RaceAnalysis($activity, 1.1, 50.0, new \Runalyze\Tests\Fake\FakeTranslator());
+        $race = new RaceAnalysis($activity, 1.1, 50.0, new FakeTranslator());
 
         $this->assertEqualsWithDelta(55.0, $race->getVO2maxByHeartRateAfterCorrection(), 0.0000001);
     }
@@ -86,7 +87,7 @@ final class RaceAnalysisTest extends TestCase
         $activity->method('getVO2max')
             ->willReturn(50.0);
 
-        $race = new RaceAnalysis($activity, 1.0, 50.0, new \Runalyze\Tests\Fake\FakeTranslator());
+        $race = new RaceAnalysis($activity, 1.0, 50.0, new FakeTranslator());
 
         $this->assertEqualsWithDelta(50.0, $race->getVO2maxByHeartRateAfterCorrection(), PHP_FLOAT_EPSILON);
     }
@@ -98,7 +99,7 @@ final class RaceAnalysisTest extends TestCase
         $activity->method('getS')
             ->willReturn((float) $seconds);
 
-        $race = new RaceAnalysis($activity, 1.0, 50.0, new \Runalyze\Tests\Fake\FakeTranslator());
+        $race = new RaceAnalysis($activity, 1.0, 50.0, new FakeTranslator());
 
         $this->assertSame($expected, $race->getDuration());
     }
@@ -122,7 +123,7 @@ final class RaceAnalysisTest extends TestCase
         $activity->method('getDistance')
             ->willReturn(10.0);
 
-        $race = new RaceAnalysis($activity, 1.0, $invalidShape, new \Runalyze\Tests\Fake\FakeTranslator());
+        $race = new RaceAnalysis($activity, 1.0, $invalidShape, new FakeTranslator());
 
         $this->assertSame('-', $race->getPrognosisByShape());
     }
@@ -146,7 +147,7 @@ final class RaceAnalysisTest extends TestCase
         $activity->method('getDistance')
             ->willReturn(10.0);
 
-        $race = new RaceAnalysis($activity, 1.0, 0.0, new \Runalyze\Tests\Fake\FakeTranslator());
+        $race = new RaceAnalysis($activity, 1.0, 0.0, new FakeTranslator());
 
         $this->assertSame('-', $race->getShapeDeviation());
     }
@@ -159,7 +160,7 @@ final class RaceAnalysisTest extends TestCase
         $activity->method('getDistance')
             ->willReturn(10.0);
 
-        $race = new RaceAnalysis($activity, 1.0, 50.0, new \Runalyze\Tests\Fake\FakeTranslator());
+        $race = new RaceAnalysis($activity, 1.0, 50.0, new FakeTranslator());
 
         $this->assertSame('-', $race->getPrognosisByHeartRate());
     }
@@ -172,7 +173,7 @@ final class RaceAnalysisTest extends TestCase
         $activity->method('getDistance')
             ->willReturn(10.0);
 
-        $race = new RaceAnalysis($activity, 0.1, 50.0, new \Runalyze\Tests\Fake\FakeTranslator());
+        $race = new RaceAnalysis($activity, 0.1, 50.0, new FakeTranslator());
 
         $this->assertSame('-', $race->getPrognosisByHeartRateAfterCorrection());
     }
@@ -183,7 +184,7 @@ final class RaceAnalysisTest extends TestCase
         $activity->method('getDistance')
             ->willReturn(10.0);
 
-        $race = new RaceAnalysis($activity, 1.0, 50.0, new \Runalyze\Tests\Fake\FakeTranslator());
+        $race = new RaceAnalysis($activity, 1.0, 50.0, new FakeTranslator());
         $result = $race->getPrognosisByShape();
 
         $this->assertMatchesRegularExpression('/^\d+:\d{2}:\d{2}$/', $result);
@@ -195,7 +196,7 @@ final class RaceAnalysisTest extends TestCase
         $activity->method('getDistance')
             ->willReturn(null);
 
-        $race = new RaceAnalysis($activity, 1.0, 50.0, new \Runalyze\Tests\Fake\FakeTranslator());
+        $race = new RaceAnalysis($activity, 1.0, 50.0, new FakeTranslator());
 
         $this->assertSame('-', $race->getPrognosisByShape());
     }
@@ -208,7 +209,7 @@ final class RaceAnalysisTest extends TestCase
         $activity->method('getDistance')
             ->willReturn(10.0);
 
-        $race = new RaceAnalysis($activity, 1.0, 50.0, new \Runalyze\Tests\Fake\FakeTranslator());
+        $race = new RaceAnalysis($activity, 1.0, 50.0, new FakeTranslator());
 
         $result = $race->getPrognosisByHeartRate();
 
@@ -218,10 +219,23 @@ final class RaceAnalysisTest extends TestCase
     public function testRaceWithoutVO2maxHasNoPrognosisByHeartRate(): void
     {
         $activity = new Training()->setDistance(10.0);
-        $race = new RaceAnalysis($activity, 0.9, 50.0, new \Runalyze\Tests\Fake\FakeTranslator());
+        $race = new RaceAnalysis($activity, 0.9, 50.0, new FakeTranslator());
 
         $this->assertNull($race->getVO2maxByHeartRateAfterCorrection());
         $this->assertSame('-', $race->getPrognosisByHeartRate());
         $this->assertSame('-', $race->getPrognosisByHeartRateAfterCorrection());
+    }
+
+    public function testRaceWithoutDurationHasNoShapeDeviation(): void
+    {
+        $activity = $this->createActivityMock();
+        $activity->method('getDistance')
+            ->willReturn(10.0);
+        $activity->method('getS')
+            ->willReturn(0.01);
+
+        $race = new RaceAnalysis($activity, 1.0, 50.0, new FakeTranslator());
+
+        $this->assertSame('-', $race->getShapeDeviation());
     }
 }

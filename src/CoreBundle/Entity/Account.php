@@ -297,10 +297,11 @@ class Account implements UserInterface, LegacyPasswordAuthenticatedUserInterface
 
     /**
      * @see Timezone
+     * @return int UTC if the stored timezone is unknown
      */
     public function getTimezone(): int
     {
-        return $this->timezone;
+        return Timezone::isValidValue($this->timezone) ? $this->timezone : Timezone::UTC;
     }
 
     /**

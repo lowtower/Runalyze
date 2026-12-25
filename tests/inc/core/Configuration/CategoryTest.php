@@ -11,6 +11,7 @@ use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
 use Runalyze\Parameter;
 use Runalyze\Parameter\Boolean;
 use Runalyze\Parameter\Integer;
+use Runalyze\Parameter\SelectFile;
 use Runalyze\Parameter\Textline;
 use Symfony\Component\Translation\Translator;
 
@@ -26,6 +27,9 @@ final class Category_MockTester extends Category
         $this->addHandle(new Handle('TEST', new Integer(42)));
         $this->addHandle(new Handle('SECOND', new Textline('foobar')));
         $this->addHandle(new Handle('FLAG', new Boolean(true)));
+        $this->addHandle(new Handle('IMAGE', new SelectFile('default.jpg', [
+            'extensions' => ['jpg'],
+        ])));
     }
 
     public function test(): mixed
@@ -76,6 +80,23 @@ final class CategoryTest extends TestCase
         $_POST = $this->postBackup;
     }
 
+    public function testInvalidOptionKeepsTheDefaultValue(): void
+    {
+        $this->object->setValues([
+            'IMAGE' => 'invalid',
+            'TEST' => '7',
+        ]);
+
+        $this->assertSame('default.jpg', $this->object->rawObject('IMAGE')->value());
+        $this->assertSame(7, $this->object->test());
+
+        $this->object->setValues([
+            'IMAGE' => 'other.jpg',
+        ]);
+
+        $this->assertSame('other.jpg', $this->object->rawObject('IMAGE')->value());
+    }
+
     public function testAccessReturnsDefaultValuesAndAllowsUpdatingThem(): void
     {
         $this->assertSame(42, $this->object->test());
@@ -89,7 +110,7 @@ final class CategoryTest extends TestCase
 
     public function testKeysReturnsAllRegisteredHandleKeysInDeclarationOrder(): void
     {
-        $this->assertSame(['TEST', 'SECOND', 'FLAG'], $this->object->keys());
+        $this->assertSame(['TEST', 'SECOND', 'FLAG', 'IMAGE'], $this->object->keys());
     }
 
     public function testObjectThrowsExceptionForUnknownKey(): void
