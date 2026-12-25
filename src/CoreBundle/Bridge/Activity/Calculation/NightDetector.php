@@ -4,9 +4,9 @@ namespace Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation;
 
 use League\Geotools\Coordinate\CoordinateInterface;
 use League\Geotools\Geohash\Geohash;
+use Runalyze\Bundle\CoreBundle\Component\Date\LocalTime;
 use Runalyze\Bundle\CoreBundle\Entity\Route;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
-use Runalyze\Util\LocalTime;
 
 class NightDetector
 {

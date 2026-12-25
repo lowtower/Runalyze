@@ -8,6 +8,7 @@ use LogicException;
 use Runalyze\Bundle\CoreBundle\Component\Account\AccountLocalDate;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPreview;
+use Runalyze\Bundle\CoreBundle\Component\Date\LocalTime;
 use Runalyze\Bundle\CoreBundle\Component\Tool\UploadFilename;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Raceresult;
@@ -29,11 +30,10 @@ use Runalyze\Bundle\CoreBundle\Services\Import\ActivityUploadDirectory;
 use Runalyze\Bundle\CoreBundle\Services\Import\FileImporter;
 use Runalyze\Bundle\CoreBundle\Services\Import\FileImportResultCollection;
 use Runalyze\Parser\Activity\Common\Data\ActivityDataContainer;
-use Runalyze\Util\LocalTime;
-use Runalyze\Util\ServerParams;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\Form\FormInterface;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -174,8 +174,7 @@ class CreateController extends AbstractController
 
     protected function getUploadFormResponse(): Response
     {
-        $serverParams = new ServerParams();
-        $maxFileSize = min($serverParams->getPostMaxSizeInBytes(), $serverParams->getUploadMaxFilesize());
+        $maxFileSize = UploadedFile::getMaxFilesize();
 
         return $this->render('activity/import_upload.html.twig', [
             'maxFileSize' => $maxFileSize < PHP_INT_MAX ? $maxFileSize : false,

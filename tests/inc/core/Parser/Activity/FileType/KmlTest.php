@@ -7,7 +7,6 @@ namespace Runalyze\Tests\Parser\Activity\FileType;
 use Runalyze\Import\Exception\UnsupportedFileException;
 use Runalyze\Parser\Activity\Converter\KmzConverter;
 use Runalyze\Parser\Activity\FileType\Kml;
-use Runalyze\Util\LocalTime;
 
 #[\PHPUnit\Framework\Attributes\Group('import')]
 final class KmlTest extends AbstractActivityParserTestCase
@@ -73,7 +72,7 @@ final class KmlTest extends AbstractActivityParserTestCase
         $this->parseFile($this->Parser, 'kml/TomTom.kml');
 
         // assume that '...Z' time strings are converted to Europe/Berlin (see bootstrap.php)
-        $this->assertSame('2013-09-08 10:34', LocalTime::date('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
+        $this->assertSame('2013-09-08 10:34', gmdate('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
         $this->assertSame(120, $this->Container->Metadata->getTimezoneOffset());
 
         $this->assertEquals(3637, $this->Container->ActivityData->Duration);
@@ -93,7 +92,7 @@ final class KmlTest extends AbstractActivityParserTestCase
         $this->parseFile($this->Parser, 'kml/TomTom-without-distance-extension.kml');
 
         // assume that '...Z' time strings are converted to Europe/Berlin (see bootstrap.php)
-        $this->assertSame('2015-03-15 07:29', LocalTime::date('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
+        $this->assertSame('2015-03-15 07:29', gmdate('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
         $this->assertSame(60, $this->Container->Metadata->getTimezoneOffset());
 
         $this->assertEquals(5 * 3600 + 50 * 60 + 6, $this->Container->ActivityData->Duration);

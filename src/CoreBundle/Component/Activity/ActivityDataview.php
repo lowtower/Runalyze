@@ -20,6 +20,8 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\Value\TrainingEffect;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\VerticalRatio;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\HeatIndex;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WindChillFactor;
+use Runalyze\Bundle\CoreBundle\Component\Date\CalendarNames;
+use Runalyze\Bundle\CoreBundle\Component\Date\LocalTime;
 use Runalyze\Bundle\CoreBundle\Component\Html\StressColor;
 use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
 use Runalyze\Bundle\CoreBundle\Component\Search\SearchLink;
@@ -27,8 +29,6 @@ use Runalyze\Metrics\Velocity\Unit\KilometerPerHour;
 use Runalyze\Model\Activity;
 use Runalyze\Sports\Running\VO2max\EffectiveVO2max;
 use Runalyze\Sports\Running\VO2max\EffectiveVO2maxCorrector;
-use Runalyze\Util\LocalTime;
-use Runalyze\Util\Time;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 class ActivityDataview
@@ -84,7 +84,7 @@ class ActivityDataview
 
     public function weekday(): string
     {
-        return Time::weekday($this->translator, new LocalTime($this->Activity->timestamp())->format('w'));
+        return CalendarNames::weekday($this->translator, (int) new LocalTime($this->Activity->timestamp())->format('w'));
     }
 
     public function duration(): Duration

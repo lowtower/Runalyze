@@ -9,6 +9,7 @@ use Runalyze\Activity\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Distance;
 use Runalyze\Bundle\CoreBundle\Component\Chart\ChartDefinition;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
+use Runalyze\Bundle\CoreBundle\Component\Date\CalendarNames;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Plugin;
 use Runalyze\Bundle\CoreBundle\Plugin\Statistics\StatisticsConfigurationInterface;
@@ -18,7 +19,6 @@ use Runalyze\Bundle\CoreBundle\Plugin\Statistics\StatisticsInterface;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\DoctrinePluginConfigurationStorage;
-use Runalyze\Util\Time;
 use Symfony\Component\HttpFoundation\InputBag;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -106,7 +106,7 @@ final readonly class TrainingTimeStatisticsPresenter implements StatisticsInterf
         $decimals = (int) $configuration->get('activity-view.TRAINING_DECIMALS');
         $ticks = [];
         for ($day = 1; $day <= 7; ++$day) {
-            $ticks[] = Time::weekday($this->translator, (string) $day, true);
+            $ticks[] = CalendarNames::shortWeekday($this->translator, $day);
         }
 
         return [

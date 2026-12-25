@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Runalyze\Tests\Parser\Activity\FileType;
 
 use Runalyze\Parser\Activity\FileType\Hrm;
-use Runalyze\Util\LocalTime;
 
 #[\PHPUnit\Framework\Attributes\Group('import')]
 final class HrmTest extends AbstractActivityParserTestCase
@@ -21,7 +20,7 @@ final class HrmTest extends AbstractActivityParserTestCase
     {
         $this->parseFile($this->Parser, 'hrm/12011801.hrm');
 
-        $this->assertSame('2012-01-18 11:31', LocalTime::date('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
+        $this->assertSame('2012-01-18 11:31', gmdate('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
         $this->assertSame(60, $this->Container->Metadata->getTimezoneOffset());
 
         $this->assertSame(59 * 60 + 39.1, $this->Container->ActivityData->Duration);
@@ -49,7 +48,7 @@ final class HrmTest extends AbstractActivityParserTestCase
     {
         $this->parseFile($this->Parser, 'hrm/15031101.spinning.hrm');
 
-        $this->assertSame('2015-03-11 20:18', LocalTime::date('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
+        $this->assertSame('2015-03-11 20:18', gmdate('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
         $this->assertSame(60, $this->Container->Metadata->getTimezoneOffset());
 
         $this->assertSame(61 * 60 + 29.1, $this->Container->ActivityData->Duration);
@@ -62,7 +61,7 @@ final class HrmTest extends AbstractActivityParserTestCase
     {
         $this->parseFile($this->Parser, 'hrm/15031801.spinning.hrm');
 
-        $this->assertSame('2015-03-18 20:15', LocalTime::date('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
+        $this->assertSame('2015-03-18 20:15', gmdate('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
         $this->assertSame(60, $this->Container->Metadata->getTimezoneOffset());
 
         $this->assertSame(63 * 60 + 34.8, $this->Container->ActivityData->Duration);
@@ -75,7 +74,7 @@ final class HrmTest extends AbstractActivityParserTestCase
     {
         $this->parseFile($this->Parser, 'hrm/hrv.hrm');
 
-        $this->assertSame('2012-08-08 18:09', LocalTime::date('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
+        $this->assertSame('2012-08-08 18:09', gmdate('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
         $this->assertSame(120, $this->Container->Metadata->getTimezoneOffset());
 
         $this->assertSame(2 * 60 + 13.3, $this->Container->ActivityData->Duration);

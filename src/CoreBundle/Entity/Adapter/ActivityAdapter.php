@@ -13,6 +13,7 @@ use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\NightDetector;
 use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\PowerCalculator;
 use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\TrimpCalculator;
 use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\VO2maxCalculator;
+use Runalyze\Bundle\CoreBundle\Component\Date\LocalTime;
 use Runalyze\Bundle\CoreBundle\Entity\Route;
 use Runalyze\Bundle\CoreBundle\Entity\Trackdata;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
@@ -21,7 +22,6 @@ use Runalyze\Bundle\CoreBundle\Services\ElevationCorrection\StepwiseElevationPro
 use Runalyze\Bundle\CoreBundle\Services\Import\TimezoneLookup;
 use Runalyze\Profile\FitSdk\StrokeTypeProfile;
 use Runalyze\Profile\Weather\WeatherConditionProfile;
-use Runalyze\Util\LocalTime;
 
 class ActivityAdapter
 {
@@ -38,11 +38,6 @@ class ActivityAdapter
         $this->Activity->getSwimdata()?->setAccount($account);
         $this->Activity->getHrv()?->setAccount($account);
         $this->Activity->getRaceresult()?->setAccount($account);
-    }
-
-    public function getAgeOfActivity(): int
-    {
-        return LocalTime::now() - $this->Activity->getTime();
     }
 
     public function isNotOlderThanXDays(int $days): bool

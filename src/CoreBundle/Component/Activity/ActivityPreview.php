@@ -2,7 +2,7 @@
 
 namespace Runalyze\Bundle\CoreBundle\Component\Activity;
 
-use DateTime;
+use DateTimeImmutable;
 use Error;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
@@ -13,7 +13,7 @@ class ActivityPreview
 
     protected string $Title;
 
-    protected DateTime $DateTime;
+    protected DateTimeImmutable $DateTime;
 
     /**
      * @var float [s]
@@ -97,7 +97,7 @@ class ActivityPreview
         return $this->Title;
     }
 
-    public function getDateTime(): DateTime
+    public function getDateTime(): DateTimeImmutable
     {
         return $this->DateTime;
     }

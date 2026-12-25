@@ -7,10 +7,10 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Component\Activity\Export\File;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Export\File\AbstractFileExporter;
+use Runalyze\Bundle\CoreBundle\Component\Date\LocalTime;
 use Runalyze\Model\Activity\Entity;
 use Runalyze\Tests\Fake\FakeContext;
 use Runalyze\Tests\Fake\FakeTranslator;
-use Runalyze\Util\LocalTime;
 use Symfony\Component\HttpFoundation\Response;
 
 final class ConcreteFileExporterForTest extends AbstractFileExporter

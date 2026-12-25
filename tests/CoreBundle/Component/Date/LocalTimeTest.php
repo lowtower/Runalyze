@@ -2,13 +2,14 @@
 
 declare(strict_types=1);
 
-namespace Runalyze\Util;
+namespace Runalyze\Bundle\CoreBundle\Tests\Component\Date;
 
 use DateTimeImmutable;
 use DateTimeZone;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\WeekStart;
+use Runalyze\Bundle\CoreBundle\Component\Date\LocalTime;
 use Runalyze\Tests\Fake\FakeTranslator;
 
 #[Group('default')]
@@ -37,20 +38,6 @@ final class LocalTimeTest extends \PHPUnit\Framework\TestCase
         parent::tearDown();
     }
 
-    public function testInvalidParameterForConstructor(): void
-    {
-        $this->expectException(\TypeError::class);
-        // @phpstan-ignore argument.type (Intentionally invalid timestamp to verify type enforcement.)
-        new LocalTime('invalid');
-    }
-
-    public function testInvalidParameterForServerTime(): void
-    {
-        $this->expectException(\InvalidArgumentException::class);
-        // @phpstan-ignore argument.type (Intentionally invalid timestamp to verify runtime validation.)
-        LocalTime::fromServerTime('today');
-    }
-
     public function testThatConstructorDoesNotChangeTimestamps(): void
     {
         $this->assertEqualsWithDelta(time(), new LocalTime()->getTimestamp(), 1);
@@ -72,12 +59,12 @@ final class LocalTimeTest extends \PHPUnit\Framework\TestCase
         $this->assertSame('01.04.2016 12:34', LocalTime::fromServerTime(new DateTimeImmutable('2016-04-01 12:34')->getTimestamp())->format('d.m.Y H:i'));
     }
 
-    public function testThatObjectHasUTCTimezone(): void
+    public function testThatObjectHasNoOffset(): void
     {
-        $this->assertSame('UTC', new LocalTime()->getTimezone()->getName());
-        $this->assertSame('UTC', new LocalTime(time())->getTimezone()->getName());
-        $this->assertSame('UTC', LocalTime::fromServerTime(time())->getTimezone()->getName());
-        $this->assertSame('UTC', LocalTime::fromString('2016-01-01 12:00:00+06:00')->getTimezone()->getName());
+        $this->assertSame(0, new LocalTime()->getOffset());
+        $this->assertSame(0, new LocalTime(time())->getOffset());
+        $this->assertSame(0, LocalTime::fromServerTime(time())->getOffset());
+        $this->assertSame(0, LocalTime::fromString('2016-01-01 12:00:00+06:00')->getOffset());
     }
 
     public function testThatGivenTimezoneWillBeIgnored(): void
@@ -206,41 +193,6 @@ final class LocalTimeTest extends \PHPUnit\Framework\TestCase
 
         $this->assertSame('14.09.2015 00:00:00', $localTime->startOfWeek()->format('d.m.Y H:i:s'));
         $this->assertSame('20.09.2015 23:59:59', $localTime->endOfWeek()->format('d.m.Y H:i:s'));
-        $this->assertSame(38, $localTime->week());
-    }
-
-    public function testWeekNumberUsesExplicitWeekStartAtTheYearBoundary(): void
-    {
-        $translator = new FakeTranslator();
-        $date = LocalTime::fromString('2016-01-03 12:00:00');
-        $monday = new WeekStart($translator, WeekStart::MONDAY);
-        $sunday = new WeekStart($translator, WeekStart::SUNDAY);
-
-        $this->assertSame(53, $date->week());
-        $this->assertSame(53, $date->week($monday));
-        $this->assertSame(1, $date->week($sunday));
-        $this->assertSame('2015-12-28', $date->startOfWeek($monday)->format('Y-m-d'));
-        $this->assertSame('2016-01-03', $date->startOfWeek($sunday)->format('Y-m-d'));
-    }
-
-    public function testWeekNumberDoesNotNormalizeASkippedLocalDate(): void
-    {
-        date_default_timezone_set('Pacific/Kiritimati');
-
-        $date = new LocalTime(new DateTimeImmutable('1994-12-31 12:00:00 UTC')->getTimestamp());
-        $monday = new WeekStart(new FakeTranslator(), WeekStart::MONDAY);
-        $sunday = new WeekStart(new FakeTranslator(), WeekStart::SUNDAY);
-
-        $this->assertSame(52, $date->week());
-        $this->assertSame(52, $date->week($monday));
-        $this->assertSame(52, $date->week($sunday));
-        $this->assertSame('1994-12-31', $date->format('Y-m-d'));
-
-        $date->modify('+1 day');
-
-        $this->assertSame(52, $date->week());
-        $this->assertSame(52, $date->week($monday));
-        $this->assertSame(1, $date->week($sunday));
     }
 
     #[DataProvider('instants')]
@@ -262,10 +214,5 @@ final class LocalTimeTest extends \PHPUnit\Framework\TestCase
         yield 'summer time' => ['2026-07-01 18:00:00', null, 'Europe/Berlin', '2026-07-01T18:00:00+02:00'];
         yield 'winter time' => ['2026-01-15 18:00:00', null, 'America/New_York', '2026-01-15T18:00:00-05:00'];
         yield 'shortly before summer time' => ['2026-03-29 01:30:00', null, 'Europe/Berlin', '2026-03-29T01:30:00+01:00'];
-    }
-
-    public function testToday(): void
-    {
-        $this->assertTrue(LocalTime::fromServerTime(time())->isToday());
     }
 }

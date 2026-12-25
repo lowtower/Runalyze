@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Runalyze\Tests\Parser\Activity\FileType;
 
 use Runalyze\Parser\Activity\FileType\Pwx;
-use Runalyze\Util\LocalTime;
 
 #[\PHPUnit\Framework\Attributes\Group('import')]
 final class PwxTest extends AbstractActivityParserTestCase
@@ -24,7 +23,7 @@ final class PwxTest extends AbstractActivityParserTestCase
     {
         $this->parseFile($this->Parser, 'pwx/without-dist.pwx');
 
-        $this->assertSame('2009-02-10 06:15', LocalTime::date('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
+        $this->assertSame('2009-02-10 06:15', gmdate('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
         $this->assertEquals(null, $this->Container->Metadata->getTimezoneOffset());
 
         $this->assertEqualsWithDelta(1646, $this->Container->ActivityData->Duration, 30);
@@ -44,7 +43,7 @@ final class PwxTest extends AbstractActivityParserTestCase
     {
         $this->parseFile($this->Parser, 'pwx/with-dist.pwx');
 
-        $this->assertSame('2008-11-16 11:40', LocalTime::date('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
+        $this->assertSame('2008-11-16 11:40', gmdate('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
         $this->assertEquals(null, $this->Container->Metadata->getTimezoneOffset());
 
         $this->assertEqualsWithDelta(6978, $this->Container->ActivityData->Duration, 30);
@@ -84,7 +83,7 @@ final class PwxTest extends AbstractActivityParserTestCase
     {
         $this->parseFile($this->Parser, 'pwx/intervals.pwx');
 
-        $this->assertSame('2015-08-05', LocalTime::date('Y-m-d', $this->Container->Metadata->getTimestamp()));
+        $this->assertSame('2015-08-05', gmdate('Y-m-d', $this->Container->Metadata->getTimestamp()));
 
         $this->assertEqualsWithDelta(4813 - 289, $this->Container->ActivityData->Duration, 30);
         $this->assertEqualsWithDelta(15.00, $this->Container->ActivityData->Distance, 0.1);

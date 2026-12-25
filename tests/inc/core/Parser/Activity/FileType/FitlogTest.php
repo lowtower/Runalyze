@@ -6,7 +6,6 @@ namespace Runalyze\Tests\Parser\Activity\FileType;
 
 use Runalyze\Import\Exception\UnsupportedFileException;
 use Runalyze\Parser\Activity\FileType\Fitlog;
-use Runalyze\Util\LocalTime;
 
 #[\PHPUnit\Framework\Attributes\Group('import')]
 final class FitlogTest extends AbstractActivityParserTestCase
@@ -46,7 +45,7 @@ final class FitlogTest extends AbstractActivityParserTestCase
 </FitnessWorkbook>');
 
         $this->assertEquals(1, $this->Parser->getNumberOfActivities());
-        $this->assertSame('2013-12-10 00:00', LocalTime::date('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
+        $this->assertSame('2013-12-10 00:00', gmdate('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
         $this->assertSame(-210, $this->Container->Metadata->getTimezoneOffset());
         $this->assertSame('Laufen', $this->Container->Metadata->getSportName());
 
@@ -59,7 +58,7 @@ final class FitlogTest extends AbstractActivityParserTestCase
     {
         $this->parseFile($this->Parser, 'sporttracks/20110411_Laufeinheit_division_by_zero.fitlog');
 
-        $this->assertSame('11-04-2011 18:52', LocalTime::date('d-m-Y H:i', $this->Container->Metadata->getTimestamp()));
+        $this->assertSame('11-04-2011 18:52', gmdate('d-m-Y H:i', $this->Container->Metadata->getTimestamp()));
         $this->assertSame(120, $this->Container->Metadata->getTimezoneOffset());
 
         $this->assertEqualsWithDelta(1399, $this->Container->ActivityData->Duration, 30);
@@ -82,7 +81,7 @@ final class FitlogTest extends AbstractActivityParserTestCase
     {
         $this->parseFile($this->Parser, 'sporttracks/spinning.fitlog');
 
-        $this->assertSame('24-12-2015 12:48', LocalTime::date('d-m-Y H:i', $this->Container->Metadata->getTimestamp()));
+        $this->assertSame('24-12-2015 12:48', gmdate('d-m-Y H:i', $this->Container->Metadata->getTimestamp()));
         $this->assertSame(60, $this->Container->Metadata->getTimezoneOffset());
 
         $this->assertEquals(1803, $this->Container->ActivityData->Duration);
@@ -98,7 +97,7 @@ final class FitlogTest extends AbstractActivityParserTestCase
     {
         $this->parseFile($this->Parser, 'sporttracks/with-pauses.fitlog');
 
-        $this->assertSame('01-08-2008 10:02', LocalTime::date('d-m-Y H:i', $this->Container->Metadata->getTimestamp()));
+        $this->assertSame('01-08-2008 10:02', gmdate('d-m-Y H:i', $this->Container->Metadata->getTimestamp()));
         $this->assertSame(120, $this->Container->Metadata->getTimezoneOffset());
 
         $this->assertNotEmpty($this->Container->ContinuousData->Time);
