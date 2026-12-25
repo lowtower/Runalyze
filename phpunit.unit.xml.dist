@@ -77,7 +77,6 @@
             <file>tests/CoreBundle/Component/Activity/TrainingView/Box/AveragePaceTest.php</file>
             <file>tests/CoreBundle/Component/Activity/TrainingView/Box/GradeAdjustedPaceTest.php</file>
             <file>tests/CoreBundle/Component/Activity/TrainingView/Box/BoxedValueTest.php</file>
-            <file>tests/inc/core/ConfigurationTest.php</file>
             <file>tests/inc/core/View/Icon/EffectiveVO2maxIconTest.php</file>
             <file>tests/CoreBundle/Component/Activity/LapWindowFormTest.php</file>
             <file>tests/CoreBundle/Component/Activity/LapWindowTableHeaderTest.php</file>
@@ -85,10 +84,8 @@
             <file>tests/CoreBundle/Component/Activity/TrainingView/Table/PaceTablesTest.php</file>
             <file>tests/CoreBundle/Component/Activity/TrainingView/Table/SplitTableTest.php</file>
             <file>tests/CoreBundle/Component/Activity/TrainingView/TrainingPaceTablesTest.php</file>
-            <file>tests/inc/core/Configuration/CategoryTest.php</file>
-            <file>tests/inc/core/Configuration/HandleTest.php</file>
-            <file>tests/CoreBundle/Component/Configuration/SettingsFieldViewTest.php</file>
-            <file>tests/inc/core/Parameter/SelectRowTest.php</file>
+            <file>tests/CoreBundle/Component/Configuration/GeneralSettingsFormTest.php</file>
+            <file>tests/CoreBundle/Component/Configuration/SettingsFieldTest.php</file>
             <file>tests/inc/core/Parameter/SelectFileTest.php</file>
             <file>tests/CoreBundle/Component/Configuration/Parameter/ActivityCreationModeTest.php</file>
             <file>tests/CoreBundle/Component/Configuration/Parameter/ActivityPlotModeTest.php</file>
