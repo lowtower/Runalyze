@@ -37,6 +37,27 @@ final class GlossaryControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
     }
 
+    #[DataProvider('glossaryPages')]
+    public function testGlossaryPageOpenedDirectlyShowsTheSiteLayout(string $url): void
+    {
+        self::createClient()->request('GET', $url);
+
+        self::assertSelectorExists('html head title');
+        self::assertSelectorExists('#headline a.logo');
+        self::assertSelectorExists('.glossary h2');
+    }
+
+    public function testGlossaryPageInOverlayContainsOnlyTheContent(): void
+    {
+        $client = self::createClient();
+        $client->xmlHttpRequest('GET', '/glossary/training-effect');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('.glossary h2');
+        self::assertSelectorNotExists('#headline');
+        $this->assertStringNotContainsString('<html', (string) $client->getResponse()->getContent());
+    }
+
     public function testTrainingEffectPageListsItsReferences(): void
     {
         $crawler = self::createClient()->request('GET', '/glossary/training-effect');
