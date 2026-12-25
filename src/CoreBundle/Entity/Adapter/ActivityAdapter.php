@@ -6,6 +6,7 @@ use DateTimeZone;
 use League\Geotools\Geohash\Geohash;
 use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\ClimbFinder;
 use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\ClimbScoreCalculator;
+use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\FietsIndex;
 use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\FlatOrHillyAnalyzer;
 use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\HeartRateEnergyModel;
 use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\NightDetector;
@@ -20,7 +21,6 @@ use Runalyze\Bundle\CoreBundle\Services\Import\TimezoneLookup;
 use Runalyze\Profile\FitSdk\StrokeTypeProfile;
 use Runalyze\Profile\Weather\WeatherConditionProfile;
 use Runalyze\Service\ElevationCorrection\StepwiseElevationProfileFixer;
-use Runalyze\Sports\ClimbQuantification\FietsIndex;
 use Runalyze\Util\LocalTime;
 
 class ActivityAdapter
