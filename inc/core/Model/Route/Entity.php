@@ -12,6 +12,7 @@ use League\Geotools\Coordinate\CoordinateInterface;
 use League\Geotools\Geohash\Geohash;
 use Runalyze\Calculation\Route\GeohashLine;
 use Runalyze\Model;
+use Runalyze\Model\StoredSeries;
 
 /**
  * Route entity
@@ -138,6 +139,22 @@ class Entity extends Model\EntityWithID implements Model\Loopable, Model\Common\
         if ($this->hasGeohashes() && ! empty($this->Data[self::GEOHASHES])) {
             $this->Data[self::GEOHASHES] = GeohashLine::extend($this->Data[self::GEOHASHES]);
         }
+    }
+
+    /**
+     * @param array<string, mixed> $row stored values, which may be incomplete or invalid
+     */
+    public static function fromDatabase(array $row): self
+    {
+        $row = StoredSeries::withNumericValues($row, [self::ELEVATIONS_ORIGINAL, self::ELEVATIONS_CORRECTED]);
+        $row = StoredSeries::withValidGeohashes($row, self::GEOHASHES);
+
+        $size = count($row[self::GEOHASHES] ?? []);
+        if ($size > 0 && in_array(count($row[self::ELEVATIONS_ORIGINAL] ?? []), [0, $size], true) && is_array($row[self::ELEVATIONS_CORRECTED])) {
+            $row[self::ELEVATIONS_CORRECTED] = array_slice($row[self::ELEVATIONS_CORRECTED], 0, $size);
+        }
+
+        return new self(StoredSeries::withEqualSizes($row, [self::GEOHASHES, self::ELEVATIONS_ORIGINAL, self::ELEVATIONS_CORRECTED]));
     }
 
     /**

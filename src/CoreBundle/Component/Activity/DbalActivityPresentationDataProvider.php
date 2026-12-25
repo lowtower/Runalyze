@@ -51,24 +51,24 @@ final readonly class DbalActivityPresentationDataProvider implements ActivityPre
 
     public function trackdata(int $activityId): Model\Trackdata\Entity
     {
-        return new Model\Trackdata\Entity($this->row('trackdata', $activityId));
+        return Model\Trackdata\Entity::fromDatabase($this->row('trackdata', $activityId));
     }
 
     public function swimdata(int $activityId): Model\Swimdata\Entity
     {
-        return new Model\Swimdata\Entity($this->row('swimdata', $activityId));
+        return Model\Swimdata\Entity::fromDatabase($this->row('swimdata', $activityId));
     }
 
     public function route(int $routeId): ?Model\Route\Entity
     {
         $row = $this->row('route', $routeId);
 
-        return $row === [] ? null : new Model\Route\Entity($row);
+        return $row === [] ? null : Model\Route\Entity::fromDatabase($row);
     }
 
     public function hrv(int $activityId): Model\HRV\Entity
     {
-        return new Model\HRV\Entity($this->row('hrv', $activityId));
+        return Model\HRV\Entity::fromDatabase($this->row('hrv', $activityId));
     }
 
     public function raceResult(int $activityId): Model\RaceResult\Entity

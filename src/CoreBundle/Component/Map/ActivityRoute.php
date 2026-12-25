@@ -210,7 +210,7 @@ class ActivityRoute extends Route
 
     protected function addStartAndEndIcon(): void
     {
-        if (! $this->addIconsAndInfo) {
+        if (! $this->addIconsAndInfo || $this->isEmpty()) {
             return;
         }
 

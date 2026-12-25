@@ -595,7 +595,7 @@ class Training implements IdentifiableEntityInterface, AccountRelatedEntityInter
     /**
      * @var array{keys: list<string>, data: list<array<string, mixed>|object>}|null
      */
-    #[ORM\Column(name: 'splits_additional', type: \Doctrine\DBAL\Types\Types::JSON, length: 2147483647, nullable: true)]
+    #[ORM\Column(name: 'splits_additional', type: 'json_array', length: 2147483647, nullable: true)]
     private ?array $splitsAdditional = null;
 
     #[ORM\Column(name: 'title', type: \Doctrine\DBAL\Types\Types::TEXT, length: 65535, nullable: true)]
@@ -607,7 +607,7 @@ class Training implements IdentifiableEntityInterface, AccountRelatedEntityInter
     /**
      * @var array<int, array{t_s: int|float, dist_m: int|float, pp_t_s: int|float, pp_dist_m: int|float}>|null
      */
-    #[ORM\Column(name: 'pace_goal', type: \Doctrine\DBAL\Types\Types::JSON, length: 2147483647, nullable: true)]
+    #[ORM\Column(name: 'pace_goal', type: 'json_array', length: 2147483647, nullable: true)]
     private ?array $paceGoal = null;
 
     #[ORM\Column(name: 'notes', type: \Doctrine\DBAL\Types\Types::TEXT, length: 65535, nullable: true)]

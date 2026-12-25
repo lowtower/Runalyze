@@ -348,6 +348,10 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
 
     protected function addSmo2AndThb(): void
     {
+        if ($this->Context->trackdata()->totalTime() <= 0) {
+            return;
+        }
+
         if ($this->Context->trackdata()->has(Trackdata\Entity::SMO2_0)) {
             $Smo2_0 = new Box\Smo2($this->Context, $this->translator);
             $Smo2_0->defineAsFloatingBlock('w50');

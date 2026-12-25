@@ -29,7 +29,7 @@
     <meta property="fitness:duration:value" content="{{ activity.s }}">
     <meta property="fitness:duration:units" content="s">
 
-{% if activity.distance > 0 %}
+{% if activity.distance > 0 and activity.s > 0 %}
     <meta property="fitness:pace:value" content="{{ activity.s / activity.distance / 1000 }}">
     <meta property="fitness:pace:units" content="s/m">
     <meta property="fitness:speed:value" content="{{ 1000 * activity.distance / activity.s }}">

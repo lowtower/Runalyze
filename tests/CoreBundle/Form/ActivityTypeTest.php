@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Form;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\Condition;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
+use Runalyze\Bundle\CoreBundle\Entity\Route;
 use Runalyze\Bundle\CoreBundle\Entity\Tag;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Form\ActivityType;
@@ -190,5 +192,27 @@ final class ActivityTypeTest extends AbstractFixturesAwareWebTestCase
         $this->assertCount(1, $activity->getTag());
         $this->assertTrue($activity->getTag()->contains($newTag));
         $this->assertFalse($activity->getTag()->contains($oldTag));
+    }
+
+    #[DataProvider('startPoints')]
+    public function testStartCoordinatesRequireAValidStartPoint(string $startPoint, string $expectedPattern): void
+    {
+        $route = new Route()
+            ->setGeohashes(['u0v90mey4wr9', 'u0v90rp9092c'])
+            ->setStartpoint($startPoint);
+        $activity = $this->createTransientActivity()
+            ->setRoute($route);
+
+        $this->assertMatchesRegularExpression($expectedPattern, $this->createActivityForm($activity)->get('start-coordinates')->getData());
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function startPoints(): iterable
+    {
+        yield 'valid' => ['u0v90mey4w', '/^4\d\.\d+,\d+\.\d+$/'];
+        yield 'empty' => ['', '/^$/'];
+        yield 'invalid' => ['!', '/^$/'];
     }
 }
