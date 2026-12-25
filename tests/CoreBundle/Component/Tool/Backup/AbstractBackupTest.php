@@ -296,8 +296,8 @@ final class AbstractBackupTest extends KernelTestCase
         $failure = new PDOException('Backup query failed');
         $connection = $this->createMock(Connection::class);
         $connection->expects($this->once())
-            ->method('fetchAllAssociative')
-            ->with('SHOW COLUMNS FROM runalyze_account')
+            ->method('executeQuery')
+            ->with('SELECT * FROM `runalyze_account` WHERE `id`=? LIMIT 1', [1])
             ->willThrowException($failure);
 
         $backup = new SqlBackup($this->filename, 1, $connection, 'runalyze_', '3.2.0');
@@ -360,6 +360,47 @@ final class AbstractBackupTest extends KernelTestCase
             $this->fail('The database exception must be propagated.');
         } catch (TableNotFoundException) {
             $this->assertTrue((bool) $nativeConnection->getAttribute(Mysql::ATTR_USE_BUFFERED_QUERY));
+        }
+    }
+
+    public function testSqlBackupDistinguishesZeroAndEmptyValuesFromMissingValues(): void
+    {
+        $connection = $this->connection();
+        $connection->beginTransaction();
+
+        try {
+            MariaDbAccountFixture::replaceLegacyAccounts($connection);
+            $connection->insert('runalyze_sport', [
+                'name' => 'Backup sport',
+                'accountid' => 1,
+            ]);
+            $connection->insert('runalyze_training', [
+                'sportid' => (int) $connection->lastInsertId(),
+                'time' => 1477839906,
+                's' => 2,
+                'temperature' => 0,
+                'wind_speed' => null,
+                'notes' => '',
+                'title' => "Line \"one\"\nLine two",
+                'accountid' => 1,
+            ]);
+            $id = (int) $connection->lastInsertId();
+            $select = 'SELECT temperature, wind_speed, notes, title FROM runalyze_training WHERE id = ?';
+            $expected = $connection->fetchAssociative($select, [$id]);
+
+            new SqlBackup($this->filename, 1, $connection, 'runalyze_', '3.2.0')->run();
+            preg_match_all('/^INSERT INTO runalyze_training VALUES.*;$/m', $this->readArchive($this->filename), $statements);
+            $this->assertCount(1, $statements[0]);
+
+            $connection->delete('runalyze_training', [
+                'id' => $id,
+            ]);
+            $connection->executeStatement($statements[0][0]);
+
+            $this->assertSame($expected, $connection->fetchAssociative($select, [$id]));
+            $this->assertNotNull($expected['temperature'] ?? null);
+        } finally {
+            $connection->rollBack();
         }
     }
 }

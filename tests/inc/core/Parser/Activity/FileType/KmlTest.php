@@ -150,4 +150,22 @@ final class KmlTest extends AbstractActivityParserTestCase
         $this->assertSame([7.78, 7.76], $this->Container->ContinuousData->Longitude);
         $this->assertEqualsWithDelta(1.816, $this->Container->ActivityData->Distance, 0.001);
     }
+
+    public function testPauseAcrossMidnightKeepsItsDuration(): void
+    {
+        $this->parseFileContent($this->Parser, '<kml xmlns:gx="http://www.google.com/kml/ext/2.2"><Document>'
+            . '<Folder id="pause_resume">'
+            . '<Placemark><description>23:59:00</description><styleUrl>#pause</styleUrl></Placemark>'
+            . '<Placemark><description>00:04:00</description><styleUrl>#resume</styleUrl></Placemark>'
+            . '</Folder>'
+            . '<Folder><gx:Track>'
+            . '<when>2026-06-01T23:58:00Z</when><when>2026-06-01T23:59:00Z</when><when>2026-06-02T00:04:00Z</when><when>2026-06-02T00:05:00Z</when>'
+            . '<gx:coord>7.780 49.770 100</gx:coord><gx:coord>7.782 49.770 100</gx:coord><gx:coord>7.782 49.770 100</gx:coord><gx:coord>7.784 49.770 100</gx:coord>'
+            . '</gx:Track></Folder></Document></kml>');
+
+        $this->assertSame([0, 60, 60, 120], $this->Container->ContinuousData->Time);
+        $this->checkExpectedPauseData([
+            [60, 300],
+        ]);
+    }
 }

@@ -88,7 +88,7 @@ class ActivityDataContainer
         $this->clearRoundsIfOnlyOneRoundIsThere();
 
         // #TSC: set average-temp from the clock/FIT data if available
-        if (! empty(($this->ActivityData->AvgTemperature))) {
+        if ($this->ActivityData->AvgTemperature !== null) {
             // first use the session (or battery) attribute
             $this->WeatherData->Temperature = $this->ActivityData->AvgTemperature;
         } else {

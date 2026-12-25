@@ -315,7 +315,7 @@ class XmlSuunto extends AbstractSingleParser implements FileContentAwareParserIn
         $this->Container->ContinuousData->Latitude[] = $this->CurrentLatitude;
         $this->Container->ContinuousData->Longitude[] = $this->CurrentLongitude;
         $this->Container->ContinuousData->HeartRate[] = $hr;
-        $this->Container->ContinuousData->Altitude[] = ! empty($sample->Altitude) ? (int) $sample->Altitude : array_last($this->Container->ContinuousData->Altitude);
+        $this->Container->ContinuousData->Altitude[] = is_numeric((string) $sample->Altitude) ? (int) $sample->Altitude : array_last($this->Container->ContinuousData->Altitude);
         $this->Container->ContinuousData->Temperature[] = ! empty($sample->Temperature) ? round((float) $sample->Temperature - 273.15) : array_last($this->Container->ContinuousData->Temperature);
         $this->Container->ContinuousData->Cadence[] = ! empty($sample->Cadence) ? (float) $sample->Cadence * 60 : array_last($this->Container->ContinuousData->Cadence);
     }

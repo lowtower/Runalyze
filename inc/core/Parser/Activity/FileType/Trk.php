@@ -93,8 +93,8 @@ class Trk extends AbstractSingleParser implements FileContentAwareParserInterfac
         $this->Container->ContinuousData->Time[] = $time;
         $this->Container->ContinuousData->Latitude[] = $latitude;
         $this->Container->ContinuousData->Longitude[] = $longitude;
-        $this->Container->ContinuousData->Altitude[] = ($num > 7 && $values[7] != '-1') ? round((float) $values[7]) : 0;
-        $this->Container->ContinuousData->Temperature[] = ($num > 14 && $values[14] != '-1') ? round((float) $values[14]) : 0;
+        $this->Container->ContinuousData->Altitude[] = ($num > 7 && $values[7] != '-1') ? round((float) $values[7]) : null;
+        $this->Container->ContinuousData->Temperature[] = ($num > 14 && $values[14] != '-1') ? round((float) $values[14]) : null;
         $this->Container->ContinuousData->HeartRate[] = ($num > 17 && $values[17] != '-1') ? round((float) $values[17]) : 0;
     }
 }

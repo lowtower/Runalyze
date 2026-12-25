@@ -260,7 +260,7 @@ class TcxActivity extends AbstractSingleParser implements PauseDetectionCapableP
 
         $this->Container->ContinuousData->Time[] = $this->strtotime((string) $trackPoint->Time) - $this->Container->Metadata->getTimestamp() - $this->PauseInSeconds;
         $this->Container->ContinuousData->Distance[] = (float) $trackPoint->DistanceMeters / 1000;
-        $this->Container->ContinuousData->Altitude[] = (int) $trackPoint->AltitudeMeters;
+        $this->Container->ContinuousData->Altitude[] = is_numeric((string) $trackPoint->AltitudeMeters) ? (int) $trackPoint->AltitudeMeters : null;
         $this->Container->ContinuousData->HeartRate[] = (! empty($trackPoint->HeartRateBpm)) ? round((int) $trackPoint->HeartRateBpm->Value) : null;
 
         if (! empty($trackPoint->Position)) {

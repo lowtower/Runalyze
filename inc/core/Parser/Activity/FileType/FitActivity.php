@@ -252,7 +252,7 @@ class FitActivity extends AbstractSingleParser
         }
 
         // #TSC: set the
-        if (empty($this->Container->ActivityData->AvgTemperature) && $this->batteryTemperature !== []) {
+        if ($this->Container->ActivityData->AvgTemperature === null && $this->batteryTemperature !== []) {
             $this->Container->ActivityData->AvgTemperature = (int) round(array_sum($this->batteryTemperature) / count($this->batteryTemperature));
         }
 
@@ -673,7 +673,7 @@ class FitActivity extends AbstractSingleParser
         }
 
         // #TSC: set avg temperature
-        if (isset($this->Values['avg_temperature']) && $this->Values['avg_temperature'][0] != 0) {
+        if (isset($this->Values['avg_temperature'])) {
             $this->Container->ActivityData->AvgTemperature = $this->integer('avg_temperature');
         }
 

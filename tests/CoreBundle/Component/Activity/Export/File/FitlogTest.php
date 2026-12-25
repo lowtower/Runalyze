@@ -6,6 +6,8 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Component\Activity\Export\File;
 
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Export\File\Fitlog;
+use Runalyze\Model\Route;
+use Runalyze\Model\Trackdata;
 use Runalyze\Tests\Fake\FakeContext;
 use Runalyze\Tests\Fake\FakeTranslator;
 use SimpleXMLElement;
@@ -61,5 +63,20 @@ final class FitlogTest extends TestCase
         $this->assertStringContainsString('lat="', $content);
         $this->assertStringContainsString('lon="', $content);
         $this->assertStringContainsString('ele="', $content);
+    }
+
+    public function testMissingValuesAreOmittedInsteadOfExportedAsEmptyAttributes(): void
+    {
+        $context = FakeContext::outdoorContext();
+        $context->trackdata()->set(Trackdata\Entity::HEARTRATE, [120, null, 140, 140, 150, 160]);
+        $context->route()->set(Route\Entity::ELEVATIONS_ORIGINAL, [0, 105, null, 120, 115, 100]);
+
+        $exporter = new Fitlog($context, new FakeTranslator());
+        $exporter->createFileWithoutDirectDownload();
+
+        $xml = new SimpleXMLElement($exporter->fileContent());
+
+        $this->assertSame(['0', '105', '120', '115', '100'], array_map(strval(...), $xml->xpath('//@ele') ?: []));
+        $this->assertSame(['120', '140', '140', '150', '160'], array_map(strval(...), $xml->xpath('//@hr') ?: []));
     }
 }

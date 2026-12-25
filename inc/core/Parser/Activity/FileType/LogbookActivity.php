@@ -96,7 +96,7 @@ class LogbookActivity extends AbstractSingleParser
                 $this->Container->WeatherData->Condition = (string) $this->Xml->Weather['conditions'];
             }
 
-            if (! empty($this->Xml->Weather['temperatureCelsius'])) {
+            if (is_numeric((string) $this->Xml->Weather['temperatureCelsius'])) {
                 $this->Container->WeatherData->Temperature = (float) $this->Xml->Weather['temperatureCelsius'];
             }
         }
