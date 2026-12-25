@@ -366,6 +366,23 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStatusCode(403, $this->Client);
     }
 
+    public function testOtherWebsitesCannotSwitchTheUser(): void
+    {
+        $this->allowSupportFor($this->Account);
+
+        $admin = $this->registerUniqueAccount(self::KNOWN_PASSWORD, UserRole::ROLE_ADMIN);
+        $this->loginClient($this->Client, $admin, 'default');
+
+        $this->Client->request('POST', '/switch-user', [
+            '_switch_user' => $this->Account->getUsername(),
+            '_csrf_token' => 'csrf-token',
+        ], [], [
+            'HTTP_SEC_FETCH_SITE' => 'cross-site',
+        ]);
+
+        $this->assertStatusCode(403, $this->Client);
+    }
+
     public function testSwitchUserExitReturnsToOriginalUser(): void
     {
         $this->allowSupportFor($this->Account);
