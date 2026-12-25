@@ -4,6 +4,8 @@ namespace Runalyze\Bundle\CoreBundle\Component\Tool\Backup;
 
 use Doctrine\DBAL\Connection;
 use Generator;
+use PDO;
+use Pdo\Mysql;
 use Runalyze\Util\File\GZipWriter;
 use Symfony\Component\Filesystem\Filesystem;
 use Throwable;
@@ -93,17 +95,34 @@ abstract class AbstractBackup
     protected function finishBackup(): void {}
 
     /**
+     * Rows are streamed, because the tables of a large account do not fit into memory.
+     *
      * @return Generator<int, array<array-key, mixed>>
      */
     final protected function rows(string $tableName, bool $numeric = false): Generator
     {
         $query = 'SELECT * FROM `' . $tableName . '`' . $this->accountCondition($tableName);
-        $result = $this->connection->executeQuery($query, [$this->AccountID]);
+        $this->bufferResults(false);
 
         try {
-            yield from $numeric ? $result->iterateNumeric() : $result->iterateAssociative();
+            $result = $this->connection->executeQuery($query, [$this->AccountID]);
+
+            try {
+                yield from $numeric ? $result->iterateNumeric() : $result->iterateAssociative();
+            } finally {
+                $result->free();
+            }
         } finally {
-            $result->free();
+            $this->bufferResults(true);
+        }
+    }
+
+    private function bufferResults(bool $buffered): void
+    {
+        $connection = $this->connection->getNativeConnection();
+
+        if ($connection instanceof PDO) {
+            $connection->setAttribute(Mysql::ATTR_USE_BUFFERED_QUERY, $buffered);
         }
     }
 

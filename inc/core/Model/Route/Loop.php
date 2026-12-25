@@ -24,24 +24,6 @@ class Loop extends \Runalyze\Model\Loop
     }
 
     /**
-     * Current latitude
-     */
-    public function latitude(): string
-    {
-        return $this->coordinate()
-            ->getLatitude();
-    }
-
-    /**
-     * Current longitude
-     */
-    public function longitude(): string
-    {
-        return $this->coordinate()
-            ->getLongitude();
-    }
-
-    /**
      * Current geohash
      */
     public function geohash(): string

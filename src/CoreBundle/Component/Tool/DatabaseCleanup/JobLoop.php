@@ -2,10 +2,10 @@
 
 namespace Runalyze\Bundle\CoreBundle\Component\Tool\DatabaseCleanup;
 
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception;
 use Doctrine\DBAL\ParameterType;
-use Doctrine\DBAL\Result;
 use Doctrine\DBAL\Statement;
 use Runalyze\Athlete;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityCalculator;
@@ -26,6 +26,11 @@ class JobLoop extends Job
     public const string VO2MAX = 'activityVO2max';
 
     public const string TRIMP = 'activityTrimp';
+
+    /**
+     * Track data of all activities of a large account do not fit into memory.
+     */
+    public const int BATCH_SIZE = 100;
 
     /**
      * @var array<int, array{int, int, int}>
@@ -89,12 +94,10 @@ class JobLoop extends Job
             $this->configuration->getRestingHeartRate()
         );
 
-        $Query = $this->getQuery();
+        $Update = $this->prepareUpdate();
 
-        try {
-            $Update = $this->prepareUpdate();
-
-            while (($Data = $Query->fetchAssociative()) !== false) {
+        foreach (array_chunk($this->activityIds(), self::BATCH_SIZE) as $activityIds) {
+            foreach ($this->activities($activityIds) as $Data) {
                 try {
                     if ($this->isRequested(self::ELEVATION) && $this->isRequested(self::ELEVATION_OVERWRITE)) {
                         $elevation = $this->elevationsFor($Data)[0];
@@ -127,8 +130,6 @@ class JobLoop extends Job
                     $this->addMessage(sprintf($this->translator->trans('There was a problem with activity %d.<br>Error message: %s'), $Data['id'], $exception->getMessage()));
                 }
             }
-        } finally {
-            $Query->free();
         }
 
         $this->addMessage(sprintf($this->translator->trans('%d activities have been updated.'), $i));
@@ -213,9 +214,29 @@ class JobLoop extends Job
         return $Set;
     }
 
-    protected function getQuery(): Result
+    /**
+     * @return list<int|string>
+     */
+    private function activityIds(): array
     {
-        return $this->connection->executeQuery(
+        return $this->connection->fetchFirstColumn(
+            'SELECT `id` FROM `' . $this->DatabasePrefix . 'training` WHERE `accountid`=:accountId ORDER BY `id`',
+            [
+                'accountId' => $this->AccountId,
+            ],
+            [
+                'accountId' => ParameterType::INTEGER,
+            ]
+        );
+    }
+
+    /**
+     * @param list<int|string> $activityIds
+     * @return list<array<string, mixed>>
+     */
+    private function activities(array $activityIds): array
+    {
+        return $this->connection->fetchAllAssociative(
             'SELECT
                 t.id, t.routeid, t.sportid, t.typeid, t.distance, t.s, t.pulse_avg,
                 t.elevation AS training_elevation,
@@ -227,12 +248,15 @@ class JobLoop extends Job
             LEFT JOIN `' . $this->DatabasePrefix . 'route` AS r ON r.id = t.routeid AND r.accountid = t.accountid
             LEFT JOIN `' . $this->DatabasePrefix . 'type` AS ty ON ty.id = t.typeid AND ty.accountid = t.accountid
             LEFT JOIN `' . $this->DatabasePrefix . 'sport` AS s ON s.id = t.sportid AND s.accountid = t.accountid
-            WHERE t.accountid = :accountId',
+            WHERE t.accountid = :accountId AND t.id IN (:activityIds)
+            ORDER BY t.id',
             [
                 'accountId' => $this->AccountId,
+                'activityIds' => $activityIds,
             ],
             [
                 'accountId' => ParameterType::INTEGER,
+                'activityIds' => ArrayParameterType::INTEGER,
             ]
         );
     }

@@ -2,9 +2,9 @@
 
 namespace Runalyze\Bundle\CoreBundle\Component\Tool\DatabaseCleanup;
 
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
-use Doctrine\DBAL\Result;
 use Doctrine\DBAL\Statement;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ElevationProfileCalculator;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Category\ActivityView;
@@ -12,6 +12,11 @@ use Runalyze\Parser\Common\NumericStringConverter;
 
 class ElevationsRecalculator
 {
+    /**
+     * Elevation series of all routes of a large account do not fit into memory.
+     */
+    public const int BATCH_SIZE = 100;
+
     protected int $NumberOfRoutes = 0;
 
     /**
@@ -30,12 +35,10 @@ class ElevationsRecalculator
     {
         $method = $this->activityView->getElevationCalculationMethod();
         $threshold = $this->activityView->getElevationCalculationThreshold();
-        $Query = $this->getQuery();
+        $Update = $this->prepareUpdate();
 
-        try {
-            $Update = $this->prepareUpdate();
-
-            while (($Data = $Query->fetchAssociative()) !== false) {
+        foreach (array_chunk($this->routeIds(), self::BATCH_SIZE) as $routeIds) {
+            foreach ($this->routes($routeIds) as $Data) {
                 $Elevation = NumericStringConverter::toNumbers(\Runalyze\Model\Entity::explode($Data['elevations']));
                 $Calculator = new ElevationProfileCalculator($Elevation, $method, $threshold);
                 $Calculator->calculate();
@@ -52,8 +55,6 @@ class ElevationsRecalculator
 
                 $this->Results[$Data['id']] = [$Calculator->totalElevation(), $Calculator->elevationUp(), $Calculator->elevationDown()];
             }
-        } finally {
-            $Query->free();
         }
     }
 
@@ -73,9 +74,34 @@ class ElevationsRecalculator
         return $statement;
     }
 
-    protected function getQuery(): Result
+    /**
+     * @return list<int|string>
+     */
+    private function routeIds(): array
     {
-        return $this->connection->executeQuery(
+        return $this->connection->fetchFirstColumn(
+            'SELECT `id`
+            FROM `' . $this->DatabasePrefix . 'route`
+            WHERE
+                `accountid`=:accountId AND
+                (`elevations_original`!="" OR `elevations_corrected`!="")
+            ORDER BY `id`',
+            [
+                'accountId' => $this->AccountID,
+            ],
+            [
+                'accountId' => ParameterType::INTEGER,
+            ]
+        );
+    }
+
+    /**
+     * @param list<int|string> $routeIds
+     * @return list<array<string, mixed>>
+     */
+    private function routes(array $routeIds): array
+    {
+        return $this->connection->fetchAllAssociative(
             'SELECT
                 `id`,
                 `elevation`,
@@ -87,14 +113,15 @@ class ElevationsRecalculator
                     ELSE  `elevations_original`
                 END) AS  `elevations`
             FROM `' . $this->DatabasePrefix . 'route`
-            WHERE
-                `accountid`=:accountId AND
-                (`elevations_original`!="" OR `elevations_corrected`!="")',
+            WHERE `accountid`=:accountId AND `id` IN (:routeIds)
+            ORDER BY `id`',
             [
                 'accountId' => $this->AccountID,
+                'routeIds' => $routeIds,
             ],
             [
                 'accountId' => ParameterType::INTEGER,
+                'routeIds' => ArrayParameterType::INTEGER,
             ]
         );
     }

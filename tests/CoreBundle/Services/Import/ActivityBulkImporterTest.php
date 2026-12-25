@@ -92,4 +92,70 @@ final class ActivityBulkImporterTest extends TestCase
         $this->assertSame($expected, $report->statusFor('archive.zip'));
         $this->assertSame(ActivityImportStatus::Failed, $report->statusFor('empty.zip'));
     }
+
+    public function testFilesAreParsedSeparatelyUnlessTheyBelongToOneActivity(): void
+    {
+        $imports = [];
+        $files = $this->createStub(FileImporter::class);
+        $files->method('importFiles')->willReturnCallback(static function (array $fileNames) use (&$imports): FileImportResultCollection {
+            $imports[] = $fileNames;
+
+            return new FileImportResultCollection([new FileImportResult([], $fileNames[0], $fileNames[0], new ParserException('Invalid file'))]);
+        });
+        $configuration = $this->createStub(ConfigurationManager::class);
+        $configuration->method('getList')->willReturn(new RunalyzeConfigurationList(new FakeTranslator()));
+
+        $importer = new ActivityBulkImporter(
+            $this->createStub(TrainingRepository::class),
+            $this->createStub(ConfRepository::class),
+            $this->createStub(UserRepository::class),
+            $files,
+            $this->createStub(ActivityDataContainerFilter::class),
+            $this->createStub(ActivityDataContainerToActivityContextConverter::class),
+            $this->createStub(ActivityContextAdapterFactory::class),
+            $configuration
+        );
+        $report = $importer->import(new Account(1_700_000_000), ['/a/1.gpx', '/a/1.hrm', '/a/1.tcx', '/a/2.gpx', '/b/2.hrm']);
+
+        $this->assertSame([['/a/1.gpx', '/a/1.hrm'], ['/a/1.tcx'], ['/a/2.gpx'], ['/b/2.hrm']], $imports);
+        $this->assertSame(ActivityImportStatus::Failed, $report->statusFor('/b/2.hrm'));
+    }
+
+    public function testActivitiesAreReleasedAfterTheyWereSaved(): void
+    {
+        $account = new Account(1_700_000_000);
+        $activity = new Training()->setAccount($account)->setSport($this->createConfiguredStub(Sport::class, [
+            'getId' => 1,
+        ]))->setTime(1_700_000_000);
+        $files = $this->createStub(FileImporter::class);
+        $files->method('importFiles')->willReturn(new FileImportResultCollection([new FileImportResult([new ActivityDataContainer()], 'a.fit', 'a.fit')]));
+        $converter = $this->createStub(ActivityDataContainerToActivityContextConverter::class);
+        $converter->method('getActivityFor')->willReturn($activity);
+        $configuration = $this->createStub(ConfigurationManager::class);
+        $configuration->method('getList')->willReturn(new RunalyzeConfigurationList(new FakeTranslator()));
+        $calls = [];
+        $training = $this->createStub(TrainingRepository::class);
+        $training->method('save')->willReturnCallback(static function (Training $saved) use (&$calls): int {
+            $calls[] = ['save', $saved];
+
+            return 1;
+        });
+        $training->method('detach')->willReturnCallback(static function (Training $detached) use (&$calls): void {
+            $calls[] = ['detach', $detached];
+        });
+
+        $importer = new ActivityBulkImporter(
+            $training,
+            $this->createStub(ConfRepository::class),
+            $this->createStub(UserRepository::class),
+            $files,
+            $this->createStub(ActivityDataContainerFilter::class),
+            $converter,
+            $this->createStub(ActivityContextAdapterFactory::class),
+            $configuration
+        );
+        $importer->import($account, ['a.fit']);
+
+        $this->assertSame([['save', $activity], ['detach', $activity]], $calls);
+    }
 }

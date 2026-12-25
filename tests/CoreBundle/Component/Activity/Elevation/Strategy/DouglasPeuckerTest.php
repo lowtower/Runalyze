@@ -76,4 +76,23 @@ final class DouglasPeuckerTest extends TestCase
         $this->assertSame(['100.5', '120.5', '101.5'], $strategy->smoothedData());
         $this->assertSame([0, 1, 2], $strategy->smoothingIndices());
     }
+
+    public function testMissingValuesAreHandledAsZeroAndKept(): void
+    {
+        $strategy = new DouglasPeucker([100, null, 100, 100]);
+        $strategy->runSmoothing();
+
+        $this->assertSame([100, null, 100, 100], $strategy->smoothedData());
+        $this->assertSame([0, 1, 2, 3], $strategy->smoothingIndices());
+    }
+
+    public function testEveryPointOfALongProfileCanBeKept(): void
+    {
+        $elevations = array_map(static fn (int $index): int => $index ** 2, range(0, 2_000));
+        $strategy = new DouglasPeucker($elevations);
+        $strategy->runSmoothing();
+
+        $this->assertSame($elevations, $strategy->smoothedData());
+        $this->assertSame(range(0, 2_000), $strategy->smoothingIndices());
+    }
 }

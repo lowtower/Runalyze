@@ -91,8 +91,9 @@ class Fitlog extends AbstractFileExporter
             $Point->addAttribute('tm', (string) $Trackdata->time());
 
             if ($Route instanceof Route\Loop) {
-                $Point->addAttribute('lat', $Route->latitude());
-                $Point->addAttribute('lon', $Route->longitude());
+                $coordinate = $Route->coordinate();
+                $Point->addAttribute('lat', (string) $coordinate->getLatitude());
+                $Point->addAttribute('lon', (string) $coordinate->getLongitude());
                 $Point->addAttribute('ele', (string) $Route->current(Route\Entity::ELEVATIONS_ORIGINAL));
                 $Route->nextStep();
             }
