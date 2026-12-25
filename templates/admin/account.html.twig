@@ -19,6 +19,12 @@
         <dt>{% trans %}Last access{% endtrans %}</dt>
         <dd>{{ fields.date(account.lastaction) }}</dd>
     </dl>
+    {% if not account.activated and not account.suspended %}
+        {{ form_start(activationMailForm) }}
+        <p>{{ 'Send the activation link to %mail% again?'|trans({'%mail%': account.mail}) }}</p>
+        <button type="submit" class="button">{% trans %}Resend activation mail{% endtrans %}</button>
+        {{ form_end(activationMailForm) }}
+    {% endif %}
     {% if account.activated and account.role == constant('Runalyze\\Model\\Account\\UserRole::ROLE_USER') %}
         {% if account.suspended %}
             {{ form_start(restoreForm) }}
@@ -37,9 +43,74 @@
         {{ impersonation_button('Switch to this account'|trans, account.username, path('dashboard'), {class: 'button'}) }}
     {% endif %}
 
+    {% if account.activated and account.id != app.user.id %}
+        {% if account.role == constant('Runalyze\\Model\\Account\\UserRole::ROLE_ADMIN') %}
+            {{ form_start(demoteForm, {attr: {class: 'account-role-form'}}) }}
+            <p>{{ 'Revoke the administrator rights of %username%? The account is logged out and keeps its data.'|trans({'%username%': account.username}) }}</p>
+            <button type="submit" class="button">{% trans %}Revoke administrator rights{% endtrans %}</button>
+            {{ form_end(demoteForm) }}
+        {% elseif not account.suspended %}
+            {{ form_start(promoteForm, {attr: {class: 'account-role-form'}}) }}
+            <p>{{ 'Grant administrator rights to %username%? Administrators can see and change all accounts.'|trans({'%username%': account.username}) }}</p>
+            <button type="submit" class="button">{% trans %}Grant administrator rights{% endtrans %}</button>
+            {{ form_end(promoteForm) }}
+        {% endif %}
+    {% endif %}
+
+    {% set manageable = account.activated and account.role == constant('Runalyze\\Model\\Account\\UserRole::ROLE_USER') and account.id != app.user.id %}
+    <h2>{% trans %}Two-factor authentication{% endtrans %}</h2>
+    {% if twoFactor is null %}
+        <p class="account-two-factor">{% trans %}Two-factor authentication is not enabled.{% endtrans %}</p>
+    {% else %}
+        <dl class="admin-details account-two-factor">
+            <dt>{% trans %}Enabled since{% endtrans %}</dt>
+            <dd>{{ fields.date(twoFactor.enabledAt) }}</dd>
+            <dt>{% trans %}Remaining recovery codes{% endtrans %}</dt>
+            <dd>{{ twoFactor.recoveryCodes }}</dd>
+        </dl>
+        {% if manageable %}
+            {{ form_start(disableTwoFactorForm) }}
+            <p>{{ 'Disable two-factor authentication for %username%? The account can then log in with the password alone.'|trans({'%username%': account.username}) }}</p>
+            <button type="submit" class="button">{% trans %}Disable two-factor authentication{% endtrans %}</button>
+            {{ form_end(disableTwoFactorForm) }}
+        {% endif %}
+    {% endif %}
+    <h2>{% trans %}API tokens{% endtrans %}</h2>
+    {% if api_tokens is empty %}
+        <p>{% trans %}The account has no API tokens.{% endtrans %}</p>
+    {% else %}
+        <table class="fullwidth zebra-style admin-table account-api-tokens">
+            <thead>
+                <tr>
+                    <th scope="col">{% trans %}Name{% endtrans %}</th>
+                    <th scope="col">{% trans %}Created{% endtrans %}</th>
+                    <th scope="col">{% trans %}Last used{% endtrans %}</th>
+                    {% if manageable %}
+                        <th scope="col"></th>
+                    {% endif %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for api_token in api_tokens %}
+                    <tr>
+                        <td>{{ api_token.name }}</td>
+                        <td>{{ fields.date(api_token.createdAt) }}</td>
+                        <td>{{ fields.date(api_token.lastUsedAt) }}</td>
+                        {% if manageable %}
+                            <td>
+                                {{ form_start(revoke_token_forms[api_token.id]) }}
+                                <button type="submit" class="button" aria-label="{{ 'Revoke API token %name%'|trans({'%name%': api_token.name}) }}">{% trans %}Revoke{% endtrans %}</button>
+                                {{ form_end(revoke_token_forms[api_token.id]) }}
+                            </td>
+                        {% endif %}
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
     <h2>{% trans %}Access audit{% endtrans %}</h2>
     {% if accessEvents is empty %}
-        <p>{% trans %}No access changes have been recorded.{% endtrans %}</p>
+        <p>{% trans %}No access events have been recorded.{% endtrans %}</p>
     {% else %}
         <table class="fullwidth zebra-style admin-table account-access-events">
             <thead>
@@ -55,8 +126,24 @@
                         <td>
                             {% if event.action == 'suspended' %}
                                 {% trans %}Suspended{% endtrans %}
-                            {% else %}
+                            {% elseif event.action == 'restored' %}
                                 {% trans %}Restored{% endtrans %}
+                            {% elseif event.action == 'switch_started' %}
+                                {% trans %}Switched to the account{% endtrans %}
+                            {% elseif event.action == 'switch_ended' %}
+                                {% trans %}Left the account{% endtrans %}
+                            {% elseif event.action == 'two_factor_disabled' %}
+                                {% trans %}Two-factor authentication disabled{% endtrans %}
+                            {% elseif event.action == 'api_token_revoked' %}
+                                {% trans %}API token revoked{% endtrans %}
+                            {% elseif event.action == 'promoted' %}
+                                {% trans %}Administrator rights granted{% endtrans %}
+                            {% elseif event.action == 'demoted' %}
+                                {% trans %}Administrator rights revoked{% endtrans %}
+                            {% elseif event.action == 'activation_resent' %}
+                                {% trans %}Activation mail resent{% endtrans %}
+                            {% else %}
+                                {{ event.action }}
                             {% endif %}
                         </td>
                         <td>

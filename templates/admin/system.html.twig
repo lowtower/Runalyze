@@ -5,6 +5,8 @@
 {% block admin_title %}{% trans %}Administration{% endtrans %} · {% trans %}System{% endtrans %}{% endblock %}
 
 {% block admin_content %}
+    {% include 'admin/_health_warnings.html.twig' with {health: health} only %}
+
     <dl class="admin-details system-health">
         <dt>{% trans %}Application version{% endtrans %}</dt>
         <dd>{{ health.version }}</dd>
@@ -12,13 +14,27 @@
         <dd>{{ health.registrationEnabled ? 'Enabled'|trans : 'Disabled'|trans }}</dd>
         <dt>{% trans %}Database{% endtrans %}</dt>
         <dd>{{ health.databaseAvailable ? 'Available'|trans : 'Unavailable'|trans }}</dd>
+        <dt>{% trans %}Pending database migrations{% endtrans %}</dt>
+        <dd>{{ health.pendingMigrations is null ? 'Unavailable'|trans : health.pendingMigrations }}</dd>
+        <dt>{% trans %}Directories without write access{% endtrans %}</dt>
+        <dd>{{ health.unwritableDirectories is empty ? '—' : health.unwritableDirectories|join(', ') }}</dd>
         <dt>{% trans %}Failed background jobs{% endtrans %}</dt>
-        <dd>{{ health.failedJobs is null ? 'Unavailable'|trans : health.failedJobs }}</dd>
+        <dd>
+            {% include 'admin/_failed_job_count.html.twig' with {count: health.failedJobs, linked: dashboardAvailable} only %}
+        </dd>
     </dl>
 
     {% if webUpdatesEnabled %}
         <a class="button" href="{{ path('update') }}">{% trans %}Database update{% endtrans %}</a>
     {% else %}
         <p>{% trans %}Database updates via the web interface are disabled.{% endtrans %}</p>
+    {% endif %}
+
+    {% if dashboardAvailable %}
+        <h2>{% trans %}Mail delivery{% endtrans %}</h2>
+        {{ form_start(testMailForm) }}
+        <p>{{ 'Send a test mail to your own address %mail%.'|trans({'%mail%': app.user.mail}) }}</p>
+        <button type="submit" class="button">{% trans %}Send test mail{% endtrans %}</button>
+        {{ form_end(testMailForm) }}
     {% endif %}
 {% endblock %}

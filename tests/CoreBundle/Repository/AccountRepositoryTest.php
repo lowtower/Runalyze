@@ -46,6 +46,50 @@ final class AccountRepositoryTest extends AbstractRepositoryTestCase
         $this->getEntityManager()->flush();
     }
 
+    public function testAdministrationCounts(): void
+    {
+        $before = $this->AccountRepository->countForAdministration(2_000, 1_000);
+        $this->persistAccounts(
+            $this->getNewAccount('count-old')->setRegisterdate(999)->setLastaction(1_999),
+            $this->getNewAccount('count-recent')->setRegisterdate(1_000)->setLastaction(2_000),
+            $this->getNewAccount('count-never-active'),
+            $this->getNewAccount('count-pending')->setRegisterdate(999)->setActivationHash('hash'),
+            $this->getNewAccount('count-pending-suspended')->setRegisterdate(999)->setActivationHash('hash')->setSuspended(true),
+            $this->getNewAccount('count-suspended')->setRegisterdate(999)->setLastAction(1_999)
+                ->setSuspended(true)
+        );
+
+        $this->getEntityManager()->createQuery('UPDATE ' . Account::class . ' u SET u.registerdate = NULL, u.lastaction = NULL WHERE u.username = :username')
+            ->execute([
+                'username' => 'count-never-active',
+            ]);
+
+        $after = $this->AccountRepository->countForAdministration(2_000, 1_000);
+
+        $this->assertSame([
+            'total' => 6,
+            'recentlyActive' => 1,
+            'recentlyRegistered' => 1,
+            'pending' => 2,
+            'suspended' => 1,
+        ], array_combine(array_keys($after), array_map(static fn (int $new, int $old): int => $new - $old, $after, $before)));
+        $this->assertCount($after['pending'], $this->AccountRepository->findAdministrationRows('', null, 'pending', 0, 100));
+        $this->assertCount($after['suspended'], $this->AccountRepository->findAdministrationRows('', null, 'suspended', 0, 100));
+    }
+
+    public function testCountsAreZeroWithoutAccounts(): void
+    {
+        $this->getEntityManager()->createQuery('DELETE FROM ' . Account::class)->execute();
+
+        $this->assertSame([
+            'total' => 0,
+            'recentlyActive' => 0,
+            'recentlyRegistered' => 0,
+            'pending' => 0,
+            'suspended' => 0,
+        ], $this->AccountRepository->countForAdministration(0, 0));
+    }
+
     public function testLoadingUnknownUser(): void
     {
         $this->assertNull($this->AccountRepository->loadUserByUsername('foobar'));
