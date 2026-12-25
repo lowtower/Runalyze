@@ -8,7 +8,9 @@
 namespace Runalyze\Model\Activity;
 
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Temperature;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\TrainingEffect;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Weather;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\Sources;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\TemperatureUnit;
 use Runalyze\Model;
@@ -953,7 +955,7 @@ class Entity extends Model\EntityWithID
      */
     public function fitTrainingEffect(): ?float
     {
-        return $this->nullableFloat(self::FIT_TRAINING_EFFECT);
+        return $this->trainingEffect(self::FIT_TRAINING_EFFECT);
     }
 
     /**
@@ -961,7 +963,17 @@ class Entity extends Model\EntityWithID
      */
     public function fitAnaerobicTrainingEffect(): ?float
     {
-        return $this->nullableFloat(self::FIT_ANAEROBIC_TRAINING_EFFECT);
+        return $this->trainingEffect(self::FIT_ANAEROBIC_TRAINING_EFFECT);
+    }
+
+    /**
+     * @return float|null null if the stored value is not possible
+     */
+    private function trainingEffect(string $key): ?float
+    {
+        $value = $this->nullableFloat($key);
+
+        return $value !== null && $value <= TrainingEffect::UPPER_LIMIT ? $value : null;
     }
 
     /**
@@ -1300,18 +1312,24 @@ class Entity extends Model\EntityWithID
         return $this->createWeather($temperatureUnit, $distanceUnitSystem);
     }
 
+    /**
+     * Impossible stored values for humidity and source are treated as unknown.
+     */
     private function createWeather(?TemperatureUnit $temperatureUnit, ?DistanceUnitSystem $distanceUnitSystem): Weather
     {
+        $humidity = $this->nullableFloat(self::HUMIDITY);
+        $source = $this->nullableInt(self::WEATHER_SOURCE);
+
         $weather = new Weather(
             new Temperature($this->translator, $this->Data[self::TEMPERATURE], $temperatureUnit),
             new Weather\Condition((int) $this->Data[self::WEATHERID], $this->translator),
             new Weather\WindSpeed($this->translator, $this->Data[self::WINDSPEED], $distanceUnitSystem),
             new Weather\WindDegree($this->translator, $this->Data[self::WINDDEG]),
-            new Weather\Humidity($this->translator, $this->Data[self::HUMIDITY]),
+            new Weather\Humidity($this->translator, $humidity >= 0 && $humidity <= 100 ? $humidity : null),
             new Weather\Pressure($this->translator, $this->Data[self::PRESSURE]),
             $this->translator
         );
-        $weather->setSource($this->Data[self::WEATHER_SOURCE]);
+        $weather->setSource($source !== null && Sources::isValidValue($source) ? $source : null);
 
         return $weather;
     }
@@ -1332,12 +1350,35 @@ class Entity extends Model\EntityWithID
     }
 
     /**
-     * @return array<string, mixed>
+     * @return array{keys: list<string>, data: list<array<array-key, scalar>>}|null
      */
-    public function splitsAdditional(): mixed
+    public function splitsAdditional(): ?array
     {
-        // #TSC the column is defined as ORM-JSON and should be a array, but it isn't; so make it here
-        return json_decode($this->Data[self::SPLITS_ADDITIONAL], true);
+        $splits = $this->decodedArray(self::SPLITS_ADDITIONAL);
+
+        if (! is_array($splits['keys'] ?? null) || ! is_array($splits['data'] ?? null)) {
+            return null;
+        }
+
+        return [
+            'keys' => array_values(array_filter($splits['keys'], is_string(...))),
+            'data' => array_map(
+                static fn (mixed $values): array => is_array($values) ? array_filter($values, is_scalar(...)) : [],
+                array_values($splits['data'])
+            ),
+        ];
+    }
+
+    /**
+     * The JSON columns are not decoded by the database connection.
+     *
+     * @return array<array-key, mixed>
+     */
+    private function decodedArray(string $key): array
+    {
+        $value = json_decode((string) $this->Data[$key], true);
+
+        return is_array($value) ? $value : [];
     }
 
     public function title(): string
@@ -1352,16 +1393,30 @@ class Entity extends Model\EntityWithID
 
     /**
      * PaceGoal #TSC
-     * @return ?array<string, mixed>
+     * @return list<array{t_s: float, dist_m: int, pp_t_s: float, pp_dist_m: int}>
      */
-    public function paceGoal(): mixed
+    public function paceGoal(): array
     {
-        if ($this->Data[self::PACE_GOAL] === null) {
-            return null;
+        $goals = [];
+
+        foreach ($this->decodedArray(self::PACE_GOAL) as $split) {
+            if (
+                is_array($split)
+                && is_numeric($split['t_s'] ?? null)
+                && is_numeric($split['dist_m'] ?? null)
+                && is_numeric($split['pp_t_s'] ?? null)
+                && is_numeric($split['pp_dist_m'] ?? null)
+            ) {
+                $goals[] = [
+                    't_s' => (float) $split['t_s'],
+                    'dist_m' => (int) $split['dist_m'],
+                    'pp_t_s' => (float) $split['pp_t_s'],
+                    'pp_dist_m' => (int) $split['pp_dist_m'],
+                ];
+            }
         }
 
-        // #TSC the column is defined as ORM-JSON and should be a array, but it isn't; so make it here
-        return json_decode($this->Data[self::PACE_GOAL], true);
+        return $goals;
     }
 
     public function notes(): ?string

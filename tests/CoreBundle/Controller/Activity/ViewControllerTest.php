@@ -594,6 +594,27 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStringContainsString('This tool is not available for this activity.', (string) $this->Client->getResponse()->getContent());
     }
 
+    public function testVo2maxInfoIsNotAvailableForAnActivityWithoutHeartRate(): void
+    {
+        $activity = $this->createTrainingForAccount($this->Account)
+            ->setPulseAvg(150)
+            ->setDistance(5.0);
+        $this->getTrainingRepository()->save($activity);
+        $this->assertGreaterThan(0.0, (float) $activity->getVO2max());
+        $this->getEntityManager()->getConnection()->update($this->databasePrefix . 'training', [
+            'pulse_avg' => null,
+        ], [
+            'id' => $this->idOf($activity),
+        ]);
+        $this->getEntityManager()->refresh($activity);
+        $this->loginClient($this->Client, $this->Account, 'default');
+
+        $this->request('GET', '/activity/' . $activity->getId() . '/vo2max-info');
+
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertStringContainsString('This tool is not available for this activity.', (string) $this->Client->getResponse()->getContent());
+    }
+
     public function testVo2maxInfoSupportsAnActivityWithoutElevation(): void
     {
         $activity = $this->createTrainingForAccount($this->Account)

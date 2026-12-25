@@ -92,4 +92,18 @@ final class ActivityTest extends TestCase
 
         new ActivityRoute('test', new RouteEntity(), $translator, $settings);
     }
+
+    public function testRouteWithoutValidPositionHasNoMarkers(): void
+    {
+        $translator = new FakeTranslator();
+        $settings = ActivityMapSettings::fromConfiguration(new RunalyzeConfigurationList($translator));
+        $route = RouteEntity::fromDatabase([
+            RouteEntity::GEOHASHES => '0|0|0',
+        ]);
+
+        $activity = new ActivityRoute('test', $route, $translator, $settings);
+
+        $this->assertTrue($activity->isEmpty());
+        $this->assertSame([], $activity->data()['markers']);
+    }
 }

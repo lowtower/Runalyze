@@ -119,7 +119,8 @@ class TableSwimLaneAggregateInterval extends TableLapsAbstract
                     }
 
                     // swolfs
-                    $sw = round($swolfs / ($distance100->value() / $poollength));
+                    $lanes = $poollength > 0 ? $distance100->value() / $poollength : 0;
+                    $sw = $lanes > 0 ? round($swolfs / $lanes) : 0.0;
                     if ($beginLap && $lap === 1) {
                         $cells[] = $this->cell('');
                         $cells[] = $this->cell('');
@@ -197,6 +198,10 @@ class TableSwimLaneAggregateInterval extends TableLapsAbstract
     protected function getTrackloopLapIdx(Splits\Entity $splits, Trackdata\Loop $trackLoop): array
     {
         $result = [];
+
+        if (! $this->Context->trackdata()->has(Trackdata\Entity::TIME)) {
+            return $result;
+        }
 
         $time = 0;
         foreach ($splits->asArray() as $Split) {

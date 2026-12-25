@@ -31,6 +31,7 @@ use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Services\Activity\AgeGradeLookup;
 use Runalyze\Metrics\Velocity\Unit\PaceEnum;
 use Runalyze\Profile\Athlete\Gender;
+use Runalyze\Profile\Sport\SportProfile;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Runalyze\Util\LocalTime;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -978,6 +979,143 @@ final class TrainingViewTest extends KernelTestCase
             'distance' => 10,
             'kcal' => 300,
             'title' => 'My Test Activity',
+        ]);
+    }
+
+    /**
+     * @param array<string, int|float|string|null> $values
+     */
+    #[DataProvider('invalidStoredValues')]
+    public function testTrainingViewSupportsIncompleteAndInvalidStoredValues(string $table, array $values): void
+    {
+        $this->storeCompleteActivity();
+        $this->connection->update($this->tablePrefix . $table, $values, [
+            'accountid' => self::ACCOUNT_ID,
+        ]);
+
+        $data = $this->trainingViewFor(self::TRAINING_ID)->templateData();
+
+        $this->assertThatSectionsProvideTheOverviewRow($data);
+        $this->assertStringNotContainsString('INF', json_encode($data, JSON_THROW_ON_ERROR));
+    }
+
+    /**
+     * @return iterable<string, array{string, array<string, int|float|string|null>}>
+     */
+    public static function invalidStoredValues(): iterable
+    {
+        yield 'complete race activity' => ['training', [
+            'title' => 'My Test Activity',
+        ]];
+        yield 'no duration' => ['training', [
+            's' => 0,
+        ]];
+        yield 'laps without duration' => ['training', [
+            'splits' => '1.000|0:00',
+        ]];
+        yield 'numbers instead of json objects' => ['training', [
+            'splits_additional' => '-1',
+            'pace_goal' => '0',
+        ]];
+        yield 'impossible weather and training effect' => ['training', [
+            'humidity' => 255,
+            'weather_source' => 255,
+            'fit_training_effect' => 9.9,
+        ]];
+        yield 'no times' => ['trackdata', [
+            'time' => null,
+        ]];
+        yield 'reversed times' => ['trackdata', [
+            'time' => '1800|1200|600|0',
+        ]];
+        yield 'text instead of times' => ['trackdata', [
+            'time' => 'abc',
+        ]];
+        yield 'huge distance' => ['trackdata', [
+            'distance' => '0|1.7|99999999|5.1',
+        ]];
+        yield 'incomplete distances' => ['trackdata', [
+            'distance' => '0|1.7',
+        ]];
+        yield 'huge measurements' => ['trackdata', [
+            'heartrate' => '1e300|1e300|1e300|1e300',
+            'cadence' => '1e300|1e300|1e300|1e300',
+        ]];
+        yield 'invalid pauses' => ['trackdata', [
+            'pauses' => '[1,{"time":"x","duration":null}]',
+        ]];
+        yield 'invalid positions' => ['route', [
+            'geohashes' => '!|!|!|!',
+        ]];
+        yield 'incomplete positions' => ['route', [
+            'geohashes' => 'u0v90mey4wr9|u0v90rp9092c',
+        ]];
+        yield 'incomplete elevations' => ['route', [
+            'elevations_original' => '100',
+            'elevations_corrected' => null,
+            'geohashes' => null,
+        ]];
+        yield 'short pool' => ['swimdata', [
+            'pool_length' => 50,
+        ]];
+        yield 'unknown stroke types' => ['swimdata', [
+            'stroketype' => '77|x||-1',
+        ]];
+        yield 'invalid intervals' => ['hrv', [
+            'data' => '0|0|-5|x',
+        ]];
+    }
+
+    private function storeCompleteActivity(): void
+    {
+        $this->connection->insert($this->tablePrefix . 'route', [
+            'accountid' => self::ACCOUNT_ID,
+            'name' => 'Test route',
+            'cities' => '',
+            'geohashes' => 'u0v90mey4wr9|u0v90rp9092c|u0v90xh7kdtg|u0v90mey4wr9',
+            'elevations_original' => '100|110|120|100',
+            'elevations_corrected' => '101|111|121|101',
+        ]);
+        $this->connection->update($this->tablePrefix . 'training', [
+            'routeid' => $this->connection->lastInsertId(),
+            'splits' => '1.000|6:00-R0.500|4:00-3.600|20:00',
+        ], [
+            'id' => self::TRAINING_ID,
+        ]);
+        $this->connection->update($this->tablePrefix . 'sport', [
+            'internal_sport_id' => SportProfile::RUNNING,
+        ], [
+            'id' => self::SPORT_ID,
+        ]);
+        $this->connection->insert($this->tablePrefix . 'trackdata', [
+            'activityid' => self::TRAINING_ID,
+            'accountid' => self::ACCOUNT_ID,
+            'time' => '0|600|1200|1800',
+            'distance' => '0|1.7|3.4|5.1',
+            'heartrate' => '120|140|150|160',
+            'cadence' => '85|86|87|88',
+            'smo2_0' => '60|61|62|63',
+            'pauses' => '[{"time":600,"duration":30}]',
+        ]);
+        $this->connection->insert($this->tablePrefix . 'swimdata', [
+            'activityid' => self::TRAINING_ID,
+            'accountid' => self::ACCOUNT_ID,
+            'stroke' => '10|11|12|13',
+            'stroketype' => '0|1|2|3',
+            'pool_length' => 2500,
+        ]);
+        $this->connection->insert($this->tablePrefix . 'hrv', [
+            'activityid' => self::TRAINING_ID,
+            'accountid' => self::ACCOUNT_ID,
+            'data' => '500|510|500|520',
+        ]);
+        $this->connection->insert($this->tablePrefix . 'raceresult', [
+            'activity_id' => self::TRAINING_ID,
+            'accountid' => self::ACCOUNT_ID,
+            'official_distance' => 5.0,
+            'official_time' => 1700,
+            'officially_measured' => 1,
+            'name' => 'Test race',
         ]);
     }
 }

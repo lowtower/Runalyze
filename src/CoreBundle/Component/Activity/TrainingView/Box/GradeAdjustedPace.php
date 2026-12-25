@@ -39,7 +39,13 @@ class GradeAdjustedPace extends AbstractBox
             ->getInternalProfileEnum() === SportProfile::RUNNING
             && $context->hasRoute() && $context->route()
                 ->hasElevations()
-            && $context->hasTrackdata() && $context->trackdata()
-                ->has(Trackdata::DISTANCE);
+            && $context->hasTrackdata()
+            && $context->trackdata()
+                ->has(Trackdata::DISTANCE)
+            && $context->trackdata()
+                ->has(Trackdata::TIME)
+            && $context->trackdata()
+                ->num() === $context->route()
+                ->num();
     }
 }

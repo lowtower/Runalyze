@@ -81,4 +81,17 @@ final class RunalyzePauseArrayTest extends \PHPUnit\Framework\TestCase
 
         $this->assertTrue($collection->isEmpty());
     }
+
+    public function testInvalidPausesAndValuesAreIgnored(): void
+    {
+        $collection = $this->Type->convertToPHPValue(
+            '[1,"x",{"time":"x","duration":null,"hr-start":"a","hr-end":90,"pc":"x"},{"time":"60","duration":"10.5"}]',
+            $this->createStub(\Doctrine\DBAL\Platforms\AbstractPlatform::class)
+        );
+
+        $this->assertCount(2, $collection);
+        $this->assertSame([0, 0.0], [$collection[0]->getTimeIndex(), $collection[0]->getDuration()]);
+        $this->assertFalse($collection[0]->hasHeartRateDetails());
+        $this->assertSame([60, 10.5], [$collection[1]->getTimeIndex(), $collection[1]->getDuration()]);
+    }
 }
