@@ -937,4 +937,45 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStatusCode(200, $this->Client);
         $this->assertStringStartsWith('-', $crawler->filter('#training-overview .boxed-value-outer')->eq(4)->filter('.boxed-value')->text());
     }
+
+    public function testSharedActivityWithoutDurationHasNoPaceMetadata(): void
+    {
+        $activity = $this->createTrainingForAccount($this->Account, isPublic: true)
+            ->setDistance(5.0)
+            ->setS(0.0);
+        $this->getTrainingRepository()->save($activity);
+        /** @var Connection $db */
+        $db = self::getContainer()->get('doctrine.dbal.unittest_connection');
+        $db->beginTransaction();
+        try {
+            $db->insert($this->databasePrefix . 'account', [
+                'id' => $this->Account->getId(),
+                'username' => $this->Account->getUsername(),
+                'mail' => $this->Account->getMail(),
+            ]);
+            $db->insert($this->databasePrefix . 'sport', [
+                'id' => $activity->getSport()->getId(),
+                'accountid' => $this->Account->getId(),
+                'name' => 'Running',
+                'internal_sport_id' => SportProfile::RUNNING,
+            ]);
+            $db->insert($this->databasePrefix . 'training', [
+                'id' => $activity->getId(),
+                'accountid' => $this->Account->getId(),
+                'sportid' => $activity->getSport()->getId(),
+                'time' => $activity->getTime(),
+                's' => 0,
+                'distance' => 5,
+                'is_public' => 1,
+            ]);
+
+            $page = $this->Client->request('GET', '/shared/' . $this->encodeActivityHash($this->idOf($activity)));
+
+            $this->assertStatusCode(200, $this->Client);
+            $this->assertCount(1, $page->filter('meta[property="fitness:distance:value"]'));
+            $this->assertCount(0, $page->filter('meta[property="fitness:pace:value"]'));
+        } finally {
+            $db->rollBack();
+        }
+    }
 }

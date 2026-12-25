@@ -36,7 +36,7 @@ class SectionSwimLaneRow extends TrainingViewSectionRowTabbedPlot
         // #TSC only show tab, if pool-lengh is a "part" of 100 meter
         $poollength = $this->Context->swimdata()
             ->poollength(); // in cm
-        if (! empty($poollength) && 100 % ($poollength / 100) === 0) {
+        if ($poollength >= 100 && 100 % intdiv($poollength, 100) === 0) {
             $Table = new TableSwimLaneAggregateInterval($this->Context, $this->translator);
             $this->addRightContent('lanes_aggregate', $this->translator->trans('Lanes') . ' 100m', $Table->templateData());
         }

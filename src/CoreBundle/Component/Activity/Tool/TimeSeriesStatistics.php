@@ -109,6 +109,12 @@ class TimeSeriesStatistics
         $this->MultipleTimeSeries = new MultipleTimeSeries();
         $this->MultipleTimeSeries->setQuantiles($quantiles);
         $this->MultipleTimeSeries->generateDistributionsFor($dataOfAvailableSeries, $this->Trackdata->get(Trackdata\Entity::TIME));
+
+        foreach (array_keys($this->AvailableKeys) as $key) {
+            if ($this->MultipleTimeSeries->getDistribution($key)->histogram() === []) {
+                unset($this->AvailableKeys[$key]);
+            }
+        }
     }
 
     /**

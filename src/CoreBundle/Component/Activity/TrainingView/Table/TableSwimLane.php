@@ -149,6 +149,10 @@ class TableSwimLane extends TableLapsAbstract
     {
         $result = [];
 
+        if (! $this->Context->trackdata()->has(Trackdata\Entity::TIME)) {
+            return $result;
+        }
+
         $time = 0;
         foreach ($splits->asArray() as $Split) {
             $time += $Split->time();

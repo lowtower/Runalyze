@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Runalyze\Model\HRV;
 
 use Runalyze\Model;
+use Runalyze\Model\StoredSeries;
 
 /**
  * HRV entity
@@ -28,6 +29,14 @@ class Entity extends Model\EntityWithID implements Model\Loopable
      * Key: data
      */
     public const string DATA = 'data';
+
+    /**
+     * @param array<string, mixed> $row stored values, which may be incomplete or invalid
+     */
+    public static function fromDatabase(array $row): self
+    {
+        return new self(StoredSeries::withPositiveValuesOnly($row, self::DATA));
+    }
 
     /**
      * @return array<int, string>

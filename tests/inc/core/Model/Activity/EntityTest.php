@@ -207,24 +207,84 @@ final class EntityTest extends \PHPUnit\Framework\TestCase
         $this->assertSame(5000, $Entity->groundContactBalanceRight());
     }
 
-    public function testPaceGoalReturnsNullWhenUnderlyingValueIsNull(): void
+    #[DataProvider('storedPaceGoals')]
+    public function testPaceGoalContainsOnlyCompleteSplits(?string $stored, int $expectedSplits): void
     {
         $Entity = new Entity([
-            Entity::PACE_GOAL => null,
+            Entity::PACE_GOAL => $stored,
         ], new FakeTranslator());
 
-        $this->assertNull($Entity->paceGoal());
+        $this->assertSame(array_fill(0, $expectedSplits, [
+            't_s' => 300.0,
+            'dist_m' => 1000,
+            'pp_t_s' => 310.5,
+            'pp_dist_m' => 1000,
+        ]), $Entity->paceGoal());
     }
 
-    public function testPaceGoalDecodesJsonWhenValueIsPresent(): void
+    /**
+     * @return iterable<string, array{?string, int}>
+     */
+    public static function storedPaceGoals(): iterable
+    {
+        yield 'missing' => [null, 0];
+        yield 'number' => ['-1', 0];
+        yield 'invalid json' => ['[{', 0];
+        yield 'unknown structure' => ['{"foo":"bar"}', 0];
+        yield 'incomplete split' => ['[{"t_s":300,"dist_m":1000,"pp_t_s":310.5}]', 0];
+        yield 'complete and incomplete split' => ['[{"t_s":300,"dist_m":1000,"pp_t_s":310.5,"pp_dist_m":1000},{"t_s":[]}]', 1];
+    }
+
+    /**
+     * @param array{keys: list<string>, data: list<array<string, scalar>>}|null $expected
+     */
+    #[DataProvider('storedAdditionalSplits')]
+    public function testAdditionalSplitsContainOnlyUsableValues(?string $stored, ?array $expected): void
     {
         $Entity = new Entity([
-            Entity::PACE_GOAL => '{"foo":"bar"}',
+            Entity::SPLITS_ADDITIONAL => $stored,
         ], new FakeTranslator());
 
-        $this->assertSame([
-            'foo' => 'bar',
-        ], $Entity->paceGoal());
+        $this->assertSame($expected, $Entity->splitsAdditional());
+    }
+
+    /**
+     * @return iterable<string, array{?string, array{keys: list<string>, data: list<array<string, scalar>>}|null}>
+     */
+    public static function storedAdditionalSplits(): iterable
+    {
+        yield 'missing' => [null, null];
+        yield 'number' => ['5', null];
+        yield 'without data' => ['{"keys":["target_hr"]}', null];
+        yield 'wrong types' => ['{"keys":"target_hr","data":1}', null];
+        yield 'partly invalid' => ['{"keys":["target_hr",1],"data":[{"target_hr":150},{"target_hr":[1]},7]}', [
+            'keys' => ['target_hr'],
+            'data' => [[
+                'target_hr' => 150,
+            ], [], []],
+        ]];
+    }
+
+    public function testImpossibleTrainingEffectsAreUnknown(): void
+    {
+        $Entity = new Entity([
+            Entity::FIT_TRAINING_EFFECT => '9.9',
+            Entity::FIT_ANAEROBIC_TRAINING_EFFECT => '5.1',
+        ], new FakeTranslator());
+
+        $this->assertNull($Entity->fitTrainingEffect());
+        $this->assertNull($Entity->fitAnaerobicTrainingEffect());
+    }
+
+    public function testImpossibleHumidityAndWeatherSourceAreUnknown(): void
+    {
+        $weather = new Entity([
+            Entity::HUMIDITY => 255,
+            Entity::WEATHER_SOURCE => 255,
+        ], new FakeTranslator())->weather();
+
+        $this->assertTrue($weather->humidity()->isUnknown());
+        $this->assertFalse($weather->sourceIsKnown());
     }
 
     public function testFitSweatLossReturnsCastValue(): void

@@ -43,7 +43,7 @@ class TablePaceGoal
     public function templateData(): array
     {
         // activity() = Runalyze\Model\Activity\Entity
-        $inPaceGoal = $this->context->activity()->paceGoal() ?? [];
+        $inPaceGoal = $this->context->activity()->paceGoal();
         $activityTimeS = $this->context->activity()->duration();
         $activityDistanceM = $this->context->activity()->distance() * 1000;
 

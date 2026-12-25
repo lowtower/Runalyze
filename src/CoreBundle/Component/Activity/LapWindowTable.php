@@ -284,13 +284,13 @@ class LapWindowTable
 
         foreach ($this->splitsAdditional['keys'] as $key) {
             if (array_key_exists((string) $key, $obj)) {
-                if (str_contains($key, FitWorkoutStep::ADD_TARGET_SPEED)) {
+                if (str_contains($key, FitWorkoutStep::ADD_TARGET_SPEED) && is_numeric($obj[$key])) {
                     // if additional is a pace-unit
                     $pace = PaceFormatter::secondsPerKilometer(1.0, $obj[$key] / 1000); // target speed is in m/s
                     $Code .= '<td>' . $this->paceFormatter->format($pace) . '</td>';
-                } elseif (str_contains($key, FitWorkoutStep::ADD_TARGET_HR)) {
+                } elseif (str_contains($key, FitWorkoutStep::ADD_TARGET_HR) && is_numeric($obj[$key])) {
                     // if additional is a HR
-                    $hr->setBPM($obj[$key]);
+                    $hr->setBPM((float) $obj[$key]);
                     $Code .= '<td>' . $hr->string() . '</td>';
                 } else {
                     $Code .= '<td>' . htmlspecialchars((string) $obj[$key], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</td>';

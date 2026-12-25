@@ -13,11 +13,7 @@
 
 {% macro statisticsCellUnitStd(value) %}
     {# @var value \Runalyze\Bundle\CoreBundle\Twig\DisplayableValue #}
-    {% if value.value < 0 %}
-        &plusmn;{{ value.value|abs }} <small>{{ value.unit }}</small>
-    {% else %}
-        &plusmn;{{ value.value }} <small>{{ value.unit }}</small>
-    {% endif %}
+    &plusmn;{{ value.value|trim('-', 'left') }} <small>{{ value.unit }}</small>
 {% endmacro %}
 
 {% macro statisticsRow(label, unit, mean, min, max, median, mode, cov, std, q10, q90) %}

@@ -11,6 +11,7 @@ use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\PaceCalculator;
 use Runalyze\Calculation\Activity\VerticalRatioCalculator;
 use Runalyze\Calculation\StrideLength;
 use Runalyze\Model;
+use Runalyze\Model\StoredSeries;
 use Runalyze\Parser\Activity\Common\Data\Pause\Pause as ParserPause;
 use Runalyze\Parser\Activity\Common\Data\Pause\PauseCollection;
 
@@ -205,6 +206,30 @@ class Entity extends Model\Entity implements Model\Loopable, Model\Common\WithNu
     }
 
     /**
+     * Largest duration that can be stored for an activity [s]
+     */
+    private const float MAX_STORED_TIME = 1_000_000.0;
+
+    /**
+     * Largest distance that can be stored for an activity [km]
+     */
+    private const float MAX_STORED_DISTANCE = 10_000.0;
+
+    /**
+     * @param array<string, mixed> $row stored values, which may be incomplete or invalid
+     */
+    public static function fromDatabase(array $row): self
+    {
+        $columns = array_values(array_diff(self::allDatabaseProperties(), [self::ACTIVITYID, self::PAUSES]));
+        $row = StoredSeries::withNumericValues($row, $columns);
+        $row = StoredSeries::withNumericValues($row, [self::TIME], self::MAX_STORED_TIME);
+        $row = StoredSeries::withNumericValues($row, [self::DISTANCE], self::MAX_STORED_DISTANCE);
+        $row = StoredSeries::withoutDecreasingValues($row, [self::TIME, self::DISTANCE]);
+
+        return new self(StoredSeries::withEqualSizes($row, $columns));
+    }
+
+    /**
      * @throws \RuntimeException
      */
     protected function checkArraySizes(): void
@@ -266,7 +291,7 @@ class Entity extends Model\Entity implements Model\Loopable, Model\Common\WithNu
         }
 
         if (is_array($data)) {
-            foreach ($data as $row) {
+            foreach (array_filter($data, is_array(...)) as $row) {
                 $Pause = new ParserPause((int) ($row['time'] ?? 0), (float) ($row['duration'] ?? 0));
 
                 if (array_key_exists('hr-start', $row) || array_key_exists('hr-end', $row)) {
@@ -433,16 +458,13 @@ class Entity extends Model\Entity implements Model\Loopable, Model\Common\WithNu
         return $this->Data[self::TIME];
     }
 
-    /**
-     * @return int
-     */
-    public function totalTime()
+    public function totalTime(): int
     {
         if (empty($this->Data[self::TIME])) {
             return 0;
         }
 
-        return $this->Data[self::TIME][$this->numberOfPoints - 1];
+        return (int) $this->Data[self::TIME][$this->numberOfPoints - 1];
     }
 
     /**
@@ -454,12 +476,9 @@ class Entity extends Model\Entity implements Model\Loopable, Model\Common\WithNu
         return $this->Data[self::DISTANCE];
     }
 
-    /**
-     * @return int
-     */
-    public function totalDistance()
+    public function totalDistance(): float
     {
-        return $this->Data[self::DISTANCE][$this->numberOfPoints - 1];
+        return (float) ($this->Data[self::DISTANCE][$this->numberOfPoints - 1] ?? 0.0);
     }
 
     public function totalPace(): float

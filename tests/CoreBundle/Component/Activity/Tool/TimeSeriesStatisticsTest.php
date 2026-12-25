@@ -249,4 +249,17 @@ final class TimeSeriesStatisticsTest extends TestCase
 
         new TimeSeriesStatistics($trackdata)->getStatisticsForHeartRate();
     }
+
+    public function testSeriesWithoutUsableValuesHaveNoStatistics(): void
+    {
+        $stats = new TimeSeriesStatistics(new TrackdataEntity([
+            TrackdataEntity::TIME => [10, 20, 30],
+            TrackdataEntity::HEARTRATE => [120, 130, 140],
+            TrackdataEntity::CADENCE => [null, null, null],
+        ]));
+        $stats->calculateStatistics([0.1, 0.9]);
+
+        $this->assertTrue($stats->hasStatisticsFor(TrackdataEntity::HEARTRATE));
+        $this->assertFalse($stats->hasStatisticsFor(TrackdataEntity::CADENCE));
+    }
 }

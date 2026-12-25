@@ -218,7 +218,7 @@ abstract class Loop
     /**
      * Current value
      */
-    public function current(string $key): int|float|string
+    public function current(string $key): int|float|string|null
     {
         if ($this->Object->has($key)) {
             return $this->Object->at($this->Index, $key);
@@ -234,10 +234,10 @@ abstract class Loop
     {
         if ($this->Object->has($key)) {
             if ($this->LastIndex === 0 && $this->Index === 0) {
-                return $this->Object->at($this->Index, $key);
+                return (float) $this->Object->at($this->Index, $key);
             }
 
-            return $this->Object->at($this->Index, $key) - $this->Object->at($this->LastIndex, $key);
+            return (float) $this->Object->at($this->Index, $key) - (float) $this->Object->at($this->LastIndex, $key);
         }
 
         return 0;

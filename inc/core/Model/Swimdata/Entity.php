@@ -8,6 +8,7 @@
 namespace Runalyze\Model\Swimdata;
 
 use Runalyze\Model;
+use Runalyze\Model\StoredSeries;
 use Runalyze\Model\Trackdata;
 use Runalyze\Profile\FitSdk\StrokeTypeProfile;
 
@@ -57,6 +58,23 @@ class Entity extends Model\Entity implements Model\Loopable
     {
         parent::__construct($data);
         $this->checkArraySizes();
+    }
+
+    /**
+     * @param array<string, mixed> $row stored values, which may be incomplete or invalid
+     */
+    public static function fromDatabase(array $row): self
+    {
+        $row = StoredSeries::withNumericValues($row, [self::STROKE, self::STROKETYPE]);
+
+        if (is_array($row[self::STROKETYPE])) {
+            $row[self::STROKETYPE] = array_map(
+                static fn (int|float|null $type): int => is_int($type) && StrokeTypeProfile::isValidValue($type) ? $type : StrokeTypeProfile::FREESTYLE,
+                $row[self::STROKETYPE]
+            );
+        }
+
+        return new self(StoredSeries::withEqualSizes($row, [self::STROKE, self::STROKETYPE]));
     }
 
     /**
