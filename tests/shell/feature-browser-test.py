@@ -581,7 +581,7 @@ try {
     equal(requests.length, beforeCalendar + 1);
     equal(requests.at(-1).target, 'data-browser-inner');
     equal(requests.at(-1).url, 'call/call.DataBrowser.display.php?start=' + calendarStart / 1000 + '&end=' + calendarEnd / 1000);
-    const uploadMarkup = '<div id="upload-container" data-runalyze-activity-upload data-upload-endpoint="/fixture/upload" data-import-url="/fixture/import" data-upload-error="Upload failed"><div id="file-upload">Upload</div><p data-upload-unsupported hidden>Unsupported</p></div>';
+    const uploadMarkup = '<div id="upload-container" data-runalyze-activity-upload data-upload-endpoint="/fixture/upload" data-csrf-token="activity-token" data-import-url="/fixture/import" data-upload-error="Upload failed"><div id="file-upload">Upload</div><p data-upload-unsupported hidden>Unsupported</p></div>';
     const originalUploader = window.qq.FineUploaderBasic;
     const originalSupport = window.qq.supportedFeatures.ajaxUploading;
     equal(originalSupport, true);
@@ -594,6 +594,7 @@ try {
     Runalyze.Feature.init();
     equal(uploaders.length, 1);
     equal(uploaders[0].request.endpoint, '/fixture/upload');
+    equal(uploaders[0].request.params._token, 'activity-token');
     equal(uploaders[0].validation.allowedExtensions.includes('fit'), true);
     equal($('#upload-container [data-upload-unsupported]').prop('hidden'), true);
 
@@ -645,7 +646,7 @@ try {
     equal(requests.at(-1).url, '/fixture/import?file=single.fit');
     equal(requests.length, beforeRetry + 1);
 
-    const backupMarkup = '<div id="upload-container" data-runalyze-backup-upload data-upload-endpoint="/fixture/backup/upload" data-import-url="/fixture/backup/import"><div id="file-upload">Backup</div></div>';
+    const backupMarkup = '<div id="upload-container" data-runalyze-backup-upload data-upload-endpoint="/fixture/backup/upload" data-csrf-token="backup-token" data-import-url="/fixture/backup/import"><div id="file-upload">Backup</div></div>';
     if (!$('#ajax-outer').length) {
         $('#ajax').wrap('<div id="ajax-outer"></div>');
         $('<div id="overlay"></div>').prependTo('body');
@@ -660,6 +661,7 @@ try {
     equal(uploaders.length, backupIndex + 1);
     equal(uploaders[backupIndex].multiple, false);
     equal(uploaders[backupIndex].request.endpoint, '/fixture/backup/upload');
+    equal(uploaders[backupIndex].request.params._token, 'backup-token');
     equal(JSON.stringify(uploaders[backupIndex].validation.allowedExtensions), '["json.gz"]');
     const backup = uploaders[backupIndex].callbacks;
     backup.onError(null, 'bad', '<b>Invalid</b>');
@@ -937,6 +939,7 @@ def run_http_upload(browser, prefix):
         for path in scripts
     )
     uploaded = []
+    tokens = []
 
     def upload(headers, body):
         message = BytesParser(policy=policy.default).parsebytes(
@@ -945,6 +948,8 @@ def run_http_upload(browser, prefix):
         for part in message.iter_parts():
             if part.get_param("name", header="content-disposition") == "qqfile":
                 uploaded.append((part.get_filename(), part.get_payload(decode=True)))
+            if part.get_param("name", header="content-disposition") == "_token":
+                tokens.append(part.get_payload(decode=True))
         return 200, "application/json", b'{"success":true}'
 
     with tempfile.TemporaryDirectory() as temp:
@@ -957,7 +962,7 @@ def run_http_upload(browser, prefix):
         fixture.mkdir()
         (fixture / "upload-form").write_text(
             '<div id="upload-container" data-runalyze-activity-upload '
-            'data-upload-endpoint="fixture/upload" data-import-url="fixture/import" '
+            'data-upload-endpoint="fixture/upload" data-csrf-token="activity-token" data-import-url="fixture/import" '
             'data-upload-error="Upload failed">'
             '<div id="file-upload" class="c button">Upload</div>'
             '<p class="error" data-upload-unsupported hidden>Unsupported</p></div>',
@@ -986,6 +991,7 @@ def run_http_upload(browser, prefix):
             post_handlers={prefix + "/fixture/upload": upload},
         )
         assert uploaded == [("activity.fit", b"runalyze upload fixture")], uploaded
+        assert tokens == [b"activity-token"], tokens
         assert (prefix + "/fixture/upload-form", 200) in responses, responses
         assert (prefix + "/fixture/import", 200) in responses, responses
         assert (prefix + "/vendor/pace/pace.min.js", 200) in responses, responses

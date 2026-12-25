@@ -8,7 +8,7 @@ export function initializeBackupUploads({ $, runalyze, browser }) {
 
         const button = root.querySelector('#file-upload');
         const target = root.closest('#ajax');
-        const { uploadEndpoint, importUrl } = root.dataset;
+        const { uploadEndpoint, importUrl, csrfToken } = root.dataset;
         const qq = browser.qq;
         if (!button || !target || !uploadEndpoint || !importUrl || typeof qq?.FineUploaderBasic !== 'function') {
             return;
@@ -26,7 +26,7 @@ export function initializeBackupUploads({ $, runalyze, browser }) {
         root[initialized] = new qq.FineUploaderBasic({
             button,
             multiple: false,
-            request: { endpoint: uploadEndpoint },
+            request: { endpoint: uploadEndpoint, params: { _token: csrfToken } },
             validation: { allowedExtensions: ['json.gz'] },
             callbacks: {
                 onSubmit(id) {

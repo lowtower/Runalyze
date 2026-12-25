@@ -28,9 +28,9 @@ class UploadController extends AbstractController
     ) {}
 
     /**
-     * @throws AccessDeniedException
+     * @throws AccessDeniedException if the CSRF token is invalid
      */
-    #[Route(path: '', name: 'internal-activity-upload', methods: ['GET', 'POST'])]
+    #[Route(path: '', name: 'internal-activity-upload', methods: ['POST'])]
     #[IsGranted('ROLE_USER')]
     public function uploadAction(Request $request, #[CurrentUser] Account $account): JsonResponse
     {
@@ -40,6 +40,10 @@ class UploadController extends AbstractController
             return new JsonResponse([
                 'error' => 'No file given.',
             ]);
+        }
+
+        if (! $this->isCsrfTokenValid('activity-upload', $request->request->getString('_token'))) {
+            throw $this->createAccessDeniedException('Invalid CSRF token.');
         }
 
         $newFileName = UploadFilename::fromClientOriginalName(str_replace(';', '_-_', $file->getClientOriginalName()));
