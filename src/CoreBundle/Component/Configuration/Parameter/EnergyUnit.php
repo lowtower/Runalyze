@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter;
 
 use Runalyze\Metrics\Energy\Unit\Kilojoules;
-use Runalyze\Parameter\Select;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -30,10 +29,8 @@ class EnergyUnit extends Select
         string $default = self::KCAL
     ) {
         parent::__construct($default, [
-            'options' => [
-                self::KCAL => $translator->trans('Kilocalories'),
-                self::KJ => $translator->trans('Kilojoules'),
-            ],
+            self::KCAL => $translator->trans('Kilocalories'),
+            self::KJ => $translator->trans('Kilojoules'),
         ]);
     }
 

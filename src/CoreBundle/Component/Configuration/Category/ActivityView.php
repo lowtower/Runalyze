@@ -11,10 +11,10 @@ use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\ElevationMethod
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\PaceAxisMaximum;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\PaceAxisMinimum;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\PaceAxisType;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\Select;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\SettingsField;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\SettingsFieldset;
 use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
-use Runalyze\Parameter\Select;
 
 class ActivityView extends AbstractFormCategory implements ActivityPlotSettings
 {
@@ -128,7 +128,7 @@ class ActivityView extends AbstractFormCategory implements ActivityPlotSettings
     public function getElevationCalculationMethod(): ElevationMethod
     {
         $method = new ElevationMethod($this->translator);
-        $method->setFromString($this->Variables['ELEVATION_METHOD']);
+        $method->set($this->Variables['ELEVATION_METHOD']);
 
         return $method;
     }
@@ -166,9 +166,7 @@ class ActivityView extends AbstractFormCategory implements ActivityPlotSettings
 
     public function createSettingsFieldset(): SettingsFieldset
     {
-        $decimals = new Select($this->getDefaultVariables()['TRAINING_DECIMALS'], [
-            'options' => ['0', '1', '2', '3'],
-        ]);
+        $decimals = new Select($this->getDefaultVariables()['TRAINING_DECIMALS'], ['0', '1', '2', '3']);
         $decimals->set($this->Variables['TRAINING_DECIMALS']);
 
         return new SettingsFieldset(

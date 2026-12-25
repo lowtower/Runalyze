@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter;
 
-use Runalyze\Parameter\Select;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -20,10 +19,8 @@ class DataBrowserMode extends Select
     public function __construct(TranslatorInterface $translator)
     {
         parent::__construct(self::WEEK, [
-            'options' => [
-                self::WEEK => $translator->trans('Week view'),
-                self::MONTH => $translator->trans('Month view'),
-            ],
+            self::WEEK => $translator->trans('Week view'),
+            self::MONTH => $translator->trans('Month view'),
         ]);
     }
 

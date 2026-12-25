@@ -2,9 +2,14 @@
 
 declare(strict_types=1);
 
-namespace Runalyze\Parameter;
+namespace Runalyze\Bundle\CoreBundle\Tests\Component\Configuration\Parameter;
 
-final class FloatingPointTest extends \PHPUnit\Framework\TestCase
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\FloatingPoint;
+
+#[Group('default')]
+final class FloatingPointTest extends TestCase
 {
     public function testSetFromString(): void
     {
@@ -23,10 +28,7 @@ final class FloatingPointTest extends \PHPUnit\Framework\TestCase
 
     public function testMinMaxOptions(): void
     {
-        $object = new FloatingPoint(1.23, [
-            'min' => 1.0,
-            'max' => 2.0,
-        ]);
+        $object = new FloatingPoint(1.23, min: 1.0, max: 2.0);
         $this->assertEqualsWithDelta(1.23, $object->value(), PHP_FLOAT_EPSILON);
 
         $object->set(0.12);
@@ -38,9 +40,7 @@ final class FloatingPointTest extends \PHPUnit\Framework\TestCase
 
     public function testEmptyStringForNotNull(): void
     {
-        $object = new FloatingPoint(3.0, [
-            'null' => false,
-        ]);
+        $object = new FloatingPoint(3.0);
         $object->setFromString('');
 
         $this->assertNotNull($object->value());
@@ -49,33 +49,26 @@ final class FloatingPointTest extends \PHPUnit\Framework\TestCase
 
     public function testEmptyStringForNull(): void
     {
-        $object = new FloatingPoint(3.0, [
-            'null' => true,
-        ]);
+        $object = new FloatingPoint(3.0, nullable: true);
         $object->setFromString('');
 
         $this->assertNull($object->value());
         $this->assertSame('', $object->valueAsString());
     }
 
-    /**
-     * Inconsistency between setFromString('') and set(null): an empty string
-     * with 'null' disabled falls back to 0.0 (see testEmptyStringForNotNull),
-     * but calling set(null) directly with 'null' disabled and a 'min' bound
-     * configured silently clamps to the minimum instead. This happens because
-     * PHP's comparison rules treat null as false when compared with < or >,
-     * so `null < $min` evaluates to true for any positive $min - the min-clamp
-     * branch fires even though $value is null, not a number below the limit.
-     */
-    public function testSetWithNullWhenNullIsDisabledClampsToMinimumInsteadOfRejecting(): void
+    public function testNullIsReplacedByTheMinimumIfItIsNotAllowed(): void
     {
-        $object = new FloatingPoint(3.0, [
-            'min' => 1.0,
-            'null' => false,
-        ]);
-
+        $object = new FloatingPoint(3.0, min: 1.0);
         $object->set(null);
 
-        $this->assertEqualsWithDelta(1.0, $object->value(), PHP_FLOAT_EPSILON);
+        $this->assertSame(1.0, $object->value());
+    }
+
+    public function testCommaIsAcceptedAsDecimalSeparator(): void
+    {
+        $object = new FloatingPoint(null, nullable: true);
+        $object->setFromString('0,85');
+
+        $this->assertSame(0.85, $object->value());
     }
 }
