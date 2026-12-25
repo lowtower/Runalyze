@@ -35,6 +35,43 @@ final class UploadControllerTest extends AbstractFixturesAwareWebTestCase
         return $path;
     }
 
+    private function upload(UploadedFile $file): void
+    {
+        $token = $this->Client->request('GET', '/activity/upload')
+            ->filter('[data-runalyze-activity-upload]')
+            ->attr('data-csrf-token');
+        $this->Client->request('POST', '/_internal/upload', [
+            '_token' => (string) $token,
+        ], [
+            'qqfile' => $file,
+        ]);
+    }
+
+    /**
+     * @param array<string, string> $parameters
+     */
+    #[\PHPUnit\Framework\Attributes\TestWith([[]])]
+    #[\PHPUnit\Framework\Attributes\TestWith([[
+        '_token' => 'invalid',
+    ]])]
+    public function testUploadActionRejectsMissingOrInvalidToken(array $parameters): void
+    {
+        $this->loginClient($this->Client, $this->Account, 'default');
+        $sourcePath = $this->createTempFileWithContent('data');
+
+        try {
+            $this->Client->request('POST', '/_internal/upload', $parameters, [
+                'qqfile' => new UploadedFile($sourcePath, 'forged.gpx', null, null, true),
+            ]);
+
+            $this->assertStatusCode(403, $this->Client);
+            $this->assertFileExists($sourcePath);
+            $this->assertFileDoesNotExist($this->getPathToImportedFiles() . 'forged.gpx');
+        } finally {
+            new Filesystem()->remove([$sourcePath, $this->getPathToImportedFiles() . 'forged.gpx']);
+        }
+    }
+
     public function testUploadActionRejectsNestedFiles(): void
     {
         $this->loginClient($this->Client, $this->Account, 'default');
@@ -84,9 +121,7 @@ final class UploadControllerTest extends AbstractFixturesAwareWebTestCase
         $path = $this->createTempFileWithContent('partial');
 
         try {
-            $this->Client->request('POST', '/_internal/upload', [], [
-                'qqfile' => new UploadedFile($path, 'partial.fit', null, UPLOAD_ERR_PARTIAL, true),
-            ]);
+            $this->upload(new UploadedFile($path, 'partial.fit', null, UPLOAD_ERR_PARTIAL, true));
 
             $this->assertStatusCode(200, $this->Client);
             $this->assertJsonStringEqualsJsonString('{"error":"Moving file did not work."}', (string) $this->Client->getResponse()->getContent());
@@ -105,9 +140,7 @@ final class UploadControllerTest extends AbstractFixturesAwareWebTestCase
         $uploadedFile = new UploadedFile($sourcePath, 'activity.gpx', null, null, true);
 
         try {
-            $this->Client->request('POST', '/_internal/upload', [], [
-                'qqfile' => $uploadedFile,
-            ]);
+            $this->upload($uploadedFile);
 
             $this->isSuccessful($this->Client->getResponse());
             $this->assertSame(
@@ -133,9 +166,7 @@ final class UploadControllerTest extends AbstractFixturesAwareWebTestCase
         $source = $this->createTempFileWithContent('data');
 
         try {
-            $this->Client->request('POST', '/_internal/upload', [], [
-                'qqfile' => new UploadedFile($source, str_repeat('a', 300) . '.fit', null, null, true),
-            ]);
+            $this->upload(new UploadedFile($source, str_repeat('a', 300) . '.fit', null, null, true));
 
             $this->assertJsonStringEqualsJsonString('{"error":"Moving file did not work."}', (string) $this->Client->getResponse()->getContent());
             $this->assertSame([], glob($directory . '.upload-*'));
@@ -154,9 +185,7 @@ final class UploadControllerTest extends AbstractFixturesAwareWebTestCase
         $source = $this->createTempFileWithContent('second');
 
         try {
-            $this->Client->request('POST', '/_internal/upload', [], [
-                'qqfile' => new UploadedFile($source, 'a;b.fit', null, null, true),
-            ]);
+            $this->upload(new UploadedFile($source, 'a;b.fit', null, null, true));
 
             $this->assertJsonStringEqualsJsonString('{"error":"An upload with this name is already pending."}', (string) $this->Client->getResponse()->getContent());
             $this->assertSame('first', file_get_contents($target));
@@ -175,9 +204,7 @@ final class UploadControllerTest extends AbstractFixturesAwareWebTestCase
         $uploadedFile = new UploadedFile($sourcePath, 'activity;with;semicolons.gpx', null, null, true);
 
         try {
-            $this->Client->request('POST', '/_internal/upload', [], [
-                'qqfile' => $uploadedFile,
-            ]);
+            $this->upload($uploadedFile);
 
             $this->isSuccessful($this->Client->getResponse());
             $this->assertFileExists($targetPath);
@@ -199,9 +226,7 @@ final class UploadControllerTest extends AbstractFixturesAwareWebTestCase
         $uploadedFile = new UploadedFile($sourcePath, '../escaped-upload.gpx', null, null, true);
 
         try {
-            $this->Client->request('POST', '/_internal/upload', [], [
-                'qqfile' => $uploadedFile,
-            ]);
+            $this->upload($uploadedFile);
 
             $this->isSuccessful($this->Client->getResponse());
             $this->assertFileExists($targetPath);
@@ -226,9 +251,7 @@ final class UploadControllerTest extends AbstractFixturesAwareWebTestCase
         $uploadedFile = new UploadedFile($sourcePath, "\xB1\x31-invalid.gpx", null, null, true);
 
         try {
-            $this->Client->request('POST', '/_internal/upload', [], [
-                'qqfile' => $uploadedFile,
-            ]);
+            $this->upload($uploadedFile);
 
             $this->isSuccessful($this->Client->getResponse());
             $this->assertSame(

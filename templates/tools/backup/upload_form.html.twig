@@ -10,6 +10,7 @@
                     <div id="upload-container" style="margin-bottom:1em;"
                          data-runalyze-backup-upload
                          data-upload-endpoint="{{ url('tools-backup-json-upload') }}"
+                         data-csrf-token="{{ csrf_token('backup-upload') }}"
                          data-import-url="{{ url('tools-backup-json-import') }}">
                         <div class="c button" id="file-upload">{% trans %}Upload file{% endtrans %}</div>
                     </div>
