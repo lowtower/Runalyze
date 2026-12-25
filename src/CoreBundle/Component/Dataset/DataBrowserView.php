@@ -578,7 +578,7 @@ class DataBrowserView
      */
     protected function getConfigLink(): string
     {
-        return '<a class="window tab" href="settings/dataset">' . Icon::$CONF . '</a>';
+        return '<a class="window tab" href="settings/dataset">' . Icon::CONF . '</a>';
     }
 
     /**
@@ -588,7 +588,7 @@ class DataBrowserView
     {
         $timestamp_array = DataBrowserLinker::prevTimestamps($this->TimestampStart, $this->TimestampEnd);
 
-        return $this->navigationLinker->link(Icon::$BACK, $timestamp_array['start'], $timestamp_array['end'], $this->translator->trans('back'), '', $this->SportId);
+        return $this->navigationLinker->link(Icon::BACK, $timestamp_array['start'], $timestamp_array['end'], $this->translator->trans('back'), '', $this->SportId);
     }
 
     /**
@@ -598,7 +598,7 @@ class DataBrowserView
     {
         $timestamp_array = DataBrowserLinker::nextTimestamps($this->TimestampStart, $this->TimestampEnd);
 
-        return $this->navigationLinker->link(Icon::$NEXT, $timestamp_array['start'], $timestamp_array['end'], $this->translator->trans('next'), '', $this->SportId);
+        return $this->navigationLinker->link(Icon::NEXT, $timestamp_array['start'], $timestamp_array['end'], $this->translator->trans('next'), '', $this->SportId);
     }
 
     /**
@@ -614,7 +614,7 @@ class DataBrowserView
      */
     protected function getRefreshLink(): string
     {
-        $Link = $this->navigationLinker->link(Icon::$REFRESH, $this->TimestampStart, $this->TimestampEnd, '', '', $this->SportId);
+        $Link = $this->navigationLinker->link(Icon::REFRESH, $this->TimestampStart, $this->TimestampEnd, '', '', $this->SportId);
 
         return str_replace('<a ', '<a id="' . self::REFRESH_BUTTON_ID . '" ' . TooltipRenderer::attributes($this->translator->trans('Reload current datasheet')) . ' ', $Link);
     }
@@ -656,7 +656,7 @@ class DataBrowserView
             return '';
         }
 
-        return '<span id="calendar-link" class="link" title="' . $this->translator->trans('Calendar') . '">' . Icon::$CALENDAR . '</span>';
+        return '<span id="calendar-link" class="link" title="' . $this->translator->trans('Calendar') . '">' . Icon::CALENDAR . '</span>';
     }
 
     /**
@@ -693,10 +693,10 @@ class DataBrowserView
     protected function getMonthKmLink(): string
     {
         if ($this->isShared) {
-            return '<a class="window" href="' . $this->athleteUrl . '?type=month">' . TooltipRenderer::wrap(Icon::$BARS_BIG, $this->translator->trans('Activity per month')) . '</a>';
+            return '<a class="window" href="' . $this->athleteUrl . '?type=month">' . TooltipRenderer::wrap(Icon::BARS_BIG, $this->translator->trans('Activity per month')) . '</a>';
         }
 
-        return '<a class="window" href="call/window.plotSumData.php?type=month" ' . TooltipRenderer::attributes($this->translator->trans('Activity per month')) . '>' . Icon::$BARS_BIG . '</a>';
+        return '<a class="window" href="call/window.plotSumData.php?type=month" ' . TooltipRenderer::attributes($this->translator->trans('Activity per month')) . '>' . Icon::BARS_BIG . '</a>';
     }
 
     /**
@@ -705,10 +705,10 @@ class DataBrowserView
     protected function getWeekKmLink(): string
     {
         if ($this->isShared) {
-            return '<a class="window" href="' . $this->athleteUrl . '?type=week">' . TooltipRenderer::wrap(Icon::$BARS_SMALL, $this->translator->trans('Activity per week')) . '</a>';
+            return '<a class="window" href="' . $this->athleteUrl . '?type=week">' . TooltipRenderer::wrap(Icon::BARS_SMALL, $this->translator->trans('Activity per week')) . '</a>';
         }
 
-        return '<a class="window" href="call/window.plotSumData.php?type=week" ' . TooltipRenderer::attributes($this->translator->trans('Activity per week')) . '>' . Icon::$BARS_SMALL . '</a>';
+        return '<a class="window" href="call/window.plotSumData.php?type=week" ' . TooltipRenderer::attributes($this->translator->trans('Activity per week')) . '>' . Icon::BARS_SMALL . '</a>';
     }
 
     /**
@@ -716,7 +716,7 @@ class DataBrowserView
      */
     protected function getNaviSearchLink(): string
     {
-        return '<a data-size="big" class="window" href="' . SearchLink::WINDOW_URL . '" ' . TooltipRenderer::attributes($this->translator->trans('Search for an activity')) . '>' . Icon::$SEARCH . '</a>';
+        return '<a data-size="big" class="window" href="' . SearchLink::WINDOW_URL . '" ' . TooltipRenderer::attributes($this->translator->trans('Search for an activity')) . '>' . Icon::SEARCH . '</a>';
     }
 
     /**
@@ -724,7 +724,7 @@ class DataBrowserView
      */
     protected function getAddLink(): string
     {
-        return '<a data-size="small" class="window" href="' . self::ADD_URL . '">' . Icon::$ADD . ' ' . $this->translator->trans('Add workout') . '</a>';
+        return '<a data-size="small" class="window" href="' . self::ADD_URL . '">' . Icon::ADD . ' ' . $this->translator->trans('Add workout') . '</a>';
     }
 
     /**
@@ -733,12 +733,12 @@ class DataBrowserView
     protected function getAddLinkForDate(int $timestampInNoTimezone): string
     {
         if ($timestampInNoTimezone > $this->localNow) {
-            return '<span style="opacity:.25;">' . Icon::$ADD_SMALL . '</span>';
+            return '<span style="opacity:.25;">' . Icon::ADD_SMALL . '</span>';
         }
 
         $date = gmdate('d.m.Y', $timestampInNoTimezone);
 
-        return '<a data-size="small" class="window" href="' . self::ADD_URL_FORM . '?date=' . $date . '">' . Icon::$ADD_SMALL . '</a>';
+        return '<a data-size="small" class="window" href="' . self::ADD_URL_FORM . '?date=' . $date . '">' . Icon::ADD_SMALL . '</a>';
     }
 
     /**

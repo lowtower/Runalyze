@@ -6,6 +6,7 @@ use Doctrine\Bundle\DoctrineBundle\Attribute\AsEntityListener;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Event\PreUpdateEventArgs;
 use LogicException;
+use Runalyze\Bundle\CoreBundle\Component\Account\AccountLocalDate;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
@@ -277,10 +278,10 @@ class ActivityListener
             ) && (
                 $activity->getAdapter()
                     ->isNotOlderThanXDays($days)
-                || $this->timestampEnteredOrLeftPeriodOfLastXDays($days, $args)
+                || $this->timestampEnteredOrLeftPeriodOfLastXDays($activity, $days, $args)
             )
         ) || (
-            $this->timestampEnteredOrLeftPeriodOfLastXDays($days, $args) && (
+            $this->timestampEnteredOrLeftPeriodOfLastXDays($activity, $days, $args) && (
                 $activity->getUseVO2max()
                 && $activity->getVO2max() > 0.0
             )
@@ -295,7 +296,7 @@ class ActivityListener
             $activity->getAdapter()
                 ->isRunning() && (
                     $args->hasChangedField('distance')
-                || $this->timestampEnteredOrLeftPeriodOfLastXDays($daysToConsider, $args)
+                || $this->timestampEnteredOrLeftPeriodOfLastXDays($activity, $daysToConsider, $args)
                 )
         ) || (
             $args->hasChangedField('sport')
@@ -343,13 +344,13 @@ class ActivityListener
         );
     }
 
-    protected function timestampEnteredOrLeftPeriodOfLastXDays(int $numberOfDays, PreUpdateEventArgs $args): bool
+    protected function timestampEnteredOrLeftPeriodOfLastXDays(Training $activity, int $numberOfDays, PreUpdateEventArgs $args): bool
     {
         if (! $args->hasChangedField('time')) {
             return false;
         }
 
-        $now = new LocalTime();
+        $now = AccountLocalDate::localTimeFromInstant($activity->getAccount(), $this->clock->now());
         $ageOfOldDate = new LocalTime($args->getOldValue('time'))->diff($now, true)
             ->days;
         $ageOfNewDate = new LocalTime($args->getNewValue('time'))->diff($now, true)

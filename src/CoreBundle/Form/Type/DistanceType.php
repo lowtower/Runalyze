@@ -21,6 +21,6 @@ class DistanceType extends AbstractUnitBasedType
         parent::__construct($distanceUnit);
 
         // #TSC set the same precision as other parts
-        $this->ViewPrecision = Distance::$DefaultDecimals;
+        $this->ViewPrecision = Distance::DEFAULT_DECIMALS;
     }
 }

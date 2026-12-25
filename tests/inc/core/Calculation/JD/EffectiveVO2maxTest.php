@@ -9,16 +9,6 @@ use Runalyze\Sports\Running\VO2max\EffectiveVO2maxCorrector;
 
 final class EffectiveVO2maxTest extends \PHPUnit\Framework\TestCase
 {
-    protected function setUp(): void
-    {
-        EffectiveVO2max::setPrecision(2);
-    }
-
-    protected function tearDown(): void
-    {
-        EffectiveVO2max::setPrecision(2);
-    }
-
     public function testConstructor(): void
     {
         $Value = new EffectiveVO2max(50.1234);

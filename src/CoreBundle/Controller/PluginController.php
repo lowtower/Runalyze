@@ -79,7 +79,7 @@ class PluginController extends AbstractPluginsAwareController
                         if ($installationData['key'] === $pluginKey) {
                             echo '<ul class="blocklist"><li>';
                             echo '<a data-size="small" class="window" href="call/call.Plugin.config.php?id=' . $installationData['id'] . '">'
-                                . Icon::$CONF . ' ' . $this->translator->trans('Configuration') . '</a>';
+                                . Icon::CONF . ' ' . $this->translator->trans('Configuration') . '</a>';
                             echo '</li></ul>';
 
                             break;
@@ -93,7 +93,7 @@ class PluginController extends AbstractPluginsAwareController
             }
 
             echo '<ul class="blocklist"><li>';
-            echo '<a class="window" href="settings?key=config_tab_plugins&amp;external=true">' . Icon::$TABLE . ' ' . $this->translator->trans('back to list') . '</a>';
+            echo '<a class="window" href="settings?key=config_tab_plugins&amp;external=true">' . Icon::TABLE . ' ' . $this->translator->trans('back to list') . '</a>';
             echo '</li></ul>';
         })->getContent();
 

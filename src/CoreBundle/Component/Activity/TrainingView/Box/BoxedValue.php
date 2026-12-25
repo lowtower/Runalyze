@@ -9,19 +9,19 @@ namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Box;
  */
 class BoxedValue
 {
-    public static string $SURROUNDING_DIV = 'boxed-values';
+    public const string SURROUNDING_DIV = 'boxed-values';
 
-    public static string $CONTAINER_FLOATING_OUTER_DIV = 'boxed-value-outer';
+    public const string CONTAINER_FLOATING_OUTER_DIV = 'boxed-value-outer';
 
-    public static string $CONTAINER_DIV = 'boxed-value-container';
+    public const string CONTAINER_DIV = 'boxed-value-container';
 
-    public static string $CONTAINER_DIV_WITH_ICON = 'boxed-value-container with-icon';
+    public const string CONTAINER_DIV_WITH_ICON = 'boxed-value-container with-icon';
 
-    public static string $VALUE_DIV = 'boxed-value';
+    public const string VALUE_DIV = 'boxed-value';
 
-    public static string $VALUE_UNIT_DIV = 'boxed-value-unit';
+    public const string VALUE_UNIT_DIV = 'boxed-value-unit';
 
-    public static string $VALUE_INFO_DIV = 'boxed-value-info';
+    public const string VALUE_INFO_DIV = 'boxed-value-info';
 
     protected string $Value;
 
@@ -111,9 +111,9 @@ class BoxedValue
 
         if ($this->AsFloatingBlock) {
             if ($this->AsFloatingBlockWidth) {
-                $Code .= '<div class="' . self::$CONTAINER_FLOATING_OUTER_DIV . '" style="width:' . $this->AsFloatingBlockWidth . ';">';
+                $Code .= '<div class="' . self::CONTAINER_FLOATING_OUTER_DIV . '" style="width:' . $this->AsFloatingBlockWidth . ';">';
             } else {
-                $Code .= '<div class="' . self::$CONTAINER_FLOATING_OUTER_DIV . ' ' . $this->AsFloatingBlockClass . '">';
+                $Code .= '<div class="' . self::CONTAINER_FLOATING_OUTER_DIV . ' ' . $this->AsFloatingBlockClass . '">';
             }
         }
 
@@ -132,7 +132,7 @@ class BoxedValue
 
     protected function getDivClass(): string
     {
-        $Class = empty($this->Icon) ? self::$CONTAINER_DIV : self::$CONTAINER_DIV_WITH_ICON;
+        $Class = empty($this->Icon) ? self::CONTAINER_DIV : self::CONTAINER_DIV_WITH_ICON;
 
         return $Class . $this->AdditionalClasses;
     }
@@ -144,7 +144,7 @@ class BoxedValue
 
     protected function getDivForValue(): string
     {
-        $Code = '<div class="' . self::$VALUE_DIV . '">';
+        $Code = '<div class="' . self::VALUE_DIV . '">';
         $Code .= $this->Value;
         $Code .= $this->getDivForUnit();
 
@@ -157,7 +157,7 @@ class BoxedValue
             return '';
         }
 
-        $Code = ' <div class="' . self::$VALUE_UNIT_DIV . '">';
+        $Code = ' <div class="' . self::VALUE_UNIT_DIV . '">';
         $Code .= str_replace(' ', '&nbsp;', $this->Unit);
 
         return $Code . '</div>';
@@ -169,7 +169,7 @@ class BoxedValue
             return '';
         }
 
-        $Code = '<div class="' . self::$VALUE_INFO_DIV . '">';
+        $Code = '<div class="' . self::VALUE_INFO_DIV . '">';
         if (! empty($this->Glossary)) {
             $Code .= '<a class="window left" href="glossary/' . $this->Glossary . '"><i class="fa far fa-question-circle"></i></a>';
         }
@@ -206,6 +206,6 @@ class BoxedValue
 
     public static function getWrappedValues(string $ValuesString): string
     {
-        return '<div class="' . self::$SURROUNDING_DIV . '">' . $ValuesString . '</div>';
+        return '<div class="' . self::SURROUNDING_DIV . '">' . $ValuesString . '</div>';
     }
 }

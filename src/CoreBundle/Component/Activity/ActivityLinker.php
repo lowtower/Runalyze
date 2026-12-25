@@ -112,12 +112,12 @@ class ActivityLinker
 
     /**
      * @param int $id id of training
-     * @param string $text by default: Icon::$EDIT
+     * @param string $text by default: Icon::EDIT
      */
     public static function editLink(int $id, string $text = '', string $linkId = '', string $linkClass = ''): string
     {
         if ($text === '') {
-            $text = Icon::$EDIT;
+            $text = Icon::EDIT;
         }
 
         $idAttribute = $linkId === '' ? '' : ' id="' . htmlspecialchars($linkId, ENT_QUOTES) . '"';
