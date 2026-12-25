@@ -2,7 +2,6 @@
 
 namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Section;
 
-use Helper;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Cadence;
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Box;
@@ -118,7 +117,7 @@ class SectionRunningDynamicsRow extends TrainingViewSectionRowTabbedPlot
     protected function addCadenceAndStrideLength(): void
     {
         if ($this->Context->activity()->cadence() > 0 || $this->Context->activity()->strideLength() > 0) {
-            $Cadence = new BoxedValue(Helper::Unknown($this->Context->dataview()->cadence()->value(), '-'), $this->Context->dataview()->cadence()->unitAsString(), $this->Context->dataview()->cadence()->label());
+            $Cadence = new BoxedValue(BoxedValue::valueOrDash($this->Context->dataview()->cadence()->value()), $this->Context->dataview()->cadence()->unitAsString(), $this->Context->dataview()->cadence()->label());
             $Cadence->defineAsFloatingBlock('w50');
 
             $StrideLength = new Box\StrideLength($this->Context);
@@ -132,13 +131,13 @@ class SectionRunningDynamicsRow extends TrainingViewSectionRowTabbedPlot
     protected function addRunningDynamics(): void
     {
         if ($this->Context->activity()->groundcontact() > 0 || $this->Context->activity()->verticalOscillation() > 0) {
-            $Oscillation = new BoxedValue(Helper::Unknown(number_format($this->Context->activity()->verticalOscillation() / 10, 1), '-'), 'cm', $this->translator->trans('Vertical oscillation'));
+            $Oscillation = new BoxedValue(BoxedValue::valueOrDash(number_format($this->Context->activity()->verticalOscillation() / 10, 1)), 'cm', $this->translator->trans('Vertical oscillation'));
             $Oscillation->defineAsFloatingBlock('w50');
 
             $VerticalRatio = new Box\VerticalRatio($this->Context, $this->translator);
             $VerticalRatio->defineAsFloatingBlock('w50');
 
-            $Contact = new BoxedValue(Helper::Unknown($this->Context->activity()->groundcontact(), '-'), 'ms', $this->translator->trans('Ground contact'));
+            $Contact = new BoxedValue(BoxedValue::valueOrDash($this->Context->activity()->groundcontact()), 'ms', $this->translator->trans('Ground contact'));
             $Contact->defineAsFloatingBlock('w50');
 
             $GroundContactBalance = new Box\GroundContactBalance($this->Context, $this->translator);

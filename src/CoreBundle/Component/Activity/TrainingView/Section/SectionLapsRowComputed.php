@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Section;
 
-use HTML;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityLinker;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Table\TableLapsComputed;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\LapChartFactory;
+use Runalyze\Bundle\CoreBundle\Component\Html\MessageRenderer;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -56,7 +56,7 @@ class SectionLapsRowComputed extends TrainingViewSectionRow
             $Linker = new ActivityLinker($this->Context->activity());
             $InfoLink = '<a data-size="big" class="window" href="' . $Linker->urlToRoundsInfo() . '">' . $this->translator->trans('More details about your laps') . '</a>';
 
-            $this->Header = HTML::info($InfoLink);
+            $this->Header = MessageRenderer::info($InfoLink);
         }
     }
 }

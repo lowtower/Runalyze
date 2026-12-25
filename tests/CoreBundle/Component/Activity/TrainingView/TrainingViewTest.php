@@ -6,7 +6,6 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Component\Activity\TrainingView;
 
 use DateTimeZone;
 use Doctrine\DBAL\Connection;
-use Icon;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\TestWith;
@@ -28,6 +27,7 @@ use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\PaceAxisType;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\TemperatureUnit;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\WeekStart;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
+use Runalyze\Bundle\CoreBundle\Component\Html\ActionIcon;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Services\Activity\AgeGradeLookup;
 use Runalyze\Metrics\Velocity\Unit\PaceEnum;
@@ -132,7 +132,7 @@ final class TrainingViewTest extends KernelTestCase
             $data['toolbar_links']
         );
         $this->assertContains(
-            '<li><a data-size="small" class="window link" href="activity/' . self::TRAINING_ID . '/edit">' . Icon::EDIT . ' Edit activity</a></li>',
+            '<li><a data-size="small" class="window link" href="activity/' . self::TRAINING_ID . '/edit">' . ActionIcon::EDIT . ' Edit activity</a></li>',
             $data['toolbar_links']
         );
 
@@ -143,7 +143,7 @@ final class TrainingViewTest extends KernelTestCase
         $this->assertStringContainsString('activity/' . self::NEXT_TRAINING_ID, (string) $data['navigation_next']);
         $this->assertStringNotContainsString('transparent-70', (string) $data['navigation_next']);
 
-        $this->assertSame(Icon::REFRESH_SMALL, $data['refresh_icon']);
+        $this->assertSame(ActionIcon::REFRESH, $data['refresh_icon']);
 
         $this->assertThatSectionsProvideTheOverviewRow($data);
         $this->assertArrayNotHasKey('plots_js', $data);
@@ -317,7 +317,7 @@ final class TrainingViewTest extends KernelTestCase
 
         $this->assertStringContainsString('start=' . gmmktime(0, 0, 0, 1, 12, 2020), implode('', $sunday['toolbar_links']));
         $this->assertStringContainsString('start=' . gmmktime(0, 0, 0, 1, 13, 2020), implode('', $monday['toolbar_links']));
-        $editLink = '<li><a data-size="small" class="window link" href="activity/' . self::TRAINING_ID . '/edit">' . Icon::EDIT . ' Edit activity</a></li>';
+        $editLink = '<li><a data-size="small" class="window link" href="activity/' . self::TRAINING_ID . '/edit">' . ActionIcon::EDIT . ' Edit activity</a></li>';
         $this->assertContains($editLink, $sunday['toolbar_links']);
         $this->assertContains($editLink, $monday['toolbar_links']);
     }

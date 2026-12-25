@@ -3,7 +3,6 @@
 namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Section;
 
 use DateTime;
-use Helper;
 use Runalyze\Activity as runActivity;
 use Runalyze\Activity\Duration;
 use Runalyze\AgeGrade\Lookup;
@@ -160,7 +159,7 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
     protected function addCadenceAndPower(): void
     {
         if ($this->showCadence && $this->Context->activity()->cadence() > 0) {
-            $Cadence = new BoxedValue(Helper::Unknown($this->Context->dataview()->cadence()->value(), '-'), $this->Context->dataview()->cadence()->unitAsString(), $this->Context->dataview()->cadence()->label());
+            $Cadence = new BoxedValue(BoxedValue::valueOrDash($this->Context->dataview()->cadence()->value()), $this->Context->dataview()->cadence()->unitAsString(), $this->Context->dataview()->cadence()->label());
             $Cadence->defineAsFloatingBlock('w50');
 
             $TotalCadence = new Box\TotalCadence($this->Context, $this->translator);
@@ -216,10 +215,10 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
     protected function addRunningDynamics(): void
     {
         if ($this->Context->activity()->groundcontact() > 0 || $this->Context->activity()->verticalOscillation() > 0) {
-            $Contact = new BoxedValue(Helper::Unknown($this->Context->activity()->groundcontact(), '-'), 'ms', $this->translator->trans('Ground contact'));
+            $Contact = new BoxedValue(BoxedValue::valueOrDash($this->Context->activity()->groundcontact()), 'ms', $this->translator->trans('Ground contact'));
             $Contact->defineAsFloatingBlock('w50');
 
-            $Oscillation = new BoxedValue(Helper::Unknown(round($this->Context->activity()->verticalOscillation() / 10, 1), '-'), 'cm', $this->translator->trans('Vertical oscillation'));
+            $Oscillation = new BoxedValue(BoxedValue::valueOrDash(round($this->Context->activity()->verticalOscillation() / 10, 1)), 'cm', $this->translator->trans('Vertical oscillation'));
             $Oscillation->defineAsFloatingBlock('w50');
 
             $this->BoxedValues[] = $Contact;
@@ -283,7 +282,7 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
                 $heatIndexObject = $this->Context->dataview()
                     ->heatIndex();
                 $heatIndexValue = $heatIndexObject->value();
-                $HeatIndex = new BoxedValue($heatIndexValue === null ? '-' : Helper::Unknown(round($heatIndexValue, 1), '-'), $heatIndexObject->unit(), $heatIndexObject->label(), $heatIndexObject->getIcon());
+                $HeatIndex = new BoxedValue($heatIndexValue === null ? '-' : (string) round($heatIndexValue, 1), $heatIndexObject->unit(), $heatIndexObject->label(), $heatIndexObject->getIcon());
                 $HeatIndex->defineAsFloatingBlock('w50');
                 $this->BoxedValues[] = $HeatIndex;
             }

@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Section;
 
-use HTML;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityLinker;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Box;
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Box\BoxedValue;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TerrainChartFactory;
+use Runalyze\Bundle\CoreBundle\Component\Html\MessageRenderer;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -116,17 +116,17 @@ class SectionRouteRowElevation extends TrainingViewSectionRow
         $Linker = new ActivityLinker($this->Context->activity());
 
         if ($this->Context->activity()->climbScore() !== null) {
-            $this->Footer .= HTML::info('<a class="window" href="' . $Linker->urlToClimbScore() . '">' . $this->translator->trans('Climb Score view') . '</a>');
+            $this->Footer .= MessageRenderer::info('<a class="window" href="' . $Linker->urlToClimbScore() . '">' . $this->translator->trans('Climb Score view') . '</a>');
         }
 
         if (! $this->Context->isShared()) {
-            $this->Footer .= HTML::info('<a class="window" href="' . $Linker->urlToElevationInfo() . '">' . $this->translator->trans('More about elevation') . '</a>');
+            $this->Footer .= MessageRenderer::info('<a class="window" href="' . $Linker->urlToElevationInfo() . '">' . $this->translator->trans('More about elevation') . '</a>');
         }
 
         if ($this->Context->route()->hasCorrectedElevations()) {
-            $this->Footer .= HTML::info($this->translator->trans('Elevation data were corrected.'));
+            $this->Footer .= MessageRenderer::info($this->translator->trans('Elevation data were corrected.'));
         } elseif ($this->Context->route()->hasOriginalElevations() && $this->Context->isAutomaticElevationCorrectionActivated()) {
-            $this->Footer .= HTML::warning($this->translator->trans('Elevation data are not corrected.'));
+            $this->Footer .= MessageRenderer::warning($this->translator->trans('Elevation data are not corrected.'));
         }
 
         // TODO: Add link to correct them now!

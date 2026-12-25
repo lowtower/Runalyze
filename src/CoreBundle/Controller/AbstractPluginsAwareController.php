@@ -2,8 +2,8 @@
 
 namespace Runalyze\Bundle\CoreBundle\Controller;
 
-use HTML;
 use InvalidArgumentException;
+use Runalyze\Bundle\CoreBundle\Component\Html\MessageRenderer;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Plugin as PluginInstallation;
 use Runalyze\Bundle\CoreBundle\Plugin\Panel\PanelRegistry;
@@ -102,7 +102,7 @@ abstract class AbstractPluginsAwareController extends AbstractController
             }
         }
 
-        return new Response(HTML::error($this->translator->trans('The plugin could not be found.')));
+        return new Response(MessageRenderer::error($this->translator->trans('The plugin could not be found.')));
     }
 
     /**

@@ -2,8 +2,7 @@
 
 namespace Runalyze\Bundle\CoreBundle\Component\Dataset;
 
-use HTML;
-use Icon;
+use Runalyze\Bundle\CoreBundle\Component\Html\ActionIcon;
 use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
 use Runalyze\Dataset\Keys;
 use Runalyze\Model\Sport;
@@ -118,7 +117,7 @@ class DatasetTable
     public function codeForPublicIcon(DatasetContext $context): string
     {
         if ($context->activity()->isPublic()) {
-            return HTML::td(Icon::ADD_SMALL_GREEN, 'link');
+            return '<td class="link">' . ActionIcon::ADD_GREEN . '</td>';
         }
 
         return '<td></td>';

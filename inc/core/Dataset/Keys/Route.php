@@ -8,6 +8,7 @@
 namespace Runalyze\Dataset\Keys;
 
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
+use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
 
 /**
  * Dataset key: Route
@@ -79,7 +80,7 @@ class Route extends AbstractKey
     public function stringFor(DatasetContext $context): string
     {
         if ($context->areRouteNamesVisible() && $context->hasData(self::ROUTE_NAME_KEY) && $context->data(self::ROUTE_NAME_KEY) != '') {
-            return \Helper::Cut(
+            return TooltipRenderer::shorten(
                 $context->data(self::ROUTE_NAME_KEY),
                 self::DEFAULT_CUT
             );

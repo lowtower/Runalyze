@@ -1,8 +1,9 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Section;
 
-use Helper;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Box;
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Box\BoxedValue;
@@ -63,10 +64,10 @@ class SectionOverviewRow extends TrainingViewSectionRowFullwidth
             new BoxedValue($this->Context->dataview()->duration()->string(), '', $this->translator->trans('Time')),
             new BoxedValue($this->Context->dataview()->elapsedTime(), '', $this->translator->trans('Elapsed time')),
             new Box\Pace($this->Context, $this->translator),
-            new BoxedValue(Helper::Unknown($this->Context->activity()->hrAvg(), '-'), 'bpm', $this->translator->trans('avg.') . ' ' . $this->translator->trans('Heart rate')),
-            new BoxedValue(Helper::Unknown($this->Context->activity()->hrMax(), '-'), 'bpm', $this->translator->trans('max.') . ' ' . $this->translator->trans('Heart rate')),
+            new BoxedValue(BoxedValue::valueOrDash($this->Context->activity()->hrAvg()), 'bpm', $this->translator->trans('avg.') . ' ' . $this->translator->trans('Heart rate')),
+            new BoxedValue(BoxedValue::valueOrDash($this->Context->activity()->hrMax()), 'bpm', $this->translator->trans('max.') . ' ' . $this->translator->trans('Heart rate')),
             new Box\Energy($this->Context),
-            new BoxedValue(Helper::Unknown($this->Context->dataview()->vo2max()->value(), '-'), '', 'VO<sub>2</sub>max', $this->Context->dataview()->effectiveVO2maxIcon(), 'vo2max'),
+            new BoxedValue(BoxedValue::valueOrDash($this->Context->dataview()->vo2max()->value()), '', 'VO<sub>2</sub>max', $this->Context->dataview()->effectiveVO2maxIcon(), 'vo2max'),
             new Box\Trimp($this->Context, $this->translator),
             new Box\Elevation($this->Context),
         ];
