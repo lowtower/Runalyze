@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Activity;
 
-use Icon;
 use LogicException;
 use Runalyze\Activity\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\WeekStart;
+use Runalyze\Bundle\CoreBundle\Component\Html\ActionIcon;
 use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
 use Runalyze\Model\Activity;
 use Runalyze\Model\Sport;
@@ -112,12 +112,12 @@ class ActivityLinker
 
     /**
      * @param int $id id of training
-     * @param string $text by default: Icon::EDIT
+     * @param string $text by default: ActionIcon::EDIT
      */
     public static function editLink(int $id, string $text = '', string $linkId = '', string $linkClass = ''): string
     {
         if ($text === '') {
-            $text = Icon::EDIT;
+            $text = ActionIcon::EDIT;
         }
 
         $idAttribute = $linkId === '' ? '' : ' id="' . htmlspecialchars($linkId, ENT_QUOTES) . '"';

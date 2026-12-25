@@ -108,7 +108,6 @@
             <file>tests/CoreBundle/Component/Configuration/Parameter/TemperatureUnitTest.php</file>
             <file>tests/CoreBundle/Component/Configuration/Parameter/WeekStartTest.php</file>
             <file>tests/CoreBundle/Component/Configuration/Parameter/WeightUnitTest.php</file>
-            <file>tests/inc/HelperTest.php</file>
             <directory suffix="Test.php">tests/CoreBundle/Component/Activity/Cadence</directory>
             <directory suffix="Test.php">tests/CoreBundle/Component/Activity/Weather</directory>
             <file>tests/CoreBundle/Component/Activity/StroketypeTest.php</file>
@@ -222,7 +221,6 @@
             <file>src/CoreBundle/Twig/DisplayableValue.php</file>
             <file>src/CoreBundle/Form/Type/AbstractUnitBasedType.php</file>
             <file>src/CoreBundle/Form/Type/WeightType.php</file>
-            <file>inc/class.Helper.php</file>
             <directory suffix=".php">src/CoreBundle/Component/Activity/Cadence</directory>
             <directory suffix=".php">src/CoreBundle/Component/Activity/Weather</directory>
             <file>src/CoreBundle/Component/Activity/Weather.php</file>

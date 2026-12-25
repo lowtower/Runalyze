@@ -1,9 +1,9 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Section;
 
-use Helper;
-use HTML;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityLinker;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Box;
@@ -12,6 +12,7 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Table\TableZonesH
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Table\TableZonesPace;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\ActivityChart;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\CompositeChartFactory;
+use Runalyze\Bundle\CoreBundle\Component\Html\MessageRenderer;
 use Runalyze\Bundle\CoreBundle\Component\Map\ActivityRoute;
 use Runalyze\Bundle\CoreBundle\Component\Map\Map;
 use Runalyze\Metrics\Velocity\Unit\AbstractPaceInDecimalFormatUnit;
@@ -174,7 +175,7 @@ class SectionCompositeRow extends TrainingViewSectionRowTabbedPlot
     protected function addCalculations(): void
     {
         if ($this->Context->dataview()->vo2max()->value() > 0) {
-            $this->BoxedValues[] = new BoxedValue(Helper::Unknown($this->Context->dataview()->vo2max()->value(), '-'), '', 'VO<sub>2</sub>max', $this->Context->dataview()->effectiveVO2maxIcon());
+            $this->BoxedValues[] = new BoxedValue(BoxedValue::valueOrDash($this->Context->dataview()->vo2max()->value()), '', 'VO<sub>2</sub>max', $this->Context->dataview()->effectiveVO2maxIcon());
         }
     }
 
@@ -187,7 +188,7 @@ class SectionCompositeRow extends TrainingViewSectionRowTabbedPlot
             $Linker = new ActivityLinker($this->Context->activity());
             $InfoLink = '<a data-size="small" class="window" href="' . $Linker->urlToVO2maxinfo() . '">' . $this->translator->trans('More about VO<sub>2</sub>max calculation') . '</a>';
 
-            $this->Footer .= HTML::info($InfoLink);
+            $this->Footer .= MessageRenderer::info($InfoLink);
         }
     }
 
@@ -285,13 +286,13 @@ class SectionCompositeRow extends TrainingViewSectionRowTabbedPlot
         if (! $this->Context->isShared()) {
             $Linker = new ActivityLinker($this->Context->activity());
             $InfoLink = '<a class="window" href="' . $Linker->urlToElevationInfo() . '">' . $this->translator->trans('More about elevation') . '</a>';
-            $this->Footer .= HTML::info($InfoLink);
+            $this->Footer .= MessageRenderer::info($InfoLink);
         }
 
         if ($this->Context->route()->hasCorrectedElevations()) {
-            $this->Footer .= HTML::info($this->translator->trans('Elevation data were corrected.'));
+            $this->Footer .= MessageRenderer::info($this->translator->trans('Elevation data were corrected.'));
         } elseif ($this->Context->route()->hasOriginalElevations() && $this->Context->isAutomaticElevationCorrectionActivated()) {
-            $this->Footer .= HTML::warning($this->translator->trans('Elevation data are not corrected.'));
+            $this->Footer .= MessageRenderer::warning($this->translator->trans('Elevation data are not corrected.'));
         }
 
         // TODO: Add link to correct them now!

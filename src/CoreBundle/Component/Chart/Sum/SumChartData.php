@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Distance;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DbalDatasetMetadata;
+use Runalyze\Bundle\CoreBundle\Component\Html\MessageRenderer;
 use Runalyze\Model\Sport\Entity as SportEntity;
 use Runalyze\Profile\Sport\SportProfile;
 use Runalyze\Sports\Running\MarathonShape;
@@ -155,7 +156,7 @@ abstract class SumChartData
         return [
             'navigation_menu' => $this->getNavigationMenu(),
             'title' => $this->getTitle() . ' ' . $this->getTitleAppendix(),
-            'info' => $this->showsTarget() ? '<p class="info">' . $this->translator->trans('Target is based on current marathon shape calculations.') . '</p>' : '',
+            'info' => $this->showsTarget() ? MessageRenderer::info($this->translator->trans('Target is based on current marathon shape calculations.')) : '',
         ];
     }
 

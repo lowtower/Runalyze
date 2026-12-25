@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Services;
 
-use Icon;
+use Runalyze\Bundle\CoreBundle\Component\Html\ActionIcon;
 use Runalyze\Bundle\CoreBundle\Entity\Plugin;
 use Runalyze\Bundle\CoreBundle\Plugin\Panel\PanelConfigurationInterface;
 use Runalyze\Bundle\CoreBundle\Plugin\Panel\PanelInterface;
@@ -134,6 +134,6 @@ final readonly class PluginSettingsProvider
 
     private function configurationLink(int $id): string
     {
-        return '<a data-size="small" class="window" href="call/call.Plugin.config.php?id=' . $id . '">' . Icon::CONF . '</a>';
+        return '<a data-size="small" class="window" href="call/call.Plugin.config.php?id=' . $id . '">' . ActionIcon::CONFIGURE . '</a>';
     }
 }

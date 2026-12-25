@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Activity\TrainingView\Box;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Box\BoxedValue;
@@ -131,5 +132,26 @@ final class BoxedValueTest extends TestCase
 
         $this->expectOutputString($Value->getCode());
         $Value->display();
+    }
+
+    /**
+     * @return iterable<string, array{float|int|string|null, string}>
+     */
+    public static function provideValues(): iterable
+    {
+        yield 'null' => [null, '-'];
+        yield 'empty string' => ['', '-'];
+        yield 'integer zero' => [0, '-'];
+        yield 'float zero' => [0.0, '-'];
+        yield 'formatted zero' => ['0.0', '-'];
+        yield 'integer' => [-5, '-5'];
+        yield 'float' => [1.5, '1.5'];
+        yield 'text' => ['1:30', '1:30'];
+    }
+
+    #[DataProvider('provideValues')]
+    public function testMissingValuesAndZeroAreShownAsDash(float|int|string|null $value, string $expected): void
+    {
+        $this->assertSame($expected, BoxedValue::valueOrDash($value));
     }
 }

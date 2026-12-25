@@ -5,7 +5,6 @@ namespace Runalyze\Bundle\CoreBundle\Component\Search;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
 use Doctrine\DBAL\Result;
-use Icon;
 use Runalyze\Activity\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityLinkRenderer;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
@@ -15,6 +14,7 @@ use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetProjection;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetTable;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DbalDatasetMetadata;
+use Runalyze\Bundle\CoreBundle\Component\Html\ActionIcon;
 use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
 use Runalyze\Metrics\Velocity\Unit\KilometerPerHour;
 use Runalyze\Model\Activity\Entity;
@@ -671,8 +671,8 @@ class SearchResults
             'page' => $this->page,
             'showBack' => $this->page !== 1,
             'showNext' => $this->page * $this->resultsPerPage < $this->totalNumberOfTrainings,
-            'backIcon' => Icon::BACK,
-            'nextIcon' => Icon::NEXT,
+            'backIcon' => ActionIcon::BACK,
+            'nextIcon' => ActionIcon::NEXT,
             'foundText' => sprintf($this->translator->trans('Found %s activities'), $this->totalNumberOfTrainings),
             'columnLabels' => $table->codeForColumnLabels(new DatasetIcon(DatasetIcon::INFO)->code()),
             'rows' => $this->rowsForTemplate($table, $sharedActivityUrls),

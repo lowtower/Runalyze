@@ -2,9 +2,9 @@
 
 namespace Runalyze\Bundle\CoreBundle\Controller;
 
-use HTML;
-use Icon;
 use InvalidArgumentException;
+use Runalyze\Bundle\CoreBundle\Component\Html\ActionIcon;
+use Runalyze\Bundle\CoreBundle\Component\Html\MessageRenderer;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Plugin as PluginInstallation;
 use Runalyze\Bundle\CoreBundle\Plugin\Panel\PanelConfigurationInterface;
@@ -68,7 +68,7 @@ class PluginController extends AbstractPluginsAwareController
             echo '<h1>' . $this->translator->trans('Install') . ' ' . $pluginKey . '</h1>';
 
             if ($this->pluginInstallationManager->install($pluginKey)) {
-                echo HTML::okay($this->translator->trans('The plugin has been successfully installed.'));
+                echo MessageRenderer::okay($this->translator->trans('The plugin has been successfully installed.'));
 
                 if ($this->panelRegistry->find($pluginKey) instanceof PanelConfigurationInterface
                     || $this->statisticsRegistry->find($pluginKey) instanceof StatisticsConfigurationInterface
@@ -79,7 +79,7 @@ class PluginController extends AbstractPluginsAwareController
                         if ($installationData['key'] === $pluginKey) {
                             echo '<ul class="blocklist"><li>';
                             echo '<a data-size="small" class="window" href="call/call.Plugin.config.php?id=' . $installationData['id'] . '">'
-                                . Icon::CONF . ' ' . $this->translator->trans('Configuration') . '</a>';
+                                . ActionIcon::CONFIGURE . ' ' . $this->translator->trans('Configuration') . '</a>';
                             echo '</li></ul>';
 
                             break;
@@ -89,11 +89,11 @@ class PluginController extends AbstractPluginsAwareController
 
                 echo ReloadCommand::render(ReloadFlag::ALL);
             } else {
-                echo HTML::error($this->translator->trans('There was a problem, the plugin could not be installed.'));
+                echo MessageRenderer::error($this->translator->trans('There was a problem, the plugin could not be installed.'));
             }
 
             echo '<ul class="blocklist"><li>';
-            echo '<a class="window" href="settings?key=config_tab_plugins&amp;external=true">' . Icon::TABLE . ' ' . $this->translator->trans('back to list') . '</a>';
+            echo '<a class="window" href="settings?key=config_tab_plugins&amp;external=true">' . ActionIcon::TABLE . ' ' . $this->translator->trans('back to list') . '</a>';
             echo '</li></ul>';
         })->getContent();
 
@@ -182,7 +182,7 @@ class PluginController extends AbstractPluginsAwareController
                 }
 
                 return $this->legacyContentResponseFactory->create(
-                    HTML::info($this->translator->trans('This plugin has no configurable options.')),
+                    MessageRenderer::info($this->translator->trans('This plugin has no configurable options.')),
                     $request
                 );
             }

@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Services\Activity;
 
-use Icon;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Export\Share\Types;
+use Runalyze\Bundle\CoreBundle\Component\Html\ActionIcon;
 use Symfony\Component\Asset\Packages;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\UrlHelper;
@@ -31,7 +31,7 @@ final readonly class ActivityShareMenu
         $publicUrl = $activity->isPublic() ? $this->activityUrls->generate($activity->id() ?? 0) : null;
 
         if ($publicUrl !== null) {
-            $links[] = '<li><a href="' . htmlspecialchars($publicUrl) . '" target="_blank">' . Icon::ATTACH . ' ' . $this->translator->trans('Public link') . '</a></li>';
+            $links[] = '<li><a href="' . htmlspecialchars($publicUrl) . '" target="_blank">' . ActionIcon::LINK . ' ' . $this->translator->trans('Public link') . '</a></li>';
         }
 
         $socialUrl = $request->getHost() === 'localhost' ? null : $publicUrl;
