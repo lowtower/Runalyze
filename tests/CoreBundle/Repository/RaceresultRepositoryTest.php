@@ -86,6 +86,18 @@ final class RaceresultRepositoryTest extends AbstractRepositoryTestCase
         ], $personalBests);
     }
 
+    public function testStatisticsCanBeLimitedToPublicActivities(): void
+    {
+        $sport = $this->getDefaultAccountsRunningSport();
+        $this->insertRace('Private race', $this->getActivityForDefaultAccount(1700000200, 1200, 5.0, $sport)->setPublic(false));
+        $this->insertRace('Public race', $this->getActivityForDefaultAccount(1700000100, 1300, 5.0, $sport)->setPublic(true));
+
+        $names = fn (bool $onlyPublic): array => array_column($this->RaceresultRepository->findForStatistics($this->Account, $this->idOf($sport), $onlyPublic), 'name');
+
+        $this->assertSame(['Private race', 'Public race'], $names(false));
+        $this->assertSame(['Public race'], $names(true));
+    }
+
     public function testFindPersonalBestDetailsForCustomDistances(): void
     {
         $runningSport = $this->getDefaultAccountsRunningSport();

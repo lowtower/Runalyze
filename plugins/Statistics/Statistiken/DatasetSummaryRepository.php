@@ -23,7 +23,7 @@ final readonly class DatasetSummaryRepository
      * @param list<AbstractKey> $keys
      * @return array<int, array<string, mixed>> Summaries indexed by the first timestamp of each period.
      */
-    public function summarize(Account $account, ?int $sportId, array $starts, int $until, array $keys, bool $elevationCorrection): array
+    public function summarize(Account $account, ?int $sportId, array $starts, int $until, array $keys, bool $elevationCorrection, bool $onlyPublic = false): array
     {
         $connection = $this->entityManager->getConnection();
         $table = $connection->quoteSingleIdentifier($this->entityManager->getClassMetadata(Training::class)->getTableName());
@@ -60,6 +60,10 @@ final readonly class DatasetSummaryRepository
             . 'SUM(CASE WHEN distance > 0 THEN s ELSE 0 END) AS ' . Pace::DURATION_SUM_WITH_DISTANCE_KEY . ', '
             . implode(', ', $columns)
             . ' FROM ' . $table . ' WHERE accountid = :account AND time >= :from AND time < :until';
+        if ($onlyPublic) {
+            $sql .= ' AND is_public = 1';
+        }
+
         if ($sportId !== null) {
             $sql .= ' AND sportid = :sport';
             $values['sport'] = $sportId;
