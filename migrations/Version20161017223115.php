@@ -24,6 +24,11 @@ class Version20161017223115 extends AbstractMigration
         return 'Delete session (if exists).';
     }
 
+    public function isTransactional(): bool
+    {
+        return false;
+    }
+
     public function up(Schema $schema): void
     {
         $this->addSql('DROP TABLE IF EXISTS `' . $this->DatabasePrefix . 'sessions`');

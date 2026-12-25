@@ -24,6 +24,11 @@ class Version20160912090538 extends AbstractMigration
         return 'Add first dev fit fields to trackdata.';
     }
 
+    public function isTransactional(): bool
+    {
+        return false;
+    }
+
     public function up(Schema $schema): void
     {
         $this->addSql('ALTER TABLE `' . $this->DatabasePrefix . 'trackdata` ADD `smo2_0` longtext AFTER `groundcontact_balance`, 

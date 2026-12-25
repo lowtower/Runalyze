@@ -19,6 +19,11 @@ class Version20170225101217 extends AbstractMigration
         parent::__construct($connection, $logger);
     }
 
+    public function isTransactional(): bool
+    {
+        return false;
+    }
+
     public function up(Schema $schema): void
     {
         $this->addSql('DELETE FROM `' . $this->DatabasePrefix . 'plugin_conf` WHERE `config`="show_trainingpaces" OR `config`="show_jd_intensity" OR `config`="model-jd" OR `config`="model-cpp" OR `config`="model-steffny" OR `config`="model-cameron"');

@@ -24,6 +24,11 @@ class Version20170424090000 extends AbstractMigration
         return 'Unique key on dataset.';
     }
 
+    public function isTransactional(): bool
+    {
+        return false;
+    }
+
     public function up(Schema $schema): void
     {
         $this->addSql('CREATE UNIQUE INDEX unique_key ON `' . $this->DatabasePrefix . 'dataset` (`accountid`, `keyid`)');
