@@ -24,6 +24,11 @@ class Version20180117090538 extends AbstractMigration
         return 'Add runscribe data to trackdata.';
     }
 
+    public function isTransactional(): bool
+    {
+        return false;
+    }
+
     public function up(Schema $schema): void
     {
         $this->addSql('ALTER TABLE `' . $this->DatabasePrefix . 'trackdata` ADD `impact_gs_left` longtext AFTER `thb_0`,

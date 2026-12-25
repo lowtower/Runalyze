@@ -19,6 +19,11 @@ class Version20170715090403 extends AbstractMigration
         parent::__construct($connection, $logger);
     }
 
+    public function isTransactional(): bool
+    {
+        return false;
+    }
+
     public function up(Schema $schema): void
     {
         $this->addSql('UPDATE `' . $this->DatabasePrefix . 'sport` SET main_equipmenttypeid=NULL WHERE main_equipmenttypeid = 0');

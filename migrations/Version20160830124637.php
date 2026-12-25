@@ -24,6 +24,11 @@ class Version20160830124637 extends AbstractMigration
         return 'Add birthyear and gender to account.';
     }
 
+    public function isTransactional(): bool
+    {
+        return false;
+    }
+
     public function up(Schema $schema): void
     {
         $this->addSql('ALTER TABLE `' . $this->DatabasePrefix . 'account` ADD `gender` tinyint(1) unsigned NOT NULL DEFAULT 0, ADD `birthyear` int(4) unsigned DEFAULT NULL');

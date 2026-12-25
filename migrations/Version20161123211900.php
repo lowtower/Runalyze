@@ -24,6 +24,11 @@ class Version20161123211900 extends AbstractMigration
         return 'Set `training.routeid` nullable.';
     }
 
+    public function isTransactional(): bool
+    {
+        return false;
+    }
+
     public function up(Schema $schema): void
     {
         $this->addSql('ALTER TABLE `' . $this->DatabasePrefix . 'training` MODIFY `routeid` int(10) unsigned DEFAULT NULL');

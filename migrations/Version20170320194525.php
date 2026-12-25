@@ -19,6 +19,11 @@ class Version20170320194525 extends AbstractMigration
         parent::__construct($connection, $logger);
     }
 
+    public function isTransactional(): bool
+    {
+        return false;
+    }
+
     public function up(Schema $schema): void
     {
         $this->addSql('CREATE TABLE IF NOT EXISTS `' . $this->DatabasePrefix . 'notification` (
