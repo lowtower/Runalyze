@@ -6,7 +6,6 @@ use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Model\Trackdata\Climb\Climb;
 use Runalyze\Bundle\CoreBundle\Model\Trackdata\Climb\ClimbCollection;
 use Runalyze\Bundle\CoreBundle\Model\Trackdata\Climb\ClimbProfile;
-use Runalyze\Mathematics\PointReduction\RamerDouglasPeucker;
 
 class ClimbFinder
 {
@@ -49,7 +48,7 @@ class ClimbFinder
 
         $cuttingIndices = array_map(
             static fn (int $index): int => $sampleIndices[$index],
-            new RamerDouglasPeucker($knownDistances, $knownElevations, $epsilon)->getReducedIndices()
+            new RamerDouglasPeucker()->reduce($knownDistances, $knownElevations, $epsilon)
         );
 
         return $this->createClimbsForIndices($cuttingIndices, $distances, $elevations);
