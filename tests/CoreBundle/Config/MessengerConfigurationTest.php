@@ -10,10 +10,11 @@ use Runalyze\Bundle\CoreBundle\Message\BackupGenerationMessage;
 use Runalyze\Bundle\CoreBundle\Message\BackupReadyMail;
 use Runalyze\Bundle\CoreBundle\Message\PosterGenerationMessage;
 use Runalyze\Bundle\CoreBundle\Message\PosterReadyMail;
-use Symfony\Bundle\FrameworkBundle\DependencyInjection\FrameworkExtension;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
+use Symfony\Component\DependencyInjection\Extension\ExtensionInterface;
 use Symfony\Component\DependencyInjection\Loader\PhpFileLoader;
+use Symfony\Component\Messenger\MessengerBundle;
 
 #[\PHPUnit\Framework\Attributes\Group('default')]
 final class MessengerConfigurationTest extends TestCase
@@ -24,7 +25,9 @@ final class MessengerConfigurationTest extends TestCase
     private function messenger(string $environment = 'prod'): array
     {
         $container = new ContainerBuilder();
-        $container->registerExtension(new FrameworkExtension());
+        $extension = (new MessengerBundle())->getContainerExtension();
+        $this->assertInstanceOf(ExtensionInterface::class, $extension);
+        $container->registerExtension($extension);
         $loader = new PhpFileLoader(
             $container,
             new FileLocator(dirname(__DIR__, 3) . '/config/packages'),
@@ -32,9 +35,7 @@ final class MessengerConfigurationTest extends TestCase
         );
         $loader->load('messenger.php');
 
-        $framework = array_replace_recursive([], ...$container->getExtensionConfig('framework'));
-
-        return $framework['messenger'];
+        return array_replace_recursive([], ...$container->getExtensionConfig('messenger'));
     }
 
     /**
