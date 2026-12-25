@@ -13,6 +13,9 @@ use Runalyze\Bundle\CoreBundle\Repository\SportRepository;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Import\ActivityCache;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
+use Runalyze\Profile\Sport\SportProfile;
+use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\DomCrawler\Form;
 use Symfony\Component\Filesystem\Filesystem;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
@@ -517,5 +520,79 @@ final class CreateControllerTest extends AbstractFixturesAwareWebTestCase
             'You need to create a sport before you can add an activity.',
             (string) $this->Client->getResponse()->getContent()
         );
+    }
+
+    public function testNewActivityIsSavedWithRouteAndRaceResult(): void
+    {
+        $this->loginClient($this->Client, $this->Account, 'default');
+        $form = $this->activityFormFrom($this->Client->request('GET', '/activity/new'));
+
+        $this->Client->submit($form, [
+            'activity[s]' => '50:00',
+            'activity[distance]' => '10',
+            'activity[elevation]' => '80',
+            'activity[title]' => 'City run',
+            'activity[routename]' => 'Around the lake',
+            'activity[is_race]' => '1',
+        ]);
+
+        $this->assertStatusCode(200, $this->Client);
+        $activity = $this->getEntityManager()->getRepository(Training::class)->findOneBy([
+            'account' => $this->Account,
+        ]);
+        $this->assertInstanceOf(Training::class, $activity);
+        $this->assertSame('Around the lake', $activity->getRoute()?->getName());
+        $this->assertSame(80, $activity->getRoute()->getElevation());
+        $this->assertSame('City run', $activity->getRaceresult()?->getName());
+        $this->assertSame(3000.0, $activity->getRaceresult()->getOfficialTime());
+        $this->assertSame(10.0, $activity->getRaceresult()->getOfficialDistance());
+    }
+
+    public function testMultiImportCanContinueWithTheMultiEditor(): void
+    {
+        $this->loginClient($this->Client, $this->Account, 'default');
+        $token = $this->Client->request('GET', '/activity/new')->filter('input[name="activity[_token]"]')->attr('value');
+        $activity = new Training()
+            ->setAccount($this->Account)
+            ->setSport($this->findSportOf($this->Account, SportProfile::RUNNING))
+            ->setTime(1_700_000_000)
+            ->setS(600.0);
+
+        $this->Client->request('POST', '/activity/multi-import', [
+            'multi_importer' => [
+                '_token' => $token,
+                'activity' => [$this->activityCache()->save($activity)],
+                'show_multi_editor' => '1',
+            ],
+        ]);
+
+        $saved = $this->getEntityManager()->getRepository(Training::class)->findOneBy([
+            'account' => $this->Account,
+        ]);
+        $this->assertInstanceOf(Training::class, $saved);
+        $this->assertTrue($this->Client->getResponse()->isRedirect('/activity/multi-editor?ids=' . $saved->getId()));
+    }
+
+    public function testUnreadableFileLeadsBackToTheUploadForm(): void
+    {
+        $fileName = $this->createUnsupportedDummyFileInImportDirectory('create_test_' . uniqid('', true) . '.xyz');
+        $this->loginClient($this->Client, $this->Account, 'default');
+
+        $this->Client->request('GET', '/activity/upload?file=' . $fileName);
+
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertStringContainsString($fileName, $this->responseContent());
+        $this->assertStringNotContainsString('id="activity"', $this->responseContent());
+        $this->assertSame(0, $this->activityCount());
+    }
+
+    private function activityFormFrom(Crawler $page): Form
+    {
+        $formCrawler = $page->filter('form#activity');
+        foreach ($formCrawler->filter('.split-prototype') as $prototypeNode) {
+            $prototypeNode->parentNode?->removeChild($prototypeNode);
+        }
+
+        return $formCrawler->form();
     }
 }

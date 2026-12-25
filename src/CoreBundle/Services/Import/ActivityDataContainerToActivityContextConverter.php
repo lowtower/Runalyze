@@ -5,7 +5,6 @@ namespace Runalyze\Bundle\CoreBundle\Services\Import;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityContext;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Hrv;
-use Runalyze\Bundle\CoreBundle\Entity\Raceresult;
 use Runalyze\Bundle\CoreBundle\Entity\Route;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Entity\Swimdata;
@@ -57,7 +56,6 @@ class ActivityDataContainerToActivityContextConverter
         $this->setSwimdataFor($activity, $container);
         $this->setRouteFor($activity, $container);
         $this->setHrvFor($activity, $container);
-        $this->setRaceResultFor($activity, $container);
 
         return $activity;
     }
@@ -415,20 +413,5 @@ class ActivityDataContainerToActivityContextConverter
         $hrv->setData($container->RRIntervals);
 
         return $hrv;
-    }
-
-    protected function setRaceResultFor(Training $activity, ActivityDataContainer $container): void
-    {
-        $raceResult = $this->getRaceResultFor($container);
-
-        if ($raceResult instanceof Raceresult) {
-            $raceResult->fillFromActivity($activity);
-            $activity->setRaceresult($raceResult);
-        }
-    }
-
-    protected function getRaceResultFor(ActivityDataContainer $container): ?Raceresult
-    {
-        return null;
     }
 }

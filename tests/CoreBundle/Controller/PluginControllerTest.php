@@ -160,8 +160,10 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStringContainsString('<template data-runalyze-command="reload-content"></template>', $html);
         $this->assertStringNotContainsString('Runalyze.reload', $html);
 
-        $this->postWithToken($configuration . '&active=99');
-        $this->assertStatusCode(400, $this->Client);
+        foreach (['99', 'abc'] as $invalidState) {
+            $this->postWithToken($configuration . '&active=' . $invalidState);
+            $this->assertStatusCode(400, $this->Client);
+        }
 
         $this->postWithToken($configuration . '&active=2');
         $this->assertStatusCode(200, $this->Client);
