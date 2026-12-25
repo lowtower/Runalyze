@@ -5,15 +5,17 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Services\Configuration;
 
 use Runalyze\Bundle\CoreBundle\Component\Configuration\GeneralSettingsForm;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\SettingsField;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Services\Recalculation\RecalculationManager;
-use Runalyze\Configuration\Handle;
+use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class GeneralSettingsUpdater
 {
     public function __construct(
         private ConfigurationManager $configurationManager,
+        private ConfigurationUpdater $configurationUpdater,
         private RecalculationManager $recalculationManager,
         private TranslatorInterface $translator
     ) {}
@@ -24,16 +26,18 @@ final readonly class GeneralSettingsUpdater
      */
     public function apply(Account $account, GeneralSettingsForm $tab, array $settings): array
     {
-        $changed = [];
-        $flag = $tab->applyValidatedSettings($settings, static function (Handle $handle) use (&$changed): int {
-            $changed[] = $handle->key();
-
-            return $handle->reloadFlag();
+        $changedFields = $tab->applyValidatedSettings($settings, function (string $category, string $key, string $value) use ($account): void {
+            $this->configurationUpdater->updateInCategoryConfiguration($account, $category, $key, $value);
         });
+        $changed = array_column($changedFields, 'name');
 
         $configuration = $this->configurationManager->getList($account);
         $result = [
-            'reload_flag' => $flag,
+            'reload_flag' => array_reduce(
+                $changedFields,
+                static fn (int $flag, SettingsField $field): int => ReloadFlag::combine($flag, $field->reloadFlag),
+                ReloadFlag::NONE
+            ),
             'background' => in_array('DESIGN_BG_FILE', $changed, true)
                 ? $configuration->getDesign()->getBackgroundImage()
                 : null,

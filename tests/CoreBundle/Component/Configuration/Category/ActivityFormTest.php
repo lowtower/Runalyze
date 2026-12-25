@@ -48,6 +48,6 @@ final class ActivityFormTest extends \PHPUnit\Framework\TestCase
         ]);
 
         $this->assertSame($value, $config->get('GARMIN_IGNORE_IDS'));
-        $this->assertContains('GARMIN_IGNORE_IDS', $config->getLegacyCategory()->keys());
+        $this->assertArrayHasKey('GARMIN_IGNORE_IDS', $config->getDefaultVariables());
     }
 }
