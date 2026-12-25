@@ -753,7 +753,7 @@ class Entity extends Model\Entity implements Model\Loopable, Model\Common\WithNu
     public function calculatePaceArray(): void
     {
         if (! $this->has(self::PACE)) {
-            $this->set(self::PACE, PaceCalculator::calculateSeries($this));
+            $this->setCalculatedSeries(self::PACE, PaceCalculator::calculateSeries($this));
         }
     }
 
@@ -761,9 +761,8 @@ class Entity extends Model\Entity implements Model\Loopable, Model\Common\WithNu
     {
         if (! $this->has(self::STRIDE_LENGTH)) {
             $StridesCalculator = new StrideLength\Calculator($this);
-            $StridesCalculator->calculate();
 
-            $this->set(self::STRIDE_LENGTH, $StridesCalculator->stridesData());
+            $this->setCalculatedSeries(self::STRIDE_LENGTH, $StridesCalculator->calculate());
         }
     }
 
@@ -771,9 +770,20 @@ class Entity extends Model\Entity implements Model\Loopable, Model\Common\WithNu
     {
         if (! $this->has(self::VERTICAL_RATIO)) {
             $RatioCalculator = new VerticalRatioCalculator($this);
-            $RatioCalculator->calculate();
 
-            $this->set(self::VERTICAL_RATIO, $RatioCalculator->verticalRatioData());
+            $this->setCalculatedSeries(self::VERTICAL_RATIO, $RatioCalculator->calculate());
+        }
+    }
+
+    /**
+     * Setting an empty series would validate all other series again.
+     *
+     * @param array<int, float|int|null> $series
+     */
+    private function setCalculatedSeries(string $key, array $series): void
+    {
+        if ($series !== []) {
+            $this->set($key, $series);
         }
     }
 }

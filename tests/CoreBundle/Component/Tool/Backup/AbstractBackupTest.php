@@ -6,8 +6,11 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Component\Tool\Backup;
 
 use App\Tests\Fixture\MariaDbAccountFixture;
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\Exception\TableNotFoundException;
 use Doctrine\DBAL\Result;
 use JsonException;
+use PDO;
+use Pdo\Mysql;
 use PDOException;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\AbstractBackup;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\JsonBackup;
@@ -308,5 +311,55 @@ final class AbstractBackupTest extends KernelTestCase
 
         $this->assertSame('existing archive', file_get_contents($this->filename));
         $this->assertSame(['.', '..', 'backup.json.gz'], scandir($this->directory));
+    }
+
+    public function testRowsAreStreamedWithoutChangingTheConnectionPermanently(): void
+    {
+        $connection = $this->connection();
+        $nativeConnection = $connection->getNativeConnection();
+        $this->assertInstanceOf(PDO::class, $nativeConnection);
+
+        $backup = new class($this->filename, 1, $connection, 'runalyze_', '3.2.0') extends AbstractBackup {
+            /**
+             * @var list<mixed>
+             */
+            public array $bufferedWhileReading = [];
+
+            protected function saveTableRows(string $tableName): void
+            {
+                $nativeConnection = $this->connection->getNativeConnection();
+
+                foreach ($this->rows($tableName) as $row) {
+                    $this->bufferedWhileReading[] = $nativeConnection instanceof PDO ? (bool) $nativeConnection->getAttribute(Mysql::ATTR_USE_BUFFERED_QUERY) : null;
+                }
+            }
+        };
+
+        $connection->beginTransaction();
+
+        try {
+            MariaDbAccountFixture::replaceLegacyAccounts($connection);
+            $this->createRelationRows($connection, 1);
+            $backup->run();
+        } finally {
+            $connection->rollBack();
+        }
+
+        $this->assertSame([false], array_values(array_unique($backup->bufferedWhileReading)));
+        $this->assertTrue((bool) $nativeConnection->getAttribute(Mysql::ATTR_USE_BUFFERED_QUERY));
+    }
+
+    public function testConnectionBuffersResultsAgainAfterFailedBackupQuery(): void
+    {
+        $connection = $this->connection();
+        $nativeConnection = $connection->getNativeConnection();
+        $this->assertInstanceOf(PDO::class, $nativeConnection);
+
+        try {
+            new JsonBackup($this->filename, 1, $connection, 'missing_', '3.2.0')->run();
+            $this->fail('The database exception must be propagated.');
+        } catch (TableNotFoundException) {
+            $this->assertTrue((bool) $nativeConnection->getAttribute(Mysql::ATTR_USE_BUFFERED_QUERY));
+        }
     }
 }

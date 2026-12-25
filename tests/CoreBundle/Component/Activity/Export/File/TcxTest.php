@@ -199,4 +199,32 @@ final class TcxTest extends TestCase
         $this->assertNotEmpty($parser->getActivityDataContainer()->ContinuousData->Latitude);
         $this->assertNotEmpty($parser->getActivityDataContainer()->ContinuousData->Longitude);
     }
+
+    public function testCoordinatesAreExportedForEveryPoint(): void
+    {
+        $exporter = new Tcx(FakeContext::withDefaultSport(
+            new Activity\Entity([
+                Activity\Entity::TIMESTAMP => time(),
+                Activity\Entity::TIMESTAMP_CREATED => time(),
+                Activity\Entity::TIME_IN_SECONDS => 2,
+            ], new FakeTranslator()),
+            new Trackdata\Entity([
+                Trackdata\Entity::TIME => [1, 2],
+            ]),
+            new Route\Entity([
+                Route\Entity::GEOHASHES => ['u0v90z8yh3wr', 'gbsuv7ztqzrm'],
+            ])
+        ), new FakeTranslator());
+        $exporter->createFileWithoutDirectDownload();
+
+        $positions = [];
+        foreach (new SimpleXMLElement($exporter->fileContent())->Activities->Activity->Lap->Track->Trackpoint as $trackpoint) {
+            $positions[] = [
+                round((float) $trackpoint->Position->LatitudeDegrees, 3),
+                round((float) $trackpoint->Position->LongitudeDegrees, 3),
+            ];
+        }
+
+        $this->assertSame([[49.437, 7.769], [48.669, -4.329]], $positions);
+    }
 }
