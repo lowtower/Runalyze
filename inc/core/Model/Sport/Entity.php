@@ -8,12 +8,12 @@
 namespace Runalyze\Model\Sport;
 
 use InvalidArgumentException;
+use Runalyze\Bundle\CoreBundle\Component\Html\IconRenderer;
 use Runalyze\Metrics\Velocity\Unit\AbstractPaceUnit;
 use Runalyze\Metrics\Velocity\Unit\KilometerPerHour;
 use Runalyze\Metrics\Velocity\Unit\PaceEnum;
 use Runalyze\Model;
 use Runalyze\Profile\Sport\SportProfile;
-use Runalyze\View\Icon\SportIcon;
 
 /**
  * Sport entity
@@ -138,12 +138,9 @@ class Entity extends Model\EntityWithID
         return $this->Data[self::INTERNAL_SPORT_ID] ?: SportProfile::GENERIC;
     }
 
-    /**
-     * @codeCoverageIgnore
-     */
-    public function icon(): SportIcon
+    public function icon(): string
     {
-        return new SportIcon($this->Data[self::IMAGE]);
+        return IconRenderer::renderElement($this->Data[self::IMAGE]);
     }
 
     public function getIconClass(): string

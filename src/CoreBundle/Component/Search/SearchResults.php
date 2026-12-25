@@ -15,11 +15,11 @@ use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetProjection;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetTable;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DbalDatasetMetadata;
 use Runalyze\Bundle\CoreBundle\Component\Html\ActionIcon;
+use Runalyze\Bundle\CoreBundle\Component\Html\IconRenderer;
 use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
 use Runalyze\Metrics\Velocity\Unit\KilometerPerHour;
 use Runalyze\Model\Activity\Entity;
 use Runalyze\Util\LocalTime;
-use Runalyze\View\Icon as DatasetIcon;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -674,7 +674,7 @@ class SearchResults
             'backIcon' => ActionIcon::BACK,
             'nextIcon' => ActionIcon::NEXT,
             'foundText' => sprintf($this->translator->trans('Found %s activities'), $this->totalNumberOfTrainings),
-            'columnLabels' => $table->codeForColumnLabels(new DatasetIcon(DatasetIcon::INFO)->code()),
+            'columnLabels' => $table->codeForColumnLabels(IconRenderer::render('fa-info-circle')),
             'rows' => $this->rowsForTemplate($table, $sharedActivityUrls),
         ];
     }

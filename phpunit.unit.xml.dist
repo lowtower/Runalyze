@@ -51,8 +51,8 @@
             <file>tests/CoreBundle/Component/Chart/Activity/LapChartFactoryTest.php</file>
             <file>tests/CoreBundle/Component/Chart/Activity/HrvChartFactoryTest.php</file>
             <file>tests/CoreBundle/Component/Chart/Activity/PaceChartAxisTest.php</file>
-            <file>tests/inc/core/View/Leaflet/ActivityDistanceMarkerTest.php</file>
-            <file>tests/inc/core/View/Leaflet/ActivityTest.php</file>
+            <file>tests/CoreBundle/Component/Map/ActivityRouteDistanceMarkerTest.php</file>
+            <file>tests/CoreBundle/Component/Map/ActivityRouteTest.php</file>
             <file>tests/CoreBundle/Component/Map/MapTest.php</file>
             <file>tests/CoreBundle/Component/Map/RouteTest.php</file>
             <file>tests/CoreBundle/Component/Activity/ActivityLinkRendererTest.php</file>
@@ -77,7 +77,7 @@
             <file>tests/CoreBundle/Component/Activity/TrainingView/Box/AveragePaceTest.php</file>
             <file>tests/CoreBundle/Component/Activity/TrainingView/Box/GradeAdjustedPaceTest.php</file>
             <file>tests/CoreBundle/Component/Activity/TrainingView/Box/BoxedValueTest.php</file>
-            <file>tests/inc/core/View/Icon/EffectiveVO2maxIconTest.php</file>
+            <file>tests/CoreBundle/Component/Activity/VO2maxTrendTest.php</file>
             <file>tests/CoreBundle/Component/Activity/LapWindowFormTest.php</file>
             <file>tests/CoreBundle/Component/Activity/LapWindowTableHeaderTest.php</file>
             <file>tests/CoreBundle/Component/Activity/LapWindowPaceTest.php</file>

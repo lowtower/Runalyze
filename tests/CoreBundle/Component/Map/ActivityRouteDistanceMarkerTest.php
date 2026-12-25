@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Runalyze\View\Leaflet;
+namespace Runalyze\Bundle\CoreBundle\Tests\Component\Map;
 
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -17,7 +17,7 @@ use Runalyze\Model\Trackdata\Entity;
 use Runalyze\Tests\Fake\FakeTranslator;
 
 #[Group('default')]
-final class ActivityDistanceMarkerTest extends TestCase
+final class ActivityRouteDistanceMarkerTest extends TestCase
 {
     #[DataProvider('distanceUnits')]
     public function testDistanceMarkersDisplaySplitAndCumulativeTimes(string $system, float $step, string $unit): void
