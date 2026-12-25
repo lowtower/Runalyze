@@ -104,6 +104,20 @@ final class ZipConverterTest extends TestCase
         $this->assertSame([$nestedPath . '.doc.kml'], $kmzConverter->convertFile($nestedPath));
     }
 
+    public function testFilesWithTooLongNamesAreSkipped(): void
+    {
+        $longName = str_repeat('a', 245) . '.gpx';
+        $path = $this->createArchive('activities.zip', [
+            $longName => 'cannot be stored',
+            'b.gpx' => 'content',
+        ]);
+
+        new ZipConverter(['gpx'])->convertFile($path);
+
+        $this->assertFileDoesNotExist($path . '.' . $longName);
+        $this->assertStringEqualsFile($path . '.b.gpx', 'content');
+    }
+
     public function testEncryptedFilesAreNotExtracted(): void
     {
         $path = $this->directory . '/encrypted.zip';
