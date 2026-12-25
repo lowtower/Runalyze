@@ -459,6 +459,30 @@ final class JsonImportToolControllerTest extends AbstractFixturesAwareWebTestCas
         }
     }
 
+    public function testBackupImportActionEscapesTheVersionFromTheUploadedFile(): void
+    {
+        $importPath = $this->getImportFilePath();
+        $filesystem = new Filesystem();
+        $filesystem->mkdir($importPath);
+        $accountId = $this->idOf($this->getDefaultAccount());
+        $version = '0.0<img class="injected">';
+        $localPath = sys_get_temp_dir() . '/' . uniqid('backup-test-', true) . '.json.gz';
+        $this->createBackupGzipFile($localPath, $this->allExpectedBackupTables(), $version);
+
+        try {
+            $client = $this->makeAuthenticatedClient();
+            $this->uploadBackupFile($client, $localPath, 'version-markup.json.gz');
+
+            $crawler = $client->request('GET', '/my/tools/backup-import/import');
+
+            $this->assertStatusCode(200, $client);
+            $this->assertCount(0, $crawler->filter('img.injected'));
+            $this->assertStringContainsString($version, $crawler->filter('p.error')->text());
+        } finally {
+            $this->removeGeneratedImportFiles($importPath, $accountId);
+        }
+    }
+
     /**
      * Regression test for the fixed sort()-comparison bug: before the fix,
      * expectedTablesAreThere() always evaluated to true (comparing the

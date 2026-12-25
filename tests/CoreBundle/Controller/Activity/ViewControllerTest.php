@@ -583,6 +583,30 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStatusCode(404, $this->Client);
     }
 
+    public function testVo2maxInfoEscapesTheActivityTitle(): void
+    {
+        $title = '<img class="injected" src="title">';
+        $activity = $this->createTrainingForAccount($this->Account)->setTitle($title)->setPulseAvg(150)->setElevation(0);
+        $this->getTrainingRepository()->save($activity);
+        $db = $this->insertActivityWithoutRelatedData($activity);
+        $db->update($this->databasePrefix . 'training', [
+            'title' => $title,
+        ], [
+            'id' => $this->idOf($activity),
+        ]);
+
+        try {
+            $this->loginClient($this->Client, $this->Account, 'default');
+            $crawler = $this->Client->request('GET', '/activity/' . $activity->getId() . '/vo2max-info');
+
+            $this->assertStatusCode(200, $this->Client);
+            $this->assertCount(0, $crawler->filter('img.injected'));
+            $this->assertStringContainsString($title, $crawler->filter('h1')->text());
+        } finally {
+            $this->deleteActivityWithoutRelatedData($db, $activity);
+        }
+    }
+
     public function testSplitsInfoActionRequiresAuthentication(): void
     {
         $activity = $this->createTrainingForAccount($this->Account);
