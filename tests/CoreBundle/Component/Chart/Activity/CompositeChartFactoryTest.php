@@ -183,7 +183,7 @@ final class CompositeChartFactoryTest extends TestCase
     private function chart(ActivityPresentationContext $context, bool $withElevation): ActivityChart
     {
         $unit = new HeartRateUnit($this->translator);
-        $unit->setFromString(HeartRateUnit::BPM);
+        $unit->set(HeartRateUnit::BPM);
 
         return $this->factory->create(
             $context,

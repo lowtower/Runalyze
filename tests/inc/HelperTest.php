@@ -66,21 +66,6 @@ final class HelperTest extends \PHPUnit\Framework\TestCase
         $this->assertSame('?', Helper::Unknown(null));
     }
 
-    public function testCommaToPointReplacesCommaWithDot(): void
-    {
-        $this->assertSame('12.5', Helper::CommaToPoint('12,5'));
-    }
-
-    public function testCommaToPointLeavesStringWithoutCommaUnchanged(): void
-    {
-        $this->assertSame('12.5', Helper::CommaToPoint('12.5'));
-    }
-
-    public function testCommaToPointReplacesAllCommas(): void
-    {
-        $this->assertSame('1.234.567', Helper::CommaToPoint('1,234,567'));
-    }
-
     public function testCutUsesTheDefaultLengthWithoutBootstrapConstants(): void
     {
         $short = str_repeat('a', 28);

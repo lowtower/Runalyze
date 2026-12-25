@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter;
 
-use Runalyze\Parameter\Select;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -73,10 +72,8 @@ class DistanceUnitSystem extends Select
         string $default = self::METRIC
     ) {
         parent::__construct($default, [
-            'options' => [
-                self::METRIC => $translator->trans('Metric units'),
-                self::IMPERIAL => $translator->trans('Imperial units'),
-            ],
+            self::METRIC => $translator->trans('Metric units'),
+            self::IMPERIAL => $translator->trans('Imperial units'),
         ]);
     }
 

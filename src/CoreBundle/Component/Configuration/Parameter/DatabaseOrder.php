@@ -9,7 +9,6 @@ use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Runalyze\Bundle\CoreBundle\Entity\Common\IdentifiableEntityInterface;
 use Runalyze\Bundle\CoreBundle\Entity\Common\NamedEntityInterface;
-use Runalyze\Parameter\Select;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -35,11 +34,9 @@ class DatabaseOrder extends Select
     public function __construct(TranslatorInterface $translator)
     {
         parent::__construct(self::ASC, [
-            'options' => [
-                self::ASC => $translator->trans('id (oldest first)'),
-                self::DESC => $translator->trans('id (latest first)'),
-                self::ALPHA => $translator->trans('alphabetical'),
-            ],
+            self::ASC => $translator->trans('id (oldest first)'),
+            self::DESC => $translator->trans('id (latest first)'),
+            self::ALPHA => $translator->trans('alphabetical'),
         ]);
     }
 

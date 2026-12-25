@@ -86,7 +86,10 @@
             <file>tests/CoreBundle/Component/Activity/TrainingView/TrainingPaceTablesTest.php</file>
             <file>tests/CoreBundle/Component/Configuration/GeneralSettingsFormTest.php</file>
             <file>tests/CoreBundle/Component/Configuration/SettingsFieldTest.php</file>
-            <file>tests/inc/core/Parameter/SelectFileTest.php</file>
+            <file>tests/CoreBundle/Component/Configuration/Parameter/BooleanTest.php</file>
+            <file>tests/CoreBundle/Component/Configuration/Parameter/FloatingPointTest.php</file>
+            <file>tests/CoreBundle/Component/Configuration/Parameter/ParameterTest.php</file>
+            <file>tests/CoreBundle/Component/Configuration/Parameter/SelectTest.php</file>
             <file>tests/CoreBundle/Component/Configuration/Parameter/ActivityCreationModeTest.php</file>
             <file>tests/CoreBundle/Component/Configuration/Parameter/ActivityPlotModeTest.php</file>
             <file>tests/CoreBundle/Component/Configuration/Parameter/ActivityPlotPrecisionTest.php</file>
@@ -196,7 +199,6 @@
             <file>src/CoreBundle/Component/Activity/Export/Share/Twitter.php</file>
             <file>src/CoreBundle/Component/Activity/Export/Share/Types.php</file>
             <directory suffix=".php">src/CoreBundle/Component/Configuration</directory>
-            <file>inc/core/Parameter/SelectFile.php</file>
             <file>src/CoreBundle/Component/Configuration/Parameter/ActivityCreationMode.php</file>
             <file>src/CoreBundle/Component/Configuration/Parameter/ActivityPlotMode.php</file>
             <file>src/CoreBundle/Component/Configuration/Parameter/ActivityPlotPrecision.php</file>
