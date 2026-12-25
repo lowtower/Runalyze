@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Runalyze\Dataset\Keys;
 
+use Runalyze\Bundle\CoreBundle\Component\Activity\VO2maxTrend;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
 use Runalyze\Dataset\SummaryMode;
-use Runalyze\View\Icon\EffectiveVO2maxIcon;
 
 class VO2maxIcon extends AbstractKey
 {
@@ -44,24 +44,12 @@ class VO2maxIcon extends AbstractKey
      */
     public function description(): string
     {
-        $text = $this->translator->trans(
+        return $this->translator->trans(
             'Each VO<sub>2</sub>max value of an activity is marked with an arrow '
                 . 'to show if the value is (much) higher than your current shape, '
                 . 'equal to it or (much) lower:'
-        ) . ' ';
-
-        $Icon = new EffectiveVO2maxIcon();
-        $Icon->setUp();
-        $text .= $Icon->code();
-        $Icon->setUpHalf();
-        $text .= $Icon->code();
-        $Icon->setRight();
-        $text .= $Icon->code();
-        $Icon->setDownHalf();
-        $text .= $Icon->code();
-        $Icon->setDown();
-
-        return $text . $Icon->code();
+        ) . ' '
+            . implode('', array_map(static fn (VO2maxTrend $trend): string => $trend->icon(), VO2maxTrend::cases()));
     }
 
     /**

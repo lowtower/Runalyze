@@ -4,9 +4,8 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Activity\Weather;
 
+use Runalyze\Bundle\CoreBundle\Component\Html\IconRenderer;
 use Runalyze\Profile\Weather\WeatherConditionProfile;
-use Runalyze\View\Icon\Weather;
-use Runalyze\View\Icon\WeatherIcon;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 class Condition
@@ -56,21 +55,33 @@ class Condition
         return $this->identifier === WeatherConditionProfile::UNKNOWN;
     }
 
-    public function icon(): WeatherIcon
+    /**
+     * @param string $tooltip can contain HTML
+     * @see http://forecastfont.iconvau.lt/
+     */
+    public function icon(bool $isNight = false, string $tooltip = ''): string
     {
-        return match ($this->identifier) {
-            WeatherConditionProfile::SUNNY => new Weather\Sunny(),
-            WeatherConditionProfile::FAIR => new Weather\Fair(),
-            WeatherConditionProfile::CLOUDY => new Weather\Cloudy(),
-            WeatherConditionProfile::FOGGY => new Weather\Foggy(),
-            WeatherConditionProfile::CHANGEABLE => new Weather\Changeable(),
-            WeatherConditionProfile::THUNDERSTORM => new Weather\Thunderstorm(),
-            WeatherConditionProfile::RAINY => new Weather\Rainy(),
-            WeatherConditionProfile::HEAVYRAIN => new Weather\Heavyrain(),
-            WeatherConditionProfile::SNOWING => new Weather\Snowing(),
-            WeatherConditionProfile::WINDY => new Weather\Windy(),
-            default => new Weather\Unknown(),
+        $night = $isNight ? ' weather-night' : '';
+
+        [$base, $layer] = match ($this->identifier) {
+            WeatherConditionProfile::SUNNY => [$isNight ? 'weather-moon' : 'weather-sun', ''],
+            WeatherConditionProfile::FAIR => ['', 'weather-cloudy weather-sunny' . $night],
+            WeatherConditionProfile::CLOUDY => ['weather-cloudy', $night],
+            WeatherConditionProfile::FOGGY => ['', 'weather-mist'],
+            WeatherConditionProfile::CHANGEABLE => ['weather-basecloud', 'weather-drizzle ' . ($isNight ? 'weather-night' : 'weather-sunny')],
+            WeatherConditionProfile::THUNDERSTORM => ['weather-basethundercloud', 'weather-thunder' . $night],
+            WeatherConditionProfile::RAINY => ['weather-basecloud', 'weather-drizzle' . $night],
+            WeatherConditionProfile::HEAVYRAIN => ['weather-basecloud', 'weather-showers' . $night],
+            WeatherConditionProfile::SNOWING => ['weather-basecloud', 'weather-snowy' . $night],
+            WeatherConditionProfile::WINDY => ['', 'weather-windy'],
+            default => ['', ''],
         };
+
+        return IconRenderer::renderElement(
+            trim('weather ' . $base),
+            $tooltip,
+            $layer === '' ? '' : IconRenderer::renderElement(trim($layer))
+        );
     }
 
     public function string(): string

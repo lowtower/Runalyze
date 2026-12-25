@@ -8,8 +8,8 @@
 namespace Runalyze\Dataset\Keys;
 
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
+use Runalyze\Bundle\CoreBundle\Component\Html\StressColor;
 use Runalyze\Dataset\SummaryMode;
-use Runalyze\View\Stresscolor;
 
 /**
  * Dataset key: Distance
@@ -70,10 +70,7 @@ class Distance extends AbstractKey
         $Percentage = $this->distanceComparisonPercentage($currentDistance, $previousDistance);
         $String = ($Percentage !== 0) ? sprintf('%+d', $Percentage) . '&nbsp;&#37;' : '-';
 
-        $Stress = new Stresscolor($Percentage);
-        $Stress->scale(0, 30);
-
-        return ' <small style="display:inline-block;width:55px;color:#' . $Stress->rgb() . '">' . $String . '</small>';
+        return ' <small style="display:inline-block;width:55px;color:' . StressColor::forValue(100 * $Percentage / 30) . '">' . $String . '</small>';
     }
 
     /**

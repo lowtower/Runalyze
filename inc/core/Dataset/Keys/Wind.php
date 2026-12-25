@@ -9,8 +9,8 @@ declare(strict_types=1);
 
 namespace Runalyze\Dataset\Keys;
 
+use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WindIcon;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
-use Runalyze\View\Icon\WindIcon;
 
 /**
  * Dataset key: Wind

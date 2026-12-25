@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Runalyze\View\Leaflet;
+namespace Runalyze\Bundle\CoreBundle\Tests\Component\Map;
 
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\Group;
@@ -16,7 +16,7 @@ use Runalyze\Parser\Activity\Common\Data\Pause\Pause;
 use Runalyze\Tests\Fake\FakeTranslator;
 
 #[Group('default')]
-final class ActivityTest extends TestCase
+final class ActivityRouteTest extends TestCase
 {
     public function testThatMapWorksWithPausesButWithoutTimeArray(): void
     {

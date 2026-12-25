@@ -12,8 +12,8 @@ namespace Runalyze\Dataset\Keys;
 use Runalyze\Activity;
 use Runalyze\Bundle\CoreBundle\Component\Activity\RaceResultDataview;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
+use Runalyze\Bundle\CoreBundle\Component\Html\IconRenderer;
 use Runalyze\Model;
-use Runalyze\View;
 
 /**
  * Dataset key: Race Result
@@ -129,13 +129,13 @@ class RaceResult extends AbstractKey
                         $TooltipCode .= $this->translator->trans('Gender') . ': ' . $RaceResultView->placementGenderWithParticipants() . '<br>';
                     }
 
-                    $Icon = new View\Icon('fa-trophy');
-                    $Icon->setTooltip($TooltipCode);
+                    $icon = IconRenderer::render('fa-trophy', $TooltipCode);
+
                     if (! $context->isShared()) {
-                        return '<a class="window" href="my/raceresult/' . $context->activity()->id() . '">' . $Icon->code() . '</a>';
+                        return '<a class="window" href="my/raceresult/' . $context->activity()->id() . '">' . $icon . '</a>';
                     }
 
-                    return $Icon->code();
+                    return $icon;
                 }
 
                 return '';
@@ -169,9 +169,6 @@ class RaceResult extends AbstractKey
         $TooltipCode .= $this->translator->trans('Age group') . ': ' . $RaceResultView->placementAgeClassWithParticipants() . '<br>';
         $TooltipCode .= $this->translator->trans('Gender') . ': ' . $RaceResultView->placementGenderWithParticipants() . '<br>';
 
-        $Icon = new View\Icon('fa-trophy');
-        $Icon->setTooltip($TooltipCode);
-
-        return $Icon->code();
+        return IconRenderer::render('fa-trophy', $TooltipCode);
     }
 }

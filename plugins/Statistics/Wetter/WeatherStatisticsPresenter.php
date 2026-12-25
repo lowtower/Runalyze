@@ -175,7 +175,7 @@ final readonly class WeatherStatisticsPresenter implements StatisticsInterface, 
         foreach (Condition::completeList() as $id) {
             if ($id !== WeatherConditionProfile::UNKNOWN) {
                 $conditions[] = [
-                    'icon' => new Condition($id, $this->translator)->icon()->code(),
+                    'icon' => new Condition($id, $this->translator)->icon(),
                     'counts' => $counts[$id] ?? [],
                 ];
             }
