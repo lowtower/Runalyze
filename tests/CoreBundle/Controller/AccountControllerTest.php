@@ -7,12 +7,16 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Controller;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\Attributes\WithEnvironmentVariable;
+use Psr\Log\LoggerInterface;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
+use Runalyze\Bundle\CoreBundle\Services\AccountFiles;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
 use RuntimeException;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\DomCrawler\Form;
+use Symfony\Component\Filesystem\Exception\IOException;
+use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpFoundation\Request;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
@@ -25,6 +29,10 @@ final class AccountControllerTest extends AbstractFixturesAwareWebTestCase
 
     private MockClock $clock;
 
+    private string $dataDirectory;
+
+    private ?IOException $removalFailure = null;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -34,6 +42,25 @@ final class AccountControllerTest extends AbstractFixturesAwareWebTestCase
         $clock = self::getContainer()->get(MockClock::class);
         $this->assertInstanceOf(MockClock::class, $clock);
         $this->clock = $clock;
+
+        // Deletions must not touch the files of the installation the tests run in.
+        $this->dataDirectory = sys_get_temp_dir() . '/account-self-deletion-' . bin2hex(random_bytes(8));
+        $filesystem = $this->createStub(Filesystem::class);
+        $filesystem->method('remove')
+            ->willReturnCallback(function (string|iterable $files): void {
+                if ($this->removalFailure instanceof IOException) {
+                    throw $this->removalFailure;
+                }
+
+                new Filesystem()->remove($files);
+            });
+        self::getContainer()->set(AccountFiles::class, new AccountFiles($this->dataDirectory, $filesystem));
+    }
+
+    protected function tearDown(): void
+    {
+        new Filesystem()->remove($this->dataDirectory);
+        parent::tearDown();
     }
 
     /**
@@ -176,6 +203,64 @@ final class AccountControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertStatusCode(200, $this->Client);
         $this->assertNull($this->findFresh(Account::class, $accountId));
+    }
+
+    public function testDeletionRemovesTheFilesOfTheAccountOnly(): void
+    {
+        $this->Account->setNewDeletionHash($this->clock->now()->getTimestamp());
+        $this->getEntityManager()
+            ->flush();
+        $id = $this->idOf($this->Account);
+        $own = [
+            'backup-tool/backup/' . $id . '-runalyze-backup.json.gz',
+            'poster/' . $id . '-poster.png',
+            'import/accounts/' . $id . '/activity.fit',
+        ];
+        $foreign = 'poster/' . $this->idOf($this->getEmptyAccount()) . '-poster.png';
+        foreach ([...$own, $foreign] as $file) {
+            new Filesystem()->dumpFile($this->dataDirectory . '/' . $file, '');
+        }
+
+        $this->Client->request('GET', '/en/account/delete/' . $this->Account->getDeletionHash());
+        $this->assertFileExists($this->dataDirectory . '/' . $own[0]);
+        $this->Client->submitForm('Delete account');
+
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertCount(0, $this->Client->getCrawler()->filter('p.warning'));
+        foreach ($own as $file) {
+            $this->assertFileDoesNotExist($this->dataDirectory . '/' . $file);
+        }
+
+        $this->assertFileExists($this->dataDirectory . '/' . $foreign);
+    }
+
+    public function testFilesThatCannotBeRemovedAreReportedAndLogged(): void
+    {
+        $this->Account->setNewDeletionHash($this->clock->now()->getTimestamp());
+        $this->getEntityManager()
+            ->flush();
+        $hash = $this->Account->getDeletionHash();
+        $id = $this->idOf($this->Account);
+        $this->removalFailure = new IOException('/secret/path');
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->once())
+            ->method('error')
+            ->with($this->stringContains('files of the deleted account'), [
+                'account' => $id,
+                'exception' => $this->removalFailure,
+            ]);
+        self::getContainer()->set(LoggerInterface::class, $logger);
+        $this->loginClient($this->Client, $this->Account, 'default');
+
+        $this->confirmDeletion($hash);
+
+        $this->assertStatusCode(200, $this->Client);
+        $page = $this->Client->getCrawler();
+        $this->assertStringContainsString('Your account has been deleted.', $page->filter('p.info')->text());
+        $this->assertStringContainsString('Some of your files could not be removed.', $page->filter('p.warning')->text());
+        $this->assertStringNotContainsString('/secret/path', $page->html());
+        $this->assertNull($this->findFresh(Account::class, $id));
+        $this->assertNull(self::getContainer()->get('security.token_storage')->getToken());
     }
 
     public function testDeleteAccountConfirmedActionInvalidatesSessionOfLoggedInAccountBeingDeleted(): void
