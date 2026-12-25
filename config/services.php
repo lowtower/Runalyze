@@ -78,6 +78,7 @@ use Runalyze\Bundle\CoreBundle\Services\SystemHealthProvider;
 use Runalyze\Bundle\CoreBundle\Services\UnitSystemFactory;
 use Runalyze\Bundle\CoreBundle\Services\UnsubscribeHashGenerator;
 use Runalyze\Bundle\CoreBundle\Services\UserLocaleSynchronizer;
+use Runalyze\Bundle\CoreBundle\Services\WritableDirectories;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\ORM\LoadAccountData;
 use Runalyze\Metrics\Distance\Unit\AbstractDistanceUnit;
 use Runalyze\Metrics\Energy\Unit\AbstractEnergyUnit;
@@ -293,6 +294,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $services->set(ConsoleCommandRunner::class);
 
     $services->set(SystemHealthProvider::class);
+    $services->set(WritableDirectories::class);
     $services->set(FailedJobManager::class);
 
     $services->set(AccountMailer::class);

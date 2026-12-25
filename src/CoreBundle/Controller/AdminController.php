@@ -11,14 +11,18 @@ use Runalyze\Bundle\CoreBundle\Repository\AccountApiTokenRepository;
 use Runalyze\Bundle\CoreBundle\Repository\AccountRepository;
 use Runalyze\Bundle\CoreBundle\Repository\AccountTwoFactorRepository;
 use Runalyze\Bundle\CoreBundle\Security\AdministrationVoter;
+use Runalyze\Bundle\CoreBundle\Services\AccountMailer;
 use Runalyze\Bundle\CoreBundle\Services\SystemHealthProvider;
 use Runalyze\Model\Account\UserRole;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\DependencyInjection\Attribute\AutowireServiceClosure;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;
+use Symfony\Component\Mailer\Exception\ExceptionInterface as MailerException;
+use Symfony\Component\Mime\Exception\ExceptionInterface as MimeException;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -53,7 +57,39 @@ final class AdminController extends AbstractAdminController
         return $this->renderPrivate('admin/system.html.twig', [
             'webUpdatesEnabled' => $this->updateDisabled === 'no',
             'health' => $this->systemHealth->getStatus(),
+            'testMailForm' => $this->createTestMailForm()->createView(),
         ]);
+    }
+
+    /**
+     * An invalid sender address already prevents the mailer from being created, so it is created on demand.
+     *
+     * @param \Closure(): AccountMailer $mailer
+     */
+    #[Route('/system/test-mail', name: 'admin_system_test_mail', methods: ['POST'])]
+    public function sendTestMail(
+        Request $request,
+        #[AutowireServiceClosure(AccountMailer::class)]
+        \Closure $mailer,
+    ): RedirectResponse {
+        $this->requireSubmitted($this->createTestMailForm(), $request);
+        $account = $this->getUser();
+        if (! $account instanceof Account) {
+            throw $this->createAccessDeniedException();
+        }
+
+        try {
+            $mailer()->sendTestMailTo($account);
+            $this->addFlash('success', $this->translator->trans('The test mail to %mail% has been sent.', [
+                '%mail%' => $account->getMail(),
+            ]));
+        } catch (MailerException|MimeException $exception) {
+            $this->addFlash('error', $this->translator->trans('The test mail could not be sent: %error%', [
+                '%error%' => mb_strimwidth($exception->getMessage(), 0, 500, '…'),
+            ]));
+        }
+
+        return $this->redirectToRoute('admin_system', status: Response::HTTP_SEE_OTHER);
     }
 
     #[Route('/accounts', name: 'admin_accounts', methods: ['GET'])]
@@ -208,6 +244,14 @@ final class AdminController extends AbstractAdminController
         return $this->createActionForm('admin_account_' . $action, [
             'id' => $id,
         ], $action . '-account-' . $id);
+    }
+
+    /**
+     * @return FormInterface<null>
+     */
+    private function createTestMailForm(): FormInterface
+    {
+        return $this->createActionForm('admin_system_test_mail', [], 'send-test-mail');
     }
 
     /**

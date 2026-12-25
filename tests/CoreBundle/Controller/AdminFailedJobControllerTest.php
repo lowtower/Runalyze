@@ -30,6 +30,8 @@ final class AdminFailedJobControllerTest extends AbstractFixturesAwareWebTestCas
 {
     private const string LIST_PATH = '/admin/system/failed-jobs';
 
+    private \Doctrine\DBAL\Connection $connection;
+
     private DoctrineTransport $failedTransport;
 
     protected function setUp(): void
@@ -39,12 +41,13 @@ final class AdminFailedJobControllerTest extends AbstractFixturesAwareWebTestCas
         // The in-memory transport of the test environment forgets its messages between two requests.
         $serializer = self::getContainer()->get('test.messenger_backup_serializer');
         $this->assertInstanceOf(SerializerInterface::class, $serializer);
-        $this->failedTransport = new DoctrineTransport(new Connection([
-            'queue_name' => 'failed',
-        ], DriverManager::getConnection([
+        $this->connection = DriverManager::getConnection([
             'driver' => 'pdo_sqlite',
             'memory' => true,
-        ])), $serializer);
+        ]);
+        $this->failedTransport = new DoctrineTransport(new Connection([
+            'queue_name' => 'failed',
+        ], $this->connection), $serializer);
         self::getContainer()->set('messenger.transport.failed', $this->failedTransport);
     }
 
@@ -77,6 +80,18 @@ final class AdminFailedJobControllerTest extends AbstractFixturesAwareWebTestCas
 
         $this->assertStatusCode(200, $this->Client);
         $this->assertStringContainsString('There are no failed jobs.', $list->filter('.panel-content')->text());
+    }
+
+    public function testUnreadableTransportIsReported(): void
+    {
+        $this->connection->executeStatement('CREATE TABLE messenger_messages (id INTEGER)');
+        $this->loginAdministrator();
+
+        $list = $this->Client->request('GET', self::LIST_PATH);
+
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertStringContainsString('The failed jobs cannot be read.', $list->filter('.panel-content')->text());
+        $this->assertStringNotContainsString('queue_name', $list->text());
     }
 
     public function testListIsLimited(): void

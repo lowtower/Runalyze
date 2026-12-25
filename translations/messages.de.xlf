@@ -190,6 +190,50 @@
                 <source>The job is no longer in the list.</source>
                 <target>Der Job ist nicht mehr in der Liste.</target>
             </trans-unit>
+            <trans-unit id="admin-health-runalyze-test-mail">
+                <source>RUNALYZE test mail</source>
+                <target>RUNALYZE-Testmail</target>
+            </trans-unit>
+            <trans-unit id="admin-health-this-installation-can-send-mails">
+                <source>This installation can send mails.</source>
+                <target>Diese Installation kann E-Mails versenden.</target>
+            </trans-unit>
+            <trans-unit id="admin-health-the-test-mail-to-mail-has-been-sent">
+                <source>The test mail to %mail% has been sent.</source>
+                <target>Die Testmail an %mail% wurde versendet.</target>
+            </trans-unit>
+            <trans-unit id="admin-health-the-test-mail-could-not-be-sent-error">
+                <source>The test mail could not be sent: %error%</source>
+                <target>Die Testmail konnte nicht versendet werden: %error%</target>
+            </trans-unit>
+            <trans-unit id="admin-health-the-database-is-not-up-to-date-create-a">
+                <source>The database is not up to date. Create a backup and run the database update.</source>
+                <target>Die Datenbank ist nicht aktuell. Erstelle eine Sicherung und führe das Datenbank-Update aus.</target>
+            </trans-unit>
+            <trans-unit id="admin-health-the-web-server-cannot-write-to-all-requi">
+                <source>The web server cannot write to all required directories. Check that they exist and belong to its user.</source>
+                <target>Der Webserver kann nicht in alle benötigten Verzeichnisse schreiben. Prüfe, ob sie vorhanden sind und seinem Benutzer gehören.</target>
+            </trans-unit>
+            <trans-unit id="admin-health-pending-database-migrations">
+                <source>Pending database migrations</source>
+                <target>Ausstehende Datenbank-Migrationen</target>
+            </trans-unit>
+            <trans-unit id="admin-health-directories-without-write-access">
+                <source>Directories without write access</source>
+                <target>Verzeichnisse ohne Schreibzugriff</target>
+            </trans-unit>
+            <trans-unit id="admin-health-mail-delivery">
+                <source>Mail delivery</source>
+                <target>E-Mail-Versand</target>
+            </trans-unit>
+            <trans-unit id="admin-health-send-a-test-mail-to-your-own-address-mai">
+                <source>Send a test mail to your own address %mail%.</source>
+                <target>Sende eine Testmail an deine eigene Adresse %mail%.</target>
+            </trans-unit>
+            <trans-unit id="admin-health-send-test-mail">
+                <source>Send test mail</source>
+                <target>Testmail senden</target>
+            </trans-unit>
             <trans-unit id="admin-access-audit">
                 <source>Access audit</source>
                 <target>Zugriffsaudit</target>

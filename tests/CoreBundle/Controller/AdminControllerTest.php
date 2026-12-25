@@ -4,6 +4,12 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Controller;
 
+use Doctrine\Migrations\AbstractMigration;
+use Doctrine\Migrations\DependencyFactory;
+use Doctrine\Migrations\Metadata\AvailableMigration;
+use Doctrine\Migrations\Metadata\AvailableMigrationsList;
+use Doctrine\Migrations\Version\MigrationStatusCalculator;
+use Doctrine\Migrations\Version\Version;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\Attributes\WithEnvironmentVariable;
@@ -18,6 +24,7 @@ use Runalyze\Bundle\CoreBundle\Tests\Security\TwoFactor\EnablesTwoFactorTrait;
 use Runalyze\Model\Account\UserRole;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Component\HttpKernel\KernelInterface;
+use Symfony\Component\Mime\Email;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 
@@ -150,6 +157,95 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertCount(1, $system->filter('.system-health'));
         $this->assertStringContainsString('Application version', $system->filter('.system-health')->text());
         $this->assertStringContainsString('Failed background jobs', $system->filter('.system-health')->text());
+        $this->assertStringContainsString('Pending database migrations', $system->filter('.system-health')->text());
+        $this->assertStringContainsString('Directories without write access', $system->filter('.system-health')->text());
+    }
+
+    #[TestWith([0, 0])]
+    #[TestWith([2, 1])]
+    public function testSystemWarnsAboutPendingMigrations(int $pending, int $expectedWarnings): void
+    {
+        $migrations = [];
+        for ($i = 0; $i < $pending; ++$i) {
+            $migrations[] = new AvailableMigration(new Version('Version' . $i), $this->createStub(AbstractMigration::class));
+        }
+
+        $calculator = $this->createStub(MigrationStatusCalculator::class);
+        $calculator->method('getNewMigrations')->willReturn(new AvailableMigrationsList($migrations));
+        $dependencyFactory = $this->createStub(DependencyFactory::class);
+        $dependencyFactory->method('getMigrationStatusCalculator')->willReturn($calculator);
+        self::getContainer()->set('doctrine.migrations.dependency_factory', $dependencyFactory);
+        $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
+        $this->getEntityManager()->flush();
+        $this->loginClient($this->Client, $admin, 'default');
+
+        $system = $this->Client->request('GET', '/admin/system');
+
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertCount($expectedWarnings, $system->filter('p.warning:contains("The database is not up to date.")'));
+        $this->assertSame((string) $pending, trim($system->filter('.system-health dd')->eq(3)->text()));
+    }
+
+    public function testAdministratorCanSendATestMailToTheOwnAddress(): void
+    {
+        $admin = $this->sendTestMail();
+
+        $this->assertEmailCount(1);
+        $mail = $this->getMailerMessage();
+        $this->assertInstanceOf(Email::class, $mail);
+        $this->assertEmailAddressContains($mail, 'To', $admin->getMail());
+        $this->assertStringContainsString(
+            'The test mail to ' . $admin->getMail() . ' has been sent.',
+            $this->Client->followRedirect()->filter('.flash-messages .okay')->text()
+        );
+    }
+
+    #[WithEnvironmentVariable('MAILER_DSN', 'smtp://127.0.0.1:1')]
+    public function testUnreachableMailServerIsReported(): void
+    {
+        $this->sendTestMail();
+
+        $this->assertStringContainsString(
+            'The test mail could not be sent: Connection could not be established',
+            $this->Client->followRedirect()->filter('.flash-messages .error')->text()
+        );
+    }
+
+    #[WithEnvironmentVariable('MAIL_SENDER', 'invalid')]
+    public function testInvalidSenderAddressIsReportedWithoutBreakingTheSystemPage(): void
+    {
+        $this->sendTestMail();
+
+        $this->assertStringContainsString(
+            'The test mail could not be sent: Email "invalid"',
+            $this->Client->followRedirect()->filter('.flash-messages .error')->text()
+        );
+    }
+
+    public function testTestMailRequiresCsrfToken(): void
+    {
+        $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
+        $this->getEntityManager()->flush();
+        $this->loginClient($this->Client, $admin, 'default');
+
+        $this->Client->request('POST', '/admin/system/test-mail');
+
+        $this->assertStatusCode(403, $this->Client);
+        $this->assertEmailCount(0);
+    }
+
+    private function sendTestMail(): Account
+    {
+        $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
+        $this->getEntityManager()->flush();
+        $this->loginClient($this->Client, $admin, 'default');
+
+        $system = $this->Client->request('GET', '/admin/system');
+        $this->assertStatusCode(200, $this->Client);
+        $this->Client->submit($system->filter('form[action$="/test-mail"] button')->form());
+        $this->assertStatusCode(303, $this->Client);
+
+        return $admin;
     }
 
     #[WithEnvironmentVariable('MAINTENANCE', 'true')]
