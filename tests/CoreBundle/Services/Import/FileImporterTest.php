@@ -95,6 +95,17 @@ final class FileImporterTest extends \PHPUnit\Framework\TestCase
         }
     }
 
+    #[Group('default')]
+    public function testPauseDetectionCanBeDeactivated(): void
+    {
+        $file = __DIR__ . '/../../../testfiles/tcx/Wrong-time-zone-by-polar.tcx';
+
+        $this->assertCount(4, $this->Importer->importSingleFile($file)[0]->getContainer(0)->Pauses);
+        $this->assertCount(0, $this->Importer->importSingleFile($file, false)[0]->getContainer(0)->Pauses);
+        $this->assertCount(4, $this->Importer->importFiles([$file])[0]->getContainer(0)->Pauses);
+        $this->assertCount(0, $this->Importer->importFiles([$file], false)[0]->getContainer(0)->Pauses);
+    }
+
     public function testMultipleNonExistingFiles(): void
     {
         $handler = $this->setLoggerToImporter();
