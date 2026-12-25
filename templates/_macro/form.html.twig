@@ -12,13 +12,20 @@
             <p class="text">{{ message }}</p>
         {% endfor %}
 
-        <form action="{{ formUrl }}" class="{{ formClass }}" data-confirm="{% trans %}Do you really want to delete this?{% endtrans %}">
+        <form action="{{ formUrl }}" method="post" class="{{ formClass }}" data-confirm="{% trans %}Do you really want to delete this?{% endtrans %}">
             <div class="c">
-                <input type="hidden" name="t" value="{{ csrf_token(csrfTokenKey) }}" />
+                <input type="hidden" name="_token" value="{{ csrf_token(csrfTokenKey) }}" />
                 <input type="submit" class="danger" value="{% trans %}Delete{% endtrans %}" />
             </div>
         </form>
     </div>
+{% endmacro %}
+
+{% macro deleteButton(formUrl, csrfTokenKey) %}
+    <form action="{{ formUrl }}" method="post" class="ajax no-automatic-reload inline" data-confirm="{% trans %}Do you really want to delete this?{% endtrans %}">
+        <input type="hidden" name="_token" value="{{ csrf_token(csrfTokenKey) }}">
+        <button type="submit" class="link color-danger" aria-label="{{ 'Delete'|trans }}" title="{{ 'Delete'|trans }}"><i class="fa fa-fw fa-trash" aria-hidden="true"></i></button>
+    </form>
 {% endmacro %}
 
 {% macro addOrUpdateButton(entityIsNew) %}

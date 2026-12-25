@@ -134,7 +134,7 @@ final class DeleteWithCsrfTokenTest extends AbstractFixturesAwareWebTestCase
     }
 
     /**
-     * Reads the token from the delete link on the overview page, like a browser would.
+     * Reads the token from the delete form on the overview page, like a browser would.
      *
      * @param array<string, mixed> $subject
      */
@@ -148,34 +148,22 @@ final class DeleteWithCsrfTokenTest extends AbstractFixturesAwareWebTestCase
         $deletePath = $this->path($subject['deleteRoute'], [
             'id' => $subject['id'],
         ]);
-        $link = $crawler->filter('a[href*="' . $deletePath . '"]');
-        $this->assertGreaterThan(0, $link->count(), 'No delete link found for ' . $deletePath);
+        $input = $crawler->filter('form[method="post"][action$="' . $deletePath . '"] input[name="_token"]');
+        $this->assertGreaterThan(0, $input->count(), 'No delete form found for ' . $deletePath);
 
-        parse_str((string) parse_url((string) $link->first()->attr('href'), PHP_URL_QUERY), $query);
-        $token = $query['t'] ?? null;
-        $this->assertIsString($token);
-
-        return $token;
+        return (string) $input->first()->attr('value');
     }
 
     /**
      * @param array<string, mixed> $subject
      */
-    private function requestDelete(array $subject, string $method, ?string $token): void
+    private function requestDelete(array $subject, ?string $token, string $method = 'POST'): void
     {
-        $parameters = [];
-
-        if ($token !== null) {
-            $parameters['t'] = $token;
-
-            if ($method === 'POST') {
-                $parameters['submit'] = 'submit';
-            }
-        }
-
         $this->Client->request($method, $this->path($subject['deleteRoute'], [
             'id' => $subject['id'],
-        ]), $parameters);
+        ]), $token === null ? [] : [
+            '_token' => $token,
+        ]);
     }
 
     /**
@@ -190,36 +178,31 @@ final class DeleteWithCsrfTokenTest extends AbstractFixturesAwareWebTestCase
     }
 
     /**
-     * @return iterable<string, array{string, string}>
+     * @return iterable<string, array{string}>
      */
-    public static function deletableKindsAndMethods(): iterable
+    public static function kindsWithTokenPage(): iterable
     {
         foreach (['tag', 'sport', 'equipmentCategory', 'equipment'] as $kind) {
-            foreach (['GET', 'POST'] as $method) {
-                yield $kind . ' via ' . $method => [$kind, $method];
-            }
+            yield $kind => [$kind];
         }
     }
 
     /**
-     * @return iterable<string, array{string, string}>
+     * @return iterable<string, array{string}>
      */
-    public static function allKindsAndMethods(): iterable
+    public static function allKinds(): iterable
     {
-        foreach (['tag', 'sport', 'sportType', 'equipmentCategory', 'equipment'] as $kind) {
-            foreach (['GET', 'POST'] as $method) {
-                yield $kind . ' via ' . $method => [$kind, $method];
-            }
-        }
+        yield from self::kindsWithTokenPage();
+        yield 'sportType' => ['sportType'];
     }
 
-    #[DataProvider('deletableKindsAndMethods')]
-    public function testValidTokenDeletesTheEntity(string $kind, string $method): void
+    #[DataProvider('kindsWithTokenPage')]
+    public function testValidTokenDeletesTheEntity(string $kind): void
     {
         $subject = $this->createSubject($kind);
         $token = $this->fetchValidToken($subject);
 
-        $this->requestDelete($subject, $method, $token);
+        $this->requestDelete($subject, $token);
 
         $this->assertTrue($this->Client->getResponse()->isRedirection());
         $this->assertFalse($this->entityExists($subject), 'The entity should be deleted.');
@@ -230,30 +213,57 @@ final class DeleteWithCsrfTokenTest extends AbstractFixturesAwareWebTestCase
         }
     }
 
-    #[DataProvider('allKindsAndMethods')]
-    public function testInvalidTokenKeepsTheEntity(string $kind, string $method): void
+    #[DataProvider('kindsWithTokenPage')]
+    public function testGetRequestWithAValidTokenKeepsTheEntity(string $kind): void
     {
         $subject = $this->createSubject($kind);
+        $token = $this->fetchValidToken($subject);
 
-        $this->requestDelete($subject, $method, 'not-a-valid-token');
+        $this->requestDelete($subject, $token, 'GET');
+
+        $this->assertStatusCode(405, $this->Client);
+        $this->assertTrue($this->entityExists($subject), 'The entity must not be deleted.');
+    }
+
+    #[DataProvider('kindsWithTokenPage')]
+    public function testTokenInTheUrlIsRejected(string $kind): void
+    {
+        $subject = $this->createSubject($kind);
+        $token = $this->fetchValidToken($subject);
+
+        $this->Client->request('POST', $this->path($subject['deleteRoute'], [
+            'id' => $subject['id'],
+            '_token' => $token,
+        ]));
 
         $this->assertTrue($this->Client->getResponse()->isRedirection());
         $this->assertTrue($this->entityExists($subject), 'The entity must not be deleted.');
     }
 
-    #[DataProvider('allKindsAndMethods')]
-    public function testMissingTokenKeepsTheEntity(string $kind, string $method): void
+    #[DataProvider('allKinds')]
+    public function testInvalidTokenKeepsTheEntity(string $kind): void
     {
         $subject = $this->createSubject($kind);
 
-        $this->requestDelete($subject, $method, null);
+        $this->requestDelete($subject, 'not-a-valid-token');
 
         $this->assertTrue($this->Client->getResponse()->isRedirection());
         $this->assertTrue($this->entityExists($subject), 'The entity must not be deleted.');
     }
 
-    #[DataProvider('deletableKindsAndMethods')]
-    public function testTokenOfAnotherDeleteActionIsRejected(string $kind, string $method): void
+    #[DataProvider('allKinds')]
+    public function testMissingTokenKeepsTheEntity(string $kind): void
+    {
+        $subject = $this->createSubject($kind);
+
+        $this->requestDelete($subject, null);
+
+        $this->assertTrue($this->Client->getResponse()->isRedirection());
+        $this->assertTrue($this->entityExists($subject), 'The entity must not be deleted.');
+    }
+
+    #[DataProvider('kindsWithTokenPage')]
+    public function testTokenOfAnotherDeleteActionIsRejected(string $kind): void
     {
         // A valid token for "deleteTag" must not work for any other delete action.
         $tag = $this->createSubject('tag');
@@ -265,7 +275,7 @@ final class DeleteWithCsrfTokenTest extends AbstractFixturesAwareWebTestCase
 
         $subject = $this->createSubject($kind);
 
-        $this->requestDelete($subject, $method, $tagToken);
+        $this->requestDelete($subject, $tagToken);
 
         $this->assertTrue($this->entityExists($subject), 'A token with the wrong ID must not delete anything.');
     }
@@ -276,7 +286,7 @@ final class DeleteWithCsrfTokenTest extends AbstractFixturesAwareWebTestCase
 
         $this->Client->getCookieJar()
             ->clear();
-        $this->requestDelete($subject, 'GET', 'whatever');
+        $this->requestDelete($subject, 'whatever');
 
         $this->assertTrue($this->Client->getResponse()->isRedirection() || $this->Client->getResponse()->isClientError());
         $this->assertTrue($this->entityExists($subject));

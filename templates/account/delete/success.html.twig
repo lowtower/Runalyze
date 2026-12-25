@@ -6,4 +6,7 @@
         <br />
         {% trans %}You cannot use Runalyze anymore.{% endtrans %}
     </p>
+    {% if not files_removed %}
+        <p class="warning">{% trans %}Some of your files could not be removed. The administrator has to remove them.{% endtrans %}</p>
+    {% endif %}
 {% endblock %}

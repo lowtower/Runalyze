@@ -57,3 +57,29 @@
         margin-right: 10px;
     }
 }
+
+@media (max-width: 600px) {
+    .admin-area {
+        .panel-heading .panel-menu {
+            float: none;
+            right: 0;
+            margin: 0 0 @panel-padding;
+        }
+
+        input, select {
+            max-width: 100%;
+            margin-right: 0;
+            margin-left: 0;
+            box-sizing: border-box;
+        }
+    }
+
+    .admin-table {
+        display: block;
+        overflow-x: auto;
+    }
+
+    form .admin-details {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

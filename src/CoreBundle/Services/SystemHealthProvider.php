@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Services;
 
 use Doctrine\DBAL\Connection;
+use Doctrine\Migrations\DependencyFactory;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Messenger\Transport\Receiver\MessageCountAwareInterface;
 use Symfony\Component\Messenger\Transport\TransportInterface;
@@ -16,6 +17,9 @@ final readonly class SystemHealthProvider
         private Connection $connection,
         #[Autowire(service: 'messenger.transport.failed')]
         private TransportInterface $failedTransport,
+        #[Autowire(service: 'doctrine.migrations.dependency_factory')]
+        private DependencyFactory $migrations,
+        private WritableDirectories $writableDirectories,
         #[Autowire(param: 'RUNALYZE_VERSION')]
         private string $version,
         #[Autowire(param: 'app.user_can_register')]
@@ -23,7 +27,7 @@ final readonly class SystemHealthProvider
     ) {}
 
     /**
-     * @return array{version: string, registrationEnabled: bool, databaseAvailable: bool, failedJobs: ?int}
+     * @return array{version: string, registrationEnabled: bool, databaseAvailable: bool, pendingMigrations: ?int, failedJobs: ?int, unwritableDirectories: list<string>}
      */
     public function getStatus(): array
     {
@@ -33,7 +37,9 @@ final readonly class SystemHealthProvider
             'version' => $this->version,
             'registrationEnabled' => $this->registrationEnabled,
             'databaseAvailable' => $databaseAvailable,
+            'pendingMigrations' => $databaseAvailable ? $this->countPendingMigrations() : null,
             'failedJobs' => $databaseAvailable ? $this->readFailedJobs() : null,
+            'unwritableDirectories' => $this->writableDirectories->findUnwritable(),
         ];
     }
 
@@ -45,6 +51,15 @@ final readonly class SystemHealthProvider
             return true;
         } catch (Throwable) {
             return false;
+        }
+    }
+
+    private function countPendingMigrations(): ?int
+    {
+        try {
+            return count($this->migrations->getMigrationStatusCalculator()->getNewMigrations());
+        } catch (Throwable) {
+            return null;
         }
     }
 

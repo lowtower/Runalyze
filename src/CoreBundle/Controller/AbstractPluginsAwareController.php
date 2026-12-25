@@ -8,6 +8,7 @@ use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Plugin as PluginInstallation;
 use Runalyze\Bundle\CoreBundle\Plugin\Panel\PanelRegistry;
 use Runalyze\Bundle\CoreBundle\Plugin\Panel\PanelRequestHandlerInterface;
+use Runalyze\Bundle\CoreBundle\Plugin\Statistics\StatisticsActionHandlerInterface;
 use Runalyze\Bundle\CoreBundle\Plugin\Statistics\StatisticsInterface;
 use Runalyze\Bundle\CoreBundle\Plugin\Statistics\StatisticsRegistry;
 use Runalyze\Bundle\CoreBundle\Plugin\Statistics\StatisticsRequestHandlerInterface;
@@ -16,6 +17,7 @@ use Runalyze\Bundle\CoreBundle\Services\PluginSettingsProvider;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Throwable;
 
@@ -57,6 +59,17 @@ abstract class AbstractPluginsAwareController extends AbstractController
     }
 
     /**
+     * @throws AccessDeniedException if the CSRF token is invalid
+     */
+    protected function checkWriteToken(Request $request): void
+    {
+        if (! $this->isCsrfTokenValid('panel-write', $request->request->getString('_token'))) {
+            throw $this->createAccessDeniedException('Invalid CSRF token.');
+        }
+    }
+
+    /**
+     * @throws AccessDeniedException if an action is submitted with an invalid CSRF token
      * @throws Throwable if a plugin throws
      */
     protected function getResponseFor(int $pluginId, Request $request, Account $account): Response
@@ -78,6 +91,11 @@ abstract class AbstractPluginsAwareController extends AbstractController
             if ($statistic instanceof StatisticsInterface) {
                 if ($statistic instanceof StatisticsRequestHandlerInterface) {
                     $statistic->handleRequest($account, $installation, $request->query);
+                }
+
+                if ($request->isMethod('POST') && $statistic instanceof StatisticsActionHandlerInterface) {
+                    $this->checkWriteToken($request);
+                    $statistic->handleAction($account, $installation, $request->query);
                 }
 
                 return $this->render($statistic->getTemplate(), $statistic->present($account, $installation, $request->query));

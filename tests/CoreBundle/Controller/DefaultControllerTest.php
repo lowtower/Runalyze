@@ -1231,14 +1231,22 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertSame('/dashboard', $this->Client->getResponse()->headers->get('Location'));
     }
 
-    public function testUnsubscribeMailActionShowsInfoPageForAValidHash(): void
+    public function testUnsubscribeMailActionOffersAFormThatDisablesMails(): void
     {
         $hash = $this->createHashGenerator()
             ->generate($this->Account->getUsername());
+        $url = '/unsubscribe/' . urlencode($this->Account->getMail()) . '/' . $hash;
 
-        $this->Client->request('GET', '/unsubscribe/' . urlencode($this->Account->getMail()) . '/' . $hash);
+        $page = $this->Client->request('GET', $url);
+        $this->assertStatusCode(200, $this->Client);
+        $this->Client->request('GET', $url . '/confirm');
+        $this->assertStatusCode(405, $this->Client);
+        $this->assertTrue($this->findFresh(Account::class, $this->idOf($this->Account))?->getAllowMails());
+
+        $this->Client->submit($page->selectButton('Unsubscribe now')->form());
 
         $this->assertStatusCode(200, $this->Client);
+        $this->assertFalse($this->findFresh(Account::class, $this->idOf($this->Account))?->getAllowMails());
     }
 
     public function testUnsubscribeMailActionShowsFailurePageForAnInvalidHash(): void
@@ -1265,7 +1273,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         $hash = $this->createHashGenerator()
             ->generate($this->Account->getUsername());
 
-        $this->Client->request('GET', '/unsubscribe/' . urlencode($this->Account->getMail()) . '/' . $hash . '/confirm');
+        $this->Client->request('POST', '/unsubscribe/' . urlencode($this->Account->getMail()) . '/' . $hash . '/confirm');
 
         $this->assertStatusCode(200, $this->Client);
 
@@ -1281,7 +1289,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
     {
         $this->assertTrue($this->Account->getAllowMails());
 
-        $this->Client->request('GET', '/unsubscribe/' . urlencode($this->Account->getMail()) . '/not-a-valid-hash/confirm');
+        $this->Client->request('POST', '/unsubscribe/' . urlencode($this->Account->getMail()) . '/not-a-valid-hash/confirm');
 
         $this->assertStatusCode(200, $this->Client);
 

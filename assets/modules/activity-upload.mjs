@@ -10,7 +10,7 @@ export function initializeActivityUploads({ $, browser }) {
 
         const button = root.querySelector('#file-upload');
         const target = root.closest('#ajax');
-        const { uploadEndpoint, importUrl, uploadError } = root.dataset;
+        const { uploadEndpoint, importUrl, csrfToken, uploadError } = root.dataset;
         if (!button || !target || !uploadEndpoint || !importUrl) {
             return;
         }
@@ -61,7 +61,7 @@ export function initializeActivityUploads({ $, browser }) {
 
         root[initialized] = new qq.FineUploaderBasic({
             button,
-            request: { endpoint: uploadEndpoint },
+            request: { endpoint: uploadEndpoint, params: { _token: csrfToken } },
             validation: { allowedExtensions },
             callbacks: {
                 onError(id, name, reason) {

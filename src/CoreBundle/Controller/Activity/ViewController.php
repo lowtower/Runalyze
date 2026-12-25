@@ -24,6 +24,7 @@ use Runalyze\Bundle\CoreBundle\Services\Activity\ActivityContextFactory;
 use Runalyze\Bundle\CoreBundle\Services\Activity\ActivityPresentationContextFactory;
 use Runalyze\Bundle\CoreBundle\Services\Activity\ActivityShareMenu;
 use Runalyze\Bundle\CoreBundle\Services\Activity\AgeGradeLookup;
+use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
 use Runalyze\Bundle\CoreBundle\Services\LegacyContentResponseFactory;
@@ -57,10 +58,10 @@ class ViewController extends AbstractController
     /**
      * @throws NotFoundHttpException
      */
-    private function getPresentationContext(int $id, Account $account, ?Lookup $ageGradeLookup = null, ?int $ageGradeReferenceYear = null): ActivityPresentationContext
+    private function getPresentationContext(int $id, Account $account, bool $isShared = false, ?Lookup $ageGradeLookup = null, ?int $ageGradeReferenceYear = null): ActivityPresentationContext
     {
         try {
-            return $this->activityPresentationContextFactory->create($id, $account, ageGradeLookup: $ageGradeLookup, ageGradeReferenceYear: $ageGradeReferenceYear);
+            return $this->activityPresentationContextFactory->create($id, $account, $isShared, ageGradeLookup: $ageGradeLookup, ageGradeReferenceYear: $ageGradeReferenceYear);
         } catch (ActivityPresentationNotFoundException $activityPresentationNotFoundException) {
             throw $this->createNotFoundException('Activity not found.', $activityPresentationNotFoundException);
         }
@@ -91,7 +92,7 @@ class ViewController extends AbstractController
         'id' => '\d+',
     ], methods: ['GET'])]
     #[IsGranted('ROLE_USER')]
-    public function displayAction(Request $request, int $id, ActivityShareMenu $shareMenu, AgeGradeLookup $ageGradeLookup, #[CurrentUser] Account $account): Response
+    public function displayAction(Request $request, int $id, ActivityShareMenu $shareMenu, SharedActivityUrlGenerator $sharedActivityUrls, AgeGradeLookup $ageGradeLookup, #[CurrentUser] Account $account): Response
     {
         if (in_array($request->query->get('action'), ['changePrivacy', 'delete'], true)) {
             throw new BadRequestHttpException('Use the dedicated activity write endpoint.');
@@ -113,18 +114,22 @@ class ViewController extends AbstractController
         if (! $request->query->get('silent')) {
             $owner = $activity->getAccount();
             $referenceYear = (int) $activity->getDateTime()->format('Y');
-            $context = $this->getPresentationContext($activity->requireId(), $owner, $ageGradeLookup->getLookup($owner, $referenceYear), $referenceYear);
+            $context = $this->getPresentationContext($activity->requireId(), $owner, ! $isOwnActivity, $ageGradeLookup->getLookup($owner, $referenceYear), $referenceYear);
             $repository = $this->trainingRepository;
             $view = new TrainingView(
                 $context,
                 $this->translator,
-                $shareMenu->links($context, $request),
+                $isOwnActivity ? $shareMenu->links($context, $request) : [],
                 $repository->getIdOfPreviousActivityForAccount($account, $id, $activity->getTime()),
                 $repository->getIdOfNextActivityForAccount($account, $id, $activity->getTime())
             );
 
             return $this->legacyContentResponseFactory->create(
-                $this->renderView('activity/training_view.html.twig', $view->templateData()),
+                $this->renderView('activity/training_view.html.twig', [
+                    ...$view->templateData(),
+                    'activityUrl' => $sharedActivityUrls->generate($activity->requireId()),
+                    'username' => $owner->getUsername(),
+                ]),
                 $request
             );
         }
@@ -175,6 +180,10 @@ class ViewController extends AbstractController
 
         $this->checkThatEntityBelongsToActivity($activity, $account);
 
+        if ((float) $activity->getVO2max() <= 0.0) {
+            return $this->render('activity/tool/not_possible.html.twig');
+        }
+
         $configList = $this->configurationManager
             ->getList($activity->getAccount());
         $activityContext = $this->activityContextFactory
@@ -223,21 +232,6 @@ class ViewController extends AbstractController
     #[IsGranted('ROLE_USER')]
     public function elevationInfoAction(int $id, Request $request, TerrainChartFactory $terrainCharts, ElevationInfoPresenter $presenter, #[CurrentUser] Account $account): Response
     {
-        if ($request->query->get('use-calculated-value') == 'true') {
-            $activity = $this->getTraining($id);
-
-            if (! $activity instanceof Training) {
-                throw $this->createNotFoundException('Activity not found.');
-            }
-
-            $this->checkThatEntityBelongsToActivity($activity, $account);
-
-            $activity->getAdapter()
-                ->useElevationFromRoute();
-            $this->trainingRepository
-                ->save($activity);
-        }
-
         $context = $this->getPresentationContext($id, $account);
 
         if (! $context->hasRoute() || ! $context->route()->hasElevations()) {
@@ -257,6 +251,38 @@ class ViewController extends AbstractController
             ]),
             $request
         );
+    }
+
+    /**
+     * @throws AccessDeniedException if the CSRF token is invalid
+     * @throws NotFoundHttpException if the activity does not exist or does not belong to the account
+     */
+    #[Route(path: '/activity/{id}/use-calculated-elevation', name: 'activity-use-calculated-elevation', requirements: [
+        'id' => '\d+',
+    ], methods: ['POST'])]
+    #[IsGranted('ROLE_USER')]
+    public function useCalculatedElevationAction(Request $request, int $id, #[CurrentUser] Account $account): Response
+    {
+        if (! $this->isCsrfTokenValid('activity-elevation', $request->request->getString('_token'))) {
+            throw $this->createAccessDeniedException('Invalid CSRF token.');
+        }
+
+        $activity = $this->getTraining($id);
+        if (! $activity instanceof Training) {
+            throw $this->createNotFoundException('Activity not found.');
+        }
+
+        $this->checkThatEntityBelongsToActivity($activity, $account);
+        $activity->getAdapter()
+            ->useElevationFromRoute();
+        $this->trainingRepository
+            ->save($activity);
+        $this->legacyCache
+            ->clearActivityCache($activity);
+
+        return $this->redirectToRoute('runalyze_core_activity_view_elevationinfo', [
+            'id' => $id,
+        ], Response::HTTP_SEE_OTHER);
     }
 
     #[Route(path: '/activity/{id}/time-series-info', name: 'activity-tool-time-series-info', requirements: [

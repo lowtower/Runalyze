@@ -2,6 +2,7 @@
 
 namespace Runalyze\Bundle\CoreBundle\Entity\Adapter;
 
+use DateTimeZone;
 use League\Geotools\Geohash\Geohash;
 use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\ClimbFinder;
 use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\ClimbScoreCalculator;
@@ -338,8 +339,7 @@ class ActivityAdapter
             return;
         }
 
-        $newOffset = new \DateTime('', new \DateTimeZone($timezone))->setTimestamp($this->Activity->getTime())
-            ->getOffset() / 60;
+        $newOffset = intdiv(new LocalTime($this->Activity->getTime())->toInstant(null, new DateTimeZone($timezone))->getOffset(), 60);
 
         if ($this->Activity->getTimezoneOffset() !== null) {
             $this->Activity->setTime($this->Activity->getTime() + 60 * ($newOffset - $this->Activity->getTimezoneOffset()));

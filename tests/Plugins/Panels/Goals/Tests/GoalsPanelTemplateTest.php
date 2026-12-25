@@ -126,6 +126,8 @@ final class GoalsPanelTemplateTest extends TestCase
         $this->assertStringContainsString('name="details" value="1"', $html);
         $this->assertStringNotContainsString('name="details" value="1" checked', $html);
         $this->assertStringContainsString('name="edit" value="true"', $html);
+        $this->assertStringContainsString('name="_token" value="token-panel-write"', $html);
+        $this->assertStringContainsString('Deactivate plugin', $html);
     }
 
     private function twig(): Environment
@@ -140,6 +142,7 @@ final class GoalsPanelTemplateTest extends TestCase
         $twig->addFilter(new TwigFilter('trans', static fn (string $message): string => $message));
         $twig->addFunction(new TwigFunction('path', static fn (string $route, array $parameters = []): string => '/plugin/config?id=' . ($parameters['id'] ?? 0)));
         $twig->addFunction(new TwigFunction('url', static fn (string $route, array $parameters = []): string => '/plugin/config?id=' . ($parameters['id'] ?? 0)));
+        $twig->addFunction(new TwigFunction('csrf_token', static fn (string $id): string => 'token-' . $id));
         $twig->addFunction(new TwigFunction('distance', static fn (float $km, mixed $unit = null, int $decimals = 2): string => number_format($km, $decimals) . ' km'));
 
         return $twig;

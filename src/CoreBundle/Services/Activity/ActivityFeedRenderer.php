@@ -7,6 +7,7 @@ namespace Runalyze\Bundle\CoreBundle\Services\Activity;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\UnitSystem;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Twig\ValueExtension;
+use Runalyze\Util\LocalTime;
 use Twig\Environment;
 
 final readonly class ActivityFeedRenderer
@@ -53,6 +54,8 @@ final readonly class ActivityFeedRenderer
             ? $this->sharedActivityUrls->generate($activity->getId()) . '?utm_medium=feed&utm_campaign=feed'
             : null;
 
+        $publishedAt = $activity->isPublic() ? $activity->getDateTime() : new LocalTime($activity->getTime())->setTime(0, 0);
+
         $title = $sport->getName();
         if ($type !== null) {
             $title .= ' (' . $type . ')';
@@ -68,7 +71,7 @@ final readonly class ActivityFeedRenderer
         return [
             'title' => $title,
             'url' => $url,
-            'published_at' => gmdate(DATE_RSS, $activity->getTime()),
+            'published_at' => gmdate(DATE_RSS, $publishedAt->getTimestamp()),
             'author' => $activity->getAccount()->getUsername(),
             'content' => $this->twig->render('shared/athlete/feed_item.html.twig', [
                 'sport' => $sport->getName(),
@@ -77,7 +80,7 @@ final readonly class ActivityFeedRenderer
                 'duration' => $duration,
                 'distance' => $distanceLabel,
                 'pace' => $paceLabel,
-                'notes' => $activity->getNotes(),
+                'notes' => $activity->isPublic() ? $activity->getNotes() : null,
                 'url' => $url,
             ]),
         ];
