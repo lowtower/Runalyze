@@ -1000,11 +1000,11 @@ class TrainingRepository extends ServiceEntityRepository
         ]);
     }
 
-    public function getAccountStatistics(Account $account): AccountStatistics
+    public function getAccountStatistics(Account $account, bool $onlyPublic = false): AccountStatistics
     {
         $statistics = new AccountStatistics();
 
-        $dataForAccount = $this->getEntityManager()->createQueryBuilder()
+        $queryBuilder = $this->getEntityManager()->createQueryBuilder()
             ->select(
                 'COUNT(1) as num',
                 'SUM(t.distance) as distance',
@@ -1012,8 +1012,13 @@ class TrainingRepository extends ServiceEntityRepository
             )
             ->from(Training::class, 't')
             ->where('t.account = :account')
-            ->setParameter('account', $account->getId())
-            ->getQuery()
+            ->setParameter('account', $account->getId());
+
+        if ($onlyPublic) {
+            $queryBuilder->andWhere('t.isPublic = 1');
+        }
+
+        $dataForAccount = $queryBuilder->getQuery()
             ->getOneOrNullResult();
 
         if ($dataForAccount !== null) {

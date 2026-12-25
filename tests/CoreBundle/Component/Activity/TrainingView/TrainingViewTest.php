@@ -9,6 +9,7 @@ use Doctrine\DBAL\Connection;
 use Icon;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\TestWith;
 use ReflectionProperty;
 use Runalyze\AgeGrade\Lookup;
 use Runalyze\AgeGrade\Table\FemaleTable;
@@ -239,6 +240,25 @@ final class TrainingViewTest extends KernelTestCase
 
         $configuration->set('privacy.TRAINING_MAP_PUBLIC_MODE', ActivityRoutePrivacy::ALWAYS);
         $this->assertFalse($shared->hideMap());
+    }
+
+    #[TestWith([ActivityPlotMode::SEPERATED])]
+    #[TestWith([ActivityPlotMode::PACE_HR_ELEVATION])]
+    public function testTheRouteNameIsHiddenTogetherWithTheMap(string $plotMode): void
+    {
+        $this->storeCompleteActivity();
+        $configuration = new RunalyzeConfigurationList(new FakeTranslator(), [
+            'activity-view.TRAINING_PLOT_MODE' => $plotMode,
+            'privacy.TRAINING_MAP_PUBLIC_MODE' => ActivityRoutePrivacy::NEVER,
+        ]);
+        $sectionsFor = fn (bool $isShared): string => json_encode($this->trainingViewFor(self::TRAINING_ID, $isShared, $configuration)->templateData()['sections'], JSON_THROW_ON_ERROR);
+
+        $this->assertStringContainsString('Test route', $sectionsFor(false));
+        $this->assertStringNotContainsString('Test route', $sectionsFor(true));
+
+        $configuration->set('privacy.TRAINING_MAP_PUBLIC_MODE', ActivityRoutePrivacy::ALWAYS);
+
+        $this->assertStringContainsString('Test route', $sectionsFor(true));
     }
 
     public function testExplicitActivityConfigurationControlsPresentationAndMapPrivacy(): void

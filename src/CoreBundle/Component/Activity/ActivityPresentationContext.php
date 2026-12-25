@@ -265,6 +265,14 @@ class ActivityPresentationContext
         return $this->isShared;
     }
 
+    /**
+     * The name often contains the places of the route, so it is hidden together with the map.
+     */
+    public function visibleRouteName(): string
+    {
+        return $this->Route instanceof Model\Route\Entity && ! $this->hideMap() ? $this->Route->name() : '';
+    }
+
     public function hideMap(): bool
     {
         if (! $this->isShared()) {

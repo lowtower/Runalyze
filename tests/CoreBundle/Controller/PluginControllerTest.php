@@ -1418,6 +1418,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $sharing = new Conf()->setAccount($owner)->setCategory('privacy')->setKey('TRAINING_LIST_STATISTICS')->setValue('true');
         $entityManager->persist($sharing);
         $entityManager->persist(new Conf()->setAccount($owner)->setCategory('privacy')->setKey('TRAINING_LIST_PUBLIC')->setValue('true'));
+        $entityManager->persist(new Conf()->setAccount($owner)->setCategory('privacy')->setKey('TRAINING_LIST_ALL')->setValue('true'));
         $entityManager->persist(new Conf()->setAccount($owner)->setCategory('general')->setKey('DISTANCE_UNIT_SYSTEM')->setValue('imperial'));
         $entityManager->persist(new Conf()->setAccount($owner)->setCategory('activity-view')->setKey('TRAINING_DECIMALS')->setValue('2'));
         $entityManager->persist(new Conf()->setAccount($visitor)->setCategory('general')->setKey('DISTANCE_UNIT_SYSTEM')->setValue('metric'));
@@ -1590,7 +1591,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
 
         foreach ([[$owner, $ownerSport, 3300.0], [$visitor, $visitorSport, 1800.0]] as [$account, $sport, $seconds]) {
             $activity = new Training()->setAccount($account)->setSport($sport)->setTime(strtotime('2025-01-01 UTC'))
-                ->setS($seconds)->setDistance(10.0);
+                ->setS($seconds)->setDistance(10.0)->setIsPublic(true);
             $entityManager->persist($activity);
             $entityManager->persist(new Raceresult()->fillFromActivity($activity)->setName('Private race name'));
         }
