@@ -6,10 +6,10 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Repository;
 
 use Runalyze\Bundle\CoreBundle\Entity\Weathercache;
 use Runalyze\Bundle\CoreBundle\Repository\WeathercacheRepository;
+use Runalyze\Bundle\CoreBundle\Services\WeatherForecast\Location;
 use Runalyze\Parser\Activity\Common\Data\WeatherData;
 use Runalyze\Profile\Weather\Source\WeatherSourceProfile;
 use Runalyze\Profile\Weather\WeatherConditionProfile;
-use Runalyze\Service\WeatherForecast\Location;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresDoctrine')]
 final class WeathercacheRepositoryTest extends AbstractRepositoryTestCase

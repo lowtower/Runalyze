@@ -11,9 +11,9 @@ use ReflectionProperty;
 use Runalyze\Bundle\CoreBundle\Services\Import\ActivityDataContainerFilter;
 use Runalyze\Bundle\CoreBundle\Services\Import\FileImporter;
 use Runalyze\Bundle\CoreBundle\Services\RouteNameEvaluation\RouteNameEval;
-use Runalyze\Service\WeatherForecast\Strategy\MeteostatNet;
-use Runalyze\Service\WeatherForecast\Strategy\OpenMeteo;
-use Runalyze\Service\WeatherForecast\Strategy\OpenWeatherMap;
+use Runalyze\Bundle\CoreBundle\Services\WeatherForecast\Strategy\MeteostatNet;
+use Runalyze\Bundle\CoreBundle\Services\WeatherForecast\Strategy\OpenMeteo;
+use Runalyze\Bundle\CoreBundle\Services\WeatherForecast\Strategy\OpenWeatherMap;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 #[Group('requiresKernel')]

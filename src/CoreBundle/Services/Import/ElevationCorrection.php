@@ -1,48 +1,97 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Runalyze\Bundle\CoreBundle\Services\Import;
 
-use Runalyze\Service\ElevationCorrection\Strategy\StrategyCollection;
-use Runalyze\Service\ElevationCorrection\Strategy\StrategyInterface;
+use InvalidArgumentException;
+use Runalyze\Bundle\CoreBundle\Services\ElevationCorrection\Strategy\StrategyInterface;
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 use Symfony\Contracts\Service\ResetInterface;
+use Throwable;
 
 class ElevationCorrection implements ResetInterface
 {
-    protected StrategyCollection $StrategyCollection;
+    private ?StrategyInterface $lastSuccessfulStrategy = null;
+
+    /**
+     * @var array<string, string>
+     */
+    private array $lastAttemptReasons = [];
+
+    /**
+     * @var array<string, class-string<Throwable>>
+     */
+    private array $lastAttemptExceptions = [];
 
     /**
      * @param iterable<StrategyInterface> $strategies
      */
     public function __construct(
         #[AutowireIterator('runalyze.elevation_strategy')]
-        iterable $strategies
-    ) {
-        $this->StrategyCollection = new StrategyCollection();
-        foreach ($strategies as $strategy) {
-            $this->StrategyCollection->add($strategy);
-        }
-    }
+        private readonly iterable $strategies
+    ) {}
 
     public function reset(): void
     {
-        $this->StrategyCollection->reset();
+        $this->lastSuccessfulStrategy = null;
+        $this->lastAttemptReasons = [];
+        $this->lastAttemptExceptions = [];
     }
 
     /**
+     * An explicitly selected strategy is used without checking whether it is possible and without fallback.
+     *
      * @param float[] $latitudes
      * @param float[] $longitudes
      *
      * @return array<int, float|int|null>|null altitude [m]
+     *
+     * @throws InvalidArgumentException if the coordinates are incomplete
      */
-    public function loadAltitudeData(array $latitudes, array $longitudes, ?StrategyInterface $strategy = null): ?array
+    public function loadAltitudeData(array $latitudes, array $longitudes, ?StrategyInterface $selected = null): ?array
     {
-        return $this->StrategyCollection->loadAltitudeData($latitudes, $longitudes, $strategy);
+        $this->reset();
+
+        if ($selected instanceof StrategyInterface) {
+            return $this->loadFrom($selected, $latitudes, $longitudes);
+        }
+
+        if ($latitudes === []) {
+            return null;
+        }
+
+        if (count($latitudes) !== count($longitudes)) {
+            throw new InvalidArgumentException('Latitudes and longitudes must be of same size.');
+        }
+
+        foreach ($this->strategies as $strategy) {
+            if (! $strategy->isPossible()) {
+                $this->lastAttemptReasons[$strategy::class] = 'not_possible';
+
+                continue;
+            }
+
+            $altitudes = $this->loadFrom($strategy, $latitudes, $longitudes);
+
+            if ($altitudes !== null) {
+                return $altitudes;
+            }
+
+            $this->lastAttemptReasons[$strategy::class] = 'no_data';
+            $exception = $strategy instanceof LastExceptionAwareInterface ? $strategy->getLastException() : null;
+
+            if ($exception instanceof Throwable) {
+                $this->lastAttemptExceptions[$strategy::class] = $exception::class;
+            }
+        }
+
+        return null;
     }
 
     public function getLastSuccessfulStrategy(): ?StrategyInterface
     {
-        return $this->StrategyCollection->getLastSuccessfulStrategy();
+        return $this->lastSuccessfulStrategy;
     }
 
     /**
@@ -50,14 +99,31 @@ class ElevationCorrection implements ResetInterface
      */
     public function getLastAttemptReasons(): array
     {
-        return $this->StrategyCollection->getLastAttemptReasons();
+        return $this->lastAttemptReasons;
     }
 
     /**
-     * @return array<string, class-string<\Throwable>> strategy class name => exception class name
+     * @return array<string, class-string<Throwable>> strategy class name => exception class name
      */
     public function getLastAttemptExceptions(): array
     {
-        return $this->StrategyCollection->getLastAttemptExceptions();
+        return $this->lastAttemptExceptions;
+    }
+
+    /**
+     * @param float[] $latitudes
+     * @param float[] $longitudes
+     *
+     * @return array<int, int|null>|null altitude [m]
+     */
+    private function loadFrom(StrategyInterface $strategy, array $latitudes, array $longitudes): ?array
+    {
+        $altitudes = $strategy->loadAltitudeData($latitudes, $longitudes);
+
+        if ($altitudes !== null) {
+            $this->lastSuccessfulStrategy = $strategy;
+        }
+
+        return $altitudes;
     }
 }
