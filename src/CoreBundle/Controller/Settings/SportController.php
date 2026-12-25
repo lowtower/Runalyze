@@ -169,30 +169,41 @@ class SportController extends AbstractController
     }
 
     /**
-     * @throws AccessDeniedException
+     * @throws AccessDeniedException if the CSRF token is invalid
      */
     #[Route(path: '/add/{internalType}', name: 'sport-add', requirements: [
         'internalType' => '\d+',
-    ], methods: ['GET', 'POST'])]
+    ], methods: ['POST'])]
+    public function sportAddInternalAction(Request $request, int $internalType, #[CurrentUser] Account $account): RedirectResponse
+    {
+        if (! $this->isCsrfTokenValid('sport-add', $request->request->getString('_token'))) {
+            throw $this->createAccessDeniedException('Invalid CSRF token.');
+        }
+
+        if (! $this->sportRepository->isInternalTypeFree($internalType, $account)) {
+            return $this->redirectToRoute('sport-add-custom');
+        }
+
+        $profile = SportProfileFactory::get($internalType);
+        $sport = new Sport()
+            ->setAccount($account);
+        $sport->setDataFrom($profile, $profile->getName($this->translator));
+        $this->sportRepository
+            ->save($sport);
+
+        return $this->redirectToRoute('sport-edit', [
+            'id' => $sport->getId(),
+        ]);
+    }
+
     #[Route(path: '/add/custom', name: 'sport-add-custom', methods: ['GET', 'POST'])]
-    public function sportAddAction(Request $request, #[CurrentUser] Account $account, ?string $internalType = null): Response
+    public function sportAddAction(Request $request, #[CurrentUser] Account $account): Response
     {
         $sport = new Sport();
         $sport->setAccount($account);
 
-        if ($internalType !== null && $this->sportRepository->isInternalTypeFree((int) $internalType, $account)) {
-            $profile = SportProfileFactory::get((int) $internalType);
-            $sport->setDataFrom($profile, $profile->getName($this->translator));
-            $this->sportRepository
-                ->save($sport);
-
-            return $this->redirectToRoute('sport-edit', [
-                'id' => $sport->getId(),
-            ]);
-        }
-
         $form = $this->createForm(SportType::class, $sport, [
-            'action' => $this->generateUrl('sport-add'),
+            'action' => $this->generateUrl('sport-add-custom'),
         ]);
         $form->handleRequest($request);
 
