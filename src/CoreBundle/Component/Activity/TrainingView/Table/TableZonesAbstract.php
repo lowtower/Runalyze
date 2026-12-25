@@ -2,11 +2,11 @@
 
 namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Table;
 
-use HTML;
 use Runalyze\Activity\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityViewSettings;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Distance;
+use Runalyze\Bundle\CoreBundle\Component\Html\MessageRenderer;
 use Runalyze\Model\Trackdata;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -115,7 +115,7 @@ abstract class TableZonesAbstract
             'header' => $this->headerTemplateData(),
             'show_average' => $this->showAverage(),
             'rows' => $this->rowsTemplateData(),
-            'footer_hint' => $this->footerHint() !== '' ? HTML::info($this->footerHint()) : '',
+            'footer_hint' => $this->footerHint() !== '' ? MessageRenderer::info($this->footerHint()) : '',
         ];
     }
 

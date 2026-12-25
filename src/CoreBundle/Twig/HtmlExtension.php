@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Twig;
 
+use Runalyze\Bundle\CoreBundle\Component\Html\MessageRenderer;
+
 class HtmlExtension
 {
     /**
@@ -12,7 +14,7 @@ class HtmlExtension
     #[\Twig\Attribute\AsTwigFilter(name: 'info', isSafe: ['html'])]
     public function info(string $string): string
     {
-        return '<p class="info">' . $string . '</p>';
+        return MessageRenderer::info($string);
     }
 
     /**
@@ -21,7 +23,7 @@ class HtmlExtension
     #[\Twig\Attribute\AsTwigFilter(name: 'error', isSafe: ['html'])]
     public function error(string $string): string
     {
-        return '<p class="error">' . $string . '</p>';
+        return MessageRenderer::error($string);
     }
 
     /**
@@ -30,7 +32,7 @@ class HtmlExtension
     #[\Twig\Attribute\AsTwigFilter(name: 'warning', isSafe: ['html'])]
     public function warning(string $string): string
     {
-        return '<p class="warning">' . $string . '</p>';
+        return MessageRenderer::warning($string);
     }
 
     /**
@@ -39,7 +41,7 @@ class HtmlExtension
     #[\Twig\Attribute\AsTwigFilter(name: 'okay', isSafe: ['html'])]
     public function okay(string $string): string
     {
-        return '<p class="okay">' . $string . '</p>';
+        return MessageRenderer::okay($string);
     }
 
     #[\Twig\Attribute\AsTwigFilter(name: 'nbsp', isSafe: ['html'], preEscape: 'html')]

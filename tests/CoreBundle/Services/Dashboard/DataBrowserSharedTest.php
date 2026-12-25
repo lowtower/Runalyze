@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Tests\Services\Dashboard;
 
 use Doctrine\DBAL\Connection;
-use Icon;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DataBrowserMode;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
@@ -15,6 +14,7 @@ use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetConfigurationLoader;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetTable;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DbalDatasetMetadata;
+use Runalyze\Bundle\CoreBundle\Component\Html\ActionIcon;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
@@ -98,7 +98,7 @@ final class DataBrowserSharedTest extends KernelTestCase
 
         $this->assertNotNull($publicRow, 'The public activity must be rendered as a clickable training row.');
         $this->assertStringContainsString($this->expectedPublicActivityUrl(), (string) $publicRow['row_attributes']);
-        $this->assertSame('<td class="link">' . Icon::ADD_SMALL_GREEN . '</td>', $publicRow['additional_columns_html']);
+        $this->assertSame('<td class="link">' . ActionIcon::ADD_GREEN . '</td>', $publicRow['additional_columns_html']);
         $this->assertCount(1, array_filter($data['days'], static fn (array $row): bool => ! $row['is_empty']));
     }
 

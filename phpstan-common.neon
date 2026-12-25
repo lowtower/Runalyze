@@ -7,7 +7,6 @@ parameters:
 
     bootstrapFiles:
         - vendor/autoload.php
-        - inc/class.Helper.php
 
     doctrine:
         repositoryClass: null
