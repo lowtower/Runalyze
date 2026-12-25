@@ -180,6 +180,10 @@ class ViewController extends AbstractController
 
         $this->checkThatEntityBelongsToActivity($activity, $account);
 
+        if ((float) $activity->getVO2max() <= 0.0) {
+            return $this->render('activity/tool/not_possible.html.twig');
+        }
+
         $configList = $this->configurationManager
             ->getList($activity->getAccount());
         $activityContext = $this->activityContextFactory

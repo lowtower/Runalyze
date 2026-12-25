@@ -489,6 +489,20 @@ final class CreateControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStringContainsString('id="activity"', $this->responseContent());
     }
 
+    #[\PHPUnit\Framework\Attributes\TestWith(['invalid'])]
+    #[\PHPUnit\Framework\Attributes\TestWith(['2026-13-45'])]
+    public function testNewActionUsesTheCurrentDateForAnInvalidDateParameter(string $date): void
+    {
+        $this->loginClient($this->Client, $this->Account, 'default');
+        $expected = $this->Client->request('GET', '/activity/new')->filter('#activity_time_date')->attr('value');
+
+        $crawler = $this->Client->request('GET', '/activity/new?date=' . $date);
+
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertNotEmpty($expected);
+        $this->assertSame($expected, $crawler->filter('#activity_time_date')->attr('value'));
+    }
+
     public function testNewActivityWithoutAnySportLeadsToTheSportSettings(): void
     {
         $account = $this->getEmptyAccount();
