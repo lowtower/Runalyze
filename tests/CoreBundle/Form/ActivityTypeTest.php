@@ -32,10 +32,10 @@ final class ActivityTypeTest extends AbstractFixturesAwareWebTestCase
         $this->loginClient($this->Client, $this->Account, 'default');
     }
 
-    private function persistTag(string $name): Tag
+    private function persistTag(string $name, ?Account $account = null): Tag
     {
         $tag = new Tag()
-            ->setAccount($this->Account)
+            ->setAccount($account ?? $this->Account)
             ->setTag($name);
 
         $this->getEntityManager()
@@ -110,6 +110,20 @@ final class ActivityTypeTest extends AbstractFixturesAwareWebTestCase
         $this->assertTrue($form->isSubmitted());
         $this->assertCount(1, $activity->getTag());
         $this->assertTrue($activity->getTag()->contains($existingTag));
+    }
+
+    public function testTagOfAnotherAccountCannotBeAttached(): void
+    {
+        $foreignTag = $this->persistTag('foreign-tag', $this->getEmptyAccount());
+        $activity = $this->createTransientActivity();
+        $form = $this->createActivityForm($activity);
+
+        $form->submit([
+            'tag' => [(string) $foreignTag->getId()],
+        ], false);
+
+        $this->assertCount(0, $activity->getTag());
+        $this->assertStringNotContainsString('foreign-tag', serialize($form->createView()->children['tag']->vars['choices']));
     }
 
     public function testDeselectingAPreviouslyAssignedExistingTagRemovesIt(): void

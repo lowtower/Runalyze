@@ -3,11 +3,13 @@
 namespace Runalyze\Bundle\CoreBundle\Repository;
 
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\ORM\AbstractQuery;
 use Doctrine\ORM\NonUniqueResultException;
 use Doctrine\ORM\NoResultException;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
+use Runalyze\Bundle\CoreBundle\Entity\AccountAccessEvent;
 use Symfony\Bridge\Doctrine\Security\User\UserLoaderInterface;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
@@ -94,7 +96,36 @@ class AccountRepository extends ServiceEntityRepository implements UserLoaderInt
             ->where('u.id = :id')
             ->setParameter('id', $id)
             ->getQuery()
-            ->getOneOrNullResult(\Doctrine\ORM\AbstractQuery::HYDRATE_ARRAY);
+            ->getOneOrNullResult(AbstractQuery::HYDRATE_ARRAY);
+    }
+
+    /**
+     * Pending and suspended accounts are counted like in the filter of the account list.
+     * The last action is initially the registration, so accounts pending activation do not count as active.
+     *
+     * @return array{total: int, recentlyActive: int, recentlyRegistered: int, pending: int, suspended: int}
+     */
+    public function countForAdministration(int $activeSince, int $registeredSince): array
+    {
+        $activated = "(u.activationHash IS NULL OR u.activationHash = '')";
+        $row = $this->createQueryBuilder('u')
+            ->select('COUNT(u.id) AS total')
+            ->addSelect('SUM(CASE WHEN ' . $activated . ' AND u.lastaction >= :activeSince THEN 1 ELSE 0 END) AS recentlyActive')
+            ->addSelect('SUM(CASE WHEN u.registerdate >= :registeredSince THEN 1 ELSE 0 END) AS recentlyRegistered')
+            ->addSelect('SUM(CASE WHEN ' . $activated . ' THEN 0 ELSE 1 END) AS pending')
+            ->addSelect('SUM(CASE WHEN ' . $activated . ' AND u.suspended = 1 THEN 1 ELSE 0 END) AS suspended')
+            ->setParameter('activeSince', $activeSince)
+            ->setParameter('registeredSince', $registeredSince)
+            ->getQuery()
+            ->getSingleResult(AbstractQuery::HYDRATE_ARRAY);
+
+        return [
+            'total' => (int) $row['total'],
+            'recentlyActive' => (int) $row['recentlyActive'],
+            'recentlyRegistered' => (int) $row['recentlyRegistered'],
+            'pending' => (int) $row['pending'],
+            'suspended' => (int) $row['suspended'],
+        ];
     }
 
     private function administrationQuery(): QueryBuilder
@@ -191,23 +222,32 @@ class AccountRepository extends ServiceEntityRepository implements UserLoaderInt
     }
 
     /**
+     * The period starts again when an administrator resends the activation mail.
+     *
      * @return list<int|numeric-string> Deleted account IDs.
      */
     public function deleteNotActivatedAccounts(int $days = 7): array
     {
         $minimumAge = $this->clock->now()->getTimestamp() - $days * 86400;
+        // An empty hash belongs to an activated account. The subquery must not refer to the account, because
+        // a DELETE statement has no alias and its "id" would be the one of the event.
+        $expired = "u.activationHash IS NOT NULL AND u.activationHash <> '' AND u.registerdate < :minimumAge"
+            . ' AND u.id NOT IN (SELECT e.accountId FROM ' . AccountAccessEvent::class . ' e'
+            . ' WHERE e.action = :resent AND e.createdAt >= :minimumAge)';
 
         $deletedAccounts = $this->createQueryBuilder('u')
             ->select('u.id')
-            ->where('u.activationHash IS NOT NULL AND u.registerdate < :minimumAge')
+            ->where($expired)
             ->setParameter('minimumAge', $minimumAge)
+            ->setParameter('resent', AccountAccessEvent::ACTION_ACTIVATION_RESENT)
             ->getQuery()
             ->getResult('COLUMN_HYDRATOR');
 
         $this->createQueryBuilder('u')
             ->delete()
-            ->where('u.activationHash IS NOT NULL AND u.registerdate < :minimumAge')
+            ->where($expired)
             ->setParameter('minimumAge', $minimumAge)
+            ->setParameter('resent', AccountAccessEvent::ACTION_ACTIVATION_RESENT)
             ->getQuery()
             ->execute();
 

@@ -20,7 +20,7 @@
 
                     {% if not versionIsOkay %}
                         <br />
-                        {% trans with {'%runalyzeVersionFile%': runalyzeVersionFile, '%runalyzeVersion%': runalyzeVersion} %}RUNALYZE version v%runalyzeVersionFile% of your backup file does not match current version v%runalyzeVersion%.{% endtrans %}
+                        {% trans with {'%runalyzeVersionFile%': runalyzeVersionFile|e, '%runalyzeVersion%': runalyzeVersion} %}RUNALYZE version v%runalyzeVersionFile% of your backup file does not match current version v%runalyzeVersion%.{% endtrans %}
                     {% endif %}
                 </p>
             </div>

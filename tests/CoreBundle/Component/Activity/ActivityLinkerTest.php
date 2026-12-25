@@ -75,7 +75,7 @@ final class ActivityLinkerTest extends \PHPUnit\Framework\TestCase
         $this->assertSame('activity/42/climb-score', $Linker->urlToClimbScore());
     }
 
-    public function testUrlToElevationInfoBuildsPathWithoutQueryStringByDefault(): void
+    public function testUrlToElevationInfoBuildsPathFromActivityId(): void
     {
         $Linker = new ActivityLinker(new Activity\Entity([
             'id' => 42,
@@ -84,13 +84,13 @@ final class ActivityLinkerTest extends \PHPUnit\Framework\TestCase
         $this->assertSame('activity/42/elevation-info', $Linker->urlToElevationInfo());
     }
 
-    public function testUrlToElevationInfoAppendsQueryStringWhenDataIsGiven(): void
+    public function testUrlToUseCalculatedElevationBuildsPathFromActivityId(): void
     {
         $Linker = new ActivityLinker(new Activity\Entity([
             'id' => 42,
         ], new FakeTranslator()));
 
-        $this->assertSame('activity/42/elevation-info?foo=bar', $Linker->urlToElevationInfo('foo=bar'));
+        $this->assertSame('activity/42/use-calculated-elevation', $Linker->urlToUseCalculatedElevation());
     }
 
     public function testUrlToVO2maxinfoBuildsPathWithoutQueryStringByDefault(): void

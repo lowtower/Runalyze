@@ -324,7 +324,7 @@ class DefaultController extends AbstractPluginsAwareController
         return $this->render('account/unsubscribe_failure.html.twig');
     }
 
-    #[Route(path: '/unsubscribe/{mail}/{hash}/confirm', name: 'unsubscribe-mail-confirm', methods: ['GET'])]
+    #[Route(path: '/unsubscribe/{mail}/{hash}/confirm', name: 'unsubscribe-mail-confirm', methods: ['POST'])]
     public function unsubscribeMailConfirmAction(string $mail, string $hash, UnsubscribeHashGenerator $unsubscribeHashGenerator): Response
     {
         $account = $this->accountRepository->findOneBy([

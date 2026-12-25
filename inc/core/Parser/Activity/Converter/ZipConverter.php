@@ -11,7 +11,8 @@ class ZipConverter implements FileTypeConverterInterface
      * @param array<int, string>|null $AcceptedFileExtensions
      */
     public function __construct(
-        protected ?array $AcceptedFileExtensions = null
+        protected ?array $AcceptedFileExtensions = null,
+        private readonly ExtractionLimit $extractionLimit = new ExtractionLimit()
     ) {}
 
     public function getConvertibleFileExtension(): string
@@ -34,6 +35,7 @@ class ZipConverter implements FileTypeConverterInterface
      * @param bool $extractFiles
      *
      * @return string[]
+     * @throws UnsupportedFileException if the archive cannot be opened or exceeds the extraction limit
      */
     protected function readArchive($inputFile, $extractFiles): array
     {
@@ -41,18 +43,64 @@ class ZipConverter implements FileTypeConverterInterface
 
         $this->tryToOpenArchive($archive, $inputFile);
 
-        $inputFileNames = $this->getFileNamesFrom($archive);
-        $outputFileNames = array_map(fn ($file): string => $inputFile . '.' . $file, $inputFileNames);
+        $outputFileNames = array_map(fn (string $file): string => $inputFile . '.' . $file, $this->getFileNamesFrom($archive));
 
-        if ($extractFiles) {
-            foreach ($inputFileNames as $i => $currentFile) {
-                copy('zip://' . $inputFile . '#' . $currentFile, $outputFileNames[$i]);
+        try {
+            if ($extractFiles) {
+                foreach ($outputFileNames as $index => $outputFileName) {
+                    $this->extractFile($archive, $index, $outputFileName);
+                }
             }
+        } catch (UnsupportedFileException $exception) {
+            foreach ($outputFileNames as $outputFileName) {
+                if (is_file($outputFileName)) {
+                    unlink($outputFileName);
+                }
+            }
+
+            throw $exception;
+        } finally {
+            $archive->close();
         }
 
-        $archive->close();
+        return array_values($outputFileNames);
+    }
 
-        return $outputFileNames;
+    /**
+     * An entry that cannot be read, e.g. because it is encrypted, is not extracted.
+     *
+     * @throws UnsupportedFileException if the extraction limit is exceeded
+     */
+    private function extractFile(\ZipArchive $archive, int $index, string $outputFileName): void
+    {
+        $this->extractionLimit->addFile();
+
+        $input = @$archive->getStreamIndex($index);
+        if ($input === false) {
+            return;
+        }
+
+        $output = @fopen($outputFileName, 'wb');
+        if ($output === false) {
+            fclose($input);
+
+            return;
+        }
+
+        try {
+            while (! feof($input)) {
+                $content = @fread($input, 65536);
+                if ($content === false || $content === '') {
+                    break;
+                }
+
+                $this->extractionLimit->addBytes(strlen($content));
+                fwrite($output, $content);
+            }
+        } finally {
+            fclose($input);
+            fclose($output);
+        }
     }
 
     /**
@@ -67,7 +115,7 @@ class ZipConverter implements FileTypeConverterInterface
     }
 
     /**
-     * @return mixed[]
+     * @return array<int, string> file names by their index in the archive
      */
     protected function getFileNamesFrom(\ZipArchive $archive): array
     {
@@ -82,7 +130,7 @@ class ZipConverter implements FileTypeConverterInterface
                 && $pathinfo['dirname'] == '.' && ! str_starts_with($currentFile, '.')
                 && $this->isFileExtensionAllowed($pathinfo['extension'])
             ) {
-                $files[] = $currentFile;
+                $files[$i] = $currentFile;
             }
         }
 

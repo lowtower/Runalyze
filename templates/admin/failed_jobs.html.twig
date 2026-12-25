@@ -1,0 +1,58 @@
+{% extends "admin/base.html.twig" %}
+{% import "admin/_account_fields.html.twig" as fields %}
+
+{% set page_title = 'Failed background jobs'|trans %}
+
+{% block admin_title %}{% trans %}Administration{% endtrans %} · {% trans %}Failed background jobs{% endtrans %}{% endblock %}
+
+{% block admin_content %}
+    <p><a href="{{ path('admin_system') }}">{% trans %}Back to system{% endtrans %}</a></p>
+
+    {% if not available %}
+        <p>{% trans %}The failed jobs cannot be read.{% endtrans %}</p>
+    {% elseif jobs is empty %}
+        <p>{% trans %}There are no failed jobs.{% endtrans %}</p>
+    {% else %}
+        <p>{% trans %}A retried job goes back to its queue and is handled by the next worker. Fix the cause of the error first.{% endtrans %}</p>
+        {% if hasMore %}
+            <p>{{ 'Only %limit% jobs are shown.'|trans({'%limit%': limit}) }}</p>
+        {% endif %}
+        <table class="fullwidth zebra-style admin-table failed-jobs">
+            <thead>
+                <tr>
+                    <th scope="col">{% trans %}Job{% endtrans %}</th>
+                    <th scope="col">{% trans %}Queue{% endtrans %}</th>
+                    <th scope="col">{% trans %}Account{% endtrans %}</th>
+                    <th scope="col">{% trans %}Failed at{% endtrans %}</th>
+                    <th scope="col">{% trans %}Error{% endtrans %}</th>
+                    <th scope="col"></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for job in jobs %}
+                    <tr>
+                        <td>#{{ job.id }} {{ job.type ?? 'Unreadable message'|trans }}</td>
+                        <td>{{ job.queue ?? '—' }}</td>
+                        <td>
+                            {% if job.accountId is null %}
+                                —
+                            {% else %}
+                                <a href="{{ path('admin_account', {id: job.accountId}) }}">#{{ job.accountId }}</a>
+                            {% endif %}
+                        </td>
+                        <td>{{ fields.date(job.failedAt) }}</td>
+                        <td>{{ job.error ?? '—' }}</td>
+                        <td>
+                            {{ form_start(retryForms[job.id]) }}
+                            <button type="submit" class="button" aria-label="{{ 'Retry job %id%'|trans({'%id%': job.id}) }}">{% trans %}Retry{% endtrans %}</button>
+                            {{ form_end(retryForms[job.id]) }}
+                            {{ form_start(removeForms[job.id]) }}
+                            <button type="submit" class="button" aria-label="{{ 'Remove job %id%'|trans({'%id%': job.id}) }}">{% trans %}Remove{% endtrans %}</button>
+                            {{ form_end(removeForms[job.id]) }}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
+{% endblock %}

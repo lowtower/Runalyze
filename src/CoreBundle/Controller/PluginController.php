@@ -24,6 +24,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -44,12 +45,15 @@ class PluginController extends AbstractPluginsAwareController
     }
 
     /**
+     * @throws AccessDeniedException if the CSRF token is invalid
      * @throws NotFoundHttpException if "key" does not match an installable plugin
      * @throws Throwable if plugin installation throws
      */
-    #[Route(path: '/call/call.Plugin.install.php', methods: ['GET', 'POST'])]
+    #[Route(path: '/call/call.Plugin.install.php', methods: ['POST'])]
     public function pluginInstallAction(Request $request, PluginDiscovery $pluginDiscovery, LegacyPluginOutputRenderer $outputRenderer): Response
     {
+        $this->checkWriteToken($request);
+
         $legacyContent = $outputRenderer->render(function () use ($request, $pluginDiscovery): void {
             $pluginKey = $request->query->get('key');
 
@@ -101,7 +105,7 @@ class PluginController extends AbstractPluginsAwareController
      */
     #[Route(path: '/my/plugin/{id}', name: 'plugin-display', requirements: [
         'id' => '\d+',
-    ], methods: ['GET'])]
+    ], methods: ['GET', 'POST'])]
     public function pluginDisplayAction(int $id, Request $request, #[CurrentUser] Account $account): Response
     {
         return $this->legacyContentResponseFactory->create(
@@ -111,6 +115,7 @@ class PluginController extends AbstractPluginsAwareController
     }
 
     /**
+     * @throws AccessDeniedException if the CSRF token is invalid
      * @throws BadRequestHttpException if the activation state is invalid
      * @throws Throwable if a plugin configuration handler throws
      */
@@ -118,6 +123,12 @@ class PluginController extends AbstractPluginsAwareController
     public function pluginConfigAction(Request $request, #[CurrentUser] Account $account): Response
     {
         $id = $request->query->get('id');
+        $active = null;
+
+        if ($request->isMethod('POST')) {
+            $this->checkWriteToken($request);
+            $active = $request->query->has('active') ? $request->query->getString('active') : null;
+        }
 
         if (is_scalar($id) && ctype_digit((string) $id)) {
             $installation = $this->pluginInstallationManager->getInstallationForAccount($account, (int) $id);
@@ -126,7 +137,7 @@ class PluginController extends AbstractPluginsAwareController
                 $statistic = $this->statisticsRegistry->find($installation->getKey());
 
                 if ($statistic instanceof StatisticsInterface) {
-                    return $this->getStatisticsConfigurationResponse($request, $account, $installation, $statistic);
+                    return $this->getStatisticsConfigurationResponse($request, $account, $installation, $statistic, $active);
                 }
             }
 
@@ -138,10 +149,8 @@ class PluginController extends AbstractPluginsAwareController
                 if ($panel instanceof PanelConfigurationInterface) {
                     $reloadRequired = false;
 
-                    $active = $request->query->get('active');
-
                     if ($active !== null) {
-                        if (! is_string($active) || ! ctype_digit($active)) {
+                        if (! ctype_digit($active)) {
                             throw new BadRequestHttpException('Invalid plugin activation state.');
                         }
 
@@ -186,14 +195,14 @@ class PluginController extends AbstractPluginsAwareController
         Request $request,
         Account $account,
         PluginInstallation $installation,
-        StatisticsInterface $statistic
+        StatisticsInterface $statistic,
+        ?string $active
     ): Response {
         $id = $installation->getId();
         assert($id !== null);
 
-        $active = $request->query->get('active');
         if ($active !== null) {
-            if (! is_string($active) || ! ctype_digit($active)) {
+            if (! ctype_digit($active)) {
                 throw new BadRequestHttpException('Invalid plugin activation state.');
             }
 

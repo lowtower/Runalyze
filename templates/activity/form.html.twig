@@ -194,7 +194,7 @@
 
                 <div class="fieldset-messages">
                     <p class="info">
-                        <a class="ajax" target="gps-results" href="{{ url('activity-elevation-correction', {'id': activity_id}) }}"><strong>{% trans %}Correct elevation data{% endtrans %}</strong></a><br />
+                        <button type="button" class="link" data-runalyze-post-url="{{ url('activity-elevation-correction', {'id': activity_id}) }}" data-target="gps-results" data-csrf-token="{{ csrf_token('activity-elevation') }}"><strong>{% trans %}Correct elevation data{% endtrans %}</strong></button><br />
                         <br />
                         <small id="gps-results" class="block">
                             {% trans %}Elevation data via GPS is very inaccurate. Therefore you can correct it via some satellite data.{% endtrans %}

@@ -4,8 +4,10 @@ namespace Runalyze\Bundle\CoreBundle\Services\Import;
 
 use Exception;
 use OutOfBoundsException;
+use Runalyze\Import\Exception\DamagedFileException;
 use Runalyze\Import\Exception\ParserException;
 use Runalyze\Parser\Activity\Common\Data\ActivityDataContainer;
+use Throwable;
 
 class FileImportResult
 {
@@ -88,18 +90,17 @@ class FileImportResult
         $lastException = null;
 
         foreach ($this->Container as $index => $container) {
-            $container->completeContinuousData();
-
             try {
+                $container->completeContinuousData();
                 $filter->filter($container);
+                $container->completeActivityData();
             } catch (ParserException $e) {
                 $indicesToRemove[] = $index;
                 $lastException = $e;
-
-                continue;
+            } catch (Throwable $throwable) {
+                $indicesToRemove[] = $index;
+                $lastException = new DamagedFileException($throwable);
             }
-
-            $container->completeActivityData();
         }
 
         if ($lastException instanceof ParserException) {

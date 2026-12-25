@@ -13,6 +13,7 @@ use Runalyze\Bundle\CoreBundle\EntityListener\RaceResultListener;
 use Runalyze\Bundle\CoreBundle\EntityListener\RouteListener;
 use Runalyze\Bundle\CoreBundle\EntityListener\UserListener;
 use Runalyze\Bundle\CoreBundle\EventListener\AccountLastActionListener;
+use Runalyze\Bundle\CoreBundle\EventListener\AccountSwitchAuditListener;
 use Runalyze\Bundle\CoreBundle\EventListener\ConsoleExceptionListener;
 use Runalyze\Bundle\CoreBundle\EventListener\LocaleListener;
 use Runalyze\Bundle\CoreBundle\EventListener\MaintenanceListener;
@@ -84,6 +85,7 @@ final class ServiceDiscoveryTest extends TestCase
             RouteListener::class,
             UserListener::class,
             AccountLastActionListener::class,
+            AccountSwitchAuditListener::class,
             ConsoleExceptionListener::class,
             LocaleListener::class,
             MaintenanceListener::class,

@@ -48,9 +48,9 @@
                 <td>{{ row.gender|raw }}</td>
                 <td>
                     {% set toggle = (row.fun ? 'nofun-' : 'fun-') ~ row.id %}
-                    <a class="ajax" target="statistics-inner" href="{{ path('plugin-display', {id: pluginId, sport: sport.id, dat: toggle}) }}">
+                    <button type="button" class="link" data-runalyze-post-url="{{ path('plugin-display', {id: pluginId, sport: sport.id, dat: toggle}) }}" data-target="statistics-inner" data-csrf-token="{{ csrf_token('panel-write') }}">
                         <i class="fa fa-fw far fa-clock{% if row.fun %} unimportant{% endif %}" rel="tooltip" title="{{ row.fun ? "Fun race | Click to mark this activity as a 'normal race'."|trans : "Race | Click to mark this activity as a 'fun race'."|trans }}"></i>
-                    </a>
+                    </button>
                 </td>
             </tr>
         {% else %}

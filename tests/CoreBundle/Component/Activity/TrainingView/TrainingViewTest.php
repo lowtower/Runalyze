@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Activity\TrainingView;
 
+use DateTimeZone;
 use Doctrine\DBAL\Connection;
 use Icon;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -177,6 +178,19 @@ final class TrainingViewTest extends KernelTestCase
         $this->assertThatSectionsProvideTheOverviewRow($data);
     }
 
+    public function testThatASharedActivityKeepsTheNavigationOfASignedInViewer(): void
+    {
+        $translator = new FakeTranslator();
+        $data = new TrainingView(
+            $this->presentationContext(self::TRAINING_ID, isShared: true, translator: $translator),
+            $translator,
+            nextActivityId: self::NEXT_TRAINING_ID
+        )->templateData();
+
+        $this->assertStringContainsString('transparent-70', (string) $data['navigation_prev']);
+        $this->assertStringContainsString('activity/' . self::NEXT_TRAINING_ID, (string) $data['navigation_next']);
+    }
+
     public function testSharedNotesHideCreationAndModificationTimesButRetainActivityNotes(): void
     {
         $created = 1579082400;
@@ -266,7 +280,7 @@ final class TrainingViewTest extends KernelTestCase
         $configuration = new RunalyzeConfigurationList($translator, [
             'general.WEEK_START' => '0',
         ]);
-        $context = new class(self::TRAINING_ID, self::ACCOUNT_ID, $translator, new DbalActivityPresentationDataProvider($this->connection, self::ACCOUNT_ID, $this->tablePrefix, $translator, $configuration), new AccountActivityViewSettings($configuration)) extends ActivityPresentationContext {
+        $context = new class(self::TRAINING_ID, self::ACCOUNT_ID, $translator, new DbalActivityPresentationDataProvider($this->connection, self::ACCOUNT_ID, $this->tablePrefix, $translator, $configuration), new AccountActivityViewSettings($configuration), new DateTimeZone('UTC')) extends ActivityPresentationContext {
             #[\Override]
             public function configuration(): ?RunalyzeConfigurationList
             {
@@ -294,7 +308,7 @@ final class TrainingViewTest extends KernelTestCase
             'general.TEMPERATURE_UNIT' => TemperatureUnit::FAHRENHEIT,
             'general.DISTANCE_UNIT_SYSTEM' => DistanceUnitSystem::IMPERIAL,
         ]);
-        $context = new class(self::TRAINING_ID, self::ACCOUNT_ID, $translator, new DbalActivityPresentationDataProvider($this->connection, self::ACCOUNT_ID, $this->tablePrefix, $translator, $configuration), new AccountActivityViewSettings($configuration)) extends ActivityPresentationContext {
+        $context = new class(self::TRAINING_ID, self::ACCOUNT_ID, $translator, new DbalActivityPresentationDataProvider($this->connection, self::ACCOUNT_ID, $this->tablePrefix, $translator, $configuration), new AccountActivityViewSettings($configuration), new DateTimeZone('UTC')) extends ActivityPresentationContext {
             #[\Override]
             public function configuration(): ?RunalyzeConfigurationList
             {
@@ -803,7 +817,7 @@ final class TrainingViewTest extends KernelTestCase
     public static function fitThresholds(): iterable
     {
         yield 'running pace' => [PaceEnum::SECONDS_PER_KILOMETER, 165, 3.22, '165 | 5:11/km'];
-        yield 'speed without heart rate' => [PaceEnum::KILOMETER_PER_HOUR, null, 3.22, '- | 11,6&nbsp;km/h'];
+        yield 'speed without heart rate' => [PaceEnum::KILOMETER_PER_HOUR, null, 3.22, "- | 11,6\u{A0}km/h"];
         yield 'heart rate without speed' => [PaceEnum::SECONDS_PER_KILOMETER, 165, null, '165 | -'];
         yield 'missing values' => [PaceEnum::SECONDS_PER_KILOMETER, null, null, '-'];
         yield 'zero speed' => [PaceEnum::SECONDS_PER_KILOMETER, 165, 0.0, '165 | -'];
@@ -919,6 +933,7 @@ final class TrainingViewTest extends KernelTestCase
             $translator,
             new DbalActivityPresentationDataProvider($this->connection, self::ACCOUNT_ID, $this->tablePrefix, $translator, $configuration),
             new AccountActivityViewSettings($configuration),
+            new DateTimeZone('UTC'),
             $isShared
         );
     }
@@ -930,7 +945,7 @@ final class TrainingViewTest extends KernelTestCase
         return new TrainingView(
             $this->presentationContext($trainingId, $isShared, $translator, $configuration),
             $translator,
-            nextActivityId: self::NEXT_TRAINING_ID
+            nextActivityId: $isShared ? null : self::NEXT_TRAINING_ID
         );
     }
 

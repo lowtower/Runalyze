@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Activity;
 
+use DateTimeZone;
 use InvalidArgumentException;
 use LogicException;
 use Runalyze\AgeGrade\Lookup;
@@ -42,6 +43,7 @@ class ActivityPresentationContext
         protected readonly TranslatorInterface $translator,
         protected readonly ActivityPresentationDataProvider $dataProvider,
         protected readonly ActivityPresentationSettings $settings,
+        private readonly DateTimeZone $accountTimezone,
         protected readonly bool $isShared = false,
         protected readonly ?Lookup $ageGradeLookup = null,
         protected readonly ?int $ageGradeReferenceYear = null
@@ -110,6 +112,11 @@ class ActivityPresentationContext
     public function accountId(): int
     {
         return $this->accountID;
+    }
+
+    public function accountTimezone(): DateTimeZone
+    {
+        return $this->accountTimezone;
     }
 
     public function ageGradeLookup(): ?Lookup

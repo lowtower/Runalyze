@@ -14,6 +14,7 @@ export function createFeature(dependencies) {
     return {
         init() {
             navigation.initAjaxLinks();
+            navigation.initPostButtons();
             widgets.initTooltips();
             navigation.initToggle();
             navigation.initToolbars();
