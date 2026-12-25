@@ -24,12 +24,12 @@ final class Category_MockTester extends Category
 
     protected function createHandles(): void
     {
-        $this->addHandle(new Handle('TEST', new Integer(42)));
-        $this->addHandle(new Handle('SECOND', new Textline('foobar')));
-        $this->addHandle(new Handle('FLAG', new Boolean(true)));
-        $this->addHandle(new Handle('IMAGE', new SelectFile('default.jpg', [
+        $this->createHandle('TEST', new Integer(42));
+        $this->createHandle('SECOND', new Textline('foobar'));
+        $this->createHandle('FLAG', new Boolean(true));
+        $this->createHandle('IMAGE', new SelectFile('default.jpg', [
             'extensions' => ['jpg'],
-        ])));
+        ]));
     }
 
     public function test(): mixed

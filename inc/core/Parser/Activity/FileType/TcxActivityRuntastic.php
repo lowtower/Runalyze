@@ -6,10 +6,6 @@ use SimpleXMLElement;
 
 class TcxActivityRuntastic extends TcxActivity
 {
-    protected int $CurrentIndex = 0;
-
-    protected int $LastActiveIndex = 0;
-
     /**
      * @var int [bpm]
      */
@@ -48,22 +44,6 @@ class TcxActivityRuntastic extends TcxActivity
             $this->Container->ContinuousData->Longitude[] = 0;
         }
 
-        $this->CurrentIndex++;
-
         $this->parseExtensionValues($trackPoint);
-    }
-
-    protected function getCurrentPaceForRuntastic(): int
-    {
-        $currDist = $this->Container->ContinuousData->Distance[$this->CurrentIndex];
-        $lastDist = $this->Container->ContinuousData->Distance[$this->LastActiveIndex];
-        $currTime = $this->Container->ContinuousData->Time[$this->CurrentIndex];
-        $lastTime = $this->Container->ContinuousData->Time[$this->LastActiveIndex];
-
-        if ($currDist > $lastDist) {
-            return (int) round(($currTime - $lastTime) / ($currDist - $lastDist));
-        }
-
-        return 0;
     }
 }

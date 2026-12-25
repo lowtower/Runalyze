@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /**
  * This file contains class::Time
  * @package Runalyze\Util
@@ -7,8 +9,6 @@
 
 namespace Runalyze\Util;
 
-use DateTimeImmutable;
-use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\WeekStart;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -30,50 +30,6 @@ class Time
         }
 
         return floor(abs(($time_1 - $time_2) / (3600 * 24)));
-    }
-
-    /**
-     * Calculates the difference in days of two dates (YYYY-mm-dd)
-     */
-    public static function diffOfDates(string $date1, string $date2): int
-    {
-        return (int) new DateTimeImmutable($date1)->diff(new DateTimeImmutable($date2))->days;
-    }
-
-    /**
-     * Is given timestamp from today?
-     */
-    public static function isToday(int $timestamp): bool
-    {
-        return date('d.m.Y') === date('d.m.Y', $timestamp);
-    }
-
-    /**
-     * Get the timestamp of the start of the week
-     */
-    public static function weekstart(int $time, ?WeekStart $weekStart = null): int
-    {
-        $w = date('w', $time);
-
-        if ($weekStart?->isMonday() ?? true) {
-            if ($w == 0) {
-                $w = 6;
-            } else {
-                --$w;
-            }
-        }
-
-        return (int) mktime(0, 0, 0, (int) date('m', $time), (int) date('d', $time) - $w, (int) date('Y', $time));
-    }
-
-    /**
-     * Get the timestamp of the end of the week
-     */
-    public static function weekend(int $time, ?WeekStart $weekStart = null): int
-    {
-        $start = self::weekstart($time, $weekStart);
-
-        return (int) mktime(23, 59, 59, (int) date('m', $start), (int) date('d', $start) + 6, (int) date('Y', $start));
     }
 
     /**

@@ -136,19 +136,6 @@ class EffectiveVO2max
     }
 
     /**
-     * Expected heart rate at X.X % of VO2max
-     *
-     * This formula is derived via regression from respective tables.
-     *
-     * @param float $percentage in [0.0, 1.0]
-     * @return float in [0.0, 1.0]
-     */
-    public static function HRat(float $percentage): float
-    {
-        return 0.68725 * log($percentage) + 1.00466;
-    }
-
-    /**
      * Expected % of VO2max at given heart rate
      *
      * This formula is derived via regression from respective tables.

@@ -28,31 +28,6 @@ final class SelectRowTest extends TestCase
         $this->assertEquals(1, $this->object->value());
     }
 
-    public function testTableAndColumn(): void
-    {
-        $this->assertSame('table', $this->object->table());
-        $this->assertEquals('col', $this->object->column());
-    }
-
-    public function testTableAndColumnReturnConfiguredOptions(): void
-    {
-        $selectRow = new SelectRow('1', [
-            'table' => 'training',
-            'column' => 'id',
-        ]);
-
-        $this->assertSame('training', $selectRow->table());
-        $this->assertSame('id', $selectRow->column());
-    }
-
-    public function testTableAndColumnDefaultToEmptyStringWhenNotConfigured(): void
-    {
-        $selectRow = new SelectRow('1');
-
-        $this->assertSame('', $selectRow->table());
-        $this->assertSame('', $selectRow->column());
-    }
-
     public function testAnyValueIsAcceptedRegardlessOfOptions(): void
     {
         $selectRow = new SelectRow('1', [

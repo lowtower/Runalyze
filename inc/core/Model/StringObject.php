@@ -26,11 +26,4 @@ abstract class StringObject
     }
 
     abstract public function fromString(string $string): void;
-
-    abstract public function asString(): string;
-
-    public function isEmpty(): bool
-    {
-        return $this->asString() === '';
-    }
 }

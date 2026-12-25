@@ -14,11 +14,6 @@ class Slf3 extends AbstractSingleParser implements FileContentAwareParserInterfa
 {
     use XmlParserTrait;
 
-    /**
-     * @var int [s]
-     */
-    protected $PauseInSeconds = 0;
-
     public function parse(): void
     {
         $this->checkThatXmlIsValid();

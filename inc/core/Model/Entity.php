@@ -139,57 +139,6 @@ abstract class Entity
      */
     abstract public function properties(): array;
 
-    /**
-     * Synchronize internal models
-     */
-    public function synchronize(): void {}
-
-    /**
-     * Ensure numeric values
-     * @param array<int, string>|string $keyOrKeys key or array of keys to be checked
-     */
-    protected function ensureNumericValue(array|string $keyOrKeys, int|float $defaultValue = 0): void
-    {
-        if (! is_array($keyOrKeys)) {
-            $keyOrKeys = [$keyOrKeys];
-        }
-
-        foreach ($keyOrKeys as $key) {
-            if (array_key_exists((string) $key, $this->Data)) {
-                if (! is_numeric($this->Data[$key])) {
-                    if (is_bool($this->Data[$key])) {
-                        $this->Data[$key] = (int) $this->Data[$key];
-                    } else {
-                        $this->Data[$key] = $defaultValue;
-                    }
-                } else {
-                    $this->Data[$key] = (float) $this->Data[$key];
-                }
-            }
-        }
-    }
-
-    /**
-     * Transforms empty strings to null
-     * @param array<int, string>|string $keyOrKeys key or array of keys to be checked
-     */
-    protected function ensureNullIfEmpty(array|string $keyOrKeys, bool $ensureNumericIfNotEmpty = false, bool $treatZeroAsNull = false): void
-    {
-        if (! is_array($keyOrKeys)) {
-            $keyOrKeys = [$keyOrKeys];
-        }
-
-        foreach ($keyOrKeys as $key) {
-            if (array_key_exists((string) $key, $this->Data)) {
-                if ($this->Data[$key] === '' || $this->Data[$key] === null || ($treatZeroAsNull && $this->Data[$key] == 0) || $this->Data[$key] === []) {
-                    $this->Data[$key] = null;
-                } elseif ($ensureNumericIfNotEmpty) {
-                    $this->Data[$key] = (float) $this->Data[$key];
-                }
-            }
-        }
-    }
-
     protected function canSet(string $key): bool
     {
         return true;
@@ -311,14 +260,5 @@ abstract class Entity
     public static function explode(string $string): array
     {
         return explode(self::ARRAY_SEPARATOR, $string);
-    }
-
-    /**
-     * Implode array to string
-     * @param array<int, bool|float|int|string|null> $data
-     */
-    public static function implode(array $data): string
-    {
-        return implode(self::ARRAY_SEPARATOR, $data);
     }
 }

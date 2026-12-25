@@ -82,15 +82,4 @@ class Set extends \Runalyze\Parameter
     {
         return self::arrayToString($this->value());
     }
-
-    /**
-     * @param mixed $value
-     */
-    public function append($value): void
-    {
-        $array = $this->value();
-        $array[] = $value;
-
-        $this->set($array);
-    }
 }

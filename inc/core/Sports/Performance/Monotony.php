@@ -22,11 +22,6 @@ class Monotony
     public const float MIN = 0.0;
 
     /**
-     * @var float Warning
-     */
-    public const float WARNING = 1.5;
-
-    /**
      * @var float Critical value
      */
     public const float CRITICAL = 2.0;

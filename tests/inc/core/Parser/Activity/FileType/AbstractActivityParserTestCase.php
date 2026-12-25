@@ -96,7 +96,7 @@ abstract class AbstractActivityParserTestCase extends \PHPUnit\Framework\TestCas
             }
 
             if ($runFilter) {
-                $container->filterActivityData($filterCollection);
+                $filterCollection->filter($container);
             }
 
             if ($completeAfterwards) {

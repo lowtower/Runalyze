@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Runalyze\Model;
 
-use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 
@@ -41,22 +40,6 @@ class EntityTestDouble extends Entity
     protected function canSet(string $key): bool
     {
         return $key !== 'readonly';
-    }
-
-    /**
-     * @param string[]|string $keyOrKeys
-     */
-    public function callEnsureNumericValue(array|string $keyOrKeys, int|float $defaultValue = 0): void
-    {
-        $this->ensureNumericValue($keyOrKeys, $defaultValue);
-    }
-
-    /**
-     * @param string[]|string $keyOrKeys
-     */
-    public function callEnsureNullIfEmpty(array|string $keyOrKeys, bool $ensureNumericIfNotEmpty = false, bool $treatZeroAsNull = false): void
-    {
-        $this->ensureNullIfEmpty($keyOrKeys, $ensureNumericIfNotEmpty, $treatZeroAsNull);
     }
 }
 
@@ -328,90 +311,5 @@ final class EntityTest extends TestCase
     public function testExplodeSplitsStringBySeparator(): void
     {
         $this->assertSame(['a', 'b', 'c'], Entity::explode('a' . Entity::ARRAY_SEPARATOR . 'b' . Entity::ARRAY_SEPARATOR . 'c'));
-    }
-
-    public function testImplodeJoinsArrayWithSeparator(): void
-    {
-        $this->assertSame('a' . Entity::ARRAY_SEPARATOR . 'b' . Entity::ARRAY_SEPARATOR . 'c', Entity::implode(['a', 'b', 'c']));
-    }
-
-    #[DataProvider('numericValueProvider')]
-    public function testEnsureNumericValueCastsOrFallsBackToDefault(mixed $input, int|float $default, mixed $expected): void
-    {
-        $entity = new EntityTestDouble([
-            'scalar' => $input,
-        ]);
-        $entity->callEnsureNumericValue('scalar', $default);
-
-        $this->assertSame($expected, $entity->get('scalar'));
-    }
-
-    /**
-     * @return \Iterator<string, array<(bool|float|int|string)>>
-     */
-    public static function numericValueProvider(): \Iterator
-    {
-        yield 'numeric string is cast to float' => ['42', 0, 42.0];
-        yield 'bool true is cast to int 1' => [true, 0, 1];
-        yield 'bool false is cast to int 0' => [false, 5, 0];
-        yield 'non-numeric string falls back to default' => ['abc', 7, 7];
-    }
-
-    public function testEnsureNumericValueSilentlyIgnoresUnknownKeys(): void
-    {
-        $entity = new EntityTestDouble();
-
-        $before = $entity->completeData();
-        $entity->callEnsureNumericValue('unknown', 0);
-
-        $this->assertSame($before, $entity->completeData());
-    }
-
-    public function testEnsureNullIfEmptyConvertsEmptyStringToNull(): void
-    {
-        $entity = new EntityTestDouble([
-            'scalar' => '',
-        ]);
-        $entity->callEnsureNullIfEmpty('scalar');
-
-        $this->assertNull($entity->get('scalar'));
-    }
-
-    public function testEnsureNullIfEmptyConvertsEmptyArrayToNull(): void
-    {
-        $entity = new EntityTestDouble();
-        $entity->callEnsureNullIfEmpty('arr');
-
-        $this->assertNull($entity->get('arr'));
-    }
-
-    public function testEnsureNullIfEmptyTreatsZeroAsNullOnlyWhenRequested(): void
-    {
-        $entity = new EntityTestDouble([
-            'scalar' => '0',
-        ]);
-        $entity->callEnsureNullIfEmpty('scalar', treatZeroAsNull: true);
-
-        $this->assertNull($entity->get('scalar'));
-    }
-
-    public function testEnsureNullIfEmptyCastsNonEmptyValueToFloatWhenRequested(): void
-    {
-        $entity = new EntityTestDouble([
-            'scalar' => '3',
-        ]);
-        $entity->callEnsureNullIfEmpty('scalar', ensureNumericIfNotEmpty: true);
-
-        $this->assertEqualsWithDelta(3.0, $entity->get('scalar'), PHP_FLOAT_EPSILON);
-    }
-
-    public function testEnsureNullIfEmptyLeavesZeroAsNumericWhenTreatZeroAsNullIsFalse(): void
-    {
-        $entity = new EntityTestDouble([
-            'scalar' => '0',
-        ]);
-        $entity->callEnsureNullIfEmpty('scalar', ensureNumericIfNotEmpty: true, treatZeroAsNull: false);
-
-        $this->assertEqualsWithDelta(0.0, $entity->get('scalar'), PHP_FLOAT_EPSILON);
     }
 }

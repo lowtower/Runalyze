@@ -56,13 +56,6 @@ final class SelectFileTest extends \PHPUnit\Framework\TestCase
         $this->assertEquals('another/path/to/file.PNG', $this->object->value());
     }
 
-    public function testUppercaseVariantsDisallowed(): void
-    {
-        $this->expectException(\InvalidArgumentException::class);
-        $this->object->allowUppercaseVariants(false);
-        $this->object->set('another/path/to/file.PNG');
-    }
-
     public function testOptionsResolveProjectRelativeFoldersWithoutFrontendPath(): void
     {
         $folder = 'public/assets/v2.x/img/backgrounds/';

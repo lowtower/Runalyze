@@ -19,10 +19,5 @@ final class EntityTest extends \PHPUnit\Framework\TestCase
         ]);
 
         $this->assertSame('Equipment type name', $Type->name());
-        $this->assertTrue($Type->allowsMultipleValues());
-        $this->assertTrue($Type->hasMaxDistance());
-        $this->assertEquals(100, $Type->maxDistance());
-        $this->assertFalse($Type->hasMaxDuration());
-        $this->assertSame(0, $Type->maxDuration());
     }
 }

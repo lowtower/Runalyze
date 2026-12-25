@@ -60,9 +60,4 @@ class FloatingPoint extends \Runalyze\Parameter
 
         return (string) $value;
     }
-
-    public function isEmpty(): bool
-    {
-        return $this->value() === null;
-    }
 }

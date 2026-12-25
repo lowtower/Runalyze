@@ -148,11 +148,6 @@ class General extends \Runalyze\Configuration\Category
         ]));
     }
 
-    public function mainSport(): int
-    {
-        return (int) $this->get('MAINSPORT');
-    }
-
     /**
      * Create: RUNNINGSPORT
      */
@@ -162,11 +157,6 @@ class General extends \Runalyze\Configuration\Category
             'table' => 'sport',
             'column' => 'name',
         ]));
-    }
-
-    public function runningSport(): int
-    {
-        return (int) $this->get('RUNNINGSPORT');
     }
 
     protected function registerReloadFlags(): void

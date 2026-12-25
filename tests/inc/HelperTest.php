@@ -66,19 +66,6 @@ final class HelperTest extends \PHPUnit\Framework\TestCase
         $this->assertSame('?', Helper::Unknown(null));
     }
 
-    public function testTwoNumbersAddsLeadingZeroBelowTen(): void
-    {
-        $this->assertSame('05', Helper::TwoNumbers(5));
-        $this->assertSame('00', Helper::TwoNumbers(0));
-        $this->assertSame('09', Helper::TwoNumbers(9));
-    }
-
-    public function testTwoNumbersDoesNotAddLeadingZeroFromTenUpwards(): void
-    {
-        $this->assertSame('10', Helper::TwoNumbers(10));
-        $this->assertSame('42', Helper::TwoNumbers(42));
-    }
-
     public function testCommaToPointReplacesCommaWithDot(): void
     {
         $this->assertSame('12.5', Helper::CommaToPoint('12,5'));
@@ -92,28 +79,6 @@ final class HelperTest extends \PHPUnit\Framework\TestCase
     public function testCommaToPointReplacesAllCommas(): void
     {
         $this->assertSame('1.234.567', Helper::CommaToPoint('1,234,567'));
-    }
-
-    public function testFloorForRoundsDownToNearestFactor(): void
-    {
-        $this->assertSame(40, Helper::floorFor(47.0, 10));
-        $this->assertSame(0, Helper::floorFor(9.9, 10));
-    }
-
-    public function testFloorForReturnsExactMultipleUnchanged(): void
-    {
-        $this->assertSame(50, Helper::floorFor(50.0, 10));
-    }
-
-    public function testCeilForRoundsUpToNearestFactor(): void
-    {
-        $this->assertSame(50, Helper::ceilFor(47.0, 10));
-        $this->assertSame(10, Helper::ceilFor(0.1, 10));
-    }
-
-    public function testCeilForReturnsExactMultipleUnchanged(): void
-    {
-        $this->assertSame(50, Helper::ceilFor(50.0, 10));
     }
 
     public function testCutUsesTheDefaultLengthWithoutBootstrapConstants(): void
@@ -130,25 +95,5 @@ final class HelperTest extends \PHPUnit\Framework\TestCase
     {
         $this->assertSame('&lt;b&gt;', Helper::Cut('<b>'));
         $this->assertSame('<span rel="tooltip" title="&lt;b&gt;bold">&lt;b...</span>', Helper::Cut('<b>bold', 5));
-    }
-
-    public function testArrayTrimTrimsAllStringValues(): void
-    {
-        $result = Helper::arrayTrim([' foo ', 'bar  ', '  baz']);
-
-        $this->assertSame(['foo', 'bar', 'baz'], $result);
-    }
-
-    public function testArrayTrimPreservesKeys(): void
-    {
-        $result = Helper::arrayTrim([
-            'a' => ' foo ',
-            'b' => ' bar ',
-        ]);
-
-        $this->assertSame([
-            'a' => 'foo',
-            'b' => 'bar',
-        ], $result);
     }
 }

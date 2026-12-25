@@ -13,7 +13,6 @@ final class EntityTest extends \PHPUnit\Framework\TestCase
     {
         $RaceResult = new Entity([]);
 
-        $this->assertFalse($RaceResult->officiallyMeasured());
         $this->assertNull($RaceResult->placeTotal());
         $this->assertNull($RaceResult->placeGender());
         $this->assertNull($RaceResult->placeAgeclass());
@@ -39,13 +38,11 @@ final class EntityTest extends \PHPUnit\Framework\TestCase
 
         $this->assertEqualsWithDelta(10.50, $RaceResult->officialDistance(), PHP_FLOAT_EPSILON);
         $this->assertEquals(2400, $RaceResult->officialTime());
-        $this->assertTrue($RaceResult->officiallyMeasured());
         $this->assertEquals(10, $RaceResult->placeTotal());
         $this->assertEquals(25, $RaceResult->placeGender());
         $this->assertEquals(4, $RaceResult->placeAgeclass());
         $this->assertEquals(1033, $RaceResult->participantsTotal());
         $this->assertEquals(100, $RaceResult->participantsGender());
         $this->assertEquals(15, $RaceResult->participantsAgeclass());
-        $this->assertEquals(2, $RaceResult->activityId());
     }
 }

@@ -76,11 +76,6 @@ class Entity extends Model\Entity
     public const string ACTIVITY_ID = 'activity_id';
 
     /**
-     * Key: account id
-     */
-    public const string ACCOUNTID = 'accountid';
-
-    /**
      * All properties
      * @return array<int, string>
      */
@@ -110,40 +105,6 @@ class Entity extends Model\Entity
     }
 
     /**
-     * Ensure that numeric fields get numeric values
-     */
-    protected function ensureAllNumericValues(): void
-    {
-        $this->ensureNumericValue([
-            self::OFFICIAL_DISTANCE,
-            self::OFFICIAL_TIME,
-            self::OFFICIALLY_MEASURED,
-            self::ACTIVITY_ID,
-        ]);
-    }
-
-    public function synchronize(): void
-    {
-        parent::synchronize();
-
-        $this->ensureAllNullValues();
-        $this->ensureAllNumericValues();
-    }
-
-    /**
-     * Ensure that place/participants are null if empty
-     */
-    protected function ensureAllNullValues(): void
-    {
-        $this->ensureNullIfEmpty(self::PLACE_TOTAL, true);
-        $this->ensureNullIfEmpty(self::PLACE_GENDER, true);
-        $this->ensureNullIfEmpty(self::PLACE_AGECLASS, true);
-        $this->ensureNullIfEmpty(self::PARTICIPANTS_TOTAL, true);
-        $this->ensureNullIfEmpty(self::PARTICIPANTS_GENDER, true);
-        $this->ensureNullIfEmpty(self::PARTICIPANTS_AGECLASS, true);
-    }
-
-    /**
      * Can be null?
      */
     protected function canBeNull(string $key): bool
@@ -152,17 +113,6 @@ class Entity extends Model\Entity
             self::PLACE_TOTAL, self::PLACE_GENDER, self::PLACE_AGECLASS, self::PARTICIPANTS_TOTAL, self::PARTICIPANTS_GENDER, self::PARTICIPANTS_AGECLASS => true,
             default => false,
         };
-    }
-
-    public function setDefaultValuesFromActivity(Model\Activity\Entity $activity): void
-    {
-        $this->set(self::OFFICIAL_DISTANCE, $activity->distance());
-        $this->set(self::OFFICIAL_TIME, $activity->duration());
-        $this->set(self::NAME, $activity->title());
-
-        if ($activity->isTrack()) {
-            $this->set(self::OFFICIALLY_MEASURED, true);
-        }
     }
 
     public function officialDistance(): float
@@ -176,11 +126,6 @@ class Entity extends Model\Entity
     public function officialTime()
     {
         return $this->Data[self::OFFICIAL_TIME];
-    }
-
-    public function officiallyMeasured(): bool
-    {
-        return $this->Data[self::OFFICIALLY_MEASURED] == 1;
     }
 
     public function name(): string
@@ -234,21 +179,5 @@ class Entity extends Model\Entity
     public function participantsAgeclass()
     {
         return $this->Data[self::PARTICIPANTS_AGECLASS];
-    }
-
-    /**
-     * @return string
-     */
-    public function activityId()
-    {
-        return $this->Data[self::ACTIVITY_ID];
-    }
-
-    /**
-     * @return string
-     */
-    public function accountId()
-    {
-        return $this->Data[self::ACCOUNTID];
     }
 }

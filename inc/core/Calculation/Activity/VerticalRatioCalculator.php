@@ -1,9 +1,9 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Runalyze\Calculation\Activity;
 
-use Runalyze\Mathematics\Distribution\TimeSeries;
-use Runalyze\Model\Activity;
 use Runalyze\Model\Trackdata;
 
 /**
@@ -55,47 +55,5 @@ class VerticalRatioCalculator
         }
 
         return $this->VerticalRatio;
-    }
-
-    /**
-     * @return array<int, float|null> [%o]
-     */
-    public function verticalRatioData(): array
-    {
-        return $this->VerticalRatio;
-    }
-
-    /**
-     * Calculate average Vertical Ratio
-     * @return null|float [%o]
-     */
-    public function average(): ?float
-    {
-        if ($this->VerticalRatio === []) {
-            return null;
-        }
-
-        if (! $this->Trackdata->has(Trackdata\Entity::TIME)) {
-            return round(array_sum($this->VerticalRatio) / $this->Trackdata->num());
-        }
-
-        $Series = new TimeSeries($this->VerticalRatio, $this->Trackdata->time());
-        $Series->calculateStatistic();
-
-        return round($Series->mean());
-    }
-
-    /**
-     * Calculate vertical ratio for activity
-     * Use this method if trackdata is not available
-     * @return null|float [%o]
-     */
-    public static function forActivity(Activity\Entity $activity): ?float
-    {
-        if ($activity->verticalOscillation() > 0 && $activity->strideLength() > 0) {
-            return round(100 * $activity->verticalOscillation() / $activity->strideLength());
-        }
-
-        return null;
     }
 }

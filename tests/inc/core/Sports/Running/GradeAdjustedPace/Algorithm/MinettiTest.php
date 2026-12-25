@@ -20,9 +20,7 @@ final class MinettiTest extends \PHPUnit\Framework\TestCase
 
     public function testThatFlatGroundDoesNotChangePace(): void
     {
-        for ($secPerKm = 150.0; $secPerKm <= 480.0; $secPerKm += 15.0) {
-            $this->assertEquals($secPerKm, $this->Minetti->adjustPace($secPerKm, 0.0));
-        }
+        $this->assertEqualsWithDelta(1.0, $this->Minetti->getTimeFactor(0.0), 0.000001);
     }
 
     public function testSomeEnergyCostsVerifiedByOwnSpreadsheet(): void
@@ -90,7 +88,7 @@ final class MinettiTest extends \PHPUnit\Framework\TestCase
     {
         $this->assertEqualsWithDelta(
             60 * (int) $flatPace[0] + (int) ($flatPace[2] . $flatPace[3]),
-            $this->Minetti->adjustPace(60 * (int) $achievedPace[0] + (int) ($achievedPace[2] . $achievedPace[3]), $gradient),
+            (60 * (int) $achievedPace[0] + (int) ($achievedPace[2] . $achievedPace[3])) * $this->Minetti->getTimeFactor($gradient),
             0.5,
             sprintf('Pace equivalence does not match for %s @ %d %%', $achievedPace, 100 * $gradient)
         );

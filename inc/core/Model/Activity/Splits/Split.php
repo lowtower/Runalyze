@@ -27,11 +27,6 @@ class Split extends StringObject
     public const string SEPARATOR = '|';
 
     /**
-     * Resting flag
-     */
-    public const string RESTING = 'R';
-
-    /**
      * Distance [km]
      */
     protected float $Distance = 0;
