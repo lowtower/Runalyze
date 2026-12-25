@@ -59,12 +59,6 @@ class Weather extends AbstractKey
         $weather = $context->weather();
 
         if (! $weather->condition()->isUnknown() && ($context->hasSport() && $context->sport()->isOutside())) {
-            $icon = $weather->condition()->icon();
-
-            if ($context->activity()->isNight()) {
-                $icon->setAsNight();
-            }
-
             $TooltipCode = '';
 
             if ($context->hasData('temperature')) {
@@ -87,8 +81,8 @@ class Weather extends AbstractKey
                 $TooltipCode .= $this->translator->trans('Wind Degree') . ': ' . $weather->windDegree()->string() . '<br>';
             }
 
-            $icon->setTooltip($TooltipCode);
-            return $icon->code();
+            return $weather->condition()
+                ->icon($context->activity()->isNight(), $TooltipCode);
         }
 
         return '';

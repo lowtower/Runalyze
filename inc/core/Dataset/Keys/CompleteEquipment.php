@@ -8,6 +8,7 @@
 namespace Runalyze\Dataset\Keys;
 
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
+use Runalyze\Bundle\CoreBundle\Component\Html\IconRenderer;
 
 /**
  * Dataset key: Complete Equipment
@@ -63,10 +64,7 @@ class CompleteEquipment extends AbstractEquipment
                 $names[] = $metadata->equipment((int) $id)->name();
             }
 
-            $Icon = new \Runalyze\View\Icon('fa-cubes');
-            $Icon->setTooltip(implode(', ', $names));
-
-            return $Icon->code();
+            return IconRenderer::render('fa-cubes', implode(', ', $names));
         }
 
         return '';

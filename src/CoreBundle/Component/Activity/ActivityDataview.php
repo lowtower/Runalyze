@@ -20,6 +20,7 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\Value\TrainingEffect;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\VerticalRatio;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\HeatIndex;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WindChillFactor;
+use Runalyze\Bundle\CoreBundle\Component\Html\StressColor;
 use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
 use Runalyze\Bundle\CoreBundle\Component\Search\SearchLink;
 use Runalyze\Metrics\Velocity\Unit\KilometerPerHour;
@@ -28,9 +29,6 @@ use Runalyze\Sports\Running\VO2max\EffectiveVO2max;
 use Runalyze\Sports\Running\VO2max\EffectiveVO2maxCorrector;
 use Runalyze\Util\LocalTime;
 use Runalyze\Util\Time;
-use Runalyze\View\Icon\EffectiveVO2maxIcon;
-use Runalyze\View\RpeColor;
-use Runalyze\View\Stresscolor;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 class ActivityDataview
@@ -160,9 +158,9 @@ class ActivityDataview
 
     public function trimp(): string
     {
-        $Stress = new Stresscolor($this->Activity->trimp() ?? 0);
+        $trimp = $this->Activity->trimp() ?? 0;
 
-        return $Stress->string();
+        return '<span style="color:' . StressColor::forValue($trimp) . ';">' . $trimp . '</span>';
     }
 
     public function rpe(bool $valueOnly = false): int|string|null
@@ -171,7 +169,7 @@ class ActivityDataview
             return $this->Activity->rpe();
         }
 
-        return new RpeColor($this->Activity->rpe())->string();
+        return RpeBadge::render($this->Activity->rpe());
     }
 
     public function fitVO2maxEstimate(): string
@@ -483,13 +481,8 @@ class ActivityDataview
         $value = $this->usedVO2maxValue() * $this->settings->vo2maxIconCorrectionFactor();
 
         if ($value > 0) {
-            $Icon = new EffectiveVO2maxIcon($value, $this->settings->currentVO2maxShape());
-
-            if (! $this->Activity->usesVO2max()) {
-                $Icon->setTransparent();
-            }
-
-            return $Icon->code();
+            return VO2maxTrend::compare($value, $this->settings->currentVO2maxShape())
+                ->icon('VO<sub>2</sub>max: ' . number_format($value, 2), ! $this->Activity->usesVO2max());
         }
 
         return '';

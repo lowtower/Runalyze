@@ -9,8 +9,8 @@ namespace Runalyze\Dataset\Keys;
 
 use Runalyze\Activity;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
+use Runalyze\Bundle\CoreBundle\Component\Html\IconRenderer;
 use Runalyze\Model\Activity\Splits\Entity;
-use Runalyze\View\Icon;
 
 /**
  * Dataset key: Splits
@@ -68,14 +68,13 @@ class Splits extends AbstractKey
                     ->hasActiveAndInactiveLaps()
                 || round($context->activity()->splits()->totalDistance()) !== round($context->activity()->distance() ?? 0.0)
             ) {
-                $Icon = new Icon(Icon::CLOCK);
-                $Icon->setTooltip($this->stringForActiveLaps($context->activity()->splits()));
+                $icon = IconRenderer::render('far fa-clock', $this->stringForActiveLaps($context->activity()->splits()));
 
                 if (! $context->isShared() && $context->activity()->id() > 0) {
-                    return '<a class="window large" data-size="big" href="activity/' . $context->activity()->id() . '/splits-info">' . $Icon->code() . '</a>';
+                    return '<a class="window large" data-size="big" href="activity/' . $context->activity()->id() . '/splits-info">' . $icon . '</a>';
                 }
 
-                return $Icon->code();
+                return $icon;
             }
         }
 

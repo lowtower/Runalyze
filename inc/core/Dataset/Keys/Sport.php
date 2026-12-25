@@ -75,8 +75,7 @@ class Sport extends AbstractKey
     {
         if ($context->hasSport()) {
             return $context->sport()
-                ->icon()
-                ->code();
+                ->icon();
         }
 
         return '';
