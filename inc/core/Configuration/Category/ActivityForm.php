@@ -114,7 +114,7 @@ class ActivityForm extends \Runalyze\Configuration\Category
 
         $fieldset->addHandle($this->handle('DETECT_PAUSES'), [
             'label' => $this->translator->trans('Detect pauses'),
-            'tooltip' => $this->translator->trans('Detect pauses (distance not increasing) when importing training'),
+            'tooltip' => $this->translator->trans('Detect pauses (distance not increasing) when importing TCX files'),
         ]);
 
         // #TSC
