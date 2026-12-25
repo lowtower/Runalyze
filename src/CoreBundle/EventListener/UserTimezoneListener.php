@@ -26,13 +26,7 @@ class UserTimezoneListener
             return;
         }
 
-        $timezone = $user->getTimezone();
-
-        if (! Timezone::isValidValue($timezone)) {
-            return;
-        }
-
-        $timezoneName = Timezone::getFullNameByEnum($timezone);
+        $timezoneName = Timezone::getFullNameByEnum($user->getTimezone());
 
         try {
             new DateTimeZone($timezoneName);

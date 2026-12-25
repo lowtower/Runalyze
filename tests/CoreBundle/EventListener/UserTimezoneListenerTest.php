@@ -39,13 +39,13 @@ final class UserTimezoneListenerTest extends TestCase
         $this->assertSame(Timezone::getFullNameByEnum(Timezone::UTC), date_default_timezone_get());
     }
 
-    public function testIgnoresInvalidTimezone(): void
+    public function testUsesUtcForAnUnknownTimezone(): void
     {
         $account = new Account(1_700_000_000)->setTimezone(PHP_INT_MAX);
 
         $this->listenerFor($account)->onKernelRequest();
 
-        $this->assertSame('Europe/Berlin', date_default_timezone_get());
+        $this->assertSame('UTC', date_default_timezone_get());
     }
 
     public function testIgnoresUnauthenticatedRequest(): void

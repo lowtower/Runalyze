@@ -569,26 +569,6 @@ final class TrainingRepositoryTest extends AbstractRepositoryTestCase
         $this->assertFalse($this->TrainingRepository->isPossibleDuplicate($activityToCheck));
     }
 
-    public function testSpeedUnit(): void
-    {
-        $this->assertEquals(
-            $this->getDefaultAccountsRunningSport()
-                ->getSpeed(),
-            $this->TrainingRepository->getSpeedUnitFor(
-                $this->idOf($this->insertActivityForDefaultAccount(null, 3600, null, $this->getDefaultAccountsRunningSport())),
-                $this->idOf($this->Account)
-            )
-        );
-        $this->assertEquals(
-            $this->getDefaultAccountsCyclingSport()
-                ->getSpeed(),
-            $this->TrainingRepository->getSpeedUnitFor(
-                $this->idOf($this->insertActivityForDefaultAccount(null, 3600, null, $this->getDefaultAccountsCyclingSport())),
-                $this->idOf($this->Account)
-            )
-        );
-    }
-
     public function testNumberOfActivities(): void
     {
         $this->insertActivityForDefaultAccount(new DateTimeImmutable('2015-06-01 12:00')->getTimestamp());

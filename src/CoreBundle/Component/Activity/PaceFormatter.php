@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Activity;
 
-use InvalidArgumentException;
 use Runalyze\Activity\Duration;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Metrics\Velocity\Unit\AbstractPaceInTimeFormatUnit;
@@ -19,11 +18,7 @@ final readonly class PaceFormatter
 
     public static function forSport(?Sport $sport): self
     {
-        try {
-            return new self($sport?->getSpeedUnit() ?? new KilometerPerHour());
-        } catch (InvalidArgumentException) {
-            return new self(new KilometerPerHour());
-        }
+        return new self($sport?->getSpeedUnit() ?? new KilometerPerHour());
     }
 
     public static function secondsPerKilometer(float $seconds, float $kilometers): int

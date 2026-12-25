@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Services\Configuration;
 
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DataBrowserMode;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\StoredSettings;
 use Runalyze\Bundle\CoreBundle\Entity\Plugin;
 use Runalyze\Bundle\CoreBundle\Services\PluginSettingsProvider;
 use Runalyze\Configuration\Category\ActivityForm;
@@ -105,20 +106,7 @@ final readonly class SettingsSubmissionValidator
             $submitted[$key] = $postData[$key] ?? null;
         }
 
-        $integerMinimums = [
-            'ELEVATION_TRESHOLD' => 0,
-            'VO2MAX_DAYS' => 1,
-            'VO2MAX_CORRECTION_POSITIVE_ELEVATION' => PHP_INT_MIN,
-            'VO2MAX_CORRECTION_NEGATIVE_ELEVATION' => PHP_INT_MIN,
-            'ATL_DAYS' => 1,
-            'CTL_DAYS' => 1,
-            'BE_MIN_KM_FOR_LONGJOG' => 0,
-            'BE_DAYS_FOR_LONGJOGS' => 1,
-            'BE_DAYS_FOR_WEEK_KM' => 1,
-            'BE_DAYS_FOR_WEEK_KM_MIN' => 1,
-        ];
-
-        foreach ($integerMinimums as $key => $minimum) {
+        foreach (StoredSettings::INTEGER_LIMITS as $key => $limits) {
             if (! isset($postData[$key]) && ! isset($postData[$key . '_sent'])) {
                 continue;
             }
@@ -128,7 +116,7 @@ final readonly class SettingsSubmissionValidator
                 'constraints' => [
                     new NotBlank(),
                     new Regex('/\A[+-]?[0-9]+\z/'),
-                    new Range(min: $minimum, max: PHP_INT_MAX),
+                    new Range(min: $limits['min'], max: $limits['max']),
                 ],
             ]);
             $submitted[$key] = $postData[$key] ?? null;
@@ -204,7 +192,7 @@ final readonly class SettingsSubmissionValidator
 
         $settingKeys = [
             ...array_keys($options),
-            ...array_keys($integerMinimums),
+            ...array_keys(StoredSettings::INTEGER_LIMITS),
             ...array_keys($decimalConstraints),
             ...$checkboxes,
             'DESIGN_BG_FILE',
@@ -237,7 +225,7 @@ final readonly class SettingsSubmissionValidator
 
             $settings[$key] = match (true) {
                 in_array($key, $checkboxes, true) => true,
-                isset($integerMinimums[$key]) => (int) $value,
+                isset(StoredSettings::INTEGER_LIMITS[$key]) => (int) $value,
                 $key === 'VO2MAX_MANUAL_CORRECTOR' => $value === null || $value === '' ? null : (float) $value,
                 $key === 'BE_PERCENTAGE_WEEK_KM' => (float) $value,
                 $key === 'VO2MAX_MANUAL_VALUE' && str_contains((string) ($postData[$key] ?? ''), ',') => str_replace('.', ',', (string) $value),
