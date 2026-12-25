@@ -12,12 +12,15 @@ use Runalyze\Bundle\CoreBundle\Repository\AccountApiTokenRepository;
 use Runalyze\Bundle\CoreBundle\Repository\AccountRepository;
 use Runalyze\Bundle\CoreBundle\Repository\AccountTwoFactorRepository;
 use Runalyze\Bundle\CoreBundle\Security\AdministrationVoter;
+use Runalyze\Bundle\CoreBundle\Services\AccountFiles;
 use Runalyze\Bundle\CoreBundle\Services\AccountMailer;
 use Runalyze\Bundle\CoreBundle\Services\SystemHealthProvider;
 use Runalyze\Model\Account\UserRole;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\DependencyInjection\Attribute\AutowireServiceClosure;
+use Symfony\Component\Filesystem\Exception\IOException;
+use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -63,6 +66,7 @@ final class AdminController extends AbstractAdminController
             ),
             'activeDays' => self::ACTIVE_DAYS,
             'registeredDays' => self::REGISTERED_DAYS,
+            'deletions' => $this->accessEvents->findLatestDeletions(),
             'health' => $this->systemHealth->getStatus(),
         ]);
     }
@@ -170,6 +174,7 @@ final class AdminController extends AbstractAdminController
             'account' => $account,
             'accessEvents' => $this->accessEvents->findLatestForAccount($id),
             'activationMailForm' => $this->createActivationMailForm($id)->createView(),
+            'deleteForm' => $this->createDeletionForm($id)->createView(),
             'suspendForm' => $this->createAccessForm($id, true)->createView(),
             'restoreForm' => $this->createAccessForm($id, false)->createView(),
             'twoFactor' => $twoFactor instanceof \Runalyze\Bundle\CoreBundle\Entity\AccountTwoFactor ? [
@@ -288,6 +293,53 @@ final class AdminController extends AbstractAdminController
         );
     }
 
+    #[Route('/accounts/{id}/delete', name: 'admin_account_delete', requirements: [
+        'id' => '\\d{1,10}',
+    ], methods: ['POST'])]
+    public function delete(int $id, Request $request, AccountFiles $files): RedirectResponse
+    {
+        $form = $this->createDeletionForm($id);
+        $this->requireSubmitted($form, $request);
+        [$target, $actor] = $this->findTargetAndActor($id, activated: null);
+        $username = $target->getUsername();
+
+        if ($form->get('username')->getData() !== trim($username)) {
+            return $this->redirectWithResult($id, false, '', 'The username does not match. The account has not been deleted.');
+        }
+
+        if (! $this->accessManager->delete($target, $actor)) {
+            return $this->redirectWithResult($id, false, '', 'The account could not be deleted.');
+        }
+
+        try {
+            $files->remove($id);
+            $this->addFlash('success', $this->translator->trans('The account %username% has been deleted.', [
+                '%username%' => $username,
+            ]));
+        } catch (IOException) {
+            $this->addFlash('warning', $this->translator->trans('The account %username% has been deleted, but not all of its files. Remove the files starting with "%id%-" from the data directory.', [
+                '%username%' => $username,
+                '%id%' => $id,
+            ]));
+        }
+
+        return $this->redirectToRoute('admin_accounts', status: Response::HTTP_SEE_OTHER);
+    }
+
+    /**
+     * @return FormInterface<null>
+     */
+    private function createDeletionForm(int $id): FormInterface
+    {
+        return $this->createActionForm('admin_account_delete', [
+            'id' => $id,
+        ], 'delete-account-' . $id)->add('username', TextType::class, [
+            'attr' => [
+                'autocomplete' => 'off',
+            ],
+        ]);
+    }
+
     /**
      * @return FormInterface<null>
      */
@@ -352,12 +404,14 @@ final class AdminController extends AbstractAdminController
     }
 
     /**
+     * @param bool|null $activated the required state of the target, null for any
+     *
      * @return array{Account, Account}
      */
-    private function findTargetAndActor(int $id, bool $regularOnly = true, bool $activated = true): array
+    private function findTargetAndActor(int $id, bool $regularOnly = true, ?bool $activated = true): array
     {
         $target = $this->accounts->find($id);
-        if (! $target instanceof Account || $target->isActivated() !== $activated
+        if (! $target instanceof Account || ($activated !== null && $target->isActivated() !== $activated)
             || ($regularOnly && $target->getRole() !== UserRole::ROLE_USER)) {
             throw $this->createNotFoundException();
         }

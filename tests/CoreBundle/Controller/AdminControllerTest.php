@@ -19,11 +19,14 @@ use Runalyze\Bundle\CoreBundle\Entity\AccountAccessEvent;
 use Runalyze\Bundle\CoreBundle\Repository\AccountAccessEventRepository;
 use Runalyze\Bundle\CoreBundle\Repository\AccountApiTokenRepository;
 use Runalyze\Bundle\CoreBundle\Security\Api\ApiTokenManager;
+use Runalyze\Bundle\CoreBundle\Services\AccountFiles;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
 use Runalyze\Bundle\CoreBundle\Tests\Security\TwoFactor\EnablesTwoFactorTrait;
 use Runalyze\Model\Account\UserRole;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\Filesystem\Exception\IOException;
+use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpKernel\KernelInterface;
 use Symfony\Component\Mime\Email;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
@@ -1072,6 +1075,132 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
 
         $details = $this->Client->request('GET', '/admin/accounts/' . $target->getId());
         $this->Client->submit($details->filter('form[action$="/activation-mail"] button')->form());
+        $this->assertStatusCode(303, $this->Client);
+    }
+
+    public function testAccountIsDeletedWithItsDataAndFiles(): void
+    {
+        $target = $this->getEmptyAccount();
+        $id = $this->idOf($target);
+        $dataDirectory = sys_get_temp_dir() . '/account-deletion-' . bin2hex(random_bytes(8));
+        new Filesystem()->dumpFile($dataDirectory . '/poster/' . $id . '-poster.png', '');
+        self::getContainer()->set(AccountFiles::class, new AccountFiles($dataDirectory, new Filesystem()));
+
+        try {
+            $this->submitDeletion($target, $target->getUsername());
+
+            $this->assertSame('/admin/accounts', $this->Client->getResponse()->headers->get('Location'));
+            $this->assertFileDoesNotExist($dataDirectory . '/poster/' . $id . '-poster.png');
+        } finally {
+            new Filesystem()->remove($dataDirectory);
+        }
+
+        $this->assertStringContainsString('The account empty has been deleted.', $this->Client->followRedirect()->filter('.flash-messages .okay')->text());
+        $this->getEntityManager()->clear();
+        $this->assertNull($this->getEntityManager()->find(Account::class, $id));
+        $this->Client->request('GET', '/admin/accounts/' . $id);
+        $this->assertStatusCode(404, $this->Client);
+
+        $deletion = $this->Client->request('GET', '/admin')->filter('.account-deletions tbody tr')->text();
+        $this->assertStringContainsString('#' . $id, $deletion);
+        $this->assertStringContainsString('default', $deletion);
+    }
+
+    public function testFilesThatCannotBeRemovedAreReported(): void
+    {
+        $target = $this->getEmptyAccount();
+        $id = $this->idOf($target);
+        $filesystem = $this->createStub(Filesystem::class);
+        $filesystem->method('remove')->willThrowException(new IOException('/secret/path'));
+        self::getContainer()->set(AccountFiles::class, new AccountFiles('/not-existing', $filesystem));
+
+        $this->submitDeletion($target, $target->getUsername());
+
+        $warning = $this->Client->followRedirect()->filter('.flash-messages .warning')->text();
+        $this->assertStringContainsString('but not all of its files', $warning);
+        $this->assertStringContainsString('"' . $id . '-"', $warning);
+        $this->assertStringNotContainsString('/secret/path', $warning);
+        $this->getEntityManager()->clear();
+        $this->assertNull($this->getEntityManager()->find(Account::class, $id));
+    }
+
+    public function testDeletionRequiresTheMatchingUsername(): void
+    {
+        $target = $this->getEmptyAccount();
+
+        $this->submitDeletion($target, 'default');
+
+        $this->assertStringContainsString('The username does not match.', $this->Client->followRedirect()->filter('.flash-messages .error')->text());
+        $this->assertSame('empty', $this->reloadAccount($target)->getUsername());
+    }
+
+    public function testDeletionRequiresCsrfToken(): void
+    {
+        $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
+        $target = $this->getEmptyAccount();
+        $this->getEntityManager()->flush();
+        $this->loginClient($this->Client, $admin, 'default');
+
+        $this->Client->request('POST', '/admin/accounts/' . $target->getId() . '/delete', [
+            'form' => [
+                'username' => $target->getUsername(),
+            ],
+        ]);
+
+        $this->assertStatusCode(403, $this->Client);
+        $this->assertSame('empty', $this->reloadAccount($target)->getUsername());
+    }
+
+    public function testAdministratorsCannotBeDeleted(): void
+    {
+        $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
+        $target = $this->getEmptyAccount();
+        $this->getEntityManager()->flush();
+        $this->loginClient($this->Client, $admin, 'default');
+        $path = '/admin/accounts/' . $target->getId();
+        $form = $this->Client->request('GET', $path)->filter('form[action$="/delete"] button')->form([
+            'form[username]' => $target->getUsername(),
+        ]);
+
+        $this->getEmptyAccount()->setRole(UserRole::ROLE_ADMIN);
+        $this->getEntityManager()->flush();
+
+        $this->assertCount(0, $this->Client->request('GET', $path)->filter('form[action$="/delete"]'));
+        $this->assertCount(0, $this->Client->request('GET', '/admin/accounts/' . $admin->getId())->filter('form[action$="/delete"]'));
+        $this->Client->submit($form);
+        $this->assertStatusCode(404, $this->Client);
+
+        $manager = self::getContainer()->get(AccountAccessManager::class);
+        $this->assertFalse($manager->delete($this->getEmptyAccount(), $this->getDefaultAccount()), 'administrator');
+        $this->assertFalse($manager->delete($this->getDefaultAccount(), $this->getDefaultAccount()), 'own account');
+        $this->assertSame('empty', $this->reloadAccount($target)->getUsername());
+    }
+
+    #[TestWith([true, null])]
+    #[TestWith([false, 'a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1'])]
+    public function testSuspendedAndPendingAccountsCanBeDeleted(bool $suspended, ?string $activationHash): void
+    {
+        $target = $this->getEmptyAccount()->setSuspended($suspended)->setActivationHash($activationHash);
+        $id = $this->idOf($target);
+
+        $this->submitDeletion($target, $target->getUsername());
+
+        $this->assertSame('/admin/accounts', $this->Client->getResponse()->headers->get('Location'));
+        $this->getEntityManager()->clear();
+        $this->assertNull($this->getEntityManager()->find(Account::class, $id));
+    }
+
+    private function submitDeletion(Account $target, string $username): void
+    {
+        $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
+        $this->getEntityManager()->flush();
+        $this->loginClient($this->Client, $admin, 'default');
+
+        $details = $this->Client->request('GET', '/admin/accounts/' . $target->getId());
+        $this->assertCount(1, $details->filter('form[action$="/delete"] label[for="form_username"]'));
+        $this->Client->submit($details->filter('form[action$="/delete"] button')->form([
+            'form[username]' => $username,
+        ]));
         $this->assertStatusCode(303, $this->Client);
     }
 

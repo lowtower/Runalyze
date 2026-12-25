@@ -134,6 +134,26 @@ final readonly class AccountAccessManager
     }
 
     /**
+     * Deletes the account and its data in the database, but not its files.
+     *
+     * @return bool false if the account is an administrator or already deleted
+     */
+    public function delete(Account $target, Account $actor): bool
+    {
+        return $this->change(
+            $target,
+            $actor,
+            AccountAccessEvent::ACTION_DELETED,
+            static fn (Account $account): bool => $account->getRole() === UserRole::ROLE_USER,
+            function (Account $account): bool {
+                $this->entityManager->remove($account);
+
+                return true;
+            }
+        );
+    }
+
+    /**
      * Records that an administrator started or ended acting as another account.
      */
     public function recordAccountSwitch(Account $target, Account $actor, bool $started): void
