@@ -87,7 +87,7 @@ final class SportControllerTest extends AbstractFixturesAwareWebTestCase
     }
 
     /**
-     * @throws RuntimeException if the scratch sport's edit page renders no deletable type link
+     * @throws RuntimeException if the scratch sport's edit page renders no deletable type
      */
     private function extractDeleteSportTypeCsrfToken(): string
     {
@@ -95,21 +95,14 @@ final class SportControllerTest extends AbstractFixturesAwareWebTestCase
         $this->persistTypeForSport($sport, $this->Account, 'csrf-token-source-type');
 
         $crawler = $this->Client->request('GET', '/settings/sport/' . $sport->getId() . '/edit');
-        $link = $crawler->filter('#assigned-sport-types a.color-danger')
+        $input = $crawler->filter('#assigned-sport-types form[action$="/delete"] input[name="_token"]')
             ->first();
 
-        if ($link->count() === 0) {
-            throw new RuntimeException('Expected the scratch sport to render a deletable activity type link to extract a valid CSRF token from.');
+        if ($input->count() === 0) {
+            throw new RuntimeException('Expected the scratch sport to render a deletable activity type to extract a valid CSRF token from.');
         }
 
-        $href = (string) $link->attr('href');
-        parse_str((string) parse_url($href, PHP_URL_QUERY), $query);
-
-        if (! is_string($query['t'] ?? null)) {
-            throw new RuntimeException(sprintf('No CSRF token query parameter found in delete link "%s".', $href));
-        }
-
-        return $query['t'];
+        return (string) $input->attr('value');
     }
 
     /**
@@ -120,7 +113,7 @@ final class SportControllerTest extends AbstractFixturesAwareWebTestCase
         $sport = $this->persistSportForAccount($this->Account, 'csrf-token-source-sport-for-delete');
 
         $crawler = $this->Client->request('GET', '/settings/sport/' . $sport->getId() . '/edit');
-        $input = $crawler->filter('input[name="t"]')
+        $input = $crawler->filter('form[action$="/settings/sport/' . $sport->getId() . '/delete"] input[name="_token"]')
             ->first();
 
         if ($input->count() === 0) {
@@ -179,7 +172,7 @@ final class SportControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertStatusCode(200, $this->Client);
         $this->assertCount(1, $crawler->filter('#sports'));
-        $this->assertGreaterThan(0, $crawler->filter('a[href*="/settings/sport/add/"]:not([href$="/custom"])')->count());
+        $this->assertGreaterThan(0, $crawler->filter('button[data-runalyze-post-url*="/settings/sport/add/"][data-target="ajax"]')->count());
     }
 
     public function testTypeAddActionRequiresAuthentication(): void
@@ -319,7 +312,7 @@ final class SportControllerTest extends AbstractFixturesAwareWebTestCase
         $sport = $this->persistSportForAccount($this->Account);
         $type = $this->persistTypeForSport($sport, $this->Account);
 
-        $this->Client->request('GET', '/settings/sport/type/' . $type->getId() . '/delete');
+        $this->Client->request('POST', '/settings/sport/type/' . $type->getId() . '/delete');
 
         $this->isSuccessful($this->Client->getResponse(), false);
     }
@@ -330,7 +323,9 @@ final class SportControllerTest extends AbstractFixturesAwareWebTestCase
         $type = $this->persistTypeForSport($sport, $this->Account);
 
         $this->loginClient($this->Client, $this->Account, 'default');
-        $this->Client->request('GET', '/settings/sport/type/' . $type->getId() . '/delete?t=invalid-token');
+        $this->Client->request('POST', '/settings/sport/type/' . $type->getId() . '/delete', [
+            '_token' => 'invalid-token',
+        ]);
 
         $this->assertStatusCode(302, $this->Client);
         $this->assertInstanceOf(Type::class, $this->findFresh(Type::class, $this->idOf($type)));
@@ -343,7 +338,9 @@ final class SportControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->loginClient($this->Client, $this->Account, 'default');
         $token = $this->extractDeleteSportTypeCsrfToken();
-        $this->Client->request('GET', '/settings/sport/type/' . $type->getId() . '/delete?t=' . $token);
+        $this->Client->request('POST', '/settings/sport/type/' . $type->getId() . '/delete', [
+            '_token' => $token,
+        ]);
 
         $this->assertStatusCode(404, $this->Client);
         $this->assertInstanceOf(Type::class, $this->findFresh(Type::class, $this->idOf($type)));
@@ -358,7 +355,9 @@ final class SportControllerTest extends AbstractFixturesAwareWebTestCase
         $this->loginClient($this->Client, $this->Account, 'default');
         $token = $this->extractDeleteSportTypeCsrfToken();
 
-        $this->Client->request('GET', '/settings/sport/type/' . $typeId . '/delete?t=' . $token);
+        $this->Client->request('POST', '/settings/sport/type/' . $typeId . '/delete', [
+            '_token' => $token,
+        ]);
 
         $this->assertStatusCode(302, $this->Client);
         $this->assertNull($this->findFresh(Type::class, $typeId));
@@ -379,7 +378,9 @@ final class SportControllerTest extends AbstractFixturesAwareWebTestCase
         $this->loginClient($this->Client, $this->Account, 'default');
         $token = $this->extractDeleteSportTypeCsrfToken();
 
-        $this->Client->request('GET', '/settings/sport/type/' . $type->getId() . '/delete?t=' . $token);
+        $this->Client->request('POST', '/settings/sport/type/' . $type->getId() . '/delete', [
+            '_token' => $token,
+        ]);
 
         $this->assertStatusCode(302, $this->Client);
         $this->assertInstanceOf(Type::class, $this->findFresh(Type::class, $this->idOf($type)));
@@ -414,7 +415,11 @@ final class SportControllerTest extends AbstractFixturesAwareWebTestCase
         $freeInternalTypeId = array_key_first($freeInternalTypes);
 
         $this->loginClient($this->Client, $this->Account, 'default');
-        $this->Client->request('GET', '/settings/sport/add/' . $freeInternalTypeId);
+        $button = $this->Client->request('GET', '/settings/sport')
+            ->filter('button[data-runalyze-post-url$="/settings/sport/add/' . $freeInternalTypeId . '"]');
+        $this->Client->request('POST', (string) $button->attr('data-runalyze-post-url'), [
+            '_token' => (string) $button->attr('data-csrf-token'),
+        ]);
 
         $this->assertStatusCode(302, $this->Client);
         $this->assertStringContainsString('/settings/sport/', (string) $this->Client->getResponse()->headers->get('Location'));
@@ -431,9 +436,34 @@ final class SportControllerTest extends AbstractFixturesAwareWebTestCase
     public function testSportAddActionWithAlreadyUsedInternalTypeFallsBackToCustomForm(): void
     {
         $this->loginClient($this->Client, $this->Account, 'default');
-        $this->Client->request('GET', '/settings/sport/add/' . SportProfile::CYCLING);
+        $token = $this->Client->request('GET', '/settings/sport')
+            ->filter('button[data-runalyze-post-url*="/settings/sport/add/"]')
+            ->attr('data-csrf-token');
+        $this->Client->request('POST', '/settings/sport/add/' . SportProfile::CYCLING, [
+            '_token' => (string) $token,
+        ]);
 
-        $this->assertStatusCode(200, $this->Client);
+        $this->assertStatusCode(302, $this->Client);
+        $this->assertSame('/settings/sport/add/custom', $this->Client->getResponse()->headers->get('Location'));
+    }
+
+    public function testSportAddActionRejectsGetRequestsAndInvalidTokens(): void
+    {
+        $repository = $this->getEntityManager()->getRepository(Sport::class);
+        $freeInternalTypeId = (int) array_key_first($repository->getFreeInternalTypes($this->Account));
+        $url = '/settings/sport/add/' . $freeInternalTypeId;
+        $this->loginClient($this->Client, $this->Account, 'default');
+
+        $this->Client->request('GET', $url);
+        $this->assertStatusCode(405, $this->Client);
+        $this->Client->request('POST', $url);
+        $this->assertStatusCode(403, $this->Client);
+        $this->Client->request('POST', $url, [
+            '_token' => 'invalid',
+        ]);
+        $this->assertStatusCode(403, $this->Client);
+
+        $this->assertTrue($repository->isInternalTypeFree($freeInternalTypeId, $this->Account));
     }
 
     public function testSubmittingValidCustomSportFormPersistsNewSport(): void
@@ -554,7 +584,7 @@ final class SportControllerTest extends AbstractFixturesAwareWebTestCase
     {
         $sport = $this->persistSportForAccount($this->Account);
 
-        $this->Client->request('GET', '/settings/sport/' . $sport->getId() . '/delete');
+        $this->Client->request('POST', '/settings/sport/' . $sport->getId() . '/delete');
 
         $this->isSuccessful($this->Client->getResponse(), false);
     }
@@ -564,7 +594,9 @@ final class SportControllerTest extends AbstractFixturesAwareWebTestCase
         $sport = $this->persistSportForAccount($this->Account);
 
         $this->loginClient($this->Client, $this->Account, 'default');
-        $this->Client->request('GET', '/settings/sport/' . $sport->getId() . '/delete?t=invalid-token');
+        $this->Client->request('POST', '/settings/sport/' . $sport->getId() . '/delete', [
+            '_token' => 'invalid-token',
+        ]);
 
         $this->assertStatusCode(302, $this->Client);
         $this->assertInstanceOf(Sport::class, $this->findFresh(Sport::class, $this->idOf($sport)));
@@ -576,7 +608,9 @@ final class SportControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->loginClient($this->Client, $this->Account, 'default');
         $token = $this->extractDeleteSportCsrfToken();
-        $this->Client->request('GET', '/settings/sport/' . $sport->getId() . '/delete?t=' . $token);
+        $this->Client->request('POST', '/settings/sport/' . $sport->getId() . '/delete', [
+            '_token' => $token,
+        ]);
 
         $this->assertStatusCode(404, $this->Client);
         $this->assertInstanceOf(Sport::class, $this->findFresh(Sport::class, $this->idOf($sport)));
@@ -590,7 +624,9 @@ final class SportControllerTest extends AbstractFixturesAwareWebTestCase
         $this->loginClient($this->Client, $this->Account, 'default');
         $token = $this->extractDeleteSportCsrfToken();
 
-        $this->Client->request('GET', '/settings/sport/' . $sportId . '/delete?t=' . $token);
+        $this->Client->request('POST', '/settings/sport/' . $sportId . '/delete', [
+            '_token' => $token,
+        ]);
 
         $this->assertStatusCode(302, $this->Client);
         $this->assertNull($this->findFresh(Sport::class, $sportId));
@@ -609,7 +645,9 @@ final class SportControllerTest extends AbstractFixturesAwareWebTestCase
         $this->loginClient($this->Client, $this->Account, 'default');
         $token = $this->extractDeleteSportCsrfToken();
 
-        $this->Client->request('GET', '/settings/sport/' . $sport->getId() . '/delete?t=' . $token);
+        $this->Client->request('POST', '/settings/sport/' . $sport->getId() . '/delete', [
+            '_token' => $token,
+        ]);
 
         $this->assertStatusCode(302, $this->Client);
         $this->assertInstanceOf(Sport::class, $this->findFresh(Sport::class, $this->idOf($sport)));

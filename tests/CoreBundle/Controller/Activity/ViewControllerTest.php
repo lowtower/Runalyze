@@ -10,6 +10,7 @@ use Runalyze\AgeGrade\Lookup;
 use Runalyze\AgeGrade\Table\FemaleTable;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Conf;
+use Runalyze\Bundle\CoreBundle\Entity\Route;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
@@ -50,14 +51,15 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
         ob_end_clean();
     }
 
-    private function createTrainingForAccount(Account $account, bool $isPublic = false): Training
+    private function createTrainingForAccount(Account $account, bool $isPublic = false, ?Route $route = null): Training
     {
         $activity = new Training()
             ->setAccount($account)
             ->setSport($this->findSportOf($account, SportProfile::RUNNING))
             ->setTime(time())
             ->setS(1800.0)
-            ->setPublic($isPublic);
+            ->setPublic($isPublic)
+            ->setRoute($route);
 
         $this->getTrainingRepository()
             ->save($activity);
@@ -581,6 +583,30 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStatusCode(404, $this->Client);
     }
 
+    public function testVo2maxInfoEscapesTheActivityTitle(): void
+    {
+        $title = '<img class="injected" src="title">';
+        $activity = $this->createTrainingForAccount($this->Account)->setTitle($title)->setPulseAvg(150)->setElevation(0);
+        $this->getTrainingRepository()->save($activity);
+        $db = $this->insertActivityWithoutRelatedData($activity);
+        $db->update($this->databasePrefix . 'training', [
+            'title' => $title,
+        ], [
+            'id' => $this->idOf($activity),
+        ]);
+
+        try {
+            $this->loginClient($this->Client, $this->Account, 'default');
+            $crawler = $this->Client->request('GET', '/activity/' . $activity->getId() . '/vo2max-info');
+
+            $this->assertStatusCode(200, $this->Client);
+            $this->assertCount(0, $crawler->filter('img.injected'));
+            $this->assertStringContainsString($title, $crawler->filter('h1')->text());
+        } finally {
+            $this->deleteActivityWithoutRelatedData($db, $activity);
+        }
+    }
+
     public function testSplitsInfoActionRequiresAuthentication(): void
     {
         $activity = $this->createTrainingForAccount($this->Account);
@@ -789,10 +815,14 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
             $this->assertStringContainsString('ft', $crawler->filter('#elevation-algorithm-table td.highlight')->text());
             $this->assertSame(
                 ['strategy=GeoTIFF', 'strategy=Geonames', 'strategy=none'],
-                $crawler->filter('a[target="gps-results"]')->each(
-                    static fn (Crawler $link): ?string => parse_url((string) $link->attr('href'), PHP_URL_QUERY) ?: null
+                $crawler->filter('button[data-target="gps-results"][data-csrf-token]')->each(
+                    static fn (Crawler $button): ?string => parse_url((string) $button->attr('data-runalyze-post-url'), PHP_URL_QUERY) ?: null
                 )
             );
+            $applyForm = $crawler->selectButton('» apply data')->form();
+            $this->assertSame('POST', $applyForm->getMethod());
+            $this->assertStringEndsWith('activity/' . $id . '/use-calculated-elevation', $applyForm->getUri());
+            $this->assertNotSame('', $applyForm->getValues()['_token']);
 
             $db->executeStatement(
                 'UPDATE ' . $this->databasePrefix . 'route SET elevations_original = ?, elevations_corrected = ? WHERE id = ? AND accountid = ?',
@@ -835,24 +865,86 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
         }
     }
 
-    public function testElevationInfoActionWithUseCalculatedValueReturns404ForAnUnknownId(): void
+    private function elevationToken(): string
     {
-        $this->loginClient($this->Client, $this->Account, 'default');
+        $account = $this->findExisting(Account::class, $this->idOf($this->Account));
+        $activity = $this->createTrainingForAccount($account, route: new Route());
+        $activity->getRoute()?->setGeohashes(['u1xjhxf507s1', 'u1xjhxf6b7s9']);
+        $this->getTrainingRepository()
+            ->save($activity);
 
-        $this->request('GET', '/activity/999999999/elevation-info?use-calculated-value=true');
+        $crawler = $this->Client->request('GET', '/activity/' . $activity->getId() . '/edit');
+        $this->assertStatusCode(200, $this->Client);
 
-        $this->assertStatusCode(404, $this->Client);
+        return (string) $crawler->filter('button[data-runalyze-post-url$="/elevation-correction"]')->attr('data-csrf-token');
     }
 
-    public function testElevationInfoActionWithUseCalculatedValueReturns404ForAnActivityBelongingToAnotherAccount(): void
+    private function createTrainingWithCalculatedElevation(Account $account): Training
+    {
+        $activity = $this->createTrainingForAccount($account, route: new Route())
+            ->setElevation(10);
+        $activity->getRoute()?->setElevation(123);
+        $this->getTrainingRepository()
+            ->save($activity);
+
+        return $activity;
+    }
+
+    private function assertElevation(int $expected, Training $activity): void
+    {
+        $this->getEntityManager()
+            ->clear();
+        $this->assertSame($expected, $this->getTrainingRepository()->find($activity->getId())?->getElevation());
+    }
+
+    public function testUseCalculatedElevationAppliesTheRouteElevationAndReturnsToTheElevationInfo(): void
+    {
+        $activity = $this->createTrainingWithCalculatedElevation($this->Account);
+        $this->loginClient($this->Client, $this->Account, 'default');
+
+        $this->Client->request('POST', '/activity/' . $activity->getId() . '/use-calculated-elevation', [
+            '_token' => $this->elevationToken(),
+        ]);
+
+        $this->assertStatusCode(303, $this->Client);
+        $this->assertSame('/activity/' . $activity->getId() . '/elevation-info', $this->Client->getResponse()->headers->get('Location'));
+        $this->assertElevation(123, $activity);
+    }
+
+    public function testUseCalculatedElevationRejectsGetRequestsAndInvalidTokens(): void
+    {
+        $activity = $this->createTrainingWithCalculatedElevation($this->Account);
+        $url = '/activity/' . $activity->getId() . '/use-calculated-elevation';
+        $this->loginClient($this->Client, $this->Account, 'default');
+
+        $this->request('GET', '/activity/' . $activity->getId() . '/elevation-info?use-calculated-value=true');
+        $this->request('GET', $url);
+        $this->assertStatusCode(405, $this->Client);
+        $this->Client->request('POST', $url);
+        $this->assertStatusCode(403, $this->Client);
+        $this->Client->request('POST', $url, [
+            '_token' => 'invalid',
+        ]);
+        $this->assertStatusCode(403, $this->Client);
+
+        $this->assertElevation(10, $activity);
+    }
+
+    public function testUseCalculatedElevationReturns404ForAMissingOrForeignActivity(): void
     {
         $otherAccount = $this->registerUniqueAccount();
-        $activity = $this->createTrainingForAccount($otherAccount);
-
+        $activity = $this->createTrainingWithCalculatedElevation($otherAccount);
         $this->loginClient($this->Client, $this->Account, 'default');
-        $this->request('GET', '/activity/' . $activity->getId() . '/elevation-info?use-calculated-value=true');
+        $token = $this->elevationToken();
 
-        $this->assertStatusCode(404, $this->Client);
+        foreach (['999999999', $activity->getId()] as $id) {
+            $this->Client->request('POST', '/activity/' . $id . '/use-calculated-elevation', [
+                '_token' => $token,
+            ]);
+            $this->assertStatusCode(404, $this->Client);
+        }
+
+        $this->assertElevation(10, $activity);
     }
 
     public function testActivityToolsRejectMissingAndForeignActivities(): void

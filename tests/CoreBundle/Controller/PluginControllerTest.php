@@ -63,9 +63,62 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->Client->request($method, $uri);
     }
 
+    /**
+     * @param array<string, string> $data
+     */
+    private function postWithToken(string $uri, array $data = [], bool $xhr = false): Crawler
+    {
+        $data['_token'] = (string) $this->Client->request('GET', '/settings/account')
+            ->filter('meta[name="runalyze-panel-write-token"]')
+            ->attr('content');
+
+        return $xhr ? $this->Client->xmlHttpRequest('POST', $uri, $data) : $this->Client->request('POST', $uri, $data);
+    }
+
+    #[\PHPUnit\Framework\Attributes\Group('plugin')]
+    public function testPluginWritesRejectGetRequestsAndInvalidTokens(): void
+    {
+        $this->loginClient($this->Client, $this->Account, 'default');
+        $repository = $this->getEntityManager()->getRepository(Plugin::class);
+        $plugin = $repository->findForAccountAndKey($this->Account, 'RunalyzePluginStat_Trainingszeiten');
+        $panel = $repository->findForAccountAndKey($this->Account, 'RunalyzePluginPanel_Rechenspiele');
+        $this->assertInstanceOf(Plugin::class, $plugin);
+        $this->assertInstanceOf(Plugin::class, $panel);
+        $install = '/call/call.Plugin.install.php?key=RunalyzePluginStat_MonthlyStats';
+
+        $this->request('GET', $install);
+        $this->assertStatusCode(405, $this->Client);
+
+        foreach ([$plugin, $panel] as $installation) {
+            $url = '/call/call.Plugin.config.php?id=' . $installation->getId() . '&active=0';
+            $state = $installation->getActive();
+
+            $page = $this->Client->request('GET', $url);
+            $this->assertStatusCode(200, $this->Client);
+            $this->assertCount(1, $page->filter('form input[name="_token"]'));
+            $this->assertCount(1, $page->filter('button[data-runalyze-post-url$="active=0"][data-target="ajax"][data-csrf-token]'));
+
+            foreach ([$install, $url] as $uri) {
+                $this->Client->request('POST', $uri, [
+                    'edit' => 'true',
+                ]);
+                $this->assertStatusCode(403, $this->Client);
+                $this->Client->request('POST', $uri, [
+                    'edit' => 'true',
+                    '_token' => 'invalid',
+                ]);
+                $this->assertStatusCode(403, $this->Client);
+            }
+
+            $this->assertSame($state, $this->findFresh(Plugin::class, $this->idOf($installation))?->getActive());
+        }
+
+        $this->assertNull($repository->findForAccountAndKey($this->Account, 'RunalyzePluginStat_MonthlyStats'));
+    }
+
     public function testPluginInstallActionRequiresAuthentication(): void
     {
-        $this->request('GET', '/call/call.Plugin.install.php?key=SomethingIrrelevant');
+        $this->request('POST', '/call/call.Plugin.install.php?key=SomethingIrrelevant');
 
         $this->isSuccessful($this->Client->getResponse(), false);
     }
@@ -81,7 +134,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStatusCode(200, $this->Client);
         $this->assertStringContainsString('key=' . $key, (string) $this->Client->getResponse()->getContent());
 
-        $this->request('GET', '/call/call.Plugin.install.php?key=' . $key);
+        $this->postWithToken('/call/call.Plugin.install.php?key=' . $key);
         $this->assertStatusCode(200, $this->Client);
         $this->assertStringContainsString('successfully installed', (string) $this->Client->getResponse()->getContent());
 
@@ -99,7 +152,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStringContainsString('plugin_modus_' . $id, (string) $this->Client->getResponse()->getContent());
         $this->assertStringNotContainsString('href="call/call.Plugin.config.php?id=' . $id . '"', (string) $this->Client->getResponse()->getContent());
 
-        $this->request('GET', $configuration . '&active=0');
+        $this->postWithToken($configuration . '&active=0');
         $this->assertStatusCode(200, $this->Client);
         $html = (string) $this->Client->getResponse()->getContent();
         $this->assertStringContainsString('There are no settings.', $html);
@@ -107,10 +160,10 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStringContainsString('<template data-runalyze-command="reload-content"></template>', $html);
         $this->assertStringNotContainsString('Runalyze.reload', $html);
 
-        $this->request('GET', $configuration . '&active=99');
+        $this->postWithToken($configuration . '&active=99');
         $this->assertStatusCode(400, $this->Client);
 
-        $this->request('GET', $configuration . '&active=2');
+        $this->postWithToken($configuration . '&active=2');
         $this->assertStatusCode(200, $this->Client);
         $this->assertStringContainsString('Deactivate plugin', (string) $this->Client->getResponse()->getContent());
 
@@ -154,7 +207,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $entityManager->flush();
 
         $this->loginClient($this->Client, $this->Account, 'default');
-        $confirmation = $this->Client->request('GET', '/call/call.Plugin.install.php?key=' . $key);
+        $confirmation = $this->postWithToken('/call/call.Plugin.install.php?key=' . $key);
         $this->assertStatusCode(200, $this->Client);
 
         $installed = $repository->findOneBy($criteria);
@@ -178,7 +231,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
     {
         $this->loginClient($this->Client, $this->Account, 'default');
 
-        $this->request('GET', '/call/call.Plugin.install.php?key=ThisPluginDirectoryDoesNotExist');
+        $this->postWithToken('/call/call.Plugin.install.php?key=ThisPluginDirectoryDoesNotExist');
 
         $this->assertStatusCode(404, $this->Client);
     }
@@ -358,24 +411,24 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
             $this->assertSame((string) $intervals->getId(), $savedTag());
         }
 
-        $options = $this->Client->xmlHttpRequest('GET', $config . '&active=0');
+        $options = $this->postWithToken($config . '&active=0', xhr: true);
         $this->assertStatusCode(200, $this->Client);
         $this->assertStringContainsString('Activate plugin', $options->filter('.panel-content')->text());
         $this->assertSame(['Intervals', 'Trail & <Hill>'], $options->filter('select[name=tag] option')->each(static fn ($option): string => $option->text()));
         $this->assertSame((string) $intervals->getId(), $options->filter('select[name=tag] option[selected]')->attr('value'));
         $this->assertCount(1, $options->filter('template[data-runalyze-command="reload-content"]'));
 
-        $this->Client->xmlHttpRequest('POST', $config, [
+        $this->postWithToken($config, [
             'edit' => 'true',
             'tag' => (string) $foreign->getId(),
-        ]);
+        ], true);
         $this->assertStatusCode(200, $this->Client);
         $this->assertSame((string) $intervals->getId(), $savedTag());
 
-        $this->Client->xmlHttpRequest('POST', $config, [
+        $this->postWithToken($config, [
             'edit' => 'true',
             'tag' => (string) $trail->getId(),
-        ]);
+        ], true);
         $this->assertStatusCode(200, $this->Client);
         $this->assertSame((string) $trail->getId(), $savedTag());
         $this->assertStringContainsString('<template data-runalyze-command="reload-plugins" data-runalyze-plugin-id="' . $id . '"></template>', (string) $this->Client->getResponse()->getContent());
@@ -726,9 +779,9 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $configuration = $this->Client->xmlHttpRequest('GET', $config);
         $this->assertStatusCode(200, $this->Client);
         $this->assertCount(1, $configuration->filter('input[name=show_extreme_times][checked]'));
-        $this->Client->xmlHttpRequest('POST', $config, [
+        $this->postWithToken($config, [
             'edit' => 'true',
-        ]);
+        ], true);
         $this->assertStatusCode(200, $this->Client);
         $this->assertStringContainsString('<template data-runalyze-command="reload-plugins" data-runalyze-plugin-id="' . $id . '"></template>', (string) $this->Client->getResponse()->getContent());
         $this->assertStringNotContainsString('<template data-runalyze-command="reload-content"></template>', (string) $this->Client->getResponse()->getContent());
@@ -740,10 +793,10 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStatusCode(200, $this->Client);
         $this->assertCount(0, $withoutNightList->filter('.statistics-container table'));
         $this->assertCount(1, $withoutNightList->filter('#daytime[data-runalyze-chart]'));
-        $this->Client->xmlHttpRequest('POST', $config, [
+        $this->postWithToken($config, [
             'edit' => 'true',
             'show_extreme_times' => '1',
-        ]);
+        ], true);
         $this->assertStatusCode(200, $this->Client);
         $this->assertSame('1', $settings->findValuesForPlugins([$id])[$id]['show_extreme_times']);
 
@@ -837,12 +890,12 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStatusCode(200, $this->Client);
         $this->assertSame('435', $configuration->filter('input[name=lowest_pacegroup]')->attr('value'));
         $this->assertCount(3, $configuration->filter('input[type=checkbox][checked]'));
-        $this->Client->xmlHttpRequest('POST', $config, [
+        $this->postWithToken($config, [
             'edit' => 'true',
             'use_pace' => '1',
             'lowest_pacegroup' => '420',
             'pacegroup_step' => '0',
-        ]);
+        ], true);
         $this->assertStatusCode(200, $this->Client);
         $settings = $entityManager->getRepository(PluginConf::class)->findValuesForPlugins([$id])[$id];
         $this->assertSame(['420', '0', '68', '0', '0', '1'], [
@@ -975,9 +1028,9 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $settings = $this->Client->xmlHttpRequest('GET', $config);
         $this->assertStatusCode(200, $this->Client);
         $this->assertCount(1, $settings->filter('input[name=analyze_cities][checked]'));
-        $this->Client->xmlHttpRequest('POST', $config, [
+        $this->postWithToken($config, [
             'edit' => 'true',
-        ]);
+        ], true);
         $this->assertStatusCode(200, $this->Client);
         $this->assertSame('0', $entityManager->getRepository(PluginConf::class)->findValuesForPlugins([$id])[$id]['analyze_cities']);
         $routesOnly = $this->Client->xmlHttpRequest('GET', $display . '?jahr=2025');
@@ -1169,10 +1222,10 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStatusCode(200, $this->Client);
         $this->assertCount(0, $cleared->filter('.statistics-weather-equipment'));
         $this->assertSame('0', $settings->findValuesForPlugins([$id])[$id]['equipment_type']);
-        $this->Client->xmlHttpRequest('POST', '/call/call.Plugin.config.php?id=' . $id, [
+        $this->postWithToken('/call/call.Plugin.config.php?id=' . $id, [
             'edit' => 'true',
             'equipment_type' => $typeId,
-        ]);
+        ], true);
         $this->assertStatusCode(200, $this->Client);
         $this->assertSame($typeId, $settings->findValuesForPlugins([$id])[$id]['equipment_type']);
     }
@@ -1339,10 +1392,10 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $config = '/call/call.Plugin.config.php?id=' . $id;
         $configuration = $this->Client->xmlHttpRequest('GET', $config);
         $this->assertSame('3', $configuration->filter('input[name=show_streak_days]')->attr('value'));
-        $this->Client->xmlHttpRequest('POST', $config, [
+        $this->postWithToken($config, [
             'edit' => 'true',
             'show_streak_days' => '7',
-        ]);
+        ], true);
         $this->assertStatusCode(200, $this->Client);
         $settings = $entityManager->getRepository(PluginConf::class)->findValuesForPlugins([$id])[$id];
         $this->assertSame('0', $settings['compare_weeks']);
@@ -1482,31 +1535,36 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStringNotContainsString('Age grade', $fragment->filter('#pb-table thead')->text());
 
         foreach (['fun-' . $otherResult, 'fun-abc', 'fun-' . $funId . '-extra'] as $invalid) {
-            $this->Client->xmlHttpRequest('GET', $url . '?dat=' . $invalid);
+            $this->postWithToken($url . '?dat=' . $invalid, xhr: true);
             $this->assertStatusCode(200, $this->Client);
         }
+
+        $this->Client->xmlHttpRequest('GET', $url . '?dat=fun-' . $funId);
+        $this->assertStatusCode(200, $this->Client);
+        $this->Client->xmlHttpRequest('POST', $url . '?dat=fun-' . $funId);
+        $this->assertStatusCode(403, $this->Client);
 
         $this->assertSame((string) $winterId, $configuration->findValuesForPlugins([$id])[$id]['fun_ids']);
 
         for ($attempt = 0; $attempt < 2; ++$attempt) {
-            $fragment = $this->Client->xmlHttpRequest('GET', $url . '?dat=fun-' . $funId);
+            $fragment = $this->postWithToken($url . '?dat=fun-' . $funId, xhr: true);
             $this->assertStatusCode(200, $this->Client);
-            $this->assertCount(2, $fragment->filter('#pb-table a[href*="dat=nofun-"], #all-competitions-table a[href*="dat=nofun-' . $funId . '"]'));
+            $this->assertCount(2, $fragment->filter('#pb-table button[data-runalyze-post-url*="dat=nofun-"], #all-competitions-table button[data-runalyze-post-url*="dat=nofun-' . $funId . '"]'));
         }
 
         $this->assertSame($winterId . ', ' . $funId, $configuration->findValuesForPlugins([$id])[$id]['fun_ids']);
         $points = $this->chartData($this->Client->getCrawler(), 'bestzeit10000');
         $this->assertSame([], array_first($points));
 
-        $this->Client->xmlHttpRequest('GET', $url . '?dat=nofun-' . $winterId);
+        $this->postWithToken($url . '?dat=nofun-' . $winterId, xhr: true);
         $this->assertStatusCode(200, $this->Client);
         $this->assertSame((string) $funId, $configuration->findValuesForPlugins([$id])[$id]['fun_ids']);
 
-        $this->Client->xmlHttpRequest('POST', '/call/call.Plugin.config.php?id=' . $id, [
+        $this->postWithToken('/call/call.Plugin.config.php?id=' . $id, [
             'edit' => 'true',
             'main_distance' => '7',
             'pb_distances' => '7, 10',
-        ]);
+        ], true);
         $this->assertStatusCode(200, $this->Client);
         $this->assertSame('7, 10', $configuration->findValuesForPlugins([$id])[$id]['pb_distances']);
 
@@ -1574,7 +1632,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $pluginKey = 'RunalyzePluginPanel_TagsSummary';
 
         $this->loginClient($this->Client, $this->Account, 'default');
-        $this->request('GET', '/call/call.Plugin.install.php?key=' . $pluginKey);
+        $this->postWithToken('/call/call.Plugin.install.php?key=' . $pluginKey);
 
         $this->assertStatusCode(200, $this->Client);
         $this->assertStringContainsString(
@@ -1603,7 +1661,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertStatusCode(200, $this->Client);
 
-        $this->request('GET', '/call/call.Plugin.install.php?key=' . $pluginKey);
+        $this->postWithToken('/call/call.Plugin.install.php?key=' . $pluginKey);
 
         $this->assertStatusCode(404, $this->Client);
     }
@@ -1623,7 +1681,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         }
 
         $this->loginClient($this->Client, $this->Account, 'default');
-        $this->request('GET', '/call/call.Plugin.install.php?key=RunalyzePluginPanel_Sports');
+        $this->postWithToken('/call/call.Plugin.install.php?key=RunalyzePluginPanel_Sports');
 
         $this->assertStatusCode(200, $this->Client);
         $this->assertStringContainsString(
@@ -1744,7 +1802,12 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
             $client->loginUser($account, 'default');
             $assertCold();
 
-            $page = $client->request('GET', '/call/call.Plugin.install.php?key=RunalyzePluginPanel_Sports');
+            $token = [
+                '_token' => $client->request('GET', '/settings/account')->filter('meta[name="runalyze-panel-write-token"]')->attr('content'),
+            ];
+            $assertCold();
+
+            $page = $client->request('POST', '/call/call.Plugin.install.php?key=RunalyzePluginPanel_Sports', $token);
             Assert::assertSame(200, $client->getResponse()->getStatusCode());
             Assert::assertStringContainsString('The plugin has been successfully installed.', $page->filter('p.okay')->text());
             Assert::assertCount(1, $page->filter('template[data-runalyze-command="reload-content"]'));
@@ -1771,7 +1834,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
             Assert::assertStringNotContainsString('98.76', $page->filter('#sports_3')->text());
             $assertCold();
 
-            $page = $client->request('GET', '/call/call.Plugin.install.php?key=RunalyzePluginPanel_TagsSummary');
+            $page = $client->request('POST', '/call/call.Plugin.install.php?key=RunalyzePluginPanel_TagsSummary', $token);
             Assert::assertSame(200, $client->getResponse()->getStatusCode());
             Assert::assertStringContainsString('The plugin has been successfully installed.', $page->filter('p.okay')->text());
             $assertCold();
@@ -1790,6 +1853,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
             $assertCold();
 
             $page = $client->xmlHttpRequest('POST', $url, [
+                ...$token,
                 'edit' => 'true',
                 'tagssummary_timescale' => '6',
             ]);
@@ -1801,12 +1865,12 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
             Assert::assertSame('6', $configuration->getValue());
             $assertCold();
 
-            $page = $client->xmlHttpRequest('GET', $url . '&active=0');
+            $page = $client->xmlHttpRequest('POST', $url . '&active=0', $token);
             Assert::assertSame(200, $client->getResponse()->getStatusCode());
             Assert::assertStringContainsString('Activate plugin', $page->filter('.panel-content')->text());
             $assertCold();
 
-            $page = $client->xmlHttpRequest('GET', $url . '&active=1');
+            $page = $client->xmlHttpRequest('POST', $url . '&active=1', $token);
             Assert::assertSame(200, $client->getResponse()->getStatusCode());
             Assert::assertStringContainsString('Deactivate plugin', $page->filter('.panel-content')->text());
             $assertCold();
@@ -1816,7 +1880,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
             Assert::assertCount(1, $page->filter('#tags-summary'));
             $assertCold();
 
-            $page = $client->request('GET', '/call/call.Plugin.install.php?key=RunalyzePluginStat_MonthlyStats');
+            $page = $client->request('POST', '/call/call.Plugin.install.php?key=RunalyzePluginStat_MonthlyStats', $token);
             Assert::assertSame(200, $client->getResponse()->getStatusCode());
             Assert::assertStringContainsString('The plugin has been successfully installed.', $page->filter('p.okay')->text());
             $assertCold();
@@ -1834,13 +1898,13 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
             Assert::assertSame('There are no settings.', $page->filter('p.info')->text());
             $assertCold();
 
-            $page = $client->xmlHttpRequest('GET', $url . '&active=0');
+            $page = $client->xmlHttpRequest('POST', $url . '&active=0', $token);
             Assert::assertSame(200, $client->getResponse()->getStatusCode());
             Assert::assertStringContainsString('Activate plugin', $page->filter('.panel-content')->text());
             Assert::assertCount(1, $page->filter('template[data-runalyze-command="reload-content"]'));
             $assertCold();
 
-            $page = $client->xmlHttpRequest('GET', $url . '&active=2');
+            $page = $client->xmlHttpRequest('POST', $url . '&active=2', $token);
             Assert::assertSame(200, $client->getResponse()->getStatusCode());
             Assert::assertStringContainsString('Deactivate plugin', $page->filter('.panel-content')->text());
             $assertCold();
@@ -1866,6 +1930,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
             $assertCold();
 
             $page = $client->xmlHttpRequest('POST', $url, [
+                ...$token,
                 'edit' => 'true',
             ]);
             Assert::assertSame(200, $client->getResponse()->getStatusCode());
@@ -1877,6 +1942,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
             $assertCold();
 
             $page = $client->xmlHttpRequest('POST', $url, [
+                ...$token,
                 'edit' => 'true',
                 'show_extreme_times' => '1',
             ]);
@@ -2025,7 +2091,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
     {
         $this->loginClient($this->Client, $this->Account, 'default');
 
-        $this->request('GET', '/call/call.Plugin.install.php');
+        $this->postWithToken('/call/call.Plugin.install.php');
 
         $this->assertStatusCode(404, $this->Client);
     }
@@ -2070,7 +2136,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->getEntityManager()->flush();
 
         $this->loginClient($this->Client, $this->Account, 'default');
-        $this->request('GET', '/call/call.Plugin.config.php?id=' . $plugin->getId() . '&active=0');
+        $this->postWithToken('/call/call.Plugin.config.php?id=' . $plugin->getId() . '&active=0');
 
         $this->assertStatusCode(200, $this->Client);
         $plugin = $this->getEntityManager()->getRepository(Plugin::class)->find($plugin->getId());
@@ -2094,7 +2160,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->getEntityManager()->flush();
 
         $this->loginClient($this->Client, $this->Account, 'default');
-        $this->request('GET', '/call/call.Plugin.config.php?id=' . $plugin->getId() . '&active=99');
+        $this->postWithToken('/call/call.Plugin.config.php?id=' . $plugin->getId() . '&active=99');
 
         $this->assertStatusCode(400, $this->Client);
         $plugin = $this->getEntityManager()->getRepository(Plugin::class)->find($plugin->getId());
@@ -2115,8 +2181,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->getEntityManager()->flush();
 
         $this->loginClient($this->Client, $this->Account, 'default');
-        $this->Client->request(
-            'POST',
+        $this->postWithToken(
             '/call/call.Plugin.config.php?id=' . $plugin->getId(),
             [
                 'edit' => 'true',
@@ -2160,7 +2225,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
             (string) $this->Client->getResponse()->getContent()
         );
 
-        $this->Client->request('POST', '/call/call.Plugin.config.php?id=' . $plugin->getId(), [
+        $this->postWithToken('/call/call.Plugin.config.php?id=' . $plugin->getId(), [
             'edit' => 'true',
             'tagssummary_timescale' => '6',
         ]);
@@ -2178,7 +2243,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertSame('6', $configuration->getValue());
 
         $pluginId = $this->idOf($plugin);
-        $this->request('GET', '/call/call.Plugin.config.php?id=' . $pluginId . '&active=0');
+        $this->postWithToken('/call/call.Plugin.config.php?id=' . $pluginId . '&active=0');
 
         $this->assertStatusCode(200, $this->Client);
         $this->getEntityManager()->clear();
@@ -2186,7 +2251,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertInstanceOf(Plugin::class, $reloadedPlugin);
         $this->assertSame(Plugin::STATE_INACTIVE, $reloadedPlugin->getActive());
 
-        $this->request('GET', '/call/call.Plugin.config.php?id=' . $pluginId . '&active=1');
+        $this->postWithToken('/call/call.Plugin.config.php?id=' . $pluginId . '&active=1');
 
         $this->assertStatusCode(200, $this->Client);
         $this->getEntityManager()->clear();
@@ -2209,7 +2274,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->getEntityManager()->flush();
 
         $this->loginClient($this->Client, $this->Account, 'default');
-        $this->request('GET', '/call/call.Plugin.install.php?key=RunalyzePluginPanel_Ziele');
+        $this->postWithToken('/call/call.Plugin.install.php?key=RunalyzePluginPanel_Ziele');
 
         $this->assertStatusCode(200, $this->Client);
         $this->assertStringContainsString(
@@ -2257,7 +2322,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
             (string) $this->Client->getResponse()->getContent()
         );
 
-        $this->Client->request('POST', '/call/call.Plugin.config.php?id=' . $pluginId, [
+        $this->postWithToken('/call/call.Plugin.config.php?id=' . $pluginId, [
             'edit' => 'true',
             'ziel_show_woche' => '1',
             'ziel_woche' => '100',
@@ -2313,7 +2378,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStatusCode(200, $this->Client);
         $this->assertStringContainsString('name="type"', (string) $this->Client->getResponse()->getContent());
 
-        $this->Client->request('POST', '/call/call.Plugin.config.php?id=' . $pluginId, [
+        $this->postWithToken('/call/call.Plugin.config.php?id=' . $pluginId, [
             'edit' => 'true',
             'type' => (string) $typeId,
         ]);
@@ -2328,14 +2393,14 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertInstanceOf(PluginConf::class, $saved);
         $this->assertSame((string) $typeId, $saved->getValue());
 
-        $this->request('GET', '/call/call.Plugin.config.php?id=' . $pluginId . '&active=0');
+        $this->postWithToken('/call/call.Plugin.config.php?id=' . $pluginId . '&active=0');
         $this->assertStatusCode(200, $this->Client);
         $this->getEntityManager()->clear();
         $reloaded = $this->getEntityManager()->getRepository(Plugin::class)->find($pluginId);
         $this->assertInstanceOf(Plugin::class, $reloaded);
         $this->assertSame(Plugin::STATE_INACTIVE, $reloaded->getActive());
 
-        $this->request('GET', '/call/call.Plugin.config.php?id=' . $pluginId . '&active=1');
+        $this->postWithToken('/call/call.Plugin.config.php?id=' . $pluginId . '&active=1');
         $this->assertStatusCode(200, $this->Client);
         $this->getEntityManager()->clear();
         $reloaded = $this->getEntityManager()->getRepository(Plugin::class)->find($pluginId);
@@ -2365,7 +2430,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStringContainsString('name="plot_timerange"', $content);
         $this->assertStringContainsString('<div class="w100 block">', $content);
 
-        $this->Client->request('POST', '/call/call.Plugin.config.php?id=' . $pluginId, [
+        $this->postWithToken('/call/call.Plugin.config.php?id=' . $pluginId, [
             'edit' => 'true',
             'wunschgewicht' => '75',
             'plot_points' => '12',
@@ -2388,14 +2453,14 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
             $this->assertSame($expected, $setting->getValue());
         }
 
-        $this->request('GET', '/call/call.Plugin.config.php?id=' . $pluginId . '&active=0');
+        $this->postWithToken('/call/call.Plugin.config.php?id=' . $pluginId . '&active=0');
         $this->assertStatusCode(200, $this->Client);
         $this->getEntityManager()->clear();
         $inactive = $this->getEntityManager()->getRepository(Plugin::class)->find($pluginId);
         $this->assertInstanceOf(Plugin::class, $inactive);
         $this->assertSame(Plugin::STATE_INACTIVE, $inactive->getActive());
 
-        $this->request('GET', '/call/call.Plugin.config.php?id=' . $pluginId . '&active=1');
+        $this->postWithToken('/call/call.Plugin.config.php?id=' . $pluginId . '&active=1');
         $this->assertStatusCode(200, $this->Client);
         $this->getEntityManager()->clear();
         $active = $this->getEntityManager()->getRepository(Plugin::class)->find($pluginId);
@@ -2414,7 +2479,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $entityManager->flush();
 
         $this->loginClient($this->Client, $this->Account, 'default');
-        $this->request('GET', '/call/call.Plugin.install.php?key=RunalyzePluginPanel_Rechenspiele');
+        $this->postWithToken('/call/call.Plugin.install.php?key=RunalyzePluginPanel_Rechenspiele');
         $this->assertStatusCode(200, $this->Client);
         $this->assertStringContainsString('The plugin has been successfully installed.', (string) $this->Client->getResponse()->getContent());
 
@@ -2436,11 +2501,11 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
             $this->assertCount(1, $form->filter('input[name="' . $key . '"][checked]'));
         }
 
-        $this->Client->xmlHttpRequest('POST', $url, [
+        $this->postWithToken($url, [
             'edit' => 'true',
             'show_trimpvalues' => '1',
             'show_vo2max' => '1',
-        ]);
+        ], true);
         $this->assertStatusCode(200, $this->Client);
         $this->assertStringContainsString('<template data-runalyze-command="reload-plugins" data-runalyze-plugin-id="' . $id . '"></template>', (string) $this->Client->getResponse()->getContent());
         $this->assertStringNotContainsString('<template data-runalyze-command="reload-content"></template>', (string) $this->Client->getResponse()->getContent());
@@ -2451,12 +2516,12 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
             $this->assertSame($value, $configuration->findForPluginAndKey($id, $key)?->getValue());
         }
 
-        $this->request('GET', $url . '&active=0');
+        $this->postWithToken($url . '&active=0');
         $this->assertStatusCode(200, $this->Client);
         $entityManager->clear();
         $this->assertSame(Plugin::STATE_INACTIVE, $plugins->find($id)?->getActive());
 
-        $this->request('GET', $url . '&active=1');
+        $this->postWithToken($url . '&active=1');
         $this->assertStatusCode(200, $this->Client);
         $entityManager->clear();
         $this->assertSame(Plugin::STATE_ACTIVE, $plugins->find($id)?->getActive());
@@ -2520,7 +2585,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStringNotContainsString('VO&lt;sub&gt;2&lt;/sub&gt;max', $content);
         $this->assertStringContainsString('<div class="w100 block">', $content);
 
-        $this->Client->request('POST', '/call/call.Plugin.config.php?id=' . $id, [
+        $this->postWithToken('/call/call.Plugin.config.php?id=' . $id, [
             'edit' => 'true',
             'distances' => '5, 10, 21.1',
             'model' => 'cpp',
@@ -2542,14 +2607,14 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
             $this->assertSame($expected, $setting->getValue());
         }
 
-        $this->request('GET', '/call/call.Plugin.config.php?id=' . $id . '&active=0');
+        $this->postWithToken('/call/call.Plugin.config.php?id=' . $id . '&active=0');
         $this->assertStatusCode(200, $this->Client);
         $this->getEntityManager()->clear();
         $disabled = $this->getEntityManager()->getRepository(Plugin::class)->find($id);
         $this->assertInstanceOf(Plugin::class, $disabled);
         $this->assertSame(Plugin::STATE_INACTIVE, $disabled->getActive());
 
-        $this->request('GET', '/call/call.Plugin.config.php?id=' . $id . '&active=1');
+        $this->postWithToken('/call/call.Plugin.config.php?id=' . $id . '&active=1');
         $this->assertStatusCode(200, $this->Client);
         $this->getEntityManager()->clear();
         $enabled = $this->getEntityManager()->getRepository(Plugin::class)->find($id);

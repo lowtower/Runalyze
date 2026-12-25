@@ -262,7 +262,10 @@ class ActivityType extends AbstractType
 
             foreach ($submittedTagIds as $tag) {
                 if (is_numeric($tag)) {
-                    $tagElement = $this->TagRepository->find((int) $tag);
+                    $tagElement = $this->TagRepository->findOneBy([
+                        'id' => (int) $tag,
+                        'account' => $this->getAccount(),
+                    ]);
                 } else {
                     $tagElement = new Tag()->setTag($tag)
                         ->setAccount($this->getAccount());

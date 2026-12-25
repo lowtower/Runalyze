@@ -16,7 +16,10 @@
             <label><span rel="tooltip" title="{{ 'This value is calculated with your current configuration. The saved value may be outdated.'|trans }}">{{ 'calculated value'|trans }}</span></label>
             <span class="as-input">{{ calculated_value }}</span>
             {% if apply_url is not null %}
-                <a class="window small as-input" href="{{ apply_url }}">&raquo; {{ 'apply data'|trans }}</a>
+                <form class="ajax no-automatic-reload inline" action="{{ apply_url }}" method="post">
+                    <input type="hidden" name="_token" value="{{ csrf_token('activity-elevation') }}">
+                    <button type="submit" class="link small as-input">&raquo; {{ 'apply data'|trans }}</button>
+                </form>
             {% endif %}
         </div>
         <div class="w50">
@@ -68,11 +71,11 @@
         </p>
         <p class="info block">
             {% if corrected %}
-                <a class="ajax" target="gps-results" href="{{ correction_url }}?strategy=GeoTIFF"><strong>&raquo; {{ 'correct again using %s'|trans|format('srtm files'|trans) }}</strong></a><br>
-                <a class="ajax" target="gps-results" href="{{ correction_url }}?strategy=Geonames"><strong>&raquo; {{ 'correct again using %s'|trans|format('geonames.org') }}</strong></a><br>
-                <a class="ajax" target="gps-results" href="{{ correction_url }}?strategy=none"><strong>&raquo; {{ 'remove corrected elevation data'|trans }}</strong></a>
+                <button type="button" class="link" data-runalyze-post-url="{{ correction_url }}?strategy=GeoTIFF" data-target="gps-results" data-csrf-token="{{ csrf_token('activity-elevation') }}"><strong>&raquo; {{ 'correct again using %s'|trans|format('srtm files'|trans) }}</strong></button><br>
+                <button type="button" class="link" data-runalyze-post-url="{{ correction_url }}?strategy=Geonames" data-target="gps-results" data-csrf-token="{{ csrf_token('activity-elevation') }}"><strong>&raquo; {{ 'correct again using %s'|trans|format('geonames.org') }}</strong></button><br>
+                <button type="button" class="link" data-runalyze-post-url="{{ correction_url }}?strategy=none" data-target="gps-results" data-csrf-token="{{ csrf_token('activity-elevation') }}"><strong>&raquo; {{ 'remove corrected elevation data'|trans }}</strong></button>
             {% else %}
-                <a class="ajax" target="gps-results" href="{{ correction_url }}"><strong>&raquo; {{ 'correct now'|trans }}</strong></a>
+                <button type="button" class="link" data-runalyze-post-url="{{ correction_url }}" data-target="gps-results" data-csrf-token="{{ csrf_token('activity-elevation') }}"><strong>&raquo; {{ 'correct now'|trans }}</strong></button>
             {% endif %}
         </p>
     </fieldset>

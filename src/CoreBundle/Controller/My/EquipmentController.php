@@ -137,11 +137,10 @@ class EquipmentController extends AbstractController
         ]);
     }
 
-    #[Route(path: '/category/{id}/delete', name: 'equipment-category-delete', methods: ['GET', 'POST'])]
+    #[Route(path: '/category/{id}/delete', name: 'equipment-category-delete', methods: ['POST'])]
     public function deleteEquipmentTypeAction(Request $request, int $id, #[CurrentUser] Account $account): RedirectResponse
     {
-        $token = $request->query->getString('t', $request->request->getString('t'));
-        if (! $this->isCsrfTokenValid('deleteEquipmentCategory', $token)) {
+        if (! $this->isCsrfTokenValid('deleteEquipmentCategory', $request->request->getString('_token'))) {
             $this->addFlash('error', $this->translator->trans('Invalid token.'));
 
             return $this->redirectToRoute('equipment-overview');
@@ -227,11 +226,10 @@ class EquipmentController extends AbstractController
         ]);
     }
 
-    #[Route(path: '/{id}/delete', name: 'equipment-delete', methods: ['GET', 'POST'])]
+    #[Route(path: '/{id}/delete', name: 'equipment-delete', methods: ['POST'])]
     public function deleteEquipmentAction(Request $request, int $id, #[CurrentUser] Account $account): RedirectResponse
     {
-        $token = $request->query->getString('t', $request->request->getString('t'));
-        if (! $this->isCsrfTokenValid('deleteEquipment', $token)) {
+        if (! $this->isCsrfTokenValid('deleteEquipment', $request->request->getString('_token'))) {
             $this->addFlash('error', $this->translator->trans('Invalid token.'));
 
             return $this->redirectToRoute('equipment-overview');
