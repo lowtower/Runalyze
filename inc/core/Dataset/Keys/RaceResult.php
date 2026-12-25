@@ -9,7 +9,6 @@ declare(strict_types=1);
 
 namespace Runalyze\Dataset\Keys;
 
-use Runalyze\Activity;
 use Runalyze\Bundle\CoreBundle\Component\Activity\RaceResultDataview;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
 use Runalyze\Bundle\CoreBundle\Component\Html\IconRenderer;
@@ -115,7 +114,7 @@ class RaceResult extends AbstractKey
                     }
 
                     $TooltipCode .= $this->translator->trans('Official distance') . ': ' . $context->dataview()->formatDistance($RaceResult->officialDistance()) . '<br>';
-                    $TooltipCode .= $this->translator->trans('Official time') . ': ' . $RaceResultView->officialTime()->string(Activity\Duration::FORMAT_COMPETITION) . '<br>';
+                    $TooltipCode .= $this->translator->trans('Official time') . ': ' . $RaceResultView->officialTime()->competitionString() . '<br>';
 
                     if ($context->hasData('place_total')) {
                         $TooltipCode .= $this->translator->trans('Total') . ': ' . $RaceResultView->placementTotalWithParticipants() . '<br>';
@@ -164,7 +163,7 @@ class RaceResult extends AbstractKey
         $TooltipCode = $RaceResult->name() . '<br>';
 
         $TooltipCode .= $this->translator->trans('Official distance') . ': ' . $context->dataview()->formatDistance($RaceResult->officialDistance()) . '<br>';
-        $TooltipCode .= $this->translator->trans('Official time') . ': ' . $RaceResultView->officialTime()->string(Activity\Duration::FORMAT_COMPETITION) . '<br>';
+        $TooltipCode .= $this->translator->trans('Official time') . ': ' . $RaceResultView->officialTime()->competitionString() . '<br>';
         $TooltipCode .= $this->translator->trans('Total') . ': ' . $RaceResultView->placementTotalWithParticipants() . '<br>';
         $TooltipCode .= $this->translator->trans('Age group') . ': ' . $RaceResultView->placementAgeClassWithParticipants() . '<br>';
         $TooltipCode .= $this->translator->trans('Gender') . ': ' . $RaceResultView->placementGenderWithParticipants() . '<br>';

@@ -5,17 +5,18 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Component\Activity;
 
 use InvalidArgumentException;
-use Runalyze\Activity\Duration;
-use Runalyze\Activity\FitTrainingEffectBenefit;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\AnaerobicTrainingEffect;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Distance;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Elevation;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Energy;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\GroundcontactBalance;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\HeartRate;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\PerformanceCondition;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\SelfEvaluationFeeling;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\StrideLength;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Temperature;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\TrainingBenefit;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\TrainingEffect;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\VerticalRatio;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\HeatIndex;
@@ -208,16 +209,18 @@ class ActivityDataview
         return '';
     }
 
-    /**
-     * #TSC The Hauptnutzen of the training
-     */
     public function fitTrainingEffectBenefit(): string
     {
-        if ($this->Activity->fitTrainingEffectBenefit()) {
-            return FitTrainingEffectBenefit::descriptionFromNum($this->Activity->fitTrainingEffectBenefit());
-        }
+        $benefit = TrainingBenefit::tryFrom($this->Activity->fitTrainingEffectBenefit() ?? 0);
 
-        return '';
+        return $benefit === null ? '' : '<span style="color:' . $benefit->color() . ';">' . $benefit->trans($this->translator) . '</span>';
+    }
+
+    public function selfEvaluationFeeling(): string
+    {
+        $feeling = SelfEvaluationFeeling::tryFrom($this->Activity->fitSelfEvaluationFeeling() ?? 0);
+
+        return $feeling === null ? '' : $feeling->value . ' ' . $feeling->trans($this->translator) . ' ' . $feeling->emoji();
     }
 
     public function fitTrainingEffect(): string

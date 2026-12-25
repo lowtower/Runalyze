@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Panels\Prognose;
 
-use Runalyze\Activity\Duration;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Duration;
 use Runalyze\Bundle\CoreBundle\Model\Prognosis\PrognosisModel;
 use Runalyze\Sports\Running\Prognosis\PrognosisInterface;
 

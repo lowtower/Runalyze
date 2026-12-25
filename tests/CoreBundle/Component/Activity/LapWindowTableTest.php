@@ -7,13 +7,13 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Component\Activity;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
-use Runalyze\Activity\Duration;
-use Runalyze\Activity\LapIntensity;
 use Runalyze\Bundle\CoreBundle\Component\Activity\AccountActivityViewSettings;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Laps\Lap;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Laps\LapIntensity;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Laps\Laps;
 use Runalyze\Bundle\CoreBundle\Component\Activity\LapWindowTable;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
-use Runalyze\Data\Laps\Lap;
-use Runalyze\Data\Laps\Laps;
 use Runalyze\Metrics\Velocity\Unit\SecondsPerKilometer;
 use Runalyze\Model\Activity\Entity as Activity;
 use Runalyze\Model\Swimdata\Entity as Swimdata;
@@ -45,7 +45,7 @@ final class LapWindowTableTest extends TestCase
             'lanes' => 4,
             'unknown' => 1,
         ]);
-        $restLap = new Lap(60.0, 0.1, $translator, $settings, LapIntensity::getInstanceRest());
+        $restLap = new Lap(60.0, 0.1, $translator, $settings, LapIntensity::Rest);
         $laps = new Laps($translator, $settings);
         $laps->add($lap);
         $laps->add($restLap);

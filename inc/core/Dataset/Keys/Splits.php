@@ -7,7 +7,7 @@
 
 namespace Runalyze\Dataset\Keys;
 
-use Runalyze\Activity;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
 use Runalyze\Bundle\CoreBundle\Component\Html\IconRenderer;
 use Runalyze\Model\Activity\Splits\Entity;
@@ -91,7 +91,7 @@ class Splits extends AbstractKey
 
         foreach ($Splits->asArray() as $Split) {
             if (! $onlyActiveSplits || $Split->isActive()) {
-                $laps[] = Activity\Duration::format($Split->time());
+                $laps[] = Duration::format($Split->time());
             }
         }
 

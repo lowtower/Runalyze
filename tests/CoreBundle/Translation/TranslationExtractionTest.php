@@ -42,7 +42,6 @@ final class TranslationExtractionTest extends TestCase
             'Recovery',
             'Interval',
             'Other',
-            'Unknown',
             'month',
             'months',
             'Single choice',
