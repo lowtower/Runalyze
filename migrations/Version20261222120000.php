@@ -38,6 +38,11 @@ final class Version20261222120000 extends AbstractMigration
         return 'Align the schema of databases created by the installer with that of upgraded databases.';
     }
 
+    public function isTransactional(): bool
+    {
+        return false;
+    }
+
     public function preUp(Schema $schema): void
     {
         $duplicates = $this->connection->fetchFirstColumn(sprintf(

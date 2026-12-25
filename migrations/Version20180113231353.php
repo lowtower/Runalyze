@@ -24,6 +24,11 @@ class Version20180113231353 extends AbstractMigration
         return 'Add is_power_calculated to training.';
     }
 
+    public function isTransactional(): bool
+    {
+        return false;
+    }
+
     public function up(Schema $schema): void
     {
         $this->addSql('ALTER TABLE `' . $this->DatabasePrefix . 'training` ADD `is_power_calculated` TINYINT(1) DEFAULT NULL AFTER `power`');

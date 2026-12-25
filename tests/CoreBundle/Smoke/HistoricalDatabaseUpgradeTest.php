@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Smoke;
 
+use Doctrine\Deprecations\Deprecation;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\Group;
 use Runalyze\Bundle\CoreBundle\Entity\Route;
@@ -23,8 +24,11 @@ final class HistoricalDatabaseUpgradeTest extends KernelTestCase
     {
         $this->import(self::FIXTURES . 'structure.sql');
         $this->import(self::FIXTURES . 'data.sql');
+        Deprecation::enableTrackingDeprecations();
+        $implicitCommits = $this->countImplicitCommits();
         $this->assertMigrationSucceeds();
 
+        $this->assertSame($implicitCommits, $this->countImplicitCommits(), 'Migrations that change the schema must not be transactional.');
         $this->assertSame(
             count((array) glob(self::getContainer()->getParameter('kernel.project_dir') . '/migrations/Version*.php')),
             $this->rowCount('migration_versions')
@@ -34,6 +38,11 @@ final class HistoricalDatabaseUpgradeTest extends KernelTestCase
 
         $this->assertActivityIsCorrected();
         $this->assertBrokenRecordingIsCleaned();
+    }
+
+    private function countImplicitCommits(): int
+    {
+        return Deprecation::getTriggeredDeprecations()['https://github.com/doctrine/migrations/issues/1169'] ?? 0;
     }
 
     private function assertActivityIsCorrected(): void

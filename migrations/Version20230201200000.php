@@ -24,6 +24,11 @@ class Version20230201200000 extends AbstractMigration
         return 'TSC: Creates new column for split additional informations.';
     }
 
+    public function isTransactional(): bool
+    {
+        return false;
+    }
+
     public function up(Schema $schema): void
     {
         $this->addSql('ALTER TABLE `' . $this->DatabasePrefix . 'training`
