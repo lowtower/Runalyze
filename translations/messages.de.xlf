@@ -234,6 +234,26 @@
                 <source>Send test mail</source>
                 <target>Testmail senden</target>
             </trans-unit>
+            <trans-unit id="admin-overview-accounts">
+                <source>Accounts</source>
+                <target>Konten</target>
+            </trans-unit>
+            <trans-unit id="admin-overview-system">
+                <source>System</source>
+                <target>System</target>
+            </trans-unit>
+            <trans-unit id="admin-overview-pending-activation">
+                <source>Pending activation</source>
+                <target>Aktivierung ausstehend</target>
+            </trans-unit>
+            <trans-unit id="admin-overview-active-in-the-last-days-days">
+                <source>Active in the last %days% days</source>
+                <target>In den letzten %days% Tagen aktiv</target>
+            </trans-unit>
+            <trans-unit id="admin-overview-registered-in-the-last-days-days">
+                <source>Registered in the last %days% days</source>
+                <target>In den letzten %days% Tagen registriert</target>
+            </trans-unit>
             <trans-unit id="admin-access-audit">
                 <source>Access audit</source>
                 <target>Zugriffsaudit</target>

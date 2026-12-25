@@ -5,12 +5,8 @@
 {% block admin_title %}{% trans %}Administration{% endtrans %} · {% trans %}System{% endtrans %}{% endblock %}
 
 {% block admin_content %}
-    {% if health.pendingMigrations %}
-        <p class="warning">{% trans %}The database is not up to date. Create a backup and run the database update.{% endtrans %}</p>
-    {% endif %}
-    {% if health.unwritableDirectories is not empty %}
-        <p class="warning">{% trans %}The web server cannot write to all required directories. Check that they exist and belong to its user.{% endtrans %}</p>
-    {% endif %}
+    {% include 'admin/_health_warnings.html.twig' with {health: health} only %}
+
     <dl class="admin-details system-health">
         <dt>{% trans %}Application version{% endtrans %}</dt>
         <dd>{{ health.version }}</dd>
@@ -24,13 +20,7 @@
         <dd>{{ health.unwritableDirectories is empty ? '—' : health.unwritableDirectories|join(', ') }}</dd>
         <dt>{% trans %}Failed background jobs{% endtrans %}</dt>
         <dd>
-            {% if health.failedJobs is null %}
-                {% trans %}Unavailable{% endtrans %}
-            {% elseif health.failedJobs > 0 and dashboardAvailable %}
-                <a href="{{ path('admin_system_failed_jobs') }}">{{ health.failedJobs }}</a>
-            {% else %}
-                {{ health.failedJobs }}
-            {% endif %}
+            {% include 'admin/_failed_job_count.html.twig' with {count: health.failedJobs, linked: dashboardAvailable} only %}
         </dd>
     </dl>
 

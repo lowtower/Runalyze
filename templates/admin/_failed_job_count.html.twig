@@ -1,0 +1,7 @@
+{% if count is null %}
+    {% trans %}Unavailable{% endtrans %}
+{% elseif count > 0 and linked %}
+    <a href="{{ path('admin_system_failed_jobs') }}">{{ count }}</a>
+{% else %}
+    {{ count }}
+{% endif %}

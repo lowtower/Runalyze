@@ -23,6 +23,7 @@ use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCa
 use Runalyze\Bundle\CoreBundle\Tests\Security\TwoFactor\EnablesTwoFactorTrait;
 use Runalyze\Model\Account\UserRole;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpKernel\KernelInterface;
 use Symfony\Component\Mime\Email;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
@@ -140,6 +141,37 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertStatusCode(200, $this->Client);
         $this->assertCount(1, $dashboard->filter('a[href="/admin"]'));
+    }
+
+    public function testOverviewSummarizesAccountsAndSystem(): void
+    {
+        $longAgo = new \DateTimeImmutable('-31 days')->getTimestamp();
+        $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN)->setRegisterdate($longAgo);
+        $this->getEmptyAccount()->setSuspended(true)->setRegisterdate(time())->setLastaction($longAgo);
+        $this->getEntityManager()->flush();
+        $total = $this->getEntityManager()->getRepository(Account::class)->count([]);
+        $this->loginClient($this->Client, $admin, 'default');
+
+        $overview = $this->Client->request('GET', '/admin');
+
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertStringContainsString('no-store', (string) $this->Client->getResponse()->headers->get('Cache-Control'));
+        $this->assertSame('/admin', $overview->filter('nav [aria-current="page"]')->attr('href'));
+        $counts = $overview->filter('.account-counts dd')->each(static fn (Crawler $count): string => trim($count->text()));
+        $this->assertSame([(string) $total, '1', '1', '0', '1'], $counts);
+        $this->assertSame('5.0.0', trim($overview->filter('.system-summary dd')->eq(0)->text()));
+        $this->assertSame('0', trim($overview->filter('.system-summary dd')->eq(2)->text()));
+
+        $suspended = $this->Client->click($overview->filter('.account-counts a[href$="status=suspended"]')->link());
+        $this->assertCount(1, $suspended->filter('.admin-table tbody tr'));
+    }
+
+    public function testRegularUserCannotOpenOverview(): void
+    {
+        $this->loginClient($this->Client, $this->getDefaultAccount(), 'default');
+        $this->Client->request('GET', '/admin');
+
+        $this->assertStatusCode(403, $this->Client);
     }
 
     public function testAdministratorCanFindUpdatesUnderSystem(): void

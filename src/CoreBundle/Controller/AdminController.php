@@ -14,6 +14,7 @@ use Runalyze\Bundle\CoreBundle\Security\AdministrationVoter;
 use Runalyze\Bundle\CoreBundle\Services\AccountMailer;
 use Runalyze\Bundle\CoreBundle\Services\SystemHealthProvider;
 use Runalyze\Model\Account\UserRole;
+use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\DependencyInjection\Attribute\AutowireServiceClosure;
 use Symfony\Component\Form\FormInterface;
@@ -33,6 +34,10 @@ final class AdminController extends AbstractAdminController
 {
     private const int PAGE_SIZE = 25;
 
+    private const int ACTIVE_DAYS = 30;
+
+    private const int REGISTERED_DAYS = 7;
+
     public function __construct(
         private readonly AccountRepository $accounts,
         private readonly AccountAccessEventRepository $accessEvents,
@@ -46,9 +51,19 @@ final class AdminController extends AbstractAdminController
     ) {}
 
     #[Route('', name: 'admin_overview', methods: ['GET'])]
-    public function overview(): RedirectResponse
+    public function overview(ClockInterface $clock): Response
     {
-        return $this->redirectToRoute('admin_accounts');
+        $now = $clock->now();
+
+        return $this->renderPrivate('admin/overview.html.twig', [
+            'accounts' => $this->accounts->countForAdministration(
+                $now->modify(sprintf('-%d days', self::ACTIVE_DAYS))->getTimestamp(),
+                $now->modify(sprintf('-%d days', self::REGISTERED_DAYS))->getTimestamp()
+            ),
+            'activeDays' => self::ACTIVE_DAYS,
+            'registeredDays' => self::REGISTERED_DAYS,
+            'health' => $this->systemHealth->getStatus(),
+        ]);
     }
 
     #[Route('/system', name: 'admin_system', methods: ['GET'])]
