@@ -15,6 +15,7 @@
     <div class="panel-content">
         <div id="upload-container" data-runalyze-activity-upload
              data-upload-endpoint="{{ url('internal-activity-upload') }}"
+             data-csrf-token="{{ csrf_token('activity-upload') }}"
              data-import-url="{{ url('activity-upload') }}"
              data-upload-error="{{ 'There were problems while uploading.'|trans }}">
             <div class="c button" id="file-upload">{% trans %}Upload file{% endtrans %}</div>

@@ -72,9 +72,9 @@ class JsonImportToolController extends AbstractController
     }
 
     /**
-     * @throws AccessDeniedException
+     * @throws AccessDeniedException if the CSRF token is invalid
      */
-    #[Route(path: '/upload', name: 'tools-backup-json-upload', methods: ['GET', 'POST'])]
+    #[Route(path: '/upload', name: 'tools-backup-json-upload', methods: ['POST'])]
     public function backupUploadAction(Request $request, #[CurrentUser] Account $account): JsonResponse
     {
         $backupFile = $request->files->get('qqfile');
@@ -83,6 +83,10 @@ class JsonImportToolController extends AbstractController
             return $this->json([
                 'error' => 'File upload did not work.',
             ]);
+        }
+
+        if (! $this->isCsrfTokenValid('backup-upload', $request->request->getString('_token'))) {
+            throw $this->createAccessDeniedException('Invalid CSRF token.');
         }
 
         $filename = UploadFilename::fromClientOriginalName($backupFile->getClientOriginalName());
