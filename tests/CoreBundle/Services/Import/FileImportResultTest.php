@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Services\Import;
 
+use DivisionByZeroError;
 use Exception;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Services\Import\ActivityDataContainerFilter;
 use Runalyze\Bundle\CoreBundle\Services\Import\FileImportResult;
+use Runalyze\Import\Exception\DamagedFileException;
 use Runalyze\Import\Exception\ParserException;
 use Runalyze\Parser\Activity\Common\Data\ActivityDataContainer;
 
@@ -159,5 +161,25 @@ final class FileImportResultTest extends TestCase
         $this->assertTrue($result->isFailed());
         $this->assertSame($filterException, $result->getException());
         $this->assertSame([$keptContainer], $result->getContainers());
+    }
+
+    public function testUnexpectedErrorWhileFilteringOnlyRemovesTheDamagedContainer(): void
+    {
+        $damagedContainer = new ActivityDataContainer();
+        $validContainer = new ActivityDataContainer();
+        $error = new DivisionByZeroError();
+        $filter = $this->createStub(ActivityDataContainerFilter::class);
+        $filter->method('filter')->willReturnCallback(static function (ActivityDataContainer $container) use ($damagedContainer, $error): void {
+            if ($container === $damagedContainer) {
+                throw $error;
+            }
+        });
+        $result = new FileImportResult([$damagedContainer, $validContainer], 'foo.bar', 'foo.bar');
+
+        $result->completeAndFilterContainer($filter);
+
+        $this->assertInstanceOf(DamagedFileException::class, $result->getException());
+        $this->assertSame($error, $result->getException()->getPrevious());
+        $this->assertSame([$validContainer], $result->getContainers());
     }
 }
