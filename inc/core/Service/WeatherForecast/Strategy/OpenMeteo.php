@@ -13,6 +13,7 @@ use Runalyze\Profile\Weather\Mapping\OpenMeteoMapping;
 use Runalyze\Profile\Weather\Source\WeatherSourceProfile;
 use Runalyze\Profile\Weather\WeatherConditionProfile;
 use Runalyze\Service\WeatherForecast\Location;
+use Runalyze\Service\WeatherForecast\WeatherValues;
 use Symfony\Contracts\HttpClient\Exception\ExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 use Throwable;
@@ -39,6 +40,8 @@ class OpenMeteo implements StrategyInterface, LastExceptionAwareInterface
      * Two decimals are about one kilometer, the weather models use a grid of at least nine kilometers.
      */
     private const int COORDINATE_PRECISION = 2;
+
+    private const int HOURS_PER_DAY = 24;
 
     private ?Throwable $lastException = null;
 
@@ -97,11 +100,9 @@ class OpenMeteo implements StrategyInterface, LastExceptionAwareInterface
     }
 
     /**
-     * @return array<string, list<int|float|null>>
-     *
      * @throws ExceptionInterface if the request fails or the response is invalid
      */
-    private function requestHourlyData(Location $location, int $timestamp): array
+    private function requestHourlyData(Location $location, int $timestamp): WeatherValues
     {
         $date = gmdate('Y-m-d', $timestamp);
         $options = [
@@ -119,32 +120,38 @@ class OpenMeteo implements StrategyInterface, LastExceptionAwareInterface
             $options['proxy'] = $this->proxy;
         }
 
-        return $this->httpClient->request('GET', self::URL, $options)->toArray()['hourly'] ?? [];
+        return new WeatherValues($this->httpClient->request('GET', self::URL, $options)->toArray())->section('hourly');
     }
 
-    /**
-     * @param array<string, list<int|float|null>> $hourly
-     */
-    private function getWeatherDataForHour(int $timestamp, array $hourly): WeatherData
+    private function getWeatherDataForHour(int $timestamp, WeatherValues $hourly): WeatherData
     {
-        $index = array_search($timestamp, $hourly['time'] ?? [], true);
         $values = [];
 
-        foreach (self::VARIABLES as $variable) {
-            $value = $index === false ? null : $hourly[$variable][$index] ?? null;
-            $values[$variable] = $value === null ? null : (int) round($value);
+        for ($index = 0; $index < self::HOURS_PER_DAY; ++$index) {
+            if ($hourly->section('time')->integer($index, 0, $timestamp) === $timestamp) {
+                foreach (self::VARIABLES as $variable) {
+                    $values[$variable] = $hourly->section($variable)
+                        ->number($index, -PHP_INT_MAX, PHP_INT_MAX);
+                }
+
+                break;
+            }
         }
+
+        $weather = new WeatherValues($values);
+        $windSpeed = $weather->windSpeed('wind_speed_10m');
+        $condition = $weather->integer('weather_code', 0, 99);
 
         $data = new WeatherData();
         $data->Source = WeatherSourceProfile::OPEN_METEO;
-        $data->Temperature = $values['temperature_2m'];
-        $data->Humidity = $values['relative_humidity_2m'];
-        $data->AirPressure = $values['pressure_msl'];
-        $data->WindSpeed = $values['wind_speed_10m'];
-        $data->WindDirection = $values['wind_direction_10m'] === null ? null : $values['wind_direction_10m'] % 360;
-        $data->InternalConditionId = $values['weather_code'] === null
+        $data->Temperature = $weather->temperature('temperature_2m');
+        $data->Humidity = $weather->humidity('relative_humidity_2m');
+        $data->AirPressure = $weather->airPressure('pressure_msl');
+        $data->WindSpeed = $windSpeed === null ? null : (int) round($windSpeed);
+        $data->WindDirection = $weather->windDirection('wind_direction_10m');
+        $data->InternalConditionId = $condition === null
             ? WeatherConditionProfile::UNKNOWN
-            : new OpenMeteoMapping()->toInternal($values['weather_code']);
+            : new OpenMeteoMapping()->toInternal($condition);
 
         return $data;
     }

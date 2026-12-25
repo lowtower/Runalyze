@@ -23,6 +23,9 @@ return static function (ContainerConfigurator $containerConfigurator): void {
                     'public' => true,
                     'default_lifetime' => 86400,
                 ],
+                'app.cache.external_providers' => [
+                    'adapter' => $containerConfigurator->env() === 'test' ? 'cache.adapter.array' : 'cache.app',
+                ],
                 'doctrine.system_cache_pool' => [
                     'adapter' => 'cache.system',
                 ],

@@ -42,7 +42,7 @@ final class WeatherForecastTest extends \PHPUnit\Framework\TestCase
         );
     }
 
-    public function testResultWithNoUsableMeasurementsIsNotCached(): void
+    public function testResultWithoutUsableMeasurementsIsIgnored(): void
     {
         $openWeatherMap = new OpenWeatherMap('dummy-api-key', null, new MockHttpClient([
             new MockResponse('{"cod":200}'),
@@ -58,16 +58,28 @@ final class WeatherForecastTest extends \PHPUnit\Framework\TestCase
         $location->setPosition(52.2655, 10.5518);
         $location->setDateTime(new \DateTime());
 
-        $result = $weatherForecast->loadForecast($location);
+        $this->assertNull($weatherForecast->loadForecast($location));
+    }
 
-        $this->assertInstanceOf(
-            \Runalyze\Parser\Activity\Common\Data\WeatherData::class,
-            $result,
-            'loadForecast() should still return the (practically useless) '
-            . 'WeatherData object - the point of this test is that it must '
-            . 'not be CACHED, not that it should be discarded entirely.'
-        );
-        $this->assertTrue($result->hasNoUsableData());
+    public function testNextProviderIsAskedIfTheResponseHasNoUsableMeasurements(): void
+    {
+        $databaseCache = $this->createStub(DatabaseCacheInterface::class);
+        $location = new Location();
+        $location->setPosition(52.2655, 10.5518);
+        $location->setDateTime(new \DateTime());
+        $response = json_encode([
+            'data' => [[
+                'time' => new \DateTime('today')->format('Y-m-d H:i:s'),
+                'temp' => 12,
+            ]],
+        ], JSON_THROW_ON_ERROR);
+
+        $weather = new WeatherForecast([
+            new OpenWeatherMap('api-key', null, new MockHttpClient(new MockResponse('{"cod":200}'))),
+            new MeteostatNet('api-key', null, new MockHttpClient(new MockResponse($response))),
+        ], $databaseCache)->loadForecast($location);
+
+        $this->assertSame(12, $weather?->Temperature);
     }
 
     public function testResultWithRealMeasurementsIsStillCached(): void

@@ -61,6 +61,7 @@ use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
 use Runalyze\Bundle\CoreBundle\Services\LegacyContentResponseFactory;
 use Runalyze\Bundle\CoreBundle\Services\LegacyPluginOutputRenderer;
 use Runalyze\Bundle\CoreBundle\Services\OverpassClient;
+use Runalyze\Bundle\CoreBundle\Services\PausingHttpClient;
 use Runalyze\Bundle\CoreBundle\Services\PluginConfigurationStorageInterface;
 use Runalyze\Bundle\CoreBundle\Services\PluginDiscovery;
 use Runalyze\Bundle\CoreBundle\Services\PluginInstallationManager;
@@ -442,12 +443,16 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $services->load('Runalyze\Bundle\CoreBundle\Services\Import\\', __DIR__ . '/../src/CoreBundle/Services/Import/*.php')
         ->exclude(__DIR__ . '/../src/CoreBundle/Services/Import/{FileImportResult.php,FileImportResultCollection.php,TimezoneLookup.php,TimezoneLookupException.php,WeatherDataToActivityConverter.php}');
 
+    $services->set(PausingHttpClient::class)
+        ->arg('$client', service('external_provider.client'))
+        ->arg('$cache', service('app.cache.external_providers'));
+
     $services->set(OpenWeatherMap::class)
         ->tag('runalyze.weather_strategy', [
             'priority' => 100,
         ])
         ->arg('$ApiKey', '%app.openweathermap_api_key%')
-        ->arg('$HttpClient', service('external_provider.client'))
+        ->arg('$HttpClient', service(PausingHttpClient::class))
         ->arg('$Proxy', '%app.weather_proxy%')
         ->arg('$maxAgeInSeconds', '%app.weather_max_age_for_current_conditions%');
 
@@ -456,7 +461,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
             'priority' => 0,
         ])
         ->arg('$ApiKey', '%app.meteostatnet_api_key%')
-        ->arg('$HttpClient', service('external_provider.client'))
+        ->arg('$HttpClient', service(PausingHttpClient::class))
         ->arg('$Proxy', '%app.weather_proxy%');
 
     $services->set(OpenMeteo::class)
@@ -465,7 +470,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
         ])
         ->arg('$enabled', '%app.open_meteo_enabled%')
         ->arg('$proxy', '%app.weather_proxy%')
-        ->arg('$httpClient', service('external_provider.client'));
+        ->arg('$httpClient', service(PausingHttpClient::class));
 
     $services->set(DatabaseCache::class)
         ->tag('runalyze.weather_strategy', [
@@ -483,7 +488,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
             'priority' => 100,
         ])
         ->arg('$GeonamesUsername', '%app.geonames_username%')
-        ->arg('$client', service('external_provider.client'));
+        ->arg('$client', service(PausingHttpClient::class));
 
     $services->alias(RouteNameEval::class, RouteNameEvalOsm::class);
 

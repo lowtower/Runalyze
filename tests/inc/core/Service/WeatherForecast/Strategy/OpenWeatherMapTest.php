@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Tests\Service\WeatherForecast\Strategy;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use Runalyze\Profile\Weather\Source\WeatherSourceProfile;
 use Runalyze\Profile\Weather\WeatherConditionProfile;
 use Runalyze\Service\WeatherForecast\Location;
@@ -209,5 +210,48 @@ final class OpenWeatherMapTest extends \PHPUnit\Framework\TestCase
         new OpenWeatherMap('some-api-key', null, new MockHttpClient($response))->loadForecast($location);
 
         $this->assertStringStartsWith('https://api.openweathermap.org/', $response->getRequestUrl());
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function provideResponsesWithoutUsableData(): iterable
+    {
+        yield 'unknown content' => ['{"foo":"bar"}'];
+        yield 'text' => ['"unavailable"'];
+        yield 'empty list' => ['{"list":[]}'];
+        yield 'list with text' => ['{"list":["foo"]}'];
+        yield 'list with keys' => ['{"list":{"foo":"bar"}}'];
+        yield 'text instead of sections' => ['{"main":"foo","wind":"bar","weather":"baz","coord":"qux"}'];
+        yield 'text instead of numbers' => ['{"main":{"temp":"warm","pressure":[1],"humidity":true},"wind":{"speed":"fast","deg":{}},"weather":[{"id":[]}]}'];
+        yield 'impossible numbers' => ['{"main":{"temp":9999,"pressure":-1,"humidity":500},"wind":{"speed":1e300,"deg":1e300}}'];
+        yield 'error without text' => ['{"cod":"404","message":["not found"]}'];
+    }
+
+    #[DataProvider('provideResponsesWithoutUsableData')]
+    public function testReturnsNothingWithoutUsableData(string $response): void
+    {
+        $location = new Location();
+        $location->setPosition(49.45, 7.75);
+        $location->setDateTime(new \DateTime());
+
+        $this->assertNull(new OpenWeatherMap('', null, new MockHttpClient(new MockResponse($response)))->loadForecast($location));
+        $this->assertSame([49.45, 7.75], [$location->getLatitude(), $location->getLongitude()]);
+    }
+
+    public function testInvalidPositionAndTimeOfTheResponseAreIgnored(): void
+    {
+        $time = new \DateTime();
+        $location = new Location();
+        $location->setPosition(49.45, 7.75);
+        $location->setDateTime($time);
+        $response = '{"main":{"temp":"290","humidity":101},"coord":{"lat":"north","lon":500},"dt":1e30}';
+
+        $weather = new OpenWeatherMap('', null, new MockHttpClient(new MockResponse($response)))->loadForecast($location);
+
+        $this->assertSame(17, $weather?->Temperature);
+        $this->assertNull($weather->Humidity);
+        $this->assertSame([49.45, 7.75], [$location->getLatitude(), $location->getLongitude()]);
+        $this->assertSame($time->getTimestamp(), $location->getTimestamp());
     }
 }
