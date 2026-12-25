@@ -267,6 +267,67 @@ final class DataBrowserFactoryTest extends TestCase
         yield 'Los Angeles Sunday' => [Timezone::LOS_ANGELES, WeekStart::SUNDAY, '2023-12-31', '2024-01-06 23:59:59', 1];
     }
 
+    #[DataProvider('invalidTimeRanges')]
+    public function testInvalidTimeRangeFallsBackToTheCurrentMonth(mixed $start, mixed $end): void
+    {
+        $connection = $this->createStub(Connection::class);
+        $connection->method('fetchAllAssociative')->willReturn([]);
+        $browser = $this->factory($connection, [])->create($this->account(), [
+            'start' => $start,
+            'end' => $end,
+        ], '/athlete/owner');
+
+        $this->assertSame(strtotime('2026-12-01 UTC'), $browser->getTimestampStart());
+        $this->assertSame(strtotime('2026-12-31 23:59:59 UTC'), $browser->getTimestampEnd());
+        $this->assertSame(31, $browser->getDayCount());
+    }
+
+    /**
+     * @return iterable<string, array{mixed, mixed}>
+     */
+    public static function invalidTimeRanges(): iterable
+    {
+        yield 'link to today' => ['0', '0'];
+        yield 'missing end' => ['1577836800', null];
+        yield 'end before start' => ['1577836800', '1577750400'];
+        yield 'negative start' => ['-86400', '86399'];
+        yield 'too long' => ['0', '4102444799'];
+        yield 'after the supported dates' => ['4102444800', '4102531199'];
+        yield 'larger than an integer' => ['1577836800', '99999999999999999999'];
+        yield 'arrays' => [['0'], ['1']];
+    }
+
+    #[DataProvider('timeRangesWithActivityOnTheLastDay')]
+    public function testActivitiesAreListedOnTheirDayForAnyTimeOfTheRange(string $start, string $end, string $activity, int $expectedDays): void
+    {
+        $connection = $this->createStub(Connection::class);
+        $connection->method('fetchAllAssociative')->willReturnCallback(static fn (string $sql): array => str_contains($sql, 'ORDER BY `time` ASC') ? [[
+            'id' => 42,
+            'sportid' => 7,
+            'typeid' => 0,
+            'time' => strtotime($activity . ' UTC'),
+        ]] : []);
+        $days = $this->factory($connection, [])->create($this->account(), [
+            'start' => (string) strtotime($start . ' UTC'),
+            'end' => (string) strtotime($end . ' UTC'),
+        ])->getDays();
+
+        $this->assertCount($expectedDays, $days);
+        $this->assertSame(strtotime($activity . ' UTC midnight'), $days[$expectedDays - 1]['date']);
+        $this->assertCount(1, $days[$expectedDays - 1]['trainings']);
+    }
+
+    /**
+     * @return iterable<string, array{string, string, string, int}>
+     */
+    public static function timeRangesWithActivityOnTheLastDay(): iterable
+    {
+        yield 'full days' => ['2020-01-12 00:00:00', '2020-01-14 23:59:59', '2020-01-14 23:59:59', 3];
+        yield 'start and end at noon' => ['2020-01-12 12:00:00', '2020-01-13 12:00:00', '2020-01-13 08:00:00', 2];
+        yield 'end at midnight' => ['2020-01-12 00:00:00', '2020-01-13 00:00:00', '2020-01-13 00:00:00', 2];
+        yield 'start of the unix epoch' => ['1970-01-01 00:00:00', '1970-01-02 23:59:59', '1970-01-02 08:00:00', 2];
+    }
+
     private function account(int $timezone = Timezone::UTC): Account
     {
         $account = $this->createStub(Account::class);

@@ -211,8 +211,8 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
             );
             $db->executeStatement(
                 'INSERT INTO `' . $this->databasePrefix . 'training`
-                (`id`, `accountid`, `sportid`, `time`, `s`, `distance`, `kcal`, `is_public`, `partner`, `notes`, `title`) VALUES (?, ?, ?, ?, 1800, 5, 200, 1, ?, ?, ?)',
-                [$activity->getId(), $this->Account->getId(), $activity->getSport()->getId(), $activity->getTime(), 'Alex & <img src=partner>', '<img src=notes>', '<img src=title>']
+                (`id`, `accountid`, `sportid`, `time`, `s`, `distance`, `kcal`, `is_public`, `partner`, `notes`, `title`, `creator`, `creator_details`) VALUES (?, ?, ?, ?, 1800, 5, 200, 1, ?, ?, ?, ?, ?)',
+                [$activity->getId(), $this->Account->getId(), $activity->getSport()->getId(), $activity->getTime(), 'Alex & <img src=partner>', '<img src=notes>', '<img src=title>', '<img src=creator>', '<img src=details>']
             );
             $db->executeStatement(
                 'INSERT INTO `' . $this->databasePrefix . 'raceresult` (`activity_id`, `accountid`, `official_distance`, `official_time`, `officially_measured`, `name`) VALUES (?, ?, ?, ?, ?, ?)',
@@ -248,7 +248,10 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
                 static fn ($value): bool => $value->text() === 'Alex & <img src=partner>'
             ));
             $this->assertCount(0, $crawler->filter('.boxed-value a[href*="partner"]'));
-            $this->assertCount(0, $crawler->filter('img[src="partner"], img[src="notes"], img[src="title"]'));
+            $this->assertCount(0, $crawler->filter('img[src="partner"], img[src="notes"], img[src="title"], img[src="creator"], img[src="details"]'));
+            $fitDetails = $crawler->filter('table.fitdetail')->text();
+            $this->assertStringContainsString('<img src=creator>', $fitDetails);
+            $this->assertStringContainsString('<img src=details>', $fitDetails);
             $this->assertStringContainsString('Owner running: <img src=title>', $crawler->filter('h1')->text());
             $this->assertStringContainsString('<img src=notes>', $crawler->filter('p.file')->text());
             $this->assertStringContainsString($expectedAgeGrade, $crawler->text());
@@ -507,6 +510,18 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
                 $detail->filter($temperatureSelector)->attr('data-runalyze-chart'),
                 $freshDetail->filter($temperatureSelector)->attr('data-runalyze-chart')
             );
+
+            $this->loginClient($this->Client, $this->registerUniqueAccount(), 'default');
+            $signedInDetail = $this->Client->request('GET', '/activity/' . $activity->getId());
+            $this->assertStatusCode(200, $this->Client);
+            $this->assertCount($visible ? 1 : 0, $signedInDetail->filter('[data-runalyze-map]'));
+            $signedInChart = json_decode((string) $signedInDetail->filter($temperatureSelector)->attr('data-runalyze-chart'), true, flags: JSON_THROW_ON_ERROR);
+            $this->assertSame($visible, isset($signedInChart['route']));
+
+            $this->loginClient($this->Client, $this->Account, 'default');
+            $ownersDetail = $this->Client->request('GET', '/activity/' . $activity->getId());
+            $this->assertStatusCode(200, $this->Client);
+            $this->assertCount(1, $ownersDetail->filter('[data-runalyze-map]'));
         } finally {
             if ($db->isTransactionActive()) {
                 $db->rollBack();
@@ -642,7 +657,8 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
     {
         $publicActivity = $this->createTrainingForAccount($this->Account, isPublic: true);
         $privateActivity = $this->createTrainingForAccount($this->Account, isPublic: false);
-        $privateActivity->setTitle('Private feed activity');
+        $privateActivity->setTitle('Private feed activity')->setNotes('Private feed notes');
+        $privateActivity->setTime(new DateTimeImmutable('2010-06-14 18:45 UTC')->getTimestamp());
         $publicActivity->setDistance(5.0)->setTitle('Public & <activity>')->setNotes('Notes & <img src=x onerror=alert(1)> ]]>');
         $publicActivity->setTime(new DateTimeImmutable('2010-06-15 00:15 UTC')->getTimestamp());
 
@@ -663,6 +679,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
         $content = (string) $this->Client->getResponse()->getContent();
         $this->assertStringContainsString($base . '/shared/' . $this->encodeActivityHash($this->idOf($publicActivity)) . '?utm_medium=feed', $content);
         $this->assertStringContainsString('Private feed activity', $content);
+        $this->assertStringNotContainsString('Private feed notes', $content);
         $this->assertStringNotContainsString($base . '/shared/' . $this->encodeActivityHash($this->idOf($privateActivity)) . '?', $content);
 
         $document = new DOMDocument();
@@ -677,6 +694,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertSame($publicUrl, $xpath->evaluate('string(' . $publicItem . '/guid)'));
         $this->assertSame($publicUrl, $xpath->evaluate('string(' . $publicItem . '/link)'));
         $this->assertSame('Tue, 15 Jun 2010 00:15:00 +0000', $xpath->evaluate('string(' . $publicItem . '/pubDate)'));
+        $this->assertSame('Mon, 14 Jun 2010 00:00:00 +0000', $xpath->evaluate('string(/rss/channel/item[not(link)]/pubDate)'));
         $this->assertStringContainsString('3.11', (string) $xpath->evaluate('string(' . $publicItem . '/title)'));
         $this->assertStringContainsString('Public & <activity>', (string) $xpath->evaluate('string(' . $publicItem . '/title)'));
         $description = (string) $xpath->evaluate('string(' . $publicItem . '/content:encoded)');

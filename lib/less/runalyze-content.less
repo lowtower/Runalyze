@@ -40,6 +40,14 @@ a:link, a:visited {
 	text-decoration: none;
 }
 
+:where(button.link) {
+	padding: 0;
+	border: 0;
+	background: none;
+	color: @link-color;
+	font: inherit;
+}
+
 a:hover, a:active, .link:hover {
 	color: @link-hover;
 	//transition: color 0.3s ease-out;

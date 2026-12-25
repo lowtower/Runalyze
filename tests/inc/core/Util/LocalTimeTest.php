@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Runalyze\Util;
 
 use DateTimeImmutable;
+use DateTimeZone;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\WeekStart;
 use Runalyze\Tests\Fake\FakeTranslator;
@@ -241,6 +243,27 @@ final class LocalTimeTest extends \PHPUnit\Framework\TestCase
         $this->assertSame(52, $date->week());
         $this->assertSame(52, $date->week($monday));
         $this->assertSame(1, $date->week($sunday));
+    }
+
+    #[DataProvider('instants')]
+    public function testInstantUsesTheKnownOffsetOrTheTimezone(string $localTime, ?int $offset, string $timezone, string $expected): void
+    {
+        $instant = LocalTime::fromString($localTime)->toInstant($offset, new DateTimeZone($timezone));
+
+        $this->assertSame($expected, $instant->format('c'));
+    }
+
+    /**
+     * @return iterable<string, array{string, int|null, string, string}>
+     */
+    public static function instants(): iterable
+    {
+        yield 'known offset' => ['2026-07-01 18:00:00', 60, 'Europe/Berlin', '2026-07-01T18:00:00+01:00'];
+        yield 'known offset of zero' => ['2026-07-01 18:00:00', 0, 'Europe/Berlin', '2026-07-01T18:00:00+00:00'];
+        yield 'negative offset below one hour' => ['2026-07-01 18:00:00', -30, 'Europe/Berlin', '2026-07-01T18:00:00-00:30'];
+        yield 'summer time' => ['2026-07-01 18:00:00', null, 'Europe/Berlin', '2026-07-01T18:00:00+02:00'];
+        yield 'winter time' => ['2026-01-15 18:00:00', null, 'America/New_York', '2026-01-15T18:00:00-05:00'];
+        yield 'shortly before summer time' => ['2026-03-29 01:30:00', null, 'Europe/Berlin', '2026-03-29T01:30:00+01:00'];
     }
 
     public function testToday(): void

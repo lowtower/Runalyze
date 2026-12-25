@@ -1,5 +1,7 @@
 {% extends "base_logged_in.twig" %}
 
+{% from '_macro/form.html.twig' import deleteButton %}
+
 {% block content %}
     <div class="panel-heading">
         <h1>{{ 'Activity tags'|trans }}</h1>
@@ -30,7 +32,7 @@
                         </td>
                         <td>{{ tag.tag }}</td>
                         <td class="as-small-as-possible">
-                            <a class="window color-danger" href="{{ url('settings-tags-delete', {'id': tag.id, 't': csrf_token('deleteTag')}) }}" data-confirm="{% trans %}Do you really want to delete this?{% endtrans %}"><i class="fa fa-trash" title="{% trans %}Delete{% endtrans %}"></i></a>
+                            {{ deleteButton(url('settings-tags-delete', {'id': tag.id}), 'deleteTag') }}
                         </td>
                     </tr>
                 {% endfor %}

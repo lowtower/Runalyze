@@ -8,7 +8,9 @@
 namespace Runalyze\Util;
 
 use DateInterval;
+use DateMalformedStringException;
 use DateTime;
+use DateTimeImmutable;
 use DateTimeZone;
 use InvalidArgumentException;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\WeekStart;
@@ -67,6 +69,7 @@ class LocalTime extends DateTime
     /**
      * @see http://php.net/manual/en/datetime.formats.php
      * @param string $dateTimeString date/time string, any timezone information (like +02:00) will be ignored
+     * @throws DateMalformedStringException if the string is not a valid date
      */
     public static function fromString(string $dateTimeString): self
     {
@@ -84,6 +87,24 @@ class LocalTime extends DateTime
     {
         return $this->toServerTime()
             ->getTimestamp();
+    }
+
+    /**
+     * Actual point in time, expressed with a fixed UTC offset.
+     *
+     * @param int|null $offsetInMinutes known offset from UTC, null if it has to be derived from the time zone
+     */
+    public function toInstant(?int $offsetInMinutes, DateTimeZone $fallbackTimezone): DateTimeImmutable
+    {
+        if ($offsetInMinutes === null) {
+            $offsetInSeconds = new DateTimeImmutable($this->format('Y-m-d H:i:s'), $fallbackTimezone)->getOffset();
+        } else {
+            $offsetInSeconds = 60 * $offsetInMinutes;
+        }
+
+        $offset = sprintf('%s%s', $offsetInSeconds < 0 ? '-' : '+', gmdate('H:i', abs($offsetInSeconds)));
+
+        return new DateTimeImmutable('@' . ($this->getTimestamp() - $offsetInSeconds))->setTimezone(new DateTimeZone($offset));
     }
 
     public function startOfWeek(?WeekStart $weekStart = null): static

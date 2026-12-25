@@ -6,7 +6,6 @@ namespace Runalyze\Bundle\CoreBundle\Component\Activity\Export\File;
 
 use Runalyze\Model\Route;
 use Runalyze\Model\Trackdata;
-use Runalyze\Util\LocalTime;
 use SimpleXMLElement;
 
 /**
@@ -108,17 +107,9 @@ class Tcx extends AbstractFileExporter
         $this->TrackdataHas[Trackdata\Entity::PACE] = $this->Context->trackdata()->has(Trackdata\Entity::PACE);
     }
 
-    /**
-     * Get string for timestamp in xml
-     */
-    final protected function timeToString(?int $time): string
-    {
-        return LocalTime::date('c', $time);
-    }
-
     protected function setGeneralInfo(): void
     {
-        $this->Activity->addChild('Id', $this->timeToString($this->Context->activity()->timestamp()));
+        $this->Activity->addChild('Id', $this->timeToString());
     }
 
     /**
@@ -126,9 +117,6 @@ class Tcx extends AbstractFileExporter
      */
     protected function setLaps(): void
     {
-        $Starttime = $this->Context->activity()
-            ->timestamp();
-
         $Loop = new Trackdata\Loop($this->Context->trackdata());
 
         while (! $Loop->isAtEnd()) {
@@ -141,7 +129,7 @@ class Tcx extends AbstractFileExporter
             $TimeInSeconds = $Loop->difference(Trackdata\Entity::TIME);
 
             $Lap = $this->Activity->addChild('Lap');
-            $Lap->addAttribute('StartTime', $this->timeToString((int) ($Starttime + $Loop->time() - $TimeInSeconds)));
+            $Lap->addAttribute('StartTime', $this->timeToString((int) ($Loop->time() - $TimeInSeconds)));
             $Lap->addChild('TotalTimeSeconds', (string) $TimeInSeconds);
             $Lap->addChild('DistanceMeters', (string) (1000 * $Loop->difference(Trackdata\Entity::DISTANCE)));
 
@@ -167,8 +155,6 @@ class Tcx extends AbstractFileExporter
      */
     protected function setTrack(): void
     {
-        $Starttime = $this->Context->activity()
-            ->timestamp();
         $Trackdata = new Trackdata\Loop($this->Context->trackdata());
 
         $Route = $this->HasRoute ? new Route\Loop($this->Context->route()) : null;
@@ -176,7 +162,7 @@ class Tcx extends AbstractFileExporter
         do {
             if ($this->Activity->Lap[(int) floor($Trackdata->distance())]) {
                 $Trackpoint = $this->Activity->Lap[(int) floor($Trackdata->distance())]->Track->addChild('Trackpoint');
-                $Trackpoint->addChild('Time', $this->timeToString($Starttime + $Trackdata->time()));
+                $Trackpoint->addChild('Time', $this->timeToString($Trackdata->time()));
 
                 if ($Route instanceof Route\Loop) {
                     $this->addRouteDetailsTo($Trackpoint, $Route);

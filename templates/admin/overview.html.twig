@@ -1,0 +1,64 @@
+{% extends "admin/base.html.twig" %}
+{% import "admin/_account_fields.html.twig" as fields %}
+
+{% set page_title = 'Administration'|trans %}
+
+{% block admin_title %}{% trans %}Administration{% endtrans %} · {% trans %}Overview{% endtrans %}{% endblock %}
+
+{% block admin_content %}
+    {% include 'admin/_health_warnings.html.twig' with {health: health} only %}
+
+    <h2>{% trans %}Accounts{% endtrans %}</h2>
+    <dl class="admin-details account-counts">
+        <dt>{% trans %}Total{% endtrans %}</dt>
+        <dd><a href="{{ path('admin_accounts') }}">{{ accounts.total }}</a></dd>
+        <dt>{{ 'Active in the last %days% days'|trans({'%days%': activeDays}) }}</dt>
+        <dd>{{ accounts.recentlyActive }}</dd>
+        <dt>{{ 'Registered in the last %days% days'|trans({'%days%': registeredDays}) }}</dt>
+        <dd>{{ accounts.recentlyRegistered }}</dd>
+        <dt>{% trans %}Pending activation{% endtrans %}</dt>
+        <dd><a href="{{ path('admin_accounts', {status: 'pending'}) }}">{{ accounts.pending }}</a></dd>
+        <dt>{% trans %}Suspended{% endtrans %}</dt>
+        <dd><a href="{{ path('admin_accounts', {status: 'suspended'}) }}">{{ accounts.suspended }}</a></dd>
+    </dl>
+
+    <h2>{% trans %}System{% endtrans %}</h2>
+    <dl class="admin-details system-summary">
+        <dt>{% trans %}Application version{% endtrans %}</dt>
+        <dd>{{ health.version }}</dd>
+        <dt>{% trans %}Pending database migrations{% endtrans %}</dt>
+        <dd>{{ health.pendingMigrations is null ? 'Unavailable'|trans : health.pendingMigrations }}</dd>
+        <dt>{% trans %}Failed background jobs{% endtrans %}</dt>
+        <dd>
+            {% include 'admin/_failed_job_count.html.twig' with {count: health.failedJobs, linked: dashboardAvailable} only %}
+        </dd>
+    </dl>
+
+    {% if deletions is not empty %}
+        <h2>{% trans %}Recently deleted accounts{% endtrans %}</h2>
+        <table class="fullwidth zebra-style admin-table account-deletions">
+            <thead>
+                <tr>
+                    <th scope="col">{% trans %}Account{% endtrans %}</th>
+                    <th scope="col">{% trans %}Actor{% endtrans %}</th>
+                    <th scope="col">{% trans %}Date{% endtrans %}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for deletion in deletions %}
+                    <tr>
+                        <td>#{{ deletion.accountId }}</td>
+                        <td>
+                            {% if deletion.actorName is not null %}
+                                <a href="{{ path('admin_account', {id: deletion.actorId}) }}">{{ deletion.actorName }}</a>
+                            {% else %}
+                                #{{ deletion.actorId }}
+                            {% endif %}
+                        </td>
+                        <td>{{ fields.date(deletion.createdAt) }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
+{% endblock %}

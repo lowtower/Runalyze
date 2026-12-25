@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Services\Import;
 
+use DateMalformedStringException;
 use Monolog\Handler\TestHandler;
 use Monolog\Logger;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -11,6 +12,7 @@ use PHPUnit\Framework\Attributes\Group;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 use Runalyze\Bundle\CoreBundle\Services\Import\FileImporter;
+use Runalyze\Import\Exception\DamagedFileException;
 use Runalyze\Import\Exception\UnsupportedFileException;
 use Runalyze\Parser\Activity\Converter\FitConverter;
 use Runalyze\Parser\Activity\Converter\TtbinConverter;
@@ -270,6 +272,49 @@ final class FileImporterTest extends \PHPUnit\Framework\TestCase
             $this->assertFileDoesNotExist($path . '.route.gpx');
         } finally {
             $filesystem->remove($directory);
+        }
+    }
+
+    #[Group('import')]
+    public function testDamagedFileDoesNotStopTheImportOfOtherFiles(): void
+    {
+        $directory = sys_get_temp_dir() . '/damaged-import-' . bin2hex(random_bytes(8));
+        $filesystem = new Filesystem();
+        $testFiles = __DIR__ . '/../../../testfiles';
+        $tcx = (string) file_get_contents($testFiles . '/tcx/Dakota.tcx');
+        $damagedTcx = (string) preg_replace('~<Time>[^<]*</Time>~', '<Time>2020-13-45T99:99:99Z</Time>', $tcx);
+        $this->assertNotSame($tcx, $damagedTcx);
+        $filesystem->dumpFile($directory . '/damaged.tcx', $damagedTcx);
+        $filesystem->copy($testFiles . '/gpx/standard.gpx', $directory . '/valid.gpx');
+
+        try {
+            $results = $this->Importer->importFiles([$directory . '/damaged.tcx', $directory . '/valid.gpx']);
+
+            $this->assertInstanceOf(DamagedFileException::class, $results[0]->getException());
+            $this->assertSame('The file is damaged or contains invalid values.', $results[0]->getException()->getMessage());
+            $this->assertInstanceOf(DateMalformedStringException::class, $results[0]->getException()->getPrevious());
+            $this->assertFalse($results[1]->isFailed());
+            $this->assertSame(1, $results->getTotalNumberOfActivities());
+        } finally {
+            $filesystem->remove($directory);
+        }
+    }
+
+    #[Group('import')]
+    public function testRejectsTooLargeFilesBeforeReadingThem(): void
+    {
+        $path = sys_get_temp_dir() . '/large-' . bin2hex(random_bytes(8)) . '.gpx';
+        $file = fopen($path, 'wb');
+        $this->assertIsResource($file);
+        ftruncate($file, 104_857_601);
+        fclose($file);
+
+        try {
+            $results = $this->Importer->importSingleFile($path);
+
+            $this->assertSame('The file is too large.', $results[0]->getException()?->getMessage());
+        } finally {
+            unlink($path);
         }
     }
 }

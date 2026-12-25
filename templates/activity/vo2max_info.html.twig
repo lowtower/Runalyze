@@ -5,7 +5,7 @@
     {% set conf = config() %}
 
     <div class="panel-heading">
-        <h1>{% trans with {'%title%': context.decorator.title} %}VO2max estimation for: %title%{% endtrans %}</h1>
+        <h1>{% trans with {'%title%': context.decorator.title|e} %}VO2max estimation for: %title%{% endtrans %}</h1>
     </div>
 
     <div class="panel-content">
@@ -96,7 +96,7 @@
 
                 <div class="w50">
                     <label>{% trans %}Up/Down{% endtrans %}</label>
-                    <span class="as-input">+{{ elevation(context.decorator.elevationUp).value }}/-{{ elevation(context.decorator.elevationDown) }}</span>
+                    <span class="as-input">+{{ elevation(context.decorator.elevationUp ?? 0).value }}/-{{ elevation(context.decorator.elevationDown ?? 0) }}</span>
                 </div>
                 <div class="w50 double-height-right">
                     <label>&rArr; {% trans %}VO2max{% endtrans %}</label>

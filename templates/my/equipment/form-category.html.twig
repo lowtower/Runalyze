@@ -1,6 +1,6 @@
 {% extends "base_logged_in.twig" %}
 
-{% from '_macro/form.html.twig' import dangerZoneDelete %}
+{% from '_macro/form.html.twig' import dangerZoneDelete, deleteButton %}
 
 {% block content %}
     <div class="panel-heading">
@@ -87,7 +87,7 @@
                                 <td>{{ entry.dateEnd ? entry.dateEnd|date('d.m.Y') : '-' }}</td>
                                 <td>{{ entry.notes }}</td>
                                 <td>{% for asport in entry.sport %}<li>{{ asport.name }}</li>{% endfor %}</td>
-                                <td><a class="window color-danger" href="{{ url('equipment-delete', {'id': entry.id, 't': csrf_token('deleteEquipment')}) }}" data-confirm="{% trans %}Do you really want to delete this?{% endtrans %}"><i class="fa fa-trash" title="{{ 'Delete'|trans }}"></i></a></td>
+                                <td>{{ deleteButton(url('equipment-delete', {'id': entry.id}), 'deleteEquipment') }}</td>
                             </tr>
                         {% endfor %}
                     </tbody>

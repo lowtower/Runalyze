@@ -4,15 +4,31 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Controller;
 
+use Doctrine\Migrations\AbstractMigration;
+use Doctrine\Migrations\DependencyFactory;
+use Doctrine\Migrations\Metadata\AvailableMigration;
+use Doctrine\Migrations\Metadata\AvailableMigrationsList;
+use Doctrine\Migrations\Version\MigrationStatusCalculator;
+use Doctrine\Migrations\Version\Version;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\Attributes\WithEnvironmentVariable;
 use Runalyze\Bundle\CoreBundle\Component\Account\AccountAccessManager;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
+use Runalyze\Bundle\CoreBundle\Entity\AccountAccessEvent;
+use Runalyze\Bundle\CoreBundle\Repository\AccountAccessEventRepository;
+use Runalyze\Bundle\CoreBundle\Repository\AccountApiTokenRepository;
+use Runalyze\Bundle\CoreBundle\Security\Api\ApiTokenManager;
+use Runalyze\Bundle\CoreBundle\Services\AccountFiles;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
+use Runalyze\Bundle\CoreBundle\Tests\Security\TwoFactor\EnablesTwoFactorTrait;
 use Runalyze\Model\Account\UserRole;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\Filesystem\Exception\IOException;
+use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpKernel\KernelInterface;
+use Symfony\Component\Mime\Email;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 
@@ -20,6 +36,8 @@ use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInt
 #[Group('requiresClient')]
 final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
 {
+    use EnablesTwoFactorTrait;
+
     private const string ADMIN_PASSWORD = 'administrator-password';
 
     public function testGuestIsRedirectedToLogin(): void
@@ -128,6 +146,37 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertCount(1, $dashboard->filter('a[href="/admin"]'));
     }
 
+    public function testOverviewSummarizesAccountsAndSystem(): void
+    {
+        $longAgo = new \DateTimeImmutable('-31 days')->getTimestamp();
+        $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN)->setRegisterdate($longAgo);
+        $this->getEmptyAccount()->setSuspended(true)->setRegisterdate(time())->setLastaction($longAgo);
+        $this->getEntityManager()->flush();
+        $total = $this->getEntityManager()->getRepository(Account::class)->count([]);
+        $this->loginClient($this->Client, $admin, 'default');
+
+        $overview = $this->Client->request('GET', '/admin');
+
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertStringContainsString('no-store', (string) $this->Client->getResponse()->headers->get('Cache-Control'));
+        $this->assertSame('/admin', $overview->filter('nav [aria-current="page"]')->attr('href'));
+        $counts = $overview->filter('.account-counts dd')->each(static fn (Crawler $count): string => trim($count->text()));
+        $this->assertSame([(string) $total, '1', '1', '0', '1'], $counts);
+        $this->assertSame('5.0.0', trim($overview->filter('.system-summary dd')->eq(0)->text()));
+        $this->assertSame('0', trim($overview->filter('.system-summary dd')->eq(2)->text()));
+
+        $suspended = $this->Client->click($overview->filter('.account-counts a[href$="status=suspended"]')->link());
+        $this->assertCount(1, $suspended->filter('.admin-table tbody tr'));
+    }
+
+    public function testRegularUserCannotOpenOverview(): void
+    {
+        $this->loginClient($this->Client, $this->getDefaultAccount(), 'default');
+        $this->Client->request('GET', '/admin');
+
+        $this->assertStatusCode(403, $this->Client);
+    }
+
     public function testAdministratorCanFindUpdatesUnderSystem(): void
     {
         $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
@@ -143,6 +192,95 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertCount(1, $system->filter('.system-health'));
         $this->assertStringContainsString('Application version', $system->filter('.system-health')->text());
         $this->assertStringContainsString('Failed background jobs', $system->filter('.system-health')->text());
+        $this->assertStringContainsString('Pending database migrations', $system->filter('.system-health')->text());
+        $this->assertStringContainsString('Directories without write access', $system->filter('.system-health')->text());
+    }
+
+    #[TestWith([0, 0])]
+    #[TestWith([2, 1])]
+    public function testSystemWarnsAboutPendingMigrations(int $pending, int $expectedWarnings): void
+    {
+        $migrations = [];
+        for ($i = 0; $i < $pending; ++$i) {
+            $migrations[] = new AvailableMigration(new Version('Version' . $i), $this->createStub(AbstractMigration::class));
+        }
+
+        $calculator = $this->createStub(MigrationStatusCalculator::class);
+        $calculator->method('getNewMigrations')->willReturn(new AvailableMigrationsList($migrations));
+        $dependencyFactory = $this->createStub(DependencyFactory::class);
+        $dependencyFactory->method('getMigrationStatusCalculator')->willReturn($calculator);
+        self::getContainer()->set('doctrine.migrations.dependency_factory', $dependencyFactory);
+        $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
+        $this->getEntityManager()->flush();
+        $this->loginClient($this->Client, $admin, 'default');
+
+        $system = $this->Client->request('GET', '/admin/system');
+
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertCount($expectedWarnings, $system->filter('p.warning:contains("The database is not up to date.")'));
+        $this->assertSame((string) $pending, trim($system->filter('.system-health dd')->eq(3)->text()));
+    }
+
+    public function testAdministratorCanSendATestMailToTheOwnAddress(): void
+    {
+        $admin = $this->sendTestMail();
+
+        $this->assertEmailCount(1);
+        $mail = $this->getMailerMessage();
+        $this->assertInstanceOf(Email::class, $mail);
+        $this->assertEmailAddressContains($mail, 'To', $admin->getMail());
+        $this->assertStringContainsString(
+            'The test mail to ' . $admin->getMail() . ' has been sent.',
+            $this->Client->followRedirect()->filter('.flash-messages .okay')->text()
+        );
+    }
+
+    #[WithEnvironmentVariable('MAILER_DSN', 'smtp://127.0.0.1:1')]
+    public function testUnreachableMailServerIsReported(): void
+    {
+        $this->sendTestMail();
+
+        $this->assertStringContainsString(
+            'The test mail could not be sent: Connection could not be established',
+            $this->Client->followRedirect()->filter('.flash-messages .error')->text()
+        );
+    }
+
+    #[WithEnvironmentVariable('MAIL_SENDER', 'invalid')]
+    public function testInvalidSenderAddressIsReportedWithoutBreakingTheSystemPage(): void
+    {
+        $this->sendTestMail();
+
+        $this->assertStringContainsString(
+            'The test mail could not be sent: Email "invalid"',
+            $this->Client->followRedirect()->filter('.flash-messages .error')->text()
+        );
+    }
+
+    public function testTestMailRequiresCsrfToken(): void
+    {
+        $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
+        $this->getEntityManager()->flush();
+        $this->loginClient($this->Client, $admin, 'default');
+
+        $this->Client->request('POST', '/admin/system/test-mail');
+
+        $this->assertStatusCode(403, $this->Client);
+        $this->assertEmailCount(0);
+    }
+
+    private function sendTestMail(): Account
+    {
+        $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
+        $this->getEntityManager()->flush();
+        $this->loginClient($this->Client, $admin, 'default');
+
+        $system = $this->Client->request('GET', '/admin/system');
+        $this->assertStatusCode(200, $this->Client);
+        $this->Client->submit($system->filter('form[action$="/test-mail"] button')->form());
+        $this->assertStatusCode(303, $this->Client);
+
+        return $admin;
     }
 
     #[WithEnvironmentVariable('MAINTENANCE', 'true')]
@@ -217,6 +355,334 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStatusCode(302, $this->Client);
         $this->Client->request('GET', '/admin/accounts');
         $this->assertStatusCode(200, $this->Client);
+    }
+
+    public function testAccountSwitchIsRecordedInTheAuditOfTheSwitchedAccount(): void
+    {
+        $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
+        $target = $this->getEmptyAccount()->setAllowSupport(true);
+        $this->getEntityManager()->flush();
+        $this->loginClient($this->Client, $admin, 'default');
+
+        $this->switchUser($this->Client, $target->getUsername());
+        $this->assertSame(
+            [AccountAccessEvent::ACTION_SWITCH_STARTED],
+            array_column($this->accessEventsFor((int) $target->getId()), 'action')
+        );
+
+        $this->exitImpersonation($this->Client);
+        $events = $this->accessEventsFor((int) $target->getId());
+        $this->assertSame(
+            [AccountAccessEvent::ACTION_SWITCH_ENDED, AccountAccessEvent::ACTION_SWITCH_STARTED],
+            array_column($events, 'action')
+        );
+        $this->assertSame([$admin->getId(), $admin->getId()], array_column($events, 'actorId'));
+        $this->assertSame([], $this->accessEventsFor((int) $admin->getId()));
+
+        $details = $this->Client->request('GET', '/admin/accounts/' . $target->getId());
+        $rows = $details->filter('.account-access-events tbody tr');
+        $this->assertCount(2, $rows);
+        $this->assertSame('Left the account', trim($rows->eq(0)->filter('td')->eq(0)->text()));
+        $this->assertSame('Switched to the account', trim($rows->eq(1)->filter('td')->eq(0)->text()));
+        $this->assertSame($admin->getUsername(), $rows->eq(1)->filter('td')->eq(1)->filter('a')->text());
+    }
+
+    public function testRejectedAccountSwitchIsNotRecorded(): void
+    {
+        $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
+        $target = $this->getEmptyAccount()->setAllowSupport(false);
+        $this->getEntityManager()->flush();
+        $this->loginClient($this->Client, $admin, 'default');
+
+        $this->switchUser($this->Client, $target->getUsername());
+
+        $this->assertStatusCode(403, $this->Client);
+        $this->assertSame([], $this->accessEventsFor((int) $target->getId()));
+    }
+
+    public function testAccountDetailsShowTwoFactorAuthenticationAndApiTokens(): void
+    {
+        $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
+        $target = $this->getEmptyAccount();
+        $this->getEntityManager()->flush();
+        $recoveryCodes = $this->enableTwoFactor($target);
+        $this->apiTokenManager()->create($target, 'Upload script');
+        $this->apiTokenManager()->create($admin, 'Administrator script');
+        $this->loginClient($this->Client, $admin, 'default');
+
+        $details = $this->Client->request('GET', '/admin/accounts/' . $target->getId());
+
+        $this->assertStatusCode(200, $this->Client);
+        $twoFactor = $details->filter('dl.account-two-factor dd');
+        $this->assertCount(2, $twoFactor);
+        $this->assertSame((string) count($recoveryCodes), trim($twoFactor->eq(1)->text()));
+        $this->assertCount(1, $details->filter('form[action$="/two-factor/disable"]'));
+        $tokens = $details->filter('.account-api-tokens tbody tr');
+        $this->assertCount(1, $tokens);
+        $this->assertSame('Upload script', trim($tokens->filter('td')->eq(0)->text()));
+        $this->assertSame('—', trim($tokens->filter('td')->eq(2)->text()));
+        $this->assertCount(1, $tokens->filter('form[action*="/api-tokens/"]'));
+        $this->assertStringNotContainsString('Administrator script', (string) $this->Client->getResponse()->getContent());
+    }
+
+    public function testAccountDetailsWithoutTwoFactorAuthenticationOrApiTokens(): void
+    {
+        $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
+        $target = $this->getEmptyAccount();
+        $this->getEntityManager()->flush();
+        $this->loginClient($this->Client, $admin, 'default');
+
+        $details = $this->Client->request('GET', '/admin/accounts/' . $target->getId());
+
+        $this->assertSame('Two-factor authentication is not enabled.', trim($details->filter('p.account-two-factor')->text()));
+        $this->assertCount(0, $details->filter('form[action$="/two-factor/disable"]'));
+        $this->assertCount(0, $details->filter('.account-api-tokens'));
+    }
+
+    public function testAdministratorCanDisableTwoFactorAuthenticationWithAuditTrail(): void
+    {
+        $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
+        $target = $this->getEmptyAccount();
+        $this->getEntityManager()->flush();
+        $this->enableTwoFactor($target);
+        $this->loginClient($this->Client, $admin, 'default');
+        $detailsPath = '/admin/accounts/' . $target->getId();
+
+        $details = $this->Client->request('GET', $detailsPath);
+        $this->Client->submit($details->filter('form[action$="/two-factor/disable"] button')->form());
+
+        $this->assertStatusCode(303, $this->Client);
+        $this->getEntityManager()->clear();
+        $this->assertFalse($this->twoFactorManager()->isEnabledFor($this->reloadAccount($target)));
+        $this->assertSame(
+            [AccountAccessEvent::ACTION_TWO_FACTOR_DISABLED],
+            array_column($this->accessEventsFor((int) $target->getId()), 'action')
+        );
+        $details = $this->Client->followRedirect();
+        $this->assertStringContainsString('Two-factor authentication has been disabled.', $details->text());
+        $this->assertStringContainsString('Two-factor authentication disabled', $details->filter('.account-access-events')->text());
+    }
+
+    public function testAdministratorCanRevokeAnApiTokenWithAuditTrail(): void
+    {
+        $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
+        $target = $this->getEmptyAccount();
+        $this->getEntityManager()->flush();
+        $this->apiTokenManager()->create($target, 'First');
+        $this->apiTokenManager()->create($target, 'Second');
+        $this->loginClient($this->Client, $admin, 'default');
+
+        $details = $this->Client->request('GET', '/admin/accounts/' . $target->getId());
+        $this->Client->submit($details->filter('.account-api-tokens tbody tr')->eq(0)->filter('button')->form());
+
+        $this->assertStatusCode(303, $this->Client);
+        $this->getEntityManager()->clear();
+        $remaining = self::getContainer()->get(AccountApiTokenRepository::class)->findAllForAccount($this->reloadAccount($target));
+        $this->assertSame(['Second'], array_map(static fn ($token): string => $token->getName(), $remaining));
+        $this->assertSame(
+            [AccountAccessEvent::ACTION_API_TOKEN_REVOKED],
+            array_column($this->accessEventsFor((int) $target->getId()), 'action')
+        );
+        $details = $this->Client->followRedirect();
+        $this->assertStringContainsString('The API token has been revoked.', $details->text());
+        $this->assertStringContainsString('API token revoked', $details->filter('.account-access-events')->text());
+    }
+
+    public function testAccessManagerRejectsInvalidTwoFactorAndApiTokenChanges(): void
+    {
+        $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
+        $regular = $this->getEmptyAccount();
+        $this->getEntityManager()->flush();
+        $manager = self::getContainer()->get(AccountAccessManager::class);
+        $this->apiTokenManager()->create($admin, 'Administrator script');
+        $adminTokenId = (int) self::getContainer()->get(AccountApiTokenRepository::class)->findAllForAccount($admin)[0]->getId();
+
+        $this->assertFalse($manager->disableTwoFactor($regular, $admin), 'not enabled');
+        $this->assertFalse($manager->revokeApiToken($regular, $admin, $adminTokenId), 'token of another account');
+
+        $this->enableTwoFactor($regular);
+        $this->apiTokenManager()->create($regular, 'Script');
+        $regularTokenId = (int) self::getContainer()->get(AccountApiTokenRepository::class)->findAllForAccount($regular)[0]->getId();
+        $this->assertFalse($manager->disableTwoFactor($regular, $regular), 'own account');
+        $this->assertFalse($manager->revokeApiToken($regular, $regular, $regularTokenId), 'own account');
+
+        $regular->setRole(UserRole::ROLE_ADMIN);
+        $this->getEntityManager()->flush();
+        $this->assertFalse($manager->disableTwoFactor($regular, $admin), 'administrator');
+        $this->assertFalse($manager->revokeApiToken($regular, $admin, $regularTokenId), 'administrator');
+
+        $regular->setRole(UserRole::ROLE_USER);
+        $this->getEntityManager()->flush();
+        $this->assertTrue($manager->disableTwoFactor($regular, $admin));
+        $this->assertTrue($manager->revokeApiToken($regular, $admin, $regularTokenId));
+        $this->assertFalse($manager->revokeApiToken($regular, $admin, $regularTokenId), 'already revoked');
+        $this->assertCount(1, self::getContainer()->get(AccountApiTokenRepository::class)->findAllForAccount($admin));
+        $this->assertSame(
+            [AccountAccessEvent::ACTION_API_TOKEN_REVOKED, AccountAccessEvent::ACTION_TWO_FACTOR_DISABLED],
+            array_column($this->accessEventsFor((int) $regular->getId()), 'action')
+        );
+    }
+
+    public function testTwoFactorAndApiTokensOfAdministratorsAreShownWithoutActions(): void
+    {
+        $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
+        $otherAdmin = $this->getEmptyAccount()->setRole(UserRole::ROLE_ADMIN);
+        $this->getEntityManager()->flush();
+        $this->enableTwoFactor($otherAdmin);
+        $this->apiTokenManager()->create($otherAdmin, 'Script');
+        $this->loginClient($this->Client, $admin, 'default');
+
+        $details = $this->Client->request('GET', '/admin/accounts/' . $otherAdmin->getId());
+
+        $this->assertCount(1, $details->filter('dl.account-two-factor'));
+        $this->assertCount(1, $details->filter('.account-api-tokens tbody tr'));
+        $this->assertCount(0, $details->filter('form[action$="/two-factor/disable"], form[action*="/api-tokens/"]'));
+    }
+
+    public function testDisablingTwoFactorAuthenticationRequiresCsrfToken(): void
+    {
+        $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
+        $target = $this->getEmptyAccount();
+        $this->getEntityManager()->flush();
+        $this->enableTwoFactor($target);
+        $this->loginClient($this->Client, $admin, 'default');
+
+        $this->Client->request('POST', '/admin/accounts/' . $target->getId() . '/two-factor/disable');
+
+        $this->assertStatusCode(403, $this->Client);
+        $this->getEntityManager()->clear();
+        $this->assertTrue($this->twoFactorManager()->isEnabledFor($this->reloadAccount($target)));
+    }
+
+    public function testAdministratorCanGrantAndRevokeAdministratorRightsWithAuditTrail(): void
+    {
+        $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
+        $target = $this->getEmptyAccount();
+        $this->getEntityManager()->flush();
+        $this->loginClient($this->Client, $admin, 'default');
+        $detailsPath = '/admin/accounts/' . $target->getId();
+
+        $details = $this->Client->request('GET', $detailsPath);
+        $this->assertCount(0, $details->filter('form[action$="/demote"]'));
+        $this->Client->submit($details->filter('form[action$="/promote"] button')->form());
+
+        $this->assertStatusCode(303, $this->Client);
+        $this->assertSame(UserRole::ROLE_ADMIN, $this->reloadAccount($target)->getRole());
+        $details = $this->Client->followRedirect();
+        $this->assertStringContainsString('Administrator rights granted.', $details->text());
+        $this->assertCount(0, $details->filter('form[action$="/promote"], form[action$="/suspend"]'));
+
+        $this->Client->submit($details->filter('form[action$="/demote"] button')->form());
+
+        $this->assertStatusCode(303, $this->Client);
+        $this->assertSame(UserRole::ROLE_USER, $this->reloadAccount($target)->getRole());
+        $this->assertSame(
+            [AccountAccessEvent::ACTION_DEMOTED, AccountAccessEvent::ACTION_PROMOTED],
+            array_column($this->accessEventsFor((int) $target->getId()), 'action')
+        );
+        $audit = $this->Client->followRedirect()->filter('.account-access-events')->text();
+        $this->assertStringContainsString('Administrator rights granted', $audit);
+        $this->assertStringContainsString('Administrator rights revoked', $audit);
+    }
+
+    public function testRevokedAdministratorLosesAccessToTheAdministration(): void
+    {
+        $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
+        $target = $this->getEmptyAccount()->setRole(UserRole::ROLE_ADMIN);
+        $this->getEntityManager()->flush();
+        $this->assertInstanceOf(KernelInterface::class, self::$kernel);
+        $targetClient = new KernelBrowser(self::$kernel);
+        $targetClient->disableReboot();
+        $this->loginClient($targetClient, $target, 'default');
+        $targetClient->request('GET', '/admin/accounts');
+        $this->assertStatusCode(200, $targetClient);
+
+        $this->loginClient($this->Client, $admin, 'default');
+        $details = $this->Client->request('GET', '/admin/accounts/' . $target->getId());
+        $this->Client->submit($details->filter('form[action$="/demote"] button')->form());
+        $this->assertStatusCode(303, $this->Client);
+
+        $targetClient->request('GET', '/admin/accounts');
+
+        $this->isSuccessful($targetClient->getResponse(), false);
+    }
+
+    public function testRoleFormsAreOnlyShownForOtherActivatedAccounts(): void
+    {
+        $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
+        $target = $this->getEmptyAccount();
+        $this->getEntityManager()->flush();
+        $this->loginClient($this->Client, $admin, 'default');
+
+        $own = $this->Client->request('GET', '/admin/accounts/' . $admin->getId());
+        $this->assertCount(0, $own->filter('form[action$="/promote"], form[action$="/demote"]'));
+
+        $this->getEmptyAccount()->setSuspended(true);
+        $this->getEntityManager()->flush();
+        $suspended = $this->Client->request('GET', '/admin/accounts/' . $target->getId());
+        $this->assertCount(0, $suspended->filter('form[action$="/promote"], form[action$="/demote"]'));
+
+        $this->getEmptyAccount()->setSuspended(false)->setActivationHash('pending');
+        $this->getEntityManager()->flush();
+        $pending = $this->Client->request('GET', '/admin/accounts/' . $target->getId());
+        $this->assertCount(0, $pending->filter('form[action$="/promote"], form[action$="/demote"]'));
+    }
+
+    public function testRoleChangeRequiresCsrfToken(): void
+    {
+        $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
+        $target = $this->getEmptyAccount();
+        $this->getEntityManager()->flush();
+        $this->loginClient($this->Client, $admin, 'default');
+
+        $this->Client->request('POST', '/admin/accounts/' . $target->getId() . '/promote');
+
+        $this->assertStatusCode(403, $this->Client);
+        $this->assertSame(UserRole::ROLE_USER, $this->reloadAccount($target)->getRole());
+    }
+
+    public function testAccessManagerRejectsInvalidRoleChanges(): void
+    {
+        $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
+        $regular = $this->getEmptyAccount();
+        $this->getEntityManager()->flush();
+        $manager = self::getContainer()->get(AccountAccessManager::class);
+
+        $this->assertFalse($manager->demote($admin, $admin), 'own rights');
+        $this->assertFalse($manager->demote($regular, $admin), 'no administrator');
+        $this->assertFalse($manager->promote($admin, $regular), 'actor is no administrator');
+
+        $regular->setSuspended(true);
+        $this->getEntityManager()->flush();
+        $this->assertFalse($manager->promote($regular, $admin), 'suspended');
+
+        $regular->setSuspended(false)->setActivationHash('pending');
+        $this->getEntityManager()->flush();
+        $this->assertFalse($manager->promote($regular, $admin), 'pending activation');
+
+        $regular->setActivationHash(null);
+        $this->getEntityManager()->flush();
+        $this->assertTrue($manager->promote($regular, $admin));
+        $this->assertFalse($manager->promote($regular, $admin), 'already administrator');
+
+        $this->assertTrue($manager->demote($admin, $regular), 'the new administrator may revoke the rights of the other one');
+        $this->assertFalse($manager->demote($regular, $admin), 'the former administrator can no longer act');
+        $this->assertSame(UserRole::ROLE_ADMIN, $this->reloadAccount($regular)->getRole());
+    }
+
+    private function apiTokenManager(): ApiTokenManager
+    {
+        return self::getContainer()->get(ApiTokenManager::class);
+    }
+
+    /**
+     * @return list<array{action: string, actorId: int, actorName: ?string, createdAt: int}>
+     */
+    private function accessEventsFor(int $accountId): array
+    {
+        $this->getEntityManager()->clear();
+
+        return self::getContainer()->get(AccountAccessEventRepository::class)->findLatestForAccount($accountId);
     }
 
     public function testPagesAreMarkedOnlyWhileImpersonating(): void
@@ -515,6 +981,227 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->Client->request('POST', '/update/start');
         $this->assertStatusCode(403, $this->Client);
+    }
+
+    public function testActivationMailIsSentAgainInTheLanguageOfTheAccount(): void
+    {
+        $hash = str_repeat('a1', 16);
+        $target = $this->getEmptyAccount()->setActivationHash($hash)->setLanguage('de');
+
+        $this->resendActivationMail($target);
+
+        $this->assertEmailCount(1);
+        $mail = $this->getMailerMessage();
+        $this->assertInstanceOf(Email::class, $mail);
+        $this->assertEmailAddressContains($mail, 'To', $target->getMail());
+        $this->assertEmailHtmlBodyContains($mail, 'Bitte aktiviere');
+        $this->assertEmailHtmlBodyContains($mail, 'http://localhost/de/account/activate/' . $hash);
+
+        $details = $this->Client->followRedirect();
+        $this->assertStringContainsString('The activation mail has been sent.', $details->filter('.flash-messages .okay')->text());
+        $this->assertStringContainsString('Activation mail resent', $details->filter('.account-access-events tbody tr')->text());
+        $this->assertSame($hash, $this->reloadAccount($target)->getActivationHash());
+
+        $this->Client->request('GET', '/de/account/activate/' . $hash);
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertTrue($this->reloadAccount($target)->isActivated());
+    }
+
+    #[WithEnvironmentVariable('MAILER_DSN', 'smtp://127.0.0.1:1')]
+    public function testActivationMailReportsUnreachableMailServer(): void
+    {
+        $this->assertActivationMailFails('Connection could not be established');
+    }
+
+    #[WithEnvironmentVariable('MAIL_SENDER', 'invalid')]
+    public function testActivationMailReportsInvalidSenderAddress(): void
+    {
+        $this->assertActivationMailFails('Email "invalid"');
+    }
+
+    private function assertActivationMailFails(string $error): void
+    {
+        $this->resendActivationMail($this->getEmptyAccount()->setActivationHash(str_repeat('a1', 16)));
+
+        $details = $this->Client->followRedirect();
+        $this->assertStringContainsString('The activation mail could not be sent: ' . $error, $details->filter('.flash-messages .error')->text());
+        $this->assertCount(0, $details->filter('.account-access-events'));
+    }
+
+    public function testActivationMailIsOnlyAvailableForPendingAccounts(): void
+    {
+        $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
+        $target = $this->getEmptyAccount()->setActivationHash(str_repeat('a1', 16));
+        $this->getEntityManager()->flush();
+        $this->loginClient($this->Client, $admin, 'default');
+        $path = '/admin/accounts/' . $target->getId();
+        $form = $this->Client->request('GET', $path)->filter('form[action$="/activation-mail"] button')->form();
+
+        $this->getEmptyAccount()->setSuspended(true);
+        $this->getEntityManager()->flush();
+        $this->assertCount(0, $this->Client->request('GET', $path)->filter('form[action$="/activation-mail"]'));
+        $this->Client->submit($form);
+        $this->assertEmailCount(0);
+        $this->assertStringContainsString(
+            'The account cannot be activated by mail.',
+            $this->Client->followRedirect()->filter('.flash-messages .error')->text()
+        );
+
+        $this->getEmptyAccount()->setSuspended(false)->setActivationHash(null);
+        $this->getEntityManager()->flush();
+        $this->assertCount(0, $this->Client->request('GET', $path)->filter('form[action$="/activation-mail"]'));
+        $this->Client->submit($form);
+        $this->assertStatusCode(404, $this->Client);
+    }
+
+    public function testActivationMailRequiresCsrfToken(): void
+    {
+        $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
+        $target = $this->getEmptyAccount()->setActivationHash(str_repeat('a1', 16));
+        $this->getEntityManager()->flush();
+        $this->loginClient($this->Client, $admin, 'default');
+
+        $this->Client->request('POST', '/admin/accounts/' . $target->getId() . '/activation-mail');
+
+        $this->assertStatusCode(403, $this->Client);
+        $this->assertEmailCount(0);
+    }
+
+    private function resendActivationMail(Account $target): void
+    {
+        $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
+        $this->getEntityManager()->flush();
+        $this->loginClient($this->Client, $admin, 'default');
+
+        $details = $this->Client->request('GET', '/admin/accounts/' . $target->getId());
+        $this->Client->submit($details->filter('form[action$="/activation-mail"] button')->form());
+        $this->assertStatusCode(303, $this->Client);
+    }
+
+    public function testAccountIsDeletedWithItsDataAndFiles(): void
+    {
+        $target = $this->getEmptyAccount();
+        $id = $this->idOf($target);
+        $dataDirectory = sys_get_temp_dir() . '/account-deletion-' . bin2hex(random_bytes(8));
+        new Filesystem()->dumpFile($dataDirectory . '/poster/' . $id . '-poster.png', '');
+        self::getContainer()->set(AccountFiles::class, new AccountFiles($dataDirectory, new Filesystem()));
+
+        try {
+            $this->submitDeletion($target, $target->getUsername());
+
+            $this->assertSame('/admin/accounts', $this->Client->getResponse()->headers->get('Location'));
+            $this->assertFileDoesNotExist($dataDirectory . '/poster/' . $id . '-poster.png');
+        } finally {
+            new Filesystem()->remove($dataDirectory);
+        }
+
+        $this->assertStringContainsString('The account empty has been deleted.', $this->Client->followRedirect()->filter('.flash-messages .okay')->text());
+        $this->getEntityManager()->clear();
+        $this->assertNull($this->getEntityManager()->find(Account::class, $id));
+        $this->Client->request('GET', '/admin/accounts/' . $id);
+        $this->assertStatusCode(404, $this->Client);
+
+        $deletion = $this->Client->request('GET', '/admin')->filter('.account-deletions tbody tr')->text();
+        $this->assertStringContainsString('#' . $id, $deletion);
+        $this->assertStringContainsString('default', $deletion);
+    }
+
+    public function testFilesThatCannotBeRemovedAreReported(): void
+    {
+        $target = $this->getEmptyAccount();
+        $id = $this->idOf($target);
+        $filesystem = $this->createStub(Filesystem::class);
+        $filesystem->method('remove')->willThrowException(new IOException('/secret/path'));
+        self::getContainer()->set(AccountFiles::class, new AccountFiles('/not-existing', $filesystem));
+
+        $this->submitDeletion($target, $target->getUsername());
+
+        $warning = $this->Client->followRedirect()->filter('.flash-messages .warning')->text();
+        $this->assertStringContainsString('but not all of its files', $warning);
+        $this->assertStringContainsString('"' . $id . '-"', $warning);
+        $this->assertStringNotContainsString('/secret/path', $warning);
+        $this->getEntityManager()->clear();
+        $this->assertNull($this->getEntityManager()->find(Account::class, $id));
+    }
+
+    public function testDeletionRequiresTheMatchingUsername(): void
+    {
+        $target = $this->getEmptyAccount();
+
+        $this->submitDeletion($target, 'default');
+
+        $this->assertStringContainsString('The username does not match.', $this->Client->followRedirect()->filter('.flash-messages .error')->text());
+        $this->assertSame('empty', $this->reloadAccount($target)->getUsername());
+    }
+
+    public function testDeletionRequiresCsrfToken(): void
+    {
+        $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
+        $target = $this->getEmptyAccount();
+        $this->getEntityManager()->flush();
+        $this->loginClient($this->Client, $admin, 'default');
+
+        $this->Client->request('POST', '/admin/accounts/' . $target->getId() . '/delete', [
+            'form' => [
+                'username' => $target->getUsername(),
+            ],
+        ]);
+
+        $this->assertStatusCode(403, $this->Client);
+        $this->assertSame('empty', $this->reloadAccount($target)->getUsername());
+    }
+
+    public function testAdministratorsCannotBeDeleted(): void
+    {
+        $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
+        $target = $this->getEmptyAccount();
+        $this->getEntityManager()->flush();
+        $this->loginClient($this->Client, $admin, 'default');
+        $path = '/admin/accounts/' . $target->getId();
+        $form = $this->Client->request('GET', $path)->filter('form[action$="/delete"] button')->form([
+            'form[username]' => $target->getUsername(),
+        ]);
+
+        $this->getEmptyAccount()->setRole(UserRole::ROLE_ADMIN);
+        $this->getEntityManager()->flush();
+
+        $this->assertCount(0, $this->Client->request('GET', $path)->filter('form[action$="/delete"]'));
+        $this->assertCount(0, $this->Client->request('GET', '/admin/accounts/' . $admin->getId())->filter('form[action$="/delete"]'));
+        $this->Client->submit($form);
+        $this->assertStatusCode(404, $this->Client);
+
+        $manager = self::getContainer()->get(AccountAccessManager::class);
+        $this->assertFalse($manager->delete($this->getEmptyAccount(), $this->getDefaultAccount()), 'administrator');
+        $this->assertFalse($manager->delete($this->getDefaultAccount(), $this->getDefaultAccount()), 'own account');
+        $this->assertSame('empty', $this->reloadAccount($target)->getUsername());
+    }
+
+    #[TestWith([true, null])]
+    #[TestWith([false, 'a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1'])]
+    public function testSuspendedAndPendingAccountsCanBeDeleted(bool $suspended, ?string $activationHash): void
+    {
+        $target = $this->getEmptyAccount()->setSuspended($suspended)->setActivationHash($activationHash);
+        $id = $this->idOf($target);
+
+        $this->submitDeletion($target, $target->getUsername());
+
+        $this->assertSame('/admin/accounts', $this->Client->getResponse()->headers->get('Location'));
+        $this->getEntityManager()->clear();
+        $this->assertNull($this->getEntityManager()->find(Account::class, $id));
+    }
+
+    private function submitDeletion(Account $target, string $username): void
+    {
+        $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
+        $this->getEntityManager()->flush();
+        $this->loginClient($this->Client, $admin, 'default');
+
+        $details = $this->Client->request('GET', '/admin/accounts/' . $target->getId());
+        $this->assertCount(1, $details->filter('form[action$="/delete"] label[for="form_username"]'));
+        $this->Client->submit($details->filter('form[action$="/delete"] button')->form([
+            'form[username]' => $username,
+        ]));
+        $this->assertStatusCode(303, $this->Client);
     }
 
     private function reloadAccount(Account $account): Account

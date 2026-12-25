@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use DateTimeZone;
 use Doctrine\ORM\EntityNotFoundException;
 use Doctrine\Persistence\ManagerRegistry;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Category\BasicEndurance;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Category\VO2max;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
@@ -28,6 +29,7 @@ use Runalyze\Parser\Activity\Common\Data\Round\RoundCollection;
 use Runalyze\Plugins\Panels\Rechenspiele\RechenspieleShapeDailyAggregator;
 use Runalyze\Plugins\Panels\Rechenspiele\RechenspieleShapeDataProvider;
 use Runalyze\Tests\Fake\FakeTranslator;
+use Runalyze\Util\LocalTime;
 use Symfony\Component\Clock\MockClock;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresDoctrine')]
@@ -1771,5 +1773,44 @@ final class TrainingRepositoryTest extends AbstractRepositoryTestCase
         $this->assertCount(1, $results);
         $this->assertEqualsWithDelta(10.0, (float) $results[0]['distance'], PHP_FLOAT_EPSILON);
         $this->assertNull($results[0]['geohashes']);
+    }
+
+    #[DataProvider('serverTimezones')]
+    public function testYearsStartAndEndAtLocalMidnightInAnyServerTimezone(string $serverTimezone): void
+    {
+        $sport = $this->getDefaultAccountsRunningSport();
+
+        foreach (['2015-12-31 23:59:59', '2016-01-01 00:00:00', '2016-12-31 23:59:59', '2017-01-01 00:00:00'] as $localTime) {
+            $activity = $this->getActivityForDefaultAccount(LocalTime::fromString($localTime)->getTimestamp(), 3600, 10.0, $sport);
+            $activity->setRoute(new Route()->setElevationsCorrected([100]));
+            $this->TrainingRepository->save($activity);
+        }
+
+        $originalTimezone = date_default_timezone_get();
+        date_default_timezone_set($serverTimezone);
+
+        try {
+            $numberOfActivities = $this->TrainingRepository->getNumberOfActivitiesFor($this->Account, 2016);
+            $posterStats = $this->TrainingRepository->getStatsForPoster($this->Account, $sport, 2016);
+            $posterActivities = iterator_to_array($this->TrainingRepository->iteratePosterActivities($this->Account, $sport, 2016), false);
+        } finally {
+            date_default_timezone_set($originalTimezone);
+        }
+
+        $localTimes = array_map(static fn (array $activity): string => LocalTime::date('Y-m-d H:i:s', $activity['time']), $posterActivities);
+        sort($localTimes);
+
+        $this->assertSame(2, $numberOfActivities);
+        $this->assertSame(2, (int) $posterStats['num']);
+        $this->assertSame(['2016-01-01 00:00:00', '2016-12-31 23:59:59'], $localTimes);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function serverTimezones(): iterable
+    {
+        yield 'Berlin' => ['Europe/Berlin'];
+        yield 'New York' => ['America/New_York'];
     }
 }

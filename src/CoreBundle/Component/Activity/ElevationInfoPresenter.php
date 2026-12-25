@@ -44,7 +44,7 @@ final readonly class ElevationInfoPresenter
             'fit_ascent' => $this->format($ascent, $unit),
             'fit_descent' => $this->format($descent, $unit),
             'has_fit_values' => $ascent > 0 || $descent != 0,
-            'apply_url' => $activity->elevation() !== $route->elevation() ? $linker->urlToElevationInfo('use-calculated-value=true') : null,
+            'apply_url' => $activity->elevation() !== $route->elevation() ? $linker->urlToUseCalculatedElevation() : null,
             'thresholds' => range(1, 10),
             'algorithms' => $this->algorithmRows($elevations, $unit, $selectedMethod, $threshold),
             'original_algorithms' => $route->hasCorrectedElevations() && $route->hasOriginalElevations()

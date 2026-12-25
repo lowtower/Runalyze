@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Account;
 
+use Doctrine\DBAL\Connection;
 use Doctrine\Persistence\ObjectManager;
 use Liip\TestFixturesBundle\Services\DatabaseToolCollection;
 use LogicException;
@@ -38,10 +39,15 @@ final class RegistrationTest extends KernelTestCase
 
         self::bootKernel();
 
+        // Sport and Type reference each other, so there is no order in which all tables can be purged.
+        $connection = self::getContainer()->get(Connection::class);
+        $this->assertInstanceOf(Connection::class, $connection);
+        $connection->executeStatement('PRAGMA foreign_keys = OFF');
         self::getContainer()
             ->get(DatabaseToolCollection::class)
             ->get()
             ->loadFixtures([]);
+        $connection->executeStatement('PRAGMA foreign_keys = ON');
 
         $this->EntityManager = self::getContainer()
             ->get('doctrine')

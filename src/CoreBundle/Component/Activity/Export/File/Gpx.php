@@ -6,7 +6,6 @@ namespace Runalyze\Bundle\CoreBundle\Component\Activity\Export\File;
 
 use Runalyze\Model\Route;
 use Runalyze\Model\Trackdata;
-use Runalyze\Util\LocalTime;
 use SimpleXMLElement;
 
 /**
@@ -53,16 +52,8 @@ class Gpx extends AbstractFileExporter
         $this->formatFileContentAsXML();
     }
 
-    final protected function timeToString(?int $time): string
-    {
-        return LocalTime::date('c', $time);
-    }
-
     protected function setTrack(): void
     {
-        $Starttime = $this->Context->activity()
-            ->timestamp();
-
         $Trackdata = new Trackdata\Loop($this->Context->trackdata());
         $Route = new Route\Loop($this->Context->route());
 
@@ -74,7 +65,7 @@ class Gpx extends AbstractFileExporter
         do {
             $coordinate = $Route->coordinate();
             $Trackpoint = $this->Track->addChild('trkpt');
-            $Trackpoint->addChild('time', $this->timeToString($Starttime + $Trackdata->time()));
+            $Trackpoint->addChild('time', $this->timeToString($Trackdata->time()));
 
             if (abs((float) $coordinate->getLatitude()) > 1e-5 || abs((float) $coordinate->getLongitude()) > 1e-5) {
                 $Trackpoint->addAttribute('lat', (string) $coordinate->getLatitude());

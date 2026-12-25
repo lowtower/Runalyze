@@ -6,7 +6,6 @@ namespace Runalyze\Bundle\CoreBundle\Component\Activity\Export\File;
 
 use Runalyze\Model\Route;
 use Runalyze\Model\Trackdata;
-use Runalyze\Util\LocalTime;
 use SimpleXMLElement;
 
 /**
@@ -59,17 +58,9 @@ class Fitlog extends AbstractFileExporter
         $this->formatFileContentAsXML();
     }
 
-    /**
-     * Get string for timestamp in xml
-     */
-    final protected function timeToString(int $time): string
-    {
-        return LocalTime::date('c', $time);
-    }
-
     protected function setGeneralInfo(): void
     {
-        $this->Activity->addAttribute('StartTime', $this->timeToString($this->Context->activity()->timestamp()));
+        $this->Activity->addAttribute('StartTime', $this->timeToString());
 
         $this->Activity->Duration->addAttribute('TotalSeconds', (string) $this->Context->activity()->duration());
         $this->Activity->Distance->addAttribute('TotalMeters', (string) (1000 * $this->Context->activity()->distance()));
@@ -85,8 +76,6 @@ class Fitlog extends AbstractFileExporter
             return;
         }
 
-        $Starttime = $this->Context->activity()
-            ->timestamp();
         $Trackdata = new Trackdata\Loop($this->Context->trackdata());
         $Route = ($this->Context->hasRoute() && $this->Context->route()->hasPositionData())
             ? new Route\Loop($this->Context->route()) : null;
@@ -95,7 +84,7 @@ class Fitlog extends AbstractFileExporter
             ->has(Trackdata\Entity::HEARTRATE);
 
         $Track = $this->Activity->addChild('Track');
-        $Track->addAttribute('StartTime', $this->timeToString($Starttime));
+        $Track->addAttribute('StartTime', $this->timeToString());
 
         do {
             $Point = $Track->addChild('pt');

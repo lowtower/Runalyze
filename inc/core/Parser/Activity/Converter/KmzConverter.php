@@ -4,9 +4,9 @@ namespace Runalyze\Parser\Activity\Converter;
 
 class KmzConverter extends ZipConverter
 {
-    public function __construct()
+    public function __construct(ExtractionLimit $extractionLimit = new ExtractionLimit())
     {
-        parent::__construct(['kml']);
+        parent::__construct(['kml'], $extractionLimit);
     }
 
     public function getConvertibleFileExtension(): string

@@ -113,7 +113,7 @@ final class RouteSmokeTest extends WebTestCase
         yield ['activity-new_post', '/activity/new', 'POST', 302, false];
         yield ['activity-edit', '/activity/{id}/edit', 'GET', 302, true];
         yield ['multi-editor', '/activity/multi-editor', 'GET', 302, true];
-        yield ['activity-elevation-correction', '/activity/{id}/elevation-correction', 'GET', 302, true];
+        yield ['activity-elevation-correction', '/activity/{id}/elevation-correction', 'POST', 302, true];
         yield ['runalyze_core_activity_export_exporterexport', '/activity/{id}/export/social/{typeid}', 'GET', 302, true];
         yield ['runalyze_core_activity_export_fileexport', '/activity/{id}/export/file/{typeid}', 'GET', 302, true];
         yield ['ActivityShow', '/activity/{id}', 'GET', 302, true];
@@ -121,6 +121,7 @@ final class RouteSmokeTest extends WebTestCase
         yield ['runalyze_core_activity_view_splitsinfo', '/activity/{id}/splits-info', 'GET', 302, true];
         yield ['runalyze_core_activity_view_splitsinfo_post', '/activity/{id}/splits-info', 'POST', 302, true];
         yield ['runalyze_core_activity_view_elevationinfo', '/activity/{id}/elevation-info', 'GET', 302, true];
+        yield ['activity-use-calculated-elevation', '/activity/{id}/use-calculated-elevation', 'POST', 302, true];
         yield ['activity-tool-time-series-info', '/activity/{id}/time-series-info', 'GET', 302, true];
         yield ['activity-tool-sub-segments-info', '/activity/{id}/sub-segments-info', 'GET', 302, true];
         yield ['activity-tool-climb-score', '/activity/{id}/climb-score', 'GET', 404, true];
@@ -140,7 +141,7 @@ final class RouteSmokeTest extends WebTestCase
         yield ['runalyze_core_default_indexphp', '/index.php', 'GET', 302, false];
         yield ['runalyze_core_default_loginphp', '/login.php', 'GET', 302, false];
         yield ['unsubscribe-mail', '/unsubscribe/{mail}/{hash}', 'GET', 200, false];
-        yield ['unsubscribe-mail-confirm', '/unsubscribe/{mail}/{hash}/confirm', 'GET', 200, false];
+        yield ['unsubscribe-mail-confirm', '/unsubscribe/{mail}/{hash}/confirm', 'POST', 200, false];
         yield ['feedback', '/feedback', 'GET', 302, false];
         yield ['runalyze_core_externalrestapi_importactivity_postimportactivity', '/api/import/activity', 'POST', 401, true];
         // the installer is one-shot: on an instance that already has accounts,
@@ -156,7 +157,7 @@ final class RouteSmokeTest extends WebTestCase
         yield ['internal-sport-panel', '/_internal/panel/sport', 'GET', 302, true];
         yield ['internal-plugin-all-panels', '/_internal/plugin/all-panels', 'GET', 302, true];
         yield ['internal-service-weather', '/_internal/service/weather', 'GET', 302, true];
-        yield ['internal-activity-upload', '/_internal/upload', 'GET', 302, true];
+        yield ['internal-activity-upload', '/_internal/upload', 'POST', 302, true];
         yield ['body-values-add', '/my/body-values/add', 'GET', 302, true];
         yield ['body-values-edit', '/my/body-values/{id}/edit', 'GET', 302, true];
         yield ['body-values-delete', '/my/body-values/{id}/delete', 'GET', 405, true];
@@ -165,16 +166,16 @@ final class RouteSmokeTest extends WebTestCase
         yield ['equipment-overview', '/my/equipment/overview', 'GET', 302, true];
         yield ['equipment-category-add', '/my/equipment/category/add', 'GET', 302, true];
         yield ['equipment-category-edit', '/my/equipment/category/{id}/edit', 'GET', 302, true];
-        yield ['equipment-category-delete', '/my/equipment/category/{id}/delete', 'GET', 302, true];
+        yield ['equipment-category-delete', '/my/equipment/category/{id}/delete', 'POST', 302, true];
         yield ['equipment-add', '/my/equipment/add/{id}', 'GET', 302, true];
         yield ['equipment-edit', '/my/equipment/{id}/edit', 'GET', 302, true];
-        yield ['equipment-delete', '/my/equipment/{id}/delete', 'GET', 302, true];
+        yield ['equipment-delete', '/my/equipment/{id}/delete', 'POST', 302, true];
         yield ['raceresult-form', '/my/raceresult/{activityId}', 'GET', 302, true];
         yield ['raceresult-delete', '/my/raceresult/{activityId}/delete', 'GET', 405, true];
         yield ['race-results-performance-chart', '/my/raceresult/performance-chart', 'GET', 302, true];
         yield ['tools-backup-download', '/my/tools/backup/download/{filename}', 'GET', 302, true];
         yield ['tools-backup', '/my/tools/backup', 'GET', 302, true];
-        yield ['tools-backup-json-upload', '/my/tools/backup-import/upload', 'GET', 302, true];
+        yield ['tools-backup-json-upload', '/my/tools/backup-import/upload', 'POST', 302, true];
         yield ['tools-backup-json-import', '/my/tools/backup-import/import', 'GET', 302, true];
         yield ['tools-backup-json-import-do', '/my/tools/backup-import/import/do', 'POST', 302, true];
         yield ['tools-backup-json', '/my/tools/backup-import', 'GET', 302, true];
@@ -190,7 +191,7 @@ final class RouteSmokeTest extends WebTestCase
         yield ['poster-download', '/my/tools/poster/{name}', 'GET', 302, true];
         yield ['tools', '/my/tools', 'GET', 302, true];
         yield ['notifications-list', '/notifications', 'GET', 302, true];
-        yield ['runalyze_core_plugin_plugininstall', '/call/call.Plugin.install.php', 'GET', 302, true];
+        yield ['runalyze_core_plugin_plugininstall', '/call/call.Plugin.install.php', 'POST', 302, true];
         yield ['plugin-display', '/my/plugin/{id}', 'GET', 302, true];
         yield ['plugin-config', '/call/call.Plugin.config.php', 'GET', 302, true];
         yield ['settings-privacy', '/settings/privacy', 'GET', 302, true];
@@ -203,14 +204,14 @@ final class RouteSmokeTest extends WebTestCase
         yield ['settings-sports', '/settings/sport', 'GET', 302, true];
         yield ['sport-type-add', '/settings/sport/{sportid}/type/add', 'GET', 302, true];
         yield ['sport-type-edit', '/settings/sport/type/{id}/edit', 'GET', 302, true];
-        yield ['sport-type-delete', '/settings/sport/type/{id}/delete', 'GET', 302, true];
-        yield ['sport-add', '/settings/sport/add/{internalType}', 'GET', 302, true];
+        yield ['sport-type-delete', '/settings/sport/type/{id}/delete', 'POST', 302, true];
+        yield ['sport-add', '/settings/sport/add/{internalType}', 'POST', 302, true];
         yield ['sport-add-custom', '/settings/sport/add/custom', 'GET', 302, true];
         yield ['sport-edit', '/settings/sport/{id}/edit', 'GET', 302, true];
-        yield ['sport-delete', '/settings/sport/{id}/delete', 'GET', 302, true];
+        yield ['sport-delete', '/settings/sport/{id}/delete', 'POST', 302, true];
         yield ['settings-tags', '/settings/tags', 'GET', 302, true];
         yield ['settings-tags-edit', '/settings/tags/{id}/edit', 'GET', 302, true];
-        yield ['settings-tags-delete', '/settings/tags/{id}/delete', 'GET', 302, true];
+        yield ['settings-tags-delete', '/settings/tags/{id}/delete', 'POST', 302, true];
         yield ['runalyze_core_shared_sharedtraining', '/shared/{activityHash}', 'GET', 200, false];
         yield ['runalyze_core_shared_sharedtraining_1', '/shared/{activityHash}', 'GET', 200, false];
         yield ['runalyze_core_shared_sharedtraining_2', '/shared/{activityHash}', 'GET', 200, false];

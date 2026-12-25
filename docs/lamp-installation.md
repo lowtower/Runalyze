@@ -121,6 +121,10 @@ sudo -u www-data php bin/console messenger:stats
 sudo -u www-data php bin/console messenger:failed:show
 ```
 
+Administrators can also retry or remove failed jobs under *Administration > System > Failed background jobs*.
+
+The same *System* page shows pending database migrations and directories that the web server cannot write to. It can also send a test mail to the administrator.
+
 Always run the console as `www-data`. Files that belong to another user in `var` can stop the application.
 
 The limits for registrations, password recovery, backups and posters are stored in `var`. They and the sessions in `data/sessions` are local files, so an installation cannot be spread over several web servers.
