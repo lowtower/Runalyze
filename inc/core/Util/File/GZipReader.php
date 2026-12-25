@@ -15,6 +15,18 @@ namespace Runalyze\Util\File;
  */
 class GZipReader
 {
+    private const int MAX_LINE_LENGTH = 32 * 1024 * 1024;
+
+    private const int MAX_COMPRESSION_RATIO = 100;
+
+    private const int ALWAYS_ALLOWED_SIZE = 256 * 1024 * 1024;
+
+    private const int CHUNK_SIZE = 64 * 1024;
+
+    private readonly int $maximumSize;
+
+    private int $readBytes = 0;
+
     /**
      * Resource for file
      * @var ?resource
@@ -24,8 +36,11 @@ class GZipReader
     /**
      * @throws \RuntimeException
      */
-    public function __construct(string $fileName)
-    {
+    public function __construct(
+        string $fileName,
+        private readonly int $maximumLineLength = self::MAX_LINE_LENGTH,
+        int $alwaysAllowedSize = self::ALWAYS_ALLOWED_SIZE
+    ) {
         $resource = is_readable($fileName) ? gzopen($fileName, 'r') : false;
 
         if ($resource === false) {
@@ -33,6 +48,7 @@ class GZipReader
         }
 
         $this->Resource = $resource;
+        $this->maximumSize = max($alwaysAllowedSize, self::MAX_COMPRESSION_RATIO * (int) filesize($fileName));
     }
 
     /**
@@ -45,10 +61,22 @@ class GZipReader
 
     /**
      * @throws \LogicException if the file has already been closed
+     * @throws \OverflowException if the line or the uncompressed content is too large
      */
     public function readLine(): string|false
     {
-        return gzgets($this->resource());
+        $line = '';
+
+        while (! str_ends_with($line, "\n") && ($chunk = gzgets($this->resource(), self::CHUNK_SIZE)) !== false) {
+            $line .= $chunk;
+            $this->readBytes += strlen($chunk);
+
+            if (strlen($line) > $this->maximumLineLength || $this->readBytes > $this->maximumSize) {
+                throw new \OverflowException('The uncompressed content of the file is too large.');
+            }
+        }
+
+        return $line === '' ? false : $line;
     }
 
     /**
