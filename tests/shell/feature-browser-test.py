@@ -62,7 +62,6 @@ FIXTURE = """
     <button class="chosen-select-all" data-target="tags">All</button>
     <button class="chosen-select-none" data-target="tags">None</button>
     <input id="date-input" class="pick-a-date" value="05.12.2026">
-    <span id="tooltip" rel="tooltip" title="Hint">Hint</span>
     <div id="progress"><div class="inset"></div><div class="fill"></div><div class="fill fix"></div></div>
 </div>
 <pre id="result">pending</pre>
@@ -744,8 +743,7 @@ try {
     equal($.fn.jquery, '4.1.0');
     const chosen = $.fn.chosen;
     const datePicker = $.fn.DatePicker;
-    const tooltip = $.fn.tooltip;
-    for (const plugin of [chosen, datePicker, tooltip, window.tmpl]) {
+    for (const plugin of [chosen, datePicker, window.tmpl]) {
         equal(typeof plugin, 'function');
     }
 
@@ -791,22 +789,8 @@ try {
     input.DatePickerHide();
     equal(calendar.is(':visible'), false);
 
-    const tip = $('#tooltip');
-    tip.attr('title', '<strong>Hint</strong><img src=x>');
-    tip.tooltip({animation: false, trigger: 'manual'});
-    const tipInstance = tip.data('tooltip');
-    tip.tooltip('show');
-    equal($('.tooltip.in .tooltip-inner strong').text(), 'Hint');
-    equal($('.tooltip.in .tooltip-inner img').length, 0);
-    equal($('.tooltip.in .tooltip-inner').text(), 'Hint<img src=x>');
-    tip.tooltip({animation: false});
-    equal(tip.data('tooltip'), tipInstance);
-    tip.tooltip('hide');
-    equal($('.tooltip.in').length, 0);
-
     equal($.fn.chosen, chosen);
     equal($.fn.DatePicker, datePicker);
-    equal($.fn.tooltip, tooltip);
     equal(window.jQuery, $);
     equal(typeof window.qq.FineUploaderBasic, 'function');
     equal(window.L.version, '1.9.4');
@@ -818,59 +802,136 @@ try {
 """
 
 
-def run_widgets(browser):
+TOOLTIP_FIXTURE = """
+<!doctype html><meta charset="utf-8">
+<div id="container" style="padding: 100px 300px">
+    <p id="plain">Plain text</p>
+    <span id="formatted" rel="tooltip" title="First&lt;br /&gt;&lt;strong&gt;second&lt;/strong&gt;&lt;img src=x&gt;">Formatted</span>
+    <span id="left" class="atLeft" rel="tooltip" title="Left">Left</span>
+    <span id="right" class="atRight" rel="tooltip" title="Right">Right</span>
+    <span id="empty" rel="tooltip" title="">Empty</span>
+    <span id="corner" rel="tooltip" title="A tooltip at the corner" style="position: fixed; top: 0; left: 0">C</span>
+    <a id="link" href="#" rel="tooltip" title="Edit activity"><i class="fa fa-edit"></i></a>
+    <form><label id="clipped" style="display: block; width: 40px; overflow: hidden; white-space: nowrap">A very long form label</label></form>
+</div>
+<pre id="result">pending</pre>
+"""
+
+TOOLTIP_CHECKS = """
+(async () => {
+    const $ = window.jQuery;
+    const equal = (actual, expected) => {
+        if (actual !== expected) throw new Error(JSON.stringify({actual, expected}));
+    };
+    const element = id => document.getElementById(id);
+    const settle = () => new Promise(resolve => setTimeout(resolve, 20));
+    const tips = () => document.querySelectorAll('body > .tooltip.show');
+    const tip = () => tips()[0];
+    const texts = () => [...tips()].map(item => item.querySelector('.tooltip-inner').textContent).join();
+    let hovered = document.body;
+    const hover = async id => {
+        const next = element(id);
+        hovered.dispatchEvent(new MouseEvent('mouseout', {bubbles: true, relatedTarget: next}));
+        next.dispatchEvent(new MouseEvent('mouseover', {bubbles: true, relatedTarget: hovered}));
+        hovered = next;
+        await settle();
+    };
+    const press = async key => {
+        for (const type of ['keydown', 'keyup']) {
+            document.activeElement.dispatchEvent(new KeyboardEvent(type, {key, bubbles: true}));
+        }
+        await settle();
+    };
+    const box = item => item.getBoundingClientRect();
+
+    Runalyze.init();
+    Runalyze.reinit();
+    Runalyze.reinit();
+
+    await hover('formatted');
+    equal(texts(), 'Firstsecond<img src=x>');
+    equal(tip().querySelectorAll('br, strong').length, 2);
+    equal(tip().querySelectorAll('img').length, 0);
+    equal(tip().getAttribute('role'), 'tooltip');
+    equal(tip().getAttribute('data-popper-placement'), 'top');
+    equal(getComputedStyle(tip()).opacity, '0.9');
+    equal(box(tip()).bottom <= box(element('formatted')).top, true);
+    equal(element('formatted').hasAttribute('title'), false);
+    equal(element('formatted').getAttribute('aria-describedby'), tip().id);
+    await hover('plain');
+    equal(texts(), '');
+    equal(element('formatted').hasAttribute('aria-describedby'), false);
+
+    await hover('left');
+    equal(box(tip()).right <= box(element('left')).left, true);
+    await hover('right');
+    equal(texts(), 'Right');
+    equal(box(tip()).left >= box(element('right')).right, true);
+    await hover('corner');
+    equal(texts(), 'A tooltip at the corner');
+    equal(box(tip()).left >= 0 && box(tip()).top >= 0, true);
+    await hover('empty');
+    equal(texts(), '');
+    await hover('clipped');
+    equal(texts(), 'A very long form label');
+
+    await hover('left');
+    Runalyze.reinit();
+    equal(texts(), '');
+    equal(element('left').getAttribute('title'), 'Left');
+    await hover('plain');
+    element('plain').insertAdjacentHTML('afterend', '<span id="dynamic" rel="tooltip" title="Dynamic">Dynamic</span>');
+    await hover('dynamic');
+    equal(texts(), 'Dynamic');
+    element('dynamic').remove();
+    hovered = document.body;
+    Runalyze.reinit();
+    equal(texts(), '');
+
+    let escapes = 0;
+    document.addEventListener('keyup', () => escapes++);
+    element('link').focus();
+    await settle();
+    equal(texts(), 'Edit activity');
+    equal(element('link').getAttribute('aria-label'), 'Edit activity');
+    await press('Escape');
+    equal(texts(), '');
+    equal(document.activeElement, element('link'));
+    equal(escapes, 0);
+    await press('Escape');
+    equal(escapes, 1);
+})().then(() => 'passed', error => error.stack || String(error)).then(result => {
+    document.getElementById('result').textContent = result;
+});
+"""
+
+
+def run_page(browser, label, fixture, checks, *, styled=False):
     manifest = json.loads((ROOT / "public/build/entrypoints.json").read_text())
+    asset_uri = lambda path: (ROOT / "public" / path.lstrip("/")).as_uri()
     scripts = manifest["entryPoints"]["runtime-full"]["js"]
     assert scripts
-    tags = "".join(
-        f'<script type="module" src="{(ROOT / "public" / path.lstrip("/")).as_uri()}"></script>'
-        for path in scripts
-    )
+    tags = "".join(f'<script type="module" src="{asset_uri(path)}"></script>' for path in scripts)
+    if styled:
+        stylesheet = manifest["entryPoints"]["application"]["css"][0]
+        tags += f'<link rel="stylesheet" href="{asset_uri(stylesheet)}">'
     with tempfile.TemporaryDirectory() as temp:
         directory = Path(temp)
-        page = directory / "widgets.html"
+        page = directory / "page.html"
         page.write_text(
-            FIXTURE + tags
+            fixture + tags
             + "<script>document.addEventListener('DOMContentLoaded', () => {"
-            + WIDGET_CHECKS + "});</script>",
+            + checks + "});</script>",
             encoding="utf-8",
         )
         completed = subprocess.run(
             [browser, "--headless", "--disable-gpu", "--no-sandbox",
-             "--allow-file-access-from-files", "--user-data-dir=" + str(directory / "profile"),
-             "--dump-dom", page.as_uri()],
+             "--allow-file-access-from-files", "--virtual-time-budget=5000",
+             "--user-data-dir=" + str(directory / "profile"), "--dump-dom", page.as_uri()],
             capture_output=True, text=True, timeout=60, check=True,
         )
         if '<pre id="result">passed</pre>' not in completed.stdout:
-            raise AssertionError("Vite widgets\n" + completed.stdout + "\n" + completed.stderr)
-
-
-def run(browser):
-    manifest = json.loads((ROOT / "public/build/entrypoints.json").read_text())
-    scripts = manifest["entryPoints"]["runtime-full"]["js"]
-    assert scripts
-    tags = "".join(
-        f'<script type="module" src="{(ROOT / "public" / path.lstrip("/")).as_uri()}"></script>'
-        for path in scripts
-    )
-    with tempfile.TemporaryDirectory() as temp:
-        directory = Path(temp)
-        page = directory / "feature.html"
-        page.write_text(
-            FIXTURE + tags
-            + "<script>document.addEventListener('DOMContentLoaded', () => {"
-            + CHECKS + "});</script>",
-            encoding="utf-8",
-        )
-        completed = subprocess.run(
-            [browser, "--headless", "--disable-gpu", "--no-sandbox",
-             "--allow-file-access-from-files", "--user-data-dir=" + str(directory / "profile"),
-             "--dump-dom", page.as_uri()],
-            capture_output=True, text=True, timeout=60, check=True,
-        )
-        if '<pre id="result">passed</pre>' not in completed.stdout:
-            raise AssertionError("Vite feature\n" + completed.stdout + "\n" + completed.stderr)
-
+            raise AssertionError(f"Vite {label}\n" + completed.stdout + "\n" + completed.stderr)
 
 
 UPLOAD_HTTP_CHECKS = r"""
@@ -1000,8 +1061,9 @@ def run_http_upload(browser, prefix):
 
 
 if __name__ == "__main__":
-    run_widgets(sys.argv[1])
-    run(sys.argv[1])
-    print("Feature and vendor widgets passed with Vite.")
+    run_page(sys.argv[1], "widgets", FIXTURE, WIDGET_CHECKS)
+    run_page(sys.argv[1], "tooltips", TOOLTIP_FIXTURE, TOOLTIP_CHECKS, styled=True)
+    run_page(sys.argv[1], "feature", FIXTURE, CHECKS)
+    print("Feature, tooltips and vendor widgets passed with Vite.")
     for prefix in ("", "/runalyze"):
         run_http_upload(sys.argv[1], prefix)

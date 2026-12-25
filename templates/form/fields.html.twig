@@ -45,7 +45,7 @@
         {%- endif -%}
         <label{% for attrname, attrvalue in label_attr %} {{ attrname }}="{{ attrvalue }}"{% endfor %}>{% if translation_domain is same as(false) %}{{ label }}{% else %}{{ label|trans({}, translation_domain)|raw }}{% endif %}
         {% if help is not empty %}
-            <span rel="tooltip" data-original-title="{{ help }}"><i class="fa fa-fw fa-question-circle"></i></span>
+            <span rel="tooltip" title="{{ help }}"><i class="fa fa-fw fa-question-circle"></i></span>
         {% endif %}
         </label>
     {%- endif -%}
