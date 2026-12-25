@@ -36,6 +36,21 @@ class OutOfRangeValueFilter extends AbstractFilter
         $this->checkValue($activityData->AvgHeartRateActive, 30, 240, 'AvgHeartRateActive');
         $this->checkValue($activityData->AvgRespirationRate, 5, 99, 'AvgRespirationRate');
         $this->checkValue($activityData->MaxRespirationRate, 5, 99, 'MaxRespirationRate');
+        $this->checkValue($activityData->MaxHeartRateUser, 30, 240, 'MaxHeartRateUser');
+        $this->checkValue($activityData->AvgVerticalOscillation, 0, 255, 'AvgVerticalOscillation');
+
+        foreach ([
+            'ElapsedTime' => 16777215,
+            'Elevation' => 65535,
+            'EnergyInRest' => 65535,
+            'Trimp' => 65535,
+            'AvgGroundContactTime' => 65535,
+            'AvgGroundContactBalance' => 65535,
+            'TotalStrokes' => 65535,
+            'TotalCycles' => 65535,
+        ] as $property => $maximum) {
+            $this->checkValue($activityData->{$property}, 0, $maximum, $property);
+        }
     }
 
     protected function checkFitDetailsValues(FitDetails $fitDetails): void
@@ -50,6 +65,10 @@ class OutOfRangeValueFilter extends AbstractFilter
         $this->checkValue($fitDetails->PerformanceConditionEnd, 80, 120, 'PerformanceConditionEnd');
         $this->checkValue($fitDetails->SelfEvaluationFeeling, 0, 100, 'SelfEvaluationFeeling');
         $this->checkValue($fitDetails->SelfEvaluationPerceivedEffort, 0, 100, 'SelfEvaluationPerceivedEffort');
+
+        foreach (['RecoveryTime', 'HrvAnalysis', 'TotalAscent', 'TotalDescent', 'LoadPeak', 'StandTime', 'SweatLoss'] as $property) {
+            $this->checkValue($fitDetails->{$property}, 0, 65535, $property);
+        }
     }
 
     protected function checkWeatherDataValues(WeatherData $weatherData): void

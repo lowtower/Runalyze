@@ -10,14 +10,19 @@ use Runalyze\Util\LocalTime;
 trait StrtotimeWithLocalTimezoneOffsetTrait
 {
     /**
-     * Timestamps are given in UTC but local timezone offset has to be considered!
+     * Local time with the timezone offset of the start.
+     *
+     * The offset must not change during an activity, e.g. at the start or end of daylight saving time.
      */
     protected function strtotime(string $string): int
     {
-        if (str_ends_with($string, 'Z')) {
-            return LocalTime::fromServerTime(new DateTimeImmutable(substr($string, 0, -1) . ' UTC')->getTimestamp())->getTimestamp();
+        $timestamp = new DateTimeImmutable($string)->getTimestamp();
+        $offsetInMinutes = $this->Container->Metadata->getTimezoneOffset();
+
+        if ($offsetInMinutes === null) {
+            return LocalTime::fromServerTime($timestamp)->getTimestamp();
         }
 
-        return LocalTime::fromString($string)->getTimestamp();
+        return $timestamp + 60 * $offsetInMinutes;
     }
 }

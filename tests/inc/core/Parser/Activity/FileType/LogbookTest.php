@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Tests\Parser\Activity\FileType;
 
+use Runalyze\Parser\Activity\Common\Data\ActivityDataContainer;
 use Runalyze\Parser\Activity\FileType\Logbook;
 use Runalyze\Util\LocalTime;
 
@@ -68,5 +69,17 @@ final class LogbookTest extends AbstractActivityParserTestCase
 
         // #TSC ignore this assert because null returns; import of sportstracker is not my focus
         // $this->assertEqualsWithDelta(19.0, $this->Containers[4]->WeatherData->Temperature, 0.5);
+    }
+
+    public function testTemperatureOfZeroDegreesIsImported(): void
+    {
+        $content = (string) file_get_contents($this->pathToTestFiles() . 'sporttracks/test.logbook');
+
+        $this->parseFileContent($this->Parser, str_replace('temperatureCelsius="18.9999981"', 'temperatureCelsius="0"', $content));
+
+        $this->assertSame([null, null, null, null, 0.0], array_map(
+            static fn (ActivityDataContainer $container): ?float => $container->WeatherData->Temperature,
+            $this->Containers
+        ));
     }
 }

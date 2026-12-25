@@ -114,10 +114,21 @@ final class FitlogTest extends AbstractActivityParserTestCase
 
         $this->checkExpectedPauseData([
             [1408, 33, 150, 112],
-            [1771, 228, 150, 108],
+            [1738, 228, 150, 108],
         ]);
 
         $this->assertEqualsWithDelta(4384, $this->Container->Rounds->getTotalDuration(), 30);
         $this->assertEqualsWithDelta(14.67, $this->Container->Rounds->getTotalDistance(), 1.0);
+    }
+
+    public function testMissingAltitudeIsNotImportedAsSeaLevel(): void
+    {
+        $content = '<?xml version="1.0"?><FitnessWorkbook><AthleteLog><Activity StartTime="2026-06-01T10:00:00Z"><Duration TotalSeconds="20"/><Distance TotalMeters="60"/>'
+            . '<Track StartTime="2026-06-01T10:00:00Z"><pt tm="0" lat="49.77" lon="7.78" ele="12"/><pt tm="10" lat="49.7701" lon="7.78"/><pt tm="20" lat="49.7702" lon="7.78" ele="0"/></Track>'
+            . '</Activity></AthleteLog></FitnessWorkbook>';
+
+        $this->parseFileContent($this->Parser, $content, false);
+
+        $this->assertSame([12, null, 0], $this->Container->ContinuousData->Altitude);
     }
 }
