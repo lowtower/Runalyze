@@ -96,7 +96,7 @@
 
                 <div class="w50">
                     <label>{% trans %}Up/Down{% endtrans %}</label>
-                    <span class="as-input">+{{ elevation(context.decorator.elevationUp).value }}/-{{ elevation(context.decorator.elevationDown) }}</span>
+                    <span class="as-input">+{{ elevation(context.decorator.elevationUp ?? 0).value }}/-{{ elevation(context.decorator.elevationDown ?? 0) }}</span>
                 </div>
                 <div class="w50 double-height-right">
                     <label>&rArr; {% trans %}VO2max{% endtrans %}</label>

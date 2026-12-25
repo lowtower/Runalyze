@@ -9,6 +9,7 @@ use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\DriverManager;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\TestWith;
 use ReflectionProperty;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Component\Search\SearchResults;
@@ -517,6 +518,41 @@ final class SearchResultsTest extends KernelTestCase
         } finally {
             $connection->close();
         }
+    }
+
+    #[TestWith([-1, 1])]
+    #[TestWith([2, 2])]
+    #[TestWith([5, 2])]
+    #[TestWith([PHP_INT_MAX, 2])]
+    public function testRequestedPageIsLimitedToTheAvailablePages(int $requestedPage, int $expectedPage): void
+    {
+        for ($i = 0; $i < 4; $i++) {
+            $this->DB->insert($this->databasePrefix . 'training', [
+                'accountid' => self::ACCOUNT_ID,
+                'sportid' => 765432,
+                'time' => 1_700_000_000 + $i,
+                's' => 600,
+            ]);
+        }
+
+        $translator = new FakeTranslator();
+        $data = new SearchResults(
+            $this->DB,
+            new RunalyzeConfigurationList($translator),
+            self::ACCOUNT_ID,
+            $this->databasePrefix,
+            [
+                'sportid' => 765432,
+                'resultsPerPage' => 2,
+            ],
+            $translator,
+            $this->clock->now()->getTimestamp(),
+            $requestedPage
+        )->templateData();
+
+        $this->assertSame($expectedPage, $data['page']);
+        $this->assertCount(2, $data['rows']);
+        $this->assertSame($expectedPage < 2, $data['showNext']);
     }
 
     /**
