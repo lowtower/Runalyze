@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Tests\Service\ElevationCorrection\Strategy;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use Runalyze\Service\ElevationCorrection\Exception\NoResponseException;
 use Runalyze\Service\ElevationCorrection\Strategy\Geonames;
 use Symfony\Component\HttpClient\MockHttpClient;
@@ -83,5 +84,37 @@ final class GeonamesTest extends \PHPUnit\Framework\TestCase
         new Geonames('foobar', new MockHttpClient($response))->loadAltitudeData([50.01], [10.2]);
 
         $this->assertStringStartsWith('https://secure.geonames.org/', $response->getRequestUrl());
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function provideUnusableResponses(): iterable
+    {
+        yield 'fewer elevations than requested' => ['{"geonames":[{"srtm3":237}]}'];
+        yield 'more elevations than requested' => ['{"geonames":[{"srtm3":237},{"srtm3":238},{"srtm3":239}]}'];
+        yield 'text instead of elevations' => ['{"geonames":"foo"}'];
+        yield 'only unknown elevations' => ['{"geonames":[{"srtm3":-32768},{"srtm3":-32768}]}'];
+        yield 'no numbers' => ['{"geonames":["foo",{"srtm3":[]}]}'];
+        yield 'impossible elevations' => ['{"geonames":[{"srtm3":99999},{"srtm3":1e300}]}'];
+        yield 'error without text' => ['{"status":{"message":["limit"],"value":18}}'];
+        yield 'error without details' => ['{"status":"error"}'];
+    }
+
+    #[DataProvider('provideUnusableResponses')]
+    public function testUnusableResponsesReturnNoElevations(string $response): void
+    {
+        $geonames = new Geonames('foobar', new MockHttpClient(new MockResponse($response)));
+        $geonames->setPointsToGroup(1);
+
+        $this->assertNull($geonames->loadAltitudeData([49.445, 49.45], [7.765, 7.77]));
+    }
+
+    public function testInvalidElevationsAreGuessedFromNeighbours(): void
+    {
+        $geonames = new Geonames('foobar', new MockHttpClient(new MockResponse('{"geonames":[{"srtm3":"237"},{},{"srtm3":99999}]}')));
+        $geonames->setPointsToGroup(1);
+
+        $this->assertSame([237, 237, 237], $geonames->loadAltitudeData([49.44, 49.445, 49.45], [7.76, 7.765, 7.77]));
     }
 }

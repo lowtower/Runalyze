@@ -10,6 +10,7 @@ use Runalyze\Profile\Weather\Mapping\MeteostatNetMapping;
 use Runalyze\Profile\Weather\Source\WeatherSourceProfile;
 use Runalyze\Profile\Weather\WeatherConditionProfile;
 use Runalyze\Service\WeatherForecast\Location;
+use Runalyze\Service\WeatherForecast\WeatherValues;
 use Symfony\Contracts\HttpClient\Exception\ExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
@@ -60,60 +61,38 @@ class MeteostatNet implements StrategyInterface, LastExceptionAwareInterface
 
         $result = $this->tryToLoadForecast($location);
 
-        if ($result === []) {
+        $weather = $this->getWeatherDataFromResult($result);
+
+        if ($weather->hasNoUsableData()) {
             return null;
         }
 
         $this->updateLocationFromResult($location, $result);
 
-        return $this->getWeatherDataFromResult($result);
+        return $weather;
     }
 
     /**
      * @param array<string, mixed> $currently
      */
-    protected function getWeatherDataFromResult(array $currently): \Runalyze\Parser\Activity\Common\Data\WeatherData
+    protected function getWeatherDataFromResult(array $currently): WeatherData
     {
+        $values = new WeatherValues($currently);
+        $windSpeed = $values->windSpeed('wspd');
+        $condition = $values->integer('coco', 0, 99);
+
         $data = new WeatherData();
         $data->Source = WeatherSourceProfile::METEOSTAT_NET;
-
-        if (isset($currently['temp'])) {
-            $data->Temperature = (int) round($currently['temp']);
-        }
-
-        if (isset($currently['pres'])) {
-            $data->AirPressure = (int) round($currently['pres']);
-        }
-
-        if (isset($currently['rhum'])) {
-            $data->Humidity = (int) round($currently['rhum']);
-        }
-
-        if (isset($currently['wspd'])) {
-            $data->WindSpeed = (int) round($currently['wspd']);
-        }
-
-        if (isset($currently['wdir'])) {
-            $data->WindDirection = (int) round($currently['wdir']);
-        }
-
-        $data->InternalConditionId = $this->getInternalConditionId($currently);
+        $data->Temperature = $values->temperature('temp');
+        $data->AirPressure = $values->airPressure('pres');
+        $data->Humidity = $values->humidity('rhum');
+        $data->WindSpeed = $windSpeed === null ? null : (int) round($windSpeed);
+        $data->WindDirection = $values->windDirection('wdir');
+        $data->InternalConditionId = $condition === null
+            ? WeatherConditionProfile::UNKNOWN
+            : new MeteostatNetMapping()->toInternal($condition);
 
         return $data;
-    }
-
-    /**
-     * @param array<string, mixed> $result
-     */
-    protected function getInternalConditionId(array $result): int
-    {
-        if (isset($result['coco'])) {
-            $this->logger->debug(sprintf('meteostat.net weather condition %s.', $result['coco']));
-
-            return new MeteostatNetMapping()->toInternal($result['coco']);
-        }
-
-        return WeatherConditionProfile::UNKNOWN;
     }
 
     /**
@@ -144,10 +123,8 @@ class MeteostatNet implements StrategyInterface, LastExceptionAwareInterface
             $result = json_decode($repCont, true);
 
             // we've get a json with 'meta' and 'data'; 'data' contains one object for every hour
-            if (is_array($result)) {
-                if (isset($result['data']) && ! empty($result['data'])) {
-                    return $this->getDataElementOfTime($this->getReferenceDateTime($location), $result['data']);
-                }
+            if (is_array($result) && is_array($result['data'] ?? null)) {
+                return $this->getDataElementOfTime($this->getReferenceDateTime($location), $result['data']);
             }
         } catch (ExceptionInterface $requestException) {
             $this->logger->error('MeteostatNet API request failed.', [
@@ -163,7 +140,7 @@ class MeteostatNet implements StrategyInterface, LastExceptionAwareInterface
     }
 
     /**
-     * @param array<int, array<string, mixed>> $data
+     * @param array<array-key, mixed> $data
      * @return array<string, mixed>
      */
     protected function getDataElementOfTime(\DateTime $time, array $data): array
@@ -173,8 +150,14 @@ class MeteostatNet implements StrategyInterface, LastExceptionAwareInterface
         $this->logger->debug(sprintf('searching data elements with date %s', $ymdhms));
 
         // the array is sorted from 00:00 to 23:00; do the reverse and select the right
-        foreach (array_reverse($data) as &$value) {
-            if (isset($value['time']) && $ymdhms >= $value['time']) {
+        foreach (array_reverse($data) as $value) {
+            if (! is_array($value)) {
+                continue;
+            }
+
+            $time = new WeatherValues($value)->text('time');
+
+            if ($time !== null && $ymdhms >= $time && \DateTime::createFromFormat('Y-m-d H:i:s', $time) !== false) {
                 $this->logger->debug(sprintf('found data elements for time %s >%s<', $ymdhms, print_r($value, true)));
                 return $value;
             }
