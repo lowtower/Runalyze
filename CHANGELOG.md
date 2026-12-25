@@ -20,6 +20,48 @@ preceding fork [codeproducer198/Runalyze](https://github.com/codeproducer198/Run
 > irreversible database migrations, see
 > [Back up and restore](docs/wiki/Backup-and-Restore.md).
 
+### 2026-12-25
+
+#### Added
+
+- The administration has an overview page and shows the access history of an
+  account, including account switches and deleted accounts.
+- Administrators can grant and revoke administrator rights, disable two-factor
+  authentication, revoke API tokens, resend activation mails and delete
+  accounts with all their data and files.
+- Administrators can send notifications to all accounts or to those with one
+  language.
+- The system page lists failed background jobs to retry or remove them, shows
+  pending migrations and directories without write access, and sends a test
+  mail.
+
+#### Changed
+
+- Deleting your own account removes its backups, posters and uploaded files
+  immediately.
+- `runalyze:cleanup:registrations` counts from the last activation mail that
+  an administrator sent again, and keeps activated accounts with an empty
+  activation hash.
+- One uploaded file can extract at most 10,000 files and 1 GiB. Formats that
+  are read completely into memory are limited to 100 MiB per file, and
+  converting a FIT or TTBIN file stops after 60 seconds.
+- Backups with columns that do not have the exact expected name are rejected.
+
+#### Fixed
+
+- Deleting sports, activity types, equipment and tags, changing plugins, race
+  results and mail settings, and uploading files require a protected POST
+  request, so links on other sites cannot trigger them.
+- Texts from imported files and user input were printed as HTML in some
+  places, including publicly shared activities.
+- Tags of other accounts could be attached to an activity and their names
+  read.
+- Damaged activity files no longer stop the whole upload.
+- The calendar, search, VO2max and new activity pages no longer fail with
+  invalid parameters or missing values.
+- The glossary page about the training effect works again, and glossary pages
+  opened directly have a layout.
+
 ### 2026-12-24
 
 #### Added
@@ -40,6 +82,17 @@ preceding fork [codeproducer198/Runalyze](https://github.com/codeproducer198/Run
 - An installation can restrict the accepted host names with
   `SYMFONY_TRUSTED_HOSTS`. Set it on every server, because links in password
   mails contain the requested host name.
+
+#### Fixed
+
+- Exported GPX, TCX and FITLOG files contain the correct time offset.
+  Imported activities get the correct offset near a clock change, and years in
+  posters and filters start at local midnight.
+- Public activities respect the route privacy of their owner for other
+  signed-in accounts too. The public feed leaves out notes and the time of
+  day of private activities.
+- Changing the elevation data of an activity requires a protected POST
+  request.
 
 #### Removed
 
