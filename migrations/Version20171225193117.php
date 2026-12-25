@@ -19,6 +19,11 @@ class Version20171225193117 extends AbstractMigration
         parent::__construct($connection, $logger);
     }
 
+    public function isTransactional(): bool
+    {
+        return false;
+    }
+
     public function up(Schema $schema): void
     {
         $this->addSql('ALTER TABLE `' . $this->DatabasePrefix . 'raceresult` CHANGE `official_distance` `official_distance` DECIMAL(6,2) NULL DEFAULT NULL');

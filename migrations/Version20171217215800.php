@@ -24,6 +24,11 @@ class Version20171217215800 extends AbstractMigration
         return 'Add default_privacy to sport.';
     }
 
+    public function isTransactional(): bool
+    {
+        return false;
+    }
+
     public function up(Schema $schema): void
     {
         $this->addSql('ALTER TABLE `' . $this->DatabasePrefix . 'sport` ADD `default_privacy` TINYINT(1) NOT NULL AFTER `outside`');

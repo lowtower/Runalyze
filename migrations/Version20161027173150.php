@@ -24,6 +24,11 @@ class Version20161027173150 extends AbstractMigration
         return 'Database cleanup.';
     }
 
+    public function isTransactional(): bool
+    {
+        return false;
+    }
+
     public function up(Schema $schema): void
     {
         // Table: conf

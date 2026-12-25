@@ -24,6 +24,11 @@ class Version20170423080527 extends AbstractMigration
         return 'Add fit_performance_condition_end to training.';
     }
 
+    public function isTransactional(): bool
+    {
+        return false;
+    }
+
     public function up(Schema $schema): void
     {
         $this->addSql('ALTER TABLE `' . $this->DatabasePrefix . 'training` ADD `fit_performance_condition_end` tinyint(3) unsigned DEFAULT NULL AFTER `fit_performance_condition`');

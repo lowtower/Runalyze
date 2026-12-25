@@ -24,6 +24,11 @@ class Version20200926230800 extends AbstractMigration
         return 'Add fit_anaerobic_training_effect to training.';
     }
 
+    public function isTransactional(): bool
+    {
+        return false;
+    }
+
     public function up(Schema $schema): void
     {
         $this->addSql('ALTER TABLE `' . $this->DatabasePrefix . 'training`
