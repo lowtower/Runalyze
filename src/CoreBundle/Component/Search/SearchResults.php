@@ -205,9 +205,8 @@ class SearchResults
             $parameters
         )->fetchOne();
 
-        if (($this->page - 1) * $this->resultsPerPage > $this->totalNumberOfTrainings) {
-            $this->page--;
-        }
+        $lastPage = (int) ceil($this->totalNumberOfTrainings / $this->resultsPerPage);
+        $this->page = max(1, min($this->page, $lastPage));
 
         $this->datasetProjection->resetJoins();
 
@@ -634,10 +633,6 @@ class SearchResults
     {
         if ($this->multiEditorRequested()) {
             return ' LIMIT ' . self::MAX_LIMIT_FOR_MULTI_EDITOR;
-        }
-
-        if ($this->page <= 0) {
-            $this->page = 1;
         }
 
         $limit = ($this->page - 1) * $this->resultsPerPage;
