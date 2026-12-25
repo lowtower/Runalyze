@@ -1,0 +1,62 @@
+{% extends "admin/base.html.twig" %}
+{% import "admin/_account_fields.html.twig" as fields %}
+
+{% set page_title = 'Notifications'|trans %}
+
+{% block admin_title %}{% trans %}Administration{% endtrans %} · {% trans %}Notifications{% endtrans %}{% endblock %}
+
+{% block admin_content %}
+    <h2>{% trans %}Send notification{% endtrans %}</h2>
+    <p>{% trans %}All activated accounts that are not suspended receive the notification in their menu. Accounts registered later do not see it.{% endtrans %}</p>
+    {{ form_start(form) }}
+    {{ form_errors(form) }}
+    <dl class="admin-details">
+        <dt><label for="{{ form.text.vars.id }}">{% trans %}Text{% endtrans %}</label></dt>
+        <dd>{{ form_widget(form.text) }}{{ form_errors(form.text) }}</dd>
+        <dt><label for="{{ form.link.vars.id }}">{% trans %}Link (optional){% endtrans %}</label></dt>
+        <dd>{{ form_widget(form.link) }}{{ form_errors(form.link) }}</dd>
+        <dt><label for="{{ form.language.vars.id }}">{% trans %}Only accounts with the language{% endtrans %}</label></dt>
+        <dd>{{ form_widget(form.language) }}{{ form_errors(form.language) }}</dd>
+        <dt><label for="{{ form.lifetime.vars.id }}">{% trans %}Lifetime in days{% endtrans %}</label></dt>
+        <dd>{{ form_widget(form.lifetime) }}{{ form_errors(form.lifetime) }}</dd>
+    </dl>
+    <button type="submit" class="button">{% trans %}Send notification{% endtrans %}</button>
+    {{ form_end(form) }}
+
+    <h2>{% trans %}Sent notifications{% endtrans %}</h2>
+    {% if notifications is empty %}
+        <p>{% trans %}No notifications have been sent.{% endtrans %}</p>
+    {% else %}
+        <table class="fullwidth zebra-style admin-table sent-notifications">
+            <thead>
+                <tr>
+                    <th scope="col">{% trans %}Text{% endtrans %}</th>
+                    <th scope="col">{% trans %}Sent{% endtrans %}</th>
+                    <th scope="col">{% trans %}Expires{% endtrans %}</th>
+                    <th scope="col">{% trans %}Read{% endtrans %}</th>
+                    <th scope="col"></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for notification in notifications %}
+                    <tr>
+                        <td>
+                            {{ notification.text }}
+                            {% if notification.link is not empty %}
+                                <br><a href="{{ notification.link }}" target="_blank" rel="noopener">{{ notification.link }}</a>
+                            {% endif %}
+                        </td>
+                        <td>{{ fields.date(notification.createdAt) }}</td>
+                        <td>{{ fields.date(notification.expirationAt) }}</td>
+                        <td>{{ notification.readers }} / {{ notification.recipients }}</td>
+                        <td>
+                            {{ form_start(delete_forms[notification.id]) }}
+                            <button type="submit" class="button">{% trans %}Delete{% endtrans %}</button>
+                            {{ form_end(delete_forms[notification.id]) }}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
+{% endblock %}
