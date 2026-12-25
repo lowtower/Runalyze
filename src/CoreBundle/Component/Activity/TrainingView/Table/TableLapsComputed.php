@@ -85,7 +85,7 @@ class TableLapsComputed extends TableLapsAbstract
             $paceAppendix = $pace === null ? '' : $paceFormatter->appendix();
 
             $cells = [
-                $this->cell($Lap->trackDistance()->string(true, Distance::$DefaultDecimalsSplitTable)),
+                $this->cell($Lap->trackDistance()->string(true, Distance::DEFAULT_DECIMALS_SPLIT_TABLE)),
                 $this->cell($Lap->trackDuration()->string()),
                 $this->cell($paceValue . '<small>' . $paceAppendix . '</small>'),
             ];

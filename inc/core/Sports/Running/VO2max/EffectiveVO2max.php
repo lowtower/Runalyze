@@ -6,7 +6,7 @@ use Runalyze\Sports\Running\VO2max\Estimation\DanielsGilbertFormula;
 
 class EffectiveVO2max
 {
-    private static int $Precision = 2;
+    private const int PRECISION = 2;
 
     /**
      * @var ?float [ml/kg/min]
@@ -14,14 +14,6 @@ class EffectiveVO2max
     protected ?float $Value;
 
     protected ?EffectiveVO2maxCorrector $Corrector = null;
-
-    /**
-     * @param int $decimals number of decimals to display
-     */
-    public static function setPrecision(int $decimals): void
-    {
-        self::$Precision = $decimals;
-    }
 
     public function __construct(?float $value = 0.0, ?EffectiveVO2maxCorrector $corrector = null)
     {
@@ -73,7 +65,7 @@ class EffectiveVO2max
      */
     public function value(): string
     {
-        return number_format($this->exactValue(), self::$Precision);
+        return number_format($this->exactValue(), self::PRECISION);
     }
 
     /**
@@ -94,7 +86,7 @@ class EffectiveVO2max
      */
     public function uncorrectedValue(): string
     {
-        return number_format($this->Value ?? 0.0, self::$Precision);
+        return number_format($this->Value ?? 0.0, self::PRECISION);
     }
 
     /**

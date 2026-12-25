@@ -118,7 +118,7 @@ class DatasetTable
     public function codeForPublicIcon(DatasetContext $context): string
     {
         if ($context->activity()->isPublic()) {
-            return HTML::td(Icon::$ADD_SMALL_GREEN, 'link');
+            return HTML::td(Icon::ADD_SMALL_GREEN, 'link');
         }
 
         return '<td></td>';

@@ -22,7 +22,7 @@ class TcxActivity extends AbstractSingleParser implements PauseDetectionCapableP
     /**
      * @var int [s]
      */
-    private static int $IGNORE_NO_MOVE_UNTIL = 1;
+    private const int IGNORE_NO_MOVE_UNTIL = 1;
 
     /**
      * @var int [s]
@@ -215,7 +215,7 @@ class TcxActivity extends AbstractSingleParser implements PauseDetectionCapableP
             $ignored = false;
 
             if ($trackPoint->children()->count() === 1 || $noMove || $tooSlow) {
-                if ($noMove && $thisBreakInSeconds <= self::$IGNORE_NO_MOVE_UNTIL) {
+                if ($noMove && $thisBreakInSeconds <= self::IGNORE_NO_MOVE_UNTIL) {
                     $ignored = true;
                 } else {
                     $this->PauseInSeconds += $thisBreakInSeconds;

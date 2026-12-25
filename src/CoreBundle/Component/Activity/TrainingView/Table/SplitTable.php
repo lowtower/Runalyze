@@ -44,7 +44,7 @@ final class SplitTable
 
     private function formatDistance(float $distance): string
     {
-        return new Distance($this->translator, $distance, $this->distanceUnit)->string(true, Distance::$DefaultDecimalsSplitTable);
+        return new Distance($this->translator, $distance, $this->distanceUnit)->string(true, Distance::DEFAULT_DECIMALS_SPLIT_TABLE);
     }
 
     private function init(): void

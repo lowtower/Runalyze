@@ -70,11 +70,11 @@ class SharedLink extends AbstractKey
     {
         $url = $context->publicActivityUrl();
 
-        return $url !== null ? '<a href="' . htmlspecialchars($url) . '" target="_blank">' . Icon::$ATTACH . '</a>' : '';
+        return $url !== null ? '<a href="' . htmlspecialchars($url) . '" target="_blank">' . Icon::ATTACH . '</a>' : '';
     }
 
     public function stringForExample(DatasetContext $context): string
     {
-        return $context->activity()->isPublic() ? Icon::$ATTACH : '';
+        return $context->activity()->isPublic() ? Icon::ATTACH : '';
     }
 }
