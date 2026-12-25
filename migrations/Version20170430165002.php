@@ -19,6 +19,11 @@ class Version20170430165002 extends AbstractMigration
         parent::__construct($connection, $logger);
     }
 
+    public function isTransactional(): bool
+    {
+        return false;
+    }
+
     public function up(Schema $schema): void
     {
         $this->addSql('ALTER TABLE `' . $this->DatabasePrefix . 'notification` DROP foreign key `FK_F99B51889B6B5FBA`');

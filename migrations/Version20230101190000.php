@@ -24,6 +24,11 @@ class Version20230101190000 extends AbstractMigration
         return 'TSC: Add new table for equipment to sports assigment: equipment_spor (the t is missing because its not the type assignment); its the assignment to the equipment and i don\'t want to change the existing equipment_sport to equipment_sport_type).';
     }
 
+    public function isTransactional(): bool
+    {
+        return false;
+    }
+
     public function up(Schema $schema): void
     {
         $this->addSql('CREATE TABLE IF NOT EXISTS `' . $this->DatabasePrefix . 'equipment_spor` (

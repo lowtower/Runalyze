@@ -24,6 +24,11 @@ class Version20160822120408 extends AbstractMigration
         return 'Drop column lastlogin.';
     }
 
+    public function isTransactional(): bool
+    {
+        return false;
+    }
+
     public function up(Schema $schema): void
     {
         $this->addSql('ALTER TABLE `' . $this->DatabasePrefix . 'account` DROP `lastlogin`');

@@ -24,6 +24,11 @@ final class Version20260609135319 extends AbstractMigration
         return 'Fix ';
     }
 
+    public function isTransactional(): bool
+    {
+        return false;
+    }
+
     public function up(Schema $schema): void
     {
         $this->addSql('ALTER TABLE ' . $this->DatabasePrefix . 'equipment_spor DROP FOREIGN KEY ' . $this->DatabasePrefix . 'equipment_spor_ibfk_1');

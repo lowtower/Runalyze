@@ -25,6 +25,11 @@ class Version20170328101219 extends AbstractMigration
         return 'Add sport type ids to table sport.';
     }
 
+    public function isTransactional(): bool
+    {
+        return false;
+    }
+
     public function up(Schema $schema): void
     {
         $this->addSql('ALTER TABLE `' . $this->DatabasePrefix . 'sport` ADD `internal_sport_id` TINYINT NULL AFTER `default_typeid`, ADD `is_main` tinyint(1) unsigned NOT NULL DEFAULT 0 AFTER `default_typeid`');
