@@ -6,11 +6,13 @@ use Monolog\Attribute\WithMonologChannel;
 use Psr\Log\LoggerAwareInterface;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
+use Runalyze\Import\Exception\DamagedFileException;
 use Runalyze\Import\Exception\ParserException;
 use Runalyze\Import\Exception\UnsupportedFileException;
 use Runalyze\Parser\Activity\Common\Data\ActivityDataContainer;
 use Runalyze\Parser\Activity\Common\Data\Merge\ActivityDataContainerMerger;
 use Runalyze\Parser\Activity\Common\ParserInterface;
+use Runalyze\Parser\Activity\Converter\ExtractionLimit;
 use Runalyze\Parser\Activity\Converter\FitConverter;
 use Runalyze\Parser\Activity\Converter\KmzConverter;
 use Runalyze\Parser\Activity\Converter\TtbinConverter;
@@ -22,9 +24,17 @@ use Runalyze\Parser\Common\FileTypeConverterInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Filesystem\Exception\IOException;
 use Symfony\Component\Filesystem\Filesystem;
+use Throwable;
 
 class FileImporter
 {
+    /**
+     * Parsers that read the complete content need several times the memory of the file size
+     */
+    private const int MAX_CONTENT_SIZE = 104_857_600;
+
+    private readonly ExtractionLimit $extractionLimit;
+
     /**
      * @var list<FileTypeConverterInterface>
      */
@@ -50,9 +60,10 @@ class FileImporter
         private readonly LoggerInterface $logger = new NullLogger(),
         protected readonly Filesystem $Filesystem = new Filesystem()
     ) {
+        $this->extractionLimit = new ExtractionLimit();
         $this->ParserMapping = new FileExtensionToParserMapping();
-        $this->Converter = [$fitConverter, $ttbinConverter, new KmzConverter()];
-        $this->ZipConverter = new ZipConverter($this->getSupportedFileExtensions());
+        $this->Converter = [$fitConverter, $ttbinConverter, new KmzConverter($this->extractionLimit)];
+        $this->ZipConverter = new ZipConverter($this->getSupportedFileExtensions(), $this->extractionLimit);
     }
 
     public function disableFileDeletion(bool $flag = true): void
@@ -104,6 +115,7 @@ class FileImporter
     private function parseFileIntoResults(string $fileName): FileImportResultCollection
     {
         $results = new FileImportResultCollection();
+        $this->extractionLimit->reset();
         $convertedFileNames = $this->tryToConvertFileNameIfRequired($fileName);
 
         foreach ($convertedFileNames as $convertedFileName) {
@@ -184,6 +196,8 @@ class FileImporter
             );
         } catch (ParserException $parserException) {
             return new FileImportResult([], $fileName, $originalFileName, $parserException);
+        } catch (Throwable $throwable) {
+            return new FileImportResult([], $fileName, $originalFileName, new DamagedFileException($throwable));
         }
     }
 
@@ -285,6 +299,10 @@ class FileImporter
         if ($parser instanceof FileNameAwareParserInterface) {
             $parser->setFileName($fileName);
         } elseif ($parser instanceof FileContentAwareParserInterface) {
+            if (is_file($fileName) && filesize($fileName) > self::MAX_CONTENT_SIZE) {
+                throw new UnsupportedFileException('The file is too large.');
+            }
+
             if (file_exists($fileName) && $content = file_get_contents($fileName)) {
                 $parser->setFileContent($content);
             } else {
