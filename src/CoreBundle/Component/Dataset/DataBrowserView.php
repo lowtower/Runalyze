@@ -48,6 +48,18 @@ class DataBrowserView
      */
     public const string ADD_URL_FORM = 'activity/new';
 
+    private const int SECONDS_PER_DAY = 86400;
+
+    /**
+     * Longest time range, about 30 years
+     */
+    private const int MAX_DAYS = 11000;
+
+    /**
+     * 2099-12-31 23:59:59 UTC
+     */
+    private const int MAX_TIMESTAMP = 4102444799;
+
     /**
      * Timestamp for first day to be displayed
      * @var int [timestamp without any timezone]
@@ -153,31 +165,39 @@ class DataBrowserView
     }
 
     /**
-     * Init private timestamps from request
+     * Use the requested time range, or the current month or week if it is missing or invalid
      */
     protected function initTimestamps(): void
     {
-        $start = $this->query['start'] ?? null;
-        $end = $this->query['end'] ?? null;
+        $start = filter_var($this->query['start'] ?? null, FILTER_VALIDATE_INT, [
+            'options' => [
+                'min_range' => 0,
+            ],
+        ]);
+        $end = filter_var($this->query['end'] ?? null, FILTER_VALIDATE_INT, [
+            'options' => [
+                'max_range' => self::MAX_TIMESTAMP,
+            ],
+        ]);
         $now = new LocalTime($this->localNow);
 
-        if ($this->isShared) {
-            $this->TimestampStart = is_numeric($start) ? (int) $start : $now->startOfMonth()->getTimestamp();
-            $this->TimestampEnd = is_numeric($end) ? (int) $end : $now->endOfMonth()->getTimestamp();
-        } elseif (! is_numeric($start) || ! is_numeric($end)) {
-            if ($this->browserConfiguration->showMonth()) {
-                $this->TimestampStart = $now->startOfMonth()->getTimestamp();
-                $this->TimestampEnd = $now->endOfMonth()->getTimestamp();
-            } else {
-                $this->TimestampStart = $now->startOfWeek($this->weekStart)->getTimestamp();
-                $this->TimestampEnd = $now->endOfWeek($this->weekStart)->getTimestamp();
-            }
+        if ($start !== false && $end !== false && $end > $start && $end - $start <= self::MAX_DAYS * self::SECONDS_PER_DAY) {
+            $this->TimestampStart = $start;
+            $this->TimestampEnd = $end;
+        } elseif ($this->isShared || $this->browserConfiguration->showMonth()) {
+            $this->TimestampStart = $now->startOfMonth()->getTimestamp();
+            $this->TimestampEnd = $now->endOfMonth()->getTimestamp();
         } else {
-            $this->TimestampStart = (int) $start;
-            $this->TimestampEnd = (int) $end;
+            $this->TimestampStart = $now->startOfWeek($this->weekStart)->getTimestamp();
+            $this->TimestampEnd = $now->endOfWeek($this->weekStart)->getTimestamp();
         }
 
-        $this->DayCount = (int) round(($this->TimestampEnd - $this->TimestampStart) / 86400);
+        $this->DayCount = $this->dayIndex($this->TimestampEnd) + 1;
+    }
+
+    private function dayIndex(int $timestamp): int
+    {
+        return intdiv($timestamp, self::SECONDS_PER_DAY) - intdiv($this->TimestampStart, self::SECONDS_PER_DAY);
     }
 
     /**
@@ -206,7 +226,7 @@ class DataBrowserView
         $this->initEmptyDays();
 
         foreach ($this->DatasetQuery->fetchActivities($this->TimestampStart, $this->TimestampEnd, $this->SportId) as $Training) {
-            $w = (int) Time::diffInDays((int) $Training['time'], $this->TimestampStart);
+            $w = $this->dayIndex((int) $Training['time']);
 
             if (
                 in_array($Training['typeid'], $this->TypesShort)

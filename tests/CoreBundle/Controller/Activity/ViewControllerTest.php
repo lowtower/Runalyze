@@ -583,10 +583,41 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStatusCode(404, $this->Client);
     }
 
+    public function testVo2maxInfoIsNotAvailableForAnActivityWithoutVO2max(): void
+    {
+        $activity = $this->createTrainingForAccount($this->Account);
+        $this->loginClient($this->Client, $this->Account, 'default');
+
+        $this->request('GET', '/activity/' . $activity->getId() . '/vo2max-info');
+
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertStringContainsString('This tool is not available for this activity.', (string) $this->Client->getResponse()->getContent());
+    }
+
+    public function testVo2maxInfoSupportsAnActivityWithoutElevation(): void
+    {
+        $activity = $this->createTrainingForAccount($this->Account)
+            ->setPulseAvg(150)
+            ->setDistance(5.0)
+            ->setElevation(null);
+        $this->getTrainingRepository()->save($activity);
+        $db = $this->insertActivityWithoutRelatedData($activity);
+
+        try {
+            $this->loginClient($this->Client, $this->Account, 'default');
+            $crawler = $this->Client->request('GET', '/activity/' . $activity->getId() . '/vo2max-info');
+
+            $this->assertStatusCode(200, $this->Client);
+            $this->assertStringContainsString('+0/-0', $crawler->filter('.panel-content')->text());
+        } finally {
+            $this->deleteActivityWithoutRelatedData($db, $activity);
+        }
+    }
+
     public function testVo2maxInfoEscapesTheActivityTitle(): void
     {
         $title = '<img class="injected" src="title">';
-        $activity = $this->createTrainingForAccount($this->Account)->setTitle($title)->setPulseAvg(150)->setElevation(0);
+        $activity = $this->createTrainingForAccount($this->Account)->setTitle($title)->setPulseAvg(150)->setDistance(5.0);
         $this->getTrainingRepository()->save($activity);
         $db = $this->insertActivityWithoutRelatedData($activity);
         $db->update($this->databasePrefix . 'training', [

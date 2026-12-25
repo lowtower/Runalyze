@@ -2,6 +2,7 @@
 
 namespace Runalyze\Bundle\CoreBundle\Controller\Activity;
 
+use DateMalformedStringException;
 use Exception;
 use LogicException;
 use Runalyze\Bundle\CoreBundle\Component\Account\AccountLocalDate;
@@ -288,17 +289,24 @@ class CreateController extends AbstractController
             return $this->redirectToRoute('settings-sports');
         }
 
-        if ($request->query->has('date')) {
-            $time = LocalTime::fromString($request->query->getString('date'))->getTimestamp();
-        } else {
-            $time = null;
-        }
-
         return $this->getResponseForNewSingleActivity(
-            $this->getDefaultNewActivity($account, $sport, $time),
+            $this->getDefaultNewActivity($account, $sport, $this->getRequestedTime($request)),
             $request,
             false
         );
+    }
+
+    private function getRequestedTime(Request $request): ?int
+    {
+        if (! $request->query->has('date')) {
+            return null;
+        }
+
+        try {
+            return LocalTime::fromString($request->query->getString('date'))->getTimestamp();
+        } catch (DateMalformedStringException) {
+            return null;
+        }
     }
 
     protected function getResponseForNewSingleActivity(Training $activity, Request $request, bool $setCache = true): Response
