@@ -14,7 +14,7 @@ use Runalyze\Model\Account\UserRole;
 use Symfony\Component\Clock\ClockInterface;
 
 /**
- * Changes made by administrators to the access of regular accounts, each recorded in the access audit.
+ * Changes made by administrators to the access and the role of other accounts, each recorded in the access audit.
  */
 final readonly class AccountAccessManager
 {
@@ -31,6 +31,7 @@ final readonly class AccountAccessManager
             $target,
             $actor,
             AccountAccessEvent::ACTION_SUSPENDED,
+            $this->isRegularAccount(...),
             static function (Account $account): bool {
                 if ($account->isSuspended()) {
                     return false;
@@ -51,6 +52,7 @@ final readonly class AccountAccessManager
             $target,
             $actor,
             AccountAccessEvent::ACTION_RESTORED,
+            $this->isRegularAccount(...),
             static function (Account $account): bool {
                 if (! $account->isSuspended()) {
                     return false;
@@ -74,6 +76,7 @@ final readonly class AccountAccessManager
             $target,
             $actor,
             AccountAccessEvent::ACTION_TWO_FACTOR_DISABLED,
+            $this->isRegularAccount(...),
             fn (Account $account): bool => $this->twoFactorManager->disable($account)
         );
     }
@@ -87,7 +90,46 @@ final readonly class AccountAccessManager
             $target,
             $actor,
             AccountAccessEvent::ACTION_API_TOKEN_REVOKED,
+            $this->isRegularAccount(...),
             fn (Account $account): bool => $this->apiTokenManager->revoke($account, $tokenId)
+        );
+    }
+
+    /**
+     * @return bool false if the account cannot become an administrator or already is one
+     */
+    public function promote(Account $target, Account $actor): bool
+    {
+        return $this->change(
+            $target,
+            $actor,
+            AccountAccessEvent::ACTION_PROMOTED,
+            static fn (Account $account): bool => $account->getRole() === UserRole::ROLE_USER && $account->isEnabled(),
+            static function (Account $account): bool {
+                $account->setRole(UserRole::ROLE_ADMIN);
+
+                return true;
+            }
+        );
+    }
+
+    /**
+     * The acting administrator keeps the rights, so at least one administrator always remains.
+     *
+     * @return bool false if the account is no administrator
+     */
+    public function demote(Account $target, Account $actor): bool
+    {
+        return $this->change(
+            $target,
+            $actor,
+            AccountAccessEvent::ACTION_DEMOTED,
+            static fn (Account $account): bool => $account->getRole() === UserRole::ROLE_ADMIN,
+            static function (Account $account): bool {
+                $account->setRole(UserRole::ROLE_USER);
+
+                return true;
+            }
         );
     }
 
@@ -112,11 +154,15 @@ final readonly class AccountAccessManager
     }
 
     /**
-     * Applies the change to the locked target account and records it, if the actor may change the target.
+     * Applies the change to the target account and records it, if the actor may change the target.
      *
+     * Both accounts are locked in the order of their ids, so concurrent changes between two
+     * administrators, such as revoking each other's rights, are applied one after the other.
+     *
+     * @param \Closure(Account): bool $isChangeable whether the target may be changed this way
      * @param \Closure(Account): bool $change returns whether something changed
      */
-    private function change(Account $target, Account $actor, string $action, \Closure $change): bool
+    private function change(Account $target, Account $actor, string $action, \Closure $isChangeable, \Closure $change): bool
     {
         $targetId = $target->getId();
         $actorId = $actor->getId();
@@ -125,17 +171,21 @@ final readonly class AccountAccessManager
         }
 
         return $this->entityManager->wrapInTransaction(
-            function (EntityManagerInterface $entityManager) use ($targetId, $actorId, $action, $change): bool {
-                $managedTarget = $entityManager->find(Account::class, $targetId);
-                $managedActor = $entityManager->find(Account::class, $actorId);
-                if (! $managedTarget instanceof Account || ! $managedActor instanceof Account) {
-                    return false;
+            function (EntityManagerInterface $entityManager) use ($targetId, $actorId, $action, $isChangeable, $change): bool {
+                $locked = [];
+                foreach ([min($targetId, $actorId), max($targetId, $actorId)] as $id) {
+                    $account = $entityManager->find(Account::class, $id);
+                    if (! $account instanceof Account) {
+                        return false;
+                    }
+
+                    $entityManager->lock($account, LockMode::PESSIMISTIC_WRITE);
+                    $entityManager->refresh($account);
+                    $locked[$id] = $account;
                 }
 
-                $entityManager->lock($managedTarget, LockMode::PESSIMISTIC_WRITE);
-                $entityManager->refresh($managedTarget);
-
-                if (! $this->isAdministrator($managedActor) || ! $this->isChangeable($managedTarget)) {
+                $managedTarget = $locked[$targetId];
+                if (! $this->isAdministrator($locked[$actorId]) || ! $isChangeable($managedTarget)) {
                     return false;
                 }
 
@@ -161,7 +211,7 @@ final readonly class AccountAccessManager
         return $account->getRole() === UserRole::ROLE_ADMIN && $account->isEnabled();
     }
 
-    private function isChangeable(Account $account): bool
+    private function isRegularAccount(Account $account): bool
     {
         return $account->getRole() === UserRole::ROLE_USER && $account->isActivated();
     }

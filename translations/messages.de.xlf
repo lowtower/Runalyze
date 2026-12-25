@@ -86,6 +86,42 @@
                 <source>API token revoked</source>
                 <target>API-Token widerrufen</target>
             </trans-unit>
+            <trans-unit id="admin-demote-confirmation">
+                <source>Revoke the administrator rights of %username%? The account is logged out and keeps its data.</source>
+                <target>Administratorrechte von %username% entziehen? Das Konto wird abgemeldet und behält seine Daten.</target>
+            </trans-unit>
+            <trans-unit id="admin-demote">
+                <source>Revoke administrator rights</source>
+                <target>Administratorrechte entziehen</target>
+            </trans-unit>
+            <trans-unit id="admin-promote-confirmation">
+                <source>Grant administrator rights to %username%? Administrators can see and change all accounts.</source>
+                <target>Administratorrechte an %username% vergeben? Administratoren können alle Konten sehen und ändern.</target>
+            </trans-unit>
+            <trans-unit id="admin-promote">
+                <source>Grant administrator rights</source>
+                <target>Administratorrechte vergeben</target>
+            </trans-unit>
+            <trans-unit id="admin-promoted-flash">
+                <source>Administrator rights granted.</source>
+                <target>Administratorrechte vergeben.</target>
+            </trans-unit>
+            <trans-unit id="admin-demoted-flash">
+                <source>Administrator rights revoked.</source>
+                <target>Administratorrechte entzogen.</target>
+            </trans-unit>
+            <trans-unit id="admin-role-change-failed">
+                <source>The role could not be changed.</source>
+                <target>Die Rolle konnte nicht geändert werden.</target>
+            </trans-unit>
+            <trans-unit id="admin-promoted-event">
+                <source>Administrator rights granted</source>
+                <target>Administratorrechte vergeben</target>
+            </trans-unit>
+            <trans-unit id="admin-demoted-event">
+                <source>Administrator rights revoked</source>
+                <target>Administratorrechte entzogen</target>
+            </trans-unit>
             <trans-unit id="admin-access-audit">
                 <source>Access audit</source>
                 <target>Zugriffsaudit</target>

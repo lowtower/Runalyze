@@ -127,6 +127,8 @@ final class AdminController extends AbstractController
                 'recoveryCodes' => $twoFactor->countRecoveryCodes(),
             ] : null,
             'disableTwoFactorForm' => $this->createDisableTwoFactorForm($id)->createView(),
+            'promoteForm' => $this->createRoleForm($id, true)->createView(),
+            'demoteForm' => $this->createRoleForm($id, false)->createView(),
             'api_tokens' => $apiTokens,
             'revoke_token_forms' => $revokeTokenForms,
         ]);
@@ -146,6 +148,22 @@ final class AdminController extends AbstractController
     public function restore(int $id, Request $request): RedirectResponse
     {
         return $this->changeAccountAccess($id, $request, false);
+    }
+
+    #[Route('/accounts/{id}/promote', name: 'admin_account_promote', requirements: [
+        'id' => '\\d{1,10}',
+    ], methods: ['POST'])]
+    public function promote(int $id, Request $request): RedirectResponse
+    {
+        return $this->changeRole($id, $request, true);
+    }
+
+    #[Route('/accounts/{id}/demote', name: 'admin_account_demote', requirements: [
+        'id' => '\\d{1,10}',
+    ], methods: ['POST'])]
+    public function demote(int $id, Request $request): RedirectResponse
+    {
+        return $this->changeRole($id, $request, false);
     }
 
     #[Route('/accounts/{id}/two-factor/disable', name: 'admin_account_two_factor_disable', requirements: [
@@ -189,6 +207,18 @@ final class AdminController extends AbstractController
     private function createAccessForm(int $id, bool $suspend): FormInterface
     {
         $action = $suspend ? 'suspend' : 'restore';
+
+        return $this->createActionForm('admin_account_' . $action, [
+            'id' => $id,
+        ], $action . '-account-' . $id);
+    }
+
+    /**
+     * @return FormInterface<null>
+     */
+    private function createRoleForm(int $id, bool $promote): FormInterface
+    {
+        $action = $promote ? 'promote' : 'demote';
 
         return $this->createActionForm('admin_account_' . $action, [
             'id' => $id,
@@ -242,10 +272,11 @@ final class AdminController extends AbstractController
     /**
      * @return array{Account, Account}
      */
-    private function findTargetAndActor(int $id): array
+    private function findTargetAndActor(int $id, bool $regularOnly = true): array
     {
         $target = $this->accounts->find($id);
-        if (! $target instanceof Account || $target->getRole() !== UserRole::ROLE_USER || ! $target->isActivated()) {
+        if (! $target instanceof Account || ! $target->isActivated()
+            || ($regularOnly && $target->getRole() !== UserRole::ROLE_USER)) {
             throw $this->createNotFoundException();
         }
 
@@ -270,6 +301,22 @@ final class AdminController extends AbstractController
             $changed,
             $suspend ? 'Account suspended.' : 'Access restored.',
             'The account access state could not be changed.'
+        );
+    }
+
+    private function changeRole(int $id, Request $request, bool $promote): RedirectResponse
+    {
+        $this->requireSubmitted($this->createRoleForm($id, $promote), $request);
+        [$target, $actor] = $this->findTargetAndActor($id, false);
+        $changed = $promote
+            ? $this->accessManager->promote($target, $actor)
+            : $this->accessManager->demote($target, $actor);
+
+        return $this->redirectWithResult(
+            $id,
+            $changed,
+            $promote ? 'Administrator rights granted.' : 'Administrator rights revoked.',
+            'The role could not be changed.'
         );
     }
 

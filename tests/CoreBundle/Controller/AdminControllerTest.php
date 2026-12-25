@@ -423,6 +423,122 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertTrue($this->twoFactorManager()->isEnabledFor($this->reloadAccount($target)));
     }
 
+    public function testAdministratorCanGrantAndRevokeAdministratorRightsWithAuditTrail(): void
+    {
+        $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
+        $target = $this->getEmptyAccount();
+        $this->getEntityManager()->flush();
+        $this->loginClient($this->Client, $admin, 'default');
+        $detailsPath = '/admin/accounts/' . $target->getId();
+
+        $details = $this->Client->request('GET', $detailsPath);
+        $this->assertCount(0, $details->filter('form[action$="/demote"]'));
+        $this->Client->submit($details->filter('form[action$="/promote"] button')->form());
+
+        $this->assertStatusCode(303, $this->Client);
+        $this->assertSame(UserRole::ROLE_ADMIN, $this->reloadAccount($target)->getRole());
+        $details = $this->Client->followRedirect();
+        $this->assertStringContainsString('Administrator rights granted.', $details->text());
+        $this->assertCount(0, $details->filter('form[action$="/promote"], form[action$="/suspend"]'));
+
+        $this->Client->submit($details->filter('form[action$="/demote"] button')->form());
+
+        $this->assertStatusCode(303, $this->Client);
+        $this->assertSame(UserRole::ROLE_USER, $this->reloadAccount($target)->getRole());
+        $this->assertSame(
+            [AccountAccessEvent::ACTION_DEMOTED, AccountAccessEvent::ACTION_PROMOTED],
+            array_column($this->accessEventsFor((int) $target->getId()), 'action')
+        );
+        $audit = $this->Client->followRedirect()->filter('.account-access-events')->text();
+        $this->assertStringContainsString('Administrator rights granted', $audit);
+        $this->assertStringContainsString('Administrator rights revoked', $audit);
+    }
+
+    public function testRevokedAdministratorLosesAccessToTheAdministration(): void
+    {
+        $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
+        $target = $this->getEmptyAccount()->setRole(UserRole::ROLE_ADMIN);
+        $this->getEntityManager()->flush();
+        $this->assertInstanceOf(KernelInterface::class, self::$kernel);
+        $targetClient = new KernelBrowser(self::$kernel);
+        $targetClient->disableReboot();
+        $this->loginClient($targetClient, $target, 'default');
+        $targetClient->request('GET', '/admin/accounts');
+        $this->assertStatusCode(200, $targetClient);
+
+        $this->loginClient($this->Client, $admin, 'default');
+        $details = $this->Client->request('GET', '/admin/accounts/' . $target->getId());
+        $this->Client->submit($details->filter('form[action$="/demote"] button')->form());
+        $this->assertStatusCode(303, $this->Client);
+
+        $targetClient->request('GET', '/admin/accounts');
+
+        $this->isSuccessful($targetClient->getResponse(), false);
+    }
+
+    public function testRoleFormsAreOnlyShownForOtherActivatedAccounts(): void
+    {
+        $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
+        $target = $this->getEmptyAccount();
+        $this->getEntityManager()->flush();
+        $this->loginClient($this->Client, $admin, 'default');
+
+        $own = $this->Client->request('GET', '/admin/accounts/' . $admin->getId());
+        $this->assertCount(0, $own->filter('form[action$="/promote"], form[action$="/demote"]'));
+
+        $this->getEmptyAccount()->setSuspended(true);
+        $this->getEntityManager()->flush();
+        $suspended = $this->Client->request('GET', '/admin/accounts/' . $target->getId());
+        $this->assertCount(0, $suspended->filter('form[action$="/promote"], form[action$="/demote"]'));
+
+        $this->getEmptyAccount()->setSuspended(false)->setActivationHash('pending');
+        $this->getEntityManager()->flush();
+        $pending = $this->Client->request('GET', '/admin/accounts/' . $target->getId());
+        $this->assertCount(0, $pending->filter('form[action$="/promote"], form[action$="/demote"]'));
+    }
+
+    public function testRoleChangeRequiresCsrfToken(): void
+    {
+        $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
+        $target = $this->getEmptyAccount();
+        $this->getEntityManager()->flush();
+        $this->loginClient($this->Client, $admin, 'default');
+
+        $this->Client->request('POST', '/admin/accounts/' . $target->getId() . '/promote');
+
+        $this->assertStatusCode(403, $this->Client);
+        $this->assertSame(UserRole::ROLE_USER, $this->reloadAccount($target)->getRole());
+    }
+
+    public function testAccessManagerRejectsInvalidRoleChanges(): void
+    {
+        $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
+        $regular = $this->getEmptyAccount();
+        $this->getEntityManager()->flush();
+        $manager = self::getContainer()->get(AccountAccessManager::class);
+
+        $this->assertFalse($manager->demote($admin, $admin), 'own rights');
+        $this->assertFalse($manager->demote($regular, $admin), 'no administrator');
+        $this->assertFalse($manager->promote($admin, $regular), 'actor is no administrator');
+
+        $regular->setSuspended(true);
+        $this->getEntityManager()->flush();
+        $this->assertFalse($manager->promote($regular, $admin), 'suspended');
+
+        $regular->setSuspended(false)->setActivationHash('pending');
+        $this->getEntityManager()->flush();
+        $this->assertFalse($manager->promote($regular, $admin), 'pending activation');
+
+        $regular->setActivationHash(null);
+        $this->getEntityManager()->flush();
+        $this->assertTrue($manager->promote($regular, $admin));
+        $this->assertFalse($manager->promote($regular, $admin), 'already administrator');
+
+        $this->assertTrue($manager->demote($admin, $regular), 'the new administrator may revoke the rights of the other one');
+        $this->assertFalse($manager->demote($regular, $admin), 'the former administrator can no longer act');
+        $this->assertSame(UserRole::ROLE_ADMIN, $this->reloadAccount($regular)->getRole());
+    }
+
     private function apiTokenManager(): ApiTokenManager
     {
         return self::getContainer()->get(ApiTokenManager::class);

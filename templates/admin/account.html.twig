@@ -37,6 +37,20 @@
         {{ impersonation_button('Switch to this account'|trans, account.username, path('dashboard'), {class: 'button'}) }}
     {% endif %}
 
+    {% if account.activated and account.id != app.user.id %}
+        {% if account.role == constant('Runalyze\\Model\\Account\\UserRole::ROLE_ADMIN') %}
+            {{ form_start(demoteForm, {attr: {class: 'account-role-form'}}) }}
+            <p>{{ 'Revoke the administrator rights of %username%? The account is logged out and keeps its data.'|trans({'%username%': account.username}) }}</p>
+            <button type="submit" class="button">{% trans %}Revoke administrator rights{% endtrans %}</button>
+            {{ form_end(demoteForm) }}
+        {% elseif not account.suspended %}
+            {{ form_start(promoteForm, {attr: {class: 'account-role-form'}}) }}
+            <p>{{ 'Grant administrator rights to %username%? Administrators can see and change all accounts.'|trans({'%username%': account.username}) }}</p>
+            <button type="submit" class="button">{% trans %}Grant administrator rights{% endtrans %}</button>
+            {{ form_end(promoteForm) }}
+        {% endif %}
+    {% endif %}
+
     {% set manageable = account.activated and account.role == constant('Runalyze\\Model\\Account\\UserRole::ROLE_USER') and account.id != app.user.id %}
     <h2>{% trans %}Two-factor authentication{% endtrans %}</h2>
     {% if twoFactor is null %}
@@ -116,6 +130,10 @@
                                 {% trans %}Two-factor authentication disabled{% endtrans %}
                             {% elseif event.action == 'api_token_revoked' %}
                                 {% trans %}API token revoked{% endtrans %}
+                            {% elseif event.action == 'promoted' %}
+                                {% trans %}Administrator rights granted{% endtrans %}
+                            {% elseif event.action == 'demoted' %}
+                                {% trans %}Administrator rights revoked{% endtrans %}
                             {% else %}
                                 {{ event.action }}
                             {% endif %}
