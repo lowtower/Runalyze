@@ -954,6 +954,19 @@ final class FitTest extends AbstractActivityParserTestCase
         yield 'end of daylight saving time' => ['2026-10-25T00:58:00Z', '2026-10-25 02:58', 120];
     }
 
+    public function testStartEventDeterminesTimezoneOffsetWithoutCreationTime(): void
+    {
+        $this->parseConvertedFit(
+            "= TYPE=0 NAME=file_id NUMBER=0\n--- type=4=activity\n==\n"
+            . "= TYPE=2 NAME=event NUMBER=21\n--- timestamp=0=2026-06-01T10:00:00Z\n--- event=0=timer\n--- event_type=0=start\n==\n"
+            . "= TYPE=6 NAME=record NUMBER=20\n--- timestamp=0=2026-06-01T10:00:05Z\n--- heart_rate=120=120 bpm\n==\n"
+        );
+
+        $this->assertSame('2026-06-01 12:00', LocalTime::date('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
+        $this->assertSame(120, $this->Container->Metadata->getTimezoneOffset());
+        $this->assertSame([5], $this->Container->ContinuousData->Time);
+    }
+
     public function testAverageTemperatureOfZeroDegreesIsPreferredOverBatteryTemperature(): void
     {
         $this->parseConvertedFit(

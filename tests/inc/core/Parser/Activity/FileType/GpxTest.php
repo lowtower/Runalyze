@@ -325,6 +325,16 @@ final class GpxTest extends AbstractActivityParserTestCase
         $this->assertEqualsWithDelta(151, $this->Container->ActivityData->AvgHeartRate, 0.5);
     }
 
+    public function testAltitudeOfExtensionIsUsedIfElevationIsMissing(): void
+    {
+        $this->parseFileContent($this->Parser, '<?xml version="1.0"?><gpx version="1.1" creator="test" xmlns:gpxdata="http://www.cluetrust.com/XML/GPXDATA/1/0"><trk><trkseg>'
+            . '<trkpt lat="53.500" lon="8.100"><time>2026-06-01T10:00:00Z</time><extensions><gpxdata:altitude>12</gpxdata:altitude></extensions></trkpt>'
+            . '<trkpt lat="53.501" lon="8.100"><time>2026-06-01T10:00:30Z</time><extensions><gpxdata:altitude>14</gpxdata:altitude></extensions></trkpt>'
+            . '</trkseg></trk></gpx>', false);
+
+        $this->assertSame([12, 14], $this->Container->ContinuousData->Altitude);
+    }
+
     public function testAltitudeAtSeaLevelIsKept(): void
     {
         $this->parseFileContent($this->Parser, '<?xml version="1.0"?><gpx version="1.1" creator="test"><trk><trkseg>'
