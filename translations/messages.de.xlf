@@ -278,6 +278,70 @@
                 <source>Activation mail resent</source>
                 <target>Aktivierungsmail erneut gesendet</target>
             </trans-unit>
+            <trans-unit id="admin-accounts-back-to-accounts">
+                <source>Back to accounts</source>
+                <target>Zurück zu den Konten</target>
+            </trans-unit>
+            <trans-unit id="admin-accounts-email">
+                <source>Email</source>
+                <target>E-Mail</target>
+            </trans-unit>
+            <trans-unit id="admin-accounts-role">
+                <source>Role</source>
+                <target>Rolle</target>
+            </trans-unit>
+            <trans-unit id="admin-accounts-registered">
+                <source>Registered</source>
+                <target>Registriert</target>
+            </trans-unit>
+            <trans-unit id="admin-accounts-last-access">
+                <source>Last access</source>
+                <target>Letzter Zugriff</target>
+            </trans-unit>
+            <trans-unit id="admin-accounts-administration">
+                <source>Administration</source>
+                <target>Administration</target>
+            </trans-unit>
+            <trans-unit id="admin-accounts-administrator">
+                <source>Administrator</source>
+                <target>Administrator</target>
+            </trans-unit>
+            <trans-unit id="admin-accounts-user">
+                <source>User</source>
+                <target>Benutzer</target>
+            </trans-unit>
+            <trans-unit id="admin-accounts-username-or-email">
+                <source>Username or email</source>
+                <target>Benutzername oder E-Mail</target>
+            </trans-unit>
+            <trans-unit id="admin-accounts-all-roles">
+                <source>All roles</source>
+                <target>Alle Rollen</target>
+            </trans-unit>
+            <trans-unit id="admin-accounts-all-statuses">
+                <source>All statuses</source>
+                <target>Alle Status</target>
+            </trans-unit>
+            <trans-unit id="admin-accounts-no-accounts-match-your-search">
+                <source>No accounts match your search.</source>
+                <target>Keine Konten entsprechen deiner Suche.</target>
+            </trans-unit>
+            <trans-unit id="admin-accounts-previous-page">
+                <source>Previous page</source>
+                <target>Vorherige Seite</target>
+            </trans-unit>
+            <trans-unit id="admin-accounts-next-page">
+                <source>Next page</source>
+                <target>Nächste Seite</target>
+            </trans-unit>
+            <trans-unit id="admin-accounts-account-pages">
+                <source>Account pages</source>
+                <target>Seiten der Kontenliste</target>
+            </trans-unit>
+            <trans-unit id="admin-accounts-active">
+                <source>Active</source>
+                <target>Aktiv</target>
+            </trans-unit>
             <trans-unit id="admin-access-audit">
                 <source>Access audit</source>
                 <target>Zugriffsaudit</target>
