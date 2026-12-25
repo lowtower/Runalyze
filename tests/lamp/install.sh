@@ -95,6 +95,9 @@ token="$(sed -nE 's/.*name="_csrf_token"[^>]*value="([^"]*)".*/\1/p' /tmp/login)
 page --output /dev/null --data-urlencode _username=admin --data-urlencode "_password=$password" \
     --data-urlencode "_csrf_token=$token" "$url/en/login_check" > /dev/null
 expect 'the dashboard after signing in' 200 "$(page --output /dev/null "$url/dashboard")"
+page --output /dev/null --dump-header /tmp/admin-headers "$url/admin/system" > /dev/null
+expect 'the stricter referrer policy of the administration' 'referrer-policy: no-referrer' \
+    "$(tr -d '\r' < /tmp/admin-headers | grep -i '^referrer-policy')"
 
 expect 'an import with a wrong password' 401 "$(api_status wrong Fenix-2.fit)"
 expect 'an import' 200 "$(api_status "$password" Fenix-2.fit)"
