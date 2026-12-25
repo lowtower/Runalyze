@@ -23,7 +23,8 @@ final readonly class PaceChartFactory
     public function __construct(
         private TranslatorInterface $translator,
         ?TrackChartData $trackData = null,
-        private PaceChartAxis $paceAxis = new PaceChartAxis()
+        private PaceChartAxis $paceAxis = new PaceChartAxis(),
+        private HampelFilter $outlierFilter = new HampelFilter()
     ) {
         $this->trackData = $trackData ?? new TrackChartData($translator);
     }
@@ -80,6 +81,15 @@ final readonly class PaceChartFactory
         $collector = new DataCollector($trackdata, Trackdata::PACE, activityView: $context->activityPlotSettings());
         $axisType = $collector->xAxis();
         $points = $this->points($collector, $unit);
+
+        if ($ignoreOutliers) {
+            $points = array_map(
+                static fn (array $point, ?float $value): array => [$point[0], $value],
+                $points,
+                $this->outlierFilter->filter(array_column($points, 1))
+            );
+        }
+
         $values = array_values(array_filter(array_column($points, 1), static fn (?float $value): bool => $value !== null));
         if ($values === []) {
             return null;

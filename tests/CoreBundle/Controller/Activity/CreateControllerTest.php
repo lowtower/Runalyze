@@ -9,10 +9,12 @@ use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Conf;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
+use Runalyze\Bundle\CoreBundle\Entity\User;
 use Runalyze\Bundle\CoreBundle\Repository\SportRepository;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Import\ActivityCache;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
+use Runalyze\Profile\Athlete\Gender;
 use Runalyze\Profile\Sport\SportProfile;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\DomCrawler\Form;
@@ -137,6 +139,24 @@ final class CreateControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStringContainsString('id="activity"', $this->responseContent());
         $this->assertStringContainsString('data-activity-form="true"', $this->responseContent());
         $this->assertStringNotContainsString('Runalyze.initializeActivityForm()', $this->responseContent());
+    }
+
+    public function testNewActivityFormProvidesTheEnergyModelForCompleteAthleteData(): void
+    {
+        $this->Account->setGender(Gender::MALE)
+            ->setBirthyear(1990);
+        $entityManager = $this->getEntityManager();
+        $entityManager->persist(new User()
+            ->setAccount($this->Account)
+            ->setTime(1_700_000_000)
+            ->setWeight(75.0));
+        $entityManager->flush();
+        $this->loginClient($this->Client, $this->Account, 'default');
+
+        $crawler = $this->Client->request('GET', '/activity/new');
+
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertStringContainsString('"slope":', (string) $crawler->filter('#activity')->attr('data-activity-form-heart-rate-energy-model'));
     }
 
     public function testUploadActionWithoutFileOrFilesParameterShowsTheUploadForm(): void

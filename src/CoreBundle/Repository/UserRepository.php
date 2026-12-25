@@ -85,6 +85,32 @@ class UserRepository extends ServiceEntityRepository
     }
 
     /**
+     * @return float|null [kg] last known weight at the given time or else the first one after it
+     */
+    public function findWeightAt(Account $account, int $timestamp): ?float
+    {
+        return $this->findWeight($account, 'u.time <= :timestamp', $timestamp, \SortDirection::Descending)
+            ?? $this->findWeight($account, 'u.time > :timestamp', $timestamp, \SortDirection::Ascending);
+    }
+
+    private function findWeight(Account $account, string $condition, int $timestamp, \SortDirection $direction): ?float
+    {
+        $result = $this->createQueryBuilder('u')
+            ->select('u.weight')
+            ->where('u.account = :account')
+            ->andWhere('u.weight > 0')
+            ->andWhere($condition)
+            ->setParameter('account', $account)
+            ->setParameter('timestamp', $timestamp)
+            ->orderBy('u.time', $direction)
+            ->setMaxResults(1)
+            ->getQuery()
+            ->getOneOrNullResult(AbstractQuery::HYDRATE_SCALAR);
+
+        return $result === null ? null : (float) $result['weight'];
+    }
+
+    /**
      * @return array<array{time: int, weight: ?float, pulseRest: ?int}>
      */
     public function findWeightHistoryFor(Account $account, int $limit): array

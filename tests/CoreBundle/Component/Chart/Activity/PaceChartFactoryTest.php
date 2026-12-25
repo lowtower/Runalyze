@@ -145,6 +145,24 @@ final class PaceChartFactoryTest extends TestCase
         }
     }
 
+    public function testPeaksAreOnlyRemovedIfOutliersShouldBeIgnored(): void
+    {
+        $trackdata = new Trackdata([
+            Trackdata::TIME => range(0, 80, 10),
+        ]);
+        $trackdata->setTheoreticalPace([0, 300, 310, 300, 1500, 310, 300, 310, 300]);
+
+        $context = $this->context($trackdata, PaceEnum::SECONDS_PER_KILOMETER);
+        $factory = new PaceChartFactory($this->translator);
+
+        $original = $factory->pace($context, false, PaceAxisType::LINEAR, false);
+        $filtered = $factory->pace($context, false, PaceAxisType::LINEAR, true);
+
+        $this->assertSame([40000, 1500000.0], $original['series'][0]['data'][3] ?? null);
+        $this->assertSame([40000, 310000.0], $filtered['series'][0]['data'][3] ?? null);
+        $this->assertSame([80000, 300000.0], $filtered['series'][0]['data'][7] ?? null);
+    }
+
     public function testMissingPaceDoesNotProduceAChart(): void
     {
         $chart = new PaceChartFactory($this->translator)->create(

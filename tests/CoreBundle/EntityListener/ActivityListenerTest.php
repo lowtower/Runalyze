@@ -16,10 +16,13 @@ use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\EntityListener\ActivityListener;
 use Runalyze\Bundle\CoreBundle\Repository\EquipmentRepository;
 use Runalyze\Bundle\CoreBundle\Repository\SportRepository;
+use Runalyze\Bundle\CoreBundle\Repository\UserRepository;
+use Runalyze\Bundle\CoreBundle\Services\Activity\HeartRateEnergyModelFactory;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\Import\TimezoneLookup;
 use Runalyze\Bundle\CoreBundle\Services\Recalculation\RecalculationManager;
 use Runalyze\Parameter\Application\Timezone;
+use Runalyze\Profile\Athlete\Gender;
 use Runalyze\Profile\Sport\SportProfile;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Runalyze\Util\LocalTime;
@@ -65,7 +68,48 @@ final class ActivityListenerTest extends TestCase
         yield '31 days ago in Auckland' => ['Pacific/Auckland', 1];
     }
 
-    private function listener(RecalculationManager $recalculationManager): ActivityListener
+    public function testNewActivityWithHeartRateButWithoutEnergyGetsAnEstimate(): void
+    {
+        $userRepository = $this->createStub(UserRepository::class);
+        $userRepository->method('findWeightAt')
+            ->willReturn(75.0);
+        $activity = $this->newActivity();
+
+        $this->listener($this->createStub(RecalculationManager::class), $userRepository)
+            ->prePersist($activity);
+
+        $this->assertSame(882, $activity->getKcal());
+    }
+
+    public function testKnownEnergyIsKeptWithoutLookingUpTheWeight(): void
+    {
+        $userRepository = $this->createMock(UserRepository::class);
+        $userRepository->expects($this->never())
+            ->method('findWeightAt');
+        $activity = $this->newActivity()
+            ->setKcal(500);
+
+        $this->listener($this->createStub(RecalculationManager::class), $userRepository)
+            ->prePersist($activity);
+
+        $this->assertSame(500, $activity->getKcal());
+    }
+
+    private function newActivity(): Training
+    {
+        $account = new Account(1_700_000_000)
+            ->setGender(Gender::MALE)
+            ->setBirthyear(1990);
+
+        return new Training()
+            ->setAccount($account)
+            ->setSport(new Sport()->setKcal(720))
+            ->setTime(1748779200)
+            ->setS(3600)
+            ->setPulseAvg(150);
+    }
+
+    private function listener(RecalculationManager $recalculationManager, ?UserRepository $userRepository = null): ActivityListener
     {
         $configurationManager = $this->createStub(ConfigurationManager::class);
         $configurationManager->method('getList')->willReturn(new RunalyzeConfigurationList(new FakeTranslator(), [
@@ -78,7 +122,8 @@ final class ActivityListenerTest extends TestCase
             $this->createStub(SportRepository::class),
             $this->createStub(EquipmentRepository::class),
             $this->createStub(TimezoneLookup::class),
-            new MockClock('2026-03-31 12:00:00 UTC')
+            new MockClock('2026-03-31 12:00:00 UTC'),
+            new HeartRateEnergyModelFactory($userRepository ?? $this->createStub(UserRepository::class))
         );
     }
 }

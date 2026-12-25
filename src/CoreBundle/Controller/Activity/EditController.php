@@ -13,6 +13,7 @@ use Runalyze\Bundle\CoreBundle\Repository\RaceresultRepository;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Activity\ActivityContextFactory;
 use Runalyze\Bundle\CoreBundle\Services\Activity\DataSeriesRemover;
+use Runalyze\Bundle\CoreBundle\Services\Activity\HeartRateEnergyModelFactory;
 use Runalyze\Bundle\CoreBundle\Services\AutomaticReloadFlagSetter;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\Import\ElevationCorrection;
@@ -48,7 +49,8 @@ class EditController extends AbstractController
         private readonly ConfigurationManager $configurationManager,
         private readonly GeoTiff $elevationCorrectionGeoTiff,
         private readonly Geonames $elevationCorrectionGeonames,
-        private readonly TranslatorInterface $translator
+        private readonly TranslatorInterface $translator,
+        private readonly HeartRateEnergyModelFactory $heartRateEnergyModelFactory
     ) {}
 
     protected function getTraining(int $id): ?Training
@@ -143,6 +145,7 @@ class EditController extends AbstractController
                 ->getIdOfNextActivity($activity),
             'showElevationCorrectionLink' => $route instanceof RouteEntity && $route->hasGeohashes() && ! $route->hasCorrectedElevations(),
             'isPowerLocked' => $activity->isPowerCalculated() !== null,
+            'heartRateEnergyModel' => $this->heartRateEnergyModelFactory->createFor($activity),
         ]);
     }
 
