@@ -89,9 +89,14 @@ class CreateController extends AbstractController
             throw new BadRequestHttpException('Ambiguous activity upload.');
         }
 
+        $detectPauses = $this->configurationManager
+            ->getList($account)
+            ->getActivityForm()
+            ->isAutomaticPauseDetectionActivated();
+
         if ($request->query->has('file')) {
             $path = $this->getImportFilePath($account, $request->query->getString('file'));
-            $results = $this->fileImporter->importSingleFile($path);
+            $results = $this->fileImporter->importSingleFile($path, $detectPauses);
         } elseif ($request->query->has('files')) {
             $names = explode(';', $request->query->getString('files'));
             $paths = array_map(fn (string $name): string => $this->getImportFilePath($account, $name), $names);
@@ -99,7 +104,7 @@ class CreateController extends AbstractController
                 throw new BadRequestHttpException('Duplicate activity upload.');
             }
 
-            $results = $this->fileImporter->importFiles($paths);
+            $results = $this->fileImporter->importFiles($paths, $detectPauses);
         } else {
             return $this->getUploadFormResponse();
         }

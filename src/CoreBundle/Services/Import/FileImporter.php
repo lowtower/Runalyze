@@ -12,6 +12,7 @@ use Runalyze\Import\Exception\UnsupportedFileException;
 use Runalyze\Parser\Activity\Common\Data\ActivityDataContainer;
 use Runalyze\Parser\Activity\Common\Data\Merge\ActivityDataContainerMerger;
 use Runalyze\Parser\Activity\Common\ParserInterface;
+use Runalyze\Parser\Activity\Common\PauseDetectionCapableParserInterface;
 use Runalyze\Parser\Activity\Converter\ExtractionLimit;
 use Runalyze\Parser\Activity\Converter\FitConverter;
 use Runalyze\Parser\Activity\Converter\KmzConverter;
@@ -102,33 +103,33 @@ class FileImporter
     /**
      * @param string[] $fileNames
      */
-    public function importFiles(array $fileNames): FileImportResultCollection
+    public function importFiles(array $fileNames, bool $detectPauses = true): FileImportResultCollection
     {
         $this->ConverterExceptions = [];
         $results = new FileImportResultCollection();
 
         foreach ($fileNames as $fileName) {
-            $results->merge($this->parseFileIntoResults($fileName));
+            $results->merge($this->parseFileIntoResults($fileName, $detectPauses));
         }
 
         return $this->handleResults($results);
     }
 
-    public function importSingleFile(string $fileName): FileImportResultCollection
+    public function importSingleFile(string $fileName, bool $detectPauses = true): FileImportResultCollection
     {
         $this->ConverterExceptions = [];
 
-        return $this->handleResults($this->parseFileIntoResults($fileName));
+        return $this->handleResults($this->parseFileIntoResults($fileName, $detectPauses));
     }
 
-    private function parseFileIntoResults(string $fileName): FileImportResultCollection
+    private function parseFileIntoResults(string $fileName, bool $detectPauses): FileImportResultCollection
     {
         $results = new FileImportResultCollection();
         $this->extractionLimit->reset();
         $convertedFileNames = $this->tryToConvertFileNameIfRequired($fileName);
 
         foreach ($convertedFileNames as $convertedFileName) {
-            $results->add($this->getFileImportResultFor($convertedFileName, $fileName));
+            $results->add($this->getFileImportResultFor($convertedFileName, $fileName, $detectPauses));
         }
 
         return $results;
@@ -193,13 +194,11 @@ class FileImporter
         $results->reindex();
     }
 
-    protected function getFileImportResultFor(string $fileName, ?string $originalFileName = null): FileImportResult
+    protected function getFileImportResultFor(string $fileName, string $originalFileName, bool $detectPauses): FileImportResult
     {
-        $originalFileName ??= $fileName;
-
         try {
             return new FileImportResult(
-                $this->parseSingleFile($fileName),
+                $this->parseSingleFile($fileName, $detectPauses),
                 $fileName,
                 $originalFileName
             );
@@ -264,7 +263,7 @@ class FileImporter
      * @throws UnsupportedFileException
      * @throws ParserException
      */
-    protected function parseSingleFile(string $fileName): array
+    protected function parseSingleFile(string $fileName, bool $detectPauses): array
     {
         if (isset($this->ConverterExceptions[$fileName])) {
             throw $this->ConverterExceptions[$fileName];
@@ -280,6 +279,11 @@ class FileImporter
 
         /** @var ParserInterface $parser */
         $parser = new $parserClass();
+
+        if ($parser instanceof PauseDetectionCapableParserInterface) {
+            $parser->activatePauseDetection($detectPauses);
+        }
+
         $this->letParserParseFile($parser, $fileName);
 
         $container = [];
