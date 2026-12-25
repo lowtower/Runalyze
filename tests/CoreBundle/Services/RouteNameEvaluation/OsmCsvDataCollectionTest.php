@@ -138,4 +138,15 @@ final class OsmCsvDataCollectionTest extends \PHPUnit\Framework\TestCase
         $this->assertEquals(['Kellerleitensteig', 'Kramerplateauweg', 'Kramersteig'], $eval->getNames(OsmCsvData::$CAT_WAY));
         $this->assertEquals(['Wandergebiet Kramer'], $eval->getNames(OsmCsvData::$CAT_INFO));
     }
+
+    public function testUnusableLinesAreSkipped(): void
+    {
+        $collection = new OsmCsvDataCollection(
+            '<html>Server error</html>' . PHP_EOL
+            . 'node|Old tree||||||tree||||' . PHP_EOL
+            . 'node|Garmisch||town||||||||' . PHP_EOL
+        );
+
+        $this->assertSame(['Garmisch'], $collection->getNames(OsmCsvData::$CAT_PLACE));
+    }
 }

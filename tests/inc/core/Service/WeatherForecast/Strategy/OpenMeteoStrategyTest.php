@@ -129,6 +129,10 @@ final class OpenMeteoStrategyTest extends TestCase
         yield 'hour is missing' => ['{"hourly":{"time":[0],"temperature_2m":[20]}}'];
         yield 'values are not available yet' => ['{"hourly":{"time":[1564056000],"temperature_2m":[null],"weather_code":[null]}}'];
         yield 'no hourly data' => ['{}'];
+        yield 'text instead of hourly data' => ['{"hourly":"foo"}'];
+        yield 'text instead of times and values' => ['{"hourly":{"time":"foo","temperature_2m":"bar"}}'];
+        yield 'text instead of numbers' => ['{"hourly":{"time":[1564056000],"temperature_2m":["warm"],"wind_speed_10m":[[]],"weather_code":[{}]}}'];
+        yield 'impossible numbers' => ['{"hourly":{"time":[1564056000],"temperature_2m":[1e300],"relative_humidity_2m":[101],"pressure_msl":[0],"wind_speed_10m":[-1],"wind_direction_10m":[361]}}'];
     }
 
     #[DataProvider('provideResponsesWithoutUsableData')]

@@ -2,6 +2,8 @@
 
 namespace Runalyze\Bundle\CoreBundle\Services\RouteNameEvaluation;
 
+use InvalidArgumentException;
+
 /**
  * Represents all result line from a Overpass response.
  * #TSC
@@ -19,8 +21,9 @@ class OsmCsvDataCollection
     protected array $names = [];
 
     /**
+     * Lines without a usable element are skipped, so that they do not prevent the evaluation of the others.
+     *
      * @param string $csvLines Overpass lines seperated with |
-     * @throws \InvalidArgumentException
      */
     public function __construct(string $csvLines)
     {
@@ -28,7 +31,11 @@ class OsmCsvDataCollection
 
         foreach ($lines as $l) {
             if (substr($l, 0, 6) !== '@type' . OsmCsvData::SEPERATOR && $l !== '') { // ignore header-line
-                $this->data[] = new OsmCsvData($l);
+                try {
+                    $this->data[] = new OsmCsvData($l);
+                } catch (InvalidArgumentException) {
+                    continue;
+                }
             }
         }
 

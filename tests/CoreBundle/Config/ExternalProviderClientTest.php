@@ -87,6 +87,19 @@ final class ExternalProviderClientTest extends KernelTestCase
         $this->assertSame(2, $transport->getRequestsCount());
     }
 
+    #[DataProvider('provideProviders')]
+    public function testUnreachableProviderIsNotRequestedForTheNextActivity(string $provider): void
+    {
+        $transport = $this->mockTransport(static fn (): MockResponse => new MockResponse('', [
+            'error' => 'Connection refused',
+        ]));
+
+        $this->requestFrom($provider);
+        $this->requestFrom($provider);
+
+        $this->assertSame(2, $transport->getRequestsCount());
+    }
+
     /**
      * @return iterable<string, array{int}>
      */
