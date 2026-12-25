@@ -632,4 +632,54 @@ final class DataSeriesRemoverTest extends TestCase
             'HRV' => DataSeriesRemover::KEY_HRV,
         ], $choices);
     }
+
+    public function testEveryStoredSeriesIsOfferedAndCanBeRemoved(): void
+    {
+        $values = [1, 2];
+        $trackdata = new Trackdata()
+            ->setTime($values)
+            ->setDistance($values)
+            ->setHeartrate($values)
+            ->setCadence($values)
+            ->setPower($values)
+            ->setTemperature($values)
+            ->setVerticalOscillation($values)
+            ->setGroundcontact($values)
+            ->setGroundcontactBalance($values)
+            ->setSmo20($values)
+            ->setSmo21($values)
+            ->setThb0($values)
+            ->setThb1($values)
+            ->setPerformanceCondition($values)
+            ->setRespirationRate($values)
+            ->setImpactGsLeft($values)
+            ->setImpactGsRight($values)
+            ->setBrakingGsLeft($values)
+            ->setBrakingGsRight($values)
+            ->setFootstrikeTypeLeft($values)
+            ->setFootstrikeTypeRight($values)
+            ->setPronationExcursionLeft($values)
+            ->setPronationExcursionRight($values);
+        $route = new Route()
+            ->setGeohashes(['u1xjhxf507s1', 'u1xjhxf6b7s9'])
+            ->setElevationsOriginal($values)
+            ->setElevationsCorrected($values);
+        $activity = new Training();
+        $activity->setTrackdata($trackdata);
+        $activity->setRoute($route);
+        $activity->setHrv(new Hrv());
+
+        $choices = DataSeriesRemover::getChoicesForActivity($activity);
+
+        $this->assertEqualsCanonicalizing(
+            array_values(new \ReflectionClass(DataSeriesRemover::class)->getConstants()),
+            array_values($choices)
+        );
+
+        $this->Remover->handleRequest(array_values($choices), $activity);
+
+        $this->assertTrue($trackdata->isEmpty());
+        $this->assertTrue($route->isEmpty());
+        $this->assertSame([], DataSeriesRemover::getChoicesForActivity($activity));
+    }
 }

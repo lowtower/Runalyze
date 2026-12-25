@@ -30,7 +30,10 @@ class RouteListener
                 ->correctElevation($this->ElevationCorrection);
         }
 
-        $this->calculateElevation($route);
+        // Without a series, the totals of the device or of the activity form are kept.
+        if ($route->hasElevations()) {
+            $this->calculateElevation($route);
+        }
     }
 
     public function preUpdate(Route $route, PreUpdateEventArgs $args): void

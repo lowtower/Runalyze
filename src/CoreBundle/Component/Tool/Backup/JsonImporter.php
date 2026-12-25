@@ -515,8 +515,6 @@ class JsonImporter
             }
         } elseif ($tableName === 'runalyze_type') {
             $row['sportid'] = $this->correctID('runalyze_sport', $this->reference($row, 'sportid'));
-        } elseif ($tableName === 'runalyze_plugin_conf') {
-            $row['pluginid'] = $this->correctID('runalyze_plugin', $this->reference($row, 'pluginid'));
         } elseif ($tableName === 'runalyze_trackdata') {
             $row['activityid'] = $this->correctID('runalyze_training', $this->reference($row, 'activityid'));
         } elseif ($tableName === 'runalyze_swimdata') {
