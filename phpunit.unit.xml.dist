@@ -112,7 +112,7 @@
             <directory suffix="Test.php">tests/CoreBundle/Component/Activity/Cadence</directory>
             <directory suffix="Test.php">tests/CoreBundle/Component/Activity/Weather</directory>
             <file>tests/CoreBundle/Component/Activity/StroketypeTest.php</file>
-            <file>tests/inc/core/Service/WeatherForecast/LocationTest.php</file>
+            <file>tests/CoreBundle/Services/WeatherForecast/LocationTest.php</file>
             <file>tests/CoreBundle/Services/Configuration/ConfigurationManagerTest.php</file>
             <file>tests/CoreBundle/Twig/ValueExtensionTest.php</file>
             <file>tests/CoreBundle/Form/Type/AbstractUnitBasedTypeTest.php</file>
@@ -227,7 +227,7 @@
             <directory suffix=".php">src/CoreBundle/Component/Activity/Weather</directory>
             <file>src/CoreBundle/Component/Activity/Weather.php</file>
             <file>src/CoreBundle/Component/Activity/Stroketype.php</file>
-            <file>inc/core/Service/WeatherForecast/Location.php</file>
+            <file>src/CoreBundle/Services/WeatherForecast/Location.php</file>
             <directory suffix=".php">src/CoreBundle/Component/Sport/Profile</directory>
             <file>src/CoreBundle/Component/Activity/Value/AnaerobicTrainingEffect.php</file>
             <file>src/CoreBundle/Component/Activity/Value/Distance.php</file>

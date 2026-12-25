@@ -4,9 +4,9 @@ namespace Runalyze\Bundle\CoreBundle\Entity;
 
 use Doctrine\ORM\Mapping as ORM;
 use Runalyze\Bundle\CoreBundle\Repository\WeathercacheRepository;
+use Runalyze\Bundle\CoreBundle\Services\WeatherForecast\Location;
 use Runalyze\Parser\Activity\Common\Data\WeatherData;
 use Runalyze\Profile\Weather\WeatherConditionProfile;
-use Runalyze\Service\WeatherForecast\Location;
 
 #[ORM\Table(name: 'weathercache')]
 #[ORM\Entity(repositoryClass: WeathercacheRepository::class)]
