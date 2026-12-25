@@ -14,7 +14,7 @@ checkout="$(cd "$2" && pwd)"
 docker run --rm --network host --shm-size=512m \
     --user "$(id -u):$(id -g)" \
     --env HOME=/tmp --env COMPOSER_HOME=/tmp/composer \
-    --env TZ --env TEST_TIMEZONE \
+    --env TZ --env TEST_TIMEZONE --env DATABASE_PREFIX \
     --env DB_TEST_HOST --env DB_TEST_PORT --env DB_TEST_USER --env DB_TEST_PASSWORD \
     --env DB_UNITTEST_NAME --env DB_TEST_EMPTY_NAME \
     --env TEST_SQLITE_PATH --env MAILER_DSN \
