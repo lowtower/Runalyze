@@ -115,6 +115,22 @@ final class UserRepositoryTest extends AbstractRepositoryTestCase
         $this->assertSame([], $this->UserRepository->findBodyCompositionHistorySince($this->Account, 0));
     }
 
+    public function testFindWeightAtGivenTime(): void
+    {
+        $this->insertBodyValues($this->Account, 200, 66.1, 51, 15.2, 55.3, 40.4);
+        $this->insertBodyValues($this->Account, 300, 67.0, 52, 15.3, 55.4, 40.5);
+        $this->insertBodyValues($this->getEmptyAccount(), 250, 80.0, 60, 20.0, 50.0, 30.0);
+
+        $this->assertSame(66.1, $this->UserRepository->findWeightAt($this->Account, 299));
+        $this->assertSame(67.0, $this->UserRepository->findWeightAt($this->Account, 300));
+        $this->assertSame(66.1, $this->UserRepository->findWeightAt($this->Account, 100));
+    }
+
+    public function testFindWeightWithoutBodyValues(): void
+    {
+        $this->assertNull($this->UserRepository->findWeightAt($this->getEmptyAccount(), 300));
+    }
+
     private function insertBodyValues(
         Account $account,
         int $timestamp,
