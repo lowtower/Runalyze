@@ -29,6 +29,7 @@ use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
 use Runalyze\Bundle\CoreBundle\Services\LegacyContentResponseFactory;
 use Runalyze\Metrics\Velocity\Unit\PaceEnum;
+use Runalyze\Model\Trackdata\Entity as TrackdataModel;
 use Runalyze\Service\ElevationCorrection\StepwiseElevationProfileFixer;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -180,7 +181,7 @@ class ViewController extends AbstractController
 
         $this->checkThatEntityBelongsToActivity($activity, $account);
 
-        if ((float) $activity->getVO2max() <= 0.0) {
+        if ((float) $activity->getVO2max() <= 0.0 || (int) $activity->getPulseAvg() <= 0) {
             return $this->render('activity/tool/not_possible.html.twig');
         }
 
@@ -299,6 +300,11 @@ class ViewController extends AbstractController
         }
 
         $trackdataModel = $trackdata->getLegacyModel();
+
+        if (! $trackdataModel->has(TrackdataModel::TIME)) {
+            return $this->render('activity/tool/not_possible.html.twig');
+        }
+
         $paceUnit = PaceEnum::get(
             $this->trainingRepository
                 ->getSpeedUnitFor($id, $account->requireId())
@@ -328,6 +334,11 @@ class ViewController extends AbstractController
         }
 
         $trackdataModel = $trackdata->getLegacyModel();
+
+        if (! $trackdataModel->has(TrackdataModel::TIME) || ! $trackdataModel->has(TrackdataModel::DISTANCE)) {
+            return $this->render('activity/tool/not_possible.html.twig');
+        }
+
         $paceUnit = PaceEnum::get(
             $this->trainingRepository
                 ->getSpeedUnitFor($id, $account->requireId())

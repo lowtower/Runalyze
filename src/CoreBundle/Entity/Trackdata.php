@@ -849,7 +849,7 @@ class Trackdata implements AccountRelatedEntityInterface
 
     public function getLegacyModel(): Model\Trackdata\Entity
     {
-        return new Model\Trackdata\Entity([
+        return Model\Trackdata\Entity::fromDatabase([
             Model\Trackdata\Entity::ACTIVITYID => $this->activity->getId(),
             Model\Trackdata\Entity::TIME => $this->time,
             Model\Trackdata\Entity::DISTANCE => $this->distance,
