@@ -9,6 +9,8 @@ use JsonException;
 
 final class JsonBackupRow
 {
+    private const int NESTING_DEPTH = 3;
+
     /**
      * @return array{int|string, array<string, mixed>}
      * @throws JsonException
@@ -16,7 +18,7 @@ final class JsonBackupRow
      */
     public static function decode(string $line): array
     {
-        $decoded = json_decode($line, true, flags: JSON_THROW_ON_ERROR);
+        $decoded = json_decode($line, true, self::NESTING_DEPTH, flags: JSON_THROW_ON_ERROR);
         if (! is_array($decoded) || count($decoded) !== 1) {
             throw new InvalidArgumentException('Invalid backup data row.');
         }

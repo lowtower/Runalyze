@@ -5,6 +5,11 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Controller\My\Tools;
 
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\Exception as DbalException;
+use Doctrine\DBAL\Exception\ConnectionException;
+use Doctrine\DBAL\Exception\RetryableException;
+use InvalidArgumentException;
+use JsonException;
 use Psr\Log\LoggerInterface;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\FilenameHandler;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\JsonBackupAnalyzer;
@@ -167,6 +172,8 @@ class JsonImportToolController extends AbstractController
     /**
      * @throws AccessDeniedException
      * @throws AccessDeniedHttpException
+     * @throws ConnectionException if the database is not available
+     * @throws RetryableException if the import can be tried again with the same file
      */
     #[Route(path: '/import/do', name: 'tools-backup-json-import-do', methods: ['POST'])]
     public function backupImportDoAction(Request $request, LegacyCache $legacyCache, #[CurrentUser] Account $account): Response
@@ -209,11 +216,23 @@ class JsonImportToolController extends AbstractController
         $importer->enableOverwritingConfig($overwriteConfig);
         $importer->enableOverwritingDataset($overwriteDataset);
         $importer->enableOverwritingPlugins($overwritePlugins);
-        $importer->importData(
-            deleteActivities: $deleteActivities,
-            deleteBodyValues: $deleteBodyValues,
-            synchronizeConfiguration: true
-        );
+
+        try {
+            $importer->importData(
+                deleteActivities: $deleteActivities,
+                deleteBodyValues: $deleteBodyValues,
+                synchronizeConfiguration: true
+            );
+        } catch (ConnectionException|RetryableException $exception) {
+            throw $exception;
+        } catch (DbalException|InvalidArgumentException|JsonException $exception) {
+            $this->logger->error('Backup import failed.', [
+                'exception' => $exception,
+            ]);
+            $session->remove('json-import.file');
+
+            return $this->renderBadBackup($filePath . $filename, $analyzer);
+        }
 
         $session->remove('json-import.file');
         $this->removeImportFile($filePath . $filename);

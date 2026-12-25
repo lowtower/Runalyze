@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Controller\My\Tools;
 
+use PHPUnit\Framework\Attributes\TestWith;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\JsonBackupAnalyzer;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -645,6 +646,38 @@ final class JsonImportToolControllerTest extends AbstractFixturesAwareWebTestCas
 
             $this->assertStatusCode(200, $client);
             $this->assertStringContainsString('There is a problem with your file.', (string) $client->getResponse()->getContent());
+            $this->assertNull($this->findGeneratedImportFile($importPath, $accountId));
+        } finally {
+            $filesystem->remove($localPath);
+            $this->removeGeneratedImportFiles($importPath, $accountId);
+        }
+    }
+
+    #[TestWith(['runalyze_type', '{"1":{"name":"Type without sport","sportid":null}}'])]
+    #[TestWith(['runalyze_user', '{"1":{"time":"no timestamp","weight":"70"}}'])]
+    public function testBackupImportDoActionExplainsThatDamagedRowsCannotBeImported(string $table, string $row): void
+    {
+        $importPath = $this->getImportFilePath();
+        $filesystem = new Filesystem();
+        $filesystem->mkdir($importPath);
+
+        $accountId = $this->idOf($this->getDefaultAccount());
+        $matchingVersion = JsonBackupAnalyzer::extractMajorAndMinorVersion($this->getRunalyzeVersion());
+        $localPath = sys_get_temp_dir() . '/' . uniqid('backup-test-', true) . '.json.gz';
+        $this->createBackupGzipFile($localPath, $this->allExpectedBackupTables(), $matchingVersion !== '' ? $matchingVersion : '1.0', [
+            $table => [$row],
+        ]);
+
+        try {
+            $client = $this->makeAuthenticatedClient();
+            $this->uploadBackupFile($client, $localPath, 'damaged-row.json.gz');
+            $client->request('POST', '/my/tools/backup-import/import/do', [
+                '_token' => $this->previewImport($client),
+                'delete_trainings' => '1',
+            ]);
+
+            $this->assertStatusCode(200, $client);
+            $this->assertStringContainsString('Nothing has been imported or deleted.', (string) $client->getResponse()->getContent());
             $this->assertNull($this->findGeneratedImportFile($importPath, $accountId));
         } finally {
             $filesystem->remove($localPath);

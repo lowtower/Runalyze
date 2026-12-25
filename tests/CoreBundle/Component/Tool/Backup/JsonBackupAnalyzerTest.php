@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Tool\Backup;
 
+use PHPUnit\Framework\Attributes\TestWith;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\JsonBackupAnalyzer;
 use Symfony\Component\Filesystem\Filesystem;
 
@@ -149,6 +150,48 @@ final class JsonBackupAnalyzerTest extends \PHPUnit\Framework\TestCase
                 $this->assertFalse($analyzer->fileIsOkay());
                 $this->assertStringContainsString($expectedError, implode("\n", $analyzer->errors()));
             }
+        } finally {
+            $filesystem->remove($filename);
+        }
+    }
+
+    #[TestWith(['{"TABLE":"unknown_%d"}'])]
+    #[TestWith(['unexpected %d'])]
+    public function testStopsReadingAfterTooManyProblems(string $line): void
+    {
+        $analyzer = $this->analyze('version=' . self::CURRENT_VERSION . "\n\n" . implode("\n\n", array_map(static fn (int $number): string => sprintf($line, $number), range(1, 1_000))));
+
+        $this->assertTrue($analyzer->versionIsOkay());
+        $this->assertFalse($analyzer->fileIsOkay());
+        $this->assertStringContainsString('Too many problems', implode("\n", $analyzer->errors()));
+        $this->assertLessThan(200, count($analyzer->errors()));
+    }
+
+    public function testRejectsTooLongLines(): void
+    {
+        $analyzer = $this->analyze('version=' . self::CURRENT_VERSION . "\n\n" . str_repeat(' ', 33 * 1024 * 1024));
+
+        $this->assertFalse($analyzer->fileIsOkay());
+        $this->assertContains('The uncompressed content of the file is too large.', $analyzer->errors());
+    }
+
+    public function testUnreadableVersionCanStillBeDisplayed(): void
+    {
+        $version = $this->analyze("version=\xff" . str_repeat('9', 1_000) . "\n")->fileVersion();
+
+        $this->assertTrue(mb_check_encoding($version, 'UTF-8'));
+        $this->assertLessThan(60, mb_strlen($version));
+    }
+
+    private function analyze(string $contents): JsonBackupAnalyzer
+    {
+        $filesystem = new Filesystem();
+        $filename = $filesystem->tempnam(sys_get_temp_dir(), 'backup-analyzer-');
+
+        try {
+            $filesystem->dumpFile($filename, (string) gzencode($contents));
+
+            return new JsonBackupAnalyzer($filename, self::CURRENT_VERSION);
         } finally {
             $filesystem->remove($filename);
         }
