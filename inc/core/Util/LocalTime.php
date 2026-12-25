@@ -8,6 +8,7 @@
 namespace Runalyze\Util;
 
 use DateInterval;
+use DateMalformedStringException;
 use DateTime;
 use DateTimeImmutable;
 use DateTimeZone;
@@ -68,6 +69,7 @@ class LocalTime extends DateTime
     /**
      * @see http://php.net/manual/en/datetime.formats.php
      * @param string $dateTimeString date/time string, any timezone information (like +02:00) will be ignored
+     * @throws DateMalformedStringException if the string is not a valid date
      */
     public static function fromString(string $dateTimeString): self
     {
