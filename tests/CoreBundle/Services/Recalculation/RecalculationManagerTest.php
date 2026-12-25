@@ -388,10 +388,8 @@ final class RecalculationManagerTest extends TestCase
             $this->getRaceResultRepositoryStub(),
             $this->clock
         );
-        $updater = new GeneralSettingsUpdater($this->ConfigurationManager, $manager, new FakeTranslator());
-        $form = GeneralSettingsForm::fromConfiguration($configuration, [], function (string $category, string $key, string $value): void {
-            $this->ConfigurationUpdater->updateInCategoryConfiguration($this->Account, $category, $key, $value);
-        });
+        $updater = new GeneralSettingsUpdater($this->ConfigurationManager, $this->ConfigurationUpdater, $manager, new FakeTranslator());
+        $form = GeneralSettingsForm::fromConfiguration($configuration, []);
         $settings = [
             'VO2MAX_DAYS' => 14,
             'VO2MAX_MANUAL_CORRECTOR' => 0.85,

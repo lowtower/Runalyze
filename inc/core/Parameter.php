@@ -16,11 +16,6 @@ namespace Runalyze;
 abstract class Parameter
 {
     /**
-     * @var int
-     */
-    public const MAX_LENGTH = 255;
-
-    /**
      * @var array<string, mixed>
      */
     protected array $Options = [];
