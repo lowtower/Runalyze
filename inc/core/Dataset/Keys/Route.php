@@ -78,7 +78,7 @@ class Route extends AbstractKey
      */
     public function stringFor(DatasetContext $context): string
     {
-        if ($context->hasData(self::ROUTE_NAME_KEY) && $context->data(self::ROUTE_NAME_KEY) != '') {
+        if ($context->areRouteNamesVisible() && $context->hasData(self::ROUTE_NAME_KEY) && $context->data(self::ROUTE_NAME_KEY) != '') {
             return \Helper::Cut(
                 $context->data(self::ROUTE_NAME_KEY),
                 self::DEFAULT_CUT

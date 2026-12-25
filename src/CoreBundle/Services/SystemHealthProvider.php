@@ -24,10 +24,15 @@ final readonly class SystemHealthProvider
         private string $version,
         #[Autowire(param: 'app.user_can_register')]
         private bool $registrationEnabled,
+        /**
+         * @var string|list<string>|null
+         */
+        #[Autowire(param: 'kernel.trusted_hosts')]
+        private string|array|null $trustedHosts,
     ) {}
 
     /**
-     * @return array{version: string, registrationEnabled: bool, databaseAvailable: bool, pendingMigrations: ?int, failedJobs: ?int, unwritableDirectories: list<string>}
+     * @return array{version: string, registrationEnabled: bool, databaseAvailable: bool, pendingMigrations: ?int, failedJobs: ?int, unwritableDirectories: list<string>, hostNamesRestricted: bool}
      */
     public function getStatus(): array
     {
@@ -40,6 +45,7 @@ final readonly class SystemHealthProvider
             'pendingMigrations' => $databaseAvailable ? $this->countPendingMigrations() : null,
             'failedJobs' => $databaseAvailable ? $this->readFailedJobs() : null,
             'unwritableDirectories' => $this->writableDirectories->findUnwritable(),
+            'hostNamesRestricted' => ! in_array($this->trustedHosts, [null, '', []], true),
         ];
     }
 

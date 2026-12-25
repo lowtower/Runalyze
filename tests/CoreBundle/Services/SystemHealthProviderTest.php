@@ -11,6 +11,7 @@ use Doctrine\Migrations\Metadata\AvailableMigration;
 use Doctrine\Migrations\Metadata\AvailableMigrationsList;
 use Doctrine\Migrations\Version\MigrationStatusCalculator;
 use Doctrine\Migrations\Version\Version;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Services\SystemHealthProvider;
 use Runalyze\Bundle\CoreBundle\Services\WritableDirectories;
@@ -23,7 +24,7 @@ final class SystemHealthProviderTest extends TestCase
 {
     public function testStatusContainsOnlyOperationalSummaryValues(): void
     {
-        $provider = new SystemHealthProvider($this->availableDatabase(), $this->failedTransport(3), $this->migrations(2), $this->directories(), '5.0.0', true);
+        $provider = new SystemHealthProvider($this->availableDatabase(), $this->failedTransport(3), $this->migrations(2), $this->directories(), '5.0.0', true, null);
 
         $this->assertSame([
             'version' => '5.0.0',
@@ -32,6 +33,7 @@ final class SystemHealthProviderTest extends TestCase
             'pendingMigrations' => 2,
             'failedJobs' => 3,
             'unwritableDirectories' => WritableDirectories::REQUIRED,
+            'hostNamesRestricted' => false,
         ], $provider->getStatus());
     }
 
@@ -43,7 +45,7 @@ final class SystemHealthProviderTest extends TestCase
         $failedTransport->expects($this->never())->method('getMessageCount');
         $migrations = $this->createMock(DependencyFactory::class);
         $migrations->expects($this->never())->method('getMigrationStatusCalculator');
-        $provider = new SystemHealthProvider($connection, $failedTransport, $migrations, $this->directories(), '5.0.0', false);
+        $provider = new SystemHealthProvider($connection, $failedTransport, $migrations, $this->directories(), '5.0.0', false, null);
 
         $this->assertSame([
             'version' => '5.0.0',
@@ -52,12 +54,13 @@ final class SystemHealthProviderTest extends TestCase
             'pendingMigrations' => null,
             'failedJobs' => null,
             'unwritableDirectories' => WritableDirectories::REQUIRED,
+            'hostNamesRestricted' => false,
         ], $provider->getStatus());
     }
 
     public function testFailedTransportWithoutMessageCountIsReportedAsUnavailable(): void
     {
-        $provider = new SystemHealthProvider($this->availableDatabase(), $this->createStub(TransportInterface::class), $this->migrations(0), $this->directories(), '5.0.0', true);
+        $provider = new SystemHealthProvider($this->availableDatabase(), $this->createStub(TransportInterface::class), $this->migrations(0), $this->directories(), '5.0.0', true, null);
 
         $this->assertTrue($provider->getStatus()['databaseAvailable']);
         $this->assertNull($provider->getStatus()['failedJobs']);
@@ -67,7 +70,7 @@ final class SystemHealthProviderTest extends TestCase
     {
         $failedTransport = $this->createStub(CountableTransport::class);
         $failedTransport->method('getMessageCount')->willThrowException(new RuntimeException('missing table'));
-        $provider = new SystemHealthProvider($this->availableDatabase(), $failedTransport, $this->migrations(0), $this->directories(), '5.0.0', true);
+        $provider = new SystemHealthProvider($this->availableDatabase(), $failedTransport, $this->migrations(0), $this->directories(), '5.0.0', true, null);
 
         $this->assertTrue($provider->getStatus()['databaseAvailable']);
         $this->assertNull($provider->getStatus()['failedJobs']);
@@ -77,9 +80,32 @@ final class SystemHealthProviderTest extends TestCase
     {
         $migrations = $this->createStub(DependencyFactory::class);
         $migrations->method('getMigrationStatusCalculator')->willThrowException(new RuntimeException('outdated metadata'));
-        $provider = new SystemHealthProvider($this->availableDatabase(), $this->failedTransport(0), $migrations, $this->directories(), '5.0.0', true);
+        $provider = new SystemHealthProvider($this->availableDatabase(), $this->failedTransport(0), $migrations, $this->directories(), '5.0.0', true, null);
 
         $this->assertNull($provider->getStatus()['pendingMigrations']);
+    }
+
+    /**
+     * @param string|list<string>|null $trustedHosts
+     */
+    #[DataProvider('trustedHosts')]
+    public function testUnrestrictedHostNamesAreReported(string|array|null $trustedHosts, bool $restricted): void
+    {
+        $provider = new SystemHealthProvider($this->availableDatabase(), $this->failedTransport(0), $this->migrations(0), $this->directories(), '5.0.0', true, $trustedHosts);
+
+        $this->assertSame($restricted, $provider->getStatus()['hostNamesRestricted']);
+    }
+
+    /**
+     * @return iterable<string, array{string|list<string>|null, bool}>
+     */
+    public static function trustedHosts(): iterable
+    {
+        yield 'not set' => [null, false];
+        yield 'empty value' => ['', false];
+        yield 'empty list' => [[], false];
+        yield 'pattern' => ['^example\.org$', true];
+        yield 'list of patterns' => [['^example\.org$'], true];
     }
 
     private function migrations(int $pending): DependencyFactory

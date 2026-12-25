@@ -16,6 +16,7 @@ use Runalyze\Import\Exception\DamagedFileException;
 use Runalyze\Import\Exception\UnsupportedFileException;
 use Runalyze\Parser\Activity\Converter\FitConverter;
 use Runalyze\Parser\Activity\Converter\TtbinConverter;
+use Symfony\Component\Filesystem\Exception\IOException;
 use Symfony\Component\Filesystem\Filesystem;
 use ZipArchive;
 
@@ -316,5 +317,45 @@ final class FileImporterTest extends \PHPUnit\Framework\TestCase
         } finally {
             unlink($path);
         }
+    }
+
+    #[Group('default')]
+    public function testImportSucceedsIfTheUploadedFileCannotBeRemoved(): void
+    {
+        $handler = new TestHandler();
+        $filesystem = $this->createStub(Filesystem::class);
+        $filesystem->method('remove')->willThrowException(new IOException('Permission denied'));
+        $importer = $this->importerWith($handler, $filesystem);
+
+        $results = $importer->importSingleFile(__DIR__ . '/../../../testfiles/gpx/standard.gpx');
+
+        $this->assertSame(1, $results->getTotalNumberOfActivities());
+        $this->assertTrue($handler->hasWarningThatContains('Imported file could not be removed.'));
+    }
+
+    #[Group('default')]
+    public function testFailedImportIsReportedIfTheFileCannotBeKept(): void
+    {
+        $handler = new TestHandler();
+        $filesystem = $this->createStub(Filesystem::class);
+        $filesystem->method('rename')->willThrowException(new IOException('Permission denied'));
+        $importer = $this->importerWith($handler, $filesystem, '/failed');
+
+        $results = $importer->importSingleFile(__FILE__);
+
+        $this->assertTrue($results[0]->isFailed());
+        $this->assertTrue($handler->hasWarningThatContains('File cannot be renamed.'));
+        $this->assertFileExists(__FILE__);
+    }
+
+    private function importerWith(TestHandler $handler, Filesystem $filesystem, ?string $directoryForFailedImports = null): FileImporter
+    {
+        return new FileImporter(
+            new FitConverter('/usr/bin/perl', __DIR__ . '/../../../../call/perl/fittorunalyze.pl'),
+            new TtbinConverter(''),
+            $directoryForFailedImports,
+            new Logger('test', [$handler]),
+            $filesystem
+        );
     }
 }

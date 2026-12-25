@@ -1051,4 +1051,41 @@ final class JsonImporterTest extends KernelTestCase
         $this->assertEquals(1, $this->DB->executeQuery('SELECT COUNT(*) FROM `runalyze_activity_equipment` WHERE `equipmentid`=' . $SecondEquipment)->fetchOne());
         $this->assertEquals(1, $this->DB->executeQuery('SELECT COUNT(*) FROM `runalyze_activity_tag` WHERE `tagid`=' . $SecondTag)->fetchOne());
     }
+
+    public function testSettingsOfMissingPluginsAreSkipped(): void
+    {
+        $this->DB->executeStatement('INSERT INTO `runalyze_plugin` (`key`, `active`, `order`, `accountid`) VALUES (?, ?, ?, ?)', ['RunalyzePluginTool_TEST', 0, 3, $this->AccountID]);
+        $pluginId = (int) $this->DB->lastInsertId();
+        $this->DB->executeStatement('INSERT INTO `runalyze_plugin_conf` (`pluginid`, `config`, `value`) VALUES (?, ?, ?)', [$pluginId, 'color', 'red']);
+        $filename = tempnam(sys_get_temp_dir(), 'runalyze-import-');
+        $this->assertNotFalse($filename);
+
+        try {
+            $this->writeImportArchive($filename, [
+                'version=test',
+                '',
+                '{"TABLE":"runalyze_plugin"}',
+                '{"500":{"key":"RunalyzePluginTool_TEST","active":1,"order":7}}',
+                '{"501":{"key":"NotInstalled","active":1,"order":8}}',
+                '',
+                '{"TABLE":"runalyze_plugin_conf"}',
+                '{"900":{"pluginid":501,"config":"color","value":"blue"}}',
+                '{"901":{"pluginid":' . $pluginId . ',"config":"color","value":"green"}}',
+                '',
+                '{"TABLE":"runalyze_dataset"}',
+                '',
+            ]);
+
+            $importer = new JsonImporter($filename, $this->DB, $this->AccountID, $this->Prefix, new FakeTranslator(), $this->legacyCache);
+            $importer->enableOverwritingPlugins();
+            $importer->enableOverwritingDataset();
+            $importer->importData();
+
+            $this->assertEquals([1, 7], $this->DB->fetchNumeric('SELECT `active`, `order` FROM runalyze_plugin WHERE id = ?', [$pluginId]));
+            $this->assertSame('red', $this->DB->fetchOne('SELECT `value` FROM runalyze_plugin_conf WHERE pluginid = ?', [$pluginId]));
+            $this->assertFalse($this->DB->fetchOne('SELECT id FROM runalyze_plugin WHERE `key` = "NotInstalled"'));
+        } finally {
+            unlink($filename);
+        }
+    }
 }

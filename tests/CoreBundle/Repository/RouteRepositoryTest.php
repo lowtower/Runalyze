@@ -91,6 +91,37 @@ final class RouteRepositoryTest extends AbstractRepositoryTestCase
         $this->assertSame('device', $route->getElevationsSource());
     }
 
+    public function testElevationTotalsOfRoutesWithoutSeriesAreKept(): void
+    {
+        $route = new Route()
+            ->setAccount($this->getDefaultAccount())
+            ->setElevation(120)
+            ->setElevationUp(120)
+            ->setElevationDown(30);
+
+        $this->RouteRepository->save($route);
+
+        $reloaded = $this->findFresh(Route::class, $this->idOf($route));
+        $this->assertInstanceOf(Route::class, $reloaded);
+        $this->assertSame([120, 120, 30], [$reloaded->getElevation(), $reloaded->getElevationUp(), $reloaded->getElevationDown()]);
+    }
+
+    public function testRemovingTheElevationSeriesResetsTheTotals(): void
+    {
+        $route = new Route()
+            ->setAccount($this->getDefaultAccount())
+            ->setElevationsOriginal([100, 150, 100]);
+        $this->RouteRepository->save($route);
+        $this->assertGreaterThan(0, $route->getElevation());
+
+        $route->setElevationsOriginal(null);
+        $this->RouteRepository->save($route);
+
+        $reloaded = $this->findFresh(Route::class, $this->idOf($route));
+        $this->assertInstanceOf(Route::class, $reloaded);
+        $this->assertSame([0, 0, 0], [$reloaded->getElevation(), $reloaded->getElevationUp(), $reloaded->getElevationDown()]);
+    }
+
     public function testRecalculationOfElevation(): void
     {
         $route = new Route();

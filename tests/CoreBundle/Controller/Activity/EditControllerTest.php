@@ -4,16 +4,23 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Controller\Activity;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Equipment;
 use Runalyze\Bundle\CoreBundle\Entity\EquipmentType;
 use Runalyze\Bundle\CoreBundle\Entity\Raceresult;
 use Runalyze\Bundle\CoreBundle\Entity\Route;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
+use Runalyze\Bundle\CoreBundle\Entity\Trackdata;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
+use Runalyze\Bundle\CoreBundle\Services\Activity\DataSeriesRemover;
+use Runalyze\Bundle\CoreBundle\Services\Import\ElevationCorrection;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
 use Runalyze\Profile\Sport\SportProfile;
+use Runalyze\Service\ElevationCorrection\Exception\OverQueryLimitException;
+use Runalyze\Service\ElevationCorrection\Strategy\Geonames;
+use Runalyze\Service\ElevationCorrection\Strategy\GeoTiff;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\DomCrawler\Field\ChoiceFormField;
 use Symfony\Component\DomCrawler\Form;
@@ -490,5 +497,105 @@ final class EditControllerTest extends AbstractFixturesAwareWebTestCase
             ->find($activity->getId());
         $this->assertInstanceOf(Training::class, $reloadedActivity);
         $this->assertFalse($reloadedActivity->getRoute()?->hasCorrectedElevations());
+    }
+
+    public function testRemovingTheGpsPathAlsoRemovesItsBoundaries(): void
+    {
+        $activity = $this->createTrainingForAccount($this->Account, time());
+        $activity->setRoute(new Route()
+            ->setGeohashes(['u1xjhxf507s1', 'u1xjhxf6b7s9'])
+            ->setElevationsOriginal([100, 120]));
+        $activity->setTrackdata(new Trackdata()
+            ->setTime([10, 20])
+            ->setHeartrate([120, 130]));
+        $this->getTrainingRepository()->save($activity);
+        $this->assertNotNull($activity->getRoute()?->getStartpoint());
+        $this->loginClient($this->Client, $this->Account, 'default');
+
+        $form = $this->crawlActivityEditForm($this->idOf($activity));
+        $values = $form->getPhpValues();
+        $values['activity']['data_series_remover'] = [DataSeriesRemover::KEY_ROUTE_GEOHASHES, DataSeriesRemover::KEY_TRACKDATA_HEART_RATE];
+        $this->Client->request('POST', $form->getUri(), $values);
+
+        $this->assertStatusCode(200, $this->Client);
+        $reloaded = $this->findFresh(Training::class, $this->idOf($activity));
+        $this->assertInstanceOf(Training::class, $reloaded);
+        $this->assertNull($reloaded->getTrackdata()?->getHeartrate());
+        $this->assertSame([10, 20], $reloaded->getTrackdata()?->getTime());
+        $route = $reloaded->getRoute();
+        $this->assertInstanceOf(Route::class, $route);
+        $this->assertSame([100, 120], $route->getElevationsOriginal());
+        $this->assertNull($route->getGeohashes());
+        $this->assertNull($route->getStartpoint());
+        $this->assertNull($route->getEndpoint());
+        $this->assertNull($route->getMin());
+        $this->assertNull($route->getMax());
+    }
+
+    /**
+     * @param class-string<GeoTiff|Geonames> $strategyClass
+     */
+    #[DataProvider('elevationSources')]
+    public function testElevationIsCorrectedWithTheSelectedSource(string $name, string $strategyClass): void
+    {
+        $strategy = $this->createStub($strategyClass);
+        $strategy->method('loadAltitudeData')->willReturn([100, 150]);
+        self::getContainer()->set($strategyClass, $strategy);
+        $activity = $this->createTrainingWithGpsPath();
+        $this->loginClient($this->Client, $this->Account, 'default');
+
+        $this->Client->request('POST', '/activity/' . $activity->getId() . '/elevation-correction?strategy=' . $name, [
+            '_token' => $this->elevationCorrectionToken(),
+        ]);
+
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertStringContainsString('Elevation data has been corrected.', (string) $this->Client->getResponse()->getContent());
+        $reloaded = $this->findFresh(Training::class, $this->idOf($activity));
+        $this->assertSame([100, 150], $reloaded?->getRoute()?->getElevationsCorrected());
+        $this->assertSame(50, $reloaded->getElevation());
+    }
+
+    /**
+     * @return iterable<string, array{string, class-string<GeoTiff|Geonames>}>
+     */
+    public static function elevationSources(): iterable
+    {
+        yield 'local files' => ['GeoTIFF', GeoTiff::class];
+        yield 'Geonames' => ['Geonames', Geonames::class];
+    }
+
+    public function testFailedElevationCorrectionExplainsTheReasonOfEachSource(): void
+    {
+        $correction = $this->createStub(ElevationCorrection::class);
+        $correction->method('getLastAttemptReasons')->willReturn([
+            GeoTiff::class => 'not_possible',
+            Geonames::class => 'no_data',
+        ]);
+        $correction->method('getLastAttemptExceptions')->willReturn([
+            Geonames::class => OverQueryLimitException::class,
+        ]);
+        self::getContainer()->set(ElevationCorrection::class, $correction);
+        $activity = $this->createTrainingWithGpsPath();
+        $this->loginClient($this->Client, $this->Account, 'default');
+
+        $page = $this->Client->request('POST', '/activity/' . $activity->getId() . '/elevation-correction', [
+            '_token' => $this->elevationCorrectionToken(),
+        ]);
+
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertSame([
+            'Local elevation data (SRTM): not configured on this server',
+            'Geonames: query limit exceeded',
+        ], $page->filter('.flash-messages li')->each(static fn (Crawler $reason): string => $reason->text()));
+        $this->assertFalse($this->findFresh(Training::class, $this->idOf($activity))?->getRoute()?->hasCorrectedElevations());
+    }
+
+    private function createTrainingWithGpsPath(): Training
+    {
+        $activity = $this->createTrainingForAccount($this->Account, time());
+        $activity->setRoute(new Route()->setGeohashes(['u1xjhxf507s1', 'u1xjhxf6b7s9']));
+        $this->getTrainingRepository()->save($activity);
+
+        return $activity;
     }
 }
