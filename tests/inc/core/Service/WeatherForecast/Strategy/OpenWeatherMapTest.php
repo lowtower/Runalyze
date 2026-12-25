@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace Runalyze\Tests\Service\WeatherForecast\Strategy;
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use Runalyze\Parser\Activity\Common\Data\WeatherData;
 use Runalyze\Profile\Weather\Source\WeatherSourceProfile;
 use Runalyze\Profile\Weather\WeatherConditionProfile;
 use Runalyze\Service\WeatherForecast\Location;
 use Runalyze\Service\WeatherForecast\Strategy\OpenWeatherMap;
+use Symfony\Component\Clock\MockClock;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
 
@@ -128,6 +130,24 @@ final class OpenWeatherMapTest extends \PHPUnit\Framework\TestCase
 
         $this->assertInstanceOf(\Runalyze\Parser\Activity\Common\Data\WeatherData::class, $result);
         $this->assertSame(WeatherConditionProfile::SUNNY, $result->InternalConditionId);
+    }
+
+    public function testAgeOfTheActivityIsDeterminedWithTheClock(): void
+    {
+        $client = new MockHttpClient(new MockResponse('{"main":{"temp":290},"cod":200}'));
+        $openWeatherMap = new OpenWeatherMap('some-api-key', null, $client, maxAgeInSeconds: 7200, clock: new MockClock('2026-07-01 12:00:00 UTC'));
+
+        $location = new Location();
+        $location->setPosition(49.45, 7.75);
+        $location->setDateTime(new \DateTime('2026-07-01 09:30:00 UTC'));
+
+        $this->assertNull($openWeatherMap->loadForecast($location));
+        $this->assertStringContainsString('activity is 2.5h old', (string) $openWeatherMap->getLastException()?->getMessage());
+
+        $location->setDateTime(new \DateTime('2026-07-01 10:00:00 UTC'));
+
+        $this->assertInstanceOf(WeatherData::class, $openWeatherMap->loadForecast($location));
+        $this->assertSame(1, $client->getRequestsCount());
     }
 
     public function testInvalidApiKeyResponseReturnsNullAndRecordsException(): void

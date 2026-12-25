@@ -13,20 +13,20 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 class Distance implements ValueInterface
 {
-    public static string $DecimalSeparator = ',';
+    public const string DECIMAL_SEPARATOR = ',';
 
-    public static string $ThousandsSeparator = '.';
+    public const string THOUSANDS_SEPARATOR = '.';
 
     /**
      * Default number of decimals
      * **If you change this, also change the test src/CoreBundle/Form/Type/DistanceType.php**
      */
-    public static int $DefaultDecimals = 3;
+    public const int DEFAULT_DECIMALS = 3;
 
     /**
      * For the split overview table use precision 2 for better "overview".
      */
-    public static int $DefaultDecimalsSplitTable = 2;
+    public const int DEFAULT_DECIMALS_SPLIT_TABLE = 2;
 
     protected float $Kilometer;
 
@@ -198,10 +198,10 @@ class Distance implements ValueInterface
     private static function formatKilometers(float $km, bool $withUnit, int|bool $decimals): string
     {
         if ($decimals === false) {
-            $decimals = self::$DefaultDecimals;
+            $decimals = self::DEFAULT_DECIMALS;
         }
 
-        return number_format($km, (int) $decimals, self::$DecimalSeparator, self::$ThousandsSeparator) . ($withUnit ? '&nbsp;' . DistanceUnitSystem::KM : '');
+        return number_format($km, (int) $decimals, self::DECIMAL_SEPARATOR, self::THOUSANDS_SEPARATOR) . ($withUnit ? '&nbsp;' . DistanceUnitSystem::KM : '');
     }
 
     /**
@@ -243,7 +243,7 @@ class Distance implements ValueInterface
     private static function formatMiles(float $km, bool $withUnit, int|bool $decimals): string
     {
         if ($decimals === false) {
-            $decimals = self::$DefaultDecimals;
+            $decimals = self::DEFAULT_DECIMALS;
         }
 
         return number_format($km * DistanceUnitSystem::MILE_MULTIPLIER, (int) $decimals, '.', ',') . ($withUnit ? '&nbsp;' . DistanceUnitSystem::MILES : '');

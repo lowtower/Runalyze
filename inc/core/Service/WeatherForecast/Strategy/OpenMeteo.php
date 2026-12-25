@@ -14,6 +14,8 @@ use Runalyze\Profile\Weather\Source\WeatherSourceProfile;
 use Runalyze\Profile\Weather\WeatherConditionProfile;
 use Runalyze\Service\WeatherForecast\Location;
 use Runalyze\Service\WeatherForecast\WeatherValues;
+use Symfony\Component\Clock\ClockInterface;
+use Symfony\Component\Clock\NativeClock;
 use Symfony\Contracts\HttpClient\Exception\ExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 use Throwable;
@@ -50,7 +52,8 @@ class OpenMeteo implements StrategyInterface, LastExceptionAwareInterface
         private readonly ?string $proxy,
         private readonly HttpClientInterface $httpClient,
         #[WithMonologChannel('external_services')]
-        private readonly LoggerInterface $logger = new NullLogger()
+        private readonly LoggerInterface $logger = new NullLogger(),
+        private readonly ClockInterface $clock = new NativeClock()
     ) {}
 
     public function isPossible(): bool
@@ -71,9 +74,10 @@ class OpenMeteo implements StrategyInterface, LastExceptionAwareInterface
     public function loadForecast(Location $location): ?WeatherData
     {
         $this->lastException = null;
-        $timestamp = $location->getTimestamp() ?? time();
+        $now = $this->clock->now()->getTimestamp();
+        $timestamp = $location->getTimestamp() ?? $now;
 
-        if (! $location->hasPosition() || $timestamp > time()) {
+        if (! $location->hasPosition() || $timestamp > $now) {
             return null;
         }
 

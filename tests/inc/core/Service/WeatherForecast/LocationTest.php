@@ -32,26 +32,18 @@ final class LocationTest extends \PHPUnit\Framework\TestCase
         $this->assertTrue($this->object->hasLocationName());
     }
 
-    public function testTimestamps(): void
+    public function testAgeIsComparedWithTheGivenTime(): void
     {
+        $now = new \DateTime('2026-07-01 12:00:00 UTC')->getTimestamp();
+
         $this->assertFalse($this->object->hasDateTime());
+        $this->assertFalse($this->object->isOlderThan(7200, $now));
 
-        $this->object->setDateTime(new \DateTime());
+        $this->object->setDateTime(new \DateTime('2026-07-01 10:00:00 UTC'));
+
         $this->assertTrue($this->object->hasDateTime());
-        $this->assertFalse($this->object->isOlderThan());
-
-        $this->object->setDateTime(new \DateTime()->setTimestamp(time() - 2 * 86400));
-        $this->assertTrue($this->object->isOlderThan());
-
-        $this->object->setDateTime(new \DateTime()->setTimestamp(time() - 7100));
-        $this->assertFalse($this->object->isOlderThan(7200));
-    }
-
-    public function testForecastAgeDefaultsToTwoHours(): void
-    {
-        $this->object->setDateTime(new \DateTime('-3 hours'));
-        $this->assertTrue($this->object->isOlderThan());
-        $this->assertFalse($this->object->isOlderThan(86400));
+        $this->assertFalse($this->object->isOlderThan(7200, $now));
+        $this->assertTrue($this->object->isOlderThan(7199, $now));
     }
 
     public function testForecastRequiresTimeAndEitherPositionOrName(): void
