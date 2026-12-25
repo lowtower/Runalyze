@@ -28,7 +28,7 @@ class RamerDouglasPeucker extends AbstractPointReductionAlgorithm
         }
 
         $this->ReducedIndices = [0, count($x) - 1];
-        [$this->ReducedX, $this->ReducedY] = $this->reducePointSet($x, $y);
+        $this->reducePointSet($x, $y);
 
         sort($this->ReducedIndices);
     }
@@ -36,24 +36,16 @@ class RamerDouglasPeucker extends AbstractPointReductionAlgorithm
     /**
      * @param array<int, float|int> $x
      * @param array<int, float|int> $y
-     * @return array{array<int, float|int>, array<int, float|int>} [reduced_x[], reduced_y[]]
      */
-    protected function reducePointSet(array $x, array $y, int $offset = 0): array
+    protected function reducePointSet(array $x, array $y, int $offset = 0): void
     {
-        $num = count($x);
-
         [$maxDist, $index] = $this->findMaximalDistanceAndIndexInPointSet($x, $y);
 
         if ($maxDist > $this->Epsilon) {
             $this->ReducedIndices[] = $offset + $index;
 
-            return $this->splitAndReducePointSet($x, $y, $index, $offset);
+            $this->splitAndReducePointSet($x, $y, $index, $offset);
         }
-
-        return [
-            [$x[0], $x[$num - 1]],
-            [$y[0], $y[$num - 1]],
-        ];
     }
 
     /**
@@ -82,27 +74,18 @@ class RamerDouglasPeucker extends AbstractPointReductionAlgorithm
     /**
      * @param array<int, float|int> $x
      * @param array<int, float|int> $y
-     * @return array{array<int, float|int>, array<int, float|int>} [x_reduced[], y_reduced[]]
      */
-    protected function splitAndReducePointSet(array $x, array $y, int $index, int $offset): array
+    protected function splitAndReducePointSet(array $x, array $y, int $index, int $offset): void
     {
-        [$firstX, $firstY] = $this->reducePointSet(
+        $this->reducePointSet(
             array_slice($x, 0, $index + 1),
             array_slice($y, 0, $index + 1),
             $offset
         );
-        [$secondX, $secondY] = $this->reducePointSet(
+        $this->reducePointSet(
             array_slice($x, $index),
             array_slice($y, $index),
             $offset + $index
         );
-
-        array_pop($firstX);
-        array_pop($firstY);
-
-        return [
-            array_merge($firstX, $secondX),
-            array_merge($firstY, $secondY),
-        ];
     }
 }

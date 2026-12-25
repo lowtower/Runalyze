@@ -35,19 +35,6 @@ class SelectRow extends Select
         parent::__construct($default, $options);
     }
 
-    public function table(): string
-    {
-        return $this->Options['table'];
-    }
-
-    /**
-     * @return string
-     */
-    public function column()
-    {
-        return $this->Options['column'];
-    }
-
     protected function valueIsAllowed(string $value): bool
     {
         return true;

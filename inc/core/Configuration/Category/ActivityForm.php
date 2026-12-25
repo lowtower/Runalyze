@@ -46,25 +46,6 @@ class ActivityForm extends \Runalyze\Configuration\Category
         $this->createHandle('FORMULAR_SHOW_GPS', new Boolean(false));
     }
 
-    /**
-     * Show ...?
-     * @param string $Key possible values: SPORT, GENERAL, DISTANCE, SPLITS,
-     * WEATHER, OTHER, NOTES, PUBLIC, ELEVATION, GPS
-     */
-    public function show(string $Key): bool
-    {
-        return $this->get('FORMULAR_SHOW_' . $Key);
-    }
-
-    /**
-     * @param string $Key possible values: SPORT, GENERAL, DISTANCE, SPLITS,
-     * WEATHER, OTHER, NOTES, PUBLIC, ELEVATION, GPS
-     */
-    public function update(string $Key, string $flag): void
-    {
-        $this->object('FORMULAR_SHOW_' . $Key)->setFromString($flag);
-    }
-
     private function createHandlesForSettings(): void
     {
         $this->createHandle('TRAINING_CREATE_MODE', new ActivityCreationMode($this->translator));
@@ -86,35 +67,6 @@ class ActivityForm extends \Runalyze\Configuration\Category
         /** @var ActivityCreationMode $parameter */
         $parameter = $this->object('TRAINING_CREATE_MODE');
         return $parameter;
-    }
-
-    /**
-     * Correct elevation data?
-     */
-    public function correctElevation(): bool
-    {
-        return $this->get('TRAINING_DO_ELEVATION');
-    }
-
-    /**
-     * Load weather forecast?
-     */
-    public function loadWeather(): bool
-    {
-        return $this->get('TRAINING_LOAD_WEATHER');
-    }
-
-    /**
-     * Location for weather forecast
-     */
-    public function weatherLocation(): string
-    {
-        return $this->get('PLZ');
-    }
-
-    public function computeCalories(): bool
-    {
-        return $this->get('COMPUTE_KCAL');
     }
 
     /**
@@ -145,14 +97,6 @@ class ActivityForm extends \Runalyze\Configuration\Category
         /** @var DatabaseOrder $parameter */
         $parameter = $this->object('TRAINING_SORT_SHOES');
         return $parameter;
-    }
-
-    /**
-     * Automatically detect pauses
-     */
-    public function detectPauses(): bool
-    {
-        return $this->get('DETECT_PAUSES');
     }
 
     public function createSettingsFieldset(): SettingsFieldset

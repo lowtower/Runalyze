@@ -44,7 +44,6 @@ final class FloatingPointTest extends \PHPUnit\Framework\TestCase
         $object->setFromString('');
 
         $this->assertNotNull($object->value());
-        $this->assertFalse($object->isEmpty());
         $this->assertNotSame('', $object->valueAsString());
     }
 
@@ -56,7 +55,6 @@ final class FloatingPointTest extends \PHPUnit\Framework\TestCase
         $object->setFromString('');
 
         $this->assertNull($object->value());
-        $this->assertTrue($object->isEmpty());
         $this->assertSame('', $object->valueAsString());
     }
 
@@ -79,6 +77,5 @@ final class FloatingPointTest extends \PHPUnit\Framework\TestCase
         $object->set(null);
 
         $this->assertEqualsWithDelta(1.0, $object->value(), PHP_FLOAT_EPSILON);
-        $this->assertFalse($object->isEmpty());
     }
 }

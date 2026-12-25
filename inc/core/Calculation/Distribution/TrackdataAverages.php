@@ -133,12 +133,4 @@ class TrackdataAverages
 
         return $this->Averages[$key];
     }
-
-    /**
-     * @return array<string, float|int|null> array('key' => mean), mean can be null if array was empty
-     */
-    public function averages()
-    {
-        return $this->Averages;
-    }
 }

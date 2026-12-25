@@ -34,11 +34,6 @@ class ClimbScore
         return $this->Score;
     }
 
-    public function isKnown(): bool
-    {
-        return $this->Score !== null;
-    }
-
     /**
      * @param float[] $fietsIndices fiets indices for climbs (assuming gradient >= 0.02)
      * @param float $totalDistance [km]

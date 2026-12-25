@@ -114,22 +114,6 @@ class ContinuousDataAdapter
         }
     }
 
-    /**
-     * Ensure that empty/NULL values in array (||) has a valid number/0 (|0|).
-     * #TSC
-     * @param array<int, mixed> $values
-     */
-    public function correctArrayNullElements(array &$values): void
-    {
-        if ($values !== []) {
-            $size = count($values);
-
-            for ($i = 0; $i < $size; $i++) {
-                $values[$i] ??= 0;
-            }
-        }
-    }
-
     public function filterUnwantedZeros(): void
     {
         foreach ($this->ContinuousData->getPropertyNamesOfArraysThatShouldNotContainZeros() as $key) {

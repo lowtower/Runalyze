@@ -8,11 +8,6 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 
 class OpenMeteo extends AbstractSource
 {
-    public function getInternalProfileEnum(): int
-    {
-        return WeatherSourceProfile::OPEN_METEO;
-    }
-
     public function getAttributionLabel(TranslatorInterface $translator): string
     {
         return 'open-meteo.com';

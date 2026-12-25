@@ -1,9 +1,9 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Runalyze\Parser\Activity\Bridge;
 
-use Runalyze\Model\Route;
-use Runalyze\Model\Swimdata;
 use Runalyze\Model\Trackdata;
 use Runalyze\Parser\Activity\Common\Data\ContinuousData;
 
@@ -38,25 +38,6 @@ class ContinuousDataConverter
             Trackdata\Entity::PRONATION_EXCURSION_RIGHT => $this->Data->PronationExcursionRight,
             Trackdata\Entity::PERFORMANCE_CONDITION => $this->Data->PerformanceCondition,
             Trackdata\Entity::RESPIRATION_RATE => $this->Data->RespirationRate,
-        ]);
-    }
-
-    public function convertToLegacyRouteModel(): \Runalyze\Model\Route\Entity
-    {
-        $route = new Route\Entity([
-            Route\Entity::DISTANCE => $this->Data->Distance,
-            Route\Entity::ELEVATIONS_ORIGINAL => $this->Data->Altitude,
-        ]);
-        $route->setLatitudesLongitudes($this->Data->Latitude, $this->Data->Longitude);
-
-        return $route;
-    }
-
-    public function convertToLegacySwimdataModel(): \Runalyze\Model\Swimdata\Entity
-    {
-        return new Swimdata\Entity([
-            Swimdata\Entity::STROKE => $this->Data->Strokes,
-            Swimdata\Entity::STROKETYPE => $this->Data->StrokeType,
         ]);
     }
 }

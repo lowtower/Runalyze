@@ -60,23 +60,6 @@ final class ActivityViewTest extends \PHPUnit\Framework\TestCase
         $this->assertFalse($this->object->mapFirst());
     }
 
-    public function testMapLayerReturnsDefaultOpenStreetMap(): void
-    {
-        $this->assertSame('OpenStreetMap', $this->object->mapLayer());
-    }
-
-    public function testUpdateLayerChangesMapLayer(): void
-    {
-        $this->object->updateLayer('Satellite');
-
-        $this->assertSame('Satellite', $this->object->mapLayer());
-    }
-
-    public function testMapZoomOnScrollDefaultsToFalse(): void
-    {
-        $this->assertFalse($this->object->mapZoomOnScroll());
-    }
-
     public function testSmoothCurvesDefaultsToFalse(): void
     {
         $this->assertFalse($this->object->smoothCurves());
@@ -135,11 +118,6 @@ final class ActivityViewTest extends \PHPUnit\Framework\TestCase
         $this->assertFalse($this->object->ignorePaceOutliers());
     }
 
-    public function testDecimalsDefaultsToOne(): void
-    {
-        $this->assertSame(1, $this->object->decimals());
-    }
-
     public function testShowSectionsFullheightDefaultsToFalse(): void
     {
         $this->assertFalse($this->object->showSectionsFullheight());
@@ -149,10 +127,5 @@ final class ActivityViewTest extends \PHPUnit\Framework\TestCase
     {
         $this->assertSame(ElevationMethod::THRESHOLD, $this->object->elevationMethod()->value());
         $this->assertTrue($this->object->elevationMethod()->usesThreshold());
-    }
-
-    public function testElevationMinDiffDefaultsToThree(): void
-    {
-        $this->assertSame(3, $this->object->elevationMinDiff());
     }
 }

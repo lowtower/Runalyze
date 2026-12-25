@@ -25,9 +25,4 @@ abstract class AbstractEnergyCostAlgorithm implements AlgorithmInterface
 
         return (1.0 / $energyCost) ** self::TIME_ADJUSTMENT_EXPONENT;
     }
-
-    public function adjustPace(float $paceInSecondsPerKilometer, float $gradientInPercent): float
-    {
-        return $paceInSecondsPerKilometer * $this->getTimeFactor($gradientInPercent);
-    }
 }

@@ -12,7 +12,6 @@ use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\JsonBackup;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\JsonBackupAnalyzer;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\JsonImporter;
 use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
-use Runalyze\Configuration\Category\General;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Cache\Adapter\FilesystemAdapter;
@@ -1002,7 +1001,7 @@ final class JsonImporterTest extends KernelTestCase
         $FirstEquipment = $this->DB->lastInsertId();
         $this->DB->executeStatement('INSERT INTO `runalyze_route` (`accountid`) VALUES(0)');
         $FirstRoute = $this->DB->lastInsertId();
-        $this->DB->executeStatement('INSERT INTO `runalyze_training` (`accountid`,`routeid`, `time`, `sportid`, `s`) VALUES(0, ' . $FirstRoute . ', 1477839906, ' . new General(new FakeTranslator())->runningSport() . ', 2)');
+        $this->DB->executeStatement('INSERT INTO `runalyze_training` (`accountid`,`routeid`, `time`, `sportid`, `s`) VALUES(0, ' . $FirstRoute . ', 1477839906, 1, 2)');
         $FirstTraining = $this->DB->lastInsertId();
         $this->DB->executeStatement('INSERT INTO `runalyze_trackdata` (`accountid`,`activityid`) VALUES(0, ' . $FirstTraining . ')');
         $this->DB->executeStatement('INSERT INTO `runalyze_swimdata` (`accountid`,`activityid`) VALUES(0, ' . $FirstTraining . ')');
@@ -1021,7 +1020,7 @@ final class JsonImporterTest extends KernelTestCase
         $SecondEquipment = $this->DB->lastInsertId();
         $this->DB->executeStatement('INSERT INTO `runalyze_route` (`accountid`) VALUES(1)');
         $SecondRoute = $this->DB->lastInsertId();
-        $this->DB->executeStatement('INSERT INTO `runalyze_training` (`accountid`,`routeid`, `time`, `sportid`, `s`) VALUES(1, ' . $SecondRoute . ', 1477839906, ' . new General(new FakeTranslator())->runningSport() . ', 2)');
+        $this->DB->executeStatement('INSERT INTO `runalyze_training` (`accountid`,`routeid`, `time`, `sportid`, `s`) VALUES(1, ' . $SecondRoute . ', 1477839906, 1, 2)');
         $SecondTraining = $this->DB->lastInsertId();
         $this->DB->executeStatement('INSERT INTO `runalyze_trackdata` (`accountid`,`activityid`) VALUES(1, ' . $SecondTraining . ')');
         $this->DB->executeStatement('INSERT INTO `runalyze_swimdata` (`accountid`,`activityid`) VALUES(1, ' . $SecondTraining . ')');

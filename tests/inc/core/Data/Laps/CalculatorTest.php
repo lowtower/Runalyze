@@ -157,11 +157,9 @@ final class CalculatorTest extends \PHPUnit\Framework\TestCase
         $this->assertSame(0, $flatLap->elevationDown());
         $this->assertSame(20, $hillLap->elevationUp());
         $this->assertSame(5, $hillLap->elevationDown());
-        $this->assertTrue($flatLap->hasAdditionalValue(Activity\Entity::VO2MAX));
-        $this->assertTrue($hillLap->hasAdditionalValue(Activity\Entity::VO2MAX));
         $this->assertGreaterThan(
-            (float) $flatLap->additionalValue(Activity\Entity::VO2MAX),
-            (float) $hillLap->additionalValue(Activity\Entity::VO2MAX)
+            (float) $flatLap->additionalValues()[Activity\Entity::VO2MAX],
+            (float) $hillLap->additionalValues()[Activity\Entity::VO2MAX]
         );
     }
 

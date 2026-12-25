@@ -20,16 +20,6 @@ use Runalyze\Model;
 class Entity extends Model\EntityWithID
 {
     /**
-     * @var int enum
-     */
-    public const int CHOICE_SINGLE = 0;
-
-    /**
-     * @var int enum
-     */
-    public const int CHOICE_MULTIPLE = 1;
-
-    /**
      * Key: name
      */
     public const string NAME = 'name';
@@ -71,66 +61,8 @@ class Entity extends Model\EntityWithID
         return self::allDatabaseProperties();
     }
 
-    public function synchronize(): void
-    {
-        parent::synchronize();
-
-        $this->ensureAllNumericValues();
-    }
-
-    /**
-     * Ensure that numeric fields get numeric values
-     */
-    protected function ensureAllNumericValues(): void
-    {
-        $this->ensureNumericValue([
-            self::INPUT,
-            self::MAX_KM,
-            self::MAX_TIME,
-        ]);
-    }
-
     public function name(): string
     {
         return $this->Data[self::NAME];
-    }
-
-    public function allowsMultipleValues(): bool
-    {
-        return $this->Data[self::INPUT] == self::CHOICE_MULTIPLE;
-    }
-
-    /**
-     * Maximal distance
-     * @return int [km]
-     */
-    public function maxDistance()
-    {
-        return $this->Data[self::MAX_KM];
-    }
-
-    /**
-     * Is a maximal distance set?
-     */
-    public function hasMaxDistance(): bool
-    {
-        return $this->Data[self::MAX_KM] > 0;
-    }
-
-    /**
-     * Maximal duration
-     * @return int [s]
-     */
-    public function maxDuration(): int
-    {
-        return $this->Data[self::MAX_TIME];
-    }
-
-    /**
-     * Is a maximal duration set?
-     */
-    public function hasMaxDuration(): bool
-    {
-        return $this->Data[self::MAX_TIME] > 0;
     }
 }

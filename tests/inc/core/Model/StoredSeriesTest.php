@@ -132,7 +132,7 @@ final class StoredSeriesTest extends TestCase
             Route::GEOHASHES => 'u0v90mey4wr9|!|aaaa|u0v90xh7kdtg',
         ]);
 
-        $this->assertSame(['u0v90mey4wr9', 'u0v90mey4wr9', 'u0v90mey4wr9', 'u0v90xh7kdtg'], $route->geohashes());
+        $this->assertSame(['u0v90mey4wr9', 'u0v90mey4wr9', 'u0v90mey4wr9', 'u0v90xh7kdtg'], $route->get(Route::GEOHASHES));
     }
 
     public function testRouteWithoutValidGeohashesHasNoPositionData(): void

@@ -119,23 +119,6 @@ class Entity extends Model\Entity implements Model\Loopable
         return self::allProperties();
     }
 
-    public function synchronize(): void
-    {
-        parent::synchronize();
-
-        $this->ensureAllNumericValues();
-    }
-
-    /**
-     * Ensure that numeric fields get numeric values
-     */
-    protected function ensureAllNumericValues(): void
-    {
-        $this->ensureNumericValue([
-            self::POOL_LENGTH,
-        ]);
-    }
-
     /**
      * Number of points
      */
@@ -155,11 +138,6 @@ class Entity extends Model\Entity implements Model\Loopable
         return $this->Data[$key][$index];
     }
 
-    public function activityID(): int
-    {
-        return (int) $this->Data[self::ACTIVITYID];
-    }
-
     /**
      * @return array<int, float|int|numeric-string|null>
      */
@@ -174,22 +152,6 @@ class Entity extends Model\Entity implements Model\Loopable
     public function stroketype(): array
     {
         return $this->Data[self::STROKETYPE];
-    }
-
-    /**
-     * @return array<int, float|int|numeric-string|null>
-     */
-    public function swolf(): array
-    {
-        return $this->Data[self::SWOLF];
-    }
-
-    /**
-     * @return array<int, float|int|numeric-string|null>
-     */
-    public function swolfcycles(): array
-    {
-        return $this->Data[self::SWOLFCYCLES];
     }
 
     /**

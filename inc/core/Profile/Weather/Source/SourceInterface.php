@@ -7,16 +7,6 @@ namespace Runalyze\Profile\Weather\Source;
 interface SourceInterface
 {
     /**
-     * @return int
-     */
-    public function getInternalProfileEnum();
-
-    /**
-     * @return bool
-     */
-    public function requiresAttribution();
-
-    /**
      * @param bool $withLink
      *
      * @return string

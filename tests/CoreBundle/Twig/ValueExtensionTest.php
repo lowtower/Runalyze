@@ -62,7 +62,6 @@ final class ValueExtensionTest extends \PHPUnit\Framework\TestCase
     public function testStrideLengthWithGivenUnit(): void
     {
         $this->assertSame('1.23&nbsp;m', $this->Extension->strideLength(123, new Metrics\Distance\Unit\Meter())->getWithUnit());
-        $this->assertSame('157&nbsp;cm', $this->Extension->strideLength(157, new Metrics\Distance\Unit\Centimeter(), 0)->getWithUnit());
     }
 
     public function testEnergyWithGivenUnit(): void

@@ -26,12 +26,6 @@ class Icon
 
     public const string CLOCK = 'far fa-clock';
 
-    public const string CLOCK_GRAY = 'far fa-clock unimportant';
-
-    public const string HEART = 'fa-heart';
-
-    public const string MAP_ARROW = 'fa-location-arrow';
-
     /**
      * Text for tooltip
      * @var string
@@ -78,15 +72,5 @@ class Icon
         }
 
         return '';
-    }
-
-    /**
-     * @param string $code
-     */
-    protected function addTooltipToCode(&$code): void
-    {
-        if (! empty($this->Tooltip)) {
-            $code = TooltipRenderer::wrap($code, $this->Tooltip, doubleEncode: false);
-        }
     }
 }

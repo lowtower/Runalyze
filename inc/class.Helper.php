@@ -14,42 +14,6 @@ class Helper
     private const int DEFAULT_CUT_LENGTH = 29;
 
     /**
-     * Trim all values of an array
-     * @param array<int|string, string> $array
-     * @return array<int|string, string>
-     */
-    public static function arrayTrim(array $array): array
-    {
-        array_walk($array, trimValuesForArray(...));
-
-        return $array;
-    }
-
-    /**
-     * Round to the next lowest factor of $roundForInt
-     */
-    public static function floorFor(float $numberToRound, int $roundForInt): int
-    {
-        return (int) ($roundForInt * floor($numberToRound / $roundForInt));
-    }
-
-    /**
-     * Round to the next highest factor of $roundForInt
-     */
-    public static function ceilFor(float $numberToRound, int $roundForInt): int
-    {
-        return (int) ($roundForInt * ceil($numberToRound / $roundForInt));
-    }
-
-    /**
-     * Get a leading 0 if $int is lower than 10
-     */
-    public static function TwoNumbers(int $int): string
-    {
-        return ($int < 10) ? '0' . $int : (string) $int;
-    }
-
-    /**
      * Get a special $string if $var is not set
      * @param string $string string to be displayed instead, default: ?
      */
@@ -89,12 +53,4 @@ class Helper
     {
         return str_replace(',', '.', $string);
     }
-}
-
-/**
- * Trimmer function for array_walk
- */
-function trimValuesForArray(string &$value): void
-{
-    $value = trim($value);
 }

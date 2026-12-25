@@ -22,9 +22,9 @@ final class SteffnyTest extends TestCase
         $this->assertFalse($this->Steffny->areValuesValid());
     }
 
-    public function testSetReferenceFrom10kTime(): void
+    public function testReferenceTimeOver10k(): void
     {
-        $this->Steffny->setReferenceFrom10kTime(41 * 60);
+        $this->Steffny->setReferenceResult(10.0, 41 * 60);
 
         $this->assertTrue($this->Steffny->areValuesValid());
 
@@ -104,7 +104,7 @@ final class SteffnyTest extends TestCase
         ];
 
         foreach ($Requirements as $Requirement) {
-            $this->Steffny->setReferenceFrom10kTime($Requirement[0][0] * 60.0 + $Requirement[0][1]);
+            $this->Steffny->setReferenceResult(10.0, $Requirement[0][0] * 60.0 + $Requirement[0][1]);
             $this->assertEqualsWithDelta(
                 $Requirement[1][0] * 3600.0 + $Requirement[1][1] * 60.0 + $Requirement[1][2],
                 $this->Steffny->getSeconds(21.0975),
@@ -139,7 +139,7 @@ final class SteffnyTest extends TestCase
         ];
 
         foreach ($Requirements as $Requirement) {
-            $this->Steffny->setReferenceFrom10kTime($Requirement[0][0] * 60.0 + $Requirement[0][1]);
+            $this->Steffny->setReferenceResult(10.0, $Requirement[0][0] * 60.0 + $Requirement[0][1]);
 
             $this->assertEqualsWithDelta(
                 $Requirement[1][0] * 3600.0 + $Requirement[1][1] * 60.0 + $Requirement[1][2],

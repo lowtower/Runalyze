@@ -40,20 +40,6 @@ class SelectFile extends Select
     }
 
     /**
-     * Allowed file extensions
-     * @return array<int, string>
-     */
-    public function extensions(): array
-    {
-        return $this->Options['extensions'];
-    }
-
-    public function allowUppercaseVariants(bool $flag = true): void
-    {
-        $this->AllowUppercaseVariants = $flag;
-    }
-
-    /**
      * @throws \InvalidArgumentException
      */
     public function set(mixed $value): void

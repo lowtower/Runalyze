@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Runalyze;
 
 use DateTimeImmutable;
-use DateTimeZone;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\TimezoneChoices;
 
 /**
@@ -30,16 +29,5 @@ class Timezone
     public static function listTimezones(): array
     {
         return TimezoneChoices::at(new DateTimeImmutable());
-    }
-
-    public static function isValidTimezone(string $timezone): bool
-    {
-        try {
-            new DateTimeZone($timezone);
-        } catch (\Exception) {
-            return false;
-        }
-
-        return true;
     }
 }

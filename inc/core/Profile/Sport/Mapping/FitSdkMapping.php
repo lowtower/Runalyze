@@ -41,11 +41,6 @@ class FitSdkMapping extends AbstractMapping
         return SportProfile::GENERIC;
     }
 
-    protected function externalDefault(): int
-    {
-        return FitSdk\SportProfile::GENERIC;
-    }
-
     /**
      * Returns an internal sport ID for a FIT sport/sub-sport combination.
      *

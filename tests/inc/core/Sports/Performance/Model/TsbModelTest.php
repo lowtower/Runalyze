@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Runalyze\Tests\Sports\Performance\Model;
 
-use Runalyze\Sports\Performance\Model\AbstractModel;
 use Runalyze\Sports\Performance\Model\TsbModel;
 
 final class TsbModelTest extends \PHPUnit\Framework\TestCase
@@ -23,7 +22,6 @@ final class TsbModelTest extends \PHPUnit\Framework\TestCase
         $this->assertSame(47, $Model->fitnessAt(0));
         $this->assertSame(250, $Model->fatigueAt(0));
         $this->assertSame(-203, $Model->performanceAt(0));
-        $this->assertEqualsWithDelta(7.0, $Model->restDaysAt(0), 0.5);
     }
 
     public function testSimpleExample(): void
@@ -133,22 +131,10 @@ final class TsbModelTest extends \PHPUnit\Framework\TestCase
         $model = new TsbModel([100, 100, 100, 100, 100, 100, 100, 0, 0, 0, 0, 0, 0, 0], 42, 7);
         $model->calculate();
 
-        $this->assertEquals(
-            [
-                AbstractModel::FITNESS => [5, 9, 13, 17, 21, 25, 28, 27, 26, 25, 23, 22, 21, 20],
-                AbstractModel::FATIGUE => [25, 44, 58, 68, 76, 82, 87, 65, 49, 37, 27, 21, 15, 12],
-                AbstractModel::PERFORMANCE => [-20, -35, -44, -51, -55, -57, -58, -38, -23, -12, -4, 2, 6, 9],
-            ],
-            array_map(fn (array $a): array => array_map(fn ($v): int => (int) round($v), $a), $model->getArrays())
-        );
+        $days = range(0, 13);
 
-        $restDays = [];
-        for ($i = 0; $i < 14; ++$i) {
-            $restDays[] = round($model->restDaysAt($i), 1);
-        }
-
-        $this->assertEquals([
-            6.7, 6.6, 6.2, 5.8, 5.4, 4.9, 4.7, 3.7, 2.6, 1.6, 0.7, 0.0, 0.0, 0.0,
-        ], $restDays);
+        $this->assertSame([5, 9, 13, 17, 21, 25, 28, 27, 26, 25, 23, 22, 21, 20], array_map($model->fitnessAt(...), $days));
+        $this->assertSame([25, 44, 58, 68, 76, 82, 87, 65, 49, 37, 27, 21, 15, 12], array_map($model->fatigueAt(...), $days));
+        $this->assertSame([-20, -35, -44, -51, -55, -57, -58, -38, -23, -12, -4, 2, 6, 9], array_map($model->performanceAt(...), $days));
     }
 }

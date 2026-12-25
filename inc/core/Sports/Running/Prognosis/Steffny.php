@@ -34,16 +34,6 @@ class Steffny implements PrognosisInterface
     }
 
     /**
-     * @param float $timeInSeconds [s]
-     */
-    public function setReferenceFrom10kTime(float $timeInSeconds): self
-    {
-        $this->ReferencePaceFor10k = $timeInSeconds / 10.0;
-
-        return $this;
-    }
-
-    /**
      * @param float $distance [km]
      * @param float $timeInSeconds [s]
      */
