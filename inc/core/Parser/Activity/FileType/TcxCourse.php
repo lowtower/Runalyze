@@ -49,6 +49,6 @@ class TcxCourse extends AbstractSingleParser
         }
 
         $this->Container->ContinuousData->Distance[] = (float) $trackPoint->DistanceMeters / 1000;
-        $this->Container->ContinuousData->Altitude[] = (int) $trackPoint->AltitudeMeters;
+        $this->Container->ContinuousData->Altitude[] = is_numeric((string) $trackPoint->AltitudeMeters) ? (int) $trackPoint->AltitudeMeters : null;
     }
 }

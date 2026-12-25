@@ -227,4 +227,63 @@ final class TcxTest extends TestCase
 
         $this->assertSame([[49.437, 7.769], [48.669, -4.329]], $positions);
     }
+
+    public function testMissingValuesAreOmittedInsteadOfExportedAsEmptyElements(): void
+    {
+        $context = FakeContext::outdoorContext();
+        $context->trackdata()->set(Trackdata\Entity::HEARTRATE, [120, null, 140, 140, 150, 160]);
+        $context->route()->set(Route\Entity::ELEVATIONS_ORIGINAL, [0, 105, null, 120, 115, 100]);
+        $context->trackdata()->set(Trackdata\Entity::CADENCE, [90, 90, null, 90, 90, 90]);
+        $context->trackdata()->set(Trackdata\Entity::POWER, [200, null, 210, 220, 230, 240]);
+
+        $exporter = new Tcx($context, new FakeTranslator());
+        $exporter->createFileWithoutDirectDownload();
+
+        $xml = $this->xmlWithNamespace($exporter->fileContent());
+
+        $this->assertSame(['120', '140', '140', '150', '160'], $this->values($xml, '//t:Trackpoint/t:HeartRateBpm/t:Value'));
+        $this->assertSame(['0', '105', '120', '115', '100'], $this->values($xml, '//t:Trackpoint/t:AltitudeMeters'));
+        $this->assertCount(5, $this->values($xml, '//t:Trackpoint/t:Cadence'));
+        $this->assertSame(['200', '210', '220', '230', '240'], $this->values($xml, '//*[local-name()="Watts"]'));
+    }
+
+    public function testHeartRatesOfLapsAreIntegers(): void
+    {
+        $exporter = new Tcx(FakeContext::outdoorContext(), new FakeTranslator());
+        $exporter->createFileWithoutDirectDownload();
+
+        $heartRates = $this->values($this->xmlWithNamespace($exporter->fileContent()), '//t:Lap/t:AverageHeartRateBpm/t:Value | //t:Lap/t:MaximumHeartRateBpm/t:Value');
+
+        $this->assertNotEmpty($heartRates);
+        $this->assertContainsOnlyInt(array_map(static fn (string $value): int|false => filter_var($value, FILTER_VALIDATE_INT), $heartRates));
+    }
+
+    public function testTrackpointElementsAreInTheOrderOfTheSchema(): void
+    {
+        $exporter = new Tcx(FakeContext::outdoorContext(), new FakeTranslator());
+        $exporter->createFileWithoutDirectDownload();
+
+        $names = array_map(
+            static fn (SimpleXMLElement $element): string => $element->getName(),
+            $this->xmlWithNamespace($exporter->fileContent())->xpath('(//t:Trackpoint)[1]/*') ?: []
+        );
+
+        $this->assertSame(['Time', 'Position', 'AltitudeMeters', 'DistanceMeters', 'HeartRateBpm', 'Cadence', 'Extensions'], $names);
+    }
+
+    private function xmlWithNamespace(string $content): SimpleXMLElement
+    {
+        $xml = new SimpleXMLElement($content);
+        $xml->registerXPathNamespace('t', 'http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2');
+
+        return $xml;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function values(SimpleXMLElement $xml, string $xpath): array
+    {
+        return array_values(array_map(strval(...), $xml->xpath($xpath) ?: []));
+    }
 }

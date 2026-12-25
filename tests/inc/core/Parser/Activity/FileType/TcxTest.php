@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Runalyze\Tests\Parser\Activity\FileType;
 
+use DateTimeImmutable;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Runalyze\Parser\Activity\FileType\Tcx;
 use Runalyze\Util\LocalTime;
 
@@ -316,5 +318,65 @@ final class TcxTest extends AbstractActivityParserTestCase
         $this->assertEmpty($this->Container->ContinuousData->Altitude);
 
         $this->assertNull($this->Container->ActivityData->AvgPower);
+    }
+
+    #[DataProvider('daylightSavingChangeProvider')]
+    public function testDaylightSavingChangeDoesNotAffectTimes(string $firstPoint, string $expectedLocalStart, int $expectedOffset): void
+    {
+        $this->parseFileContent($this->Parser, $this->activityWithPointEveryMinute($firstPoint, $firstPoint));
+
+        $this->assertSame($expectedLocalStart, LocalTime::date('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
+        $this->assertSame($expectedOffset, $this->Container->Metadata->getTimezoneOffset());
+        $this->assertSame([60, 120, 180, 240], $this->Container->ContinuousData->Time);
+        $this->assertCount(0, $this->Container->Pauses);
+    }
+
+    /**
+     * @return iterable<string, array{string, string, int}>
+     */
+    public static function daylightSavingChangeProvider(): iterable
+    {
+        yield 'start of daylight saving time' => ['2026-03-29T00:58:00Z', '2026-03-29 01:58', 60];
+        yield 'end of daylight saving time' => ['2026-10-25T00:58:00Z', '2026-10-25 02:58', 120];
+    }
+
+    public function testStartWithOffsetAndTrackpointsInUtcAreCombined(): void
+    {
+        $this->parseFileContent($this->Parser, $this->activityWithPointEveryMinute('2026-06-01T10:00:00+05:30', '2026-06-01T04:30:00Z'));
+
+        $this->assertSame('2026-06-01 10:00', LocalTime::date('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
+        $this->assertSame(330, $this->Container->Metadata->getTimezoneOffset());
+        $this->assertSame([60, 120, 180, 240], $this->Container->ContinuousData->Time);
+    }
+
+    public function testMissingAltitudeIsNotImportedAsSeaLevel(): void
+    {
+        $this->parseFileContent($this->Parser, $this->activityWithPointEveryMinute('2026-06-01T10:00:00Z', '2026-06-01T10:00:00Z', [150, null, 160, 0, 5]), false);
+
+        $this->assertSame([null, 160, 0, 5], $this->Container->ContinuousData->Altitude);
+    }
+
+    /**
+     * @param list<int|null> $altitudes
+     */
+    private function activityWithPointEveryMinute(string $start, string $firstPoint, array $altitudes = [150, 150, 150, 150, 150]): string
+    {
+        $time = new DateTimeImmutable($firstPoint);
+        $points = '';
+
+        foreach ($altitudes as $i => $altitude) {
+            $points .= sprintf(
+                '<Trackpoint><Time>%s</Time>%s<DistanceMeters>%d</DistanceMeters></Trackpoint>',
+                $time->modify(sprintf('+%d minutes', $i))->format('Y-m-d\TH:i:s\Z'),
+                $altitude === null ? '' : sprintf('<AltitudeMeters>%d</AltitudeMeters>', $altitude),
+                200 * $i
+            );
+        }
+
+        return sprintf(
+            '<?xml version="1.0"?><TrainingCenterDatabase><Activities><Activity Sport="Running"><Id>%1$s</Id><Lap StartTime="%1$s"><TotalTimeSeconds>240</TotalTimeSeconds><DistanceMeters>800</DistanceMeters><Intensity>Active</Intensity><Track>%2$s</Track></Lap></Activity></Activities></TrainingCenterDatabase>',
+            $start,
+            $points
+        );
     }
 }

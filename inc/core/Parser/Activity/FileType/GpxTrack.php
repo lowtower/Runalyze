@@ -249,7 +249,7 @@ class GpxTrack extends AbstractSingleParser
         $this->Container->ContinuousData->Cadence[] = $rpm;
         $this->Container->ContinuousData->Temperature[] = $temp;
 
-        if ($this->Container->ContinuousData->Altitude[$currentNum - 1] == 0) {
+        if ($altitude !== null && $this->Container->ContinuousData->Altitude[$currentNum - 1] == 0) {
             $this->Container->ContinuousData->Altitude[$currentNum - 1] = $altitude;
         }
     }

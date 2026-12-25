@@ -34,7 +34,7 @@ class TcxActivityRuntastic extends TcxActivity
 
         $this->Container->ContinuousData->Time[] = $this->strtotime((string) $trackPoint->Time) - $this->Container->Metadata->getTimestamp();
         $this->Container->ContinuousData->Distance[] = (float) $trackPoint->DistanceMeters / 1000;
-        $this->Container->ContinuousData->Altitude[] = (int) $trackPoint->AltitudeMeters;
+        $this->Container->ContinuousData->Altitude[] = is_numeric((string) $trackPoint->AltitudeMeters) ? (int) $trackPoint->AltitudeMeters : null;
         $this->Container->ContinuousData->HeartRate[] = $this->LastValidHR;
 
         if (! empty($trackPoint->Position)) {
