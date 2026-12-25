@@ -134,10 +134,8 @@ class Tcx extends AbstractFileExporter
             $Lap->addChild('DistanceMeters', (string) (1000 * $Loop->difference(Trackdata\Entity::DISTANCE)));
 
             if ($this->TrackdataHas[Trackdata\Entity::HEARTRATE]) {
-                $Lap->addChild('AverageHeartRateBpm')
-                    ->addChild('Value', (string) $Loop->average(Trackdata\Entity::HEARTRATE));
-                $Lap->addChild('MaximumHeartRateBpm')
-                    ->addChild('Value', (string) $Loop->max(Trackdata\Entity::HEARTRATE));
+                $this->addHeartRateTo($Lap, 'AverageHeartRateBpm', $Loop->average(Trackdata\Entity::HEARTRATE));
+                $this->addHeartRateTo($Lap, 'MaximumHeartRateBpm', $Loop->max(Trackdata\Entity::HEARTRATE));
             }
 
             $Lap->addChild('Intensity', 'Active');
@@ -158,10 +156,13 @@ class Tcx extends AbstractFileExporter
         $Trackdata = new Trackdata\Loop($this->Context->trackdata());
 
         $Route = $this->HasRoute ? new Route\Loop($this->Context->route()) : null;
+        $lastLapIndex = count($this->Activity->Lap) - 1;
 
         do {
-            if ($this->Activity->Lap[(int) floor($Trackdata->distance())]) {
-                $Trackpoint = $this->Activity->Lap[(int) floor($Trackdata->distance())]->Track->addChild('Trackpoint');
+            $lap = $this->Activity->Lap[min((int) floor($Trackdata->distance()), $lastLapIndex)];
+
+            if ($lap instanceof SimpleXMLElement) {
+                $Trackpoint = $lap->Track->addChild('Trackpoint');
                 $Trackpoint->addChild('Time', $this->timeToString($Trackdata->time()));
 
                 if ($Route instanceof Route\Loop) {
@@ -184,24 +185,38 @@ class Tcx extends AbstractFileExporter
             $Position->addChild('LongitudeDegrees', (string) $coordinate->getLongitude());
         }
 
-        if ($this->RouteHas[Route\Entity::ELEVATIONS_ORIGINAL]) {
-            $trackpoint->addChild('AltitudeMeters', (string) $routeLoop->current(Route\Entity::ELEVATIONS_ORIGINAL));
+        $elevation = $routeLoop->current(Route\Entity::ELEVATIONS_ORIGINAL);
+
+        if ($this->RouteHas[Route\Entity::ELEVATIONS_ORIGINAL] && is_numeric($elevation)) {
+            $trackpoint->addChild('AltitudeMeters', (string) $elevation);
+        }
+    }
+
+    /**
+     * The schema allows only whole beats per minute.
+     */
+    private function addHeartRateTo(SimpleXMLElement $element, string $name, float|int|string|null $heartRate): void
+    {
+        if (is_numeric($heartRate)) {
+            $element->addChild($name)
+                ->addChild('Value', (string) round((float) $heartRate));
         }
     }
 
     protected function addTrackdataDetailsTo(SimpleXMLElement $trackpoint, Trackdata\Loop $trackdataLoop): void
     {
-        if ($this->TrackdataHas[Trackdata\Entity::CADENCE]) {
-            $trackpoint->addChild('Cadence', (string) $trackdataLoop->current(Trackdata\Entity::CADENCE));
-        }
-
         if ($this->TrackdataHas[Trackdata\Entity::DISTANCE]) {
             $trackpoint->addChild('DistanceMeters', (string) (1000 * $trackdataLoop->distance()));
         }
 
         if ($this->TrackdataHas[Trackdata\Entity::HEARTRATE]) {
-            $trackpoint->addChild('HeartRateBpm')
-                ->addChild('Value', (string) $trackdataLoop->current(Trackdata\Entity::HEARTRATE));
+            $this->addHeartRateTo($trackpoint, 'HeartRateBpm', $trackdataLoop->current(Trackdata\Entity::HEARTRATE));
+        }
+
+        $cadence = $trackdataLoop->current(Trackdata\Entity::CADENCE);
+
+        if ($this->TrackdataHas[Trackdata\Entity::CADENCE] && is_numeric($cadence)) {
+            $trackpoint->addChild('Cadence', (string) $cadence);
         }
 
         if ($this->TrackdataHas[Trackdata\Entity::POWER] || $this->TrackdataHas[Trackdata\Entity::PACE]) {
@@ -212,8 +227,10 @@ class Tcx extends AbstractFileExporter
                 $TPX->addChild('Speed', (string) ($this->convertPaceToSpeed((int) $trackdataLoop->current(Trackdata\Entity::PACE))));
             }
 
-            if ($this->TrackdataHas[Trackdata\Entity::POWER]) {
-                $TPX->addChild('Watts', (string) $trackdataLoop->current(Trackdata\Entity::POWER));
+            $power = $trackdataLoop->current(Trackdata\Entity::POWER);
+
+            if ($this->TrackdataHas[Trackdata\Entity::POWER] && is_numeric($power)) {
+                $TPX->addChild('Watts', (string) $power);
             }
         }
     }

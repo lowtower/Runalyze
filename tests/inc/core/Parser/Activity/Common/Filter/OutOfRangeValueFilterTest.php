@@ -6,6 +6,7 @@ namespace Runalyze\Tests\Parser\Activity\Common\Filter;
 
 use Monolog\Handler\TestHandler;
 use Monolog\Logger;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Runalyze\Parser\Activity\Common\Data\ActivityDataContainer;
 use Runalyze\Parser\Activity\Common\Exception\InvalidDataException;
 use Runalyze\Parser\Activity\Common\Filter\OutOfRangeValueFilter;
@@ -77,5 +78,42 @@ final class OutOfRangeValueFilterTest extends \PHPUnit\Framework\TestCase
         $this->expectException(InvalidDataException::class);
 
         $this->Filter->filter($this->Container, true);
+    }
+
+    #[DataProvider('valuesThatExceedTheDatabaseColumnProvider')]
+    public function testValuesThatExceedTheDatabaseColumnAreRemoved(string $group, string $property, int $largestValue): void
+    {
+        $this->Container->{$group}->{$property} = $largestValue;
+        $this->Filter->filter($this->Container);
+
+        $this->assertEquals($largestValue, $this->Container->{$group}->{$property});
+
+        $this->Container->{$group}->{$property} = $largestValue + 1;
+        $this->Filter->filter($this->Container);
+
+        $this->assertNull($this->Container->{$group}->{$property});
+    }
+
+    /**
+     * @return iterable<string, array{string, string, int}>
+     */
+    public static function valuesThatExceedTheDatabaseColumnProvider(): iterable
+    {
+        yield 'maximum heart rate of the user' => ['ActivityData', 'MaxHeartRateUser', 240];
+        yield 'elapsed time' => ['ActivityData', 'ElapsedTime', 16777215];
+        yield 'elevation' => ['ActivityData', 'Elevation', 65535];
+        yield 'energy in rest' => ['ActivityData', 'EnergyInRest', 65535];
+        yield 'trimp' => ['ActivityData', 'Trimp', 65535];
+        yield 'ground contact time' => ['ActivityData', 'AvgGroundContactTime', 65535];
+        yield 'ground contact balance' => ['ActivityData', 'AvgGroundContactBalance', 65535];
+        yield 'vertical oscillation' => ['ActivityData', 'AvgVerticalOscillation', 255];
+        yield 'strokes' => ['ActivityData', 'TotalStrokes', 65535];
+        yield 'cycles' => ['ActivityData', 'TotalCycles', 65535];
+        yield 'recovery time' => ['FitDetails', 'RecoveryTime', 65535];
+        yield 'HRV analysis' => ['FitDetails', 'HrvAnalysis', 65535];
+        yield 'total ascent' => ['FitDetails', 'TotalAscent', 65535];
+        yield 'total descent' => ['FitDetails', 'TotalDescent', 65535];
+        yield 'load peak' => ['FitDetails', 'LoadPeak', 65535];
+        yield 'sweat loss' => ['FitDetails', 'SweatLoss', 65535];
     }
 }

@@ -171,6 +171,9 @@ class CsvWahoo extends AbstractSingleParser implements FileContentAwareParserInt
 
     protected function parseActiveTrackLine(): void
     {
+        // Wahoo writes 0 if there is no temperature sensor.
+        $temperature = $this->currentValue(['disp_temperature']);
+
         $this->Container->ContinuousData->Time[] = (int) $this->Row[0] - $this->PauseTime;
         $this->Container->ContinuousData->Distance[] = $this->currentValue(['gps_dist', 'manual_dist', 'pwr_accdist', 'spd_accdist', 'fp_accdist']) / 1000;
         $this->Container->ContinuousData->Latitude[] = $this->currentValue(['gps_lat']);
@@ -181,7 +184,7 @@ class CsvWahoo extends AbstractSingleParser implements FileContentAwareParserInt
         $this->Container->ContinuousData->Cadence[] = (int) ($this->currentValue(['cad_cadence', 'ma_cadence', 'pwr_cadence']) / 2); // stored in [spm]
         $this->Container->ContinuousData->GroundContactTime[] = (int) ($this->currentValue(['ma_gct']) * 1000); // stored in [s]
         $this->Container->ContinuousData->VerticalOscillation[] = (int) ($this->currentValue(['ma_vertosc']) * 1000); // stored in [m]
-        $this->Container->ContinuousData->Temperature[] = (int) $this->currentValue(['disp_temperature']);
+        $this->Container->ContinuousData->Temperature[] = $temperature === 0.0 ? null : (int) $temperature;
     }
 
     protected function startNewPause(): void

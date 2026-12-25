@@ -141,4 +141,14 @@ final class XmlSuuntoTest extends AbstractActivityParserTestCase
         $this->assertSame([], $this->Container->ContinuousData->Altitude);
         $this->assertNull($this->Container->ContinuousData->IsAltitudeDataBarometric);
     }
+
+    public function testAltitudeAtSeaLevelIsKept(): void
+    {
+        $content = (string) file_get_contents($this->pathToTestFiles() . 'xml/Suunto-Ambit-reduced.xml');
+
+        $this->parseFileContent($this->Parser, (string) preg_replace('~<Altitude>[^<]*</Altitude>~', '<Altitude>0</Altitude>', $content), false);
+
+        $this->assertContains(0, $this->Container->ContinuousData->Altitude);
+        $this->assertSame([0], array_values(array_unique(array_filter($this->Container->ContinuousData->Altitude, is_int(...)))));
+    }
 }
