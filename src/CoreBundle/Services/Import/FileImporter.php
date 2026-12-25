@@ -73,8 +73,17 @@ class FileImporter
 
     protected function remove(string $fileName): void
     {
-        if ($this->RemoveFiles) {
+        if (! $this->RemoveFiles) {
+            return;
+        }
+
+        try {
             $this->Filesystem->remove($fileName);
+        } catch (IOException $ioException) {
+            $this->logger->warning('Imported file could not be removed.', [
+                'file' => $fileName,
+                'exception' => $ioException,
+            ]);
         }
     }
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Services\Import;
 
+use PHPUnit\Framework\Attributes\TestWith;
 use Runalyze\Bundle\CoreBundle\Entity\Conf;
 use Runalyze\Bundle\CoreBundle\Entity\Equipment;
 use Runalyze\Bundle\CoreBundle\Entity\Route;
@@ -14,6 +15,7 @@ use Runalyze\Bundle\CoreBundle\Services\Import\ActivityDataContainerToActivityCo
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
 use Runalyze\Parser\Activity\Common\Data\ActivityDataContainer;
 use Runalyze\Tests\Fake\FakeTranslator;
+use RuntimeException;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Security\Core\Authentication\Token\PreAuthenticatedToken;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorage;
@@ -202,5 +204,39 @@ final class ActivityDataContainerToActivityContextConverterTest extends Abstract
 
         $this->assertSame(0, $activity->getTime());
         $this->assertSame(0, $activity->getTimezoneOffset());
+    }
+
+    public function testThatSwimmingDataIsConverted(): void
+    {
+        $this->Container->ActivityData->PoolLength = 2500;
+        $this->Container->ContinuousData->Strokes = [20, 22];
+        $this->Container->ContinuousData->StrokeType = [0, 1];
+
+        $swimdata = $this->Converter->getContextFor($this->Container, $this->getDefaultAccount())->getSwimdata();
+
+        $this->assertSame(2500, $swimdata?->getPoolLength());
+        $this->assertSame([20, 22], $swimdata->getStroke());
+        $this->assertSame([0, 1], $swimdata->getStroketype());
+    }
+
+    #[TestWith(['Morning run', 'watch.fit', 'Morning run / watch.fit'])]
+    #[TestWith(['watch.fit', 'watch.fit', 'watch.fit'])]
+    #[TestWith(['', 'watch.fit', 'watch.fit'])]
+    public function testThatTitleConsistsOfDescriptionAndFileName(string $description, string $fileName, string $title): void
+    {
+        $this->Container->Metadata->setDescription($description);
+        $this->Container->Metadata->setUploadedFilename($fileName);
+
+        $activity = $this->Converter->getActivityFor($this->Container, $this->getDefaultAccount());
+
+        $this->assertSame($title, $activity->getTitle());
+    }
+
+    public function testThatAccountWithoutSportCannotImport(): void
+    {
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessageIsOrContains('has no sport configured');
+
+        $this->Converter->getActivityFor($this->Container, $this->getEmptyAccount());
     }
 }
