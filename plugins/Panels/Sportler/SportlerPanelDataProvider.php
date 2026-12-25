@@ -16,6 +16,11 @@ final readonly class SportlerPanelDataProvider
 {
     private const string PLUGIN_KEY = 'RunalyzePluginPanel_Sportler';
 
+    /**
+     * About 100 years
+     */
+    private const int MAXIMAL_PLOT_DAYS = 36500;
+
     public function __construct(
         private UserRepository $userRepository,
         private PluginConfigurationStorageInterface $configurationStorage,
@@ -43,7 +48,7 @@ final readonly class SportlerPanelDataProvider
             'configuration' => [
                 'desiredWeight' => (int) ($stored['wunschgewicht'] ?? 0),
                 'plotPoints' => (int) ($stored['plot_points'] ?? 20),
-                'plotTimerange' => (int) ($stored['plot_timerange'] ?? 0),
+                'plotTimerange' => min((int) ($stored['plot_timerange'] ?? 0), self::MAXIMAL_PLOT_DAYS),
             ],
             'active' => $installation->getActive(),
         ];

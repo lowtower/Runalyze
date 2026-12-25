@@ -104,9 +104,8 @@ final readonly class StatisticsFilterFactory
     public function todayFor(Account $account): DateTimeImmutable
     {
         // Activity timestamps represent local calendar dates in UTC, without an offset.
-        $timezone = $account->getTimezone();
-        $timezoneName = Timezone::isValidValue($timezone) ? Timezone::getFullNameByEnum($timezone) : date_default_timezone_get();
-        $localDate = $this->clock->now()->setTimezone(new DateTimeZone($timezoneName))->format('Y-m-d');
+        $timezone = new DateTimeZone(Timezone::getFullNameByEnum($account->getTimezone()));
+        $localDate = $this->clock->now()->setTimezone($timezone)->format('Y-m-d');
 
         return new DateTimeImmutable($localDate, new DateTimeZone('UTC'));
     }

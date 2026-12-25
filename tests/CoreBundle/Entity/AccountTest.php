@@ -12,6 +12,7 @@ use PHPUnit\Framework\TestCase;
 use ReflectionProperty;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Model\Account\UserRole;
+use Runalyze\Parameter\Application\Timezone;
 use Runalyze\Profile\Athlete\Gender;
 use Symfony\Component\Security\Core\User\UserInterface;
 
@@ -663,5 +664,11 @@ final class AccountTest extends TestCase
 
         $this->assertFalse($this->Account->knowsGender());
         $this->assertSame(Gender::NONE, $this->Account->getGender());
+    }
+
+    public function testUnknownStoredTimezoneIsReplacedByUtc(): void
+    {
+        $this->assertSame(Timezone::NEW_YORK, $this->Account->setTimezone(Timezone::NEW_YORK)->getTimezone());
+        $this->assertSame(Timezone::UTC, $this->Account->setTimezone(65535)->getTimezone());
     }
 }

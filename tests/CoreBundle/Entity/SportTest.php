@@ -11,7 +11,9 @@ use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Sport\Profile\Generic;
 use Runalyze\Bundle\CoreBundle\Component\Sport\Profile\SportProfileFactory;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
+use Runalyze\Metrics\Velocity\Unit\KilometerPerHour;
 use Runalyze\Metrics\Velocity\Unit\PaceEnum;
+use Runalyze\Metrics\Velocity\Unit\SecondsPerKilometer;
 use Runalyze\Profile\Sport\SportProfile;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -167,5 +169,11 @@ final class SportTest extends TestCase
         $this->Sport->setHrZoneBounds(null);
 
         $this->assertNull($this->Sport->getHrZoneBounds());
+    }
+
+    public function testUnknownStoredSpeedUnitIsReplaced(): void
+    {
+        $this->assertInstanceOf(SecondsPerKilometer::class, $this->Sport->setSpeed(PaceEnum::SECONDS_PER_KILOMETER)->getSpeedUnit());
+        $this->assertInstanceOf(KilometerPerHour::class, $this->Sport->setSpeed(255)->getSpeedUnit());
     }
 }

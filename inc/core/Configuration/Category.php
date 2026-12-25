@@ -8,6 +8,7 @@
 namespace Runalyze\Configuration;
 
 use Closure;
+use InvalidArgumentException;
 use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
 use Runalyze\Parameter;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -32,13 +33,20 @@ abstract class Category
     }
 
     /**
+     * A setting with an invalid stored option, e.g. a background image of an unknown type, keeps its default value.
+     *
      * @param array<string, string> $data
      */
     public function setValues(array $data): void
     {
         foreach ($data as $key => $value) {
             if (isset($this->Handles[$key])) {
-                $this->Handles[$key]->object()->setFromString($value);
+                try {
+                    $this->Handles[$key]->object()
+                        ->setFromString($value);
+                } catch (InvalidArgumentException) {
+                    continue;
+                }
             }
         }
     }
