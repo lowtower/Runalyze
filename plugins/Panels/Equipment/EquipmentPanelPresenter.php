@@ -198,9 +198,9 @@ final readonly class EquipmentPanelPresenter implements PanelInterface, PanelReq
 
         return number_format(
             (float) $unit->fromBaseUnit($distance),
-            Distance::$DefaultDecimals,
-            $isImperial ? '.' : Distance::$DecimalSeparator,
-            $isImperial ? ',' : Distance::$ThousandsSeparator
+            Distance::DEFAULT_DECIMALS,
+            $isImperial ? '.' : Distance::DECIMAL_SEPARATOR,
+            $isImperial ? ',' : Distance::THOUSANDS_SEPARATOR
         ) . ' ' . $unit->getAppendix();
     }
 

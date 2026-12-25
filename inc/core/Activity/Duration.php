@@ -24,7 +24,7 @@ class Duration
 
     public const string FORMAT_WITH_HOURS = 'G:i:s';
 
-    public static string $DECIMAL_POINT = ',';
+    public const string DECIMAL_POINT = ',';
 
     /**
      * Time [s]
@@ -123,7 +123,7 @@ class Duration
 
     protected function autoString(int $decimals = 2): string
     {
-        $fraction = (round($this->Time) !== round($this->Time, $decimals) && $decimals > 0) ? self::$DECIMAL_POINT . 'u' : '';
+        $fraction = (round($this->Time) !== round($this->Time, $decimals) && $decimals > 0) ? self::DECIMAL_POINT . 'u' : '';
 
         if ($this->Time >= 86400) {
             return $this->formatString(self::FORMAT_WITH_DAYS);
@@ -146,7 +146,7 @@ class Duration
             return $this->autoString($decimals);
         }
 
-        return ltrim($this->formatString('s' . self::$DECIMAL_POINT . 'u', $decimals), '0') . 's';
+        return ltrim($this->formatString('s' . self::DECIMAL_POINT . 'u', $decimals), '0') . 's';
     }
 
     /**

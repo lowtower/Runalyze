@@ -261,7 +261,7 @@ final class DatasetQueryTest extends KernelTestCase
     public function testInvalidTimerangeIsRejected(): void
     {
         $this->expectException(InvalidArgumentException::class);
-        $this->query()->fetchSummaryForTimerange(self::SPORT_ID, 0);
+        $this->query()->fetchSummaryForTimerange(self::SPORT_ID, 0, self::START, self::START + 86400);
     }
 
     private function query(bool $elevationCorrection = false): DatasetQuery

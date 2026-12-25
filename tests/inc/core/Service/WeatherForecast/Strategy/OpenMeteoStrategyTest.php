@@ -12,6 +12,7 @@ use Runalyze\Profile\Weather\Source\WeatherSourceProfile;
 use Runalyze\Profile\Weather\WeatherConditionProfile;
 use Runalyze\Service\WeatherForecast\Location;
 use Runalyze\Service\WeatherForecast\Strategy\OpenMeteo;
+use Symfony\Component\Clock\MockClock;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
 use Symfony\Contracts\HttpClient\Exception\ExceptionInterface;
@@ -170,6 +171,19 @@ final class OpenMeteoStrategyTest extends TestCase
 
         $this->assertNull($strategy->loadForecast($this->createLocation('2019-07-25 12:00:00 UTC')));
         $this->assertNull($strategy->getLastException());
+    }
+
+    public function testCurrentTimeIsUsedWithoutActivityTime(): void
+    {
+        $client = new MockHttpClient($this->createResponse('2019-07-25 12:00:00 UTC', [
+            'temperature_2m' => [35.1, 36.6, 37.2],
+        ]));
+        $location = new Location();
+        $location->setPosition(49.45, 7.75);
+
+        $weather = new OpenMeteo(true, null, $client, clock: new MockClock('2019-07-25 12:40:00 UTC'))->loadForecast($location);
+
+        $this->assertSame(37, $weather?->Temperature);
     }
 
     public function testNothingIsRequestedWithoutPositionOrForTheFuture(): void

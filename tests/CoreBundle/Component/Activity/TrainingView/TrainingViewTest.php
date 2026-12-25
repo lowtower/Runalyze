@@ -35,6 +35,7 @@ use Runalyze\Profile\Sport\SportProfile;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Runalyze\Util\LocalTime;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -102,7 +103,7 @@ final class TrainingViewTest extends KernelTestCase
         $secondAccount = new Account(1_700_000_000)->setGender(Gender::FEMALE)->setBirthyear(1985);
         $tokenStorage = $this->createMock(TokenStorageInterface::class);
         $tokenStorage->expects($this->never())->method('getToken');
-        $ageGradeLookup = new AgeGradeLookup($tokenStorage);
+        $ageGradeLookup = new AgeGradeLookup($tokenStorage, new MockClock());
 
         $first = $firstSettings->athlete();
         $second = $secondSettings->athlete();
@@ -130,7 +131,7 @@ final class TrainingViewTest extends KernelTestCase
             $data['toolbar_links']
         );
         $this->assertContains(
-            '<li><a data-size="small" class="window link" href="activity/' . self::TRAINING_ID . '/edit">' . Icon::$EDIT . ' Edit activity</a></li>',
+            '<li><a data-size="small" class="window link" href="activity/' . self::TRAINING_ID . '/edit">' . Icon::EDIT . ' Edit activity</a></li>',
             $data['toolbar_links']
         );
 
@@ -141,7 +142,7 @@ final class TrainingViewTest extends KernelTestCase
         $this->assertStringContainsString('activity/' . self::NEXT_TRAINING_ID, (string) $data['navigation_next']);
         $this->assertStringNotContainsString('transparent-70', (string) $data['navigation_next']);
 
-        $this->assertSame(Icon::$REFRESH_SMALL, $data['refresh_icon']);
+        $this->assertSame(Icon::REFRESH_SMALL, $data['refresh_icon']);
 
         $this->assertThatSectionsProvideTheOverviewRow($data);
         $this->assertArrayNotHasKey('plots_js', $data);
@@ -296,7 +297,7 @@ final class TrainingViewTest extends KernelTestCase
 
         $this->assertStringContainsString('start=' . gmmktime(0, 0, 0, 1, 12, 2020), implode('', $sunday['toolbar_links']));
         $this->assertStringContainsString('start=' . gmmktime(0, 0, 0, 1, 13, 2020), implode('', $monday['toolbar_links']));
-        $editLink = '<li><a data-size="small" class="window link" href="activity/' . self::TRAINING_ID . '/edit">' . Icon::$EDIT . ' Edit activity</a></li>';
+        $editLink = '<li><a data-size="small" class="window link" href="activity/' . self::TRAINING_ID . '/edit">' . Icon::EDIT . ' Edit activity</a></li>';
         $this->assertContains($editLink, $sunday['toolbar_links']);
         $this->assertContains($editLink, $monday['toolbar_links']);
     }

@@ -12,6 +12,8 @@ use Runalyze\Profile\Weather\WeatherConditionProfile;
 use Runalyze\Service\WeatherForecast\Exception\TooOldForCurrentConditionsException;
 use Runalyze\Service\WeatherForecast\Location;
 use Runalyze\Service\WeatherForecast\WeatherValues;
+use Symfony\Component\Clock\ClockInterface;
+use Symfony\Component\Clock\NativeClock;
 use Symfony\Contracts\HttpClient\Exception\ExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
@@ -42,7 +44,8 @@ class OpenWeatherMap implements StrategyInterface, LastExceptionAwareInterface
         protected HttpClientInterface $HttpClient,
         #[WithMonologChannel('external_services')]
         private readonly LoggerInterface $logger = new NullLogger(),
-        ?int $maxAgeInSeconds = null
+        ?int $maxAgeInSeconds = null,
+        private readonly ClockInterface $clock = new NativeClock()
     ) {
         $this->MaxAgeInSeconds = $maxAgeInSeconds ?? self::DEFAULT_MAX_AGE_IN_SECONDS;
     }
@@ -103,7 +106,9 @@ class OpenWeatherMap implements StrategyInterface, LastExceptionAwareInterface
 
     private function tryToLoadForecast(Location $location): WeatherValues
     {
-        if (! $location->isOlderThan($this->MaxAgeInSeconds)) {
+        $now = $this->clock->now()->getTimestamp();
+
+        if (! $location->isOlderThan($this->MaxAgeInSeconds, $now)) {
             try {
                 $options = [];
 
@@ -139,7 +144,7 @@ class OpenWeatherMap implements StrategyInterface, LastExceptionAwareInterface
                 $this->LastException = $e;
             }
         } else {
-            $ageInSeconds = $location->hasDateTime() ? (time() - $location->getTimestamp()) : null;
+            $ageInSeconds = $location->hasDateTime() ? ($now - $location->getTimestamp()) : null;
 
             $this->LastException = new TooOldForCurrentConditionsException(sprintf(
                 'OpenWeatherMap only provides current conditions; activity is %s old, exceeding the configured %ds threshold.',
@@ -176,7 +181,7 @@ class OpenWeatherMap implements StrategyInterface, LastExceptionAwareInterface
             ->number('lat', -90, 90);
         $longitude = $result->section('coord')
             ->number('lon', -180, 180);
-        $timestamp = $result->integer('dt', 0, time() + 86400);
+        $timestamp = $result->integer('dt', 0, $this->clock->now()->getTimestamp() + 86400);
 
         if ($latitude !== null && $longitude !== null) {
             $location->setPosition($latitude, $longitude);

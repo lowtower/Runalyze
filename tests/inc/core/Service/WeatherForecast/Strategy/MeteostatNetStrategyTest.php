@@ -9,6 +9,7 @@ use Psr\Log\LoggerInterface;
 use Runalyze\Profile\Weather\WeatherConditionProfile;
 use Runalyze\Service\WeatherForecast\Location;
 use Runalyze\Service\WeatherForecast\Strategy\MeteostatNet;
+use Symfony\Component\Clock\MockClock;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
 
@@ -183,14 +184,11 @@ final class MeteostatNetStrategyTest extends \PHPUnit\Framework\TestCase
 
     public function testHandlesLocationWithoutDateTime(): void
     {
-        $timezone = new \DateTimeZone('Europe/Berlin');
-        $nowInLocationTimezone = new \DateTime('now', $timezone);
-
         $client = new MockHttpClient([
             new MockResponse(json_encode([
                 'data' => [
                     [
-                        'time' => $nowInLocationTimezone->format('Y-m-d H:i:s'),
+                        'time' => '2026-07-01 14:00:00',
                         'temp' => 12.0,
                     ],
                 ],
@@ -198,7 +196,7 @@ final class MeteostatNetStrategyTest extends \PHPUnit\Framework\TestCase
         ]);
 
         $logger = $this->createStub(LoggerInterface::class);
-        $strategy = new MeteostatNet('test-api-key', null, $client, $logger);
+        $strategy = new MeteostatNet('test-api-key', null, $client, $logger, new MockClock('2026-07-01 12:00:00 UTC'));
 
         $location = new Location();
         $location->setPosition(52.4, 10.7);

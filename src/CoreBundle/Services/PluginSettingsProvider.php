@@ -134,6 +134,6 @@ final readonly class PluginSettingsProvider
 
     private function configurationLink(int $id): string
     {
-        return '<a data-size="small" class="window" href="call/call.Plugin.config.php?id=' . $id . '">' . Icon::$CONF . '</a>';
+        return '<a data-size="small" class="window" href="call/call.Plugin.config.php?id=' . $id . '">' . Icon::CONF . '</a>';
     }
 }

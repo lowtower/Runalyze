@@ -204,11 +204,11 @@ class RouteNameEvalOsm implements RouteNameEval
         $waySet = false;
         $infoSet = false;
 
-        $peak = $coll->getNames(OsmCsvData::$CAT_PEAK);
-        $place = $coll->getNames(OsmCsvData::$CAT_PLACE);
-        $hut = $coll->getNames(OsmCsvData::$CAT_HUT);
-        $way = $coll->getNames(OsmCsvData::$CAT_WAY);
-        $info = $coll->getNames(OsmCsvData::$CAT_INFO);
+        $peak = $coll->getNames(OsmCsvData::CAT_PEAK);
+        $place = $coll->getNames(OsmCsvData::CAT_PLACE);
+        $hut = $coll->getNames(OsmCsvData::CAT_HUT);
+        $way = $coll->getNames(OsmCsvData::CAT_WAY);
+        $info = $coll->getNames(OsmCsvData::CAT_INFO);
 
         // first peaks and places (orte) will be the route
         $routes = array_merge($peak, $place);

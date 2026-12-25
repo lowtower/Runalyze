@@ -101,7 +101,7 @@ abstract class AbstractDatasetQuery extends DatasetProjection
     /**
      * @return array<string, mixed>|false
      */
-    public function fetchSummaryForSport(int $sportid, int $timeStart = 0, int|false $timeEnd = false): array|false
+    public function fetchSummaryForSport(int $sportid, int $timeStart, int $timeEnd): array|false
     {
         return $this->fetchSummaryForAllSport($timeStart, $timeEnd, $sportid)[0] ?? false;
     }
@@ -109,7 +109,7 @@ abstract class AbstractDatasetQuery extends DatasetProjection
     /**
      * @return list<array<string, mixed>>
      */
-    public function fetchSummaryForAllSport(int $timeStart = 0, int|false $timeEnd = false, ?int $sportId = null): array
+    public function fetchSummaryForAllSport(int $timeStart, int $timeEnd, ?int $sportId = null): array
     {
         [$where, $parameters] = $this->activityFilter($timeStart, $timeEnd, $sportId);
 
@@ -124,13 +124,12 @@ abstract class AbstractDatasetQuery extends DatasetProjection
      * @return list<array<string, mixed>>
      * @throws InvalidArgumentException if the period is not positive
      */
-    public function fetchSummaryForTimerange(int $sportid, int $timerange = 604800, int $timeStart = 0, int|false $timeEnd = false): array
+    public function fetchSummaryForTimerange(int $sportid, int $timerange, int $timeStart, int $timeEnd): array
     {
         if ($timerange <= 0) {
             throw new InvalidArgumentException('Dataset summary period must be positive.');
         }
 
-        $timeEnd = $timeEnd ?: LocalTime::now();
         [$where, $parameters] = $this->activityFilter($timeStart, $timeEnd, $sportid > 0 ? $sportid : null);
 
         if ($timerange === self::YEAR_TIMERANGE) {
@@ -212,13 +211,13 @@ abstract class AbstractDatasetQuery extends DatasetProjection
     /**
      * @return array{string, array<string, int>}
      */
-    private function activityFilter(int $timeStart, int|false $timeEnd, ?int $sportId): array
+    private function activityFilter(int $timeStart, int $timeEnd, ?int $sportId): array
     {
         $where = '`t`.`accountid` = :accountId AND `t`.`time` BETWEEN :timeStart AND :timeEnd';
         $parameters = [
             'accountId' => $this->accountId,
             'timeStart' => $timeStart,
-            'timeEnd' => $timeEnd ?: LocalTime::now(),
+            'timeEnd' => $timeEnd,
         ];
         if ($sportId !== null) {
             $where .= ' AND `t`.`sportid` = :sportId';

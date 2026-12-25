@@ -31,7 +31,7 @@ final readonly class ActivityShareMenu
         $publicUrl = $activity->isPublic() ? $this->activityUrls->generate($activity->id() ?? 0) : null;
 
         if ($publicUrl !== null) {
-            $links[] = '<li><a href="' . htmlspecialchars($publicUrl) . '" target="_blank">' . Icon::$ATTACH . ' ' . $this->translator->trans('Public link') . '</a></li>';
+            $links[] = '<li><a href="' . htmlspecialchars($publicUrl) . '" target="_blank">' . Icon::ATTACH . ' ' . $this->translator->trans('Public link') . '</a></li>';
         }
 
         $socialUrl = $request->getHost() === 'localhost' ? null : $publicUrl;

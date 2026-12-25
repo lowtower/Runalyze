@@ -130,9 +130,9 @@ class Location
         return $this->DateTime instanceof \DateTime;
     }
 
-    public function isOlderThan(int $seconds = 7200): bool
+    public function isOlderThan(int $seconds, int $now): bool
     {
-        return $this->hasDateTime() && ($this->getTimestamp() < time() - $seconds);
+        return $this->hasDateTime() && ($this->getTimestamp() < $now - $seconds);
     }
 
     /**

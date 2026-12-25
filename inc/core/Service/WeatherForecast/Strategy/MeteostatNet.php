@@ -11,6 +11,8 @@ use Runalyze\Profile\Weather\Source\WeatherSourceProfile;
 use Runalyze\Profile\Weather\WeatherConditionProfile;
 use Runalyze\Service\WeatherForecast\Location;
 use Runalyze\Service\WeatherForecast\WeatherValues;
+use Symfony\Component\Clock\ClockInterface;
+use Symfony\Component\Clock\NativeClock;
 use Symfony\Contracts\HttpClient\Exception\ExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
@@ -33,7 +35,8 @@ class MeteostatNet implements StrategyInterface, LastExceptionAwareInterface
         protected ?string $Proxy,
         protected HttpClientInterface $HttpClient,
         #[WithMonologChannel('external_services')]
-        private readonly LoggerInterface $logger = new NullLogger()
+        private readonly LoggerInterface $logger = new NullLogger(),
+        private readonly ClockInterface $clock = new NativeClock()
     ) {}
 
     public function isPossible(): bool
@@ -177,7 +180,7 @@ class MeteostatNet implements StrategyInterface, LastExceptionAwareInterface
             return $dateTime;
         }
 
-        return new \DateTime('@' . ($dateTime?->getTimestamp() ?? time()))->setTimezone($this->getTimezoneFor($location));
+        return new \DateTime('@' . ($dateTime?->getTimestamp() ?? $this->clock->now()->getTimestamp()))->setTimezone($this->getTimezoneFor($location));
     }
 
     private function getTimezoneFor(Location $location): \DateTimeZone

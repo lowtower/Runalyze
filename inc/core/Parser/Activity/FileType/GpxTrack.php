@@ -12,7 +12,7 @@ class GpxTrack extends AbstractSingleParser
     /**
      * @var int factor to guess pauses
      */
-    public static $PAUSE_FACTOR_FROM_AVERAGE_INTERVAL = 10;
+    public const int PAUSE_FACTOR_FROM_AVERAGE_INTERVAL = 10;
 
     protected \SimpleXMLElement $Xml;
 
@@ -105,7 +105,7 @@ class GpxTrack extends AbstractSingleParser
             $totalTime += strtotime((string) $this->Xml->trkseg[$seg]->trkpt[$numPoints - 1]->time) - strtotime((string) $this->Xml->trkseg[$seg]->trkpt[0]->time);
         }
 
-        $this->LimitForPauses = (int) round(self::$PAUSE_FACTOR_FROM_AVERAGE_INTERVAL * $totalTime / $totalPoints);
+        $this->LimitForPauses = (int) round(self::PAUSE_FACTOR_FROM_AVERAGE_INTERVAL * $totalTime / $totalPoints);
     }
 
     protected function parseTrack(): void
