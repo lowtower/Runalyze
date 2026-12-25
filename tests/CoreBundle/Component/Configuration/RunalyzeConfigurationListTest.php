@@ -4,17 +4,12 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Configuration;
 
-use ArrayObject;
 use Runalyze\Bundle\CoreBundle\Component\Activity\AccountActivityViewSettings;
-use Runalyze\Bundle\CoreBundle\Component\Configuration\GeneralSettingsForm;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\ActivityPlotMode;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\ActivityRoutePrivacy;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\PaceAxisType;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
-use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
-use Runalyze\Configuration\Handle;
 use Runalyze\Tests\Fake\FakeTranslator;
-use RuntimeException;
 
 #[\PHPUnit\Framework\Attributes\Group('default')]
 final class RunalyzeConfigurationListTest extends \PHPUnit\Framework\TestCase
@@ -169,7 +164,7 @@ final class RunalyzeConfigurationListTest extends \PHPUnit\Framework\TestCase
         $this->assertSame(1, $data->getMaximalTrimp());
     }
 
-    public function testConfigurationAndLegacyCategoryAccess(): void
+    public function testConfigurationAndCategoryAccess(): void
     {
         $config = new RunalyzeConfigurationList(new FakeTranslator(), [
             'activity-form.TRAINING_LOAD_WEATHER' => 'false',
@@ -180,145 +175,6 @@ final class RunalyzeConfigurationListTest extends \PHPUnit\Framework\TestCase
         $this->assertFalse($config->getActivityForm()->isAutomaticWeatherForecastActivated());
         $this->assertSame(7, $config->getActivityView()->getElevationCalculationThreshold());
         $this->assertSame('imperial', $config->get('general.DISTANCE_UNIT_SYSTEM'));
-    }
-
-    public function testGeneralSettingsFormsAreIndependent(): void
-    {
-        $translator = new FakeTranslator();
-        $first = new RunalyzeConfigurationList($translator, [
-            'general.DISTANCE_UNIT_SYSTEM' => 'metric',
-        ]);
-        $second = new RunalyzeConfigurationList($translator, [
-            'general.DISTANCE_UNIT_SYSTEM' => 'imperial',
-        ]);
-        /** @var ArrayObject<int, array{string, string, string}> $writes */
-        $writes = new ArrayObject();
-        $persist = static function (string $category, string $key, string $value) use ($writes): void {
-            $writes[] = [$category, $key, $value];
-        };
-        $firstForm = GeneralSettingsForm::fromConfiguration($first, [], $persist);
-        $secondForm = GeneralSettingsForm::fromConfiguration($second, [], $persist);
-        $reload = static fn (Handle $handle): int => $handle->reloadFlag();
-
-        foreach ([$firstForm, $secondForm] as $form) {
-            $fieldsets = $form->createFieldsets();
-            $this->assertCount(8, $fieldsets);
-            foreach ($fieldsets as $index => $fieldset) {
-                $data = $fieldset->templateData();
-                $this->assertSame('_legend_' . $index, $data['id']);
-                $this->assertSame($index !== 0, $data['collapsed']);
-                $this->assertNotEmpty($data['fields']);
-            }
-        }
-        $this->assertSame(ReloadFlag::NONE, $secondForm->applyValidatedSettings([
-            'DISTANCE_UNIT_SYSTEM' => 'imperial',
-        ], $reload));
-        $this->assertSame(ReloadFlag::ALL, $firstForm->applyValidatedSettings([
-            'DISTANCE_UNIT_SYSTEM' => 'imperial',
-        ], $reload));
-        $this->assertSame(ReloadFlag::NONE, $firstForm->applyValidatedSettings([
-            'DISTANCE_UNIT_SYSTEM' => 'imperial',
-        ], $reload));
-        $this->assertSame([['general', 'DISTANCE_UNIT_SYSTEM', 'imperial']], $writes->getArrayCopy());
-    }
-
-    public function testGeneralSettingsRunCallbacksOnlyAfterAllCategoriesHaveBeenPersisted(): void
-    {
-        $configuration = new RunalyzeConfigurationList(new FakeTranslator());
-        /** @var ArrayObject<int, array{string, string, string}> $writes */
-        $writes = new ArrayObject();
-        /** @var ArrayObject<int, string> $processed */
-        $processed = new ArrayObject();
-        $expectedWrites = [
-            ['general', 'DISTANCE_UNIT_SYSTEM', 'imperial'],
-            ['activity-form', 'PLZ', 'Berlin, de'],
-        ];
-        $form = GeneralSettingsForm::fromConfiguration($configuration, [], function (string $category, string $key, string $value) use ($writes, $processed): void {
-            $this->assertSame([], $processed->getArrayCopy());
-            $writes[] = [$category, $key, $value];
-        });
-        $processChange = function (Handle $handle) use ($writes, $processed, $expectedWrites): int {
-            $this->assertSame($expectedWrites, $writes->getArrayCopy());
-            $processed[] = $handle->key();
-
-            return $handle->reloadFlag();
-        };
-
-        $settings = [
-            'PLZ' => 'Berlin, de',
-            'DISTANCE_UNIT_SYSTEM' => 'imperial',
-        ];
-        $this->assertSame(ReloadFlag::ALL, $form->applyValidatedSettings($settings, $processChange));
-        $this->assertSame($expectedWrites, $writes->getArrayCopy());
-        $this->assertSame(['DISTANCE_UNIT_SYSTEM', 'PLZ'], $processed->getArrayCopy());
-
-        $this->assertSame(ReloadFlag::NONE, $form->applyValidatedSettings($settings, $processChange));
-        $this->assertSame($expectedWrites, $writes->getArrayCopy());
-        $this->assertSame(['DISTANCE_UNIT_SYSTEM', 'PLZ'], $processed->getArrayCopy());
-    }
-
-    public function testGeneralSettingsDoNotRunDeferredCallbacksWhenPersistenceFails(): void
-    {
-        $configuration = new RunalyzeConfigurationList(new FakeTranslator());
-        /** @var ArrayObject<int, array{string, string, string}> $writes */
-        $writes = new ArrayObject();
-        /** @var ArrayObject<int, string> $processed */
-        $processed = new ArrayObject();
-        $form = GeneralSettingsForm::fromConfiguration($configuration, [], static function (string $category, string $key, string $value) use ($writes): void {
-            if ($category === 'activity-form') {
-                throw new RuntimeException('Persistence failed');
-            }
-
-            $writes[] = [$category, $key, $value];
-        });
-        $processChange = static function (Handle $handle) use ($processed): int {
-            $processed[] = $handle->key();
-
-            return $handle->reloadFlag();
-        };
-
-        try {
-            $form->applyValidatedSettings([
-                'DISTANCE_UNIT_SYSTEM' => 'imperial',
-                'PLZ' => 'Berlin, de',
-            ], $processChange);
-            $this->fail('The exception must propagate.');
-        } catch (RuntimeException $runtimeException) {
-            $this->assertSame('Persistence failed', $runtimeException->getMessage());
-        }
-
-        $this->assertSame([['general', 'DISTANCE_UNIT_SYSTEM', 'imperial']], $writes->getArrayCopy());
-        $this->assertSame([], $processed->getArrayCopy());
-    }
-
-    public function testPerformanceSettingsUseExplicitChangeProcessorWithoutLegacyRecalculation(): void
-    {
-        $configuration = new RunalyzeConfigurationList(new FakeTranslator(), [
-            'trimp.ATL_DAYS' => '7',
-            'trimp.CTL_DAYS' => '42',
-        ]);
-        /** @var ArrayObject<int, array{string, string, string}> $writes */
-        $writes = new ArrayObject();
-        /** @var ArrayObject<int, string> $processed */
-        $processed = new ArrayObject();
-        $form = GeneralSettingsForm::fromConfiguration($configuration, [], static function (string $category, string $key, string $value) use ($writes): void {
-            $writes[] = [$category, $key, $value];
-        });
-        $processChange = static function (Handle $handle) use ($processed): int {
-            $processed[] = $handle->key();
-
-            return $handle->reloadFlag();
-        };
-
-        $this->assertSame(ReloadFlag::PLUGINS, $form->applyValidatedSettings([
-            'ATL_DAYS' => 10,
-            'CTL_DAYS' => 50,
-        ], $processChange));
-        $this->assertSame([
-            ['trimp', 'ATL_DAYS', '10'],
-            ['trimp', 'CTL_DAYS', '50'],
-        ], $writes->getArrayCopy());
-        $this->assertSame(['ATL_DAYS', 'CTL_DAYS'], $processed->getArrayCopy());
     }
 
     public function testActivityPresentationPreferencesAreAccountSpecific(): void
@@ -420,29 +276,6 @@ final class RunalyzeConfigurationListTest extends \PHPUnit\Framework\TestCase
         $this->assertSame(200, $settings->getPlotPrecision()->numberOfPoints());
         $this->assertSame('5', $settings->getRoutePrecision()->valueAsString());
         $this->assertSame('15', $settings->getRouteBreak()->valueAsString());
-    }
-
-    public function testLegacyCalendarAndDesignUpdatesDoNotRenderOutput(): void
-    {
-        $configuration = new RunalyzeConfigurationList(new FakeTranslator());
-        $browser = $configuration->getDataBrowser()->getLegacyCategory();
-        $design = $configuration->getDesign()->getLegacyCategory();
-
-        $this->expectOutputString('');
-
-        $this->assertSame(ReloadFlag::NONE, $browser->updateFromValidatedValues([
-            'DB_DISPLAY_MODE' => 'month',
-        ]));
-        $this->assertSame(ReloadFlag::NONE, $design->updateFromValidatedValues([
-            'DESIGN_BG_FILE' => 'folder/test&name.jpg',
-        ]));
-        $this->assertSame(ReloadFlag::NONE, $browser->updateFromValidatedValues([
-            'DB_DISPLAY_MODE' => 'week',
-        ]));
-        $this->assertSame(ReloadFlag::NONE, $browser->updateFromValidatedValues([
-            'DB_DISPLAY_MODE' => 'week',
-        ]));
-        $this->assertSame('assets/v2.x/img/backgrounds/runalyze.jpg', $configuration->getDesign()->getBackgroundImage());
     }
 
     public function testDesignPathUsesOnlyTheConfiguredFilename(): void

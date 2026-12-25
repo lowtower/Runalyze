@@ -4,11 +4,9 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Configuration\Category;
 
-use Runalyze\Configuration\Category\BasicEndurance as LegacyBasicEndurance;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\SettingsFieldset;
+use Runalyze\Metrics\Distance\Unit\Kilometer;
 
-/**
- * @extends AbstractFormCategory<LegacyBasicEndurance>
- */
 class BasicEndurance extends AbstractFormCategory
 {
     /**
@@ -76,8 +74,39 @@ class BasicEndurance extends AbstractFormCategory
         return 1.0 - $this->getPercentageForWeeklyMileage();
     }
 
-    protected function getLegacyCategoryName(): string
+    public function createSettingsFieldset(): SettingsFieldset
     {
-        return LegacyBasicEndurance::class;
+        return new SettingsFieldset(
+            'basic-endurance',
+            $this->translator->trans('Marathon shape'),
+            [
+                $this->createIntegerField(
+                    'BE_MIN_KM_FOR_LONGJOG',
+                    $this->translator->trans('Minimal distance for longjogs'),
+                    $this->translator->trans('Every run above this distance will be rated.'),
+                    unit: new Kilometer()->getAppendix()
+                ),
+                $this->createIntegerField(
+                    'BE_DAYS_FOR_LONGJOGS',
+                    $this->translator->trans('Days for longjogs'),
+                    $this->translator->trans('Number of days to look at for longjog goal.')
+                ),
+                $this->createIntegerField(
+                    'BE_DAYS_FOR_WEEK_KM',
+                    $this->translator->trans('Days for week kilometer'),
+                    $this->translator->trans('Number of days to look at for weekly kilometer goal.')
+                ),
+                $this->createIntegerField(
+                    'BE_DAYS_FOR_WEEK_KM_MIN',
+                    $this->translator->trans('Days for week kilometer (minimum)'),
+                    $this->translator->trans('This value will be used if not enough data is available.')
+                ),
+                $this->createDecimalField(
+                    'BE_PERCENTAGE_WEEK_KM',
+                    $this->translator->trans('Factor for week kilometers'),
+                    $this->translator->trans('Percentage as value between 0.00 and 1.00.')
+                ),
+            ]
+        );
     }
 }

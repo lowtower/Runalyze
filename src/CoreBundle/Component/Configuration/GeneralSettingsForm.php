@@ -5,88 +5,60 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Component\Configuration;
 
 use Closure;
-use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
-use Runalyze\Configuration\Category;
-use Runalyze\Configuration\Category\General;
-use Runalyze\Configuration\Handle;
 
 final readonly class GeneralSettingsForm
 {
     /**
-     * @param array<string, General|Category\ActivityView|Category\ActivityForm|Category\Design|Category\DataBrowser|Category\VO2max|Category\Trimp|Category\BasicEndurance> $categories
-     * @param array<int, string> $sportOptions
-     * @param (Closure(string, string, string): void)|null $persist
+     * @param list<SettingsFieldset> $fieldsets
      */
     public function __construct(
-        private array $categories,
-        private array $sportOptions,
-        private ?Closure $persist = null
+        public array $fieldsets
     ) {}
 
     /**
      * @param array<int, string> $sportOptions
-     * @param Closure(string, string, string): void $persist
      */
-    public static function fromConfiguration(RunalyzeConfigurationList $configuration, array $sportOptions, Closure $persist): self
+    public static function fromConfiguration(RunalyzeConfigurationList $configuration, array $sportOptions): self
     {
         return new self([
-            'general' => $configuration->getGeneral()->getLegacyCategory(),
-            'activity-view' => $configuration->getActivityView()->getLegacyCategory(),
-            'activity-form' => $configuration->getActivityForm()->getLegacyCategory(),
-            'design' => $configuration->getDesign()->getLegacyCategory(),
-            'data-browser' => $configuration->getDataBrowser()->getLegacyCategory(),
-            'vo2max' => $configuration->getVO2max()->getLegacyCategory(),
-            'trimp' => $configuration->getTrimp()->getLegacyCategory(),
-            'basic-endurance' => $configuration->getBasicEndurance()->getLegacyCategory(),
-        ], $sportOptions, $persist);
+            $configuration->getGeneral()->createSettingsFieldset($sportOptions),
+            $configuration->getActivityView()->createSettingsFieldset(),
+            $configuration->getActivityForm()->createSettingsFieldset(),
+            $configuration->getDesign()->createSettingsFieldset(),
+            $configuration->getDataBrowser()->createSettingsFieldset(),
+            $configuration->getVO2max()->createSettingsFieldset(),
+            $configuration->getTrimp()->createSettingsFieldset(),
+            $configuration->getBasicEndurance()->createSettingsFieldset(),
+        ]);
     }
 
     /**
-     * @return list<SettingsFieldset>
+     * @return list<SettingsField>
      */
-    public function createFieldsets(): array
+    public function getFields(): array
     {
-        $fieldsets = [];
-        foreach ($this->categories as $category) {
-            $fieldset = $category instanceof General
-                ? $category->createSettingsFieldset($this->sportOptions)
-                : $category->createSettingsFieldset();
-
-            if ($fieldset->getId() === '') {
-                $fieldset->setId('_legend_' . count($fieldsets));
-            }
-            if ($fieldsets !== []) {
-                $fieldset->setCollapsed();
-            }
-
-            $fieldsets[] = $fieldset;
-        }
-
-        return $fieldsets;
+        return array_merge(...array_column($this->fieldsets, 'fields'));
     }
 
     /**
      * @param array<string, bool|int|float|string|null> $settings
-     * @param Closure(Handle): int $processChange
+     * @param Closure(string, string, string): void $persist receives category, key and value of every changed setting
+     * @return list<SettingsField> changed fields
      */
-    public function applyValidatedSettings(array $settings, Closure $processChange): int
+    public function applyValidatedSettings(array $settings, Closure $persist): array
     {
-        $changedHandles = [];
-        $defer = static function (Handle $handle) use (&$changedHandles): int {
-            $changedHandles[] = $handle;
+        $changedFields = [];
+        foreach ($this->fieldsets as $fieldset) {
+            foreach ($fieldset->fields as $field) {
+                if (! array_key_exists($field->name, $settings) || ! $field->update($settings[$field->name])) {
+                    continue;
+                }
 
-            return ReloadFlag::NONE;
-        };
-
-        foreach ($this->categories as $category) {
-            $category->updateFromValidatedValues($settings, $this->persist, $defer);
+                $persist($fieldset->category, $field->name, $field->getValue());
+                $changedFields[] = $field;
+            }
         }
 
-        $flag = ReloadFlag::NONE;
-        foreach ($changedHandles as $handle) {
-            $flag = ReloadFlag::combine($flag, $processChange($handle));
-        }
-
-        return $flag;
+        return $changedFields;
     }
 }

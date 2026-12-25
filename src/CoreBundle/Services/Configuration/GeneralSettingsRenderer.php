@@ -35,13 +35,6 @@ final readonly class GeneralSettingsRenderer
                 'messages' => [],
             ];
 
-        $fieldsets = [];
-        if ($tab instanceof GeneralSettingsForm) {
-            foreach ($tab->createFieldsets() as $fieldset) {
-                $fieldsets[] = $fieldset->templateData();
-            }
-        }
-
         return $this->twig->render('settings/general/tab.html.twig', [
             'has_tab' => $tab instanceof GeneralSettingsForm,
             'submitted' => $submitted,
@@ -51,7 +44,7 @@ final readonly class GeneralSettingsRenderer
             'calendar_range' => $result['calendar_range'],
             'messages' => $result['messages'],
             'reload_command' => ReloadCommand::render($result['reload_flag']),
-            'fieldsets' => $fieldsets,
+            'fieldsets' => $tab->fieldsets ?? [],
         ]);
     }
 }
