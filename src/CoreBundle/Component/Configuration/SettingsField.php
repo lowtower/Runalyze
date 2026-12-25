@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Configuration;
 
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\Boolean;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\Parameter;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\Select;
 use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
-use Runalyze\Parameter;
-use Runalyze\Parameter\Boolean;
-use Runalyze\Parameter\Select;
 
 final readonly class SettingsField
 {

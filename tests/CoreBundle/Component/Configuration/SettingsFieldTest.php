@@ -6,11 +6,10 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Component\Configuration;
 
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\Boolean;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\Parameter;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\Select;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\SettingsField;
-use Runalyze\Parameter\Boolean;
-use Runalyze\Parameter\Integer;
-use Runalyze\Parameter\Select;
-use Runalyze\Parameter\Textline;
 
 #[Group('default')]
 final class SettingsFieldTest extends TestCase
@@ -18,10 +17,8 @@ final class SettingsFieldTest extends TestCase
     public function testSelectFieldMarksTheCurrentChoice(): void
     {
         $field = new SettingsField('MAINSPORT', new Select('2', [
-            'options' => [
-                1 => 'Running',
-                2 => 'Cycling & hiking',
-            ],
+            1 => 'Running',
+            2 => 'Cycling & hiking',
         ]), 'Main sport');
 
         $this->assertSame('select', $field->getKind());
@@ -48,7 +45,7 @@ final class SettingsFieldTest extends TestCase
 
     public function testTextFieldHasNeitherChoicesNorCheckedState(): void
     {
-        $field = new SettingsField('LOCATION', new Textline('Berlin, de'), 'Location');
+        $field = new SettingsField('LOCATION', new Parameter('Berlin, de'), 'Location');
 
         $this->assertSame('text', $field->getKind());
         $this->assertSame('Berlin, de', $field->getValue());
@@ -58,7 +55,7 @@ final class SettingsFieldTest extends TestCase
 
     public function testUpdateReportsOnlyChangedValues(): void
     {
-        $field = new SettingsField('DAYS', new Integer(7), 'Days');
+        $field = new SettingsField('DAYS', new Parameter(7), 'Days');
 
         $this->assertFalse($field->update(7));
         $this->assertTrue($field->update(10));

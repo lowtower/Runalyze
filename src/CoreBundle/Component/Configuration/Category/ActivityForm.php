@@ -4,9 +4,9 @@ namespace Runalyze\Bundle\CoreBundle\Component\Configuration\Category;
 
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\ActivityCreationMode;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DatabaseOrder;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\Parameter;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\SettingsField;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\SettingsFieldset;
-use Runalyze\Parameter\Textline;
 
 class ActivityForm extends AbstractFormCategory
 {
@@ -135,7 +135,7 @@ class ActivityForm extends AbstractFormCategory
                 ),
                 new SettingsField(
                     'PLZ',
-                    new Textline($this->getDefaultLocationForWeatherForecast()),
+                    new Parameter($this->getDefaultLocationForWeatherForecast()),
                     $this->translator->trans('for weather: Location'),
                     $this->translator->trans('For loading weather data from openweathermap.org<br>e.g. <em>Berlin, de</em>'),
                     size: 'middle-size'

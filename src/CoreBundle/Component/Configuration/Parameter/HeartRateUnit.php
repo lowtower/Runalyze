@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter;
 
-use Runalyze\Parameter\Select;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -31,11 +30,9 @@ class HeartRateUnit extends Select
     public function __construct(TranslatorInterface $translator)
     {
         parent::__construct(self::HRMAX, [
-            'options' => [
-                self::BPM => $translator->trans('absolute value'),
-                self::HRMAX => $translator->trans('&#37; HRmax'),
-                self::HRRESERVE => $translator->trans('&#37; HRreserve'),
-            ],
+            self::BPM => $translator->trans('absolute value'),
+            self::HRMAX => $translator->trans('&#37; HRmax'),
+            self::HRRESERVE => $translator->trans('&#37; HRreserve'),
         ]);
     }
 

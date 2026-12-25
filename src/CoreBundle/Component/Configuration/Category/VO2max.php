@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Configuration\Category;
 
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\Parameter;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\SettingsField;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\SettingsFieldset;
 use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
 use Runalyze\Metrics\Distance\Unit\Meter;
-use Runalyze\Parameter\Textline;
 
 class VO2max extends AbstractFormCategory
 {
@@ -93,15 +93,13 @@ class VO2max extends AbstractFormCategory
                     $this->translator->trans('Manual correction factor (e.g. 0.9), if the automatic factor does not fit. Can be left empty.')
                         . '<br>' . sprintf($this->translator->trans('Value must be between %s and %s.'), '0.50', '2.00'),
                     ReloadFlag::ALL,
-                    limits: [
-                        'min' => 0.50,
-                        'max' => 2.00,
-                        'null' => true,
-                    ]
+                    min: 0.50,
+                    max: 2.00,
+                    nullable: true
                 ),
                 new SettingsField(
                     'VO2MAX_MANUAL_VALUE',
-                    new Textline((string) $this->Variables['VO2MAX_MANUAL_VALUE']),
+                    new Parameter((string) $this->Variables['VO2MAX_MANUAL_VALUE']),
                     $this->translator->trans('Use fixed VO<sub>2</sub>max value'),
                     $this->translator->trans('Fixed VO<sub>2</sub>max value (e.g. 55), if the estimation does not fit. Can be left empty.'),
                     ReloadFlag::PLUGINS

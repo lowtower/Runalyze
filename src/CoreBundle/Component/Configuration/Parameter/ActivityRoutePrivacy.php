@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter;
 
-use Runalyze\Parameter\Select;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -31,11 +30,9 @@ class ActivityRoutePrivacy extends Select
     public function __construct(TranslatorInterface $translator)
     {
         parent::__construct(self::ALWAYS, [
-            'options' => [
-                self::NEVER => $translator->trans('never'),
-                self::RACE => $translator->trans('only for race results'),
-                self::ALWAYS => $translator->trans('always'),
-            ],
+            self::NEVER => $translator->trans('never'),
+            self::RACE => $translator->trans('only for race results'),
+            self::ALWAYS => $translator->trans('always'),
         ]);
     }
 

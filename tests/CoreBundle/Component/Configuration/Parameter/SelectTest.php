@@ -2,10 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Runalyze\Parameter;
+namespace Runalyze\Bundle\CoreBundle\Tests\Component\Configuration\Parameter;
 
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\Select;
 
 #[Group('default')]
 final class SelectTest extends TestCase
@@ -15,11 +16,9 @@ final class SelectTest extends TestCase
     protected function setUp(): void
     {
         $this->object = new Select('a', [
-            'options' => [
-                'a' => 'one',
-                'b' => 'two',
-                'c' => 'three',
-            ],
+            'a' => 'one',
+            'b' => 'two',
+            'c' => 'three',
         ]);
     }
 
@@ -64,7 +63,7 @@ final class SelectTest extends TestCase
 
     public function testSelectWithoutOptionsKeepsDefaultValue(): void
     {
-        $object = new Select('');
+        $object = new Select('', []);
 
         $this->assertSame('', $object->value());
         $this->assertSame('', $object->valueAsString());
@@ -72,24 +71,9 @@ final class SelectTest extends TestCase
 
     public function testSelectWithoutOptionsCannotBeChanged(): void
     {
-        $object = new Select('default-value');
+        $object = new Select('default-value', []);
         $object->set('anything-else');
 
         $this->assertSame('default-value', $object->value());
-    }
-
-    public function testSetThrowsExceptionWhenFallbackIsDisabledAndOptionIsUnknown(): void
-    {
-        $object = new class('a', [
-            'options' => [
-                'a' => 'one',
-            ],
-        ]) extends Select {
-            protected bool $UseFallback = false;
-        };
-
-        $this->expectException(\InvalidArgumentException::class);
-
-        $object->set('unknown-option');
     }
 }

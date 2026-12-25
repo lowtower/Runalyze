@@ -45,12 +45,4 @@ class Helper
 
         return htmlspecialchars($text);
     }
-
-    /**
-     * Replace every comma with a point
-     */
-    public static function CommaToPoint(string $string): string
-    {
-        return str_replace(',', '.', $string);
-    }
 }
