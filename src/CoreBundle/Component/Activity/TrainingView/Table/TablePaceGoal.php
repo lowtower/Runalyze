@@ -24,7 +24,7 @@ class TablePaceGoal
     // Tolerance in % between stored running values and run-values from the plan; if the diff is higher than the tolerance, a warning is shown
     protected float $TolerancePercent = 3.5;
 
-    protected string $GreenTooltip = '<i class="fa fa-fw fa-info-circle atRight" rel="tooltip" data-original-title="Plus/green means you are faster/better than<br/>your goal. Minus/red you are slower/worse."></i>';
+    protected string $GreenTooltip = '<i class="fa fa-fw fa-info-circle atRight" rel="tooltip" title="Plus/green means you are faster/better than<br/>your goal. Minus/red you are slower/worse."></i>';
 
     public function __construct(
         protected ActivityPresentationContext $context,
