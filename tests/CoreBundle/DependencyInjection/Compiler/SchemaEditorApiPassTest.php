@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\DependencyInjection\Compiler;
 
-use Doctrine\ORM\Configuration;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\Group;
 use Runalyze\Bundle\CoreBundle\DependencyInjection\Compiler\SchemaEditorApiPass;
@@ -18,7 +17,6 @@ final class SchemaEditorApiPassTest extends KernelTestCase
     {
         $configuration = self::getContainer()->get(EntityManagerInterface::class)->getConfiguration();
 
-        $this->assertInstanceOf(Configuration::class, $configuration);
         $this->assertTrue($configuration->getUseSchemaEditorApi());
     }
 
