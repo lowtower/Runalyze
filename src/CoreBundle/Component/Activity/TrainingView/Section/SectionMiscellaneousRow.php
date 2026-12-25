@@ -20,12 +20,12 @@ use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\SensorChartFactory;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TemperatureChartFactory;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TrackChartData;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TrackMetricChartFactory;
+use Runalyze\Bundle\CoreBundle\Component\Html\IconRenderer;
 use Runalyze\Bundle\CoreBundle\Component\Search\SearchLink;
 use Runalyze\Metrics\Velocity\Unit\MeterPerSecond;
 use Runalyze\Model\Activity\Entity as ActivityEntity;
 use Runalyze\Model\Trackdata;
 use Runalyze\Profile\Sport\SportProfile;
-use Runalyze\View;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -231,15 +231,8 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
         $WeatherObject = $this->Context->dataview()->weather();
 
         if (! $WeatherObject->isEmpty()) {
-            $WeatherIcon = $WeatherObject->condition()
-                ->icon();
-
-            if ($this->Context->activity()->isNight()) {
-                $WeatherIcon->setAsNight();
-            }
-
             $Temperature = $WeatherObject->temperature();
-            $Weather = new BoxedValue($WeatherObject->condition()->string(), '', $this->translator->trans('Weather condition'), $WeatherIcon->code());
+            $Weather = new BoxedValue($WeatherObject->condition()->string(), '', $this->translator->trans('Weather condition'), $WeatherObject->condition()->icon($this->Context->activity()->isNight()));
             $Weather->defineAsFloatingBlock('w50');
 
             $Temp = new BoxedValue($Temperature->string(false, false), $Temperature->unit(), $this->translator->trans('Temperature'));
@@ -421,21 +414,20 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
             && $raceResult->officialTime() >= 1
         ) {
             $ageGrade = $lookup->getAgeGrade($officialDistance, (int) $raceResult->officialTime(), $this->Context->ageGradeYearsAgo());
-            $ageGradeIcon = new View\Icon('fa-info-circle');
+            $standards = '';
             $ageStandard = $ageGrade->getAgeStandard();
             $openStandard = $ageGrade->getOpenStandard();
 
             if ($ageStandard !== null && $openStandard !== null) {
-                $ageGradeIcon->setTooltip(
-                    $this->translator->trans('Age standard') . ': ' . Duration::format($ageStandard) . ', '
+                $standards
+                    = $this->translator->trans('Age standard') . ': ' . Duration::format($ageStandard) . ', '
                     . $this->translator->trans('Open standard') . ': ' . Duration::format($openStandard) . '<br>'
-                    . '<small><em>' . sprintf($this->translator->trans('via tables by %s'), 'Alan Jones / WMA / USATF') . '</em></small>'
-                );
+                    . '<small><em>' . sprintf($this->translator->trans('via tables by %s'), 'Alan Jones / WMA / USATF') . '</em></small>';
             }
 
             $ageGradeItem = [
                 'label' => $this->translator->trans('Age grade'),
-                'content' => number_format(100 * $ageGrade->getPerformance(), 2) . ' &#37; ' . $ageGradeIcon->code(),
+                'content' => number_format(100 * $ageGrade->getPerformance(), 2) . ' &#37; ' . IconRenderer::render('fa-info-circle', $standards),
             ];
         }
 

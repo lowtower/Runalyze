@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Runalyze\View\Activity;
+namespace Runalyze\Bundle\CoreBundle\Tests\Component\Activity;
 
 use LogicException;
 use PHPUnit\Framework\Attributes\Group;
@@ -16,7 +16,7 @@ use Runalyze\Model;
 use Runalyze\Tests\Fake\FakeTranslator;
 
 #[Group('default')]
-final class ContextTest extends TestCase
+final class ActivityPresentationContextTest extends TestCase
 {
     private ActivityPresentationContext $context;
 

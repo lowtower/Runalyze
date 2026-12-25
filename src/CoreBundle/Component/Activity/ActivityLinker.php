@@ -59,11 +59,9 @@ class ActivityLinker
     public function codeWithSportIcon(Sport\Entity $sport, string $tooltipCssClass = ''): string
     {
         $Time = new Duration($this->Activity->duration());
-        $code = $sport->icon()
-            ->code();
 
         return TooltipRenderer::wrap(
-            $code,
+            $sport->icon(),
             $sport->name() . (! $Time->isZero() ? ': ' . $Time->string() : ''),
             $tooltipCssClass,
             doubleEncode: false,

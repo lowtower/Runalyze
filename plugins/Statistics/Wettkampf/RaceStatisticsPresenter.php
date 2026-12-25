@@ -153,7 +153,7 @@ final readonly class RaceStatisticsPresenter implements StatisticsInterface, Sta
         foreach ($this->races->countWeatherConditionsForStatistics($account) as $condition => $count) {
             $weather[] = [
                 'count' => $count,
-                'icon' => new Condition($condition, $this->translator)->icon()->code(),
+                'icon' => new Condition($condition, $this->translator)->icon(),
             ];
         }
 
@@ -190,10 +190,6 @@ final readonly class RaceStatisticsPresenter implements StatisticsInterface, Sta
         $pace = PaceFormatter::secondsPerKilometer($race['officialTime'], $race['officialDistance'] ?? 0.0);
         $condition = new Condition($race['weatherid'], $this->translator);
         $temperature = new Temperature($this->translator, $race['temperature'], $general->getTemperatureUnit());
-        $weatherIcon = $condition->icon();
-        if ($race['isNight']) {
-            $weatherIcon->setAsNight();
-        }
 
         $grade = null;
         if ($ageGrade instanceof Lookup && $race['officialDistance'] !== null && $race['officialDistance'] >= $ageGrade->getMinimalDistance() && $race['officialTime'] >= 1) {
@@ -214,7 +210,7 @@ final readonly class RaceStatisticsPresenter implements StatisticsInterface, Sta
             'pace' => $paceFormatter->format($pace),
             'heartRate' => ($race['pulseAvg'] ?: '?') . ' / ' . ($race['pulseMax'] ?: '?') . ' bpm',
             'weather' => $condition->isUnknown() && $temperature->isEmpty()
-                ? '' : $weatherIcon->code() . ' ' . $condition->string() . ' ' . $this->translator->trans('at') . ' ' . $temperature->string(),
+                ? '' : $condition->icon($race['isNight'] === true) . ' ' . $condition->string() . ' ' . $this->translator->trans('at') . ' ' . $temperature->string(),
             'overall' => RaceResultDataview::placementWithTooltip($this->translator, $race['placeTotal'], $race['participantsTotal'], $this->translator->trans('of %u overall')),
             'ageGroup' => RaceResultDataview::placementWithTooltip($this->translator, $race['placeAgeclass'], $race['participantsAgeclass'], $this->translator->trans('of %u in your age group')),
             'gender' => RaceResultDataview::placementWithTooltip($this->translator, $race['placeGender'], $race['participantsGender'], $this->translator->trans('of %u men/women')),

@@ -147,13 +147,7 @@ class Weather
      */
     public function fullString(bool $isNight = false): string
     {
-        $icon = $this->Condition->icon();
-
-        if ($isNight) {
-            $icon->setAsNight();
-        }
-
-        return $icon->code() . ' ' . $this->Condition->string() . ' ' . $this->translator->trans('at') . ' ' . $this->Temperature->string();
+        return $this->Condition->icon($isNight) . ' ' . $this->Condition->string() . ' ' . $this->translator->trans('at') . ' ' . $this->Temperature->string();
     }
 
     /**
