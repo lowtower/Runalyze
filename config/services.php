@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\ClimbFinder;
 use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\ClimbScoreCalculator;
 use Runalyze\Bundle\CoreBundle\Component\Account\AccountAccessManager;
+use Runalyze\Bundle\CoreBundle\Component\Account\ActivationMailSender;
 use Runalyze\Bundle\CoreBundle\Component\Account\FirstAdministrator;
 use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ElevationInfoPresenter;
@@ -51,6 +52,7 @@ use Runalyze\Bundle\CoreBundle\Services\Dashboard\DashboardStatisticsProvider;
 use Runalyze\Bundle\CoreBundle\Services\Dashboard\DataBrowserFactory;
 use Runalyze\Bundle\CoreBundle\Services\DisposableDomainProvider;
 use Runalyze\Bundle\CoreBundle\Services\DoctrinePluginConfigurationStorage;
+use Runalyze\Bundle\CoreBundle\Services\FailedJobs\FailedJobManager;
 use Runalyze\Bundle\CoreBundle\Services\HeartRateStatisticsUpdater;
 use Runalyze\Bundle\CoreBundle\Services\Import\GeoTiffReader;
 use Runalyze\Bundle\CoreBundle\Services\Import\TimezoneLookup;
@@ -77,6 +79,7 @@ use Runalyze\Bundle\CoreBundle\Services\SystemHealthProvider;
 use Runalyze\Bundle\CoreBundle\Services\UnitSystemFactory;
 use Runalyze\Bundle\CoreBundle\Services\UnsubscribeHashGenerator;
 use Runalyze\Bundle\CoreBundle\Services\UserLocaleSynchronizer;
+use Runalyze\Bundle\CoreBundle\Services\WritableDirectories;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\ORM\LoadAccountData;
 use Runalyze\Metrics\Distance\Unit\AbstractDistanceUnit;
 use Runalyze\Metrics\Energy\Unit\AbstractEnergyUnit;
@@ -292,6 +295,8 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $services->set(ConsoleCommandRunner::class);
 
     $services->set(SystemHealthProvider::class);
+    $services->set(WritableDirectories::class);
+    $services->set(FailedJobManager::class);
 
     $services->set(AccountMailer::class);
 
@@ -301,6 +306,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $services->set(FirstAdministrator::class);
 
     $services->set(AccountAccessManager::class);
+    $services->set(ActivationMailSender::class);
 
     $services->set(QueryGroupFactory::class);
 
