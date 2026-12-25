@@ -5,11 +5,14 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Tests\Repository;
 
 use Doctrine\Persistence\ManagerRegistry;
+use Runalyze\Bundle\CoreBundle\Component\Notifications\Message\AnnouncementMessage;
+use Runalyze\Bundle\CoreBundle\Component\Notifications\Message\BackupReadyMessage;
 use Runalyze\Bundle\CoreBundle\Component\Notifications\Message\TemplateBasedMessage;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Notification;
 use Runalyze\Bundle\CoreBundle\Repository\NotificationRepository;
 use Symfony\Component\Clock\MockClock;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresDoctrine')]
 final class NotificationRepositoryTest extends AbstractRepositoryTestCase
@@ -43,6 +46,78 @@ final class NotificationRepositoryTest extends AbstractRepositoryTestCase
         $this->NotificationRepository->save($notification);
 
         return $this->idOf($notification);
+    }
+
+    public function testGlobalNotificationReachesOnlyUsableAccounts(): void
+    {
+        $this->getEmptyAccount()->setSuspended(true);
+        $this->getEntityManager()->flush();
+        $total = $this->getEntityManager()->getRepository(Account::class)->count([]);
+
+        $this->assertSame($total - 1, $this->NotificationRepository->saveForAllAccounts($this->announcement('suspended')));
+        $this->assertCount(1, $this->NotificationRepository->findAllFor($this->Account));
+        $this->assertCount(0, $this->NotificationRepository->findAllFor($this->getEmptyAccount()));
+
+        $this->getEmptyAccount()->setSuspended(false)->setActivationHash('hash');
+        $this->getEntityManager()->flush();
+        $this->assertSame($total - 1, $this->NotificationRepository->saveForAllAccounts($this->announcement('pending')));
+
+        $this->getEmptyAccount()->setActivationHash('')->setLanguage('pl');
+        $this->getEntityManager()->flush();
+        $this->assertSame(1, $this->NotificationRepository->saveForAllAccounts($this->announcement('language'), 'pl'));
+        $this->assertSame(0, $this->NotificationRepository->saveForAllAccounts($this->announcement('language'), 'ca'));
+
+        $received = $this->NotificationRepository->findAllFor($this->getEmptyAccount());
+        $this->assertCount(1, $received);
+        $this->assertSame('language', $received[0]->getMessage()->getText($this->createStub(TranslatorInterface::class)));
+        $this->assertFalse($received[0]->wasRead());
+        $this->assertSame(1_700_000_000 + 5 * 86400, $received[0]->getExpirationAt());
+    }
+
+    public function testGlobalNotificationsAreGroupedAndDeletedTogether(): void
+    {
+        $recipients = $this->NotificationRepository->saveForAllAccounts($this->announcement('first'));
+        $this->NotificationRepository->saveForAllAccounts($this->announcement('second', 1_700_000_100));
+        $templateId = $this->insertMessageFor($this->Account, 1_600_000_000);
+        $ownId = $this->idOf($this->saveOwnNotification());
+        $this->NotificationRepository->markAsRead($this->NotificationRepository->findAllSince(1_700_000_050, $this->Account)[0]);
+
+        $global = $this->NotificationRepository->findGlobal(10);
+
+        $this->assertSame(['{"text":"second"}', '{"text":"first"}'], array_column(array_slice($global, 0, 2), 'data'));
+        $this->assertSame([$recipients, $recipients, 1], array_column($global, 'recipients'));
+        $this->assertSame([1, 0, 0], array_column($global, 'readers'));
+        $this->assertSame($templateId, $global[2]['id']);
+        $this->assertCount(1, $this->NotificationRepository->findGlobal(1));
+
+        $this->assertSame(0, $this->NotificationRepository->deleteGlobal($ownId), 'a notification of a single account');
+        $this->assertSame(0, $this->NotificationRepository->deleteGlobal(999_999));
+        $this->assertSame($recipients, $this->NotificationRepository->deleteGlobal($global[1]['id']));
+        $this->assertSame(1, $this->NotificationRepository->deleteGlobal($templateId));
+        $this->assertSame(['{"text":"second"}'], array_column($this->NotificationRepository->findGlobal(10), 'data'));
+        $this->assertCount(2, $this->NotificationRepository->findAllFor($this->getDefaultAccount()));
+    }
+
+    public function testRepeatedNotificationIsFound(): void
+    {
+        $this->NotificationRepository->saveForAllAccounts($this->announcement('text'));
+
+        $this->assertTrue($this->NotificationRepository->existsSince($this->announcement('text'), 1_700_000_000));
+        $this->assertFalse($this->NotificationRepository->existsSince($this->announcement('text'), 1_700_000_001));
+        $this->assertFalse($this->NotificationRepository->existsSince($this->announcement('other'), 1_700_000_000));
+    }
+
+    private function announcement(string $text, int $createdAt = 1_700_000_000): Notification
+    {
+        return Notification::createUnassignedFromMessage(new AnnouncementMessage($text, '', 5), $createdAt);
+    }
+
+    private function saveOwnNotification(): Notification
+    {
+        $notification = Notification::createFromMessage(new BackupReadyMessage(), $this->Account, 1_700_000_000);
+        $this->NotificationRepository->save($notification);
+
+        return $notification;
     }
 
     public function testFindAllForNotifications(): void
