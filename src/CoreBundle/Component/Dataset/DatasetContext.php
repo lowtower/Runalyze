@@ -40,6 +40,8 @@ class DatasetContext
 
     private readonly ActivityViewSettings $viewSettings;
 
+    private readonly bool $routeNamesAreVisible;
+
     /**
      * @param array<string, mixed>|ActivityEntity $dataOrObject
      * @throws InvalidArgumentException
@@ -54,6 +56,7 @@ class DatasetContext
         ?RunalyzeConfigurationList $configuration = null,
         ?ActivityViewSettings $settings = null
     ) {
+        $this->routeNamesAreVisible = ! $this->isShared || ($configuration?->getPrivacy()->getRoutePrivacy()->showAlways() ?? true);
         $this->viewSettings = $settings ?? new AccountActivityViewSettings($configuration ?? new RunalyzeConfigurationList($this->translator));
 
         if (is_array($dataOrObject)) {
@@ -125,6 +128,11 @@ class DatasetContext
     public function isShared(): bool
     {
         return $this->isShared;
+    }
+
+    public function areRouteNamesVisible(): bool
+    {
+        return $this->routeNamesAreVisible;
     }
 
     public function hasSport(): bool

@@ -214,6 +214,14 @@
                 <source>The web server cannot write to all required directories. Check that they exist and belong to its user.</source>
                 <target>Der Webserver kann nicht in alle benötigten Verzeichnisse schreiben. Prüfe, ob sie vorhanden sind und seinem Benutzer gehören.</target>
             </trans-unit>
+            <trans-unit id="privacy-settings-public-statistics">
+                <source>Show some general statistics above the activity list. Private activities are only included if they are displayed in the list.</source>
+                <target>Zeigt allgemeine Statistiken über der Aktivitätenliste. Private Aktivitäten sind nur enthalten, wenn sie in der Liste angezeigt werden.</target>
+            </trans-unit>
+            <trans-unit id="admin-health-every-host-name-is-accepted">
+                <source>Every host name is accepted, so links in password mails can be forged. Set SYMFONY_TRUSTED_HOSTS to the host name of this installation.</source>
+                <target>Jeder Hostname wird akzeptiert, dadurch lassen sich Links in Passwort-Mails fälschen. Setze SYMFONY_TRUSTED_HOSTS auf den Hostnamen dieser Installation.</target>
+            </trans-unit>
             <trans-unit id="admin-health-pending-database-migrations">
                 <source>Pending database migrations</source>
                 <target>Ausstehende Datenbank-Migrationen</target>

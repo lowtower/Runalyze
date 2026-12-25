@@ -10,6 +10,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Dataset;
+use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationUpdater;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
 use Runalyze\Dataset\Keys;
 use Runalyze\Plugins\Statistics\Statistiken\SummaryTableProvider;
@@ -27,7 +28,7 @@ final class SummaryTableProviderTest extends AbstractFixturesAwareWebTestCase
         $manager->persist(new Dataset()->setAccount($owner)->setKeyId(Keys::DISTANCE)->setStyle('font-weight:bold;')->setPosition(1));
         $manager->persist(new Dataset()->setAccount($owner)->setKeyId(Keys::DURATION)->setStyle('color:red;')->setPrivacy(false));
         $manager->persist(new Dataset()->setAccount($viewer)->setKeyId(Keys::DISTANCE)->setStyle('color:blue;'));
-        $manager->persist($this->getActivityForDefaultAccount(strtotime('2023-06-15 UTC'), distance: 7.0));
+        $manager->persist($this->getActivityForDefaultAccount(strtotime('2023-06-15 UTC'), distance: 7.0)->setPublic(true));
         $manager->flush();
         $this->loginClient($this->Client, $viewer, 'default');
 
@@ -39,6 +40,34 @@ final class SummaryTableProviderTest extends AbstractFixturesAwareWebTestCase
 
         $private = $tables->years($owner, $sportId);
         $this->assertSame(['color:red;', 'font-weight:bold;'], array_column(array_last($private['rows'])['cells'], 'style'));
+    }
+
+    public function testSharedYearsContainPrivateActivitiesOnlyIfTheyAreListed(): void
+    {
+        $account = $this->getDefaultAccount();
+        $manager = $this->getEntityManager();
+        $manager->persist($this->getActivityForDefaultAccount(strtotime('2023-06-15 UTC'), distance: 7.0)->setPublic(true));
+        $manager->persist($this->getActivityForDefaultAccount(strtotime('2022-06-15 UTC'), distance: 5.0)->setPublic(false));
+        $manager->flush();
+        $tables = self::getContainer()->get(SummaryTableProvider::class);
+        $countByYear = static fn (bool $public): array => array_filter(array_column($tables->years($account, null, public: $public)['rows'], 'count', 'label'));
+
+        $this->assertSame([
+            2023 => 1,
+        ], $countByYear(true));
+        $this->assertSame([
+            2023 => 1,
+            2022 => 1,
+        ], $countByYear(false));
+
+        self::getContainer()->get(ConfigurationUpdater::class)->updatePrivacyDetails($account, [
+            'TRAINING_LIST_ALL' => 'true',
+        ]);
+
+        $this->assertSame([
+            2023 => 1,
+            2022 => 1,
+        ], $countByYear(true));
     }
 
     #[DataProvider('provideKeysWithLeftAndRightColumns')]

@@ -194,6 +194,7 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStringContainsString('Failed background jobs', $system->filter('.system-health')->text());
         $this->assertStringContainsString('Pending database migrations', $system->filter('.system-health')->text());
         $this->assertStringContainsString('Directories without write access', $system->filter('.system-health')->text());
+        $this->assertCount(1, $system->filter('p.warning:contains("Every host name is accepted")'));
     }
 
     #[TestWith([0, 0])]

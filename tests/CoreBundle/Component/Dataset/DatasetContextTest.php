@@ -6,16 +6,19 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Component\Dataset;
 
 use InvalidArgumentException;
 use LogicException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityDataview;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityLinker;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\ActivityRoutePrivacy;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\WeekStart;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetConfiguration;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetMetadataProvider;
 use Runalyze\Dataset\Keys;
+use Runalyze\Dataset\Keys\Route as RouteKey;
 use Runalyze\Model\Activity;
 use Runalyze\Model\Equipment\Entity as Equipment;
 use Runalyze\Model\Sport\Entity as Sport;
@@ -290,6 +293,31 @@ final class DatasetContextTest extends TestCase
         ]);
 
         $this->assertSame('11.11.2015', date('d.m.Y', $Context->activity()->timestamp()));
+    }
+
+    #[DataProvider('routeNamePrivacy')]
+    public function testRouteNamesFollowTheMapPrivacyInSharedLists(string $mapPrivacy, bool $isShared, string $expected): void
+    {
+        $translator = new FakeTranslator();
+        $context = new DatasetContext([
+            'id' => 1,
+            RouteKey::ROUTE_NAME_KEY => 'Around the lake',
+        ], $translator, $this->createStub(DatasetMetadataProvider::class), isShared: $isShared, configuration: new RunalyzeConfigurationList($translator, [
+            'privacy.TRAINING_MAP_PUBLIC_MODE' => $mapPrivacy,
+        ]));
+
+        $this->assertSame($expected, new RouteKey($translator)->stringFor($context));
+    }
+
+    /**
+     * @return iterable<string, array{string, bool, string}>
+     */
+    public static function routeNamePrivacy(): iterable
+    {
+        yield 'hidden map in shared list' => [ActivityRoutePrivacy::NEVER, true, ''];
+        yield 'map of races only in shared list' => [ActivityRoutePrivacy::RACE, true, ''];
+        yield 'visible map in shared list' => [ActivityRoutePrivacy::ALWAYS, true, 'Around the lake'];
+        yield 'hidden map in own list' => [ActivityRoutePrivacy::NEVER, false, 'Around the lake'];
     }
 
     /**
