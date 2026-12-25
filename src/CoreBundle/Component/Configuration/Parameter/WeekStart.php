@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter;
 
-use Runalyze\Parameter\Select;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -39,12 +38,10 @@ class WeekStart extends Select
         int|string $default = self::MONDAY
     ) {
         parent::__construct((string) $default, [
-            'options' => [
-                self::MONDAY => $translator->trans('Monday'),
-                // Saturday is not supported by MySQL as first day of the week
-                // self::SATURDAY => 'Saturday',
-                self::SUNDAY => $translator->trans('Sunday'),
-            ],
+            self::MONDAY => $translator->trans('Monday'),
+            // Saturday is not supported by MySQL as first day of the week
+            // self::SATURDAY => 'Saturday',
+            self::SUNDAY => $translator->trans('Sunday'),
         ]);
     }
 

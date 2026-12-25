@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter;
 
 use Runalyze\Metrics\Temperature\Unit\Fahrenheit;
-use Runalyze\Parameter\Select;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -30,10 +29,8 @@ class TemperatureUnit extends Select
         string $default = self::CELSIUS
     ) {
         parent::__construct($default, [
-            'options' => [
-                self::CELSIUS => $translator->trans('Celsius (°C)'),
-                self::FAHRENHEIT => $translator->trans('Fahrenheit (°F)'),
-            ],
+            self::CELSIUS => $translator->trans('Celsius (°C)'),
+            self::FAHRENHEIT => $translator->trans('Fahrenheit (°F)'),
         ]);
     }
 

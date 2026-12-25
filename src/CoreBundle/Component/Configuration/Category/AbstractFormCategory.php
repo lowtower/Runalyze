@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Configuration\Category;
 
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\Boolean;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\FloatingPoint;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\Parameter;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\SettingsField;
 use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
-use Runalyze\Parameter\Boolean;
-use Runalyze\Parameter\FloatingPoint;
-use Runalyze\Parameter\Integer;
 
 abstract class AbstractFormCategory extends AbstractCategory
 {
@@ -19,15 +19,12 @@ abstract class AbstractFormCategory extends AbstractCategory
 
     protected function createIntegerField(string $key, string $label, string $tooltip = '', int $reloadFlag = ReloadFlag::NONE, string $unit = ''): SettingsField
     {
-        return new SettingsField($key, new Integer((int) $this->Variables[$key]), $label, $tooltip, $reloadFlag, $unit);
+        return new SettingsField($key, new Parameter((int) $this->Variables[$key]), $label, $tooltip, $reloadFlag, $unit);
     }
 
-    /**
-     * @param array{min?: float, max?: float, null?: bool} $limits
-     */
-    protected function createDecimalField(string $key, string $label, string $tooltip = '', int $reloadFlag = ReloadFlag::NONE, array $limits = []): SettingsField
+    protected function createDecimalField(string $key, string $label, string $tooltip = '', int $reloadFlag = ReloadFlag::NONE, ?float $min = null, ?float $max = null, bool $nullable = false): SettingsField
     {
-        $parameter = new FloatingPoint(null, $limits);
+        $parameter = new FloatingPoint(null, $min, $max, $nullable);
         $parameter->setFromString((string) $this->Variables[$key]);
 
         return new SettingsField($key, $parameter, $label, $tooltip, $reloadFlag);

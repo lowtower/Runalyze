@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Services\Configuration;
 
 use Runalyze\Bundle\CoreBundle\Component\Configuration\GeneralSettingsForm;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\Boolean;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\Select;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\StoredSettings;
 use Runalyze\Bundle\CoreBundle\Entity\Plugin;
 use Runalyze\Bundle\CoreBundle\Services\PluginSettingsProvider;
-use Runalyze\Parameter\Boolean;
-use Runalyze\Parameter\Select;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\FormType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;

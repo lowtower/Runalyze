@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Configuration\Category;
 
-use InvalidArgumentException;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\Select;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\SettingsField;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\SettingsFieldset;
-use Runalyze\Parameter\SelectFile;
+use Symfony\Component\Finder\Finder;
 
 class Design extends AbstractFormCategory
 {
@@ -39,26 +39,30 @@ class Design extends AbstractFormCategory
             [
                 new SettingsField(
                     'DESIGN_BG_FILE',
-                    $this->getBackgroundFile(),
+                    new Select(basename((string) $this->Variables['DESIGN_BG_FILE']), $this->getBackgroundOptions()),
                     $this->translator->trans('Background image')
                 ),
             ]
         );
     }
 
-    private function getBackgroundFile(): SelectFile
+    /**
+     * @return array<string, string>
+     */
+    private function getBackgroundOptions(): array
     {
-        $file = new SelectFile($this->getDefaultVariables()['DESIGN_BG_FILE'], [
-            'folder' => 'public/assets/v2.x/img/backgrounds/',
-            'extensions' => ['jpg', 'png', 'gif', 'jpeg', 'svg', 'tiff', 'bmp'],
-        ]);
+        $files = Finder::create()
+            ->files()
+            ->in(dirname(__DIR__, 5) . '/public/assets/v2.x/img/backgrounds')
+            ->depth(0)
+            ->name('/\.(jpe?g|png|gif|svg|tiff|bmp)$/i')
+            ->sortByName();
 
-        try {
-            $file->set((string) $this->Variables['DESIGN_BG_FILE']);
-        } catch (InvalidArgumentException) {
-            // A stored file of an unknown type is replaced by the default image.
+        $options = [];
+        foreach ($files as $file) {
+            $options[$file->getFilename()] = $file->getFilename();
         }
 
-        return $file;
+        return $options;
     }
 }

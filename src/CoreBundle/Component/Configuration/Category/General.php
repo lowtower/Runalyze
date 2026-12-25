@@ -7,13 +7,13 @@ namespace Runalyze\Bundle\CoreBundle\Component\Configuration\Category;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\EnergyUnit;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\HeartRateUnit;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\Select;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\TemperatureUnit;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\WeekStart;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\WeightUnit;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\SettingsField;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\SettingsFieldset;
 use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
-use Runalyze\Parameter\Select;
 
 class General extends AbstractFormCategory
 {
@@ -92,9 +92,7 @@ class General extends AbstractFormCategory
         $weightUnit = new WeightUnit($this->translator);
         $weightUnit->set($this->Variables['WEIGHT_UNIT']);
 
-        $mainSport = new Select((string) $this->Variables['MAINSPORT'], [
-            'options' => $sportOptions,
-        ]);
+        $mainSport = new Select((string) $this->Variables['MAINSPORT'], $sportOptions);
 
         return new SettingsFieldset(
             'general',

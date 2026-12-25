@@ -215,7 +215,7 @@ final class HeartRateChartFactoryTest extends TestCase
     private function unit(string $mode): HeartRateUnit
     {
         $unit = new HeartRateUnit($this->translator);
-        $unit->setFromString($mode);
+        $unit->set($mode);
 
         return $unit;
     }
