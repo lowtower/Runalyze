@@ -22,6 +22,7 @@ export function createActivityForm({ $ = globalThis.jQuery, common = commonModul
         baseId: 'activity',
         isNew: true,
         calculateCalories: true,
+        heartRateEnergyModel: null,
         canLoadWeather: true,
         loadWeather: true
     };
@@ -103,6 +104,7 @@ export function createActivityForm({ $ = globalThis.jQuery, common = commonModul
         initChangeDateHandler();
         initChangeRaceHandler();
         initChangeDistanceOrDurationHandler();
+        initChangeHeartRateHandler();
         initSplitsHandlers();
         initSingleSplitHandlers();
         initWeatherHandlers();
@@ -141,6 +143,14 @@ export function createActivityForm({ $ = globalThis.jQuery, common = commonModul
             updatePace();
 
             if (options.calculateCalories) {
+                updateCalories();
+            }
+        });
+    }
+
+    function initChangeHeartRateHandler() {
+        findId('pulseAvg').change(function() {
+            if (options.calculateCalories && options.heartRateEnergyModel) {
                 updateCalories();
             }
         });
@@ -358,7 +368,18 @@ export function createActivityForm({ $ = globalThis.jQuery, common = commonModul
     }
 
     function updateCalories() {
-        findId('kcal').val(Math.round(Number(caloriesPerHour) * getTimeInHours()));
+        findId('kcal').val(estimateCaloriesFromHeartRate() || Math.round(Number(caloriesPerHour) * getTimeInHours()));
+    }
+
+    function estimateCaloriesFromHeartRate() {
+        const heartRate = Number(findId('pulseAvg').val());
+        const model = options.heartRateEnergyModel;
+
+        if (!model || !(heartRate > 0)) {
+            return 0;
+        }
+
+        return Math.max(0, Math.round((model.offset + model.slope * heartRate) * getTimeInHours()));
     }
 
     function updatePace() {

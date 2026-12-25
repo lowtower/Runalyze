@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Tests\Entity\Adapter;
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\HeartRateEnergyModel;
 use Runalyze\Bundle\CoreBundle\Entity\Adapter\ActivityAdapter;
 use Runalyze\Bundle\CoreBundle\Entity\Route;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
@@ -143,6 +144,24 @@ final class ActivityAdapterTest extends \PHPUnit\Framework\TestCase
         $this->Adapter->calculateEnergyConsumptionIfEmpty();
 
         $this->assertSame(371, $this->Activity->getKcal());
+    }
+
+    public function testHeartRateIsPreferredForCalculationOfEnergyConsumption(): void
+    {
+        $model = HeartRateEnergyModel::forAthlete(Gender::MALE, 75.0, 35);
+        $this->Activity->setSport(new Sport()->setKcal(720));
+        $this->Activity->setS(3600);
+
+        $this->Adapter->calculateEnergyConsumptionIfEmpty($model);
+
+        $this->assertSame(720, $this->Activity->getKcal());
+
+        $this->Activity->setKcal(null);
+        $this->Activity->setPulseAvg(150);
+
+        $this->Adapter->calculateEnergyConsumptionIfEmpty($model);
+
+        $this->assertSame(882, $this->Activity->getKcal());
     }
 
     public function testCalculationOfEnergyConsumptionWithoutSportDoesNotCrash(): void
