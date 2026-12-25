@@ -3,5 +3,5 @@
 # Creates backups and posters and sends the related mail. The lock prevents parallel runs.
 * * * * * www-data cd /var/www/runalyze && flock -n var/worker.lock php bin/console messenger:consume backup poster --stop-when-empty --time-limit=50 --memory-limit=256M --quiet
 
-# Removes expired files and cache entries.
-15 3 * * * www-data cd /var/www/runalyze && php bin/console runalyze:cleanup:backups --quiet && php bin/console runalyze:cleanup:posters --quiet && php bin/console runalyze:cleanup:imports 7 --quiet && php bin/console cache:pool:prune --quiet
+# Removes expired files, notifications and cache entries.
+15 3 * * * www-data cd /var/www/runalyze && php bin/console runalyze:cleanup:backups --quiet && php bin/console runalyze:cleanup:posters --quiet && php bin/console runalyze:cleanup:imports 7 --quiet && php bin/console runalyze:notifications:clear --quiet && php bin/console cache:pool:prune --quiet
