@@ -1,6 +1,6 @@
 {% extends "base_logged_in.twig" %}
 
-{% from '_macro/form.html.twig' import dangerZoneDelete, addOrUpdateButton %}
+{% from '_macro/form.html.twig' import dangerZoneDelete, deleteButton, addOrUpdateButton %}
 
 {% set config_list = config().activityForm %}
 {# @var config_list \Runalyze\Bundle\CoreBundle\Component\Configuration\Category\ActivityForm #}
@@ -172,7 +172,7 @@
                             <td>{{ calendarView.stringFor(translator, type.displayMode) }}</td>
                             <td>
                                 {% if hasTrainings[type.id] is not defined %}
-                                    <a class="window color-danger" href="{{ url('sport-type-delete', {'id': type.id, 't': csrf_token('deleteSportType')}) }}" data-confirm="{% trans %}Do you really want to delete this?{% endtrans %}"><i class="fa fa-fw fa-trash" title="{% trans %}Delete{% endtrans %}"></i></a>
+                                    {{ deleteButton(url('sport-type-delete', {'id': type.id}), 'deleteSportType') }}
                                 {% else %}
                                     <i class="fa fa-fw fa-trash unimportant cursor-not-allowed" rel="tooltip" title="{% trans %}Activity type cannot be deleted.{% endtrans %}<br />{% trans %}You have activities associated with this type.{% endtrans %}"></i>
                                 {% endif %}

@@ -71,28 +71,21 @@ final class TagsControllerTest extends AbstractFixturesAwareWebTestCase
     }
 
     /**
-     * @throws RuntimeException if the overview page renders no delete link to read a token from
+     * @throws RuntimeException if the overview page renders no delete form to read a token from
      */
     private function extractDeleteTagCsrfToken(): string
     {
         $this->persistTagForAccount($this->Account, 'token-source-tag');
 
         $crawler = $this->Client->request('GET', '/settings/tags');
-        $link = $crawler->filter('a.color-danger')
+        $input = $crawler->filter('form[action$="/delete"] input[name="_token"]')
             ->first();
 
-        if ($link->count() === 0) {
-            throw new RuntimeException('Expected the tags overview to render at least one delete link to extract a valid CSRF token from.');
+        if ($input->count() === 0) {
+            throw new RuntimeException('Expected the tags overview to render at least one delete form to extract a valid CSRF token from.');
         }
 
-        $href = (string) $link->attr('href');
-        parse_str((string) parse_url($href, PHP_URL_QUERY), $query);
-
-        if (! is_string($query['t'] ?? null)) {
-            throw new RuntimeException(sprintf('No CSRF token query parameter found in delete link "%s".', $href));
-        }
-
-        return $query['t'];
+        return (string) $input->attr('value');
     }
 
     private function persistTagForAccount(Account $account, string $name = 'test-tag'): Tag
@@ -210,7 +203,7 @@ final class TagsControllerTest extends AbstractFixturesAwareWebTestCase
     {
         $tag = $this->persistTagForAccount($this->Account);
 
-        $this->Client->request('GET', '/settings/tags/' . $tag->getId() . '/delete');
+        $this->Client->request('POST', '/settings/tags/' . $tag->getId() . '/delete');
 
         $this->isSuccessful($this->Client->getResponse(), false);
     }
@@ -220,7 +213,9 @@ final class TagsControllerTest extends AbstractFixturesAwareWebTestCase
         $this->loginClient($this->Client, $this->Account, 'default');
         $token = $this->extractDeleteTagCsrfToken();
 
-        $this->Client->request('GET', '/settings/tags/314159/delete?t=' . $token);
+        $this->Client->request('POST', '/settings/tags/314159/delete', [
+            '_token' => $token,
+        ]);
 
         $this->assertStatusCode(404, $this->Client);
     }
@@ -232,7 +227,9 @@ final class TagsControllerTest extends AbstractFixturesAwareWebTestCase
         $this->loginClient($this->Client, $this->Account, 'default');
         $token = $this->extractDeleteTagCsrfToken();
 
-        $this->Client->request('GET', '/settings/tags/' . $otherTag->getId() . '/delete?t=' . $token);
+        $this->Client->request('POST', '/settings/tags/' . $otherTag->getId() . '/delete', [
+            '_token' => $token,
+        ]);
 
         $this->assertStatusCode(404, $this->Client);
         $this->assertInstanceOf(Tag::class, $this->findFresh(Tag::class, $this->idOf($otherTag)));
@@ -244,7 +241,9 @@ final class TagsControllerTest extends AbstractFixturesAwareWebTestCase
         $tagId = $this->idOf($tag);
 
         $this->loginClient($this->Client, $this->Account, 'default');
-        $this->Client->request('GET', '/settings/tags/' . $tagId . '/delete?t=invalid-token');
+        $this->Client->request('POST', '/settings/tags/' . $tagId . '/delete', [
+            '_token' => 'invalid-token',
+        ]);
 
         $this->assertStatusCode(302, $this->Client);
         $this->assertInstanceOf(Tag::class, $this->findFresh(Tag::class, $tagId));
@@ -258,10 +257,7 @@ final class TagsControllerTest extends AbstractFixturesAwareWebTestCase
         $this->loginClient($this->Client, $this->Account, 'default');
         $crawler = $this->Client->request('GET', '/settings/tags');
 
-        $deleteLink = $crawler->filter(sprintf('a.color-danger[href*="/settings/tags/%d/delete"]', $tagId));
-        $this->assertGreaterThan(0, $deleteLink->count(), 'Expected the overview to render a delete link for the freshly created tag.');
-
-        $this->Client->request('GET', (string) $deleteLink->attr('href'));
+        $this->Client->submit($crawler->filter(sprintf('form[action$="/settings/tags/%d/delete"]', $tagId))->form());
 
         $this->assertStatusCode(302, $this->Client);
         $this->assertSame('/settings/tags', $this->Client->getResponse()->headers->get('Location'));
