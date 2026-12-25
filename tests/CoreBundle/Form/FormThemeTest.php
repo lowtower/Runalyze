@@ -29,7 +29,7 @@ final class FormThemeTest extends KernelTestCase
     {
         $icon = $this->renderLabel($template)->filter('span[rel="tooltip"]');
 
-        $this->assertSame('Some <help>', $icon->attr('data-original-title'));
+        $this->assertSame('Some <help>', $icon->attr('title'));
         $this->assertCount(1, $icon->filter('i.fa-question-circle'));
     }
 
@@ -37,7 +37,7 @@ final class FormThemeTest extends KernelTestCase
     {
         $label = $this->renderLabel('{{ form_row(form) }}', 'From the form type');
 
-        $this->assertSame('From the form type', $label->filter('span[rel="tooltip"]')->attr('data-original-title'));
+        $this->assertSame('From the form type', $label->filter('span[rel="tooltip"]')->attr('title'));
     }
 
     private function renderLabel(string $template, ?string $help = null): Crawler
