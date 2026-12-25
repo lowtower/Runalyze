@@ -71,7 +71,7 @@
 
             <div class="c blocklist blocklist-width-auto">
                 {% for id, name in freeInternalTypes %}
-                    <a class="window" href="{{ url('sport-add', {'internalType': id}) }}"><i class="fa fa-cube"></i> <strong>{% trans with {'%s': name} %}Add "%s"{% endtrans %}</strong></a>
+                    <button type="button" class="link" data-runalyze-post-url="{{ url('sport-add', {'internalType': id}) }}" data-target="ajax" data-csrf-token="{{ csrf_token('sport-add') }}"><i class="fa fa-cube"></i> <strong>{% trans with {'%s': name} %}Add "%s"{% endtrans %}</strong></button>
                 {% endfor %}
             </div>
         {% endif %}

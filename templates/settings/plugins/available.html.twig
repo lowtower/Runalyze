@@ -13,7 +13,7 @@
                 <tr>
                     <td><i class="fa far fa-fw fa-plus"></i></td>
                     <td class="b">
-                        <a class="window" href="call/call.Plugin.install.php?key={{ plugin.key|url_encode }}"><span rel="tooltip" title="{{ 'Install plugin'|trans }}">{{ plugin.name|raw }}</span></a>
+                        <button type="button" class="link" data-runalyze-post-url="call/call.Plugin.install.php?key={{ plugin.key|url_encode }}" data-target="ajax" data-csrf-token="{{ csrf_token('panel-write') }}"><span rel="tooltip" title="{{ 'Install plugin'|trans }}">{{ plugin.name|raw }}</span></button>
                     </td>
                     <td>{{ plugin.description|raw }}</td>
                     <td colspan="2">{{ plugin.type == panel_type ? 'Panel'|trans : 'Statistics'|trans }}</td>
