@@ -1,4 +1,5 @@
 {% extends "admin/base.html.twig" %}
+{% import "admin/_account_fields.html.twig" as fields %}
 
 {% set page_title = 'Administration'|trans %}
 
@@ -32,4 +33,32 @@
             {% include 'admin/_failed_job_count.html.twig' with {count: health.failedJobs, linked: dashboardAvailable} only %}
         </dd>
     </dl>
+
+    {% if deletions is not empty %}
+        <h2>{% trans %}Recently deleted accounts{% endtrans %}</h2>
+        <table class="fullwidth zebra-style admin-table account-deletions">
+            <thead>
+                <tr>
+                    <th scope="col">{% trans %}Account{% endtrans %}</th>
+                    <th scope="col">{% trans %}Actor{% endtrans %}</th>
+                    <th scope="col">{% trans %}Date{% endtrans %}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for deletion in deletions %}
+                    <tr>
+                        <td>#{{ deletion.accountId }}</td>
+                        <td>
+                            {% if deletion.actorName is not null %}
+                                <a href="{{ path('admin_account', {id: deletion.actorId}) }}">{{ deletion.actorName }}</a>
+                            {% else %}
+                                #{{ deletion.actorId }}
+                            {% endif %}
+                        </td>
+                        <td>{{ fields.date(deletion.createdAt) }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
 {% endblock %}
