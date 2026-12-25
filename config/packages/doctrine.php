@@ -99,18 +99,16 @@ return static function (ContainerConfigurator $containerConfigurator): void {
         ],
     ]);
 
-    $containerConfigurator->extension('framework', [
-        'cache' => [
-            'pools' => [
-                'doctrine.metadata_cache_pool' => [
-                    'adapter' => 'cache.system',
-                ],
-                'doctrine.result_cache_pool' => [
-                    'adapter' => 'cache.app',
-                ],
-                'doctrine.system_cache_pool' => [
-                    'adapter' => 'cache.system',
-                ],
+    $containerConfigurator->extension('cache', [
+        'pools' => [
+            'doctrine.metadata_cache_pool' => [
+                'adapter' => 'cache.system',
+            ],
+            'doctrine.result_cache_pool' => [
+                'adapter' => 'cache.app',
+            ],
+            'doctrine.system_cache_pool' => [
+                'adapter' => 'cache.system',
             ],
         ],
     ]);
@@ -148,15 +146,13 @@ return static function (ContainerConfigurator $containerConfigurator): void {
                 ],
             ],
         ]);
-        $containerConfigurator->extension('framework', [
-            'cache' => [
-                'pools' => [
-                    'doctrine.result_cache_pool' => [
-                        'adapter' => 'cache.app',
-                    ],
-                    'doctrine.system_cache_pool' => [
-                        'adapter' => 'cache.system',
-                    ],
+        $containerConfigurator->extension('cache', [
+            'pools' => [
+                'doctrine.result_cache_pool' => [
+                    'adapter' => 'cache.app',
+                ],
+                'doctrine.system_cache_pool' => [
+                    'adapter' => 'cache.system',
                 ],
             ],
         ]);

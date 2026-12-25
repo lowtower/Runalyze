@@ -15,23 +15,21 @@ return static function (ContainerConfigurator $containerConfigurator): void {
             ]);
     }
 
-    $containerConfigurator->extension('framework', [
-        'cache' => [
-            'pools' => [
-                'app.cache.activity_uploads' => [
-                    'adapter' => 'cache.app',
-                    'public' => true,
-                    'default_lifetime' => 86400,
-                ],
-                'app.cache.external_providers' => [
-                    'adapter' => $containerConfigurator->env() === 'test' ? 'cache.adapter.array' : 'cache.app',
-                ],
-                'doctrine.system_cache_pool' => [
-                    'adapter' => 'cache.system',
-                ],
-                'doctrine.result_cache_pool' => [
-                    'adapter' => 'cache.app',
-                ],
+    $containerConfigurator->extension('cache', [
+        'pools' => [
+            'app.cache.activity_uploads' => [
+                'adapter' => 'cache.app',
+                'public' => true,
+                'default_lifetime' => 86400,
+            ],
+            'app.cache.external_providers' => [
+                'adapter' => $containerConfigurator->env() === 'test' ? 'cache.adapter.array' : 'cache.app',
+            ],
+            'doctrine.system_cache_pool' => [
+                'adapter' => 'cache.system',
+            ],
+            'doctrine.result_cache_pool' => [
+                'adapter' => 'cache.app',
             ],
         ],
     ]);

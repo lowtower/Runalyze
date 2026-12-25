@@ -131,21 +131,9 @@ abstract class AbstractFixturesAwareWebTestCase extends WebTestCase
     protected function switchUser(KernelBrowser $client, string $username): void
     {
         $client->request('GET', '/dashboard');
-        $request = $client->getRequest();
-        $container = $client->getContainer()
-            ->get('test.service_container');
-        $requestStack = $container->get('request_stack');
-        $requestStack->push($request);
-        $token = $container->get('security.csrf.token_manager')
-            ->getToken('switch_user')
-            ->getValue();
-        $request->getSession()
-            ->save();
-        $requestStack->pop();
-
         $client->request('POST', '/switch-user', [
             '_switch_user' => $username,
-            '_csrf_token' => $token,
+            '_csrf_token' => 'csrf-token',
             '_target_path' => '/dashboard',
         ]);
     }
