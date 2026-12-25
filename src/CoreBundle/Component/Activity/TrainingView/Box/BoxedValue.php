@@ -53,6 +53,14 @@ class BoxedValue
         $this->setGlossary($Glossary);
     }
 
+    /**
+     * @return string "-" for missing values and zero
+     */
+    public static function valueOrDash(float|int|string|null $value): string
+    {
+        return $value === null || $value === '' || (is_numeric($value) && (float) $value === 0.0) ? '-' : (string) $value;
+    }
+
     public function setValue(string $Value): void
     {
         $this->Value = $Value;

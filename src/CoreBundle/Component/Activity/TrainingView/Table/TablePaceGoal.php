@@ -2,12 +2,12 @@
 
 namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Table;
 
-use HTML;
 use Runalyze\Activity\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Distance;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
+use Runalyze\Bundle\CoreBundle\Component\Html\MessageRenderer;
 use Runalyze\Metrics\Velocity\Unit\SecondsPerKilometer;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -134,14 +134,14 @@ class TablePaceGoal
     private function warningFor(int $activityTimeS, float $activityDistanceM, int|float $sumTimeS, int|float $sumDistM): string
     {
         if ($sumTimeS <= 0 || $sumDistM <= 0) {
-            return HTML::warning('Pace-Goal values do not contain a valid recorded distance and duration.');
+            return MessageRenderer::warning('Pace-Goal values do not contain a valid recorded distance and duration.');
         }
 
         $diffTime = round(abs(100 / $sumTimeS * $activityTimeS - 100), 1);
         $diffDist = round(abs(100 / $sumDistM * $activityDistanceM - 100), 1);
 
         if ($diffTime >= $this->TolerancePercent || $diffDist >= $this->TolerancePercent) {
-            return HTML::warning('Your activity distance (' . $this->formatDistance((int) $activityDistanceM) . ', ' . $diffDist . '%) and/or '
+            return MessageRenderer::warning('Your activity distance (' . $this->formatDistance((int) $activityDistanceM) . ', ' . $diffDist . '%) and/or '
                 . 'duration (' . Duration::format($activityTimeS) . ', ' . $diffTime . '%) differ more than ' . $this->TolerancePercent . '% from your goal values. '
                 . 'Maybe you have changed your activity data after the import and the Pace-Goal values are out-dated.');
         }

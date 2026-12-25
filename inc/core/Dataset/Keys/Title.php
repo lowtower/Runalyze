@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Runalyze\Dataset\Keys;
 
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
+use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
 
 /**
  * Dataset key: Title
@@ -61,7 +62,7 @@ class Title extends AbstractKey
      */
     public function stringFor(DatasetContext $context): string
     {
-        return \Helper::Cut(
+        return TooltipRenderer::shorten(
             $context->activity()
                 ->title(),
             20

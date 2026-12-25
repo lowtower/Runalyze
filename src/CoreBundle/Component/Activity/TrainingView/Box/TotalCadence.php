@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Box;
 
-use Helper;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Profile\Sport\SportProfile;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -30,7 +29,7 @@ class TotalCadence extends AbstractBox
         }
 
         parent::__construct(
-            Helper::Unknown($value, '-'),
+            self::valueOrDash($value),
             '',
             $label
         );

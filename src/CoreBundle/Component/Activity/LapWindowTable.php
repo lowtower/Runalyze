@@ -2,7 +2,6 @@
 
 namespace Runalyze\Bundle\CoreBundle\Component\Activity;
 
-use Helper;
 use Runalyze\Activity\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Elevation;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\HeartRate;
@@ -193,8 +192,8 @@ class LapWindowTable
                 . ($this->DemandedTime->isZero() ? '' : '<td>' . $Lap->duration()->compareTo($this->DemandedTime, true) . '</td>')
                 . '<td>' . ($lapPace !== null ? $this->paceFormatter->format($lapPace) : '-') . '</td>'
                 . ($this->demandedSecondsPerKilometer <= 0.0 ? '' : '<td>' . ($lapPace !== null ? $this->paceFormatter->compare($lapPace, (int) round($this->demandedSecondsPerKilometer)) : '-') . '</td>')
-                . '<td>' . ($Lap->hasHR() ? Helper::Unknown($Lap->HRavg()->string(), '-') : '-') . '</td>'
-                . '<td>' . ($Lap->hasHR() ? Helper::Unknown($Lap->HRmax()->string(), '-') : '-') . '</td>'
+                . '<td>' . ($Lap->hasHR() ? $Lap->HRavg()->string() : '-') . '</td>'
+                . '<td>' . ($Lap->hasHR() ? $Lap->HRmax()->string() : '-') . '</td>'
                 . '<td>' . ($Lap->hasElevation() ? '+' . Elevation::format($Lap->elevationUp(), false, $this->distanceUnit) . '/-' . Elevation::format($Lap->elevationDown(), false, $this->distanceUnit) : '-') . '</td>'
                 . $this->additionalTableCellsFor($Lap)
                 . $this->splitsAdditionalCells($i)
