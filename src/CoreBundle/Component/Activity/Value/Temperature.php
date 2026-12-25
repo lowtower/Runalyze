@@ -13,7 +13,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 class Temperature implements ValueInterface
 {
-    public static int $DefaultDecimals = 0;
+    public const int DEFAULT_DECIMALS = 0;
 
     /**
      * Temperature [°C]
@@ -178,7 +178,7 @@ class Temperature implements ValueInterface
             return '';
         }
 
-        $precision = $decimals === false ? self::$DefaultDecimals : (int) $decimals;
+        $precision = $decimals === false ? self::DEFAULT_DECIMALS : (int) $decimals;
 
         return number_format($value, $precision, '.', '') . ($withUnit ? '&nbsp;' . $unit : '');
     }

@@ -98,7 +98,7 @@ final class DataBrowserSharedTest extends KernelTestCase
 
         $this->assertNotNull($publicRow, 'The public activity must be rendered as a clickable training row.');
         $this->assertStringContainsString($this->expectedPublicActivityUrl(), (string) $publicRow['row_attributes']);
-        $this->assertSame('<td class="link">' . Icon::$ADD_SMALL_GREEN . '</td>', $publicRow['additional_columns_html']);
+        $this->assertSame('<td class="link">' . Icon::ADD_SMALL_GREEN . '</td>', $publicRow['additional_columns_html']);
         $this->assertCount(1, array_filter($data['days'], static fn (array $row): bool => ! $row['is_empty']));
     }
 

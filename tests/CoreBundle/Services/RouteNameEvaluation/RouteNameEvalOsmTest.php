@@ -160,11 +160,11 @@ final class RouteNameEvalOsmTest extends TestCase
     {
         $this->coll->method('getNames')
             ->willReturnMap([
-                [OsmCsvData::$CAT_PEAK, $peaks],
-                [OsmCsvData::$CAT_PLACE, $places],
-                [OsmCsvData::$CAT_HUT, $huts],
-                [OsmCsvData::$CAT_WAY, $ways],
-                [OsmCsvData::$CAT_INFO, $infos],
+                [OsmCsvData::CAT_PEAK, $peaks],
+                [OsmCsvData::CAT_PLACE, $places],
+                [OsmCsvData::CAT_HUT, $huts],
+                [OsmCsvData::CAT_WAY, $ways],
+                [OsmCsvData::CAT_INFO, $infos],
             ]);
     }
 

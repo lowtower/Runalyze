@@ -164,7 +164,7 @@ final class DataBrowserFactoryTest extends TestCase
         $this->assertFalse($data['all_days_empty']);
         $this->assertCount(1, $data['days']);
         $this->assertStringContainsString('https://example.test/runalyze/shared/' . base_convert('42', 10, 35), (string) $data['days'][0]['row_attributes']);
-        $this->assertSame('<td class="link">' . Icon::$ADD_SMALL_GREEN . '</td>', $data['days'][0]['additional_columns_html']);
+        $this->assertSame('<td class="link">' . Icon::ADD_SMALL_GREEN . '</td>', $data['days'][0]['additional_columns_html']);
         $this->assertStringNotContainsString('activity/new', (string) $data['days'][0]['date_html']);
         $this->assertSame('<small>1x</small> Running', $data['summary_rows'][0]['label_html']);
         $this->assertStringNotContainsString('Title', (string) $data['column_labels_html']);

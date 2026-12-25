@@ -77,112 +77,112 @@ final class OsmCsvDataTest extends \PHPUnit\Framework\TestCase
     {
         $osmCsvData = new OsmCsvData($this->buildRow(natural: 'peak'));
 
-        $this->assertSame(OsmCsvData::$CAT_PEAK, $osmCsvData->category);
+        $this->assertSame(OsmCsvData::CAT_PEAK, $osmCsvData->category);
     }
 
     public function testCategoryPeakForNaturalSaddle(): void
     {
         $osmCsvData = new OsmCsvData($this->buildRow(natural: 'saddle'));
 
-        $this->assertSame(OsmCsvData::$CAT_PEAK, $osmCsvData->category);
+        $this->assertSame(OsmCsvData::CAT_PEAK, $osmCsvData->category);
     }
 
     public function testCategoryPlaceForPlaceField(): void
     {
         $osmCsvData = new OsmCsvData($this->buildRow(place: 'town'));
 
-        $this->assertSame(OsmCsvData::$CAT_PLACE, $osmCsvData->category);
+        $this->assertSame(OsmCsvData::CAT_PLACE, $osmCsvData->category);
     }
 
     public function testCategoryPlaceForTrafficSign(): void
     {
         $osmCsvData = new OsmCsvData($this->buildRow(trafficSign: 'city_limit'));
 
-        $this->assertSame(OsmCsvData::$CAT_PLACE, $osmCsvData->category);
+        $this->assertSame(OsmCsvData::CAT_PLACE, $osmCsvData->category);
     }
 
     public function testCategoryPlaceForLanduseForest(): void
     {
         $osmCsvData = new OsmCsvData($this->buildRow(landuse: 'forest'));
 
-        $this->assertSame(OsmCsvData::$CAT_PLACE, $osmCsvData->category);
+        $this->assertSame(OsmCsvData::CAT_PLACE, $osmCsvData->category);
     }
 
     public function testCategoryPlaceForNaturalWood(): void
     {
         $osmCsvData = new OsmCsvData($this->buildRow(natural: 'wood'));
 
-        $this->assertSame(OsmCsvData::$CAT_PLACE, $osmCsvData->category);
+        $this->assertSame(OsmCsvData::CAT_PLACE, $osmCsvData->category);
     }
 
     public function testCategoryPlaceForNaturalWater(): void
     {
         $osmCsvData = new OsmCsvData($this->buildRow(natural: 'water'));
 
-        $this->assertSame(OsmCsvData::$CAT_PLACE, $osmCsvData->category);
+        $this->assertSame(OsmCsvData::CAT_PLACE, $osmCsvData->category);
     }
 
     public function testCategoryHutForTourismAlpineHut(): void
     {
         $osmCsvData = new OsmCsvData($this->buildRow(tourism: 'alpine_hut'));
 
-        $this->assertSame(OsmCsvData::$CAT_HUT, $osmCsvData->category);
+        $this->assertSame(OsmCsvData::CAT_HUT, $osmCsvData->category);
     }
 
     public function testCategoryHutForTourismWildernessHut(): void
     {
         $osmCsvData = new OsmCsvData($this->buildRow(tourism: 'wilderness_hut'));
 
-        $this->assertSame(OsmCsvData::$CAT_HUT, $osmCsvData->category);
+        $this->assertSame(OsmCsvData::CAT_HUT, $osmCsvData->category);
     }
 
     public function testCategoryHutForAmenityRestaurant(): void
     {
         $osmCsvData = new OsmCsvData($this->buildRow(amenity: 'restaurant'));
 
-        $this->assertSame(OsmCsvData::$CAT_HUT, $osmCsvData->category);
+        $this->assertSame(OsmCsvData::CAT_HUT, $osmCsvData->category);
     }
 
     public function testCategoryWayForHikingYes(): void
     {
         $osmCsvData = new OsmCsvData($this->buildRow(hiking: 'yes'));
 
-        $this->assertSame(OsmCsvData::$CAT_WAY, $osmCsvData->category);
+        $this->assertSame(OsmCsvData::CAT_WAY, $osmCsvData->category);
     }
 
     public function testCategoryWayForSacScaleWhenHikingIsAbsent(): void
     {
         $osmCsvData = new OsmCsvData($this->buildRow(sacScale: 'mountain_hiking'));
 
-        $this->assertSame(OsmCsvData::$CAT_WAY, $osmCsvData->category);
+        $this->assertSame(OsmCsvData::CAT_WAY, $osmCsvData->category);
     }
 
     public function testCategoryInfoForTourismInformation(): void
     {
         $osmCsvData = new OsmCsvData($this->buildRow(tourism: 'information'));
 
-        $this->assertSame(OsmCsvData::$CAT_INFO, $osmCsvData->category);
+        $this->assertSame(OsmCsvData::CAT_INFO, $osmCsvData->category);
     }
 
     public function testCategoryWayForOverpassElementTypeWay(): void
     {
         $osmCsvData = new OsmCsvData($this->buildRow(type: 'way'));
 
-        $this->assertSame(OsmCsvData::$CAT_WAY, $osmCsvData->category);
+        $this->assertSame(OsmCsvData::CAT_WAY, $osmCsvData->category);
     }
 
     public function testTypeRelationDoesNotTriggerWayCategoryOnItsOwn(): void
     {
         $osmCsvData = new OsmCsvData($this->buildRow(type: 'relation', natural: 'water'));
 
-        $this->assertSame(OsmCsvData::$CAT_PLACE, $osmCsvData->category);
+        $this->assertSame(OsmCsvData::CAT_PLACE, $osmCsvData->category);
     }
 
     public function testNaturalTakesPriorityOverPlaceAndPlaceIsNeverActuallyRead(): void
     {
         $osmCsvData = new OsmCsvData($this->buildRow(place: 'town', natural: 'peak'));
 
-        $this->assertSame(OsmCsvData::$CAT_PEAK, $osmCsvData->category);
+        $this->assertSame(OsmCsvData::CAT_PEAK, $osmCsvData->category);
         $this->assertNull($osmCsvData->place);
     }
 
@@ -190,7 +190,7 @@ final class OsmCsvDataTest extends \PHPUnit\Framework\TestCase
     {
         $osmCsvData = new OsmCsvData($this->buildRow(tourism: 'information', landuse: 'forest'));
 
-        $this->assertSame(OsmCsvData::$CAT_INFO, $osmCsvData->category);
+        $this->assertSame(OsmCsvData::CAT_INFO, $osmCsvData->category);
         $this->assertNull($osmCsvData->landuse);
     }
 
@@ -198,7 +198,7 @@ final class OsmCsvDataTest extends \PHPUnit\Framework\TestCase
     {
         $osmCsvData = new OsmCsvData($this->buildRow(hiking: 'yes', sacScale: 'mountain_hiking'));
 
-        $this->assertSame(OsmCsvData::$CAT_WAY, $osmCsvData->category);
+        $this->assertSame(OsmCsvData::CAT_WAY, $osmCsvData->category);
     }
 
     public function testElevationIsNullWhenEmpty(): void

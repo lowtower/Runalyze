@@ -39,16 +39,16 @@ final class OsmCsvDataCollectionTest extends \PHPUnit\Framework\TestCase
         $eval = new OsmCsvDataCollection($in);
         $this->assertTrue($eval->hasNames());
 
-        $this->assertEquals([], $eval->getNames(OsmCsvData::$CAT_PEAK));
+        $this->assertEquals([], $eval->getNames(OsmCsvData::CAT_PEAK));
 
         $expectedNames = ['AachenDe', 'Freidenried', 'Rattenhof', 'Heimathatten', 'Schuh', 'See', 'Pfingstenholz', 'Schuher Holz', 'Wäldchen'];
-        $this->assertEquals($expectedNames, $eval->getNames(OsmCsvData::$CAT_PLACE));
+        $this->assertEquals($expectedNames, $eval->getNames(OsmCsvData::CAT_PLACE));
 
-        $this->assertEquals([], $eval->getNames(OsmCsvData::$CAT_HUT));
-        $this->assertEquals([], $eval->getNames(OsmCsvData::$CAT_WAY));
+        $this->assertEquals([], $eval->getNames(OsmCsvData::CAT_HUT));
+        $this->assertEquals([], $eval->getNames(OsmCsvData::CAT_WAY));
 
         $expectedInfoNames = ['Rind Routengabelung', 'Wallfahrtsstätten und Pilgerwege'];
-        $this->assertEquals($expectedInfoNames, $eval->getNames(OsmCsvData::$CAT_INFO));
+        $this->assertEquals($expectedInfoNames, $eval->getNames(OsmCsvData::CAT_INFO));
     }
 
     public function testHikingCsvCollectionSpieser(): void
@@ -72,11 +72,11 @@ final class OsmCsvDataCollectionTest extends \PHPUnit\Framework\TestCase
         $eval = new OsmCsvDataCollection($in);
         $this->assertTrue($eval->hasNames());
 
-        $this->assertEquals(['Wertacher Hörnle', 'Spieser'], $eval->getNames(OsmCsvData::$CAT_PEAK));
-        $this->assertEquals(['Obergschwend'], $eval->getNames(OsmCsvData::$CAT_PLACE));
-        $this->assertEquals([], $eval->getNames(OsmCsvData::$CAT_HUT));
-        $this->assertEquals(['Wanderweg 43'], $eval->getNames(OsmCsvData::$CAT_WAY));
-        $this->assertEquals(['Buchel Alpe', 'Im Steinbest', 'Später Gund', 'Steinpaßsattl'], $eval->getNames(OsmCsvData::$CAT_INFO));
+        $this->assertEquals(['Wertacher Hörnle', 'Spieser'], $eval->getNames(OsmCsvData::CAT_PEAK));
+        $this->assertEquals(['Obergschwend'], $eval->getNames(OsmCsvData::CAT_PLACE));
+        $this->assertEquals([], $eval->getNames(OsmCsvData::CAT_HUT));
+        $this->assertEquals(['Wanderweg 43'], $eval->getNames(OsmCsvData::CAT_WAY));
+        $this->assertEquals(['Buchel Alpe', 'Im Steinbest', 'Später Gund', 'Steinpaßsattl'], $eval->getNames(OsmCsvData::CAT_INFO));
     }
 
     public function testRunningCsvCollectionOnlyInfo(): void
@@ -86,13 +86,13 @@ final class OsmCsvDataCollectionTest extends \PHPUnit\Framework\TestCase
               . 'node|Aaaa||||information||||||' . PHP_EOL;
         $eval = new OsmCsvDataCollection($in);
 
-        $this->assertEquals([], $eval->getNames(OsmCsvData::$CAT_PEAK));
-        $this->assertEquals([], $eval->getNames(OsmCsvData::$CAT_PLACE));
-        $this->assertEquals([], $eval->getNames(OsmCsvData::$CAT_HUT));
-        $this->assertEquals([], $eval->getNames(OsmCsvData::$CAT_WAY));
+        $this->assertEquals([], $eval->getNames(OsmCsvData::CAT_PEAK));
+        $this->assertEquals([], $eval->getNames(OsmCsvData::CAT_PLACE));
+        $this->assertEquals([], $eval->getNames(OsmCsvData::CAT_HUT));
+        $this->assertEquals([], $eval->getNames(OsmCsvData::CAT_WAY));
 
         $expectedInfoNames = ['Aaaa', 'Bbbb'];
-        $this->assertEquals($expectedInfoNames, $eval->getNames(OsmCsvData::$CAT_INFO));
+        $this->assertEquals($expectedInfoNames, $eval->getNames(OsmCsvData::CAT_INFO));
     }
 
     public function testHikingCsvCollection(): void
@@ -110,12 +110,12 @@ final class OsmCsvDataCollectionTest extends \PHPUnit\Framework\TestCase
 
         $this->assertEquals(
             ['Gartner Wand', 'Grubigstein', 'Grubistein Vor gipfel', 'Sommerbergjöchle'],
-            $eval->getNames(OsmCsvData::$CAT_PEAK)
+            $eval->getNames(OsmCsvData::CAT_PEAK)
         );
-        $this->assertEquals([], $eval->getNames(OsmCsvData::$CAT_PLACE));
-        $this->assertEquals(['Stepbergalm', 'Wolfratshauser Hütte'], $eval->getNames(OsmCsvData::$CAT_HUT));
-        $this->assertEquals(['Wolfratshauser Trail'], $eval->getNames(OsmCsvData::$CAT_WAY));
-        $this->assertEquals([], $eval->getNames(OsmCsvData::$CAT_INFO));
+        $this->assertEquals([], $eval->getNames(OsmCsvData::CAT_PLACE));
+        $this->assertEquals(['Stepbergalm', 'Wolfratshauser Hütte'], $eval->getNames(OsmCsvData::CAT_HUT));
+        $this->assertEquals(['Wolfratshauser Trail'], $eval->getNames(OsmCsvData::CAT_WAY));
+        $this->assertEquals([], $eval->getNames(OsmCsvData::CAT_INFO));
     }
 
     public function testHikingCsvCollectionKramer(): void
@@ -132,11 +132,11 @@ final class OsmCsvDataCollectionTest extends \PHPUnit\Framework\TestCase
               . 'way|Kramerplateauweg||||||||yes|hiking|';
         $eval = new OsmCsvDataCollection($in);
 
-        $this->assertEquals(['Kramerspitz', 'Königsstand'], $eval->getNames(OsmCsvData::$CAT_PEAK));
-        $this->assertEquals(['Garmisch', 'See'], $eval->getNames(OsmCsvData::$CAT_PLACE));
-        $this->assertEquals([], $eval->getNames(OsmCsvData::$CAT_HUT));
-        $this->assertEquals(['Kellerleitensteig', 'Kramerplateauweg', 'Kramersteig'], $eval->getNames(OsmCsvData::$CAT_WAY));
-        $this->assertEquals(['Wandergebiet Kramer'], $eval->getNames(OsmCsvData::$CAT_INFO));
+        $this->assertEquals(['Kramerspitz', 'Königsstand'], $eval->getNames(OsmCsvData::CAT_PEAK));
+        $this->assertEquals(['Garmisch', 'See'], $eval->getNames(OsmCsvData::CAT_PLACE));
+        $this->assertEquals([], $eval->getNames(OsmCsvData::CAT_HUT));
+        $this->assertEquals(['Kellerleitensteig', 'Kramerplateauweg', 'Kramersteig'], $eval->getNames(OsmCsvData::CAT_WAY));
+        $this->assertEquals(['Wandergebiet Kramer'], $eval->getNames(OsmCsvData::CAT_INFO));
     }
 
     public function testUnusableLinesAreSkipped(): void
@@ -147,6 +147,6 @@ final class OsmCsvDataCollectionTest extends \PHPUnit\Framework\TestCase
             . 'node|Garmisch||town||||||||' . PHP_EOL
         );
 
-        $this->assertSame(['Garmisch'], $collection->getNames(OsmCsvData::$CAT_PLACE));
+        $this->assertSame(['Garmisch'], $collection->getNames(OsmCsvData::CAT_PLACE));
     }
 }

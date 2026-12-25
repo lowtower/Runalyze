@@ -12,18 +12,6 @@ use Runalyze\Tests\Fake\FakeTranslator;
 #[Group('default')]
 final class TemperatureTest extends \PHPUnit\Framework\TestCase
 {
-    private int $OriginalDefaultDecimals;
-
-    protected function setUp(): void
-    {
-        $this->OriginalDefaultDecimals = Temperature::$DefaultDecimals;
-    }
-
-    protected function tearDown(): void
-    {
-        Temperature::$DefaultDecimals = $this->OriginalDefaultDecimals;
-    }
-
     public function testConstructor(): void
     {
         $this->assertEquals('15.0', new Temperature(new FakeTranslator(), 15, new TemperatureUnit(new FakeTranslator(), TemperatureUnit::CELSIUS))->string(false, 1));
@@ -189,8 +177,6 @@ final class TemperatureTest extends \PHPUnit\Framework\TestCase
 
     public function testStringCelsiusUsesDefaultDecimalsWhenNotGiven(): void
     {
-        Temperature::$DefaultDecimals = 0;
-
         $Temperature = new Temperature(new FakeTranslator(), 15.678, new TemperatureUnit(new FakeTranslator(), TemperatureUnit::CELSIUS));
 
         $this->assertSame('16&nbsp;' . TemperatureUnit::CELSIUS, $Temperature->stringCelsius());
@@ -198,8 +184,6 @@ final class TemperatureTest extends \PHPUnit\Framework\TestCase
 
     public function testStringFahrenheitUsesDefaultDecimalsWhenNotGiven(): void
     {
-        Temperature::$DefaultDecimals = 0;
-
         $Temperature = new Temperature(new FakeTranslator(), 15, new TemperatureUnit(new FakeTranslator(), TemperatureUnit::CELSIUS));
 
         $this->assertSame('59&nbsp;' . TemperatureUnit::FAHRENHEIT, $Temperature->stringFahrenheit());

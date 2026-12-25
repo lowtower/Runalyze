@@ -106,12 +106,12 @@ class Setting extends AbstractKey
         $id = $context->activity()
             ->id();
 
-        $html = '<li><a data-size="small" class="window" href="' . $context->linker()->editUrl() . '">' . \Icon::$EDIT . ' ' . $this->translator->trans('Edit') . '</a> </li>';
+        $html = '<li><a data-size="small" class="window" href="' . $context->linker()->editUrl() . '">' . \Icon::EDIT . ' ' . $this->translator->trans('Edit') . '</a> </li>';
         $html .= '<li><span class="link" data-action="privacy" data-activityid="' . $id . '">' . $this->privacyIconAndLabel($context) . '</span></li>';
         $html .= '<li><span class="link" data-action="delete" data-activityid="' . $id . '" data-confirm="' . $this->translator->trans('Do you really want to delete this activity?') . '"><i class="fa fa-fw fa-trash"></i> ' . $this->translator->trans('Delete activity') . '</span></li>';
         $publicUrl = $context->publicActivityUrl();
         if ($publicUrl !== null) {
-            $html .= '<li><a href="' . htmlspecialchars($publicUrl) . '" target="_blank" data-runalyze-stop-propagation>' . \Icon::$ATTACH . ' ' . $this->translator->trans('Public link') . '</a></li>';
+            $html .= '<li><a href="' . htmlspecialchars($publicUrl) . '" target="_blank" data-runalyze-stop-propagation>' . \Icon::ATTACH . ' ' . $this->translator->trans('Public link') . '</a></li>';
         }
 
         // #TSC also include the tools
@@ -125,11 +125,11 @@ class Setting extends AbstractKey
      */
     protected function inlineDropdownWithFakeLinks(DatasetContext $context): string
     {
-        $html = '<li><span class="link">' . \Icon::$EDIT . ' ' . $this->translator->trans('Edit') . '</span></li>';
+        $html = '<li><span class="link">' . \Icon::EDIT . ' ' . $this->translator->trans('Edit') . '</span></li>';
         $html .= '<li><span class="link">' . $this->privacyIconAndLabel($context) . '</span></li>';
         $html .= '<li><span class="link"><i class="fa fa-fw fa-trash"></i> ' . $this->translator->trans('Delete activity') . '</span></li>';
         $html .= ($context->activity()->isPublic())
-            ? '<li><span class="link">' . \Icon::$ATTACH . ' ' . $this->translator->trans('Public link') . '</span></li>'
+            ? '<li><span class="link">' . \Icon::ATTACH . ' ' . $this->translator->trans('Public link') . '</span></li>'
             : '';
 
         // #TSC also include the tools
