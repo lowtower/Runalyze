@@ -20,6 +20,16 @@ final class SchemaEditorApiPassTest extends KernelTestCase
         $this->assertTrue($configuration->getUseSchemaEditorApi());
     }
 
+    public function testSchemaEditorApiIsEnabledInTheOrmConfiguration(): void
+    {
+        $container = new ContainerBuilder();
+        $configuration = $container->register('doctrine.orm.default_configuration');
+
+        new SchemaEditorApiPass()->process($container);
+
+        $this->assertSame([['setUseSchemaEditorApi', [true]]], $configuration->getMethodCalls());
+    }
+
     public function testContainerWithoutDoctrineIsNotChanged(): void
     {
         $container = new ContainerBuilder();
