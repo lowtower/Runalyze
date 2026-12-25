@@ -9,7 +9,7 @@ use ReflectionMethod;
 use Runalyze\Bundle\CoreBundle\Controller\Internal\Service\WeatherController;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\Import\WeatherForecast;
-use Runalyze\Service\WeatherForecast\Exception\TooOldForCurrentConditionsException;
+use Runalyze\Bundle\CoreBundle\Services\WeatherForecast\Exception\TooOldForCurrentConditionsException;
 use RuntimeException;
 use Symfony\Component\HttpClient\Response\MockResponse;
 use Symfony\Contracts\HttpClient\Exception\HttpExceptionInterface;

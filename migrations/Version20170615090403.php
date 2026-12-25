@@ -4,18 +4,18 @@ declare(strict_types=1);
 
 namespace Runalyze\Migrations;
 
-use Runalyze\Parser\Common\NumericStringConverter;
-use InvalidArgumentException;
-use Runalyze\Bundle\CoreBundle\Entity\Trackdata;
-use Runalyze\Bundle\CoreBundle\Entity\Route;
+use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Schema\Schema;
 use Doctrine\Migrations\AbstractMigration;
+use InvalidArgumentException;
+use Psr\Log\LoggerInterface;
 use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\ClimbScoreCalculator;
 use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\FlatOrHillyAnalyzer;
+use Runalyze\Bundle\CoreBundle\Entity\Route;
+use Runalyze\Bundle\CoreBundle\Entity\Trackdata;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
-use Runalyze\Service\ElevationCorrection\StepwiseElevationProfileFixer;
-use Doctrine\DBAL\Connection;
-use Psr\Log\LoggerInterface;
+use Runalyze\Bundle\CoreBundle\Services\ElevationCorrection\StepwiseElevationProfileFixer;
+use Runalyze\Parser\Common\NumericStringConverter;
 
 class Version20170615090403 extends AbstractMigration
 {
@@ -86,10 +86,7 @@ class Version20170615090403 extends AbstractMigration
         }
 
         if ($elevations !== null && $distance !== null) {
-            $elevations = new StepwiseElevationProfileFixer(
-                5,
-                StepwiseElevationProfileFixer::METHOD_VARIABLE_GROUP_SIZE
-            )->fixStepwiseElevations($elevations, $distance);
+            $elevations = new StepwiseElevationProfileFixer()->fixStepwiseElevations($elevations, $distance);
         }
 
         $route = new Route()
@@ -128,7 +125,5 @@ class Version20170615090403 extends AbstractMigration
         return NumericStringConverter::toNumbers(explode('|', $value));
     }
 
-    public function down(Schema $schema): void
-    {
-    }
+    public function down(Schema $schema): void {}
 }

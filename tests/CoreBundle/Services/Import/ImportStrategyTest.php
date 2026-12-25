@@ -6,16 +6,16 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Services\Import;
 
 use PHPUnit\Framework\Attributes\Group;
 use Runalyze\Bundle\CoreBundle\Repository\WeathercacheRepository;
+use Runalyze\Bundle\CoreBundle\Services\ElevationCorrection\Strategy\Geonames;
+use Runalyze\Bundle\CoreBundle\Services\ElevationCorrection\Strategy\GeoTiff;
 use Runalyze\Bundle\CoreBundle\Services\Import\ElevationCorrection;
 use Runalyze\Bundle\CoreBundle\Services\Import\WeatherForecast;
+use Runalyze\Bundle\CoreBundle\Services\WeatherForecast\Location;
+use Runalyze\Bundle\CoreBundle\Services\WeatherForecast\Strategy\DatabaseCache;
+use Runalyze\Bundle\CoreBundle\Services\WeatherForecast\Strategy\MeteostatNet;
+use Runalyze\Bundle\CoreBundle\Services\WeatherForecast\Strategy\OpenMeteo;
+use Runalyze\Bundle\CoreBundle\Services\WeatherForecast\Strategy\OpenWeatherMap;
 use Runalyze\Parser\Activity\Common\Data\WeatherData;
-use Runalyze\Service\ElevationCorrection\Strategy\Geonames;
-use Runalyze\Service\ElevationCorrection\Strategy\GeoTiff;
-use Runalyze\Service\WeatherForecast\Location;
-use Runalyze\Service\WeatherForecast\Strategy\DatabaseCache;
-use Runalyze\Service\WeatherForecast\Strategy\MeteostatNet;
-use Runalyze\Service\WeatherForecast\Strategy\OpenMeteo;
-use Runalyze\Service\WeatherForecast\Strategy\OpenWeatherMap;
 use RuntimeException;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 

@@ -55,6 +55,8 @@ use Runalyze\Bundle\CoreBundle\Services\Dashboard\DashboardStatisticsProvider;
 use Runalyze\Bundle\CoreBundle\Services\Dashboard\DataBrowserFactory;
 use Runalyze\Bundle\CoreBundle\Services\DisposableDomainProvider;
 use Runalyze\Bundle\CoreBundle\Services\DoctrinePluginConfigurationStorage;
+use Runalyze\Bundle\CoreBundle\Services\ElevationCorrection\Strategy\Geonames;
+use Runalyze\Bundle\CoreBundle\Services\ElevationCorrection\Strategy\GeoTiff;
 use Runalyze\Bundle\CoreBundle\Services\FailedJobs\FailedJobManager;
 use Runalyze\Bundle\CoreBundle\Services\HeartRateStatisticsUpdater;
 use Runalyze\Bundle\CoreBundle\Services\Import\GeoTiffReader;
@@ -83,6 +85,10 @@ use Runalyze\Bundle\CoreBundle\Services\SystemHealthProvider;
 use Runalyze\Bundle\CoreBundle\Services\UnitSystemFactory;
 use Runalyze\Bundle\CoreBundle\Services\UnsubscribeHashGenerator;
 use Runalyze\Bundle\CoreBundle\Services\UserLocaleSynchronizer;
+use Runalyze\Bundle\CoreBundle\Services\WeatherForecast\Strategy\DatabaseCache;
+use Runalyze\Bundle\CoreBundle\Services\WeatherForecast\Strategy\MeteostatNet;
+use Runalyze\Bundle\CoreBundle\Services\WeatherForecast\Strategy\OpenMeteo;
+use Runalyze\Bundle\CoreBundle\Services\WeatherForecast\Strategy\OpenWeatherMap;
 use Runalyze\Bundle\CoreBundle\Services\WritableDirectories;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\ORM\LoadAccountData;
 use Runalyze\Metrics\Distance\Unit\AbstractDistanceUnit;
@@ -92,12 +98,6 @@ use Runalyze\Metrics\Velocity\Unit\AbstractPaceInDecimalFormatUnit;
 use Runalyze\Metrics\Weight\Unit\AbstractWeightUnit;
 use Runalyze\Parser\Activity\Converter\FitConverter;
 use Runalyze\Parser\Activity\Converter\TtbinConverter;
-use Runalyze\Service\ElevationCorrection\Strategy\Geonames;
-use Runalyze\Service\ElevationCorrection\Strategy\GeoTiff;
-use Runalyze\Service\WeatherForecast\Strategy\DatabaseCache;
-use Runalyze\Service\WeatherForecast\Strategy\MeteostatNet;
-use Runalyze\Service\WeatherForecast\Strategy\OpenMeteo;
-use Runalyze\Service\WeatherForecast\Strategy\OpenWeatherMap;
 use Symfony\Component\Cache\Adapter\FilesystemAdapter;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use Symfony\Component\Security\Http\Authenticator\HttpBasicAuthenticator;
@@ -453,18 +453,18 @@ return static function (ContainerConfigurator $containerConfigurator): void {
         ->tag('runalyze.weather_strategy', [
             'priority' => 100,
         ])
-        ->arg('$ApiKey', '%app.openweathermap_api_key%')
-        ->arg('$HttpClient', service(PausingHttpClient::class))
-        ->arg('$Proxy', '%app.weather_proxy%')
+        ->arg('$apiKey', '%app.openweathermap_api_key%')
+        ->arg('$httpClient', service(PausingHttpClient::class))
+        ->arg('$proxy', '%app.weather_proxy%')
         ->arg('$maxAgeInSeconds', '%app.weather_max_age_for_current_conditions%');
 
     $services->set(MeteostatNet::class)
         ->tag('runalyze.weather_strategy', [
             'priority' => 0,
         ])
-        ->arg('$ApiKey', '%app.meteostatnet_api_key%')
-        ->arg('$HttpClient', service(PausingHttpClient::class))
-        ->arg('$Proxy', '%app.weather_proxy%');
+        ->arg('$apiKey', '%app.meteostatnet_api_key%')
+        ->arg('$httpClient', service(PausingHttpClient::class))
+        ->arg('$proxy', '%app.weather_proxy%');
 
     $services->set(OpenMeteo::class)
         ->tag('runalyze.weather_strategy', [
@@ -483,14 +483,14 @@ return static function (ContainerConfigurator $containerConfigurator): void {
         ->tag('runalyze.elevation_strategy', [
             'priority' => 200,
         ])
-        ->arg('$Reader', service(GeoTiffReader::class));
+        ->arg('$reader', service(GeoTiffReader::class));
 
     $services->set(Geonames::class)
         ->tag('runalyze.elevation_strategy', [
             'priority' => 100,
         ])
-        ->arg('$GeonamesUsername', '%app.geonames_username%')
-        ->arg('$client', service(PausingHttpClient::class));
+        ->arg('$username', '%app.geonames_username%')
+        ->arg('$httpClient', service(PausingHttpClient::class));
 
     $services->alias(RouteNameEval::class, RouteNameEvalOsm::class);
 

@@ -1,49 +1,74 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Runalyze\Bundle\CoreBundle\Services\Import;
 
+use Runalyze\Bundle\CoreBundle\Services\WeatherForecast\DatabaseCacheInterface;
+use Runalyze\Bundle\CoreBundle\Services\WeatherForecast\Location;
+use Runalyze\Bundle\CoreBundle\Services\WeatherForecast\Strategy\StrategyInterface;
 use Runalyze\Parser\Activity\Common\Data\WeatherData;
-use Runalyze\Service\WeatherForecast\DatabaseCacheInterface;
-use Runalyze\Service\WeatherForecast\Location;
-use Runalyze\Service\WeatherForecast\Strategy\StrategyCollection;
-use Runalyze\Service\WeatherForecast\Strategy\StrategyInterface;
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 use Symfony\Contracts\Service\ResetInterface;
+use Throwable;
 
 class WeatherForecast implements ResetInterface
 {
-    protected StrategyCollection $StrategyCollection;
+    /**
+     * @var array<string, string>
+     */
+    private array $lastAttemptReasons = [];
+
+    /**
+     * @var array<string, Throwable>
+     */
+    private array $lastAttemptExceptions = [];
 
     /**
      * @param iterable<StrategyInterface> $strategies
      */
     public function __construct(
         #[AutowireIterator('runalyze.weather_strategy')]
-        iterable $strategies,
-        protected DatabaseCacheInterface $DatabaseCache
-    ) {
-        $this->StrategyCollection = new StrategyCollection();
-        foreach ($strategies as $strategy) {
-            $this->StrategyCollection->add($strategy);
-        }
-    }
+        private readonly iterable $strategies,
+        private readonly DatabaseCacheInterface $databaseCache
+    ) {}
 
     public function reset(): void
     {
-        $this->StrategyCollection->reset();
+        $this->lastAttemptReasons = [];
+        $this->lastAttemptExceptions = [];
     }
 
     public function loadForecast(Location $location): ?WeatherData
     {
-        $result = $this->StrategyCollection->tryToLoadForecast($location);
+        $this->reset();
 
-        $strategy = $this->StrategyCollection->getLastSuccessfulStrategy();
+        foreach ($this->strategies as $strategy) {
+            if (! $strategy->isPossible()) {
+                $this->lastAttemptReasons[$strategy::class] = 'not_possible';
 
-        if ($result instanceof WeatherData && $strategy instanceof StrategyInterface) {
-            $this->cacheWeatherData($result, $location, $strategy);
+                continue;
+            }
+
+            $weather = $strategy->loadForecast($location);
+
+            if ($weather instanceof WeatherData) {
+                if ($strategy->isCachable() && ! $weather->hasNoUsableData()) {
+                    $this->databaseCache->cacheWeatherData($weather, $location);
+                }
+
+                return $weather;
+            }
+
+            $this->lastAttemptReasons[$strategy::class] = 'no_data';
+            $exception = $strategy instanceof LastExceptionAwareInterface ? $strategy->getLastException() : null;
+
+            if ($exception instanceof Throwable) {
+                $this->lastAttemptExceptions[$strategy::class] = $exception;
+            }
         }
 
-        return $result;
+        return null;
     }
 
     /**
@@ -51,21 +76,14 @@ class WeatherForecast implements ResetInterface
      */
     public function getLastAttemptReasons(): array
     {
-        return $this->StrategyCollection->getLastAttemptReasons();
+        return $this->lastAttemptReasons;
     }
 
     /**
-     * @return array<string, \Throwable> strategy class name => exception
+     * @return array<string, Throwable> strategy class name => exception
      */
     public function getLastAttemptExceptions(): array
     {
-        return $this->StrategyCollection->getLastAttemptExceptions();
-    }
-
-    protected function cacheWeatherData(WeatherData $data, Location $location, StrategyInterface $strategy): void
-    {
-        if ($strategy->isCachable() && ! $data->hasNoUsableData()) {
-            $this->DatabaseCache->cacheWeatherData($data, $location);
-        }
+        return $this->lastAttemptExceptions;
     }
 }
