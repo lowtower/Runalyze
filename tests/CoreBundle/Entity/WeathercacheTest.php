@@ -6,10 +6,10 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Entity;
 
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Entity\Weathercache;
+use Runalyze\Bundle\CoreBundle\Services\WeatherForecast\Location;
 use Runalyze\Parser\Activity\Common\Data\WeatherData;
 use Runalyze\Profile\Weather\Source\WeatherSourceProfile;
 use Runalyze\Profile\Weather\WeatherConditionProfile;
-use Runalyze\Service\WeatherForecast\Location;
 
 #[\PHPUnit\Framework\Attributes\Group('default')]
 final class WeathercacheTest extends TestCase

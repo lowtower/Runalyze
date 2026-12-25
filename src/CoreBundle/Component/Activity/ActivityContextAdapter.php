@@ -12,9 +12,9 @@ use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Import\WeatherDataToActivityConverter;
 use Runalyze\Bundle\CoreBundle\Services\Import\WeatherForecast;
 use Runalyze\Bundle\CoreBundle\Services\RouteNameEvaluation\RouteNameEval;
+use Runalyze\Bundle\CoreBundle\Services\WeatherForecast\Location;
 use Runalyze\Parameter\Application\Timezone;
 use Runalyze\Parser\Activity\Common\Data\WeatherData;
-use Runalyze\Service\WeatherForecast\Location;
 use Runalyze\Util\LocalTime;
 
 class ActivityContextAdapter

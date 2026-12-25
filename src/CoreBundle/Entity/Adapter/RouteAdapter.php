@@ -5,8 +5,8 @@ namespace Runalyze\Bundle\CoreBundle\Entity\Adapter;
 use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\ElevationCalculator;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\ElevationMethod;
 use Runalyze\Bundle\CoreBundle\Entity\Route;
+use Runalyze\Bundle\CoreBundle\Services\ElevationCorrection\Strategy\StrategyInterface;
 use Runalyze\Bundle\CoreBundle\Services\Import\ElevationCorrection;
-use Runalyze\Service\ElevationCorrection\Strategy\StrategyInterface;
 
 class RouteAdapter
 {
