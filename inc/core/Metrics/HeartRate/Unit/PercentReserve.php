@@ -38,14 +38,4 @@ class PercentReserve extends AbstractHeartRateUnitInPercent
     {
         return ($valueInBaseUnit - $this->RestingHeartRate) / ($this->MaximalHeartRate - $this->RestingHeartRate);
     }
-
-    public function getMaximalHeartRate(): int
-    {
-        return $this->MaximalHeartRate;
-    }
-
-    public function getRestingHeartRate(): int
-    {
-        return $this->RestingHeartRate;
-    }
 }

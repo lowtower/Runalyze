@@ -86,12 +86,6 @@ class CsvWahoo extends AbstractSingleParser implements FileContentAwareParserInt
         }
     }
 
-    protected function clearHeader(): void
-    {
-        $this->CurrentBlock = '';
-        $this->CurrentHeader = [];
-    }
-
     /**
      * @param array<int, mixed> $columnLabels
      *

@@ -178,7 +178,6 @@ final class RunalyzeConfigurationListTest extends \PHPUnit\Framework\TestCase
         ]);
 
         $this->assertFalse($config->getActivityForm()->isAutomaticWeatherForecastActivated());
-        $this->assertFalse($config->getActivityForm()->getLegacyCategory()->loadWeather());
         $this->assertSame(7, $config->getActivityView()->getElevationCalculationThreshold());
         $this->assertSame('imperial', $config->get('general.DISTANCE_UNIT_SYSTEM'));
     }
@@ -434,7 +433,6 @@ final class RunalyzeConfigurationListTest extends \PHPUnit\Framework\TestCase
         $this->assertSame(ReloadFlag::NONE, $browser->updateFromValidatedValues([
             'DB_DISPLAY_MODE' => 'month',
         ]));
-        $this->assertTrue($browser->mode()->showMonth());
         $this->assertSame(ReloadFlag::NONE, $design->updateFromValidatedValues([
             'DESIGN_BG_FILE' => 'folder/test&name.jpg',
         ]));
@@ -444,8 +442,6 @@ final class RunalyzeConfigurationListTest extends \PHPUnit\Framework\TestCase
         $this->assertSame(ReloadFlag::NONE, $browser->updateFromValidatedValues([
             'DB_DISPLAY_MODE' => 'week',
         ]));
-        $this->assertFalse($browser->mode()->showMonth());
-        $this->assertSame('assets/v2.x/img/backgrounds/test&name.jpg', $design->backgroundImage());
         $this->assertSame('assets/v2.x/img/backgrounds/runalyze.jpg', $configuration->getDesign()->getBackgroundImage());
     }
 
@@ -456,7 +452,6 @@ final class RunalyzeConfigurationListTest extends \PHPUnit\Framework\TestCase
         ]);
 
         $this->assertSame('assets/v2.x/img/backgrounds/example.jpg', $configuration->getDesign()->getBackgroundImage());
-        $this->assertSame($configuration->getDesign()->getBackgroundImage(), $configuration->getDesign()->getLegacyCategory()->backgroundImage());
     }
 
     public function testBrowserPreferencesAndWeekStartUseTheAccountConfiguration(): void

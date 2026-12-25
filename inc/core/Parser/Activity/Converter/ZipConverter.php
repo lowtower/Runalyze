@@ -20,24 +20,18 @@ class ZipConverter implements FileTypeConverterInterface
         return 'zip';
     }
 
-    public function getConvertedFileName(string $inputFile): array
-    {
-        return $this->readArchive($inputFile, false);
-    }
-
     public function convertFile(string $inputFile): array
     {
-        return $this->readArchive($inputFile, true);
+        return $this->readArchive($inputFile);
     }
 
     /**
      * @param string $inputFile
-     * @param bool $extractFiles
      *
      * @return string[]
      * @throws UnsupportedFileException if the archive cannot be opened or exceeds the extraction limit
      */
-    protected function readArchive($inputFile, $extractFiles): array
+    protected function readArchive($inputFile): array
     {
         $archive = new \ZipArchive();
 
@@ -46,10 +40,8 @@ class ZipConverter implements FileTypeConverterInterface
         $outputFileNames = array_map(fn (string $file): string => $inputFile . '.' . $file, $this->getFileNamesFrom($archive));
 
         try {
-            if ($extractFiles) {
-                foreach ($outputFileNames as $index => $outputFileName) {
-                    $this->extractFile($archive, $index, $outputFileName);
-                }
+            foreach ($outputFileNames as $index => $outputFileName) {
+                $this->extractFile($archive, $index, $outputFileName);
             }
         } catch (UnsupportedFileException $exception) {
             foreach ($outputFileNames as $outputFileName) {

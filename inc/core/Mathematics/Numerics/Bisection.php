@@ -24,16 +24,6 @@ class Bisection
         $this->decreasingFactor = ($this->Function->__invoke($this->Lower) > $this->Function->__invoke($this->Upper)) ? -1 : 1;
     }
 
-    public function setIterations(int $iterations): void
-    {
-        $this->MaxIterations = $iterations;
-    }
-
-    public function setEpsilon(float $epsilon): void
-    {
-        $this->Epsilon = $epsilon;
-    }
-
     public function findValue(): float
     {
         for ($i = 0; $i < $this->MaxIterations; ++$i) {
@@ -53,5 +43,15 @@ class Bisection
         }
 
         return $this->Current;
+    }
+
+    public function setIterations(int $iterations): void
+    {
+        $this->MaxIterations = $iterations;
+    }
+
+    public function setEpsilon(float $epsilon): void
+    {
+        $this->Epsilon = $epsilon;
     }
 }

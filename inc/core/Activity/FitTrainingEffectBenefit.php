@@ -44,30 +44,6 @@ class FitTrainingEffectBenefit extends AbstractEnum
     ];
 
     /**
-     * Converts the value from the FIT file to an enum.
-     *
-     * @param float $fitValue fitValue between 1 and 7
-     * @return int internal enum
-     * @throws \InvalidArgumentException
-     */
-    public static function fromFitToEnum(float $fitValue): int
-    {
-        if ((int) $fitValue < 1 || (int) $fitValue > 7) {
-            throw new \InvalidArgumentException(sprintf('Provided TrainingEffect benefit %s is invalid.', $fitValue));
-        }
-
-        return match ((int) $fitValue) {
-            1 => self::RECOVERY,
-            2 => self::BASE,
-            3 => self::PACE,
-            4 => self::THRESHOLD,
-            5 => self::VO2MAX,
-            6 => self::ANAEROBIC,
-            7 => self::SPRINT,
-        };
-    }
-
-    /**
      * Gets the label text for the number.
      *
      * @param int $num internal enum

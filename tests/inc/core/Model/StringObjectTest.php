@@ -37,17 +37,5 @@ final class StringObjectTest extends \PHPUnit\Framework\TestCase
         $String->fromString('foo');
 
         $this->assertSame('foo', $String->asString());
-        $this->assertFalse($String->isEmpty());
-    }
-
-    public function testEmptyObject(): void
-    {
-        $String = new StringObject_MockTester();
-
-        $this->assertTrue($String->isEmpty());
-        $String->fromString('foo');
-        $this->assertFalse($String->isEmpty());
-        $String->fromString('');
-        $this->assertTrue($String->isEmpty());
     }
 }

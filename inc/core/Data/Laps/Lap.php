@@ -251,25 +251,4 @@ class Lap
     {
         return $this->AdditionalValues;
     }
-
-    /**
-     * @param mixed $value
-     */
-    public function setAdditionalValue(string $key, $value): void
-    {
-        $this->AdditionalValues[$key] = $value;
-    }
-
-    public function hasAdditionalValue(string $key): bool
-    {
-        return isset($this->AdditionalValues[$key]);
-    }
-
-    /**
-     * @return mixed
-     */
-    public function additionalValue(string $key)
-    {
-        return $this->AdditionalValues[$key];
-    }
 }

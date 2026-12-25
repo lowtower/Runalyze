@@ -4,11 +4,6 @@ namespace Runalyze\Profile\Weather\Source;
 
 abstract class AbstractSource implements SourceInterface
 {
-    public function requiresAttribution()
-    {
-        return true;
-    }
-
     public function getAttribution(\Symfony\Contracts\Translation\TranslatorInterface $translator, $withLink = true)
     {
         if ($withLink && $this->hasAttributionUrl()) {

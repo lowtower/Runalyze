@@ -179,16 +179,6 @@ class KmlExtended extends AbstractSingleParser implements FileContentAwareParser
     /**
      * @param array<int, SimpleXMLElement> $values
      */
-    protected function parseExtendedAltitude(array $values): void
-    {
-        foreach ($values as $value) {
-            $this->Container->ContinuousData->Altitude[] = (int) $value;
-        }
-    }
-
-    /**
-     * @param array<int, SimpleXMLElement> $values
-     */
     protected function parseExtendedTemperature(array $values): void
     {
         foreach ($values as $value) {

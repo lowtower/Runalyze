@@ -41,11 +41,6 @@ class RpeColor
         return $this;
     }
 
-    public function value(): ?int
-    {
-        return $this->Value;
-    }
-
     public function borderColor(): string
     {
         if ($this->Value !== null) {

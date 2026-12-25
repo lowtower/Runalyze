@@ -4,56 +4,11 @@ declare(strict_types=1);
 
 namespace Runalyze\Activity;
 
-use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class FitTrainingEffectBenefitTest extends TestCase
 {
-    /**
-     * @return \Iterator<string, array<(float|int)>>
-     */
-    public static function validFitValuesProvider(): \Iterator
-    {
-        yield 'lower boundary' => [1.0, FitTrainingEffectBenefit::RECOVERY];
-        yield 'lower boundary with fraction is truncated down' => [1.9, FitTrainingEffectBenefit::RECOVERY];
-        yield 'base' => [2.0, FitTrainingEffectBenefit::BASE];
-        yield 'pace' => [3.0, FitTrainingEffectBenefit::PACE];
-        yield 'threshold' => [4.0, FitTrainingEffectBenefit::THRESHOLD];
-        yield 'vo2max' => [5.0, FitTrainingEffectBenefit::VO2MAX];
-        yield 'anaerobic' => [6.0, FitTrainingEffectBenefit::ANAEROBIC];
-        yield 'anaerobic with fraction is truncated down' => [6.99, FitTrainingEffectBenefit::ANAEROBIC];
-        yield 'upper boundary' => [7.0, FitTrainingEffectBenefit::SPRINT];
-        yield 'upper boundary with fraction is truncated down' => [7.99, FitTrainingEffectBenefit::SPRINT];
-    }
-
-    #[DataProvider('validFitValuesProvider')]
-    public function testFromFitToEnumReturnsExpectedEnumForValidValues(float $fitValue, int $expectedEnum): void
-    {
-        $this->assertSame($expectedEnum, FitTrainingEffectBenefit::fromFitToEnum($fitValue));
-    }
-
-    /**
-     * @return \Iterator<string, array<float>>
-     */
-    public static function invalidFitValuesProvider(): \Iterator
-    {
-        yield 'zero' => [0.0];
-        yield 'just below lower boundary' => [0.99];
-        yield 'negative value' => [-1.0];
-        yield 'just above upper boundary' => [8.0];
-        yield 'far above upper boundary' => [100.0];
-    }
-
-    #[DataProvider('invalidFitValuesProvider')]
-    public function testFromFitToEnumThrowsExceptionForInvalidValues(float $fitValue): void
-    {
-        $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessageIsOrContains(sprintf('Provided TrainingEffect benefit %s is invalid.', $fitValue));
-
-        FitTrainingEffectBenefit::fromFitToEnum($fitValue);
-    }
-
     /**
      * @return \Iterator<string, array<(int|string)>>
      */

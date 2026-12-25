@@ -38,11 +38,6 @@ abstract class AbstractDistribution
     /**
      * @var string
      */
-    public const QUANTILES = 'quantiles';
-
-    /**
-     * @var string
-     */
     public const MODE = 'mode';
 
     /**

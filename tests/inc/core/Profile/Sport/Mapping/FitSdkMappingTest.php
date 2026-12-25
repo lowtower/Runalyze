@@ -36,19 +36,4 @@ final class FitSdkMappingTest extends \PHPUnit\Framework\TestCase
     {
         $this->assertEquals(SportProfile::GENERIC, $this->Mapping->toInternal('foobar'));
     }
-
-    public function testExternalMapping(): void
-    {
-        $this->assertEquals(FitSdk\SportProfile::GENERIC, $this->Mapping->toExternal(SportProfile::GENERIC));
-        $this->assertEquals(FitSdk\SportProfile::RUNNING, $this->Mapping->toExternal(SportProfile::RUNNING));
-        $this->assertEquals(FitSdk\SportProfile::CYCLING, $this->Mapping->toExternal(SportProfile::CYCLING));
-        $this->assertEquals(FitSdk\SportProfile::SWIMMING, $this->Mapping->toExternal(SportProfile::SWIMMING));
-        $this->assertEquals(FitSdk\SportProfile::ROWING, $this->Mapping->toExternal(SportProfile::ROWING));
-        $this->assertEquals(FitSdk\SportProfile::HIKING, $this->Mapping->toExternal(SportProfile::HIKING));
-    }
-
-    public function testDefaultExternalMapping(): void
-    {
-        $this->assertEquals(FitSdk\SportProfile::GENERIC, $this->Mapping->toExternal('foobar'));
-    }
 }

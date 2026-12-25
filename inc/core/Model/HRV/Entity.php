@@ -95,15 +95,6 @@ class Entity extends Model\EntityWithID implements Model\Loopable
     }
 
     /**
-     * Get activitiy id
-     * @return int
-     */
-    public function activityID()
-    {
-        return $this->Data[self::ACTIVITYID];
-    }
-
-    /**
      * @return array<int, float|int|numeric-string|null> unit: [ms]
      */
     public function data()

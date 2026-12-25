@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /**
  * This file contains class::Calculator
  * @package Runalyze\Calculation\StrideLength
@@ -7,8 +9,6 @@
 
 namespace Runalyze\Calculation\StrideLength;
 
-use Runalyze\Mathematics\Distribution\TimeSeries;
-use Runalyze\Model\Activity;
 use Runalyze\Model\Trackdata;
 
 /**
@@ -61,50 +61,5 @@ class Calculator
         }
 
         return $this->Strides;
-    }
-
-    /**
-     * @return float[]|int[]
-     */
-    public function stridesData(): array
-    {
-        return $this->Strides;
-    }
-
-    /**
-     * Calculate average stride length
-     * @return ?int [cm]
-     */
-    public function average(): ?int
-    {
-        if ($this->Strides === []) {
-            return null;
-        }
-
-        $Series = new TimeSeries($this->Strides, $this->Trackdata->time());
-        $Series->calculateStatistic();
-
-        return (int) round($Series->mean());
-    }
-
-    /**
-     * Calculate stride length for activity
-     * Use this method if trackdata is not available
-     *
-     * @see https://github.com/Runalyze/Runalyze/issues/1951
-     *
-     * @return ?int [cm]
-     */
-    public static function forActivity(Activity\Entity $activity): ?int
-    {
-        if ($activity->cadence() > 0 && $activity->duration() > 0) {
-            $value = round($activity->distance() * 1000 * 100 / ($activity->cadence() * 2 / 60 * $activity->duration()));
-
-            if ($value <= 255) {
-                return (int) $value;
-            }
-        }
-
-        return null;
     }
 }

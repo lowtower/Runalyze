@@ -13,8 +13,6 @@ namespace Runalyze\Sports\Running\Prognosis;
  */
 class Bock implements PrognosisInterface
 {
-    public const float MINIMAL_DISTANCE_FOR_REFERENCE_RESULT = 3.0;
-
     public const float K_LOWER_BOUND = 132.0;
 
     public const float K_UPPER_BOUND = 1800.0;

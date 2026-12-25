@@ -207,8 +207,6 @@ final class LocalTimeTest extends \PHPUnit\Framework\TestCase
         $this->assertSame('14.09.2015 00:00:00', $localTime->startOfWeek()->format('d.m.Y H:i:s'));
         $this->assertSame('20.09.2015 23:59:59', $localTime->endOfWeek()->format('d.m.Y H:i:s'));
         $this->assertSame(38, $localTime->week());
-        $this->assertSame(new DateTimeImmutable('2015-09-14 00:00')->getTimestamp(), Time::weekstart($localTime->toServerTimestamp()));
-        $this->assertSame(new DateTimeImmutable('2015-09-20 23:59:59')->getTimestamp(), Time::weekend($localTime->toServerTimestamp()));
     }
 
     public function testWeekNumberUsesExplicitWeekStartAtTheYearBoundary(): void

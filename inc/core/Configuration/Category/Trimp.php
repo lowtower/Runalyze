@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /**
  * This file contains class::Trimp
  * @package Runalyze\Configuration\Category
@@ -30,26 +32,6 @@ class Trimp extends \Runalyze\Configuration\Category
         $this->createHandle('CTL_DAYS', new Integer(42));
         $this->createHandle('TRIMP_MODEL_IN_PERCENT', new Boolean(true));
         $this->createHandle('TSB_IN_PERCENT', new Boolean(false));
-    }
-
-    public function daysForATL(): int
-    {
-        return $this->get('ATL_DAYS');
-    }
-
-    public function daysForCTL(): int
-    {
-        return $this->get('CTL_DAYS');
-    }
-
-    public function showInPercent(): bool
-    {
-        return $this->get('TRIMP_MODEL_IN_PERCENT');
-    }
-
-    public function showTSBinPercent(): bool
-    {
-        return $this->get('TSB_IN_PERCENT');
     }
 
     protected function registerReloadFlags(): void

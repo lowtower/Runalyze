@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /**
  * This file contains class::AbstractMovingAverage
  * @package Runalyze\Calculation\Math\MovingAverage
@@ -95,18 +97,5 @@ abstract class AbstractMovingAverage implements MovingAverageInterface
     public function movingAverage(): array
     {
         return $this->MovingAverage;
-    }
-
-    /**
-     * @param int $index
-     * @throws \InvalidArgumentException
-     */
-    public function at($index): float
-    {
-        if (isset($this->MovingAverage[$index])) {
-            return $this->MovingAverage[$index];
-        }
-
-        throw new \InvalidArgumentException('Unknown index "' . $index . '" of moving average.');
     }
 }

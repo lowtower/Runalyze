@@ -52,14 +52,6 @@ abstract class Category
     }
 
     /**
-     * @return list<string>
-     */
-    final public function keys(): array
-    {
-        return array_keys($this->Handles);
-    }
-
-    /**
      * Internal key
      */
     abstract protected function key(): string;
@@ -70,11 +62,6 @@ abstract class Category
     abstract protected function createHandles(): void;
 
     protected function registerReloadFlags(): void {}
-
-    final protected function addHandle(Handle $Handle): void
-    {
-        $this->Handles[$Handle->key()] = $Handle;
-    }
 
     /**
      * Add handle
@@ -156,5 +143,13 @@ abstract class Category
         }
 
         return $processChange instanceof Closure ? $processChange($handle) : $handle->reloadFlag();
+    }
+
+    /**
+     * @return list<string>
+     */
+    final public function keys(): array
+    {
+        return array_keys($this->Handles);
     }
 }

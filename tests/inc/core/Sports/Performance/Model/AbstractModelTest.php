@@ -63,38 +63,11 @@ final class AbstractModelTest extends \PHPUnit\Framework\TestCase
         $Model->setRange(-3, 4);
         $Model->calculate();
 
-        $Expected = [];
-
         for ($i = -3; $i <= 4; ++$i) {
-            $Expected[$i] = 0;
+            $this->assertSame(0, $Model->fitnessAt($i));
+            $this->assertSame(0, $Model->fatigueAt($i));
+            $this->assertSame(0, $Model->performanceAt($i));
         }
-
-        $this->assertEquals([
-            AbstractModel::FITNESS => $Expected,
-            AbstractModel::FATIGUE => $Expected,
-            AbstractModel::PERFORMANCE => $Expected,
-        ], $Model->getArrays());
-    }
-
-    public function testGetArrays(): void
-    {
-        $this->assertEquals([
-            AbstractModel::FITNESS => [
-                -1 => 10,
-                0 => 15,
-                1 => 20,
-            ],
-            AbstractModel::FATIGUE => [
-                -1 => 15,
-                0 => 20,
-                1 => 15,
-            ],
-            AbstractModel::PERFORMANCE => [
-                -1 => -10,
-                0 => -10,
-                1 => 0,
-            ],
-        ], $this->object->getArrays());
     }
 
     public function testFitnessAt(): void
@@ -122,8 +95,6 @@ final class AbstractModelTest extends \PHPUnit\Framework\TestCase
     {
         $this->assertEquals(20, $this->object->maxFitness());
         $this->assertEquals(20, $this->object->maxFatigue());
-        $this->assertEquals(0, $this->object->maxPerformance());
-        $this->assertEquals(-10, $this->object->minPerformance());
     }
 
     public function testExtremeValuesAreZeroBeforeCalculation(): void
@@ -132,7 +103,5 @@ final class AbstractModelTest extends \PHPUnit\Framework\TestCase
 
         $this->assertSame(0, $model->maxFitness());
         $this->assertSame(0, $model->maxFatigue());
-        $this->assertSame(0, $model->maxPerformance());
-        $this->assertSame(0, $model->minPerformance());
     }
 }

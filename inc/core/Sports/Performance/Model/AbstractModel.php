@@ -99,18 +99,6 @@ abstract class AbstractModel
 
     abstract protected function calculateArrays(): void;
 
-    /**
-     * @return array<int, mixed[]> array(enum => data)
-     */
-    final public function getArrays(): array
-    {
-        return [
-            self::FITNESS => $this->Fitness,
-            self::FATIGUE => $this->Fatigue,
-            self::PERFORMANCE => $this->Performance,
-        ];
-    }
-
     final public function maxFitness(): int
     {
         return $this->Fitness === [] ? 0 : (int) round(max($this->Fitness));
@@ -119,16 +107,6 @@ abstract class AbstractModel
     final public function maxFatigue(): int
     {
         return $this->Fatigue === [] ? 0 : (int) round(max($this->Fatigue));
-    }
-
-    final public function maxPerformance(): int
-    {
-        return $this->Performance === [] ? 0 : (int) round(max($this->Performance));
-    }
-
-    final public function minPerformance(): int
-    {
-        return $this->Performance === [] ? 0 : (int) round(min($this->Performance));
     }
 
     /**

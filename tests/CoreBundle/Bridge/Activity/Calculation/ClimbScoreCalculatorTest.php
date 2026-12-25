@@ -102,7 +102,7 @@ final class ClimbScoreCalculatorTest extends TestCase
 
         $score = $calculator->calculateFor($activity);
 
-        $this->assertFalse($score->isKnown());
+        $this->assertNull($score->getScore());
         $this->assertNull($score->getScore());
     }
 
@@ -117,7 +117,7 @@ final class ClimbScoreCalculatorTest extends TestCase
 
         $score = $calculator->calculateFor($activity);
 
-        $this->assertFalse($score->isKnown());
+        $this->assertNull($score->getScore());
     }
 
     public function testCalculateForReturnsAKnownButZeroScoreWhenThereAreNoClimbs(): void
@@ -132,7 +132,7 @@ final class ClimbScoreCalculatorTest extends TestCase
 
         $score = $this->calculator->calculateFor($activity);
 
-        $this->assertTrue($score->isKnown());
+        $this->assertNotNull($score->getScore());
         $this->assertEqualsWithDelta(0.0, $score->getScore(), PHP_FLOAT_EPSILON);
     }
 
@@ -180,7 +180,7 @@ final class ClimbScoreCalculatorTest extends TestCase
 
         $score = $this->calculator->calculateFor($activity);
 
-        $this->assertTrue($score->isKnown());
+        $this->assertNotNull($score->getScore());
         $this->assertIsFloat($score->getScore());
     }
 
@@ -282,6 +282,6 @@ final class ClimbScoreCalculatorTest extends TestCase
 
         $score = $this->calculator->calculateFor($activity);
 
-        $this->assertFalse($score->isKnown());
+        $this->assertNull($score->getScore());
     }
 }

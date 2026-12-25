@@ -96,25 +96,6 @@ class Entity extends Model\EntityWithID
         };
     }
 
-    public function synchronize(): void
-    {
-        parent::synchronize();
-
-        $this->ensureAllNumericValues();
-    }
-
-    /**
-     * Ensure that numeric fields get numeric values
-     */
-    protected function ensureAllNumericValues(): void
-    {
-        $this->ensureNumericValue([
-            self::DISTANCE,
-            self::TIME,
-            self::ADDITIONAL_KM,
-        ]);
-    }
-
     public function name(): string
     {
         return $this->Data[self::NAME];

@@ -2,7 +2,6 @@
 
 namespace Runalyze\Configuration\Category;
 
-use Helper;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\SettingsFieldset;
 use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
 use Runalyze\Metrics\Distance\Unit\Meter;
@@ -31,46 +30,6 @@ class VO2max extends \Runalyze\Configuration\Category
         $this->createHandle('VO2MAX_USE_CORRECTION_FOR_ELEVATION', new Boolean(false));
         $this->createHandle('VO2MAX_CORRECTION_POSITIVE_ELEVATION', new Integer(2));
         $this->createHandle('VO2MAX_CORRECTION_NEGATIVE_ELEVATION', new Integer(-1));
-    }
-
-    public function days(): int
-    {
-        return $this->get('VO2MAX_DAYS');
-    }
-
-    public function manualFactor(): ?float
-    {
-        return $this->get('VO2MAX_MANUAL_CORRECTOR');
-    }
-
-    public function useManualFactor(): bool
-    {
-        return $this->get('VO2MAX_MANUAL_CORRECTOR') !== null;
-    }
-
-    public function manualValue(): float
-    {
-        return (float) Helper::CommaToPoint($this->get('VO2MAX_MANUAL_VALUE'));
-    }
-
-    public function useManualValue(): bool
-    {
-        return $this->manualValue() > 0.0;
-    }
-
-    public function useElevationCorrection(): bool
-    {
-        return $this->get('VO2MAX_USE_CORRECTION_FOR_ELEVATION');
-    }
-
-    public function correctionForPositiveElevation(): int
-    {
-        return $this->get('VO2MAX_CORRECTION_POSITIVE_ELEVATION');
-    }
-
-    public function correctionForNegativeElevation(): int
-    {
-        return $this->get('VO2MAX_CORRECTION_NEGATIVE_ELEVATION');
     }
 
     protected function registerReloadFlags(): void

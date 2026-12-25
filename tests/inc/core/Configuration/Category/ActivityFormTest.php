@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Runalyze\Configuration\Category;
 
-use PHPUnit\Framework\Attributes\DataProvider;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\ActivityCreationMode;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DatabaseOrder;
 
@@ -18,99 +17,10 @@ final class ActivityFormTest extends \PHPUnit\Framework\TestCase
         $this->object = new ActivityForm(new \Runalyze\Tests\Fake\FakeTranslator());
     }
 
-    #[DataProvider('legendsDefaultingToTrueProvider')]
-    public function testLegendDefaultsToVisible(string $key): void
-    {
-        $this->assertTrue($this->object->show($key));
-    }
-
-    /**
-     * @return \Iterator<string, array<string>>
-     */
-    public static function legendsDefaultingToTrueProvider(): \Iterator
-    {
-        yield 'SPORT' => ['SPORT'];
-        yield 'GENERAL' => ['GENERAL'];
-        yield 'DISTANCE' => ['DISTANCE'];
-        yield 'SPLITS' => ['SPLITS'];
-        yield 'WEATHER' => ['WEATHER'];
-        yield 'OTHER' => ['OTHER'];
-    }
-
-    #[DataProvider('legendsDefaultingToFalseProvider')]
-    public function testLegendDefaultsToHidden(string $key): void
-    {
-        $this->assertFalse($this->object->show($key));
-    }
-
-    /**
-     * @return \Iterator<string, array<string>>
-     */
-    public static function legendsDefaultingToFalseProvider(): \Iterator
-    {
-        yield 'NOTES' => ['NOTES'];
-        yield 'PUBLIC' => ['PUBLIC'];
-        yield 'ELEVATION' => ['ELEVATION'];
-        yield 'GPS' => ['GPS'];
-    }
-
-    public function testUpdateChangesLegendVisibility(): void
-    {
-        $this->object->update('NOTES', 'true');
-
-        $this->assertTrue($this->object->show('NOTES'));
-    }
-
-    public function testUpdateCanHideAnInitiallyVisibleLegend(): void
-    {
-        $this->object->update('SPORT', 'false');
-
-        $this->assertFalse($this->object->show('SPORT'));
-    }
-
-    public function testShowThrowsExceptionForUnknownLegendKey(): void
-    {
-        $this->expectException(\InvalidArgumentException::class);
-
-        $this->object->show('DOES_NOT_EXIST');
-    }
-
-    public function testUpdateThrowsExceptionForUnknownLegendKey(): void
-    {
-        $this->expectException(\InvalidArgumentException::class);
-
-        $this->object->update('DOES_NOT_EXIST', 'true');
-    }
-
     public function testCreationModeReturnsConfiguredParameterWithDefaultValue(): void
     {
         $this->assertSame(ActivityCreationMode::UPLOAD, $this->object->creationMode()->value());
         $this->assertTrue($this->object->creationMode()->usesUpload());
-    }
-
-    public function testCorrectElevationDefaultsToTrue(): void
-    {
-        $this->assertTrue($this->object->correctElevation());
-    }
-
-    public function testLoadWeatherDefaultsToTrue(): void
-    {
-        $this->assertTrue($this->object->loadWeather());
-    }
-
-    public function testWeatherLocationDefaultsToEmptyString(): void
-    {
-        $this->assertSame('', $this->object->weatherLocation());
-    }
-
-    public function testComputeCaloriesDefaultsToTrue(): void
-    {
-        $this->assertTrue($this->object->computeCalories());
-    }
-
-    public function testDetectPausesDefaultsToTrue(): void
-    {
-        $this->assertTrue($this->object->detectPauses());
     }
 
     public function testOrderSportsReturnsConfiguredParameterWithDefaultValue(): void

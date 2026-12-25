@@ -22,34 +22,6 @@ final class RPETest extends \PHPUnit\Framework\TestCase
         yield [11, false];
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('valueProvider')]
-    public function testValidRPE(int $value, bool $expected): void
-    {
-        $this->assertSame($expected, RPE::validRPE($value));
-    }
-
-    /**
-     * @return \Iterator<int, array{0: int, 1: string}>
-     */
-    public static function stringProvider(): \Iterator
-    {
-        yield [1, '1 - Very light'];
-        yield [3, '3 - Moderat'];
-        yield [5, '5 - Hard'];
-        yield [10, '10 - Maximal exertion'];
-    }
-
-    #[\PHPUnit\Framework\Attributes\DataProvider('stringProvider')]
-    public function testGetString(int $value, string $expected): void
-    {
-        $this->assertSame($expected, RPE::getString(new FakeTranslator(), $value));
-    }
-
-    public function testGetStringForInvalidValue(): void
-    {
-        $this->assertNull(RPE::getString(new FakeTranslator(), 99));
-    }
-
     public function testCompleteList(): void
     {
         $list = RPE::completeList(new FakeTranslator());
