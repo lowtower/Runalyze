@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Runalyze\Tests\Parser\Activity\FileType;
 
 use Runalyze\Parser\Activity\FileType\Slf;
-use Runalyze\Util\LocalTime;
 
 #[\PHPUnit\Framework\Attributes\Group('import')]
 final class SlfTest extends AbstractActivityParserTestCase
@@ -24,7 +23,7 @@ final class SlfTest extends AbstractActivityParserTestCase
     {
         $this->parseFile($this->Parser, 'slf/Standard.slf');
 
-        $this->assertSame('2012-04-29 12:58', LocalTime::date('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
+        $this->assertSame('2012-04-29 12:58', gmdate('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
         $this->assertSame(120, $this->Container->Metadata->getTimezoneOffset());
 
         $this->assertEquals(1257, $this->Container->ActivityData->Duration);
@@ -41,7 +40,7 @@ final class SlfTest extends AbstractActivityParserTestCase
     {
         $this->parseFile($this->Parser, 'slf/2012_10_14__13_19_.slf');
 
-        $this->assertSame('2012-10-14 13:19', LocalTime::date('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
+        $this->assertSame('2012-10-14 13:19', gmdate('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
         $this->assertSame(120, $this->Container->Metadata->getTimezoneOffset());
 
         $this->assertEqualsWithDelta(1803, $this->Container->ActivityData->Duration, 30);
@@ -55,7 +54,7 @@ final class SlfTest extends AbstractActivityParserTestCase
     {
         $this->parseFile($this->Parser, 'slf/DatacenterVersion4-HM.slf');
 
-        $this->assertSame('2015-03-29 11:10', LocalTime::date('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
+        $this->assertSame('2015-03-29 11:10', gmdate('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
         $this->assertSame(120, $this->Container->Metadata->getTimezoneOffset());
 
         $this->assertEquals(5559, $this->Container->ActivityData->Duration);
@@ -71,7 +70,7 @@ final class SlfTest extends AbstractActivityParserTestCase
     {
         $this->parseFile($this->Parser, 'slf/slf4-without-entries-.slf');
 
-        $this->assertSame('2015-02-03 10:01', LocalTime::date('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
+        $this->assertSame('2015-02-03 10:01', gmdate('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
         $this->assertSame(60, $this->Container->Metadata->getTimezoneOffset());
 
         $this->assertEquals(2766, $this->Container->ActivityData->Duration);

@@ -8,7 +8,7 @@ use DateTimeInterface;
 use DOMDocument;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Export\AbstractExporter;
-use Runalyze\Util\LocalTime;
+use Runalyze\Bundle\CoreBundle\Component\Date\LocalTime;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\ResponseHeaderBag;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -104,7 +104,7 @@ abstract class AbstractFileExporter extends AbstractExporter
     final public function filename(): string
     {
         return $this->Context->accountId() . '-Activity_'
-            . LocalTime::date('Y-m-d_H-i', $this->Context->activity()->timestamp())
+            . gmdate('Y-m-d_H-i', $this->Context->activity()->timestamp())
             . '_' . $this->Context->activity()->id() . '.' . $this->extension();
     }
 }

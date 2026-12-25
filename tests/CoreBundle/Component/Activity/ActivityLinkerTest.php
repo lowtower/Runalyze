@@ -11,11 +11,11 @@ use Runalyze\Tests\Fake\FakeTranslator;
 #[\PHPUnit\Framework\Attributes\Group('default')]
 final class ActivityLinkerTest extends \PHPUnit\Framework\TestCase
 {
-    public function testWeekLink(): void
+    public function testWeekLinkOfLateSundayActivityStaysInTheSameWeek(): void
     {
         $translator = new FakeTranslator();
         $linker = new ActivityLinker(new Activity\Entity([
-            'time' => mktime(12, 0, 0, 9, 17, 2015),
+            'time' => gmmktime(23, 30, 0, 9, 20, 2015),
         ], $translator));
         $start = gmmktime(0, 0, 0, 9, 14, 2015);
         $end = gmmktime(23, 59, 59, 9, 20, 2015);

@@ -26,7 +26,6 @@ use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Entity\Type;
 use Runalyze\Bundle\CoreBundle\Model\Account\AccountStatistics;
 use Runalyze\Sports\Running\MarathonShape;
-use Runalyze\Util\Time;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\Clock\NativeClock;
 
@@ -1196,7 +1195,7 @@ class TrainingRepository extends ServiceEntityRepository
         $numberOfDaysSinceFirstActivity = match ($timestampOfFirstActivity) {
             null => null,
             0 => 0,
-            default => (int) Time::diffInDays($timestampOfFirstActivity, $timestamp),
+            default => intdiv(abs($timestampOfFirstActivity - $timestamp), 86400),
         };
         $startTimeForLongJogs = $timestamp - $configuration->getDaysToConsiderForLongJogs() * 86400;
         $startTimeForWeeklyMileage = $timestamp - $configuration->getDaysToConsiderForWeeklyMileage($numberOfDaysSinceFirstActivity) * 86400;

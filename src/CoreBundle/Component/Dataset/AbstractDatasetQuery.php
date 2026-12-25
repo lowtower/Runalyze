@@ -8,7 +8,6 @@ use InvalidArgumentException;
 use Runalyze\Dataset\Keys;
 use Runalyze\Dataset\Keys\Pace;
 use Runalyze\Dataset\SummaryMode;
-use Runalyze\Util\LocalTime;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 abstract class AbstractDatasetQuery extends DatasetProjection
@@ -133,10 +132,10 @@ abstract class AbstractDatasetQuery extends DatasetProjection
         [$where, $parameters] = $this->activityFilter($timeStart, $timeEnd, $sportid > 0 ? $sportid : null);
 
         if ($timerange === self::YEAR_TIMERANGE) {
-            $bucket = (int) LocalTime::date('Y', $timeEnd) . ' - YEAR(FROM_UNIXTIME(`t`.`time`))';
+            $bucket = (int) gmdate('Y', $timeEnd) . ' - YEAR(FROM_UNIXTIME(`t`.`time`))';
         } elseif ($timerange === self::MONTH_TIMERANGE) {
-            $bucket = (int) LocalTime::date('m', $timeEnd) . ' - MONTH(FROM_UNIXTIME(`t`.`time`)) + 12*('
-                . (int) LocalTime::date('Y', $timeEnd) . ' - YEAR(FROM_UNIXTIME(`t`.`time`)))';
+            $bucket = (int) gmdate('m', $timeEnd) . ' - MONTH(FROM_UNIXTIME(`t`.`time`)) + 12*('
+                . (int) gmdate('Y', $timeEnd) . ' - YEAR(FROM_UNIXTIME(`t`.`time`)))';
         } else {
             $bucket = 'FLOOR((:bucketEnd - `t`.`time`) / :period)';
             $parameters['bucketEnd'] = $timeEnd;

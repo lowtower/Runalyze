@@ -6,7 +6,6 @@ namespace Runalyze\Tests\Parser\Activity\FileType;
 
 use Runalyze\Parser\Activity\Common\Data\Round\Round;
 use Runalyze\Parser\Activity\FileType\Csv;
-use Runalyze\Util\LocalTime;
 
 #[\PHPUnit\Framework\Attributes\Group('import')]
 final class CsvTest extends AbstractActivityParserTestCase
@@ -23,7 +22,7 @@ final class CsvTest extends AbstractActivityParserTestCase
     {
         $this->parseFile($this->Parser, 'csv/Epson.csv');
 
-        $this->assertSame('19-12-2014 16:35', LocalTime::date('d-m-Y H:i', $this->Container->Metadata->getTimestamp()));
+        $this->assertSame('19-12-2014 16:35', gmdate('d-m-Y H:i', $this->Container->Metadata->getTimestamp()));
         $this->assertSame(60, $this->Container->Metadata->getTimezoneOffset());
 
         $this->assertEquals(4648, $this->Container->ActivityData->Duration);
@@ -65,7 +64,7 @@ final class CsvTest extends AbstractActivityParserTestCase
     {
         $this->parseFile($this->Parser, 'csv/Wahoo.csv');
 
-        $this->assertSame('07-10-2016 17:24', LocalTime::date('d-m-Y H:i', $this->Container->Metadata->getTimestamp()));
+        $this->assertSame('07-10-2016 17:24', gmdate('d-m-Y H:i', $this->Container->Metadata->getTimestamp()));
 
         $this->assertEquals(490, $this->Container->ActivityData->Duration);
         $this->assertEqualsWithDelta(1.086, $this->Container->ActivityData->Distance, 0.001);

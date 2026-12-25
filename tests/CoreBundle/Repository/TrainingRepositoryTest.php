@@ -11,6 +11,7 @@ use Doctrine\Persistence\ManagerRegistry;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Category\BasicEndurance;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Category\VO2max;
+use Runalyze\Bundle\CoreBundle\Component\Date\LocalTime;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Equipment;
 use Runalyze\Bundle\CoreBundle\Entity\Hrv;
@@ -29,7 +30,6 @@ use Runalyze\Parser\Activity\Common\Data\Round\RoundCollection;
 use Runalyze\Plugins\Panels\Rechenspiele\RechenspieleShapeDailyAggregator;
 use Runalyze\Plugins\Panels\Rechenspiele\RechenspieleShapeDataProvider;
 use Runalyze\Tests\Fake\FakeTranslator;
-use Runalyze\Util\LocalTime;
 use Symfony\Component\Clock\MockClock;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresDoctrine')]
@@ -1795,7 +1795,7 @@ final class TrainingRepositoryTest extends AbstractRepositoryTestCase
             date_default_timezone_set($originalTimezone);
         }
 
-        $localTimes = array_map(static fn (array $activity): string => LocalTime::date('Y-m-d H:i:s', $activity['time']), $posterActivities);
+        $localTimes = array_map(static fn (array $activity): string => gmdate('Y-m-d H:i:s', $activity['time']), $posterActivities);
         sort($localTimes);
 
         $this->assertSame(2, $numberOfActivities);

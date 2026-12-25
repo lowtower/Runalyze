@@ -8,8 +8,8 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Activity\DataBrowserLinker;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\WeekStart;
+use Runalyze\Bundle\CoreBundle\Component\Date\LocalTime;
 use Runalyze\Tests\Fake\FakeTranslator;
-use Runalyze\Util\LocalTime;
 
 #[Group('default')]
 final class DataBrowserLinkerTest extends TestCase
@@ -44,11 +44,11 @@ final class DataBrowserLinkerTest extends TestCase
 
         $this->assertStringContainsString(
             '?start=' . LocalTime::fromString('2023-12-31 00:00:00')->getTimestamp() . '&amp;end=' . LocalTime::fromString('2024-01-06 23:59:59')->getTimestamp(),
-            $sunday->weekLink('Week', $time, false)
+            $sunday->weekLink('Week', $time)
         );
         $this->assertStringContainsString(
             '?start=' . LocalTime::fromString('2024-01-01 00:00:00')->getTimestamp() . '&amp;end=' . LocalTime::fromString('2024-01-07 23:59:59')->getTimestamp(),
-            $monday->weekLink('Week', $time, false)
+            $monday->weekLink('Week', $time)
         );
     }
 

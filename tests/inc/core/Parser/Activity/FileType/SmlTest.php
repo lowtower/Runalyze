@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Runalyze\Tests\Parser\Activity\FileType;
 
 use Runalyze\Parser\Activity\FileType\Sml;
-use Runalyze\Util\LocalTime;
 
 #[\PHPUnit\Framework\Attributes\Group('import')]
 final class SmlTest extends AbstractActivityParserTestCase
@@ -24,7 +23,7 @@ final class SmlTest extends AbstractActivityParserTestCase
     {
         $this->parseFile($this->Parser, 'sml/Suunto-Ambit-reduced.sml');
 
-        $this->assertSame('2014-08-22 10:15', LocalTime::date('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
+        $this->assertSame('2014-08-22 10:15', gmdate('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
 
         $this->assertEqualsWithDelta(0.100, $this->Container->ActivityData->Distance, 0.001);
         $this->assertEquals(3773, $this->Container->ActivityData->Duration);
@@ -65,7 +64,7 @@ final class SmlTest extends AbstractActivityParserTestCase
     {
         $this->parseFile($this->Parser, 'sml/Suunto-Ambit-Indoor-reduced.sml');
 
-        $this->assertSame('2014-10-15 15:15', LocalTime::date('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
+        $this->assertSame('2014-10-15 15:15', gmdate('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
 
         $this->assertEqualsWithDelta(6.060, $this->Container->ActivityData->Distance, 0.001);
         $this->assertEquals(3964, $this->Container->ActivityData->Duration);

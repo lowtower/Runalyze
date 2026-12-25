@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace Runalyze\Tests\Util\File;
+namespace Runalyze\Bundle\CoreBundle\Tests\Component\Tool\Backup;
 
 use LogicException;
 use OverflowException;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
-use Runalyze\Util\File\GZipReader;
-use Runalyze\Util\File\GZipWriter;
+use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\GZipReader;
+use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\GZipWriter;
 use RuntimeException;
 
 #[Group('default')]

@@ -8,7 +8,6 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Parser\Activity\Common\Data\Metadata;
-use Runalyze\Util\LocalTime;
 
 #[Group('import')]
 final class MetadataTest extends TestCase
@@ -47,7 +46,7 @@ final class MetadataTest extends TestCase
             date_default_timezone_set($originalTimezone);
         }
 
-        $this->assertSame($localTime, LocalTime::date('Y-m-d H:i:s', $metadata->getTimestamp()));
+        $this->assertSame($localTime, gmdate('Y-m-d H:i:s', $metadata->getTimestamp()));
         $this->assertSame($offset, $metadata->getTimezoneOffset());
     }
 

@@ -7,7 +7,6 @@ namespace Runalyze\Tests\Parser\Activity\FileType;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Runalyze\Import\Exception\UnsupportedFileException;
 use Runalyze\Parser\Activity\FileType\XmlSuunto;
-use Runalyze\Util\LocalTime;
 
 #[\PHPUnit\Framework\Attributes\Group('import')]
 final class XmlSuuntoTest extends AbstractActivityParserTestCase
@@ -80,7 +79,7 @@ final class XmlSuuntoTest extends AbstractActivityParserTestCase
     {
         $this->parseFile($this->Parser, 'xml/Suunto-Ambit-reduced.xml');
 
-        $this->assertSame('2013-04-28 15:27', LocalTime::date('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
+        $this->assertSame('2013-04-28 15:27', gmdate('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
 
         $this->assertEqualsWithDelta(0.264, $this->Container->ActivityData->Distance, 0.001);
         $this->assertEquals(107, $this->Container->ActivityData->Duration);
@@ -104,7 +103,7 @@ final class XmlSuuntoTest extends AbstractActivityParserTestCase
     {
         $this->parseFile($this->Parser, 'xml/Suunto-Ambit-with-laps-reduced.xml');
 
-        $this->assertSame('2014-04-26 16:17', LocalTime::date('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
+        $this->assertSame('2014-04-26 16:17', gmdate('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
 
         $this->assertEqualsWithDelta(5.013, $this->Container->ActivityData->Distance, 0.001);
         $this->assertEquals(1551, $this->Container->ActivityData->Duration);

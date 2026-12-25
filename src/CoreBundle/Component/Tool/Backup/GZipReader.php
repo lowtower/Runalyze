@@ -1,19 +1,10 @@
 <?php
 
-/**
- * This file contains class::GZipReader
- * @package Runalyze\Util\File
- */
+declare(strict_types=1);
 
-namespace Runalyze\Util\File;
+namespace Runalyze\Bundle\CoreBundle\Component\Tool\Backup;
 
-/**
- * Class for reading big gzipped files
- *
- * @author Hannes Christiansen
- * @package Runalyze\Util\File
- */
-class GZipReader
+final class GZipReader
 {
     private const int MAX_LINE_LENGTH = 32 * 1024 * 1024;
 
@@ -28,10 +19,9 @@ class GZipReader
     private int $readBytes = 0;
 
     /**
-     * Resource for file
      * @var ?resource
      */
-    protected $Resource;
+    private $resource;
 
     /**
      * @throws \RuntimeException
@@ -47,13 +37,10 @@ class GZipReader
             throw new \RuntimeException('The file "' . $fileName . '" couldn\'t be opened for reading.');
         }
 
-        $this->Resource = $resource;
+        $this->resource = $resource;
         $this->maximumSize = max($alwaysAllowedSize, self::MAX_COMPRESSION_RATIO * (int) filesize($fileName));
     }
 
-    /**
-     * Destructor
-     */
     public function __destruct()
     {
         $this->close();
@@ -89,9 +76,9 @@ class GZipReader
 
     public function close(): void
     {
-        if ($this->Resource !== null) {
-            gzclose($this->Resource);
-            $this->Resource = null;
+        if ($this->resource !== null) {
+            gzclose($this->resource);
+            $this->resource = null;
         }
     }
 
@@ -101,6 +88,6 @@ class GZipReader
      */
     private function resource()
     {
-        return $this->Resource ?? throw new \LogicException('The file has already been closed.');
+        return $this->resource ?? throw new \LogicException('The file has already been closed.');
     }
 }

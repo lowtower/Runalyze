@@ -6,7 +6,6 @@ namespace Runalyze\Tests\Parser\Activity\FileType;
 
 use Runalyze\Parser\Activity\Common\Data\ActivityDataContainer;
 use Runalyze\Parser\Activity\FileType\Logbook;
-use Runalyze\Util\LocalTime;
 
 #[\PHPUnit\Framework\Attributes\Group('import')]
 final class LogbookTest extends AbstractActivityParserTestCase
@@ -27,7 +26,7 @@ final class LogbookTest extends AbstractActivityParserTestCase
 
         $this->assertCount(5, $this->Containers);
 
-        $this->assertSame('2008-09-06 18:01', LocalTime::date('Y-m-d H:i', $this->Containers[0]->Metadata->getTimestamp()));
+        $this->assertSame('2008-09-06 18:01', gmdate('Y-m-d H:i', $this->Containers[0]->Metadata->getTimestamp()));
         $this->assertEquals(120, $this->Containers[0]->Metadata->getTimezoneOffset());
         $this->assertEquals(9382, $this->Containers[0]->ActivityData->Duration);
         $this->assertEqualsWithDelta(26.743, $this->Containers[0]->ActivityData->Distance, PHP_FLOAT_EPSILON);
@@ -37,7 +36,7 @@ final class LogbookTest extends AbstractActivityParserTestCase
         $this->assertEquals("20°C\r\n1-2 Bft", $this->Containers[0]->Metadata->getNotes());
         $this->assertEquals('Clouds', $this->Containers[0]->WeatherData->Condition);
 
-        $this->assertSame('2009-03-28 15:03', LocalTime::date('Y-m-d H:i', $this->Containers[1]->Metadata->getTimestamp()));
+        $this->assertSame('2009-03-28 15:03', gmdate('Y-m-d H:i', $this->Containers[1]->Metadata->getTimestamp()));
         $this->assertEquals(60, $this->Containers[1]->Metadata->getTimezoneOffset());
         $this->assertEquals(10837, $this->Containers[1]->ActivityData->Duration);
         $this->assertEqualsWithDelta(25.864, $this->Containers[1]->ActivityData->Distance, PHP_FLOAT_EPSILON);
@@ -50,7 +49,7 @@ final class LogbookTest extends AbstractActivityParserTestCase
         $this->assertEquals('LightRain', $this->Containers[1]->WeatherData->Condition);
         $this->assertTrue($this->Containers[1]->Rounds->isEmpty());
 
-        $this->assertSame('2009-03-31 20:22', LocalTime::date('Y-m-d H:i', $this->Containers[2]->Metadata->getTimestamp()));
+        $this->assertSame('2009-03-31 20:22', gmdate('Y-m-d H:i', $this->Containers[2]->Metadata->getTimestamp()));
         $this->assertEquals(120, $this->Containers[2]->Metadata->getTimezoneOffset());
         $this->assertEquals(2310, $this->Containers[2]->ActivityData->Duration);
         $this->assertEqualsWithDelta(6.904, $this->Containers[2]->ActivityData->Distance, PHP_FLOAT_EPSILON);

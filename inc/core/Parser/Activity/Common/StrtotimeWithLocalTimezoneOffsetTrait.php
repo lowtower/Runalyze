@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Parser\Activity\Common;
 
 use DateTimeImmutable;
-use Runalyze\Util\LocalTime;
+use Runalyze\Bundle\CoreBundle\Component\Date\LocalTime;
 
 trait StrtotimeWithLocalTimezoneOffsetTrait
 {
