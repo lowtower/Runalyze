@@ -179,8 +179,9 @@ class Tcx extends AbstractFileExporter
     {
         if ($this->RouteHas[Route\Entity::GEOHASHES]) {
             $Position = $trackpoint->addChild('Position');
-            $Position->addChild('LatitudeDegrees', $routeLoop->latitude());
-            $Position->addChild('LongitudeDegrees', $routeLoop->longitude());
+            $coordinate = $routeLoop->coordinate();
+            $Position->addChild('LatitudeDegrees', (string) $coordinate->getLatitude());
+            $Position->addChild('LongitudeDegrees', (string) $coordinate->getLongitude());
         }
 
         if ($this->RouteHas[Route\Entity::ELEVATIONS_ORIGINAL]) {

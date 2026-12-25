@@ -415,4 +415,24 @@ final class JobLoopTest extends KernelTestCase
         $this->assertEquals(0, $data['vo2max_with_elevation']);
         $this->assertNotEquals(0, $data['trimp']);
     }
+
+    public function testAllBatchesAreUpdated(): void
+    {
+        $numberOfActivities = JobLoop::BATCH_SIZE + 1;
+
+        for ($id = 1; $id <= $numberOfActivities; ++$id) {
+            $this->connection->executeStatement(
+                'INSERT INTO runalyze_training (id, accountid, sportid, time, distance, s, pulse_avg, trimp) VALUES (?, 0, ?, 1477839906, 10, 3600, 150, 0)',
+                [$id, $this->configuration->getGeneral()->getRunningSport()]
+            );
+        }
+
+        $job = new JobLoop([
+            JobLoop::TRIMP => true,
+        ], $this->connection, 0, 'runalyze_', new FakeTranslator(), $this->createStub(LegacyCache::class), $this->configuration, Gender::FEMALE);
+        $job->run();
+
+        $this->assertSame([$numberOfActivities . ' activities have been updated.'], $job->messages());
+        $this->assertEquals(0, $this->connection->fetchOne('SELECT COUNT(*) FROM runalyze_training WHERE accountid = 0 AND trimp = 0'));
+    }
 }

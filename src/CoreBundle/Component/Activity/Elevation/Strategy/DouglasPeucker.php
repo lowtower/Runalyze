@@ -38,48 +38,48 @@ final class DouglasPeucker extends AbstractStrategy
             return;
         }
 
-        $this->SmoothingIndices = [0, count($this->ElevationData) - 1];
-        $this->SmoothedData = $this->smoothPart($this->ElevationData);
-
-        sort($this->SmoothingIndices);
+        $this->SmoothingIndices = $this->indicesToKeep();
+        $this->SmoothedData = array_map(fn (int $index): int|float|string|null => $this->ElevationData[$index], $this->SmoothingIndices);
     }
 
     /**
-     * Smooth part of line
-     * @param array<int, int|float|numeric-string|null> $data
-     * @return array<int, int|float|numeric-string|null>
+     * Function calls and copied sections are avoided, because long activities contain many thousand points.
+     *
+     * @return list<int>
      */
-    private function smoothPart(array $data, int $offset = 0): array
+    private function indicesToKeep(): array
     {
-        $maxDist = 0;
-        $index = 0;
-        $num = count($data);
+        $elevations = array_map(static fn (int|float|string|null $elevation): int|float => ($elevation ?? 0) + 0, $this->ElevationData);
+        $lastIndex = count($elevations) - 1;
+        $indices = [0, $lastIndex];
+        $sections = [[0, $lastIndex]];
 
-        for ($i = 1; $i < ($num - 1); $i++) {
-            $dist = $this->perpendicularDistance(
-                self::DISTANCE_BETWEEN_POINTS * $i,
-                ($data[$i] ?? 0) + 0,
-                self::DISTANCE_BETWEEN_POINTS * 0,
-                ($data[0] ?? 0) + 0,
-                self::DISTANCE_BETWEEN_POINTS * ($num - 1),
-                ($data[$num - 1] ?? 0) + 0
-            );
+        while (($section = array_pop($sections)) !== null) {
+            [$start, $end] = $section;
+            $startElevation = $elevations[$start];
+            $slope = ($elevations[$end] - $startElevation) / (self::DISTANCE_BETWEEN_POINTS * ($end - $start));
+            $length = sqrt($slope * $slope + 1);
+            $maximalDistance = 0;
+            $farthestIndex = $start;
 
-            if ($dist > $maxDist) {
-                $index = $i;
-                $maxDist = $dist;
+            for ($i = $start + 1; $i < $end; ++$i) {
+                $distance = abs($slope * (self::DISTANCE_BETWEEN_POINTS * ($i - $start)) - $elevations[$i] + $startElevation) / $length;
+
+                if ($distance > $maximalDistance) {
+                    $farthestIndex = $i;
+                    $maximalDistance = $distance;
+                }
+            }
+
+            if ($farthestIndex > $start && $maximalDistance > $this->Epsilon) {
+                $indices[] = $farthestIndex;
+                $sections[] = [$start, $farthestIndex];
+                $sections[] = [$farthestIndex, $end];
             }
         }
 
-        if ($index > 0 && $maxDist > $this->Epsilon) {
-            $this->SmoothingIndices[] = $offset + $index;
+        sort($indices);
 
-            $recResults1 = $this->smoothPart(array_slice($data, 0, $index + 1), $offset);
-            $recResults2 = $this->smoothPart(array_slice($data, $index, $num - $index), $offset + $index);
-
-            return array_merge(array_slice($recResults1, 0, count($recResults1) - 1), array_slice($recResults2, 0, count($recResults2)));
-        }
-
-        return [$data[0], $data[$num - 1]];
+        return $indices;
     }
 }

@@ -54,6 +54,24 @@ final class TrainingRepositoryTest extends AbstractRepositoryTestCase
         $this->assertSame(0, $this->TrainingRepository->getNumberOfActivitiesFor(new Account(1_700_000_000)));
     }
 
+    public function testDetachReleasesTheActivityWithItsDataSeriesButKeepsSharedEntities(): void
+    {
+        $activity = $this->insertActivityForDefaultAccount(1_700_000_000, 1800, 5.0);
+        $route = new Route()->setAccount($this->Account);
+        $trackdata = new Trackdata();
+        $activity->setRoute($route);
+        $activity->setTrackdata($trackdata);
+        $this->TrainingRepository->save($activity);
+
+        $this->TrainingRepository->detach($activity);
+
+        $this->assertFalse($this->getEntityManager()->contains($activity));
+        $this->assertFalse($this->getEntityManager()->contains($route));
+        $this->assertFalse($this->getEntityManager()->contains($trackdata));
+        $this->assertTrue($this->getEntityManager()->contains($activity->getSport()));
+        $this->assertTrue($this->getEntityManager()->contains($this->Account));
+    }
+
     public function testTrainingTotalsSinceAreScopedByAccountSportAndInclusiveStart(): void
     {
         $runningSport = $this->getDefaultAccountsRunningSport();
