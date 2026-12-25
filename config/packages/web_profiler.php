@@ -12,6 +12,10 @@ return static function (ContainerConfigurator $containerConfigurator): void {
         $containerConfigurator->extension('framework', [
             'profiler' => [
                 'collect_parameter' => '_runalyze_profile',
+                'excluded_paths' => [
+                    '^/\.well-known/',
+                    '^/favicon\.ico$',
+                ],
             ],
         ]);
     }
