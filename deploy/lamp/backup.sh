@@ -1,0 +1,21 @@
+#!/bin/sh
+# Saves the database, the files and the revision of the code for docs/lamp-installation.md#back-up.
+# Run it as root with the directory for all backups: backup.sh /var/backups/runalyze
+set -eu
+umask 077
+
+: "${1:?Name the directory for the backups.}"
+mkdir -p "$1"
+target="$(cd "$1" && pwd)/$(date +%Y-%m-%d-%H%M%S)"
+cd "$(dirname "$0")/../.."
+database="$(sed -n 's/^DATABASE_NAME=//p' .env.local | tr -d "'\"")"
+
+# The final name only appears after all parts have been saved.
+mkdir "$target.incomplete"
+git rev-parse HEAD > "$target.incomplete/revision"
+mariadb-dump --single-transaction "${database:-runalyze}" > "$target.incomplete/database.sql"
+gzip "$target.incomplete/database.sql"
+tar --create --gzip --file="$target.incomplete/files.tar.gz" \
+    --exclude='data/cache/*' --exclude='data/sessions/sess_*' data .env.local
+mv "$target.incomplete" "$target"
+echo "$target"
