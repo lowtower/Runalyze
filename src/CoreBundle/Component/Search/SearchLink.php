@@ -43,8 +43,8 @@ final class SearchLink
 
     public function fromTo(int $fromTimestamp, int $toTimestamp): void
     {
-        $this->Params['date-from'] = date('d.m.Y', $fromTimestamp);
-        $this->Params['date-to'] = date('d.m.Y', $toTimestamp);
+        $this->Params['date-from'] = date('Y-m-d', $fromTimestamp);
+        $this->Params['date-to'] = date('Y-m-d', $toTimestamp);
     }
 
     /**

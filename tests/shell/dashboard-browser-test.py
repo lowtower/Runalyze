@@ -1252,7 +1252,6 @@ function runtimeDependencies() {
         trim: $.trim,
         isArray: $.isArray,
         isFunction: $.isFunction,
-        DatePicker: $.fn.DatePicker,
         chosen: $.fn.chosen,
         tablesorter: $.fn.tablesorter,
         tablesorterPager: $.fn.tablesorterPager,

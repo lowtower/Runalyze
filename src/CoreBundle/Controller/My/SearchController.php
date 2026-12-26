@@ -69,8 +69,8 @@ class SearchController extends AbstractController
 
         $showForm = ! $showResults || $legacyLink;
         if ($showForm) {
-            $filters['date-from'] ??= date('d.m.Y', $trainingRepository->getStartTime($account) ?? $now);
-            $filters['date-to'] ??= date('d.m.Y', $now);
+            $filters['date-from'] ??= date('Y-m-d', $trainingRepository->getStartTime($account) ?? $now);
+            $filters['date-to'] ??= date('Y-m-d', $now);
         }
 
         return $this->render('my/search.html.twig', [
@@ -102,6 +102,16 @@ class SearchController extends AbstractController
         foreach ($oldToNewParamMap as $oldParam => $newParam) {
             if (isset($filters[$oldParam])) {
                 $filters[$newParam] = $filters[$oldParam];
+            }
+        }
+
+        foreach (['date-from', 'date-to'] as $key) {
+            if (isset($filters[$key]) && is_string($filters[$key])) {
+                $filters[$key] = preg_replace_callback(
+                    '/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/D',
+                    static fn (array $date): string => sprintf('%s-%02d-%02d', $date[3], $date[2], $date[1]),
+                    $filters[$key]
+                );
             }
         }
 

@@ -57,9 +57,6 @@
         <table>
             <tr>
                 <td>
-                    <div id="widget-calendar"></div>
-                </td>
-                <td style="vertical-align: middle;">
                     <div id="direct-timerange">
                         <table>
                             {% for row in year_links|batch(4) %}
@@ -75,13 +72,10 @@
             </tr>
         </table>
 
-        <span id="calendar-result" class="hide">{% trans %}Choose a date ...{% endtrans %}</span>
-        <input id="calendar-start" type="hidden" value="{{ timestamp_start }}000">
-        <input id="calendar-end" type="hidden" value="{{ timestamp_end }}000">
-        <input id="calendar-locale" type="hidden" value="{{ locale_json }}">
-
         <div class="c">
-            {% trans %}You can select any time range by selecting two dates.{% endtrans %}
+            <input type="date" id="calendar-start" value="{{ timestamp_start|date('Y-m-d', 'UTC') }}" aria-label="{{ 'Time range'|trans }}">
+            {% trans %}to{% endtrans %}
+            <input type="date" id="calendar-end" value="{{ timestamp_end|date('Y-m-d', 'UTC') }}" aria-label="{{ 'Time range'|trans }}">
         </div>
 
         <div class="c">

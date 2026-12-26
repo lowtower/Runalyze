@@ -357,7 +357,7 @@ final class EquipmentControllerTest extends AbstractFixturesAwareWebTestCase
 
         $client = $this->makeAuthenticatedClient();
         $crawler = $client->request('GET', '/my/equipment/add/' . $typeId);
-        $this->assertSame('01.01.2027', $crawler->filter('input[name="equipment[dateStart]"]')->attr('value'));
+        $this->assertSame('2027-01-01', $crawler->filter('input[name="equipment[dateStart]"]')->attr('value'));
         $token = $crawler->filter('input[name="equipment[_token]"]')
             ->attr('value');
 
@@ -366,7 +366,7 @@ final class EquipmentControllerTest extends AbstractFixturesAwareWebTestCase
                 '_token' => $token,
                 'name' => 'New Shoes',
                 'additionalKm' => '10',
-                'dateStart' => '01.01.2026',
+                'dateStart' => '2026-01-01',
                 'dateEnd' => '',
                 'notes' => 'created by testEquipmentAddActionSavesValidSubmissionAndRedirectsToCategoryEdit',
             ],
@@ -411,7 +411,7 @@ final class EquipmentControllerTest extends AbstractFixturesAwareWebTestCase
                 '_token' => $token,
                 'name' => 'Incomplete Shoes',
                 'additionalKm' => '',
-                'dateStart' => '01.01.2026',
+                'dateStart' => '2026-01-01',
                 'dateEnd' => '',
                 'notes' => '',
             ],
@@ -453,7 +453,7 @@ final class EquipmentControllerTest extends AbstractFixturesAwareWebTestCase
 
         $client = $this->makeAuthenticatedClient();
         $crawler = $client->request('GET', '/my/equipment/' . $id . '/edit');
-        $this->assertSame('31.03.2024', $crawler->filter('input[name="equipment[dateStart]"]')->attr('value'));
+        $this->assertSame('2024-03-31', $crawler->filter('input[name="equipment[dateStart]"]')->attr('value'));
         $token = $crawler->filter('input[name="equipment[_token]"]')
             ->attr('value');
 
@@ -462,8 +462,8 @@ final class EquipmentControllerTest extends AbstractFixturesAwareWebTestCase
                 '_token' => $token,
                 'name' => 'Updated Shoes',
                 'additionalKm' => '15',
-                'dateStart' => '01.01.2026',
-                'dateEnd' => '31.12.2026',
+                'dateStart' => '2026-01-01',
+                'dateEnd' => '2026-12-31',
                 'notes' => 'updated by testEquipmentEditActionSavesValidSubmissionAndRedirectsToCategoryEdit',
             ],
         ]);
@@ -508,7 +508,7 @@ final class EquipmentControllerTest extends AbstractFixturesAwareWebTestCase
                 '_token' => $token,
                 'name' => 'Should not be saved',
                 'additionalKm' => '',
-                'dateStart' => '01.01.2026',
+                'dateStart' => '2026-01-01',
                 'dateEnd' => '',
                 'notes' => '',
             ],
