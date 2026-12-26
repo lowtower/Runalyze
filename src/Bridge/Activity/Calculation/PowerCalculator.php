@@ -51,7 +51,9 @@ class PowerCalculator
     {
         $isMeasured = $activity->isPowerCalculated() === false;
 
-        if ($isMeasured) {
+        $isEntered = $activity->isPowerCalculated() === null && $activity->getPower() > 0;
+
+        if ($isMeasured || $isEntered) {
             return;
         }
 

@@ -153,6 +153,9 @@ final class ActivityData
      */
     public ?float $AvgPronationExcursionRight = null;
 
+    /**
+     * @var int|null [cm]
+     */
     public ?int $PoolLength = null;
 
     public ?int $TotalStrokes = null;
