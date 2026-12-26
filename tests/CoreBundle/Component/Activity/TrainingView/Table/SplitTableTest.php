@@ -29,10 +29,10 @@ final class SplitTableTest extends TestCase
         $table->setDemandedPace(300.0);
 
         $data = $table->templateData();
-        $this->assertSame('12,9<small>&nbsp;km/h</small>', $data['bodies'][0]['rows'][0]['cells'][3]['content']);
-        $this->assertSame('<span class="plus">+0,9&nbsp;km/h</span>', $data['bodies'][0]['rows'][0]['cells'][4]['content']);
-        $this->assertSame('12,0&nbsp;km/h', $data['bodies'][1]['rows'][0]['cells'][1]['content']);
-        $this->assertStringContainsString('<td>12,9<small>&nbsp;km/h</small></td>', $this->renderTable($table));
+        $this->assertSame("12,9<small>\u{A0}km/h</small>", $data['bodies'][0]['rows'][0]['cells'][3]['content']);
+        $this->assertSame("<span class=\"plus\">+0,9\u{A0}km/h</span>", $data['bodies'][0]['rows'][0]['cells'][4]['content']);
+        $this->assertSame("12,0\u{A0}km/h", $data['bodies'][1]['rows'][0]['cells'][1]['content']);
+        $this->assertStringContainsString("<td>12,9<small>\u{A0}km/h</small></td>", $this->renderTable($table));
     }
 
     public function testExplicitDistanceUnitsApplyToSplitsAndCompetitionHalves(): void

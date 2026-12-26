@@ -57,7 +57,7 @@ class WindDegree implements ValueInterface
 
     public function unit(): string
     {
-        return '&deg;';
+        return '°';
     }
 
     public function value(): ?float

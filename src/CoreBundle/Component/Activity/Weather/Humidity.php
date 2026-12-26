@@ -57,7 +57,7 @@ class Humidity implements ValueInterface
      */
     public function unit(): string
     {
-        return '&#37;';
+        return '%';
     }
 
     public function value(): ?float

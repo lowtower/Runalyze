@@ -31,19 +31,19 @@ final class PaceFormatterTest extends TestCase
         yield 'seconds per 500 yd' => [3, '2:17/500y'];
         yield 'seconds per 100 m' => [4, '0:30/100m'];
         yield 'seconds per 100 yd' => [5, '0:27/100y'];
-        yield 'kilometers per hour' => [6, '12,0&nbsp;km/h'];
-        yield 'miles per hour' => [7, '7,5&nbsp;mph'];
-        yield 'meters per second' => [8, '3,3&nbsp;m/s'];
+        yield 'kilometers per hour' => [6, "12,0\u{A0}km/h"];
+        yield 'miles per hour' => [7, "7,5\u{A0}mph"];
+        yield 'meters per second' => [8, "3,3\u{A0}m/s"];
     }
 
     public function testFormatsUsingSportUnitOrFallback(): void
     {
         $sport = new Sport()->setSpeed(PaceUnit::MilesPerHour->value);
-        $this->assertSame('7,5&nbsp;mph', PaceFormatter::forSport($sport)->format(300));
+        $this->assertSame("7,5\u{A0}mph", PaceFormatter::forSport($sport)->format(300));
 
         $sport->setSpeed(999);
-        $this->assertSame('12,0&nbsp;km/h', PaceFormatter::forSport($sport)->format(300));
-        $this->assertSame('12,0&nbsp;km/h', PaceFormatter::forSport(null)->format(300));
+        $this->assertSame("12,0\u{A0}km/h", PaceFormatter::forSport($sport)->format(300));
+        $this->assertSame("12,0\u{A0}km/h", PaceFormatter::forSport(null)->format(300));
     }
 
     public function testFormatsRunningPaceAndMissingDistance(): void
