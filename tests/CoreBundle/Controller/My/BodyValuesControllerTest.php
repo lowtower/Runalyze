@@ -46,7 +46,7 @@ final class BodyValuesControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertStatusCode(200, $client);
 
-        $this->assertSame('15.06.2026', $crawler->filter('input[name="body_values[time]"]')->attr('value'));
+        $this->assertSame('2026-06-15', $crawler->filter('input[name="body_values[time]"]')->attr('value'));
 
         foreach (['body_general', 'body_analysis', 'body_heartrate', 'body_sleep', 'body_notes'] as $id) {
             $legend = $crawler->filter('#' . $id . ' > legend[data-runalyze-fieldset-toggle=""]');
@@ -70,7 +70,7 @@ final class BodyValuesControllerTest extends AbstractFixturesAwareWebTestCase
         $crawler = $client->request('GET', '/my/body-values/add');
 
         $this->assertStatusCode(200, $client);
-        $this->assertSame('15.06.2026', $crawler->filter('input[name="body_values[time]"]')->attr('value'));
+        $this->assertSame('2026-06-15', $crawler->filter('input[name="body_values[time]"]')->attr('value'));
         $this->assertSame('50', $crawler->filter('input[name="body_values[pulse_rest]"]')->attr('value'));
         $this->assertSame('', $crawler->filter('textarea[name="body_values[notes]"]')->text());
 
@@ -94,7 +94,7 @@ final class BodyValuesControllerTest extends AbstractFixturesAwareWebTestCase
         $client->request('POST', '/my/body-values/add', [
             'body_values' => [
                 '_token' => $token,
-                'time' => new \DateTime()->format('d.m.Y'),
+                'time' => new \DateTime()->format('Y-m-d'),
                 'weight' => '',
                 'fat' => '20',
                 'water' => '55',
@@ -195,7 +195,7 @@ final class BodyValuesControllerTest extends AbstractFixturesAwareWebTestCase
         $client->request('POST', '/my/body-values/' . $id . '/edit', [
             'body_values' => [
                 '_token' => $token,
-                'time' => new \DateTime()->format('d.m.Y'),
+                'time' => new \DateTime()->format('Y-m-d'),
                 'weight' => '82.5',
                 'fat' => '18',
                 'water' => '58',

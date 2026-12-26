@@ -242,8 +242,8 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
         $client->request('POST', '/my/tools/anova', [
             'anova' => [
                 '_token' => $token,
-                'dateFrom' => '01.01.2020',
-                'dateTo' => '31.12.2026',
+                'dateFrom' => '2020-01-01',
+                'dateTo' => '2026-12-31',
                 'sport' => [$sportOptionValue],
                 'type' => [],
                 'valueToGroupBy' => $groupByValue,
@@ -290,8 +290,8 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
             $client->request('POST', '/my/tools/anova', [
                 'anova' => [
                     '_token' => $page->filter('input[name="anova[_token]"]')->attr('value'),
-                    'dateFrom' => '01.01.2024',
-                    'dateTo' => '31.12.2024',
+                    'dateFrom' => '2024-01-01',
+                    'dateTo' => '2024-12-31',
                     'sport' => [$this->findOptionValueByText($page->filter('#anova_sport option'), 'Running')],
                     'type' => [],
                     'valueToGroupBy' => $this->findOptionValueByText($page->filter('#anova_valueToGroupBy option'), $group),
@@ -390,8 +390,8 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
         $client->request('POST', '/my/tools/trend-analysis', [
             'trend_analysis' => [
                 '_token' => $token,
-                'dateFrom' => '01.01.2020',
-                'dateTo' => '31.12.2026',
+                'dateFrom' => '2020-01-01',
+                'dateTo' => '2026-12-31',
                 'sport' => [$sportOptionValue],
                 'type' => [],
                 'valueToLookAt' => $lookAtValue,
@@ -1151,8 +1151,8 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
         $client->request('POST', $path, [
             $formName => [
                 '_token' => $page->filter('input[name="' . $formName . '[_token]"]')->attr('value'),
-                'dateFrom' => '01.01.2024',
-                'dateTo' => '31.12.2024',
+                'dateFrom' => '2024-01-01',
+                'dateTo' => '2024-12-31',
                 'sport' => [$this->findOptionValueByText($page->filter('#' . $formName . '_sport option'), 'Running')],
             ],
         ]);

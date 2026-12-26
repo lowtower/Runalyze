@@ -62,7 +62,7 @@
         <fieldset id="fieldset-general"{{ form_config.fieldSetIsCollapsed('GENERAL') ? collapsed : '' }}>
             <legend data-activity-fieldset-toggle="GENERAL"><button type="button" aria-expanded="{{ form_config.fieldSetIsCollapsed('GENERAL') ? 'false' : 'true' }}" aria-controls="fieldset-general">{% trans %}General information{% endtrans %}</button></legend>
 
-            {{ form_row(form.time.date, {'div_class': 'w50', 'attr': {'class': 'pick-a-date', 'data-format': 'Y-m-d'}}) }}
+            {{ form_row(form.time.date, {'div_class': 'w50'}) }}
             {{ form_row(form.time.time, {'div_class': 'w50', 'attr': {'class': 'small-size'}}) }}
 
             {{ form_row(form.s, {'div_class': 'w50', 'attr': {'class': 'small-size'}}) }}

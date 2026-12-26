@@ -18,15 +18,6 @@
       "versionEvidence": "unresolved",
       "advisoryStatus": "unresolved-identity-or-version",
       "npmPackage": null
-    },
-    {
-      "name": "datepicker",
-      "version": null,
-      "path": "lib/jquery.datepicker.js",
-      "evidence": "lib/jquery.datepicker.js",
-      "versionEvidence": "unresolved",
-      "advisoryStatus": "unresolved-identity-or-version",
-      "npmPackage": null
     }
   ]
 }

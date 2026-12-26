@@ -24,30 +24,6 @@ export function createFeatureForms({ $, runalyze, browser }) {
         });
 
         initializeSportIconPickers(browser.document);
-        $(".pick-a-date:not(.has-a-datepicker)").each(function () {
-            const $t = $(this);
-            const $locale = $("#calendar-locale");
-            const options = {
-                format: $(this).data('format') || 'd.m.Y',
-                date: $t.val(),
-                current: $t.val(),
-                calendars: 1,
-                starts: 1,
-                position: 'bottom',
-                mode: 'single',
-                onBeforeShow: function () { if ($t.val().trim() != '') $t.DatePickerSetDate($t.val(), true); },
-                onChange: function (formated, dates) { $t.val(formated); $t.trigger('change'); $t.DatePickerHide(); }
-            };
-
-            if ($locale && $locale.val()) {
-                options.locale = JSON.parse($locale.val());
-            }
-
-            $t.addClass('has-a-datepicker');
-
-            $t.DatePicker(options);
-        });
-
         $('form label, form .checkbox-collection > div').each(function () {
             if (this.offsetWidth < this.scrollWidth) {
                 $(this).attr({rel: 'tooltip', title: $(this).text().trim()});
@@ -103,8 +79,6 @@ export function createFeatureForms({ $, runalyze, browser }) {
                 }});
                 return false;
             }
-
-            $("body > .datepicker").remove();
 
             if ($("#pluginTool").length) {
                 elem = $("#pluginTool");

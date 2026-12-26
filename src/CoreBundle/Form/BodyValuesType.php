@@ -27,10 +27,8 @@ class BodyValuesType extends AbstractType
                 'label' => 'Date',
                 'widget' => 'single_text',
                 'input' => 'timestamp',
-                'format' => 'dd.MM.yyyy',
-                'html5' => false,
                 'attr' => [
-                    'class' => 'pick-a-date small-size',
+                    'class' => 'small-size',
                 ],
             ])
             ->add('weight', WeightType::class, [

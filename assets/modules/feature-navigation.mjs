@@ -104,30 +104,14 @@ export function createFeatureNavigation({ $, runalyze, browser }) {
     }
 
     function initCalendar() {
-        const $calendar = $('#widget-calendar');
-
-        if ($calendar.text().trim().length > 0) {
-            return;
-        }
-
-        const dateStart = new Date(parseInt($("#calendar-start").val(), 10));
-        const dateEnd = new Date(parseInt($("#calendar-end").val(), 10));
-
-        $calendar.DatePicker({
-            flat: true,
-            format: 'd B Y',
-            date: [new Date(dateStart.getTime() + dateStart.getTimezoneOffset()*60000), new Date(dateEnd.getTime() + dateEnd.getTimezoneOffset()*60000)],
-            current: new Date(dateStart.getTime() + dateStart.getTimezoneOffset()*60000),
-            locale:  JSON.parse($("#calendar-locale").val()),
-            calendars: 3,
-            mode: 'range',
-            starts: 1
-        });
-
         $('#calendar-submit').off('click').on('click', function () {
-            const dates = $calendar.DatePickerGetDate(),
-                start = Math.round(dates[0].getTime()/1000 - dates[0].getTimezoneOffset()*60),
-                end = Math.round(dates[1].getTime()/1000 - dates[1].getTimezoneOffset()*60);
+            const days = ['#calendar-start', '#calendar-end'].map((selector) => $(selector)[0].valueAsNumber / 1000);
+
+            if (days.some(Number.isNaN)) {
+                return;
+            }
+
+            const start = Math.min(...days), end = Math.max(...days) + 86399;
             $("#data-browser-inner").loadDiv('call/call.DataBrowser.display.php?start='+start+'&end='+end);
         });
     }

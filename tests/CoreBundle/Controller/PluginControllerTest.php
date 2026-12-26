@@ -527,8 +527,8 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertSame("750\u{00a0}m", $january->text());
         $this->assertSame("750\u{00a0}m", $monthly->eq(1)->filter('td')->last()->text());
         parse_str((string) parse_url((string) $january->attr('href'), PHP_URL_QUERY), $search);
-        $this->assertSame('01.01.2025', $search['date-from']);
-        $this->assertSame('31.01.2025', $search['date-to']);
+        $this->assertSame('2025-01-01', $search['date-from']);
+        $this->assertSame('2025-01-31', $search['date-to']);
         $this->assertSame('elevation', $search['search-sort-by']);
 
         $highestRow = $page->filter('#elevation-ranking-elevation tbody tr')->first();
