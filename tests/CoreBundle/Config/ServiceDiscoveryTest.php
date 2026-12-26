@@ -15,10 +15,10 @@ use Runalyze\Bundle\CoreBundle\EntityListener\UserListener;
 use Runalyze\Bundle\CoreBundle\EventListener\AccountLastActionListener;
 use Runalyze\Bundle\CoreBundle\EventListener\AccountSwitchAuditListener;
 use Runalyze\Bundle\CoreBundle\EventListener\ConsoleExceptionListener;
-use Runalyze\Bundle\CoreBundle\EventListener\FramingProtectionListener;
 use Runalyze\Bundle\CoreBundle\EventListener\LocaleListener;
 use Runalyze\Bundle\CoreBundle\EventListener\MaintenanceListener;
 use Runalyze\Bundle\CoreBundle\EventListener\RecalculationTasksPerformerListener;
+use Runalyze\Bundle\CoreBundle\EventListener\SecurityHeadersListener;
 use Runalyze\Bundle\CoreBundle\EventListener\TablePrefixSubscriber;
 use Runalyze\Bundle\CoreBundle\EventListener\UserLocaleListener;
 use Runalyze\Bundle\CoreBundle\EventListener\UserTimezoneListener;
@@ -90,7 +90,7 @@ final class ServiceDiscoveryTest extends TestCase
             AccountLastActionListener::class,
             AccountSwitchAuditListener::class,
             ConsoleExceptionListener::class,
-            FramingProtectionListener::class,
+            SecurityHeadersListener::class,
             LocaleListener::class,
             MaintenanceListener::class,
             RecalculationTasksPerformerListener::class,
