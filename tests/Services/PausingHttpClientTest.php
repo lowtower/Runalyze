@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Services;
 
 use App\Services\PausingHttpClient;
+use App\Services\ProviderPause;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
@@ -27,7 +28,7 @@ final class PausingHttpClientTest extends TestCase
 
     private function pausing(MockHttpClient $client): PausingHttpClient
     {
-        return new PausingHttpClient($client, new ArrayAdapter(clock: $this->clock), new NullLogger());
+        return new PausingHttpClient($client, new ProviderPause(new ArrayAdapter(clock: $this->clock), new NullLogger()));
     }
 
     private function isAnswered(PausingHttpClient $client, string $url): bool
@@ -57,7 +58,7 @@ final class PausingHttpClientTest extends TestCase
         $this->assertTrue($this->isAnswered($client, 'https://elevation.example/'));
         $this->assertSame(2, $transport->getRequestsCount());
 
-        $this->clock->sleep(PausingHttpClient::PAUSE + 1);
+        $this->clock->sleep(ProviderPause::SECONDS + 1);
 
         $this->assertSame('available again', $client->request('GET', 'https://weather.example/a')->getContent());
     }

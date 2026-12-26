@@ -3,7 +3,9 @@
 declare(strict_types=1);
 
 use App\Services\OverpassClient;
+use App\Services\ProviderPause;
 use Psr\Log\NullLogger;
+use Symfony\Component\Cache\Adapter\ArrayAdapter;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\HttpClient\HttpClient;
 
@@ -18,7 +20,7 @@ $clock = new MockClock('2026-01-01 00:00:00 UTC');
 $client = new OverpassClient(HttpClient::create([
     'no_proxy' => '127.0.0.1',
     'max_duration' => 5,
-]), $clock);
+]), $clock, new ProviderPause(new ArrayAdapter(), new NullLogger()));
 
 foreach (['first', 'second'] as $query) {
     if ($client->query('http://127.0.0.1:' . $port . '/api', '', $query, new NullLogger()) !== $query) {
