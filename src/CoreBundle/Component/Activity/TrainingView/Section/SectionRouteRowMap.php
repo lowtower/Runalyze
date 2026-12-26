@@ -8,6 +8,7 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Map\ActivityRoute;
 use Runalyze\Bundle\CoreBundle\Component\Map\Map;
 use Symfony\Contracts\Translation\TranslatorInterface;
+use Twig\Markup;
 
 /**
  * Row: Map
@@ -46,7 +47,7 @@ class SectionRouteRowMap extends TrainingViewSectionRowFullwidth
                 )
             );
 
-            $this->Content = $map->code();
+            $this->Map = new Markup($map->code(), 'UTF-8');
         }
     }
 }

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Component\Tool\Anova\QueryValue;
 
 use Runalyze\Bundle\CoreBundle\Component\Configuration\UnitSystem;
-use Runalyze\Metrics\Common\Unit\Simple;
+use Runalyze\Bundle\CoreBundle\Component\Unit\LinearUnit;
 
 class ImpactGsLeft extends AbstractOneColumnValue
 {
@@ -14,8 +14,8 @@ class ImpactGsLeft extends AbstractOneColumnValue
         return 'avgImpactGsLeft';
     }
 
-    public function getValueUnit(UnitSystem $unitSystem): Simple
+    public function getValueUnit(UnitSystem $unitSystem): LinearUnit
     {
-        return new Simple('G');
+        return new LinearUnit('G');
     }
 }

@@ -12,7 +12,6 @@ use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\JsonBackup;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\JsonBackupAnalyzer;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\JsonImporter;
 use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
-use Runalyze\Configuration\Category\General;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Cache\Adapter\FilesystemAdapter;
@@ -263,6 +262,51 @@ final class JsonImporterTest extends KernelTestCase
         $backup = gzencode(implode("\n", $lines));
         $this->assertNotFalse($backup);
         $this->assertNotFalse(file_put_contents($filename, $backup));
+    }
+
+    #[TestWith(['runalyze_type', '{"name":"Type without sport","sportid":null}', 'Backup row contains an invalid reference.'])]
+    #[TestWith(['runalyze_type', '{"name":"Type with a wrong sport","sportid":"abc"}', 'Backup row contains an invalid reference.'])]
+    #[TestWith(['runalyze_equipment_sport', '{"sportid":1.5,"equipment_typeid":1}', 'Backup row contains an invalid reference.'])]
+    #[TestWith(['runalyze_equipment_to_sport', '{"sportid":1}', 'Backup row contains an invalid reference.'])]
+    #[TestWith(['runalyze_conf', '{"key":"MAINSPORT"}', 'Backup row does not contain all required columns.'])]
+    #[TestWith(['runalyze_dataset', '{"keyid":1}', 'Backup row does not contain all required columns.'])]
+    public function testRejectsDamagedRows(string $table, string $row, string $expectedMessage): void
+    {
+        $filename = tempnam(sys_get_temp_dir(), 'runalyze-import-');
+        $this->assertNotFalse($filename);
+        $this->writeImportArchive($filename, ['{"TABLE":"' . $table . '"}', '{"1":' . $row . '}', '']);
+
+        $importer = new JsonImporter($filename, $this->DB, $this->AccountID, $this->Prefix, new FakeTranslator(), $this->legacyCache);
+        $importer->enableOverwritingConfig();
+        $importer->enableOverwritingDataset();
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessageIsOrContains($expectedMessage);
+
+        try {
+            $importer->importData();
+        } finally {
+            unlink($filename);
+        }
+    }
+
+    public function testExistingEntriesAreFoundByNameInAnyColumnOrder(): void
+    {
+        $sportId = $this->insertRoundTripEntity('sport', [
+            'accountid' => $this->AccountID,
+            'name' => 'Existing sport',
+        ]);
+        $filename = tempnam(sys_get_temp_dir(), 'runalyze-import-');
+        $this->assertNotFalse($filename);
+
+        try {
+            $this->writeImportArchive($filename, ['{"TABLE":"runalyze_sport"}', '{"1":{"img":"unknown.gif","name":"Existing sport"}}', '']);
+            new JsonImporter($filename, $this->DB, $this->AccountID, $this->Prefix, new FakeTranslator(), $this->legacyCache)->importData();
+
+            $this->assertEquals([$sportId], $this->DB->fetchFirstColumn('SELECT id FROM runalyze_sport WHERE accountid = ? AND name = ?', [$this->AccountID, 'Existing sport']));
+        } finally {
+            unlink($filename);
+        }
     }
 
     public function testImportUsesColumnNamesWhenRowOrderDiffers(): void
@@ -957,7 +1001,7 @@ final class JsonImporterTest extends KernelTestCase
         $FirstEquipment = $this->DB->lastInsertId();
         $this->DB->executeStatement('INSERT INTO `runalyze_route` (`accountid`) VALUES(0)');
         $FirstRoute = $this->DB->lastInsertId();
-        $this->DB->executeStatement('INSERT INTO `runalyze_training` (`accountid`,`routeid`, `time`, `sportid`, `s`) VALUES(0, ' . $FirstRoute . ', 1477839906, ' . new General(new FakeTranslator())->runningSport() . ', 2)');
+        $this->DB->executeStatement('INSERT INTO `runalyze_training` (`accountid`,`routeid`, `time`, `sportid`, `s`) VALUES(0, ' . $FirstRoute . ', 1477839906, 1, 2)');
         $FirstTraining = $this->DB->lastInsertId();
         $this->DB->executeStatement('INSERT INTO `runalyze_trackdata` (`accountid`,`activityid`) VALUES(0, ' . $FirstTraining . ')');
         $this->DB->executeStatement('INSERT INTO `runalyze_swimdata` (`accountid`,`activityid`) VALUES(0, ' . $FirstTraining . ')');
@@ -976,7 +1020,7 @@ final class JsonImporterTest extends KernelTestCase
         $SecondEquipment = $this->DB->lastInsertId();
         $this->DB->executeStatement('INSERT INTO `runalyze_route` (`accountid`) VALUES(1)');
         $SecondRoute = $this->DB->lastInsertId();
-        $this->DB->executeStatement('INSERT INTO `runalyze_training` (`accountid`,`routeid`, `time`, `sportid`, `s`) VALUES(1, ' . $SecondRoute . ', 1477839906, ' . new General(new FakeTranslator())->runningSport() . ', 2)');
+        $this->DB->executeStatement('INSERT INTO `runalyze_training` (`accountid`,`routeid`, `time`, `sportid`, `s`) VALUES(1, ' . $SecondRoute . ', 1477839906, 1, 2)');
         $SecondTraining = $this->DB->lastInsertId();
         $this->DB->executeStatement('INSERT INTO `runalyze_trackdata` (`accountid`,`activityid`) VALUES(1, ' . $SecondTraining . ')');
         $this->DB->executeStatement('INSERT INTO `runalyze_swimdata` (`accountid`,`activityid`) VALUES(1, ' . $SecondTraining . ')');
@@ -1005,5 +1049,42 @@ final class JsonImporterTest extends KernelTestCase
         $this->assertEquals(1, $this->DB->executeQuery('SELECT COUNT(*) FROM `runalyze_hrv` WHERE `accountid`=1')->fetchOne());
         $this->assertEquals(1, $this->DB->executeQuery('SELECT COUNT(*) FROM `runalyze_activity_equipment` WHERE `equipmentid`=' . $SecondEquipment)->fetchOne());
         $this->assertEquals(1, $this->DB->executeQuery('SELECT COUNT(*) FROM `runalyze_activity_tag` WHERE `tagid`=' . $SecondTag)->fetchOne());
+    }
+
+    public function testSettingsOfMissingPluginsAreSkipped(): void
+    {
+        $this->DB->executeStatement('INSERT INTO `runalyze_plugin` (`key`, `active`, `order`, `accountid`) VALUES (?, ?, ?, ?)', ['RunalyzePluginTool_TEST', 0, 3, $this->AccountID]);
+        $pluginId = (int) $this->DB->lastInsertId();
+        $this->DB->executeStatement('INSERT INTO `runalyze_plugin_conf` (`pluginid`, `config`, `value`) VALUES (?, ?, ?)', [$pluginId, 'color', 'red']);
+        $filename = tempnam(sys_get_temp_dir(), 'runalyze-import-');
+        $this->assertNotFalse($filename);
+
+        try {
+            $this->writeImportArchive($filename, [
+                'version=test',
+                '',
+                '{"TABLE":"runalyze_plugin"}',
+                '{"500":{"key":"RunalyzePluginTool_TEST","active":1,"order":7}}',
+                '{"501":{"key":"NotInstalled","active":1,"order":8}}',
+                '',
+                '{"TABLE":"runalyze_plugin_conf"}',
+                '{"900":{"pluginid":501,"config":"color","value":"blue"}}',
+                '{"901":{"pluginid":' . $pluginId . ',"config":"color","value":"green"}}',
+                '',
+                '{"TABLE":"runalyze_dataset"}',
+                '',
+            ]);
+
+            $importer = new JsonImporter($filename, $this->DB, $this->AccountID, $this->Prefix, new FakeTranslator(), $this->legacyCache);
+            $importer->enableOverwritingPlugins();
+            $importer->enableOverwritingDataset();
+            $importer->importData();
+
+            $this->assertEquals([1, 7], $this->DB->fetchNumeric('SELECT `active`, `order` FROM runalyze_plugin WHERE id = ?', [$pluginId]));
+            $this->assertSame('red', $this->DB->fetchOne('SELECT `value` FROM runalyze_plugin_conf WHERE pluginid = ?', [$pluginId]));
+            $this->assertFalse($this->DB->fetchOne('SELECT id FROM runalyze_plugin WHERE `key` = "NotInstalled"'));
+        } finally {
+            unlink($filename);
+        }
     }
 }

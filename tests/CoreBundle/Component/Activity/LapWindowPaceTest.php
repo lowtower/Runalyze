@@ -7,28 +7,29 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Component\Activity;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
-use Runalyze\Activity\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Activity\AccountActivityViewSettings;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\ActivityDetails;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeries;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Laps\Laps;
 use Runalyze\Bundle\CoreBundle\Component\Activity\LapWindow;
 use Runalyze\Bundle\CoreBundle\Component\Activity\LapWindowOptions;
 use Runalyze\Bundle\CoreBundle\Component\Activity\LapWindowTable;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Round\RoundCollection;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\HeartRateUnit;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
-use Runalyze\Data\Laps\Laps;
-use Runalyze\Metrics\Velocity\Unit\PaceEnum;
-use Runalyze\Metrics\Velocity\Unit\SecondsPerKilometer;
-use Runalyze\Model\Activity\Entity as Activity;
-use Runalyze\Model\Activity\Splits\Entity as Splits;
-use Runalyze\Model\Sport\Entity as Sport;
-use Runalyze\Model\Trackdata\Entity as Trackdata;
-use Runalyze\Parser\Activity\FileType\FitWorkoutStep;
-use Runalyze\Profile\Sport\SportProfile;
+use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
+use Runalyze\Bundle\CoreBundle\Component\Sport\SportDetails;
+use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
+use Runalyze\Bundle\CoreBundle\Services\Import\Parser\FitWorkoutStep;
 use Runalyze\Tests\Fake\FakeTranslator;
 
 #[Group('default')]
 final class LapWindowPaceTest extends TestCase
 {
+    use RendersTemplatesTrait;
+
     #[DataProvider('sportUnits')]
     public function testDisplaysPaceGoalLapAndFitTargetInSportUnit(
         int $unit,
@@ -45,11 +46,11 @@ final class LapWindowPaceTest extends TestCase
         $configuration = new RunalyzeConfigurationList($translator, [
             'general.HEART_RATE_UNIT' => 'bpm',
         ]);
-        $activity = new Activity([
-            Activity::DISTANCE => 2.0,
-            Activity::TIME_IN_SECONDS => 590,
-            Activity::SPLITS => '',
-            Activity::SPLITS_ADDITIONAL => json_encode([
+        $activity = new ActivityDetails([
+            ActivityDetails::DISTANCE => 2.0,
+            ActivityDetails::TIME_IN_SECONDS => 590,
+            ActivityDetails::SPLITS => '',
+            ActivityDetails::SPLITS_ADDITIONAL => json_encode([
                 'keys' => [$targetKey, $heartRateKey, $unsafeKey],
                 'data' => [
                     [
@@ -67,19 +68,19 @@ final class LapWindowPaceTest extends TestCase
         $context = $this->createStub(ActivityPresentationContext::class);
         $context->method('activity')->willReturn($activity);
         $context->method('viewSettings')->willReturn(new AccountActivityViewSettings($configuration));
-        $context->method('sport')->willReturn(new Sport([
-            Sport::PACE_UNIT => $unit,
+        $context->method('sport')->willReturn(SportDetails::fromRow([
+            'speed' => $unit,
         ]));
-        $context->method('trackdata')->willReturn(new Trackdata([
-            Trackdata::TIME => [0, 280, 590],
-            Trackdata::DISTANCE => [0, 1, 2],
-            Trackdata::POWER => [230, 230, 230],
+        $context->method('trackdata')->willReturn(new TrackSeries([
+            TrackSeries::TIME => [0, 280, 590],
+            TrackSeries::DISTANCE => [0, 1, 2],
+            TrackSeries::POWER => [230, 230, 230],
         ]));
         $context->method('titleWithComment')->willReturn('Lap pace test');
 
         $window = new LapWindow($context, new LapWindowOptions(distance: '1', demandedPace: '5:00'), '/activity/42/splits-info', $translator);
         $data = $window->templateData();
-        $html = (string) $data['table_html'];
+        $html = $this->renderTemplate('activity/tool/laps_table.html.twig', $data['table']);
 
         $this->assertStringContainsString('id="rounds-info-window" data-runalyze-tablesorter', $html);
         $this->assertStringNotContainsString('data-runalyze-tablesorter-selector', $html);
@@ -89,13 +90,13 @@ final class LapWindowPaceTest extends TestCase
         $this->assertStringContainsString('<td>' . $target . '</td>', $html);
         $this->assertStringContainsString('<td class="c">' . $average . '</td>', $html);
         $this->assertSame('1', $data['distance']);
-        $this->assertStringContainsString('<td>230&nbsp;W</td>', $html);
-        $this->assertStringContainsString('<td>130&nbsp;bpm</td>', $html);
-        $this->assertStringContainsString('<td>140&nbsp;bpm</td>', $html);
+        $this->assertStringContainsString("<td>230\u{A0}W</td>", $html);
+        $this->assertStringContainsString("<td>130\u{A0}bpm</td>", $html);
+        $this->assertStringContainsString("<td>140\u{A0}bpm</td>", $html);
         $this->assertStringContainsString('&lt;img src=x&gt;', $html);
         $this->assertStringContainsString('&lt;img src=y&gt;', $html);
         $this->assertStringNotContainsString('<img', $html);
-        $this->assertSame($data['table_html'], $window->templateData()['table_html']);
+        $this->assertEquals($data['table'], $window->templateData()['table']);
     }
 
     public function testMismatchedHandmadeLapsKeepRecordedValues(): void
@@ -105,25 +106,23 @@ final class LapWindowPaceTest extends TestCase
             'general.HEART_RATE_UNIT' => HeartRateUnit::BPM,
         ]));
         $context = $this->createStub(ActivityPresentationContext::class);
-        $context->method('activity')->willReturn(new Activity([
-            Activity::DISTANCE => 2.0,
-            Activity::TIME_IN_SECONDS => 590,
-            Activity::SPLITS => 'R1.000|5:00',
+        $context->method('activity')->willReturn(new ActivityDetails([
+            ActivityDetails::DISTANCE => 2.0,
+            ActivityDetails::TIME_IN_SECONDS => 590,
+            ActivityDetails::SPLITS => 'R1.000|5:00',
         ], $translator));
         $context->method('viewSettings')->willReturn($settings);
-        $context->method('sport')->willReturn(new Sport([
-            Sport::PACE_UNIT => PaceEnum::SECONDS_PER_KILOMETER,
-        ]));
-        $context->method('trackdata')->willReturn(new Trackdata([
-            Trackdata::TIME => [0, 280, 590],
-            Trackdata::DISTANCE => [0, 1, 2],
+        $context->method('sport')->willReturn(new SportDetails(paceUnit: PaceUnit::SecondsPerKilometer));
+        $context->method('trackdata')->willReturn(new TrackSeries([
+            TrackSeries::TIME => [0, 280, 590],
+            TrackSeries::DISTANCE => [0, 1, 2],
         ]));
         $context->method('titleWithComment')->willReturn('Recorded laps');
 
         $window = new LapWindow($context, new LapWindowOptions(), '/activity/42/splits-info', $translator);
         $data = $window->templateData();
 
-        $html = (string) $data['table_html'];
+        $html = $this->renderTemplate('activity/tool/laps_table.html.twig', $data['table']);
 
         $this->assertTrue($data['has_handmade_splits']);
         $this->assertTrue($data['handmade_laps_differ']);
@@ -141,15 +140,15 @@ final class LapWindowPaceTest extends TestCase
             'data.HF_REST' => '50',
         ]));
         $laps = new Laps($translator, $settings);
-        $laps->readFrom(new Splits('R1.000|5:00'));
+        $laps->readFrom(RoundCollection::fromString('R1.000|5:00'));
         $targetKey = FitWorkoutStep::ADD_TARGET_HR . ' low';
 
         $table = new LapWindowTable(
             $laps,
             new Duration(),
             0.0,
-            new SecondsPerKilometer(),
-            SportProfile::RUNNING,
+            PaceUnit::SecondsPerKilometer,
+            InternalSport::Running,
             $translator,
             [
                 'keys' => [$targetKey],
@@ -161,7 +160,7 @@ final class LapWindowPaceTest extends TestCase
         $table->setAverage(300);
 
         $this->assertFalse($laps->at(0)->hasHR());
-        $this->assertStringContainsString('<td>150&nbsp;bpm</td>', $table->html());
+        $this->assertStringContainsString("<td>150\u{A0}bpm</td>", $this->renderTemplate('activity/tool/laps_table.html.twig', $table->templateData()));
     }
 
     /**
@@ -169,7 +168,7 @@ final class LapWindowPaceTest extends TestCase
      */
     public static function sportUnits(): iterable
     {
-        yield 'pace' => [PaceEnum::SECONDS_PER_KILOMETER, '4:40/km', '0:20/km', '5:33/km', '4:55/km'];
-        yield 'speed' => [PaceEnum::KILOMETER_PER_HOUR, '12,9&nbsp;km/h', '0,9&nbsp;km/h', '10,8&nbsp;km/h', '12,2&nbsp;km/h'];
+        yield 'pace' => [PaceUnit::SecondsPerKilometer->value, '4:40/km', '0:20/km', '5:33/km', '4:55/km'];
+        yield 'speed' => [PaceUnit::KilometerPerHour->value, "12,9\u{A0}km/h", "0,9\u{A0}km/h", "10,8\u{A0}km/h", "12,2\u{A0}km/h"];
     }
 }

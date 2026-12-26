@@ -2,16 +2,15 @@
 
 namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Section;
 
-use Helper;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Cadence;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeries;
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Box;
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Box\BoxedValue;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector\DataCollector;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector\DataCollectorForStrideLength;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TrackChartData;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TrackMetricChartFactory;
-use Runalyze\Model\Trackdata;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 class SectionRunningDynamicsRow extends TrainingViewSectionRowTabbedPlot
@@ -38,7 +37,7 @@ class SectionRunningDynamicsRow extends TrainingViewSectionRowTabbedPlot
         $routeDistance = new TrackChartData($this->translator)->routeDistance($this->Context);
         $factory = new TrackMetricChartFactory($this->translator);
 
-        if ($trackdata->has(Trackdata\Entity::CADENCE)) {
+        if ($trackdata->has(TrackSeries::CADENCE)) {
             if ($this->Context->activity()->sportid() === $this->Context->viewSettings()->runningSport()) {
                 $Cadence = new Cadence\Running(translator: $this->translator);
             } else {
@@ -47,7 +46,7 @@ class SectionRunningDynamicsRow extends TrainingViewSectionRowTabbedPlot
 
             $this->addRightContent('cadence', $Cadence->label(), $factory->createCadence(
                 $activity->id(),
-                new DataCollector($trackdata, Trackdata\Entity::CADENCE, activityView: $this->Context->activityPlotSettings()),
+                new DataCollector($trackdata, TrackSeries::CADENCE, activityView: $this->Context->activityPlotSettings()),
                 $Cadence,
                 $activity->cadence(),
                 $distanceUnit,
@@ -59,11 +58,11 @@ class SectionRunningDynamicsRow extends TrainingViewSectionRowTabbedPlot
             $this->Context->activity()
                 ->sportid() === $this->Context->viewSettings()->runningSport()
             && $this->Context->trackdata()
-                ->has(Trackdata\Entity::TIME)
+                ->has(TrackSeries::TIME)
             && $this->Context->trackdata()
-                ->has(Trackdata\Entity::DISTANCE)
+                ->has(TrackSeries::DISTANCE)
             && $this->Context->trackdata()
-                ->has(Trackdata\Entity::CADENCE)
+                ->has(TrackSeries::CADENCE)
         ) {
             $this->addRightContent('stridelength', $this->translator->trans('Stride length'), $factory->createStrideLength(
                 $activity->id(),
@@ -73,10 +72,10 @@ class SectionRunningDynamicsRow extends TrainingViewSectionRowTabbedPlot
                 $routeDistance
             ));
 
-            if ($this->Context->trackdata()->has(Trackdata\Entity::VERTICAL_RATIO)) {
+            if ($this->Context->trackdata()->has(TrackSeries::VERTICAL_RATIO)) {
                 $this->addRightContent('verticalratio', $this->translator->trans('Vertical ratio'), $factory->createVerticalRatio(
                     $activity->id(),
-                    new DataCollector($trackdata, Trackdata\Entity::VERTICAL_RATIO, activityView: $this->Context->activityPlotSettings()),
+                    new DataCollector($trackdata, TrackSeries::VERTICAL_RATIO, activityView: $this->Context->activityPlotSettings()),
                     $activity->verticalRatio(),
                     $distanceUnit,
                     $routeDistance
@@ -84,30 +83,30 @@ class SectionRunningDynamicsRow extends TrainingViewSectionRowTabbedPlot
             }
         }
 
-        if ($this->Context->trackdata()->has(Trackdata\Entity::VERTICAL_OSCILLATION)) {
+        if ($this->Context->trackdata()->has(TrackSeries::VERTICAL_OSCILLATION)) {
             $this->addRightContent('verticaloscillation', $this->translator->trans('Oscillation'), $factory->createVerticalOscillation(
                 $activity->id(),
-                new DataCollector($trackdata, Trackdata\Entity::VERTICAL_OSCILLATION, activityView: $this->Context->activityPlotSettings()),
+                new DataCollector($trackdata, TrackSeries::VERTICAL_OSCILLATION, activityView: $this->Context->activityPlotSettings()),
                 $activity->verticalOscillation(),
                 $distanceUnit,
                 $routeDistance
             ));
         }
 
-        if ($this->Context->trackdata()->has(Trackdata\Entity::GROUNDCONTACT)) {
+        if ($this->Context->trackdata()->has(TrackSeries::GROUNDCONTACT)) {
             $this->addRightContent('groundcontact', $this->translator->trans('Ground contact'), $factory->createGroundContact(
                 $activity->id(),
-                new DataCollector($trackdata, Trackdata\Entity::GROUNDCONTACT, activityView: $this->Context->activityPlotSettings()),
+                new DataCollector($trackdata, TrackSeries::GROUNDCONTACT, activityView: $this->Context->activityPlotSettings()),
                 $activity->groundcontact(),
                 $distanceUnit,
                 $routeDistance
             ));
         }
 
-        if ($this->Context->trackdata()->has(Trackdata\Entity::GROUNDCONTACT_BALANCE)) {
+        if ($this->Context->trackdata()->has(TrackSeries::GROUNDCONTACT_BALANCE)) {
             $this->addRightContent('groundcontact_balance', $this->translator->trans('Ground contact balance'), $factory->createGroundContactBalance(
                 $activity->id(),
-                new DataCollector($trackdata, Trackdata\Entity::GROUNDCONTACT_BALANCE, activityView: $this->Context->activityPlotSettings()),
+                new DataCollector($trackdata, TrackSeries::GROUNDCONTACT_BALANCE, activityView: $this->Context->activityPlotSettings()),
                 $activity->groundContactBalance(),
                 $distanceUnit,
                 $routeDistance
@@ -118,7 +117,7 @@ class SectionRunningDynamicsRow extends TrainingViewSectionRowTabbedPlot
     protected function addCadenceAndStrideLength(): void
     {
         if ($this->Context->activity()->cadence() > 0 || $this->Context->activity()->strideLength() > 0) {
-            $Cadence = new BoxedValue(Helper::Unknown($this->Context->dataview()->cadence()->value(), '-'), $this->Context->dataview()->cadence()->unitAsString(), $this->Context->dataview()->cadence()->label());
+            $Cadence = new BoxedValue(BoxedValue::valueOrDash($this->Context->dataview()->cadence()->value()), $this->Context->dataview()->cadence()->unitAsString(), $this->Context->dataview()->cadence()->label());
             $Cadence->defineAsFloatingBlock('w50');
 
             $StrideLength = new Box\StrideLength($this->Context);
@@ -132,13 +131,13 @@ class SectionRunningDynamicsRow extends TrainingViewSectionRowTabbedPlot
     protected function addRunningDynamics(): void
     {
         if ($this->Context->activity()->groundcontact() > 0 || $this->Context->activity()->verticalOscillation() > 0) {
-            $Oscillation = new BoxedValue(Helper::Unknown(number_format($this->Context->activity()->verticalOscillation() / 10, 1), '-'), 'cm', $this->translator->trans('Vertical oscillation'));
+            $Oscillation = new BoxedValue(BoxedValue::valueOrDash(number_format($this->Context->activity()->verticalOscillation() / 10, 1)), 'cm', $this->translator->trans('Vertical oscillation'));
             $Oscillation->defineAsFloatingBlock('w50');
 
             $VerticalRatio = new Box\VerticalRatio($this->Context, $this->translator);
             $VerticalRatio->defineAsFloatingBlock('w50');
 
-            $Contact = new BoxedValue(Helper::Unknown($this->Context->activity()->groundcontact(), '-'), 'ms', $this->translator->trans('Ground contact'));
+            $Contact = new BoxedValue(BoxedValue::valueOrDash($this->Context->activity()->groundcontact()), 'ms', $this->translator->trans('Ground contact'));
             $Contact->defineAsFloatingBlock('w50');
 
             $GroundContactBalance = new Box\GroundContactBalance($this->Context, $this->translator);

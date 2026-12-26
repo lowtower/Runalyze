@@ -9,10 +9,10 @@ use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 use ReflectionMethod;
 use Runalyze\Bundle\CoreBundle\Controller\Activity\CreateController;
+use Runalyze\Bundle\CoreBundle\Services\Import\Data\ActivityDataContainer;
+use Runalyze\Bundle\CoreBundle\Services\Import\Exception\ParserException;
 use Runalyze\Bundle\CoreBundle\Services\Import\FileImportResult;
 use Runalyze\Bundle\CoreBundle\Services\Import\FileImportResultCollection;
-use Runalyze\Import\Exception\ParserException;
-use Runalyze\Parser\Activity\Common\Data\ActivityDataContainer;
 
 #[\PHPUnit\Framework\Attributes\Group('default')]
 final class CreateControllerFindFirstActivityDataContainerTest extends TestCase

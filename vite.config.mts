@@ -111,7 +111,7 @@ export default defineConfig({
             },
         },
         Symfony({
-            // Defaults match config/packages/reprise.yaml: assets are
+            // Defaults match config/packages/reprise.php: assets are
             // emitted to public/build, entrypoints.json and manifest.json
             // are written next to them.
             //

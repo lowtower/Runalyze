@@ -1,0 +1,2 @@
+{# content: text, trusted HTML as Markup or CellTemplate #}
+{% if content.name is defined %}{{ include(content.name, content.data, with_context=false) }}{% else %}{{ content }}{% endif %}

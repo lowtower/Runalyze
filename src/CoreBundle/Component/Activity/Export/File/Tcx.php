@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Activity\Export\File;
 
-use Runalyze\Model\Route;
-use Runalyze\Model\Trackdata;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\RouteSeries;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\RouteSeriesLoop;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeries;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeriesLoop;
 use SimpleXMLElement;
 
 /**
@@ -21,20 +23,27 @@ class Tcx extends AbstractFileExporter
 
     protected bool $HasRoute = false;
 
+    private ElapsedTimeline $timeline;
+
     /**
-     * @var array<string, bool> indicators if route has specific data, use const from Route\Entity as array key
+     * @var array<int, SimpleXMLElement> the key is the index of the first point of the lap
+     */
+    private array $laps = [];
+
+    /**
+     * @var array<string, bool> indicators if route has specific data, use const from RouteSeries as array key
      */
     protected array $RouteHas = [];
 
     /**
-     * @var array<string, bool> indicators if trackdata has specific data, use const from Trackdata\Entity as array key
+     * @var array<string, bool> indicators if trackdata has specific data, use const from TrackSeries as array key
      */
     protected array $TrackdataHas = [];
 
     public function isPossible(): bool
     {
         return $this->Context->hasTrackdata() && $this->Context->trackdata()
-            ->has(Trackdata\Entity::TIME);
+            ->has(TrackSeries::TIME);
     }
 
     /**
@@ -63,6 +72,9 @@ class Tcx extends AbstractFileExporter
         $this->XML = new SimpleXMLElement($this->emptyXml());
         $this->Activity = $this->XML->Activities->Activity;
 
+        $this->timeline = ElapsedTimeline::fromTrackdata($this->Context->trackdata());
+        $this->laps = [];
+
         $this->setInternalIndicators();
         $this->setGeneralInfo();
         $this->setLaps();
@@ -88,8 +100,8 @@ class Tcx extends AbstractFileExporter
     {
         if ($this->Context->hasRoute()) {
             $this->HasRoute = true;
-            $this->RouteHas[Route\Entity::GEOHASHES] = $this->Context->route()->hasGeohashes();
-            $this->RouteHas[Route\Entity::ELEVATIONS_ORIGINAL] = $this->Context->route()->hasOriginalElevations();
+            $this->RouteHas[RouteSeries::GEOHASHES] = $this->Context->route()->hasGeohashes();
+            $this->RouteHas[RouteSeries::ELEVATIONS_ORIGINAL] = $this->Context->route()->hasOriginalElevations();
         } else {
             $this->HasRoute = false;
         }
@@ -100,11 +112,11 @@ class Tcx extends AbstractFileExporter
      */
     protected function setInternalIndicatorsForTrackdata(): void
     {
-        $this->TrackdataHas[Trackdata\Entity::DISTANCE] = $this->Context->trackdata()->has(Trackdata\Entity::DISTANCE);
-        $this->TrackdataHas[Trackdata\Entity::HEARTRATE] = $this->Context->trackdata()->has(Trackdata\Entity::HEARTRATE);
-        $this->TrackdataHas[Trackdata\Entity::CADENCE] = $this->Context->trackdata()->has(Trackdata\Entity::CADENCE);
-        $this->TrackdataHas[Trackdata\Entity::POWER] = $this->Context->trackdata()->has(Trackdata\Entity::POWER);
-        $this->TrackdataHas[Trackdata\Entity::PACE] = $this->Context->trackdata()->has(Trackdata\Entity::PACE);
+        $this->TrackdataHas[TrackSeries::DISTANCE] = $this->Context->trackdata()->has(TrackSeries::DISTANCE);
+        $this->TrackdataHas[TrackSeries::HEARTRATE] = $this->Context->trackdata()->has(TrackSeries::HEARTRATE);
+        $this->TrackdataHas[TrackSeries::CADENCE] = $this->Context->trackdata()->has(TrackSeries::CADENCE);
+        $this->TrackdataHas[TrackSeries::POWER] = $this->Context->trackdata()->has(TrackSeries::POWER);
+        $this->TrackdataHas[TrackSeries::PACE] = $this->Context->trackdata()->has(TrackSeries::PACE);
     }
 
     protected function setGeneralInfo(): void
@@ -117,32 +129,31 @@ class Tcx extends AbstractFileExporter
      */
     protected function setLaps(): void
     {
-        $Loop = new Trackdata\Loop($this->Context->trackdata());
+        $Loop = new TrackSeriesLoop($this->Context->trackdata());
 
         while (! $Loop->isAtEnd()) {
-            if ($this->TrackdataHas[Trackdata\Entity::DISTANCE]) {
+            if ($this->TrackdataHas[TrackSeries::DISTANCE]) {
                 $Loop->nextKilometer();
             } else {
                 $Loop->goToEnd();
             }
 
-            $TimeInSeconds = $Loop->difference(Trackdata\Entity::TIME);
+            $TimeInSeconds = $Loop->difference(TrackSeries::TIME);
 
             $Lap = $this->Activity->addChild('Lap');
-            $Lap->addAttribute('StartTime', $this->timeToString((int) ($Loop->time() - $TimeInSeconds)));
+            $Lap->addAttribute('StartTime', $this->timeToString($this->timeline->elapsedTimeWithoutPauseBefore($Loop->lastIndex())));
             $Lap->addChild('TotalTimeSeconds', (string) $TimeInSeconds);
-            $Lap->addChild('DistanceMeters', (string) (1000 * $Loop->difference(Trackdata\Entity::DISTANCE)));
+            $Lap->addChild('DistanceMeters', (string) (1000 * $Loop->difference(TrackSeries::DISTANCE)));
 
-            if ($this->TrackdataHas[Trackdata\Entity::HEARTRATE]) {
-                $Lap->addChild('AverageHeartRateBpm')
-                    ->addChild('Value', (string) $Loop->average(Trackdata\Entity::HEARTRATE));
-                $Lap->addChild('MaximumHeartRateBpm')
-                    ->addChild('Value', (string) $Loop->max(Trackdata\Entity::HEARTRATE));
+            if ($this->TrackdataHas[TrackSeries::HEARTRATE]) {
+                $this->addHeartRateTo($Lap, 'AverageHeartRateBpm', $Loop->average(TrackSeries::HEARTRATE));
+                $this->addHeartRateTo($Lap, 'MaximumHeartRateBpm', $Loop->max(TrackSeries::HEARTRATE));
             }
 
             $Lap->addChild('Intensity', 'Active');
             $Lap->addChild('TriggerMethod', 'Distance');
-            $Lap->addChild('Track');
+
+            $this->laps[$Loop->lastIndex()] = $Lap;
 
             // TODO: Calories?
         }
@@ -155,16 +166,26 @@ class Tcx extends AbstractFileExporter
      */
     protected function setTrack(): void
     {
-        $Trackdata = new Trackdata\Loop($this->Context->trackdata());
+        $Trackdata = new TrackSeriesLoop($this->Context->trackdata());
 
-        $Route = $this->HasRoute ? new Route\Loop($this->Context->route()) : null;
+        $Route = $this->HasRoute ? new RouteSeriesLoop($this->Context->route()) : null;
+        $lap = null;
+        $track = null;
 
         do {
-            if ($this->Activity->Lap[(int) floor($Trackdata->distance())]) {
-                $Trackpoint = $this->Activity->Lap[(int) floor($Trackdata->distance())]->Track->addChild('Trackpoint');
-                $Trackpoint->addChild('Time', $this->timeToString($Trackdata->time()));
+            $index = $Trackdata->index();
+            $startsLap = isset($this->laps[$index]);
+            $lap = $this->laps[$index] ?? $lap;
 
-                if ($Route instanceof Route\Loop) {
+            if ($startsLap || $this->timeline->hasPauseBefore($index)) {
+                $track = $lap?->addChild('Track');
+            }
+
+            if ($track instanceof SimpleXMLElement) {
+                $Trackpoint = $track->addChild('Trackpoint');
+                $Trackpoint->addChild('Time', $this->timeToString($this->timeline->elapsedTimeAt($index)));
+
+                if ($Route instanceof RouteSeriesLoop) {
                     $this->addRouteDetailsTo($Trackpoint, $Route);
                 }
 
@@ -175,44 +196,61 @@ class Tcx extends AbstractFileExporter
         } while ($Trackdata->nextStep());
     }
 
-    protected function addRouteDetailsTo(SimpleXMLElement $trackpoint, Route\Loop $routeLoop): void
+    protected function addRouteDetailsTo(SimpleXMLElement $trackpoint, RouteSeriesLoop $routeLoop): void
     {
-        if ($this->RouteHas[Route\Entity::GEOHASHES]) {
+        if ($this->RouteHas[RouteSeries::GEOHASHES]) {
             $Position = $trackpoint->addChild('Position');
-            $Position->addChild('LatitudeDegrees', $routeLoop->latitude());
-            $Position->addChild('LongitudeDegrees', $routeLoop->longitude());
+            $coordinate = $routeLoop->coordinate();
+            $Position->addChild('LatitudeDegrees', (string) $coordinate->getLatitude());
+            $Position->addChild('LongitudeDegrees', (string) $coordinate->getLongitude());
         }
 
-        if ($this->RouteHas[Route\Entity::ELEVATIONS_ORIGINAL]) {
-            $trackpoint->addChild('AltitudeMeters', (string) $routeLoop->current(Route\Entity::ELEVATIONS_ORIGINAL));
+        $elevation = $routeLoop->current(RouteSeries::ELEVATIONS_ORIGINAL);
+
+        if ($this->RouteHas[RouteSeries::ELEVATIONS_ORIGINAL] && is_numeric($elevation)) {
+            $trackpoint->addChild('AltitudeMeters', (string) $elevation);
         }
     }
 
-    protected function addTrackdataDetailsTo(SimpleXMLElement $trackpoint, Trackdata\Loop $trackdataLoop): void
+    /**
+     * The schema allows only whole beats per minute.
+     */
+    private function addHeartRateTo(SimpleXMLElement $element, string $name, float|int|string|null $heartRate): void
     {
-        if ($this->TrackdataHas[Trackdata\Entity::CADENCE]) {
-            $trackpoint->addChild('Cadence', (string) $trackdataLoop->current(Trackdata\Entity::CADENCE));
+        if (is_numeric($heartRate)) {
+            $element->addChild($name)
+                ->addChild('Value', (string) round((float) $heartRate));
         }
+    }
 
-        if ($this->TrackdataHas[Trackdata\Entity::DISTANCE]) {
+    protected function addTrackdataDetailsTo(SimpleXMLElement $trackpoint, TrackSeriesLoop $trackdataLoop): void
+    {
+        if ($this->TrackdataHas[TrackSeries::DISTANCE]) {
             $trackpoint->addChild('DistanceMeters', (string) (1000 * $trackdataLoop->distance()));
         }
 
-        if ($this->TrackdataHas[Trackdata\Entity::HEARTRATE]) {
-            $trackpoint->addChild('HeartRateBpm')
-                ->addChild('Value', (string) $trackdataLoop->current(Trackdata\Entity::HEARTRATE));
+        if ($this->TrackdataHas[TrackSeries::HEARTRATE]) {
+            $this->addHeartRateTo($trackpoint, 'HeartRateBpm', $trackdataLoop->current(TrackSeries::HEARTRATE));
         }
 
-        if ($this->TrackdataHas[Trackdata\Entity::POWER] || $this->TrackdataHas[Trackdata\Entity::PACE]) {
+        $cadence = $trackdataLoop->current(TrackSeries::CADENCE);
+
+        if ($this->TrackdataHas[TrackSeries::CADENCE] && is_numeric($cadence)) {
+            $trackpoint->addChild('Cadence', (string) $cadence);
+        }
+
+        if ($this->TrackdataHas[TrackSeries::POWER] || $this->TrackdataHas[TrackSeries::PACE]) {
             $TPX = $trackpoint->addChild('Extensions')
                 ->addChild('TPX', '', 'http://www.garmin.com/xmlschemas/ActivityExtension/v2');
 
-            if ($this->TrackdataHas[Trackdata\Entity::PACE]) {
-                $TPX->addChild('Speed', (string) ($this->convertPaceToSpeed((int) $trackdataLoop->current(Trackdata\Entity::PACE))));
+            if ($this->TrackdataHas[TrackSeries::PACE]) {
+                $TPX->addChild('Speed', (string) ($this->convertPaceToSpeed((int) $trackdataLoop->current(TrackSeries::PACE))));
             }
 
-            if ($this->TrackdataHas[Trackdata\Entity::POWER]) {
-                $TPX->addChild('Watts', (string) $trackdataLoop->current(Trackdata\Entity::POWER));
+            $power = $trackdataLoop->current(TrackSeries::POWER);
+
+            if ($this->TrackdataHas[TrackSeries::POWER] && is_numeric($power)) {
+                $TPX->addChild('Watts', (string) $power);
             }
         }
     }

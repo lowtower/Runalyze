@@ -169,7 +169,7 @@
                             <td>{{ type.abbr }}</td>
                             <td>{{ type.hrAvg }} <small>bpm</small></td>
                             <td>{% if type.qualitySession is defined %}<i class="fa fa-fw fa-check"></i>{% endif %}</td>
-                            <td>{{ calendarView.stringFor(translator, type.displayMode) }}</td>
+                            <td>{{ type.displayMode|trans }}</td>
                             <td>
                                 {% if hasTrainings[type.id] is not defined %}
                                     {{ deleteButton(url('sport-type-delete', {'id': type.id}), 'deleteSportType') }}

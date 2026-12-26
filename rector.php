@@ -17,7 +17,6 @@ return RectorConfig::configure()
     ->withPaths([
         __DIR__ . '/bin',
         __DIR__ . '/config',
-        __DIR__ . '/inc',
         __DIR__ . '/lib',
         __DIR__ . '/plugins',
         __DIR__ . '/public',
@@ -59,8 +58,6 @@ return RectorConfig::configure()
             __DIR__ . '/plugins/Panels/Rechenspiele/config/services.php',
         ],
         ScalarArgumentToExpectedParamTypeRector::class => [
-            __DIR__ . '/tests/inc/core/Calculation/NightDetectorTest.php',
-            __DIR__ . '/tests/inc/core/Util/LocalTimeTest.php',
             __DIR__ . '/tests/CoreBundle/Component/Tool/Anova/QueryGroup/EquipmentTypeQueryGroupTest.php',
         ],
         ServiceSetStringNameToClassNameRector::class => [

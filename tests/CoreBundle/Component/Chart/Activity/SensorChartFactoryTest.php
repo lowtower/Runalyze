@@ -9,12 +9,12 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\ActivityDetails;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeries;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\ActivityChart;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\SensorChartFactory;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
-use Runalyze\Model\Activity\Entity as Activity;
-use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Runalyze\Tests\Fake\FakeTranslator;
 
 #[Group('default')]
@@ -38,8 +38,8 @@ final class SensorChartFactoryTest extends TestCase
         string $rightColor,
         float $interval
     ): void {
-        $trackdata = new Trackdata([
-            Trackdata::TIME => [0, 1, 2, 3, 4],
+        $trackdata = new TrackSeries([
+            TrackSeries::TIME => [0, 1, 2, 3, 4],
             $left => [5, 6, 0, null, 12],
             $right => [5, null, 8, 10, 0],
         ]);
@@ -66,17 +66,17 @@ final class SensorChartFactoryTest extends TestCase
      */
     public static function runScribeMetrics(): iterable
     {
-        yield 'impact' => ['impact_gs', Trackdata::IMPACT_GS_LEFT, Trackdata::IMPACT_GS_RIGHT, 'Impact Gs', 'G', 'rgb(98,182,0)', 'rgb(47,131,0)', 0.2];
-        yield 'braking' => ['braking_gs', Trackdata::BRAKING_GS_LEFT, Trackdata::BRAKING_GS_RIGHT, 'Braking Gs', 'G', 'rgb(241,64,41)', 'rgb(190,13,0)', 0.2];
-        yield 'footstrike' => ['footstrike_type', Trackdata::FOOTSTRIKE_TYPE_LEFT, Trackdata::FOOTSTRIKE_TYPE_RIGHT, 'Footstrike', '', 'rgb(124,181,236)', 'rgb(73,130,185)', 1.0];
-        yield 'pronation' => ['pronation_excursion', Trackdata::PRONATION_EXCURSION_LEFT, Trackdata::PRONATION_EXCURSION_RIGHT, 'Pronation excursion', '°', 'rgb(234,46,195)', 'rgb(183,0,144)', 1.0];
+        yield 'impact' => ['impact_gs', TrackSeries::IMPACT_GS_LEFT, TrackSeries::IMPACT_GS_RIGHT, 'Impact Gs', 'G', 'rgb(98,182,0)', 'rgb(47,131,0)', 0.2];
+        yield 'braking' => ['braking_gs', TrackSeries::BRAKING_GS_LEFT, TrackSeries::BRAKING_GS_RIGHT, 'Braking Gs', 'G', 'rgb(241,64,41)', 'rgb(190,13,0)', 0.2];
+        yield 'footstrike' => ['footstrike_type', TrackSeries::FOOTSTRIKE_TYPE_LEFT, TrackSeries::FOOTSTRIKE_TYPE_RIGHT, 'Footstrike', '', 'rgb(124,181,236)', 'rgb(73,130,185)', 1.0];
+        yield 'pronation' => ['pronation_excursion', TrackSeries::PRONATION_EXCURSION_LEFT, TrackSeries::PRONATION_EXCURSION_RIGHT, 'Pronation excursion', '°', 'rgb(234,46,195)', 'rgb(183,0,144)', 1.0];
     }
 
     public function testRightOnlyFootstrikeRetainsClassificationBands(): void
     {
-        $trackdata = new Trackdata([
-            Trackdata::TIME => [0, 1, 2, 3],
-            Trackdata::FOOTSTRIKE_TYPE_RIGHT => [1, 5, 6, 12],
+        $trackdata = new TrackSeries([
+            TrackSeries::TIME => [0, 1, 2, 3],
+            TrackSeries::FOOTSTRIKE_TYPE_RIGHT => [1, 5, 6, 12],
         ]);
         $spec = $this->specification(new SensorChartFactory($this->translator)->createRunScribe(
             $this->context($trackdata),
@@ -98,14 +98,14 @@ final class SensorChartFactoryTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessageIsOrContains('Unknown RunScribe metric: invalid');
 
-        new SensorChartFactory($this->translator)->createRunScribe($this->context(new Trackdata([])), 'invalid', new DistanceUnitSystem($this->translator), false);
+        new SensorChartFactory($this->translator)->createRunScribe($this->context(new TrackSeries([])), 'invalid', new DistanceUnitSystem($this->translator), false);
     }
 
     public function testPerformanceConditionRetainsSignedValuesZeroAndMissingSamples(): void
     {
-        $trackdata = new Trackdata([
-            Trackdata::TIME => [0, 1, 2, 3, 4],
-            Trackdata::PERFORMANCE_CONDITION => [0, -6, 0, null, 12],
+        $trackdata = new TrackSeries([
+            TrackSeries::TIME => [0, 1, 2, 3, 4],
+            TrackSeries::PERFORMANCE_CONDITION => [0, -6, 0, null, 12],
         ]);
         $chart = new SensorChartFactory($this->translator)->createPerformanceCondition($this->context($trackdata), new DistanceUnitSystem($this->translator), false);
         $spec = $this->specification($chart);
@@ -120,12 +120,12 @@ final class SensorChartFactoryTest extends TestCase
 
     public function testMuscleOxygenationKeepsBothSensorsAndIndependentUnits(): void
     {
-        $trackdata = new Trackdata([
-            Trackdata::TIME => [0, 1, 2, 3, 4],
-            Trackdata::SMO2_0 => [55, 60, 0, null, 75],
-            Trackdata::SMO2_1 => [55, 50, 55, 60, 65],
-            Trackdata::THB_0 => [1200, 1200, 0, null, 1600],
-            Trackdata::THB_1 => [1300, 1300, 1400, 1500, 1600],
+        $trackdata = new TrackSeries([
+            TrackSeries::TIME => [0, 1, 2, 3, 4],
+            TrackSeries::SMO2_0 => [55, 60, 0, null, 75],
+            TrackSeries::SMO2_1 => [55, 50, 55, 60, 65],
+            TrackSeries::THB_0 => [1200, 1200, 0, null, 1600],
+            TrackSeries::THB_1 => [1300, 1300, 1400, 1500, 1600],
         ]);
         $chart = new SensorChartFactory($this->translator)->createMuscleOxygenation($this->context($trackdata), new DistanceUnitSystem($this->translator), true);
         $spec = $this->specification($chart);
@@ -146,9 +146,9 @@ final class SensorChartFactoryTest extends TestCase
 
     public function testSecondHemoglobinSensorAloneUsesFirstAxis(): void
     {
-        $trackdata = new Trackdata([
-            Trackdata::TIME => [0, 1, 2],
-            Trackdata::THB_1 => [1000, 1250, 1500],
+        $trackdata = new TrackSeries([
+            TrackSeries::TIME => [0, 1, 2],
+            TrackSeries::THB_1 => [1000, 1250, 1500],
         ]);
         $spec = $this->specification(new SensorChartFactory($this->translator)->createMuscleOxygenation(
             $this->context($trackdata),
@@ -166,7 +166,7 @@ final class SensorChartFactoryTest extends TestCase
     public function testNoMeasurementsDoNotProduceCharts(): void
     {
         $factory = new SensorChartFactory($this->translator);
-        $context = $this->context(new Trackdata([]));
+        $context = $this->context(new TrackSeries([]));
         $distanceUnit = new DistanceUnitSystem($this->translator);
 
         $this->assertNull($factory->createRunScribe($context, 'impact_gs', $distanceUnit, false)->templateData()['chart']);
@@ -176,11 +176,11 @@ final class SensorChartFactoryTest extends TestCase
 
     public function testBothSensorChannelsUseAccountSamplingPreferences(): void
     {
-        $trackdata = new Trackdata([
-            Trackdata::TIME => [0, 10, 20],
-            Trackdata::DISTANCE => [0.0, 0.025, 0.05],
-            Trackdata::IMPACT_GS_LEFT => [5, 6, 8],
-            Trackdata::IMPACT_GS_RIGHT => [6, 8, 10],
+        $trackdata = new TrackSeries([
+            TrackSeries::TIME => [0, 10, 20],
+            TrackSeries::DISTANCE => [0.0, 0.025, 0.05],
+            TrackSeries::IMPACT_GS_LEFT => [5, 6, 8],
+            TrackSeries::IMPACT_GS_RIGHT => [6, 8, 10],
         ]);
         $factory = new SensorChartFactory($this->translator);
         $distanceUnit = new DistanceUnitSystem($this->translator);
@@ -208,10 +208,10 @@ final class SensorChartFactoryTest extends TestCase
         }
     }
 
-    private function context(Trackdata $trackdata, ?RunalyzeConfigurationList $configuration = null): ActivityPresentationContext
+    private function context(TrackSeries $trackdata, ?RunalyzeConfigurationList $configuration = null): ActivityPresentationContext
     {
         $context = $this->createStub(ActivityPresentationContext::class);
-        $context->method('activity')->willReturn(new Activity([
+        $context->method('activity')->willReturn(new ActivityDetails([
             'id' => 42,
         ], $this->translator));
 

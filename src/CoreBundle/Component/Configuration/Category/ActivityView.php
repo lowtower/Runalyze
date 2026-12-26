@@ -11,11 +11,11 @@ use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\ElevationMethod
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\PaceAxisMaximum;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\PaceAxisMinimum;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\PaceAxisType;
-use Runalyze\Configuration\Category\ActivityView as LegacyActivityView;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\Select;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\SettingsField;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\SettingsFieldset;
+use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
 
-/**
- * @extends AbstractFormCategory<LegacyActivityView>
- */
 class ActivityView extends AbstractFormCategory implements ActivityPlotSettings
 {
     /**
@@ -128,7 +128,7 @@ class ActivityView extends AbstractFormCategory implements ActivityPlotSettings
     public function getElevationCalculationMethod(): ElevationMethod
     {
         $method = new ElevationMethod($this->translator);
-        $method->setFromString($this->Variables['ELEVATION_METHOD']);
+        $method->set($this->Variables['ELEVATION_METHOD']);
 
         return $method;
     }
@@ -164,8 +164,120 @@ class ActivityView extends AbstractFormCategory implements ActivityPlotSettings
         $this->Variables['TRAINING_LEAFLET_LAYER'] = $layer;
     }
 
-    protected function getLegacyCategoryName(): string
+    public function createSettingsFieldset(): SettingsFieldset
     {
-        return LegacyActivityView::class;
+        $decimals = new Select($this->getDefaultVariables()['TRAINING_DECIMALS'], ['0', '1', '2', '3']);
+        $decimals->set($this->Variables['TRAINING_DECIMALS']);
+
+        return new SettingsFieldset(
+            'activity-view',
+            $this->translator->trans('Activity view'),
+            [
+                new SettingsField(
+                    'TRAINING_DECIMALS',
+                    $decimals,
+                    $this->translator->trans('Number of decimals')
+                ),
+                $this->createCheckbox(
+                    'SHOW_SECTIONS_FULLHEIGHT',
+                    $this->translator->trans('Activity view: show rows in full height'),
+                    $this->translator->trans('By default e.g. lap data will be scrollable and not shown completely.'),
+                    ReloadFlag::TRAINING
+                ),
+                new SettingsField(
+                    'GMAP_PATH_BREAK',
+                    $this->getRouteBreak(),
+                    $this->translator->trans('Map: interrupt route'),
+                    $this->translator->trans('The gps path can be interrupted in case of <em>interruptions</em> (e.g. by car/train/...).'
+                        . 'Finding these interruptions is not easy. You can define up to which distance (in seconds by average pace)'
+                        . 'between two data points can be interpolated.'),
+                    ReloadFlag::TRAINING
+                ),
+                new SettingsField(
+                    'GMAP_PATH_PRECISION',
+                    $this->getRoutePrecision(),
+                    $this->translator->trans('Map: precision'),
+                    $this->translator->trans('How many data points shoud be displayed?'),
+                    ReloadFlag::TRAINING
+                ),
+                $this->createCheckbox(
+                    'TRAINING_MAP_SHOW_FIRST',
+                    $this->translator->trans('Map: show map first'),
+                    $this->translator->trans('show map before plots'),
+                    ReloadFlag::TRAINING
+                ),
+                $this->createCheckbox(
+                    'TRAINING_MAP_ZOOM_ON_SCROLL',
+                    $this->translator->trans('Map: zoom on scroll'),
+                    reloadFlag: ReloadFlag::TRAINING
+                ),
+                new SettingsField(
+                    'TRAINING_PLOT_MODE',
+                    $this->getPlotMode(),
+                    $this->translator->trans('Plots: combination'),
+                    reloadFlag: ReloadFlag::TRAINING
+                ),
+                new SettingsField(
+                    'TRAINING_PLOT_PRECISION',
+                    $this->getPlotPrecision(),
+                    $this->translator->trans('Plots: precision'),
+                    $this->translator->trans('How many data points should be plotted?'),
+                    ReloadFlag::TRAINING
+                ),
+                $this->createCheckbox(
+                    'TRAINING_PLOT_SMOOTH',
+                    $this->translator->trans('Plots: smooth curves'),
+                    reloadFlag: ReloadFlag::TRAINING
+                ),
+                $this->createCheckbox(
+                    'TRAINING_PLOT_XAXIS_TIME',
+                    $this->translator->trans('Plots: use time as x-axis'),
+                    reloadFlag: ReloadFlag::TRAINING
+                ),
+                new SettingsField(
+                    'PACE_Y_LIMIT_MIN',
+                    $this->getPaceAxisMinimum(),
+                    $this->translator->trans('Pace plot: y-axis minimum'),
+                    $this->translator->trans('Data points below this limit will be ignored. (only for min/km)'),
+                    ReloadFlag::TRAINING
+                ),
+                new SettingsField(
+                    'PACE_Y_LIMIT_MAX',
+                    $this->getPaceAxisMaximum(),
+                    $this->translator->trans('Pace plot: y-axis maximum'),
+                    $this->translator->trans('Data points above this limit will be ignored. (only for min/km)'),
+                    ReloadFlag::TRAINING
+                ),
+                new SettingsField(
+                    'PACE_Y_AXIS_TYPE',
+                    $this->getPaceAxisType(),
+                    $this->translator->trans('Pace plot: y-axis scale type'),
+                    $this->translator->trans('Scale type that will be used to show pace on y-axis.'),
+                    ReloadFlag::TRAINING
+                ),
+                $this->createCheckbox(
+                    'PACE_HIDE_OUTLIERS',
+                    $this->translator->trans('Pace plot: Ignore outliers'),
+                    $this->translator->trans('Try to ignore outliers in the pace plot.'),
+                    ReloadFlag::TRAINING
+                ),
+                $this->createCheckbox(
+                    'TRAINING_PLOT_SPLITS_ZERO',
+                    $this->translator->trans('Splits plot: use zero as axis minimum'),
+                    reloadFlag: ReloadFlag::TRAINING
+                ),
+                new SettingsField(
+                    'ELEVATION_METHOD',
+                    $this->getElevationCalculationMethod(),
+                    $this->translator->trans('Elevation: smoothing'),
+                    $this->translator->trans('Choose the algorithm to smooth the elevation data')
+                ),
+                $this->createIntegerField(
+                    'ELEVATION_TRESHOLD',
+                    $this->translator->trans('Elevation: threshold'),
+                    $this->translator->trans('Threshold for the smoothing algorithm')
+                ),
+            ]
+        );
     }
 }

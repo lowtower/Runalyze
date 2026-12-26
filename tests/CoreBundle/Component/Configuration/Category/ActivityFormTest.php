@@ -10,18 +10,6 @@ use Runalyze\Tests\Fake\FakeTranslator;
 #[\PHPUnit\Framework\Attributes\Group('default')]
 final class ActivityFormTest extends \PHPUnit\Framework\TestCase
 {
-    public function testLegacyCategoryReceivesConfiguredValues(): void
-    {
-        $config = new ActivityForm(new FakeTranslator(), [
-            'TRAINING_LOAD_WEATHER' => 'false',
-        ]);
-
-        $legacy = $config->getLegacyCategory();
-
-        $this->assertFalse($legacy->loadWeather());
-        $this->assertTrue($legacy->correctElevation());
-    }
-
     public function testAutomaticPauseDetectionIsEnabledByDefault(): void
     {
         $config = new ActivityForm(new FakeTranslator());
@@ -60,6 +48,6 @@ final class ActivityFormTest extends \PHPUnit\Framework\TestCase
         ]);
 
         $this->assertSame($value, $config->get('GARMIN_IGNORE_IDS'));
-        $this->assertContains('GARMIN_IGNORE_IDS', $config->getLegacyCategory()->keys());
+        $this->assertArrayHasKey('GARMIN_IGNORE_IDS', $config->getDefaultVariables());
     }
 }

@@ -8,6 +8,8 @@ use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Runalyze\AgeGrade\Lookup;
 use Runalyze\AgeGrade\Table\FemaleTable;
+use Runalyze\Bundle\CoreBundle\Component\Account\Gender;
+use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Conf;
 use Runalyze\Bundle\CoreBundle\Entity\Route;
@@ -15,8 +17,6 @@ use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
-use Runalyze\Profile\Athlete\Gender;
-use Runalyze\Profile\Sport\SportProfile;
 use Symfony\Component\DomCrawler\Crawler;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
@@ -55,7 +55,7 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
     {
         $activity = new Training()
             ->setAccount($account)
-            ->setSport($this->findSportOf($account, SportProfile::RUNNING))
+            ->setSport($this->findSportOf($account, InternalSport::Running))
             ->setTime(time())
             ->setS(1800.0)
             ->setPublic($isPublic)
@@ -129,7 +129,7 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
 
     public function testActivityUsesTheOwnersMetadataAndTheSignedInAccountsNavigation(): void
     {
-        $owner = $this->registerUniqueAccount()->setGender(Gender::FEMALE)->setBirthyear(1980);
+        $owner = $this->registerUniqueAccount()->setGender(Gender::Female)->setBirthyear(1980);
         $viewer = $this->getEntityManager()->getRepository(Account::class)->find($this->Account->getId());
         $this->assertInstanceOf(Account::class, $viewer);
 
@@ -157,7 +157,7 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
             );
             $db->executeStatement(
                 'INSERT INTO ' . $this->databasePrefix . 'sport (id, accountid, name, internal_sport_id) VALUES (?, ?, ?, ?)',
-                [$sportId, $ownerId, 'Owner running', SportProfile::RUNNING]
+                [$sportId, $ownerId, 'Owner running', InternalSport::Running->value]
             );
             $db->executeStatement(
                 'INSERT INTO ' . $this->databasePrefix . 'type (accountid, sportid, name) VALUES (?, ?, ?)',
@@ -586,6 +586,27 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
     public function testVo2maxInfoIsNotAvailableForAnActivityWithoutVO2max(): void
     {
         $activity = $this->createTrainingForAccount($this->Account);
+        $this->loginClient($this->Client, $this->Account, 'default');
+
+        $this->request('GET', '/activity/' . $activity->getId() . '/vo2max-info');
+
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertStringContainsString('This tool is not available for this activity.', (string) $this->Client->getResponse()->getContent());
+    }
+
+    public function testVo2maxInfoIsNotAvailableForAnActivityWithoutHeartRate(): void
+    {
+        $activity = $this->createTrainingForAccount($this->Account)
+            ->setPulseAvg(150)
+            ->setDistance(5.0);
+        $this->getTrainingRepository()->save($activity);
+        $this->assertGreaterThan(0.0, (float) $activity->getVO2max());
+        $this->getEntityManager()->getConnection()->update($this->databasePrefix . 'training', [
+            'pulse_avg' => null,
+        ], [
+            'id' => $this->idOf($activity),
+        ]);
+        $this->getEntityManager()->refresh($activity);
         $this->loginClient($this->Client, $this->Account, 'default');
 
         $this->request('GET', '/activity/' . $activity->getId() . '/vo2max-info');

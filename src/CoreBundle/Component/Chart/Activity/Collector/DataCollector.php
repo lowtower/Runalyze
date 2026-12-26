@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector;
 
 use InvalidArgumentException;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeries;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeriesLoop;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\ActivityPlotSettings;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\ActivityPlotPrecision;
-use Runalyze\Model\Trackdata\Entity as Trackdata;
-use Runalyze\Model\Trackdata\Loop;
 
 /**
  * Collect data from trackdata
@@ -25,7 +25,7 @@ class DataCollector
 
     protected string $Key;
 
-    protected Loop $Loop;
+    protected TrackSeriesLoop $Loop;
 
     /**
      * Step distance in kilometers.
@@ -49,7 +49,7 @@ class DataCollector
      * @throws InvalidArgumentException
      */
     public function __construct(
-        Trackdata $trackdata,
+        TrackSeries $trackdata,
         string $key,
         ActivityPlotSettings $activityView
     ) {
@@ -59,7 +59,7 @@ class DataCollector
 
         $this->Key = $key;
         $this->initializePreferences($activityView);
-        $this->KnowsDistance = $trackdata->has(Trackdata::DISTANCE);
+        $this->KnowsDistance = $trackdata->has(TrackSeries::DISTANCE);
 
         $this->init($trackdata);
         $this->collect();
@@ -84,9 +84,9 @@ class DataCollector
         $this->preferTimeAxis = $activityView->usesTimeAsXAxis();
     }
 
-    protected function init(Trackdata $trackdata): void
+    protected function init(TrackSeries $trackdata): void
     {
-        $this->Loop = new Loop($trackdata);
+        $this->Loop = new TrackSeriesLoop($trackdata);
 
         $this->defineStepSize($trackdata);
         $this->defineXAxis($trackdata);
@@ -94,7 +94,7 @@ class DataCollector
 
     protected function collect(): void
     {
-        $useCurrentValue = ($this->Key === Trackdata::DISTANCE || $this->Key === Trackdata::TIME);
+        $useCurrentValue = ($this->Key === TrackSeries::DISTANCE || $this->Key === TrackSeries::TIME);
 
         do {
             $this->move();
@@ -102,9 +102,9 @@ class DataCollector
             $value = $useCurrentValue ? $this->Loop->current($this->Key) : $this->Loop->average($this->Key);
 
             if ($this->XAxis === self::X_AXIS_DISTANCE) {
-                $this->Data[(string) $this->Loop->current(Trackdata::DISTANCE)] = $value;
+                $this->Data[(string) $this->Loop->current(TrackSeries::DISTANCE)] = $value;
             } elseif ($this->XAxis === self::X_AXIS_TIME) {
-                $this->Data[$this->Loop->current(Trackdata::TIME) . '000'] = $value;
+                $this->Data[$this->Loop->current(TrackSeries::TIME) . '000'] = $value;
             } else {
                 $this->Data[] = $value;
             }
@@ -126,7 +126,7 @@ class DataCollector
     /**
      * Set step size
      */
-    protected function defineStepSize(Trackdata $trackdata): void
+    protected function defineStepSize(TrackSeries $trackdata): void
     {
         if ($this->Precision->byPoints() && $trackdata->num() > $this->Precision->numberOfPoints()) {
             $this->Loop->setStepSize((int) round($trackdata->num() / $this->Precision->numberOfPoints()));
@@ -138,13 +138,13 @@ class DataCollector
     /**
      * Define x-axis
      */
-    protected function defineXAxis(Trackdata $trackdata): void
+    protected function defineXAxis(TrackSeries $trackdata): void
     {
-        if ($this->preferTimeAxis && $trackdata->has(Trackdata::TIME) && $trackdata->totalTime() > 0) {
+        if ($this->preferTimeAxis && $trackdata->has(TrackSeries::TIME) && $trackdata->totalTime() > 0) {
             $this->XAxis = self::X_AXIS_TIME;
-        } elseif ($trackdata->has(Trackdata::DISTANCE) && $trackdata->totalDistance() > 0) {
+        } elseif ($trackdata->has(TrackSeries::DISTANCE) && $trackdata->totalDistance() > 0) {
             $this->XAxis = self::X_AXIS_DISTANCE;
-        } elseif ($trackdata->has(Trackdata::TIME) && $trackdata->totalTime() > 0) {
+        } elseif ($trackdata->has(TrackSeries::TIME) && $trackdata->totalTime() > 0) {
             $this->XAxis = self::X_AXIS_TIME;
         } else {
             $this->XAxis = self::X_AXIS_INDEX;

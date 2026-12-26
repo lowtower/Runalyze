@@ -7,8 +7,10 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Component\Activity;
 use DateTime;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Account\TimezoneIds;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityContextAdapter;
+use Runalyze\Bundle\CoreBundle\Component\Date\LocalTime;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Route;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
@@ -17,12 +19,10 @@ use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Import\WeatherForecast;
 use Runalyze\Bundle\CoreBundle\Services\RouteNameEvaluation\RouteNameEval;
 use Runalyze\Bundle\CoreBundle\Services\RouteNameEvaluation\RouteNameEvalResult;
-use Runalyze\Parameter\Application\Timezone;
-use Runalyze\Service\WeatherForecast\DatabaseCacheInterface;
-use Runalyze\Service\WeatherForecast\Location;
-use Runalyze\Service\WeatherForecast\Strategy\MeteostatNet;
-use Runalyze\Service\WeatherForecast\Strategy\OpenWeatherMap;
-use Runalyze\Util\LocalTime;
+use Runalyze\Bundle\CoreBundle\Services\WeatherForecast\DatabaseCacheInterface;
+use Runalyze\Bundle\CoreBundle\Services\WeatherForecast\Location;
+use Runalyze\Bundle\CoreBundle\Services\WeatherForecast\Strategy\MeteostatNet;
+use Runalyze\Bundle\CoreBundle\Services\WeatherForecast\Strategy\OpenWeatherMap;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
 
@@ -71,12 +71,12 @@ final class ActivityContextAdapterTest extends TestCase
      */
     public static function provideLocalStartTimes(): iterable
     {
-        yield 'summer in Berlin' => [Timezone::BERLIN, '2025-07-10 10:00:00', 120, '2025-07-10 08:15:00'];
-        yield 'winter in Berlin' => [Timezone::BERLIN, '2025-01-10 10:00:00', 60, '2025-01-10 09:15:00'];
-        yield 'summer in New York' => [Timezone::NEW_YORK, '2025-07-10 10:00:00', -240, '2025-07-10 14:15:00'];
-        yield 'abroad' => [Timezone::BERLIN, '2025-07-10 10:00:00', -240, '2025-07-10 14:15:00'];
-        yield 'unknown offset in summer' => [Timezone::BERLIN, '2025-07-10 10:00:00', null, '2025-07-10 08:15:00'];
-        yield 'unknown offset in winter' => [Timezone::NEW_YORK, '2025-01-10 10:00:00', null, '2025-01-10 15:15:00'];
+        yield 'summer in Berlin' => [TimezoneIds::idOf('Europe/Berlin'), '2025-07-10 10:00:00', 120, '2025-07-10 08:15:00'];
+        yield 'winter in Berlin' => [TimezoneIds::idOf('Europe/Berlin'), '2025-01-10 10:00:00', 60, '2025-01-10 09:15:00'];
+        yield 'summer in New York' => [TimezoneIds::idOf('America/New_York'), '2025-07-10 10:00:00', -240, '2025-07-10 14:15:00'];
+        yield 'abroad' => [TimezoneIds::idOf('Europe/Berlin'), '2025-07-10 10:00:00', -240, '2025-07-10 14:15:00'];
+        yield 'unknown offset in summer' => [TimezoneIds::idOf('Europe/Berlin'), '2025-07-10 10:00:00', null, '2025-07-10 08:15:00'];
+        yield 'unknown offset in winter' => [TimezoneIds::idOf('America/New_York'), '2025-01-10 10:00:00', null, '2025-01-10 15:15:00'];
     }
 
     #[DataProvider('provideLocalStartTimes')]

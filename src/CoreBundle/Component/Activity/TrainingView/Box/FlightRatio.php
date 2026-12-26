@@ -18,7 +18,7 @@ class FlightRatio extends AbstractBox
 
         parent::__construct(
             $flightRatio !== null ? number_format(100 * $flightRatio, 1) : '-',
-            '&#37;',
+            '%',
             $translator->trans('Flight ratio')
         );
     }

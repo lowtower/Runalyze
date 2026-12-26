@@ -15,9 +15,9 @@ final class GroundcontactBalanceTest extends TestCase
 {
     public function testStaticFunction(): void
     {
-        $this->assertSame('49.5L/50.5R&nbsp;%', GroundcontactBalance::format(4950, true));
+        $this->assertSame("49.5L/50.5R\u{A0}%", GroundcontactBalance::format(4950, true));
         $this->assertSame('49.5L/50.5R', GroundcontactBalance::format(4950, false));
-        $this->assertSame('-/-&nbsp;%', GroundcontactBalance::format(0));
+        $this->assertSame("-/-\u{A0}%", GroundcontactBalance::format(0));
         $this->assertSame('-/-', GroundcontactBalance::format(-1, false));
     }
 
@@ -27,7 +27,7 @@ final class GroundcontactBalanceTest extends TestCase
 
         $this->assertSame('49.5', $Balance->leftInPercent());
         $this->assertSame('50.5', $Balance->rightInPercent());
-        $this->assertSame('49.5L/50.5R&nbsp;%', $Balance->string());
+        $this->assertSame("49.5L/50.5R\u{A0}%", $Balance->string());
         $this->assertSame('49.5L/50.5R', $Balance->string(false));
 
         $Balance->set(5000);
@@ -42,7 +42,7 @@ final class GroundcontactBalanceTest extends TestCase
     {
         $Balance = new GroundcontactBalance(new FakeTranslator(), 0);
         $this->assertFalse($Balance->isKnown());
-        $this->assertSame('-/-&nbsp;%', $Balance->string());
+        $this->assertSame("-/-\u{A0}%", $Balance->string());
 
         $Balance->set(5050);
         $this->assertTrue($Balance->isKnown());

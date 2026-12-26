@@ -8,8 +8,8 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\PaceCalculator;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeries;
 use Runalyze\Bundle\CoreBundle\Entity\Trackdata;
-use Runalyze\Model\Trackdata\Entity;
 
 #[Group('default')]
 final class PaceCalculatorTest extends TestCase
@@ -78,8 +78,8 @@ final class PaceCalculatorTest extends TestCase
 
     public function testNoDistanceGiven(): void
     {
-        $trackData = new Entity([
-            Entity::TIME => [0, 7, 16, 20, 24, 25, 30, 40, 60, 66],
+        $trackData = new TrackSeries([
+            TrackSeries::TIME => [0, 7, 16, 20, 24, 25, 30, 40, 60, 66],
         ]);
 
         $this->assertEquals([], PaceCalculator::calculateSeries($trackData));
@@ -87,9 +87,9 @@ final class PaceCalculatorTest extends TestCase
 
     public function testNothingSpecialToDo(): void
     {
-        $trackData = new Entity([
-            Entity::TIME => [0, 7, 16, 20, 24, 25, 30, 40, 60, 66],
-            Entity::DISTANCE => [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+        $trackData = new TrackSeries([
+            TrackSeries::TIME => [0, 7, 16, 20, 24, 25, 30, 40, 60, 66],
+            TrackSeries::DISTANCE => [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
         ]);
 
         $this->assertEquals([
@@ -99,13 +99,35 @@ final class PaceCalculatorTest extends TestCase
 
     public function testSmoothPaceForRuntasticData(): void
     {
-        $trackData = new Entity([
-            Entity::TIME => [0, 25, 27, 31, 32, 35, 37, 39, 45, 50],
-            Entity::DISTANCE => [0.0, 0.0, 0.0, 0.052, 0.052, 0.052, 0.052, 0.052, 0.071, 0.085],
+        $trackData = new TrackSeries([
+            TrackSeries::TIME => [0, 25, 27, 31, 32, 35, 37, 39, 45, 50],
+            TrackSeries::DISTANCE => [0.0, 0.0, 0.0, 0.052, 0.052, 0.052, 0.052, 0.052, 0.071, 0.085],
         ]);
 
         $this->assertEquals([
             596, 596, 596, 596, 737, 737, 737, 737, 737, 357,
         ], PaceCalculator::calculateSeries($trackData));
+    }
+
+    public function testPaceOfSectionsKeepsTheNumberOfPoints(): void
+    {
+        $trackData = new TrackSeries([
+            TrackSeries::TIME => [0, 7, 16, 20, 24, 25, 30, 40, 60, 66],
+            TrackSeries::DISTANCE => [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+        ]);
+
+        $this->assertEquals([
+            7, 7, 7, 3, 3, 3, 12, 12, 12, 0,
+        ], PaceCalculator::calculateSeriesInSections($trackData, 3));
+        $this->assertEquals([
+            7, 7, 7, 7, 7, 7, 7, 7, 7, 7,
+        ], PaceCalculator::calculateSeriesInSections($trackData, 10));
+    }
+
+    public function testNoPaceOfSectionsWithoutDistance(): void
+    {
+        $this->assertSame([], PaceCalculator::calculateSeriesInSections(new TrackSeries([
+            TrackSeries::TIME => [0, 7, 16],
+        ]), 2));
     }
 }

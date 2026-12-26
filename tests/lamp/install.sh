@@ -20,6 +20,9 @@ expect() {
 console() {
     sudo -u www-data php bin/console --no-interaction "$@"
 }
+activities() {
+    mariadb --skip-column-names --batch runalyze --execute='SELECT COUNT(*) FROM runalyze_training'
+}
 page() {
     curl --silent --show-error --insecure --cookie /tmp/cookies --cookie-jar /tmp/cookies \
         --header "Origin: $url" --write-out '%{http_code}' "$@"
@@ -36,6 +39,9 @@ SQL
 mkdir /var/www/runalyze
 cp -R /source/. /var/www/runalyze
 cd /var/www/runalyze
+git init --quiet
+git add .
+git -c user.name=CI -c user.email=ci@example.org commit --quiet --message=Installation
 mkdir -p data/{backup-tool/{backup,import},cache,import,poster,sessions,views} \
     var/{cache,email,log,poster,queue,sessions,tmp}
 chown -R www-data:www-data data var
@@ -95,10 +101,13 @@ token="$(sed -nE 's/.*name="_csrf_token"[^>]*value="([^"]*)".*/\1/p' /tmp/login)
 page --output /dev/null --data-urlencode _username=admin --data-urlencode "_password=$password" \
     --data-urlencode "_csrf_token=$token" "$url/en/login_check" > /dev/null
 expect 'the dashboard after signing in' 200 "$(page --output /dev/null "$url/dashboard")"
+page --output /dev/null --dump-header /tmp/admin-headers "$url/admin/system" > /dev/null
+expect 'the stricter referrer policy of the administration' 'referrer-policy: no-referrer' \
+    "$(tr -d '\r' < /tmp/admin-headers | grep -i '^referrer-policy')"
 
 expect 'an import with a wrong password' 401 "$(api_status wrong Fenix-2.fit)"
 expect 'an import' 200 "$(api_status "$password" Fenix-2.fit)"
-expect 'the number of activities' 1 "$(mariadb --skip-column-names --batch runalyze --execute='SELECT COUNT(*) FROM runalyze_training')"
+expect 'the number of activities' 1 "$(activities)"
 
 service cron start
 expect 'the backup request' 200 "$(page --location --output /dev/null \
@@ -111,8 +120,43 @@ done
 expect 'the owner of the backup created by cron' www-data "$(stat --format=%U "$backup")"
 console messenger:stats
 [[ ! -e var/log/prod.log ]]
-(
-    # The daily job, without its schedule.
-    command="$(sed -n 's/^15 3 \* \* \* www-data //p' /etc/cron.d/runalyze)"
-    sudo -u www-data sh -c "$command"
-)
+expect 'the error output of the daily job, without its schedule' '' \
+    "$(sudo -u www-data sh -c "$(sed -n 's/^15 3 \* \* \* www-data //p' /etc/cron.d/runalyze)" 2>&1)"
+
+console_steps() {
+    composer install --no-dev --no-scripts --optimize-autoloader --no-interaction --no-progress --quiet
+    console cache:clear --quiet
+}
+
+# "Update", without new code.
+expect 'the changed files that would stop git pull' '' "$(git status --porcelain --untracked-files=no)"
+echo 'MAINTENANCE=true' >> .env.local
+mv /etc/cron.d/runalyze /root/runalyze.cron
+sudo -u www-data flock var/worker.lock true
+saved="$(deploy/lamp/backup.sh /var/backups/runalyze)"
+expect 'the page during maintenance' 503 "$(page --output /dev/null "$url/dashboard")"
+console_steps
+console doctrine:migrations:migrate
+console messenger:setup-transports
+expect 'the access rights of the backup' '700 root' "$(stat --format='%a %U' "$saved")"
+expect 'the sessions in the backup' 0 "$(tar --list --file="$saved/files.tar.gz" | grep -c 'sess_' || true)"
+
+# "Restore", after losing the data.
+mariadb runalyze --execute='DELETE FROM runalyze_training'
+rm "$backup"
+service apache2 stop
+git checkout --quiet "$(cat "$saved/revision")"
+mariadb --execute='DROP DATABASE runalyze; CREATE DATABASE runalyze CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci'
+zcat "$saved/database.sql.gz" | mariadb runalyze
+rm -r data
+tar --extract --gzip --preserve-permissions --file="$saved/files.tar.gz"
+console_steps
+sed -i '/^MAINTENANCE=true$/d' .env.local
+mv /root/runalyze.cron /etc/cron.d/runalyze
+service apache2 start
+console doctrine:migrations:up-to-date
+expect 'the number of restored activities' 1 "$(activities)"
+expect 'the owner of the restored files' www-data "$(stat --format=%U "$backup")"
+expect 'the access rights of the restored configuration' '640 root www-data' "$(stat --format='%a %U %G' .env.local)"
+expect 'an import into the restored installation' 200 "$(api_status "$password" FR630-with-lth.fit)"
+expect 'the number of activities after the import' 2 "$(activities)"

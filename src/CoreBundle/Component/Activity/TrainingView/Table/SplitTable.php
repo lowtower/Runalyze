@@ -4,12 +4,13 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Table;
 
-use Runalyze\Activity\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Round\RoundCollection;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Distance;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Duration;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\SignedDifference;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
-use Runalyze\Metrics\Velocity\Unit\AbstractPaceUnit;
-use Runalyze\Model\Activity\Splits\Entity;
+use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -33,8 +34,8 @@ final class SplitTable
     private ?int $achievedPaceActive = null;
 
     public function __construct(
-        private readonly Entity $Splits,
-        AbstractPaceUnit $paceUnit,
+        private readonly RoundCollection $Splits,
+        PaceUnit $paceUnit,
         private readonly TranslatorInterface $translator,
         private readonly DistanceUnitSystem $distanceUnit
     ) {
@@ -44,24 +45,24 @@ final class SplitTable
 
     private function formatDistance(float $distance): string
     {
-        return new Distance($this->translator, $distance, $this->distanceUnit)->string(true, Distance::$DefaultDecimalsSplitTable);
+        return new Distance($this->translator, $distance, $this->distanceUnit)->string(true, Distance::DEFAULT_DECIMALS_SPLIT_TABLE);
     }
 
     private function init(): void
     {
-        $totalTime = $this->Splits->totalTime();
-        $totalDistance = $this->Splits->totalDistance();
+        $totalTime = $this->Splits->getTotalDuration();
+        $totalDistance = $this->Splits->getTotalDistance();
         $this->achievedPace = PaceFormatter::secondsPerKilometer($totalTime, $totalDistance);
         $this->hasAchievedPace = $totalTime > 0 && $totalDistance > 0.0;
 
-        if ($this->Splits->hasActiveAndInactiveLaps()) {
+        if ($this->Splits->hasActiveAndInactiveRounds()) {
             $timeActive = 0;
             $distanceActive = 0;
 
-            foreach ($this->Splits->asArray() as $Split) {
+            foreach ($this->Splits as $Split) {
                 if ($Split->isActive()) {
-                    $timeActive += $Split->time();
-                    $distanceActive += $Split->distance();
+                    $timeActive += $Split->getDuration();
+                    $distanceActive += $Split->getDistance();
                 }
             }
 
@@ -105,7 +106,6 @@ final class SplitTable
         return [
             'class' => 'fullwidth zebra-style',
             'wrapper_style' => '',
-            'warning' => '',
             'header' => $this->headerTemplateData(),
             'bodies' => [
                 [
@@ -145,9 +145,9 @@ final class SplitTable
         $separated = false;
         $hasDistance = false;
 
-        $showOnlyActive = $this->Splits->hasActiveAndInactiveLaps() && $this->Splits->hasActiveLaps(2);
+        $showOnlyActive = $this->Splits->hasActiveAndInactiveRounds() && $this->Splits->hasActiveRounds(2);
 
-        foreach ($this->Splits->asArray() as $Split) {
+        foreach ($this->Splits as $Split) {
             if ($showOnlyActive && ! $Split->isActive()) {
                 if (! $separated && ($i > 0)) {
                     $rows[] = $this->separatorRow('space-line');
@@ -160,9 +160,9 @@ final class SplitTable
 
             $separated = false;
 
-            $pace = PaceFormatter::secondsPerKilometer($Split->time(), $Split->distance());
+            $pace = PaceFormatter::secondsPerKilometer($Split->getDuration(), $Split->getDistance());
 
-            if ($Split->distance() > 0) {
+            if ($Split->getDistance() > 0) {
                 $hasDistance = true;
             }
 
@@ -171,9 +171,9 @@ final class SplitTable
                 'style' => '',
                 'cells' => [
                     $this->numberCell(++$i),
-                    $this->cell($hasDistance ? $this->formatDistance($Split->distance()) : ''),
-                    $this->cell(Duration::format($Split->time())),
-                    $this->cell($hasDistance ? $this->paceFormatter->value($pace) . '<small>' . $this->paceFormatter->appendix() . '</small>' : ''),
+                    $this->cell($hasDistance ? $this->formatDistance($Split->getDistance()) : ''),
+                    $this->cell(Duration::format($Split->getDuration())),
+                    $hasDistance ? $this->paceCell($pace) : $this->cell(''),
                     $this->cell($hasDistance ? $this->paceDifference($pace) : ''),
                 ],
             ];
@@ -242,7 +242,7 @@ final class SplitTable
         $rows[] = [
             'class' => 'no-zebra',
             'style' => '',
-            'cells' => [$this->spanCell('&nbsp;', 5)],
+            'cells' => [$this->spanCell("\u{A0}", 5)],
         ];
         $rows[] = [
             'class' => 'b bottom-spacer no-zebra',
@@ -318,12 +318,23 @@ final class SplitTable
     /**
      * @return array<string, mixed>
      */
-    private function cell(string $content): array
+    private function cell(string|SignedDifference|null $content): array
     {
         return [
             'class' => '',
             'style' => '',
             'content' => $content,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function paceCell(int $pace): array
+    {
+        return [
+            ...$this->cell($this->paceFormatter->value($pace)),
+            'unit' => $this->paceFormatter->appendix(),
         ];
     }
 
@@ -340,13 +351,13 @@ final class SplitTable
         ];
     }
 
-    private function paceDifference(int $pace, bool $compareOnlyToDemanded = false): string
+    private function paceDifference(int $pace, bool $compareOnlyToDemanded = false): ?SignedDifference
     {
         if (
             ($compareOnlyToDemanded && $this->demandedPace <= 0)
             || ($this->achievedPaceActive === null && ! $this->hasAchievedPace)
         ) {
-            return '';
+            return null;
         }
 
         if ($this->demandedPace > 0) {

@@ -1,7 +1,6 @@
 {% extends "shared/base.html.twig" %}
 
-{% set html_attributes = ' prefix="og: http://ogp.me/ns# fb: http://ogp.me/ns/fb# fitness: http://ogp.me/ns/fitness#"' %}
-{% set body_attributes = ' id="shared"' %}
+{% block html_attributes %} prefix="og: http://ogp.me/ns# fb: http://ogp.me/ns/fb# fitness: http://ogp.me/ns/fitness#"{% endblock %}
 
 {% if activity.notes %}
 {% set page_title = activity.notes ~ '|' ~ username ~ '|RUNALYZE' %}
@@ -29,7 +28,7 @@
     <meta property="fitness:duration:value" content="{{ activity.s }}">
     <meta property="fitness:duration:units" content="s">
 
-{% if activity.distance > 0 %}
+{% if activity.distance > 0 and activity.s > 0 %}
     <meta property="fitness:pace:value" content="{{ activity.s / activity.distance / 1000 }}">
     <meta property="fitness:pace:units" content="s/m">
     <meta property="fitness:speed:value" content="{{ 1000 * activity.distance / activity.s }}">

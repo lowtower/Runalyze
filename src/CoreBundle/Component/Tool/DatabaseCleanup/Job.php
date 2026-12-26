@@ -27,9 +27,12 @@ abstract class Job
 
     abstract public function run(): void;
 
-    final protected function addMessage(string $string): void
+    /**
+     * @param string $html is not escaped
+     */
+    final protected function addMessage(string $html): void
     {
-        $this->Messages[] = $string;
+        $this->Messages[] = $html;
     }
 
     final protected function addSuccessMessage(string $what, mixed $oldValue, mixed $newValue): void

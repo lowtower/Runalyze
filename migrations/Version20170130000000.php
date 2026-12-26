@@ -14,6 +14,11 @@ class Version20170130000000 extends AbstractMigration
         return 'Bernard mysql schema without having bernard/bernard-bundle.';
     }
 
+    public function isTransactional(): bool
+    {
+        return false;
+    }
+
     public function up(Schema $schema): void
     {
         $this->addSql('

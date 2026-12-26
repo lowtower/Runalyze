@@ -12,13 +12,9 @@ use Runalyze\Bundle\CoreBundle\Component\Search\SearchLink;
 #[Group('default')]
 final class SearchLinkTest extends TestCase
 {
-    public function testEmptyLinkAndEquipmentLink(): void
+    public function testLinkWithoutParameters(): void
     {
         $this->assertSame('my/search?get=true', new SearchLink()->url());
-        $this->assertSame(
-            '<a data-size="big" class="window" href="my/search?get=true&equipmentid=12">Shoes &amp; socks</a>',
-            SearchLink::to('equipmentid', 12, 'Shoes &amp; socks')
-        );
     }
 
     public function testSearchValuesCannotInjectAdditionalParametersOrAttributes(): void
@@ -42,5 +38,6 @@ final class SearchLinkTest extends TestCase
             $link->url()
         );
         $this->assertSame('my/search?get=true&tagid=3', SearchLink::urlFor('tagid', 3));
+        $this->assertSame('my/search?get=true&partner=Anna+%2B+Ben&opt[partner]=like', SearchLink::urlFor('partner', 'Anna + Ben', 'like'));
     }
 }

@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Section;
 
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeries;
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Box\BoxedValue;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\SensorChartFactory;
-use Runalyze\Model\Trackdata;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 class SectionRunScribeDataRow extends TrainingViewSectionRowTabbedPlot
@@ -30,8 +30,8 @@ class SectionRunScribeDataRow extends TrainingViewSectionRowTabbedPlot
         $this->BoxedValues[] = new BoxedValue($this->formatFootstrikeType($this->Context->activity()->footstrikeTypeLeft()), '', $this->translator->trans('Footstrike') . ' (' . $this->translator->trans('left') . ')');
         $this->BoxedValues[] = new BoxedValue($this->formatFootstrikeType($this->Context->activity()->footstrikeTypeRight()), '', $this->translator->trans('Footstrike') . ' (' . $this->translator->trans('right') . ')');
 
-        $this->BoxedValues[] = new BoxedValue($this->formatNumber($this->Context->activity()->pronationExcursionLeft(), 1), '&deg;', $this->translator->trans('Pronation excursion') . ' (' . $this->translator->trans('left') . ')');
-        $this->BoxedValues[] = new BoxedValue($this->formatNumber($this->Context->activity()->pronationExcursionRight(), 1), '&deg;', $this->translator->trans('Pronation excursion') . ' (' . $this->translator->trans('right') . ')');
+        $this->BoxedValues[] = new BoxedValue($this->formatNumber($this->Context->activity()->pronationExcursionLeft(), 1), '°', $this->translator->trans('Pronation excursion') . ' (' . $this->translator->trans('left') . ')');
+        $this->BoxedValues[] = new BoxedValue($this->formatNumber($this->Context->activity()->pronationExcursionRight(), 1), '°', $this->translator->trans('Pronation excursion') . ' (' . $this->translator->trans('right') . ')');
 
         foreach ($this->BoxedValues as $boxedValue) {
             $boxedValue->defineAsFloatingBlock('w50');
@@ -64,7 +64,7 @@ class SectionRunScribeDataRow extends TrainingViewSectionRowTabbedPlot
         $distanceUnit = $this->Context->viewSettings()->distanceUnitSystem();
         $smooth = $this->Context->activityPlotSettings()->shouldSmoothCurves();
 
-        if ($this->Context->trackdata()->has(Trackdata\Entity::IMPACT_GS_LEFT) || $this->Context->trackdata()->has(Trackdata\Entity::IMPACT_GS_RIGHT)) {
+        if ($this->Context->trackdata()->has(TrackSeries::IMPACT_GS_LEFT) || $this->Context->trackdata()->has(TrackSeries::IMPACT_GS_RIGHT)) {
             $this->addRightContent('impact_gs', $this->translator->trans('Impact Gs'), $factory->createRunScribe(
                 $this->Context,
                 'impact_gs',
@@ -73,7 +73,7 @@ class SectionRunScribeDataRow extends TrainingViewSectionRowTabbedPlot
             ));
         }
 
-        if ($this->Context->trackdata()->has(Trackdata\Entity::BRAKING_GS_LEFT) || $this->Context->trackdata()->has(Trackdata\Entity::BRAKING_GS_RIGHT)) {
+        if ($this->Context->trackdata()->has(TrackSeries::BRAKING_GS_LEFT) || $this->Context->trackdata()->has(TrackSeries::BRAKING_GS_RIGHT)) {
             $this->addRightContent('braking_gs', $this->translator->trans('Braking Gs'), $factory->createRunScribe(
                 $this->Context,
                 'braking_gs',
@@ -82,7 +82,7 @@ class SectionRunScribeDataRow extends TrainingViewSectionRowTabbedPlot
             ));
         }
 
-        if ($this->Context->trackdata()->has(Trackdata\Entity::FOOTSTRIKE_TYPE_LEFT) || $this->Context->trackdata()->has(Trackdata\Entity::FOOTSTRIKE_TYPE_RIGHT)) {
+        if ($this->Context->trackdata()->has(TrackSeries::FOOTSTRIKE_TYPE_LEFT) || $this->Context->trackdata()->has(TrackSeries::FOOTSTRIKE_TYPE_RIGHT)) {
             $this->addRightContent('footstrike_type', $this->translator->trans('Footstrike'), $factory->createRunScribe(
                 $this->Context,
                 'footstrike_type',
@@ -91,7 +91,7 @@ class SectionRunScribeDataRow extends TrainingViewSectionRowTabbedPlot
             ));
         }
 
-        if ($this->Context->trackdata()->has(Trackdata\Entity::PRONATION_EXCURSION_LEFT) || $this->Context->trackdata()->has(Trackdata\Entity::PRONATION_EXCURSION_RIGHT)) {
+        if ($this->Context->trackdata()->has(TrackSeries::PRONATION_EXCURSION_LEFT) || $this->Context->trackdata()->has(TrackSeries::PRONATION_EXCURSION_RIGHT)) {
             $this->addRightContent('pronation_excursion', $this->translator->trans('Pronation excursion'), $factory->createRunScribe(
                 $this->Context,
                 'pronation_excursion',

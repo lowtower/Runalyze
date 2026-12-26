@@ -10,13 +10,12 @@ use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Activity\LapWindowOptions;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Request;
-use Twig\Environment;
-use Twig\Loader\FilesystemLoader;
-use Twig\TwigFilter;
 
 #[Group('default')]
 final class LapWindowFormTest extends TestCase
 {
+    use RendersTemplatesTrait;
+
     #[DataProvider('submittedOptions')]
     public function testManualSplitOverrideRetainsItsSubmittedState(bool $checked, string $unit): void
     {
@@ -80,13 +79,7 @@ final class LapWindowFormTest extends TestCase
 
     private function render(LapWindowOptions $options, string $unit, bool $mismatch): Crawler
     {
-        $twig = new Environment(new FilesystemLoader(dirname(__DIR__, 4) . '/templates'), [
-            'strict_variables' => true,
-            'autoescape' => 'html',
-        ]);
-        $twig->addFilter(new TwigFilter('trans', static fn (string $label): string => $label));
-
-        return new Crawler($twig->render('activity/tool/splits_info.html.twig', [
+        return new Crawler($this->renderTemplate('activity/tool/splits_info.html.twig', [
             'title' => 'Laps',
             'action' => '/activity/42/splits-info',
             'activity_id' => 42,
@@ -96,7 +89,18 @@ final class LapWindowFormTest extends TestCase
             'pace_unit' => '/km',
             'has_handmade_splits' => true,
             'handmade_laps_differ' => $mismatch,
-            'table_html' => '',
+            'table' => [
+                'columns' => [],
+                'additional_columns' => [],
+                'rows' => [],
+                'has_active_and_inactive_laps' => false,
+                'show_intensity' => false,
+                'has_demanded_time' => false,
+                'has_demanded_pace' => false,
+                'average_time' => null,
+                'average_pace' => '',
+                'number_of_measurements' => 0,
+            ],
         ]));
     }
 

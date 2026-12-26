@@ -6,10 +6,10 @@ use League\Geotools\Geohash\Geohash;
 use Monolog\Attribute\WithMonologChannel;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
+use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
 use Runalyze\Bundle\CoreBundle\Entity\Route;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Services\OverpassClient;
-use Runalyze\Profile\Sport\SportProfile;
 
 /**
  * Implementation for the OSM route evaluation.
@@ -204,11 +204,11 @@ class RouteNameEvalOsm implements RouteNameEval
         $waySet = false;
         $infoSet = false;
 
-        $peak = $coll->getNames(OsmCsvData::$CAT_PEAK);
-        $place = $coll->getNames(OsmCsvData::$CAT_PLACE);
-        $hut = $coll->getNames(OsmCsvData::$CAT_HUT);
-        $way = $coll->getNames(OsmCsvData::$CAT_WAY);
-        $info = $coll->getNames(OsmCsvData::$CAT_INFO);
+        $peak = $coll->getNames(OsmCsvData::CAT_PEAK);
+        $place = $coll->getNames(OsmCsvData::CAT_PLACE);
+        $hut = $coll->getNames(OsmCsvData::CAT_HUT);
+        $way = $coll->getNames(OsmCsvData::CAT_WAY);
+        $info = $coll->getNames(OsmCsvData::CAT_INFO);
 
         // first peaks and places (orte) will be the route
         $routes = array_merge($peak, $place);
@@ -226,7 +226,7 @@ class RouteNameEvalOsm implements RouteNameEval
 
         // if we hiking, but no peak is set, but huts available...
         // special case "hüttenwandern" without peaks
-        if (($sport->getInternalSportId() == SportProfile::MOUNTAINEERING || $sport->getInternalSportId() == SportProfile::CROSS_COUNTRY_SKIING)
+        if (($sport->getInternalSportId() == InternalSport::Mountaineering->value || $sport->getInternalSportId() == InternalSport::CrossCountrySkiing->value)
             && $peak === [] && $hut !== [] && ! $hutSet) {
             $routes = array_merge($routes, $hut);
             $hutSet = true;

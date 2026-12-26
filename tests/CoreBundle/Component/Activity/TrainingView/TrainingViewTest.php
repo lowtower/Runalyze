@@ -6,19 +6,21 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Component\Activity\TrainingView;
 
 use DateTimeZone;
 use Doctrine\DBAL\Connection;
-use Icon;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\TestWith;
 use ReflectionProperty;
 use Runalyze\AgeGrade\Lookup;
 use Runalyze\AgeGrade\Table\FemaleTable;
 use Runalyze\AgeGrade\Table\MaleTable;
+use Runalyze\Bundle\CoreBundle\Component\Account\Gender;
 use Runalyze\Bundle\CoreBundle\Component\Activity\AccountActivityViewSettings;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\DbalActivityPresentationDataProvider;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Export\File\AbstractFileExporter;
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Section\SectionMiscellaneousRow;
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\TrainingView;
-use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\Sources;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WeatherSource;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\ActivityPlotMode;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\ActivityRoutePrivacy;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
@@ -27,13 +29,16 @@ use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\PaceAxisType;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\TemperatureUnit;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\WeekStart;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
+use Runalyze\Bundle\CoreBundle\Component\Date\LocalTime;
+use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
+use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Services\Activity\AgeGradeLookup;
-use Runalyze\Metrics\Velocity\Unit\PaceEnum;
-use Runalyze\Profile\Athlete\Gender;
+use Runalyze\Bundle\CoreBundle\Tests\Component\Activity\RendersTemplatesTrait;
 use Runalyze\Tests\Fake\FakeTranslator;
-use Runalyze\Util\LocalTime;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Clock\MockClock;
+use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -42,6 +47,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 #[Group('dependsOnOldDatabase')]
 final class TrainingViewTest extends KernelTestCase
 {
+    use RendersTemplatesTrait;
+
     private const int ACCOUNT_ID = 234567;
 
     private const string USERNAME = 'training_view_test';
@@ -97,20 +104,20 @@ final class TrainingViewTest extends KernelTestCase
             'data.HF_REST' => '65',
             'vo2max.VO2MAX_MANUAL_VALUE' => '45',
         ]));
-        $firstAccount = new Account(1_700_000_000)->setGender(Gender::MALE)->setBirthyear(1990);
-        $secondAccount = new Account(1_700_000_000)->setGender(Gender::FEMALE)->setBirthyear(1985);
+        $firstAccount = new Account(1_700_000_000)->setGender(Gender::Male)->setBirthyear(1990);
+        $secondAccount = new Account(1_700_000_000)->setGender(Gender::Female)->setBirthyear(1985);
         $tokenStorage = $this->createMock(TokenStorageInterface::class);
         $tokenStorage->expects($this->never())->method('getToken');
-        $ageGradeLookup = new AgeGradeLookup($tokenStorage);
+        $ageGradeLookup = new AgeGradeLookup($tokenStorage, new MockClock());
 
         $first = $firstSettings->athlete();
         $second = $secondSettings->athlete();
 
         $this->assertNotSame($first, $second);
-        $this->assertSame(190, $first->maximalHR());
-        $this->assertSame(50, $first->restingHR());
-        $this->assertSame(175, $second->maximalHR());
-        $this->assertSame(65, $second->restingHR());
+        $this->assertSame(190, $first->maximalHR);
+        $this->assertSame(50, $first->restingHR);
+        $this->assertSame(175, $second->maximalHR);
+        $this->assertSame(65, $second->restingHR);
         $this->assertSame(45.0, $secondSettings->currentVO2maxShape());
         $this->assertEquals(new Lookup(new MaleTable(), 35), $ageGradeLookup->getLookup($firstAccount, 2025));
         $this->assertEquals(new Lookup(new FemaleTable(), 40), $ageGradeLookup->getLookup($secondAccount, 2025));
@@ -123,45 +130,35 @@ final class TrainingViewTest extends KernelTestCase
         $this->assertFalse($data['is_shared']);
         $this->assertSame('Running: My Test Activity', $data['title']);
 
-        $this->assertNotEmpty($data['toolbar_links']);
-        $this->assertContains(
-            '<li class="with-submenu"><span class="link"><i class="fa fa-fw fa-wrench"></i></span><ul class="submenu">',
-            $data['toolbar_links']
-        );
-        $this->assertContains(
-            '<li><a data-size="small" class="window link" href="activity/' . self::TRAINING_ID . '/edit">' . Icon::$EDIT . ' Edit activity</a></li>',
-            $data['toolbar_links']
-        );
-
-        $this->assertSame(
-            '<i class="transparent-70 fa-grey fa fa-fw fa-chevron-left"></i>',
-            $data['navigation_prev']
-        );
-        $this->assertStringContainsString('activity/' . self::NEXT_TRAINING_ID, (string) $data['navigation_next']);
-        $this->assertStringNotContainsString('transparent-70', (string) $data['navigation_next']);
-
-        $this->assertSame(Icon::$REFRESH_SMALL, $data['refresh_icon']);
+        $this->assertSame(self::TRAINING_ID, $data['toolbar']['activity_id']);
+        $this->assertNull($data['toolbar']['share_menu']);
+        $this->assertTrue($data['show_navigation']);
+        $this->assertNull($data['previous_activity_id']);
+        $this->assertSame(self::NEXT_TRAINING_ID, $data['next_activity_id']);
 
         $this->assertThatSectionsProvideTheOverviewRow($data);
         $this->assertArrayNotHasKey('plots_js', $data);
     }
 
-    public function testPrivateViewRetainsProvidedToolbarLinkAndBothNavigationLinks(): void
+    public function testPrivateViewRetainsProvidedShareMenuAndBothNavigationLinks(): void
     {
         $translator = new FakeTranslator();
         $context = $this->presentationContext(self::TRAINING_ID, translator: $translator);
-        $toolbarLink = '<li>Custom action</li>';
+        $shareMenu = [
+            'publicUrl' => 'https://example.test/shared/1',
+            'exporters' => [],
+        ];
         $data = new TrainingView(
             $context,
             $translator,
-            [$toolbarLink],
+            $shareMenu,
             previousActivityId: self::TRAINING_ID - 1,
             nextActivityId: self::NEXT_TRAINING_ID
         )->templateData();
 
-        $this->assertSame($toolbarLink, $data['toolbar_links'][0]);
-        $this->assertStringContainsString('activity/' . (self::TRAINING_ID - 1), (string) $data['navigation_prev']);
-        $this->assertStringContainsString('activity/' . self::NEXT_TRAINING_ID, (string) $data['navigation_next']);
+        $this->assertSame($shareMenu, $data['toolbar']['share_menu']);
+        $this->assertSame(self::TRAINING_ID - 1, $data['previous_activity_id']);
+        $this->assertSame(self::NEXT_TRAINING_ID, $data['next_activity_id']);
     }
 
     public function testThatTheSharedActivityViewOmitsThePrivateToolbarAndNavigation(): void
@@ -170,10 +167,8 @@ final class TrainingViewTest extends KernelTestCase
 
         $this->assertTrue($data['is_shared']);
 
-        $this->assertSame([], $data['toolbar_links']);
-
-        $this->assertSame('', $data['navigation_prev']);
-        $this->assertSame('', $data['navigation_next']);
+        $this->assertNull($data['toolbar']);
+        $this->assertFalse($data['show_navigation']);
 
         $this->assertThatSectionsProvideTheOverviewRow($data);
     }
@@ -187,8 +182,27 @@ final class TrainingViewTest extends KernelTestCase
             nextActivityId: self::NEXT_TRAINING_ID
         )->templateData();
 
-        $this->assertStringContainsString('transparent-70', (string) $data['navigation_prev']);
-        $this->assertStringContainsString('activity/' . self::NEXT_TRAINING_ID, (string) $data['navigation_next']);
+        $this->assertTrue($data['show_navigation']);
+        $this->assertNull($data['previous_activity_id']);
+        $this->assertSame(self::NEXT_TRAINING_ID, $data['next_activity_id']);
+    }
+
+    public function testAnActivityWithoutRecordedDataOffersNoTools(): void
+    {
+        $this->assertSame([], $this->trainingViewFor(self::TRAINING_ID)->templateData()['toolbar']['tools']);
+    }
+
+    public function testACompleteActivityOffersAllToolsAndFileExporters(): void
+    {
+        $this->storeCompleteActivity();
+        $this->connection->executeStatement('UPDATE `' . $this->tablePrefix . 'training` SET `vo2max` = 45 WHERE `id` = ?', [self::TRAINING_ID]);
+        $toolbar = $this->trainingViewFor(self::TRAINING_ID)->templateData()['toolbar'];
+
+        $this->assertEqualsCanonicalizing(['splits', 'vo2max', 'elevation', 'climb_score', 'time_series', 'sub_segments'], $toolbar['tools']);
+        $this->assertEqualsCanonicalizing(
+            ['tcx', 'gpx', 'kml', 'fitlog'],
+            array_map(static fn (AbstractFileExporter $exporter): string => $exporter->extension(), $toolbar['exporters'])
+        );
     }
 
     public function testSharedNotesHideCreationAndModificationTimesButRetainActivityNotes(): void
@@ -205,11 +219,11 @@ final class TrainingViewTest extends KernelTestCase
         $privateNotes = array_column($privateData['plot']['tabs'], 'table', 'key')['notes'];
         $this->assertSame(
             sprintf('You created this training on <strong>%s</strong> at <strong>%s</strong>.', date('d.m.Y', $created), date('H:i', $created)),
-            $privateNotes['created']
+            (string) $privateNotes['created']
         );
         $this->assertSame(
             sprintf('Last modification on <strong>%s</strong> at <strong>%s</strong>.', date('d.m.Y', $edited), date('H:i', $edited)),
-            $privateNotes['modified']
+            (string) $privateNotes['modified']
         );
 
         $sharedData = new SectionMiscellaneousRow($shared, true, $translator)->templateData();
@@ -218,6 +232,94 @@ final class TrainingViewTest extends KernelTestCase
         $this->assertNull($sharedNotes['modified']);
         $this->assertSame('Public activity notes', $privateNotes['notes']);
         $this->assertSame($privateNotes['notes'], $sharedNotes['notes']);
+    }
+
+    #[TestWith([false, 'my/search?get=true&partner=Anna+%2B+Ben&opt[partner]=like'])]
+    #[TestWith([true, null])]
+    public function testOnlyTheOwnerCanSearchForTrainingPartners(bool $isShared, ?string $url): void
+    {
+        $this->connection->update($this->tablePrefix . 'training', [
+            'partner' => 'Anna + Ben, <b>Chris</b>',
+        ], [
+            'id' => self::TRAINING_ID,
+        ]);
+        $translator = new FakeTranslator();
+        $context = $this->presentationContext(self::TRAINING_ID, isShared: $isShared, translator: $translator);
+        $data = new SectionMiscellaneousRow($context, true, $translator)->templateData();
+        $partners = array_column($data['info']['boxed_values'], 'value', 'info')['Training partner'];
+
+        $this->assertSame(['Anna + Ben', '<b>Chris</b>'], array_column($partners, 'text'));
+        $this->assertSame($url, $partners[0]['url']);
+    }
+
+    #[TestWith([false])]
+    #[TestWith([true])]
+    public function testACompleteActivityRendersItsValuesMapAndMessages(bool $isShared): void
+    {
+        $this->storeCompleteActivity();
+        $this->connection->update($this->tablePrefix . 'sport', [
+            'speed' => PaceUnit::KilometerPerHour->value,
+        ], [
+            'id' => self::SPORT_ID,
+        ]);
+        $this->connection->update($this->tablePrefix . 'training', [
+            'vo2max' => 45,
+            'pulse_avg' => 150,
+            'pulse_max' => 210,
+            'pulse_avg_active' => 155,
+            'elevation' => 20,
+            'climb_score' => 3.4,
+            'percentage_hilly' => 0.5,
+            'cadence' => 85,
+            'stride_length' => 100,
+            'power' => 250,
+            'is_power_calculated' => 1,
+            'total_strokes' => 46,
+            'swolf' => 50,
+            'total_cycles' => 77,
+            'avg_respiration_rate' => 30,
+            'fit_training_effect' => 3.1,
+            'fit_anaerobic_training_effect' => 1.2,
+        ], [
+            'id' => self::TRAINING_ID,
+        ]);
+        $page = $this->renderedSections(new RunalyzeConfigurationList(new FakeTranslator(), [
+            'activity-view.TRAINING_PLOT_MODE' => ActivityPlotMode::PACE_HR_ELEVATION,
+            'activity-view.TRAINING_MAP_SHOW_FIRST' => 'true',
+            'data.HF_MAX' => '190',
+            'data.HF_REST' => '60',
+        ]), $isShared);
+        $values = [];
+        $page->filter('.boxed-value-container')->each(static function (Crawler $box) use (&$values): void {
+            $values[str_replace("\u{A0}", ' ', $box->filter('.boxed-value-info')->text())] = $box->filter('.boxed-value')->text();
+        });
+
+        $this->assertSame('250 W', $values['Ø Power']);
+        $this->assertSame('155 bpm', $values['Ø Heart rate active']);
+        $this->assertSame('30 brpm', $values['∅ Atemfrequenz']);
+        $this->assertSame('77', $values['Cycles']);
+        $this->assertSame('46', $values['Strokes']);
+        $this->assertSame('Test route', $values['Course']);
+        $this->assertArrayHasKey('VO2max', $values);
+        $this->assertCount(1, $page->filter('.boxed-value-container.with-icon > .fa-bolt[title="This value has been calculated."]'));
+        $this->assertCount(1, $page->filter('#training-map script, #training-map [id^="map-"]')->first());
+        $this->assertStringContainsString('Elevation data were corrected.', $page->text());
+        $this->assertCount($isShared ? 0 : 1, $page->filter('.fa-exclamation-circle.minus'));
+        $this->assertSame(
+            $isShared ? [] : ['activity/' . self::TRAINING_ID . '/vo2max-info', 'activity/' . self::TRAINING_ID . '/elevation-info'],
+            $page->filter('.panel-content > p.info > a.window:not([data-size="big"])')->extract(['href'])
+        );
+    }
+
+    private function renderedSections(RunalyzeConfigurationList $configuration, bool $isShared): Crawler
+    {
+        $html = '';
+
+        foreach ($this->trainingViewFor(self::TRAINING_ID, $isShared, $configuration)->templateData()['sections'] as $section) {
+            $html .= $this->renderTemplate('activity/training_view/section.html.twig', $section);
+        }
+
+        return new Crawler('<body>' . $html . '</body>');
     }
 
     public function testTheMapPrivacySettingAppliesToTheSharedView(): void
@@ -237,6 +339,25 @@ final class TrainingViewTest extends KernelTestCase
 
         $configuration->set('privacy.TRAINING_MAP_PUBLIC_MODE', ActivityRoutePrivacy::ALWAYS);
         $this->assertFalse($shared->hideMap());
+    }
+
+    #[TestWith([ActivityPlotMode::SEPERATED])]
+    #[TestWith([ActivityPlotMode::PACE_HR_ELEVATION])]
+    public function testTheRouteNameIsHiddenTogetherWithTheMap(string $plotMode): void
+    {
+        $this->storeCompleteActivity();
+        $configuration = new RunalyzeConfigurationList(new FakeTranslator(), [
+            'activity-view.TRAINING_PLOT_MODE' => $plotMode,
+            'privacy.TRAINING_MAP_PUBLIC_MODE' => ActivityRoutePrivacy::NEVER,
+        ]);
+        $sectionsFor = fn (bool $isShared): string => json_encode($this->trainingViewFor(self::TRAINING_ID, $isShared, $configuration)->templateData()['sections'], JSON_THROW_ON_ERROR);
+
+        $this->assertStringContainsString('Test route', $sectionsFor(false));
+        $this->assertStringNotContainsString('Test route', $sectionsFor(true));
+
+        $configuration->set('privacy.TRAINING_MAP_PUBLIC_MODE', ActivityRoutePrivacy::ALWAYS);
+
+        $this->assertStringContainsString('Test route', $sectionsFor(true));
     }
 
     public function testExplicitActivityConfigurationControlsPresentationAndMapPrivacy(): void
@@ -262,14 +383,14 @@ final class TrainingViewTest extends KernelTestCase
         $this->assertTrue($sharedOwner->hideMap());
         $this->assertFalse($sharedViewer->hideMap());
         $this->assertFalse($private->hideMap());
-        $this->assertSame('6.21&nbsp;mi', $sharedOwner->dataview()->distance());
-        $this->assertStringEndsWith('&nbsp;km', $sharedViewer->dataview()->distance());
-        $this->assertSame('6.21&nbsp;mi', $sharedOwner->dataview()->distance());
+        $this->assertSame("6.21\u{A0}mi", $sharedOwner->dataview()->distance());
+        $this->assertStringEndsWith("\u{A0}km", $sharedViewer->dataview()->distance());
+        $this->assertSame("6.21\u{A0}mi", $sharedOwner->dataview()->distance());
         $this->assertSame($owner, (clone $private)->configuration());
 
         $data = new TrainingView($private, $translator)->templateData();
 
-        $this->assertStringContainsString('start=' . gmmktime(0, 0, 0, 1, 12, 2020), implode('', $data['toolbar_links']));
+        $this->assertStringContainsString('start=' . gmmktime(0, 0, 0, 1, 12, 2020), (string) $data['toolbar']['week_link']);
         $this->assertStringContainsString('fullheight', json_encode($data['sections'], JSON_THROW_ON_ERROR));
         $this->assertTrue($sharedOwner->hideMap());
     }
@@ -293,16 +414,13 @@ final class TrainingViewTest extends KernelTestCase
         $configuration->set('general.WEEK_START', (string) WeekStart::MONDAY);
         $monday = new TrainingView($context, $translator)->templateData();
 
-        $this->assertStringContainsString('start=' . gmmktime(0, 0, 0, 1, 12, 2020), implode('', $sunday['toolbar_links']));
-        $this->assertStringContainsString('start=' . gmmktime(0, 0, 0, 1, 13, 2020), implode('', $monday['toolbar_links']));
-        $editLink = '<li><a data-size="small" class="window link" href="activity/' . self::TRAINING_ID . '/edit">' . Icon::$EDIT . ' Edit activity</a></li>';
-        $this->assertContains($editLink, $sunday['toolbar_links']);
-        $this->assertContains($editLink, $monday['toolbar_links']);
+        $this->assertStringContainsString('start=' . gmmktime(0, 0, 0, 1, 12, 2020), (string) $sunday['toolbar']['week_link']);
+        $this->assertStringContainsString('start=' . gmmktime(0, 0, 0, 1, 13, 2020), (string) $monday['toolbar']['week_link']);
     }
 
     public function testWeatherUsesPresentationSettingsWithoutConfigurationList(): void
     {
-        $this->connection->executeStatement('UPDATE `' . $this->tablePrefix . 'training` SET `temperature` = ?, `wind_speed` = ?, `wind_deg` = ?, `humidity` = ?, `pressure` = ?, `weather_source` = ? WHERE `id` = ?', [10, 16, 90, 60, 1013, Sources::DBWEATHERCACHE, self::TRAINING_ID]);
+        $this->connection->executeStatement('UPDATE `' . $this->tablePrefix . 'training` SET `temperature` = ?, `wind_speed` = ?, `wind_deg` = ?, `humidity` = ?, `pressure` = ?, `weather_source` = ? WHERE `id` = ?', [10, 16, 90, 60, 1013, WeatherSource::DatabaseCache->value, self::TRAINING_ID]);
         $translator = new FakeTranslator();
         $configuration = new RunalyzeConfigurationList($translator, [
             'general.TEMPERATURE_UNIT' => TemperatureUnit::FAHRENHEIT,
@@ -325,13 +443,13 @@ final class TrainingViewTest extends KernelTestCase
         $this->assertSame('10', $values['Wind Speed']['value']);
         $this->assertSame('mph', $values['Wind Speed']['unit']);
         $this->assertSame('E / 90', $values['Wind Degree']['value']);
-        $this->assertSame('&deg;', $values['Wind Degree']['unit']);
+        $this->assertSame('°', $values['Wind Degree']['unit']);
         $this->assertSame('60', $values['Humidity']['value']);
-        $this->assertSame('&#37;', $values['Humidity']['unit']);
+        $this->assertSame('%', $values['Humidity']['unit']);
         $this->assertSame('1013', $values['Pressure']['value']);
         $this->assertSame('hpa', $values['Pressure']['unit']);
         $tabs = array_column($data['plot']['tabs'], 'table', 'key');
-        $this->assertSame('Source of weather data: internal database', $tabs['notes']['weather_source']);
+        $this->assertSame('Source of weather data: internal database', (string) $tabs['notes']['weather_source']);
         $this->assertNull($weatherCache->getValue($context->activity()));
 
         $configuration->set('general.TEMPERATURE_UNIT', TemperatureUnit::CELSIUS);
@@ -368,7 +486,7 @@ final class TrainingViewTest extends KernelTestCase
                     if ($tab['key'] === 'notes') {
                         $this->assertNotNull($tab['table']['race_result']);
                         $items = array_column($tab['table']['race_result']['items'], 'content', 'label');
-                        $this->assertMatchesRegularExpression($expected, $items['Official distance']);
+                        $this->assertMatchesRegularExpression($expected, (string) $items['Official distance']);
                         $this->assertSame('30:00', $items['Official time']);
                         return;
                     }
@@ -384,8 +502,8 @@ final class TrainingViewTest extends KernelTestCase
      */
     public static function raceDistanceSettings(): iterable
     {
-        yield 'imperial with two decimals' => ['imperial', '2', '/^6\\.21&nbsp;mi$/'];
-        yield 'metric with one decimal' => ['metric', '1', '/^10[,.]0&nbsp;km$/'];
+        yield 'imperial with two decimals' => ['imperial', '2', '/^6\\.21\x{A0}mi$/u'];
+        yield 'metric with one decimal' => ['metric', '1', "/^10[,.]0\u{A0}km\$/"];
     }
 
     public function testTrainingViewUsesDeclarativePowerTemperatureRespirationAndHrvChartsWithDatabaseMeasurements(): void
@@ -621,7 +739,7 @@ final class TrainingViewTest extends KernelTestCase
 
     public function testTrainingViewUsesDeclarativeManualAndComputedLapBars(): void
     {
-        $this->connection->executeStatement('UPDATE `' . $this->tablePrefix . 'sport` SET `speed` = ? WHERE `id` = ?', [PaceEnum::SECONDS_PER_KILOMETER, self::SPORT_ID]);
+        $this->connection->executeStatement('UPDATE `' . $this->tablePrefix . 'sport` SET `speed` = ? WHERE `id` = ?', [PaceUnit::SecondsPerKilometer->value, self::SPORT_ID]);
         $this->connection->executeStatement('UPDATE `' . $this->tablePrefix . 'training` SET `distance` = ?, `s` = ?, `splits` = ?, `title` = ? WHERE `id` = ?', [2, 620, '1|5:00-1|5:20', 'Run in 5:10', self::TRAINING_ID]);
         $this->connection->executeStatement('INSERT INTO `' . $this->tablePrefix . 'trackdata` (`activityid`, `accountid`, `time`, `distance`) VALUES (?, ?, ?, ?)', [self::TRAINING_ID, self::ACCOUNT_ID, '0|300|620', '0|1|2']);
 
@@ -642,9 +760,11 @@ final class TrainingViewTest extends KernelTestCase
             }
         }
 
-        $this->assertCount(2, $lapMenu);
-        $this->assertStringContainsString('<a class="change" target="training-view-tabbed-laps" href="#training-view-tabbed-laps-0">', (string) $lapMenu[0]);
-        $this->assertStringContainsString('<a class="change" target="training-view-tabbed-laps" href="#training-view-tabbed-laps-1">', (string) $lapMenu[1]);
+        $this->assertSame([
+            'target' => 'training-view-tabbed-laps',
+            'titles' => ['Manual Laps', 'Computed Laps'],
+            'show_all' => false,
+        ], $lapMenu);
 
         foreach ([
             'laps_manual' => ['1 km', '1 km'],
@@ -721,7 +841,7 @@ final class TrainingViewTest extends KernelTestCase
     #[DataProvider('pacePlotModes')]
     public function testTrainingViewUsesDeclarativePaceChartWithDatabaseMeasurements(string $plotMode, string $plotKey, int $paceIndex): void
     {
-        $this->connection->executeStatement('UPDATE `' . $this->tablePrefix . 'sport` SET `speed` = ? WHERE `id` = ?', [PaceEnum::SECONDS_PER_KILOMETER, self::SPORT_ID]);
+        $this->connection->executeStatement('UPDATE `' . $this->tablePrefix . 'sport` SET `speed` = ? WHERE `id` = ?', [PaceUnit::SecondsPerKilometer->value, self::SPORT_ID]);
         $this->connection->executeStatement('UPDATE `' . $this->tablePrefix . 'training` SET `distance` = ?, `pulse_avg` = ?, `pulse_max` = ? WHERE `id` = ?', [6, 135, 170, self::TRAINING_ID]);
         $this->connection->executeStatement('INSERT INTO `' . $this->tablePrefix . 'trackdata` (`activityid`, `accountid`, `time`, `distance`, `heartrate`) VALUES (?, ?, ?, ?, ?)', [self::TRAINING_ID, self::ACCOUNT_ID, '0|600|1200|1800', '0|2|4|6', '100|120|0|170']);
 
@@ -816,11 +936,11 @@ final class TrainingViewTest extends KernelTestCase
      */
     public static function fitThresholds(): iterable
     {
-        yield 'running pace' => [PaceEnum::SECONDS_PER_KILOMETER, 165, 3.22, '165 | 5:11/km'];
-        yield 'speed without heart rate' => [PaceEnum::KILOMETER_PER_HOUR, null, 3.22, "- | 11,6\u{A0}km/h"];
-        yield 'heart rate without speed' => [PaceEnum::SECONDS_PER_KILOMETER, 165, null, '165 | -'];
-        yield 'missing values' => [PaceEnum::SECONDS_PER_KILOMETER, null, null, '-'];
-        yield 'zero speed' => [PaceEnum::SECONDS_PER_KILOMETER, 165, 0.0, '165 | -'];
+        yield 'running pace' => [PaceUnit::SecondsPerKilometer->value, 165, 3.22, '165 | 5:11/km'];
+        yield 'speed without heart rate' => [PaceUnit::KilometerPerHour->value, null, 3.22, "- | 11,6\u{A0}km/h"];
+        yield 'heart rate without speed' => [PaceUnit::SecondsPerKilometer->value, 165, null, '165 | -'];
+        yield 'missing values' => [PaceUnit::SecondsPerKilometer->value, null, null, '-'];
+        yield 'zero speed' => [PaceUnit::SecondsPerKilometer->value, 165, 0.0, '165 | -'];
     }
 
     /**
@@ -848,7 +968,8 @@ final class TrainingViewTest extends KernelTestCase
 
                     foreach ($row['data']['plot']['tabs'] as $tab) {
                         $this->assertArrayHasKey('key', $tab);
-                        $this->assertTrue(isset($tab['html']) || isset($tab['table']) || isset($tab['plot']));
+                        $this->assertArrayHasKey('table', $tab);
+                        $this->assertArrayHasKey('plot', $tab);
 
                         if (isset($tab['plot'])) {
                             $this->assertArrayHasKey('css_id', $tab['plot']);
@@ -889,7 +1010,7 @@ final class TrainingViewTest extends KernelTestCase
 
         foreach ($overviewRow['boxed_values'] as $boxedValue) {
             $this->assertTrue($boxedValue['floating']);
-            $this->assertStringStartsWith('boxed-value-container', (string) $boxedValue['class']);
+            $this->assertSame('10%', $boxedValue['floating_width']);
         }
 
         $this->assertGreaterThan(0, $tabbedPlotRows, 'At least one tabbed plot row must be part of the sections.');
@@ -978,6 +1099,143 @@ final class TrainingViewTest extends KernelTestCase
             'distance' => 10,
             'kcal' => 300,
             'title' => 'My Test Activity',
+        ]);
+    }
+
+    /**
+     * @param array<string, int|float|string|null> $values
+     */
+    #[DataProvider('invalidStoredValues')]
+    public function testTrainingViewSupportsIncompleteAndInvalidStoredValues(string $table, array $values): void
+    {
+        $this->storeCompleteActivity();
+        $this->connection->update($this->tablePrefix . $table, $values, [
+            'accountid' => self::ACCOUNT_ID,
+        ]);
+
+        $data = $this->trainingViewFor(self::TRAINING_ID)->templateData();
+
+        $this->assertThatSectionsProvideTheOverviewRow($data);
+        $this->assertStringNotContainsString('INF', json_encode($data, JSON_THROW_ON_ERROR));
+    }
+
+    /**
+     * @return iterable<string, array{string, array<string, int|float|string|null>}>
+     */
+    public static function invalidStoredValues(): iterable
+    {
+        yield 'complete race activity' => ['training', [
+            'title' => 'My Test Activity',
+        ]];
+        yield 'no duration' => ['training', [
+            's' => 0,
+        ]];
+        yield 'laps without duration' => ['training', [
+            'splits' => '1.000|0:00',
+        ]];
+        yield 'numbers instead of json objects' => ['training', [
+            'splits_additional' => '-1',
+            'pace_goal' => '0',
+        ]];
+        yield 'impossible weather and training effect' => ['training', [
+            'humidity' => 255,
+            'weather_source' => 255,
+            'fit_training_effect' => 9.9,
+        ]];
+        yield 'no times' => ['trackdata', [
+            'time' => null,
+        ]];
+        yield 'reversed times' => ['trackdata', [
+            'time' => '1800|1200|600|0',
+        ]];
+        yield 'text instead of times' => ['trackdata', [
+            'time' => 'abc',
+        ]];
+        yield 'huge distance' => ['trackdata', [
+            'distance' => '0|1.7|99999999|5.1',
+        ]];
+        yield 'incomplete distances' => ['trackdata', [
+            'distance' => '0|1.7',
+        ]];
+        yield 'huge measurements' => ['trackdata', [
+            'heartrate' => '1e300|1e300|1e300|1e300',
+            'cadence' => '1e300|1e300|1e300|1e300',
+        ]];
+        yield 'invalid pauses' => ['trackdata', [
+            'pauses' => '[1,{"time":"x","duration":null}]',
+        ]];
+        yield 'invalid positions' => ['route', [
+            'geohashes' => '!|!|!|!',
+        ]];
+        yield 'incomplete positions' => ['route', [
+            'geohashes' => 'u0v90mey4wr9|u0v90rp9092c',
+        ]];
+        yield 'incomplete elevations' => ['route', [
+            'elevations_original' => '100',
+            'elevations_corrected' => null,
+            'geohashes' => null,
+        ]];
+        yield 'short pool' => ['swimdata', [
+            'pool_length' => 50,
+        ]];
+        yield 'unknown stroke types' => ['swimdata', [
+            'stroketype' => '77|x||-1',
+        ]];
+        yield 'invalid intervals' => ['hrv', [
+            'data' => '0|0|-5|x',
+        ]];
+    }
+
+    private function storeCompleteActivity(): void
+    {
+        $this->connection->insert($this->tablePrefix . 'route', [
+            'accountid' => self::ACCOUNT_ID,
+            'name' => 'Test route',
+            'cities' => '',
+            'geohashes' => 'u0v90mey4wr9|u0v90rp9092c|u0v90xh7kdtg|u0v90mey4wr9',
+            'elevations_original' => '100|110|120|100',
+            'elevations_corrected' => '101|111|121|101',
+        ]);
+        $this->connection->update($this->tablePrefix . 'training', [
+            'routeid' => $this->connection->lastInsertId(),
+            'splits' => '1.000|6:00-R0.500|4:00-3.600|20:00',
+        ], [
+            'id' => self::TRAINING_ID,
+        ]);
+        $this->connection->update($this->tablePrefix . 'sport', [
+            'internal_sport_id' => InternalSport::Running->value,
+        ], [
+            'id' => self::SPORT_ID,
+        ]);
+        $this->connection->insert($this->tablePrefix . 'trackdata', [
+            'activityid' => self::TRAINING_ID,
+            'accountid' => self::ACCOUNT_ID,
+            'time' => '0|600|1200|1800',
+            'distance' => '0|1.7|3.4|5.1',
+            'heartrate' => '120|140|150|160',
+            'cadence' => '85|86|87|88',
+            'smo2_0' => '60|61|62|63',
+            'pauses' => '[{"time":600,"duration":30}]',
+        ]);
+        $this->connection->insert($this->tablePrefix . 'swimdata', [
+            'activityid' => self::TRAINING_ID,
+            'accountid' => self::ACCOUNT_ID,
+            'stroke' => '10|11|12|13',
+            'stroketype' => '0|1|2|3',
+            'pool_length' => 2500,
+        ]);
+        $this->connection->insert($this->tablePrefix . 'hrv', [
+            'activityid' => self::TRAINING_ID,
+            'accountid' => self::ACCOUNT_ID,
+            'data' => '500|510|500|520',
+        ]);
+        $this->connection->insert($this->tablePrefix . 'raceresult', [
+            'activity_id' => self::TRAINING_ID,
+            'accountid' => self::ACCOUNT_ID,
+            'official_distance' => 5.0,
+            'official_time' => 1700,
+            'officially_measured' => 1,
+            'name' => 'Test race',
         ]);
     }
 }

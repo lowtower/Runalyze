@@ -3,10 +3,10 @@
 namespace Runalyze\Bundle\CoreBundle\Entity;
 
 use Doctrine\ORM\Mapping as ORM;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WeatherCondition;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WeatherData;
 use Runalyze\Bundle\CoreBundle\Repository\WeathercacheRepository;
-use Runalyze\Parser\Activity\Common\Data\WeatherData;
-use Runalyze\Profile\Weather\WeatherConditionProfile;
-use Runalyze\Service\WeatherForecast\Location;
+use Runalyze\Bundle\CoreBundle\Services\WeatherForecast\Location;
 
 #[ORM\Table(name: 'weathercache')]
 #[ORM\Entity(repositoryClass: WeathercacheRepository::class)]
@@ -212,7 +212,7 @@ class Weathercache
         return $this->weatherSource;
     }
 
-    public function getAsWeatherData(): \Runalyze\Parser\Activity\Common\Data\WeatherData
+    public function getAsWeatherData(): \Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WeatherData
     {
         $data = new WeatherData();
         $data->InternalConditionId = $this->weatherid;
@@ -228,7 +228,7 @@ class Weathercache
 
     public function setWeatherData(WeatherData $data): void
     {
-        $this->weatherid = $data->InternalConditionId ?? WeatherConditionProfile::UNKNOWN;
+        $this->weatherid = $data->InternalConditionId ?? WeatherCondition::Unknown->value;
         $this->temperature = $data->Temperature === null ? null : (int) round($data->Temperature);
         $this->pressure = $data->AirPressure === null ? null : (int) round($data->AirPressure);
         $this->humidity = $data->Humidity;

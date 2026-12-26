@@ -20,5 +20,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
             ],
         ],
         'enable_profiler' => false,
+        // MariaDB commits implicitly on schema changes, so new migrations are generated as non-transactional.
+        'transactional' => false,
     ]);
 };

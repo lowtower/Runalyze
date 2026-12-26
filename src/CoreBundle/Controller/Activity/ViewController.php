@@ -5,6 +5,7 @@ namespace Runalyze\Bundle\CoreBundle\Controller\Activity;
 use Runalyze\AgeGrade\Lookup;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationNotFoundException;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeries;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ElevationInfoPresenter;
 use Runalyze\Bundle\CoreBundle\Component\Activity\LapWindow;
 use Runalyze\Bundle\CoreBundle\Component\Activity\LapWindowOptions;
@@ -13,6 +14,7 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\Tool\TimeSeriesStatistics;
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\TrainingView;
 use Runalyze\Bundle\CoreBundle\Component\Activity\VO2maxCalculationDetailsDecorator;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TerrainChartFactory;
+use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Common\AccountRelatedEntityInterface;
 use Runalyze\Bundle\CoreBundle\Entity\Route as RouteEntity;
@@ -26,10 +28,9 @@ use Runalyze\Bundle\CoreBundle\Services\Activity\ActivityShareMenu;
 use Runalyze\Bundle\CoreBundle\Services\Activity\AgeGradeLookup;
 use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
+use Runalyze\Bundle\CoreBundle\Services\ElevationCorrection\StepwiseElevationProfileFixer;
 use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
 use Runalyze\Bundle\CoreBundle\Services\LegacyContentResponseFactory;
-use Runalyze\Metrics\Velocity\Unit\PaceEnum;
-use Runalyze\Service\ElevationCorrection\StepwiseElevationProfileFixer;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -119,7 +120,7 @@ class ViewController extends AbstractController
             $view = new TrainingView(
                 $context,
                 $this->translator,
-                $isOwnActivity ? $shareMenu->links($context, $request) : [],
+                $isOwnActivity ? $shareMenu->templateData($context, $request) : null,
                 $repository->getIdOfPreviousActivityForAccount($account, $id, $activity->getTime()),
                 $repository->getIdOfNextActivityForAccount($account, $id, $activity->getTime())
             );
@@ -180,7 +181,7 @@ class ViewController extends AbstractController
 
         $this->checkThatEntityBelongsToActivity($activity, $account);
 
-        if ((float) $activity->getVO2max() <= 0.0) {
+        if ((float) $activity->getVO2max() <= 0.0 || (int) $activity->getPulseAvg() <= 0) {
             return $this->render('activity/tool/not_possible.html.twig');
         }
 
@@ -299,16 +300,14 @@ class ViewController extends AbstractController
         }
 
         $trackdataModel = $trackdata->getLegacyModel();
-        $paceUnit = PaceEnum::get(
-            $this->trainingRepository
-                ->getSpeedUnitFor($id, $account->requireId())
-        );
+        $paceUnit = $trackdata->getActivity()?->getSport()->getSpeedUnit();
 
-        $statistics = new TimeSeriesStatistics($trackdataModel);
-        $statistics->calculateStatistics([0.1, 0.9]);
+        if (! $paceUnit instanceof PaceUnit || ! $trackdataModel->has(TrackSeries::TIME)) {
+            return $this->render('activity/tool/not_possible.html.twig');
+        }
 
         return $this->render('activity/tool/time_series_statistics.html.twig', [
-            'statistics' => $statistics,
+            'statistics' => new TimeSeriesStatistics($trackdataModel),
             'paceAverage' => $trackdataModel->totalPace(),
             'paceUnit' => $paceUnit,
         ]);
@@ -328,10 +327,11 @@ class ViewController extends AbstractController
         }
 
         $trackdataModel = $trackdata->getLegacyModel();
-        $paceUnit = PaceEnum::get(
-            $this->trainingRepository
-                ->getSpeedUnitFor($id, $account->requireId())
-        );
+        $paceUnit = $trackdata->getActivity()?->getSport()->getSpeedUnit();
+
+        if (! $paceUnit instanceof PaceUnit || ! $trackdataModel->has(TrackSeries::TIME) || ! $trackdataModel->has(TrackSeries::DISTANCE)) {
+            return $this->render('activity/tool/not_possible.html.twig');
+        }
 
         $statistics = new BestSubSegmentsStatistics($trackdataModel);
         $statistics->setDistancesToAnalyze([0.2, 1.0, 1.609, 3.0, 5.0, 10.0, 16.09, 21.1, 42.2, 50, 100]);
@@ -380,7 +380,7 @@ class ViewController extends AbstractController
 
         if ($route instanceof RouteEntity && $elevations !== null && $distances !== null) {
             $route->setElevationsCorrected(
-                new StepwiseElevationProfileFixer(5, StepwiseElevationProfileFixer::METHOD_VARIABLE_GROUP_SIZE)
+                new StepwiseElevationProfileFixer()
                     ->fixStepwiseElevations(array_slice($elevations, 0, count($distances)), $distances)
             );
         }

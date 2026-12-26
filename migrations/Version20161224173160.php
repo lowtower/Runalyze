@@ -6,7 +6,7 @@ namespace Runalyze\Migrations;
 
 use Doctrine\DBAL\Schema\Schema;
 use Doctrine\Migrations\AbstractMigration;
-use Runalyze\Calculation\Route\GeohashLine;
+use Runalyze\Bundle\CoreBundle\Component\Map\GeohashLine;
 use Doctrine\DBAL\Connection;
 use Psr\Log\LoggerInterface;
 

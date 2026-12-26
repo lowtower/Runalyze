@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Box;
 
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
-use Runalyze\Calculation\Distribution\TrackdataAverages;
-use Runalyze\Model\Trackdata\Entity as Trackdata;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeries;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Tool\TrackdataAverages;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -23,10 +23,10 @@ class Smo2 extends AbstractBox
         int $sensorIndex = 0
     ) {
         if ($sensorIndex === 1) {
-            $trackdataKey = Trackdata::SMO2_1;
+            $trackdataKey = TrackSeries::SMO2_1;
             $label = $translator->trans('SmO2') . ' (2)';
         } else {
-            $trackdataKey = Trackdata::SMO2_0;
+            $trackdataKey = TrackSeries::SMO2_0;
             $label = $translator->trans('SmO2');
         }
 

@@ -6,13 +6,10 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Form\Type;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
+use Runalyze\Bundle\CoreBundle\Component\Unit\LinearUnit;
+use Runalyze\Bundle\CoreBundle\Component\Unit\WeightUnit;
 use Runalyze\Bundle\CoreBundle\Form\Type\AbstractUnitBasedType;
 use Runalyze\Bundle\CoreBundle\Form\Type\WeightType;
-use Runalyze\Metrics\Common\Unit\None;
-use Runalyze\Metrics\Weight\Unit\AbstractWeightUnit;
-use Runalyze\Metrics\Weight\Unit\Kilogram;
-use Runalyze\Metrics\Weight\Unit\Pounds;
-use Runalyze\Metrics\Weight\Unit\Stones;
 
 #[Group('default')]
 final class AbstractUnitBasedTypeTest extends \PHPUnit\Framework\TestCase
@@ -21,7 +18,7 @@ final class AbstractUnitBasedTypeTest extends \PHPUnit\Framework\TestCase
 
     protected function setUp(): void
     {
-        $this->Type = new class(new None()) extends AbstractUnitBasedType {};
+        $this->Type = new class(new LinearUnit()) extends AbstractUnitBasedType {};
     }
 
     public function testTransform(): void
@@ -40,7 +37,7 @@ final class AbstractUnitBasedTypeTest extends \PHPUnit\Framework\TestCase
     }
 
     #[DataProvider('weightUnits')]
-    public function testWeightFormConversion(AbstractWeightUnit $unit, string $displayedWeight, float $kilogramsForTenUnits): void
+    public function testWeightFormConversion(WeightUnit $unit, string $displayedWeight, float $kilogramsForTenUnits): void
     {
         $type = new WeightType($unit);
 
@@ -51,18 +48,18 @@ final class AbstractUnitBasedTypeTest extends \PHPUnit\Framework\TestCase
     }
 
     /**
-     * @return iterable<string, array{AbstractWeightUnit, string, float}>
+     * @return iterable<string, array{WeightUnit, string, float}>
      */
     public static function weightUnits(): iterable
     {
-        yield 'kilograms' => [new Kilogram(), '75.5', 10.0];
-        yield 'pounds' => [new Pounds(), '166.4', 10 / 2.204622];
-        yield 'stones' => [new Stones(), '11.9', 10 / 0.157473];
+        yield 'kilograms' => [WeightUnit::Kilogram, '75.5', 10.0];
+        yield 'pounds' => [WeightUnit::Pounds, '166.4', 10 / 2.204622];
+        yield 'stones' => [WeightUnit::Stones, '11.9', 10 / 0.157473];
     }
 
     public function testWeightFormDoesNotGroupThousandsAndAcceptsDecimalCommas(): void
     {
-        $type = new WeightType(new Kilogram());
+        $type = new WeightType(WeightUnit::Kilogram);
 
         $this->assertSame('1234.5', $type->transform(1234.5));
         $this->assertSame(75.5, $type->reverseTransform('75,5'));

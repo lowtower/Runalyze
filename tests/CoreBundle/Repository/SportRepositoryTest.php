@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Repository;
 
+use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Repository\SportRepository;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
-use Runalyze\Profile\Sport\SportProfile;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresDoctrine')]
 final class SportRepositoryTest extends AbstractRepositoryTestCase
@@ -52,15 +52,15 @@ final class SportRepositoryTest extends AbstractRepositoryTestCase
         $this->assertEmpty($this->SportRepository->findWithDistancesFor($account));
         $this->assertEmpty($this->SportRepository->getUsedInternalSportIdsFor($account));
 
-        $this->assertTrue($this->SportRepository->isInternalTypeFree(SportProfile::RUNNING, $account));
-        $this->assertTrue($this->SportRepository->isInternalTypeFree(SportProfile::CYCLING, $account));
-        $this->assertTrue($this->SportRepository->isInternalTypeFree(SportProfile::SWIMMING, $account));
+        $this->assertTrue($this->SportRepository->isInternalTypeFree(InternalSport::Running, $account));
+        $this->assertTrue($this->SportRepository->isInternalTypeFree(InternalSport::Cycling, $account));
+        $this->assertTrue($this->SportRepository->isInternalTypeFree(InternalSport::Swimming, $account));
 
         $this->assertNull($this->SportRepository->findRunningFor($account, true));
         $running = $this->SportRepository->findRunningFor($account);
         $this->assertInstanceOf(Sport::class, $running);
         $this->assertNull($running->getId());
-        $this->assertSame(SportProfile::RUNNING, $running->getInternalSportId());
+        $this->assertSame(InternalSport::Running->value, $running->getInternalSportId());
         $this->assertSame('icons8-Running', $running->getImg());
 
         $this->assertNull($this->SportRepository->findThisOrAny(1, $account));
@@ -78,9 +78,9 @@ final class SportRepositoryTest extends AbstractRepositoryTestCase
     {
         $account = $this->getDefaultAccount();
 
-        $this->assertFalse($this->SportRepository->isInternalTypeFree(SportProfile::RUNNING, $account));
-        $this->assertFalse($this->SportRepository->isInternalTypeFree(SportProfile::CYCLING, $account));
-        $this->assertFalse($this->SportRepository->isInternalTypeFree(SportProfile::SWIMMING, $account));
+        $this->assertFalse($this->SportRepository->isInternalTypeFree(InternalSport::Running, $account));
+        $this->assertFalse($this->SportRepository->isInternalTypeFree(InternalSport::Cycling, $account));
+        $this->assertFalse($this->SportRepository->isInternalTypeFree(InternalSport::Swimming, $account));
 
         $this->assertEquals($this->getDefaultAccountsRunningSport()->getId(), $this->SportRepository->findRunningFor($account)?->getId());
 
@@ -93,10 +93,10 @@ final class SportRepositoryTest extends AbstractRepositoryTestCase
         $account = $this->getDefaultAccount();
         $choices = $this->SportRepository->getFreeInternalTypes($account);
 
-        $this->assertArrayNotHasKey(SportProfile::GENERIC, $choices);
-        $this->assertArrayNotHasKey(SportProfile::RUNNING, $choices);
-        $this->assertArrayNotHasKey(SportProfile::CYCLING, $choices);
-        $this->assertArrayNotHasKey(SportProfile::SWIMMING, $choices);
+        $this->assertArrayNotHasKey(InternalSport::Generic->value, $choices);
+        $this->assertArrayNotHasKey(InternalSport::Running->value, $choices);
+        $this->assertArrayNotHasKey(InternalSport::Cycling->value, $choices);
+        $this->assertArrayNotHasKey(InternalSport::Swimming->value, $choices);
         $this->assertNotEmpty($choices);
     }
 

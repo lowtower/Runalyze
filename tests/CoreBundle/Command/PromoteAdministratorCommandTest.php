@@ -7,9 +7,9 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Command;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Command\PromoteAdministratorCommand;
+use Runalyze\Bundle\CoreBundle\Component\Account\UserRole;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Repository\AccountRepository;
-use Runalyze\Model\Account\UserRole;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
 
@@ -70,13 +70,13 @@ final class PromoteAdministratorCommandTest extends TestCase
         ]);
 
         $this->assertSame(Command::SUCCESS, $exitCode);
-        $this->assertSame(UserRole::ROLE_ADMIN, $account->getRole());
+        $this->assertSame(UserRole::Admin, $account->getRole());
         $this->assertStringContainsString('The account has administrator rights.', $tester->getDisplay());
     }
 
     public function testDoesNotSaveAnExistingAdministratorAgain(): void
     {
-        $account = (new Account(123))->setRole(UserRole::ROLE_ADMIN);
+        $account = (new Account(123))->setRole(UserRole::Admin);
         $accounts = $this->createMock(AccountRepository::class);
         $accounts->expects($this->once())
             ->method('findForUsername')

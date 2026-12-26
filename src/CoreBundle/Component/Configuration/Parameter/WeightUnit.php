@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter;
 
-use Runalyze\Parameter\Select;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -33,11 +32,9 @@ class WeightUnit extends Select
         string $default = self::KG
     ) {
         parent::__construct($default, [
-            'options' => [
-                self::KG => $translator->trans('kilograms'),
-                self::POUNDS => $translator->trans('pounds'),
-                self::STONES => $translator->trans('stones'),
-            ],
+            self::KG => $translator->trans('kilograms'),
+            self::POUNDS => $translator->trans('pounds'),
+            self::STONES => $translator->trans('stones'),
         ]);
     }
 

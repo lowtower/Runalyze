@@ -57,7 +57,7 @@ class Humidity implements ValueInterface
      */
     public function unit(): string
     {
-        return '&#37;';
+        return '%';
     }
 
     public function value(): ?float
@@ -74,7 +74,7 @@ class Humidity implements ValueInterface
             return '';
         }
 
-        return round($this->Percent) . ($withUnit ? '&nbsp;' . $this->unit() : '');
+        return round($this->Percent) . ($withUnit ? "\u{A0}" . $this->unit() : '');
     }
 
     /**

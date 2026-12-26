@@ -4,10 +4,14 @@ namespace Runalyze\Bundle\CoreBundle\Component\Tool\Backup;
 
 use InvalidArgumentException;
 use JsonException;
-use Runalyze\Util\File\GZipReader;
+use OverflowException;
 
 class JsonBackupAnalyzer
 {
+    private const int MAX_REPORTED_PROBLEMS = 100;
+
+    private const int MAX_VERSION_LENGTH = 50;
+
     protected string $VersionString = '';
 
     /**
@@ -35,12 +39,18 @@ class JsonBackupAnalyzer
 
         try {
             while (($rawLine = $reader->readLine()) !== false) {
+                if (count($this->formatErrors) + count($this->NumberOf) >= self::MAX_REPORTED_PROBLEMS) {
+                    $this->formatErrors[] = 'Too many problems, stopped at line ' . $lineNumber;
+
+                    break;
+                }
+
                 ++$lineNumber;
                 $line = rtrim($rawLine, "\r\n");
 
                 if (trim($line) === '') {
                     $tableName = null;
-                } elseif (preg_match('/^\{"TABLE":"([^"]+)"\}$/D', $line, $matches)) {
+                } elseif (preg_match('/^\{"TABLE":"([^"]{1,64})"\}$/D', $line, $matches)) {
                     if ($tableName !== null) {
                         $this->formatErrors[] = 'Missing table separator at line ' . $lineNumber;
                     }
@@ -56,7 +66,7 @@ class JsonBackupAnalyzer
                         $this->formatErrors[] = 'Duplicate backup version at line ' . $lineNumber;
                     }
 
-                    $this->VersionString = substr($line, 8);
+                    $this->VersionString = mb_substr(mb_scrub(substr($line, 8)), 0, self::MAX_VERSION_LENGTH);
                 } else {
                     if ($tableName === null || ! str_starts_with($line, '{')) {
                         $this->formatErrors[] = 'Unexpected backup data at line ' . $lineNumber;
@@ -76,6 +86,8 @@ class JsonBackupAnalyzer
             if (! $reader->eof()) {
                 $this->formatErrors[] = 'Could not read backup data.';
             }
+        } catch (OverflowException $exception) {
+            $this->formatErrors[] = $exception->getMessage();
         } finally {
             $reader->close();
         }

@@ -1,5 +1,7 @@
-<fieldset id="{{ fieldset.id }}"{% if fieldset.collapsed %} class="collapsed"{% endif %}>
-    <legend data-runalyze-fieldset-toggle="" data-runalyze-fieldset-exclusive><button type="button" aria-expanded="{{ fieldset.collapsed ? 'false' : 'true' }}" aria-controls="{{ fieldset.id }}">{{ fieldset.title|raw }}</button></legend>
+{% set id = '_legend_' ~ index %}
+{% set collapsed = index > 0 %}
+<fieldset id="{{ id }}"{% if collapsed %} class="collapsed"{% endif %}>
+    <legend data-runalyze-fieldset-toggle="" data-runalyze-fieldset-exclusive><button type="button" aria-expanded="{{ collapsed ? 'false' : 'true' }}" aria-controls="{{ id }}">{{ fieldset.title|raw }}</button></legend>
     {% for field in fieldset.fields %}
         {{ include('settings/general/field.html.twig', {field: field}, with_context: false) }}
     {% endfor %}

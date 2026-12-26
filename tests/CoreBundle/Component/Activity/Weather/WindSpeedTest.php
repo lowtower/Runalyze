@@ -45,7 +45,7 @@ final class WindSpeedTest extends TestCase
         $this->assertSame('', $WindSpeed->string(false));
         $this->assertSame('', $WindSpeed->string(true));
         $this->assertEquals('12.5', $WindSpeed->setKilometerPerHour(12.49)->string(false, 1));
-        $this->assertSame('12&nbsp;km/h', $WindSpeed->string(true));
+        $this->assertSame("12\u{A0}km/h", $WindSpeed->string(true));
     }
 
     public function testLabel(): void
@@ -62,7 +62,7 @@ final class WindSpeedTest extends TestCase
 
         $this->assertEquals(37, $WindSpeed->value());
         $this->assertEquals(37, $WindSpeed->valueInPreferredUnit());
-        $this->assertSame('37&nbsp;km/h', $WindSpeed->string());
+        $this->assertSame("37\u{A0}km/h", $WindSpeed->string());
     }
 
     public function testImperialUnit(): void
@@ -72,7 +72,7 @@ final class WindSpeedTest extends TestCase
 
         $this->assertNotEquals(37, $WindSpeed->value());
         $this->assertEquals(37, $WindSpeed->valueInPreferredUnit());
-        $this->assertSame('37&nbsp;mph', $WindSpeed->string());
+        $this->assertSame("37\u{A0}mph", $WindSpeed->string());
     }
 
     public function testMissingWindSpeedRemainsUnknownAcrossUnitConversions(): void

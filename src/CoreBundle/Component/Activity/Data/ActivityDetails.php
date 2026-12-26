@@ -1,0 +1,1038 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Runalyze\Bundle\CoreBundle\Component\Activity\Data;
+
+use Runalyze\Bundle\CoreBundle\Component\Activity\Round\RoundCollection;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Temperature;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\TrainingEffect;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Weather;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WeatherCondition;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WeatherSource;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\TemperatureUnit;
+use Symfony\Contracts\Translation\TranslatorInterface;
+
+final class ActivityDetails extends AbstractData
+{
+    public const string TIMESTAMP = 'time';
+
+    /**
+     * timezone offset [minutes]
+     */
+    public const string TIMEZONE_OFFSET = 'timezone_offset';
+
+    public const string TIMESTAMP_CREATED = 'created';
+
+    public const string TIMESTAMP_EDITED = 'edited';
+
+    public const string SPORTID = 'sportid';
+
+    public const string TYPEID = 'typeid';
+
+    public const string IS_PUBLIC = 'is_public';
+
+    public const string IS_TRACK = 'is_track';
+
+    public const string WITH_GOAL = 'with_goal';
+
+    public const string DISTANCE = 'distance';
+
+    public const string TIME_IN_SECONDS = 's';
+
+    public const string ELAPSED_TIME = 'elapsed_time';
+
+    public const string ELEVATION = 'elevation';
+
+    public const string CLIMB_SCORE = 'climb_score';
+
+    public const string PERCENTAGE_HILLY = 'percentage_hilly';
+
+    public const string ENERGY = 'kcal';
+
+    public const string ENERGY_REST = 'kcal_rest';
+
+    public const string HR_AVG = 'pulse_avg';
+
+    public const string HR_MAX = 'pulse_max';
+
+    public const string HR_AVG_ACTIVE = 'pulse_avg_active';
+
+    /**
+     * max heart rate for the user while the activity is done (the general max HR, not the activity one)
+     */
+    public const string MAX_HR_USER = 'max_hr_user';
+
+    /**
+     * lower bounds of the hr zones while the activity is done
+     */
+    public const string HR_ZONE_BOUNDS = 'hr_zone_bounds';
+
+    public const string VO2MAX = 'vo2max';
+
+    public const string VO2MAX_BY_TIME = 'vo2max_by_time';
+
+    public const string VO2MAX_WITH_ELEVATION = 'vo2max_with_elevation';
+
+    public const string USE_VO2MAX = 'use_vo2max';
+
+    public const string FIT_VO2MAX_ESTIMATE = 'fit_vo2max_estimate';
+
+    public const string FIT_RECOVERY_TIME = 'fit_recovery_time';
+
+    public const string FIT_HRV_ANALYSIS = 'fit_hrv_analysis';
+
+    public const string FIT_TRAINING_EFFECT_BENEFIT = 'fit_training_effect_benefit';
+
+    public const string FIT_TRAINING_EFFECT = 'fit_training_effect';
+
+    public const string FIT_ANAEROBIC_TRAINING_EFFECT = 'fit_anaerobic_training_effect';
+
+    public const string FIT_PERFORMANCE_CONDITION = 'fit_performance_condition';
+
+    public const string FIT_PERFORMANCE_CONDITION_END = 'fit_performance_condition_end';
+
+    public const string FIT_LACTATE_THRESHOLD_HR = 'fit_lactate_threshold_hr';
+
+    /**
+     * lactate threshold pace (in m/s) file
+     */
+    public const string FIT_LACTATE_THRESHOLD_PACE = 'fit_lactate_threshold_pace_ms';
+
+    public const string FIT_TOTAL_ASCENT = 'fit_total_ascent';
+
+    public const string FIT_TOTAL_DESCENT = 'fit_total_descent';
+
+    public const string FIT_SELF_ELEVATION_FEELING = 'fit_self_evaluation_feeling';
+
+    public const string FIT_SELF_ELEVATION_PERCEIVED_EFFORT = 'fit_self_evaluation_perceived_effort';
+
+    public const string FIT_LOAD_PEAK = 'fit_load_peak';
+
+    public const string FIT_RUN_TIME = 'fit_run_time';
+
+    public const string FIT_WALK_TIME = 'fit_walk_time';
+
+    public const string FIT_STAND_TIME = 'fit_stand_time';
+
+    /**
+     * for every HR_ZONE_BOUNDS the times in seconds
+     */
+    public const string FIT_SECONDS_HR_ZONES = 'fit_seconds_hr_zones';
+
+    /**
+     * sweat loss in ml
+     */
+    public const string FIT_SWEAT_LOSS = 'fit_sweat_loss';
+
+    public const string AVG_RESPIRATION_RATE = 'avg_respiration_rate';
+
+    public const string MAX_RESPIRATION_RATE = 'max_respiration_rate';
+
+    public const string RPE = 'rpe';
+
+    public const string TRIMP = 'trimp';
+
+    public const string CADENCE = 'cadence';
+
+    public const string POWER = 'power';
+
+    public const string IS_POWER_CALCULATED = 'is_power_calculated';
+
+    public const string STRIDE_LENGTH = 'stride_length';
+
+    public const string TOTAL_STROKES = 'total_strokes';
+
+    public const string SWOLF = 'swolf';
+
+    public const string TOTAL_CYCLES = 'total_cycles';
+
+    public const string GROUNDCONTACT = 'groundcontact';
+
+    public const string VERTICAL_OSCILLATION = 'vertical_oscillation';
+
+    public const string GROUNDCONTACT_BALANCE = 'groundcontact_balance';
+
+    public const string VERTICAL_RATIO = 'vertical_ratio';
+
+    public const string AVG_IMPACT_GS_LEFT = 'avg_impact_gs_left';
+
+    public const string AVG_IMPACT_GS_RIGHT = 'avg_impact_gs_right';
+
+    public const string AVG_BRAKING_GS_LEFT = 'avg_braking_gs_left';
+
+    public const string AVG_BRAKING_GS_RIGHT = 'avg_braking_gs_right';
+
+    public const string AVG_FOOTSTRIKE_TYPE_LEFT = 'avg_footstrike_type_left';
+
+    public const string AVG_FOOTSTRIKE_TYPE_RIGHT = 'avg_footstrike_type_right';
+
+    public const string AVG_PRONATION_EXCURSION_LEFT = 'avg_pronation_excursion_left';
+
+    public const string AVG_PRONATION_EXCURSION_RIGHT = 'avg_pronation_excursion_right';
+
+    public const string TEMPERATURE = 'temperature';
+
+    public const string WINDSPEED = 'wind_speed';
+
+    public const string WINDDEG = 'wind_deg';
+
+    public const string HUMIDITY = 'humidity';
+
+    public const string PRESSURE = 'pressure';
+
+    public const string WEATHERID = 'weatherid';
+
+    public const string WEATHER_SOURCE = 'weather_source';
+
+    public const string IS_NIGHT = 'is_night';
+
+    public const string ROUTEID = 'routeid';
+
+    public const string SPLITS = 'splits';
+
+    public const string SPLITS_ADDITIONAL = 'splits_additional';
+
+    public const string PACE_GOAL = 'pace_goal';
+
+    public const string TITLE = 'title';
+
+    public const string PARTNER = 'partner';
+
+    public const string NOTES = 'notes';
+
+    public const string CREATOR = 'creator';
+
+    public const string CREATOR_DETAILS = 'creator_details';
+
+    public const string ACTIVITY_ID = 'activity_id';
+
+    private ?Weather $Weather = null;
+
+    private ?RoundCollection $splits = null;
+
+    private readonly ?int $id;
+
+    /**
+     * @param array<string, mixed> $data
+     */
+    public function __construct(
+        array $data,
+        private readonly TranslatorInterface $translator,
+        private readonly ?TemperatureUnit $temperatureUnit = null,
+        private readonly ?DistanceUnitSystem $distanceUnitSystem = null
+    ) {
+        parent::__construct($data);
+
+        $this->id = isset($data['id']) ? (int) $data['id'] : null;
+    }
+
+    public function __clone()
+    {
+        $this->Weather = $this->Weather instanceof Weather ? clone $this->Weather : null;
+        $this->splits = $this->splits instanceof RoundCollection ? clone $this->splits : null;
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public static function allDatabaseProperties(): array
+    {
+        return [
+            self::TIMESTAMP,
+            self::TIMEZONE_OFFSET,
+            self::TIMESTAMP_CREATED,
+            self::TIMESTAMP_EDITED,
+            self::SPORTID,
+            self::TYPEID,
+            self::IS_PUBLIC,
+            self::IS_TRACK,
+            self::WITH_GOAL,
+            self::DISTANCE,
+            self::TIME_IN_SECONDS,
+            self::ELAPSED_TIME,
+            self::ELEVATION,
+            self::CLIMB_SCORE,
+            self::PERCENTAGE_HILLY,
+            self::ENERGY,
+            self::ENERGY_REST,
+            self::HR_AVG,
+            self::HR_MAX,
+            self::HR_AVG_ACTIVE,
+            self::MAX_HR_USER,
+            self::HR_ZONE_BOUNDS,
+            self::VO2MAX,
+            self::VO2MAX_BY_TIME,
+            self::VO2MAX_WITH_ELEVATION,
+            self::USE_VO2MAX,
+            self::FIT_VO2MAX_ESTIMATE,
+            self::FIT_RECOVERY_TIME,
+            self::FIT_HRV_ANALYSIS,
+            self::FIT_TRAINING_EFFECT_BENEFIT,
+            self::FIT_TRAINING_EFFECT,
+            self::FIT_ANAEROBIC_TRAINING_EFFECT,
+            self::FIT_PERFORMANCE_CONDITION,
+            self::FIT_PERFORMANCE_CONDITION_END,
+            self::FIT_LACTATE_THRESHOLD_HR,
+            self::FIT_LACTATE_THRESHOLD_PACE,
+            self::FIT_TOTAL_ASCENT,
+            self::FIT_TOTAL_DESCENT,
+            self::FIT_SELF_ELEVATION_FEELING,
+            self::FIT_SELF_ELEVATION_PERCEIVED_EFFORT,
+            self::FIT_LOAD_PEAK,
+            self::FIT_RUN_TIME,
+            self::FIT_WALK_TIME,
+            self::FIT_STAND_TIME,
+            self::FIT_SECONDS_HR_ZONES,
+            self::FIT_SWEAT_LOSS,
+            self::AVG_RESPIRATION_RATE,
+            self::MAX_RESPIRATION_RATE,
+            self::RPE,
+            self::TRIMP,
+            self::CADENCE,
+            self::POWER,
+            self::IS_POWER_CALCULATED,
+            self::STRIDE_LENGTH,
+            self::SWOLF,
+            self::TOTAL_STROKES,
+            self::TOTAL_CYCLES,
+            self::GROUNDCONTACT,
+            self::VERTICAL_OSCILLATION,
+            self::GROUNDCONTACT_BALANCE,
+            self::VERTICAL_RATIO,
+            self::AVG_IMPACT_GS_LEFT,
+            self::AVG_IMPACT_GS_RIGHT,
+            self::AVG_BRAKING_GS_LEFT,
+            self::AVG_BRAKING_GS_RIGHT,
+            self::AVG_FOOTSTRIKE_TYPE_LEFT,
+            self::AVG_FOOTSTRIKE_TYPE_RIGHT,
+            self::AVG_PRONATION_EXCURSION_LEFT,
+            self::AVG_PRONATION_EXCURSION_RIGHT,
+            self::TEMPERATURE,
+            self::WINDSPEED,
+            self::WINDDEG,
+            self::HUMIDITY,
+            self::PRESSURE,
+            self::WEATHERID,
+            self::WEATHER_SOURCE,
+            self::IS_NIGHT,
+            self::ROUTEID,
+            self::SPLITS,
+            self::SPLITS_ADDITIONAL,
+            self::TITLE,
+            self::PARTNER,
+            self::NOTES,
+            self::CREATOR,
+            self::CREATOR_DETAILS,
+            self::ACTIVITY_ID,
+            self::PACE_GOAL,
+        ];
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public function properties(): array
+    {
+        return self::allDatabaseProperties();
+    }
+
+    public function isArray(string $key): bool
+    {
+        return $key === self::HR_ZONE_BOUNDS || $key === self::FIT_SECONDS_HR_ZONES;
+    }
+
+    protected function canSet(string $key): bool
+    {
+        return match ($key) {
+            self::TEMPERATURE, self::WINDSPEED, self::WINDDEG, self::HUMIDITY, self::PRESSURE, self::WEATHERID, self::WEATHER_SOURCE, self::PARTNER, self::SPLITS => false,
+            default => true,
+        };
+    }
+
+    protected function canBeNull(string $key): bool
+    {
+        return match ($key) {
+            self::TYPEID, self::TIMESTAMP_CREATED, self::TIMESTAMP_EDITED, self::TIMEZONE_OFFSET, self::DISTANCE, self::ELAPSED_TIME, self::ELEVATION, self::CLIMB_SCORE, self::PERCENTAGE_HILLY, self::ENERGY, self::ENERGY_REST, self::HR_AVG, self::HR_MAX, self::HR_AVG_ACTIVE, self::MAX_HR_USER, self::HR_ZONE_BOUNDS, self::VO2MAX, self::VO2MAX_BY_TIME, self::VO2MAX_WITH_ELEVATION, self::FIT_VO2MAX_ESTIMATE, self::FIT_RECOVERY_TIME, self::FIT_HRV_ANALYSIS, self::FIT_TRAINING_EFFECT_BENEFIT, self::FIT_TRAINING_EFFECT, self::FIT_ANAEROBIC_TRAINING_EFFECT, self::FIT_PERFORMANCE_CONDITION, self::FIT_PERFORMANCE_CONDITION_END, self::FIT_LACTATE_THRESHOLD_HR, self::FIT_LACTATE_THRESHOLD_PACE, self::FIT_TOTAL_ASCENT, self::FIT_TOTAL_DESCENT, self::FIT_SELF_ELEVATION_FEELING, self::FIT_SELF_ELEVATION_PERCEIVED_EFFORT, self::FIT_LOAD_PEAK, self::FIT_RUN_TIME, self::FIT_WALK_TIME, self::FIT_STAND_TIME, self::FIT_SECONDS_HR_ZONES, self::FIT_SWEAT_LOSS, self::AVG_RESPIRATION_RATE, self::MAX_RESPIRATION_RATE, self::RPE, self::TRIMP, self::CADENCE, self::POWER, self::IS_POWER_CALCULATED, self::TOTAL_STROKES, self::SWOLF, self::STRIDE_LENGTH, self::TOTAL_CYCLES, self::GROUNDCONTACT, self::GROUNDCONTACT_BALANCE, self::VERTICAL_OSCILLATION, self::VERTICAL_RATIO, self::AVG_IMPACT_GS_LEFT, self::AVG_IMPACT_GS_RIGHT, self::AVG_BRAKING_GS_LEFT, self::AVG_BRAKING_GS_RIGHT, self::AVG_FOOTSTRIKE_TYPE_LEFT, self::AVG_FOOTSTRIKE_TYPE_RIGHT, self::AVG_PRONATION_EXCURSION_LEFT, self::AVG_PRONATION_EXCURSION_RIGHT, self::TEMPERATURE, self::WINDSPEED, self::WINDDEG, self::HUMIDITY, self::PRESSURE, self::WEATHER_SOURCE, self::IS_NIGHT, self::NOTES, self::CREATOR_DETAILS, self::ROUTEID, self::ACTIVITY_ID, self::PACE_GOAL => true,
+            default => false,
+        };
+    }
+
+    private function nullableInt(string $key): ?int
+    {
+        return $this->Data[$key] === null ? null : (int) $this->Data[$key];
+    }
+
+    private function nullableFloat(string $key): ?float
+    {
+        return $this->Data[$key] === null ? null : (float) $this->Data[$key];
+    }
+
+    private function nullableString(string $key): ?string
+    {
+        return $this->Data[$key] === null ? null : (string) $this->Data[$key];
+    }
+
+    public function id(): ?int
+    {
+        return $this->id;
+    }
+
+    public function timestamp(): int
+    {
+        return (int) $this->Data[self::TIMESTAMP];
+    }
+
+    /**
+     * @return int|null offset in minutes or null if unknown
+     */
+    public function timezoneOffset(): ?int
+    {
+        if ($this->Data[self::TIMEZONE_OFFSET] === null) {
+            return null;
+        }
+
+        return (int) $this->Data[self::TIMEZONE_OFFSET];
+    }
+
+    public function sportid(): int
+    {
+        return (int) $this->Data[self::SPORTID];
+    }
+
+    public function typeid(): ?int
+    {
+        return $this->nullableInt(self::TYPEID);
+    }
+
+    public function isPublic(): bool
+    {
+        return $this->Data[self::IS_PUBLIC] == 1;
+    }
+
+    public function isTrack(): bool
+    {
+        return $this->Data[self::IS_TRACK] == 1;
+    }
+
+    public function withGoal(): bool
+    {
+        return $this->Data[self::WITH_GOAL] == 1;
+    }
+
+    /**
+     * @return ?float [km]
+     */
+    public function distance(): ?float
+    {
+        if ($this->Data[self::DISTANCE] === null) {
+            return null;
+        }
+
+        return (float) $this->Data[self::DISTANCE];
+    }
+
+    /**
+     * @return int [s]
+     */
+    public function duration(): int
+    {
+        return (int) $this->Data[self::TIME_IN_SECONDS];
+    }
+
+    /**
+     * @return ?int [s]
+     */
+    public function elapsedTime(): ?int
+    {
+        if ($this->Data[self::ELAPSED_TIME] === null) {
+            return null;
+        }
+
+        return (int) $this->Data[self::ELAPSED_TIME];
+    }
+
+    /**
+     * @return ?int [m]
+     */
+    public function elevation(): ?int
+    {
+        if ($this->Data[self::ELEVATION] === null) {
+            return null;
+        }
+
+        return (int) $this->Data[self::ELEVATION];
+    }
+
+    /**
+     * @return ?float [0.0 .. 1.0]
+     */
+    public function climbScore(): ?float
+    {
+        if ($this->Data[self::CLIMB_SCORE] === null) {
+            return null;
+        }
+
+        return (float) $this->Data[self::CLIMB_SCORE];
+    }
+
+    /**
+     * @return ?float [0.00 .. 1.00]
+     */
+    public function percentageHilly(): ?float
+    {
+        if ($this->Data[self::PERCENTAGE_HILLY] === null) {
+            return null;
+        }
+
+        return (float) $this->Data[self::PERCENTAGE_HILLY];
+    }
+
+    /**
+     * @return ?int [kcal]
+     */
+    public function energy(): ?int
+    {
+        return $this->nullableInt(self::ENERGY);
+    }
+
+    /**
+     * @return ?int [kcal]
+     */
+    public function energyInRest(): ?int
+    {
+        return $this->nullableInt(self::ENERGY_REST);
+    }
+
+    /**
+     * @return ?int [bpm]
+     */
+    public function hrAvg(): ?int
+    {
+        return $this->nullableInt(self::HR_AVG);
+    }
+
+    /**
+     * @return ?int [bpm]
+     */
+    public function hrMax(): ?int
+    {
+        return $this->nullableInt(self::HR_MAX);
+    }
+
+    /**
+     * @return ?int [bpm]
+     */
+    public function hrAvgActive(): ?int
+    {
+        return $this->nullableInt(self::HR_AVG_ACTIVE);
+    }
+
+    /**
+     * Average max heart rate of the user (general, not while this activity)
+     * @return ?int [bpm]
+     */
+    public function maxHrUser(): ?int
+    {
+        return $this->nullableInt(self::MAX_HR_USER);
+    }
+
+    /**
+     * Average lower bounds of the hr zones
+     * @return array<int, float|int|numeric-string|null>|null [bpm]
+     */
+    public function hrZoneBounds(): ?array
+    {
+        return $this->Data[self::HR_ZONE_BOUNDS];
+    }
+
+    /**
+     * @return ?float [ml/kg/min]
+     */
+    public function vo2maxByHeartRate(): ?float
+    {
+        return $this->nullableFloat(self::VO2MAX);
+    }
+
+    /**
+     * @return ?float [ml/kg/min]
+     */
+    public function vo2maxByTime(): ?float
+    {
+        return $this->nullableFloat(self::VO2MAX_BY_TIME);
+    }
+
+    /**
+     * @return ?float [ml/kg/min]
+     */
+    public function vo2maxWithElevation(): ?float
+    {
+        return $this->nullableFloat(self::VO2MAX_WITH_ELEVATION);
+    }
+
+    public function usesVO2max(): bool
+    {
+        return $this->Data[self::USE_VO2MAX] == 1;
+    }
+
+    /**
+     * @return ?float [ml/kg/min]
+     */
+    public function fitVO2maxEstimate(): ?float
+    {
+        return $this->nullableFloat(self::FIT_VO2MAX_ESTIMATE);
+    }
+
+    /**
+     * @return ?int [min]
+     */
+    public function fitRecoveryTime(): ?int
+    {
+        return $this->nullableInt(self::FIT_RECOVERY_TIME);
+    }
+
+    public function fitHRVscore(): ?int
+    {
+        return $this->nullableInt(self::FIT_HRV_ANALYSIS);
+    }
+
+    /**
+     * 1=Recovery, 2=Base, 3=Tempo, 4=Threshold, 5=VO2 Max, 6=Anaerobic, 7=Sprint
+     */
+    public function fitTrainingEffectBenefit(): ?int
+    {
+        return $this->nullableInt(self::FIT_TRAINING_EFFECT_BENEFIT);
+    }
+
+    public function fitTrainingEffect(): ?float
+    {
+        return $this->trainingEffect(self::FIT_TRAINING_EFFECT);
+    }
+
+    public function fitAnaerobicTrainingEffect(): ?float
+    {
+        return $this->trainingEffect(self::FIT_ANAEROBIC_TRAINING_EFFECT);
+    }
+
+    /**
+     * @return float|null null if the stored value is not possible
+     */
+    private function trainingEffect(string $key): ?float
+    {
+        $value = $this->nullableFloat($key);
+
+        return $value !== null && $value <= TrainingEffect::UPPER_LIMIT ? $value : null;
+    }
+
+    public function fitPerformanceCondition(): ?int
+    {
+        return $this->nullableInt(self::FIT_PERFORMANCE_CONDITION);
+    }
+
+    public function fitPerformanceConditionEnd(): ?int
+    {
+        return $this->nullableInt(self::FIT_PERFORMANCE_CONDITION_END);
+    }
+
+    public function fitLactateThresholdHR(): ?int
+    {
+        return $this->nullableInt(self::FIT_LACTATE_THRESHOLD_HR);
+    }
+
+    /**
+     * Lactate threshold pace (in m/s)
+     */
+    public function fitLactateThresholdPace(): ?float
+    {
+        return $this->nullableFloat(self::FIT_LACTATE_THRESHOLD_PACE);
+    }
+
+    public function fitTotalAscent(): ?int
+    {
+        return $this->nullableInt(self::FIT_TOTAL_ASCENT);
+    }
+
+    public function fitTotalDescent(): ?int
+    {
+        return $this->nullableInt(self::FIT_TOTAL_DESCENT);
+    }
+
+    public function fitSelfEvaluationFeeling(): ?int
+    {
+        return $this->nullableInt(self::FIT_SELF_ELEVATION_FEELING);
+    }
+
+    public function fitSelfEvaluationPerceivedEffort(): ?int
+    {
+        return $this->nullableInt(self::FIT_SELF_ELEVATION_PERCEIVED_EFFORT);
+    }
+
+    public function fitLoadPeak(): ?int
+    {
+        return $this->nullableInt(self::FIT_LOAD_PEAK);
+    }
+
+    /**
+     * @return ?int [s]
+     */
+    public function fitRunTime(): ?int
+    {
+        return $this->nullableInt(self::FIT_RUN_TIME);
+    }
+
+    /**
+     * @return ?int [s]
+     */
+    public function fitWalkTime(): ?int
+    {
+        return $this->nullableInt(self::FIT_WALK_TIME);
+    }
+
+    /**
+     * @return ?int [s]
+     */
+    public function fitStandTime(): ?int
+    {
+        return $this->nullableInt(self::FIT_STAND_TIME);
+    }
+
+    /**
+     * Average seconds in the HR zones of hrZoneBounds()
+     * @return array<int, float|int|null>|null [bpm]
+     */
+    public function fitSecondsInHrZones(): ?array
+    {
+        return $this->Data[self::FIT_SECONDS_HR_ZONES];
+    }
+
+    /**
+     * sweat loss (Schweissverbrauch in ml)
+     */
+    public function fitSweatLoss(): ?int
+    {
+        return $this->nullableInt(self::FIT_SWEAT_LOSS);
+    }
+
+    public function avgRespirationRate(): ?int
+    {
+        return $this->nullableInt(self::AVG_RESPIRATION_RATE);
+    }
+
+    public function maxRespirationRate(): ?int
+    {
+        return $this->nullableInt(self::MAX_RESPIRATION_RATE);
+    }
+
+    public function rpe(): ?int
+    {
+        return $this->nullableInt(self::RPE);
+    }
+
+    public function trimp(): ?int
+    {
+        return $this->nullableInt(self::TRIMP);
+    }
+
+    /**
+     * @return ?int [rpm]
+     */
+    public function cadence(): ?int
+    {
+        return $this->nullableInt(self::CADENCE);
+    }
+
+    /**
+     * @return ?int [W]
+     */
+    public function power(): ?int
+    {
+        return $this->nullableInt(self::POWER);
+    }
+
+    public function isPowerCalculated(): ?bool
+    {
+        return $this->Data[self::IS_POWER_CALCULATED] === null ? null : $this->Data[self::IS_POWER_CALCULATED] == 1;
+    }
+
+    /**
+     * @return ?int [cm]
+     */
+    public function strideLength(): ?int
+    {
+        return $this->nullableInt(self::STRIDE_LENGTH);
+    }
+
+    public function totalStrokes(): ?int
+    {
+        return $this->nullableInt(self::TOTAL_STROKES);
+    }
+
+    public function swolf(): ?int
+    {
+        return $this->nullableInt(self::SWOLF);
+    }
+
+    public function totalCycles(): ?int
+    {
+        return $this->nullableInt(self::TOTAL_CYCLES);
+    }
+
+    /**
+     * @return ?int [ms]
+     */
+    public function groundcontact(): ?int
+    {
+        return $this->nullableInt(self::GROUNDCONTACT);
+    }
+
+    /**
+     * @return ?int [mm]
+     */
+    public function verticalOscillation(): ?int
+    {
+        return $this->nullableInt(self::VERTICAL_OSCILLATION);
+    }
+
+    /**
+     * @return ?int [%oo]
+     */
+    public function groundContactBalance(): ?int
+    {
+        return $this->nullableInt(self::GROUNDCONTACT_BALANCE);
+    }
+
+    /**
+     * @return ?int [%o]
+     */
+    public function verticalRatio(): ?int
+    {
+        return $this->nullableInt(self::VERTICAL_RATIO);
+    }
+
+    /**
+     * @return float|null [ms] can be negative for walking
+     */
+    public function flightTime(): ?float
+    {
+        if ($this->Data[self::CADENCE] > 0 && $this->Data[self::GROUNDCONTACT] > 0) {
+            return 30000.0 / (float) $this->Data[self::CADENCE] - (float) $this->Data[self::GROUNDCONTACT];
+        }
+
+        return null;
+    }
+
+    /**
+     * @return float|null [%] can be negative for walking
+     */
+    public function flightRatio(): ?float
+    {
+        if ($this->Data[self::CADENCE] > 0 && $this->Data[self::GROUNDCONTACT] > 0) {
+            return 1.0 - (float) $this->Data[self::CADENCE] * (float) $this->Data[self::GROUNDCONTACT] / 30000.0;
+        }
+
+        return null;
+    }
+
+    /**
+     * @return ?float [G]
+     */
+    public function impactGsLeft(): ?float
+    {
+        return $this->nullableFloat(self::AVG_IMPACT_GS_LEFT);
+    }
+
+    /**
+     * @return ?float [G]
+     */
+    public function impactGsRight(): ?float
+    {
+        return $this->nullableFloat(self::AVG_IMPACT_GS_RIGHT);
+    }
+
+    /**
+     * @return ?float [G]
+     */
+    public function brakingGsLeft(): ?float
+    {
+        return $this->nullableFloat(self::AVG_BRAKING_GS_LEFT);
+    }
+
+    /**
+     * @return ?float [G]
+     */
+    public function brakingGsRight(): ?float
+    {
+        return $this->nullableFloat(self::AVG_BRAKING_GS_RIGHT);
+    }
+
+    /**
+     * @return ?int [°]
+     */
+    public function footstrikeTypeLeft(): ?int
+    {
+        return $this->nullableInt(self::AVG_FOOTSTRIKE_TYPE_LEFT);
+    }
+
+    /**
+     * @return ?int [°]
+     */
+    public function footstrikeTypeRight(): ?int
+    {
+        return $this->nullableInt(self::AVG_FOOTSTRIKE_TYPE_RIGHT);
+    }
+
+    /**
+     * @return ?float [°]
+     */
+    public function pronationExcursionLeft(): ?float
+    {
+        return $this->nullableFloat(self::AVG_PRONATION_EXCURSION_LEFT);
+    }
+
+    /**
+     * @return ?float [°]
+     */
+    public function pronationExcursionRight(): ?float
+    {
+        return $this->nullableFloat(self::AVG_PRONATION_EXCURSION_RIGHT);
+    }
+
+    public function weather(): Weather
+    {
+        return $this->Weather ??= $this->createWeather($this->temperatureUnit, $this->distanceUnitSystem);
+    }
+
+    /**
+     * Return a detached weather view without changing the entity's mutable weather object.
+     */
+    public function weatherForUnits(TemperatureUnit $temperatureUnit, DistanceUnitSystem $distanceUnitSystem): Weather
+    {
+        if ($this->Weather instanceof Weather) {
+            return $this->Weather->withUnits($temperatureUnit, $distanceUnitSystem);
+        }
+
+        return $this->createWeather($temperatureUnit, $distanceUnitSystem);
+    }
+
+    /**
+     * Impossible stored values for humidity and source are treated as unknown.
+     */
+    private function createWeather(?TemperatureUnit $temperatureUnit, ?DistanceUnitSystem $distanceUnitSystem): Weather
+    {
+        $humidity = $this->nullableFloat(self::HUMIDITY);
+        $source = $this->nullableInt(self::WEATHER_SOURCE);
+
+        $weather = new Weather(
+            new Temperature($this->translator, $this->nullableFloat(self::TEMPERATURE), $temperatureUnit),
+            WeatherCondition::fromId((int) $this->Data[self::WEATHERID]),
+            new Weather\WindSpeed($this->translator, $this->nullableFloat(self::WINDSPEED), $distanceUnitSystem),
+            new Weather\WindDegree($this->translator, $this->nullableFloat(self::WINDDEG)),
+            new Weather\Humidity($this->translator, $humidity >= 0 && $humidity <= 100 ? $humidity : null),
+            new Weather\Pressure($this->translator, $this->nullableFloat(self::PRESSURE)),
+            $this->translator
+        );
+        $weather->setSource($source === null ? null : WeatherSource::tryFrom($source));
+
+        return $weather;
+    }
+
+    public function isNight(): bool
+    {
+        return $this->Data[self::IS_NIGHT] == 1;
+    }
+
+    public function splits(): RoundCollection
+    {
+        return $this->splits ??= RoundCollection::fromString((string) $this->Data[self::SPLITS])->withoutEmptyRounds();
+    }
+
+    /**
+     * @return array{keys: list<string>, data: list<array<array-key, scalar>>}|null
+     */
+    public function splitsAdditional(): ?array
+    {
+        $splits = $this->decodedArray(self::SPLITS_ADDITIONAL);
+
+        if (! is_array($splits['keys'] ?? null) || ! is_array($splits['data'] ?? null)) {
+            return null;
+        }
+
+        return [
+            'keys' => array_values(array_filter($splits['keys'], is_string(...))),
+            'data' => array_map(
+                static fn (mixed $values): array => is_array($values) ? array_filter($values, is_scalar(...)) : [],
+                array_values($splits['data'])
+            ),
+        ];
+    }
+
+    /**
+     * The JSON columns are not decoded by the database connection.
+     *
+     * @return array<array-key, mixed>
+     */
+    private function decodedArray(string $key): array
+    {
+        $value = json_decode((string) $this->Data[$key], true);
+
+        return is_array($value) ? $value : [];
+    }
+
+    public function title(): string
+    {
+        return (string) $this->Data[self::TITLE];
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function partners(): array
+    {
+        $partners = (string) $this->Data[self::PARTNER];
+
+        return $partners === '' ? [] : array_map(trim(...), explode(',', $partners));
+    }
+
+    /**
+     * @return list<array{t_s: float, dist_m: int, pp_t_s: float, pp_dist_m: int}>
+     */
+    public function paceGoal(): array
+    {
+        $goals = [];
+
+        foreach ($this->decodedArray(self::PACE_GOAL) as $split) {
+            if (
+                is_array($split)
+                && is_numeric($split['t_s'] ?? null)
+                && is_numeric($split['dist_m'] ?? null)
+                && is_numeric($split['pp_t_s'] ?? null)
+                && is_numeric($split['pp_dist_m'] ?? null)
+            ) {
+                $goals[] = [
+                    't_s' => (float) $split['t_s'],
+                    'dist_m' => (int) $split['dist_m'],
+                    'pp_t_s' => (float) $split['pp_t_s'],
+                    'pp_dist_m' => (int) $split['pp_dist_m'],
+                ];
+            }
+        }
+
+        return $goals;
+    }
+
+    public function notes(): ?string
+    {
+        return $this->nullableString(self::NOTES);
+    }
+
+    public function creator(): string
+    {
+        return (string) $this->Data[self::CREATOR];
+    }
+
+    public function creatorDetails(): ?string
+    {
+        return $this->nullableString(self::CREATOR_DETAILS);
+    }
+}

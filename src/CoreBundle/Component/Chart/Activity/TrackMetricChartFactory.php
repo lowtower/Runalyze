@@ -8,11 +8,11 @@ use InvalidArgumentException;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Cadence\AbstractCadence;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Cadence\Running;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\SwimSeries;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector\DataCollector;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector\DataCollectorWithSwimdata;
 use Runalyze\Bundle\CoreBundle\Component\Chart\ChartDefinition;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
-use Runalyze\Model\Swimdata\Entity as Swimdata;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class TrackMetricChartFactory
@@ -322,9 +322,9 @@ final readonly class TrackMetricChartFactory
     public function createSwimming(ActivityPresentationContext $context, string $key, DistanceUnitSystem $distanceUnit): ActivityChart
     {
         [$label, $unit, $average] = match ($key) {
-            Swimdata::STROKE => [$this->translator->trans('Stroke'), $this->translator->trans('strokes'), null],
-            Swimdata::SWOLF => [$this->translator->trans('Swolf'), '', $context->activity()->swolf()],
-            Swimdata::SWOLFCYCLES => [$this->translator->trans('Swolf'), '', null],
+            SwimSeries::STROKE => [$this->translator->trans('Stroke'), $this->translator->trans('strokes'), null],
+            SwimSeries::SWOLF => [$this->translator->trans('Swolf'), '', $context->activity()->swolf()],
+            SwimSeries::SWOLFCYCLES => [$this->translator->trans('Swolf'), '', null],
             default => throw new InvalidArgumentException('Unknown swimming metric: ' . $key),
         };
         $activityId = $context->activity()->id();

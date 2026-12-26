@@ -2,12 +2,12 @@
 
 namespace Runalyze\Bundle\CoreBundle\Component\Configuration\Category;
 
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\ActivityCreationMode;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DatabaseOrder;
-use Runalyze\Configuration\Category\ActivityForm as LegacyActivityForm;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\Parameter;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\SettingsField;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\SettingsFieldset;
 
-/**
- * @extends AbstractFormCategory<LegacyActivityForm>
- */
 class ActivityForm extends AbstractFormCategory
 {
     /**
@@ -99,8 +99,68 @@ class ActivityForm extends AbstractFormCategory
         $this->Variables['FORMULAR_SHOW_' . $legendKey] = $value;
     }
 
-    protected function getLegacyCategoryName(): string
+    public function createSettingsFieldset(): SettingsFieldset
     {
-        return LegacyActivityForm::class;
+        $creationMode = new ActivityCreationMode($this->translator);
+        $creationMode->set($this->Variables['TRAINING_CREATE_MODE']);
+
+        return new SettingsFieldset(
+            'activity-form',
+            $this->translator->trans('Activity form'),
+            [
+                new SettingsField(
+                    'TRAINING_CREATE_MODE',
+                    $creationMode,
+                    $this->translator->trans('Default window')
+                ),
+                $this->createCheckbox(
+                    'COMPUTE_KCAL',
+                    $this->translator->trans('Calculate energy'),
+                    $this->translator->trans('Recalculate energy after changing duration by hand')
+                ),
+                $this->createCheckbox(
+                    'DETECT_PAUSES',
+                    $this->translator->trans('Detect pauses'),
+                    $this->translator->trans('Detect pauses (distance not increasing) when importing TCX files')
+                ),
+                $this->createCheckbox(
+                    'IMPORT_MAX_HR_USER',
+                    'Import max heart-rate',
+                    'If the imported (FIT) activity has a general maximal HR of the user it will set the users max HR'
+                ),
+                $this->createCheckbox(
+                    'TRAINING_LOAD_WEATHER',
+                    $this->translator->trans('Automatically load weather conditions'),
+                    $this->translator->trans('via openweathermap.org')
+                ),
+                new SettingsField(
+                    'PLZ',
+                    new Parameter($this->getDefaultLocationForWeatherForecast()),
+                    $this->translator->trans('for weather: Location'),
+                    $this->translator->trans('For loading weather data from openweathermap.org<br>e.g. <em>Berlin, de</em>'),
+                    size: 'middle-size'
+                ),
+                $this->createCheckbox(
+                    'TRAINING_DO_ELEVATION',
+                    $this->translator->trans('Automatically correct elevation data'),
+                    $this->translator->trans('Instead of using gps-elevation a correction via external services is possible.')
+                ),
+                new SettingsField(
+                    'TRAINING_SORT_SPORTS',
+                    $this->getDatabaseOrderForSport(),
+                    $this->translator->trans('Sort: sports')
+                ),
+                new SettingsField(
+                    'TRAINING_SORT_TYPES',
+                    $this->getDatabaseOrderForTypes(),
+                    $this->translator->trans('Sort: activity types')
+                ),
+                new SettingsField(
+                    'TRAINING_SORT_SHOES',
+                    $this->getDatabaseOrderForEquipment(),
+                    $this->translator->trans('Sort: equipment')
+                ),
+            ]
+        );
     }
 }

@@ -6,13 +6,13 @@ namespace Runalyze\Bundle\CoreBundle\Tests\EntityListener;
 
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Raceresult;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\EntityListener\RaceResultListener;
 use Runalyze\Bundle\CoreBundle\Services\Recalculation\RecalculationManager;
-use Runalyze\Profile\Sport\SportProfile;
 
 #[Group('default')]
 final class RaceResultListenerTest extends TestCase
@@ -21,7 +21,7 @@ final class RaceResultListenerTest extends TestCase
     {
         $account = new Account(1_700_000_000);
         $activity = new Training()
-            ->setSport(new Sport()->setInternalSportId(SportProfile::RUNNING))
+            ->setSport(new Sport()->setInternalSportId(InternalSport::Running->value))
             ->setUseVO2max(true)
             ->setVO2max(50.0);
         $race = new Raceresult()->setAccount($account)->setActivity($activity);

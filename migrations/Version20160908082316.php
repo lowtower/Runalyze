@@ -24,6 +24,11 @@ class Version20160908082316 extends AbstractMigration
         return 'Remove autologin_hash.';
     }
 
+    public function isTransactional(): bool
+    {
+        return false;
+    }
+
     public function up(Schema $schema): void
     {
         $this->addSql('ALTER TABLE `' . $this->DatabasePrefix . 'account` DROP `autologin_hash`');

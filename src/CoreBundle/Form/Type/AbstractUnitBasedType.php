@@ -3,7 +3,7 @@
 namespace Runalyze\Bundle\CoreBundle\Form\Type;
 
 use Closure;
-use Runalyze\Metrics\Common\UnitInterface;
+use Runalyze\Bundle\CoreBundle\Component\Unit\UnitInterface;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\DataTransformerInterface;
 use Symfony\Component\Form\Extension\Core\Type\TextType;

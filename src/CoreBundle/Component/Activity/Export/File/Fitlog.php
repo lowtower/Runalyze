@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Activity\Export\File;
 
-use Runalyze\Model\Route;
-use Runalyze\Model\Trackdata;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\RouteSeries;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\RouteSeriesLoop;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeries;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeriesLoop;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Pause\Pause;
 use SimpleXMLElement;
 
 /**
@@ -76,31 +79,61 @@ class Fitlog extends AbstractFileExporter
             return;
         }
 
-        $Trackdata = new Trackdata\Loop($this->Context->trackdata());
+        $timeline = ElapsedTimeline::fromTrackdata($this->Context->trackdata());
+        $Trackdata = new TrackSeriesLoop($this->Context->trackdata());
         $Route = ($this->Context->hasRoute() && $this->Context->route()->hasPositionData())
-            ? new Route\Loop($this->Context->route()) : null;
+            ? new RouteSeriesLoop($this->Context->route()) : null;
 
+        $hasElevation = $this->Context->hasRoute() && $this->Context->route()->hasOriginalElevations();
         $hasHeartrate = $this->Context->trackdata()
-            ->has(Trackdata\Entity::HEARTRATE);
+            ->has(TrackSeries::HEARTRATE);
 
         $Track = $this->Activity->addChild('Track');
         $Track->addAttribute('StartTime', $this->timeToString());
 
         do {
             $Point = $Track->addChild('pt');
-            $Point->addAttribute('tm', (string) $Trackdata->time());
+            $Point->addAttribute('tm', (string) $timeline->elapsedTimeAt($Trackdata->index()));
 
-            if ($Route instanceof Route\Loop) {
-                $Point->addAttribute('lat', $Route->latitude());
-                $Point->addAttribute('lon', $Route->longitude());
-                $Point->addAttribute('ele', (string) $Route->current(Route\Entity::ELEVATIONS_ORIGINAL));
+            if ($Route instanceof RouteSeriesLoop) {
+                $coordinate = $Route->coordinate();
+                $Point->addAttribute('lat', (string) $coordinate->getLatitude());
+                $Point->addAttribute('lon', (string) $coordinate->getLongitude());
+                $elevation = $Route->current(RouteSeries::ELEVATIONS_ORIGINAL);
+
+                if ($hasElevation && is_numeric($elevation)) {
+                    $Point->addAttribute('ele', (string) $elevation);
+                }
+
                 $Route->nextStep();
             }
 
-            if ($hasHeartrate) {
-                $Point->addAttribute('hr', (string) $Trackdata->current(Trackdata\Entity::HEARTRATE));
+            $heartRate = $Trackdata->current(TrackSeries::HEARTRATE);
+
+            if ($hasHeartrate && is_numeric($heartRate)) {
+                $Point->addAttribute('hr', (string) $heartRate);
             }
         } while ($Trackdata->nextStep());
+
+        $this->addPauses($timeline->pauses());
+    }
+
+    /**
+     * @param array<int, Pause> $pauses pauses in elapsed time
+     */
+    private function addPauses(array $pauses): void
+    {
+        if ($pauses === []) {
+            return;
+        }
+
+        $trackClock = $this->Activity->addChild('TrackClock');
+
+        foreach ($pauses as $pause) {
+            $element = $trackClock->addChild('Pause');
+            $element->addAttribute('EndTime', $this->timeToString($pause->getTimeIndex() + (int) $pause->getDuration()));
+            $element->addAttribute('StartTime', $this->timeToString($pause->getTimeIndex()));
+        }
     }
 
     /**

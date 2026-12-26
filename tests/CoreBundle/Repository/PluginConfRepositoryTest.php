@@ -127,4 +127,15 @@ final class PluginConfRepositoryTest extends AbstractRepositoryTestCase
             $this->repository->findForPluginAndKey($this->pluginId, 'setting')
         );
     }
+
+    public function testDoctrineStorageChangesValuesBasedOnTheStoredOne(): void
+    {
+        $storage = new DoctrinePluginConfigurationStorage($this->getEntityManager(), $this->repository);
+        $append = static fn (string $value): string => $value . 'x';
+
+        $storage->changeValue($this->plugin, 'marks', $append);
+        $storage->changeValue($this->plugin, 'marks', $append);
+
+        $this->assertSame('xx', $this->repository->findForPluginAndKey($this->pluginId, 'marks')?->getValue());
+    }
 }

@@ -5,45 +5,45 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Component\Activity;
 
 use InvalidArgumentException;
-use Runalyze\Athlete;
-use Runalyze\Calculation\Trimp\Calculator as TrimpCalculator;
-use Runalyze\Calculation\Trimp\DataCollector;
-use Runalyze\Model\Activity;
-use Runalyze\Model\Route;
-use Runalyze\Model\Trackdata;
-use Runalyze\Sports\Running\VO2max\EffectiveVO2max;
+use Runalyze\Bundle\CoreBundle\Component\Account\Athlete;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\ActivityDetails;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\RouteSeries;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeries;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Tool\TrimpFormula;
+use Runalyze\Bundle\CoreBundle\Component\Running\DanielsGilbertFormula;
 
 final readonly class ActivityCalculator
 {
     public function __construct(
-        private Activity\Entity $activity,
-        private ?Trackdata\Entity $trackdata = null,
-        private ?Route\Entity $route = null
+        private ActivityDetails $activity,
+        private ?TrackSeries $trackdata = null,
+        private ?RouteSeries $route = null
     ) {}
 
-    public function estimateVO2maxByTime(): string
+    /**
+     * @return float [ml/kg/min]
+     */
+    public function estimateVO2maxByTime(): float
     {
-        $vo2max = new EffectiveVO2max();
-        $vo2max->fromPace($this->activity->distance(), $this->activity->duration());
-
-        return $vo2max->uncorrectedValue();
+        return round(new DanielsGilbertFormula()->estimateFromRaceResult($this->activity->distance(), $this->activity->duration()), 2);
     }
 
-    public function estimateVO2maxByHeartRate(int $heartRateMaximum, ?float $distance = null): string
+    /**
+     * @return float [ml/kg/min]
+     */
+    public function estimateVO2maxByHeartRate(int $heartRateMaximum, ?float $distance = null): float
     {
-        $distance ??= $this->activity->distance();
-
-        $vo2max = new EffectiveVO2max();
-        $vo2max->fromPaceAndHR(
-            $distance,
+        return round(new DanielsGilbertFormula()->estimateFromHeartRate(
+            $distance ?? $this->activity->distance(),
             $this->activity->duration(),
             (int) $this->activity->hrAvg() / $heartRateMaximum
-        );
-
-        return $vo2max->value();
+        ), 2);
     }
 
-    public function estimateVO2maxByHeartRateWithElevation(int $heartRateMaximum, int $positiveCorrection, int $negativeCorrection): string
+    /**
+     * @return float [ml/kg/min]
+     */
+    public function estimateVO2maxByHeartRateWithElevation(int $heartRateMaximum, int $positiveCorrection, int $negativeCorrection): float
     {
         [$up, $down] = $this->elevations();
 
@@ -55,7 +55,7 @@ final readonly class ActivityCalculator
      */
     public function elevations(): array
     {
-        if ($this->route instanceof Route\Entity) {
+        if ($this->route instanceof RouteSeries) {
             if ($this->route->elevationUp() > 0 || $this->route->elevationDown() > 0) {
                 return [$this->route->elevationUp(), $this->route->elevationDown()];
             }
@@ -83,24 +83,25 @@ final readonly class ActivityCalculator
     }
 
     /**
-     * @throws InvalidArgumentException if the heart-rate histogram is empty or the trackdata arrays are inconsistent
+     * @throws InvalidArgumentException if the trackdata arrays are inconsistent
      */
     public function calculateTrimp(Athlete $athlete, int $fallbackHeartRate): float
     {
-        if ($this->trackdata instanceof Trackdata\Entity && $this->trackdata->has(Trackdata\Entity::HEARTRATE)) {
-            $data = new DataCollector($this->trackdata->heartRate(), $this->trackdata->time())->result();
-        } else {
-            $heartRate = $this->activity->hrAvg() > 0 ? $this->activity->hrAvg() : $fallbackHeartRate;
-            $data = [
-                $heartRate => $this->activity->duration(),
-            ];
+        $formula = new TrimpFormula($athlete);
+
+        if ($this->trackdata instanceof TrackSeries && $this->trackdata->has(TrackSeries::HEARTRATE)) {
+            return round($formula->valueForTimeSeries($this->trackdata->heartRate(), $this->trackdata->time()));
         }
 
-        return round(new TrimpCalculator($athlete, $data)->value());
+        $heartRate = $this->activity->hrAvg() > 0 ? $this->activity->hrAvg() : $fallbackHeartRate;
+
+        return round($formula->valueFor([
+            $heartRate => $this->activity->duration(),
+        ]));
     }
 
     private function hasTrackHeartRate(): bool
     {
-        return $this->trackdata instanceof Trackdata\Entity && $this->trackdata->has(Trackdata\Entity::HEARTRATE);
+        return $this->trackdata instanceof TrackSeries && $this->trackdata->has(TrackSeries::HEARTRATE);
     }
 }

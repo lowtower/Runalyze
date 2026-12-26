@@ -2,7 +2,7 @@
 
 namespace Runalyze\Bundle\CoreBundle\Form\Type;
 
-use Runalyze\Activity\Duration;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Duration;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\DataTransformerInterface;
 use Symfony\Component\Form\Exception\TransformationFailedException;

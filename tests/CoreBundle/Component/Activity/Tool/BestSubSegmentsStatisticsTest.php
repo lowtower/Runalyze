@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Activity\Tool;
 
 use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeries;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Tool\BestSubSegmentsStatistics;
-use Runalyze\Calculation\Math\SubSegmentMaximization;
-use Runalyze\Model\Trackdata\Entity as TrackdataEntity;
+use Runalyze\Bundle\CoreBundle\Component\Math\SubSegmentMaximization;
 
 #[\PHPUnit\Framework\Attributes\Group('default')]
 final class BestSubSegmentsStatisticsTest extends TestCase
@@ -16,30 +16,17 @@ final class BestSubSegmentsStatisticsTest extends TestCase
      * @param int[] $time
      * @param float[] $distance
      */
-    private function createTrackdataMock(array $time, array $distance): TrackdataEntity
+    private function trackWith(array $time, array $distance): TrackSeries
     {
-        $mock = $this->createStub(TrackdataEntity::class);
-        $mock->method('has')
-            ->willReturnCallback(
-                static fn (string $key): bool => in_array($key, [TrackdataEntity::TIME, TrackdataEntity::DISTANCE], true)
-            );
-        $mock->method('num')
-            ->willReturn(count($time));
-        $mock->method('time')
-            ->willReturn($time);
-        $mock->method('distance')
-            ->willReturn($distance);
-
-        return $mock;
+        return new TrackSeries([
+            TrackSeries::TIME => $time,
+            TrackSeries::DISTANCE => $distance,
+        ]);
     }
 
     public function testConstructorThrowsWhenTimeIsMissing(): void
     {
-        $trackdata = $this->createStub(TrackdataEntity::class);
-        $trackdata->method('has')
-            ->willReturnCallback(
-                static fn (string $key): bool => $key === TrackdataEntity::DISTANCE
-            );
+        $trackdata = $this->trackWith([], [0.0, 1.0]);
 
         $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessageIsOrContains('Provided trackdata object must have time and distance array.');
@@ -49,11 +36,7 @@ final class BestSubSegmentsStatisticsTest extends TestCase
 
     public function testConstructorThrowsWhenDistanceIsMissing(): void
     {
-        $trackdata = $this->createStub(TrackdataEntity::class);
-        $trackdata->method('has')
-            ->willReturnCallback(
-                static fn (string $key): bool => $key === TrackdataEntity::TIME
-            );
+        $trackdata = $this->trackWith([0, 1], []);
 
         $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessageIsOrContains('Provided trackdata object must have time and distance array.');
@@ -63,7 +46,7 @@ final class BestSubSegmentsStatisticsTest extends TestCase
 
     public function testConstructorSucceedsWhenBothTimeAndDistanceArePresent(): void
     {
-        $trackdata = $this->createTrackdataMock([0, 1, 2], [0.0, 1.0, 2.0]);
+        $trackdata = $this->trackWith([0, 1, 2], [0.0, 1.0, 2.0]);
 
         $stats = new BestSubSegmentsStatistics($trackdata);
 
@@ -75,7 +58,7 @@ final class BestSubSegmentsStatisticsTest extends TestCase
 
     public function testSetAndGetDistancesToAnalyze(): void
     {
-        $stats = new BestSubSegmentsStatistics($this->createTrackdataMock([0, 1], [0.0, 1.0]));
+        $stats = new BestSubSegmentsStatistics($this->trackWith([0, 1], [0.0, 1.0]));
 
         $stats->setDistancesToAnalyze([1000, 5000]);
 
@@ -84,7 +67,7 @@ final class BestSubSegmentsStatisticsTest extends TestCase
 
     public function testSetAndGetTimesToAnalyze(): void
     {
-        $stats = new BestSubSegmentsStatistics($this->createTrackdataMock([0, 1], [0.0, 1.0]));
+        $stats = new BestSubSegmentsStatistics($this->trackWith([0, 1], [0.0, 1.0]));
 
         $stats->setTimesToAnalyze([300, 600]);
 
@@ -93,35 +76,35 @@ final class BestSubSegmentsStatisticsTest extends TestCase
 
     public function testGetDistancesDefaultsToEmptyArray(): void
     {
-        $stats = new BestSubSegmentsStatistics($this->createTrackdataMock([0, 1], [0.0, 1.0]));
+        $stats = new BestSubSegmentsStatistics($this->trackWith([0, 1], [0.0, 1.0]));
 
         $this->assertSame([], $stats->getDistances());
     }
 
     public function testGetTimesDefaultsToEmptyArray(): void
     {
-        $stats = new BestSubSegmentsStatistics($this->createTrackdataMock([0, 1], [0.0, 1.0]));
+        $stats = new BestSubSegmentsStatistics($this->trackWith([0, 1], [0.0, 1.0]));
 
         $this->assertSame([], $stats->getTimes());
     }
 
     public function testGetDistanceSegmentsReturnsNullBeforeFindSegmentsIsCalled(): void
     {
-        $stats = new BestSubSegmentsStatistics($this->createTrackdataMock([0, 1], [0.0, 1.0]));
+        $stats = new BestSubSegmentsStatistics($this->trackWith([0, 1], [0.0, 1.0]));
 
         $this->assertNull($stats->getDistanceSegments());
     }
 
     public function testGetTimeSegmentsReturnsNullBeforeFindSegmentsIsCalled(): void
     {
-        $stats = new BestSubSegmentsStatistics($this->createTrackdataMock([0, 1], [0.0, 1.0]));
+        $stats = new BestSubSegmentsStatistics($this->trackWith([0, 1], [0.0, 1.0]));
 
         $this->assertNull($stats->getTimeSegments());
     }
 
     public function testFindSegmentsComputesDeltasAndMinimizesTimeForDistanceSegments(): void
     {
-        $trackdata = $this->createTrackdataMock(
+        $trackdata = $this->trackWith(
             time: [0, 10, 20, 30],
             distance: [0, 100, 300, 350]
         );
@@ -138,7 +121,7 @@ final class BestSubSegmentsStatisticsTest extends TestCase
 
     public function testFindSegmentsComputesDeltasAndMaximizesDistanceForTimeSegments(): void
     {
-        $trackdata = $this->createTrackdataMock(
+        $trackdata = $this->trackWith(
             time: [0, 10, 20, 30],
             distance: [0, 100, 300, 350]
         );
@@ -155,7 +138,7 @@ final class BestSubSegmentsStatisticsTest extends TestCase
 
     public function testFindSegmentsLeavesFirstDeltaAsRawStartingValue(): void
     {
-        $trackdata = $this->createTrackdataMock(
+        $trackdata = $this->trackWith(
             time: [100, 110],
             distance: [9999.0, 10009.0]
         );
@@ -165,7 +148,7 @@ final class BestSubSegmentsStatisticsTest extends TestCase
         $stats->findTimeSegments();
 
         $timeSegments = $stats->getTimeSegments();
-        $this->assertInstanceOf(\Runalyze\Calculation\Math\SubSegmentMaximization::class, $timeSegments);
+        $this->assertInstanceOf(SubSegmentMaximization::class, $timeSegments);
         $this->assertEqualsWithDelta(999.9, $timeSegments->getMaximumForLengthIndex(0), 0.0001);
     }
 }

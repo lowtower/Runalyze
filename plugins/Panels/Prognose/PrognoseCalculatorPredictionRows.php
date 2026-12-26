@@ -4,16 +4,16 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Panels\Prognose;
 
-use Runalyze\Activity\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityLinkRenderer;
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Distance;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
+use Runalyze\Bundle\CoreBundle\Component\Date\LocalTime;
+use Runalyze\Bundle\CoreBundle\Component\Running\DanielsGilbertFormula;
+use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
-use Runalyze\Metrics\Velocity\Unit\AbstractPaceUnit;
-use Runalyze\Sports\Running\Prognosis\PrognosisInterface;
-use Runalyze\Sports\Running\VO2max\EffectiveVO2max;
-use Runalyze\Util\LocalTime;
+use Runalyze\Bundle\CoreBundle\Model\Prognosis\PrognosisInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class PrognoseCalculatorPredictionRows
@@ -33,7 +33,7 @@ final readonly class PrognoseCalculatorPredictionRows
         int $runningSportId,
         array $distances,
         PrognosisInterface $prognosis,
-        AbstractPaceUnit $paceUnit,
+        PaceUnit $paceUnit,
         DistanceUnitSystem $distanceUnitSystem
     ): array {
         if (! $prognosis->areValuesValid()) {
@@ -42,6 +42,7 @@ final readonly class PrognoseCalculatorPredictionRows
 
         $personalBests = $this->personalBestProvider->findForDistances($account, $runningSportId, $distances);
         $formatter = new PaceFormatter($paceUnit);
+        $formula = new DanielsGilbertFormula();
         $rows = [];
 
         foreach ($distances as $kilometers) {
@@ -50,11 +51,6 @@ final readonly class PrognoseCalculatorPredictionRows
             $personalBest = $personalBests[sprintf('%.2f', $distance)] ?? null;
             $personalBestSeconds = $personalBest['seconds'] ?? 0.0;
 
-            $predictionVO2max = new EffectiveVO2max();
-            $predictionVO2max->fromPace($distance, (int) $seconds);
-
-            $personalBestVO2max = new EffectiveVO2max();
-            $personalBestVO2max->fromPace($distance, (int) $personalBestSeconds);
 
             $personalBestDate = $personalBest !== null
                 ? ActivityLinkRenderer::link(
@@ -78,7 +74,7 @@ final readonly class PrognoseCalculatorPredictionRows
                 'distance' => $formattedDistance,
                 'prognosis' => $seconds > 0 ? Duration::format($seconds) : '-',
                 'prognosis-pace' => $formatter->format(PaceFormatter::secondsPerKilometer($seconds, $distance)),
-                'prognosis-vo2max' => $seconds > 0 ? $predictionVO2max->uncorrectedValue() : '-',
+                'prognosis-vo2max' => $seconds > 0 ? number_format($formula->estimateFromRaceResult($distance, $seconds), 2) : '-',
                 'diff' => $personalBest === null || $seconds == 0
                     ? '-'
                     : ($personalBestSeconds > $seconds ? '+ ' : '- ')
@@ -88,7 +84,7 @@ final readonly class PrognoseCalculatorPredictionRows
                 'pb-pace' => $personalBestSeconds > 0
                     ? $formatter->format(PaceFormatter::secondsPerKilometer($personalBestSeconds, $distance))
                     : '-',
-                'pb-vo2max' => $personalBestSeconds > 0 ? $personalBestVO2max->uncorrectedValue() : '-',
+                'pb-vo2max' => $personalBestSeconds > 0 ? number_format($formula->estimateFromRaceResult($distance, $personalBestSeconds), 2) : '-',
                 'pb-date' => $personalBestDate,
             ];
         }

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Component\Tool\Anova\QueryValue;
 
 use Runalyze\Bundle\CoreBundle\Component\Configuration\UnitSystem;
-use Runalyze\Metrics\Distance\Unit\AbstractDistanceUnit;
+use Runalyze\Bundle\CoreBundle\Component\Unit\DistanceUnit;
 
 class Distance extends AbstractOneColumnValue
 {
@@ -14,7 +14,7 @@ class Distance extends AbstractOneColumnValue
         return 'distance';
     }
 
-    public function getValueUnit(UnitSystem $unitSystem): AbstractDistanceUnit
+    public function getValueUnit(UnitSystem $unitSystem): DistanceUnit
     {
         return $unitSystem->getDistanceUnit();
     }

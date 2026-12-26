@@ -4,132 +4,115 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Activity\TrainingView\Box;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Box\BoxedValue;
+use Runalyze\Bundle\CoreBundle\Tests\Component\Activity\RendersTemplatesTrait;
+use Symfony\Component\DomCrawler\Crawler;
+use Twig\Markup;
 
 #[Group('default')]
 final class BoxedValueTest extends TestCase
 {
-    public function testGetCodeForEmptyValueHasNoIconUnitOrInfo(): void
-    {
-        $Value = new BoxedValue();
+    use RendersTemplatesTrait;
 
-        $this->assertSame(
-            '<div class="boxed-value-container"><div class="boxed-value"></div></div>',
-            $Value->getCode()
-        );
+    public function testEmptyValueHasNoIconUnitOrInfo(): void
+    {
+        $box = $this->render(new BoxedValue());
+
+        $this->assertCount(1, $box->filter('body > .boxed-value-container > .boxed-value'));
+        $this->assertCount(0, $box->filter('.boxed-value-outer, .with-icon, .boxed-value-unit, .boxed-value-info'));
+        $this->assertSame('', $box->text());
     }
 
-    public function testGetCodeIncludesUnitAndInfoWithGlossaryLink(): void
+    public function testUnitAndInfoWithGlossaryLinkAreShown(): void
     {
-        $Value = new BoxedValue('42', 'km', 'Distance', '', 'distance-glossary');
+        $box = $this->render(new BoxedValue('42', 'km', 'Total distance', '', 'distance-glossary'));
 
-        $this->assertSame(
-            '<div class="boxed-value-container">'
-            . '<div class="boxed-value">42 <div class="boxed-value-unit">km</div></div>'
-            . '<div class="boxed-value-info">'
-            . '<a class="window left" href="glossary/distance-glossary"><i class="fa far fa-question-circle"></i></a>'
-            . 'Distance</div></div>',
-            $Value->getCode()
-        );
+        $this->assertSame('42 <div class="boxed-value-unit">km</div>', $box->filter('.boxed-value')->html());
+        $this->assertSame("Total\u{A0}distance", $box->filter('.boxed-value-info')->text());
+        $this->assertCount(1, $box->filter('.boxed-value-info > a.window.left[href="glossary/distance-glossary"]'));
     }
 
-    public function testGetCodeSwitchesContainerClassWhenIconIsSet(): void
+    public function testIconIsShownInFrontOfTheValue(): void
     {
-        $Value = new BoxedValue('10', '', '', '<i class="my-icon"></i>');
+        $box = $this->render(new BoxedValue('10', '', '', '<i class="my-icon"></i>'));
 
-        $this->assertSame(
-            '<div class="boxed-value-container with-icon"><i class="my-icon"></i><div class="boxed-value">10</div></div>',
-            $Value->getCode()
-        );
+        $this->assertCount(1, $box->filter('.boxed-value-container.with-icon > i.my-icon + .boxed-value'));
     }
 
-    public function testGetCodeWrapsInFloatingBlockWithWidthClass(): void
+    public function testTextsAreEscapedUnlessTheyAreMarkup(): void
     {
-        $Value = new BoxedValue('5');
-        $Value->defineAsFloatingBlock('w50');
+        $box = $this->render(new BoxedValue('<b>value</b>', '<b>unit</b>', '<b>info</b>'));
 
-        $this->assertSame(
-            '<div class="boxed-value-outer w50"><div class="boxed-value-container"><div class="boxed-value">5</div></div></div>',
-            $Value->getCode()
-        );
+        $this->assertCount(0, $box->filter('b'));
+        $this->assertStringContainsString('<b>value</b>', $box->filter('.boxed-value')->text());
+        $this->assertSame('<b>info</b>', $box->filter('.boxed-value-info')->text());
+        $this->assertCount(1, $this->render(new BoxedValue('45', '', new Markup('VO<sub>2</sub>max', 'UTF-8')))->filter('.boxed-value-info > sub'));
     }
 
-    public function testGetCodeWrapsInFloatingBlockWithFixedWidthForTwoBlocks(): void
+    public function testListOfTextsCanHaveLinks(): void
     {
-        $Value = new BoxedValue('5');
-        $Value->defineAsFloatingBlockWithFixedWidth(2);
+        $box = $this->render(new BoxedValue([
+            [
+                'text' => 'Shoes & <b>socks</b>',
+                'url' => 'my/search?get=true&equipmentid=1',
+            ],
+            [
+                'text' => 'Watch',
+                'url' => null,
+            ],
+        ]));
+        $links = $box->filter('.boxed-value a.window[data-size="big"]');
 
-        $this->assertSame(
-            '<div class="boxed-value-outer" style="width:50%;"><div class="boxed-value-container"><div class="boxed-value">5</div></div></div>',
-            $Value->getCode()
-        );
+        $this->assertSame('Shoes & <b>socks</b>, Watch', $box->filter('.boxed-value')->text());
+        $this->assertSame(['my/search?get=true&equipmentid=1'], $links->extract(['href']));
+        $this->assertSame('Shoes & <b>socks</b>', $links->text());
     }
 
-    public function testDefineAsFloatingBlockWithFixedWidthRoundsToTwoDecimalsForThreeBlocks(): void
+    public function testFloatingBlockHasAWidthClass(): void
     {
-        $Value = new BoxedValue('5');
-        $Value->defineAsFloatingBlockWithFixedWidth(3);
+        $value = new BoxedValue('5');
+        $value->defineAsFloatingBlock('w100 flexible-height');
 
-        $this->assertStringContainsString('width:33.33%;', $Value->getCode());
+        $this->assertCount(1, $this->render($value)->filter('.boxed-value-outer.w100.flexible-height:not([style]) > .boxed-value-container'));
     }
 
-    public function testAddClassAppendsSingleClassWithLeadingSpace(): void
+    #[TestWith([2, 'width:50%;'])]
+    #[TestWith([3, 'width:33.33%;'])]
+    public function testFloatingBlocksCanShareTheWidth(int $numberOfBlocks, string $style): void
     {
-        $Value = new BoxedValue('5');
-        $Value->addClass('colored-orange');
+        $value = new BoxedValue('5');
+        $value->defineAsFloatingBlockWithFixedWidth($numberOfBlocks);
 
-        $this->assertSame(
-            '<div class="boxed-value-container colored-orange"><div class="boxed-value">5</div></div>',
-            $Value->getCode()
-        );
+        $this->assertSame($style, $this->render($value)->filter('.boxed-value-outer')->attr('style'));
     }
 
-    public function testAddClassCalledTwiceSeparatesClassesWithSpace(): void
+    private function render(BoxedValue $value): Crawler
     {
-        $Value = new BoxedValue('5');
-        $Value->addClass('foo');
-        $Value->addClass('bar');
-
-        $this->assertSame(
-            '<div class="boxed-value-container foo bar"><div class="boxed-value">5</div></div>',
-            $Value->getCode()
-        );
+        return new Crawler('<body>' . $this->renderTemplate('activity/training_view/boxed_value.html.twig', $value->templateData()) . '</body>');
     }
 
-    public function testGetWrappedValuesSurroundsGivenHtmlInContainerDiv(): void
+    /**
+     * @return iterable<string, array{float|int|string|null, string}>
+     */
+    public static function provideValues(): iterable
     {
-        $this->assertSame(
-            '<div class="boxed-values">XYZ</div>',
-            BoxedValue::getWrappedValues('XYZ')
-        );
+        yield 'null' => [null, '-'];
+        yield 'empty string' => ['', '-'];
+        yield 'integer zero' => [0, '-'];
+        yield 'float zero' => [0.0, '-'];
+        yield 'formatted zero' => ['0.0', '-'];
+        yield 'integer' => [-5, '-5'];
+        yield 'float' => [1.5, '1.5'];
+        yield 'text' => ['1:30', '1:30'];
     }
 
-    public function testTemplateDataRetainsFloatingWidthClassesAndContent(): void
+    #[DataProvider('provideValues')]
+    public function testMissingValuesAndZeroAreShownAsDash(float|int|string|null $value, string $expected): void
     {
-        $box = new BoxedValue('42', 'km', 'Distance', '<i class="my-icon"></i>', 'distance-glossary');
-        $box->defineAsFloatingBlockWithFixedWidth(3);
-        $box->addClass('colored-orange');
-
-        $this->assertSame([
-            'floating' => true,
-            'floating_class' => '',
-            'floating_width' => '33.33%',
-            'class' => 'boxed-value-container with-icon colored-orange',
-            'icon' => '<i class="my-icon"></i>',
-            'value' => '42',
-            'unit' => 'km',
-            'info' => 'Distance',
-            'glossary' => 'distance-glossary',
-        ], $box->templateData());
-    }
-
-    public function testDisplayEchoesGetCode(): void
-    {
-        $Value = new BoxedValue('7');
-
-        $this->expectOutputString($Value->getCode());
-        $Value->display();
+        $this->assertSame($expected, BoxedValue::valueOrDash($value));
     }
 }

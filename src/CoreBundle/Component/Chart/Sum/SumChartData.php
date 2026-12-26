@@ -8,9 +8,10 @@ use DateTimeImmutable;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Distance;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DbalDatasetMetadata;
-use Runalyze\Model\Sport\Entity as SportEntity;
-use Runalyze\Profile\Sport\SportProfile;
-use Runalyze\Sports\Running\MarathonShape;
+use Runalyze\Bundle\CoreBundle\Component\Html\MessageRenderer;
+use Runalyze\Bundle\CoreBundle\Component\Running\MarathonShape;
+use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
+use Runalyze\Bundle\CoreBundle\Component\Sport\SportDetails;
 use Symfony\Component\HttpFoundation\InputBag;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -43,7 +44,7 @@ abstract class SumChartData
     /**
      * Sport
      */
-    protected SportEntity $Sport;
+    protected SportDetails $Sport;
 
     /**
      * @var list<array{sportid: int, typeid: int|null, wk: int, sum: float, timer: int}>
@@ -155,7 +156,7 @@ abstract class SumChartData
         return [
             'navigation_menu' => $this->getNavigationMenu(),
             'title' => $this->getTitle() . ' ' . $this->getTitleAppendix(),
-            'info' => $this->showsTarget() ? '<p class="info">' . $this->translator->trans('Target is based on current marathon shape calculations.') . '</p>' : '',
+            'info' => $this->showsTarget() ? MessageRenderer::info($this->translator->trans('Target is based on current marathon shape calculations.')) : '',
         ];
     }
 
@@ -276,7 +277,7 @@ abstract class SumChartData
      */
     private function getMenuLinksForSports(): array
     {
-        $CurrentId = (int) $this->Sport->id();
+        $CurrentId = (int) $this->Sport->id;
         $Current = $this->translator->trans('All sports');
         $Links = [
             $this->link($this->translator->trans('All sports'), $this->Year, 0, 'sport', $this->ParamGroup === 'sport'),
@@ -285,8 +286,8 @@ abstract class SumChartData
 
         $SportGroup = $this->ParamGroup === 'sport' ? 'types' : $this->ParamGroup;
         foreach ($this->metadata->allSports($this->configuration->getActivityForm()->getDatabaseOrderForSport()) as $Sport) {
-            $id = (int) $Sport->id();
-            $name = $Sport->name();
+            $id = (int) $Sport->id;
+            $name = $Sport->name;
             if ($CurrentId === $id) {
                 $Current = $name;
             }
@@ -392,8 +393,8 @@ abstract class SumChartData
     private function loadData(): void
     {
         $allSports = $this->ParamGroup === 'sport' || $this->ParamGroup === 'mainsport';
-        $sportId = $allSports ? null : (int) $this->Sport->id();
-        $this->usesDistance = $this->Sport->hasDistances();
+        $sportId = $allSports ? null : (int) $this->Sport->id;
+        $this->usesDistance = $this->Sport->hasDistances;
 
         if ($sportId !== null && $this->Analysis === self::ANALYSIS_DEFAULT && $this->usesDistance
             && $this->queryData->hasDurationOnlyActivities($sportId, $this->range)
@@ -428,12 +429,12 @@ abstract class SumChartData
         $idMapping = [];
 
         foreach ($this->metadata->allSports($this->configuration->getActivityForm()->getDatabaseOrderForSport()) as $Sport) {
-            $sportId = (int) $Sport->id();
+            $sportId = (int) $Sport->id;
 
-            if ($this->ParamGroup === 'mainsport' && ! $Sport->isMainSport()) {
+            if ($this->ParamGroup === 'mainsport' && ! $Sport->isMain) {
                 $idMapping[$sportId] = -1;
             } else {
-                $names[$sportId] = $Sport->name();
+                $names[$sportId] = $Sport->name;
                 $totals[$sportId] = $emptyData;
                 $idMapping[$sportId] = $sportId;
             }
@@ -474,10 +475,10 @@ abstract class SumChartData
         $names = [$this->translator->trans('without')];
         $totals = [$emptyData];
 
-        foreach ($this->metadata->typeForSport((int) $this->Sport->id(), $this->configuration->getActivityForm()->getDatabaseOrderForTypes()) as $Type) {
-            $name = ($Type->abbreviation() == '') ? $Type->name() : $Type->abbreviation();
-            $names[(int) $Type->id()] = $name;
-            $totals[(int) $Type->id()] = $emptyData;
+        foreach ($this->metadata->typeForSport((int) $this->Sport->id, $this->configuration->getActivityForm()->getDatabaseOrderForTypes()) as $Type) {
+            $name = ($Type->abbreviation == '') ? $Type->name : $Type->abbreviation;
+            $names[(int) $Type->id] = $name;
+            $totals[(int) $Type->id] = $emptyData;
         }
 
         foreach ($this->RawData as $dat) {
@@ -527,7 +528,7 @@ abstract class SumChartData
             ];
         } else {
             $this->Data[] = [
-                'label' => $this->Sport->name(),
+                'label' => $this->Sport->name,
                 'data' => $Kilometers,
                 'color' => '#E68617',
             ];
@@ -536,7 +537,7 @@ abstract class SumChartData
 
     private function showsTarget(): bool
     {
-        return ! $this->onlyPublic && $this->Sport->getInternalProfileEnum() === SportProfile::RUNNING && $this->Analysis === self::ANALYSIS_DEFAULT && $this->usesDistance;
+        return ! $this->onlyPublic && $this->Sport->internalSport === InternalSport::Running && $this->Analysis === self::ANALYSIS_DEFAULT && $this->usesDistance;
     }
 
     /**

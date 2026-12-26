@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Component\Activity\Export\File;
 
 use League\Geotools\Coordinate\CoordinateInterface;
-use Runalyze\Model\Route;
-use Runalyze\Model\Trackdata;
-use Runalyze\Parser\Activity\Common\Data\Pause\PauseCollection;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\RouteSeriesLoop;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeriesLoop;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Pause\PauseCollection;
 use SimpleXMLElement;
 
 /**
@@ -27,9 +27,9 @@ class Kml extends AbstractFileExporter
 
     protected int $NumPauses = 0;
 
-    protected Route\Loop $RouteLoop;
+    protected RouteSeriesLoop $RouteLoop;
 
-    protected Trackdata\Loop $TrackdataLoop;
+    protected TrackSeriesLoop $TrackdataLoop;
 
     protected PauseCollection $Pauses;
 
@@ -96,8 +96,8 @@ class Kml extends AbstractFileExporter
 
     protected function prepareLoop(): void
     {
-        $this->RouteLoop = new Route\Loop($this->Context->route());
-        $this->TrackdataLoop = new Trackdata\Loop($this->Context->trackdata());
+        $this->RouteLoop = new RouteSeriesLoop($this->Context->route());
+        $this->TrackdataLoop = new TrackSeriesLoop($this->Context->trackdata());
         $this->Pauses = $this->Context->trackdata()
             ->pauses();
         $this->NumPauses = count($this->Pauses);

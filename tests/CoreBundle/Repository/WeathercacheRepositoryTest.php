@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Repository;
 
+use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WeatherCondition;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WeatherData;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WeatherSource;
 use Runalyze\Bundle\CoreBundle\Entity\Weathercache;
 use Runalyze\Bundle\CoreBundle\Repository\WeathercacheRepository;
-use Runalyze\Profile\Weather\Source\WeatherSourceProfile;
-use Runalyze\Profile\Weather\WeatherConditionProfile;
-use Runalyze\Service\WeatherForecast\Location;
+use Runalyze\Bundle\CoreBundle\Services\WeatherForecast\Location;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresDoctrine')]
 final class WeathercacheRepositoryTest extends AbstractRepositoryTestCase
@@ -39,8 +40,8 @@ final class WeathercacheRepositoryTest extends AbstractRepositoryTestCase
         $cache->setWindDeg(302);
         $cache->setHumidity(86);
         $cache->setPressure(1033);
-        $cache->setWeatherid(WeatherConditionProfile::CLOUDY);
-        $cache->setWeatherSource(WeatherSourceProfile::OPEN_WEATHER_MAP);
+        $cache->setWeatherid(WeatherCondition::Cloudy->value);
+        $cache->setWeatherSource(WeatherSource::OpenWeatherMap->value);
 
         $this->Repository->save($cache);
     }
@@ -56,14 +57,14 @@ final class WeathercacheRepositoryTest extends AbstractRepositoryTestCase
 
         $result = $this->Repository->getCachedWeatherDataFor($this->Location, 1800);
 
-        $this->assertInstanceOf(\Runalyze\Parser\Activity\Common\Data\WeatherData::class, $result);
+        $this->assertInstanceOf(\Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WeatherData::class, $result);
         $this->assertEquals(10, $result->Temperature);
         $this->assertEquals(25, $result->WindSpeed);
         $this->assertSame(302, $result->WindDirection);
         $this->assertSame(86, $result->Humidity);
         $this->assertEquals(1033, $result->AirPressure);
-        $this->assertSame(WeatherConditionProfile::CLOUDY, $result->InternalConditionId);
-        $this->assertSame(WeatherSourceProfile::OPEN_WEATHER_MAP, $result->Source);
+        $this->assertSame(WeatherCondition::Cloudy->value, $result->InternalConditionId);
+        $this->assertSame(WeatherSource::OpenWeatherMap->value, $result->Source);
     }
 
     public function testWrongGeohashOrTime(): void
@@ -99,11 +100,57 @@ final class WeathercacheRepositoryTest extends AbstractRepositoryTestCase
 
         $this->Location->setDateTime(new \DateTime()->setTimestamp(1234567890 - 1800 + 1));
 
-        $this->assertInstanceOf(\Runalyze\Parser\Activity\Common\Data\WeatherData::class, $this->Repository->getCachedWeatherDataFor($this->Location, 1800));
+        $this->assertInstanceOf(\Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WeatherData::class, $this->Repository->getCachedWeatherDataFor($this->Location, 1800));
 
         $this->Location->setDateTime(new \DateTime()->setTimestamp(1234567890 + 1800 - 1));
 
-        $this->assertInstanceOf(\Runalyze\Parser\Activity\Common\Data\WeatherData::class, $this->Repository->getCachedWeatherDataFor($this->Location, 1800));
+        $this->assertInstanceOf(\Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WeatherData::class, $this->Repository->getCachedWeatherDataFor($this->Location, 1800));
         $this->assertNull($this->Repository->getCachedWeatherDataFor($this->Location, 1700));
+    }
+
+    public function testWeatherDataIsCachedOnlyOnce(): void
+    {
+        $data = new WeatherData();
+        $data->Temperature = 12;
+        $data->WindSpeed = 6.34;
+
+        $this->Repository->cacheWeatherData($data, $this->Location);
+        $data->Temperature = 15;
+        $this->Repository->cacheWeatherData($data, $this->Location);
+
+        $cached = $this->Repository->getCachedWeatherDataFor($this->Location, 1800);
+        $this->assertSame(1, $this->Repository->count());
+        $this->assertSame(12, $cached?->Temperature);
+        $this->assertSame(6, $cached->WindSpeed);
+    }
+
+    public function testWeatherDataThatIsStoredAtTheSameTimeKeepsTheEntityManagerUsable(): void
+    {
+        $repository = $this->getMockBuilder(WeathercacheRepository::class)
+            ->setConstructorArgs([self::getContainer()->get('doctrine')])
+            ->onlyMethods(['getCachedWeatherDataFor'])
+            ->getMock();
+        $repository->expects($this->exactly(2))
+            ->method('getCachedWeatherDataFor')
+            ->willReturn(null);
+
+        $repository->cacheWeatherData(new WeatherData(), $this->Location);
+        $repository->cacheWeatherData(new WeatherData(), $this->Location);
+
+        $this->assertTrue($this->getEntityManager()->isOpen());
+        $this->assertSame(1, $this->Repository->count());
+    }
+
+    public function testWeatherDataWithoutPositionOrTimeIsNotCached(): void
+    {
+        $withoutTime = new Location();
+        $withoutTime->setGeohash('u1xjn3n74zxv');
+        $withoutPosition = new Location();
+        $withoutPosition->setDateTime(new \DateTime());
+
+        $this->Repository->cacheWeatherData(new WeatherData(), $withoutTime);
+        $this->Repository->cacheWeatherData(new WeatherData(), $withoutPosition);
+
+        $this->assertSame(0, $this->Repository->count());
     }
 }

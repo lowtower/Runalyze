@@ -6,12 +6,12 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Controller\Activity;
 
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Runalyze\Bundle\CoreBundle\Component\Account\TimezoneIds;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Export\File\Types as FileTypes;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Export\Share\Types;
+use Runalyze\Bundle\CoreBundle\Component\Date\LocalTime;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
-use Runalyze\Parameter\Application\Timezone;
-use Runalyze\Util\LocalTime;
 use SimpleXMLElement;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
@@ -81,7 +81,7 @@ final class ExportControllerTest extends AbstractFixturesAwareWebTestCase
     {
         $accountId = $this->idOf($this->Account);
         $this->Account->setName('Private account name');
-        $this->Account->setTimezone(Timezone::getEnumByOriginalName('America/New_York'));
+        $this->Account->setTimezone(TimezoneIds::idOf('America/New_York'));
         $this->getEntityManager()->flush();
 
         $activityId = 2301;

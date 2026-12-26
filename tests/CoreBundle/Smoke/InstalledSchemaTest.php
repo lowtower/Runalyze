@@ -9,7 +9,7 @@ use Doctrine\ORM\Tools\SchemaTool;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use Runalyze\Bundle\CoreBundle\Command\InstallDatabaseCommand;
-use Runalyze\Metrics\Velocity\Unit\PaceEnum;
+use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 #[Group('requiresKernel')]
@@ -52,13 +52,13 @@ final class InstalledSchemaTest extends KernelTestCase
     {
         $this->importInstalledDatabase();
         $this->insertSport('Running', 'min/km');
-        $this->insertSport('Rowing', (string) PaceEnum::SECONDS_PER_500M);
+        $this->insertSport('Rowing', (string) PaceUnit::SecondsPer500m->value);
 
         $this->assertMigrationSucceeds();
 
         $this->assertEquals([
-            'Running' => PaceEnum::SECONDS_PER_KILOMETER,
-            'Rowing' => PaceEnum::SECONDS_PER_500M,
+            'Running' => PaceUnit::SecondsPerKilometer->value,
+            'Rowing' => PaceUnit::SecondsPer500m->value,
         ], $this->connection->fetchAllKeyValue('SELECT `name`, `speed` FROM `' . $this->prefix . 'sport` ORDER BY `id`'));
     }
 

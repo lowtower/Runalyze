@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Plugins\Panels\Rechenspiele\Tests;
 
 use DateTimeImmutable;
+use DateTimeZone;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\MockObject\Stub;
@@ -16,7 +17,6 @@ use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationUpdater;
 use Runalyze\Bundle\CoreBundle\Services\PluginConfigurationStorageInterface;
-use Runalyze\Parameter\Application\Timezone;
 use Runalyze\Plugins\Panels\Rechenspiele\RechenspielePanelPresenter;
 use Runalyze\Plugins\Panels\Rechenspiele\RechenspieleTrainingLoadCalculator;
 use Runalyze\Plugins\Panels\Rechenspiele\RechenspieleTrimpDataProvider;
@@ -296,7 +296,7 @@ final class RechenspielePanelPresenterTest extends TestCase
     {
         $account = $this->createStub(Account::class);
         $account->method('getId')->willReturn($id);
-        $account->method('getTimezone')->willReturn(Timezone::UTC);
+        $account->method('getDateTimeZone')->willReturnCallback(static fn (): DateTimeZone => new DateTimeZone('UTC'));
 
         return $account;
     }

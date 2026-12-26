@@ -53,7 +53,6 @@ final readonly class DataBrowserFactory
         $metadata = new DbalDatasetMetadata($this->connection, $accountId, $this->databasePrefix);
 
         return new DataBrowserView(
-            $accountId,
             $query,
             $this->translator,
             $datasetQuery,
@@ -74,7 +73,7 @@ final readonly class DataBrowserFactory
 
         try {
             return AccountLocalDate::localTimeFromInstant($account, $now)->getTimestamp();
-        } catch (InvalidArgumentException|DateInvalidTimeZoneException) {
+        } catch (DateInvalidTimeZoneException) {
             return $now->getTimestamp();
         }
     }

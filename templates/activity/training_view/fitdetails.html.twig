@@ -1,9 +1,8 @@
 {#-
-    FIT details tab of the miscellaneous training view row, replaces the string
-    building of SectionMiscellaneousRow::fillFitDetailContent().
+    FIT details tab of the miscellaneous training view row.
 
     Variables (see SectionMiscellaneousRow::fitDetailsTemplateData()):
     - header: title of the FIT data block
-    - rows: cells (desc as HTML, value as plain text), three cells per table row
+    - rows: cells (desc, value and an optional glossary entry), three cells per table row
 -#}
-<div class="panel-content"><p class="file"><strong>{{ header }}</strong><br><table class="fitdetail">{% for row in rows|batch(3) %}<tr>{% for cell in row %}<td id="desc">{{ cell.desc|raw }}</td><td id="val">{{ cell.value }}</td>{% endfor %}</tr>{% endfor %}</table></p></div>
+<div class="panel-content"><p class="file"><strong>{{ header }}</strong><br><table class="fitdetail">{% for row in rows|batch(3) %}<tr>{% for cell in row %}<td id="desc">{% if cell.glossary ?? '' %}<a class="window left" href="glossary/{{ cell.glossary }}"><i class="fa far fa-question-circle"></i></a>&nbsp;{% endif %}{{ cell.desc }}</td><td id="val">{{ cell.value }}</td>{% endfor %}</tr>{% endfor %}</table></p></div>

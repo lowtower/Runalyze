@@ -1,0 +1,172 @@
+<?php
+
+namespace Runalyze\Bundle\CoreBundle\Component\Math;
+
+/**
+ * Sub-segment maximization
+ *
+ * Find maximal sub-segments of specified lengths with respect to
+ * their sum of some given input data. The length is calculated by
+ * an index array.
+ *
+ * You can use `array_fill(0, count($data), 1)` to use
+ * an equidistant index array.
+ *
+ * To find minimal sub-segments it's possible to apply a strictly
+ * monotonous decreasing function to the input data, as long as it
+ * stays strictly positive (e.g. f(x) = 1/x).
+ *
+ * If a found segment is too long, its sum is reduced to the requested length,
+ * i.e. a sum of 600 for a length of 15 counts as 400 for a length of 10.
+ *
+ * See constructor for more details about the required input data.
+ */
+final class SubSegmentMaximization
+{
+    private readonly int $NumData;
+
+    private readonly int $NumSegmentLengths;
+
+    /**
+     * @var array<int, int>
+     */
+    private array $StartIndex;
+
+    /**
+     * @var array<int, float|int>
+     */
+    private array $CurrentSum;
+
+    /**
+     * @var array<int, float|int>
+     */
+    private array $CurrentLength;
+
+    /**
+     * @var array<int, float|int>
+     */
+    private array $DataMax;
+
+    /**
+     * @var array<int, int|false>
+     */
+    private array $DataMaxFromIndex;
+
+    /**
+     * @var array<int, int|false>
+     */
+    private array $DataMaxToIndex;
+
+    private int $MinimizationFactor = 1;
+
+    /**
+     * Remind the following requirements and assumptions:
+     *  - input data must be positive
+     *  - index data must be strictly positive
+     *  - segment lengths must be distinct and strictly positive
+     *  - both input and index data are treated as deltas, i.e. time data is expected as e.g. [2, 1, 3, 1, 2, 1, 1, ...]
+     *
+     * @param array<int, float|int> $Data input data that should be maximized (wrt to its sum for a given segment length)
+     * @param array<int, float|int> $IndexData index data used to select segments of appropriate length
+     * @param array<int, float|int> $SegmentLengths lengths for segments to look at
+     *
+     * @throws \InvalidArgumentException
+     */
+    public function __construct(
+        private readonly array $Data,
+        private readonly array $IndexData,
+        private readonly array $SegmentLengths
+    ) {
+        $this->NumData = count($this->Data);
+        $this->NumSegmentLengths = count($this->SegmentLengths);
+
+        $this->checkInputData();
+    }
+
+    /**
+     * @throws \InvalidArgumentException
+     */
+    private function checkInputData(): void
+    {
+        if ($this->NumData === 0 || $this->NumSegmentLengths === 0) {
+            throw new \InvalidArgumentException('Input data must not be empty.');
+        }
+
+        if ($this->NumData !== count($this->IndexData)) {
+            throw new \InvalidArgumentException('Input data and index data must be of same size.');
+        }
+    }
+
+    private function prepareInternalVariables(): void
+    {
+        $this->StartIndex = [];
+        $this->DataMax = [];
+
+        for ($t = 0; $t < $this->NumSegmentLengths; ++$t) {
+            $this->StartIndex[$t] = 0;
+            $this->DataMax[$t] = (-1 * $this->MinimizationFactor) * PHP_INT_MAX;
+            $this->CurrentSum[$t] = 0;
+            $this->CurrentLength[$t] = 0;
+            $this->DataMaxFromIndex[$t] = false;
+            $this->DataMaxToIndex[$t] = false;
+        }
+    }
+
+    public function maximize(): void
+    {
+        $this->prepareInternalVariables();
+
+        for ($i = 0; $i < $this->NumData; ++$i) {
+            $deltaData = $this->Data[$i];
+            $deltaLength = $this->IndexData[$i];
+
+            for ($t = 0; $t < $this->NumSegmentLengths; ++$t) {
+                $this->CurrentSum[$t] += $deltaData;
+                $this->CurrentLength[$t] += $deltaLength;
+
+                if ($this->CurrentLength[$t] >= $this->SegmentLengths[$t]) {
+                    $overlengthFactor = $this->SegmentLengths[$t] / $this->CurrentLength[$t];
+
+                    if ($this->CurrentSum[$t] * $overlengthFactor * $this->MinimizationFactor > $this->DataMax[$t] * $this->MinimizationFactor) {
+                        $this->DataMax[$t] = $this->CurrentSum[$t] * $overlengthFactor;
+                        $this->DataMaxFromIndex[$t] = $this->StartIndex[$t];
+                        $this->DataMaxToIndex[$t] = $i;
+                    }
+
+                    do {
+                        $this->CurrentSum[$t] -= $this->Data[$this->StartIndex[$t]];
+                        $this->CurrentLength[$t] -= $this->IndexData[$this->StartIndex[$t]];
+                        $this->StartIndex[$t]++;
+                    } while ($this->CurrentLength[$t] >= $this->SegmentLengths[$t]);
+                }
+            }
+        }
+    }
+
+    public function minimize(): void
+    {
+        $this->MinimizationFactor = -1;
+
+        $this->maximize();
+
+        $this->MinimizationFactor = 1;
+    }
+
+    public function hasMaximumForLengthIndex(int $t): bool
+    {
+        return abs($this->DataMax[$t]) !== PHP_INT_MAX;
+    }
+
+    public function getMaximumForLengthIndex(int $t): float
+    {
+        return $this->DataMax[$t];
+    }
+
+    /**
+     * @return array{int|false, int|false} [from, to]
+     */
+    public function getIndizesOfMaximumForLengthIndex(int $t): array
+    {
+        return [$this->DataMaxFromIndex[$t], $this->DataMaxToIndex[$t]];
+    }
+}

@@ -7,8 +7,8 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Component\Dataset;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetConfiguration;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetKey;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetProjection;
-use Runalyze\Dataset\Keys;
 use Runalyze\Tests\Fake\FakeTranslator;
 
 #[Group('default')]
@@ -19,19 +19,19 @@ final class DatasetProjectionTest extends TestCase
         $translator = new FakeTranslator();
         $configuration = DatasetConfiguration::fromRows([
             [
-                'keyid' => Keys::VO2MAX_ICON,
+                'keyid' => DatasetKey::VO2maxIcon->value,
                 'active' => 1,
                 'style' => '',
                 'privacy' => 1,
             ],
             [
-                'keyid' => Keys::VO2MAX_VALUE,
+                'keyid' => DatasetKey::VO2maxValue->value,
                 'active' => 0,
                 'style' => '',
                 'privacy' => 1,
             ],
             [
-                'keyid' => Keys::DISTANCE,
+                'keyid' => DatasetKey::Distance->value,
                 'active' => 1,
                 'style' => '',
                 'privacy' => 1,
@@ -50,13 +50,13 @@ final class DatasetProjectionTest extends TestCase
         $translator = new FakeTranslator();
         $configuration = DatasetConfiguration::fromRows([
             [
-                'keyid' => Keys::VO2MAX_ICON,
+                'keyid' => DatasetKey::VO2maxIcon->value,
                 'active' => 1,
                 'style' => '',
                 'privacy' => 1,
             ],
             [
-                'keyid' => Keys::VO2MAX_VALUE,
+                'keyid' => DatasetKey::VO2maxValue->value,
                 'active' => 1,
                 'style' => '',
                 'privacy' => 1,
@@ -73,31 +73,31 @@ final class DatasetProjectionTest extends TestCase
         $translator = new FakeTranslator();
         $configuration = DatasetConfiguration::fromRows([
             [
-                'keyid' => Keys::COMPLETE_EQUIPMENT,
+                'keyid' => DatasetKey::CompleteEquipment->value,
                 'active' => 1,
                 'style' => '',
                 'privacy' => 1,
             ],
             [
-                'keyid' => Keys::MAIN_EQUIPMENT,
+                'keyid' => DatasetKey::MainEquipment->value,
                 'active' => 1,
                 'style' => '',
                 'privacy' => 1,
             ],
             [
-                'keyid' => Keys::TAGS,
+                'keyid' => DatasetKey::Tags->value,
                 'active' => 1,
                 'style' => '',
                 'privacy' => 1,
             ],
             [
-                'keyid' => Keys::ROUTE,
+                'keyid' => DatasetKey::Route->value,
                 'active' => 0,
                 'style' => '',
                 'privacy' => 1,
             ],
             [
-                'keyid' => Keys::RACE_RESULT,
+                'keyid' => DatasetKey::RaceResult->value,
                 'active' => 0,
                 'style' => '',
                 'privacy' => 1,

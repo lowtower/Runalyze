@@ -83,7 +83,7 @@ final readonly class SportlerPanelPresenter implements PanelInterface, PanelConf
         $restingHeartRates = [];
         foreach ($data['weightHistory'] as $entry) {
             $timestamp = $entry['time'] * 1000;
-            $weights[] = [$timestamp, $entry['weight'] > 0 ? (float) $unit->fromBaseUnit($entry['weight']) : null];
+            $weights[] = [$timestamp, $entry['weight'] > 0 ? $unit->fromBaseUnit($entry['weight']) : null];
             $restingHeartRates[] = [$timestamp, $entry['pulseRest'] > 0 ? $entry['pulseRest'] : null];
         }
 

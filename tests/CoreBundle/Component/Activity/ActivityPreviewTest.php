@@ -7,23 +7,15 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Component\Activity;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityDecorator;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPreview;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Round\Round;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Round\RoundCollection;
+use Runalyze\Bundle\CoreBundle\Component\Date\LocalTime;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
-use Runalyze\Parser\Activity\Common\Data\Round\RoundCollection;
-use Runalyze\Util\LocalTime;
 
 #[\PHPUnit\Framework\Attributes\Group('default')]
 final class ActivityPreviewTest extends TestCase
 {
-    private function createRoundCollection(bool $isEmpty): RoundCollection
-    {
-        $collection = $this->createStub(RoundCollection::class);
-        $collection->method('isEmpty')
-            ->willReturn($isEmpty);
-
-        return $collection;
-    }
-
     private function createSport(string $name = 'Running', string $img = 'running.png'): Sport
     {
         $sport = $this->createStub(Sport::class);
@@ -59,7 +51,7 @@ final class ActivityPreviewTest extends TestCase
 
         $splits = array_key_exists('getSplits', $overrides)
             ? $overrides['getSplits']
-            : $this->createRoundCollection(true);
+            : new RoundCollection();
         $activity->method('getSplits')
             ->willReturn($splits);
 
@@ -165,7 +157,7 @@ final class ActivityPreviewTest extends TestCase
     public function testHasRoundsIsFalseWhenSplitsAreEmpty(): void
     {
         $activity = $this->createTraining([
-            'getSplits' => $this->createRoundCollection(true),
+            'getSplits' => new RoundCollection(),
         ]);
 
         $preview = new ActivityPreview($activity, false, $this->createDecoratorMock('x', 0));
@@ -176,7 +168,7 @@ final class ActivityPreviewTest extends TestCase
     public function testHasRoundsIsTrueWhenSplitsArePresent(): void
     {
         $activity = $this->createTraining([
-            'getSplits' => $this->createRoundCollection(false),
+            'getSplits' => new RoundCollection([new Round(1.0, 300)]),
         ]);
 
         $preview = new ActivityPreview($activity, false, $this->createDecoratorMock('x', 0));

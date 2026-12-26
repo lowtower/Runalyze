@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Sport\Profile;
 
-use Runalyze\Metrics\Velocity\Unit\PaceEnum;
-use Runalyze\Profile\Sport\SportProfile;
+use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
+use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -15,7 +15,7 @@ class Generic extends AbstractSport
 {
     public function __construct()
     {
-        parent::__construct(SportProfile::GENERIC);
+        parent::__construct(InternalSport::Generic);
     }
 
     public function getIconClass(): string
@@ -53,9 +53,9 @@ class Generic extends AbstractSport
         return false;
     }
 
-    public function getPaceUnitEnum(): int
+    public function getPaceUnit(): PaceUnit
     {
-        return PaceEnum::KILOMETER_PER_HOUR;
+        return PaceUnit::KilometerPerHour;
     }
 
     public function usesShortDisplay(): bool

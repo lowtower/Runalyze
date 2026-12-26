@@ -8,9 +8,9 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityLinker;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityLinkRenderer;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\ActivityDetails;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\WeekStart;
-use Runalyze\Model\Activity\Entity as ActivityEntity;
-use Runalyze\Model\Sport\Entity as SportEntity;
+use Runalyze\Bundle\CoreBundle\Component\Sport\SportDetails;
 use Runalyze\Tests\Fake\FakeTranslator;
 
 #[Group('default')]
@@ -32,19 +32,10 @@ final class ActivityLinkRendererTest extends TestCase
         );
     }
 
-    public function testTrainingNavigationAttributesEscapeThePublicUrl(): void
-    {
-        $this->assertSame('data-runalyze-training-id="42"', ActivityLinkRenderer::attributes(42));
-        $this->assertSame(
-            'data-runalyze-training-id="42" data-runalyze-training-url="/shared/42?name=&quot;A &amp; B&quot;"',
-            ActivityLinkRenderer::attributes(42, '/shared/42?name="A & B"')
-        );
-    }
-
     public function testActivityLinkerUsesExplicitWeekStartAndPreservesActivityUrls(): void
     {
         $translator = new FakeTranslator();
-        $activity = new ActivityEntity([
+        $activity = new ActivityDetails([
             'id' => 42,
             'time' => mktime(12, 0, 0, 1, 4, 2024),
             's' => 1800,
@@ -63,11 +54,7 @@ final class ActivityLinkRendererTest extends TestCase
             '?start=' . gmmktime(0, 0, 0, 12, 31, 2023) . '&amp;end=' . gmmktime(23, 59, 59, 1, 6, 2024),
             $linker->weekLink('Week')
         );
-        $sport = new SportEntity([
-            'id' => 7,
-            'name' => 'Running',
-            'img' => 'fa-running',
-        ]);
+        $sport = new SportDetails(id: 7, name: 'Running', iconClass: 'fa-running');
         $markup = $linker->linkWithSportIcon($sport);
         $this->assertStringContainsString('href="activity/42"', $markup);
         $this->assertStringContainsString('Running: 30:00', $markup);

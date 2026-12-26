@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace Runalyze\Plugins\Panels\Rechenspiele\Tests;
 
 use DateTimeImmutable;
+use DateTimeZone;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
-use Runalyze\Parameter\Application\Timezone;
 use Runalyze\Plugins\Panels\Rechenspiele\RechenspieleTrimpDataProvider;
 use Symfony\Component\Clock\ClockInterface;
 
@@ -18,7 +18,7 @@ final class RechenspieleTrimpDataProviderTest extends TestCase
 {
     public function testMapsDailyTrimpToModelOffsetsRelativeToTheAccountTimezone(): void
     {
-        $account = $this->account(Timezone::BERLIN);
+        $account = $this->account('Europe/Berlin');
         $repository = $this->createMock(TrainingRepository::class);
         $repository->expects($this->once())
             ->method('findDailyTrimpForAccount')
@@ -55,13 +55,13 @@ final class RechenspieleTrimpDataProviderTest extends TestCase
 
         $this->assertSame(
             [],
-            $this->provider($repository)->getPerformanceModelData($this->account(Timezone::UTC))
+            $this->provider($repository)->getPerformanceModelData($this->account('UTC'))
         );
     }
 
     public function testFetchesTheLastSevenAccountLocalDaysForMonotony(): void
     {
-        $account = $this->account(Timezone::BERLIN);
+        $account = $this->account('Europe/Berlin');
         $repository = $this->createMock(TrainingRepository::class);
         $repository->expects($this->once())
             ->method('findDailyTrimpForAccount')
@@ -97,10 +97,10 @@ final class RechenspieleTrimpDataProviderTest extends TestCase
         return new RechenspieleTrimpDataProvider($repository, $clock);
     }
 
-    private function account(int $timezone): Account
+    private function account(string $timezone): Account
     {
         $account = $this->createStub(Account::class);
-        $account->method('getTimezone')->willReturn($timezone);
+        $account->method('getDateTimeZone')->willReturnCallback(static fn (): DateTimeZone => new DateTimeZone($timezone));
 
         return $account;
     }

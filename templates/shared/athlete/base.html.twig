@@ -1,6 +1,5 @@
 {% extends "shared/base.html.twig" %}
 
-{% set body_attributes = ' id="shared"' %}
 {% set page_title = 'Athlete'|trans ~ ': ' ~ account.username ~ '|RUNALYZE' %}
 
 {% block html_head_links %}
@@ -43,8 +42,7 @@
                                     <td class="b">{% trans %}Total duration{% endtrans %}:</td>
                                     <td>{{ accountStatistics.totalDuration|duration }}</td>
                                     <td class="b">{% trans %}First activity{% endtrans %}:</td>
-                                    {% set start_time = config_object.getData().getStartTime() %}
-                                    <td>{{ start_time != 0 ? start_time|date('d.m.Y', 'UTC') : '—' }}</td>
+                                    <td>{{ firstActivity is null ? '—' : firstActivity|date('d.m.Y', 'UTC') }}</td>
                                 </tr>
                                 </tbody>
                             </table>
@@ -66,7 +64,7 @@
         <div id="publicList">
     {% endif %}
 
-    {% include 'my/data_browser.html.twig' with dataBrowser|merge({shared_browser: true}) %}
+    {% include 'my/data_browser.html.twig' with dataBrowser %}
 
     {% if not app.request.xmlHttpRequest %}
         </div>

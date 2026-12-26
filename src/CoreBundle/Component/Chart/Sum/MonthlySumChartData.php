@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Component\Chart\Sum;
 
 use DateTimeImmutable;
-use Runalyze\Util\Time;
+use Runalyze\Bundle\CoreBundle\Component\Date\CalendarNames;
 
 final class MonthlySumChartData extends SumChartData
 {
@@ -16,7 +16,7 @@ final class MonthlySumChartData extends SumChartData
 
     protected function getCSSid(): string
     {
-        return 'monthKM' . $this->Year . '_' . $this->Sport->id();
+        return 'monthKM' . $this->Year . '_' . $this->Sport->id;
     }
 
     protected function getTitle(): string
@@ -32,7 +32,7 @@ final class MonthlySumChartData extends SumChartData
         $months = [];
 
         foreach ($this->range->starts() as $index => $start) {
-            $months[] = [$index, Time::month($this->translator, new DateTimeImmutable('@' . $start)->format('m'), true)];
+            $months[] = [$index, CalendarNames::shortMonth($this->translator, (int) new DateTimeImmutable('@' . $start)->format('m'))];
         }
 
         return $months;

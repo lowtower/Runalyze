@@ -19,6 +19,11 @@ class Version20170311194525 extends AbstractMigration
         parent::__construct($connection, $logger);
     }
 
+    public function isTransactional(): bool
+    {
+        return false;
+    }
+
     public function up(Schema $schema): void
     {
         $this->addSql('ALTER TABLE `' . $this->DatabasePrefix . 'plugin` CHANGE `type` `type` VARCHAR(5) NOT NULL DEFAULT "stat"');

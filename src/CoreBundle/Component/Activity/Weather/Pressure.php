@@ -78,7 +78,7 @@ class Pressure implements ValueInterface
             return '';
         }
 
-        return round($this->Value) . ($withUnit ? '&nbsp;' . $this->unit() : '');
+        return round($this->Value) . ($withUnit ? "\u{A0}" . $this->unit() : '');
     }
 
     /**

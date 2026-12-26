@@ -6,8 +6,7 @@ namespace Runalyze\Bundle\CoreBundle\Component\Activity\Weather;
 
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\ValueInterface;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
-use Runalyze\Metrics\Velocity\Unit\KilometerPerHour;
-use Runalyze\Metrics\Velocity\Unit\MilesPerHour;
+use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -151,10 +150,10 @@ class WindSpeed implements ValueInterface
     public function unit(): string
     {
         if ($this->UnitSystem->isImperial()) {
-            return new MilesPerHour()->getUnit();
+            return PaceUnit::MilesPerHour->getLabel();
         }
 
-        return new KilometerPerHour()->getUnit();
+        return PaceUnit::KilometerPerHour->getLabel();
     }
 
     public function string(bool $withUnit = true, int $decimals = 0): string
@@ -164,6 +163,6 @@ class WindSpeed implements ValueInterface
             return '';
         }
 
-        return number_format($value, $decimals) . ($withUnit ? '&nbsp;' . $this->unit() : '');
+        return number_format($value, $decimals) . ($withUnit ? "\u{A0}" . $this->unit() : '');
     }
 }

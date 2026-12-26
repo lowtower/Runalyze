@@ -6,9 +6,9 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Component\Chart\Activity;
 
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\HrvSeries;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\ActivityChart;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\HrvChartFactory;
-use Runalyze\Model\HRV\Entity;
 use Runalyze\Tests\Fake\FakeTranslator;
 
 #[Group('default')]
@@ -16,8 +16,8 @@ final class HrvChartFactoryTest extends TestCase
 {
     public function testRecordedTimestampsArePreservedAfterAnomalyFiltering(): void
     {
-        $hrv = new Entity([
-            Entity::DATA => [500, 3000, 510, 500],
+        $hrv = new HrvSeries([
+            HrvSeries::DATA => [500, 3000, 510, 500],
         ]);
         [$intervals, $differences] = new HrvChartFactory(new FakeTranslator())->create(42, $hrv, [0, 1, 2, 2]);
 
@@ -39,8 +39,8 @@ final class HrvChartFactoryTest extends TestCase
 
     public function testElapsedTimeIsReconstructedFromIntervalsWhenTotalMatches(): void
     {
-        [$intervals, $differences] = new HrvChartFactory(new FakeTranslator())->create(42, new Entity([
-            Entity::DATA => [500, 510, 490, 500],
+        [$intervals, $differences] = new HrvChartFactory(new FakeTranslator())->create(42, new HrvSeries([
+            HrvSeries::DATA => [500, 510, 490, 500],
         ]), [0, 2]);
 
         $this->assertSame([[500.0, 500.0], [1010.0, 510.0], [1500.0, 490.0], [2000.0, 500.0]], $this->specification($intervals)['series'][0]['data']);
@@ -49,8 +49,8 @@ final class HrvChartFactoryTest extends TestCase
 
     public function testLegacyOneSecondCorrectionIsAppliedWhenTotalMatchesAfterCorrection(): void
     {
-        [$intervals] = new HrvChartFactory(new FakeTranslator())->create(42, new Entity([
-            Entity::DATA => [500, 510, 520],
+        [$intervals] = new HrvChartFactory(new FakeTranslator())->create(42, new HrvSeries([
+            HrvSeries::DATA => [500, 510, 520],
         ]), [0, 3]);
 
         $this->assertSame([[1000.0, 500.0], [2000.0, 510.0], [3000.0, 520.0]], $this->specification($intervals)['series'][0]['data']);
@@ -58,8 +58,8 @@ final class HrvChartFactoryTest extends TestCase
 
     public function testInconsistentTotalTimeFallsBackToFilteredIndices(): void
     {
-        [$intervals, $differences] = new HrvChartFactory(new FakeTranslator())->create(42, new Entity([
-            Entity::DATA => ['500', '0', '510', '500'],
+        [$intervals, $differences] = new HrvChartFactory(new FakeTranslator())->create(42, new HrvSeries([
+            HrvSeries::DATA => ['500', '0', '510', '500'],
         ]), [0, 60]);
 
         $specification = $this->specification($intervals);
@@ -70,8 +70,8 @@ final class HrvChartFactoryTest extends TestCase
 
     public function testMissingOrInvalidTimestampsUseIndices(): void
     {
-        $hrv = new Entity([
-            Entity::DATA => [500, 510],
+        $hrv = new HrvSeries([
+            HrvSeries::DATA => [500, 510],
         ]);
 
         foreach ([[], [0, null], [0, INF], [0, -1]] as $times) {
@@ -84,14 +84,14 @@ final class HrvChartFactoryTest extends TestCase
 
     public function testEmptyFilteredDataAndSingleInterval(): void
     {
-        [$intervals, $differences] = new HrvChartFactory(new FakeTranslator())->create(42, new Entity([
-            Entity::DATA => [0, null],
+        [$intervals, $differences] = new HrvChartFactory(new FakeTranslator())->create(42, new HrvSeries([
+            HrvSeries::DATA => [0, null],
         ]));
         $this->assertNull($intervals->templateData()['chart']);
         $this->assertNull($differences->templateData()['chart']);
 
-        [$intervals, $differences] = new HrvChartFactory(new FakeTranslator())->create(42, new Entity([
-            Entity::DATA => [500],
+        [$intervals, $differences] = new HrvChartFactory(new FakeTranslator())->create(42, new HrvSeries([
+            HrvSeries::DATA => [500],
         ]));
         $this->assertSame([[0, 500.0]], $this->specification($intervals)['series'][0]['data']);
         $this->assertNull($differences->templateData()['chart']);

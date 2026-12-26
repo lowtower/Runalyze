@@ -327,6 +327,20 @@ final class AccountControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStringContainsString('Your account has already been activated.', $crawler->filter('body')->text());
     }
 
+    public function testInvalidActivationLinkRevealsNeitherPendingAccountsNorMailAddresses(): void
+    {
+        $link = '/en/account/activate/00000000000000000000000000000000/';
+        $crawler = $this->Client->request('GET', $link . rawurlencode($this->Account->getMail()));
+
+        $this->assertStringContainsString('The activation did not work.', $crawler->filter('body')->text());
+
+        $this->Account->setNewActivationHash();
+        $this->getEntityManager()->flush();
+        $crawler = $this->Client->request('GET', $link . $this->Account->getUsername());
+
+        $this->assertStringContainsString('The activation did not work.', $crawler->filter('body')->text());
+    }
+
     public function testActivateAccountActionShowsProblemForUnknownUsernameAndInvalidHash(): void
     {
         $crawler = $this->Client->request('GET', '/en/account/activate/00000000000000000000000000000000/unknown-user');

@@ -24,6 +24,11 @@ class Version20231115200000 extends AbstractMigration
         return 'TSC: Creates new column for Pace-Pro additional informations.';
     }
 
+    public function isTransactional(): bool
+    {
+        return false;
+    }
+
     public function up(Schema $schema): void
     {
         $this->addSql('ALTER TABLE `' . $this->DatabasePrefix . 'training`

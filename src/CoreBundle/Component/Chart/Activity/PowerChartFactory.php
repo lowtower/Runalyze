@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Component\Chart\Activity;
 
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeries;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector\DataCollector;
 use Runalyze\Bundle\CoreBundle\Component\Chart\ChartDefinition;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
-use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class PowerChartFactory
@@ -33,11 +33,11 @@ final readonly class PowerChartFactory
         $id = $key . '_' . $activityId;
         $trackdata = $context->trackdata();
 
-        if (! $trackdata->has(Trackdata::POWER)) {
+        if (! $trackdata->has(TrackSeries::POWER)) {
             return new ActivityChart($key, $id, null);
         }
 
-        $power = new DataCollector($trackdata, Trackdata::POWER, activityView: $context->activityPlotSettings());
+        $power = new DataCollector($trackdata, TrackSeries::POWER, activityView: $context->activityPlotSettings());
         $points = $this->trackData->points($power);
         $axisType = $power->xAxis();
         $axes = [];
@@ -86,7 +86,7 @@ final readonly class PowerChartFactory
             ],
         ];
 
-        foreach ([Trackdata::TIME, Trackdata::DISTANCE] as $trackKey) {
+        foreach ([TrackSeries::TIME, TrackSeries::DISTANCE] as $trackKey) {
             if (! $trackdata->has($trackKey)) {
                 continue;
             }
@@ -96,7 +96,7 @@ final readonly class PowerChartFactory
                 continue;
             }
 
-            $isTime = $trackKey === Trackdata::TIME;
+            $isTime = $trackKey === TrackSeries::TIME;
             $series[] = [
                 'name' => $isTime ? $this->translator->trans('Time') : $this->translator->trans('Distance'),
                 'axis' => count($axes),

@@ -11,7 +11,6 @@ use Runalyze\Bundle\CoreBundle\Entity\Plugin;
 use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
 use Runalyze\Bundle\CoreBundle\Services\AjaxLoginResponseFactory;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
-use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationUpdater;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\GeneralSettingsRenderer;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\SettingsSubmissionValidator;
 use Runalyze\Bundle\CoreBundle\Services\Dashboard\DataBrowserFactory;
@@ -66,7 +65,6 @@ class CallController extends AbstractController
         SearchFormOptions $formOptions,
         GeneralSettingsRenderer $generalSettingsRenderer,
         ConfigurationManager $configurationManager,
-        ConfigurationUpdater $configurationUpdater,
         SettingsSubmissionValidator $settingsSubmissionValidator,
         CsrfTokenManagerInterface $csrfTokenManager,
         #[CurrentUser]
@@ -102,24 +100,16 @@ class CallController extends AbstractController
             ]), $request);
         }
 
-        $generalTab = $key === '' || $key === 'config_tab_general';
-        $sportOptions = $generalTab ? $formOptions->sportsForAccount($account->requireId()) : [];
-        $generalSettings = $submitted && $generalTab
-            ? $settingsSubmissionValidator->parseGeneralSettingsSubmission($postData, $sportOptions)
-            : [];
-
-        $generalToken = $generalTab ? $csrfTokenManager->getToken('general_settings')->getValue() : null;
-
-        $tab = match ($key) {
-            '', 'config_tab_general' => GeneralSettingsForm::fromConfiguration(
+        $tab = in_array($key, ['', 'config_tab_general'], true)
+            ? GeneralSettingsForm::fromConfiguration(
                 $configurationManager->getList($account),
-                $sportOptions,
-                static function (string $category, string $key, string $value) use ($configurationUpdater, $account): void {
-                    $configurationUpdater->updateInCategoryConfiguration($account, $category, $key, $value);
-                }
-            ),
-            default => null,
-        };
+                $formOptions->sportsForAccount($account->requireId())
+            )
+            : null;
+        $generalSettings = $submitted && $tab instanceof GeneralSettingsForm
+            ? $settingsSubmissionValidator->parseGeneralSettingsSubmission($postData, $tab)
+            : [];
+        $generalToken = $tab instanceof GeneralSettingsForm ? $csrfTokenManager->getToken('general_settings')->getValue() : null;
 
         $legacyContent = $generalSettingsRenderer->render($account, $tab, $submitted, $showContainer, $generalSettings, $generalToken);
 

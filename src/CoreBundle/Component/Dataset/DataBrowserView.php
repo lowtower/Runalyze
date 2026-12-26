@@ -6,48 +6,22 @@ namespace Runalyze\Bundle\CoreBundle\Component\Dataset;
 
 use DateInterval;
 use DateTimeImmutable;
-use Icon;
-use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityLinkRenderer;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\ActivityDetails;
 use Runalyze\Bundle\CoreBundle\Component\Activity\DataBrowserLinker;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Category\DataBrowser as BrowserConfiguration;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\WeekStart;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
-use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
-use Runalyze\Bundle\CoreBundle\Component\Search\SearchLink;
+use Runalyze\Bundle\CoreBundle\Component\Date\CalendarNames;
+use Runalyze\Bundle\CoreBundle\Component\Date\LocalTime;
 use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
-use Runalyze\Dataset\Keys;
-use Runalyze\Model\Activity\Entity as ActivityEntity;
-use Runalyze\Util\LocalTime;
-use Runalyze\Util\Time;
 use Symfony\Contracts\Translation\TranslatorInterface;
+use Twig\Markup;
 
 /**
- * Builds the existing Twig data browser view for a single account.
- *
  * @author Hannes Christiansen
  */
 class DataBrowserView
 {
-    /**
-     * CSS-ID for calendar-widget
-     */
-    public const string CALENDAR_ID = 'data-browser-calendar';
-
-    /**
-     * CSS-ID for refresh button
-     */
-    public const string REFRESH_BUTTON_ID = 'refreshDataBrowser';
-
-    /**
-     * URL for the add-activity window
-     */
-    public const string ADD_URL = 'activity/add';
-
-    /**
-     * URL for the add-activity form window
-     */
-    public const string ADD_URL_FORM = 'activity/new';
-
     private const int SECONDS_PER_DAY = 86400;
 
     /**
@@ -111,13 +85,6 @@ class DataBrowserView
     protected DatasetConfiguration $DatasetConfig;
 
     /**
-     * Dataset table used to render the additional columns, set by templateData()
-     */
-    protected ?DatasetTable $Table = null;
-
-    protected ?DatasetContext $Context = null;
-
-    /**
      * Number of additional columns
      */
     protected int $AdditionalColumns;
@@ -133,7 +100,6 @@ class DataBrowserView
      * @param array<string, mixed> $query
      */
     public function __construct(
-        protected readonly int $accountId,
         protected readonly array $query,
         private readonly TranslatorInterface $translator,
         protected AbstractDatasetQuery $DatasetQuery,
@@ -251,8 +217,7 @@ class DataBrowserView
     protected function initEmptyDays(): void
     {
         $this->Days = [];
-        $date = new LocalTime($this->TimestampStart);
-        $date->setTime(0, 0, 0);
+        $date = new LocalTime($this->TimestampStart)->setTime(0, 0);
 
         for ($w = 0; $w <= ($this->DayCount - 1); $w++) {
             $this->Days[] = [
@@ -261,7 +226,7 @@ class DataBrowserView
                 'trainings' => [],
             ];
 
-            $date->add(new DateInterval('P1D'));
+            $date = $date->add(new DateInterval('P1D'));
         }
     }
 
@@ -276,165 +241,161 @@ class DataBrowserView
     }
 
     /**
-     * Data for templates/my/data_browser.html.twig, which replaces the legacy
-     * tpl/tpl.DataBrowser.php. DatasetTable renders the configured dataset cells.
+     * Data for templates/my/data_browser.html.twig
      *
      * @return array<string, mixed>
      */
     public function templateData(?SharedActivityUrlGenerator $sharedActivityUrls = null): array
     {
-        $showActiveDaysOnly = $this->browserConfiguration->showActiveDaysOnly();
-
         $Table = new DatasetTable($this->DatasetConfig, $this->translator);
-        $activity = new ActivityEntity([], $this->translator);
+        $activity = new ActivityDetails([], $this->translator);
         $Context = new DatasetContext($activity, $this->translator, $this->metadata, sharedActivityUrls: $sharedActivityUrls, isShared: $this->isShared, configuration: $this->configuration);
 
-        $this->Table = $Table;
-        $this->Context = $Context;
-
-        if ($this->DayCount < 25) {
-            $weekSeparator = ' top-separated';
-            $monthSeparator = ' top-separated-light';
-        } else {
-            $weekSeparator = ' top-separated-light';
-            $monthSeparator = ' top-separated';
-        }
-
-        $days = [];
-        $currentWeek = null;
-        $currentMonth = null;
-
-        foreach ($this->Days as $i => $day) {
-            $trClass = '';
-            $week = $this->getWeekStart()->phpWeek($day['date']);
-            $month = (int) LocalTime::date('n', $day['date']);
-
-            if ($i > 0 && $week != $currentWeek) {
-                $trClass = $weekSeparator;
-            }
-
-            if ($i > 0 && $month != $currentMonth) {
-                $trClass = ($trClass === '') ? $monthSeparator : ' top-separated';
-            }
-
-            if (! empty($day['trainings'])) {
-                $shortLinksHtml = $this->shortLinksHtml($day['shorts'], $Table, $Context);
-
-                foreach ($day['trainings'] as $t => $Training) {
-                    $Context->setActivityData($Training);
-
-                    $id = (int) $Training['id'];
-                    $wkClass = (bool) ($Training['is_race'] ?? false) ? ' wk' : '';
-                    $rowTrClass = ($t == 0) ? $trClass : '';
-                    $onclick = $this->activityOnclick($Context);
-
-                    $days[] = [
-                        'tr_class' => $rowTrClass,
-                        'row_class' => ' training' . $wkClass,
-                        'row_attributes' => $onclick === '' ? '' : ' id="training_' . $id . '" ' . $onclick,
-                        'show_date_cells' => ($t == 0),
-                        'short_links_html' => ($t == 0) ? $shortLinksHtml : '',
-                        'date_html' => $this->dateString($day['date']),
-                        'additional_columns_html' => $this->codeForAdditionalColumnsForActivity(),
-                        'cells_html' => $Table->codeForColumns($Context),
-                        'is_empty' => false,
-                        'empty_colspan' => 0,
-                    ];
-                }
-
-                $currentWeek = $week;
-                $currentMonth = $month;
-            } elseif (! $showActiveDaysOnly || ! empty($day['shorts'])) {
-                $days[] = [
-                    'tr_class' => $trClass,
-                    'row_class' => '',
-                    'row_attributes' => '',
-                    'show_date_cells' => true,
-                    'short_links_html' => $this->shortLinksHtml($day['shorts'], $Table, $Context),
-                    'date_html' => $this->dateString($day['date']),
-                    'additional_columns_html' => '',
-                    'cells_html' => '',
-                    'is_empty' => true,
-                    'empty_colspan' => $Table->numColumns() + $this->AdditionalColumns - 2,
-                ];
-
-                $currentWeek = $week;
-                $currentMonth = $month;
-            }
-        }
-
-        $summaryRows = [];
-
-        foreach ($this->DatasetQuery->fetchSummaryForAllSport($this->TimestampStart, $this->TimestampEnd, $this->SportId) as $data) {
-            $Sport = $Context->metadata()->sport((int) $data['sportid']);
-            $Context->setActivityData($data);
-            $num = (int) ($data['num'] ?? 0);
-
-            $summaryRows[] = [
-                'label_html' => '<small>' . $num . 'x</small> ' . htmlspecialchars($Sport->name()),
-                'cells_html' => $Table->codeForColumns($Context, [Keys::SPORT]),
-            ];
-        }
-
-        $sportLinks = [];
-
-        foreach ($this->Sports as $id => $sport) {
-            $sportLinks[] = $this->getSportLink((int) $id, $sport['name'], $sport['icon'], $this->SportId == $id);
-        }
-
         return [
-            'calendar_id' => self::CALENDAR_ID,
-            'navigation_links' => $this->navigationLinks(),
-            'title' => $this->title(),
-            'icon_links' => $this->iconLinks(),
-            'hover_links' => $this->hoverLinks(),
-            'sport_links' => $sportLinks,
+            'is_shared' => $this->isShared,
+            'athlete_url' => $this->athleteUrl,
+            'navigation' => $this->navigation(),
+            'title_links' => $this->titleLinks(),
+            'sport_links' => $this->sportLinks(),
             'timestamp_start' => $this->TimestampStart,
             'timestamp_end' => $this->TimestampEnd,
             'locale_json' => $this->calendarLocaleJson(),
-            'year_links' => $this->yearLinksData(),
+            'year_links' => $this->yearLinks(),
             'show_labels' => $this->browserConfiguration->showLabels(),
-            'column_labels_html' => $Table->codeForColumnLabels(),
+            'show_create_links' => $this->browserConfiguration->showCreateLink() && ! $this->isShared,
+            'column_labels' => $Table->columnLabels(),
+            'number_of_columns' => $Table->numColumns(),
             'additional_columns' => $this->AdditionalColumns,
-            'days' => $days,
+            'rows' => $this->rows($Table, $Context),
             'all_days_empty' => $this->AllDaysEmpty,
-            'show_active_days_only' => $showActiveDaysOnly,
-            'message_colspan' => $Table->numColumns() + $this->AdditionalColumns,
-            'summary_rows' => $summaryRows,
+            'show_active_days_only' => $this->browserConfiguration->showActiveDaysOnly(),
+            'summary_rows' => $this->summaryRows($Table, $Context),
         ];
     }
 
     /**
-     * @param list<array<string, mixed>> $shorts
+     * One row for each activity and for each day without activities
+     *
+     * @return list<array<string, mixed>>
      */
-    private function shortLinksHtml(array $shorts, DatasetTable $table, DatasetContext $context): string
+    private function rows(DatasetTable $table, DatasetContext $context): array
     {
-        $html = '';
+        $rows = [];
+        $currentWeek = null;
+        $currentMonth = null;
 
-        foreach ($shorts as $short) {
-            $context->setActivityData($short);
-            $onclick = $this->activityOnclick($context);
-            $link = $table->codeForShortLink($context);
-            $html .= $onclick === '' ? $link : '<span class="link" ' . $onclick . '>' . $link . '</span>';
+        foreach ($this->Days as $day) {
+            if ($day['trainings'] === [] && $day['shorts'] === [] && $this->browserConfiguration->showActiveDaysOnly()) {
+                continue;
+            }
+
+            $week = $this->weekStart->phpWeek($day['date']);
+            $month = (int) gmdate('n', $day['date']);
+            $firstRow = [
+                'separator' => $rows === [] ? '' : $this->separator($week !== $currentWeek, $month !== $currentMonth),
+                'date' => $this->dateData($day['date']),
+                'short_links' => array_map(fn (array $short): array => $this->shortLink($short, $table, $context), $day['shorts']),
+            ];
+            $currentWeek = $week;
+            $currentMonth = $month;
+
+            if ($day['trainings'] === []) {
+                $rows[] = [
+                    ...$firstRow,
+                    'activity' => null,
+                    'cells' => [],
+                ];
+            }
+
+            foreach ($day['trainings'] as $i => $training) {
+                $context->setActivityData($training);
+
+                $rows[] = [
+                    ...($i === 0 ? $firstRow : [
+                        'separator' => '',
+                        'date' => null,
+                        'short_links' => [],
+                    ]),
+                    'activity' => [
+                        ...$this->activityLink($context),
+                        'is_race' => (bool) ($training['is_race'] ?? false),
+                        'is_public' => $context->activity()
+                            ->isPublic(),
+                    ],
+                    'cells' => $table->cells($context),
+                ];
+            }
         }
 
-        return $html;
+        return $rows;
     }
 
-    private function activityOnclick(DatasetContext $context): string
+    /**
+     * The stronger line separates months in long time ranges and weeks in short ones.
+     */
+    private function separator(bool $isNewWeek, bool $isNewMonth): string
     {
-        $id = $context->activity()->id();
-        if ($id === null || $id <= 0) {
-            return '';
+        $isShortRange = $this->DayCount < 25;
+
+        return match (true) {
+            $isNewWeek && $isNewMonth => 'top-separated',
+            $isNewWeek => $isShortRange ? 'top-separated' : 'top-separated-light',
+            $isNewMonth => $isShortRange ? 'top-separated-light' : 'top-separated',
+            default => '',
+        };
+    }
+
+    /**
+     * @return list<array{number: int, sport: string, cells: list<array{class: string, style: string, content: string|Markup|CellTemplate}>}>
+     */
+    private function summaryRows(DatasetTable $table, DatasetContext $context): array
+    {
+        $rows = [];
+
+        foreach ($this->DatasetQuery->fetchSummaryForAllSport($this->TimestampStart, $this->TimestampEnd, $this->SportId) as $data) {
+            $context->setActivityData($data);
+
+            $rows[] = [
+                'number' => (int) ($data['num'] ?? 0),
+                'sport' => $context->metadata()
+                    ->sport((int) $data['sportid'])
+                    ->name,
+                'cells' => $table->cells($context, [DatasetKey::Sport]),
+            ];
         }
 
-        if (! $this->isShared) {
-            return ActivityLinkRenderer::attributes($id);
-        }
+        return $rows;
+    }
 
-        $url = $context->publicActivityUrl();
+    /**
+     * @param array<string, mixed> $short
+     * @return array{id: int|null, url: string|null, is_linked: bool, icon: Markup}
+     */
+    private function shortLink(array $short, DatasetTable $table, DatasetContext $context): array
+    {
+        $context->setActivityData($short);
 
-        return $url === null ? '' : ActivityLinkRenderer::attributes($id, $url);
+        return [
+            ...$this->activityLink($context),
+            'icon' => $table->shortLinkIcon($context),
+        ];
+    }
+
+    /**
+     * Private activities are not linked in the shared list.
+     *
+     * @return array{id: int|null, url: string|null, is_linked: bool}
+     */
+    private function activityLink(DatasetContext $context): array
+    {
+        $url = $this->isShared ? $context->publicActivityUrl() : null;
+
+        return [
+            'id' => $context->activity()
+                ->id(),
+            'url' => $url,
+            'is_linked' => ! $this->isShared || $url !== null,
+        ];
     }
 
     private function calendarLocaleJson(): string
@@ -450,91 +411,43 @@ class DataBrowserView
     }
 
     /**
-     * Links to navigate in calendar
+     * @return array<string, array<string, mixed>>
      */
-    public function navigationLinks(): string
+    private function navigation(): array
     {
-        // #TSC more space between for better usablility on small devices
-        // #TSC use fa-lg for larger icons in the navigation (better for tablets)
-        $span = '<span class="fa-lg" style="width: 25px; text-align: center; display: inline-block;">';
+        $previous = DataBrowserLinker::prevTimestamps($this->TimestampStart, $this->TimestampEnd);
+        $next = DataBrowserLinker::nextTimestamps($this->TimestampStart, $this->TimestampEnd);
 
-        return $span . $this->getCalenderLink() . '</span>'
-            . $span . $this->getPrevLink() . '</span>'
-            . $span . $this->getNextLink() . '</span>'
-            . $span . $this->getCurrentLink() . '</span>';
+        return [
+            'previous' => $this->navigationLinker->range($previous['start'], $previous['end'], $this->SportId),
+            'next' => $this->navigationLinker->range($next['start'], $next['end'], $this->SportId),
+            'today' => $this->navigationLinker->range(0, 0, $this->SportId),
+            'refresh' => $this->navigationLinker->range($this->TimestampStart, $this->TimestampEnd, $this->SportId),
+        ];
     }
 
     /**
-     * Display links to navigate in calendar
+     * @return list<array{label: string, link: array<string, mixed>}>
      */
-    public function displayNavigationLinks(): void
+    private function titleLinks(): array
     {
-        echo $this->navigationLinks();
-    }
+        $timestamp = ($this->TimestampStart < $this->localNow && $this->localNow < $this->TimestampEnd) ? $this->localNow : $this->TimestampStart;
+        $time = new LocalTime($timestamp);
 
-    public function title(): string
-    {
-        $timestampForLinks = ($this->TimestampStart < $this->localNow && $this->localNow < $this->TimestampEnd) ? $this->localNow : $this->TimestampStart;
-        $timeForLinks = new LocalTime($timestampForLinks);
-
-        return $this->navigationLinker->monthLink(Time::month($this->translator, $timeForLinks->format('m')), $timestampForLinks, $this->SportId) . ', '
-            . $this->navigationLinker->yearLink($timeForLinks->format('Y'), $timestampForLinks, $this->SportId) . ', '
-            . $this->navigationLinker->weekLink($this->getWeekStart()->phpWeek($timestampForLinks) . '. ' . $this->translator->trans('week'), $timestampForLinks, false, $this->SportId);
-    }
-
-    private function getWeekStart(): WeekStart
-    {
-        return $this->weekStart;
-    }
-
-    public function displayTitle(): void
-    {
-        echo $this->title();
-    }
-
-    /**
-     * @return list<string>
-     */
-    public function iconLinks(): array
-    {
-        return $this->isShared
-            ? [$this->getMonthKmLink(), $this->getWeekKmLink()]
-            : [$this->getMonthKmLink(), $this->getWeekKmLink(), $this->getAddLink()];
-    }
-
-    public function hoverLinks(): string
-    {
-        return $this->isShared ? $this->getRefreshLink() : $this->getConfigLink() . $this->getRefreshLink();
-    }
-
-    public function displayHoverLinks(): void
-    {
-        echo $this->hoverLinks();
-    }
-
-    public function getAccountId(): int
-    {
-        return $this->accountId;
-    }
-
-    public function getAdditionalColumns(): int
-    {
-        return $this->AdditionalColumns;
-    }
-
-    public function getAllDaysEmpty(): bool
-    {
-        return $this->AllDaysEmpty;
-    }
-
-    public function getDatasetConfig(): DatasetConfiguration
-    {
-        return $this->DatasetConfig;
-    }
-
-    public function getDatasetQuery(): AbstractDatasetQuery
-    {
-        return $this->DatasetQuery;
+        return [
+            [
+                'label' => CalendarNames::month($this->translator, (int) $time->format('m')),
+                'link' => $this->navigationLinker->month($timestamp, $this->SportId),
+            ],
+            [
+                'label' => $time->format('Y'),
+                'link' => $this->navigationLinker->year($timestamp, $this->SportId),
+            ],
+            [
+                'label' => $this->weekStart->phpWeek($timestamp) . '. ' . $this->translator->trans('week'),
+                'link' => $this->navigationLinker->week($timestamp, $this->SportId),
+            ],
+        ];
     }
 
     public function getDayCount(): int
@@ -550,19 +463,6 @@ class DataBrowserView
         return $this->Days;
     }
 
-    public function getSportId(): ?int
-    {
-        return $this->SportId;
-    }
-
-    /**
-     * @return array<int, array{name: string, icon: string}>
-     */
-    public function getSports(): array
-    {
-        return $this->Sports;
-    }
-
     public function getTimestampEnd(): int
     {
         return $this->TimestampEnd;
@@ -574,98 +474,34 @@ class DataBrowserView
     }
 
     /**
-     * Display config link
+     * The link of the selected sport removes the filter.
+     *
+     * @return list<array{name: string, icon: string, is_selected: bool, link: array<string, mixed>}>
      */
-    protected function getConfigLink(): string
+    private function sportLinks(): array
     {
-        return '<a class="window tab" href="settings/dataset">' . Icon::$CONF . '</a>';
-    }
+        $links = [];
 
-    /**
-     * Get link to navigation back
-     */
-    protected function getPrevLink(): string
-    {
-        $timestamp_array = DataBrowserLinker::prevTimestamps($this->TimestampStart, $this->TimestampEnd);
-
-        return $this->navigationLinker->link(Icon::$BACK, $timestamp_array['start'], $timestamp_array['end'], $this->translator->trans('back'), '', $this->SportId);
-    }
-
-    /**
-     * Get link to navigation forward
-     */
-    protected function getNextLink(): string
-    {
-        $timestamp_array = DataBrowserLinker::nextTimestamps($this->TimestampStart, $this->TimestampEnd);
-
-        return $this->navigationLinker->link(Icon::$NEXT, $timestamp_array['start'], $timestamp_array['end'], $this->translator->trans('next'), '', $this->SportId);
-    }
-
-    /**
-     * Get link to jump to today
-     */
-    protected function getCurrentLink(): string
-    {
-        return $this->navigationLinker->link('<i class="fa fa-lg fa-fw fa-circle"></i>', 0, 0, $this->translator->trans('today'), '', $this->SportId);
-    }
-
-    /**
-     * Get ajax-link for reload this DataBrowser
-     */
-    protected function getRefreshLink(): string
-    {
-        $Link = $this->navigationLinker->link(Icon::$REFRESH, $this->TimestampStart, $this->TimestampEnd, '', '', $this->SportId);
-
-        return str_replace('<a ', '<a id="' . self::REFRESH_BUTTON_ID . '" ' . TooltipRenderer::attributes($this->translator->trans('Reload current datasheet')) . ' ', $Link);
-    }
-
-    /**
-     * Get link including the selection of one sport.
-     */
-    public function getSportLink(int $sportId, string $name, string $icon, bool $active): string
-    {
-        $style = 'padding-left: 2px; padding-right: 2px;';
-
-        if ($active) {
-            // if this sport is currently selected/active - the link is used for de-selection
-            return $this->navigationLinker->link(
-                '<i class="fa fa-fw ' . htmlspecialchars($icon) . '" style="' . $style . ' color: black; font-weight:bolder; font-size: 16px; vertical-align: -2px;"></i>',
-                $this->TimestampStart,
-                $this->TimestampEnd,
-                $name,
-                ''
-            );
+        foreach ($this->Sports as $id => $sport) {
+            $isSelected = $this->SportId === $id;
+            $links[] = [
+                'name' => $sport['name'],
+                'icon' => $sport['icon'],
+                'is_selected' => $isSelected,
+                'link' => $this->navigationLinker->range($this->TimestampStart, $this->TimestampEnd, $isSelected ? null : $id),
+            ];
         }
 
-        return $this->navigationLinker->link(
-            '<i class="fa fa-lg fa-fw ' . htmlspecialchars($icon) . '" style="' . $style . '"></i>',
-            $this->TimestampStart,
-            $this->TimestampEnd,
-            $name,
-            '',
-            $sportId
-        );
-    }
-
-    /**
-     * Get ajax-link for choosing timestamps from calendar
-     */
-    protected function getCalenderLink(): string
-    {
-        if ($this->isShared) {
-            return '';
-        }
-
-        return '<span id="calendar-link" class="link" title="' . $this->translator->trans('Calendar') . '">' . Icon::$CALENDAR . '</span>';
+        return $links;
     }
 
     /**
      * Links to the previous 20 years, for the direct timerange selection
      * #TSC
      *
-     * @return list<array{link_html: string, selected: bool}>
+     * @return list<array{year: string, link: array<string, mixed>, is_selected: bool}>
      */
-    public function yearLinksData(): array
+    private function yearLinks(): array
     {
         $now = new DateTimeImmutable('@' . $this->localNow);
         $oneYear = new DateInterval('P1Y');
@@ -677,8 +513,9 @@ class DataBrowserView
             $year = $now->format('Y');
 
             $links[] = [
-                'link_html' => $this->navigationLinker->yearLink($year, $now->getTimestamp(), $this->SportId),
-                'selected' => $year === $selectedYear,
+                'year' => $year,
+                'link' => $this->navigationLinker->year($now->getTimestamp(), $this->SportId),
+                'is_selected' => $year === $selectedYear,
             ];
 
             $now = $now->sub($oneYear);
@@ -688,91 +525,17 @@ class DataBrowserView
     }
 
     /**
-     * Get ajax-link for showing month-kilometer
+     * @return array{date: string, weekday: string, is_today: bool, is_future: bool}
      */
-    protected function getMonthKmLink(): string
-    {
-        if ($this->isShared) {
-            return '<a class="window" href="' . $this->athleteUrl . '?type=month">' . TooltipRenderer::wrap(Icon::$BARS_BIG, $this->translator->trans('Activity per month')) . '</a>';
-        }
-
-        return '<a class="window" href="call/window.plotSumData.php?type=month" ' . TooltipRenderer::attributes($this->translator->trans('Activity per month')) . '>' . Icon::$BARS_BIG . '</a>';
-    }
-
-    /**
-     * Get ajax-link for showing week-kilometer
-     */
-    protected function getWeekKmLink(): string
-    {
-        if ($this->isShared) {
-            return '<a class="window" href="' . $this->athleteUrl . '?type=week">' . TooltipRenderer::wrap(Icon::$BARS_SMALL, $this->translator->trans('Activity per week')) . '</a>';
-        }
-
-        return '<a class="window" href="call/window.plotSumData.php?type=week" ' . TooltipRenderer::attributes($this->translator->trans('Activity per week')) . '>' . Icon::$BARS_SMALL . '</a>';
-    }
-
-    /**
-     * Get ajax-link for searching
-     */
-    protected function getNaviSearchLink(): string
-    {
-        return '<a data-size="big" class="window" href="' . SearchLink::WINDOW_URL . '" ' . TooltipRenderer::attributes($this->translator->trans('Search for an activity')) . '>' . Icon::$SEARCH . '</a>';
-    }
-
-    /**
-     * Get ajax-link for adding a training
-     */
-    protected function getAddLink(): string
-    {
-        return '<a data-size="small" class="window" href="' . self::ADD_URL . '">' . Icon::$ADD . ' ' . $this->translator->trans('Add workout') . '</a>';
-    }
-
-    /**
-     * Get ajax-link for adding a training at a given date
-     */
-    protected function getAddLinkForDate(int $timestampInNoTimezone): string
-    {
-        if ($timestampInNoTimezone > $this->localNow) {
-            return '<span style="opacity:.25;">' . Icon::$ADD_SMALL . '</span>';
-        }
-
-        $date = gmdate('d.m.Y', $timestampInNoTimezone);
-
-        return '<a data-size="small" class="window" href="' . self::ADD_URL_FORM . '?date=' . $date . '">' . Icon::$ADD_SMALL . '</a>';
-    }
-
-    /**
-     * Get date string for given timestamp
-     */
-    public function dateString(int $timestampInNoTimezone): string
+    private function dateData(int $timestampInNoTimezone): array
     {
         $localTime = new LocalTime($timestampInNoTimezone);
-        $addLink = '';
-        $weekDay = Time::weekday($this->translator, $localTime->format('w'), true);
 
-        if ($this->browserConfiguration->showCreateLink() && ! $this->isShared) {
-            $addLink = $this->getAddLinkForDate($timestampInNoTimezone);
-        }
-
-        $isToday = gmdate('Y-m-d', $this->localNow) === $localTime->format('Y-m-d');
-        if ($isToday) {
-            $weekDay = '<strong>' . $weekDay . '</strong>';
-        }
-
-        return $localTime->format('d.m.') . ' ' . $addLink . ' ' . $weekDay;
-    }
-
-    /**
-     * Additional columns that are shown next to date columns
-     * The dataset table and the current context are provided as $this->Table/$this->Context by templateData().
-     * @return string html string that must contain `$this->AdditionalColumns - 2` columns
-     */
-    public function codeForAdditionalColumnsForActivity(): string
-    {
-        if (! $this->isShared || ! $this->Table instanceof DatasetTable || ! $this->Context instanceof DatasetContext) {
-            return '';
-        }
-
-        return $this->Table->codeForPublicIcon($this->Context);
+        return [
+            'date' => $localTime->format('d.m.Y'),
+            'weekday' => CalendarNames::shortWeekday($this->translator, (int) $localTime->format('w')),
+            'is_today' => gmdate('Y-m-d', $this->localNow) === $localTime->format('Y-m-d'),
+            'is_future' => $timestampInNoTimezone > $this->localNow,
+        ];
     }
 }

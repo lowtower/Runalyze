@@ -8,28 +8,32 @@ use DateTimeZone;
 use InvalidArgumentException;
 use LogicException;
 use Runalyze\AgeGrade\Lookup;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\ActivityDetails;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\HrvSeries;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\RouteSeries;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\SwimSeries;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeries;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\ActivityPlotSettings;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Component\Map\ActivityMapSettings;
-use Runalyze\Model;
-use Runalyze\Util\LocalTime;
+use Runalyze\Bundle\CoreBundle\Component\Sport\SportDetails;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 class ActivityPresentationContext
 {
-    protected Model\Activity\Entity $Activity;
+    protected ActivityDetails $Activity;
 
-    protected Model\Trackdata\Entity $Trackdata;
+    protected TrackSeries $Trackdata;
 
-    protected ?Model\Swimdata\Entity $Swimdata;
+    protected ?SwimSeries $Swimdata;
 
-    protected ?Model\Route\Entity $Route;
+    protected ?RouteSeries $Route;
 
-    protected Model\HRV\Entity $HRV;
+    protected HrvSeries $HRV;
 
-    protected Model\Sport\Entity $Sport;
+    protected SportDetails $Sport;
 
-    protected Model\RaceResult\Entity $RaceResult;
+    protected ?RaceResultDetails $RaceResult;
 
     protected ActivityDataview $Dataview;
 
@@ -56,7 +60,7 @@ class ActivityPresentationContext
         $this->Trackdata = $this->dataProvider->trackdata($activityID);
         $this->Swimdata = $this->dataProvider->swimdata($activityID);
         $this->RaceResult = $this->dataProvider->raceResult($activityID);
-        $routeId = (int) $this->Activity->get(Model\Activity\Entity::ROUTEID);
+        $routeId = (int) $this->Activity->get(ActivityDetails::ROUTEID);
         $this->Route = $routeId !== 0 ? $this->dataProvider->route($routeId) : null;
         $this->HRV = $this->dataProvider->hrv($activityID);
         $this->Sport = $this->dataProvider->sport($this->Activity->sportid());
@@ -76,11 +80,9 @@ class ActivityPresentationContext
     {
         $this->Activity = clone $this->Activity;
         $this->Trackdata = clone $this->Trackdata;
-        $this->Swimdata = $this->Swimdata instanceof Model\Swimdata\Entity ? clone $this->Swimdata : null;
-        $this->Route = $this->Route instanceof Model\Route\Entity ? clone $this->Route : null;
+        $this->Swimdata = $this->Swimdata instanceof SwimSeries ? clone $this->Swimdata : null;
+        $this->Route = $this->Route instanceof RouteSeries ? clone $this->Route : null;
         $this->HRV = clone $this->HRV;
-        $this->Sport = clone $this->Sport;
-        $this->RaceResult = clone $this->RaceResult;
         $this->Dataview = $this->createDataview();
     }
 
@@ -134,15 +136,15 @@ class ActivityPresentationContext
             return (int) date('Y') - (int) date('Y', $this->Activity->timestamp());
         }
 
-        return $this->ageGradeReferenceYear - (int) LocalTime::date('Y', $this->Activity->timestamp());
+        return $this->ageGradeReferenceYear - (int) gmdate('Y', $this->Activity->timestamp());
     }
 
-    public function activity(): Model\Activity\Entity
+    public function activity(): ActivityDetails
     {
         return $this->Activity;
     }
 
-    public function trackdata(): Model\Trackdata\Entity
+    public function trackdata(): TrackSeries
     {
         return $this->Trackdata;
     }
@@ -150,17 +152,17 @@ class ActivityPresentationContext
     /**
      * @throws LogicException
      */
-    public function swimdata(): Model\Swimdata\Entity
+    public function swimdata(): SwimSeries
     {
         return $this->Swimdata ?? throw new LogicException('The activity has no swim data.');
     }
 
-    public function hrv(): Model\HRV\Entity
+    public function hrv(): HrvSeries
     {
         return $this->HRV;
     }
 
-    public function sport(): Model\Sport\Entity
+    public function sport(): SportDetails
     {
         return $this->Sport;
     }
@@ -168,18 +170,21 @@ class ActivityPresentationContext
     /**
      * @throws LogicException
      */
-    public function route(): Model\Route\Entity
+    public function route(): RouteSeries
     {
         return $this->Route ?? throw new LogicException('The activity has no route.');
     }
 
-    public function raceResult(): Model\RaceResult\Entity
+    /**
+     * @throws LogicException
+     */
+    public function raceResult(): RaceResultDetails
     {
-        return $this->RaceResult;
+        return $this->RaceResult ?? throw new LogicException('The activity has no race result.');
     }
 
     /**
-     * @return list<Model\Equipment\Entity>
+     * @return list<EquipmentDetails>
      */
     public function equipment(): array
     {
@@ -192,13 +197,13 @@ class ActivityPresentationContext
         return $this->dataProvider->equipmentForActivity($id);
     }
 
-    public function equipmentType(int $typeId): Model\EquipmentType\Entity
+    public function equipmentTypeName(int $typeId): string
     {
-        return $this->dataProvider->equipmentType($typeId);
+        return $this->dataProvider->equipmentTypeName($typeId);
     }
 
     /**
-     * @return list<Model\Tag\Entity>
+     * @return list<TagDetails>
      */
     public function tags(): array
     {
@@ -216,10 +221,10 @@ class ActivityPresentationContext
         $typeId = $this->Activity->typeid();
 
         if ($typeId === null || $typeId === 0) {
-            return $this->sport()->name();
+            return $this->sport()->name;
         }
 
-        return $this->dataProvider->type($typeId)->name();
+        return $this->dataProvider->type($typeId)->name;
     }
 
     public function titleWithComment(): string
@@ -242,12 +247,12 @@ class ActivityPresentationContext
 
     public function hasRoute(): bool
     {
-        return $this->Route instanceof Model\Route\Entity;
+        return $this->Route instanceof RouteSeries;
     }
 
     public function hasSwimdata(): bool
     {
-        return $this->Swimdata instanceof Model\Swimdata\Entity;
+        return $this->Swimdata instanceof SwimSeries;
     }
 
     public function hasHRV(): bool
@@ -257,12 +262,20 @@ class ActivityPresentationContext
 
     public function hasRaceResult(): bool
     {
-        return ! $this->RaceResult->isEmpty();
+        return $this->RaceResult instanceof RaceResultDetails;
     }
 
     public function isShared(): bool
     {
         return $this->isShared;
+    }
+
+    /**
+     * The name often contains the places of the route, so it is hidden together with the map.
+     */
+    public function visibleRouteName(): string
+    {
+        return $this->Route instanceof RouteSeries && ! $this->hideMap() ? $this->Route->name() : '';
     }
 
     public function hideMap(): bool

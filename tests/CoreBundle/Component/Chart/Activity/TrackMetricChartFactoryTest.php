@@ -11,14 +11,14 @@ use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Cadence\General;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Cadence\Running;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\ActivityDetails;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\SwimSeries;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeries;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\ActivityChart;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector\DataCollector;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TrackMetricChartFactory;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
-use Runalyze\Model\Activity\Entity as Activity;
-use Runalyze\Model\Swimdata\Entity as Swimdata;
-use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Runalyze\Tests\Fake\FakeTranslator;
 
 #[Group('default')]
@@ -239,12 +239,12 @@ final class TrackMetricChartFactoryTest extends TestCase
         array $expected,
         float $average
     ): void {
-        $trackdata = new Trackdata([
-            Trackdata::TIME => [20, 42, 66, 92],
+        $trackdata = new TrackSeries([
+            TrackSeries::TIME => [20, 42, 66, 92],
         ]);
-        $swimdata = new Swimdata([
-            Swimdata::STROKE => [20, 22, 24, 26],
-            Swimdata::POOL_LENGTH => 2500,
+        $swimdata = new SwimSeries([
+            SwimSeries::STROKE => [20, 22, 24, 26],
+            SwimSeries::POOL_LENGTH => 2500,
         ]);
         $swimdata->fillDistanceArray($trackdata);
         $swimdata->fillSwolfArray($trackdata);
@@ -271,23 +271,23 @@ final class TrackMetricChartFactoryTest extends TestCase
      */
     public static function swimmingMetrics(): iterable
     {
-        yield 'stroke' => [Swimdata::STROKE, 'Stroke', 'strokes', [21.0, 24.0, 26.0], 24.0];
-        yield 'swolf' => [Swimdata::SWOLF, 'Swolf', '', [42.0, 48.0, 52.0], 49.0];
-        yield 'swolf cycles' => [Swimdata::SWOLFCYCLES, 'Swolf', '', [31.5, 36.0, 39.0], 36.0];
+        yield 'stroke' => [SwimSeries::STROKE, 'Stroke', 'strokes', [21.0, 24.0, 26.0], 24.0];
+        yield 'swolf' => [SwimSeries::SWOLF, 'Swolf', '', [42.0, 48.0, 52.0], 49.0];
+        yield 'swolf cycles' => [SwimSeries::SWOLFCYCLES, 'Swolf', '', [31.5, 36.0, 39.0], 36.0];
     }
 
     public function testSwimmingUsesPreferredDistanceUnitWhenDistanceAxisIsConfigured(): void
     {
-        $trackdata = new Trackdata([
-            Trackdata::TIME => [20, 42, 66, 92],
-            Trackdata::DISTANCE => [0.025, 0.05, 0.075, 0.1],
+        $trackdata = new TrackSeries([
+            TrackSeries::TIME => [20, 42, 66, 92],
+            TrackSeries::DISTANCE => [0.025, 0.05, 0.075, 0.1],
         ]);
-        $swimdata = new Swimdata([
-            Swimdata::STROKE => [20, 22, 24, 26],
+        $swimdata = new SwimSeries([
+            SwimSeries::STROKE => [20, 22, 24, 26],
         ]);
         $spec = $this->specification(new TrackMetricChartFactory($this->translator)->createSwimming(
             $this->swimmingContext($trackdata, $swimdata, timeAxis: false),
-            Swimdata::STROKE,
+            SwimSeries::STROKE,
             new DistanceUnitSystem($this->translator, DistanceUnitSystem::IMPERIAL)
         ));
 
@@ -297,19 +297,19 @@ final class TrackMetricChartFactoryTest extends TestCase
 
     public function testSwimmingRejectsMissingOrMisalignedData(): void
     {
-        $trackdata = new Trackdata([
-            Trackdata::TIME => [20, 42, 66, 92],
+        $trackdata = new TrackSeries([
+            TrackSeries::TIME => [20, 42, 66, 92],
         ]);
-        $swimdata = new Swimdata([
-            Swimdata::STROKE => [20, 22],
+        $swimdata = new SwimSeries([
+            SwimSeries::STROKE => [20, 22],
         ]);
         $factory = new TrackMetricChartFactory($this->translator);
         $distanceUnit = new DistanceUnitSystem($this->translator);
 
-        $this->assertNull($factory->createSwimming($this->swimmingContext($trackdata, $swimdata), Swimdata::STROKE, $distanceUnit)->templateData()['chart']);
-        $this->assertNull($factory->createSwimming($this->swimmingContext($trackdata, new Swimdata([])), Swimdata::STROKE, $distanceUnit)->templateData()['chart']);
-        $this->assertNull($factory->createSwimming($this->swimmingContext(new Trackdata([]), $swimdata), Swimdata::STROKE, $distanceUnit)->templateData()['chart']);
-        $this->assertNull($factory->createSwimming($this->swimmingContext($trackdata, $swimdata), Swimdata::SWOLF, $distanceUnit)->templateData()['chart']);
+        $this->assertNull($factory->createSwimming($this->swimmingContext($trackdata, $swimdata), SwimSeries::STROKE, $distanceUnit)->templateData()['chart']);
+        $this->assertNull($factory->createSwimming($this->swimmingContext($trackdata, new SwimSeries([])), SwimSeries::STROKE, $distanceUnit)->templateData()['chart']);
+        $this->assertNull($factory->createSwimming($this->swimmingContext(new TrackSeries([]), $swimdata), SwimSeries::STROKE, $distanceUnit)->templateData()['chart']);
+        $this->assertNull($factory->createSwimming($this->swimmingContext($trackdata, $swimdata), SwimSeries::SWOLF, $distanceUnit)->templateData()['chart']);
     }
 
     public function testUnknownSwimmingMetricThrows(): void
@@ -317,17 +317,17 @@ final class TrackMetricChartFactoryTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessageIsOrContains('Unknown swimming metric: invalid');
 
-        new TrackMetricChartFactory($this->translator)->createSwimming($this->swimmingContext(new Trackdata([]), new Swimdata([])), 'invalid', new DistanceUnitSystem($this->translator));
+        new TrackMetricChartFactory($this->translator)->createSwimming($this->swimmingContext(new TrackSeries([]), new SwimSeries([])), 'invalid', new DistanceUnitSystem($this->translator));
     }
 
     public function testSwimmingMetricsFollowAccountAxisPreferences(): void
     {
-        $trackdata = new Trackdata([
-            Trackdata::TIME => [20, 42, 66, 92],
-            Trackdata::DISTANCE => [0.025, 0.05, 0.075, 0.1],
+        $trackdata = new TrackSeries([
+            TrackSeries::TIME => [20, 42, 66, 92],
+            TrackSeries::DISTANCE => [0.025, 0.05, 0.075, 0.1],
         ]);
-        $swimdata = new Swimdata([
-            Swimdata::STROKE => [20, 22, 24, 26],
+        $swimdata = new SwimSeries([
+            SwimSeries::STROKE => [20, 22, 24, 26],
         ]);
         $swimdata->fillSwolfArray($trackdata);
 
@@ -338,7 +338,7 @@ final class TrackMetricChartFactoryTest extends TestCase
             $context = $this->swimmingContext($trackdata, $swimdata, $timeAxis);
             $expected = $timeAxis ? [42000, 66000, 92000] : [0.05, 0.075, 0.1];
 
-            foreach ([Swimdata::STROKE, Swimdata::SWOLF, Swimdata::SWOLFCYCLES] as $key) {
+            foreach ([SwimSeries::STROKE, SwimSeries::SWOLF, SwimSeries::SWOLFCYCLES] as $key) {
                 $spec = $this->specification($factory->createSwimming($context, $key, $unit));
 
                 $this->assertSame($expected, array_column($spec['series'][0]['data'], 0));
@@ -346,12 +346,12 @@ final class TrackMetricChartFactoryTest extends TestCase
         }
     }
 
-    private function swimmingContext(Trackdata $trackdata, Swimdata $swimdata, bool $timeAxis = true): ActivityPresentationContext
+    private function swimmingContext(TrackSeries $trackdata, SwimSeries $swimdata, bool $timeAxis = true): ActivityPresentationContext
     {
         $context = $this->createStub(ActivityPresentationContext::class);
-        $context->method('activity')->willReturn(new Activity([
+        $context->method('activity')->willReturn(new ActivityDetails([
             'id' => 42,
-            Activity::SWOLF => 49,
+            ActivityDetails::SWOLF => 49,
         ], $this->translator));
 
         $configuration = new RunalyzeConfigurationList($this->translator, [

@@ -7,15 +7,15 @@ namespace Runalyze\Plugins\Panels\Rechenspiele\Tests;
 use DateTimeImmutable;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Account\TimezoneIds;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
+use Runalyze\Bundle\CoreBundle\Component\Running\MarathonShape;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
+use Runalyze\Bundle\CoreBundle\Model\Prognosis\VO2max as Vo2maxPrognosis;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
-use Runalyze\Parameter\Application\Timezone;
 use Runalyze\Plugins\Panels\Rechenspiele\RechenspieleExplanationWindowProvider;
 use Runalyze\Plugins\Panels\Rechenspiele\RechenspieleTrimpDataProvider;
-use Runalyze\Sports\Running\MarathonShape;
-use Runalyze\Sports\Running\Prognosis\VO2max as Vo2maxPrognosis;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Symfony\Component\Clock\ClockInterface;
 
@@ -272,7 +272,7 @@ final class RechenspieleExplanationWindowProviderTest extends TestCase
     private function account(): Account
     {
         $account = new Account(1_700_000_000);
-        $account->setTimezone(Timezone::UTC);
+        $account->setTimezone(TimezoneIds::UTC);
 
         return $account;
     }

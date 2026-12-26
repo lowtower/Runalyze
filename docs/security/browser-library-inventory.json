@@ -75,16 +75,6 @@
       "npmPackage": "regression"
     },
     {
-      "name": "bootstrap-tooltip",
-      "version": "2.0.4",
-      "path": "lib/bootstrap-tooltip.js",
-      "evidence": "lib/bootstrap-tooltip.js",
-      "versionEvidence": "local metadata or source",
-      "advisoryStatus": "query-planned",
-      "npmPackage": "bootstrap",
-      "advisoryNote": "Conservative parent package lookup; applicability to the extracted tooltip plugin requires review."
-    },
-    {
       "name": "fineuploader",
       "version": "3.5.0",
       "path": "lib/fineuploader-3.5.0.min.js",

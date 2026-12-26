@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter;
 
-use Runalyze\Parameter\Select;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -36,12 +35,10 @@ class ElevationMethod extends Select
     public function __construct(TranslatorInterface $translator)
     {
         parent::__construct(self::THRESHOLD, [
-            'options' => [
-                self::NONE => $translator->trans('no smoothing'),
-                self::THRESHOLD => $translator->trans('Threshold method'),
-                self::DOUGLAS_PEUCKER => $translator->trans('Douglas-Peucker-Algorithm'),
-                self::REUMANN_WITKAM => $translator->trans('Reumann-Witkam'),
-            ],
+            self::NONE => $translator->trans('no smoothing'),
+            self::THRESHOLD => $translator->trans('Threshold method'),
+            self::DOUGLAS_PEUCKER => $translator->trans('Douglas-Peucker-Algorithm'),
+            self::REUMANN_WITKAM => $translator->trans('Reumann-Witkam'),
         ]);
     }
 

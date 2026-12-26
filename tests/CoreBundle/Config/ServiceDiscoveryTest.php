@@ -15,6 +15,7 @@ use Runalyze\Bundle\CoreBundle\EntityListener\UserListener;
 use Runalyze\Bundle\CoreBundle\EventListener\AccountLastActionListener;
 use Runalyze\Bundle\CoreBundle\EventListener\AccountSwitchAuditListener;
 use Runalyze\Bundle\CoreBundle\EventListener\ConsoleExceptionListener;
+use Runalyze\Bundle\CoreBundle\EventListener\FramingProtectionListener;
 use Runalyze\Bundle\CoreBundle\EventListener\LocaleListener;
 use Runalyze\Bundle\CoreBundle\EventListener\MaintenanceListener;
 use Runalyze\Bundle\CoreBundle\EventListener\RecalculationTasksPerformerListener;
@@ -36,12 +37,15 @@ use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationUpdater;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\GeneralSettingsRenderer;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\GeneralSettingsUpdater;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\SettingsSubmissionValidator;
+use Runalyze\Bundle\CoreBundle\Services\ElevationCorrection\Strategy\GeoTiff;
 use Runalyze\Bundle\CoreBundle\Services\Import\ActivityBulkImporter;
 use Runalyze\Bundle\CoreBundle\Services\Import\ActivityCache;
 use Runalyze\Bundle\CoreBundle\Services\Import\ActivityContextAdapterFactory;
 use Runalyze\Bundle\CoreBundle\Services\Import\ActivityDataContainerFilter;
 use Runalyze\Bundle\CoreBundle\Services\Import\ActivityDataContainerToActivityContextConverter;
 use Runalyze\Bundle\CoreBundle\Services\Import\ActivityUploadDirectory;
+use Runalyze\Bundle\CoreBundle\Services\Import\Converter\FitConverter;
+use Runalyze\Bundle\CoreBundle\Services\Import\Converter\TtbinConverter;
 use Runalyze\Bundle\CoreBundle\Services\Import\ElevationCorrection;
 use Runalyze\Bundle\CoreBundle\Services\Import\FileImporter;
 use Runalyze\Bundle\CoreBundle\Services\Import\GeoTiffReader;
@@ -49,7 +53,6 @@ use Runalyze\Bundle\CoreBundle\Services\Import\TimezoneLookup;
 use Runalyze\Bundle\CoreBundle\Services\Import\WeatherForecast;
 use Runalyze\Bundle\CoreBundle\Services\Recalculation\RecalculationManager;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\ORM\LoadAccountData;
-use Runalyze\Service\ElevationCorrection\Strategy\GeoTiff;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\PhpFileLoader;
@@ -87,6 +90,7 @@ final class ServiceDiscoveryTest extends TestCase
             AccountLastActionListener::class,
             AccountSwitchAuditListener::class,
             ConsoleExceptionListener::class,
+            FramingProtectionListener::class,
             LocaleListener::class,
             MaintenanceListener::class,
             RecalculationTasksPerformerListener::class,
@@ -109,8 +113,10 @@ final class ServiceDiscoveryTest extends TestCase
             ActivityUploadDirectory::class,
             ElevationCorrection::class,
             FileImporter::class,
+            FitConverter::class,
             GeoTiffReader::class,
             TimezoneLookup::class,
+            TtbinConverter::class,
             WeatherForecast::class,
             RecalculationManager::class,
         ];
@@ -158,7 +164,7 @@ final class ServiceDiscoveryTest extends TestCase
 
         $this->assertTrue($container->getDefinition(TimezoneLookup::class)->getArgument('$SilentExceptions'));
 
-        $reader = $container->getDefinition(GeoTiff::class)->getArgument('$Reader');
+        $reader = $container->getDefinition(GeoTiff::class)->getArgument('$reader');
         $this->assertInstanceOf(Reference::class, $reader);
         $this->assertSame(GeoTiffReader::class, (string) $reader);
     }

@@ -6,14 +6,16 @@ namespace Runalyze\Plugins\Panels\Prognose\Tests;
 
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Account\TimezoneIds;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
+use Runalyze\Bundle\CoreBundle\Model\Prognosis\VO2max;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Plugins\Panels\Prognose\PrognoseTrendDataProvider;
 use Runalyze\Plugins\Panels\Prognose\PrognoseTrendSeriesCalculator;
-use Runalyze\Sports\Running\Prognosis\VO2max;
 use Runalyze\Tests\Fake\FakeTranslator;
+use Symfony\Component\Clock\MockClock;
 
 #[Group('plugin')]
 final class PrognoseTrendDataProviderTest extends TestCase
@@ -31,7 +33,7 @@ final class PrognoseTrendDataProviderTest extends TestCase
             'vo2max.VO2MAX_USE_CORRECTION_FOR_ELEVATION' => 'true',
         ]);
 
-        $provider = new PrognoseTrendDataProvider($repository, $this->configurationManager($account, $configuration), new PrognoseTrendSeriesCalculator());
+        $provider = new PrognoseTrendDataProvider($repository, $this->configurationManager($account, $configuration), new PrognoseTrendSeriesCalculator(), new MockClock('2026-06-30 23:30:00 UTC'));
 
         $this->assertSame([
             'has_history' => false,
@@ -42,8 +44,8 @@ final class PrognoseTrendDataProviderTest extends TestCase
 
     public function testUsesAccountConfigurationForVO2maxPrediction(): void
     {
-        $account = new Account(1_700_000_000);
-        $today = date('Y-m-d');
+        $account = new Account(1_700_000_000)->setTimezone(TimezoneIds::idOf('Europe/Berlin'));
+        $today = '2026-07-01';
         $repository = $this->createMock(TrainingRepository::class);
         $repository->expects($this->once())
             ->method('findPrognosisTrendHistory')
@@ -66,11 +68,11 @@ final class PrognoseTrendDataProviderTest extends TestCase
             'basic-endurance.BE_PERCENTAGE_WEEK_KM' => '0.5',
         ]);
 
-        $provider = new PrognoseTrendDataProvider($repository, $this->configurationManager($account, $configuration), new PrognoseTrendSeriesCalculator());
+        $provider = new PrognoseTrendDataProvider($repository, $this->configurationManager($account, $configuration), new PrognoseTrendSeriesCalculator(), new MockClock('2026-06-30 23:30:00 UTC'));
 
         $series = $provider->getSeries($account, 4, 10.0);
         $plotKey = strtotime($today . ' 12:00') . '000';
-        $expected = VO2max::getPrognosisInSecondsFor(50.0, 10.0);
+        $expected = new VO2max(50.0)->getSeconds(10.0);
 
         $this->assertNotNull($expected);
         $this->assertTrue($series['has_history']);
@@ -78,7 +80,7 @@ final class PrognoseTrendDataProviderTest extends TestCase
         $this->assertArrayHasKey($plotKey, $series['prognosis_with_basic_endurance']);
         $this->assertEqualsWithDelta($expected * 1000, $series['prognosis'][$plotKey], 0.1);
 
-        $expectedWithEndurance = new VO2max(50.0, true, 1.0)->getSeconds(10.0);
+        $expectedWithEndurance = new VO2max(50.0, 1.0)->getSeconds(10.0);
         $this->assertNotNull($expectedWithEndurance);
         $this->assertEqualsWithDelta($expectedWithEndurance * 1000, $series['prognosis_with_basic_endurance'][$plotKey], 0.1);
     }

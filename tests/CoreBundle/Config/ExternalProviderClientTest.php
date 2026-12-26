@@ -7,12 +7,12 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Config;
 use Closure;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
-use Runalyze\Service\ElevationCorrection\Strategy\Geonames;
-use Runalyze\Service\WeatherForecast\Location;
-use Runalyze\Service\WeatherForecast\Strategy\MeteostatNet;
-use Runalyze\Service\WeatherForecast\Strategy\OpenMeteo;
-use Runalyze\Service\WeatherForecast\Strategy\OpenWeatherMap;
-use Runalyze\Service\WeatherForecast\Strategy\StrategyInterface;
+use Runalyze\Bundle\CoreBundle\Services\ElevationCorrection\Strategy\Geonames;
+use Runalyze\Bundle\CoreBundle\Services\WeatherForecast\Location;
+use Runalyze\Bundle\CoreBundle\Services\WeatherForecast\Strategy\MeteostatNet;
+use Runalyze\Bundle\CoreBundle\Services\WeatherForecast\Strategy\OpenMeteo;
+use Runalyze\Bundle\CoreBundle\Services\WeatherForecast\Strategy\OpenWeatherMap;
+use Runalyze\Bundle\CoreBundle\Services\WeatherForecast\Strategy\StrategyInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
@@ -82,6 +82,19 @@ final class ExternalProviderClientTest extends KernelTestCase
             'error' => 'Connection refused',
         ]));
 
+        $this->requestFrom($provider);
+
+        $this->assertSame(2, $transport->getRequestsCount());
+    }
+
+    #[DataProvider('provideProviders')]
+    public function testUnreachableProviderIsNotRequestedForTheNextActivity(string $provider): void
+    {
+        $transport = $this->mockTransport(static fn (): MockResponse => new MockResponse('', [
+            'error' => 'Connection refused',
+        ]));
+
+        $this->requestFrom($provider);
         $this->requestFrom($provider);
 
         $this->assertSame(2, $transport->getRequestsCount());

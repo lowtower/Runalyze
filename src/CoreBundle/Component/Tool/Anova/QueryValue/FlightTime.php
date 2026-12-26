@@ -6,7 +6,7 @@ namespace Runalyze\Bundle\CoreBundle\Component\Tool\Anova\QueryValue;
 
 use Doctrine\ORM\QueryBuilder;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\UnitSystem;
-use Runalyze\Metrics\Common\Unit\Simple;
+use Runalyze\Bundle\CoreBundle\Component\Unit\LinearUnit;
 
 class FlightTime implements QueryValueInterface
 {
@@ -18,8 +18,8 @@ class FlightTime implements QueryValueInterface
             ->andWhere(sprintf('%s.groundcontact IS NOT NULL', $alias));
     }
 
-    public function getValueUnit(UnitSystem $unitSystem): Simple
+    public function getValueUnit(UnitSystem $unitSystem): LinearUnit
     {
-        return new Simple('ms');
+        return new LinearUnit('ms');
     }
 }

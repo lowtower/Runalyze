@@ -5,22 +5,21 @@ namespace Runalyze\Bundle\CoreBundle\Component\Search;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
 use Doctrine\DBAL\Result;
-use Icon;
-use Runalyze\Activity\Duration;
-use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityLinkRenderer;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\ActivityDetails;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\CellTemplate;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetConfiguration;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetConfigurationLoader;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetProjection;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetTable;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DbalDatasetMetadata;
+use Runalyze\Bundle\CoreBundle\Component\Date\LocalTime;
+use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
-use Runalyze\Metrics\Velocity\Unit\KilometerPerHour;
-use Runalyze\Model\Activity\Entity;
-use Runalyze\Util\LocalTime;
-use Runalyze\View\Icon as DatasetIcon;
 use Symfony\Contracts\Translation\TranslatorInterface;
+use Twig\Markup;
 
 /**
  * Runs the activity search and prepares the results table data for
@@ -421,12 +420,12 @@ class SearchResults
         $units = $this->configuration->getUnitSystem();
 
         return match ($key) {
-            'distance' => (float) $units->getDistanceUnit()->toBaseUnit($value),
-            'elevation' => (int) round(1000 * (float) $units->getElevationUnit()->toBaseUnit($value)),
-            'stride_length' => (int) round(100000 * (float) $units->getStrideLengthUnit()->toBaseUnit($value)),
-            'temperature' => round((float) $units->getTemperatureUnit()->toBaseUnit($value), 2),
-            'wind_speed' => $value == 0 ? 0.0 : new KilometerPerHour()->fromBaseUnit($units->getWindSpeedUnit()->toBaseUnit($value)),
-            'kcal' => (int) round((float) $units->getEnergyUnit()->toBaseUnit($value)),
+            'distance' => $units->getDistanceUnit()->toBaseUnit($value),
+            'elevation' => (int) round(1000 * $units->getElevationUnit()->toBaseUnit($value)),
+            'stride_length' => (int) round(100000 * $units->getStrideLengthUnit()->toBaseUnit($value)),
+            'temperature' => round($units->getTemperatureUnit()->toBaseUnit($value), 2),
+            'wind_speed' => PaceUnit::KilometerPerHour->fromBaseUnit($units->getWindSpeedUnit()->toBaseUnit($value)),
+            'kcal' => (int) round($units->getEnergyUnit()->toBaseUnit($value)),
             'percentage_hilly' => $value * 0.01,
             'vertical_oscillation', 'vertical_ratio' => $value * 10,
             'groundcontact_balance' => $value * 100,
@@ -506,7 +505,7 @@ class SearchResults
             return null;
         }
 
-        $timestamp = LocalTime::mktime(0, 0, 0, $month, $day, $year);
+        $timestamp = (int) gmmktime(0, 0, 0, $month, $day, $year);
 
         return $timestamp <= $now->getTimestamp() ? $timestamp : null;
     }
@@ -671,29 +670,28 @@ class SearchResults
             'page' => $this->page,
             'showBack' => $this->page !== 1,
             'showNext' => $this->page * $this->resultsPerPage < $this->totalNumberOfTrainings,
-            'backIcon' => Icon::$BACK,
-            'nextIcon' => Icon::$NEXT,
             'foundText' => sprintf($this->translator->trans('Found %s activities'), $this->totalNumberOfTrainings),
-            'columnLabels' => $table->codeForColumnLabels(new DatasetIcon(DatasetIcon::INFO)->code()),
+            'columnLabels' => $table->columnLabels(),
             'rows' => $this->rowsForTemplate($table, $sharedActivityUrls),
         ];
     }
 
     /**
-     * @return list<array{dateLink: string, cells: string}>
+     * @return list<array{activityId: int, date: string, cells: list<array{class: string, style: string, content: string|Markup|CellTemplate}>}>
      */
     private function rowsForTemplate(DatasetTable $table, ?SharedActivityUrlGenerator $sharedActivityUrls): array
     {
         $rows = [];
         $metadata = new DbalDatasetMetadata($this->db, $this->accountId, $this->tablePrefix);
-        $context = new DatasetContext(new Entity([], $this->translator), $this->translator, $metadata, sharedActivityUrls: $sharedActivityUrls, configuration: $this->configuration);
+        $context = new DatasetContext(new ActivityDetails([], $this->translator), $this->translator, $metadata, sharedActivityUrls: $sharedActivityUrls, configuration: $this->configuration);
 
         foreach ($this->trainings as $training) {
             $context->setActivityData($training);
 
             $rows[] = [
-                'dateLink' => ActivityLinkRenderer::link($training['id'], new LocalTime($training['time'])->format('d.m.Y'), true),
-                'cells' => $table->codeForColumns($context),
+                'activityId' => (int) $training['id'],
+                'date' => new LocalTime($training['time'])->format('d.m.Y'),
+                'cells' => $table->cells($context),
             ];
         }
 

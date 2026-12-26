@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\ClimbFinder;
 use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\ClimbScoreCalculator;
+use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\FietsIndex;
 use Runalyze\Bundle\CoreBundle\Component\Account\AccountAccessManager;
 use Runalyze\Bundle\CoreBundle\Component\Account\ActivationMailSender;
 use Runalyze\Bundle\CoreBundle\Component\Account\FirstAdministrator;
@@ -22,6 +23,11 @@ use Runalyze\Bundle\CoreBundle\Component\Tool\Poster\FileHandler;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Poster\GenerateJsonData;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Poster\GeneratePoster;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Poster\PosterGenerationStateResolver;
+use Runalyze\Bundle\CoreBundle\Component\Unit\DistanceUnit;
+use Runalyze\Bundle\CoreBundle\Component\Unit\EnergyUnit;
+use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
+use Runalyze\Bundle\CoreBundle\Component\Unit\TemperatureUnit;
+use Runalyze\Bundle\CoreBundle\Component\Unit\WeightUnit;
 use Runalyze\Bundle\CoreBundle\Console\ConsoleCommandRunner;
 use Runalyze\Bundle\CoreBundle\Plugin\Panel\PanelRegistry;
 use Runalyze\Bundle\CoreBundle\Plugin\Statistics\StatisticsFilterFactory;
@@ -45,6 +51,7 @@ use Runalyze\Bundle\CoreBundle\Services\Activity\ActivityPresentationContextFact
 use Runalyze\Bundle\CoreBundle\Services\Activity\ActivityShareMenu;
 use Runalyze\Bundle\CoreBundle\Services\Activity\AgeGradeLookup;
 use Runalyze\Bundle\CoreBundle\Services\Activity\DataSeriesRemover;
+use Runalyze\Bundle\CoreBundle\Services\Activity\HeartRateEnergyModelFactory;
 use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
 use Runalyze\Bundle\CoreBundle\Services\AjaxLoginResponseFactory;
 use Runalyze\Bundle\CoreBundle\Services\AutomaticReloadFlagSetter;
@@ -53,14 +60,19 @@ use Runalyze\Bundle\CoreBundle\Services\Dashboard\DashboardStatisticsProvider;
 use Runalyze\Bundle\CoreBundle\Services\Dashboard\DataBrowserFactory;
 use Runalyze\Bundle\CoreBundle\Services\DisposableDomainProvider;
 use Runalyze\Bundle\CoreBundle\Services\DoctrinePluginConfigurationStorage;
+use Runalyze\Bundle\CoreBundle\Services\ElevationCorrection\Strategy\Geonames;
+use Runalyze\Bundle\CoreBundle\Services\ElevationCorrection\Strategy\GeoTiff;
 use Runalyze\Bundle\CoreBundle\Services\FailedJobs\FailedJobManager;
 use Runalyze\Bundle\CoreBundle\Services\HeartRateStatisticsUpdater;
+use Runalyze\Bundle\CoreBundle\Services\Import\Converter\FitConverter;
+use Runalyze\Bundle\CoreBundle\Services\Import\Converter\TtbinConverter;
 use Runalyze\Bundle\CoreBundle\Services\Import\GeoTiffReader;
 use Runalyze\Bundle\CoreBundle\Services\Import\TimezoneLookup;
 use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
 use Runalyze\Bundle\CoreBundle\Services\LegacyContentResponseFactory;
 use Runalyze\Bundle\CoreBundle\Services\LegacyPluginOutputRenderer;
 use Runalyze\Bundle\CoreBundle\Services\OverpassClient;
+use Runalyze\Bundle\CoreBundle\Services\PausingHttpClient;
 use Runalyze\Bundle\CoreBundle\Services\PluginConfigurationStorageInterface;
 use Runalyze\Bundle\CoreBundle\Services\PluginDiscovery;
 use Runalyze\Bundle\CoreBundle\Services\PluginInstallationManager;
@@ -80,22 +92,12 @@ use Runalyze\Bundle\CoreBundle\Services\SystemHealthProvider;
 use Runalyze\Bundle\CoreBundle\Services\UnitSystemFactory;
 use Runalyze\Bundle\CoreBundle\Services\UnsubscribeHashGenerator;
 use Runalyze\Bundle\CoreBundle\Services\UserLocaleSynchronizer;
+use Runalyze\Bundle\CoreBundle\Services\WeatherForecast\Strategy\DatabaseCache;
+use Runalyze\Bundle\CoreBundle\Services\WeatherForecast\Strategy\MeteostatNet;
+use Runalyze\Bundle\CoreBundle\Services\WeatherForecast\Strategy\OpenMeteo;
+use Runalyze\Bundle\CoreBundle\Services\WeatherForecast\Strategy\OpenWeatherMap;
 use Runalyze\Bundle\CoreBundle\Services\WritableDirectories;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\ORM\LoadAccountData;
-use Runalyze\Metrics\Distance\Unit\AbstractDistanceUnit;
-use Runalyze\Metrics\Energy\Unit\AbstractEnergyUnit;
-use Runalyze\Metrics\Temperature\Unit\AbstractTemperatureUnit;
-use Runalyze\Metrics\Velocity\Unit\AbstractPaceInDecimalFormatUnit;
-use Runalyze\Metrics\Weight\Unit\AbstractWeightUnit;
-use Runalyze\Parser\Activity\Converter\FitConverter;
-use Runalyze\Parser\Activity\Converter\TtbinConverter;
-use Runalyze\Service\ElevationCorrection\Strategy\Geonames;
-use Runalyze\Service\ElevationCorrection\Strategy\GeoTiff;
-use Runalyze\Service\WeatherForecast\Strategy\DatabaseCache;
-use Runalyze\Service\WeatherForecast\Strategy\MeteostatNet;
-use Runalyze\Service\WeatherForecast\Strategy\OpenMeteo;
-use Runalyze\Service\WeatherForecast\Strategy\OpenWeatherMap;
-use Runalyze\Sports\ClimbQuantification\FietsIndex;
 use Symfony\Component\Cache\Adapter\FilesystemAdapter;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use Symfony\Component\Security\Http\Authenticator\HttpBasicAuthenticator;
@@ -348,6 +350,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $services->set(ActivityShareMenu::class);
 
     $services->set(AgeGradeLookup::class);
+    $services->set(HeartRateEnergyModelFactory::class);
 
     $services->set(DataSeriesRemover::class);
 
@@ -362,59 +365,65 @@ return static function (ContainerConfigurator $containerConfigurator): void {
 
     $services->set(UnitSystemFactory::class);
 
-    $services->set('app.unit_system.distance', AbstractDistanceUnit::class)
+    $services->set('app.unit_system.distance', DistanceUnit::class)
+        ->autoconfigure(false)
         ->share(false)
         ->factory([
             service(UnitSystemFactory::class),
             'getDistanceUnit',
         ]);
 
-    $services->set('app.unit_system.elevation', AbstractDistanceUnit::class)
+    $services->set('app.unit_system.elevation', DistanceUnit::class)
+        ->autoconfigure(false)
         ->share(false)
         ->factory([
             service(UnitSystemFactory::class),
             'getElevationUnit',
         ]);
 
-    $services->alias(AbstractDistanceUnit::class . ' $distanceUnit', 'app.unit_system.distance');
+    $services->alias(DistanceUnit::class . ' $distanceUnit', 'app.unit_system.distance');
 
-    $services->alias(AbstractDistanceUnit::class . ' $elevationUnit', 'app.unit_system.elevation');
+    $services->alias(DistanceUnit::class . ' $elevationUnit', 'app.unit_system.elevation');
 
-    $services->set('app.unit_system.energy', AbstractEnergyUnit::class)
+    $services->set('app.unit_system.energy', EnergyUnit::class)
+        ->autoconfigure(false)
         ->share(false)
         ->factory([
             service(UnitSystemFactory::class),
             'getEnergyUnit',
         ]);
 
-    $services->alias(AbstractEnergyUnit::class . ' $energyUnit', 'app.unit_system.energy');
+    $services->alias(EnergyUnit::class . ' $energyUnit', 'app.unit_system.energy');
 
-    $services->set('app.unit_system.temperature', AbstractTemperatureUnit::class)
+    $services->set('app.unit_system.temperature', TemperatureUnit::class)
+        ->autoconfigure(false)
         ->share(false)
         ->factory([
             service(UnitSystemFactory::class),
             'getTemperatureUnit',
         ]);
 
-    $services->alias(AbstractTemperatureUnit::class . ' $temperatureUnit', 'app.unit_system.temperature');
+    $services->alias(TemperatureUnit::class . ' $temperatureUnit', 'app.unit_system.temperature');
 
-    $services->set('app.unit_system.wind_speed', AbstractPaceInDecimalFormatUnit::class)
+    $services->set('app.unit_system.wind_speed', PaceUnit::class)
+        ->autoconfigure(false)
         ->share(false)
         ->factory([
             service(UnitSystemFactory::class),
             'getWindSpeedUnit',
         ]);
 
-    $services->alias(AbstractPaceInDecimalFormatUnit::class . ' $velocityUnit', 'app.unit_system.wind_speed');
+    $services->alias(PaceUnit::class . ' $velocityUnit', 'app.unit_system.wind_speed');
 
-    $services->set('app.unit_system.weight', AbstractWeightUnit::class)
+    $services->set('app.unit_system.weight', WeightUnit::class)
+        ->autoconfigure(false)
         ->share(false)
         ->factory([
             service(UnitSystemFactory::class),
             'getWeightUnit',
         ]);
 
-    $services->alias(AbstractWeightUnit::class . ' $weightUnit', 'app.unit_system.weight');
+    $services->alias(WeightUnit::class . ' $weightUnit', 'app.unit_system.weight');
 
     $services->load('Runalyze\Bundle\CoreBundle\Twig\\', __DIR__ . '/../src/CoreBundle/Twig/*Extension.php');
 
@@ -442,22 +451,26 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $services->load('Runalyze\Bundle\CoreBundle\Services\Import\\', __DIR__ . '/../src/CoreBundle/Services/Import/*.php')
         ->exclude(__DIR__ . '/../src/CoreBundle/Services/Import/{FileImportResult.php,FileImportResultCollection.php,TimezoneLookup.php,TimezoneLookupException.php,WeatherDataToActivityConverter.php}');
 
+    $services->set(PausingHttpClient::class)
+        ->arg('$client', service('external_provider.client'))
+        ->arg('$cache', service('app.cache.external_providers'));
+
     $services->set(OpenWeatherMap::class)
         ->tag('runalyze.weather_strategy', [
             'priority' => 100,
         ])
-        ->arg('$ApiKey', '%app.openweathermap_api_key%')
-        ->arg('$HttpClient', service('external_provider.client'))
-        ->arg('$Proxy', '%app.weather_proxy%')
+        ->arg('$apiKey', '%app.openweathermap_api_key%')
+        ->arg('$httpClient', service(PausingHttpClient::class))
+        ->arg('$proxy', '%app.weather_proxy%')
         ->arg('$maxAgeInSeconds', '%app.weather_max_age_for_current_conditions%');
 
     $services->set(MeteostatNet::class)
         ->tag('runalyze.weather_strategy', [
             'priority' => 0,
         ])
-        ->arg('$ApiKey', '%app.meteostatnet_api_key%')
-        ->arg('$HttpClient', service('external_provider.client'))
-        ->arg('$Proxy', '%app.weather_proxy%');
+        ->arg('$apiKey', '%app.meteostatnet_api_key%')
+        ->arg('$httpClient', service(PausingHttpClient::class))
+        ->arg('$proxy', '%app.weather_proxy%');
 
     $services->set(OpenMeteo::class)
         ->tag('runalyze.weather_strategy', [
@@ -465,7 +478,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
         ])
         ->arg('$enabled', '%app.open_meteo_enabled%')
         ->arg('$proxy', '%app.weather_proxy%')
-        ->arg('$httpClient', service('external_provider.client'));
+        ->arg('$httpClient', service(PausingHttpClient::class));
 
     $services->set(DatabaseCache::class)
         ->tag('runalyze.weather_strategy', [
@@ -476,14 +489,14 @@ return static function (ContainerConfigurator $containerConfigurator): void {
         ->tag('runalyze.elevation_strategy', [
             'priority' => 200,
         ])
-        ->arg('$Reader', service(GeoTiffReader::class));
+        ->arg('$reader', service(GeoTiffReader::class));
 
     $services->set(Geonames::class)
         ->tag('runalyze.elevation_strategy', [
             'priority' => 100,
         ])
-        ->arg('$GeonamesUsername', '%app.geonames_username%')
-        ->arg('$client', service('external_provider.client'));
+        ->arg('$username', '%app.geonames_username%')
+        ->arg('$httpClient', service(PausingHttpClient::class));
 
     $services->alias(RouteNameEval::class, RouteNameEvalOsm::class);
 

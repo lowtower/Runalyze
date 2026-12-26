@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Section;
 
-use Runalyze\Model\Trackdata;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeries;
 
 /**
  * Section: Running dynamics
@@ -15,7 +15,8 @@ class SectionRunningDynamics extends TrainingViewSectionTabbedPlot
 {
     protected function setHeaderAndRows(): void
     {
-        $this->Header = $this->translator->trans('Running Dynamics') . ' <a class="window" href="glossary/run-dynamics"><i class="fa far fa-question-circle"></i></a>';
+        $this->Header = $this->translator->trans('Running Dynamics');
+        $this->HelpUrl = 'glossary/run-dynamics';
 
         $this->appendRowTabbedPlot(new SectionRunningDynamicsRow($this->Context, $this->translator));
     }
@@ -27,11 +28,11 @@ class SectionRunningDynamics extends TrainingViewSectionTabbedPlot
     {
         return
             $this->Context->trackdata()
-                ->has(Trackdata\Entity::CADENCE)
+                ->has(TrackSeries::CADENCE)
             || $this->Context->trackdata()
-                ->has(Trackdata\Entity::VERTICAL_OSCILLATION)
+                ->has(TrackSeries::VERTICAL_OSCILLATION)
             || $this->Context->trackdata()
-                ->has(Trackdata\Entity::GROUNDCONTACT)
+                ->has(TrackSeries::GROUNDCONTACT)
         ;
     }
 

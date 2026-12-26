@@ -2,15 +2,15 @@
 
 namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Table;
 
-use Runalyze\Activity\Duration;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\SwimSeriesLoop;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeries;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeriesLoop;
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
-use Runalyze\Bundle\CoreBundle\Component\Activity\Stroketype;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Round\RoundCollection;
+use Runalyze\Bundle\CoreBundle\Component\Activity\StrokeType;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Distance;
-use Runalyze\Metrics\Velocity\Unit\SecondsPer100m;
-use Runalyze\Model\Activity\Splits;
-use Runalyze\Model\Swimdata;
-use Runalyze\Model\Trackdata;
-use Runalyze\Profile\FitSdk\StrokeTypeProfile;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\SignedDifference;
+use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 
 /**
  * Display swim lanes in details of 100m intervals.
@@ -47,16 +47,15 @@ class TableSwimLaneAggregateInterval extends TableLapsAbstract
         $rows = [];
 
         // needed data
-        $Loop = new Swimdata\Loop($this->Context->swimdata());
+        $Loop = new SwimSeriesLoop($this->Context->swimdata());
         $poollength = $this->Context->swimdata()
             ->poollength() / 100000; // in KM
-        $Stroketype = new Stroketype(StrokeTypeProfile::FREESTYLE, $this->translator);
         $distanceUnit = $this->Context->viewSettings()->distanceUnitSystem();
         $distance = new Distance($this->translator, 0, $distanceUnit); // whole distance
         $distance100 = new Distance($this->translator, 0, $distanceUnit); // distance for every 100m interval
-        $duration = new Duration(0);    // duration for every 100m interval
+        $duration = 0.0; // [s] duration for every 100m interval
 
-        $TrackLoop = new Trackdata\Loop($this->Context->trackdata());
+        $TrackLoop = new TrackSeriesLoop($this->Context->trackdata());
         // creates an array with indexes of the TrackLoop lap-changes
         $lapTrackloopIdx = $this->getTrackloopLapIdx($this->Context->activity()->splits(), $TrackLoop);
 
@@ -69,26 +68,26 @@ class TableSwimLaneAggregateInterval extends TableLapsAbstract
         $strokes = 0;
         $prevStrokes = 0;
 
-        $paceFormatter = new PaceFormatter(new SecondsPer100m());
+        $paceFormatter = new PaceFormatter(PaceUnit::SecondsPer100m);
         $prevPace = 0;
 
         $stroketypePrimary = [];
 
         for ($i = 1, $lap = 1, $beginLap = true; $i <= $max; ++$i) {
-            $Stroketype->set($Loop->stroketype());
+            $strokeType = StrokeType::tryFrom($Loop->stroketype()) ?? StrokeType::Freestyle;
             $distance->set($TrackLoop->distance());
-            $distance100->add(new Distance($this->translator, $TrackLoop->difference(Trackdata\Entity::DISTANCE), $distanceUnit)); // in KM
+            $distance100->add(new Distance($this->translator, $TrackLoop->difference(TrackSeries::DISTANCE), $distanceUnit)); // in KM
 
             // if no break aggregate and write 100m interval row
-            if (! $Stroketype->isBreak()) {
-                $duration->add(new Duration($TrackLoop->difference(Trackdata\Entity::TIME)));
+            if ($strokeType !== StrokeType::Break) {
+                $duration += $TrackLoop->difference(TrackSeries::TIME);
 
                 // aggregate values (pace is diff by the TrackLoop)
                 $swolfs += empty($Loop->swolf()) ? 0 : $Loop->swolf();
                 $strokes += empty($Loop->stroke()) ? 0 : $Loop->stroke();
 
                 // calc a array where the type is the id; later the id with the highest value can be used for primary type
-                $stroketypePrimary[$Stroketype->id()] = array_key_exists($Stroketype->id(), $stroketypePrimary) ? $stroketypePrimary[$Stroketype->id()] + 1 : 1;
+                $stroketypePrimary[$strokeType->value] = ($stroketypePrimary[$strokeType->value] ?? 0) + 1;
 
                 $lapFinished = in_array($TrackLoop->index(), $lapTrackloopIdx);
 
@@ -104,28 +103,29 @@ class TableSwimLaneAggregateInterval extends TableLapsAbstract
                     $cells[] = $this->cell($distance100->stringMeter());
 
                     // pace
-                    $pace = PaceFormatter::secondsPerKilometer($duration->seconds(), $distance100->value());
+                    $pace = PaceFormatter::secondsPerKilometer($duration, $distance100->value());
                     $cells[] = $this->cell($paceFormatter->format($pace));
                     // make it very easy: the pace seconds define the bar-width
                     $cells[] = [
                         'class' => '',
                         'style' => 'text-align: left; padding-left: 2%;',
-                        'content' => '<span class="bar-chart-value" style="width:' . ($pace / 10) . 'px; top: 0px;"></span>',
+                        'bar_width' => $pace / 10,
                     ];
                     if ($beginLap && $lap === 1) {
                         $cells[] = $this->cell('');
                     } else {
-                        $cells[] = $this->cell('<span style="opacity: ' . ($beginLap ? '0.5' : '1.0') . '">' . $paceFormatter->compare($pace, $prevPace) . '</span>');
+                        $cells[] = $this->differenceCell($paceFormatter->compare($pace, $prevPace), $beginLap);
                     }
 
                     // swolfs
-                    $sw = round($swolfs / ($distance100->value() / $poollength));
+                    $lanes = $poollength > 0 ? $distance100->value() / $poollength : 0;
+                    $sw = $lanes > 0 ? round($swolfs / $lanes) : 0.0;
                     if ($beginLap && $lap === 1) {
                         $cells[] = $this->cell('');
                         $cells[] = $this->cell('');
                     } else {
                         $cells[] = $this->cell((string) $sw);
-                        $cells[] = $this->cell($this->difference($prevSwolfs, $sw, $beginLap));
+                        $cells[] = $this->differenceCell($this->difference($prevSwolfs, $sw), $beginLap);
                     }
 
                     // strokes
@@ -134,15 +134,14 @@ class TableSwimLaneAggregateInterval extends TableLapsAbstract
                         $cells[] = $this->cell('');
                     } else {
                         $cells[] = $this->cell((string) $strokes);
-                        $cells[] = $this->cell($this->difference($prevStrokes, $strokes, $beginLap));
+                        $cells[] = $this->differenceCell($this->difference($prevStrokes, $strokes), $beginLap);
                     }
 
                     $primaryStroketypeId = array_keys($stroketypePrimary, max($stroketypePrimary), true)[0];
-                    $Stroketype->set($primaryStroketypeId);
                     $cells[] = [
                         'class' => '',
                         'style' => 'padding-right: 20px;',
-                        'content' => $Stroketype->shortString(),
+                        'content' => StrokeType::from($primaryStroketypeId)->shortName($this->translator),
                     ];
 
                     $rows[] = [
@@ -159,7 +158,7 @@ class TableSwimLaneAggregateInterval extends TableLapsAbstract
                     // reset values
                     $swolfs = 0;
                     $strokes = 0;
-                    $duration->fromSeconds(0);
+                    $duration = 0.0;
                     $distance100->set(0);
                     $stroketypePrimary = [];
 
@@ -180,7 +179,6 @@ class TableSwimLaneAggregateInterval extends TableLapsAbstract
         return [
             'class' => 'fullwidth zebra-style',
             'wrapper_style' => '',
-            'warning' => '',
             'header' => $header,
             'bodies' => [
                 [
@@ -194,15 +192,19 @@ class TableSwimLaneAggregateInterval extends TableLapsAbstract
     /**
      * @return list<int>
      */
-    protected function getTrackloopLapIdx(Splits\Entity $splits, Trackdata\Loop $trackLoop): array
+    protected function getTrackloopLapIdx(RoundCollection $splits, TrackSeriesLoop $trackLoop): array
     {
         $result = [];
 
+        if (! $this->Context->trackdata()->has(TrackSeries::TIME)) {
+            return $result;
+        }
+
         $time = 0;
-        foreach ($splits->asArray() as $Split) {
-            $time += $Split->time();
+        foreach ($splits as $Split) {
+            $time += $Split->getDuration();
             if ($Split->isActive()) {
-                $trackLoop->moveToTime($time);
+                $trackLoop->moveToTime((int) $time);
                 $result[] = $trackLoop->index();
             }
         }
@@ -213,19 +215,23 @@ class TableSwimLaneAggregateInterval extends TableLapsAbstract
         return $result;
     }
 
-    // calculates the difference between two values and return the diff with a pretty colored span
-    protected function difference(float $previous, float $new, bool $beginLap): string
+    protected function difference(float $previous, float $new): SignedDifference
     {
         $diff = $previous - $new;
-        if ($diff > 0) {
-            $class = 'plus';
-            $sign = '+';
-        } else {
-            $class = 'minus';
-            $sign = ' ';
-        }
+        return new SignedDifference($diff > 0, ($diff > 0 ? '+' : '') . $diff);
+    }
 
-        return '<span class="' . $class . '" style="opacity: ' . ($beginLap ? '0.5' : '1.0') . '">' . $sign . $diff . '</span>';
+    /**
+     * @return array<string, mixed>
+     */
+    private function differenceCell(?SignedDifference $difference, bool $beginLap): array
+    {
+        return [
+            'class' => '',
+            'style' => '',
+            'content' => $difference,
+            'faded' => $beginLap,
+        ];
     }
 
     /**

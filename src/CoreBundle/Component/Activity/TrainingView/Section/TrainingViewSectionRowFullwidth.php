@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Section;
 
+use Twig\Markup;
+
 /**
  * Row of the training view (fullwidth)
  *
@@ -11,7 +13,7 @@ namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Section;
  */
 abstract class TrainingViewSectionRowFullwidth extends TrainingViewSectionRowAbstract
 {
-    protected string $Content = '';
+    protected ?Markup $Map = null;
 
     protected string $id = '';
 
@@ -25,14 +27,14 @@ abstract class TrainingViewSectionRowFullwidth extends TrainingViewSectionRowAbs
         return [
             'kind' => 'fullwidth',
             'id' => $this->id,
-            'content' => $this->Content,
+            'map' => $this->Map,
             'boxed_values' => $this->boxedValuesTemplateData(),
         ];
     }
 
     /**
      * Template data of the boxed values, can be overridden by rows that show
-     * boxed values instead of a content string
+     * boxed values instead of a map
      *
      * @return array<int, array<string, mixed>>
      */

@@ -34,11 +34,12 @@ final readonly class SharedAthleteStatisticsProvider
             return null;
         }
 
-        $general = $this->configurationManager->getList($account)->getGeneral();
+        $configuration = $this->configurationManager->getList($account);
+        $general = $configuration->getGeneral();
 
         return RaceYearComparison::table(
             $this->translator,
-            $this->races->findForStatistics($account, $general->getMainSport()),
+            $this->races->findForStatistics($account, $general->getMainSport(), ! $configuration->getPrivacy()->isListShowingAllActivities()),
             $this->settings->forInstallation($account, $installation)['distances'],
             $general->getDistanceUnitSystem()
         );

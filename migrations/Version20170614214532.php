@@ -24,6 +24,11 @@ class Version20170614214532 extends AbstractMigration
         return 'Add percentage_hilly and climb_score to training and set lock on route.';
     }
 
+    public function isTransactional(): bool
+    {
+        return false;
+    }
+
     public function up(Schema $schema): void
     {
         $this->addSql('ALTER TABLE `' . $this->DatabasePrefix . 'training` ADD `percentage_hilly` decimal(3,2) unsigned DEFAULT NULL AFTER `elevation`, ADD `climb_score` decimal(3,1) unsigned DEFAULT NULL AFTER `elevation`');

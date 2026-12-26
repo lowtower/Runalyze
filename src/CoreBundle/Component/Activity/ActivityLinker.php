@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Activity;
 
-use Icon;
 use LogicException;
-use Runalyze\Activity\Duration;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\ActivityDetails;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\WeekStart;
+use Runalyze\Bundle\CoreBundle\Component\Date\LocalTime;
+use Runalyze\Bundle\CoreBundle\Component\Html\ActionIcon;
 use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
-use Runalyze\Model\Activity;
-use Runalyze\Model\Sport;
-use Runalyze\Util\LocalTime;
+use Runalyze\Bundle\CoreBundle\Component\Sport\SportDetails;
 
 /**
  * Linker for activities
@@ -23,7 +23,7 @@ class ActivityLinker
     private readonly DataBrowserLinker $navigationLinker;
 
     public function __construct(
-        protected Activity\Entity $Activity,
+        protected ActivityDetails $Activity,
         ?WeekStart $weekStart = null
     ) {
         $this->navigationLinker = new DataBrowserLinker(weekStart: $weekStart);
@@ -47,7 +47,7 @@ class ActivityLinker
      * @param string $tooltipCssClass optional, e.g. 'atRight'
      * @return string HTML-link to this training
      */
-    public function linkWithSportIcon(Sport\Entity $sport, string $tooltipCssClass = ''): string
+    public function linkWithSportIcon(SportDetails $sport, string $tooltipCssClass = ''): string
     {
         return $this->link($this->codeWithSportIcon($sport, $tooltipCssClass));
     }
@@ -56,15 +56,13 @@ class ActivityLinker
      * @param string $tooltipCssClass optional, e.g. 'atRight'
      * @return string HTML-code that can be linked to this training
      */
-    public function codeWithSportIcon(Sport\Entity $sport, string $tooltipCssClass = ''): string
+    public function codeWithSportIcon(SportDetails $sport, string $tooltipCssClass = ''): string
     {
         $Time = new Duration($this->Activity->duration());
-        $code = $sport->icon()
-            ->code();
 
         return TooltipRenderer::wrap(
-            $code,
-            $sport->name() . (! $Time->isZero() ? ': ' . $Time->string() : ''),
+            $sport->icon(),
+            $sport->name . (! $Time->isZero() ? ': ' . $Time->string() : ''),
             $tooltipCssClass,
             doubleEncode: false,
             renderEmpty: true
@@ -112,12 +110,12 @@ class ActivityLinker
 
     /**
      * @param int $id id of training
-     * @param string $text by default: Icon::$EDIT
+     * @param string $text by default: ActionIcon::EDIT
      */
     public static function editLink(int $id, string $text = '', string $linkId = '', string $linkClass = ''): string
     {
         if ($text === '') {
-            $text = Icon::$EDIT;
+            $text = ActionIcon::EDIT;
         }
 
         $idAttribute = $linkId === '' ? '' : ' id="' . htmlspecialchars($linkId, ENT_QUOTES) . '"';

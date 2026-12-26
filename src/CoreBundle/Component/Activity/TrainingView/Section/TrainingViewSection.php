@@ -19,6 +19,11 @@ abstract class TrainingViewSection
     protected string $Header = '';
 
     /**
+     * Glossary entry or external page that explains the section
+     */
+    protected string $HelpUrl = '';
+
+    /**
      * All rows
      * @var TrainingViewSectionRowAbstract[]
      */
@@ -43,11 +48,6 @@ abstract class TrainingViewSection
      * Has the training all required data?
      */
     abstract protected function hasRequiredData(): bool;
-
-    final protected function setHeader(string $header): void
-    {
-        $this->Header = $header;
-    }
 
     final protected function appendRow(TrainingViewSectionRowAbstract $Row): void
     {
@@ -81,9 +81,24 @@ abstract class TrainingViewSection
         return [
             'is_first' => $this->isFirst,
             'header' => $this->Header,
-            'change_menu' => [],
+            'help_url' => $this->HelpUrl,
+            'change_menu' => null,
             'container_id' => '',
             'rows' => $this->rowsTemplateData($this->Rows),
+        ];
+    }
+
+    /**
+     * @param array<int|string, string> $titles titles of the tabs by the suffix of their ids
+     *
+     * @return array{target: string, titles: array<int|string, string>, show_all: bool}|null null if there is nothing to select
+     */
+    final protected function changeMenu(string $cssId, array $titles, bool $showAll): ?array
+    {
+        return count($titles) <= 1 ? null : [
+            'target' => 'training-view-tabbed-' . $cssId,
+            'titles' => $titles,
+            'show_all' => $showAll,
         ];
     }
 

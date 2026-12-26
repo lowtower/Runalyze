@@ -12,6 +12,8 @@ use Runalyze\Bundle\CoreBundle\Services\Import\TimezoneLookup;
 use Runalyze\Bundle\CoreBundle\Services\Import\TimezoneLookupException;
 use Runalyze\Bundle\CoreBundle\Services\SupportedLocales;
 use Runalyze\Bundle\CoreBundle\Services\UnsubscribeHashGenerator;
+use Symfony\Component\Clock\ClockInterface;
+use Symfony\Component\Clock\MockClock;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 
 #[Group('default')]
@@ -88,6 +90,7 @@ final class ServiceParameterAutowiringTest extends TestCase
         $container->setParameter('app.inkscape_path', '/configured/inkscape');
         $container->setParameter('app.python3_path', '/configured/python3');
         $container->setParameter('app.data_directory', '/configured/data');
+        $container->register(ClockInterface::class, MockClock::class);
         $container->register(Availability::class)
             ->setAutowired(true)
             ->setPublic(true);

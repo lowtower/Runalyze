@@ -6,67 +6,77 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Component\Dataset;
 
 use InvalidArgumentException;
 use LogicException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityDataview;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityLinker;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityTypeDetails;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\ActivityDetails;
+use Runalyze\Bundle\CoreBundle\Component\Activity\EquipmentDetails;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\ActivityRoutePrivacy;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\WeekStart;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\Column\AbstractEquipment;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\Column\MainEquipment;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\Column\Pace;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\Column\RaceResult;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\Column\Route as RouteKey;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetConfiguration;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetKey;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetMetadataProvider;
-use Runalyze\Dataset\Keys;
-use Runalyze\Model\Activity;
-use Runalyze\Model\Equipment\Entity as Equipment;
-use Runalyze\Model\Sport\Entity as Sport;
-use Runalyze\Model\Type\Entity as Type;
-use Runalyze\Profile\Sport\SportProfile;
+use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
+use Runalyze\Bundle\CoreBundle\Component\Sport\SportDetails;
+use Runalyze\Bundle\CoreBundle\Tests\Component\Activity\RendersTemplatesTrait;
 use Runalyze\Tests\Fake\FakeTranslator;
 use TypeError;
 
 #[Group('default')]
 final class DatasetContextTest extends TestCase
 {
+    use RendersTemplatesTrait;
+
     public function testThatAllStringMethodsWork(): void
     {
         $Context = $this->createContext([
-            Activity\Entity::TIMESTAMP => mktime(12, 0, 0, 10, 30, 2015),
-            Activity\Entity::TIME_IN_SECONDS => 3600,
-            Activity\Entity::DISTANCE => 12.3,
-            Keys\Pace::DURATION_SUM_WITH_DISTANCE_KEY => 42,
+            ActivityDetails::TIMESTAMP => mktime(12, 0, 0, 10, 30, 2015),
+            ActivityDetails::TIME_IN_SECONDS => 3600,
+            ActivityDetails::DISTANCE => 12.3,
+            Pace::DURATION_SUM_WITH_DISTANCE_KEY => 42,
         ]);
 
         $translator = new FakeTranslator();
         $Configuration = DatasetConfiguration::fromRows([], $translator);
 
-        foreach ($Configuration->allKeys() as $keyid) {
-            $key = Keys::get($keyid, $translator);
-            $this->assertIsString($key->stringFor($Context), 'Unexpected output for key ' . $keyid);
+        foreach ($Configuration->allKeys() as $key) {
+            $column = $key->column($translator);
+            $this->assertStringNotContainsString('&lt;', $this->renderCell($column->contentFor($Context)), 'Escaped HTML for key ' . $key->name);
         }
     }
 
     public function testPerceivedExertionPreservesEmptyAndFormattedValues(): void
     {
-        $key = Keys::get(Keys::RPE, new FakeTranslator());
+        $key = DatasetKey::RPE->column(new FakeTranslator());
         $missing = $this->createContext([
-            Activity\Entity::RPE => null,
+            ActivityDetails::RPE => null,
         ]);
         $recorded = $this->createContext([
-            Activity\Entity::RPE => 7,
+            ActivityDetails::RPE => 7,
         ]);
 
-        $this->assertSame('', $key->stringFor($missing));
+        $this->assertSame('', $this->renderCell($key->contentFor($missing)));
         $this->assertSame(7, $recorded->dataview()->rpe(true));
-        $this->assertStringContainsString('class="rpe-icon"', $key->stringFor($recorded));
-        $this->assertStringContainsString('>7</span>', $key->stringForExample($recorded));
+        $this->assertStringContainsString('class="rpe-icon"', $this->renderCell($key->contentFor($recorded)));
+        $this->assertStringContainsString('>7</span>', $this->renderCell($key->exampleFor($recorded)));
     }
 
     public function testContextFromArrayWithoutSportAndType(): void
     {
         $Context = $this->createContext([
-            Activity\Entity::TIMESTAMP => mktime(12, 0, 0, 10, 30, 2015),
-            Activity\Entity::TIME_IN_SECONDS => 3600,
-            Activity\Entity::DISTANCE => 12.3,
+            ActivityDetails::TIMESTAMP => mktime(12, 0, 0, 10, 30, 2015),
+            ActivityDetails::TIME_IN_SECONDS => 3600,
+            ActivityDetails::DISTANCE => 12.3,
             'more-data' => 42,
         ]);
 
@@ -84,8 +94,8 @@ final class DatasetContextTest extends TestCase
 
     public function testContextFromObject(): void
     {
-        $Context = $this->createContext(new Activity\Entity([
-            Activity\Entity::TIMESTAMP => mktime(12, 0, 0, 10, 30, 2015),
+        $Context = $this->createContext(new ActivityDetails([
+            ActivityDetails::TIMESTAMP => mktime(12, 0, 0, 10, 30, 2015),
         ], new FakeTranslator()));
 
         $this->assertSame('30.10.2015', date('d.m.Y', $Context->activity()->timestamp()));
@@ -94,8 +104,8 @@ final class DatasetContextTest extends TestCase
     public function testUnknownData(): void
     {
         $this->expectException(InvalidArgumentException::class);
-        $Context = $this->createContext(new Activity\Entity([
-            Activity\Entity::TIMESTAMP => mktime(12, 0, 0, 10, 30, 2015),
+        $Context = $this->createContext(new ActivityDetails([
+            ActivityDetails::TIMESTAMP => mktime(12, 0, 0, 10, 30, 2015),
         ], new FakeTranslator()));
 
         $Context->data('non-existing-key');
@@ -103,8 +113,8 @@ final class DatasetContextTest extends TestCase
 
     public function testUnknownDataWithNull(): void
     {
-        $Context = $this->createContext(new Activity\Entity([
-            Activity\Entity::TIMESTAMP => mktime(12, 0, 0, 10, 30, 2015),
+        $Context = $this->createContext(new ActivityDetails([
+            ActivityDetails::TIMESTAMP => mktime(12, 0, 0, 10, 30, 2015),
             'null-data' => null,
         ], new FakeTranslator()));
 
@@ -132,19 +142,19 @@ final class DatasetContextTest extends TestCase
             'activity-view.TRAINING_DECIMALS' => '2',
         ]);
         $context = $this->createContext([
-            Activity\Entity::DISTANCE => 2.0,
+            ActivityDetails::DISTANCE => 2.0,
         ], $configuration);
 
-        $this->assertSame('1.24&nbsp;mi', $context->dataview()->distance());
+        $this->assertSame("1.24\u{A0}mi", $context->dataview()->distance());
 
         $context->setActivityData([
-            Activity\Entity::DISTANCE => 4.0,
+            ActivityDetails::DISTANCE => 4.0,
         ]);
 
-        $this->assertSame('2.49&nbsp;mi', $context->dataview()->distance());
+        $this->assertSame("2.49\u{A0}mi", $context->dataview()->distance());
         $configuration->set('general.DISTANCE_UNIT_SYSTEM', 'metric');
 
-        $this->assertStringEndsWith('&nbsp;km', $context->dataview()->distance());
+        $this->assertStringEndsWith("\u{A0}km", $context->dataview()->distance());
         $this->assertEqualsWithDelta(4.0, $context->activity()->distance(), PHP_FLOAT_EPSILON);
     }
 
@@ -154,7 +164,7 @@ final class DatasetContextTest extends TestCase
             'general.WEEK_START' => (string) WeekStart::SUNDAY,
         ]);
         $context = $this->createContext([
-            Activity\Entity::TIMESTAMP => mktime(12, 0, 0, 1, 4, 2024),
+            ActivityDetails::TIMESTAMP => mktime(12, 0, 0, 1, 4, 2024),
         ], $configuration);
 
         $this->assertStringContainsString(
@@ -163,7 +173,7 @@ final class DatasetContextTest extends TestCase
         );
 
         $context->setActivityData([
-            Activity\Entity::TIMESTAMP => mktime(12, 0, 0, 1, 11, 2024),
+            ActivityDetails::TIMESTAMP => mktime(12, 0, 0, 1, 11, 2024),
         ]);
 
         $this->assertStringContainsString(
@@ -180,45 +190,40 @@ final class DatasetContextTest extends TestCase
             'activity-view.TRAINING_DECIMALS' => '2',
         ]);
         $context = $this->createContext([
-            'id' => -1,
+            'id' => 1,
         ], $configuration);
-        $key = new Keys\RaceResult($translator);
+        $key = new RaceResult($translator);
 
-        $this->assertStringContainsString('6.21', $key->stringFor($context));
-        $this->assertStringContainsString('mi', $key->stringFor($context));
+        $this->assertStringContainsString('6.21', $this->renderCell($key->exampleFor($context)));
+        $this->assertStringContainsString('mi', $this->renderCell($key->exampleFor($context)));
         $configuration->set('general.DISTANCE_UNIT_SYSTEM', 'metric');
-        $this->assertStringContainsString('km', $key->stringFor($context));
+        $this->assertStringContainsString('km', $this->renderCell($key->exampleFor($context)));
     }
 
     public function testMainEquipmentLinksAreOnlyRenderedForPrivateDatasets(): void
     {
         $translator = new FakeTranslator();
         $metadata = $this->createStub(DatasetMetadataProvider::class);
-        $metadata->method('equipment')->willReturn(new Equipment([
-            Equipment::NAME => 'Running shoes',
-            Equipment::TYPEID => 3,
-        ]));
-        $sport = new Sport([
-            Sport::MAIN_EQUIPMENTTYPEID => 3,
-        ]);
+        $metadata->method('equipment')->willReturn(new EquipmentDetails(name: 'Running shoes', typeId: 3));
+        $sport = new SportDetails(mainEquipmentTypeId: 3);
         $data = [
-            Keys\AbstractEquipment::CONCAT_EQUIPMENT_KEY => '12,12',
+            AbstractEquipment::CONCAT_EQUIPMENT_KEY => '12,12',
         ];
         $private = new DatasetContext($data, $translator, $metadata, summarySport: $sport);
         $shared = new DatasetContext($data, $translator, $metadata, summarySport: $sport, isShared: true);
-        $key = new Keys\MainEquipment($translator);
+        $key = new MainEquipment($translator);
 
         $this->assertSame(
-            '<a data-size="big" class="window" href="my/search?get=true&equipmentid=12">Running shoes</a>',
-            $key->stringFor($private)
+            '<a data-size="big" class="window" href="my/search?get=true&amp;equipmentid=12">Running shoes</a>',
+            $this->renderCell($key->contentFor($private))
         );
-        $this->assertSame('Running shoes', $key->stringFor($shared));
+        $this->assertSame('Running shoes', $key->contentFor($shared));
     }
 
     public function testEmptyReplacementData(): void
     {
         $context = $this->createContext([
-            Activity\Entity::DISTANCE => 2.0,
+            ActivityDetails::DISTANCE => 2.0,
         ]);
 
         $this->expectException(InvalidArgumentException::class);
@@ -228,7 +233,7 @@ final class DatasetContextTest extends TestCase
     public function testMissingSport(): void
     {
         $context = $this->createContext([
-            Activity\Entity::DISTANCE => 2.0,
+            ActivityDetails::DISTANCE => 2.0,
         ]);
 
         $this->expectException(LogicException::class);
@@ -238,7 +243,7 @@ final class DatasetContextTest extends TestCase
     public function testMissingType(): void
     {
         $context = $this->createContext([
-            Activity\Entity::DISTANCE => 2.0,
+            ActivityDetails::DISTANCE => 2.0,
         ]);
 
         $this->expectException(LogicException::class);
@@ -248,16 +253,14 @@ final class DatasetContextTest extends TestCase
     public function testMetadataAndRunningStateAreUpdatedWhenActivityChanges(): void
     {
         $translator = new FakeTranslator();
-        $sport = new Sport([
-            Sport::INTERNAL_SPORT_ID => SportProfile::RUNNING,
-        ]);
-        $type = new Type([]);
+        $sport = new SportDetails(internalSport: InternalSport::Running);
+        $type = new ActivityTypeDetails();
         $metadata = $this->createStub(DatasetMetadataProvider::class);
         $metadata->method('sport')->willReturn($sport);
         $metadata->method('type')->willReturn($type);
         $context = new DatasetContext([
-            Activity\Entity::SPORTID => 2,
-            Activity\Entity::TYPEID => 3,
+            ActivityDetails::SPORTID => 2,
+            ActivityDetails::TYPEID => 3,
         ], $translator, $metadata);
 
         $this->assertSame($metadata, $context->metadata());
@@ -271,7 +274,7 @@ final class DatasetContextTest extends TestCase
         $this->assertSame(42, $context->data('additional'));
 
         $context->setActivityData([
-            Activity\Entity::DISTANCE => 2.0,
+            ActivityDetails::DISTANCE => 2.0,
         ]);
 
         $this->assertFalse($context->hasSport());
@@ -282,20 +285,45 @@ final class DatasetContextTest extends TestCase
 
     public function testSettingNewActivityAfterConstructor(): void
     {
-        $Context = $this->createContext(new Activity\Entity([
-            Activity\Entity::TIMESTAMP => mktime(12, 0, 0, 10, 30, 2015),
+        $Context = $this->createContext(new ActivityDetails([
+            ActivityDetails::TIMESTAMP => mktime(12, 0, 0, 10, 30, 2015),
         ], new FakeTranslator()));
         $Context->setActivityData([
-            Activity\Entity::TIMESTAMP => mktime(12, 0, 0, 11, 11, 2015),
+            ActivityDetails::TIMESTAMP => mktime(12, 0, 0, 11, 11, 2015),
         ]);
 
         $this->assertSame('11.11.2015', date('d.m.Y', $Context->activity()->timestamp()));
     }
 
+    #[DataProvider('routeNamePrivacy')]
+    public function testRouteNamesFollowTheMapPrivacyInSharedLists(string $mapPrivacy, bool $isShared, string $expected): void
+    {
+        $translator = new FakeTranslator();
+        $context = new DatasetContext([
+            'id' => 1,
+            RouteKey::ROUTE_NAME_KEY => 'Around the lake',
+        ], $translator, $this->createStub(DatasetMetadataProvider::class), isShared: $isShared, configuration: new RunalyzeConfigurationList($translator, [
+            'privacy.TRAINING_MAP_PUBLIC_MODE' => $mapPrivacy,
+        ]));
+
+        $this->assertSame($expected, new RouteKey($translator)->contentFor($context));
+    }
+
     /**
-     * @param array<string, mixed>|Activity\Entity $data
+     * @return iterable<string, array{string, bool, string}>
      */
-    private function createContext(array|Activity\Entity $data, ?RunalyzeConfigurationList $configuration = null): DatasetContext
+    public static function routeNamePrivacy(): iterable
+    {
+        yield 'hidden map in shared list' => [ActivityRoutePrivacy::NEVER, true, ''];
+        yield 'map of races only in shared list' => [ActivityRoutePrivacy::RACE, true, ''];
+        yield 'visible map in shared list' => [ActivityRoutePrivacy::ALWAYS, true, 'Around the lake'];
+        yield 'hidden map in own list' => [ActivityRoutePrivacy::NEVER, false, 'Around the lake'];
+    }
+
+    /**
+     * @param array<string, mixed>|ActivityDetails $data
+     */
+    private function createContext(array|ActivityDetails $data, ?RunalyzeConfigurationList $configuration = null): DatasetContext
     {
         return new DatasetContext($data, new FakeTranslator(), $this->createStub(DatasetMetadataProvider::class), configuration: $configuration);
     }

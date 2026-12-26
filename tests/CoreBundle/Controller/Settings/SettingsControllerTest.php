@@ -8,13 +8,14 @@ use Locale;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestWith;
 use ReflectionMethod;
+use Runalyze\Bundle\CoreBundle\Component\Account\Gender;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetKey;
 use Runalyze\Bundle\CoreBundle\Controller\Settings\SettingsController;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Dataset;
 use Runalyze\Bundle\CoreBundle\Entity\Tag;
 use Runalyze\Bundle\CoreBundle\Repository\ConfRepository;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
-use Runalyze\Dataset\Keys;
 use RuntimeException;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\DomCrawler\Field\ChoiceFormField;
@@ -394,6 +395,25 @@ final class SettingsControllerTest extends AbstractFixturesAwareWebTestCase
         }
     }
 
+    public function testSubmittingAccountFormStoresTheGender(): void
+    {
+        $this->loginClient($this->Client, $this->Account, 'default');
+
+        $crawler = $this->Client->request('GET', '/settings/account');
+        $form = $this->getSingleForm($crawler);
+        $gender = $this->findFieldName($form, 'gender');
+        $this->assertSame(
+            ['not set', 'male', 'female'],
+            $crawler->filter('select[name="' . $gender . '"] option')->extract(['_text'])
+        );
+        $form[$gender] = '2';
+        $this->Client->submit($form);
+
+        $reloaded = $this->findFresh(Account::class, $this->idOf($this->Account));
+        $this->assertInstanceOf(Account::class, $reloaded);
+        $this->assertSame(Gender::Female, $reloaded->getGender());
+    }
+
     public function testSubmittingAccountFormWithResetConfigurationFlagShowsSuccessMessage(): void
     {
         $this->loginClient($this->Client, $this->Account, 'default');
@@ -505,6 +525,50 @@ final class SettingsControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertInstanceOf(\Runalyze\Bundle\CoreBundle\Entity\Account::class, $reloadedAccount);
 
         $this->assertNotSame($originalPasswordHash, $reloadedAccount->getPassword());
+    }
+
+    /**
+     * @param array<string, string|array<string, string>> $changes
+     */
+    #[DataProvider('credentialChanges')]
+    public function testLinksRequestedEarlierAreInvalidAfterChangingCredentials(string $uri, array $changes): void
+    {
+        $now = time();
+        $this->Account->setNewChangePasswordHash($now)->setNewDeletionHash($now);
+        $this->getEntityManager()->flush();
+        $accountId = $this->Account->getId();
+        $this->loginClient($this->Client, $this->Account, 'default');
+
+        $form = $this->getSingleForm($this->Client->request('GET', $uri));
+        $values = $form->getPhpValues();
+        $values[$form->getName()] = [...$values[$form->getName()], ...$changes];
+        $this->Client->request('POST', $uri, $values);
+
+        $this->assertStatusCode(200, $this->Client);
+        $this->getEntityManager()->clear();
+        $account = $this->getEntityManager()->find(Account::class, $accountId);
+        $this->assertInstanceOf(Account::class, $account);
+        $this->assertNull($account->getChangepwHash());
+        $this->assertNull($account->getChangepwTimelimit());
+        $this->assertNull($account->getDeletionHash());
+    }
+
+    /**
+     * @return iterable<string, array{string, array<string, string|array<string, string>>}>
+     */
+    public static function credentialChanges(): iterable
+    {
+        yield 'password' => ['/settings/password', [
+            'password' => 'defaultPassword',
+            'plainPassword' => [
+                'first' => 'brand-new-password-123',
+                'second' => 'brand-new-password-123',
+            ],
+        ]];
+        yield 'mail address' => ['/settings/mail', [
+            'password' => 'defaultPassword',
+            'mail' => 'new-address@example.test',
+        ]];
     }
 
     public function testSettingsMailActionRequiresAuthentication(): void
@@ -711,7 +775,7 @@ final class SettingsControllerTest extends AbstractFixturesAwareWebTestCase
         use App\Kernel;
         use PHPUnit\Framework\Assert;
         use Runalyze\Bundle\CoreBundle\Entity\Account;
-        use Runalyze\Dataset\Keys;
+        use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetKey;
         use Symfony\Component\Dotenv\Dotenv;
 
         require 'vendor/autoload.php';
@@ -741,7 +805,7 @@ final class SettingsControllerTest extends AbstractFixturesAwareWebTestCase
             $page = $client->request('GET', '/settings/dataset');
             Assert::assertSame(200, $client->getResponse()->getStatusCode());
             $rows = $page->filter('#conf-tab-dataset tbody tr');
-            Assert::assertCount(count(Keys::getEnum()), $rows);
+            Assert::assertCount(count(DatasetKey::cases()), $rows);
             $examples = [];
 
             foreach ($rows as $node) {
@@ -750,13 +814,13 @@ final class SettingsControllerTest extends AbstractFixturesAwareWebTestCase
                 $examples[$keyId] = $row->filter('td')->last()->text();
             }
 
-            Assert::assertCount(count(Keys::getEnum()), $examples);
-            Assert::assertSame('10.000m', $examples[Keys::DISTANCE]);
-            Assert::assertStringContainsString('186', $examples[Keys::HEARTRATE_AVG]);
-            Assert::assertStringContainsString('bpm', $examples[Keys::HEARTRATE_AVG]);
-            Assert::assertSame('7', $examples[Keys::RPE]);
-            Assert::assertSame('43.00', $examples[Keys::FIT_VO2MAX_ESTIMATE]);
-            Assert::assertSame('#cold-preview', $examples[Keys::TAGS]);
+            Assert::assertCount(count(DatasetKey::cases()), $examples);
+            Assert::assertSame('10.000m', $examples[DatasetKey::Distance->value]);
+            Assert::assertStringContainsString('186', $examples[DatasetKey::HeartrateAverage->value]);
+            Assert::assertStringContainsString('bpm', $examples[DatasetKey::HeartrateAverage->value]);
+            Assert::assertSame('7', $examples[DatasetKey::RPE->value]);
+            Assert::assertSame('43.00', $examples[DatasetKey::FitVO2maxEstimate->value]);
+            Assert::assertSame('#cold-preview', $examples[DatasetKey::Tags->value]);
             Assert::assertStringNotContainsString('foreign-preview', $page->filter('#conf-tab-dataset')->text());
             Assert::assertCount(1, $page->filter('#conf-tab-dataset tbody i.fa-cubes'));
             $assertCold();
@@ -798,10 +862,10 @@ final class SettingsControllerTest extends AbstractFixturesAwareWebTestCase
         $crawler = $this->Client->request('GET', '/settings/dataset');
         $form = $this->getSingleForm($crawler);
 
-        $keyId = Keys::TOOLS;
+        $keyId = DatasetKey::Tools->value;
         $this->assertNull(
             $this->findDatasetForAccount($this->Account, $keyId),
-            'Test assumes Keys::TOOLS has no pre-existing row for the default account fixture.'
+            'Test assumes DatasetKey::Tools has no pre-existing row for the default account fixture.'
         );
 
         $values = $this->withDatasetFieldsSet($form, $keyId, [
@@ -827,10 +891,10 @@ final class SettingsControllerTest extends AbstractFixturesAwareWebTestCase
         $crawler = $this->Client->request('GET', '/settings/dataset');
         $form = $this->getSingleForm($crawler);
 
-        $keyId = Keys::TOOLS;
+        $keyId = DatasetKey::Tools->value;
         $this->assertNull(
             $this->findDatasetForAccount($this->Account, $keyId),
-            'Test assumes Keys::TOOLS has no pre-existing row for the default account fixture.'
+            'Test assumes DatasetKey::Tools has no pre-existing row for the default account fixture.'
         );
 
         $values = $this->withDatasetFieldsSet($form, $keyId, [

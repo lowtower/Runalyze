@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Tool\VO2maxAnalysis;
 
-use Runalyze\Activity\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Distance;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Duration;
+use Runalyze\Bundle\CoreBundle\Component\Date\LocalTime;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
-use Runalyze\Sports\Running\Prognosis\VO2max;
-use Runalyze\Util\LocalTime;
+use Runalyze\Bundle\CoreBundle\Model\Prognosis\VO2max;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 class RaceAnalysis
@@ -25,7 +25,7 @@ class RaceAnalysis
      */
     public function getDate(): string
     {
-        return LocalTime::date('d.m.Y', $this->Activity->getTime());
+        return gmdate('d.m.Y', $this->Activity->getTime());
     }
 
     public function getName(): string
@@ -109,11 +109,11 @@ class RaceAnalysis
     public function getShapeDeviation(): string
     {
         $prognosis = $this->prognosisInSecondsFor($this->VO2maxShape, $this->Activity->getDistance());
-        if ($prognosis === null) {
+        $duration = (int) $this->Activity->getS();
+        if ($prognosis === null || $duration === 0) {
             return '-';
         }
 
-        $duration = (int) $this->Activity->getS();
         $difference = 100 * ($prognosis - $duration) / $duration;
         return sprintf('%01.2f', $difference);
     }
@@ -164,6 +164,6 @@ class RaceAnalysis
     {
         $Duration = new Duration($seconds);
 
-        return $Duration->string(Duration::FORMAT_WITH_HOURS);
+        return $Duration->hourString();
     }
 }

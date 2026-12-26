@@ -4,24 +4,27 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Entity;
 
+use DateInvalidTimeZoneException;
+use DateTimeZone;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Exception;
 use LogicException;
+use Runalyze\Bundle\CoreBundle\Component\Account\Gender;
+use Runalyze\Bundle\CoreBundle\Component\Account\TimezoneIds;
+use Runalyze\Bundle\CoreBundle\Component\Account\UserRole;
 use Runalyze\Bundle\CoreBundle\Entity\Common\IdentifiableEntityInterface;
 use Runalyze\Bundle\CoreBundle\Entity\Common\RequiredIdTrait;
 use Runalyze\Bundle\CoreBundle\Repository\AccountRepository;
 use Runalyze\Bundle\CoreBundle\Validator\Constraints as RunalyzeAssert;
-use Runalyze\Model\Account\UserRole;
-use Runalyze\Parameter\Application\Timezone;
-use Runalyze\Profile\Athlete\Gender;
 use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 use Symfony\Component\Security\Core\User\EquatableInterface;
 use Symfony\Component\Security\Core\User\LegacyPasswordAuthenticatedUserInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Validator\Constraints as Assert;
+use ValueError;
 
 #[ORM\Table(name: 'account')]
 #[ORM\UniqueConstraint(name: 'username', columns: ['username'])]
@@ -72,7 +75,7 @@ class Account implements UserInterface, LegacyPasswordAuthenticatedUserInterface
     private string $language = 'en';
 
     /**
-     * @see Timezone
+     * @see TimezoneIds
      */
     #[ORM\Column(name: 'timezone', type: \Doctrine\DBAL\Types\Types::SMALLINT, nullable: false, options: [
         'unsigned' => true,
@@ -81,7 +84,7 @@ class Account implements UserInterface, LegacyPasswordAuthenticatedUserInterface
     #[Assert\NotBlank]
     #[Assert\Type('int')]
     #[RunalyzeAssert\IsValidTimezone]
-    private int $timezone = Timezone::UTC;
+    private int $timezone = TimezoneIds::UTC;
 
     /**
      * @see Gender
@@ -90,7 +93,7 @@ class Account implements UserInterface, LegacyPasswordAuthenticatedUserInterface
         'unsigned' => true,
     ])]
     #[Assert\Type('int')]
-    private ?int $gender = Gender::NONE;
+    private ?int $gender = Gender::None->value;
 
     #[ORM\Column(name: 'birthyear', type: \Doctrine\DBAL\Types\Types::SMALLINT, nullable: true, options: [
         'unsigned' => true,
@@ -205,7 +208,7 @@ class Account implements UserInterface, LegacyPasswordAuthenticatedUserInterface
     #[ORM\Column(name: 'role', type: 'tinyint', nullable: true, options: [
         'unsigned' => true,
     ])]
-    private ?int $role = UserRole::ROLE_USER;
+    private ?int $role = UserRole::User->value;
 
     /**
      * @throws Exception if no secure random source is available
@@ -286,54 +289,57 @@ class Account implements UserInterface, LegacyPasswordAuthenticatedUserInterface
     }
 
     /**
-     * @see Timezone
+     * @see TimezoneIds
      */
-    public function setTimezone(int $enum): self
+    public function setTimezone(int $id): self
     {
-        $this->timezone = $enum;
+        $this->timezone = $id;
 
         return $this;
     }
 
     /**
-     * @see Timezone
+     * @see TimezoneIds
+     * @return int UTC if the stored timezone is unknown
      */
     public function getTimezone(): int
     {
-        return $this->timezone;
+        return isset(TimezoneIds::NAMES[$this->timezone]) ? $this->timezone : TimezoneIds::UTC;
     }
 
     /**
-     * @see Gender
+     * @throws DateInvalidTimeZoneException if the timezone is not available on this system
      */
-    public function setGender(int $enum): self
+    public function getDateTimeZone(): DateTimeZone
     {
-        $this->gender = $enum;
+        return new DateTimeZone(TimezoneIds::NAMES[$this->getTimezone()]);
+    }
+
+    public function setGender(Gender $gender): self
+    {
+        $this->gender = $gender->value;
 
         return $this;
     }
 
-    /**
-     * @see Gender
-     */
-    public function getGender(): int
+    public function getGender(): Gender
     {
-        return $this->gender ?? Gender::NONE;
+        return Gender::tryFrom((int) $this->gender) ?? Gender::None;
     }
 
     public function knowsGender(): bool
     {
-        return $this->getGender() !== Gender::NONE;
+        return $this->getGender() !== Gender::None;
     }
 
     public function isMale(): bool
     {
-        return $this->gender == Gender::MALE;
+        return $this->getGender() === Gender::Male;
     }
 
     public function isFemale(): bool
     {
-        return $this->gender == Gender::FEMALE;
+        return $this->getGender() === Gender::Female;
     }
 
     public function setBirthyear(?int $birthYear): self
@@ -467,6 +473,16 @@ class Account implements UserInterface, LegacyPasswordAuthenticatedUserInterface
         $this->setChangepwTimelimit(null);
 
         return $this;
+    }
+
+    /**
+     * Links that were sent before a change of the password or mail address must not work afterwards.
+     */
+    public function removeRequestedLinks(): self
+    {
+        $this->removeChangePasswordHash();
+
+        return $this->setDeletionHash(null);
     }
 
     public function setChangepwHash(?string $changepwHash): self
@@ -610,24 +626,28 @@ class Account implements UserInterface, LegacyPasswordAuthenticatedUserInterface
         return $this->allowSupport;
     }
 
-    public function setRole(int $role): self
+    public function setRole(UserRole $role): self
     {
-        $this->role = $role;
+        $this->role = $role->value;
 
         return $this;
     }
 
-    public function getRole(): ?int
+    /**
+     * @return UserRole|null null if no known role is stored
+     */
+    public function getRole(): ?UserRole
     {
-        return $this->role;
+        return UserRole::tryFrom($this->role ?? 0);
     }
 
     /**
      * @return array<int, string>
+     * @throws ValueError if the stored role is unknown
      */
     public function getRoles(): array
     {
-        return [UserRole::getRoleName($this->role ?? UserRole::ROLE_USER)];
+        return [UserRole::from($this->role ?? UserRole::User->value)->securityRole()];
     }
 
     /**
@@ -706,7 +726,7 @@ class Account implements UserInterface, LegacyPasswordAuthenticatedUserInterface
         $this->salt = $data['salt'] ?? '';
         $this->activationHash = $data['activationHash'] ?? null;
         $this->language = $data['language'] ?? 'en';
-        $this->role = $data['role'] ?? UserRole::ROLE_USER;
+        $this->role = $data['role'] ?? UserRole::User->value;
         $this->allowSupport = $data['allowSupport'] ?? false;
         $this->suspended = $data['suspended'] ?? false;
         $this->authenticationVersion = $data['authenticationVersion'] ?? 0;
@@ -733,7 +753,7 @@ class Account implements UserInterface, LegacyPasswordAuthenticatedUserInterface
         && $this->username === $user->getUsername()
         && $this->password === $user->getPassword()
         && $this->salt === $user->getSalt()
-        && $this->role === $user->getRole()
+        && $this->getRole() === $user->getRole()
         && $this->suspended === $user->isSuspended()
         && $this->authenticationVersion === $user->getAuthenticationVersion();
     }

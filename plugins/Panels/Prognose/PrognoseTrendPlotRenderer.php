@@ -6,7 +6,7 @@ namespace Runalyze\Plugins\Panels\Prognose;
 
 use JsonException;
 use Runalyze\Bundle\CoreBundle\Component\Chart\ChartDefinition;
-use Runalyze\Util\LocalTime;
+use Runalyze\Bundle\CoreBundle\Component\Date\LocalTime;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class PrognoseTrendPlotRenderer

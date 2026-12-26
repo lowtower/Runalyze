@@ -4,7 +4,12 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Activity;
 
-use Runalyze\Model;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\ActivityDetails;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\HrvSeries;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\RouteSeries;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\SwimSeries;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeries;
+use Runalyze\Bundle\CoreBundle\Component\Sport\SportDetails;
 
 interface ActivityPresentationDataProvider
 {
@@ -13,31 +18,31 @@ interface ActivityPresentationDataProvider
     /**
      * @throws ActivityPresentationNotFoundException
      */
-    public function activity(int $activityId): Model\Activity\Entity;
+    public function activity(int $activityId): ActivityDetails;
 
-    public function trackdata(int $activityId): Model\Trackdata\Entity;
+    public function trackdata(int $activityId): TrackSeries;
 
-    public function swimdata(int $activityId): Model\Swimdata\Entity;
+    public function swimdata(int $activityId): SwimSeries;
 
-    public function route(int $routeId): ?Model\Route\Entity;
+    public function route(int $routeId): ?RouteSeries;
 
-    public function hrv(int $activityId): Model\HRV\Entity;
+    public function hrv(int $activityId): HrvSeries;
 
-    public function raceResult(int $activityId): Model\RaceResult\Entity;
+    public function raceResult(int $activityId): ?RaceResultDetails;
 
-    public function sport(int $sportId): Model\Sport\Entity;
+    public function sport(int $sportId): SportDetails;
 
-    public function type(int $typeId): Model\Type\Entity;
+    public function type(int $typeId): ActivityTypeDetails;
 
     /**
-     * @return list<Model\Equipment\Entity>
+     * @return list<EquipmentDetails>
      */
     public function equipmentForActivity(int $activityId): array;
 
-    public function equipmentType(int $equipmentTypeId): Model\EquipmentType\Entity;
+    public function equipmentTypeName(int $equipmentTypeId): string;
 
     /**
-     * @return list<Model\Tag\Entity>
+     * @return list<TagDetails>
      */
     public function tagForActivity(int $activityId): array;
 }

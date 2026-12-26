@@ -214,6 +214,14 @@
                 <source>The web server cannot write to all required directories. Check that they exist and belong to its user.</source>
                 <target>Der Webserver kann nicht in alle benötigten Verzeichnisse schreiben. Prüfe, ob sie vorhanden sind und seinem Benutzer gehören.</target>
             </trans-unit>
+            <trans-unit id="privacy-settings-public-statistics">
+                <source>Show some general statistics above the activity list. Private activities are only included if they are displayed in the list.</source>
+                <target>Zeigt allgemeine Statistiken über der Aktivitätenliste. Private Aktivitäten sind nur enthalten, wenn sie in der Liste angezeigt werden.</target>
+            </trans-unit>
+            <trans-unit id="admin-health-every-host-name-is-accepted">
+                <source>Every host name is accepted, so links in password mails can be forged. Set SYMFONY_TRUSTED_HOSTS to the host name of this installation.</source>
+                <target>Jeder Hostname wird akzeptiert, dadurch lassen sich Links in Passwort-Mails fälschen. Setze SYMFONY_TRUSTED_HOSTS auf den Hostnamen dieser Installation.</target>
+            </trans-unit>
             <trans-unit id="admin-health-pending-database-migrations">
                 <source>Pending database migrations</source>
                 <target>Ausstehende Datenbank-Migrationen</target>
@@ -665,6 +673,50 @@
             <trans-unit id="api-token-revoked">
                 <source>The API token has been revoked.</source>
                 <target>Das API-Token wurde widerrufen.</target>
+            </trans-unit>
+            <trans-unit id="backup-import-problem">
+                <source>There is a problem with your file.</source>
+                <target>Mit deiner Datei stimmt etwas nicht.</target>
+            </trans-unit>
+            <trans-unit id="backup-import-nothing-changed">
+                <source>Nothing has been imported or deleted.</source>
+                <target>Es wurde nichts importiert oder gelöscht.</target>
+            </trans-unit>
+            <trans-unit id="fit-recovery">
+                <source>Recovery</source>
+                <target>Erholung</target>
+            </trans-unit>
+            <trans-unit id="fit-base">
+                <source>Base</source>
+                <target>Basis</target>
+            </trans-unit>
+            <trans-unit id="fit-threshold">
+                <source>Threshold</source>
+                <target>Schwelle</target>
+            </trans-unit>
+            <trans-unit id="fit-anaerobic">
+                <source>Anaerobic</source>
+                <target>Anaerob</target>
+            </trans-unit>
+            <trans-unit id="fit-very-weak">
+                <source>Very weak</source>
+                <target>Sehr schwach</target>
+            </trans-unit>
+            <trans-unit id="fit-weak">
+                <source>Weak</source>
+                <target>Schwach</target>
+            </trans-unit>
+            <trans-unit id="fit-strong">
+                <source>Strong</source>
+                <target>Stark</target>
+            </trans-unit>
+            <trans-unit id="fit-very-strong">
+                <source>Very strong</source>
+                <target>Sehr stark</target>
+            </trans-unit>
+            <trans-unit id="rpe-moderate">
+                <source>Moderate</source>
+                <target>Moderat</target>
             </trans-unit>
         </body>
     </file>

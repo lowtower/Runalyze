@@ -2,6 +2,7 @@
 
 namespace Runalyze\Bundle\CoreBundle\Form;
 
+use League\Geotools\Exception\ExceptionInterface as GeohashException;
 use League\Geotools\Geohash\Geohash;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Route;
@@ -326,10 +327,14 @@ class ActivityType extends AbstractType
             $startpoint = $route->getStartpoint();
 
             if ($startpoint !== null) {
-                /** @var Geohash $geohashObj */
-                $geohashObj = new Geohash()->decode($startpoint);
-                $coordinate = $geohashObj->getCoordinate();
-                $data = $coordinate->getLatitude() . ',' . $coordinate->getLongitude();
+                try {
+                    /** @var Geohash $geohashObj */
+                    $geohashObj = new Geohash()->decode($startpoint);
+                    $coordinate = $geohashObj->getCoordinate();
+                    $data = $coordinate->getLatitude() . ',' . $coordinate->getLongitude();
+                } catch (GeohashException) {
+                    // An invalid start point is treated like a missing one.
+                }
             }
         }
 

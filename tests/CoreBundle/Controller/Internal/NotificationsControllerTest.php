@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Controller\Internal;
 
+use Runalyze\Bundle\CoreBundle\Component\Account\UserRole;
 use Runalyze\Bundle\CoreBundle\Component\Notifications\Message\TemplateBasedMessage;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Notification;
 use Runalyze\Bundle\CoreBundle\Repository\NotificationRepository;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
-use Runalyze\Model\Account\UserRole;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
@@ -127,7 +127,7 @@ final class NotificationsControllerTest extends AbstractFixturesAwareWebTestCase
 
     public function testReadAllUsesTheImpersonatedAccountUntilTheAdminExits(): void
     {
-        $admin = $this->getEmptyAccount()->setRole(UserRole::ROLE_ADMIN);
+        $admin = $this->getEmptyAccount()->setRole(UserRole::Admin);
         $this->Account->setAllowSupport(true);
         $this->getEntityManager()->flush();
         $adminId = $this->insertMessageFor($admin);

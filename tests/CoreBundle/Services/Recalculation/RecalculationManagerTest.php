@@ -9,6 +9,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Account\AccountLocalDate;
+use Runalyze\Bundle\CoreBundle\Component\Account\TimezoneIds;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\GeneralSettingsForm;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Repository\ConfRepository;
@@ -24,7 +25,6 @@ use Runalyze\Bundle\CoreBundle\Services\Recalculation\Task\TrimpMaximaCalculatio
 use Runalyze\Bundle\CoreBundle\Services\Recalculation\Task\VO2maxCorrectionFactorCalculation;
 use Runalyze\Bundle\CoreBundle\Services\Recalculation\Task\VO2maxShapeCalculation;
 use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
-use Runalyze\Parameter\Application\Timezone;
 use Runalyze\Tests\Fake\FakeTranslator;
 use RuntimeException;
 use Symfony\Component\Clock\ClockInterface;
@@ -192,14 +192,14 @@ final class RecalculationManagerTest extends TestCase
     {
         $instant = new DateTimeImmutable('2025-01-01T12:30:00+00:00');
 
-        $this->Account->setTimezone(Timezone::AUCKLAND);
+        $this->Account->setTimezone(TimezoneIds::idOf('Pacific/Auckland'));
         $this->assertSame('2025-01-02T00:00:00+00:00', AccountLocalDate::fromInstant($this->Account, $instant)->format(DATE_ATOM));
 
-        $this->Account->setTimezone(Timezone::LOS_ANGELES);
+        $this->Account->setTimezone(TimezoneIds::idOf('America/Los_Angeles'));
         $this->assertSame('2025-01-01T00:00:00+00:00', AccountLocalDate::fromInstant($this->Account, $instant)->format(DATE_ATOM));
 
         $instant = new DateTimeImmutable('2025-07-01T22:30:00+00:00');
-        $this->Account->setTimezone(Timezone::BERLIN);
+        $this->Account->setTimezone(TimezoneIds::idOf('Europe/Berlin'));
         $this->assertSame('2025-07-02T23:59:59+00:00', AccountLocalDate::fromInstant($this->Account, $instant)->setTime(23, 59, 59)->format(DATE_ATOM));
     }
 
@@ -248,10 +248,10 @@ final class RecalculationManagerTest extends TestCase
      */
     public static function provideLocalMidnightCases(): iterable
     {
-        yield 'Auckland summer' => [Timezone::AUCKLAND, '2025-01-01T10:59:59+00:00', '2025-01-01', '2025-01-02'];
-        yield 'Los Angeles winter' => [Timezone::LOS_ANGELES, '2025-01-02T07:59:59+00:00', '2025-01-01', '2025-01-02'];
-        yield 'Berlin summer time transition day' => [Timezone::BERLIN, '2025-03-30T21:59:59+00:00', '2025-03-30', '2025-03-31'];
-        yield 'Berlin winter time transition day' => [Timezone::BERLIN, '2025-10-26T22:59:59+00:00', '2025-10-26', '2025-10-27'];
+        yield 'Auckland summer' => [TimezoneIds::idOf('Pacific/Auckland'), '2025-01-01T10:59:59+00:00', '2025-01-01', '2025-01-02'];
+        yield 'Los Angeles winter' => [TimezoneIds::idOf('America/Los_Angeles'), '2025-01-02T07:59:59+00:00', '2025-01-01', '2025-01-02'];
+        yield 'Berlin summer time transition day' => [TimezoneIds::idOf('Europe/Berlin'), '2025-03-30T21:59:59+00:00', '2025-03-30', '2025-03-31'];
+        yield 'Berlin winter time transition day' => [TimezoneIds::idOf('Europe/Berlin'), '2025-10-26T22:59:59+00:00', '2025-10-26', '2025-10-27'];
     }
 
     public function testUnassignedTasksDoNotReadTimeOrConfiguration(): void
@@ -388,10 +388,8 @@ final class RecalculationManagerTest extends TestCase
             $this->getRaceResultRepositoryStub(),
             $this->clock
         );
-        $updater = new GeneralSettingsUpdater($this->ConfigurationManager, $manager, new FakeTranslator());
-        $form = GeneralSettingsForm::fromConfiguration($configuration, [], function (string $category, string $key, string $value): void {
-            $this->ConfigurationUpdater->updateInCategoryConfiguration($this->Account, $category, $key, $value);
-        });
+        $updater = new GeneralSettingsUpdater($this->ConfigurationManager, $this->ConfigurationUpdater, $manager, new FakeTranslator());
+        $form = GeneralSettingsForm::fromConfiguration($configuration, []);
         $settings = [
             'VO2MAX_DAYS' => 14,
             'VO2MAX_MANUAL_CORRECTOR' => 0.85,

@@ -6,10 +6,10 @@ namespace Runalyze\Bundle\CoreBundle\Component\Chart\Activity;
 
 use InvalidArgumentException;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeries;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector\DataCollector;
 use Runalyze\Bundle\CoreBundle\Component\Chart\ChartDefinition;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
-use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class SensorChartFactory
@@ -31,8 +31,8 @@ final readonly class SensorChartFactory
         [$label, $left, $right, $leftColor, $rightColor, $unit, $decimals, $interval] = match ($key) {
             'impact_gs' => [
                 $this->translator->trans('Impact Gs'),
-                Trackdata::IMPACT_GS_LEFT,
-                Trackdata::IMPACT_GS_RIGHT,
+                TrackSeries::IMPACT_GS_LEFT,
+                TrackSeries::IMPACT_GS_RIGHT,
                 'rgb(98,182,0)',
                 'rgb(47,131,0)',
                 'G',
@@ -41,8 +41,8 @@ final readonly class SensorChartFactory
             ],
             'braking_gs' => [
                 $this->translator->trans('Braking Gs'),
-                Trackdata::BRAKING_GS_LEFT,
-                Trackdata::BRAKING_GS_RIGHT,
+                TrackSeries::BRAKING_GS_LEFT,
+                TrackSeries::BRAKING_GS_RIGHT,
                 'rgb(241,64,41)',
                 'rgb(190,13,0)',
                 'G',
@@ -51,8 +51,8 @@ final readonly class SensorChartFactory
             ],
             'footstrike_type' => [
                 $this->translator->trans('Footstrike'),
-                Trackdata::FOOTSTRIKE_TYPE_LEFT,
-                Trackdata::FOOTSTRIKE_TYPE_RIGHT,
+                TrackSeries::FOOTSTRIKE_TYPE_LEFT,
+                TrackSeries::FOOTSTRIKE_TYPE_RIGHT,
                 'rgb(124,181,236)',
                 'rgb(73,130,185)',
                 '',
@@ -61,8 +61,8 @@ final readonly class SensorChartFactory
             ],
             'pronation_excursion' => [
                 $this->translator->trans('Pronation excursion'),
-                Trackdata::PRONATION_EXCURSION_LEFT,
-                Trackdata::PRONATION_EXCURSION_RIGHT,
+                TrackSeries::PRONATION_EXCURSION_LEFT,
+                TrackSeries::PRONATION_EXCURSION_RIGHT,
                 'rgb(234,46,195)',
                 'rgb(183,0,144)',
                 '°',
@@ -162,7 +162,7 @@ final readonly class SensorChartFactory
                 ],
             ],
             'channels' => [[
-                'key' => Trackdata::PERFORMANCE_CONDITION,
+                'key' => TrackSeries::PERFORMANCE_CONDITION,
                 'name' => $this->translator->trans('Performance condition'),
                 'color' => 'rgb(100,0,200)',
                 'average' => true,
@@ -183,13 +183,13 @@ final readonly class SensorChartFactory
                 ],
                 'channels' => [
                     [
-                        'key' => Trackdata::SMO2_0,
+                        'key' => TrackSeries::SMO2_0,
                         'name' => $this->translator->trans('SmO2'),
                         'color' => 'rgb(0,204,0)',
                         'average' => true,
                     ],
                     [
-                        'key' => Trackdata::SMO2_1,
+                        'key' => TrackSeries::SMO2_1,
                         'name' => $this->translator->trans('SmO2') . ' (2)',
                         'color' => 'rgb(0,204,0)',
                     ],
@@ -205,7 +205,7 @@ final readonly class SensorChartFactory
                 ],
                 'channels' => [
                     [
-                        'key' => Trackdata::THB_0,
+                        'key' => TrackSeries::THB_0,
                         'name' => $this->translator->trans('THb'),
                         'color' => '#ffa500',
                         'factor' => 0.01,
@@ -213,7 +213,7 @@ final readonly class SensorChartFactory
                         'average' => true,
                     ],
                     [
-                        'key' => Trackdata::THB_1,
+                        'key' => TrackSeries::THB_1,
                         'name' => $this->translator->trans('THb') . ' (2)',
                         'color' => '#ffa500',
                         'factor' => 0.01,

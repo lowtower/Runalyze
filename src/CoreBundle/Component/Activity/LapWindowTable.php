@@ -1,39 +1,31 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Runalyze\Bundle\CoreBundle\Component\Activity;
 
-use Helper;
-use Runalyze\Activity\Duration;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\ActivityDetails;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\SwimSeries;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Laps\Lap;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Laps\Laps;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Elevation;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\HeartRate;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\SignedDifference;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
-use Runalyze\Data\Laps\Lap;
-use Runalyze\Data\Laps\Laps;
-use Runalyze\Metrics\Velocity\Unit\AbstractPaceUnit;
-use Runalyze\Model\Activity;
-use Runalyze\Model\Swimdata;
-use Runalyze\Parser\Activity\FileType\FitWorkoutStep;
-use Runalyze\Profile\Sport\SportProfile;
+use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
+use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
+use Runalyze\Bundle\CoreBundle\Services\Import\Parser\FitWorkoutStep;
 use Symfony\Contracts\Translation\TranslatorInterface;
+use Twig\Markup;
 
-/**
- * Display table for laps
- *
- * @author Hannes Christiansen
- */
 class LapWindowTable
 {
-    public const string CSS_ID = 'rounds-info-window';
-
     protected int $averageSecondsPerKilometer;
 
     private readonly PaceFormatter $paceFormatter;
 
     protected ?Duration $AverageTime = null;
-
-    protected int $IndexActive = 1;
-
-    protected int $IndexResting = 1;
 
     /**
      * @var array<int, int|string>
@@ -41,10 +33,14 @@ class LapWindowTable
     protected array $AdditionalKeys;
 
     /**
-     * Decoded additional split measurements.
-     * @var array<string, mixed>
+     * @var list<string>
      */
-    protected array $splitsAdditional = [];
+    private array $workoutKeys = [];
+
+    /**
+     * @var array<int, array<string, mixed>>
+     */
+    private array $workoutValues = [];
 
     private readonly bool $showIntensity;
 
@@ -59,22 +55,22 @@ class LapWindowTable
         protected Laps $Laps,
         protected Duration $DemandedTime,
         private readonly float $demandedSecondsPerKilometer,
-        AbstractPaceUnit $paceUnit,
-        int $internalSportProfileEnum,
+        PaceUnit $paceUnit,
+        InternalSport $internalSport,
         private readonly TranslatorInterface $translator,
         ?array $splitsAdditional = null
     ) {
         $this->viewSettings = $this->Laps->viewSettings();
         $this->distanceUnit = $this->viewSettings->distanceUnitSystem();
         $this->paceFormatter = new PaceFormatter($paceUnit);
-        $this->defineAdditionalKeys($internalSportProfileEnum === SportProfile::RUNNING);
+        $this->defineAdditionalKeys($internalSport === InternalSport::Running);
 
-        // #TSC: parse the additional infos (only if it has the same lap count)
+        // The additional values can only be assigned if there is one entry for each lap.
         if (! empty($splitsAdditional) && count($splitsAdditional['data']) === $this->Laps->num()) {
-            $this->splitsAdditional = $splitsAdditional;
+            $this->workoutKeys = array_map(strval(...), array_values($splitsAdditional['keys']));
+            $this->workoutValues = array_values($splitsAdditional['data']);
         }
 
-        // only show column intensity, if more types than ACTIVE and REST available
         $this->showIntensity = $this->Laps->hasMoreThanActiveOrRestLaps();
     }
 
@@ -89,12 +85,12 @@ class LapWindowTable
 
         if (! $isRunning) {
             $this->AdditionalKeys = array_diff($this->AdditionalKeys, [
-                Activity\Entity::GROUNDCONTACT,
-                Activity\Entity::GROUNDCONTACT_BALANCE,
-                Activity\Entity::VERTICAL_OSCILLATION,
-                Activity\Entity::VERTICAL_RATIO,
-                Activity\Entity::STRIDE_LENGTH,
-                Activity\Entity::VO2MAX,
+                ActivityDetails::GROUNDCONTACT,
+                ActivityDetails::GROUNDCONTACT_BALANCE,
+                ActivityDetails::VERTICAL_OSCILLATION,
+                ActivityDetails::VERTICAL_RATIO,
+                ActivityDetails::STRIDE_LENGTH,
+                ActivityDetails::VO2MAX,
             ]);
         }
     }
@@ -105,233 +101,267 @@ class LapWindowTable
         $this->AverageTime = $time;
     }
 
-    public function html(): string
+    /**
+     * Data for the twig template `activity/tool/laps_table.html.twig`.
+     *
+     * @return array<string, mixed>
+     */
+    public function templateData(): array
     {
-        $this->IndexActive = 1;
-        $this->IndexResting = 1;
+        $laps = $this->Laps->objects();
+        $activeLaps = array_filter($laps, static fn (Lap $lap): bool => $lap->isActive());
 
-        return $this->tableHeader() . $this->tableBody() . $this->tableFooter();
+        return [
+            'columns' => $this->columns(),
+            'additional_columns' => $this->additionalColumns(),
+            'rows' => $this->rows($laps),
+            'has_active_and_inactive_laps' => $activeLaps !== [] && count($activeLaps) < count($laps),
+            'show_intensity' => $this->showIntensity,
+            'has_demanded_time' => $this->hasDemandedTime(),
+            'has_demanded_pace' => $this->hasDemandedPace(),
+            'average_time' => $this->AverageTime?->string(),
+            'average_pace' => $this->paceFormatter->format($this->averageSecondsPerKilometer),
+            'number_of_measurements' => count($this->AdditionalKeys),
+        ];
     }
 
-    protected function tableHeader(): string
+    private function hasDemandedTime(): bool
     {
-        // #TSC make width as possible with 100%
-        return '<table class="fullwidth zebra-style zebra-blue" id="' . self::CSS_ID . '" data-runalyze-tablesorter style="width: 100%">'
-                . '<thead>'
-                    . '<tr>'
-                        . '<th data-sorter="order">#</th>'
-                        . ($this->showIntensity ? '<th data-sorter="type">' . $this->translator->trans('Type') . '</th>' : '')
-                        . '<th data-sorter="distance">' . $this->translator->trans('Distance') . '</th>'
-                        . '<th data-sorter="resulttime">' . $this->translator->trans('Time') . '</th>'
-                        . '<th data-sorter="distance">' . $this->translator->trans('Lap') . '</th>'
-                        . '<th data-sorter="resulttime">' . $this->translator->trans('Duration') . '</th>'
-                        . ($this->DemandedTime->isZero() ? '' : '<th>' . $this->translator->trans('Diff.') . '</th>')
-                        . '<th>' . ($this->paceFormatter->isTimeFormat() ? $this->translator->trans('Pace') : $this->translator->trans('Speed')) . '</th>'
-                        . ($this->demandedSecondsPerKilometer <= 0.0 ? '' : '<th>' . $this->translator->trans('Diff.') . '</th>')
-                        . '<th>' . $this->translator->trans('avg.') . ' ' . $this->translator->trans('HR') . '</th>'
-                        . '<th>' . $this->translator->trans('max.') . ' ' . $this->translator->trans('HR') . '</th>'
-                        . '<th data-sorter="false">' . $this->translator->trans('elevation') . '</th>'
-                        . $this->tableHeaderForAdditionalKeys()
-                        . $this->tableHeaderForSplitsAdditional()
-                    . '</tr>'
-                . '</thead>';
+        return ! $this->DemandedTime->isZero();
     }
 
-    protected function tableHeaderForAdditionalKeys(): string
+    private function hasDemandedPace(): bool
     {
-        $Code = '';
-
-        foreach ($this->AdditionalKeys as $key) {
-            $Code .= '<th class="small">' . $this->labelForAdditionalValue((string) $key) . '</th>';
-        }
-
-        return $Code;
+        return $this->demandedSecondsPerKilometer > 0.0;
     }
 
     /**
-     * shows the table header for the split-additional informations.
-     * this is dynamical regarding the json content.
-     * #TSC
+     * @return list<array{label: string, sorter: string|null}>
      */
-    protected function tableHeaderForSplitsAdditional(): string
+    private function columns(): array
     {
-        $Code = '';
+        $heartRate = $this->translator->trans('HR');
+        $columns = [
+            [
+                'label' => '#',
+                'sorter' => 'order',
+            ],
+        ];
 
-        // parse the json and select all keys
-        if ($this->splitsAdditional !== []) {
-            foreach ($this->splitsAdditional['keys'] as $key) {
-                $Code .= '<th class="small">' . htmlspecialchars(ucfirst($key), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</th>';
-            }
+        if ($this->showIntensity) {
+            $columns[] = [
+                'label' => $this->translator->trans('Type'),
+                'sorter' => 'type',
+            ];
         }
 
-        return $Code;
-    }
+        $columns[] = [
+            'label' => $this->translator->trans('Distance'),
+            'sorter' => 'distance',
+        ];
+        $columns[] = [
+            'label' => $this->translator->trans('Time'),
+            'sorter' => 'resulttime',
+        ];
+        $columns[] = [
+            'label' => $this->translator->trans('Lap'),
+            'sorter' => 'distance',
+        ];
+        $columns[] = [
+            'label' => $this->translator->trans('Duration'),
+            'sorter' => 'resulttime',
+        ];
 
-    protected function tableBody(): string
-    {
-        $Code = '<tbody class="top-and-bottom-border">';
-
-        for ($i = 0, $num = $this->Laps->num(); $i < $num; ++$i) {
-            $Code .= $this->tableRowFor($i);
+        if ($this->hasDemandedTime()) {
+            $columns[] = [
+                'label' => $this->translator->trans('Diff.'),
+                'sorter' => null,
+            ];
         }
 
-        return $Code . '</tbody>';
-    }
+        $columns[] = [
+            'label' => $this->paceFormatter->isTimeFormat() ? $this->translator->trans('Pace') : $this->translator->trans('Speed'),
+            'sorter' => null,
+        ];
 
-    protected function tableRowFor(int $i): string
-    {
-        $Lap = $this->Laps->at($i);
-        $lapPace = $Lap->paceInSecondsPerKilometer();
-
-        return '<tr class="c ' . ($Lap->isActive() ? '' : 'unimportant') . '">'
-                . '<td class="small">' . ($Lap->isActive() ? ($this->IndexActive++) . '.' : '(' . ($this->IndexResting++) . '.)') . '</td>'
-                . ($this->showIntensity ? '<td>' . $Lap->getMode()->getTranslatedLabel($this->translator) . '</td>' : '')
-                . '<td>' . ($Lap->hasTrackValues() ? $Lap->trackDistance()->string() : '-') . '</td>'
-                . '<td>' . ($Lap->hasTrackValues() ? $Lap->trackDuration()->string() : '-') . '</td>'
-                . '<td>' . $Lap->distance()->string() . '</td>'
-                . '<td>' . $Lap->duration()->string() . '</td>'
-                . ($this->DemandedTime->isZero() ? '' : '<td>' . $Lap->duration()->compareTo($this->DemandedTime, true) . '</td>')
-                . '<td>' . ($lapPace !== null ? $this->paceFormatter->format($lapPace) : '-') . '</td>'
-                . ($this->demandedSecondsPerKilometer <= 0.0 ? '' : '<td>' . ($lapPace !== null ? $this->paceFormatter->compare($lapPace, (int) round($this->demandedSecondsPerKilometer)) : '-') . '</td>')
-                . '<td>' . ($Lap->hasHR() ? Helper::Unknown($Lap->HRavg()->string(), '-') : '-') . '</td>'
-                . '<td>' . ($Lap->hasHR() ? Helper::Unknown($Lap->HRmax()->string(), '-') : '-') . '</td>'
-                . '<td>' . ($Lap->hasElevation() ? '+' . Elevation::format($Lap->elevationUp(), false, $this->distanceUnit) . '/-' . Elevation::format($Lap->elevationDown(), false, $this->distanceUnit) : '-') . '</td>'
-                . $this->additionalTableCellsFor($Lap)
-                . $this->splitsAdditionalCells($i)
-            . '</tr>';
-    }
-
-    protected function additionalTableCellsFor(Lap $Lap): string
-    {
-        $Code = '';
-
-        // #TSC show no values for rest-laps
-        if (! $Lap->isActive()) {
-            if (count($this->AdditionalKeys) > 0) {
-                return $Code . '<td colspan="' . count($this->AdditionalKeys) . '"></td>';
-            }
-
-            return $Code;
+        if ($this->hasDemandedPace()) {
+            $columns[] = [
+                'label' => $this->translator->trans('Diff.'),
+                'sorter' => null,
+            ];
         }
 
-        $View = new ActivityDataview(new Activity\Entity(
-            $Lap->additionalValues(),
-            $this->translator
-        ), $this->translator, $this->viewSettings);
+        $columns[] = [
+            'label' => $this->translator->trans('avg.') . ' ' . $heartRate,
+            'sorter' => null,
+        ];
+        $columns[] = [
+            'label' => $this->translator->trans('max.') . ' ' . $heartRate,
+            'sorter' => null,
+        ];
+        $columns[] = [
+            'label' => $this->translator->trans('elevation'),
+            'sorter' => 'false',
+        ];
 
-        foreach ($this->AdditionalKeys as $key) {
-            match ($key) {
-                Activity\Entity::CADENCE => $Code .= '<td>' . $View->cadence()->asString() . '</td>',
-                Activity\Entity::GROUNDCONTACT => $Code .= '<td>' . $View->groundcontact() . '</td>',
-                Activity\Entity::GROUNDCONTACT_BALANCE => $Code .= '<td>' . $View->groundcontactBalance() . '</td>',
-                Activity\Entity::VERTICAL_OSCILLATION => $Code .= '<td>' . $View->verticalOscillation() . '</td>',
-                Activity\Entity::VERTICAL_RATIO => $Code .= '<td>' . $View->verticalRatio() . '</td>',
-                Activity\Entity::STRIDE_LENGTH => $Code .= '<td>' . $View->strideLength()->string() . '</td>',
-                Activity\Entity::VO2MAX => $Code .= '<td>' . $View->vo2max()->value() . '</td>',
-                Activity\Entity::POWER => $Code .= '<td>' . $View->power() . '</td>',
-                // #TSC new info from swimming; i'm not using the $View for this
-                Swimdata\Entity::STROKE => $Code .= '<td>' . round($Lap->additionalValues()[$key], 1) . '</td>',
-                Activity\Entity::TOTAL_STROKES, Swimdata\Entity::SWOLF, Swimdata\Entity::SWOLFCYCLES, 'lanes' => $Code .= '<td>' . round($Lap->additionalValues()[$key]) . '</td>',
-                default => $Code .= '<td></td>',
-            };
-        }
-
-        return $Code;
+        return $columns;
     }
 
-    protected function labelForAdditionalValue(string $key): string
+    /**
+     * @return list<string|Markup>
+     */
+    private function additionalColumns(): array
+    {
+        return [
+            ...array_map(fn (int|string $key): string|Markup => $this->labelForAdditionalValue((string) $key), array_values($this->AdditionalKeys)),
+            ...array_map(ucfirst(...), $this->workoutKeys),
+        ];
+    }
+
+    /**
+     * @param array<int, Lap> $laps
+     * @return list<array<string, mixed>>
+     */
+    private function rows(array $laps): array
+    {
+        $numbers = [
+            'active' => 0,
+            'inactive' => 0,
+        ];
+        $rows = [];
+
+        foreach (array_values($laps) as $i => $lap) {
+            $rows[] = [
+                'is_active' => $lap->isActive(),
+                'number' => ++$numbers[$lap->isActive() ? 'active' : 'inactive'],
+                'values' => $this->valuesFor($lap),
+                'measurements' => $lap->isActive() ? $this->measurementsFor($lap) : [],
+                'workout_values' => $this->workoutValuesFor($i),
+            ];
+        }
+
+        return $rows;
+    }
+
+    /**
+     * @return list<string|SignedDifference|null>
+     */
+    private function valuesFor(Lap $lap): array
+    {
+        $pace = $lap->paceInSecondsPerKilometer();
+        $values = $this->showIntensity ? [$lap->getMode()->trans($this->translator)] : [];
+
+        $values[] = $lap->hasTrackValues() ? $lap->trackDistance()->string() : '-';
+        $values[] = $lap->hasTrackValues() ? $lap->trackDuration()->string() : '-';
+        $values[] = $lap->distance()->string();
+        $values[] = $lap->duration()->string();
+
+        if ($this->hasDemandedTime()) {
+            $values[] = $lap->duration()->compareTo($this->DemandedTime, true);
+        }
+
+        $values[] = $pace !== null ? $this->paceFormatter->format($pace) : '-';
+
+        if ($this->hasDemandedPace()) {
+            $values[] = $pace !== null ? $this->paceFormatter->compare($pace, (int) round($this->demandedSecondsPerKilometer)) : '-';
+        }
+
+        $values[] = $lap->hasHR() ? $lap->HRavg()->string() : '-';
+        $values[] = $lap->hasHR() ? $lap->HRmax()->string() : '-';
+        $values[] = $lap->hasElevation()
+            ? '+' . Elevation::format($lap->elevationUp(), false, $this->distanceUnit) . '/-' . Elevation::format($lap->elevationDown(), false, $this->distanceUnit)
+            : '-';
+
+        return $values;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function measurementsFor(Lap $lap): array
+    {
+        $measurements = $lap->additionalValues();
+        $dataview = new ActivityDataview(
+            new ActivityDetails($measurements, $this->translator),
+            $this->translator,
+            $this->viewSettings
+        );
+
+        return array_map(
+            fn (int|string $key): string => (string) match ($key) {
+                ActivityDetails::CADENCE => $dataview->cadence()
+                    ->asString(),
+                ActivityDetails::GROUNDCONTACT => $dataview->groundcontact(),
+                ActivityDetails::GROUNDCONTACT_BALANCE => $dataview->groundcontactBalance(),
+                ActivityDetails::VERTICAL_OSCILLATION => $dataview->verticalOscillation(),
+                ActivityDetails::VERTICAL_RATIO => $dataview->verticalRatio(),
+                ActivityDetails::STRIDE_LENGTH => $dataview->strideLength()
+                    ->string(),
+                ActivityDetails::VO2MAX => $dataview->vo2max(),
+                ActivityDetails::POWER => $dataview->power(),
+                SwimSeries::STROKE => round($measurements[$key], 1),
+                ActivityDetails::TOTAL_STROKES, SwimSeries::SWOLF, SwimSeries::SWOLFCYCLES, 'lanes' => round($measurements[$key]),
+                default => '',
+            },
+            array_values($this->AdditionalKeys)
+        );
+    }
+
+    private function labelForAdditionalValue(string $key): string|Markup
     {
         return match ($key) {
-            Activity\Entity::CADENCE => $this->translator->trans('Cadence'),
-            Activity\Entity::GROUNDCONTACT => $this->translator->trans('Ground contact time'),
-            Activity\Entity::GROUNDCONTACT_BALANCE => $this->translator->trans('Ground contact balance'),
-            Activity\Entity::VERTICAL_OSCILLATION => $this->translator->trans('Vertical oscillation'),
-            Activity\Entity::VERTICAL_RATIO => $this->translator->trans('Vertical ratio'),
-            Activity\Entity::STRIDE_LENGTH => $this->translator->trans('Stride length'),
-            Activity\Entity::VO2MAX => 'VO<sub>2</sub>max',
-            Activity\Entity::POWER => $this->translator->trans('Power'),
+            ActivityDetails::CADENCE => $this->translator->trans('Cadence'),
+            ActivityDetails::GROUNDCONTACT => $this->translator->trans('Ground contact time'),
+            ActivityDetails::GROUNDCONTACT_BALANCE => $this->translator->trans('Ground contact balance'),
+            ActivityDetails::VERTICAL_OSCILLATION => $this->translator->trans('Vertical oscillation'),
+            ActivityDetails::VERTICAL_RATIO => $this->translator->trans('Vertical ratio'),
+            ActivityDetails::STRIDE_LENGTH => $this->translator->trans('Stride length'),
+            ActivityDetails::VO2MAX => new Markup('VO<sub>2</sub>max', 'UTF-8'),
+            ActivityDetails::POWER => $this->translator->trans('Power'),
             'lanes' => '# ' . $this->translator->trans('Lanes'),
-            Swimdata\Entity::STROKE => '&#8709; ' . $this->translator->trans('Strokes') . '/' . $this->translator->trans('Track'),
-            Activity\Entity::TOTAL_STROKES => $this->translator->trans('Total strokes'),
-            Swimdata\Entity::SWOLF => '&#8709; ' . $this->translator->trans('Swolf'),
-            Swimdata\Entity::SWOLFCYCLES => '&#8709; ' . $this->translator->trans('SWOLFcycles'),
+            SwimSeries::STROKE => '∅ ' . $this->translator->trans('Strokes') . '/' . $this->translator->trans('Track'),
+            ActivityDetails::TOTAL_STROKES => $this->translator->trans('Total strokes'),
+            SwimSeries::SWOLF => '∅ ' . $this->translator->trans('Swolf'),
+            SwimSeries::SWOLFCYCLES => '∅ ' . $this->translator->trans('SWOLFcycles'),
             default => '',
         };
     }
 
     /**
-     * hows the cell values from the json.
-     * this is dynamical regarding the json content.
-     * #TSC
+     * Values of the FIT workout steps, the keys depend on the file.
+     *
+     * @return list<string>
      */
-    protected function splitsAdditionalCells(int $idx): string
+    private function workoutValuesFor(int $lapIndex): array
     {
-        $Code = '';
+        $values = $this->workoutValues[$lapIndex] ?? [];
 
-        if ($this->splitsAdditional === []) {
-            return $Code;
-        }
+        return array_map(function (string $key) use ($values): string {
+            $value = $values[$key] ?? '';
 
-        $obj = $this->splitsAdditional['data'][$idx];
+            if (is_numeric($value) && str_contains($key, FitWorkoutStep::ADD_TARGET_SPEED)) {
+                $metersPerSecond = $value / 1000;
 
-        // Use the first lap as a template for HR formatting.
-        $FirstLap = $this->Laps->at(0);
+                return $this->paceFormatter->format(PaceFormatter::secondsPerKilometer(1.0, $metersPerSecond));
+            }
 
-        $hr = $FirstLap->hasHR() ? clone $FirstLap->HRavg() : new HeartRate(
+            if (is_numeric($value) && str_contains($key, FitWorkoutStep::ADD_TARGET_HR)) {
+                return $this->targetHeartRate((float) $value)->string();
+            }
+
+            return (string) $value;
+        }, $this->workoutKeys);
+    }
+
+    private function targetHeartRate(float $beatsPerMinute): HeartRate
+    {
+        $firstLap = $this->Laps->at(0);
+        $heartRate = $firstLap->hasHR() ? clone $firstLap->HRavg() : new HeartRate(
             null,
             preferredUnit: $this->viewSettings->heartRateUnit()
         );
+        $heartRate->setBPM($beatsPerMinute);
 
-        foreach ($this->splitsAdditional['keys'] as $key) {
-            if (array_key_exists((string) $key, $obj)) {
-                if (str_contains($key, FitWorkoutStep::ADD_TARGET_SPEED)) {
-                    // if additional is a pace-unit
-                    $pace = PaceFormatter::secondsPerKilometer(1.0, $obj[$key] / 1000); // target speed is in m/s
-                    $Code .= '<td>' . $this->paceFormatter->format($pace) . '</td>';
-                } elseif (str_contains($key, FitWorkoutStep::ADD_TARGET_HR)) {
-                    // if additional is a HR
-                    $hr->setBPM($obj[$key]);
-                    $Code .= '<td>' . $hr->string() . '</td>';
-                } else {
-                    $Code .= '<td>' . htmlspecialchars((string) $obj[$key], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</td>';
-                }
-            } else {
-                $Code .= '<td></td>';
-            }
-        }
-
-        return $Code;
-    }
-
-    protected function tableFooter(): string
-    {
-        $Code = '<tbody>';
-        $Code .= '<tr class="no-zebra"><td colspan="' . ($this->showIntensity ? '5' : '4') . '" class="r">' . $this->translator->trans('Average') . ':</td>';
-        $Code .= '<td class="c">' . ($this->AverageTime instanceof Duration ? $this->AverageTime->string() : '') . '</td>';
-        $Code .= ($this->DemandedTime->isZero() ? '' : '<td></td>');
-        $Code .= '<td class="c">' . $this->paceFormatter->format($this->averageSecondsPerKilometer) . '</td>';
-        $Code .= ($this->demandedSecondsPerKilometer <= 0.0 ? '' : '<td></td>');
-        $Code .= '<td colspan="' . (3 + count($this->AdditionalKeys)) . '"></td>';
-        $Code .= '</tr>';
-        $Code .= '</tbody>';
-        $Code .= '</table>';
-
-        return $Code . $this->checkboxToToggleInactiveSplits();
-    }
-
-    protected function checkboxToToggleInactiveSplits(): string
-    {
-        if ($this->IndexActive === 1 || $this->IndexResting === 1) {
-            return '';
-        }
-
-        $Code = '<p class="checkbox-first">';
-        $Code .= '<label>';
-        $Code .= '<input type="checkbox" name="toggle-active-splits" id="toggle-active-splits" data-runalyze-visibility-target="#' . self::CSS_ID . ' tr.unimportant" checked> ';
-        $Code .= $this->translator->trans('Show inactive splits');
-        $Code .= '</label>';
-        $Code .= '</p>';
-
-        return $Code;
+        return $heartRate;
     }
 }

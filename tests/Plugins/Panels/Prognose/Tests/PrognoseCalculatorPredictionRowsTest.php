@@ -7,15 +7,14 @@ namespace Runalyze\Plugins\Panels\Prognose\Tests;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
+use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
+use Runalyze\Bundle\CoreBundle\Model\Prognosis\PrognosisInterface;
 use Runalyze\Bundle\CoreBundle\Repository\RaceresultRepository;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
-use Runalyze\Metrics\Velocity\Unit\SecondsPerKilometer;
-use Runalyze\Metrics\Velocity\Unit\SecondsPerMile;
 use Runalyze\Plugins\Panels\Prognose\PrognoseCalculatorPersonalBestProvider;
 use Runalyze\Plugins\Panels\Prognose\PrognoseCalculatorPredictionRows;
-use Runalyze\Sports\Running\Prognosis\PrognosisInterface;
 use Runalyze\Tests\Fake\FakeTranslator;
 
 #[Group('plugin')]
@@ -49,7 +48,7 @@ final class PrognoseCalculatorPredictionRowsTest extends TestCase
             3,
             [5.72],
             $this->prognosis(2100.0),
-            new SecondsPerKilometer(),
+            PaceUnit::SecondsPerKilometer,
             new DistanceUnitSystem(new FakeTranslator(), DistanceUnitSystem::METRIC)
         );
 
@@ -81,7 +80,7 @@ final class PrognoseCalculatorPredictionRowsTest extends TestCase
             3,
             [8.9],
             $this->prognosis(2400.0),
-            new SecondsPerMile(),
+            PaceUnit::SecondsPerMile,
             new DistanceUnitSystem(new FakeTranslator(), DistanceUnitSystem::IMPERIAL)
         );
 
@@ -113,7 +112,7 @@ final class PrognoseCalculatorPredictionRowsTest extends TestCase
             3,
             [1.0, 3.0, 5.0],
             $this->prognosis(1200.0),
-            new SecondsPerKilometer(),
+            PaceUnit::SecondsPerKilometer,
             new DistanceUnitSystem(new FakeTranslator(), DistanceUnitSystem::METRIC)
         );
 
@@ -137,7 +136,7 @@ final class PrognoseCalculatorPredictionRowsTest extends TestCase
             3,
             [5.72],
             $prognosis,
-            new SecondsPerKilometer(),
+            PaceUnit::SecondsPerKilometer,
             new DistanceUnitSystem(new FakeTranslator(), DistanceUnitSystem::METRIC)
         ));
     }
@@ -156,7 +155,7 @@ final class PrognoseCalculatorPredictionRowsTest extends TestCase
             3,
             [5.72],
             $this->prognosis(null),
-            new SecondsPerKilometer(),
+            PaceUnit::SecondsPerKilometer,
             new DistanceUnitSystem(new FakeTranslator(), DistanceUnitSystem::METRIC)
         );
 
