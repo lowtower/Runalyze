@@ -68,5 +68,4 @@ In the development setup, restart the worker after changes with `docker compose 
 - The dataset configuration controls which columns are visible. Fork-specific
   keys include the anaerobic training effect, training effect benefit, lactate
   threshold pace, `with_goal` and "open activity in a new tab".
-- The dataset "Settings" entry contains the Tools sub-menu items; revert with
-  `inc/core/Dataset/Keys/Setting.php#INCLUDE_TOOLS = false`.
+- The dataset "Settings" entry contains the Tools sub-menu items.
