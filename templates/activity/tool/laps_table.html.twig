@@ -1,0 +1,54 @@
+<table class="fullwidth zebra-style zebra-blue" id="rounds-info-window" data-runalyze-tablesorter style="width: 100%">
+    <thead>
+        <tr>
+            {% for column in columns %}
+                <th{% if column.sorter is not null %} data-sorter="{{ column.sorter }}"{% endif %}>{{ column.label }}</th>
+            {% endfor %}
+            {% for label in additional_columns %}
+                <th class="small">{{ label }}</th>
+            {% endfor %}
+        </tr>
+    </thead>
+    <tbody class="top-and-bottom-border">
+        {% for row in rows %}
+            <tr class="c{% if not row.is_active %} unimportant{% endif %}">
+                <td class="small">{{ row.is_active ? row.number ~ '.' : '(' ~ row.number ~ '.)' }}</td>
+                {% for value in row.values %}
+                    <td>{{ value }}</td>
+                {% endfor %}
+                {% for value in row.measurements %}
+                    <td>{{ value }}</td>
+                {% else %}
+                    {% if number_of_measurements > 0 %}
+                        <td colspan="{{ number_of_measurements }}"></td>
+                    {% endif %}
+                {% endfor %}
+                {% for value in row.workout_values %}
+                    <td>{{ value }}</td>
+                {% endfor %}
+            </tr>
+        {% endfor %}
+    </tbody>
+    <tbody>
+        <tr class="no-zebra">
+            <td colspan="{{ show_intensity ? 5 : 4 }}" class="r">{{ 'Average'|trans }}:</td>
+            <td class="c">{{ average_time }}</td>
+            {% if has_demanded_time %}
+                <td></td>
+            {% endif %}
+            <td class="c">{{ average_pace }}</td>
+            {% if has_demanded_pace %}
+                <td></td>
+            {% endif %}
+            <td colspan="{{ 3 + number_of_measurements }}"></td>
+        </tr>
+    </tbody>
+</table>
+{% if has_active_and_inactive_laps %}
+    <p class="checkbox-first">
+        <label>
+            <input type="checkbox" name="toggle-active-splits" id="toggle-active-splits" data-runalyze-visibility-target="#rounds-info-window tr.unimportant" checked>
+            {{ 'Show inactive splits'|trans }}
+        </label>
+    </p>
+{% endif %}

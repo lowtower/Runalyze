@@ -295,7 +295,7 @@ class LapWindow
             'pace_unit' => PaceUnit::SecondsPerKilometer->getAppendix(),
             'has_handmade_splits' => $hasHandmadeSplits,
             'handmade_laps_differ' => $hasHandmadeSplits && $this->handmadeLapsDiffer(),
-            'table_html' => $this->createTable()->html(),
+            'table' => $this->createTable()->templateData(),
         ];
     }
 
