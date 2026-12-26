@@ -45,7 +45,7 @@ final class PaceTest extends TestCase
         ], $translator, $this->createStub(DatasetMetadataProvider::class), $sport, configuration: new RunalyzeConfigurationList($translator));
 
         $key = new Pace($translator);
-        $this->assertSame($expectedText, $key->stringFor($context));
+        $this->assertSame($expectedText, $key->contentFor($context));
         $this->assertSame($expectedBar, $key->valueDependendCssStyle($context));
     }
 

@@ -25,7 +25,7 @@ final class ElapsedTime extends AbstractDatasetColumn
         return $this->translator->trans('Elapsed time is the difference between end and start of your activity including pauses.');
     }
 
-    public function stringFor(DatasetContext $context): string
+    public function contentFor(DatasetContext $context): string
     {
         return $context->dataview()
             ->elapsedTime();

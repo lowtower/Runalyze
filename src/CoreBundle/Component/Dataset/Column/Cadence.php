@@ -20,7 +20,7 @@ final class Cadence extends AbstractDatasetColumn
         return $this->translator->trans('Cadence');
     }
 
-    public function stringFor(DatasetContext $context): string
+    public function contentFor(DatasetContext $context): string
     {
         if ($context->activity()->cadence() > 0) {
             return $context->dataview()

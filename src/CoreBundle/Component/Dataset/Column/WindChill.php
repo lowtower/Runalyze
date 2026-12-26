@@ -26,7 +26,7 @@ final class WindChill extends AbstractDatasetColumn
         );
     }
 
-    public function stringFor(DatasetContext $context): string
+    public function contentFor(DatasetContext $context): string
     {
         $weather = $context->weather();
 

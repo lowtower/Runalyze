@@ -31,7 +31,7 @@ final class FitLoadPeak extends AbstractDatasetColumn
         );
     }
 
-    public function stringFor(DatasetContext $context): string
+    public function contentFor(DatasetContext $context): string
     {
         return (string) $context->activity()
             ->fitLoadPeak();

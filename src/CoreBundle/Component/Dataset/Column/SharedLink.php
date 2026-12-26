@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Component\Dataset\Column;
 
 use Runalyze\Bundle\CoreBundle\Component\Dataset\AbstractDatasetColumn;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\CellTemplate;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
-use Runalyze\Bundle\CoreBundle\Component\Html\ActionIcon;
 
 final class SharedLink extends AbstractDatasetColumn
 {
@@ -33,15 +33,19 @@ final class SharedLink extends AbstractDatasetColumn
         );
     }
 
-    public function stringFor(DatasetContext $context): string
+    public function contentFor(DatasetContext $context): string|CellTemplate
     {
         $url = $context->publicActivityUrl();
 
-        return $url !== null ? '<a href="' . htmlspecialchars($url) . '" target="_blank">' . ActionIcon::LINK . '</a>' : '';
+        return $url !== null ? new CellTemplate('dataset/column/shared_link.html.twig', [
+            'url' => $url,
+        ]) : '';
     }
 
-    public function stringForExample(DatasetContext $context): string
+    public function exampleFor(DatasetContext $context): string|CellTemplate
     {
-        return $context->activity()->isPublic() ? ActionIcon::LINK : '';
+        return $context->activity()->isPublic() ? new CellTemplate('dataset/column/shared_link.html.twig', [
+            'url' => null,
+        ]) : '';
     }
 }

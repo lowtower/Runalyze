@@ -24,7 +24,7 @@ final class CompleteEquipment extends AbstractEquipment
         return $this->translator->trans('Your complete equipment is shown as icon with tooltip.');
     }
 
-    public function stringFor(DatasetContext $context): string
+    public function contentFor(DatasetContext $context): string
     {
         if ($context->hasData(self::CONCAT_EQUIPMENT_KEY) && $context->data(self::CONCAT_EQUIPMENT_KEY) != '') {
             $ids = explode(',', $context->data(self::CONCAT_EQUIPMENT_KEY));

@@ -7,6 +7,7 @@ namespace Runalyze\Bundle\CoreBundle\Component\Dataset\Column;
 use Runalyze\Bundle\CoreBundle\Component\Activity\RaceResultDataview;
 use Runalyze\Bundle\CoreBundle\Component\Activity\RaceResultDetails;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\AbstractDatasetColumn;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\CellTemplate;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
 use Runalyze\Bundle\CoreBundle\Component\Html\IconRenderer;
 
@@ -36,7 +37,7 @@ final class RaceResult extends AbstractDatasetColumn
         return $this->translator->trans('Your placements at races');
     }
 
-    public function stringFor(DatasetContext $context): string
+    public function contentFor(DatasetContext $context): string|CellTemplate
     {
         if ($context->activity()->id() <= 0 || ! $context->hasData('official_distance')) {
             return '';
@@ -54,10 +55,10 @@ final class RaceResult extends AbstractDatasetColumn
             $this->nullableInt($context, 'participants_ageclass')
         ));
 
-        return $context->isShared() ? $icon : '<a class="window" href="my/raceresult/' . $context->activity()->id() . '">' . $icon . '</a>';
+        return $context->isShared() ? $icon : CellTemplate::windowLink('my/raceresult/' . $context->activity()->id(), $icon);
     }
 
-    public function stringForExample(DatasetContext $context): string
+    public function exampleFor(DatasetContext $context): string
     {
         return $this->icon($context, new RaceResultDetails($this->translator->trans('Race name'), 10.0, 2400.0, 4, 5, 2, 2000, 300, 100));
     }

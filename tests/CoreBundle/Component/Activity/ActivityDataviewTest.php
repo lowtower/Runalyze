@@ -28,6 +28,8 @@ use Runalyze\Tests\Fake\FakeTranslator;
 #[Group('default')]
 final class ActivityDataviewTest extends TestCase
 {
+    use RendersTemplatesTrait;
+
     public function testTrainingPartnerLinksEncodeSearchValues(): void
     {
         $view = $this->context([
@@ -205,9 +207,9 @@ final class ActivityDataviewTest extends TestCase
         ]);
         $key = new RaceResultKey(new FakeTranslator());
 
-        $this->assertStringContainsString('6.21&nbsp;mi', $key->stringFor($imperial));
-        $this->assertMatchesRegularExpression('/10[,.]0&nbsp;km/', $key->stringFor($metric));
-        $this->assertStringContainsString('6.21&nbsp;mi', $key->stringFor($imperial));
+        $this->assertStringContainsString('6.21&nbsp;mi', $this->renderCell($key->contentFor($imperial)));
+        $this->assertMatchesRegularExpression('/10[,.]0&nbsp;km/', $this->renderCell($key->contentFor($metric)));
+        $this->assertStringContainsString('6.21&nbsp;mi', $this->renderCell($key->contentFor($imperial)));
     }
 
     public function testMissingValuesDoNotRequireLegacyConfiguration(): void
@@ -341,18 +343,18 @@ final class ActivityDataviewTest extends TestCase
         $windKey = new WindKey($translator);
         $weatherKey = new WeatherKey($translator);
 
-        $this->assertSame('20&nbsp;°C', $temperatureKey->stringFor($metric));
-        $this->assertSame('68&nbsp;°F', $temperatureKey->stringFor($imperial));
-        $this->assertStringContainsString('10&nbsp;km/h', $windKey->stringFor($metric));
-        $this->assertStringContainsString('6&nbsp;mph', $windKey->stringFor($imperial));
-        $this->assertStringContainsString('20&nbsp;°C', $weatherKey->stringFor($metric));
-        $this->assertStringContainsString('68&nbsp;°F', $weatherKey->stringFor($imperial));
-        $this->assertStringContainsString('6&nbsp;mph', $weatherKey->stringFor($imperial));
+        $this->assertSame('20&nbsp;°C', $temperatureKey->contentFor($metric));
+        $this->assertSame('68&nbsp;°F', $temperatureKey->contentFor($imperial));
+        $this->assertStringContainsString('10&nbsp;km/h', $windKey->contentFor($metric));
+        $this->assertStringContainsString('6&nbsp;mph', $windKey->contentFor($imperial));
+        $this->assertStringContainsString('20&nbsp;°C', $weatherKey->contentFor($metric));
+        $this->assertStringContainsString('68&nbsp;°F', $weatherKey->contentFor($imperial));
+        $this->assertStringContainsString('6&nbsp;mph', $weatherKey->contentFor($imperial));
         $this->assertSame(WeatherSource::MeteostatNet, $imperial->dataview()->weather()->source());
         $this->assertEqualsWithDelta(10.0, $imperial->dataview()->weather()->windSpeed()->inKilometerPerHour(), PHP_FLOAT_EPSILON);
         $this->assertSame('°F', $imperial->dataview()->heatIndex()->unit());
         $this->assertSame('°F', $imperial->dataview()->windChillFactor()->unit());
-        $this->assertSame('20&nbsp;°C', $temperatureKey->stringFor($metric));
+        $this->assertSame('20&nbsp;°C', $temperatureKey->contentFor($metric));
     }
 
     public function testWeatherPresentationKeepsCachedEntityMeasurementsAndDoesNotMutateThem(): void

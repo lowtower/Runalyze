@@ -8,6 +8,7 @@ use Doctrine\DBAL\Result;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Data\ActivityDetails;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\CellTemplate;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetConfiguration;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetConfigurationLoader;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
@@ -18,7 +19,6 @@ use Runalyze\Bundle\CoreBundle\Component\Date\LocalTime;
 use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
 use Symfony\Contracts\Translation\TranslatorInterface;
-use Twig\Markup;
 
 /**
  * Runs the activity search and prepares the results table data for
@@ -676,7 +676,7 @@ class SearchResults
     }
 
     /**
-     * @return list<array{activityId: int, date: string, cells: list<array{class: string, style: string, content: string|Markup}>}>
+     * @return list<array{activityId: int, date: string, cells: list<array{class: string, style: string, content: string|CellTemplate}>}>
      */
     private function rowsForTemplate(DatasetTable $table, ?SharedActivityUrlGenerator $sharedActivityUrls): array
     {

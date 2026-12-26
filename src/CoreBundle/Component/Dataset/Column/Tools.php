@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Component\Dataset\Column;
 
 use Runalyze\Bundle\CoreBundle\Component\Dataset\AbstractDatasetColumn;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\CellTemplate;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
-use Symfony\Contracts\Translation\TranslatorInterface;
 
 final class Tools extends AbstractDatasetColumn
 {
@@ -30,56 +30,47 @@ final class Tools extends AbstractDatasetColumn
         return false;
     }
 
-    public function stringFor(DatasetContext $context): string
+    public function contentFor(DatasetContext $context): string|CellTemplate
     {
         if (! $context->isShared() && $context->activity()->id() > 0) {
-            return $this->getCodeForDropdown(self::inlineDropdownWithRealLinks($this->translator, $context));
+            return new CellTemplate('dataset/column/tools.html.twig', self::templateData($context));
         }
 
         return '';
     }
 
-    public function stringForExample(DatasetContext $context): string
+    public function exampleFor(DatasetContext $context): CellTemplate
     {
-        return $this->getCodeForDropdown(self::inlineDropdownWithFakeLinks($this->translator, $context));
+        return new CellTemplate('dataset/column/tools.html.twig', self::templateDataForExample());
     }
 
-    private function getCodeForDropdown(string $menu): string
+    /**
+     * @return array{activity_id: int|null, has_splits: bool, has_elevation: bool}
+     */
+    public static function templateData(DatasetContext $context): array
     {
-        return '<div class="inline-menu"><ul><li class="with-submenu">'
-            . '<span class="link"><i class="fa fa-fw fa-magic"></i></span>'
-            . '<ul class="submenu">' . $menu . '</ul>'
-            . '</li></ul></div>';
+        $activity = $context->activity();
+
+        return [
+            'activity_id' => $activity->id(),
+            'has_splits' => ! $activity->splits()
+                ->isEmpty(),
+            'has_elevation' => $activity->elevation() > 0,
+        ];
     }
 
-    public static function inlineDropdownWithRealLinks(TranslatorInterface $translator, DatasetContext $context): string
+    /**
+     * The example has all entries, but no links.
+     *
+     * @return array{activity_id: null, has_splits: true, has_elevation: true}
+     */
+    public static function templateDataForExample(): array
     {
-        $id = $context->activity()
-            ->id();
-        $html = '';
-
-        if (! $context->activity()->splits()->isEmpty()) {
-            $html .= '<li><a class="window" data-size="big" href="activity/' . $id . '/splits-info"><i class="fa far fa-fw fa-chart-bar"></i> ' . $translator->trans('Analyze splits') . '</a></li>';
-        }
-
-        if ($context->activity()->elevation() > 0) {
-            $html .= '<li><a class="window" href="activity/' . $id . '/elevation-info"><i class="fa far fa-fw fa-chart-area"></i> ' . $translator->trans('Elevation info') . '</a></li>';
-            $html .= '<li><a class="window" href="activity/' . $id . '/climb-score"><i class="fa far fa-fw fa-chart-area"></i> ' . $translator->trans('Climb score') . '</a></li>';
-        }
-
-        $html .= '<li><a class="window" href="activity/' . $id . '/time-series-info"><i class="fa far fa-fw fa-chart-line"></i> ' . $translator->trans('Time series') . '</a></li>';
-
-        return $html . ('<li><a class="window" href="activity/' . $id . '/sub-segments-info"><i class="fa far fa-fw fa-chart-bar"></i> ' . $translator->trans('Sub segments') . '</a></li>');
-    }
-
-    public static function inlineDropdownWithFakeLinks(TranslatorInterface $translator, DatasetContext $context): string
-    {
-        $html = '<li><span class="link"><i class="fa far fa-fw fa-chart-bar"></i> ' . $translator->trans('Analyze splits') . '</span></li>';
-        $html .= '<li><span class="link"><i class="fa far fa-fw fa-chart-area"></i> ' . $translator->trans('Elevation info') . '</span></li>';
-        $html .= '<li><span class="link"><i class="fa far fa-fw fa-chart-area"></i> ' . $translator->trans('Climb score') . '</span></li>';
-        $html .= '<li><span class="link"><i class="fa far fa-fw fa-chart-line"></i> ' . $translator->trans('Time series') . '</span></li>';
-
-        return $html . ('<li><span class="link"><i class="fa far fa-fw fa-chart-bar"></i> ' . $translator->trans('Sub segments') . '</span></li>');
+        return [
+            'activity_id' => null,
+            'has_splits' => true,
+            'has_elevation' => true,
+        ];
     }
 
     public function cssClass(): string

@@ -24,7 +24,7 @@ final class AirPressure extends AbstractDatasetColumn
         return $this->translator->trans('Pressure');
     }
 
-    public function stringFor(DatasetContext $context): string
+    public function contentFor(DatasetContext $context): string
     {
         $weather = $context->weather();
 
