@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Services\Import;
 
+use App\Component\Activity\Value\EnergySource;
 use App\Entity\Conf;
 use App\Entity\Equipment;
 use App\Entity\Route;
@@ -238,5 +239,17 @@ final class ActivityDataContainerToActivityContextConverterTest extends Abstract
         $this->expectExceptionMessageIsOrContains('has no sport configured');
 
         $this->Converter->getActivityFor($this->Container, $this->getEmptyAccount());
+    }
+
+    #[TestWith([null, null])]
+    #[TestWith([512, EnergySource::Device])]
+    public function testThatEnergyFromTheFileIsMarkedAsDeviceValue(?int $energy, ?EnergySource $expected): void
+    {
+        $this->Container->ActivityData->EnergyConsumption = $energy;
+
+        $activity = $this->Converter->getContextFor($this->Container, $this->getDefaultAccount())->getActivity();
+
+        $this->assertSame($energy, $activity->getKcal());
+        $this->assertSame($expected, $activity->getKcalSource());
     }
 }

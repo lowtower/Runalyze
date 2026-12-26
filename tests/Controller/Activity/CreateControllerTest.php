@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Controller\Activity;
 
 use App\Component\Account\Gender;
+use App\Component\Activity\Value\EnergySource;
 use App\Component\Sport\InternalSport;
 use App\Entity\Account;
 use App\Entity\Conf;
@@ -16,6 +17,7 @@ use App\Repository\TrainingRepository;
 use App\Services\Import\ActivityCache;
 use App\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\DomCrawler\Form;
 use Symfony\Component\Filesystem\Filesystem;
@@ -647,5 +649,27 @@ final class CreateControllerTest extends AbstractFixturesAwareWebTestCase
         }
 
         return $formCrawler->form();
+    }
+
+    #[TestWith(['manual', EnergySource::Manual])]
+    #[TestWith(['estimated', EnergySource::Estimated])]
+    #[TestWith(['', null])]
+    #[TestWith(['unknown', null])]
+    public function testSourceOfTheEnergyIsSaved(string $submitted, ?EnergySource $expected): void
+    {
+        $this->loginClient($this->Client, $this->Account, 'default');
+        $form = $this->activityFormFrom($this->Client->request('GET', '/activity/new'));
+
+        $this->Client->submit($form, [
+            'activity[s]' => '50:00',
+            'activity[kcal]' => '512',
+            'activity[kcalSource]' => $submitted,
+        ]);
+
+        $activity = $this->getEntityManager()->getRepository(Training::class)->findOneBy([
+            'account' => $this->Account,
+        ]);
+        $this->assertSame(512, $activity?->getKcal());
+        $this->assertSame($expected, $activity->getKcalSource());
     }
 }

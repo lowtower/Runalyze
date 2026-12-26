@@ -386,6 +386,7 @@ CREATE TABLE IF NOT EXISTS `runalyze_training` (
   `climb_score` decimal(3,1) unsigned DEFAULT NULL,
   `percentage_hilly` decimal(3,2) unsigned DEFAULT NULL,
   `kcal` smallint unsigned DEFAULT NULL,
+  `kcal_source` varchar(10) DEFAULT NULL,
   `kcal_rest` smallint unsigned DEFAULT NULL,
   `pulse_avg` tinyint unsigned DEFAULT NULL,
   `pulse_max` tinyint unsigned DEFAULT NULL,
