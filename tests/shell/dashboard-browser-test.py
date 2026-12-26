@@ -1260,7 +1260,6 @@ function runtimeDependencies() {
         loadDiv: $.fn.loadDiv,
         timeago: $.fn.timeago,
         FineUploader: window.qq.FineUploader,
-        template: window.tmpl,
         encodeGeohash: window.Geohash.encode,
         decodeGeohash: window.Geohash.decode,
         moment: window.moment,
