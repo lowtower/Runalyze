@@ -23,7 +23,11 @@ use App\Services\ElevationCorrection\Strategy\Geonames;
 use App\Services\ElevationCorrection\Strategy\GeoTiff;
 use App\Services\ElevationCorrection\Strategy\StrategyInterface;
 use App\Services\Import\ElevationCorrection;
+use App\Services\RouteNameEvaluation\RouteNameEval;
+use App\Services\RouteNameEvaluation\RouteNameEvalResult;
+use Exception;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -49,7 +53,8 @@ class EditController extends AbstractController
         private readonly GeoTiff $elevationCorrectionGeoTiff,
         private readonly Geonames $elevationCorrectionGeonames,
         private readonly TranslatorInterface $translator,
-        private readonly HeartRateEnergyModelFactory $heartRateEnergyModelFactory
+        private readonly HeartRateEnergyModelFactory $heartRateEnergyModelFactory,
+        private readonly RouteNameEval $routeNameEval
     ) {}
 
     protected function getTraining(int $id): ?Training
@@ -141,6 +146,7 @@ class EditController extends AbstractController
             'next_activity_id' => $this->trainingRepository
                 ->getIdOfNextActivity($activity),
             'showElevationCorrectionLink' => $route instanceof RouteEntity && $route->hasGeohashes() && ! $route->hasCorrectedElevations(),
+            'canLoadRouteName' => $this->routeNameEval->isPossible() && $route instanceof RouteEntity && $route->hasGeohashes(),
             'isPowerLocked' => $activity->isPowerCalculated() !== null,
             'heartRateEnergyModel' => $this->heartRateEnergyModelFactory->createFor($activity),
         ]);
@@ -266,6 +272,53 @@ class EditController extends AbstractController
         return $this->render('util/flashmessages_only.html.twig', [
             'reloadActivityOverlay' => $success,
             'activityId' => $activity->getId(),
+        ]);
+    }
+
+    /**
+     * Returns the values for the form without saving them.
+     *
+     * @throws AccessDeniedException if the CSRF token is invalid
+     * @throws NotFoundHttpException if the activity does not exist or does not belong to the account
+     */
+    #[Route(path: '/activity/{id}/route-name', name: 'activity-route-name', requirements: [
+        'id' => '\d+',
+    ], methods: ['POST'])]
+    public function routeNameAction(Request $request, int $id, #[CurrentUser] Account $account): JsonResponse
+    {
+        if (! $this->isCsrfTokenValid('activity-route-name', $request->request->getString('_token'))) {
+            throw $this->createAccessDeniedException('Invalid CSRF token.');
+        }
+
+        $activity = $this->getTraining($id);
+        if (! $activity instanceof Training) {
+            throw $this->createNotFoundException('Activity not found.');
+        }
+
+        $this->checkThatEntityBelongsToActivity($activity, $account);
+
+        $route = $activity->getRoute();
+
+        try {
+            $result = $route instanceof RouteEntity && $route->hasGeohashes()
+                ? $this->routeNameEval->evaluate($activity->getSport(), $route, $activity->getDistance() ?? 0.0, isUserWaiting: true)
+                : null;
+        } catch (Exception) {
+            return $this->json([
+                'message' => $this->translator->trans('The route name could not be retrieved. Please try again later.'),
+            ]);
+        }
+
+        if (! $result instanceof RouteNameEvalResult) {
+            return $this->json([
+                'message' => $this->translator->trans('No route name has been found.'),
+            ]);
+        }
+
+        return $this->json([
+            'routeName' => $result->getNames(),
+            'notes' => $result->appendNotes($request->request->getString('notes')),
+            'message' => $this->translator->trans('The route name has been filled in. It is saved together with the form.'),
         ]);
     }
 

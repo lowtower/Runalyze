@@ -476,6 +476,25 @@ final class RouteNameEvalOsmTest extends TestCase
         $this->assertSame('ok', $this->invokeRequest($service, 'third'));
     }
 
+    public function testWaitingUserGetsOneShortAttempt(): void
+    {
+        $service = $this->createServiceWithResponses([new MockResponse('', [
+            'http_code' => 504,
+        ])]);
+
+        try {
+            $service->evaluate($this->getSportRunning(), $this->createRouteWithCoordinates(20), 5.0, isUserWaiting: true);
+            $this->fail('The failure must be reported.');
+        } catch (RuntimeException) {
+            $this->assertCount(1, $this->history);
+        }
+
+        $options = $this->history[0]['options'];
+        $this->assertEquals(OverpassClient::TIMEOUT_FOR_WAITING_USER, $options['timeout']);
+        $this->assertEquals(OverpassClient::TIMEOUT_FOR_WAITING_USER, $options['max_duration']);
+        $this->assertStringContainsString('[timeout:30]', (string) $options['body']);
+    }
+
     public function testRequestReplacesExistingPipesThenConvertsTabsToPipes(): void
     {
         $service = $this->createServiceWithResponses([new MockResponse("a|b\tc\td")]);

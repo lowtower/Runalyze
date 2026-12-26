@@ -108,6 +108,7 @@ export function createActivityForm({ $ = globalThis.jQuery, common = commonModul
         initSplitsHandlers();
         initSingleSplitHandlers();
         initWeatherHandlers();
+        initRouteNameHandler();
     }
 
     function initChangeSportHandler() {
@@ -265,6 +266,36 @@ export function createActivityForm({ $ = globalThis.jQuery, common = commonModul
 
         weather.find('.weatherdata-button-remove').click(function(){
             hideAndUnsetWeatherInputs();
+        });
+    }
+
+    function initRouteNameHandler() {
+        form.find('.route-name-load').click(function(){
+            const button = $(this);
+            const status = form.find('.route-name-status');
+            const routeName = findId('routename');
+            const notes = findId('notes');
+
+            button.prop('disabled', true);
+            notes.prop('readonly', true);
+            status.text(button.data('loading-text'));
+
+            $.post(button.data('url'), { _token: button.data('csrf-token'), notes: notes.val() }).done(function(data) {
+                if (data.routeName) {
+                    routeName.val(data.routeName);
+                }
+
+                if (data.notes) {
+                    notes.val(data.notes);
+                }
+
+                status.text(data.message);
+            }).fail(function() {
+                status.text(button.data('error-text'));
+            }).always(function() {
+                button.prop('disabled', false);
+                notes.prop('readonly', false);
+            });
         });
     }
 
