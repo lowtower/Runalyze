@@ -27,6 +27,13 @@ class AuditTest(unittest.TestCase):
         self.assertEqual(["findings", "no-matches", "unresolved"], [r["status"] for r in report])
         self.assertEqual("GHSA-fixture", report[0]["advisories"][0]["id"])
 
+    def test_the_advisory_service_is_not_queried_without_a_package_identity(self):
+        components = [{"name": "c", "npmPackage": None, "version": None}]
+
+        report = module.audit(components, lambda _: self.fail("Unexpected query"))
+
+        self.assertEqual(["unresolved"], [r["status"] for r in report])
+
     def test_malformed_responses_are_rejected(self):
         components = [{"name": "a", "npmPackage": "a", "version": "1.0.0"}]
         for result in ([], [{} , {}], [None], [{"error": "failed"}], [{"vulns": None}], [{"vulns": [{}]}]):
