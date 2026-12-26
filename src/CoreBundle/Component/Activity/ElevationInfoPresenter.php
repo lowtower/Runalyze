@@ -38,7 +38,7 @@ final readonly class ElevationInfoPresenter
             'calculated_value' => $this->format($route->elevation(), $unit),
             'lowest_point' => $this->format($elevations === [] ? 0 : (int) min($elevations), $unit),
             'highest_point' => $this->format($elevations === [] ? 0 : (int) max($elevations), $unit),
-            'gradient' => html_entity_decode($context->dataview()->gradientInPercent(), ENT_QUOTES | ENT_HTML5, 'UTF-8'),
+            'gradient' => $context->dataview()->gradientInPercent(),
             'ascent' => $this->format($route->elevationUp(), $unit),
             'descent' => $this->format($route->elevationDown(), $unit),
             'fit_ascent' => $this->format($ascent, $unit),
@@ -91,6 +91,6 @@ final readonly class ElevationInfoPresenter
 
     private function format(?int $meters, DistanceUnitSystem $unit): string
     {
-        return html_entity_decode(Elevation::format($meters, true, $unit), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        return Elevation::format($meters, true, $unit);
     }
 }

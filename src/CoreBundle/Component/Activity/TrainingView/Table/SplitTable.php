@@ -8,6 +8,7 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Round\RoundCollection;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Distance;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Duration;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\SignedDifference;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
 use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -105,7 +106,6 @@ final class SplitTable
         return [
             'class' => 'fullwidth zebra-style',
             'wrapper_style' => '',
-            'warning' => '',
             'header' => $this->headerTemplateData(),
             'bodies' => [
                 [
@@ -173,7 +173,7 @@ final class SplitTable
                     $this->numberCell(++$i),
                     $this->cell($hasDistance ? $this->formatDistance($Split->getDistance()) : ''),
                     $this->cell(Duration::format($Split->getDuration())),
-                    $this->cell($hasDistance ? $this->paceFormatter->value($pace) . '<small>' . $this->paceFormatter->appendix() . '</small>' : ''),
+                    $hasDistance ? $this->paceCell($pace) : $this->cell(''),
                     $this->cell($hasDistance ? $this->paceDifference($pace) : ''),
                 ],
             ];
@@ -242,7 +242,7 @@ final class SplitTable
         $rows[] = [
             'class' => 'no-zebra',
             'style' => '',
-            'cells' => [$this->spanCell('&nbsp;', 5)],
+            'cells' => [$this->spanCell("\u{A0}", 5)],
         ];
         $rows[] = [
             'class' => 'b bottom-spacer no-zebra',
@@ -318,12 +318,23 @@ final class SplitTable
     /**
      * @return array<string, mixed>
      */
-    private function cell(string $content): array
+    private function cell(string|SignedDifference|null $content): array
     {
         return [
             'class' => '',
             'style' => '',
             'content' => $content,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function paceCell(int $pace): array
+    {
+        return [
+            ...$this->cell($this->paceFormatter->value($pace)),
+            'unit' => $this->paceFormatter->appendix(),
         ];
     }
 
@@ -340,13 +351,13 @@ final class SplitTable
         ];
     }
 
-    private function paceDifference(int $pace, bool $compareOnlyToDemanded = false): string
+    private function paceDifference(int $pace, bool $compareOnlyToDemanded = false): ?SignedDifference
     {
         if (
             ($compareOnlyToDemanded && $this->demandedPace <= 0)
             || ($this->achievedPaceActive === null && ! $this->hasAchievedPace)
         ) {
-            return '';
+            return null;
         }
 
         if ($this->demandedPace > 0) {

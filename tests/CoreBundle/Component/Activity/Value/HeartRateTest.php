@@ -20,9 +20,9 @@ final class HeartRateTest extends TestCase
     {
         $hr = new HeartRate(160, new Athlete(maximalHR: 200, restingHR: 40));
 
-        $this->assertSame('80&nbsp;%', $hr->string());
+        $this->assertSame("80\u{A0}%", $hr->string());
         $this->assertSame(80.0, $hr->inPercent());
-        $this->assertSame('160&nbsp;bpm', new HeartRate(160)->string());
+        $this->assertSame("160\u{A0}bpm", new HeartRate(160)->string());
     }
 
     public function testPercentagesUseUnroundedBpmAndKeepValuesAboveMaximum(): void
@@ -34,7 +34,7 @@ final class HeartRateTest extends TestCase
         $this->assertSame(75.0, $hr->inHRrest());
 
         $hr->setBPM(208);
-        $this->assertSame('104&nbsp;%', $hr->string());
+        $this->assertSame("104\u{A0}%", $hr->string());
         $this->assertSame(105.0, $hr->inHRrest());
     }
 
@@ -143,21 +143,21 @@ final class HeartRateTest extends TestCase
     {
         $HR = new HeartRate(160);
 
-        $this->assertSame('160&nbsp;bpm', $HR->asBPM());
+        $this->assertSame("160\u{A0}bpm", $HR->asBPM());
     }
 
     public function testAsHRmaxFormatsPercentageWithUnit(): void
     {
         $HR = new HeartRate(160, new Athlete(Gender::None, 200, 40));
 
-        $this->assertSame('80&nbsp;%', $HR->asHRmax());
+        $this->assertSame("80\u{A0}%", $HR->asHRmax());
     }
 
     public function testAsHRrestFormatsPercentageWithUnit(): void
     {
         $HR = new HeartRate(160, new Athlete(Gender::None, 200, 40));
 
-        $this->assertSame('75&nbsp;%', $HR->asHRrest());
+        $this->assertSame("75\u{A0}%", $HR->asHRrest());
     }
 
     public function testGetHRmaxReturnsAthletesMaximalHeartRate(): void
@@ -226,7 +226,7 @@ final class HeartRateTest extends TestCase
         $unit->set(HeartRateUnit::BPM);
         $HR = new HeartRate(160, new Athlete(Gender::None, 200, 40), preferredUnit: $unit);
 
-        $this->assertSame('160&nbsp;bpm', $HR->string());
+        $this->assertSame("160\u{A0}bpm", $HR->string());
     }
 
     public function testStringUsesHRmaxWhenPreferredUnitIsHRmaxAndAthleteKnown(): void
@@ -236,7 +236,7 @@ final class HeartRateTest extends TestCase
         $unit->set(HeartRateUnit::HRMAX);
         $HR = new HeartRate(160, new Athlete(Gender::None, 200, 40), preferredUnit: $unit);
 
-        $this->assertSame('80&nbsp;%', $HR->string());
+        $this->assertSame("80\u{A0}%", $HR->string());
     }
 
     public function testStringUsesHRreserveWhenPreferredUnitIsHRreserveAndAthleteKnown(): void
@@ -246,7 +246,7 @@ final class HeartRateTest extends TestCase
         $unit->set(HeartRateUnit::HRRESERVE);
         $HR = new HeartRate(160, new Athlete(Gender::None, 200, 40), preferredUnit: $unit);
 
-        $this->assertSame('75&nbsp;%', $HR->string());
+        $this->assertSame("75\u{A0}%", $HR->string());
     }
 
     public function testStringFallsBackToBpmWhenAthleteUnknownEvenIfPreferredUnitIsPercentage(): void
@@ -256,7 +256,7 @@ final class HeartRateTest extends TestCase
         $unit->set(HeartRateUnit::HRMAX);
         $HR = new HeartRate(160, preferredUnit: $unit);
 
-        $this->assertSame('160&nbsp;bpm', $HR->string());
+        $this->assertSame("160\u{A0}bpm", $HR->string());
     }
 
     public function testInPercentReturnsHRmaxValueWhenPreferredUnitIsHRmax(): void
@@ -301,14 +301,14 @@ final class HeartRateTest extends TestCase
      */
     public static function invalidAthleteHeartRates(): iterable
     {
-        yield 'unknown maximum' => [null, 50, null, '150&nbsp;bpm'];
-        yield 'zero maximum' => [0, 50, null, '150&nbsp;bpm'];
-        yield 'negative maximum' => [-200, 50, null, '150&nbsp;bpm'];
-        yield 'unknown resting' => [200, null, 75.0, '75&nbsp;%'];
-        yield 'zero resting' => [200, 0, 75.0, '75&nbsp;%'];
-        yield 'negative resting' => [200, -50, 75.0, '75&nbsp;%'];
-        yield 'resting equals maximum' => [200, 200, 75.0, '75&nbsp;%'];
-        yield 'resting exceeds maximum' => [200, 210, 75.0, '75&nbsp;%'];
+        yield 'unknown maximum' => [null, 50, null, "150\u{A0}bpm"];
+        yield 'zero maximum' => [0, 50, null, "150\u{A0}bpm"];
+        yield 'negative maximum' => [-200, 50, null, "150\u{A0}bpm"];
+        yield 'unknown resting' => [200, null, 75.0, "75\u{A0}%"];
+        yield 'zero resting' => [200, 0, 75.0, "75\u{A0}%"];
+        yield 'negative resting' => [200, -50, 75.0, "75\u{A0}%"];
+        yield 'resting equals maximum' => [200, 200, 75.0, "75\u{A0}%"];
+        yield 'resting exceeds maximum' => [200, 210, 75.0, "75\u{A0}%"];
     }
 
     /**

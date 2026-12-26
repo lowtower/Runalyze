@@ -11,6 +11,7 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\Laps\Laps;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Elevation;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\HeartRate;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\SignedDifference;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
 use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
 use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
@@ -101,7 +102,7 @@ class LapWindowTable
     }
 
     /**
-     * Data for the twig template `activity/tool/laps_table.html.twig`. Values that contain HTML are marked as safe.
+     * Data for the twig template `activity/tool/laps_table.html.twig`.
      *
      * @return array<string, mixed>
      */
@@ -119,14 +120,9 @@ class LapWindowTable
             'has_demanded_time' => $this->hasDemandedTime(),
             'has_demanded_pace' => $this->hasDemandedPace(),
             'average_time' => $this->AverageTime?->string(),
-            'average_pace' => $this->html($this->paceFormatter->format($this->averageSecondsPerKilometer)),
+            'average_pace' => $this->paceFormatter->format($this->averageSecondsPerKilometer),
             'number_of_measurements' => count($this->AdditionalKeys),
         ];
-    }
-
-    private function html(string $html): Markup
-    {
-        return new Markup($html, 'UTF-8');
     }
 
     private function hasDemandedTime(): bool
@@ -248,30 +244,30 @@ class LapWindowTable
     }
 
     /**
-     * @return list<string|Markup>
+     * @return list<string|SignedDifference|null>
      */
     private function valuesFor(Lap $lap): array
     {
         $pace = $lap->paceInSecondsPerKilometer();
         $values = $this->showIntensity ? [$lap->getMode()->trans($this->translator)] : [];
 
-        $values[] = $lap->hasTrackValues() ? $this->html($lap->trackDistance()->string()) : '-';
+        $values[] = $lap->hasTrackValues() ? $lap->trackDistance()->string() : '-';
         $values[] = $lap->hasTrackValues() ? $lap->trackDuration()->string() : '-';
-        $values[] = $this->html($lap->distance()->string());
+        $values[] = $lap->distance()->string();
         $values[] = $lap->duration()->string();
 
         if ($this->hasDemandedTime()) {
-            $values[] = $this->html($lap->duration()->compareTo($this->DemandedTime, true));
+            $values[] = $lap->duration()->compareTo($this->DemandedTime, true);
         }
 
-        $values[] = $pace !== null ? $this->html($this->paceFormatter->format($pace)) : '-';
+        $values[] = $pace !== null ? $this->paceFormatter->format($pace) : '-';
 
         if ($this->hasDemandedPace()) {
-            $values[] = $pace !== null ? $this->html($this->paceFormatter->compare($pace, (int) round($this->demandedSecondsPerKilometer))) : '-';
+            $values[] = $pace !== null ? $this->paceFormatter->compare($pace, (int) round($this->demandedSecondsPerKilometer)) : '-';
         }
 
-        $values[] = $lap->hasHR() ? $this->html($lap->HRavg()->string()) : '-';
-        $values[] = $lap->hasHR() ? $this->html($lap->HRmax()->string()) : '-';
+        $values[] = $lap->hasHR() ? $lap->HRavg()->string() : '-';
+        $values[] = $lap->hasHR() ? $lap->HRmax()->string() : '-';
         $values[] = $lap->hasElevation()
             ? '+' . Elevation::format($lap->elevationUp(), false, $this->distanceUnit) . '/-' . Elevation::format($lap->elevationDown(), false, $this->distanceUnit)
             : '-';
@@ -280,7 +276,7 @@ class LapWindowTable
     }
 
     /**
-     * @return list<Markup>
+     * @return list<string>
      */
     private function measurementsFor(Lap $lap): array
     {
@@ -292,7 +288,7 @@ class LapWindowTable
         );
 
         return array_map(
-            fn (int|string $key): Markup => $this->html((string) match ($key) {
+            fn (int|string $key): string => (string) match ($key) {
                 ActivityDetails::CADENCE => $dataview->cadence()
                     ->asString(),
                 ActivityDetails::GROUNDCONTACT => $dataview->groundcontact(),
@@ -306,7 +302,7 @@ class LapWindowTable
                 SwimSeries::STROKE => round($measurements[$key], 1),
                 ActivityDetails::TOTAL_STROKES, SwimSeries::SWOLF, SwimSeries::SWOLFCYCLES, 'lanes' => round($measurements[$key]),
                 default => '',
-            }),
+            },
             array_values($this->AdditionalKeys)
         );
     }
@@ -320,7 +316,7 @@ class LapWindowTable
             ActivityDetails::VERTICAL_OSCILLATION => $this->translator->trans('Vertical oscillation'),
             ActivityDetails::VERTICAL_RATIO => $this->translator->trans('Vertical ratio'),
             ActivityDetails::STRIDE_LENGTH => $this->translator->trans('Stride length'),
-            ActivityDetails::VO2MAX => $this->html('VO<sub>2</sub>max'),
+            ActivityDetails::VO2MAX => new Markup('VO<sub>2</sub>max', 'UTF-8'),
             ActivityDetails::POWER => $this->translator->trans('Power'),
             'lanes' => '# ' . $this->translator->trans('Lanes'),
             SwimSeries::STROKE => '∅ ' . $this->translator->trans('Strokes') . '/' . $this->translator->trans('Track'),
@@ -334,23 +330,23 @@ class LapWindowTable
     /**
      * Values of the FIT workout steps, the keys depend on the file.
      *
-     * @return list<string|Markup>
+     * @return list<string>
      */
     private function workoutValuesFor(int $lapIndex): array
     {
         $values = $this->workoutValues[$lapIndex] ?? [];
 
-        return array_map(function (string $key) use ($values): string|Markup {
+        return array_map(function (string $key) use ($values): string {
             $value = $values[$key] ?? '';
 
             if (is_numeric($value) && str_contains($key, FitWorkoutStep::ADD_TARGET_SPEED)) {
                 $metersPerSecond = $value / 1000;
 
-                return $this->html($this->paceFormatter->format(PaceFormatter::secondsPerKilometer(1.0, $metersPerSecond)));
+                return $this->paceFormatter->format(PaceFormatter::secondsPerKilometer(1.0, $metersPerSecond));
             }
 
             if (is_numeric($value) && str_contains($key, FitWorkoutStep::ADD_TARGET_HR)) {
-                return $this->html($this->targetHeartRate((float) $value)->string());
+                return $this->targetHeartRate((float) $value)->string();
             }
 
             return (string) $value;

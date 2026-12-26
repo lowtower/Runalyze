@@ -145,16 +145,16 @@ final class DatasetContextTest extends TestCase
             ActivityDetails::DISTANCE => 2.0,
         ], $configuration);
 
-        $this->assertSame('1.24&nbsp;mi', $context->dataview()->distance());
+        $this->assertSame("1.24\u{A0}mi", $context->dataview()->distance());
 
         $context->setActivityData([
             ActivityDetails::DISTANCE => 4.0,
         ]);
 
-        $this->assertSame('2.49&nbsp;mi', $context->dataview()->distance());
+        $this->assertSame("2.49\u{A0}mi", $context->dataview()->distance());
         $configuration->set('general.DISTANCE_UNIT_SYSTEM', 'metric');
 
-        $this->assertStringEndsWith('&nbsp;km', $context->dataview()->distance());
+        $this->assertStringEndsWith("\u{A0}km", $context->dataview()->distance());
         $this->assertEqualsWithDelta(4.0, $context->activity()->distance(), PHP_FLOAT_EPSILON);
     }
 

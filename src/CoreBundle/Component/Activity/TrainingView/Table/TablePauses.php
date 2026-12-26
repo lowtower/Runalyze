@@ -60,9 +60,9 @@ class TablePauses
                 if ($difference === 0) {
                     $differenceText = '-';
                 } elseif (! $unit->isBPM() && $start !== null && $end !== null) {
-                    $differenceText = ($end - $start) . '&nbsp;%';
+                    $differenceText = ($end - $start) . "\u{A0}%";
                 } else {
-                    $differenceText = $difference . '&nbsp;bpm';
+                    $differenceText = $difference . "\u{A0}bpm";
                 }
 
                 $cells[] = $this->cell($differenceText);
@@ -87,7 +87,6 @@ class TablePauses
         return [
             'class' => 'fullwidth zebra-style',
             'wrapper_style' => '',
-            'warning' => '',
             'header' => $this->headerTemplateData(),
             'bodies' => [
                 [

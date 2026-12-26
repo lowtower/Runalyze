@@ -96,7 +96,7 @@ final class DbalActivityPresentationDataProviderTest extends TestCase
         $this->assertTrue($ownerContext->hasRaceResult());
         $this->assertSame('Owner race', $ownerContext->raceResult()->name);
         $this->assertFalse($ownerContext->hideMap());
-        $this->assertSame('1.24&nbsp;mi', $ownerContext->dataview()->distance());
+        $this->assertSame("1.24\u{A0}mi", $ownerContext->dataview()->distance());
         $this->assertEqualsWithDelta(68.0, $ownerContext->dataview()->temperature()->valueInPreferredUnit(), PHP_FLOAT_EPSILON);
 
         $this->assertSame(20, $viewerContext->accountId());
@@ -108,8 +108,8 @@ final class DbalActivityPresentationDataProviderTest extends TestCase
         $this->assertFalse($viewerContext->hasRoute());
         $this->assertFalse($viewerContext->hasRaceResult());
         $this->assertTrue($viewerContext->swimdata()->isEmpty());
-        $this->assertStringEndsWith('&nbsp;km', $viewerContext->dataview()->distance());
-        $this->assertSame('1.24&nbsp;mi', $ownerContext->dataview()->distance());
+        $this->assertStringEndsWith("\u{A0}km", $viewerContext->dataview()->distance());
+        $this->assertSame("1.24\u{A0}mi", $ownerContext->dataview()->distance());
     }
 
     public function testExplicitContextUsesTheSameProviderAndSettingsForAllPresentationData(): void
@@ -130,7 +130,7 @@ final class DbalActivityPresentationDataProviderTest extends TestCase
         $this->assertSame($configuration, $context->configuration());
         $this->assertSame($settings, $context->viewSettings());
         $this->assertSame('Race: Morning', $context->titleWithComment());
-        $this->assertSame('1.24&nbsp;mi', $context->dataview()->distance());
+        $this->assertSame("1.24\u{A0}mi", $context->dataview()->distance());
         $this->assertSame('50m', $context->activityPlotSettings()->getPlotPrecision()->valueAsString());
         $this->assertTrue($context->activityPlotSettings()->usesTimeAsXAxis());
         $this->assertSame('2', $context->activityMapSettings()->routePrecision->valueAsString());
@@ -147,8 +147,8 @@ final class DbalActivityPresentationDataProviderTest extends TestCase
 
         $copy->activity()->set(ActivityDetails::DISTANCE, 4.0);
 
-        $this->assertSame('2.49&nbsp;mi', $copy->dataview()->distance());
-        $this->assertSame('1.24&nbsp;mi', $context->dataview()->distance());
+        $this->assertSame("2.49\u{A0}mi", $copy->dataview()->distance());
+        $this->assertSame("1.24\u{A0}mi", $context->dataview()->distance());
     }
 
     public function testEquipmentAndTagsAreScopedToTheActivityOwner(): void

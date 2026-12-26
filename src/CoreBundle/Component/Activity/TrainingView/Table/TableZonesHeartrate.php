@@ -28,7 +28,7 @@ class TableZonesHeartrate extends TableZonesAbstract
      */
     public function titleForAverage(): string
     {
-        return $this->translator->trans('avg.') . '&nbsp;' . $this->translator->trans('Pace');
+        return $this->translator->trans('avg.') . "\u{A0}" . $this->translator->trans('Pace');
     }
 
     /**
@@ -49,7 +49,7 @@ class TableZonesHeartrate extends TableZonesAbstract
                 $pace = PaceFormatter::secondsPerKilometer($Info['time'], $Info['distance']);
 
                 // #TSC add more info in the zone column: the range of the % and numbers incl. a text if available
-                $perRange = $this->threeNumbers($Info['%start']) . ' -' . $this->threeNumbers($Info['%end']) . ' &#37;';
+                $perRange = $this->threeNumbers($Info['%start']) . ' -' . $this->threeNumbers($Info['%end']) . ' %';
                 $bpmRange = $this->threeNumbers($Info['#start']) . ' -' . $this->threeNumbers($Info['#end']) . ' bpm';
 
                 $this->Data[] = [
@@ -68,7 +68,7 @@ class TableZonesHeartrate extends TableZonesAbstract
      */
     private function threeNumbers(int $num): string
     {
-        return ($num <= 99 ? '&nbsp;&nbsp;' : '') . $num;
+        return ($num <= 99 ? "\u{A0}\u{A0}" : '') . $num;
     }
 
     /**

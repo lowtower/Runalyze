@@ -135,16 +135,16 @@ class PoolLength implements ValueInterface
 
     private static function formatMeter(int $centimeter, bool $withUnit): string
     {
-        return number_format($centimeter / 100, 0) . ($withUnit ? '&nbsp;' . DistanceUnitSystem::METER : '');
+        return number_format($centimeter / 100, 0) . ($withUnit ? "\u{A0}" . DistanceUnitSystem::METER : '');
     }
 
     public function stringCM(bool $withUnit = true): string
     {
-        return number_format($this->Centimeter, 0, '', '') . ($withUnit ? '&nbsp;' . DistanceUnitSystem::CM : '');
+        return number_format($this->Centimeter, 0, '', '') . ($withUnit ? "\u{A0}" . DistanceUnitSystem::CM : '');
     }
 
     public function stringYards(bool $withUnit = true): string
     {
-        return number_format($this->yards(), 2, '.', '') . ($withUnit ? '&nbsp;' . DistanceUnitSystem::YARDS : '');
+        return number_format($this->yards(), 2, '.', '') . ($withUnit ? "\u{A0}" . DistanceUnitSystem::YARDS : '');
     }
 }

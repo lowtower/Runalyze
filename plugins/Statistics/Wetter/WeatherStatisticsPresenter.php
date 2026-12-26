@@ -121,7 +121,7 @@ final readonly class WeatherStatisticsPresenter implements StatisticsInterface, 
         $unit = $configuration->getUnitSystem()->getTemperatureUnit();
         $extremes = $this->trainingRepository->findWeatherExtremesFor($account, $sport, $from, $until);
         foreach ($extremes['wind'] as &$row) {
-            $row['formatted'] = html_entity_decode(new WindSpeed($this->translator, $row['value'], $units)->string(), ENT_QUOTES, 'UTF-8');
+            $row['formatted'] = new WindSpeed($this->translator, $row['value'], $units)->string();
         }
 
         unset($row);

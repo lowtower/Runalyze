@@ -81,17 +81,15 @@ class TableLapsComputed extends TableLapsAbstract
         $paceFormatter = new PaceFormatter($this->Context->sport()->paceUnit);
         foreach ($this->Laps->objects() as $Lap) {
             $pace = $Lap->paceInSecondsPerKilometer();
-            $paceValue = $pace === null ? '' : $paceFormatter->value($pace);
-            $paceAppendix = $pace === null ? '' : $paceFormatter->appendix();
 
             $cells = [
                 $this->cell($Lap->trackDistance()->string(true, Distance::DEFAULT_DECIMALS_SPLIT_TABLE)),
                 $this->cell($Lap->trackDuration()->string()),
-                $this->cell($paceValue . '<small>' . $paceAppendix . '</small>'),
+                $pace === null ? $this->cell('') : $this->cell($paceFormatter->value($pace), $paceFormatter->appendix()),
             ];
 
             if ($showCellForHeartrate) {
-                $cells[] = $this->cell($Lap->HRavg()->inBPM() . '<small>bpm</small>');
+                $cells[] = $this->cell((string) $Lap->HRavg()->inBPM(), 'bpm');
             }
 
             if ($showCellForElevation) {
@@ -112,7 +110,6 @@ class TableLapsComputed extends TableLapsAbstract
         return [
             'class' => 'fullwidth zebra-style',
             'wrapper_style' => '',
-            'warning' => '',
             'header' => $header,
             'bodies' => [
                 [
@@ -125,12 +122,13 @@ class TableLapsComputed extends TableLapsAbstract
     /**
      * @return array<string, mixed>
      */
-    private function cell(string $content): array
+    private function cell(string $content, string $unit = ''): array
     {
         return [
             'class' => '',
             'style' => '',
             'content' => $content,
+            'unit' => $unit,
         ];
     }
 }

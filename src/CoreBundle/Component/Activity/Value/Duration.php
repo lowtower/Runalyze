@@ -101,22 +101,20 @@ final readonly class Duration
     }
 
     /**
-     * Difference as HTML, empty if one of the durations is zero
+     * Null if one of the durations is zero
      *
      * @param bool $invert by default, larger is 'better'; set to true to invert that
      */
-    public function compareTo(self $other, bool $invert = false): string
+    public function compareTo(self $other, bool $invert = false): ?SignedDifference
     {
         if ($this->isZero() || $other->isZero()) {
-            return '';
+            return null;
         }
 
         $isPositive = $invert ? $this->seconds <= $other->seconds : $this->seconds > $other->seconds;
         $difference = new self(round(abs($this->seconds - $other->seconds)))->string();
 
-        return $isPositive
-            ? '<span class="plus">+' . $difference . '</span>'
-            : '<span class="minus">-' . $difference . '</span>';
+        return new SignedDifference($isPositive, ($isPositive ? '+' : '-') . $difference);
     }
 
     private static function hundredths(float $seconds): string
