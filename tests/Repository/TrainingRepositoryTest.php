@@ -761,7 +761,9 @@ final class TrainingRepositoryTest extends AbstractRepositoryTestCase
 
         $this->assertNull($this->getEntityManager()->getRepository(Route::class)->find($routeId));
         $this->assertNull($this->getEntityManager()->getRepository(Trackdata::class)->findForActivity($activityId, $this->getDefaultAccount()));
-        $this->assertNull($this->getEntityManager()->getRepository(Hrv::class)->findForActivity($activityId));
+        $this->assertNull($this->getEntityManager()->getRepository(Hrv::class)->findOneBy([
+            'activity' => $activityId,
+        ]));
     }
 
     public function testThatPowerIsNotRemovedAtUpdate(): void
@@ -824,7 +826,9 @@ final class TrainingRepositoryTest extends AbstractRepositoryTestCase
 
         $this->TrainingRepository->remove($activity);
 
-        $this->assertNull($this->getEntityManager()->getRepository(Raceresult::class)->findForActivity($activityId));
+        $this->assertNull($this->getEntityManager()->getRepository(Raceresult::class)->findOneBy([
+            'activity' => $activityId,
+        ]));
     }
 
     public function testActivityWithSwimData(): void
@@ -853,7 +857,9 @@ final class TrainingRepositoryTest extends AbstractRepositoryTestCase
 
         $this->TrainingRepository->remove($activity);
 
-        $this->assertNull($this->getEntityManager()->getRepository(Swimdata::class)->findForActivity($activityId));
+        $this->assertNull($this->getEntityManager()->getRepository(Swimdata::class)->findOneBy([
+            'activity' => $activityId,
+        ]));
     }
 
     #[\PHPUnit\Framework\Attributes\Group('idontcare')]
@@ -1499,28 +1505,6 @@ final class TrainingRepositoryTest extends AbstractRepositoryTestCase
         $this->TrainingRepository->save($activity);
 
         $this->assertEquals([$type->getId()], $this->TrainingRepository->getTypesWithTraining($this->Account));
-    }
-
-    public function testNumberOfActivitiesWithActivityType(): void
-    {
-        $type = new Type();
-        $type->setName('Interval');
-        $type->setAccount($this->getDefaultAccount());
-        $type->setSport($this->getDefaultAccountsRunningSport());
-
-        $this->getEntityManager()
-            ->persist($type);
-        $this->getEntityManager()
-            ->flush();
-
-        $this->assertSame(0, (int) $this->TrainingRepository->getNumberOfActivitiesWithActivityType($type));
-
-        $activity = $this->getActivityForDefaultAccount(null, 3600, 10.0, $this->getDefaultAccountsRunningSport());
-        $activity->setType($type);
-
-        $this->TrainingRepository->save($activity);
-
-        $this->assertSame(1, (int) $this->TrainingRepository->getNumberOfActivitiesWithActivityType($type));
     }
 
     public function testSportsWithTraining(): void

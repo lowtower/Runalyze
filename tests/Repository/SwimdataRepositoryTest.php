@@ -35,29 +35,19 @@ final class SwimdataRepositoryTest extends AbstractRepositoryTestCase
         $this->assertSame($this->SwimdataRepository, self::getContainer()->get(SwimdataRepository::class));
     }
 
-    public function testEmptyDatabase(): void
-    {
-        $this->assertNull($this->SwimdataRepository->findForActivity(1));
-    }
-
     public function testFindingSwimdataForActivity(): void
     {
         $activity = $this->insertActivityWithSwimdata([1, 2, 1, 2], [1, 1, 2, 2], 50);
 
-        $swimdata = $this->SwimdataRepository->findForActivity($this->idOf($activity));
+        $swimdata = $this->SwimdataRepository->findOneBy([
+            'activity' => $activity,
+        ]);
 
         $this->assertInstanceOf(\App\Entity\Swimdata::class, $swimdata);
         $this->assertSame([1, 2, 1, 2], $swimdata->getStroke());
         $this->assertSame([1, 1, 2, 2], $swimdata->getStroketype());
         $this->assertSame(50, $swimdata->getPoolLength());
         $this->assertSame($activity->getId(), $swimdata->getActivity()?->getId());
-    }
-
-    public function testFindingSwimdataForWrongActivityReturnsNull(): void
-    {
-        $activity = $this->insertActivityWithSwimdata([1, 2], [1, 2], 25);
-
-        $this->assertNull($this->SwimdataRepository->findForActivity($activity->getId() + 1));
     }
 
     /**
