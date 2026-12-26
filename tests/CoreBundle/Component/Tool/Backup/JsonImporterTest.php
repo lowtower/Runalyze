@@ -95,7 +95,12 @@ final class JsonImporterTest extends KernelTestCase
         $importer = new JsonImporter($this->Base . 'default-empty.json.gz', $this->DB, $this->AccountID, $this->Prefix, $translator);
         $importer->deleteOldActivities();
 
-        $this->assertStringContainsString('<strong>translated-Activities</strong>: 2 deleted, 0 updated, 0 inserted', $importer->resultsAsString());
+        $this->assertContains([
+            'label' => 'translated-Activities',
+            'deleted' => 2,
+            'updated' => 0,
+            'inserted' => 0,
+        ], $importer->results());
     }
 
     public function testDeleteBody(): void
@@ -150,7 +155,7 @@ final class JsonImporterTest extends KernelTestCase
             $this->assertSame($bodyValues, $this->DB->fetchAllAssociative('SELECT * FROM runalyze_user WHERE accountid = ? ORDER BY id', [$this->AccountID]));
             $this->assertSame('before', $this->DB->fetchOne($selectConfig, [$this->AccountID, 'ATOMIC_IMPORT']));
             $this->assertFalse($this->DB->fetchOne($selectSport, [$this->AccountID, 'Atomic backup sport']));
-            $this->assertSame('Nothing changed.', $importer->resultsAsString());
+            $this->assertSame([], $importer->results());
 
             unset($importer);
             $this->writeImportArchive($filename, [...$lines, '']);
@@ -202,7 +207,7 @@ final class JsonImporterTest extends KernelTestCase
 
             $this->assertFalse($this->DB->isTransactionActive());
             $this->assertFalse($this->DB->fetchOne('SELECT id FROM runalyze_sport WHERE accountid = ? AND name = ?', [$accountId, 'Rollback-only backup sport']));
-            $this->assertSame('Nothing changed.', $importer->resultsAsString());
+            $this->assertSame([], $importer->results());
         } finally {
             try {
                 while ($this->DB->isTransactionActive()) {
@@ -531,6 +536,12 @@ final class JsonImporterTest extends KernelTestCase
             $importer = new JsonImporter($filename, $this->DB, $targetAccountId, $this->Prefix, new FakeTranslator());
             $importer->importData();
 
+            $this->assertContains([
+                'label' => 'Relation: tag to activities',
+                'deleted' => 0,
+                'updated' => 0,
+                'inserted' => 1,
+            ], $importer->results());
             $this->assertSame(1, $this->DB->getTransactionNestingLevel());
             $restoredSportId = (int) $this->DB->fetchOne('SELECT id FROM runalyze_sport WHERE accountid = ?', [$targetAccountId]);
             $restoredTypeId = $this->assertRestoredEntity('type', $typeId, $targetAccountId, [
@@ -682,7 +693,7 @@ final class JsonImporterTest extends KernelTestCase
             $second = new JsonImporter($this->Base . 'default-empty.json.gz', $this->DB, 1, $this->Prefix, new FakeTranslator());
             $second->importData(synchronizeConfiguration: true);
             $this->assertSame($rows, $this->DB->fetchAllAssociative('SELECT * FROM runalyze_conf WHERE accountid = 1 ORDER BY id'));
-            $this->assertSame('Nothing changed.', $second->resultsAsString());
+            $this->assertSame([], $second->results());
         } finally {
             unlink($filename);
         }

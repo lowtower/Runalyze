@@ -1,13 +1,16 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Runalyze\Bundle\CoreBundle\Component\Tool\DatabaseCleanup;
 
 use Symfony\Contracts\Translation\TranslatorInterface;
+use Twig\Markup;
 
 abstract class Job
 {
     /**
-     * @var string[]
+     * @var list<string|Markup>
      */
     private array $Messages = [];
 
@@ -27,26 +30,34 @@ abstract class Job
 
     abstract public function run(): void;
 
+    final protected function addMessage(string $text): void
+    {
+        $this->Messages[] = $text;
+    }
+
     /**
      * @param string $html is not escaped
      */
-    final protected function addMessage(string $html): void
+    final protected function addHtmlMessage(string $html): void
     {
-        $this->Messages[] = $html;
+        $this->Messages[] = new Markup($html, 'UTF-8');
     }
 
-    final protected function addSuccessMessage(string $what, mixed $oldValue, mixed $newValue): void
+    /**
+     * @param string $what is not escaped
+     */
+    final protected function addSuccessMessage(string $what, int|string $oldValue, int|string $newValue): void
     {
-        $this->Messages[] = sprintf(
+        $this->addHtmlMessage(sprintf(
             $this->translator->trans('%s has been recalculated. New value: <strong>%s</strong> (old value: %s)'),
             $what,
             $newValue,
             $oldValue
-        );
+        ));
     }
 
     /**
-     * @return string[]
+     * @return list<string|Markup>
      */
     final public function messages(): array
     {

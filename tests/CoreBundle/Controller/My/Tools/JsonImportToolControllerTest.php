@@ -844,6 +844,7 @@ final class JsonImportToolControllerTest extends AbstractFixturesAwareWebTestCas
                 ]);
                 Assert::assertSame(200, $client->getResponse()->getStatusCode());
                 Assert::assertStringContainsString('Your data has been imported.', (string) $client->getResponse()->getContent());
+                Assert::assertStringContainsString('<strong>Sports</strong>: 0 deleted, 0 updated, 1 inserted', (string) $client->getResponse()->getContent());
                 Assert::assertStringContainsString('data-runalyze-command="reload-content"', (string) $client->getResponse()->getContent());
 
                 $sportId = $connection->fetchOne('SELECT id FROM runalyze_sport WHERE accountid = ? AND name = ?', [$accountId, $argv[4]]);

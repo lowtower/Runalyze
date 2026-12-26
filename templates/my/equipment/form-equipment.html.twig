@@ -29,8 +29,9 @@
                 {% trans %}To correctly estimate its lifetime you can specify a previous distance which is added to its calculated distance, e.g. if you used your running shoes for 200 km before tracking them.{% endtrans %}
             </p>
 
-            {{ form_row(form.dateStart, {'div_class': 'w100 block with50erLabel', 'input_unit': '<i class="fa fa-fw fa-calendar"></i>'}) }}
-            {{ form_row(form.dateEnd, {'div_class': 'w100 block with50erLabel', 'input_unit': '<i class="fa fa-fw fa-calendar"></i>'}) }}
+            {% set calendar_icon %}<i class="fa fa-fw fa-calendar"></i>{% endset %}
+            {{ form_row(form.dateStart, {'div_class': 'w100 block with50erLabel', 'input_unit': calendar_icon}) }}
+            {{ form_row(form.dateEnd, {'div_class': 'w100 block with50erLabel', 'input_unit': calendar_icon}) }}
             <p class="info margin-bottom">
                 {% trans %}Objects will be displayed as inactive as soon as they have reached their end date.{% endtrans %}
                 <br/>

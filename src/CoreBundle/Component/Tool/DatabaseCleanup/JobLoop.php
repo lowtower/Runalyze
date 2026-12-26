@@ -122,7 +122,7 @@ class JobLoop extends Job
                     $Update->executeStatement();
                     $i++;
                 } catch (Exception|RuntimeException $exception) {
-                    $this->addMessage(sprintf($this->translator->trans('There was a problem with activity %d.<br>Error message: %s'), $Data['id'], htmlspecialchars($exception->getMessage(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')));
+                    $this->addMessage(sprintf($this->translator->trans('There was a problem with activity %d. Error message: %s'), $Data['id'], $exception->getMessage()));
                 }
             }
         }
