@@ -29,7 +29,6 @@ use Runalyze\Bundle\CoreBundle\Services\Activity\AgeGradeLookup;
 use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\ElevationCorrection\StepwiseElevationProfileFixer;
-use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
 use Runalyze\Bundle\CoreBundle\Services\LegacyContentResponseFactory;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -51,7 +50,6 @@ class ViewController extends AbstractController
         private readonly ActivityContextFactory $activityContextFactory,
         private readonly ActivityPresentationContextFactory $activityPresentationContextFactory,
         private readonly ConfigurationManager $configurationManager,
-        private readonly LegacyCache $legacyCache,
         private readonly LegacyContentResponseFactory $legacyContentResponseFactory,
         private readonly TranslatorInterface $translator
     ) {}
@@ -160,8 +158,6 @@ class ViewController extends AbstractController
         $this->checkThatEntityBelongsToActivity($activity, $account);
         $this->trainingRepository
             ->save($activity->togglePrivacy());
-        $this->legacyCache
-            ->clearActivityCache($activity);
 
         return new Response();
     }
@@ -278,8 +274,6 @@ class ViewController extends AbstractController
             ->useElevationFromRoute();
         $this->trainingRepository
             ->save($activity);
-        $this->legacyCache
-            ->clearActivityCache($activity);
 
         return $this->redirectToRoute('runalyze_core_activity_view_elevationinfo', [
             'id' => $id,

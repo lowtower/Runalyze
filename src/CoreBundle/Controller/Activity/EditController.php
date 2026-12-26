@@ -23,7 +23,6 @@ use Runalyze\Bundle\CoreBundle\Services\ElevationCorrection\Strategy\Geonames;
 use Runalyze\Bundle\CoreBundle\Services\ElevationCorrection\Strategy\GeoTiff;
 use Runalyze\Bundle\CoreBundle\Services\ElevationCorrection\Strategy\StrategyInterface;
 use Runalyze\Bundle\CoreBundle\Services\Import\ElevationCorrection;
-use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -42,7 +41,6 @@ class EditController extends AbstractController
         private readonly TrainingRepository $trainingRepository,
         private readonly RaceresultRepository $raceresultRepository,
         private readonly DataSeriesRemover $dataSeriesRemover,
-        private readonly LegacyCache $legacyCache,
         private readonly AutomaticReloadFlagSetter $automaticReloadFlagSetter,
         private readonly ActivityContextFactory $activityContextFactory,
         private readonly ElevationCorrection $elevationCorrection,
@@ -111,8 +109,6 @@ class EditController extends AbstractController
 
             $this->trainingRepository
                 ->save($activity);
-            $this->legacyCache
-                ->clearActivityCache($activity);
 
             $this->addFlash('success', $this->translator->trans('Changes have been saved.'));
             $this->automaticReloadFlagSetter
@@ -196,8 +192,6 @@ class EditController extends AbstractController
 
         $this->checkThatEntityBelongsToActivity($activity, $account);
 
-        $this->legacyCache
-            ->clearActivityCache($activity);
         $this->trainingRepository
             ->remove($activity);
         $this->automaticReloadFlagSetter
@@ -354,8 +348,6 @@ class EditController extends AbstractController
         $this->trainingRepository
             ->save($activity, true);
 
-        $this->legacyCache
-            ->clearActivityCache($activity);
         $this->automaticReloadFlagSetter
             ->set(AutomaticReloadFlagSetter::FLAG_TRAINING_AND_DATA_BROWSER);
     }

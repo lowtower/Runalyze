@@ -14,7 +14,6 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\Data\ActivityDetails;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Data\RouteSeries;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeries;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
-use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
 use RuntimeException;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -47,7 +46,6 @@ class JobLoop extends Job
         int $AccountId,
         protected string $DatabasePrefix,
         TranslatorInterface $translator,
-        private readonly LegacyCache $legacyCache,
         private readonly RunalyzeConfigurationList $configuration,
         private readonly Gender $gender
     ) {
@@ -65,10 +63,6 @@ class JobLoop extends Job
 
         if ($recalculateActivities) {
             $this->runActivityLoop();
-        }
-
-        if ($recalculateRoutes || $recalculateActivities) {
-            $this->legacyCache->clearAccount($this->AccountId);
         }
     }
 

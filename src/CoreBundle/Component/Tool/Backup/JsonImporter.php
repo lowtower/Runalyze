@@ -8,7 +8,6 @@ use Doctrine\DBAL\Statement;
 use InvalidArgumentException;
 use LogicException;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
-use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Throwable;
 
@@ -73,8 +72,7 @@ class JsonImporter
         protected Connection $DB,
         protected int $AccountID,
         protected string $DatabasePrefix,
-        private readonly TranslatorInterface $translator,
-        private readonly LegacyCache $legacyCache
+        private readonly TranslatorInterface $translator
     ) {
         $this->Reader = new GZipReader($fileName);
         $this->Results = new JsonImporterResults($translator);
@@ -143,8 +141,6 @@ class JsonImporter
 
             throw $throwable;
         }
-
-        $this->legacyCache->clearAccount($this->AccountID);
     }
 
     /**

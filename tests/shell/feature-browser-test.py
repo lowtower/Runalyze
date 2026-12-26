@@ -320,7 +320,7 @@ try {
 
     const cleanupMarkup = (mode = 'general', selected = false) => '<form data-runalyze-database-cleanup>' +
         '<input type="radio" name="database_cleanup[mode]" value="general"' + (mode === 'general' ? ' checked' : '') + '>' +
-        '<div class="radio-content" data-radio="general"><input type="checkbox" name="database_cleanup[cacheclean]" value="1"' + (selected ? ' checked' : '') + '></div>' +
+        '<div class="radio-content" data-radio="general"><input type="checkbox" name="database_cleanup[internals]" value="1"' + (selected ? ' checked' : '') + '></div>' +
         '<input type="radio" name="database_cleanup[mode]" value="loop"' + (mode === 'loop' ? ' checked' : '') + '>' +
         '<div class="radio-content transparent-70" data-radio="loop"><input type="checkbox" name="database_cleanup[activityTrimp]" value="1"></div>' +
         '<input type="hidden" name="database_cleanup[_token]" value="token"><input type="submit"></form>';
