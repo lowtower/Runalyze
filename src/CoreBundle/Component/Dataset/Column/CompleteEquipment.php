@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Dataset\Column;
 
+use Runalyze\Bundle\CoreBundle\Component\Dataset\CellTemplate;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
-use Runalyze\Bundle\CoreBundle\Component\Html\IconRenderer;
 
 final class CompleteEquipment extends AbstractEquipment
 {
@@ -24,7 +24,7 @@ final class CompleteEquipment extends AbstractEquipment
         return $this->translator->trans('Your complete equipment is shown as icon with tooltip.');
     }
 
-    public function contentFor(DatasetContext $context): string
+    public function contentFor(DatasetContext $context): string|CellTemplate
     {
         if ($context->hasData(self::CONCAT_EQUIPMENT_KEY) && $context->data(self::CONCAT_EQUIPMENT_KEY) != '') {
             $ids = explode(',', $context->data(self::CONCAT_EQUIPMENT_KEY));
@@ -35,7 +35,7 @@ final class CompleteEquipment extends AbstractEquipment
                 $names[] = $metadata->equipment((int) $id)->name;
             }
 
-            return IconRenderer::render('fa-cubes', implode(', ', $names));
+            return CellTemplate::icon('fa-cubes', implode(', ', $names));
         }
 
         return '';

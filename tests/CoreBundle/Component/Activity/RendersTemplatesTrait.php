@@ -9,6 +9,7 @@ use Runalyze\Bundle\CoreBundle\Twig\HtmlExtension;
 use Twig\Environment;
 use Twig\Extension\AttributeExtension;
 use Twig\Loader\FilesystemLoader;
+use Twig\Markup;
 use Twig\RuntimeLoader\FactoryRuntimeLoader;
 use Twig\TwigFilter;
 
@@ -32,7 +33,7 @@ trait RendersTemplatesTrait
         return $twig->render($template, $data);
     }
 
-    private function renderCell(string|CellTemplate $content): string
+    private function renderCell(string|Markup|CellTemplate $content): string
     {
         return trim($this->renderTemplate('dataset/cell_content.html.twig', [
             'content' => $content,
