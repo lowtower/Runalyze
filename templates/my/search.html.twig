@@ -16,7 +16,7 @@
                     {% for field in fields %}
                         {% if field.kind == 'multiselect' %}
                             <div class="{{ field.layout }}">
-                                <label for="{{ field.name }}">{{ field.label|raw }}</label>
+                                <label for="{{ field.name }}">{{ field.label }}{% if field.hasSelectAllLinks|default(false) %}<span class="right small"><span class="link chosen-select-all" data-target="{{ field.name }}">{{ 'all'|trans }}</span> | <span class="link chosen-select-none" data-target="{{ field.name }}">{{ 'none'|trans }}</span>&nbsp;</span>{% endif %}</label>
                                 <select name="{{ field.name }}[]" id="{{ field.name }}" class="chosen-select full-size" multiple="multiple" data-placeholder="{{ field.placeholder }}">
                                     {% for value, label in field.options %}
                                         <option value="{{ value }}"{% if value in field.selected %} selected{% endif %}>{{ label }}</option>
@@ -25,7 +25,7 @@
                             </div>
                         {% elseif field.kind == 'time_range' %}
                             <div class="{{ field.layout }}">
-                                <label>{{ field.label|raw }}</label>
+                                <label>{{ field.label }}</label>
                                 <div class="full-size left">
                                     <span class="input-with-unit"><input type="text" name="date-from" id="date-from" value="{{ field.from }}" class="pick-a-date small-size"><label for="date-from" class="input-unit"><i class="fa far fa-fw fa-calendar"></i></label></span>
                                     {% trans %}to{% endtrans %}
@@ -34,7 +34,7 @@
                             </div>
                         {% elseif field.kind == 'sort' %}
                             <div class="{{ field.layout }}">
-                                <label>{{ field.label|raw }}</label>
+                                <label>{{ field.label }}</label>
                                 <div class="full-size left">
                                     <select name="search-sort-by">
                                         {% for value, label in field.byOptions %}
@@ -50,7 +50,7 @@
                             </div>
                         {% elseif field.kind == 'input' %}
                             <div class="{{ field.layout }}">
-                                <label for="{{ field.name }}">{{ field.label|raw }}</label>
+                                <label for="{{ field.name }}">{{ field.label }}</label>
                                 <input type="text" name="{{ field.name }}" id="{{ field.name }}" value="{{ field.value }}" class="{{ field.size }}">
                                 {% if field.hiddenOperator %}
                                     <input type="hidden" name="opt[{{ field.name }}]" id="opt[{{ field.name }}]" value="{{ field.hiddenOperator }}">
@@ -58,7 +58,7 @@
                             </div>
                         {% elseif field.kind == 'condition' %}
                             <div class="{{ field.layout }}">
-                                <label>{{ field.label|raw }}</label>
+                                <label>{{ field.label }}</label>
                                 <select name="opt[{{ field.name }}]">
                                     {% for value, label in field.operators %}
                                         <option value="{{ value }}"{% if field.operator == value %} selected{% endif %}>{{ label }}</option>
@@ -72,7 +72,7 @@
                             </div>
                         {% elseif field.kind == 'select' %}
                             <div class="{{ field.layout }}">
-                                <label for="{{ field.name }}">{{ field.label|raw }}</label>
+                                <label for="{{ field.name }}">{{ field.label }}</label>
                                 <select name="{{ field.name }}" id="{{ field.name }}">
                                     {% for value, label in field.options %}
                                         {% set is_selected = false %}
@@ -87,7 +87,7 @@
                             </div>
                         {% elseif field.kind == 'checkbox' %}
                             <div class="{{ field.layout }}">
-                                <label class="checkable" for="{{ field.name }}">{{ field.label|raw }}</label>
+                                <label class="checkable" for="{{ field.name }}"><span rel="tooltip" title="{{ field.tooltip }}" class="atRight">{{ field.label }}</span></label>
                                 <input type="checkbox" name="{{ field.name }}" id="{{ field.name }}"{% if field.checked %} checked="checked"{% endif %}>
                             </div>
                         {% elseif field.kind == 'submit' %}

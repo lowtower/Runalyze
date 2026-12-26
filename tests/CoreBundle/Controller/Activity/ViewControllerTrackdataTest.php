@@ -107,6 +107,9 @@ final class ViewControllerTrackdataTest extends AbstractFixturesAwareWebTestCase
             (string) $this->Client->getResponse()
                 ->getContent()
         );
+        $cells = $this->Client->getCrawler()->filter('tbody tr')->first()->filter('td');
+        $this->assertStringEndsWith(' <small>%</small>', trim($cells->eq(6)->html()));
+        $this->assertStringStartsWith('±', $cells->eq(7)->text());
     }
 
     public function testTrackdataToolsDoNotExposeAnotherAccountsTrackdata(): void

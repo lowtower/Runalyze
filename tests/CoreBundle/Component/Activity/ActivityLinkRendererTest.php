@@ -24,14 +24,6 @@ final class ActivityLinkRendererTest extends TestCase
         );
     }
 
-    public function testTrainingLinkEmitsDeclarativeOverlayCloseAttribute(): void
-    {
-        $this->assertSame(
-            '<a class="training " href="activity/42" rel="42" data-runalyze-close-overlay>Activity</a>',
-            ActivityLinkRenderer::link(42, 'Activity', true)
-        );
-    }
-
     public function testActivityLinkerUsesExplicitWeekStartAndPreservesActivityUrls(): void
     {
         $translator = new FakeTranslator();

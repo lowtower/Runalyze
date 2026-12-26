@@ -9,9 +9,8 @@ final class ActivityLinkRenderer
     /**
      * Render an activity link with an existing HTML label.
      */
-    public static function link(int $id, string $html, bool $closeOverlay = false): string
+    public static function link(int $id, string $html): string
     {
-        return '<a class="training " href="activity/' . $id . '" rel="' . $id . '"'
-            . ($closeOverlay ? ' data-runalyze-close-overlay' : '') . '>' . $html . '</a>';
+        return '<a class="training " href="activity/' . $id . '" rel="' . $id . '">' . $html . '</a>';
     }
 }
