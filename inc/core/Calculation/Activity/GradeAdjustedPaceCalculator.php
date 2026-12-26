@@ -7,8 +7,8 @@
 
 namespace Runalyze\Calculation\Activity;
 
+use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\GradientCalculator;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
-use Runalyze\Calculation;
 use Runalyze\Model\Route;
 use Runalyze\Model\Trackdata;
 use Runalyze\Sports\Running\GradeAdjustedPace\Algorithm\Minetti;
@@ -45,8 +45,6 @@ class GradeAdjustedPaceCalculator
      */
     protected ?float $time = null;
 
-    protected int $KernelWidth = 20;
-
     /**
      * Calculate the pace
      */
@@ -66,12 +64,7 @@ class GradeAdjustedPaceCalculator
      */
     protected function getGradientSeries(): array
     {
-        $gradient = new Calculation\Route\Gradient();
-        $gradient->setDataFrom($this->Route, $this->Trackdata);
-        $gradient->setMovingAverageKernel(new Calculation\Math\MovingAverage\Kernel\Uniform($this->KernelWidth));
-        $gradient->calculate();
-
-        return $gradient->getSeries();
+        return new GradientCalculator()->calculate($this->Route->elevations(), $this->Trackdata->distance());
     }
 
     /**

@@ -4,13 +4,12 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Chart\Activity;
 
+use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\GradientCalculator;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector\DataCollector;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector\DataCollectorForArray;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector\DataCollectorWithRoute;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
-use Runalyze\Calculation\Math\MovingAverage\Kernel\Uniform;
-use Runalyze\Calculation\Route\Gradient;
 use Runalyze\Model\Route\Entity as Route;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -103,12 +102,7 @@ final readonly class TrackChartData
             return [];
         }
 
-        $gradient = new Gradient();
-        $gradient->setDataFrom($route, $trackdata);
-        $gradient->setMovingAverageKernel(new Uniform(20));
-        $gradient->calculate();
-
-        return array_values($gradient->getSeries());
+        return new GradientCalculator()->calculate($route->elevations(), $trackdata->distance());
     }
 
     public function routeDistance(ActivityPresentationContext $context): ?DataCollector

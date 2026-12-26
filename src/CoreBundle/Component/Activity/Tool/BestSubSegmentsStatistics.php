@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Component\Activity\Tool;
 
 use InvalidArgumentException;
-use Runalyze\Calculation\Math\SubSegmentMaximization;
+use Runalyze\Bundle\CoreBundle\Component\Math\SubSegmentMaximization;
 use Runalyze\Model\Trackdata;
 
 class BestSubSegmentsStatistics

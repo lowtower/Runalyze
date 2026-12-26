@@ -1,351 +1,297 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Runalyze\Bundle\CoreBundle\Component\Activity\Tool;
 
 use InvalidArgumentException;
-use LogicException;
-use Runalyze\Mathematics\Distribution\EmpiricalDistribution;
-use Runalyze\Mathematics\Distribution\MultipleTimeSeries;
-use Runalyze\Model\Trackdata;
+use Runalyze\Bundle\CoreBundle\Component\Math\Distribution;
+use Runalyze\Model\Trackdata\Entity as Trackdata;
 
-class TimeSeriesStatistics
+final readonly class TimeSeriesStatistics
 {
-    protected Trackdata\Entity $Trackdata;
+    private const array KEYS = [
+        Trackdata::PACE,
+        Trackdata::HEARTRATE,
+        Trackdata::CADENCE,
+        Trackdata::STRIDE_LENGTH,
+        Trackdata::POWER,
+        Trackdata::GROUNDCONTACT,
+        Trackdata::GROUNDCONTACT_BALANCE,
+        Trackdata::VERTICAL_OSCILLATION,
+        Trackdata::VERTICAL_RATIO,
+        Trackdata::FOOTSTRIKE_TYPE_LEFT,
+        Trackdata::FOOTSTRIKE_TYPE_RIGHT,
+        Trackdata::SMO2_0,
+        Trackdata::SMO2_1,
+        Trackdata::THB_0,
+        Trackdata::THB_1,
+    ];
 
     /**
-     * @var array<string, bool>
+     * Series with one decimal, their statistics are calculated for ten times the value
      */
-    protected array $AvailableKeys = [];
+    private const array KEYS_WITH_DECIMAL = [
+        Trackdata::IMPACT_GS_LEFT,
+        Trackdata::IMPACT_GS_RIGHT,
+        Trackdata::BRAKING_GS_LEFT,
+        Trackdata::BRAKING_GS_RIGHT,
+        Trackdata::PRONATION_EXCURSION_LEFT,
+        Trackdata::PRONATION_EXCURSION_RIGHT,
+    ];
 
-    protected ?MultipleTimeSeries $MultipleTimeSeries = null;
+    /**
+     * @var array<string, Distribution>
+     */
+    private array $distributions;
 
     /**
      * @throws InvalidArgumentException
      */
-    public function __construct(Trackdata\Entity $trackdata)
+    public function __construct(Trackdata $trackdata)
     {
-        if (! $trackdata->has(Trackdata\Entity::TIME)) {
+        if (! $trackdata->has(Trackdata::TIME)) {
             throw new InvalidArgumentException('Provided trackdata object must have time array.');
         }
 
-        $this->Trackdata = $trackdata;
+        $time = $trackdata->get(Trackdata::TIME);
+        $distributions = [];
 
-        $this->determineAvailableKeys();
-        $this->manipulateNonIntegerSeries();
+        foreach ([...self::KEYS, ...self::KEYS_WITH_DECIMAL] as $key) {
+            if ($trackdata->has($key)) {
+                $values = $trackdata->get($key);
+
+                if (in_array($key, self::KEYS_WITH_DECIMAL, true)) {
+                    $values = array_map(static fn ($value): int => (int) round($value * 10), $values);
+                }
+
+                $distributions[$key] = Distribution::fromTimeSeries($values, $time)->withoutZero();
+            }
+        }
+
+        $this->distributions = array_filter($distributions, static fn (Distribution $distribution): bool => ! $distribution->isEmpty());
     }
 
-    protected function determineAvailableKeys(): void
+    public function hasStatisticsFor(string $key): bool
     {
-        $potentialKeys = [
-            Trackdata\Entity::PACE,
-            Trackdata\Entity::HEARTRATE,
-            Trackdata\Entity::CADENCE,
-            Trackdata\Entity::STRIDE_LENGTH,
-            Trackdata\Entity::POWER,
-            Trackdata\Entity::GROUNDCONTACT,
-            Trackdata\Entity::GROUNDCONTACT_BALANCE,
-            Trackdata\Entity::VERTICAL_OSCILLATION,
-            Trackdata\Entity::VERTICAL_RATIO,
-            Trackdata\Entity::IMPACT_GS_LEFT,
-            Trackdata\Entity::IMPACT_GS_RIGHT,
-            Trackdata\Entity::BRAKING_GS_LEFT,
-            Trackdata\Entity::BRAKING_GS_RIGHT,
-            Trackdata\Entity::FOOTSTRIKE_TYPE_LEFT,
-            Trackdata\Entity::FOOTSTRIKE_TYPE_RIGHT,
-            Trackdata\Entity::PRONATION_EXCURSION_LEFT,
-            Trackdata\Entity::PRONATION_EXCURSION_RIGHT,
-            Trackdata\Entity::SMO2_0,
-            Trackdata\Entity::SMO2_1,
-            Trackdata\Entity::THB_0,
-            Trackdata\Entity::THB_1,
-        ];
-
-        foreach ($potentialKeys as $key) {
-            if ($this->Trackdata->has($key)) {
-                $this->AvailableKeys[$key] = true;
-            }
-        }
-    }
-
-    protected function manipulateNonIntegerSeries(): void
-    {
-        $nonIntegerKeys = [
-            Trackdata\Entity::IMPACT_GS_LEFT => 10,
-            Trackdata\Entity::IMPACT_GS_RIGHT => 10,
-            Trackdata\Entity::BRAKING_GS_LEFT => 10,
-            Trackdata\Entity::BRAKING_GS_RIGHT => 10,
-            Trackdata\Entity::PRONATION_EXCURSION_LEFT => 10,
-            Trackdata\Entity::PRONATION_EXCURSION_RIGHT => 10,
-        ];
-        $hasNonIntegerKeys = false;
-
-        foreach (array_keys($nonIntegerKeys) as $key) {
-            if (isset($this->AvailableKeys[$key])) {
-                $hasNonIntegerKeys = true;
-                break;
-            }
-        }
-
-        if ($hasNonIntegerKeys) {
-            $this->Trackdata = clone $this->Trackdata;
-
-            foreach ($nonIntegerKeys as $key => $factor) {
-                $this->Trackdata->set($key, array_map(fn ($v): int => (int) round($v * $factor), $this->Trackdata->get($key)));
-            }
-        }
+        return isset($this->distributions[$key]);
     }
 
     /**
-     * @param float[] $quantiles
+     * @throws InvalidArgumentException
      */
-    public function calculateStatistics(array $quantiles = []): void
+    public function getStatisticsFor(string $key): Distribution
     {
-        $dataOfAvailableSeries = [];
-
-        foreach (array_keys($this->AvailableKeys) as $key) {
-            $dataOfAvailableSeries[$key] = $this->Trackdata->get($key);
-        }
-
-        $this->MultipleTimeSeries = new MultipleTimeSeries();
-        $this->MultipleTimeSeries->setQuantiles($quantiles);
-        $this->MultipleTimeSeries->generateDistributionsFor($dataOfAvailableSeries, $this->Trackdata->get(Trackdata\Entity::TIME));
-
-        foreach (array_keys($this->AvailableKeys) as $key) {
-            if ($this->MultipleTimeSeries->getDistribution($key)->histogram() === []) {
-                unset($this->AvailableKeys[$key]);
-            }
-        }
-    }
-
-    /**
-     * @param mixed $key enum from trackdata model class
-     */
-    public function hasStatisticsFor(mixed $key): bool
-    {
-        return isset($this->AvailableKeys[$key]);
-    }
-
-    /**
-     * @param mixed $key enum from trackdata model class
-     *
-     * @throws LogicException if the statistics have not been calculated yet
-     */
-    public function getStatisticsFor(mixed $key): EmpiricalDistribution
-    {
-        if (! $this->MultipleTimeSeries instanceof MultipleTimeSeries) {
-            throw new LogicException('Statistics have to be calculated first.');
-        }
-
-        return $this->MultipleTimeSeries->getDistribution($key);
+        return $this->distributions[$key] ?? throw new InvalidArgumentException('No statistics available for "' . $key . '".');
     }
 
     public function hasStatisticsForPace(): bool
     {
-        return $this->hasStatisticsFor(Trackdata\Entity::PACE);
+        return $this->hasStatisticsFor(Trackdata::PACE);
     }
 
-    public function getStatisticsForPace(): EmpiricalDistribution
+    public function getStatisticsForPace(): Distribution
     {
-        return $this->getStatisticsFor(Trackdata\Entity::PACE);
+        return $this->getStatisticsFor(Trackdata::PACE);
     }
 
     public function hasStatisticsForHeartRate(): bool
     {
-        return $this->hasStatisticsFor(Trackdata\Entity::HEARTRATE);
+        return $this->hasStatisticsFor(Trackdata::HEARTRATE);
     }
 
-    public function getStatisticsForHeartRate(): EmpiricalDistribution
+    public function getStatisticsForHeartRate(): Distribution
     {
-        return $this->getStatisticsFor(Trackdata\Entity::HEARTRATE);
+        return $this->getStatisticsFor(Trackdata::HEARTRATE);
     }
 
     public function hasStatisticsForCadence(): bool
     {
-        return $this->hasStatisticsFor(Trackdata\Entity::CADENCE);
+        return $this->hasStatisticsFor(Trackdata::CADENCE);
     }
 
-    public function getStatisticsForCadence(): EmpiricalDistribution
+    public function getStatisticsForCadence(): Distribution
     {
-        return $this->getStatisticsFor(Trackdata\Entity::CADENCE);
+        return $this->getStatisticsFor(Trackdata::CADENCE);
     }
 
     public function hasStatisticsForStrideLength(): bool
     {
-        return $this->hasStatisticsFor(Trackdata\Entity::STRIDE_LENGTH);
+        return $this->hasStatisticsFor(Trackdata::STRIDE_LENGTH);
     }
 
-    public function getStatisticsForStrideLength(): EmpiricalDistribution
+    public function getStatisticsForStrideLength(): Distribution
     {
-        return $this->getStatisticsFor(Trackdata\Entity::STRIDE_LENGTH);
+        return $this->getStatisticsFor(Trackdata::STRIDE_LENGTH);
     }
 
     public function hasStatisticsForPower(): bool
     {
-        return $this->hasStatisticsFor(Trackdata\Entity::POWER);
+        return $this->hasStatisticsFor(Trackdata::POWER);
     }
 
-    public function getStatisticsForPower(): EmpiricalDistribution
+    public function getStatisticsForPower(): Distribution
     {
-        return $this->getStatisticsFor(Trackdata\Entity::POWER);
+        return $this->getStatisticsFor(Trackdata::POWER);
     }
 
     public function hasStatisticsForGroundcontact(): bool
     {
-        return $this->hasStatisticsFor(Trackdata\Entity::GROUNDCONTACT);
+        return $this->hasStatisticsFor(Trackdata::GROUNDCONTACT);
     }
 
-    public function getStatisticsForGroundcontact(): EmpiricalDistribution
+    public function getStatisticsForGroundcontact(): Distribution
     {
-        return $this->getStatisticsFor(Trackdata\Entity::GROUNDCONTACT);
+        return $this->getStatisticsFor(Trackdata::GROUNDCONTACT);
     }
 
     public function hasStatisticsForGroundcontactBalance(): bool
     {
-        return $this->hasStatisticsFor(Trackdata\Entity::GROUNDCONTACT_BALANCE);
+        return $this->hasStatisticsFor(Trackdata::GROUNDCONTACT_BALANCE);
     }
 
-    public function getStatisticsForGroundcontactBalance(): EmpiricalDistribution
+    public function getStatisticsForGroundcontactBalance(): Distribution
     {
-        return $this->getStatisticsFor(Trackdata\Entity::GROUNDCONTACT_BALANCE);
+        return $this->getStatisticsFor(Trackdata::GROUNDCONTACT_BALANCE);
     }
 
     public function hasStatisticsForVerticalOscillation(): bool
     {
-        return $this->hasStatisticsFor(Trackdata\Entity::VERTICAL_OSCILLATION);
+        return $this->hasStatisticsFor(Trackdata::VERTICAL_OSCILLATION);
     }
 
-    public function getStatisticsForVerticalOscillation(): EmpiricalDistribution
+    public function getStatisticsForVerticalOscillation(): Distribution
     {
-        return $this->getStatisticsFor(Trackdata\Entity::VERTICAL_OSCILLATION);
+        return $this->getStatisticsFor(Trackdata::VERTICAL_OSCILLATION);
     }
 
     public function hasStatisticsForVerticalRatio(): bool
     {
-        return $this->hasStatisticsFor(Trackdata\Entity::VERTICAL_RATIO);
+        return $this->hasStatisticsFor(Trackdata::VERTICAL_RATIO);
     }
 
-    public function getStatisticsForVerticalRatio(): EmpiricalDistribution
+    public function getStatisticsForVerticalRatio(): Distribution
     {
-        return $this->getStatisticsFor(Trackdata\Entity::VERTICAL_RATIO);
+        return $this->getStatisticsFor(Trackdata::VERTICAL_RATIO);
     }
 
     public function hasStatisticsForSaturatedHemoglobin(): bool
     {
-        return $this->hasStatisticsFor(Trackdata\Entity::SMO2_0);
+        return $this->hasStatisticsFor(Trackdata::SMO2_0);
     }
 
-    public function getStatisticsForSaturatedHemoglobin(): EmpiricalDistribution
+    public function getStatisticsForSaturatedHemoglobin(): Distribution
     {
-        return $this->getStatisticsFor(Trackdata\Entity::SMO2_0);
+        return $this->getStatisticsFor(Trackdata::SMO2_0);
     }
 
     public function hasStatisticsForSaturatedHemoglobin2(): bool
     {
-        return $this->hasStatisticsFor(Trackdata\Entity::SMO2_1);
+        return $this->hasStatisticsFor(Trackdata::SMO2_1);
     }
 
-    public function getStatisticsForSaturatedHemoglobin2(): EmpiricalDistribution
+    public function getStatisticsForSaturatedHemoglobin2(): Distribution
     {
-        return $this->getStatisticsFor(Trackdata\Entity::SMO2_1);
+        return $this->getStatisticsFor(Trackdata::SMO2_1);
     }
 
     public function hasStatisticsForTotalHemoglobin(): bool
     {
-        return $this->hasStatisticsFor(Trackdata\Entity::THB_0);
+        return $this->hasStatisticsFor(Trackdata::THB_0);
     }
 
-    public function getStatisticsForTotalHemoglobin(): EmpiricalDistribution
+    public function getStatisticsForTotalHemoglobin(): Distribution
     {
-        return $this->getStatisticsFor(Trackdata\Entity::THB_0);
+        return $this->getStatisticsFor(Trackdata::THB_0);
     }
 
     public function hasStatisticsForTotalHemoglobin2(): bool
     {
-        return $this->hasStatisticsFor(Trackdata\Entity::THB_1);
+        return $this->hasStatisticsFor(Trackdata::THB_1);
     }
 
-    public function getStatisticsForTotalHemoglobin2(): EmpiricalDistribution
+    public function getStatisticsForTotalHemoglobin2(): Distribution
     {
-        return $this->getStatisticsFor(Trackdata\Entity::THB_1);
+        return $this->getStatisticsFor(Trackdata::THB_1);
     }
 
     public function hasStatisticsForImpactGsLeft(): bool
     {
-        return $this->hasStatisticsFor(Trackdata\Entity::IMPACT_GS_LEFT);
+        return $this->hasStatisticsFor(Trackdata::IMPACT_GS_LEFT);
     }
 
-    public function getStatisticsForImpactGsLeft(): EmpiricalDistribution
+    public function getStatisticsForImpactGsLeft(): Distribution
     {
-        return $this->getStatisticsFor(Trackdata\Entity::IMPACT_GS_LEFT);
+        return $this->getStatisticsFor(Trackdata::IMPACT_GS_LEFT);
     }
 
     public function hasStatisticsForImpactGsRight(): bool
     {
-        return $this->hasStatisticsFor(Trackdata\Entity::IMPACT_GS_RIGHT);
+        return $this->hasStatisticsFor(Trackdata::IMPACT_GS_RIGHT);
     }
 
-    public function getStatisticsForImpactGsRight(): EmpiricalDistribution
+    public function getStatisticsForImpactGsRight(): Distribution
     {
-        return $this->getStatisticsFor(Trackdata\Entity::IMPACT_GS_RIGHT);
+        return $this->getStatisticsFor(Trackdata::IMPACT_GS_RIGHT);
     }
 
     public function hasStatisticsForBrakingGsLeft(): bool
     {
-        return $this->hasStatisticsFor(Trackdata\Entity::BRAKING_GS_LEFT);
+        return $this->hasStatisticsFor(Trackdata::BRAKING_GS_LEFT);
     }
 
-    public function getStatisticsForBrakingGsLeft(): EmpiricalDistribution
+    public function getStatisticsForBrakingGsLeft(): Distribution
     {
-        return $this->getStatisticsFor(Trackdata\Entity::BRAKING_GS_LEFT);
+        return $this->getStatisticsFor(Trackdata::BRAKING_GS_LEFT);
     }
 
     public function hasStatisticsForBrakingGsRight(): bool
     {
-        return $this->hasStatisticsFor(Trackdata\Entity::BRAKING_GS_RIGHT);
+        return $this->hasStatisticsFor(Trackdata::BRAKING_GS_RIGHT);
     }
 
-    public function getStatisticsForBrakingGsRight(): EmpiricalDistribution
+    public function getStatisticsForBrakingGsRight(): Distribution
     {
-        return $this->getStatisticsFor(Trackdata\Entity::BRAKING_GS_RIGHT);
+        return $this->getStatisticsFor(Trackdata::BRAKING_GS_RIGHT);
     }
 
     public function hasStatisticsForFootstrikeTypeLeft(): bool
     {
-        return $this->hasStatisticsFor(Trackdata\Entity::FOOTSTRIKE_TYPE_LEFT);
+        return $this->hasStatisticsFor(Trackdata::FOOTSTRIKE_TYPE_LEFT);
     }
 
-    public function getStatisticsForFootstrikeTypeLeft(): EmpiricalDistribution
+    public function getStatisticsForFootstrikeTypeLeft(): Distribution
     {
-        return $this->getStatisticsFor(Trackdata\Entity::FOOTSTRIKE_TYPE_LEFT);
+        return $this->getStatisticsFor(Trackdata::FOOTSTRIKE_TYPE_LEFT);
     }
 
     public function hasStatisticsForFootstrikeTypeRight(): bool
     {
-        return $this->hasStatisticsFor(Trackdata\Entity::FOOTSTRIKE_TYPE_RIGHT);
+        return $this->hasStatisticsFor(Trackdata::FOOTSTRIKE_TYPE_RIGHT);
     }
 
-    public function getStatisticsForFootstrikeTypeRight(): EmpiricalDistribution
+    public function getStatisticsForFootstrikeTypeRight(): Distribution
     {
-        return $this->getStatisticsFor(Trackdata\Entity::FOOTSTRIKE_TYPE_RIGHT);
+        return $this->getStatisticsFor(Trackdata::FOOTSTRIKE_TYPE_RIGHT);
     }
 
     public function hasStatisticsForPronationExcursionLeft(): bool
     {
-        return $this->hasStatisticsFor(Trackdata\Entity::PRONATION_EXCURSION_LEFT);
+        return $this->hasStatisticsFor(Trackdata::PRONATION_EXCURSION_LEFT);
     }
 
-    public function getStatisticsForPronationExcursionLeft(): EmpiricalDistribution
+    public function getStatisticsForPronationExcursionLeft(): Distribution
     {
-        return $this->getStatisticsFor(Trackdata\Entity::PRONATION_EXCURSION_LEFT);
+        return $this->getStatisticsFor(Trackdata::PRONATION_EXCURSION_LEFT);
     }
 
     public function hasStatisticsForPronationExcursionRight(): bool
     {
-        return $this->hasStatisticsFor(Trackdata\Entity::PRONATION_EXCURSION_RIGHT);
+        return $this->hasStatisticsFor(Trackdata::PRONATION_EXCURSION_RIGHT);
     }
 
-    public function getStatisticsForPronationExcursionRight(): EmpiricalDistribution
+    public function getStatisticsForPronationExcursionRight(): Distribution
     {
-        return $this->getStatisticsFor(Trackdata\Entity::PRONATION_EXCURSION_RIGHT);
+        return $this->getStatisticsFor(Trackdata::PRONATION_EXCURSION_RIGHT);
     }
 }

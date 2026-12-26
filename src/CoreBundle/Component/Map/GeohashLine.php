@@ -1,11 +1,11 @@
 <?php
 
-namespace Runalyze\Calculation\Route;
+namespace Runalyze\Bundle\CoreBundle\Component\Map;
 
 use League\Geotools\Coordinate\Coordinate;
 use League\Geotools\Geohash\Geohash;
 
-class GeohashLine
+final class GeohashLine
 {
     /**
      * @param array<int, string> $geolineHashes

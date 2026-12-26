@@ -12,7 +12,7 @@
         <testsuite name="Unit">
             <file>tests/Fixture/MariaDbAccountFixtureTest.php</file>
             <file>tests/Fixture/TestBootstrapTest.php</file>
-            <directory suffix="Test.php">tests/inc/core/Mathematics</directory>
+            <directory suffix="Test.php">tests/CoreBundle/Component/Math</directory>
             <file>tests/inc/core/Fake/FakeTranslatorTest.php</file>
             <file>tests/CoreBundle/Component/Activity/Export/File/AbstractFileExporterTest.php</file>
             <file>tests/CoreBundle/Component/Activity/Export/File/TypesTest.php</file>
@@ -160,7 +160,6 @@
             <file>tests/CoreBundle/Services/Dashboard/DataBrowserFactoryTest.php</file>
             <file>tests/CoreBundle/Services/SumPlotFactoryTest.php</file>
             <file>tests/CoreBundle/Services/PrivacyGuardTest.php</file>
-            <directory suffix="Test.php">tests/inc/core/Calculation/Math</directory>
             <directory suffix="Test.php">tests/inc/core/Metrics/Common/Unit</directory>
             <directory suffix="Test.php">tests/inc/core/Metrics/Distance/Unit</directory>
             <directory suffix="Test.php">tests/inc/core/Metrics/Temperature/Unit</directory>
@@ -171,7 +170,7 @@
 
     <source>
         <include>
-            <directory suffix=".php">inc/core/Mathematics</directory>
+            <directory suffix=".php">src/CoreBundle/Component/Math</directory>
             <file>inc/core/Sports/Running/MarathonShape.php</file>
             <file>inc/core/Sports/Running/VO2max/EffectiveVO2maxCorrector.php</file>
             <file>plugins/Panels/Rechenspiele/RechenspieleMarathonShapeSeriesCalculator.php</file>
@@ -299,7 +298,6 @@
             <file>src/CoreBundle/Component/Chart/Activity/ActivityChart.php</file>
             <file>src/CoreBundle/Component/Chart/ChartDefinition.php</file>
             <directory suffix=".php">src/CoreBundle/Component/Chart/Sum</directory>
-            <directory suffix=".php">inc/core/Calculation/Math</directory>
             <directory suffix=".php">inc/core/Metrics/Common/Unit</directory>
             <directory suffix=".php">inc/core/Metrics/Distance/Unit</directory>
             <directory suffix=".php">inc/core/Metrics/Temperature/Unit</directory>
