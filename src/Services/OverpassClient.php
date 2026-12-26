@@ -7,6 +7,7 @@ namespace App\Services;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 use Symfony\Component\Clock\ClockInterface;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Contracts\HttpClient\Exception\ExceptionInterface;
 use Symfony\Contracts\HttpClient\Exception\HttpExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
@@ -19,14 +20,19 @@ final readonly class OverpassClient
 
     public function __construct(
         private HttpClientInterface $client,
-        private ClockInterface $clock
+        private ClockInterface $clock,
+        private ProviderPause $providerPause
     ) {}
 
     /**
-     * @throws RuntimeException when the provider fails or the retry budget is exhausted
+     * @throws RuntimeException when the provider fails, is paused or the retry budget is exhausted
      */
     public function query(string $url, string $proxy, string $payload, LoggerInterface $logger): string
     {
+        if ($this->providerPause->isActive($url)) {
+            throw new RuntimeException('Overpass was not available recently and is not requested at the moment.');
+        }
+
         $options = [
             'body' => 'data=' . $payload,
             'timeout' => self::TIMEOUT,
@@ -49,6 +55,10 @@ final readonly class OverpassClient
                     $logger->error('RouteNameEvalOsm: Overpass-API request failed.', [
                         'exception' => $exception,
                     ]);
+
+                    if ($status === null || $status === Response::HTTP_TOO_MANY_REQUESTS || $status >= Response::HTTP_INTERNAL_SERVER_ERROR) {
+                        $this->providerPause->start($url);
+                    }
 
                     throw new RuntimeException('Route evaluation result in error: ' . $exception->getMessage(), 0, $exception);
                 }

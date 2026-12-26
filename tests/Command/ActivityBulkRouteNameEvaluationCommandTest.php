@@ -13,8 +13,12 @@ use App\Entity\Training;
 use App\Repository\AccountRepository;
 use App\Repository\TrainingRepository;
 use App\Services\Import\ActivityContextAdapterFactory;
+use App\Services\ProviderPause;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\NullLogger;
+use Symfony\Component\Cache\Adapter\ArrayAdapter;
+use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Console\Tester\CommandTester;
 
 final class ActivityBulkRouteNameEvaluationCommandTest extends TestCase
@@ -27,8 +31,14 @@ final class ActivityBulkRouteNameEvaluationCommandTest extends TestCase
 
     private ActivityBulkRouteNameEvaluationCommand $command;
 
+    private ProviderPause $providerPause;
+
+    private MockClock $clock;
+
     protected function setUp(): void
     {
+        $this->clock = new MockClock('2026-01-01 00:00:00 UTC');
+        $this->providerPause = new ProviderPause(new ArrayAdapter(clock: $this->clock), new NullLogger());
         $this->accountRepository = $this->createStub(AccountRepository::class);
         $this->trainingRepository = $this->createStub(TrainingRepository::class);
         $this->activityContextAdapterFactory = $this->createStub(ActivityContextAdapterFactory::class);
@@ -44,7 +54,7 @@ final class ActivityBulkRouteNameEvaluationCommandTest extends TestCase
     ): ActivityBulkRouteNameEvaluationCommand {
         $accountRepository ??= $this->accountRepository;
 
-        return new ActivityBulkRouteNameEvaluationCommand($accountRepository, $osmOverpassUrl, $trainingRepository ?? $this->trainingRepository, $activityContextAdapterFactory ?? $this->activityContextAdapterFactory);
+        return new ActivityBulkRouteNameEvaluationCommand($accountRepository, $osmOverpassUrl, $trainingRepository ?? $this->trainingRepository, $activityContextAdapterFactory ?? $this->activityContextAdapterFactory, $this->providerPause, $this->clock);
     }
 
     public function testCommandConfiguration(): void
@@ -553,5 +563,36 @@ final class ActivityBulkRouteNameEvaluationCommandTest extends TestCase
 
         $this->assertSame(0, $exitCode);
         $this->assertStringContainsString('successfully updated id=123 / Evening Run / Updated Trail Name', $tester->getDisplay());
+    }
+
+    public function testPausedProviderIsAwaitedBeforeTheNextLookup(): void
+    {
+        $activity = new Training();
+        $activity->setRoute(new Route());
+        $this->accountRepository->method('loadUserByUsername')
+            ->willReturn($this->createConfiguredStub(Account::class, [
+                'getId' => 42,
+            ]));
+        $this->trainingRepository->method('findForAccount')
+            ->willReturn($activity);
+        $adapter = $this->createMock(ActivityContextAdapter::class);
+        $adapter->expects($this->once())
+            ->method('guessRouteDetails')
+            ->willReturnCallback(function (): bool {
+                $this->assertSame('00:01:00', $this->clock->now()->format('H:i:s'));
+
+                return true;
+            });
+        $this->activityContextAdapterFactory->method('getAdapterFor')
+            ->willReturn($adapter);
+        $this->providerPause->start('https://overpass.example.org');
+
+        $tester = new CommandTester($this->command);
+
+        $this->assertSame(0, $tester->execute([
+            'username' => 'runner',
+            'id' => '123',
+        ]));
+        $this->assertStringContainsString('Overpass is not available, waiting for 60 seconds.', $tester->getDisplay());
     }
 }
