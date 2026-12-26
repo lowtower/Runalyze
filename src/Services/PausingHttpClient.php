@@ -7,6 +7,7 @@ namespace App\Services;
 use Monolog\Attribute\WithMonologChannel;
 use Psr\Cache\CacheItemPoolInterface;
 use Psr\Log\LoggerInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpClient\Exception\TransportException;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
@@ -32,7 +33,9 @@ final readonly class PausingHttpClient implements HttpClientInterface
     ];
 
     public function __construct(
+        #[Autowire(service: 'external_provider.client')]
         private HttpClientInterface $client,
+        #[Autowire(service: 'app.cache.external_providers')]
         private CacheItemPoolInterface $cache,
         private LoggerInterface $logger
     ) {}
