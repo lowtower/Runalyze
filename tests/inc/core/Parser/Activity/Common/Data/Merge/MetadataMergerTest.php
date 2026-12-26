@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Tests\Parser\Activity\Data\Merge;
 
+use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
 use Runalyze\Parser\Activity\Common\Data\Merge\MetadataMerger;
 use Runalyze\Parser\Activity\Common\Data\Metadata;
 
@@ -44,6 +45,25 @@ final class MetadataMergerTest extends \PHPUnit\Framework\TestCase
 
         $this->assertEquals('foo', $this->FirstMetadata->getCreator());
         $this->assertEquals('bar', $this->FirstMetadata->getCreatorDetails());
+    }
+
+    public function testMissingSportIsTakenFromSecondFile(): void
+    {
+        $this->SecondMetadata->setInternalSport(InternalSport::Rowing);
+
+        new MetadataMerger($this->FirstMetadata, $this->SecondMetadata)->merge();
+
+        $this->assertSame(InternalSport::Rowing, $this->FirstMetadata->getInternalSport());
+    }
+
+    public function testKnownSportIsNotOverridden(): void
+    {
+        $this->FirstMetadata->setInternalSport(InternalSport::Running);
+        $this->SecondMetadata->setInternalSport(InternalSport::Rowing);
+
+        new MetadataMerger($this->FirstMetadata, $this->SecondMetadata)->merge();
+
+        $this->assertSame(InternalSport::Running, $this->FirstMetadata->getInternalSport());
     }
 
     public function testMergingEquipment(): void

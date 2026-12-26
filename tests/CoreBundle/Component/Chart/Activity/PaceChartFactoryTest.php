@@ -14,12 +14,12 @@ use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSys
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\PaceAxisType;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Component\Running\Minetti;
+use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
 use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 use Runalyze\Model\Activity\Entity as Activity;
 use Runalyze\Model\Route\Entity as Route;
 use Runalyze\Model\Sport\Entity as Sport;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
-use Runalyze\Profile\Sport\SportProfile;
 use Runalyze\Tests\Fake\FakeTranslator;
 
 #[Group('default')]
@@ -95,7 +95,7 @@ final class PaceChartFactoryTest extends TestCase
         $route = new Route([
             Route::ELEVATIONS_ORIGINAL => [100, 120, 140, 160],
         ]);
-        $context = $this->context($trackdata, PaceUnit::SecondsPerKilometer->value, $route, SportProfile::RUNNING);
+        $context = $this->context($trackdata, PaceUnit::SecondsPerKilometer->value, $route, InternalSport::Running);
         $factory = new PaceChartFactory($this->translator);
         $spec = $this->specification($factory->create(
             $context,
@@ -135,8 +135,8 @@ final class PaceChartFactoryTest extends TestCase
         ]);
 
         foreach ([
-            $this->context($trackdata, PaceUnit::SecondsPerKilometer->value, $route, SportProfile::CYCLING),
-            $this->context($trackdata, PaceUnit::SecondsPerKilometer->value, null, SportProfile::RUNNING),
+            $this->context($trackdata, PaceUnit::SecondsPerKilometer->value, $route, InternalSport::Cycling),
+            $this->context($trackdata, PaceUnit::SecondsPerKilometer->value, null, InternalSport::Running),
         ] as $context) {
             $definition = new PaceChartFactory($this->translator)->pace($context, false, PaceAxisType::LINEAR, false);
 
@@ -214,7 +214,7 @@ final class PaceChartFactoryTest extends TestCase
 
         foreach ([true, false, true] as $timeAxis) {
             $spec = $this->specification($factory->create(
-                $this->context($trackdata, PaceUnit::SecondsPerKilometer->value, $route, SportProfile::RUNNING, $timeAxis),
+                $this->context($trackdata, PaceUnit::SecondsPerKilometer->value, $route, InternalSport::Running, $timeAxis),
                 $distanceUnit,
                 false,
                 PaceAxisType::AS_SPEED,
@@ -232,7 +232,7 @@ final class PaceChartFactoryTest extends TestCase
         $this->assertSame([0, 300, 600, 300], $trackdata->pace());
     }
 
-    private function context(Trackdata $trackdata, ?int $unit, ?Route $route = null, int $profile = SportProfile::GENERIC, bool $timeAxis = true): ActivityPresentationContext
+    private function context(Trackdata $trackdata, ?int $unit, ?Route $route = null, InternalSport $profile = InternalSport::Generic, bool $timeAxis = true): ActivityPresentationContext
     {
         $context = $this->createStub(ActivityPresentationContext::class);
         $context->method('activity')->willReturn(new Activity([
@@ -247,7 +247,7 @@ final class PaceChartFactoryTest extends TestCase
         $context->method('activityPlotSettings')->willReturn($configuration->getActivityView());
         $context->method('trackdata')->willReturn($trackdata);
         $context->method('sport')->willReturn(new Sport([
-            Sport::INTERNAL_SPORT_ID => $profile,
+            Sport::INTERNAL_SPORT_ID => $profile->value,
             ...($unit === null ? [] : [
                 Sport::PACE_UNIT => (string) $unit,
             ]),

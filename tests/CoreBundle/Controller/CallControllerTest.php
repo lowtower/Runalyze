@@ -88,8 +88,8 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
         $script = <<<'PHP_WRAP'
         use App\Kernel;
         use PHPUnit\Framework\Assert;
+        use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
         use Runalyze\Bundle\CoreBundle\Entity\Account;
-        use Runalyze\Profile\Sport\SportProfile;
         use Symfony\Component\Dotenv\Dotenv;
 
         require 'vendor/autoload.php';
@@ -122,9 +122,9 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
 
             try {
                 $sport = 'INSERT INTO `' . $prefix . 'sport` (`accountid`, `name`, `short`, `distances`, `internal_sport_id`) VALUES (?, ?, 0, 1, ?)';
-                $db->executeStatement($sport, [$account->getId(), 'Running', SportProfile::RUNNING]);
+                $db->executeStatement($sport, [$account->getId(), 'Running', InternalSport::Running->value]);
                 $sportId = (int) $db->lastInsertId();
-                $db->executeStatement($sport, [(int) $argv[2], 'Running', SportProfile::RUNNING]);
+                $db->executeStatement($sport, [(int) $argv[2], 'Running', InternalSport::Running->value]);
                 $foreignSportId = (int) $db->lastInsertId();
 
                 $training = 'INSERT INTO `' . $prefix . 'training` (`accountid`, `sportid`, `time`, `s`, `distance`, `title`, `pulse_avg`, `is_public`) VALUES (?, ?, ?, 3600, ?, ?, ?, ?)';

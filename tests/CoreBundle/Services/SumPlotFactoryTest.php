@@ -16,12 +16,12 @@ use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSys
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\WeekStart;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Component\Running\MarathonShape;
+use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\SumPlotFactory;
 use Runalyze\Parameter\Application\Timezone;
-use Runalyze\Profile\Sport\SportProfile;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\Clock\MockClock;
@@ -403,7 +403,7 @@ final class SumPlotFactoryTest extends TestCase
     {
         $year = 2026;
         $time = new DateTimeImmutable($year . '-06-15 12:00 UTC')->getTimestamp();
-        $this->connection->executeStatement("INSERT INTO custom_sport VALUES (1, 1, 'Running', 1, 1, ?)", [SportProfile::RUNNING]);
+        $this->connection->executeStatement("INSERT INTO custom_sport VALUES (1, 1, 'Running', 1, 1, ?)", [InternalSport::Running->value]);
         $this->connection->executeStatement('INSERT INTO custom_training (accountid, sportid, time, s, distance, is_public) VALUES (1, 1, ?, 3600, 12, 1), (1, 1, ?, 7200, 0, 0)', [$time, $time]);
 
         $account = $this->createStub(Account::class);
@@ -434,7 +434,7 @@ final class SumPlotFactoryTest extends TestCase
     public function testWeeklyChartIncludesFirstActivityInPreviousIsoYear(): void
     {
         $time = new DateTimeImmutable('2021-01-01 12:00 UTC')->getTimestamp();
-        $this->connection->executeStatement("INSERT INTO custom_sport VALUES (1, 1, 'Running', 1, 1, ?)", [SportProfile::RUNNING]);
+        $this->connection->executeStatement("INSERT INTO custom_sport VALUES (1, 1, 'Running', 1, 1, ?)", [InternalSport::Running->value]);
         $this->connection->executeStatement('INSERT INTO custom_training (accountid, sportid, time, s, distance) VALUES (1, 1, ?, 3600, 12)', [$time]);
 
         $account = $this->createStub(Account::class);

@@ -14,9 +14,9 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\Laps\Laps;
 use Runalyze\Bundle\CoreBundle\Component\Activity\LapWindowTable;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
+use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
 use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 use Runalyze\Model\Activity\Splits\Entity as Splits;
-use Runalyze\Profile\Sport\SportProfile;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Symfony\Component\DomCrawler\Crawler;
 
@@ -27,7 +27,7 @@ final class LapWindowTableHeaderTest extends TestCase
     /**
      * Creates a LapWindowTable instance with a given pace unit.
      */
-    private function createTable(PaceUnit $paceUnit, int $sportProfileEnum = SportProfile::RUNNING, string $splits = ''): LapWindowTable
+    private function createTable(PaceUnit $paceUnit, InternalSport $sportProfileEnum = InternalSport::Running, string $splits = ''): LapWindowTable
     {
         $translator = new FakeTranslator();
         $laps = new Laps($translator, new AccountActivityViewSettings(new RunalyzeConfigurationList($translator)));
@@ -80,7 +80,7 @@ final class LapWindowTableHeaderTest extends TestCase
     public function testHeaderShowsSpeedLabelForKmPerHourUnit(): void
     {
         $header = $this->renderHeader(
-            $this->createTable(PaceUnit::KilometerPerHour, SportProfile::CYCLING)
+            $this->createTable(PaceUnit::KilometerPerHour, InternalSport::Cycling)
         );
 
         $this->assertStringContainsString('>Speed<', $header);
@@ -90,7 +90,7 @@ final class LapWindowTableHeaderTest extends TestCase
     public function testHeaderShowsSpeedLabelForMeterPerSecondUnit(): void
     {
         $header = $this->renderHeader(
-            $this->createTable(PaceUnit::MeterPerSecond, SportProfile::SWIMMING)
+            $this->createTable(PaceUnit::MeterPerSecond, InternalSport::Swimming)
         );
 
         $this->assertStringContainsString('>Speed<', $header);
@@ -99,7 +99,7 @@ final class LapWindowTableHeaderTest extends TestCase
 
     public function testHeaderDoesNotShowPaceForBikingActivityWithKmPerHour(): void
     {
-        $table = $this->createTable(PaceUnit::KilometerPerHour, SportProfile::CYCLING);
+        $table = $this->createTable(PaceUnit::KilometerPerHour, InternalSport::Cycling);
         $header = $this->renderHeader($table);
 
         $this->assertStringNotContainsString(
@@ -111,7 +111,7 @@ final class LapWindowTableHeaderTest extends TestCase
 
     public function testHeaderLabelIsIndependentOfEmptyPaceValue(): void
     {
-        $header = $this->renderHeader($this->createTable(PaceUnit::KilometerPerHour, SportProfile::CYCLING));
+        $header = $this->renderHeader($this->createTable(PaceUnit::KilometerPerHour, InternalSport::Cycling));
 
         $this->assertStringContainsString('>Speed<', $header);
     }

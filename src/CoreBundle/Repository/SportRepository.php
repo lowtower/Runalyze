@@ -5,11 +5,11 @@ namespace Runalyze\Bundle\CoreBundle\Repository;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 use Runalyze\Bundle\CoreBundle\Component\Date\LocalTime;
+use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
 use Runalyze\Bundle\CoreBundle\Component\Sport\Profile\SportProfileFactory;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Model\Sport\SportStatistics;
-use Runalyze\Profile\Sport\SportProfile;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -34,21 +34,21 @@ class SportRepository extends ServiceEntityRepository
         ]);
     }
 
-    public function findInternalIdFor(int $internalTypeId, Account $account): ?Sport
+    public function findInternalIdFor(InternalSport $internalSport, Account $account): ?Sport
     {
         return $this->findOneBy([
             'account' => $account->getId(),
-            'internalSportId' => $internalTypeId,
+            'internalSportId' => $internalSport->value,
         ]);
     }
 
     public function findRunningFor(Account $account, bool $returnNull = false): ?Sport
     {
-        $sport = $this->findInternalIdFor(SportProfile::RUNNING, $account);
+        $sport = $this->findInternalIdFor(InternalSport::Running, $account);
 
         if (! $sport instanceof Sport && ! $returnNull) {
             $sport = new Sport();
-            $profile = SportProfileFactory::get(SportProfile::RUNNING);
+            $profile = SportProfileFactory::get(InternalSport::Running);
             $sport->setDataFrom($profile, $profile->getName($this->translator));
         }
 
@@ -125,9 +125,9 @@ class SportRepository extends ServiceEntityRepository
             ->getResult('COLUMN_HYDRATOR');
     }
 
-    public function isInternalTypeFree(int $internalTypeId, Account $account): bool
+    public function isInternalTypeFree(InternalSport $internalSport, Account $account): bool
     {
-        return ! $this->findInternalIdFor($internalTypeId, $account) instanceof Sport;
+        return ! $this->findInternalIdFor($internalSport, $account) instanceof Sport;
     }
 
     /**
@@ -143,8 +143,8 @@ class SportRepository extends ServiceEntityRepository
             }
         }
 
-        if (isset($allTypes[SportProfile::GENERIC])) {
-            unset($allTypes[SportProfile::GENERIC]);
+        if (isset($allTypes[InternalSport::Generic->value])) {
+            unset($allTypes[InternalSport::Generic->value]);
         }
 
         return $allTypes;

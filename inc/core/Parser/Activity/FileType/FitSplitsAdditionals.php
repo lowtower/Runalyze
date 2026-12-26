@@ -2,8 +2,8 @@
 
 namespace Runalyze\Parser\Activity\FileType;
 
+use Runalyze\Bundle\CoreBundle\Component\Activity\FitExercise;
 use Runalyze\Parser\Activity\Common\Data\Round\Round;
-use Runalyze\Profile\Mapping\FitSdkExercise;
 
 /**
  * Parser for parsing the FIT details for the laps/splits and store it as JSON.
@@ -13,8 +13,6 @@ use Runalyze\Profile\Mapping\FitSdkExercise;
 class FitSplitsAdditionals
 {
     // additional infos for strength-training
-    private ?FitSdkExercise $fitExcerciseMapping = null;
-
     /**
      * Every element is one lap/round with a sub-array of key/values
      *
@@ -81,13 +79,8 @@ class FitSplitsAdditionals
                         $sub = null;
                     }
 
-                    // init the mapper the first time
-                    if ($this->fitExcerciseMapping == null) {
-                        $this->fitExcerciseMapping = new FitSdkExercise();
-                    }
-
                     // map the categories to a string name
-                    $set['excercise'] = $this->fitExcerciseMapping->getFullMapping($cat, $sub);
+                    $set['excercise'] = FitExercise::namesOf($cat, $sub);
                 }
 
                 if (isset($values['repetitions'])) {
