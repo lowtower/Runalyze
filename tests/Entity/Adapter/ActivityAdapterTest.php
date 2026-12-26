@@ -37,8 +37,8 @@ final class ActivityAdapterTest extends \PHPUnit\Framework\TestCase
         $this->assertFalse($this->Adapter->isRunning());
         $this->assertFalse($this->Adapter->isCycling());
         $this->assertFalse($this->Adapter->isSwimming());
-        $this->assertFalse($this->Adapter->isRelevantForCurrentEffectiveVO2maxShape(1));
-        $this->assertFalse($this->Adapter->isRelevantForCurrentMarathonShape(1));
+        $this->assertFalse($this->Adapter->isRelevantForCurrentEffectiveVO2maxShape(1, new LocalTime(1_700_000_000)));
+        $this->assertFalse($this->Adapter->isRelevantForCurrentMarathonShape(1, new LocalTime(1_700_000_000)));
     }
 
     public function testCalculationsForEmptyActivity(): void
@@ -61,17 +61,19 @@ final class ActivityAdapterTest extends \PHPUnit\Framework\TestCase
 
     public function testAgeOfActivity(): void
     {
-        $this->Activity->setTime(new LocalTime()->sub(new \DateInterval('P2D'))->getTimestamp());
+        $now = LocalTime::fromString('2026-03-31 12:00');
+        $this->Activity->setTime(LocalTime::fromString('2026-03-29 12:00')->getTimestamp());
 
-        $this->assertFalse($this->Adapter->isNotOlderThanXDays(1));
-        $this->assertTrue($this->Adapter->isNotOlderThanXDays(2));
+        $this->assertFalse($this->Adapter->isNotOlderThanXDays(1, $now));
+        $this->assertTrue($this->Adapter->isNotOlderThanXDays(2, $now));
     }
 
     public function testAgeOfActivityForNow(): void
     {
-        $this->Activity->setTime(new LocalTime()->getTimestamp());
+        $now = LocalTime::fromString('2026-03-31 12:00');
+        $this->Activity->setTime($now->getTimestamp());
 
-        $this->assertTrue($this->Adapter->isNotOlderThanXDays(0));
+        $this->assertTrue($this->Adapter->isNotOlderThanXDays(0, $now));
     }
 
     public function testCalculationOfSwimmingValues(): void

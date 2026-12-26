@@ -69,12 +69,15 @@ class ActivityBulkImportCommand extends Command
         $stagingDirectory = $this->dataDirectory . '/import/bulk-' . bin2hex(random_bytes(16));
         $this->filesystem->mkdir($stagingDirectory, 0700);
         $previousToken = $this->tokenStorage->getToken();
+        $previousTimezone = date_default_timezone_get();
 
         try {
             $this->tokenStorage->setToken(new UsernamePasswordToken($user, 'main', $user->getRoles()));
+            date_default_timezone_set($user->getDateTimeZone()->getName());
             $files = $this->stageFiles($path, $stagingDirectory);
             $report = $this->importer->import($user, $files, $sport, $output->writeln(...));
         } finally {
+            date_default_timezone_set($previousTimezone);
             $this->tokenStorage->setToken($previousToken);
             $this->filesystem->remove($stagingDirectory);
         }

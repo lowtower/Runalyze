@@ -204,9 +204,9 @@ class ToolsController extends AbstractController
      * @throws AccessDeniedException if the user is not logged in
      */
     #[Route(path: '/my/tools/anova', name: 'tools-anova', methods: ['GET', 'POST'])]
-    public function anovaAction(Request $request, QueryGroupFactory $queryGroups, #[CurrentUser] Account $account): JsonResponse|Response
+    public function anovaAction(Request $request, QueryGroupFactory $queryGroups, ClockInterface $clock, #[CurrentUser] Account $account): JsonResponse|Response
     {
-        $data = AnovaData::getDefault($this->sportRepository->findAllFor($account), []);
+        $data = AnovaData::getDefault($this->sportRepository->findAllFor($account), [], AccountLocalDate::fromInstant($account, $clock->now()));
 
         $form = $this->createForm(AnovaType::class, $data, [
             'action' => $this->generateUrl('tools-anova'),
@@ -245,9 +245,9 @@ class ToolsController extends AbstractController
      * @throws AccessDeniedException if the user is not logged in
      */
     #[Route(path: '/my/tools/trend-analysis', name: 'tools-trend-analysis', methods: ['GET', 'POST'])]
-    public function trendAnalysisAction(Request $request, #[CurrentUser] Account $account): JsonResponse|Response
+    public function trendAnalysisAction(Request $request, ClockInterface $clock, #[CurrentUser] Account $account): JsonResponse|Response
     {
-        $data = TrendAnalysisData::getDefault($this->sportRepository->findAllFor($account), []);
+        $data = TrendAnalysisData::getDefault($this->sportRepository->findAllFor($account), [], AccountLocalDate::fromInstant($account, $clock->now()));
 
         $form = $this->createForm(TrendAnalysisType::class, $data, [
             'action' => $this->generateUrl('tools-trend-analysis'),

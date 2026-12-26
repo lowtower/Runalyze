@@ -68,6 +68,24 @@ final class ActivityListenerTest extends TestCase
         yield '31 days ago in Auckland' => ['Pacific/Auckland', 1];
     }
 
+    #[DataProvider('timezones')]
+    public function testNewActivityUpdatesTheVO2maxShapeOnlyWithinThePeriodOfTheAccount(string $timezone, int $recalculationsAfterLeavingThePeriod): void
+    {
+        $activity = new Training()
+            ->setAccount(new Account(1_700_000_000)->setTimezone(TimezoneIds::idOf($timezone)))
+            ->setSport(new Sport()->setInternalSportId(InternalSport::Running->value))
+            ->setTime(LocalTime::fromString('2026-03-01 00:30:00')->getTimestamp())
+            ->setS(3600)
+            ->setUseVO2max(true)
+            ->setVO2max(50.0);
+
+        $recalculationManager = $this->createMock(RecalculationManager::class);
+        $recalculationManager->expects($this->exactly(1 - $recalculationsAfterLeavingThePeriod))
+            ->method('scheduleEffectiveVO2maxShapeCalculation');
+
+        $this->listener($recalculationManager)->postPersist($activity);
+    }
+
     public function testNewActivityWithHeartRateButWithoutEnergyGetsAnEstimate(): void
     {
         $userRepository = $this->createStub(UserRepository::class);

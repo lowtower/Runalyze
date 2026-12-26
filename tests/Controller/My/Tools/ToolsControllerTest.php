@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Controller\My\Tools;
 
+use App\Component\Account\TimezoneIds;
 use App\Component\Tool\DatabaseCleanup\EquipmentStatisticsUpdater;
 use App\Component\Tool\DatabaseCleanup\JobGeneral;
 use App\Component\Unit\PaceUnit;
@@ -25,8 +26,10 @@ use App\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
 use App\Tests\Fake\FakeTranslator;
 use DateTimeImmutable;
 use InvalidArgumentException;
+use Iterator;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Process\Process;
@@ -36,6 +39,8 @@ use Symfony\Component\Process\Process;
 #[\PHPUnit\Framework\Attributes\Group('requiresClient')]
 final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
 {
+    use ClockSensitiveTrait;
+
     protected Account $Account;
 
     protected function setUp(): void
@@ -220,6 +225,30 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertStatusCode(200, $client);
         $this->assertCount(2, $crawler->filter('#anova_dateSelect option[value]'));
+    }
+
+    #[DataProvider('provideAnalysisForms')]
+    public function testAnalysisEndsOnTheLocalDateOfTheAccount(string $path, string $form): void
+    {
+        self::mockTime('2026-07-14 22:30:00 UTC');
+        $this->Account->setTimezone(TimezoneIds::idOf('Europe/Berlin'));
+        $this->getEntityManager()->flush();
+        $client = $this->makeAuthenticatedClient();
+
+        $page = $client->request('GET', $path);
+
+        $this->assertStatusCode(200, $client);
+        $this->assertSame('2026-01-15', $page->filter('#' . $form . '_dateFrom')->attr('value'));
+        $this->assertSame('2026-07-15', $page->filter('#' . $form . '_dateTo')->attr('value'));
+    }
+
+    /**
+     * @return Iterator<string, array{string, string}>
+     */
+    public static function provideAnalysisForms(): Iterator
+    {
+        yield 'ANOVA' => ['/my/tools/anova', 'anova'];
+        yield 'trend analysis' => ['/my/tools/trend-analysis', 'trend_analysis'];
     }
 
     public function testAnovaActionReturnsResultsForValidSubmission(): void

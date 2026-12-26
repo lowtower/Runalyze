@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Tests\Controller\My;
 
+use App\Component\Account\TimezoneIds;
+use App\Component\Date\LocalTime;
+use App\Component\Sport\InternalSport;
 use App\Entity\Account;
 use App\Entity\Sport;
 use App\Entity\Tag;
@@ -78,6 +81,22 @@ final class SearchControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStatusCode(200, $this->Client);
         $this->assertSame('2020-06-15', $crawler->filter('#date-from')->attr('value'));
         $this->assertSame('2027-01-01', $crawler->filter('#date-to')->attr('value'));
+    }
+
+    public function testSearchFormStartsWithTheLocalDateOfAnActivityInTheEvening(): void
+    {
+        $this->Account->setTimezone(TimezoneIds::idOf('Europe/Berlin'));
+        $firstActivity = $this->getActivityForDefaultAccount(
+            LocalTime::fromString('2020-06-15 23:30')->getTimestamp(),
+            sport: $this->findSportOf($this->Account, InternalSport::Running)
+        );
+        $this->getEntityManager()->persist($firstActivity->setAccount($this->Account));
+        $this->getEntityManager()->flush();
+
+        $this->loginClient($this->Client, $this->Account, 'default');
+        $crawler = $this->Client->request('GET', '/my/search');
+
+        $this->assertSame('2020-06-15', $crawler->filter('#date-from')->attr('value'));
     }
 
     public function testSearchActionDisplaysOnlyResultsAfterSubmittingTheForm(): void

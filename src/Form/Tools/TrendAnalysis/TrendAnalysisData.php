@@ -27,16 +27,16 @@ class TrendAnalysisData
     /**
      * @param Sport[] $sports
      * @param Type[] $types
+     * @param \DateTimeImmutable $today date of the account as UTC
      */
-    public static function getDefault(array $sports, array $types): self
+    public static function getDefault(array $sports, array $types, \DateTimeImmutable $today): self
     {
         $data = new self();
         $data->setSport($sports);
         $data->setType($types);
 
-        $utc = new \DateTimeZone('UTC');
-        $data->setDateFrom(new \DateTime('now', $utc)->sub(new \DateInterval('P6M')));
-        $data->setDateTo(new \DateTime('now', $utc));
+        $data->setDateFrom(\DateTime::createFromImmutable($today->sub(new \DateInterval('P6M'))));
+        $data->setDateTo(\DateTime::createFromImmutable($today));
 
         return $data;
     }

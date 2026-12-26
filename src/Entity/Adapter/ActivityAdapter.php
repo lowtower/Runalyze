@@ -22,6 +22,7 @@ use App\Entity\Training;
 use App\Entity\Type;
 use App\Services\ElevationCorrection\StepwiseElevationProfileFixer;
 use App\Services\Import\TimezoneLookup;
+use DateTimeImmutable;
 use DateTimeZone;
 use League\Geotools\Geohash\Geohash;
 
@@ -42,9 +43,12 @@ class ActivityAdapter
         $this->Activity->getRaceresult()?->setAccount($account);
     }
 
-    public function isNotOlderThanXDays(int $days): bool
+    /**
+     * @param DateTimeImmutable $now local time of the account as UTC
+     */
+    public function isNotOlderThanXDays(int $days, DateTimeImmutable $now): bool
     {
-        return new LocalTime()->diff(new LocalTime($this->Activity->getTime()))
+        return $now->diff(new LocalTime($this->Activity->getTime()))
             ->days <= $days;
     }
 
@@ -133,21 +137,21 @@ class ActivityAdapter
         $this->Activity->setVerticalRatio($verticalRatio);
     }
 
-    public function isRelevantForCurrentMarathonShape(int $numberOfDaysToConsiderForShape): bool
+    public function isRelevantForCurrentMarathonShape(int $numberOfDaysToConsiderForShape, DateTimeImmutable $now): bool
     {
         return
             $this->isRunning()
-            && $this->isNotOlderThanXDays($numberOfDaysToConsiderForShape)
+            && $this->isNotOlderThanXDays($numberOfDaysToConsiderForShape, $now)
         ;
     }
 
-    public function isRelevantForCurrentEffectiveVO2maxShape(int $numberOfDaysToConsiderForShape): bool
+    public function isRelevantForCurrentEffectiveVO2maxShape(int $numberOfDaysToConsiderForShape, DateTimeImmutable $now): bool
     {
         return
             $this->isRunning()
             && $this->Activity->getUseVO2max()
             && $this->Activity->getVO2max() > 0.0
-            && $this->isNotOlderThanXDays($numberOfDaysToConsiderForShape)
+            && $this->isNotOlderThanXDays($numberOfDaysToConsiderForShape, $now)
         ;
     }
 
