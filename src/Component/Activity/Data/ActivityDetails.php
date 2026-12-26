@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Component\Activity\Data;
 
 use App\Component\Activity\Round\RoundCollection;
+use App\Component\Activity\Value\EnergySource;
 use App\Component\Activity\Value\Temperature;
 use App\Component\Activity\Value\TrainingEffect;
 use App\Component\Activity\Weather;
@@ -50,6 +51,8 @@ final class ActivityDetails extends AbstractData
     public const string PERCENTAGE_HILLY = 'percentage_hilly';
 
     public const string ENERGY = 'kcal';
+
+    public const string ENERGY_SOURCE = 'kcal_source';
 
     public const string ENERGY_REST = 'kcal_rest';
 
@@ -256,6 +259,7 @@ final class ActivityDetails extends AbstractData
             self::CLIMB_SCORE,
             self::PERCENTAGE_HILLY,
             self::ENERGY,
+            self::ENERGY_SOURCE,
             self::ENERGY_REST,
             self::HR_AVG,
             self::HR_MAX,
@@ -354,7 +358,7 @@ final class ActivityDetails extends AbstractData
     protected function canBeNull(string $key): bool
     {
         return match ($key) {
-            self::TYPEID, self::TIMESTAMP_CREATED, self::TIMESTAMP_EDITED, self::TIMEZONE_OFFSET, self::DISTANCE, self::ELAPSED_TIME, self::ELEVATION, self::CLIMB_SCORE, self::PERCENTAGE_HILLY, self::ENERGY, self::ENERGY_REST, self::HR_AVG, self::HR_MAX, self::HR_AVG_ACTIVE, self::MAX_HR_USER, self::HR_ZONE_BOUNDS, self::VO2MAX, self::VO2MAX_BY_TIME, self::VO2MAX_WITH_ELEVATION, self::FIT_VO2MAX_ESTIMATE, self::FIT_RECOVERY_TIME, self::FIT_HRV_ANALYSIS, self::FIT_TRAINING_EFFECT_BENEFIT, self::FIT_TRAINING_EFFECT, self::FIT_ANAEROBIC_TRAINING_EFFECT, self::FIT_PERFORMANCE_CONDITION, self::FIT_PERFORMANCE_CONDITION_END, self::FIT_LACTATE_THRESHOLD_HR, self::FIT_LACTATE_THRESHOLD_PACE, self::FIT_TOTAL_ASCENT, self::FIT_TOTAL_DESCENT, self::FIT_SELF_ELEVATION_FEELING, self::FIT_SELF_ELEVATION_PERCEIVED_EFFORT, self::FIT_LOAD_PEAK, self::FIT_RUN_TIME, self::FIT_WALK_TIME, self::FIT_STAND_TIME, self::FIT_SECONDS_HR_ZONES, self::FIT_SWEAT_LOSS, self::AVG_RESPIRATION_RATE, self::MAX_RESPIRATION_RATE, self::RPE, self::TRIMP, self::CADENCE, self::POWER, self::IS_POWER_CALCULATED, self::TOTAL_STROKES, self::SWOLF, self::STRIDE_LENGTH, self::TOTAL_CYCLES, self::GROUNDCONTACT, self::GROUNDCONTACT_BALANCE, self::VERTICAL_OSCILLATION, self::VERTICAL_RATIO, self::AVG_IMPACT_GS_LEFT, self::AVG_IMPACT_GS_RIGHT, self::AVG_BRAKING_GS_LEFT, self::AVG_BRAKING_GS_RIGHT, self::AVG_FOOTSTRIKE_TYPE_LEFT, self::AVG_FOOTSTRIKE_TYPE_RIGHT, self::AVG_PRONATION_EXCURSION_LEFT, self::AVG_PRONATION_EXCURSION_RIGHT, self::TEMPERATURE, self::WINDSPEED, self::WINDDEG, self::HUMIDITY, self::PRESSURE, self::WEATHER_SOURCE, self::IS_NIGHT, self::NOTES, self::CREATOR_DETAILS, self::ROUTEID, self::ACTIVITY_ID, self::PACE_GOAL => true,
+            self::TYPEID, self::TIMESTAMP_CREATED, self::TIMESTAMP_EDITED, self::TIMEZONE_OFFSET, self::DISTANCE, self::ELAPSED_TIME, self::ELEVATION, self::CLIMB_SCORE, self::PERCENTAGE_HILLY, self::ENERGY, self::ENERGY_SOURCE, self::ENERGY_REST, self::HR_AVG, self::HR_MAX, self::HR_AVG_ACTIVE, self::MAX_HR_USER, self::HR_ZONE_BOUNDS, self::VO2MAX, self::VO2MAX_BY_TIME, self::VO2MAX_WITH_ELEVATION, self::FIT_VO2MAX_ESTIMATE, self::FIT_RECOVERY_TIME, self::FIT_HRV_ANALYSIS, self::FIT_TRAINING_EFFECT_BENEFIT, self::FIT_TRAINING_EFFECT, self::FIT_ANAEROBIC_TRAINING_EFFECT, self::FIT_PERFORMANCE_CONDITION, self::FIT_PERFORMANCE_CONDITION_END, self::FIT_LACTATE_THRESHOLD_HR, self::FIT_LACTATE_THRESHOLD_PACE, self::FIT_TOTAL_ASCENT, self::FIT_TOTAL_DESCENT, self::FIT_SELF_ELEVATION_FEELING, self::FIT_SELF_ELEVATION_PERCEIVED_EFFORT, self::FIT_LOAD_PEAK, self::FIT_RUN_TIME, self::FIT_WALK_TIME, self::FIT_STAND_TIME, self::FIT_SECONDS_HR_ZONES, self::FIT_SWEAT_LOSS, self::AVG_RESPIRATION_RATE, self::MAX_RESPIRATION_RATE, self::RPE, self::TRIMP, self::CADENCE, self::POWER, self::IS_POWER_CALCULATED, self::TOTAL_STROKES, self::SWOLF, self::STRIDE_LENGTH, self::TOTAL_CYCLES, self::GROUNDCONTACT, self::GROUNDCONTACT_BALANCE, self::VERTICAL_OSCILLATION, self::VERTICAL_RATIO, self::AVG_IMPACT_GS_LEFT, self::AVG_IMPACT_GS_RIGHT, self::AVG_BRAKING_GS_LEFT, self::AVG_BRAKING_GS_RIGHT, self::AVG_FOOTSTRIKE_TYPE_LEFT, self::AVG_FOOTSTRIKE_TYPE_RIGHT, self::AVG_PRONATION_EXCURSION_LEFT, self::AVG_PRONATION_EXCURSION_RIGHT, self::TEMPERATURE, self::WINDSPEED, self::WINDDEG, self::HUMIDITY, self::PRESSURE, self::WEATHER_SOURCE, self::IS_NIGHT, self::NOTES, self::CREATOR_DETAILS, self::ROUTEID, self::ACTIVITY_ID, self::PACE_GOAL => true,
             default => false,
         };
     }
@@ -495,6 +499,11 @@ final class ActivityDetails extends AbstractData
     public function energy(): ?int
     {
         return $this->nullableInt(self::ENERGY);
+    }
+
+    public function energySource(): ?EnergySource
+    {
+        return EnergySource::tryFrom((string) $this->Data[self::ENERGY_SOURCE]);
     }
 
     /**

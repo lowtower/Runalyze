@@ -67,7 +67,7 @@ class SectionOverviewRow extends TrainingViewSectionRowFullwidth
             new Box\Pace($this->Context, $this->translator),
             new BoxedValue(BoxedValue::valueOrDash($this->Context->activity()->hrAvg()), 'bpm', $this->translator->trans('avg.') . ' ' . $this->translator->trans('Heart rate')),
             new BoxedValue(BoxedValue::valueOrDash($this->Context->activity()->hrMax()), 'bpm', $this->translator->trans('max.') . ' ' . $this->translator->trans('Heart rate')),
-            new Box\Energy($this->Context),
+            new Box\Energy($this->Context, $this->translator),
             new BoxedValue(BoxedValue::valueOrDash($this->Context->dataview()->vo2max()), '', new Markup('VO<sub>2</sub>max', 'UTF-8'), $this->Context->dataview()->effectiveVO2maxIcon(), 'vo2max'),
             new Box\Trimp($this->Context, $this->translator),
             new Box\Elevation($this->Context),
