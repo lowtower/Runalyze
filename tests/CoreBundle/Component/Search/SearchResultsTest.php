@@ -110,6 +110,8 @@ final class SearchResultsTest extends KernelTestCase
     public static function dateRanges(): iterable
     {
         $startOfDst = new DateTimeImmutable('2024-03-31 00:00 UTC')->getTimestamp();
+        yield 'value of a date field' => ['2024-03-31', '2024-03-31', $startOfDst, true];
+        yield 'impossible date of a date field' => ['2024-03-31', '2024-04-31', $startOfDst, false];
         yield 'date across daylight saving time' => ['31.3.24', '31.3.2024', $startOfDst, true];
         yield 'omitted year at local New Year' => ['1.1.', '1.1.', new DateTimeImmutable('2027-01-01 00:00 UTC')->getTimestamp(), true];
         yield 'explicit previous year at local New Year' => ['31.12.2026', '31.12.2026', new DateTimeImmutable('2026-12-31 00:00 UTC')->getTimestamp(), true];

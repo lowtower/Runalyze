@@ -34,7 +34,7 @@ final class SearchLinkTest extends TestCase
         $link->sendToMultiEditor();
 
         $this->assertSame(
-            'my/search?get=true&sportid[]=1&sportid[]=2&date-from=02.01.2025&date-to=03.01.2025&search-sort-by=distance&search-sort-order=ASC&send-to-multi-editor=1',
+            'my/search?get=true&sportid[]=1&sportid[]=2&date-from=2025-01-02&date-to=2025-01-03&search-sort-by=distance&search-sort-order=ASC&send-to-multi-editor=1',
             $link->url()
         );
         $this->assertSame('my/search?get=true&tagid=3', SearchLink::urlFor('tagid', 3));

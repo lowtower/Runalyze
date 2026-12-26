@@ -70,24 +70,18 @@ class EquipmentType extends AbstractType
                 'label' => 'Start of use',
                 'widget' => 'single_text',
                 'input' => 'datetime_immutable',
-                'format' => 'dd.MM.yyyy',
-                'html5' => false,
                 'required' => false,
                 'attr' => [
-                    'class' => 'pick-a-date small-size',
-                    'placeholder' => 'dd.mm.YYYY',
+                    'class' => 'small-size',
                 ],
             ])
             ->add('dateEnd', DateType::class, [
                 'label' => 'End of use',
                 'widget' => 'single_text',
                 'input' => 'datetime_immutable',
-                'format' => 'dd.MM.yyyy',
-                'html5' => false,
                 'required' => false,
                 'attr' => [
-                    'class' => 'pick-a-date small-size',
-                    'placeholder' => 'dd.mm.YYYY',
+                    'class' => 'small-size',
                 ],
             ])
             ->add('notes', TextareaType::class, [
