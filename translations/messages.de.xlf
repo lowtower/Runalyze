@@ -722,6 +722,10 @@
                 <source>Find route name</source>
                 <target>Streckennamen ermitteln</target>
             </trans-unit>
+            <trans-unit id="energy-estimated">
+                <source>This value has been estimated.</source>
+                <target>Dieser Wert wurde geschätzt.</target>
+            </trans-unit>
             <trans-unit id="route-name-loading">
                 <source>Searching for the route name</source>
                 <target>Streckenname wird gesucht</target>

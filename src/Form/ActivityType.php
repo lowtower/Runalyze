@@ -2,6 +2,7 @@
 
 namespace App\Form;
 
+use App\Component\Activity\Value\EnergySource;
 use App\Entity\Account;
 use App\Entity\Route;
 use App\Entity\Tag;
@@ -32,6 +33,7 @@ use League\Geotools\Geohash\Geohash;
 use RuntimeException;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
+use Symfony\Component\Form\CallbackTransformer;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\CollectionType;
@@ -156,6 +158,7 @@ class ActivityType extends AbstractType
                 'label' => 'Energy',
                 'required' => false,
             ])
+            ->add('kcalSource', HiddenType::class)
             ->add('power', PowerType::class, [
                 'label' => 'Power',
                 'required' => false,
@@ -230,6 +233,12 @@ class ActivityType extends AbstractType
                 'required' => false,
             ])
         ;
+        $builder->get('kcalSource')
+            ->addModelTransformer(new CallbackTransformer(
+                static fn (?EnergySource $source): ?string => $source?->value,
+                static fn (?string $source): ?EnergySource => EnergySource::tryFrom((string) $source)
+            ));
+
         $builder->addEventListener(FormEvents::PRE_SET_DATA, function (FormEvent $event): void {
             /** @var Training $activity */
             $activity = $event->getData();

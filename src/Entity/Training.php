@@ -3,6 +3,7 @@
 namespace App\Entity;
 
 use App\Component\Activity\Round\RoundCollection;
+use App\Component\Activity\Value\EnergySource;
 use App\Component\Activity\Weather\WeatherCondition;
 use App\Component\Date\LocalTime;
 use App\Entity\Adapter\ActivityAdapter;
@@ -135,6 +136,12 @@ class Training implements IdentifiableEntityInterface, AccountRelatedEntityInter
         'unsigned' => true,
     ])]
     private ?int $kcal = null;
+
+    /**
+     * @var ?EnergySource null if the source is unknown
+     */
+    #[ORM\Column(name: 'kcal_source', type: \Doctrine\DBAL\Types\Types::STRING, length: 10, nullable: true, enumType: EnergySource::class)]
+    private ?EnergySource $kcalSource = null;
 
     /**
      * @var ?int [kcal]
@@ -968,6 +975,18 @@ class Training implements IdentifiableEntityInterface, AccountRelatedEntityInter
     public function getKcal(): ?int
     {
         return $this->kcal;
+    }
+
+    public function setKcalSource(?EnergySource $kcalSource): self
+    {
+        $this->kcalSource = $kcalSource;
+
+        return $this;
+    }
+
+    public function getKcalSource(): ?EnergySource
+    {
+        return $this->kcalSource;
     }
 
     /**
