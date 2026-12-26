@@ -55,7 +55,7 @@ class DatasetTable
      * Data for templates/dataset/cells.html.twig
      *
      * @param list<DatasetKey> $hiddenKeys
-     * @return list<array{class: string, style: string, content: string|CellTemplate}>
+     * @return list<array{class: string, style: string, content: string|Markup|CellTemplate}>
      */
     public function cells(DatasetContext $context, array $hiddenKeys = []): array
     {
@@ -70,7 +70,7 @@ class DatasetTable
     }
 
     /**
-     * @return array{class: string, style: string, content: string|CellTemplate}
+     * @return array{class: string, style: string, content: string|Markup|CellTemplate}
      */
     private function cell(DatasetKey $key, DatasetContext $context): array
     {

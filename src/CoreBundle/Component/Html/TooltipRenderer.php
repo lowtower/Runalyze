@@ -35,16 +35,4 @@ final class TooltipRenderer
 
         return $attributes === '' ? $html : '<span ' . $attributes . '>' . $html . '</span>';
     }
-
-    /**
-     * Escapes the text. If it has at least $length characters, it is cut and the tooltip shows the full text.
-     */
-    public static function shorten(string $text, int $length): string
-    {
-        if (mb_strlen($text) < $length) {
-            return htmlspecialchars($text);
-        }
-
-        return self::wrap(htmlspecialchars(mb_substr($text, 0, $length - 3)) . '...', $text);
-    }
 }

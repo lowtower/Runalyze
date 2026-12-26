@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Component\Dataset;
 
 use Symfony\Contracts\Translation\TranslatorInterface;
+use Twig\Markup;
 
 abstract class AbstractDatasetColumn
 {
@@ -15,9 +16,9 @@ abstract class AbstractDatasetColumn
     abstract public function label(): string;
 
     /**
-     * @return string|CellTemplate a string is HTML, texts of users must be escaped
+     * @return string|Markup|CellTemplate a string is escaped, trusted HTML has to be passed as Markup
      */
-    abstract public function contentFor(DatasetContext $context): string|CellTemplate;
+    abstract public function contentFor(DatasetContext $context): string|Markup|CellTemplate;
 
     /**
      * @return list<string> fields of the activity table that the column needs
@@ -76,7 +77,7 @@ abstract class AbstractDatasetColumn
         return $queries;
     }
 
-    public function exampleFor(DatasetContext $context): string|CellTemplate
+    public function exampleFor(DatasetContext $context): string|Markup|CellTemplate
     {
         return $this->contentFor($context);
     }

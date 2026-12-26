@@ -6,6 +6,7 @@ namespace Runalyze\Bundle\CoreBundle\Component\Dataset\Column;
 
 use Runalyze\Bundle\CoreBundle\Component\Dataset\AbstractDatasetColumn;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
+use Twig\Markup;
 
 final class FitTrainingEffectBenefit extends AbstractDatasetColumn
 {
@@ -31,10 +32,9 @@ final class FitTrainingEffectBenefit extends AbstractDatasetColumn
         );
     }
 
-    public function contentFor(DatasetContext $context): string
+    public function contentFor(DatasetContext $context): Markup
     {
-        return $context->dataview()
-            ->fitTrainingEffectBenefit();
+        return new Markup($context->dataview()->fitTrainingEffectBenefit(), 'UTF-8');
     }
 
     public function cssClass(): string

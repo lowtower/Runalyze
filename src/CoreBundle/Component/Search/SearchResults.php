@@ -19,6 +19,7 @@ use Runalyze\Bundle\CoreBundle\Component\Date\LocalTime;
 use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
 use Symfony\Contracts\Translation\TranslatorInterface;
+use Twig\Markup;
 
 /**
  * Runs the activity search and prepares the results table data for
@@ -676,7 +677,7 @@ class SearchResults
     }
 
     /**
-     * @return list<array{activityId: int, date: string, cells: list<array{class: string, style: string, content: string|CellTemplate}>}>
+     * @return list<array{activityId: int, date: string, cells: list<array{class: string, style: string, content: string|Markup|CellTemplate}>}>
      */
     private function rowsForTemplate(DatasetTable $table, ?SharedActivityUrlGenerator $sharedActivityUrls): array
     {

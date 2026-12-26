@@ -225,11 +225,11 @@ final class DbalDatasetMetadataTest extends TestCase
         $table = new DatasetTable($configuration, $translator);
 
         $this->assertSame('Running', $context->sport()->name);
-        $this->assertSame('<strong>Race</strong>', DatasetKey::Type->column($translator)->contentFor($context));
+        $this->assertSame('<strong>Race</strong>', $this->renderCell(DatasetKey::Type->column($translator)->contentFor($context)));
         $this->assertSame('Shoes', DatasetKey::MainEquipment->column($translator)->contentFor($context));
         $this->assertSame('#Morning ', DatasetKey::Tags->column($translator)->contentFor($context));
         $this->assertStringContainsString('Shoes', $this->renderCell(DatasetKey::CompleteEquipment->column($translator)->contentFor($context)));
-        $this->assertSame(['<strong>Race</strong>', 'Shoes', '#Morning '], array_column($table->cells($context), 'content'));
+        $this->assertSame(['<strong>Race</strong>', 'Shoes', '#Morning'], array_map(fn (array $cell): string => $this->renderCell($cell['content']), $table->cells($context)));
 
         $context->setActivityData([
             'id' => 43,
