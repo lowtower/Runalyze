@@ -62,15 +62,27 @@
                     <input type="text" class="small-size" id="prognosis-second-time" name="second-best-result-time" value="{{ input['second-best-result-time'] }}">
                 </div>
                 <div class="fieldset-messages">
-                    {% for info in info_lines %}
-                        <p class="info">{{ info|raw }}</p>
-                    {% endfor %}
+                    <p class="info">{{ 'Your current effective VO2max:'|trans }} {{ current_shape }}. {{ 'Your current marathon shape:'|trans }} {{ marathon_shape }} %.</p>
+                    <p class="info">
+                        {{ 'Your two best results:'|trans }}
+                        {% for result in best_results %}
+                            {{ result.distance }} {{ 'in'|trans }} {{ result.duration }} <small>({{ result.date }})</small>
+                            {% if not loop.last %}{{ 'and'|trans }}{% endif %}
+                        {% else %}
+                            {{ 'none'|trans }}
+                        {% endfor %}
+                    </p>
                 </div>
             </fieldset>
             <fieldset>
                 <legend>{{ 'Prognosis'|trans }}</legend>
                 <div class="fieldset-messages">
-                    <div>{{ result_table|raw }}</div>
+                    <div>
+                        {{ include('@Prognose/calculator_result_table.html.twig') }}
+                        {% for hint in hints %}
+                            <p class="{{ hint.type }}">{{ hint.text }}</p>
+                        {% endfor %}
+                    </div>
                 </div>
             </fieldset>
             <input type="submit" name="submit" value="{{ 'Show prognosis'|trans }}">

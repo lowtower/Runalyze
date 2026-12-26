@@ -236,7 +236,7 @@ class JsonImportToolController extends AbstractController
         $this->removeImportFile($filePath . $filename);
 
         return $this->render('tools/backup/import_finish.html.twig', [
-            'results' => $importer->resultsAsString(),
+            'results' => $importer->results(),
         ]);
     }
 

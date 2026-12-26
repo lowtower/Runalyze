@@ -6,7 +6,7 @@
         <p class="okay">{{ 'The plugin has been successfully installed.'|trans }}</p>
         {% if configurable_plugin_id is not null %}
             <ul class="blocklist"><li>
-                <a data-size="small" class="window" href="call/call.Plugin.config.php?id={{ configurable_plugin_id }}"><i class="fa far fa-fw fa-cog"></i> {{ 'Configuration'|trans }}</a>
+                <a data-size="small" class="window" href="{{ path('plugin-config', {id: configurable_plugin_id}) }}"><i class="fa far fa-fw fa-cog"></i> {{ 'Configuration'|trans }}</a>
             </li></ul>
         {% endif %}
         {{ reload_command|raw }}

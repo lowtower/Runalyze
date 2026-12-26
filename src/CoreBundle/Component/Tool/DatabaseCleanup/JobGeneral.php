@@ -94,7 +94,7 @@ class JobGeneral extends Job
             return;
         }
 
-        $this->addMessage(sprintf($this->translator->trans('Statistics have been recalculated for all <strong>%s</strong> pieces of equipment.'), $num));
+        $this->addHtmlMessage(sprintf($this->translator->trans('Statistics have been recalculated for all <strong>%s</strong> pieces of equipment.'), $num));
     }
 
     protected function recalculateVO2maxshape(): void

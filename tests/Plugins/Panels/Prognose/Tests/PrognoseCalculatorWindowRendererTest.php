@@ -13,10 +13,9 @@ use Runalyze\Bundle\CoreBundle\Repository\RaceresultRepository;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Plugins\Panels\Prognose\PrognoseCalculatorFormInput;
 use Runalyze\Plugins\Panels\Prognose\PrognoseCalculatorModelFactory;
-use Runalyze\Plugins\Panels\Prognose\PrognoseCalculatorModelHintRenderer;
+use Runalyze\Plugins\Panels\Prognose\PrognoseCalculatorModelHints;
 use Runalyze\Plugins\Panels\Prognose\PrognoseCalculatorPersonalBestProvider;
 use Runalyze\Plugins\Panels\Prognose\PrognoseCalculatorPredictionRows;
-use Runalyze\Plugins\Panels\Prognose\PrognoseCalculatorResultTableRenderer;
 use Runalyze\Plugins\Panels\Prognose\PrognoseCalculatorWindowRenderer;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Twig\Environment;
@@ -49,6 +48,7 @@ final class PrognoseCalculatorWindowRendererTest extends TestCase
         $this->assertStringContainsString('value="50"', $html);
         $this->assertStringContainsString('name="endurance" value="1" checked', $html);
         $this->assertStringContainsString('Your two best results:', $html);
+        $this->assertStringContainsString('Your current effective VO2max: 50. Your current marathon shape: 80 %.', $html);
         $this->assertStringContainsString('none', $html);
         $this->assertStringContainsString('only-vo2max', $html);
         $this->assertStringContainsString('data-runalyze-prognosis-form', $html);
@@ -94,7 +94,8 @@ final class PrognoseCalculatorWindowRendererTest extends TestCase
         $this->assertStringContainsString('value="10,00"', $html);
         $this->assertStringContainsString('Your two best results:', $html);
         $this->assertStringContainsString(' and ', $html);
-        $this->assertStringContainsString('K =', $html);
+        $this->assertStringContainsString('20:00 <small>(', $html);
+        $this->assertStringContainsString('<p class="info">The results give the constants K = 199.294875 and e = 1.115477.</p>', $html);
         $this->assertStringContainsString('only-robert-bock', $html);
         $this->assertStringContainsString('data-runalyze-prognosis-form', $html);
         $this->assertStringNotContainsString('<script', $html);
@@ -162,7 +163,7 @@ final class PrognoseCalculatorWindowRendererTest extends TestCase
         $raceResults->method('findPersonalBestDetailsForDistances')->willReturn([]);
         $trainings = $this->createStub(TrainingRepository::class);
 
-        return new PrognoseCalculatorWindowRenderer(new PrognoseCalculatorFormInput(), new PrognoseCalculatorModelFactory(), new PrognoseCalculatorPredictionRows(new PrognoseCalculatorPersonalBestProvider($raceResults, $trainings), new \Runalyze\Tests\Fake\FakeTranslator()), new PrognoseCalculatorResultTableRenderer($twig, new \Runalyze\Tests\Fake\FakeTranslator()), new PrognoseCalculatorModelHintRenderer(new \Runalyze\Tests\Fake\FakeTranslator()), $twig, new \Runalyze\Tests\Fake\FakeTranslator());
+        return new PrognoseCalculatorWindowRenderer(new PrognoseCalculatorFormInput(), new PrognoseCalculatorModelFactory(), new PrognoseCalculatorPredictionRows(new PrognoseCalculatorPersonalBestProvider($raceResults, $trainings), new FakeTranslator()), new PrognoseCalculatorModelHints(new FakeTranslator()), $twig, new FakeTranslator());
     }
 
     private function account(): Account

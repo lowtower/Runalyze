@@ -110,7 +110,7 @@ final class JobLoopTest extends KernelTestCase
         $job->run();
 
         $this->assertSame([
-            'There was a problem with activity 1.<br>Error message: Calculation of &lt;i&gt;TRIMP&lt;/i&gt; failed.',
+            'There was a problem with activity 1. Error message: Calculation of <i>TRIMP</i> failed.',
             '1 activities have been updated.',
         ], $job->messages());
 

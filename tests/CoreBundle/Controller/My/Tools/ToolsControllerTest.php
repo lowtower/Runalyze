@@ -724,6 +724,7 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
         $form = $page->filter('form[data-runalyze-database-cleanup]');
         $this->assertCount(1, $form);
         $this->assertCount(1, $form->filter('input[name="database_cleanup[mode]"][value="general"][checked]'));
+        $this->assertCount(3, $form->filter('label sub'));
         $this->assertCount(6, $form->filter('[data-radio="general"] input[type="checkbox"]'));
         $this->assertCount(4, $form->filter('[data-radio="loop"] input[type="checkbox"]'));
         $this->assertCount(1, $form->filter('input[type="submit"]'));
@@ -1034,7 +1035,7 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertSame([
             'VO<sub>2</sub>max shape has been recalculated. New value: <strong>0.0</strong> (old value: 45.6)',
-        ], $job->messages());
+        ], array_map(strval(...), $job->messages()));
         $this->assertEqualsWithDelta(0.0, $configuration->getList($account)->getData()->getVO2maxShape(), PHP_FLOAT_EPSILON);
         $this->assertSame(78, $configuration->getList($account)->getData()->getMarathonShape());
         $this->assertEqualsWithDelta(0.81234, $configuration->getList($account)->getData()->getVO2maxCorrectionFactor(), PHP_FLOAT_EPSILON);
@@ -1048,7 +1049,7 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertSame([
             'Marathon shape has been recalculated. New value: <strong>0</strong> (old value: 78)',
-        ], $job->messages());
+        ], array_map(strval(...), $job->messages()));
         $this->assertEqualsWithDelta(42.5, $configuration->getList($account)->getData()->getVO2maxShape(), PHP_FLOAT_EPSILON);
         $this->assertSame(0, $configuration->getList($account)->getData()->getMarathonShape());
 
@@ -1063,7 +1064,7 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
             'Maximal CTL has been recalculated. New value: <strong>1</strong> (old value: 1)',
             'Maximal ATL has been recalculated. New value: <strong>1</strong> (old value: 12)',
             'Maximal TRIMP has been recalculated. New value: <strong>1</strong> (old value: 90)',
-        ], $job->messages());
+        ], array_map(strval(...), $job->messages()));
 
         $list = $configuration->getList($account);
         $this->assertSame('0', $list->get('data.MAX_CTL'));
@@ -1093,7 +1094,7 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
 
         $job = new JobGeneral([], $account, $translator, $recalculationManager, $configuration, $equipmentStatisticsUpdater, $heartRateStatisticsUpdater);
         $job->run();
-        $this->assertSame([], $job->messages());
+        $this->assertSame([], array_map(strval(...), $job->messages()));
     }
 
     public function testCleanupJobRejectsAccountWithoutId(): void

@@ -13,7 +13,11 @@
                 </p>
 
                 <p class="info">
-                    {{ results|raw }}
+                    {% for result in results %}
+                        <strong>{{ result.label }}</strong>: {{ '%d deleted, %d updated, %d inserted'|trans|format(result.deleted, result.updated, result.inserted) }}{% if not loop.last %}<br>{% endif %}
+                    {% else %}
+                        {% trans %}Nothing changed.{% endtrans %}
+                    {% endfor %}
                 </p>
 
                 <input type="submit" name="submit" value="{% trans %}Go to database cleanup{% endtrans %}">

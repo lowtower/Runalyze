@@ -16,14 +16,18 @@ use Runalyze\Bundle\CoreBundle\Entity\Trackdata;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Activity\DataSeriesRemover;
+use Runalyze\Bundle\CoreBundle\Services\ElevationCorrection\Exception\InvalidResponseException;
+use Runalyze\Bundle\CoreBundle\Services\ElevationCorrection\Exception\NoResponseException;
 use Runalyze\Bundle\CoreBundle\Services\ElevationCorrection\Exception\OverQueryLimitException;
 use Runalyze\Bundle\CoreBundle\Services\ElevationCorrection\Strategy\Geonames;
 use Runalyze\Bundle\CoreBundle\Services\ElevationCorrection\Strategy\GeoTiff;
 use Runalyze\Bundle\CoreBundle\Services\Import\ElevationCorrection;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
+use RuntimeException;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\DomCrawler\Field\ChoiceFormField;
 use Symfony\Component\DomCrawler\Form;
+use Throwable;
 
 /**
  * These tests exercise EditController through real HTTP requests against the actual routes.
@@ -564,15 +568,19 @@ final class EditControllerTest extends AbstractFixturesAwareWebTestCase
         yield 'Geonames' => ['Geonames', Geonames::class];
     }
 
-    public function testFailedElevationCorrectionExplainsTheReasonOfEachSource(): void
+    /**
+     * @param class-string<Throwable>|null $exceptionClass
+     */
+    #[DataProvider('elevationFailures')]
+    public function testFailedElevationCorrectionExplainsTheReasonOfEachSource(?string $exceptionClass, string $expectedReason): void
     {
         $correction = $this->createStub(ElevationCorrection::class);
         $correction->method('getLastAttemptReasons')->willReturn([
             GeoTiff::class => 'not_possible',
             Geonames::class => 'no_data',
         ]);
-        $correction->method('getLastAttemptExceptions')->willReturn([
-            Geonames::class => OverQueryLimitException::class,
+        $correction->method('getLastAttemptExceptions')->willReturn($exceptionClass === null ? [] : [
+            Geonames::class => $exceptionClass,
         ]);
         self::getContainer()->set(ElevationCorrection::class, $correction);
         $activity = $this->createTrainingWithGpsPath();
@@ -585,9 +593,37 @@ final class EditControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStatusCode(200, $this->Client);
         $this->assertSame([
             'Local elevation data (SRTM): not configured on this server',
-            'Geonames: query limit exceeded',
+            'Geonames: ' . $expectedReason,
         ], $page->filter('.flash-messages li')->each(static fn (Crawler $reason): string => $reason->text()));
         $this->assertFalse($this->findFresh(Training::class, $this->idOf($activity))?->getRoute()?->hasCorrectedElevations());
+    }
+
+    /**
+     * @return iterable<string, array{class-string<Throwable>|null, string}>
+     */
+    public static function elevationFailures(): iterable
+    {
+        yield 'no exception' => [null, 'no data available for this location'];
+        yield 'query limit' => [OverQueryLimitException::class, 'query limit exceeded'];
+        yield 'network error' => [NoResponseException::class, 'no response received (network error)'];
+        yield 'rejected request' => [InvalidResponseException::class, 'request was rejected (check API configuration/credentials)'];
+        yield 'other exception' => [RuntimeException::class, 'no data available for this location'];
+    }
+
+    public function testFailedElevationCorrectionWithoutReasonsShowsTheGeneralMessage(): void
+    {
+        $correction = $this->createStub(ElevationCorrection::class);
+        $correction->method('getLastAttemptReasons')->willReturn([]);
+        self::getContainer()->set(ElevationCorrection::class, $correction);
+        $activity = $this->createTrainingWithGpsPath();
+        $this->loginClient($this->Client, $this->Account, 'default');
+
+        $page = $this->Client->request('POST', '/activity/' . $activity->getId() . '/elevation-correction', [
+            '_token' => $this->elevationCorrectionToken(),
+        ]);
+
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertSame('Elevation data could not be retrieved.', $page->filter('.flash-messages .error')->text());
     }
 
     private function createTrainingWithGpsPath(): Training

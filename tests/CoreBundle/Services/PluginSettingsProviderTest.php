@@ -69,10 +69,12 @@ final class PluginSettingsProviderTest extends TestCase
         $this->assertSame([1, 2, 3], array_column($entries, 'id'));
         $this->assertSame([Plugin::STATE_INACTIVE, Plugin::STATE_HIDDEN, Plugin::STATE_ACTIVE], array_column($entries, 'active'));
         $this->assertSame('Example panel', $entries[0]['name']);
+        $this->assertFalse($entries[0]['is_configurable']);
 
         $entries = $provider->getInstalledPluginAdminEntries(Plugin::TYPE_STAT);
         $this->assertSame([5], array_column($entries, 'id'));
         $this->assertSame('Example statistic', $entries[0]['name']);
+        $this->assertFalse($entries[0]['is_configurable']);
     }
 
     public function testAvailableEntriesExcludeAlreadyInstalledPlugins(): void

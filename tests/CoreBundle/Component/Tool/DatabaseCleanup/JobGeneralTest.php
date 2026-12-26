@@ -66,7 +66,7 @@ final class JobGeneralTest extends TestCase
         $job = $this->jobFor($account, $connection);
         $job->run();
 
-        return $job->messages();
+        return array_map(strval(...), $job->messages());
     }
 
     private function jobFor(Account $account, Connection $connection): JobGeneral
