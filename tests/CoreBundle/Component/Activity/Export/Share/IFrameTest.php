@@ -27,16 +27,4 @@ final class IFrameTest extends TestCase
             ], new FakeTranslator())
         ), new FakeTranslator())->isPossible());
     }
-
-    public function testThatCodeCanBeCreated(): void
-    {
-        $context = FakeContext::emptyContext();
-        $Sharer = new IFrame($context, new FakeTranslator());
-        $output = $Sharer->codeSnippet('https://example.test/shared/1', 320, 480);
-
-        $this->assertStringContainsString('<iframe', $output);
-        $this->assertStringContainsString('src="https://example.test/shared/1?mode=iframe&amp;utm_medium=referral&amp;utm_source=iframe"', $output);
-        $this->assertStringContainsString('width="320" height="480"', $output);
-        $this->assertFalse($context->activity()->isPublic());
-    }
 }

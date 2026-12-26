@@ -28,59 +28,22 @@ class Html extends AbstractSnippetSharer
     }
 
     /**
-     * Get HTML code for snippet
+     * @return array{title: string, date: string, duration: string, pace: string, heart_rate: string, elevation: string, url: string|null}
      */
-    public function codeSnippet(string $activityUrl, bool $isLocalhost): string
+    public function templateData(string $activityUrl, bool $isLocalhost): array
     {
-        $Date = $this->Context->dataview()
-            ->date();
-        $Time = $this->Context->dataview()
-            ->duration()
-            ->string();
-        $Title = $this->Context->activity()
-            ->distance() > 0 ? $this->Context->dataview()
-            ->distance() . ' ' : '';
-        $Title .= htmlspecialchars($this->Context->titleByTypeOrSport(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-        $Pace = $this->Context->activity()->distance() > 0 ? $this->formattedPace() : '';
-        $Elev = $this->Context->activity()
-            ->elevation() > 0 ? $this->Context->dataview()
-            ->elevation()
-            ->string() : '';
-        $Heart = $this->Context->activity()
-            ->hrAvg() > 0 ? $this->Context->dataview()
-            ->hrAvg()
-            ->string() : '';
-        $Spans = '';
+        $activity = $this->Context->activity();
+        $dataview = $this->Context->dataview();
+        $hasDistance = $activity->distance() > 0;
 
-        if ($Time !== '') {
-            $Spans .= '<span class="runalyze-emb-time">' . $Time . '</span>';
-        }
-
-        if ($Pace !== '') {
-            $Spans .= '<span class="runalyze-emb-pace">' . $Pace . '</span>';
-        }
-
-        if ($Heart !== '') {
-            $Spans .= '<span class="runalyze-emb-heart">' . $Heart . '</span>';
-        }
-
-        if ($Elev !== '') {
-            $Spans .= '<span class="runalyze-emb-elev">' . $Elev . '</span>';
-        }
-
-        $UrlLink = ($isLocalhost || ! $this->Context->activity()->isPublic())
-            ? ''
-            : '<a href="' . htmlspecialchars($activityUrl) . '?utm_medium=referral&amp;utm_source=sharehtml" class="runalyze-emb-share">' . htmlspecialchars($activityUrl) . '</a>';
-
-        return '<div class="runalyze-emb">
-	<a href="https://runalyze.com/" class="runalyze-emb-runalyze">runalyze.com</a>
-	<strong>' . $Title . '</strong> <small>' . $Date . '</small><br>
-	<div class="runalyze-emb-infos">
-		' . $Spans . '
-	</div>
-	' . $UrlLink . '
-	<div class="runalyze-clear"></div>
-</div>
-<script src="https://runalyze.com/lib/embedded.js"></script>';
+        return [
+            'title' => ($hasDistance ? $dataview->distance() . ' ' : '') . $this->Context->titleByTypeOrSport(),
+            'date' => $dataview->date(),
+            'duration' => $dataview->duration()->string(),
+            'pace' => $hasDistance ? $this->formattedPace() : '',
+            'heart_rate' => $activity->hrAvg() > 0 ? $dataview->hrAvg()->string() : '',
+            'elevation' => $activity->elevation() > 0 ? $dataview->elevation()->string() : '',
+            'url' => $isLocalhost || ! $activity->isPublic() ? null : $activityUrl,
+        ];
     }
 }
