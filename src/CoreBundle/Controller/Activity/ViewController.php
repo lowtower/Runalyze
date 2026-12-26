@@ -120,7 +120,7 @@ class ViewController extends AbstractController
             $view = new TrainingView(
                 $context,
                 $this->translator,
-                $isOwnActivity ? $shareMenu->links($context, $request) : [],
+                $isOwnActivity ? $shareMenu->templateData($context, $request) : null,
                 $repository->getIdOfPreviousActivityForAccount($account, $id, $activity->getTime()),
                 $repository->getIdOfNextActivityForAccount($account, $id, $activity->getTime())
             );

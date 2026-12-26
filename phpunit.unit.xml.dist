@@ -80,7 +80,7 @@
             <file>tests/CoreBundle/Component/Activity/TrainingView/Box/BoxedValueTest.php</file>
             <file>tests/CoreBundle/Component/Activity/VO2maxTrendTest.php</file>
             <file>tests/CoreBundle/Component/Activity/LapWindowFormTest.php</file>
-            <file>tests/CoreBundle/Component/Activity/LapWindowTableHeaderTest.php</file>
+            <file>tests/CoreBundle/Component/Activity/LapWindowTableTest.php</file>
             <file>tests/CoreBundle/Component/Activity/LapWindowPaceTest.php</file>
             <file>tests/CoreBundle/Component/Activity/TrainingView/Table/PaceTablesTest.php</file>
             <file>tests/CoreBundle/Component/Activity/TrainingView/Table/SplitTableTest.php</file>
