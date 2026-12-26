@@ -7,7 +7,11 @@ namespace App\Services\WeatherForecast\Strategy;
 use App\Component\Activity\Weather\WeatherData;
 use App\Services\WeatherForecast\DatabaseCacheInterface;
 use App\Services\WeatherForecast\Location;
+use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
 
+#[AutoconfigureTag('runalyze.weather_strategy', [
+    'priority' => 200,
+])]
 class DatabaseCache implements StrategyInterface
 {
     /**

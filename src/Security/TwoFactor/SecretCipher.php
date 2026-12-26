@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Security\TwoFactor;
 
 use SensitiveParameter;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
  * Encrypts authenticator secrets so that a copy of the database is not sufficient to create codes.
@@ -15,8 +16,11 @@ final readonly class SecretCipher
 
     private string $key;
 
-    public function __construct(#[SensitiveParameter] string $appSecret)
-    {
+    public function __construct(
+        #[Autowire(param: 'app.secret')]
+        #[SensitiveParameter]
+        string $appSecret
+    ) {
         $this->key = hash_hkdf('sha256', $appSecret, SODIUM_CRYPTO_AEAD_XCHACHA20POLY1305_IETF_KEYBYTES, self::KEY_PURPOSE);
     }
 

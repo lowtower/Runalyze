@@ -4,8 +4,14 @@ declare(strict_types=1);
 
 namespace App\Services\ElevationCorrection\Strategy;
 
+use App\Services\Import\GeoTiffReader;
 use Runalyze\DEM\Reader;
+use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
+#[AutoconfigureTag('runalyze.elevation_strategy', [
+    'priority' => 200,
+])]
 class GeoTiff implements StrategyInterface
 {
     use GuessUnknownValuesTrait;
@@ -14,6 +20,7 @@ class GeoTiff implements StrategyInterface
      * @param int $pointsToGroup number of points that get the same elevation, otherwise the total ascent would be much too high
      */
     public function __construct(
+        #[Autowire(service: GeoTiffReader::class)]
         private readonly Reader $reader,
         private readonly int $pointsToGroup = 5
     ) {}

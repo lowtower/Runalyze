@@ -6,6 +6,7 @@ namespace App\Component\Dataset;
 
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class DatasetConfigurationLoader
@@ -13,6 +14,7 @@ final readonly class DatasetConfigurationLoader
     public function __construct(
         private Connection $connection,
         private TranslatorInterface $translator,
+        #[Autowire(param: 'app.database_prefix')]
         private string $tablePrefix
     ) {}
 
