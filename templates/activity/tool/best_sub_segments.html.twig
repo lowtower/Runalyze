@@ -2,10 +2,6 @@
 
 {% import _self as this %}
 
-{% macro tableCell(value, unit) %}
-    {{ value|raw }} <small>{{ unit|raw }}</small>
-{% endmacro %}
-
 {% macro tableCellFor(value) %}
     {# @var value \Runalyze\Bundle\CoreBundle\Twig\DisplayableValue #}
     {{ value.value }} <small>{{ value.unit }}</small>

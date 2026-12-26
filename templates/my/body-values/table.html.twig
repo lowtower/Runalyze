@@ -1,6 +1,15 @@
 {% extends "base_logged_in.twig" %}
 
 {% import '_macro/tablesorter.html.twig' as tablesorter %}
+{% import _self as this %}
+
+{% macro valueWithUnit(value=null, unit='') %}
+    {%- if value is null -%}
+        -
+    {%- else -%}
+        {{ value }}&nbsp;<small>{{ unit }}</small>
+    {%- endif -%}
+{% endmacro %}
 
 {% block content %}
     <div class="panel-heading">
@@ -43,13 +52,13 @@
                             </form>
                         </td>
                         <td>{{ entry.time|date('d.m.Y') }}</td>
-                        <td>{{ (entry.weight ? weight(entry.weight, unitWeight).value ~ '&nbsp;<small>' ~ unitWeight.appendix ~ '</small>' : '-')|raw }}</td>
+                        <td>{{ this.valueWithUnit(entry.weight ? weight(entry.weight, unitWeight).value : null, unitWeight.appendix) }}</td>
                         <td>{{ entry.sleepDuration ? (60 * entry.sleepDuration)|date('G:i', false) : '-' }}</td>
-                        <td>{{ (entry.pulseRest ? heartRate(entry.pulseRest, unitHeartRate).value ~ '&nbsp;<small>' ~ unitHeartRate.appendix ~ '</small>' : '-')|raw }}</td>
-                        <td>{{ (entry.pulseMax ? heartRate(entry.pulseMax, unitHeartRate).value ~ '&nbsp;<small>' ~ unitHeartRate.appendix ~ '</small>' : '-')|raw }}</td>
-                        <td>{{ (entry.fat ? entry.fat ~ '&nbsp;<small>&#37;</small>' : '-')|raw }}</td>
-                        <td>{{ (entry.water ? entry.water ~ '&nbsp;<small>&#37;</small>' : '-')|raw }}</td>
-                        <td>{{ (entry.muscles ? entry.muscles ~ '&nbsp;<small>&#37;</small>' : '-')|raw }}</td>
+                        <td>{{ this.valueWithUnit(entry.pulseRest ? heartRate(entry.pulseRest, unitHeartRate).value : null, unitHeartRate.appendix) }}</td>
+                        <td>{{ this.valueWithUnit(entry.pulseMax ? heartRate(entry.pulseMax, unitHeartRate).value : null, unitHeartRate.appendix) }}</td>
+                        <td>{{ this.valueWithUnit(entry.fat ?: null, '%') }}</td>
+                        <td>{{ this.valueWithUnit(entry.water ?: null, '%') }}</td>
+                        <td>{{ this.valueWithUnit(entry.muscles ?: null, '%') }}</td>
                         <td>{{ entry.notes }}</td>
                     </tr>
                 {% endfor %}

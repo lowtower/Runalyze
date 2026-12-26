@@ -3,7 +3,7 @@
 {% import _self as this %}
 
 {% macro statisticsCell(value, unit) %}
-    {{ value|raw }} <small>{{ unit|raw }}</small>
+    {{ value }} <small>{{ unit }}</small>
 {% endmacro %}
 
 {% macro statisticsCellUnit(value) %}
@@ -26,8 +26,8 @@
         <td>{{ this.statisticsCell(max, unit) }}</td>
         <td>{{ this.statisticsCell(median, unit) }}</td>
         <td>{{ this.statisticsCell(mode, unit) }}</td>
-        <td>{{ this.statisticsCell((100 * cov)|round, "&#37;") }}</td>
-        <td>{{ this.statisticsCell("&plusmn;" ~ std, unit) }}</td>
+        <td>{{ this.statisticsCell((100 * cov)|round, '%') }}</td>
+        <td>{{ this.statisticsCell('±' ~ std, unit) }}</td>
         <td>{{ this.statisticsCell(q10, unit) }}</td>
         <td>{{ this.statisticsCell(q90, unit) }}</td>
     </tr>
@@ -43,7 +43,7 @@
         <td>{{ this.statisticsCellUnit(max) }}</td>
         <td>{{ this.statisticsCellUnit(median) }}</td>
         <td>{{ this.statisticsCellUnit(mode) }}</td>
-        <td>{{ this.statisticsCell((100 * cov)|round, "&#37;") }}</td>
+        <td>{{ this.statisticsCell((100 * cov)|round, '%') }}</td>
         <td>{{ this.statisticsCellUnitStd(std) }}</td>
         <td>{{ this.statisticsCellUnit(q10) }}</td>
         <td>{{ this.statisticsCellUnit(q90) }}</td>
@@ -155,13 +155,13 @@
                     {{ this.statisticsRowDefault("Vertical oscillation"|trans, "cm", statistics.statisticsForVerticalOscillation, 0.1, 1) }}
                 {% endif %}
                 {% if statistics.hasStatisticsForVerticalRatio %}
-                    {{ this.statisticsRowDefault("Vertical ratio"|trans, "&#37;", statistics.statisticsForVerticalRatio, 0.1, 1) }}
+                    {{ this.statisticsRowDefault("Vertical ratio"|trans, '%', statistics.statisticsForVerticalRatio, 0.1, 1) }}
                 {% endif %}
                 {% if statistics.hasStatisticsForSaturatedHemoglobin %}
-                    {{ this.statisticsRowDefault("Saturated hemoglobin"|trans, "&#37;", statistics.statisticsForSaturatedHemoglobin, 0.01, 2) }}
+                    {{ this.statisticsRowDefault("Saturated hemoglobin"|trans, '%', statistics.statisticsForSaturatedHemoglobin, 0.01, 2) }}
                 {% endif %}
                 {% if statistics.hasStatisticsForSaturatedHemoglobin2 %}
-                    {{ this.statisticsRowDefault("Saturated hemoglobin"|trans ~ " (2)", "&#37;", statistics.statisticsForSaturatedHemoglobin2, 0.01, 2) }}
+                    {{ this.statisticsRowDefault("Saturated hemoglobin"|trans ~ " (2)", '%', statistics.statisticsForSaturatedHemoglobin2, 0.01, 2) }}
                 {% endif %}
                 {% if statistics.hasStatisticsForTotalHemoglobin %}
                     {{ this.statisticsRowDefault("Total hemoglobin"|trans, "g/dL", statistics.statisticsForTotalHemoglobin, 0.01, 2) }}

@@ -1,11 +1,11 @@
 
 {% macro plusMinus(value, string, epsilon) %}
     {% if value > (epsilon|default(0)) %}
-        <span class="plus">{{ string|default(value)|raw }}</span>
+        <span class="plus">{{ string|default(value) }}</span>
     {% elseif value < -(epsilon|default(0)) %}
-        <span class="minus">{{ string|default(value)|raw }}</span>
+        <span class="minus">{{ string|default(value) }}</span>
     {% else %}
-        {{ string|default(value)|raw }}
+        {{ string|default(value) }}
     {% endif %}
 {% endmacro %}
 
@@ -14,8 +14,8 @@
         <div class="boxed-value-container{% if icon %} with-icon{% endif %}">
             {% if 'icons8' == icon|slice(0, 6) %}<i class="{{ icon }}"></i>{% elseif icon %}<i class="fa fa-fw {{ icon }}"></i>{% endif %}
             <div class="boxed-value">
-                {{ value|raw }}
-                <div class="boxed-value-unit">{{ unit|raw }}</div>
+                {{ value }}
+                <div class="boxed-value-unit">{{ unit }}</div>
             </div>
             <div class="boxed-value-info">{{ label|nbsp }}</div>
         </div>
@@ -29,31 +29,15 @@
 {% endmacro %}
 
 {% macro tableHeadMonths(fixedWidth, emptyCells, tag='th', withTotalCell=false) %}
-    {% set width = fixedWidth > 0 ? ' width="' ~ fixedWidth ~ '%"' : '' %}
-    {% set tag = tag|default('th') %}
-    {% set tag_open = '<' ~ tag ~ width ~ '>' %}
-    {% set tag_close = '</' ~ tag ~ '>' %}
-
     <tr class="b">
         {% for i in range(1, emptyCells|default(1)) %}
-            {{ ('<' ~ tag ~ '>' ~ tag_close)|raw }}
+            <{{ tag }}></{{ tag }}>
         {% endfor %}
-
-        {{ (tag_open ~ 'Jan'|trans ~ tag_close)|raw }}
-        {{ (tag_open ~ 'Feb'|trans ~ tag_close)|raw }}
-        {{ (tag_open ~ 'Mar'|trans ~ tag_close)|raw }}
-        {{ (tag_open ~ 'Apr'|trans ~ tag_close)|raw }}
-        {{ (tag_open ~ 'May'|trans ~ tag_close)|raw }}
-        {{ (tag_open ~ 'Jun'|trans ~ tag_close)|raw }}
-        {{ (tag_open ~ 'Jul'|trans ~ tag_close)|raw }}
-        {{ (tag_open ~ 'Aug'|trans ~ tag_close)|raw }}
-        {{ (tag_open ~ 'Sep'|trans ~ tag_close)|raw }}
-        {{ (tag_open ~ 'Oct'|trans ~ tag_close)|raw }}
-        {{ (tag_open ~ 'Nov'|trans ~ tag_close)|raw }}
-        {{ (tag_open ~ 'Dec'|trans ~ tag_close)|raw }}
-
-        {% if withTotalCell|default(false) %}
-            {{ (tag_open ~ 'Total'|trans ~ tag_close)|raw }}
-        {% endif %}
+        {% for label in [
+            'Jan'|trans, 'Feb'|trans, 'Mar'|trans, 'Apr'|trans, 'May'|trans, 'Jun'|trans,
+            'Jul'|trans, 'Aug'|trans, 'Sep'|trans, 'Oct'|trans, 'Nov'|trans, 'Dec'|trans,
+        ]|merge(withTotalCell ? ['Total'|trans] : []) %}
+            <{{ tag }}{% if fixedWidth > 0 %} width="{{ fixedWidth }}%"{% endif %}>{{ label }}</{{ tag }}>
+        {% endfor %}
     </tr>
 {% endmacro %}
