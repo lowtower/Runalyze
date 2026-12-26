@@ -62,8 +62,8 @@ final class PrognoseCalculatorPredictionRowsTest extends TestCase
         $this->assertSame('minus', $rows[0]['diff-class']);
         $this->assertSame('6:07/km', $rows[0]['prognosis-pace']);
         $this->assertSame('6:01/km', $rows[0]['pb-pace']);
-        $this->assertStringContainsString('<a class="training " href="activity/51" rel="51" data-runalyze-close-overlay>', $rows[0]['pb-date']);
-        $this->assertStringNotContainsString('onclick', $rows[0]['pb-date']);
+        $this->assertSame('14.11.2023', $rows[0]['pb-date']);
+        $this->assertSame(51, $rows[0]['pb-activity-id']);
     }
 
     public function testRendersPredictionsWithoutPersonalBests(): void
@@ -88,7 +88,8 @@ final class PrognoseCalculatorPredictionRowsTest extends TestCase
         $this->assertSame('-', $rows[0]['pb']);
         $this->assertSame('-', $rows[0]['pb-pace']);
         $this->assertSame('-', $rows[0]['pb-vo2max']);
-        $this->assertSame('-', $rows[0]['pb-date']);
+        $this->assertNull($rows[0]['pb-date']);
+        $this->assertNull($rows[0]['pb-activity-id']);
         $this->assertSame('-', $rows[0]['diff']);
         $this->assertSame("5.530\u{00A0}mi", $rows[0]['distance']);
         $this->assertStringNotContainsString('&nbsp;', $rows[0]['distance']);

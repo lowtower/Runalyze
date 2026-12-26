@@ -42,7 +42,7 @@
                 <tr>
                     <td class="small c">{{ race.date }}</td>
                     <td class="b l">{{ race.name }}</td>
-                    <td>{{ race.distance|raw }}</td>
+                    <td>{{ race.distance }}</td>
                     <td class="b">{{ race.duration }}</td>
                     <td>{{ race.vo2maxByTime|number_format(2) }}</td>
                     <td>{{ race.heartRateInBpm }}</td>
@@ -52,7 +52,7 @@
                     <td class="b">{{ race.prognosisByHeartRateAfterCorrection }}</td>
                     <td>{{ race.vo2maxByShape|number_format(2) }}</td>
                     <td class="b">{{ race.prognosisByShape }}</td>
-                    <td>{{ plusMinus(race.shapeDeviation, race.shapeDeviation ~ " &#37;", 2) }}</td>
+                    <td>{{ plusMinus(race.shapeDeviation, race.shapeDeviation ~ ' %', 2) }}</td>
                     <td>{{ race.correctionFactor|number_format(4) }}</td>
                 </tr>
                 {% endfor %}
