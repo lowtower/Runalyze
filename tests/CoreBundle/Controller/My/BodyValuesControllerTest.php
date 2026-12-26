@@ -129,6 +129,32 @@ final class BodyValuesControllerTest extends AbstractFixturesAwareWebTestCase
         );
     }
 
+    public function testTableShowsValuesWithUnitsAndPlaceholdersForMissingValues(): void
+    {
+        $account = $this->registerUniqueAccount();
+        foreach ([
+            new User()->setTime(1_700_000_000)->setWeight(80.0)->setPulseRest(50)->setPulseMax(190)->setFat(20.0)->setWater(55.0)->setMuscles(40.0),
+            new User()->setTime(1_700_100_000),
+        ] as $values) {
+            $this->UserRepository->save($values->setAccount($account), $account);
+        }
+
+        $this->loginClient($this->Client, $account, 'default');
+        $page = $this->Client->request('GET', '/my/body-values/table');
+
+        $this->assertStatusCode(200, $this->Client);
+        $cells = [];
+        foreach (['14.11.2023', '16.11.2023'] as $date) {
+            $row = $page->filter('#list-of-all-body-values tbody tr')->reduce(static fn (Crawler $row): bool => str_contains($row->text(), $date));
+            $cells[] = $row->filter('td')->slice(3, 7)->each(static fn (Crawler $cell): string => $cell->html());
+        }
+
+        $this->assertSame([
+            ["80.0\u{A0}<small>kg</small>", '-', "50\u{A0}<small>bpm</small>", "190\u{A0}<small>bpm</small>", "20\u{A0}<small>%</small>", "55\u{A0}<small>%</small>", "40\u{A0}<small>%</small>"],
+            ['-', '-', '-', '-', '-', '-', '-'],
+        ], $cells);
+    }
+
     public function testEditActionThrowsNotFoundForUnknownId(): void
     {
         $client = $this->makeAuthenticatedClient();
