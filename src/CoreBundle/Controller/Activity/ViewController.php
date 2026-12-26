@@ -283,16 +283,16 @@ class ViewController extends AbstractController
             return $this->render('activity/tool/not_possible.html.twig');
         }
 
-        $trackdataModel = $trackdata->getLegacyModel();
+        $trackSeries = $trackdata->toTrackSeries();
         $paceUnit = $trackdata->getActivity()?->getSport()->getSpeedUnit();
 
-        if (! $paceUnit instanceof PaceUnit || ! $trackdataModel->has(TrackSeries::TIME)) {
+        if (! $paceUnit instanceof PaceUnit || ! $trackSeries->has(TrackSeries::TIME)) {
             return $this->render('activity/tool/not_possible.html.twig');
         }
 
         return $this->render('activity/tool/time_series_statistics.html.twig', [
-            'statistics' => new TimeSeriesStatistics($trackdataModel),
-            'paceAverage' => $trackdataModel->totalPace(),
+            'statistics' => new TimeSeriesStatistics($trackSeries),
+            'paceAverage' => $trackSeries->totalPace(),
             'paceUnit' => $paceUnit,
         ]);
     }
@@ -310,14 +310,14 @@ class ViewController extends AbstractController
             return $this->render('activity/tool/not_possible.html.twig');
         }
 
-        $trackdataModel = $trackdata->getLegacyModel();
+        $trackSeries = $trackdata->toTrackSeries();
         $paceUnit = $trackdata->getActivity()?->getSport()->getSpeedUnit();
 
-        if (! $paceUnit instanceof PaceUnit || ! $trackdataModel->has(TrackSeries::TIME) || ! $trackdataModel->has(TrackSeries::DISTANCE)) {
+        if (! $paceUnit instanceof PaceUnit || ! $trackSeries->has(TrackSeries::TIME) || ! $trackSeries->has(TrackSeries::DISTANCE)) {
             return $this->render('activity/tool/not_possible.html.twig');
         }
 
-        $statistics = new BestSubSegmentsStatistics($trackdataModel);
+        $statistics = new BestSubSegmentsStatistics($trackSeries);
         $statistics->setDistancesToAnalyze([0.2, 1.0, 1.609, 3.0, 5.0, 10.0, 16.09, 21.1, 42.2, 50, 100]);
         $statistics->findDistanceSegments();
         $statistics->setTimesToAnalyze([30, 60, 120, 300, 600, 720, 1800, 3600, 7200]);
@@ -325,7 +325,7 @@ class ViewController extends AbstractController
 
         return $this->render('activity/tool/best_sub_segments.html.twig', [
             'statistics' => $statistics,
-            'distanceArray' => $trackdataModel->distance(),
+            'distanceArray' => $trackSeries->distance(),
             'paceUnit' => $paceUnit,
         ]);
     }

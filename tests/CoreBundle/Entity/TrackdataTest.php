@@ -378,14 +378,14 @@ final class TrackdataTest extends \PHPUnit\Framework\TestCase
         $this->assertSame($first, $second);
     }
 
-    public function testGetLegacyModelThrowsWhenNoActivityIsSet(): void
+    public function testToTrackSeriesThrowsWhenNoActivityIsSet(): void
     {
         $this->expectException(\Error::class);
 
-        $this->Data->getLegacyModel();
+        $this->Data->toTrackSeries();
     }
 
-    public function testGetLegacyModelPreservesTimeAndDistanceWhenActivityIsSet(): void
+    public function testToTrackSeriesPreservesTimeAndDistanceWhenActivityIsSet(): void
     {
         $activity = $this->createStub(Training::class);
         $activity->method('getId')
@@ -395,7 +395,7 @@ final class TrackdataTest extends \PHPUnit\Framework\TestCase
         $this->Data->setTime([0, 30, 60]);
         $this->Data->setDistance([0.0, 0.1, 0.2]);
 
-        $result = $this->Data->getLegacyModel();
+        $result = $this->Data->toTrackSeries();
 
         $this->assertSame([0, 30, 60], $result->time());
         $this->assertSame([0.0, 0.1, 0.2], $result->distance());

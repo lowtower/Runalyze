@@ -847,7 +847,7 @@ class Trackdata implements AccountRelatedEntityInterface
         ;
     }
 
-    public function getLegacyModel(): TrackSeries
+    public function toTrackSeries(): TrackSeries
     {
         return TrackSeries::fromDatabase([
             TrackSeries::ACTIVITYID => $this->activity->getId(),
@@ -874,9 +874,6 @@ class Trackdata implements AccountRelatedEntityInterface
             TrackSeries::PRONATION_EXCURSION_RIGHT => $this->pronationExcursionRight,
             TrackSeries::PERFORMANCE_CONDITION => $this->performanceCondition,
             TrackSeries::RESPIRATION_RATE => $this->respirationRate,
-
-            // Legacy model does still use the pauses object
-            // TrackSeries::PAUSES => $this->pauses
         ]);
     }
 
