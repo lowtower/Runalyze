@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Form\Type;
 
 use Runalyze\Bundle\CoreBundle\Component\Activity\Laps\LapIntensity;
-use Runalyze\Parser\Activity\Common\Data\Round\Round;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Round\Round;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\DataTransformerInterface;
 use Symfony\Component\Form\Extension\Core\Type\EnumType;

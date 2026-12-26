@@ -5,11 +5,12 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Tests\Entity;
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Pause\Pause;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Pause\PauseCollection;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Route;
 use Runalyze\Bundle\CoreBundle\Entity\Trackdata;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
-use Runalyze\Parser\Activity\Common\Data\Pause\PauseCollection;
 
 #[\PHPUnit\Framework\Attributes\Group('default')]
 final class TrackdataTest extends \PHPUnit\Framework\TestCase
@@ -299,16 +300,6 @@ final class TrackdataTest extends \PHPUnit\Framework\TestCase
         $this->assertFalse($this->Data->isEmpty());
     }
 
-    public function testIsEmptyStillReturnsFalseWhenOnlyPausesAreNonEmpty(): void
-    {
-        $pauses = $this->createStub(PauseCollection::class);
-        $pauses->method('isEmpty')
-            ->willReturn(false);
-        $this->Data->setPauses($pauses);
-
-        $this->assertFalse($this->Data->isEmpty());
-    }
-
     public function testIsEmptyReturnsTrueForACompletelyFreshEntity(): void
     {
         $this->assertTrue($this->Data->isEmpty());
@@ -323,11 +314,7 @@ final class TrackdataTest extends \PHPUnit\Framework\TestCase
 
     public function testIsEmptyIsFalseWhenPausesAreNotEmpty(): void
     {
-        $pauses = $this->createStub(PauseCollection::class);
-        $pauses->method('isEmpty')
-            ->willReturn(false);
-
-        $this->Data->setPauses($pauses);
+        $this->Data->setPauses(new PauseCollection([new Pause(10, 5)]));
 
         $this->assertFalse($this->Data->isEmpty());
     }

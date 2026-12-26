@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Parser\Activity\Common;
 
-use Runalyze\Parser\Activity\Common\Data\ActivityDataContainer;
+use Runalyze\Bundle\CoreBundle\Services\Import\Data\ActivityDataContainer;
 
 interface ParserInterface
 {

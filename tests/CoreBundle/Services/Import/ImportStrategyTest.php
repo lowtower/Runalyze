@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Tests\Services\Import;
 
 use PHPUnit\Framework\Attributes\Group;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WeatherData;
 use Runalyze\Bundle\CoreBundle\Repository\WeathercacheRepository;
 use Runalyze\Bundle\CoreBundle\Services\ElevationCorrection\Strategy\Geonames;
 use Runalyze\Bundle\CoreBundle\Services\ElevationCorrection\Strategy\GeoTiff;
@@ -15,7 +16,6 @@ use Runalyze\Bundle\CoreBundle\Services\WeatherForecast\Strategy\DatabaseCache;
 use Runalyze\Bundle\CoreBundle\Services\WeatherForecast\Strategy\MeteostatNet;
 use Runalyze\Bundle\CoreBundle\Services\WeatherForecast\Strategy\OpenMeteo;
 use Runalyze\Bundle\CoreBundle\Services\WeatherForecast\Strategy\OpenWeatherMap;
-use Runalyze\Parser\Activity\Common\Data\WeatherData;
 use RuntimeException;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 

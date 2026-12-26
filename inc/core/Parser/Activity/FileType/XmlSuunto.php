@@ -2,9 +2,9 @@
 
 namespace Runalyze\Parser\Activity\FileType;
 
+use Runalyze\Bundle\CoreBundle\Component\Activity\Round\Round;
 use Runalyze\Bundle\CoreBundle\Services\Import\Exception\UnsupportedFileException;
 use Runalyze\Parser\Activity\Common\AbstractSingleParser;
-use Runalyze\Parser\Activity\Common\Data\Round\Round;
 use Runalyze\Parser\Activity\Common\StrtotimeWithLocalTimezoneOffsetTrait;
 use Runalyze\Parser\Common\FileContentAwareParserInterface;
 use Runalyze\Parser\Common\NumericStringConverter;

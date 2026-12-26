@@ -5,9 +5,9 @@ namespace Runalyze\Bundle\CoreBundle\Doctrine\Types;
 use Doctrine\DBAL\Platforms\AbstractPlatform;
 use Doctrine\DBAL\Types\Type;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Laps\LapIntensity;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Round\Round;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Round\RoundCollection;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Duration;
-use Runalyze\Parser\Activity\Common\Data\Round\Round;
-use Runalyze\Parser\Activity\Common\Data\Round\RoundCollection;
 
 class RunalyzeRoundArray extends Type
 {

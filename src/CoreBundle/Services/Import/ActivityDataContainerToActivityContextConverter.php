@@ -3,6 +3,7 @@
 namespace Runalyze\Bundle\CoreBundle\Services\Import;
 
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityContext;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WeatherData;
 use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Hrv;
@@ -16,11 +17,10 @@ use Runalyze\Bundle\CoreBundle\Repository\EquipmentRepository;
 use Runalyze\Bundle\CoreBundle\Repository\SportRepository;
 use Runalyze\Bundle\CoreBundle\Repository\TypeRepository;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
-use Runalyze\Parser\Activity\Common\Data\ActivityData;
-use Runalyze\Parser\Activity\Common\Data\ActivityDataContainer;
-use Runalyze\Parser\Activity\Common\Data\FitDetails;
-use Runalyze\Parser\Activity\Common\Data\Metadata;
-use Runalyze\Parser\Activity\Common\Data\WeatherData;
+use Runalyze\Bundle\CoreBundle\Services\Import\Data\ActivityData;
+use Runalyze\Bundle\CoreBundle\Services\Import\Data\ActivityDataContainer;
+use Runalyze\Bundle\CoreBundle\Services\Import\Data\FitDetails;
+use Runalyze\Bundle\CoreBundle\Services\Import\Data\Metadata;
 use RuntimeException;
 use Symfony\Component\Clock\ClockInterface;
 
@@ -88,7 +88,6 @@ class ActivityDataContainerToActivityContextConverter
     {
         $activity->setTime($metadata->getTimestamp() ?? $this->clock->now()->getTimestamp());
         $activity->setTimezoneOffset($metadata->getTimezoneOffset());
-        $activity->setActivityId($metadata->getActivityId());
         $activity->setCreator($metadata->getCreator());
         $activity->setCreatorDetails($metadata->getCreatorDetails());
 

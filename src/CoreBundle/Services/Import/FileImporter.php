@@ -6,11 +6,10 @@ use Monolog\Attribute\WithMonologChannel;
 use Psr\Log\LoggerAwareInterface;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
+use Runalyze\Bundle\CoreBundle\Services\Import\Data\ActivityDataContainer;
 use Runalyze\Bundle\CoreBundle\Services\Import\Exception\DamagedFileException;
 use Runalyze\Bundle\CoreBundle\Services\Import\Exception\ParserException;
 use Runalyze\Bundle\CoreBundle\Services\Import\Exception\UnsupportedFileException;
-use Runalyze\Parser\Activity\Common\Data\ActivityDataContainer;
-use Runalyze\Parser\Activity\Common\Data\Merge\ActivityDataContainerMerger;
 use Runalyze\Parser\Activity\Common\ParserInterface;
 use Runalyze\Parser\Activity\Common\PauseDetectionCapableParserInterface;
 use Runalyze\Parser\Activity\Converter\ExtractionLimit;
@@ -170,15 +169,10 @@ class FileImporter
                 continue;
             }
 
-            $merger = new ActivityDataContainerMerger(
-                $results[$firstIndex]->getContainer(0),
-                $results[$secondIndex]->getContainer(0)
-            );
-
             $results->offsetSet(
                 null,
                 new FileImportResult(
-                    [$merger->getResultingContainer()],
+                    [$results[$firstIndex]->getContainer(0)->mergedWith($results[$secondIndex]->getContainer(0))],
                     $results[$firstIndex]->getFileName(),
                     $results[$firstIndex]->getOriginalFileName(),
                     relatedOriginalFileName: $results[$secondIndex]->getOriginalFileName()

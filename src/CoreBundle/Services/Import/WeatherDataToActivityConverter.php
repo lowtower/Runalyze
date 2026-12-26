@@ -1,10 +1,12 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Runalyze\Bundle\CoreBundle\Services\Import;
 
 use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WeatherCondition;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WeatherData;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
-use Runalyze\Parser\Activity\Common\Data\WeatherData;
 
 class WeatherDataToActivityConverter
 {
@@ -28,10 +30,7 @@ class WeatherDataToActivityConverter
         }
     }
 
-    /**
-     * @param mixed $value
-     */
-    protected function getRoundedValue($value): ?int
+    protected function getRoundedValue(int|float|null $value): ?int
     {
         return $value !== null ? (int) round($value) : null;
     }
