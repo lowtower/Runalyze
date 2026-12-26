@@ -59,7 +59,7 @@ export function registerAnalysisForms() {
                         median: plot.dataset.median,
                         measurements: plot.dataset.measurements,
                         trend: plot.dataset.trend
-                    }, globalThis.regression);
+                    });
                 if (specification === null) {
                     showMessage(plot.dataset.empty);
                     return;

@@ -9,8 +9,6 @@
 
         <base href="{{ url('base_url') }}">
 
-        <script data-pace-options='{"ajax": {"ignoreURLs": ["_internal/notifications", "_wdt/"]}, "document": true }' src="{{ asset('vendor/pace/pace.min.js') }}"></script>
-
         {% block html_head_links %}
             {% block html_head_styles %}
                 {{ reprise_entry_link_tags('application') }}

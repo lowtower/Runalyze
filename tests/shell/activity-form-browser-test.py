@@ -451,6 +451,9 @@ def main():
     )
     module = (ROOT / "assets/modules/activity-form.mjs").as_uri()
     initializer = (ROOT / "assets/modules/activity-form-initializer.mjs").as_uri()
+    # The source modules under test import Luxon by its package name.
+    luxon = (ROOT / "node_modules/luxon/build/es6/luxon.mjs").as_uri()
+    tags = f'<script type="importmap">{{"imports": {{"luxon": "{luxon}"}}}}</script>' + tags
     for timezone in ("UTC", "Europe/Berlin", "America/New_York"):
         for mode in ("global-api", "module"):
             run(browser, tags, module, initializer, mode, timezone)
