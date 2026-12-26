@@ -13,10 +13,10 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Table\TableZonesH
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Table\TableZonesPace;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\ActivityChart;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\CompositeChartFactory;
-use Runalyze\Bundle\CoreBundle\Component\Html\MessageRenderer;
 use Runalyze\Bundle\CoreBundle\Component\Map\ActivityRoute;
 use Runalyze\Bundle\CoreBundle\Component\Map\Map;
 use Symfony\Contracts\Translation\TranslatorInterface;
+use Twig\Markup;
 
 /**
  * Row: Heartrate
@@ -53,7 +53,7 @@ class SectionCompositeRow extends TrainingViewSectionRowTabbedPlot
                 )
             );
 
-            $this->TopContent = '<div id="training-map">' . $map->code() . '</div>';
+            $this->Map = new Markup($map->code(), 'UTF-8');
             $this->big = true;
         }
     }
@@ -72,13 +72,13 @@ class SectionCompositeRow extends TrainingViewSectionRowTabbedPlot
         if ($this->Context->trackdata()->has(TrackSeries::PACE)) {
             $Table = new TableZonesPace($this->Context, $this->translator);
 
-            $this->addRightContent('zones-pace', $this->translator->trans('Pace zones'), $Table->templateData() ?? '');
+            $this->addRightContent('zones-pace', $this->translator->trans('Pace zones'), $Table->templateData());
         }
 
         if ($this->Context->trackdata()->has(TrackSeries::HEARTRATE)) {
             $Table = new TableZonesHeartrate($this->Context, $this->translator);
 
-            $this->addRightContent('zones-hr', $this->translator->trans('Heart rate zones'), $Table->templateData() ?? '');
+            $this->addRightContent('zones-hr', $this->translator->trans('Heart rate zones'), $Table->templateData());
         }
     }
 
@@ -174,7 +174,7 @@ class SectionCompositeRow extends TrainingViewSectionRowTabbedPlot
     protected function addCalculations(): void
     {
         if ($this->Context->dataview()->vo2max() > 0) {
-            $this->BoxedValues[] = new BoxedValue(BoxedValue::valueOrDash($this->Context->dataview()->vo2max()), '', 'VO<sub>2</sub>max', $this->Context->dataview()->effectiveVO2maxIcon());
+            $this->BoxedValues[] = new BoxedValue(BoxedValue::valueOrDash($this->Context->dataview()->vo2max()), '', new Markup('VO<sub>2</sub>max', 'UTF-8'), $this->Context->dataview()->effectiveVO2maxIcon());
         }
     }
 
@@ -184,10 +184,11 @@ class SectionCompositeRow extends TrainingViewSectionRowTabbedPlot
     protected function addVO2maxInfoLink(): void
     {
         if (! $this->Context->isShared() && $this->Context->dataview()->vo2max() > 0) {
-            $Linker = new ActivityLinker($this->Context->activity());
-            $InfoLink = '<a data-size="small" class="window" href="' . $Linker->urlToVO2maxinfo() . '">' . $this->translator->trans('More about VO<sub>2</sub>max calculation') . '</a>';
-
-            $this->Footer .= MessageRenderer::info($InfoLink);
+            $this->FooterMessages[] = RowMessage::info(
+                new Markup($this->translator->trans('More about VO<sub>2</sub>max calculation'), 'UTF-8'),
+                new ActivityLinker($this->Context->activity())->urlToVO2maxinfo(),
+                'small'
+            );
         }
     }
 
@@ -200,7 +201,7 @@ class SectionCompositeRow extends TrainingViewSectionRowTabbedPlot
             $this->BoxedValues[] = new BoxedValue((string) $this->Context->dataview()->hrAvg()->inBPM(), 'bpm', $this->translator->trans('avg.') . ' ' . $this->translator->trans('Heart rate'));
 
             if ($this->Context->dataview()->hrMax()->canShowInHRmax()) {
-                $this->BoxedValues[] = new BoxedValue((string) $this->Context->dataview()->hrAvg()->inPercent(), '&#37;', $this->translator->trans('avg.') . ' ' . $this->translator->trans('Heart rate'));
+                $this->BoxedValues[] = new BoxedValue((string) $this->Context->dataview()->hrAvg()->inPercent(), '%', $this->translator->trans('avg.') . ' ' . $this->translator->trans('Heart rate'));
             }
         }
 
@@ -208,7 +209,7 @@ class SectionCompositeRow extends TrainingViewSectionRowTabbedPlot
         $hr = $this->Context->activity()
             ->hrAvgActive();
         if ($hr > 0 && $hr != $this->Context->activity()->hrAvg()) {
-            $this->BoxedValues[] = new BoxedValue((string) $this->Context->dataview()->hrAvgActive()->inBPM(), 'bpm', '&#216; ' . $this->translator->trans('Heart rate') . ' active');
+            $this->BoxedValues[] = new BoxedValue((string) $this->Context->dataview()->hrAvgActive()->inBPM(), 'bpm', 'Ø ' . $this->translator->trans('Heart rate') . ' active');
         }
     }
 
@@ -270,7 +271,7 @@ class SectionCompositeRow extends TrainingViewSectionRowTabbedPlot
         $routeName = $this->Context->visibleRouteName();
 
         if ($routeName !== '') {
-            $PathBox = new BoxedValue(htmlspecialchars($routeName), '', $this->translator->trans('Course'));
+            $PathBox = new BoxedValue($routeName, '', $this->translator->trans('Course'));
             $PathBox->defineAsFloatingBlock('w100 flexible-height');
 
             $this->BoxedValues[] = $PathBox;
@@ -283,15 +284,16 @@ class SectionCompositeRow extends TrainingViewSectionRowTabbedPlot
     protected function addElevationInfoLink(): void
     {
         if (! $this->Context->isShared()) {
-            $Linker = new ActivityLinker($this->Context->activity());
-            $InfoLink = '<a class="window" href="' . $Linker->urlToElevationInfo() . '">' . $this->translator->trans('More about elevation') . '</a>';
-            $this->Footer .= MessageRenderer::info($InfoLink);
+            $this->FooterMessages[] = RowMessage::info(
+                $this->translator->trans('More about elevation'),
+                new ActivityLinker($this->Context->activity())->urlToElevationInfo()
+            );
         }
 
         if ($this->Context->route()->hasCorrectedElevations()) {
-            $this->Footer .= MessageRenderer::info($this->translator->trans('Elevation data were corrected.'));
+            $this->FooterMessages[] = RowMessage::info($this->translator->trans('Elevation data were corrected.'));
         } elseif ($this->Context->route()->hasOriginalElevations() && $this->Context->isAutomaticElevationCorrectionActivated()) {
-            $this->Footer .= MessageRenderer::warning($this->translator->trans('Elevation data are not corrected.'));
+            $this->FooterMessages[] = RowMessage::warning($this->translator->trans('Elevation data are not corrected.'));
         }
 
         // TODO: Add link to correct them now!

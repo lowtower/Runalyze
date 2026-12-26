@@ -21,6 +21,7 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Box\Distance as D
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Box\FlightTime;
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Box\PoolLength as PoolLengthBox;
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Box\RPE;
+use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Section\RowMessage;
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Section\SectionHeartrate;
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Section\SectionHRV;
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Section\SectionLaps;
@@ -154,8 +155,8 @@ final class TrainingPaceTablesTest extends TestCase
         $this->assertSame('83&nbsp;%', $viewerPace['rows'][0]['average']);
         $this->assertStringEndsWith('&nbsp;mi', $ownerPace['rows'][0]['distance']);
         $this->assertStringEndsWith('&nbsp;km', $viewerPace['rows'][0]['distance']);
-        $this->assertSame($ownerZones, new TableZonesHeartrate($ownerContext, $translator)->templateData());
-        $this->assertSame($ownerPace, new TableZonesPace($ownerContext, $translator)->templateData());
+        $this->assertEquals($ownerZones, new TableZonesHeartrate($ownerContext, $translator)->templateData());
+        $this->assertEquals($ownerPace, new TableZonesPace($ownerContext, $translator)->templateData());
 
         $recorded = new ActivityDetails([
             ActivityDetails::MAX_HR_USER => 190,
@@ -220,11 +221,11 @@ final class TrainingPaceTablesTest extends TestCase
 
         $this->assertSame($ownerPauses, new TablePauses($settingsOnlyContext, $translator)->templateData());
         $this->assertSame($ownerLaps, new TableLapsComputed($settingsOnlyContext, $translator)->templateData());
-        $this->assertSame(
+        $this->assertEquals(
             new TableZonesHeartrate($ownerContext, $translator)->templateData(),
             new TableZonesHeartrate($settingsOnlyContext, $translator)->templateData()
         );
-        $this->assertSame(
+        $this->assertEquals(
             new TableZonesPace($ownerContext, $translator)->templateData(),
             new TableZonesPace($settingsOnlyContext, $translator)->templateData()
         );
@@ -281,16 +282,20 @@ final class TrainingPaceTablesTest extends TestCase
         $data = new SectionHeartrate($context, $translator)->templateData();
 
         $this->assertSame('Heartrate data', $data['header']);
-        $this->assertCount(3, $data['change_menu']);
-        $this->assertStringContainsString('>Heartrate plot<', (string) $data['change_menu'][0]);
-        $this->assertStringContainsString('>Heartrate zones<', (string) $data['change_menu'][1]);
-        $this->assertStringEndsWith(' All</a>', $data['change_menu'][2]);
+        $this->assertSame([
+            'target' => 'training-view-tabbed-heartrate',
+            'titles' => [
+                'plot' => 'Heartrate plot',
+                'zones' => 'Heartrate zones',
+            ],
+            'show_all' => true,
+        ], $data['change_menu']);
         $this->assertCount(1, $data['rows']);
         $row = $data['rows'][0]['data'];
         $this->assertContains('145', array_column($row['info']['boxed_values'], 'value'));
         $this->assertSame('heartrate', $row['plot']['tabs'][0]['plot']['key']);
         $this->assertSame('zones', $row['plot']['tabs'][1]['key']);
-        $this->assertSame('', $row['plot']['tabs'][1]['html']);
+        $this->assertNull($row['plot']['tabs'][1]['plot']);
         $this->assertNull($row['plot']['tabs'][1]['table']);
     }
 
@@ -312,7 +317,7 @@ final class TrainingPaceTablesTest extends TestCase
         $this->assertSame('Course', $data['header']);
         $this->assertCount(1, $data['rows']);
         $this->assertSame('training-map', $data['rows'][0]['data']['id']);
-        $this->assertSame('', $data['rows'][0]['data']['content']);
+        $this->assertNull($data['rows'][0]['data']['map']);
         $this->assertSame([], new SectionRouteOnlyElevation($context, $translator)->templateData());
     }
 
@@ -536,19 +541,17 @@ final class TrainingPaceTablesTest extends TestCase
 
         $this->assertSame('Laps', $data['header']);
         $this->assertCount(3, $data['rows']);
-        $this->assertStringContainsString('>Manual Laps<', (string) $data['change_menu'][0]);
-        $this->assertStringContainsString('>Computed Laps<', (string) $data['change_menu'][1]);
-        $this->assertStringContainsString('>Pace Goal<', (string) $data['change_menu'][2]);
+        $this->assertSame(['Manual Laps', 'Computed Laps', 'Pace Goal'], $data['change_menu']['titles']);
+        $this->assertFalse($data['change_menu']['show_all']);
         $this->assertSame('laps_manual', $data['rows'][0]['data']['plot']['plot']['key']);
         $this->assertSame('laps_computed', $data['rows'][1]['data']['plot']['plot']['key']);
         $this->assertSame('table', $data['rows'][2]['data']['plot']['kind']);
         $this->assertSame('5:00/km', $data['rows'][2]['data']['plot']['table']['bodies'][0]['rows'][0]['cells'][8]['content']);
         foreach ($data['rows'] as $row) {
-            if ($isShared) {
-                $this->assertSame('', $row['data']['info']['header']);
-            } else {
-                $this->assertSame('<p class="info"><a data-size="big" class="window" href="activity/42/splits-info">More details about your laps</a></p>', $row['data']['info']['header']);
-            }
+            $this->assertEquals(
+                $isShared ? [] : [RowMessage::info('More details about your laps', 'activity/42/splits-info', 'big')],
+                $row['data']['info']['header_messages']
+            );
         }
     }
 
@@ -579,6 +582,6 @@ final class TrainingPaceTablesTest extends TestCase
     public static function paceFormats(): iterable
     {
         yield 'pace' => [PaceUnit::SecondsPerKilometer->value, '2:30<small>/km</small>', '&gt; 2:30/km', '-'];
-        yield 'speed' => [PaceUnit::KilometerPerHour->value, '24,0<small>&nbsp;km/h</small>', '&gt; 24,0&nbsp;km/h', '0,0&nbsp;km/h'];
+        yield 'speed' => [PaceUnit::KilometerPerHour->value, "24,0<small>\u{A0}km/h</small>", "&gt; 24,0\u{A0}km/h", "0,0\u{A0}km/h"];
     }
 }

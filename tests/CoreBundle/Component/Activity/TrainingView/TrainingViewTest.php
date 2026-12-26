@@ -34,9 +34,11 @@ use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
 use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Services\Activity\AgeGradeLookup;
+use Runalyze\Bundle\CoreBundle\Tests\Component\Activity\RendersTemplatesTrait;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\MockClock;
+use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -45,6 +47,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 #[Group('dependsOnOldDatabase')]
 final class TrainingViewTest extends KernelTestCase
 {
+    use RendersTemplatesTrait;
+
     private const int ACCOUNT_ID = 234567;
 
     private const string USERNAME = 'training_view_test';
@@ -215,11 +219,11 @@ final class TrainingViewTest extends KernelTestCase
         $privateNotes = array_column($privateData['plot']['tabs'], 'table', 'key')['notes'];
         $this->assertSame(
             sprintf('You created this training on <strong>%s</strong> at <strong>%s</strong>.', date('d.m.Y', $created), date('H:i', $created)),
-            $privateNotes['created']
+            (string) $privateNotes['created']
         );
         $this->assertSame(
             sprintf('Last modification on <strong>%s</strong> at <strong>%s</strong>.', date('d.m.Y', $edited), date('H:i', $edited)),
-            $privateNotes['modified']
+            (string) $privateNotes['modified']
         );
 
         $sharedData = new SectionMiscellaneousRow($shared, true, $translator)->templateData();
@@ -228,6 +232,94 @@ final class TrainingViewTest extends KernelTestCase
         $this->assertNull($sharedNotes['modified']);
         $this->assertSame('Public activity notes', $privateNotes['notes']);
         $this->assertSame($privateNotes['notes'], $sharedNotes['notes']);
+    }
+
+    #[TestWith([false, 'my/search?get=true&partner=Anna+%2B+Ben&opt[partner]=like'])]
+    #[TestWith([true, null])]
+    public function testOnlyTheOwnerCanSearchForTrainingPartners(bool $isShared, ?string $url): void
+    {
+        $this->connection->update($this->tablePrefix . 'training', [
+            'partner' => 'Anna + Ben, <b>Chris</b>',
+        ], [
+            'id' => self::TRAINING_ID,
+        ]);
+        $translator = new FakeTranslator();
+        $context = $this->presentationContext(self::TRAINING_ID, isShared: $isShared, translator: $translator);
+        $data = new SectionMiscellaneousRow($context, true, $translator)->templateData();
+        $partners = array_column($data['info']['boxed_values'], 'value', 'info')['Training partner'];
+
+        $this->assertSame(['Anna + Ben', '<b>Chris</b>'], array_column($partners, 'text'));
+        $this->assertSame($url, $partners[0]['url']);
+    }
+
+    #[TestWith([false])]
+    #[TestWith([true])]
+    public function testACompleteActivityRendersItsValuesMapAndMessages(bool $isShared): void
+    {
+        $this->storeCompleteActivity();
+        $this->connection->update($this->tablePrefix . 'sport', [
+            'speed' => PaceUnit::KilometerPerHour->value,
+        ], [
+            'id' => self::SPORT_ID,
+        ]);
+        $this->connection->update($this->tablePrefix . 'training', [
+            'vo2max' => 45,
+            'pulse_avg' => 150,
+            'pulse_max' => 210,
+            'pulse_avg_active' => 155,
+            'elevation' => 20,
+            'climb_score' => 3.4,
+            'percentage_hilly' => 0.5,
+            'cadence' => 85,
+            'stride_length' => 100,
+            'power' => 250,
+            'is_power_calculated' => 1,
+            'total_strokes' => 46,
+            'swolf' => 50,
+            'total_cycles' => 77,
+            'avg_respiration_rate' => 30,
+            'fit_training_effect' => 3.1,
+            'fit_anaerobic_training_effect' => 1.2,
+        ], [
+            'id' => self::TRAINING_ID,
+        ]);
+        $page = $this->renderedSections(new RunalyzeConfigurationList(new FakeTranslator(), [
+            'activity-view.TRAINING_PLOT_MODE' => ActivityPlotMode::PACE_HR_ELEVATION,
+            'activity-view.TRAINING_MAP_SHOW_FIRST' => 'true',
+            'data.HF_MAX' => '190',
+            'data.HF_REST' => '60',
+        ]), $isShared);
+        $values = [];
+        $page->filter('.boxed-value-container')->each(static function (Crawler $box) use (&$values): void {
+            $values[str_replace("\u{A0}", ' ', $box->filter('.boxed-value-info')->text())] = $box->filter('.boxed-value')->text();
+        });
+
+        $this->assertSame('250 W', $values['Ø Power']);
+        $this->assertSame('155 bpm', $values['Ø Heart rate active']);
+        $this->assertSame('30 brpm', $values['∅ Atemfrequenz']);
+        $this->assertSame('77', $values['Cycles']);
+        $this->assertSame('46', $values['Strokes']);
+        $this->assertSame('Test route', $values['Course']);
+        $this->assertArrayHasKey('VO2max', $values);
+        $this->assertCount(1, $page->filter('.boxed-value-container.with-icon > .fa-bolt[title="This value has been calculated."]'));
+        $this->assertCount(1, $page->filter('#training-map script, #training-map [id^="map-"]')->first());
+        $this->assertStringContainsString('Elevation data were corrected.', $page->text());
+        $this->assertCount($isShared ? 0 : 1, $page->filter('.fa-exclamation-circle.minus'));
+        $this->assertSame(
+            $isShared ? [] : ['activity/' . self::TRAINING_ID . '/vo2max-info', 'activity/' . self::TRAINING_ID . '/elevation-info'],
+            $page->filter('.panel-content > p.info > a.window:not([data-size="big"])')->extract(['href'])
+        );
+    }
+
+    private function renderedSections(RunalyzeConfigurationList $configuration, bool $isShared): Crawler
+    {
+        $html = '';
+
+        foreach ($this->trainingViewFor(self::TRAINING_ID, $isShared, $configuration)->templateData()['sections'] as $section) {
+            $html .= $this->renderTemplate('activity/training_view/section.html.twig', $section);
+        }
+
+        return new Crawler('<body>' . $html . '</body>');
     }
 
     public function testTheMapPrivacySettingAppliesToTheSharedView(): void
@@ -351,13 +443,13 @@ final class TrainingViewTest extends KernelTestCase
         $this->assertSame('10', $values['Wind Speed']['value']);
         $this->assertSame('mph', $values['Wind Speed']['unit']);
         $this->assertSame('E / 90', $values['Wind Degree']['value']);
-        $this->assertSame('&deg;', $values['Wind Degree']['unit']);
+        $this->assertSame('°', $values['Wind Degree']['unit']);
         $this->assertSame('60', $values['Humidity']['value']);
-        $this->assertSame('&#37;', $values['Humidity']['unit']);
+        $this->assertSame('%', $values['Humidity']['unit']);
         $this->assertSame('1013', $values['Pressure']['value']);
         $this->assertSame('hpa', $values['Pressure']['unit']);
         $tabs = array_column($data['plot']['tabs'], 'table', 'key');
-        $this->assertSame('Source of weather data: internal database', $tabs['notes']['weather_source']);
+        $this->assertSame('Source of weather data: internal database', (string) $tabs['notes']['weather_source']);
         $this->assertNull($weatherCache->getValue($context->activity()));
 
         $configuration->set('general.TEMPERATURE_UNIT', TemperatureUnit::CELSIUS);
@@ -394,7 +486,7 @@ final class TrainingViewTest extends KernelTestCase
                     if ($tab['key'] === 'notes') {
                         $this->assertNotNull($tab['table']['race_result']);
                         $items = array_column($tab['table']['race_result']['items'], 'content', 'label');
-                        $this->assertMatchesRegularExpression($expected, $items['Official distance']);
+                        $this->assertMatchesRegularExpression($expected, (string) $items['Official distance']);
                         $this->assertSame('30:00', $items['Official time']);
                         return;
                     }
@@ -668,9 +760,11 @@ final class TrainingViewTest extends KernelTestCase
             }
         }
 
-        $this->assertCount(2, $lapMenu);
-        $this->assertStringContainsString('<a class="change" target="training-view-tabbed-laps" href="#training-view-tabbed-laps-0">', (string) $lapMenu[0]);
-        $this->assertStringContainsString('<a class="change" target="training-view-tabbed-laps" href="#training-view-tabbed-laps-1">', (string) $lapMenu[1]);
+        $this->assertSame([
+            'target' => 'training-view-tabbed-laps',
+            'titles' => ['Manual Laps', 'Computed Laps'],
+            'show_all' => false,
+        ], $lapMenu);
 
         foreach ([
             'laps_manual' => ['1 km', '1 km'],
@@ -874,7 +968,8 @@ final class TrainingViewTest extends KernelTestCase
 
                     foreach ($row['data']['plot']['tabs'] as $tab) {
                         $this->assertArrayHasKey('key', $tab);
-                        $this->assertTrue(isset($tab['html']) || isset($tab['table']) || isset($tab['plot']));
+                        $this->assertArrayHasKey('table', $tab);
+                        $this->assertArrayHasKey('plot', $tab);
 
                         if (isset($tab['plot'])) {
                             $this->assertArrayHasKey('css_id', $tab['plot']);
@@ -915,7 +1010,7 @@ final class TrainingViewTest extends KernelTestCase
 
         foreach ($overviewRow['boxed_values'] as $boxedValue) {
             $this->assertTrue($boxedValue['floating']);
-            $this->assertStringStartsWith('boxed-value-container', (string) $boxedValue['class']);
+            $this->assertSame('10%', $boxedValue['floating_width']);
         }
 
         $this->assertGreaterThan(0, $tabbedPlotRows, 'At least one tabbed plot row must be part of the sections.');

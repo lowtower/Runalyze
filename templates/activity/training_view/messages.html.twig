@@ -1,0 +1,10 @@
+{# messages: list of RowMessage #}
+{%- for message in messages ?? [] -%}
+    <p class="{{ message.type }}">
+        {%- if message.url -%}
+            <a{% if message.windowSize %} data-size="{{ message.windowSize }}"{% endif %} class="window" href="{{ message.url }}">{{ message.text }}</a>
+        {%- else -%}
+            {{ message.text }}
+        {%- endif -%}
+    </p>
+{%- endfor -%}

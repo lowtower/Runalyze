@@ -169,6 +169,6 @@ final class LapWindowPaceTest extends TestCase
     public static function sportUnits(): iterable
     {
         yield 'pace' => [PaceUnit::SecondsPerKilometer->value, '4:40/km', '0:20/km', '5:33/km', '4:55/km'];
-        yield 'speed' => [PaceUnit::KilometerPerHour->value, '12,9&nbsp;km/h', '0,9&nbsp;km/h', '10,8&nbsp;km/h', '12,2&nbsp;km/h'];
+        yield 'speed' => [PaceUnit::KilometerPerHour->value, "12,9\u{A0}km/h", "0,9\u{A0}km/h", "10,8\u{A0}km/h", "12,2\u{A0}km/h"];
     }
 }

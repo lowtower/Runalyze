@@ -14,7 +14,7 @@ class RespirationRate extends AbstractBox
             (string) $context->activity()
                 ->avgRespirationRate(),
             'brpm',
-            '&empty; Atemfrequenz',
+            '∅ Atemfrequenz',
             '',
             'respiration'
         );
