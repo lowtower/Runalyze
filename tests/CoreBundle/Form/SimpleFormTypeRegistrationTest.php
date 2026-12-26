@@ -23,7 +23,6 @@ use Runalyze\Bundle\CoreBundle\Form\Tools\Anova\AnovaType;
 use Runalyze\Bundle\CoreBundle\Form\Tools\PosterType;
 use Runalyze\Bundle\CoreBundle\Form\Tools\TrendAnalysis\TrendAnalysisType;
 use Runalyze\Bundle\CoreBundle\Form\Type\ActivityEquipmentType;
-use Runalyze\Bundle\CoreBundle\Form\Type\ActivityLapIntensityChoiceType;
 use Runalyze\Bundle\CoreBundle\Form\Type\ActivityTypeChoiceType;
 use Runalyze\Bundle\CoreBundle\Form\Type\DistanceType;
 use Runalyze\Bundle\CoreBundle\Form\Type\ElevationType;
@@ -263,7 +262,6 @@ final class SimpleFormTypeRegistrationTest extends KernelTestCase
     {
         yield 'activity' => [ActivityType::class];
         yield 'activity equipment' => [ActivityEquipmentType::class];
-        yield 'activity lap intensity' => [ActivityLapIntensityChoiceType::class];
         yield 'activity type choice' => [ActivityTypeChoiceType::class];
         yield 'body values' => [BodyValuesType::class];
         yield 'equipment category' => [EquipmentCategoryType::class];

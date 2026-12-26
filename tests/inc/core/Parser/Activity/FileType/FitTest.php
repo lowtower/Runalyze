@@ -6,7 +6,7 @@ namespace Runalyze\Tests\Parser\Activity\FileType;
 
 use DateTimeImmutable;
 use PHPUnit\Framework\Attributes\DataProvider;
-use Runalyze\Activity\SelfEvaluationFeeling;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\SelfEvaluationFeeling;
 use Runalyze\Parser\Activity\Common\Data\ActivityDataContainer;
 use Runalyze\Parser\Activity\Converter\FitConverter;
 use Runalyze\Parser\Activity\FileType\Fit;
@@ -501,19 +501,9 @@ final class FitTest extends AbstractActivityParserTestCase
         $this->assertEquals(2724, $this->Container->ActivityData->Duration);
         $this->assertEqualsWithDelta(6.753, $this->Container->ActivityData->Distance, 0.001);
 
-        $this->assertSame(SelfEvaluationFeeling::NORMAL, $this->Container->FitDetails->SelfEvaluationFeeling);
-        $this->assertSame(3, $this->Container->FitDetails->SelfEvaluationFeeling);
+        $this->assertSame(SelfEvaluationFeeling::Normal->value, $this->Container->FitDetails->SelfEvaluationFeeling);
         $this->assertSame([101, 121, 141, 161, 181, 201], $this->Container->ActivityData->HeartRateZoneBounds);
         $this->assertSame(31, $this->Container->ActivityData->AvgTemperature);
-    }
-
-    public function testSelfEvaluationFeelingConversionFromFitValues(): void
-    {
-        $this->assertSame(SelfEvaluationFeeling::VERY_WEAK, SelfEvaluationFeeling::fromFitToEnum(1));
-        $this->assertSame(SelfEvaluationFeeling::WEAK, SelfEvaluationFeeling::fromFitToEnum(2));
-        $this->assertSame(SelfEvaluationFeeling::NORMAL, SelfEvaluationFeeling::fromFitToEnum(3));
-        $this->assertSame(SelfEvaluationFeeling::STRONG, SelfEvaluationFeeling::fromFitToEnum(4));
-        $this->assertSame(SelfEvaluationFeeling::VERY_STRONG, SelfEvaluationFeeling::fromFitToEnum(5));
     }
 
     /**

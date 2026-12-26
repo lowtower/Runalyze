@@ -2,8 +2,7 @@
 
 namespace Runalyze\Parser\Activity\Common\Data;
 
-use Runalyze\Activity;
-use Runalyze\Data\RPE;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\SelfEvaluationFeeling;
 use Runalyze\Parser\Activity\Common\Data\Pause\PauseCollection;
 use Runalyze\Parser\Activity\Common\Data\Round\RoundCollection;
 use Runalyze\Parser\Activity\Common\Data\Round\RoundCollectionFiller;
@@ -103,16 +102,16 @@ class ActivityDataContainer
         if (empty($this->Metadata->getTypeName())) {
             // #TSC set RG=Regeneration Run
             if ($this->FitDetails->SelfEvaluationPerceivedEffort == 1 // anstrengung=sehr leicht=1
-                && $this->FitDetails->SelfEvaluationFeeling == Activity\SelfEvaluationFeeling::VERY_STRONG) { // gefuehl=sehr stark=5
+                && $this->FitDetails->SelfEvaluationFeeling == SelfEvaluationFeeling::VeryStrong->value) { // gefuehl=sehr stark=5
                 $this->Metadata->setTypeName('RG');
                 $fitSelfEvalEffortUsed = true;
             } elseif ($this->FitDetails->SelfEvaluationPerceivedEffort == 1 // anstrengung=sehr leicht=1
-                && $this->FitDetails->SelfEvaluationFeeling == Activity\SelfEvaluationFeeling::STRONG) { // gefuehl=stark=4
+                && $this->FitDetails->SelfEvaluationFeeling == SelfEvaluationFeeling::Strong->value) { // gefuehl=stark=4
                 // #TSC GA=Basic Endurance=Grundlagen Ausdauer
                 $this->Metadata->setTypeName('GA');
                 $fitSelfEvalEffortUsed = true;
             } elseif ($this->FitDetails->SelfEvaluationPerceivedEffort == 10 // anstrengung=maximum=10
-                && $this->FitDetails->SelfEvaluationFeeling == Activity\SelfEvaluationFeeling::VERY_WEAK) { // gefuehl=sehr schwach=1
+                && $this->FitDetails->SelfEvaluationFeeling == SelfEvaluationFeeling::VeryWeak->value) { // gefuehl=sehr schwach=1
                 // #TSC TR=tempo run
                 $this->Metadata->setTypeName('TR');
                 $fitSelfEvalEffortUsed = true;
@@ -121,7 +120,6 @@ class ActivityDataContainer
 
         // #TSC: map FIT SelfEvaluationPerceivedEffort to RPE
         if (! $fitSelfEvalEffortUsed && ! empty($this->FitDetails->SelfEvaluationPerceivedEffort)) {
-            # $this->ActivityData->RPE = RPE::getString($this->FitDetails->SelfEvaluationPerceivedEffort);
             $this->ActivityData->RPE = $this->FitDetails->SelfEvaluationPerceivedEffort;
         }
 

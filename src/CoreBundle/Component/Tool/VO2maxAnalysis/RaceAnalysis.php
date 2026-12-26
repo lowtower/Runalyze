@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Tool\VO2maxAnalysis;
 
-use Runalyze\Activity\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Distance;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Date\LocalTime;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Sports\Running\Prognosis\VO2max;
@@ -164,6 +164,6 @@ class RaceAnalysis
     {
         $Duration = new Duration($seconds);
 
-        return $Duration->string(Duration::FORMAT_WITH_HOURS);
+        return $Duration->hourString();
     }
 }

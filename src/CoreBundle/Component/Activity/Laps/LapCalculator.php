@@ -1,51 +1,42 @@
 <?php
 
-/**
- * This file contains class::Calculator
- * @package Runalyze\Data\Laps
- */
+declare(strict_types=1);
 
-namespace Runalyze\Data\Laps;
+namespace Runalyze\Bundle\CoreBundle\Component\Activity\Laps;
 
-use Runalyze\Activity\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ElevationDistanceModifier;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ElevationProfileCalculator;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Duration;
 use Runalyze\Model\Activity;
 use Runalyze\Model\Route;
 use Runalyze\Model\Swimdata;
 use Runalyze\Model\Trackdata;
+use Runalyze\Profile\FitSdk\StrokeTypeProfile;
+use Runalyze\Sports\Running\VO2max\EffectiveVO2max;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
-/**
- * Calculate laps from trackdata/route
- *
- * @author Hannes Christiansen
- * @package Runalyze\Data\Laps
- */
-class Calculator
+final class LapCalculator
 {
     /**
-     * @var array<int, float|int|string>
+     * @var list<float|int>
      */
-    protected array $Distances = [];
+    private array $Distances = [];
 
     /**
-     * @var array<int, float|int>
+     * @var list<float|int>
      */
-    protected array $Times = [];
+    private array $Times = [];
 
-    protected \Runalyze\Model\Trackdata\Loop $TrackdataLoop;
+    private Trackdata\Loop $TrackdataLoop;
 
-    protected ?\Runalyze\Model\Route\Loop $RouteLoop = null;
+    private ?Route\Loop $RouteLoop = null;
 
-    protected ?\Runalyze\Model\Swimdata\Loop $SwimdataLoop = null;
+    private ?Swimdata\Loop $SwimdataLoop = null;
 
-    protected bool $CalculateAdditionalValues = false;
-
-    protected bool $UsePreviousTrackpointForTimeLaps = false;
+    private bool $CalculateAdditionalValues = false;
 
     public function __construct(
-        protected Laps $Laps,
+        private readonly Laps $Laps,
         private readonly TranslatorInterface $translator
     ) {}
 
@@ -55,7 +46,8 @@ class Calculator
     }
 
     /**
-     * @param array<int, float|int|string> $lapDistances [km]
+     * @param list<float|int> $lapDistances [km]
+     * @throws \InvalidArgumentException if the distances are not ascending
      */
     public function setDistances(array $lapDistances): void
     {
@@ -68,7 +60,8 @@ class Calculator
     }
 
     /**
-     * @param array<int, float|int> $lapTimes [s]
+     * @param list<float|int> $lapTimes [s]
+     * @throws \InvalidArgumentException if the times are not ascending
      */
     public function setTimes(array $lapTimes): void
     {
@@ -83,8 +76,8 @@ class Calculator
     public function calculateFrom(Trackdata\Entity $trackdata, ?Route\Entity $route = null, ?Swimdata\Entity $swimdata = null): void
     {
         $this->TrackdataLoop = new Trackdata\Loop($trackdata);
-        $this->RouteLoop = $route instanceof \Runalyze\Model\Route\Entity ? new Route\Loop($route) : null;
-        $this->SwimdataLoop = $swimdata instanceof \Runalyze\Model\Swimdata\Entity ? new Swimdata\Loop($swimdata) : null;
+        $this->RouteLoop = $route instanceof Route\Entity ? new Route\Loop($route) : null;
+        $this->SwimdataLoop = $swimdata instanceof Swimdata\Entity ? new Swimdata\Loop($swimdata) : null;
 
         if ($this->Distances !== []) {
             $this->readLapsFromDistances();
@@ -97,24 +90,21 @@ class Calculator
         }
     }
 
-    /**
-     * Read laps from given distances
-     */
-    protected function readLapsFromDistances(): void
+    private function readLapsFromDistances(): void
     {
-        foreach ($this->Distances as $i => $kilometer) {
-            // Ignore empty splits
-            if ($i == 0 && $kilometer > 0 || $this->Distances[$i - 1] < $kilometer) {
+        $previous = 0.0;
+
+        foreach ($this->Distances as $kilometer) {
+            if ($kilometer > $previous) {
                 $this->moveToDistance((float) $kilometer);
                 $this->readLap();
             }
+
+            $previous = $kilometer;
         }
     }
 
-    /**
-     * Read laps from given times
-     */
-    protected function readLapsFromTimes(): void
+    private function readLapsFromTimes(): void
     {
         $len = count($this->Times) - 1;
 
@@ -131,74 +121,45 @@ class Calculator
     }
 
     /**
-     * Convert distance comma-separated string to array
-     * + at the beginning means treat as intervals
-     * @return array<int, float|int|string>
+     * @param string $string comma-separated distances [km], a leading "+" means that they are the lengths of the laps
+     * @return list<float> empty if the distances are not ascending
      */
-    public static function getDistancesFromString(string $distanceStr): array
+    public static function getDistancesFromString(string $string): array
     {
-        if (str_starts_with($distanceStr, '+')) {
-            $distanceStr = substr($distanceStr, 1);
-            $distanceArr = explode(',', $distanceStr);
-            $distSum = 0;
-            foreach ($distanceArr as $k => $v) {
-                $distSum += $v;
-                $distanceArr[$k] = $distSum;
-            }
-        } else {
-            $distanceArr = explode(',', $distanceStr);
-        }
-
-        if (! self::isSorted($distanceArr)) {
-            return [];
-        }
-
-        return $distanceArr;
+        return self::boundariesFromString($string, static fn (string $distance): float => (float) $distance);
     }
 
     /**
-     * Convert times from comma-separated string to array
-     * + at the beginning means treat as intervals
-     * ' means minutes
-     * @return array<int, float|int>
+     * @param string $string comma-separated times, a leading "+" means that they are the durations of the laps, "5'" means 5 minutes
+     * @return list<float> empty if the times are not ascending
      */
     public static function getTimesFromString(string $string): array
     {
-        $string = str_replace("'", ':00', $string);
-
-        if (str_starts_with($string, '+')) {
-            $times = self::explodeTimeStrings(substr($string, 1));
-            $sum = 0;
-
-            foreach ($times as $i => $time) {
-                $sum += $time;
-                $times[$i] = $sum;
-            }
-        } else {
-            $times = self::explodeTimeStrings($string);
-        }
-
-        if (! self::isSorted($times)) {
-            return [];
-        }
-
-        return $times;
+        return self::boundariesFromString(
+            str_replace("'", ':00', $string),
+            static fn (string $time): float => new Duration($time)->seconds()
+        );
     }
 
     /**
-     * @return array<int, float>
+     * @param callable(string): float $parse
+     * @return list<float>
      */
-    private static function explodeTimeStrings(string $commaSeparatedString): array
+    private static function boundariesFromString(string $string, callable $parse): array
     {
-        $timeStrings = explode(',', $commaSeparatedString);
+        $values = array_map($parse, explode(',', ltrim($string, '+')));
 
-        return array_map(function ($string): float {
-            $Time = new Duration($string);
-            return $Time->seconds();
-        }, $timeStrings);
+        if (str_starts_with($string, '+')) {
+            $sum = 0.0;
+            $values = array_map(static function (float $value) use (&$sum): float {
+                return $sum += $value;
+            }, $values);
+        }
+
+        return self::isSorted($values) ? $values : [];
     }
 
-    protected function readLap(): void
+    private function readLap(): void
     {
         $Lap = new Lap(
             $this->TrackdataLoop->difference(Trackdata\Entity::TIME),
@@ -216,9 +177,9 @@ class Calculator
         $this->Laps->add($Lap);
     }
 
-    protected function addElevationFor(Lap $Lap): void
+    private function addElevationFor(Lap $Lap): void
     {
-        if (! $this->RouteLoop instanceof \Runalyze\Model\Route\Loop) {
+        if (! $this->RouteLoop instanceof Route\Loop) {
             return;
         }
 
@@ -233,20 +194,20 @@ class Calculator
         $Lap->setElevation($Calculator->elevationUp(), $Calculator->elevationDown());
     }
 
-    protected function calculateAdditionalValuesFor(Lap $Lap): void
+    private function calculateAdditionalValuesFor(Lap $Lap): void
     {
         if (! $this->CalculateAdditionalValues) {
             return;
         }
 
         $AdditionalData = [];
-        /** @var \Runalyze\Model\Trackdata\Entity $SlicedTrackdata */
+        /** @var Trackdata\Entity $SlicedTrackdata */
         $SlicedTrackdata = $this->TrackdataLoop->sliceObject();
         $this->addTrackdataAveragesToDataFrom($SlicedTrackdata, $AdditionalData);
 
-        if ($this->SwimdataLoop instanceof \Runalyze\Model\Swimdata\Loop) {
+        if ($this->SwimdataLoop instanceof Swimdata\Loop) {
             $SlicedSwimdata = $this->SwimdataLoop->sliceObject();
-            /** @var \Runalyze\Model\Swimdata\Entity $SlicedSwimdata */
+            /** @var Swimdata\Entity $SlicedSwimdata */
             $this->addSwimmdataAveragesToDataFrom($SlicedSwimdata, $AdditionalData);
         }
 
@@ -258,7 +219,7 @@ class Calculator
     /**
      * @param array<string, mixed> $AdditionalData
      */
-    protected function addTrackdataAveragesToDataFrom(Trackdata\Entity $Object, array &$AdditionalData): void
+    private function addTrackdataAveragesToDataFrom(Trackdata\Entity $Object, array &$AdditionalData): void
     {
         $KeysToAverage = [
             Activity\Entity::CADENCE => Trackdata\Entity::CADENCE,
@@ -284,7 +245,7 @@ class Calculator
      * #TSC add swim-data for the laps-popup.
      * @param array<string, mixed> $AdditionalData
      */
-    protected function addSwimmdataAveragesToDataFrom(Swimdata\Entity $Object, array &$AdditionalData): void
+    private function addSwimmdataAveragesToDataFrom(Swimdata\Entity $Object, array &$AdditionalData): void
     {
         $KeysToAverage = [
             Swimdata\Entity::STROKE => Swimdata\Entity::STROKE,
@@ -299,7 +260,7 @@ class Calculator
             // first determine the lanes
             $st = 0;
             while (! $NewLoop->isAtEnd()) {
-                if ($NewLoop->current(Swimdata\Entity::STROKETYPE) != \Runalyze\Profile\FitSdk\StrokeTypeProfile::BREAK) {
+                if ($NewLoop->current(Swimdata\Entity::STROKETYPE) != StrokeTypeProfile::BREAK) {
                     // number of lanes of a lap
                     $st++;
                 }
@@ -307,7 +268,7 @@ class Calculator
                 $NewLoop->nextStep();
             }
 
-            if ($NewLoop->current(Swimdata\Entity::STROKETYPE) != \Runalyze\Profile\FitSdk\StrokeTypeProfile::BREAK) {
+            if ($NewLoop->current(Swimdata\Entity::STROKETYPE) != StrokeTypeProfile::BREAK) {
                 $st++;
             }
 
@@ -350,7 +311,7 @@ class Calculator
     /**
      * @param array<string, mixed> $AdditionalData
      */
-    protected function addVO2maxToDataFrom(Lap $Lap, array &$AdditionalData): void
+    private function addVO2maxToDataFrom(Lap $Lap, array &$AdditionalData): void
     {
         $settings = $this->Laps->viewSettings();
         $distance = $Lap->distance()->kilometer();
@@ -371,7 +332,7 @@ class Calculator
             return;
         }
 
-        $vo2max = new \Runalyze\Sports\Running\VO2max\EffectiveVO2max();
+        $vo2max = new EffectiveVO2max();
         $vo2max->fromPaceAndHR(
             $distance,
             (int) $Lap->duration()
@@ -384,73 +345,59 @@ class Calculator
         }
     }
 
-    protected function moveToDistance(float $kilometer): void
+    private function moveToDistance(float $kilometer): void
     {
         $this->TrackdataLoop->moveToDistance($kilometer);
 
-        if ($this->RouteLoop instanceof \Runalyze\Model\Route\Loop) {
+        if ($this->RouteLoop instanceof Route\Loop) {
             $this->RouteLoop->goToIndex($this->TrackdataLoop->index());
         }
 
-        if ($this->SwimdataLoop instanceof \Runalyze\Model\Swimdata\Loop) {
+        if ($this->SwimdataLoop instanceof Swimdata\Loop) {
             $this->SwimdataLoop->goToIndex($this->TrackdataLoop->index());
         }
     }
 
-    protected function moveToTime(int $seconds): void
+    private function moveToTime(int $seconds): void
     {
-        if ($this->UsePreviousTrackpointForTimeLaps) {
-            $this->TrackdataLoop->moveToTimeBeforeOrAt($seconds);
-        } else {
-            $this->TrackdataLoop->moveToTime($seconds);
-        }
+        $this->TrackdataLoop->moveToTime($seconds);
 
-        if ($this->RouteLoop instanceof \Runalyze\Model\Route\Loop) {
+        if ($this->RouteLoop instanceof Route\Loop) {
             $this->RouteLoop->goToIndex($this->TrackdataLoop->index());
         }
 
-        if ($this->SwimdataLoop instanceof \Runalyze\Model\Swimdata\Loop) {
+        if ($this->SwimdataLoop instanceof Swimdata\Loop) {
             $this->SwimdataLoop->goToIndex($this->TrackdataLoop->index());
         }
     }
 
-    protected function goToEnd(): void
+    private function goToEnd(): void
     {
         $this->TrackdataLoop->goToEnd();
 
-        if ($this->RouteLoop instanceof \Runalyze\Model\Route\Loop) {
+        if ($this->RouteLoop instanceof Route\Loop) {
             $this->RouteLoop->goToEnd();
         }
 
-        if ($this->SwimdataLoop instanceof \Runalyze\Model\Swimdata\Loop) {
+        if ($this->SwimdataLoop instanceof Swimdata\Loop) {
             $this->SwimdataLoop->goToEnd();
         }
     }
 
-    /**
-     * Go to end and read last lap
-     */
-    protected function finish(): void
+    private function finish(): void
     {
         $this->goToEnd();
         $this->readLap();
     }
 
     /**
-     * Is the given array sorted?
-     * @param array<int, mixed> $data
-     * @return bool true for e.g. [1, 2.5, 3], false for e.g. [1, 2, 1.5]
+     * @param list<float|int> $data
      */
-    protected static function isSorted(array $data): bool
+    private static function isSorted(array $data): bool
     {
-        $num = count($data);
+        $sorted = $data;
+        sort($sorted);
 
-        for ($i = 1; $i < $num; ++$i) {
-            if ($data[$i] < $data[$i - 1]) {
-                return false;
-            }
-        }
-
-        return true;
+        return $sorted === $data;
     }
 }

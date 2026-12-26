@@ -13,7 +13,6 @@
             <file>tests/Fixture/MariaDbAccountFixtureTest.php</file>
             <file>tests/Fixture/TestBootstrapTest.php</file>
             <directory suffix="Test.php">tests/inc/core/Mathematics</directory>
-            <file>tests/inc/core/Data/RPETest.php</file>
             <file>tests/inc/core/Fake/FakeTranslatorTest.php</file>
             <file>tests/CoreBundle/Component/Activity/Export/File/AbstractFileExporterTest.php</file>
             <file>tests/CoreBundle/Component/Activity/Export/File/TypesTest.php</file>
@@ -71,9 +70,7 @@
             <file>tests/inc/core/Dataset/SummaryModeTest.php</file>
             <file>tests/CoreBundle/Component/Dataset/DatasetConfigurationTest.php</file>
             <file>tests/inc/core/Dataset/PaceKeyTest.php</file>
-            <file>tests/inc/core/Data/Laps/CalculatorTest.php</file>
-            <file>tests/inc/core/Data/Laps/SplitsReaderTest.php</file>
-            <file>tests/inc/core/Data/Laps/LapsSplitsOnlyRegressionTest.php</file>
+            <directory suffix="Test.php">tests/CoreBundle/Component/Activity/Laps</directory>
             <file>tests/CoreBundle/Component/Activity/TrainingView/Box/AveragePaceTest.php</file>
             <file>tests/CoreBundle/Component/Activity/TrainingView/Box/GradeAdjustedPaceTest.php</file>
             <file>tests/CoreBundle/Component/Activity/TrainingView/Box/BoxedValueTest.php</file>
@@ -175,7 +172,6 @@
     <source>
         <include>
             <directory suffix=".php">inc/core/Mathematics</directory>
-            <file>inc/core/Data/RPE.php</file>
             <file>inc/core/Sports/Running/MarathonShape.php</file>
             <file>inc/core/Sports/Running/VO2max/EffectiveVO2maxCorrector.php</file>
             <file>plugins/Panels/Rechenspiele/RechenspieleMarathonShapeSeriesCalculator.php</file>

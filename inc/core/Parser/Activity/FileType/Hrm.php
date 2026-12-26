@@ -2,7 +2,7 @@
 
 namespace Runalyze\Parser\Activity\FileType;
 
-use Runalyze\Activity\Duration;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Duration;
 use Runalyze\Parser\Activity\Common\AbstractSingleParser;
 use Runalyze\Parser\Activity\Common\Data\Round\Round;
 use Runalyze\Parser\Common\FileContentAwareParserInterface;

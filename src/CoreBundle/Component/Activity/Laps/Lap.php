@@ -2,75 +2,58 @@
 
 declare(strict_types=1);
 
-/**
- * This file contains class::Lap
- * @package Runalyze\Data\Laps
- */
+namespace Runalyze\Bundle\CoreBundle\Component\Activity\Laps;
 
-namespace Runalyze\Data\Laps;
-
-use Runalyze\Activity\Duration;
-use Runalyze\Activity\LapIntensity;
+use Runalyze\Athlete;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityViewSettings;
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Distance;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\HeartRate;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
-/**
- * A single lap
- *
- * @author Hannes Christiansen
- * @package Runalyze\Data\Laps
- */
-class Lap
+final class Lap
 {
-    protected Duration $LapDuration;
+    private Duration $LapDuration;
 
-    protected Distance $LapDistance;
+    private Distance $LapDistance;
 
     private readonly ?int $paceInSecondsPerKilometer;
 
-    /**
-     * #TSC Mode is the "old" name and i dont want to change it.
-     * @var LapIntensity enum
-     */
-    protected LapIntensity $Mode;
+    private LapIntensity $Mode;
 
-    protected ?Duration $TrackDurationAtEnd = null;
+    private ?Duration $TrackDurationAtEnd = null;
 
-    protected ?Distance $TrackDistanceAtEnd = null;
+    private ?Distance $TrackDistanceAtEnd = null;
 
-    protected ?HeartRate $HRavg = null;
+    private ?HeartRate $HRavg = null;
 
-    protected ?HeartRate $HRmax = null;
+    private ?HeartRate $HRmax = null;
 
     /**
      * @var int|null [m]
      */
-    protected ?int $ElevationUp = null;
+    private ?int $ElevationUp = null;
 
     /**
      * @var int|null [m]
      */
-    protected ?int $ElevationDown = null;
+    private ?int $ElevationDown = null;
 
     /**
      * @var array<string, mixed>
      */
-    protected array $AdditionalValues = [];
+    private array $AdditionalValues = [];
 
-    protected \Runalyze\Athlete $Athlete;
+    private readonly Athlete $Athlete;
 
     public function __construct(
         float $duration,
         float $distance,
         private readonly TranslatorInterface $translator,
         private readonly ActivityViewSettings $settings,
-        ?LapIntensity $mode = null
+        LapIntensity $mode = LapIntensity::Active
     ) {
-        $mode ??= LapIntensity::getInstanceActive();
-
         $this->setDuration($duration);
         $this->setDistance($distance);
         $this->setMode($mode);
@@ -183,7 +166,7 @@ class Lap
 
     public function isActive(): bool
     {
-        return $this->Mode->isNotRest();
+        return $this->Mode !== LapIntensity::Rest;
     }
 
     public function hasHR(): bool

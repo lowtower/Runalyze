@@ -2,8 +2,8 @@
 
 namespace Runalyze\Parser\Activity\FileType;
 
-use Runalyze\Activity;
-use Runalyze\Activity\LapIntensity;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Laps\LapIntensity;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\SelfEvaluationFeeling;
 use Runalyze\Import\Exception\ParserException;
 use Runalyze\Parser\Activity\Common\AbstractSingleParser;
 use Runalyze\Parser\Activity\Common\Data\Metadata;
@@ -664,8 +664,7 @@ class FitActivity extends AbstractSingleParser
 
         // #TSC: fit self evaluation
         if (isset($this->Values['self_evaluation_felt'])) {
-            $v = Activity\SelfEvaluationFeeling::fromFitToEnum($this->number('self_evaluation_felt'));
-            $this->Container->FitDetails->SelfEvaluationFeeling = $v;
+            $this->Container->FitDetails->SelfEvaluationFeeling = SelfEvaluationFeeling::tryFromFit($this->integer('self_evaluation_felt'))?->value;
         }
 
         if (isset($this->Values['self_evaluation_perceived_effort'])) {
@@ -1092,11 +1091,11 @@ class FitActivity extends AbstractSingleParser
 
                 // #TSC set more detailed intensity (like warmup or recovery) for this lap
                 $v = $this->fitWorkoutStep->getIntensity($i);
-                if ($v instanceof \Runalyze\Activity\LapIntensity) {
+                if ($v instanceof LapIntensity) {
                     // special case: if we have a lap with time and distance and its marked as REST we change it to RECOVERY
                     // if i use Fenix6 with interval created on the device, the laps between the intervals are pause - but i want RECOVERY
-                    if ($v->isRest()) {
-                        $v = LapIntensity::getInstanceRecovery();
+                    if ($v === LapIntensity::Rest) {
+                        $v = LapIntensity::Recovery;
                     }
 
                     $r->setIntensity($v);

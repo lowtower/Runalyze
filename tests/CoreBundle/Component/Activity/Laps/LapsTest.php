@@ -2,26 +2,26 @@
 
 declare(strict_types=1);
 
-namespace Runalyze\Data\Laps;
+namespace Runalyze\Bundle\CoreBundle\Tests\Component\Activity\Laps;
 
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Activity\AccountActivityViewSettings;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Laps\Lap;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Laps\LapIntensity;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Laps\Laps;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\HeartRateUnit;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Model\Activity\Splits;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Runalyze\Tests\Fake\FakeTranslator;
 
-/**
- * Regression test for Lap objects created from splits-only data
- * (i.e. without any Trackdata\Entity)
- */
 #[Group('default')]
-final class LapsSplitsOnlyRegressionTest extends \PHPUnit\Framework\TestCase
+final class LapsTest extends TestCase
 {
-    protected Laps $Laps;
+    private Laps $Laps;
 
     protected function setUp(): void
     {
@@ -42,6 +42,31 @@ final class LapsSplitsOnlyRegressionTest extends \PHPUnit\Framework\TestCase
         $this->assertSame(0, $this->Laps->num());
         $this->assertSame([], $this->Laps->objects());
         $this->assertFalse($this->Laps->hasMoreThanActiveOrRestLaps());
+    }
+
+    public function testRecordedSplitsKeepTheirIntensity(): void
+    {
+        $splits = new Splits\Entity();
+        $splits->add(new Splits\Split(3.0, 1000, false));
+        $splits->add(new Splits\Split(0.4, 72, true));
+
+        $this->Laps->readFrom($splits);
+
+        $this->assertFalse($this->Laps->hasMoreThanActiveOrRestLaps());
+        $this->assertSame(
+            [[1000.0, 3.0, LapIntensity::Rest, false], [72.0, 0.4, LapIntensity::Active, true]],
+            array_map(
+                static fn (Lap $lap): array => [$lap->duration()->seconds(), $lap->distance()->kilometer(), $lap->getMode(), $lap->isActive()],
+                $this->Laps->objects()
+            )
+        );
+    }
+
+    public function testLapsOfAWorkoutHaveMoreThanActiveOrRestLaps(): void
+    {
+        $this->Laps->readFrom(new Splits\Entity('W2.000|11:40-0.400|1:12'));
+
+        $this->assertTrue($this->Laps->hasMoreThanActiveOrRestLaps());
     }
 
     #[DataProvider('invalidIndices')]
