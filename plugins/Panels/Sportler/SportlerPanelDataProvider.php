@@ -29,8 +29,7 @@ final readonly class SportlerPanelDataProvider
 
     /**
      * @return array{
-     *     configuration: array{desiredWeight: int, plotPoints: int, plotTimerange: int},
-     *     active: int
+     *     configuration: array{desiredWeight: int, plotPoints: int, plotTimerange: int}
      * }
      *
      * @throws InvalidArgumentException if the installation is not available for the account
@@ -50,7 +49,6 @@ final readonly class SportlerPanelDataProvider
                 'plotPoints' => (int) ($stored['plot_points'] ?? 20),
                 'plotTimerange' => min((int) ($stored['plot_timerange'] ?? 0), self::MAXIMAL_PLOT_DAYS),
             ],
-            'active' => $installation->getActive(),
         ];
     }
 

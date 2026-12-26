@@ -88,9 +88,7 @@ final readonly class RechenspielePanelPresenter implements PanelInterface, Panel
             $settings[$key] = ($stored[$key] ?? '1') === '1';
         }
 
-        return $settings + [
-            'active' => $installation->getActive(),
-        ];
+        return $settings;
     }
 
     /**

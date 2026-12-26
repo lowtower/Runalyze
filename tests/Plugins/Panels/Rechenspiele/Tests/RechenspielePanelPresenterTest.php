@@ -189,7 +189,6 @@ final class RechenspielePanelPresenterTest extends TestCase
         $this->assertTrue($result['show_trimpvalues_extra']);
         $this->assertTrue($result['show_vo2max']);
         $this->assertTrue($result['show_basicendurance']);
-        $this->assertSame(Plugin::STATE_ACTIVE, $result['active']);
     }
 
     public function testExposesConfiguredBooleanValuesAndActiveState(): void
@@ -208,7 +207,6 @@ final class RechenspielePanelPresenterTest extends TestCase
         $this->assertTrue($result['show_trimpvalues_extra']);
         $this->assertFalse($result['show_vo2max']);
         $this->assertFalse($result['show_basicendurance']);
-        $this->assertSame(Plugin::STATE_INACTIVE, $result['active']);
     }
 
     public function testConfigurationDataRejectsAnotherAccountsInstallation(): void

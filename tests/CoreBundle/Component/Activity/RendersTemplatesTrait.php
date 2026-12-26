@@ -8,6 +8,8 @@ use Runalyze\Bundle\CoreBundle\Component\Dataset\CellTemplate;
 use Runalyze\Bundle\CoreBundle\Twig\HtmlExtension;
 use Twig\Environment;
 use Twig\Extension\AttributeExtension;
+use Twig\Loader\ArrayLoader;
+use Twig\Loader\ChainLoader;
 use Twig\Loader\FilesystemLoader;
 use Twig\Markup;
 use Twig\RuntimeLoader\FactoryRuntimeLoader;
@@ -20,7 +22,12 @@ trait RendersTemplatesTrait
      */
     private function renderTemplate(string $template, array $data): string
     {
-        $twig = new Environment(new FilesystemLoader(dirname(__DIR__, 4) . '/templates'), [
+        $twig = new Environment(new ChainLoader([
+            new ArrayLoader([
+                'base_logged_in.twig' => '{% block content %}{% endblock %}',
+            ]),
+            new FilesystemLoader(dirname(__DIR__, 4) . '/templates'),
+        ]), [
             'strict_variables' => true,
             'autoescape' => 'html',
         ]);

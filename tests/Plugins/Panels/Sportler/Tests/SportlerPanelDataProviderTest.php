@@ -232,7 +232,6 @@ final class SportlerPanelDataProviderTest extends TestCase
             'plotPoints' => 20,
             'plotTimerange' => 0,
         ], $data['configuration']);
-        $this->assertSame(PluginInstallation::STATE_INACTIVE, $data['active']);
     }
 
     public function testConfigurationReadRejectsInstallationOwnedByAnotherAccount(): void

@@ -13,7 +13,6 @@ use Runalyze\Bundle\CoreBundle\Repository\RaceresultRepository;
 use Runalyze\Bundle\CoreBundle\Repository\SportRepository;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
-use Runalyze\Bundle\CoreBundle\Services\LegacyContentResponseFactory;
 use Runalyze\Plugins\Panels\Prognose\PrognoseCalculatorWindowRenderer;
 use Runalyze\Plugins\Panels\Prognose\PrognosePanelPresenter;
 use Runalyze\Plugins\Panels\Prognose\PrognoseTrendDataProvider;
@@ -32,7 +31,6 @@ final class PrognoseWindowController extends AbstractController
     public function __construct(
         private readonly PluginRepository $pluginRepository,
         private readonly ConfigurationManager $configurationManager,
-        private readonly LegacyContentResponseFactory $legacyContentResponseFactory,
         private readonly SportRepository $sportRepository
     ) {}
 
@@ -68,7 +66,7 @@ final class PrognoseWindowController extends AbstractController
         ]);
         $paceUnit = $sport?->getSpeedUnit() ?? PaceUnit::SecondsPerKilometer;
 
-        return $this->legacyContentResponseFactory->create(
+        return new Response(
             $windowRenderer->render(
                 $account,
                 $runningSportId,
@@ -79,8 +77,7 @@ final class PrognoseWindowController extends AbstractController
                 $prognosePanelPresenter->getMarathonShape($account, $configuration),
                 $configuration->getGeneral()->getDistanceUnitSystem(),
                 $paceUnit
-            ),
-            $request
+            )
         );
     }
 
@@ -127,14 +124,12 @@ final class PrognoseWindowController extends AbstractController
             static fn (int $id): bool => isset($funRaceIds[$id])
         );
 
-        $content = $this->renderView('@Prognose/trend_window.html.twig', [
+        return $this->render('@Prognose/trend_window.html.twig', [
             'distances' => $distances,
             'distance_unit' => $configuration->getUnitSystem()->getDistanceUnit(),
             'selected_distance' => $distance,
             'plot_id' => $plot['plot_id'],
             'chart' => $plot['chart'],
         ]);
-
-        return $this->legacyContentResponseFactory->create($content, $request);
     }
 }

@@ -59,8 +59,7 @@ final readonly class EquipmentPanelPresenter implements PanelInterface, PanelReq
     /**
      * @return array{
      *     equipment_types: list<array{id: int, name: string}>,
-     *     selected_type_id: ?int,
-     *     active: int
+     *     selected_type_id: ?int
      * }
      *
      * @throws InvalidArgumentException if the installation is not available for the account
@@ -92,7 +91,6 @@ final readonly class EquipmentPanelPresenter implements PanelInterface, PanelReq
         return [
             'equipment_types' => $types,
             'selected_type_id' => in_array($selectedTypeId, $validTypeIds, true) ? $selectedTypeId : null,
-            'active' => $installation->getActive(),
         ];
     }
 

@@ -1,0 +1,15 @@
+{% extends 'base_logged_in.twig' %}
+
+{% block content %}
+    <div class="panel-heading">
+        <div class="panel-menu">
+            <ul><li><a class="window" href="settings?key=config_tab_plugins&amp;external=true">{{ 'back to overview'|trans }}</a></li></ul>
+        </div>
+        <h1>{{ 'Plugin configuration'|trans }}: {% block pluginTitle %}{% endblock %}</h1>
+    </div>
+    <div class="panel-content">
+        {% block configurationContent %}{% endblock %}
+        {{ include('my/_plugin_activation.html.twig') }}
+    </div>
+    {{ reload_command|raw }}
+{% endblock %}
