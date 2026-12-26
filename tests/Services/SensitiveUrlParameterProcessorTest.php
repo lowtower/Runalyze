@@ -32,16 +32,28 @@ final class SensitiveUrlParameterProcessorTest extends TestCase
     public static function provideMessages(): iterable
     {
         yield 'credential at the end of a quoted URL' => [
-            'Request: "GET https://example.org/weather?lat=1&APPID=secret"',
-            'Request: "GET https://example.org/weather?lat=1&APPID=[redacted]"',
+            'Request: "GET https://example.org/weather?units=metric&APPID=secret"',
+            'Request: "GET https://example.org/weather?units=metric&APPID=[redacted]"',
         ];
         yield 'credential in front of other parameters' => [
-            'https://example.org/srtm3JSON?username=secret&lats=1',
-            'https://example.org/srtm3JSON?username=[redacted]&lats=1',
+            'https://example.org/srtm3JSON?username=secret&style=full',
+            'https://example.org/srtm3JSON?username=[redacted]&style=full',
         ];
-        yield 'URL without credentials' => [
-            'https://example.org/weather?lat=1&lon=2',
-            'https://example.org/weather?lat=1&lon=2',
+        yield 'coordinates of a place' => [
+            'https://example.org/weather?lat=49.44&lon=7.76&units=metric',
+            'https://example.org/weather?lat=[redacted]&lon=[redacted]&units=metric',
+        ];
+        yield 'coordinates with long names' => [
+            'https://example.org/weather?latitude=49.44&longitude=-7.76',
+            'https://example.org/weather?latitude=[redacted]&longitude=[redacted]',
+        ];
+        yield 'coordinates of a route' => [
+            'https://example.org/srtm3JSON?lats=49.44,49.45&lngs=7.76%2C7.77',
+            'https://example.org/srtm3JSON?lats=[redacted]&lngs=[redacted]',
+        ];
+        yield 'URL without sensitive values' => [
+            'https://example.org/weather?platform=1&language=2',
+            'https://example.org/weather?platform=1&language=2',
         ];
         yield 'username outside of a URL' => [
             'Login failed for username=runner',
@@ -50,7 +62,7 @@ final class SensitiveUrlParameterProcessorTest extends TestCase
     }
 
     #[DataProvider('provideMessages')]
-    public function testCredentialsAreRemovedFromTheMessage(string $message, string $expected): void
+    public function testSensitiveValuesAreRemovedFromTheMessage(string $message, string $expected): void
     {
         $this->assertSame($expected, $this->process($message)->message);
     }

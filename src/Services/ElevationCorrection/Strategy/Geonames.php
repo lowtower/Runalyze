@@ -17,7 +17,9 @@ use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Contracts\HttpClient\Exception\DecodingExceptionInterface;
 use Symfony\Contracts\HttpClient\Exception\ExceptionInterface;
+use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
+use Symfony\Contracts\HttpClient\ResponseInterface;
 use Throwable;
 
 /**
@@ -41,7 +43,15 @@ class Geonames implements StrategyInterface, LastExceptionAwareInterface
 
     private const int POINTS_PER_REQUEST = 20;
 
-    private const int STATUS_INVALID_USER = 10;
+    /**
+     * Daily, hourly and weekly limit of credits
+     */
+    private const array LIMIT_CODES = [18, 19, 20];
+
+    /**
+     * Database timeout and overloaded server
+     */
+    private const array UNAVAILABLE_CODES = [13, 22];
 
     private const int UNKNOWN_ELEVATION = -32768;
 
@@ -142,7 +152,16 @@ class Geonames implements StrategyInterface, LastExceptionAwareInterface
                     'lngs' => implode(',', $longitudes),
                     'username' => $this->username,
                 ],
-            ])->toArray();
+                'extra' => [
+                    PausingHttpClient::IS_UNAVAILABLE => fn (ResponseInterface $response): bool => in_array(
+                        $this->errorCodeOf($response),
+                        [...self::LIMIT_CODES, ...self::UNAVAILABLE_CODES],
+                        true
+                    ),
+                ],
+            ]);
+            $this->checkErrorCode($this->errorCodeOf($response));
+            $elevations = $response->toArray()['geonames'] ?? null;
         } catch (DecodingExceptionInterface $exception) {
             throw new InvalidResponseException('Geonames returned malformed code.', previous: $exception);
         } catch (ExceptionInterface $exception) {
@@ -153,10 +172,6 @@ class Geonames implements StrategyInterface, LastExceptionAwareInterface
             throw new NoResponseException($exception->getMessage(), $exception->getCode(), $exception);
         }
 
-        $this->checkStatus($response['status'] ?? null);
-
-        $elevations = $response['geonames'] ?? null;
-
         if (! is_array($elevations) || count($elevations) !== count($latitudes)) {
             throw new InvalidResponseException('Geonames did not return one elevation for every requested point.');
         }
@@ -165,23 +180,39 @@ class Geonames implements StrategyInterface, LastExceptionAwareInterface
     }
 
     /**
+     * @throws TransportExceptionInterface
+     */
+    private function errorCodeOf(ResponseInterface $response): ?int
+    {
+        try {
+            $status = $response->toArray(false)['status'] ?? null;
+        } catch (DecodingExceptionInterface) {
+            return null;
+        }
+
+        $code = is_array($status) ? $status['value'] ?? null : null;
+
+        return is_numeric($code) ? (int) $code : null;
+    }
+
+    /**
      * @throws StrategyException if the response contains an error
      */
-    private function checkStatus(mixed $status): void
+    private function checkErrorCode(?int $code): void
     {
-        if (! is_array($status) || ! isset($status['value'])) {
+        if ($code === null) {
             return;
         }
 
-        if (is_string($status['message'] ?? null)) {
-            $this->logger->warning(sprintf('Geonames request failed: %s', $status['message']));
-        }
+        $this->logger->warning('Geonames request failed with code {code}.', [
+            'code' => $code,
+        ]);
 
-        if ((int) $status['value'] === self::STATUS_INVALID_USER) {
-            throw new InvalidResponseException('Invalid user id for geonames.');
-        }
-
-        throw new OverQueryLimitException('Geonames request failed: limit of credits reached.');
+        throw match (true) {
+            in_array($code, self::LIMIT_CODES, true) => new OverQueryLimitException('Geonames request failed: limit of credits reached.'),
+            in_array($code, self::UNAVAILABLE_CODES, true) => new NoResponseException('Geonames is overloaded.'),
+            default => new InvalidResponseException(sprintf('Geonames rejected the request with code %d.', $code)),
+        };
     }
 
     private function elevationFrom(mixed $point): int
