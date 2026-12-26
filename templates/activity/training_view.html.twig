@@ -10,8 +10,8 @@
     <div class="panel-menu">
         <ul>
             {% if is_shared %}
-                <li><a href="{{ activityUrl }}" target="_blank"><i class="fa far fa-fw fa-link"></i></a></li>
-                <li><a href="{{ path('shared-athlete', {username: username}) }}" target="_blank"><i class="fa far fa-fw fa-table"></i></a></li>
+                <li><a href="{{ activityUrl }}" target="_blank"><i class="fa fa-fw fa-link"></i></a></li>
+                <li><a href="{{ path('shared-athlete', {username: username}) }}" target="_blank"><i class="fa fa-fw fa-table"></i></a></li>
             {% else %}
                 {{ include('activity/training_view/toolbar.html.twig', toolbar, with_context=false) }}
             {% endif %}
@@ -23,7 +23,7 @@
     {% endif %}
     <h1>{{ title }}</h1>
     {% if not is_shared %}
-        <div class="hover-icons"><span class="link" data-runalyze-statistics-reload><i class="fa far fa-fw fa-redo"></i></span></div>
+        <div class="hover-icons"><span class="link" data-runalyze-statistics-reload><i class="fa fa-fw fa-redo"></i></span></div>
     {% endif %}
 </div>
 {% for section in sections %}

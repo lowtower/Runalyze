@@ -40,7 +40,7 @@
         {% for row in rows %}
             <tr class="r">
                 <td>
-                    <a class="window" href="{{ path('raceresult-form', {activityId: row.id}) }}"><i class="fa fa-fw far fa-pencil-alt" rel="tooltip" title="{{ 'Edit the race result details'|trans }}"></i></a>
+                    <a class="window" href="{{ path('raceresult-form', {activityId: row.id}) }}"><i class="fa fa-fw fa-pencil-alt" rel="tooltip" title="{{ 'Edit the race result details'|trans }}"></i></a>
                 </td>
                 <td class="c small"><a {{ include('my/data_browser/link_attributes.html.twig', row.weekLink, with_context=false) }}>{{ row.date }}</a></td>
                 <td>
@@ -61,7 +61,7 @@
                 <td>
                     {% set toggle = (row.fun ? 'nofun-' : 'fun-') ~ row.id %}
                     <button type="button" class="link" data-runalyze-post-url="{{ path('plugin-display', {id: pluginId, sport: sport.id, dat: toggle}) }}" data-target="statistics-inner" data-csrf-token="{{ csrf_token('panel-write') }}">
-                        <i class="fa fa-fw far fa-clock{% if row.fun %} unimportant{% endif %}" rel="tooltip" title="{{ row.fun ? "Fun race | Click to mark this activity as a 'normal race'."|trans : "Race | Click to mark this activity as a 'fun race'."|trans }}"></i>
+                        <i class="fa fa-fw fa-clock{% if row.fun %} unimportant{% endif %}" rel="tooltip" title="{{ row.fun ? "Fun race | Click to mark this activity as a 'normal race'."|trans : "Race | Click to mark this activity as a 'fun race'."|trans }}"></i>
                     </button>
                 </td>
             </tr>

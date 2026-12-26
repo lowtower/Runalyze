@@ -2,15 +2,6 @@
   "scope": "Committed public/vendor directories and legacy third-party JavaScript in lib; version evidence is not upstream integrity or advisory coverage.",
   "components": [
     {
-      "name": "font-awesome",
-      "version": "5.15.4",
-      "path": "public/vendor/font-awesome",
-      "evidence": "public/vendor/font-awesome/css/all.css",
-      "versionEvidence": "local metadata or source",
-      "advisoryStatus": "query-planned",
-      "npmPackage": "@fortawesome/fontawesome-free"
-    },
-    {
       "name": "ifvisible.js",
       "version": "1.0.6",
       "path": "public/vendor/ifvisible.js",

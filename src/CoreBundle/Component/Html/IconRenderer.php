@@ -7,7 +7,7 @@ namespace Runalyze\Bundle\CoreBundle\Component\Html;
 final class IconRenderer
 {
     /**
-     * @param string $fontAwesomeClasses e.g. "fa-trophy" or "far fa-clock"
+     * @param string $fontAwesomeClasses e.g. "fa-trophy" or "fab fa-github"
      * @param string $tooltip can contain HTML
      */
     public static function render(string $fontAwesomeClasses, string $tooltip = ''): string
