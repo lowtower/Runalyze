@@ -34,7 +34,7 @@ class UploadController extends AbstractController
     #[IsGranted('ROLE_USER')]
     public function uploadAction(Request $request, #[CurrentUser] Account $account): JsonResponse
     {
-        $file = $request->files->get('qqfile');
+        $file = $request->files->get('file');
 
         if (! $file instanceof UploadedFile) {
             return new JsonResponse([

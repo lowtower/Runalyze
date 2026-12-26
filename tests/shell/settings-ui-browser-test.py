@@ -200,7 +200,6 @@ try {
     equal($.fn.tablesorterPager, pager);
     equal(Runalyze.Sport, sport);
     equal(Runalyze.Tablesorter, tablesorter);
-    equal(typeof window.qq.FineUploaderBasic, 'function');
     equal(window.L.version, '1.9.4');
     equal(typeof window.RunalyzeLeaflet.Routes.addRoute, 'function');
     document.getElementById('result').textContent = 'passed';

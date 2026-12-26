@@ -43,7 +43,7 @@ final class UploadControllerTest extends AbstractFixturesAwareWebTestCase
         $this->Client->request('POST', '/_internal/upload', [
             '_token' => (string) $token,
         ], [
-            'qqfile' => $file,
+            'file' => $file,
         ]);
     }
 
@@ -61,7 +61,7 @@ final class UploadControllerTest extends AbstractFixturesAwareWebTestCase
 
         try {
             $this->Client->request('POST', '/_internal/upload', $parameters, [
-                'qqfile' => new UploadedFile($sourcePath, 'forged.gpx', null, null, true),
+                'file' => new UploadedFile($sourcePath, 'forged.gpx', null, null, true),
             ]);
 
             $this->assertStatusCode(403, $this->Client);
@@ -79,7 +79,7 @@ final class UploadControllerTest extends AbstractFixturesAwareWebTestCase
 
         try {
             $this->Client->request('POST', '/_internal/upload', [], [
-                'qqfile' => [
+                'file' => [
                     new UploadedFile($sourcePath, 'nested.gpx', null, null, true),
                 ],
             ]);

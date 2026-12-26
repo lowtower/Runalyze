@@ -1,3 +1,5 @@
+import { uploadFiles } from './upload.mjs';
+
 const initialized = Symbol.for('runalyze.backupUpload');
 
 export function initializeBackupUploads({ $, runalyze, browser }) {
@@ -6,78 +8,48 @@ export function initializeBackupUploads({ $, runalyze, browser }) {
             return;
         }
 
-        const button = root.querySelector('#file-upload');
+        const input = root.querySelector('input[type="file"]');
         const target = root.closest('#ajax');
         const { uploadEndpoint, importUrl, csrfToken } = root.dataset;
-        const qq = browser.qq;
-        if (!button || !target || !uploadEndpoint || !importUrl || typeof qq?.FineUploaderBasic !== 'function') {
+        if (!input || !target || !uploadEndpoint || !importUrl) {
             return;
         }
 
-        let activeId = null;
-        let errorReason = '';
-        let navigating = false;
         const isCurrent = () => runalyze.Overlay.isCurrentContent(root);
         const clearErrors = () => $(root).find('.appended-by-uploader').remove();
-        const appendError = message => {
-            $('<p>').addClass('error appended-by-uploader').text(message).appendTo(root);
+        const appendError = (name, reason) => {
+            $('<p>').addClass('error appended-by-uploader')
+                .text(name + ': ' + (reason || 'An unknown error occurred.'))
+                .appendTo(root);
         };
 
-        root[initialized] = new qq.FineUploaderBasic({
-            button,
-            multiple: false,
-            request: { endpoint: uploadEndpoint, params: { _token: csrfToken } },
-            validation: { allowedExtensions: ['json.gz'] },
-            callbacks: {
-                onSubmit(id) {
-                    if (!isCurrent() || navigating || activeId !== null) {
-                        return false;
-                    }
+        root[initialized] = true;
+        input.addEventListener('change', async () => {
+            const files = [...input.files].slice(0, 1);
+            input.value = '';
+            if (files.length === 0 || !isCurrent()) {
+                return;
+            }
 
-                    activeId = id;
-                    errorReason = '';
-                    clearErrors();
-                    $(root).addClass('loading');
-                },
-                onError(id, name, reason) {
-                    if (!isCurrent() || navigating) {
-                        return;
-                    }
+            clearErrors();
+            input.disabled = true;
+            $(root).addClass('loading');
+            const [result] = await uploadFiles(files, {
+                endpoint: uploadEndpoint,
+                csrfToken,
+                allowedFileTypes: input.accept.split(','),
+                onRejected: appendError,
+            });
+            $(root).removeClass('loading');
 
-                    if (activeId !== null && id === activeId) {
-                        errorReason = reason;
-                    } else if (id == null) {
-                        clearErrors();
-                        appendError(reason);
-                    }
-                },
-                onComplete(id, name, response) {
-                    if (activeId === null || id !== activeId) {
-                        return;
-                    }
+            if (result?.success && isCurrent()) {
+                $(target).loadDiv(importUrl, null, {latestOnly: true});
+                return;
+            }
 
-                    activeId = null;
-                    $(root).removeClass('loading');
-                    if (!isCurrent() || navigating) {
-                        return;
-                    }
-
-                    clearErrors();
-                    if (response?.success === true) {
-                        navigating = true;
-                        $(target).loadDiv(importUrl, null, {latestOnly: true});
-                    } else {
-                        const reason = typeof response?.error === 'string' && response.error !== ''
-                            ? response.error : errorReason || 'An unknown error occurred.';
-                        appendError(name + ': ' + reason);
-                    }
-                },
-                onCancel(id) {
-                    if (activeId !== null && id === activeId) {
-                        activeId = null;
-                        $(root).removeClass('loading');
-                    }
-                }
+            input.disabled = false;
+            if (result && isCurrent()) {
+                appendError(result.name, result.error);
             }
         });
     });

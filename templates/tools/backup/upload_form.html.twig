@@ -12,7 +12,10 @@
                          data-upload-endpoint="{{ url('tools-backup-json-upload') }}"
                          data-csrf-token="{{ csrf_token('backup-upload') }}"
                          data-import-url="{{ url('tools-backup-json-import') }}">
-                        <div class="c button" id="file-upload">{% trans %}Upload file{% endtrans %}</div>
+                        <label class="c button upload-button" id="file-upload">
+                            {% trans %}Upload file{% endtrans %}
+                            <input type="file" accept=".gz">
+                        </label>
                     </div>
 
                     <p class="info">

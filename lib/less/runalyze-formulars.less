@@ -76,6 +76,32 @@ input[type=submit], .button {
 	margin: 0 auto;
 }
 
+label.upload-button {
+    position: relative;
+    float: none;
+    width: 127px;
+    margin: 0 auto !important;
+    font-weight: normal;
+
+    input[type="file"] {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        opacity: 0;
+        cursor: pointer;
+
+        &:disabled {
+            cursor: default;
+        }
+    }
+
+    &:focus-within {
+        outline: 2px solid #555;
+        outline-offset: 2px;
+    }
+}
+
 fieldset {
 	border-top: 1px solid @formular-legend-border;
 	padding-top: 6px;
