@@ -1,6 +1,6 @@
 # Plugin architecture
 
-Runalyze discovers and renders all built-in plugins through separate Symfony registries for panels and statistics. See the [plugin development guide](development.md) for registration and testing examples and the [panel migration record](remaining-panel-migration.md) for the final panel cutovers.
+Runalyze discovers and renders all built-in plugins through separate Symfony registries for panels and statistics. See the [plugin development guide](development.md) for registration and testing examples.
 
 ## Goals
 

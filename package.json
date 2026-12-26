@@ -15,7 +15,6 @@
     "build": "npm run build:vite",
     "build:vite": "vite build",
     "dev": "vite",
-    "translate": "node scripts/translate.js",
     "test": "./vendor/bin/phpunit --bootstrap ./tests/bootstrap.php"
   },
   "dependencies": {
