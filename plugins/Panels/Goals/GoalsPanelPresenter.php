@@ -53,8 +53,7 @@ final readonly class GoalsPanelPresenter implements PanelInterface, PanelConfigu
     /**
      * @return array{
      *     ranges: list<array{key: string, name: string, start: string, end: string, note: ?string, show: bool, goal: int}>,
-     *     show_details: bool,
-     *     active: int
+     *     show_details: bool
      * }
      *
      * @throws InvalidArgumentException if the installation is not available for the account
@@ -88,7 +87,6 @@ final readonly class GoalsPanelPresenter implements PanelInterface, PanelConfigu
         return [
             'ranges' => $ranges,
             'show_details' => ($stored['details'] ?? '1') === '1',
-            'active' => $installation->getActive(),
         ];
     }
 

@@ -1,0 +1,19 @@
+{% extends 'base_logged_in.twig' %}
+
+{% block content %}
+    <h1>{{ 'Install'|trans }} {{ plugin_key }}</h1>
+    {% if installed %}
+        <p class="okay">{{ 'The plugin has been successfully installed.'|trans }}</p>
+        {% if configurable_plugin_id is not null %}
+            <ul class="blocklist"><li>
+                <a data-size="small" class="window" href="call/call.Plugin.config.php?id={{ configurable_plugin_id }}"><i class="fa far fa-fw fa-cog"></i> {{ 'Configuration'|trans }}</a>
+            </li></ul>
+        {% endif %}
+        {{ reload_command|raw }}
+    {% else %}
+        <p class="error">{{ 'There was a problem, the plugin could not be installed.'|trans }}</p>
+    {% endif %}
+    <ul class="blocklist"><li>
+        <a class="window" href="settings?key=config_tab_plugins&amp;external=true"><i class="fa far fa-fw fa-table"></i> {{ 'back to list'|trans }}</a>
+    </li></ul>
+{% endblock %}

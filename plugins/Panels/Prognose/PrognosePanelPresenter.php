@@ -59,8 +59,7 @@ final readonly class PrognosePanelPresenter implements PanelInterface, PanelConf
      *     distances: string,
      *     distance_unit: string,
      *     model: string,
-     *     use_be: bool,
-     *     active: int
+     *     use_be: bool
      * }
      *
      * @throws InvalidArgumentException if the installation is not available for the account
@@ -88,7 +87,6 @@ final readonly class PrognosePanelPresenter implements PanelInterface, PanelConf
                 ? $stored['model']
                 : 'vo2max',
             'use_be' => ($stored['use_be'] ?? '1') === '1',
-            'active' => $installation->getActive(),
         ];
     }
 

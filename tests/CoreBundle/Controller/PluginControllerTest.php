@@ -2113,6 +2113,36 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->isSuccessful($this->Client->getResponse(), false);
     }
 
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function displayedPlugins(): iterable
+    {
+        yield 'panel' => ['RunalyzePluginPanel_Rechenspiele', '.panel-content'];
+        yield 'statistic' => ['RunalyzePluginStat_Trainingszeiten', '.statistics-container'];
+    }
+
+    #[\PHPUnit\Framework\Attributes\Group('plugin')]
+    #[\PHPUnit\Framework\Attributes\DataProvider('displayedPlugins')]
+    public function testPluginDisplayRendersOnePageForDirectRequestsAndOnlyTheContentForAjaxRequests(string $key, string $contentSelector): void
+    {
+        $plugin = $this->getEntityManager()->getRepository(Plugin::class)->findForAccountAndKey($this->Account, $key);
+        $this->assertInstanceOf(Plugin::class, $plugin);
+        $this->loginClient($this->Client, $this->Account, 'default');
+
+        $page = $this->Client->request('GET', '/my/plugin/' . $plugin->getId());
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertSame(1, substr_count((string) $this->Client->getResponse()->getContent(), '<!DOCTYPE html>'));
+        $this->assertCount(1, $page->filter('#headline'));
+        $this->assertCount(1, $page->filter($contentSelector));
+
+        $fragment = $this->Client->xmlHttpRequest('GET', '/my/plugin/' . $plugin->getId());
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertStringNotContainsString('<!DOCTYPE html>', (string) $this->Client->getResponse()->getContent());
+        $this->assertCount(0, $fragment->filter('#headline'));
+        $this->assertCount(1, $fragment->filter($contentSelector));
+    }
+
     public function testPluginConfigActionShowsErrorMessageWhenIdIsMissing(): void
     {
         $this->loginClient($this->Client, $this->Account, 'default');

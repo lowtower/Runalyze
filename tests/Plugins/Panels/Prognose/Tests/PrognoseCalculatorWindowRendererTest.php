@@ -20,6 +20,8 @@ use Runalyze\Plugins\Panels\Prognose\PrognoseCalculatorResultTableRenderer;
 use Runalyze\Plugins\Panels\Prognose\PrognoseCalculatorWindowRenderer;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Twig\Environment;
+use Twig\Loader\ArrayLoader;
+use Twig\Loader\ChainLoader;
 use Twig\Loader\FilesystemLoader;
 use Twig\TwigFilter;
 use Twig\TwigFunction;
@@ -144,7 +146,12 @@ final class PrognoseCalculatorWindowRendererTest extends TestCase
         $loader = new FilesystemLoader();
         $loader->addPath(dirname(__DIR__, 5) . '/plugins/Panels/Prognose/templates', 'Prognose');
 
-        $twig = new Environment($loader);
+        $twig = new Environment(new ChainLoader([
+            new ArrayLoader([
+                'base_logged_in.twig' => '{% block content %}{% endblock %}',
+            ]),
+            $loader,
+        ]));
         $twig->addFilter(new TwigFilter('trans', static fn (string $value): string => $value));
         $twig->addFunction(new TwigFunction(
             'path',

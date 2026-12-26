@@ -197,7 +197,6 @@ final class GoalsPanelPresenterTest extends TestCase
         $this->assertFalse($configuration['ranges'][1]['show']);
         $this->assertSame(0, $configuration['ranges'][1]['goal']);
         $this->assertFalse($configuration['show_details']);
-        $this->assertSame(0, $configuration['active']);
     }
 
     public function testConfigurationRejectsAnotherAccountsInstallation(): void

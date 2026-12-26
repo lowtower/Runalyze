@@ -920,7 +920,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertStatusCode(200, $this->Client);
         $content = (string) $this->Client->getResponse()->getContent();
-        $this->assertStringStartsWith('<div class="panel-heading">', $content);
+        $this->assertStringStartsWith('<div class="panel-heading">', trim($content));
         $this->assertStringContainsString('formlasthalfbanister', $content);
         $this->assertStringContainsString('class="submenu"', $content);
         $this->assertStringContainsString('class="window" href="/plugin/RunalyzePluginPanel_Rechenspiele/window.plot.php?y=all&amp;m=banister"', $content);

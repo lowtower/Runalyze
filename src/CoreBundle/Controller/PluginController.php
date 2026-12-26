@@ -3,8 +3,6 @@
 namespace Runalyze\Bundle\CoreBundle\Controller;
 
 use InvalidArgumentException;
-use Runalyze\Bundle\CoreBundle\Component\Html\ActionIcon;
-use Runalyze\Bundle\CoreBundle\Component\Html\MessageRenderer;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Plugin as PluginInstallation;
 use Runalyze\Bundle\CoreBundle\Plugin\Panel\PanelConfigurationInterface;
@@ -12,8 +10,6 @@ use Runalyze\Bundle\CoreBundle\Plugin\Panel\PanelRegistry;
 use Runalyze\Bundle\CoreBundle\Plugin\Statistics\StatisticsConfigurationInterface;
 use Runalyze\Bundle\CoreBundle\Plugin\Statistics\StatisticsInterface;
 use Runalyze\Bundle\CoreBundle\Plugin\Statistics\StatisticsRegistry;
-use Runalyze\Bundle\CoreBundle\Services\LegacyContentResponseFactory;
-use Runalyze\Bundle\CoreBundle\Services\LegacyPluginOutputRenderer;
 use Runalyze\Bundle\CoreBundle\Services\PluginDiscovery;
 use Runalyze\Bundle\CoreBundle\Services\PluginInstallationManager;
 use Runalyze\Bundle\CoreBundle\Services\PluginSettingsProvider;
@@ -35,7 +31,6 @@ class PluginController extends AbstractPluginsAwareController
 {
     public function __construct(
         PluginInstallationManager $pluginInstallationManager,
-        private readonly LegacyContentResponseFactory $legacyContentResponseFactory,
         PluginSettingsProvider $pluginSettingsProvider,
         PanelRegistry $panelRegistry,
         StatisticsRegistry $statisticsRegistry,
@@ -50,54 +45,36 @@ class PluginController extends AbstractPluginsAwareController
      * @throws Throwable if plugin installation throws
      */
     #[Route(path: '/call/call.Plugin.install.php', methods: ['POST'])]
-    public function pluginInstallAction(Request $request, PluginDiscovery $pluginDiscovery, LegacyPluginOutputRenderer $outputRenderer): Response
+    public function pluginInstallAction(Request $request, PluginDiscovery $pluginDiscovery): Response
     {
         $this->checkWriteToken($request);
 
-        $legacyContent = $outputRenderer->render(function () use ($request, $pluginDiscovery): void {
-            $pluginKey = $request->query->get('key');
+        $pluginKey = $request->query->get('key');
+        $installableKeys = array_diff($pluginDiscovery->findAvailablePluginKeys(), $this->pluginInstallationManager->getInstalledPluginKeys());
 
-            $availablePluginKeys = $pluginDiscovery->findAvailablePluginKeys();
-            $installedPluginKeys = $this->pluginInstallationManager->getInstalledPluginKeys();
-            $installableKeys = array_diff($availablePluginKeys, $installedPluginKeys);
+        if (! is_string($pluginKey) || ! in_array($pluginKey, $installableKeys, true)) {
+            throw $this->createNotFoundException('Unknown or already installed plugin.');
+        }
 
-            if (! is_string($pluginKey) || ! in_array($pluginKey, $installableKeys, true)) {
-                throw $this->createNotFoundException('Unknown or already installed plugin.');
-            }
+        $installed = $this->pluginInstallationManager->install($pluginKey);
 
-            echo '<h1>' . $this->translator->trans('Install') . ' ' . $pluginKey . '</h1>';
+        return $this->render('settings/plugins/installation.html.twig', [
+            'plugin_key' => $pluginKey,
+            'installed' => $installed,
+            'configurable_plugin_id' => $installed ? $this->findConfigurablePluginId($pluginKey) : null,
+            'reload_command' => ReloadCommand::render(ReloadFlag::ALL),
+        ]);
+    }
 
-            if ($this->pluginInstallationManager->install($pluginKey)) {
-                echo MessageRenderer::okay($this->translator->trans('The plugin has been successfully installed.'));
+    private function findConfigurablePluginId(string $pluginKey): ?int
+    {
+        if (! $this->panelRegistry->find($pluginKey) instanceof PanelConfigurationInterface
+            && ! $this->statisticsRegistry->find($pluginKey) instanceof StatisticsConfigurationInterface
+        ) {
+            return null;
+        }
 
-                if ($this->panelRegistry->find($pluginKey) instanceof PanelConfigurationInterface
-                    || $this->statisticsRegistry->find($pluginKey) instanceof StatisticsConfigurationInterface
-                ) {
-                    $installations = $this->pluginSettingsProvider->getInstalledPluginData();
-
-                    foreach ($installations as $installationData) {
-                        if ($installationData['key'] === $pluginKey) {
-                            echo '<ul class="blocklist"><li>';
-                            echo '<a data-size="small" class="window" href="call/call.Plugin.config.php?id=' . $installationData['id'] . '">'
-                                . ActionIcon::CONFIGURE . ' ' . $this->translator->trans('Configuration') . '</a>';
-                            echo '</li></ul>';
-
-                            break;
-                        }
-                    }
-                }
-
-                echo ReloadCommand::render(ReloadFlag::ALL);
-            } else {
-                echo MessageRenderer::error($this->translator->trans('There was a problem, the plugin could not be installed.'));
-            }
-
-            echo '<ul class="blocklist"><li>';
-            echo '<a class="window" href="settings?key=config_tab_plugins&amp;external=true">' . ActionIcon::TABLE . ' ' . $this->translator->trans('back to list') . '</a>';
-            echo '</li></ul>';
-        })->getContent();
-
-        return $this->legacyContentResponseFactory->create((string) $legacyContent, $request);
+        return array_column($this->pluginSettingsProvider->getInstalledPluginData(), 'id', 'key')[$pluginKey] ?? null;
     }
 
     /**
@@ -108,10 +85,7 @@ class PluginController extends AbstractPluginsAwareController
     ], methods: ['GET', 'POST'])]
     public function pluginDisplayAction(int $id, Request $request, #[CurrentUser] Account $account): Response
     {
-        return $this->legacyContentResponseFactory->create(
-            (string) $this->getResponseFor($id, $request, $account)->getContent(),
-            $request
-        );
+        return $this->getResponseFor($id, $request, $account);
     }
 
     /**
@@ -169,26 +143,25 @@ class PluginController extends AbstractPluginsAwareController
                         $reloadRequired = true;
                     }
 
-                    $content = $this->renderView($panel->getConfigurationTemplate(), [
+                    return $this->render($panel->getConfigurationTemplate(), [
                         'plugin_id' => $installation->getId(),
+                        'inactive' => $installation->isInactive(),
                         'config_data' => $panel->getConfigurationData($account, $installation),
+                        'reload_command' => ReloadCommand::render($reloadRequired ? ReloadFlag::PLUGINS : ReloadFlag::NONE, (int) $id),
                     ]);
-
-                    if ($reloadRequired) {
-                        $content .= ReloadCommand::render(ReloadFlag::PLUGINS, (int) $id);
-                    }
-
-                    return $this->legacyContentResponseFactory->create($content, $request);
                 }
 
-                return $this->legacyContentResponseFactory->create(
-                    MessageRenderer::info($this->translator->trans('This plugin has no configurable options.')),
-                    $request
-                );
+                return $this->render('my/plugin_message.html.twig', [
+                    'type' => 'info',
+                    'message' => $this->translator->trans('This plugin has no configurable options.'),
+                ]);
             }
         }
 
-        return $this->legacyContentResponseFactory->create('<em>' . $this->translator->trans('Something went wrong ...') . '</em>', $request);
+        return $this->render('my/plugin_message.html.twig', [
+            'type' => 'error',
+            'message' => $this->translator->trans('Something went wrong ...'),
+        ]);
     }
 
     private function getStatisticsConfigurationResponse(
@@ -232,10 +205,8 @@ class PluginController extends AbstractPluginsAwareController
             $view['config_data'] = $statistic->getConfigurationData($account, $installation);
         }
 
-        $content = $this->renderView($template, $view);
+        $view['reload_command'] = ReloadCommand::render($reloadFlag, $id);
 
-        $content .= ReloadCommand::render($reloadFlag, $id);
-
-        return $this->legacyContentResponseFactory->create($content, $request);
+        return $this->render($template, $view);
     }
 }
