@@ -8,6 +8,7 @@ use App\Component\Activity\Weather\WeatherCondition;
 use App\Component\Activity\Weather\WeatherData;
 use App\Component\Activity\Weather\WeatherSource;
 use App\Services\Import\LastExceptionAwareInterface;
+use App\Services\PausingHttpClient;
 use App\Services\WeatherForecast\Exception\TooOldForCurrentConditionsException;
 use App\Services\WeatherForecast\Location;
 use App\Services\WeatherForecast\WeatherValues;
@@ -18,6 +19,8 @@ use Psr\Log\NullLogger;
 use RuntimeException;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\Clock\NativeClock;
+use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Contracts\HttpClient\Exception\ExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 use Throwable;
@@ -27,6 +30,9 @@ use Throwable;
  *
  * @see https://openweathermap.org/current
  */
+#[AutoconfigureTag('runalyze.weather_strategy', [
+    'priority' => 100,
+])]
 class OpenWeatherMap implements StrategyInterface, LastExceptionAwareInterface
 {
     private const string URL = 'https://api.openweathermap.org/data/2.5/weather';
@@ -39,11 +45,15 @@ class OpenWeatherMap implements StrategyInterface, LastExceptionAwareInterface
     private ?Throwable $lastException = null;
 
     public function __construct(
+        #[Autowire(param: 'app.openweathermap_api_key')]
         private readonly string $apiKey,
+        #[Autowire(param: 'app.weather_proxy')]
         private readonly ?string $proxy,
+        #[Autowire(service: PausingHttpClient::class)]
         private readonly HttpClientInterface $httpClient,
         #[WithMonologChannel('external_services')]
         private readonly LoggerInterface $logger = new NullLogger(),
+        #[Autowire(param: 'app.weather_max_age_for_current_conditions')]
         private readonly int $maxAgeInSeconds = self::DEFAULT_MAX_AGE_IN_SECONDS,
         private readonly ClockInterface $clock = new NativeClock()
     ) {}

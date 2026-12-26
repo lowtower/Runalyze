@@ -15,6 +15,7 @@ use DateInvalidTimeZoneException;
 use Doctrine\DBAL\Connection;
 use InvalidArgumentException;
 use Symfony\Component\Clock\ClockInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class DataBrowserFactory
@@ -24,6 +25,7 @@ final readonly class DataBrowserFactory
         private DatasetConfigurationLoader $configurationLoader,
         private ConfigurationManager $configurationManager,
         private TranslatorInterface $translator,
+        #[Autowire(param: 'app.database_prefix')]
         private string $databasePrefix,
         private ClockInterface $clock
     ) {}

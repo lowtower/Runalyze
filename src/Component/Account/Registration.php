@@ -19,10 +19,13 @@ use Exception;
 use IntlTimeZone;
 use InvalidArgumentException;
 use LogicException;
+use Symfony\Component\DependencyInjection\Attribute\Autoconfigure;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
+// Each registration holds the new account and its default sports and equipment.
+#[Autoconfigure(shared: false)]
 class Registration
 {
     private Account $Account;
