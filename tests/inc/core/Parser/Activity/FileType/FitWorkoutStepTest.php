@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Tests\Parser\Activity;
 
-use Runalyze\Activity\LapIntensity;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Laps\LapIntensity;
 use Runalyze\Parser\Activity\FileType\FitWorkoutStep;
 
 // #TSC
@@ -41,7 +41,7 @@ final class FitWorkoutStepTest extends \PHPUnit\Framework\TestCase
     public function testLap0Speed(): void
     {
         $lap = 0;
-        $this->assertEquals(LapIntensity::getInstanceActive(), $this->underTest->getIntensity($lap));
+        $this->assertSame(LapIntensity::Active, $this->underTest->getIntensity($lap));
         $this->assertEquals([
             FitWorkoutStep::ADD_TARGET_SPEED . ' low' => 3.175,
             FitWorkoutStep::ADD_TARGET_SPEED . ' high' => 3.333,
@@ -58,10 +58,19 @@ final class FitWorkoutStepTest extends \PHPUnit\Framework\TestCase
     public function testLap2Hr(): void
     {
         $lap = 2;
-        $this->assertEquals(LapIntensity::getInstanceRest(), $this->underTest->getIntensity($lap));
+        $this->assertSame(LapIntensity::Rest, $this->underTest->getIntensity($lap));
         $this->assertEquals([
             FitWorkoutStep::ADD_TARGET_HR . ' low' => 128,
             FitWorkoutStep::ADD_TARGET_HR . ' high' => 190,
         ], $this->underTest->getSplitAdditionals($lap));
+    }
+
+    public function testUnknownIntensityIsIgnored(): void
+    {
+        $this->underTest->collectWorkoutstep([
+            'intensity' => ['7', 'ramp_up'],
+        ]);
+
+        $this->assertNull($this->underTest->getIntensity(3));
     }
 }

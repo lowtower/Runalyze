@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Statistics\Wettkampf;
 
-use Runalyze\Activity\Duration;
 use Runalyze\AgeGrade\Lookup;
 use Runalyze\Bundle\CoreBundle\Component\Activity\DataBrowserLinker;
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
 use Runalyze\Bundle\CoreBundle\Component\Activity\RaceResultDataview;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Distance;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Temperature;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\Condition;
 use Runalyze\Bundle\CoreBundle\Component\Chart\ChartDefinition;
@@ -206,7 +206,7 @@ final readonly class RaceStatisticsPresenter implements StatisticsInterface, Sta
             'distance' => $race['officialDistance'] > 0
                 ? ($race['isTrack'] ? $distance->stringMeter() : $distance->string(true, (int) $configuration->get('activity-view.TRAINING_DECIMALS')))
                 : '',
-            'time' => $duration->string(Duration::FORMAT_COMPETITION),
+            'time' => $duration->competitionString(),
             'pace' => $paceFormatter->format($pace),
             'heartRate' => ($race['pulseAvg'] ?: '?') . ' / ' . ($race['pulseMax'] ?: '?') . ' bpm',
             'weather' => $condition->isUnknown() && $temperature->isEmpty()

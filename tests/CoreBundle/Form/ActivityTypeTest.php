@@ -14,7 +14,6 @@ use Runalyze\Bundle\CoreBundle\Form\ActivityType;
 use Runalyze\Bundle\CoreBundle\Form\Type\RpeType;
 use Runalyze\Bundle\CoreBundle\Form\Type\WeatherConditionType;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
-use Runalyze\Data\RPE;
 use Runalyze\Profile\Weather\WeatherConditionProfile;
 use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\Form\FormInterface;
@@ -75,7 +74,18 @@ final class ActivityTypeTest extends AbstractFixturesAwareWebTestCase
 
         $rpe = $factory->create(RpeType::class);
         $this->assertSame(
-            RPE::completeList($translator),
+            [
+                1 => '1 - Very light',
+                2 => '2 - Light',
+                3 => '3 - Moderate',
+                4 => '4 - Somewhat hard',
+                5 => '5 - Hard',
+                6 => '6 - Hard',
+                7 => '7 - Very Hard',
+                8 => '8 - Very Hard',
+                9 => '9 - Extremely hard',
+                10 => '10 - Maximal exertion',
+            ],
             array_column($rpe->createView()->vars['choices'], 'label', 'data')
         );
         $rpe->submit('5');

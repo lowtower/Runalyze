@@ -3,8 +3,6 @@
 namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Section;
 
 use DateTime;
-use Runalyze\Activity as runActivity;
-use Runalyze\Activity\Duration;
 use Runalyze\AgeGrade\Lookup;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Cadence;
@@ -13,6 +11,7 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\RaceResultDataview;
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Box;
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Box\BoxedValue;
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Table\TablePauses;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\ActivityChart;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector\DataCollector;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\PowerChartFactory;
@@ -445,7 +444,7 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
         if ($raceResult->officialTime()) {
             $items[] = [
                 'label' => $this->translator->trans('Official time'),
-                'content' => $RaceResultView->officialTime()->string(Duration::FORMAT_COMPETITION),
+                'content' => $RaceResultView->officialTime()->competitionString(),
             ];
         }
 
@@ -594,7 +593,7 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
                 ],
                 [
                     'desc' => $this->getGlossaryLink($this->translator->trans('Training Effect') . ' benefit:', 'training-effect'),
-                    'value' => $activity->fitTrainingEffectBenefit() != null ? runActivity\FitTrainingEffectBenefit::descriptionFromNum($activity->fitTrainingEffectBenefit()) : '-',
+                    'value' => $this->Context->dataview()->fitTrainingEffectBenefit() ?: '-',
                 ],
                 [
                     'desc' => $this->getGlossaryLink('Aerob training effect:', 'training-effect'),
@@ -623,7 +622,7 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
                 ],
                 [
                     'desc' => $this->getGlossaryLink('Gefühl (1-5):', 'self-evaluation'),
-                    'value' => $activity->fitSelfEvaluationFeeling() != null ? runActivity\SelfEvaluationFeeling::descriptionFromNum($activity->fitSelfEvaluationFeeling()) : '-',
+                    'value' => $this->Context->dataview()->selfEvaluationFeeling() ?: '-',
                 ],
                 [
                     'desc' => $this->getGlossaryLink('Trainingsbelastung:', 'training_load_peak'),

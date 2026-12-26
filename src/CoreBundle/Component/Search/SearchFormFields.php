@@ -2,7 +2,7 @@
 
 namespace Runalyze\Bundle\CoreBundle\Component\Search;
 
-use Runalyze\Activity\Duration;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\Condition;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\Humidity;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\Pressure;

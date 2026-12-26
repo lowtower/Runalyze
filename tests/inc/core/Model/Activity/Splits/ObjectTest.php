@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Model\Activity\Splits;
 
 use PHPUnit\Framework\Attributes\Group;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Laps\LapIntensity;
 
 #[Group('default')]
 final class ObjectTest extends \PHPUnit\Framework\TestCase
@@ -42,7 +43,7 @@ final class ObjectTest extends \PHPUnit\Framework\TestCase
         $this->assertSame(597, $splits->totalTime());
         $this->assertTrue($splits->at(0)->isActive());
         $this->assertFalse($splits->at(1)->isActive());
-        $this->assertSame('W', $splits->at(2)->getIntensity()->getValue());
+        $this->assertSame(LapIntensity::Warmup, $splits->at(2)->getIntensity());
     }
 
     public function testClonedSplitsCanBeModifiedIndependently(): void

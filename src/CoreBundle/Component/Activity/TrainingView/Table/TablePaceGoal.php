@@ -2,10 +2,10 @@
 
 namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Table;
 
-use Runalyze\Activity\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Distance;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
 use Runalyze\Bundle\CoreBundle\Component\Html\MessageRenderer;
 use Runalyze\Metrics\Velocity\Unit\SecondsPerKilometer;
@@ -48,8 +48,6 @@ class TablePaceGoal
         $activityDistanceM = $this->context->activity()->distance() * 1000;
 
         $paceFormatter = new PaceFormatter(new SecondsPerKilometer());
-        $durationGoal = new Duration(0);
-        $durationRun = new Duration(0);
         $sumPpDistM = 0;
         $sumDistM = 0;
         $sumPpTimeS = 0;
@@ -64,8 +62,8 @@ class TablePaceGoal
             $sumPpTimeS += $split['pp_t_s'];
             $sumTimeS += $split['t_s'];
 
-            $durationGoal->fromSeconds($split['pp_t_s']);
-            $durationRun->fromSeconds($split['t_s']);
+            $durationGoal = new Duration($split['pp_t_s']);
+            $durationRun = new Duration($split['t_s']);
             $paceGoal = PaceFormatter::secondsPerKilometer((int) $split['pp_t_s'], (int) $split['pp_dist_m'] / 1000);
             $paceRun = PaceFormatter::secondsPerKilometer((int) $split['t_s'], (int) $split['dist_m'] / 1000);
 
@@ -86,8 +84,8 @@ class TablePaceGoal
             ];
         }
 
-        $durationGoal->fromSeconds($sumPpTimeS);
-        $durationRun->fromSeconds($sumTimeS);
+        $durationGoal = new Duration($sumPpTimeS);
+        $durationRun = new Duration($sumTimeS);
         $paceGoal = PaceFormatter::secondsPerKilometer((int) $sumPpTimeS, (int) $sumPpDistM / 1000);
         $paceRun = PaceFormatter::secondsPerKilometer((int) $sumTimeS, (int) $sumDistM / 1000);
 

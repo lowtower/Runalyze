@@ -2,12 +2,12 @@
 
 namespace Runalyze\Bundle\CoreBundle\Component\Activity;
 
-use Runalyze\Activity\Duration;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Laps\Lap;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Laps\Laps;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Elevation;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\HeartRate;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
-use Runalyze\Data\Laps\Lap;
-use Runalyze\Data\Laps\Laps;
 use Runalyze\Metrics\Velocity\Unit\AbstractPaceUnit;
 use Runalyze\Model\Activity;
 use Runalyze\Model\Swimdata;
@@ -184,7 +184,7 @@ class LapWindowTable
 
         return '<tr class="c ' . ($Lap->isActive() ? '' : 'unimportant') . '">'
                 . '<td class="small">' . ($Lap->isActive() ? ($this->IndexActive++) . '.' : '(' . ($this->IndexResting++) . '.)') . '</td>'
-                . ($this->showIntensity ? '<td>' . $Lap->getMode()->getTranslatedLabel($this->translator) . '</td>' : '')
+                . ($this->showIntensity ? '<td>' . $Lap->getMode()->trans($this->translator) . '</td>' : '')
                 . '<td>' . ($Lap->hasTrackValues() ? $Lap->trackDistance()->string() : '-') . '</td>'
                 . '<td>' . ($Lap->hasTrackValues() ? $Lap->trackDuration()->string() : '-') . '</td>'
                 . '<td>' . $Lap->distance()->string() . '</td>'
