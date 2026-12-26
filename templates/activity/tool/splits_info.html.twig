@@ -1,56 +1,60 @@
-<div class="panel-heading">
-    <h1>{{ title }}</h1>
-</div>
-<div class="panel-content" style="overflow-x: auto;">
-    <div class="panel-content">
-        <form id="rounds-configurator" class="ajax no-automatic-reload" data-runalyze-laps-form="" method="post" action="{{ action }}">
-            {% if activity_id is not null %}
-                <input type="hidden" name="id" value="{{ activity_id }}">
-            {% endif %}
-            <fieldset id="rounds-configurator_legend_0">
-                <legend data-runalyze-fieldset-toggle=""><button type="button" aria-expanded="true" aria-controls="rounds-configurator_legend_0">{{ 'Calculate laps'|trans }}</button></legend>
-                <div class="w33">
-                    <label for="distance"><span rel="tooltip" title="{{ 'Distance, after which a new lap should start'|trans }}">{{ 'Lap every ...'|trans }}</span></label>
-                    <span class="input-with-unit"><input id="distance" name="distance" type="text" class="small-size" value="{{ distance }}"><label for="distance" class="input-unit">{{ distance_unit }}</label></span>
-                </div>
-                <div class="w33">
-                    <label for="time"><span rel="tooltip" title="{{ 'Time, after which a new lap should start'|trans }}"><small>{{ 'or'|trans }}:</small> {{ 'Lap every ...'|trans }}</span></label>
-                    <input id="time" name="time" type="text" class="c small-size" placeholder="h:mm:ss" value="{{ options.time }}">
-                </div>
-                <div class="w33">
-                    <label for="manual-distances"><span rel="tooltip" title="{{ 'List with all distances, comma seperated. Put "+" at the beginning to treat distances as intervals.'|trans }}"><small>{{ 'or'|trans }}:</small> {{ 'Manual distances'|trans }}</span></label>
-                    <span class="input-with-unit"><input id="manual-distances" name="manual-distances" type="text" class="full-size" placeholder="{{ 'e.g.'|trans }} 5, 10, 21.1 {{ 'or'|trans }} +0.4, 0.8, 0.4" value="{{ options.manualDistances }}"><label for="manual-distances" class="input-unit">{{ distance_unit }}</label></span>
-                </div>
-                <div class="w33">
-                    <label for="demanded-time">{{ 'Lap time goal'|trans }}</label>
-                    <input id="demanded-time" name="demanded-time" type="text" class="c small-size" placeholder="h:mm:ss" value="{{ options.demandedTime }}">
-                </div>
-                <div class="w33">
-                    <label for="demanded-pace"><small>{{ 'or'|trans }}:</small> {{ 'Pace goal'|trans }}</label>
-                    <span class="input-with-unit"><input id="demanded-pace" name="demanded-pace" type="text" class="small-size" value="{{ options.demandedPace }}"><label for="demanded-pace" class="input-unit">{{ pace_unit }}</label></span>
-                </div>
-                <div class="w33">
-                    <label for="manual-times"><span rel="tooltip" title="{{ 'List with all times, comma seperated. Put "+" at the beginning to treat times as intervals.'|trans }}"><small>{{ 'or'|trans }}:</small> {{ 'Manual times'|trans }}</span></label>
-                    <input id="manual-times" name="manual-times" type="text" class="full-size" placeholder="{{ 'e.g.'|trans }} 30:00, 1:00:00 {{ 'or'|trans }} +15', 30', 15'" value="{{ options.manualTimes }}">
-                </div>
-                {% if handmade_laps_differ %}
-                    <div class="w100 checkbox-first">
-                        <input id="calculate-for-splits" name="calculate-for-splits" type="checkbox"{% if options.calculateForSplits %} checked{% endif %}>
-                        <label class="checkable" for="calculate-for-splits">{{ 'Calculate values for handmade splits although total distance does not match.'|trans }}</label>
-                    </div>
-                    <p class="warning">{{ 'The total distance of your handmade laps differs from the gps distance.'|trans }}</p>
-                {% endif %}
-                {% if has_handmade_splits %}
-                    <p class="info">{{ 'Leave lap distances empty to use your handmade laps.'|trans }}</p>
-                {% endif %}
-            </fieldset>
-            <input type="submit" name="submit-calculated-laps" value="{{ 'Show calculated laps'|trans }}">
-            <input type="submit" name="submit-manual-laps" value="{{ 'Show manual laps'|trans }}">
-        </form>
+{% extends 'base_logged_in.twig' %}
+
+{% block content %}
+    <div class="panel-heading">
+        <h1>{{ title }}</h1>
     </div>
-    <p>&nbsp;</p>
-    <fieldset id="rounds">
-        <legend data-runalyze-fieldset-toggle=""><button type="button" aria-expanded="true" aria-controls="rounds">{{ 'Laps'|trans }}</button></legend>
-        {{ include('activity/tool/laps_table.html.twig', table, with_context=false) }}
-    </fieldset>
-</div>
+    <div class="panel-content" style="overflow-x: auto;">
+        <div class="panel-content">
+            <form id="rounds-configurator" class="ajax no-automatic-reload" data-runalyze-laps-form="" method="post" action="{{ action }}">
+                {% if activity_id is not null %}
+                    <input type="hidden" name="id" value="{{ activity_id }}">
+                {% endif %}
+                <fieldset id="rounds-configurator_legend_0">
+                    <legend data-runalyze-fieldset-toggle=""><button type="button" aria-expanded="true" aria-controls="rounds-configurator_legend_0">{{ 'Calculate laps'|trans }}</button></legend>
+                    <div class="w33">
+                        <label for="distance"><span rel="tooltip" title="{{ 'Distance, after which a new lap should start'|trans }}">{{ 'Lap every ...'|trans }}</span></label>
+                        <span class="input-with-unit"><input id="distance" name="distance" type="text" class="small-size" value="{{ distance }}"><label for="distance" class="input-unit">{{ distance_unit }}</label></span>
+                    </div>
+                    <div class="w33">
+                        <label for="time"><span rel="tooltip" title="{{ 'Time, after which a new lap should start'|trans }}"><small>{{ 'or'|trans }}:</small> {{ 'Lap every ...'|trans }}</span></label>
+                        <input id="time" name="time" type="text" class="c small-size" placeholder="h:mm:ss" value="{{ options.time }}">
+                    </div>
+                    <div class="w33">
+                        <label for="manual-distances"><span rel="tooltip" title="{{ 'List with all distances, comma seperated. Put "+" at the beginning to treat distances as intervals.'|trans }}"><small>{{ 'or'|trans }}:</small> {{ 'Manual distances'|trans }}</span></label>
+                        <span class="input-with-unit"><input id="manual-distances" name="manual-distances" type="text" class="full-size" placeholder="{{ 'e.g.'|trans }} 5, 10, 21.1 {{ 'or'|trans }} +0.4, 0.8, 0.4" value="{{ options.manualDistances }}"><label for="manual-distances" class="input-unit">{{ distance_unit }}</label></span>
+                    </div>
+                    <div class="w33">
+                        <label for="demanded-time">{{ 'Lap time goal'|trans }}</label>
+                        <input id="demanded-time" name="demanded-time" type="text" class="c small-size" placeholder="h:mm:ss" value="{{ options.demandedTime }}">
+                    </div>
+                    <div class="w33">
+                        <label for="demanded-pace"><small>{{ 'or'|trans }}:</small> {{ 'Pace goal'|trans }}</label>
+                        <span class="input-with-unit"><input id="demanded-pace" name="demanded-pace" type="text" class="small-size" value="{{ options.demandedPace }}"><label for="demanded-pace" class="input-unit">{{ pace_unit }}</label></span>
+                    </div>
+                    <div class="w33">
+                        <label for="manual-times"><span rel="tooltip" title="{{ 'List with all times, comma seperated. Put "+" at the beginning to treat times as intervals.'|trans }}"><small>{{ 'or'|trans }}:</small> {{ 'Manual times'|trans }}</span></label>
+                        <input id="manual-times" name="manual-times" type="text" class="full-size" placeholder="{{ 'e.g.'|trans }} 30:00, 1:00:00 {{ 'or'|trans }} +15', 30', 15'" value="{{ options.manualTimes }}">
+                    </div>
+                    {% if handmade_laps_differ %}
+                        <div class="w100 checkbox-first">
+                            <input id="calculate-for-splits" name="calculate-for-splits" type="checkbox"{% if options.calculateForSplits %} checked{% endif %}>
+                            <label class="checkable" for="calculate-for-splits">{{ 'Calculate values for handmade splits although total distance does not match.'|trans }}</label>
+                        </div>
+                        <p class="warning">{{ 'The total distance of your handmade laps differs from the gps distance.'|trans }}</p>
+                    {% endif %}
+                    {% if has_handmade_splits %}
+                        <p class="info">{{ 'Leave lap distances empty to use your handmade laps.'|trans }}</p>
+                    {% endif %}
+                </fieldset>
+                <input type="submit" name="submit-calculated-laps" value="{{ 'Show calculated laps'|trans }}">
+                <input type="submit" name="submit-manual-laps" value="{{ 'Show manual laps'|trans }}">
+            </form>
+        </div>
+        <p>&nbsp;</p>
+        <fieldset id="rounds">
+            <legend data-runalyze-fieldset-toggle=""><button type="button" aria-expanded="true" aria-controls="rounds">{{ 'Laps'|trans }}</button></legend>
+            {{ include('activity/tool/laps_table.html.twig', table, with_context=false) }}
+        </fieldset>
+    </div>
+{% endblock %}
