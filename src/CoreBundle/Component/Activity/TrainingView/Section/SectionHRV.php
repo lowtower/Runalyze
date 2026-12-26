@@ -13,7 +13,8 @@ class SectionHRV extends TrainingViewSectionTabbedPlot
 {
     protected function setHeaderAndRows(): void
     {
-        $this->Header = $this->translator->trans('Heart rate variability') . ' <a class="window" href="glossary/hrv"><i class="fa far fa-question-circle"></i></a>';
+        $this->Header = $this->translator->trans('Heart rate variability');
+        $this->HelpUrl = 'glossary/hrv';
 
         $this->appendRowTabbedPlot(new SectionHRVRow($this->Context, $this->translator));
     }

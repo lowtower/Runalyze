@@ -51,33 +51,11 @@ abstract class TrainingViewSectionTabbedPlot extends TrainingViewSection
         return [
             'is_first' => $this->isFirst,
             'header' => $this->Header,
-            'change_menu' => $this->changeMenuLinks(),
+            'help_url' => $this->HelpUrl,
+            'change_menu' => $this->changeMenu($this->cssId(), $this->Links, true),
             'container_id' => '',
             'rows' => $this->rowsTemplateData($this->Rows),
         ];
-    }
-
-    /**
-     * @return string[]
-     */
-    private function changeMenuLinks(): array
-    {
-        if (count($this->Links) <= 1) {
-            return [];
-        }
-
-        $links = [];
-        $target = 'training-view-tabbed-' . $this->cssId();
-
-        foreach ($this->Links as $key => $Title) {
-            $links[] = '<a class="change" target="' . htmlspecialchars($target, ENT_QUOTES)
-                . '" href="#' . htmlspecialchars($target . '-' . $key, ENT_QUOTES) . '">' . $Title . '</a>';
-        }
-
-        $links[] = '<a class="change" target="' . htmlspecialchars($target, ENT_QUOTES)
-            . '" href="#' . htmlspecialchars($target, ENT_QUOTES) . '"><i class="fa fa-fw fa-bars"></i> ' . $this->translator->trans('All') . '</a>';
-
-        return $links;
     }
 
     /**

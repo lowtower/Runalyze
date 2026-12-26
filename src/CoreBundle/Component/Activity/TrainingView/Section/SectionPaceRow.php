@@ -11,8 +11,8 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Box;
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Box\BoxedValue;
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Table\TableZonesPace;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\PaceChartFactory;
-use Runalyze\Bundle\CoreBundle\Component\Html\MessageRenderer;
 use Symfony\Contracts\Translation\TranslatorInterface;
+use Twig\Markup;
 
 /**
  * Row: Heartrate
@@ -55,13 +55,10 @@ class SectionPaceRow extends TrainingViewSectionRowTabbedPlot
                 ->has(TrackSeries::TIME)
         ) {
             $Table = new TableZonesPace($this->Context, $this->translator);
-            $tableData = $Table->templateData();
-
-            if ($tableData === null) {
-                $tableData = MessageRenderer::info($this->translator->trans("You'll be soon able to configure your own zones."));
-            } else {
-                $tableData['footer_hint'] .= MessageRenderer::info($this->translator->trans("You'll be soon able to configure your own zones."));
-            }
+            $tableData = $Table->templateData() ?? [
+                'template' => 'activity/training_view/messages.html.twig',
+            ];
+            $tableData['messages'][] = RowMessage::info($this->translator->trans("You'll be soon able to configure your own zones."));
 
             $this->addRightContent('zones', $this->translator->trans('Pace zones'), $tableData);
         }
@@ -107,7 +104,7 @@ class SectionPaceRow extends TrainingViewSectionRowTabbedPlot
     protected function addCalculations(): void
     {
         if ($this->Context->dataview()->vo2max() > 0) {
-            $this->BoxedValues[] = new BoxedValue(BoxedValue::valueOrDash($this->Context->dataview()->vo2max()), '', $this->translator->trans('Effective VO<sub>2</sub>max'), $this->Context->dataview()->effectiveVO2maxIcon());
+            $this->BoxedValues[] = new BoxedValue(BoxedValue::valueOrDash($this->Context->dataview()->vo2max()), '', new Markup($this->translator->trans('Effective VO<sub>2</sub>max'), 'UTF-8'), $this->Context->dataview()->effectiveVO2maxIcon());
         }
     }
 
@@ -115,10 +112,11 @@ class SectionPaceRow extends TrainingViewSectionRowTabbedPlot
     {
         if ($this->Context->dataview()->vo2max() > 0) {
             if (! $this->Context->isShared()) {
-                $Linker = new ActivityLinker($this->Context->activity());
-                $InfoLink = '<a data-size="small" class="window" href="' . $Linker->urlToVO2maxinfo() . '">' . $this->translator->trans('More about VO<sub>2</sub>max estimation') . '</a>';
-
-                $this->Footer = MessageRenderer::info($InfoLink);
+                $this->FooterMessages[] = RowMessage::info(
+                    new Markup($this->translator->trans('More about VO<sub>2</sub>max estimation'), 'UTF-8'),
+                    new ActivityLinker($this->Context->activity())->urlToVO2maxinfo(),
+                    'small'
+                );
             }
         }
     }

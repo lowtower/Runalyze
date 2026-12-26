@@ -1,24 +1,33 @@
 {#
-    A single boxed value, replaces BoxedValue::getCode(). The surrounding
-    div (see BoxedValue::getWrappedValues()) is rendered by row.html.twig.
+    A single boxed value, see BoxedValue::templateData(). The surrounding div is
+    rendered by row.html.twig.
 
-    Variables (see BoxedValue::templateData()):
+    Variables:
     - floating, floating_class, floating_width
-    - class, icon (raw html, e.g. an icon or tooltip)
-    - value, unit, info (may contain html entities), glossary
+    - icon: optional Markup
+    - value: text or list of texts with optional links (text, url)
+    - unit, info, glossary
 #}
 {% if floating %}
     <div class="boxed-value-outer{% if floating_width %}" style="width:{{ floating_width }};{% else %} {{ floating_class }}{% endif %}">
 {% endif %}
-<div class="{{ class }}">
-    {{ icon|raw }}
+<div class="boxed-value-container{% if icon %} with-icon{% endif %}">
+    {{ icon }}
     <div class="boxed-value">
-        {{ value|raw }}{% if unit %} <div class="boxed-value-unit">{{ unit|replace({' ': '&nbsp;'})|raw }}</div>{% endif %}
+        {%- if value is iterable -%}
+            {%- for entry in value -%}
+                {%- if entry.url %}<a data-size="big" class="window" href="{{ entry.url }}">{{ entry.text }}</a>{% else %}{{ entry.text }}{% endif -%}
+                {%- if not loop.last %}, {% endif -%}
+            {%- endfor -%}
+        {%- else -%}
+            {{ value }}
+        {%- endif -%}
+        {%- if unit %} <div class="boxed-value-unit">{{ unit|nbsp }}</div>{% endif -%}
     </div>
     {% if info %}
         <div class="boxed-value-info">
             {% if glossary %}<a class="window left" href="glossary/{{ glossary }}"><i class="fa far fa-question-circle"></i></a>{% endif %}
-            {{ info|replace({' ': '&nbsp;'})|raw }}
+            {{ info|nbsp }}
         </div>
     {% endif %}
 </div>

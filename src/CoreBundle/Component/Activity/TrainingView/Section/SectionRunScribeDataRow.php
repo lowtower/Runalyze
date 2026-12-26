@@ -30,8 +30,8 @@ class SectionRunScribeDataRow extends TrainingViewSectionRowTabbedPlot
         $this->BoxedValues[] = new BoxedValue($this->formatFootstrikeType($this->Context->activity()->footstrikeTypeLeft()), '', $this->translator->trans('Footstrike') . ' (' . $this->translator->trans('left') . ')');
         $this->BoxedValues[] = new BoxedValue($this->formatFootstrikeType($this->Context->activity()->footstrikeTypeRight()), '', $this->translator->trans('Footstrike') . ' (' . $this->translator->trans('right') . ')');
 
-        $this->BoxedValues[] = new BoxedValue($this->formatNumber($this->Context->activity()->pronationExcursionLeft(), 1), '&deg;', $this->translator->trans('Pronation excursion') . ' (' . $this->translator->trans('left') . ')');
-        $this->BoxedValues[] = new BoxedValue($this->formatNumber($this->Context->activity()->pronationExcursionRight(), 1), '&deg;', $this->translator->trans('Pronation excursion') . ' (' . $this->translator->trans('right') . ')');
+        $this->BoxedValues[] = new BoxedValue($this->formatNumber($this->Context->activity()->pronationExcursionLeft(), 1), '°', $this->translator->trans('Pronation excursion') . ' (' . $this->translator->trans('left') . ')');
+        $this->BoxedValues[] = new BoxedValue($this->formatNumber($this->Context->activity()->pronationExcursionRight(), 1), '°', $this->translator->trans('Pronation excursion') . ' (' . $this->translator->trans('right') . ')');
 
         foreach ($this->BoxedValues as $boxedValue) {
             $boxedValue->defineAsFloatingBlock('w50');

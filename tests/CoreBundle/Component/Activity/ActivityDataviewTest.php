@@ -6,6 +6,7 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Component\Activity;
 
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Activity\AccountActivityViewSettings;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityDataview;
@@ -30,29 +31,19 @@ final class ActivityDataviewTest extends TestCase
 {
     use RendersTemplatesTrait;
 
-    public function testTrainingPartnerLinksEncodeSearchValues(): void
+    #[TestWith([10.0, 120.0, 1.2, '1.2&nbsp;&#37;'])]
+    #[TestWith([10.0, 0.0, 0.0, '0&nbsp;&#37;'])]
+    #[TestWith([0.0, 120.0, null, '-'])]
+    #[TestWith([null, 120.0, null, '-'])]
+    public function testGradientNeedsADistance(?float $distance, float $elevation, ?float $gradient, string $text): void
     {
         $view = $this->context([
-            ActivityDetails::PARTNER => 'Anna + Ben, Chris',
+            ActivityDetails::DISTANCE => $distance,
+            ActivityDetails::ELEVATION => $elevation,
         ], [])->dataview();
 
-        $this->assertSame(
-            '<a data-size="big" class="window" href="my/search?get=true&partner=Anna+%2B+Ben&opt[partner]=like">Anna + Ben</a>, '
-            . '<a data-size="big" class="window" href="my/search?get=true&partner=Chris&opt[partner]=like">Chris</a>',
-            $view->partnerAsLinks()
-        );
-    }
-
-    public function testNotesAndTrainingPartnersAreEscaped(): void
-    {
-        $view = $this->context([
-            ActivityDetails::PARTNER => '<img src=x>',
-            ActivityDetails::NOTES => "<script>alert('x')</script>\nSecond line",
-        ], [])->dataview();
-
-        $this->assertSame('&lt;img src=x&gt;', $view->partner());
-        $this->assertStringEndsWith('>&lt;img src=x&gt;</a>', $view->partnerAsLinks());
-        $this->assertSame("&lt;script&gt;alert(&#039;x&#039;)&lt;/script&gt;<br />\nSecond line", $view->notes());
+        $this->assertSame($gradient, $view->gradient());
+        $this->assertSame($text, $view->gradientInPercent());
     }
 
     public function testDatasetFormattingUsesTheOwnersSettingsAcrossAccounts(): void

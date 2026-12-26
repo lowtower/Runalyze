@@ -19,8 +19,8 @@ class Gradient extends AbstractBox
         TranslatorInterface $translator
     ) {
         parent::__construct(
-            self::valueOrDash(substr($Context->dataview()->gradientInPercent(), 0, -11)),
-            '&#37;',
+            self::valueOrDash($Context->dataview()->gradient()),
+            '%',
             $translator->trans('avg.') . ' ' . $translator->trans('Gradient')
         );
     }

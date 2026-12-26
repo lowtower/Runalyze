@@ -42,5 +42,6 @@ final class SearchLinkTest extends TestCase
             $link->url()
         );
         $this->assertSame('my/search?get=true&tagid=3', SearchLink::urlFor('tagid', 3));
+        $this->assertSame('my/search?get=true&partner=Anna+%2B+Ben&opt[partner]=like', SearchLink::urlFor('partner', 'Anna + Ben', 'like'));
     }
 }
