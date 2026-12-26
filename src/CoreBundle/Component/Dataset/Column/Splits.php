@@ -9,7 +9,6 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\AbstractDatasetColumn;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\CellTemplate;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
-use Runalyze\Bundle\CoreBundle\Component\Html\IconRenderer;
 
 final class Splits extends AbstractDatasetColumn
 {
@@ -41,7 +40,7 @@ final class Splits extends AbstractDatasetColumn
                     ->hasActiveAndInactiveRounds()
                 || round($context->activity()->splits()->getTotalDistance()) !== round($context->activity()->distance() ?? 0.0)
             ) {
-                $icon = IconRenderer::render('far fa-clock', $this->stringForActiveLaps($context->activity()->splits()));
+                $icon = CellTemplate::icon('far fa-clock', $this->stringForActiveLaps($context->activity()->splits()));
 
                 if (! $context->isShared() && $context->activity()->id() > 0) {
                     return CellTemplate::windowLink('activity/' . $context->activity()->id() . '/splits-info', $icon, 'large', 'big');

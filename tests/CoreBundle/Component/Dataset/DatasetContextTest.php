@@ -51,7 +51,7 @@ final class DatasetContextTest extends TestCase
 
         foreach ($Configuration->allKeys() as $key) {
             $column = $key->column($translator);
-            $this->assertIsString($column->contentFor($Context), 'Unexpected output for key ' . $key->name);
+            $this->assertStringNotContainsString('&lt;', $this->renderCell($column->contentFor($Context)), 'Escaped HTML for key ' . $key->name);
         }
     }
 
@@ -65,7 +65,7 @@ final class DatasetContextTest extends TestCase
             ActivityDetails::RPE => 7,
         ]);
 
-        $this->assertSame('', $key->contentFor($missing));
+        $this->assertSame('', $this->renderCell($key->contentFor($missing)));
         $this->assertSame(7, $recorded->dataview()->rpe(true));
         $this->assertStringContainsString('class="rpe-icon"', $this->renderCell($key->contentFor($recorded)));
         $this->assertStringContainsString('>7</span>', $this->renderCell($key->exampleFor($recorded)));
@@ -214,8 +214,8 @@ final class DatasetContextTest extends TestCase
         $key = new MainEquipment($translator);
 
         $this->assertSame(
-            '<a data-size="big" class="window" href="my/search?get=true&equipmentid=12">Running shoes</a>',
-            $key->contentFor($private)
+            '<a data-size="big" class="window" href="my/search?get=true&amp;equipmentid=12">Running shoes</a>',
+            $this->renderCell($key->contentFor($private))
         );
         $this->assertSame('Running shoes', $key->contentFor($shared));
     }

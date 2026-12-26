@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Component\Dataset\Column;
 
 use Runalyze\Bundle\CoreBundle\Component\Dataset\AbstractDatasetColumn;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\CellTemplate;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
-use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
 
 final class Title extends AbstractDatasetColumn
 {
@@ -30,9 +30,9 @@ final class Title extends AbstractDatasetColumn
         );
     }
 
-    public function contentFor(DatasetContext $context): string
+    public function contentFor(DatasetContext $context): string|CellTemplate
     {
-        return TooltipRenderer::shorten(
+        return CellTemplate::shortened(
             $context->activity()
                 ->title(),
             self::DEFAULT_CUT

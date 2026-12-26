@@ -6,6 +6,7 @@ namespace Runalyze\Bundle\CoreBundle\Component\Dataset\Column;
 
 use Runalyze\Bundle\CoreBundle\Component\Dataset\AbstractDatasetColumn;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
+use Twig\Markup;
 
 final class HeatIndex extends AbstractDatasetColumn
 {
@@ -31,7 +32,7 @@ final class HeatIndex extends AbstractDatasetColumn
         );
     }
 
-    public function contentFor(DatasetContext $context): string
+    public function contentFor(DatasetContext $context): string|Markup
     {
         $weather = $context->weather();
 
@@ -40,9 +41,7 @@ final class HeatIndex extends AbstractDatasetColumn
             && ! $weather->humidity()->isUnknown()
             && (! $context->hasSport() || $context->sport()->isOutside)
         ) {
-            return $context->dataview()
-                ->heatIndex()
-                ->getIcon();
+            return new Markup($context->dataview()->heatIndex()->getIcon(), 'UTF-8');
         }
 
         return '';

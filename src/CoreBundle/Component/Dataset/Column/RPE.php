@@ -6,6 +6,7 @@ namespace Runalyze\Bundle\CoreBundle\Component\Dataset\Column;
 
 use Runalyze\Bundle\CoreBundle\Component\Dataset\AbstractDatasetColumn;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
+use Twig\Markup;
 
 final class RPE extends AbstractDatasetColumn
 {
@@ -24,8 +25,8 @@ final class RPE extends AbstractDatasetColumn
         return $this->translator->trans('Rating of Perceived Exertion or Borg scale, a scale devised to show perceived exertion during exercise');
     }
 
-    public function contentFor(DatasetContext $context): string
+    public function contentFor(DatasetContext $context): Markup
     {
-        return (string) $context->dataview()->rpe();
+        return new Markup((string) $context->dataview()->rpe(), 'UTF-8');
     }
 }

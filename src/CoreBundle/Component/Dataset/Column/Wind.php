@@ -7,6 +7,7 @@ namespace Runalyze\Bundle\CoreBundle\Component\Dataset\Column;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WindIcon;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\AbstractDatasetColumn;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
+use Twig\Markup;
 
 final class Wind extends AbstractDatasetColumn
 {
@@ -20,7 +21,7 @@ final class Wind extends AbstractDatasetColumn
         return $this->translator->trans('Wind');
     }
 
-    public function contentFor(DatasetContext $context): string
+    public function contentFor(DatasetContext $context): string|Markup
     {
         $weather = $context->weather();
 
@@ -28,7 +29,7 @@ final class Wind extends AbstractDatasetColumn
             (! $weather->windSpeed()->isUnknown() || ! $weather->windDegree()->isUnknown())
             && (! $context->hasSport() || $context->sport()->isOutside)
         ) {
-            return new WindIcon($weather->windSpeed(), $weather->windDegree(), $this->translator)->code();
+            return new Markup(new WindIcon($weather->windSpeed(), $weather->windDegree(), $this->translator)->code(), 'UTF-8');
         }
 
         return '';

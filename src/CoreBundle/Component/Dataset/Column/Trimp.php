@@ -7,6 +7,7 @@ namespace Runalyze\Bundle\CoreBundle\Component\Dataset\Column;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\AbstractDatasetColumn;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\SummaryMode;
+use Twig\Markup;
 
 final class Trimp extends AbstractDatasetColumn
 {
@@ -28,10 +29,9 @@ final class Trimp extends AbstractDatasetColumn
         );
     }
 
-    public function contentFor(DatasetContext $context): string
+    public function contentFor(DatasetContext $context): Markup
     {
-        return $context->dataview()
-            ->trimp();
+        return new Markup($context->dataview()->trimp(), 'UTF-8');
     }
 
     public function summaryMode(): SummaryMode

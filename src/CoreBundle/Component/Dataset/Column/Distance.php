@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Component\Dataset\Column;
 
 use Runalyze\Bundle\CoreBundle\Component\Dataset\AbstractDatasetColumn;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\CellTemplate;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\SummaryMode;
 use Runalyze\Bundle\CoreBundle\Component\Html\StressColor;
@@ -23,24 +24,25 @@ final class Distance extends AbstractDatasetColumn
         return $this->translator->trans('Distance');
     }
 
-    public function contentFor(DatasetContext $context): string
+    public function contentFor(DatasetContext $context): string|CellTemplate
     {
         if ($context->hasData(self::KEY_DISTANCE_COMPARISON)) {
-            return $context->dataview()
-                ->distance()
-                . $this->distanceComparison($context->activity()->distance() ?? 0.0, $context->data(self::KEY_DISTANCE_COMPARISON));
+            return $this->withComparison($context->dataview()->distance(), $context->activity()->distance() ?? 0.0, $context->data(self::KEY_DISTANCE_COMPARISON));
         }
 
         return $context->dataview()
             ->distance();
     }
 
-    private function distanceComparison(float $currentDistance, float $previousDistance): string
+    private function withComparison(string $distance, float $currentDistance, float $previousDistance): CellTemplate
     {
         $Percentage = $this->distanceComparisonPercentage($currentDistance, $previousDistance);
-        $String = ($Percentage !== 0) ? sprintf('%+d', $Percentage) . "\u{A0}%" : '-';
 
-        return ' <small style="display:inline-block;width:55px;color:' . StressColor::forValue(100 * $Percentage / 30) . '">' . $String . '</small>';
+        return new CellTemplate('dataset/column/distance_comparison.html.twig', [
+            'distance' => $distance,
+            'difference' => $Percentage !== 0 ? sprintf('%+d', $Percentage) . "\u{A0}%" : '-',
+            'color' => StressColor::forValue(100 * $Percentage / 30),
+        ]);
     }
 
     private function distanceComparisonPercentage(float $currentDistance, float $previousDistance): int

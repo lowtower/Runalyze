@@ -7,6 +7,7 @@ namespace Runalyze\Bundle\CoreBundle\Component\Dataset\Column;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\AbstractDatasetColumn;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\SummaryMode;
+use Twig\Markup;
 
 final class FitHrvAnalysis extends AbstractDatasetColumn
 {
@@ -35,10 +36,9 @@ final class FitHrvAnalysis extends AbstractDatasetColumn
         );
     }
 
-    public function contentFor(DatasetContext $context): string
+    public function contentFor(DatasetContext $context): Markup
     {
-        return $context->dataview()
-            ->fitHRVscore();
+        return new Markup($context->dataview()->fitHRVscore(), 'UTF-8');
     }
 
     public function summaryMode(): SummaryMode
