@@ -34,7 +34,7 @@
                                 <tbody>
                                 <tr>
                                     <td class="b">{% trans %}Total distance{% endtrans %}:</td>
-                                    <td>{{ distance(accountStatistics.totalDistance, config_object.unitSystem.distanceUnit)|raw }}</td>
+                                    <td>{{ distance(accountStatistics.totalDistance, config_object.unitSystem.distanceUnit) }}</td>
                                     <td class="b">{% trans %}Number of activities{% endtrans %}:</td>
                                     <td>{{ accountStatistics.numberOfActivities }}x</td>
                                 </tr>

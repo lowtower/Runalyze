@@ -8,7 +8,7 @@
         <br><strong>{{ 'Course'|trans }}:</strong> {{ route.name }}
     {% endif %}
     {% if route.distance > 0 %}
-        <br><strong>{{ 'Distance'|trans }}:</strong> {{ distance(route.distance).getWithUnit|raw }}
+        <br><strong>{{ 'Distance'|trans }}:</strong> {{ distance(route.distance).getWithUnit }}
     {% endif %}
 {% endmacro %}
 
