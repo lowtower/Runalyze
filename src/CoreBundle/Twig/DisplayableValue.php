@@ -31,12 +31,9 @@ class DisplayableValue implements \Stringable
         return $this->getWithUnit();
     }
 
-    /**
-     * @return string value and unit, separated by '&nbsp;'
-     */
     public function getWithUnit(?int $decimals = null, ?string $decimalPoint = null, ?string $thousandsSeparator = null): string
     {
-        return $this->getValue($decimals, $decimalPoint, $thousandsSeparator) . '&nbsp;' . $this->getUnit();
+        return $this->getValue($decimals, $decimalPoint, $thousandsSeparator) . "\u{A0}" . $this->getUnit();
     }
 
     public function getValue(?int $decimals = null, ?string $decimalPoint = null, ?string $thousandsSeparator = null): string

@@ -49,7 +49,7 @@
                     {% set value = monthlyData.value(year, month) %}
                     <td>
                         {% if not value.zero %}
-                        {{ value.withUnit|replace({' ': '&nbsp;'})|raw }}<br />
+                        {{ value.withUnit|nbsp }}<br />
                         <i class="fa fa-circle" style="opacity:{{ min(1, (value.rawValue / maximum * 0.8)|round(2) + 0.2) }}; font-size: {{ (((value.rawValue / maximum) ** 0.5) * 30)|round }}px"></i>
                         {% endif %}
                     </td>

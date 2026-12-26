@@ -28,6 +28,7 @@ use Runalyze\Bundle\CoreBundle\Services\Activity\AgeGradeLookup;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Symfony\Component\HttpFoundation\InputBag;
 use Symfony\Contracts\Translation\TranslatorInterface;
+use Twig\Markup;
 
 /**
  * @phpstan-import-type RaceStatisticsRow from RaceresultRepository
@@ -153,7 +154,7 @@ final readonly class RaceStatisticsPresenter implements StatisticsInterface, Sta
         foreach ($this->races->countWeatherConditionsForStatistics($account) as $condition => $count) {
             $weather[] = [
                 'count' => $count,
-                'icon' => WeatherCondition::fromId($condition)->icon(),
+                'icon' => new Markup(WeatherCondition::fromId($condition)->icon(), 'UTF-8'),
             ];
         }
 
@@ -174,7 +175,7 @@ final readonly class RaceStatisticsPresenter implements StatisticsInterface, Sta
 
     /**
      * @param RaceStatisticsRow $race
-     * @return array<string, bool|int|string>
+     * @return array<string, mixed>
      */
     private function raceRow(
         array $race,
@@ -202,7 +203,8 @@ final readonly class RaceStatisticsPresenter implements StatisticsInterface, Sta
         return [
             'id' => $race['id'],
             'name' => $race['name'],
-            'dateLink' => new DataBrowserLinker(weekStart: $general->getWeekStart())->weekLink(gmdate('d.m.Y', $race['time']), $race['time']),
+            'date' => gmdate('d.m.Y', $race['time']),
+            'weekLink' => new DataBrowserLinker(weekStart: $general->getWeekStart())->week($race['time']),
             'distance' => $race['officialDistance'] > 0
                 ? ($race['isTrack'] ? $distance->stringMeter() : $distance->string(true, (int) $configuration->get('activity-view.TRAINING_DECIMALS')))
                 : '',
@@ -210,10 +212,14 @@ final readonly class RaceStatisticsPresenter implements StatisticsInterface, Sta
             'pace' => $paceFormatter->format($pace),
             'heartRate' => ($race['pulseAvg'] ?: '?') . ' / ' . ($race['pulseMax'] ?: '?') . ' bpm',
             'weather' => $condition === WeatherCondition::Unknown && $temperature->isEmpty()
-                ? '' : $condition->icon($race['isNight'] === true) . ' ' . $condition->trans($this->translator) . ' ' . $this->translator->trans('at') . ' ' . $temperature->string(),
-            'overall' => RaceResultDataview::placementWithTooltip($this->translator, $race['placeTotal'], $race['participantsTotal'], $this->translator->trans('of %u overall')),
-            'ageGroup' => RaceResultDataview::placementWithTooltip($this->translator, $race['placeAgeclass'], $race['participantsAgeclass'], $this->translator->trans('of %u in your age group')),
-            'gender' => RaceResultDataview::placementWithTooltip($this->translator, $race['placeGender'], $race['participantsGender'], $this->translator->trans('of %u men/women')),
+                ? null
+                : [
+                    'icon' => new Markup($condition->icon($race['isNight'] === true), 'UTF-8'),
+                    'text' => $condition->trans($this->translator) . ' ' . $this->translator->trans('at') . ' ' . $temperature->string(),
+                ],
+            'overall' => RaceResultDataview::placement($this->translator, $race['placeTotal'], $race['participantsTotal'], $this->translator->trans('of %u overall')),
+            'ageGroup' => RaceResultDataview::placement($this->translator, $race['placeAgeclass'], $race['participantsAgeclass'], $this->translator->trans('of %u in your age group')),
+            'gender' => RaceResultDataview::placement($this->translator, $race['placeGender'], $race['participantsGender'], $this->translator->trans('of %u men/women')),
             'fun' => $fun,
             'grade' => $grade === null ? '-' : number_format(100 * $grade->getPerformance(), 2) . ' %',
             'gradeTooltip' => $ageStandard === null || $openStandard === null ? '' : $this->translator->trans('Age standard') . ': ' . Duration::format($ageStandard) . ', '

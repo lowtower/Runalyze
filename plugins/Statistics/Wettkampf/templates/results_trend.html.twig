@@ -4,11 +4,11 @@
             <ul>
                 <li class="with-submenu">
                     {% for plot in plots %}
-                        {% if plot.km == activePlot %}<span class="link" data-runalyze-chart-selection>{{ plot.name|raw }}</span>{% endif %}
+                        {% if plot.km == activePlot %}<span class="link" data-runalyze-chart-selection>{{ plot.name }}</span>{% endif %}
                     {% endfor %}
                     <ul class="submenu">
                         {% for plot in plots %}
-                            <li><button type="button" class="link" data-runalyze-chart-tab="{{ plot.id }}" aria-pressed="{{ plot.km == activePlot ? 'true' : 'false' }}">{{ plot.name|raw }}</button></li>
+                            <li><button type="button" class="link" data-runalyze-chart-tab="{{ plot.id }}" aria-pressed="{{ plot.km == activePlot ? 'true' : 'false' }}">{{ plot.name }}</button></li>
                         {% endfor %}
                     </ul>
                 </li>
