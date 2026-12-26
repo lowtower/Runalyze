@@ -173,20 +173,40 @@ final class ChartTemplateTest extends TestCase
         ]]);
         $template = 'shared/athlete/plot_sum_data.html.twig';
         $data = [
-            'navigation_menu' => '<ul></ul>',
+            'navigation_menus' => [[
+                'title' => 'Running <fast>',
+                'links' => [
+                    [
+                        'label' => 'Running <fast>',
+                        'url' => '/plot?type=month&y=2025',
+                        'active' => true,
+                    ],
+                    [
+                        'label' => 'Cycling',
+                        'url' => '/plot?type=month&y=2024',
+                        'active' => false,
+                    ],
+                ],
+            ]],
             'title' => 'Monthly chart: 2025',
-            'info' => '',
+            'shows_target' => true,
             'chart' => $chart->templateData(),
         ];
         $html = $twig->render($template, $data);
 
+        $this->assertStringContainsString('<span class="link">Running &lt;fast&gt;</span>', $html);
+        $this->assertStringContainsString('<li class="active"><a class="window" href="/plot?type=month&amp;y=2025">Running &lt;fast&gt;</a></li>', $html);
+        $this->assertStringContainsString('<li><a class="window" href="/plot?type=month&amp;y=2024">Cycling</a></li>', $html);
+        $this->assertStringContainsString('<p class="info">Target is based on current marathon shape calculations.</p>', $html);
         $this->assertStringContainsString('id="monthKM2025_42"', $html);
         $this->assertStringContainsString('data-runalyze-chart=', $html);
         $this->assertStringNotContainsString('RunalyzePlot.', $html);
         $data['chart'] = null;
         $data['error'] = 'No data <script>';
+        $data['shows_target'] = false;
         $html = $twig->render($template, $data);
         $this->assertStringContainsString('No data &lt;script&gt;', $html);
+        $this->assertStringNotContainsString('Target is based on', $html);
         $this->assertStringNotContainsString('data-runalyze-chart=', $html);
     }
 

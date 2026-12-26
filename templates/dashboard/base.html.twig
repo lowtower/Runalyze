@@ -5,7 +5,7 @@
         <div id="main">
             <div id="data-browser" class="panel">
                 <div id="data-browser-inner">
-                    {{ dataBrowserContent|raw }}
+                    {{ include('my/data_browser.html.twig', data_browser, with_context: false) }}
                 </div>
             </div>
 
@@ -14,16 +14,20 @@
                      same as runalyze.lib.training.js#load() of "scrollTop" -->
                 <div id="statistics-scrolltag" style="position: relative; top: -43px;"></div>
                 <ul id="statistics-nav">
-                    {{ statisticsNavigationContent|raw }}
+                    {{ include('dashboard/statistics_navigation.html.twig', {navigation: statistics_navigation}, with_context: false) }}
                 </ul>
                 <div id="statistics-inner">
-                    {{ statisticsContent|raw }}
+                    {% if statistics_content is null %}
+                        <em>{{ 'There are no statistics available. Activate a plugin in your configuration.'|trans }}</em>
+                    {% else %}
+                        {{ statistics_content }}
+                    {% endif %}
                 </div>
             </div>
         </div>
 
         <div id="panels">
-            {{ panelsContent|raw }}
+            {{ include('dashboard/panels.html.twig', {panels: panels}, with_context: false) }}
         </div>
     </div>
 {% endblock %}

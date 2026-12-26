@@ -8,6 +8,7 @@ use Runalyze\Bundle\CoreBundle\Component\Dataset\AbstractDatasetColumn;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\CellTemplate;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\SummaryMode;
+use Twig\Markup;
 
 final class VO2maxValue extends AbstractDatasetColumn
 {
@@ -18,12 +19,12 @@ final class VO2maxValue extends AbstractDatasetColumn
 
     public function label(): string
     {
-        return $this->translator->trans('Effective VO<sub>2</sub>max');
+        return $this->translator->trans('Effective VO2max');
     }
 
-    public function shortLabel(): string
+    public function shortLabel(): Markup
     {
-        return 'VO<sub>2</sub>max';
+        return new Markup('VO<sub>2</sub>max', 'UTF-8');
     }
 
     public function description(): string

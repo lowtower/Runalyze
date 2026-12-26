@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Services;
 
+use Twig\Markup;
+
 final class ReloadCommand
 {
-    public static function render(int $flag, ?int $pluginId = null): string
+    public static function render(int $flag, ?int $pluginId = null): Markup
     {
         $command = match ($flag) {
             ReloadFlag::DATA_BROWSER => 'reload-data-browser',
@@ -19,13 +21,13 @@ final class ReloadCommand
         };
 
         if ($command === '') {
-            return '';
+            return new Markup('', 'UTF-8');
         }
 
         $pluginAttribute = $flag === ReloadFlag::PLUGINS && $pluginId !== null
             ? ' data-runalyze-plugin-id="' . $pluginId . '"'
             : '';
 
-        return '<template data-runalyze-command="' . $command . '"' . $pluginAttribute . '></template>';
+        return new Markup('<template data-runalyze-command="' . $command . '"' . $pluginAttribute . '></template>', 'UTF-8');
     }
 }

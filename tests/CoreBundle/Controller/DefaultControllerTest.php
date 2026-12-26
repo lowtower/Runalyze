@@ -696,6 +696,25 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
     }
 
     #[\PHPUnit\Framework\Attributes\Group('plugin')]
+    public function testDashboardWithoutActiveStatisticsShowsAHint(): void
+    {
+        foreach ($this->getEntityManager()->getRepository(PluginEntity::class)->findBy([
+            'account' => $this->Account,
+            'type' => PluginEntity::TYPE_STAT,
+        ]) as $statistic) {
+            $statistic->setActive(PluginEntity::STATE_INACTIVE);
+        }
+
+        $this->getEntityManager()->flush();
+        $this->loginClient($this->Client, $this->Account, 'default');
+
+        $page = $this->Client->request('GET', '/dashboard');
+
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertCount(0, $page->filter('#statistics-nav li'));
+        $this->assertSame('There are no statistics available. Activate a plugin in your configuration.', $page->filter('#statistics-inner > em')->text());
+    }
+
     public function testDashboardAndPluginSettingsTolerateRetiredInstallations(): void
     {
         $repository = $this->getEntityManager()->getRepository(PluginEntity::class);

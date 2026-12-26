@@ -123,8 +123,8 @@ final class SumPlotFactoryTest extends TestCase
         $this->assertSame(1, $spec['yAxes'][0]['minInterval']);
         $this->assertSame([5, 2.0], $spec['series'][0]['data'][5]);
 
-        $this->assertStringContainsString('y=' . $year . '&amp;', (string) $data['navigation_menu']);
-        $this->assertStringNotContainsString('y=' . ($year - 1) . '&amp;', (string) $data['navigation_menu']);
+        $this->assertStringContainsString('y=' . $year . '&', $this->navigationUrls($data));
+        $this->assertStringNotContainsString('y=' . ($year - 1) . '&', $this->navigationUrls($data));
 
         $query->set('y', (string) ($year - 1));
         $invalid = $factory->create($account, $query, '/plot');
@@ -160,8 +160,8 @@ final class SumPlotFactoryTest extends TestCase
 
                 $this->assertNull($data['chart']);
                 $this->assertSame('There are no data for this timerange.', $data['error']);
-                $this->assertStringContainsString('y=' . $year . '&amp;', (string) $data['navigation_menu']);
-                $this->assertStringNotContainsString('y=' . ($year - 1) . '&amp;', (string) $data['navigation_menu']);
+                $this->assertStringContainsString('y=' . $year . '&', $this->navigationUrls($data));
+                $this->assertStringNotContainsString('y=' . ($year - 1) . '&', $this->navigationUrls($data));
             }
         }
     }
@@ -214,8 +214,7 @@ final class SumPlotFactoryTest extends TestCase
         $values = [$spec['series'][1]['data'][5][1], $spec['series'][2]['data'][5][1]];
         sort($values, SORT_NUMERIC);
         $this->assertSame([30.0, 40.0], $values);
-        $this->assertStringContainsString('Test &lt;sport&gt;', (string) $data['navigation_menu']);
-        $this->assertStringNotContainsString('Test <sport>', (string) $data['navigation_menu']);
+        $this->assertContains('Test <sport>', $this->navigationLabels($data));
     }
 
     public function testMainSportGroupingCombinesAlternativeSportsWithoutIncludingAnotherAccount(): void
@@ -254,8 +253,8 @@ final class SumPlotFactoryTest extends TestCase
         $this->assertSame([5, 30.0], $series['Running'][5]);
         $this->assertSame([5, 90.0], $series['Alternative sports'][5]);
         $this->assertEqualsWithDelta(120.0, $spec['yAxes'][0]['max'], PHP_FLOAT_EPSILON);
-        $this->assertStringContainsString('group=mainsport&amp;', (string) $main['navigation_menu']);
-        $this->assertStringNotContainsString('Foreign sport', (string) $main['navigation_menu']);
+        $this->assertStringContainsString('group=mainsport&', $this->navigationUrls($main));
+        $this->assertNotContains('Foreign sport', $this->navigationLabels($main));
     }
 
     #[DataProvider('monthlyBoundaryProvider')]
@@ -298,8 +297,8 @@ final class SumPlotFactoryTest extends TestCase
             $this->assertCount($count, $spec['xAxis']['categories']);
             $this->assertSame([0, $first], $spec['series'][0]['data'][0]);
             $this->assertSame([$count - 1, $lastMonth], $spec['series'][0]['data'][$count - 1]);
-            $this->assertStringContainsString('>' . $currentYear . '</a>', (string) $data['navigation_menu']);
-            $this->assertStringNotContainsString('>' . ($currentYear + 1) . '</a>', (string) $data['navigation_menu']);
+            $this->assertContains((string) $currentYear, $this->navigationLabels($data));
+            $this->assertNotContains((string) ($currentYear + 1), $this->navigationLabels($data));
         }
 
         $future = $factory->create($account, new InputBag([
@@ -356,8 +355,8 @@ final class SumPlotFactoryTest extends TestCase
             $spec = json_decode($data['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
             $this->assertCount($count, $spec['xAxis']['categories']);
             $this->assertSame([$count - 1, $lastTotal], $spec['series'][0]['data'][$count - 1]);
-            $this->assertStringContainsString('>' . $currentYear . '</a>', (string) $data['navigation_menu']);
-            $this->assertStringNotContainsString('>' . ($currentYear + 1) . '</a>', (string) $data['navigation_menu']);
+            $this->assertContains((string) $currentYear, $this->navigationLabels($data));
+            $this->assertNotContains((string) ($currentYear + 1), $this->navigationLabels($data));
         }
     }
 
@@ -419,7 +418,7 @@ final class SumPlotFactoryTest extends TestCase
         $this->assertSame('km', $spec['yAxes'][0]['formatter']['unit']);
         $this->assertSame([5, 12.0], $spec['series'][0]['data'][5]);
         $this->assertCount(1, $spec['series'][0]['markings']);
-        $this->assertSame('', $data['info']);
+        $this->assertFalse($data['shows_target']);
 
         $allRepository = $this->createMock(TrainingRepository::class);
         $allRepository->expects($this->once())->method('getStartTime')->with($account, false)->willReturn($time);
@@ -452,8 +451,26 @@ final class SumPlotFactoryTest extends TestCase
         $spec = json_decode($data['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
         $this->assertCount(53, $spec['xAxis']['categories']);
         $this->assertSame([52, 12.0], $spec['series'][0]['data'][52]);
-        $this->assertStringContainsString('y=2020&amp;', (string) $data['navigation_menu']);
+        $this->assertStringContainsString('y=2020&', $this->navigationUrls($data));
         $shape = new MarathonShape(45.0, new RunalyzeConfigurationList(new FakeTranslator())->getBasicEndurance());
         $this->assertEqualsWithDelta(round($shape->getTargetForWeeklyMileage()), $spec['series'][0]['markings'][1]['from'], PHP_FLOAT_EPSILON);
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     */
+    private function navigationUrls(array $data): string
+    {
+        return implode("\n", array_column(array_merge(...array_column($data['navigation_menus'], 'links')), 'url'));
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     *
+     * @return list<string>
+     */
+    private function navigationLabels(array $data): array
+    {
+        return array_column(array_merge(...array_column($data['navigation_menus'], 'links')), 'label');
     }
 }
