@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Component\Activity\Value;
 
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\EnergyUnit;
-use Runalyze\Metrics\Energy\Unit\Kilojoules;
+use Runalyze\Bundle\CoreBundle\Component\Unit\EnergyUnit as EnergyConversionUnit;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -64,7 +64,7 @@ class Energy implements ValueInterface
      */
     public function setKJ(float $energy): self
     {
-        $this->Energy = (int) round(new Kilojoules()->toBaseUnit($energy));
+        $this->Energy = (int) round(EnergyConversionUnit::Kilojoules->toBaseUnit($energy));
 
         return $this;
     }
@@ -113,7 +113,7 @@ class Energy implements ValueInterface
      */
     public function kj(): int
     {
-        return (int) round(new Kilojoules()->fromBaseUnit($this->Energy));
+        return (int) round(EnergyConversionUnit::Kilojoules->fromBaseUnit($this->Energy));
     }
 
     /**

@@ -6,7 +6,7 @@ namespace Runalyze\Bundle\CoreBundle\Component\Tool\Anova\QueryValue;
 
 use Doctrine\ORM\QueryBuilder;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\UnitSystem;
-use Runalyze\Metrics\Velocity\Unit\AbstractPaceUnit;
+use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 
 class Pace implements QueryValueInterface
 {
@@ -17,7 +17,7 @@ class Pace implements QueryValueInterface
             ->andWhere(sprintf('%s.distance IS NOT NULL', $alias));
     }
 
-    public function getValueUnit(UnitSystem $unitSystem): AbstractPaceUnit
+    public function getValueUnit(UnitSystem $unitSystem): PaceUnit
     {
         return $unitSystem->getPaceUnit();
     }

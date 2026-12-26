@@ -10,8 +10,7 @@ use Runalyze\Bundle\CoreBundle\Component\Chart\ChartDefinition;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
 use Runalyze\Bundle\CoreBundle\Component\Math\MovingAverage;
 use Runalyze\Bundle\CoreBundle\Component\Running\Minetti;
-use Runalyze\Metrics\Velocity\Unit\AbstractPaceInTimeFormatUnit;
-use Runalyze\Metrics\Velocity\Unit\AbstractPaceUnit;
+use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Runalyze\Profile\Sport\SportProfile;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -146,7 +145,7 @@ final readonly class PaceChartFactory
      * @param array<int, mixed> $values
      * @return list<array{int|float, float|null}>
      */
-    private function calculatedPoints(ActivityPresentationContext $context, Trackdata $trackdata, array $values, AbstractPaceUnit $unit): array
+    private function calculatedPoints(ActivityPresentationContext $context, Trackdata $trackdata, array $values, PaceUnit $unit): array
     {
         $trackdata = clone $trackdata;
         $trackdata->setTheoreticalPace($values);
@@ -157,7 +156,7 @@ final readonly class PaceChartFactory
     /**
      * @return list<array{int|float, float|null}>
      */
-    private function points(DataCollector $collector, AbstractPaceUnit $unit): array
+    private function points(DataCollector $collector, PaceUnit $unit): array
     {
         $points = $this->trackData->points($collector);
         foreach ($points as &$point) {
@@ -165,7 +164,7 @@ final readonly class PaceChartFactory
 
             if ($value === null || $value < 0.0) {
                 $point[1] = null;
-            } elseif ($unit instanceof AbstractPaceInTimeFormatUnit) {
+            } elseif ($unit->isTimeFormat()) {
                 $point[1] = $value === 0.0 ? 3600000.0 : 1000 * round($unit->fromBaseUnit($value));
             } else {
                 $point[1] = $value === 0.0 ? 0.0 : round($unit->fromBaseUnit($value), 1);

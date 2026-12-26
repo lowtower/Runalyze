@@ -2,13 +2,13 @@
 
 namespace Runalyze\Bundle\CoreBundle\Controller\My;
 
+use Runalyze\Bundle\CoreBundle\Component\Unit\HeartRateUnit;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\User;
 use Runalyze\Bundle\CoreBundle\Form\BodyValuesType;
 use Runalyze\Bundle\CoreBundle\Repository\UserRepository;
 use Runalyze\Bundle\CoreBundle\Services\AutomaticReloadFlagSetter;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
-use Runalyze\Metrics\HeartRate\Unit\BeatsPerMinute;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -118,7 +118,7 @@ class BodyValuesController extends AbstractController
                 ->getList()
                 ->getUnitSystem()
                 ->getWeightUnit(),
-            'unitHeartRate' => new BeatsPerMinute(),
+            'unitHeartRate' => HeartRateUnit::beatsPerMinute(),
             'reloadRequested' => false,
         ]);
     }

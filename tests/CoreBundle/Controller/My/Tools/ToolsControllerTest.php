@@ -9,6 +9,7 @@ use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Runalyze\Bundle\CoreBundle\Component\Tool\DatabaseCleanup\EquipmentStatisticsUpdater;
 use Runalyze\Bundle\CoreBundle\Component\Tool\DatabaseCleanup\JobGeneral;
+use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Conf;
 use Runalyze\Bundle\CoreBundle\Entity\Equipment;
@@ -25,7 +26,6 @@ use Runalyze\Bundle\CoreBundle\Services\HeartRateStatisticsUpdater;
 use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
 use Runalyze\Bundle\CoreBundle\Services\Recalculation\RecalculationManager;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
-use Runalyze\Metrics\Velocity\Unit\PaceEnum;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Component\DomCrawler\Crawler;
@@ -174,7 +174,7 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
 
     public function testTableVo2maxPaceActionIsAccessibleForLoggedInUser(): void
     {
-        $this->getDefaultAccountsRunningSport()->setSpeed(PaceEnum::MILES_PER_HOUR);
+        $this->getDefaultAccountsRunningSport()->setSpeed(PaceUnit::MilesPerHour->value);
         $this->getEntityManager()->flush();
         $client = $this->makeAuthenticatedClient();
         $page = $client->request('GET', '/my/tools/tables/vo2max-pace');
@@ -187,7 +187,7 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
     {
         $sport = new Sport()
             ->setAccount($this->getEmptyAccount())
-            ->setSpeed(PaceEnum::MILES_PER_HOUR);
+            ->setSpeed(PaceUnit::MilesPerHour->value);
         $this->getEntityManager()->persist($sport);
         $this->getEntityManager()->flush();
 

@@ -4,15 +4,14 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Form\Type;
 
+use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 use Runalyze\Bundle\CoreBundle\Form\Type\WindSpeedType;
-use Runalyze\Metrics\Velocity\Unit\KilometerPerHour;
-use Runalyze\Metrics\Velocity\Unit\MilesPerHour;
 
 final class WindSpeedTypeTest extends \PHPUnit\Framework\TestCase
 {
     public function testTransformWithKilometerPerHour(): void
     {
-        $type = new WindSpeedType(new KilometerPerHour());
+        $type = new WindSpeedType(PaceUnit::KilometerPerHour);
 
         $this->assertEquals(null, $type->transform(null));
         $this->assertEquals(0, $type->transform(0));
@@ -23,7 +22,7 @@ final class WindSpeedTypeTest extends \PHPUnit\Framework\TestCase
 
     public function testReverseTransformWithKilometerPerHour(): void
     {
-        $type = new WindSpeedType(new KilometerPerHour());
+        $type = new WindSpeedType(PaceUnit::KilometerPerHour);
 
         $this->assertEquals(null, $type->reverseTransform(''));
         $this->assertSame(0, $type->reverseTransform('0'));
@@ -34,7 +33,7 @@ final class WindSpeedTypeTest extends \PHPUnit\Framework\TestCase
 
     public function testTransformWithMilesPerHour(): void
     {
-        $type = new WindSpeedType(new MilesPerHour());
+        $type = new WindSpeedType(PaceUnit::MilesPerHour);
 
         $this->assertEquals(null, $type->transform(null));
         $this->assertEquals(0, $type->transform(0));
@@ -45,7 +44,7 @@ final class WindSpeedTypeTest extends \PHPUnit\Framework\TestCase
 
     public function testReverseTransformWithMilesPerHour(): void
     {
-        $type = new WindSpeedType(new MilesPerHour());
+        $type = new WindSpeedType(PaceUnit::MilesPerHour);
 
         $this->assertEquals(null, $type->reverseTransform(''));
         $this->assertSame(0, $type->reverseTransform('0'));

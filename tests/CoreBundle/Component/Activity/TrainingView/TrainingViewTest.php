@@ -29,9 +29,9 @@ use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\WeekStart;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Component\Date\LocalTime;
 use Runalyze\Bundle\CoreBundle\Component\Html\ActionIcon;
+use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Services\Activity\AgeGradeLookup;
-use Runalyze\Metrics\Velocity\Unit\PaceEnum;
 use Runalyze\Profile\Athlete\Gender;
 use Runalyze\Profile\Sport\SportProfile;
 use Runalyze\Tests\Fake\FakeTranslator;
@@ -643,7 +643,7 @@ final class TrainingViewTest extends KernelTestCase
 
     public function testTrainingViewUsesDeclarativeManualAndComputedLapBars(): void
     {
-        $this->connection->executeStatement('UPDATE `' . $this->tablePrefix . 'sport` SET `speed` = ? WHERE `id` = ?', [PaceEnum::SECONDS_PER_KILOMETER, self::SPORT_ID]);
+        $this->connection->executeStatement('UPDATE `' . $this->tablePrefix . 'sport` SET `speed` = ? WHERE `id` = ?', [PaceUnit::SecondsPerKilometer->value, self::SPORT_ID]);
         $this->connection->executeStatement('UPDATE `' . $this->tablePrefix . 'training` SET `distance` = ?, `s` = ?, `splits` = ?, `title` = ? WHERE `id` = ?', [2, 620, '1|5:00-1|5:20', 'Run in 5:10', self::TRAINING_ID]);
         $this->connection->executeStatement('INSERT INTO `' . $this->tablePrefix . 'trackdata` (`activityid`, `accountid`, `time`, `distance`) VALUES (?, ?, ?, ?)', [self::TRAINING_ID, self::ACCOUNT_ID, '0|300|620', '0|1|2']);
 
@@ -743,7 +743,7 @@ final class TrainingViewTest extends KernelTestCase
     #[DataProvider('pacePlotModes')]
     public function testTrainingViewUsesDeclarativePaceChartWithDatabaseMeasurements(string $plotMode, string $plotKey, int $paceIndex): void
     {
-        $this->connection->executeStatement('UPDATE `' . $this->tablePrefix . 'sport` SET `speed` = ? WHERE `id` = ?', [PaceEnum::SECONDS_PER_KILOMETER, self::SPORT_ID]);
+        $this->connection->executeStatement('UPDATE `' . $this->tablePrefix . 'sport` SET `speed` = ? WHERE `id` = ?', [PaceUnit::SecondsPerKilometer->value, self::SPORT_ID]);
         $this->connection->executeStatement('UPDATE `' . $this->tablePrefix . 'training` SET `distance` = ?, `pulse_avg` = ?, `pulse_max` = ? WHERE `id` = ?', [6, 135, 170, self::TRAINING_ID]);
         $this->connection->executeStatement('INSERT INTO `' . $this->tablePrefix . 'trackdata` (`activityid`, `accountid`, `time`, `distance`, `heartrate`) VALUES (?, ?, ?, ?, ?)', [self::TRAINING_ID, self::ACCOUNT_ID, '0|600|1200|1800', '0|2|4|6', '100|120|0|170']);
 
@@ -838,11 +838,11 @@ final class TrainingViewTest extends KernelTestCase
      */
     public static function fitThresholds(): iterable
     {
-        yield 'running pace' => [PaceEnum::SECONDS_PER_KILOMETER, 165, 3.22, '165 | 5:11/km'];
-        yield 'speed without heart rate' => [PaceEnum::KILOMETER_PER_HOUR, null, 3.22, "- | 11,6\u{A0}km/h"];
-        yield 'heart rate without speed' => [PaceEnum::SECONDS_PER_KILOMETER, 165, null, '165 | -'];
-        yield 'missing values' => [PaceEnum::SECONDS_PER_KILOMETER, null, null, '-'];
-        yield 'zero speed' => [PaceEnum::SECONDS_PER_KILOMETER, 165, 0.0, '165 | -'];
+        yield 'running pace' => [PaceUnit::SecondsPerKilometer->value, 165, 3.22, '165 | 5:11/km'];
+        yield 'speed without heart rate' => [PaceUnit::KilometerPerHour->value, null, 3.22, "- | 11,6\u{A0}km/h"];
+        yield 'heart rate without speed' => [PaceUnit::SecondsPerKilometer->value, 165, null, '165 | -'];
+        yield 'missing values' => [PaceUnit::SecondsPerKilometer->value, null, null, '-'];
+        yield 'zero speed' => [PaceUnit::SecondsPerKilometer->value, 165, 0.0, '165 | -'];
     }
 
     /**

@@ -7,11 +7,10 @@ namespace Runalyze\Plugins\Panels\Prognose\Tests;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
+use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Repository\RaceresultRepository;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
-use Runalyze\Metrics\Velocity\Unit\SecondsPerKilometer;
-use Runalyze\Metrics\Velocity\Unit\SecondsPerMile;
 use Runalyze\Plugins\Panels\Prognose\PrognoseCalculatorFormInput;
 use Runalyze\Plugins\Panels\Prognose\PrognoseCalculatorModelFactory;
 use Runalyze\Plugins\Panels\Prognose\PrognoseCalculatorModelHintRenderer;
@@ -39,7 +38,7 @@ final class PrognoseCalculatorWindowRendererTest extends TestCase
             50.0,
             80,
             new DistanceUnitSystem(new FakeTranslator(), DistanceUnitSystem::METRIC),
-            new SecondsPerKilometer()
+            PaceUnit::SecondsPerKilometer
         );
 
         $this->assertStringContainsString('id="prognosis-calculator"', $html);
@@ -85,7 +84,7 @@ final class PrognoseCalculatorWindowRendererTest extends TestCase
             50.0,
             80,
             new DistanceUnitSystem(new FakeTranslator(), DistanceUnitSystem::METRIC),
-            new SecondsPerKilometer()
+            PaceUnit::SecondsPerKilometer
         );
 
         $this->assertStringContainsString('value="robert-bock" selected', $html);
@@ -114,7 +113,7 @@ final class PrognoseCalculatorWindowRendererTest extends TestCase
             50.0,
             80,
             new DistanceUnitSystem(new FakeTranslator(), DistanceUnitSystem::METRIC),
-            new SecondsPerKilometer()
+            PaceUnit::SecondsPerKilometer
         );
 
         $this->assertStringContainsString('Your two best results:', $html);
@@ -133,7 +132,7 @@ final class PrognoseCalculatorWindowRendererTest extends TestCase
             50.0,
             80,
             new DistanceUnitSystem(new FakeTranslator(), DistanceUnitSystem::IMPERIAL),
-            new SecondsPerMile()
+            PaceUnit::SecondsPerMile
         );
 
         $this->assertStringContainsString('name="distances" value="3.11"', $html);

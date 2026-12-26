@@ -14,7 +14,7 @@ use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSys
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\HeartRateUnit;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\PaceAxisType;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
-use Runalyze\Metrics\Velocity\Unit\PaceEnum;
+use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 use Runalyze\Model\Activity\Entity as Activity;
 use Runalyze\Model\Route\Entity as Route;
 use Runalyze\Model\Sport\Entity as Sport;
@@ -232,7 +232,7 @@ final class CompositeChartFactoryTest extends TestCase
         $context->method('configuration')->willReturn($configuration);
         $context->method('activityPlotSettings')->willReturn($configuration->getActivityView());
         $context->method('sport')->willReturn(new Sport([
-            Sport::PACE_UNIT => (string) PaceEnum::SECONDS_PER_KILOMETER,
+            Sport::PACE_UNIT => (string) PaceUnit::SecondsPerKilometer->value,
             Sport::INTERNAL_SPORT_ID => SportProfile::RUNNING,
         ]));
         $context->method('trackdata')->willReturn($trackdata);

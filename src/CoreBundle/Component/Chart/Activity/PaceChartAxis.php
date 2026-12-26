@@ -5,13 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Component\Chart\Activity;
 
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\PaceAxisType;
-use Runalyze\Metrics\Velocity\Unit\AbstractPaceInTimeFormatUnit;
-use Runalyze\Metrics\Velocity\Unit\AbstractPaceUnit;
-use Runalyze\Metrics\Velocity\Unit\SecondsPer100m;
-use Runalyze\Metrics\Velocity\Unit\SecondsPer100y;
-use Runalyze\Metrics\Velocity\Unit\SecondsPer500m;
-use Runalyze\Metrics\Velocity\Unit\SecondsPer500y;
-use Runalyze\Metrics\Velocity\Unit\SecondsPerMile;
+use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 
 final readonly class PaceChartAxis
 {
@@ -20,14 +14,14 @@ final readonly class PaceChartAxis
      * @return array<string, mixed>
      */
     public function create(
-        AbstractPaceUnit $unit,
+        PaceUnit $unit,
         array $values,
         string $mode,
         bool $ignoreOutliers,
         ?int $minimumSeconds = null,
         ?int $maximumSeconds = null
     ): array {
-        if (! $unit instanceof AbstractPaceInTimeFormatUnit) {
+        if (! $unit->isTimeFormat()) {
             return [
                 'formatter' => [
                     'unit' => $unit->getAppendix(),
@@ -91,16 +85,16 @@ final readonly class PaceChartAxis
      * @return array{min: int|float, max: int|float, ticks: list<int|float>}
      */
     private function reciprocalBounds(
-        AbstractPaceInTimeFormatUnit $unit,
+        PaceUnit $unit,
         float $dataMin,
         float $dataMax,
         ?int $manualMin,
         ?int $manualMax
     ): array {
-        $seconds = match (true) {
-            $unit instanceof SecondsPerMile => [240, 300, 360, 450, 600, 900, 3600],
-            $unit instanceof SecondsPer100m, $unit instanceof SecondsPer100y => [10, 60, 120, 180, 240, 720],
-            $unit instanceof SecondsPer500m, $unit instanceof SecondsPer500y => [60, 120, 180, 240, 720],
+        $seconds = match ($unit) {
+            PaceUnit::SecondsPerMile => [240, 300, 360, 450, 600, 900, 3600],
+            PaceUnit::SecondsPer100m, PaceUnit::SecondsPer100y => [10, 60, 120, 180, 240, 720],
+            PaceUnit::SecondsPer500m, PaceUnit::SecondsPer500y => [60, 120, 180, 240, 720],
             default => [120, 180, 240, 300, 360, 480, 600, 3600],
         };
         $ticks = array_map(static fn (int $value): int => 1000 * $value, $seconds);

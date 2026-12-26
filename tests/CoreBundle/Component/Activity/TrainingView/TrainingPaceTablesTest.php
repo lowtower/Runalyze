@@ -34,7 +34,7 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Table\TableZonesP
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\HeartRateUnit;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
-use Runalyze\Metrics\Velocity\Unit\PaceEnum;
+use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 use Runalyze\Model\Activity\Entity as Activity;
 use Runalyze\Model\Route\Entity as Route;
 use Runalyze\Model\Sport\Entity as Sport;
@@ -443,7 +443,7 @@ final class TrainingPaceTablesTest extends TestCase
         ], $translator);
         $trackdata = new Trackdata();
         $sport = new Sport([
-            Sport::PACE_UNIT => PaceEnum::SECONDS_PER_KILOMETER,
+            Sport::PACE_UNIT => PaceUnit::SecondsPerKilometer->value,
         ]);
         $configuration = new RunalyzeConfigurationList($translator, [
             'general.DISTANCE_UNIT_SYSTEM' => DistanceUnitSystem::IMPERIAL,
@@ -570,7 +570,7 @@ final class TrainingPaceTablesTest extends TestCase
         $context->method('activity')->willReturn($activity);
         $context->method('trackdata')->willReturn($trackdata);
         $context->method('sport')->willReturn(new Sport([
-            Sport::PACE_UNIT => PaceEnum::SECONDS_PER_KILOMETER,
+            Sport::PACE_UNIT => PaceUnit::SecondsPerKilometer->value,
         ]));
 
         return $context;
@@ -581,7 +581,7 @@ final class TrainingPaceTablesTest extends TestCase
      */
     public static function paceFormats(): iterable
     {
-        yield 'pace' => [PaceEnum::SECONDS_PER_KILOMETER, '2:30<small>/km</small>', '&gt; 2:30/km', '-'];
-        yield 'speed' => [PaceEnum::KILOMETER_PER_HOUR, '24,0<small>&nbsp;km/h</small>', '&gt; 24,0&nbsp;km/h', '0,0&nbsp;km/h'];
+        yield 'pace' => [PaceUnit::SecondsPerKilometer->value, '2:30<small>/km</small>', '&gt; 2:30/km', '-'];
+        yield 'speed' => [PaceUnit::KilometerPerHour->value, '24,0<small>&nbsp;km/h</small>', '&gt; 24,0&nbsp;km/h', '0,0&nbsp;km/h'];
     }
 }

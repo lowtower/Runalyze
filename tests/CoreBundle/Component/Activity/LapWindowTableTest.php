@@ -14,7 +14,7 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\Laps\Laps;
 use Runalyze\Bundle\CoreBundle\Component\Activity\LapWindowTable;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
-use Runalyze\Metrics\Velocity\Unit\SecondsPerKilometer;
+use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 use Runalyze\Model\Activity\Entity as Activity;
 use Runalyze\Model\Swimdata\Entity as Swimdata;
 use Runalyze\Profile\Sport\SportProfile;
@@ -53,7 +53,7 @@ final class LapWindowTableTest extends TestCase
             $laps,
             new Duration(),
             0.0,
-            new SecondsPerKilometer(),
+            PaceUnit::SecondsPerKilometer,
             SportProfile::RUNNING,
             $translator
         );

@@ -23,6 +23,11 @@ use Runalyze\Bundle\CoreBundle\Component\Tool\Poster\FileHandler;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Poster\GenerateJsonData;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Poster\GeneratePoster;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Poster\PosterGenerationStateResolver;
+use Runalyze\Bundle\CoreBundle\Component\Unit\DistanceUnit;
+use Runalyze\Bundle\CoreBundle\Component\Unit\EnergyUnit;
+use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
+use Runalyze\Bundle\CoreBundle\Component\Unit\TemperatureUnit;
+use Runalyze\Bundle\CoreBundle\Component\Unit\WeightUnit;
 use Runalyze\Bundle\CoreBundle\Console\ConsoleCommandRunner;
 use Runalyze\Bundle\CoreBundle\Plugin\Panel\PanelRegistry;
 use Runalyze\Bundle\CoreBundle\Plugin\Statistics\StatisticsFilterFactory;
@@ -91,11 +96,6 @@ use Runalyze\Bundle\CoreBundle\Services\WeatherForecast\Strategy\OpenMeteo;
 use Runalyze\Bundle\CoreBundle\Services\WeatherForecast\Strategy\OpenWeatherMap;
 use Runalyze\Bundle\CoreBundle\Services\WritableDirectories;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\ORM\LoadAccountData;
-use Runalyze\Metrics\Distance\Unit\AbstractDistanceUnit;
-use Runalyze\Metrics\Energy\Unit\AbstractEnergyUnit;
-use Runalyze\Metrics\Temperature\Unit\AbstractTemperatureUnit;
-use Runalyze\Metrics\Velocity\Unit\AbstractPaceInDecimalFormatUnit;
-use Runalyze\Metrics\Weight\Unit\AbstractWeightUnit;
 use Runalyze\Parser\Activity\Converter\FitConverter;
 use Runalyze\Parser\Activity\Converter\TtbinConverter;
 use Symfony\Component\Cache\Adapter\FilesystemAdapter;
@@ -365,59 +365,65 @@ return static function (ContainerConfigurator $containerConfigurator): void {
 
     $services->set(UnitSystemFactory::class);
 
-    $services->set('app.unit_system.distance', AbstractDistanceUnit::class)
+    $services->set('app.unit_system.distance', DistanceUnit::class)
+        ->autoconfigure(false)
         ->share(false)
         ->factory([
             service(UnitSystemFactory::class),
             'getDistanceUnit',
         ]);
 
-    $services->set('app.unit_system.elevation', AbstractDistanceUnit::class)
+    $services->set('app.unit_system.elevation', DistanceUnit::class)
+        ->autoconfigure(false)
         ->share(false)
         ->factory([
             service(UnitSystemFactory::class),
             'getElevationUnit',
         ]);
 
-    $services->alias(AbstractDistanceUnit::class . ' $distanceUnit', 'app.unit_system.distance');
+    $services->alias(DistanceUnit::class . ' $distanceUnit', 'app.unit_system.distance');
 
-    $services->alias(AbstractDistanceUnit::class . ' $elevationUnit', 'app.unit_system.elevation');
+    $services->alias(DistanceUnit::class . ' $elevationUnit', 'app.unit_system.elevation');
 
-    $services->set('app.unit_system.energy', AbstractEnergyUnit::class)
+    $services->set('app.unit_system.energy', EnergyUnit::class)
+        ->autoconfigure(false)
         ->share(false)
         ->factory([
             service(UnitSystemFactory::class),
             'getEnergyUnit',
         ]);
 
-    $services->alias(AbstractEnergyUnit::class . ' $energyUnit', 'app.unit_system.energy');
+    $services->alias(EnergyUnit::class . ' $energyUnit', 'app.unit_system.energy');
 
-    $services->set('app.unit_system.temperature', AbstractTemperatureUnit::class)
+    $services->set('app.unit_system.temperature', TemperatureUnit::class)
+        ->autoconfigure(false)
         ->share(false)
         ->factory([
             service(UnitSystemFactory::class),
             'getTemperatureUnit',
         ]);
 
-    $services->alias(AbstractTemperatureUnit::class . ' $temperatureUnit', 'app.unit_system.temperature');
+    $services->alias(TemperatureUnit::class . ' $temperatureUnit', 'app.unit_system.temperature');
 
-    $services->set('app.unit_system.wind_speed', AbstractPaceInDecimalFormatUnit::class)
+    $services->set('app.unit_system.wind_speed', PaceUnit::class)
+        ->autoconfigure(false)
         ->share(false)
         ->factory([
             service(UnitSystemFactory::class),
             'getWindSpeedUnit',
         ]);
 
-    $services->alias(AbstractPaceInDecimalFormatUnit::class . ' $velocityUnit', 'app.unit_system.wind_speed');
+    $services->alias(PaceUnit::class . ' $velocityUnit', 'app.unit_system.wind_speed');
 
-    $services->set('app.unit_system.weight', AbstractWeightUnit::class)
+    $services->set('app.unit_system.weight', WeightUnit::class)
+        ->autoconfigure(false)
         ->share(false)
         ->factory([
             service(UnitSystemFactory::class),
             'getWeightUnit',
         ]);
 
-    $services->alias(AbstractWeightUnit::class . ' $weightUnit', 'app.unit_system.weight');
+    $services->alias(WeightUnit::class . ' $weightUnit', 'app.unit_system.weight');
 
     $services->load('Runalyze\Bundle\CoreBundle\Twig\\', __DIR__ . '/../src/CoreBundle/Twig/*Extension.php');
 

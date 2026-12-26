@@ -9,13 +9,12 @@ use InvalidArgumentException;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Tool\HeartRateZones;
 use Runalyze\Bundle\CoreBundle\Component\Sport\Profile\AbstractSport;
 use Runalyze\Bundle\CoreBundle\Component\Sport\Profile\SportProfileFactory;
+use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 use Runalyze\Bundle\CoreBundle\Entity\Common\AccountRelatedEntityInterface;
 use Runalyze\Bundle\CoreBundle\Entity\Common\IdentifiableEntityInterface;
 use Runalyze\Bundle\CoreBundle\Entity\Common\NamedEntityInterface;
 use Runalyze\Bundle\CoreBundle\Entity\Common\RequiredIdTrait;
 use Runalyze\Bundle\CoreBundle\Repository\SportRepository;
-use Runalyze\Metrics\Velocity\Unit\AbstractPaceUnit;
-use Runalyze\Metrics\Velocity\Unit\PaceEnum;
 use Runalyze\Profile\Sport\SportProfile;
 
 #[ORM\Table(name: 'sport')]
@@ -63,7 +62,7 @@ class Sport implements IdentifiableEntityInterface, NamedEntityInterface, Accoun
     private bool $distances = true;
 
     /**
-     * @var int see \Runalyze\Metrics\Velocity\Unit\PaceEnum
+     * @var int see PaceUnit
      */
     #[ORM\Column(name: 'speed', type: 'tinyint', options: [
         'unsigned' => true,
@@ -154,7 +153,7 @@ class Sport implements IdentifiableEntityInterface, NamedEntityInterface, Accoun
         $this->setDistances($profile->hasDistances());
         $this->setPower($profile->hasPower());
         $this->setOutside($profile->isOutside());
-        $this->setSpeed($profile->getPaceUnitEnum());
+        $this->setSpeed($profile->getPaceUnit()->value);
         $this->setKcal($profile->getCaloriesPerHour());
 
         return $this;
@@ -250,7 +249,7 @@ class Sport implements IdentifiableEntityInterface, NamedEntityInterface, Accoun
     }
 
     /**
-     * @param int $enum see \Runalyze\Metrics\Velocity\Unit\PaceEnum
+     * @param int $enum see PaceUnit
      */
     public function setSpeed(int $enum): self
     {
@@ -260,7 +259,7 @@ class Sport implements IdentifiableEntityInterface, NamedEntityInterface, Accoun
     }
 
     /**
-     * @return int see \Runalyze\Metrics\Velocity\Unit\PaceEnum
+     * @return int see PaceUnit
      */
     public function getSpeed(): int
     {
@@ -268,11 +267,11 @@ class Sport implements IdentifiableEntityInterface, NamedEntityInterface, Accoun
     }
 
     /**
-     * @return AbstractPaceUnit kilometers per hour if the stored unit is unknown
+     * @return PaceUnit kilometers per hour if the stored unit is unknown
      */
-    public function getSpeedUnit(): AbstractPaceUnit
+    public function getSpeedUnit(): PaceUnit
     {
-        return PaceEnum::get(PaceEnum::isValidValue($this->speed) ? $this->speed : PaceEnum::KILOMETER_PER_HOUR);
+        return PaceUnit::tryFrom($this->speed) ?? PaceUnit::KilometerPerHour;
     }
 
     public function setPower(bool $flag): self

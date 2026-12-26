@@ -8,8 +8,7 @@ use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\PaceCalculator;
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Tool\TrackdataDistribution;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\HeartRate;
-use Runalyze\Metrics\Velocity\Unit\AbstractPaceInTimeFormatUnit;
-use Runalyze\Metrics\Velocity\Unit\AbstractPaceUnit;
+use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 use Runalyze\Model\Trackdata;
 
 /**
@@ -24,7 +23,7 @@ class TableZonesPace extends TableZonesAbstract
      */
     public const int STEP_SIZE = 10;
 
-    protected AbstractPaceUnit $paceUnit;
+    protected PaceUnit $paceUnit;
 
     /**
      * Get title for average
@@ -108,7 +107,7 @@ class TableZonesPace extends TableZonesAbstract
         }
 
         $value = $this->paceUnit->fromBaseUnit($paceInSeconds);
-        if ($this->paceUnit instanceof AbstractPaceInTimeFormatUnit) {
+        if ($this->paceUnit->isTimeFormat()) {
             return (int) round($this->paceUnit->toBaseUnit(30 * floor($value / 30)));
         }
 

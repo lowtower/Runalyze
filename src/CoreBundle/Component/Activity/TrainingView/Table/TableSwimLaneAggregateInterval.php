@@ -5,7 +5,7 @@ namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Table;
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Stroketype;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Distance;
-use Runalyze\Metrics\Velocity\Unit\SecondsPer100m;
+use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 use Runalyze\Model\Activity\Splits;
 use Runalyze\Model\Swimdata;
 use Runalyze\Model\Trackdata;
@@ -68,7 +68,7 @@ class TableSwimLaneAggregateInterval extends TableLapsAbstract
         $strokes = 0;
         $prevStrokes = 0;
 
-        $paceFormatter = new PaceFormatter(new SecondsPer100m());
+        $paceFormatter = new PaceFormatter(PaceUnit::SecondsPer100m);
         $prevPace = 0;
 
         $stroketypePrimary = [];

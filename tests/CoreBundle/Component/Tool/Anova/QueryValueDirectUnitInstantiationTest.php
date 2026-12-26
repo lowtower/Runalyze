@@ -35,63 +35,55 @@ use Runalyze\Bundle\CoreBundle\Component\Tool\Anova\QueryValue\Trimp;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Anova\QueryValue\VerticalOscillation;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Anova\QueryValue\WeatherHumidity;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Anova\QueryValue\WeatherPressure;
-use Runalyze\Metrics\Common\Unit\Factorial;
-use Runalyze\Metrics\Common\Unit\Linear;
-use Runalyze\Metrics\Common\Unit\None;
-use Runalyze\Metrics\Common\Unit\Simple;
-use Runalyze\Metrics\Common\UnitInterface;
-use Runalyze\Metrics\GroundContactBalance\Unit\PercentLeft;
-use Runalyze\Metrics\Power\Unit\Watts;
-use Runalyze\Metrics\Time\Unit\Hours;
+use Runalyze\Bundle\CoreBundle\Component\Unit\LinearUnit;
 
 final class QueryValueDirectUnitInstantiationTest extends TestCase
 {
     /**
      * @param class-string<QueryValueInterface> $className
-     * @param class-string<UnitInterface> $expectedUnitClass
      */
-    #[DataProvider('provideClassesAndExpectedUnitTypes')]
-    public function testGetValueUnitReturnsExpectedUnitType(string $className, string $expectedUnitClass): void
+    #[DataProvider('provideClassesAndExpectedUnits')]
+    public function testGetValueUnitReturnsExpectedUnit(string $className, LinearUnit $expectedUnit): void
     {
         $instance = new $className();
         $unitSystem = $this->createStub(UnitSystem::class);
 
         $unit = $instance->getValueUnit($unitSystem);
 
-        $this->assertInstanceOf($expectedUnitClass, $unit);
+        $this->assertEquals($expectedUnit, $unit);
     }
 
     /**
-     * @return \Iterator<string, array{class-string<QueryValueInterface>, class-string<UnitInterface>}>
+     * @return \Iterator<string, array{class-string<QueryValueInterface>, LinearUnit}>
      */
-    public static function provideClassesAndExpectedUnitTypes(): \Iterator
+    public static function provideClassesAndExpectedUnits(): \Iterator
     {
-        yield 'FitVo2maxEstimate -> None' => [FitVo2maxEstimate::class, None::class];
-        yield 'FootstrikeTypeLeft -> None' => [FootstrikeTypeLeft::class, None::class];
-        yield 'FootstrikeTypeRight -> None' => [FootstrikeTypeRight::class, None::class];
-        yield 'GroundContactTime -> Simple' => [GroundContactTime::class, Simple::class];
-        yield 'ImpactGsLeft -> Simple' => [ImpactGsLeft::class, Simple::class];
-        yield 'ImpactGsRight -> Simple' => [ImpactGsRight::class, Simple::class];
-        yield 'PercentageHilly -> Factorial' => [PercentageHilly::class, Factorial::class];
-        yield 'Power -> Watts' => [Power::class, Watts::class];
-        yield 'PronationExcursionLeft -> Simple' => [PronationExcursionLeft::class, Simple::class];
-        yield 'PronationExcursionRight -> Simple' => [PronationExcursionRight::class, Simple::class];
-        yield 'Rpe -> None' => [Rpe::class, None::class];
-        yield 'VerticalOscillation -> Factorial' => [VerticalOscillation::class, Factorial::class];
-        yield 'BrakingGsLeft -> Simple' => [BrakingGsLeft::class, Simple::class];
-        yield 'BrakingGsRight -> Simple' => [BrakingGsRight::class, Simple::class];
-        yield 'FitRecoveryTime -> Factorial' => [FitRecoveryTime::class, Factorial::class];
-        yield 'Trimp -> None' => [Trimp::class, None::class];
-        yield 'WeatherPressure -> Simple' => [WeatherPressure::class, Simple::class];
-        yield 'GroundContactBalance -> PercentLeft' => [GroundContactBalance::class, PercentLeft::class];
-        yield 'ClimbScore -> None' => [ClimbScore::class, None::class];
-        yield 'FitHrvAnalysis -> None' => [FitHrvAnalysis::class, None::class];
-        yield 'FitTrainingEffect -> None' => [FitTrainingEffect::class, None::class];
-        yield 'WeatherHumidity -> Simple' => [WeatherHumidity::class, Simple::class];
-        yield 'Duration -> Hours' => [Duration::class, Hours::class];
-        yield 'FitPerformanceConditionStart -> Linear' => [FitPerformanceConditionStart::class, Linear::class];
-        yield 'FitPerformanceConditionEnd -> Linear' => [FitPerformanceConditionEnd::class, Linear::class];
-        yield 'FlightTime -> Simple' => [FlightTime::class, Simple::class];
-        yield 'FlightRatio -> Factorial' => [FlightRatio::class, Factorial::class];
+        yield 'FitVo2maxEstimate' => [FitVo2maxEstimate::class, new LinearUnit()];
+        yield 'FootstrikeTypeLeft' => [FootstrikeTypeLeft::class, new LinearUnit()];
+        yield 'FootstrikeTypeRight' => [FootstrikeTypeRight::class, new LinearUnit()];
+        yield 'GroundContactTime' => [GroundContactTime::class, new LinearUnit('ms')];
+        yield 'ImpactGsLeft' => [ImpactGsLeft::class, new LinearUnit('G')];
+        yield 'ImpactGsRight' => [ImpactGsRight::class, new LinearUnit('G')];
+        yield 'PercentageHilly' => [PercentageHilly::class, new LinearUnit('%', 100, 0)];
+        yield 'Power' => [Power::class, new LinearUnit('W')];
+        yield 'PronationExcursionLeft' => [PronationExcursionLeft::class, new LinearUnit('°')];
+        yield 'PronationExcursionRight' => [PronationExcursionRight::class, new LinearUnit('°')];
+        yield 'Rpe' => [Rpe::class, new LinearUnit()];
+        yield 'VerticalOscillation' => [VerticalOscillation::class, new LinearUnit('cm', 0.1, 1)];
+        yield 'BrakingGsLeft' => [BrakingGsLeft::class, new LinearUnit('G')];
+        yield 'BrakingGsRight' => [BrakingGsRight::class, new LinearUnit('G')];
+        yield 'FitRecoveryTime' => [FitRecoveryTime::class, new LinearUnit('h', 1 / 60, 0)];
+        yield 'Trimp' => [Trimp::class, new LinearUnit()];
+        yield 'WeatherPressure' => [WeatherPressure::class, new LinearUnit('hpa')];
+        yield 'GroundContactBalance' => [GroundContactBalance::class, new LinearUnit('%L', 0.01, 2)];
+        yield 'ClimbScore' => [ClimbScore::class, new LinearUnit()];
+        yield 'FitHrvAnalysis' => [FitHrvAnalysis::class, new LinearUnit()];
+        yield 'FitTrainingEffect' => [FitTrainingEffect::class, new LinearUnit()];
+        yield 'WeatherHumidity' => [WeatherHumidity::class, new LinearUnit('%')];
+        yield 'Duration' => [Duration::class, new LinearUnit('h', 1 / 3600, 1)];
+        yield 'FitPerformanceConditionStart' => [FitPerformanceConditionStart::class, new LinearUnit('', 1.0, 0, -100.0)];
+        yield 'FitPerformanceConditionEnd' => [FitPerformanceConditionEnd::class, new LinearUnit('', 1.0, 0, -100.0)];
+        yield 'FlightTime' => [FlightTime::class, new LinearUnit('ms')];
+        yield 'FlightRatio' => [FlightRatio::class, new LinearUnit('%', 100, 1)];
     }
 }

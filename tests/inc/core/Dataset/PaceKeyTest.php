@@ -10,8 +10,8 @@ use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetMetadataProvider;
+use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 use Runalyze\Dataset\Keys\Pace;
-use Runalyze\Metrics\Velocity\Unit\PaceEnum;
 use Runalyze\Model\Activity\Entity as Activity;
 use Runalyze\Model\Sport\Entity as Sport;
 use Runalyze\Profile\Sport\SportProfile;
@@ -54,11 +54,11 @@ final class PaceKeyTest extends TestCase
      */
     public static function paceValues(): iterable
     {
-        yield 'activity pace' => [5.0, 1800, null, PaceEnum::SECONDS_PER_KILOMETER, '6:00/km', [
+        yield 'activity pace' => [5.0, 1800, null, PaceUnit::SecondsPerKilometer->value, '6:00/km', [
             'class' => 'bar gray',
             'style' => '--perc: 62%;',
         ]];
-        yield 'summary uses duration with distance' => [5.0, 1800, 1500, PaceEnum::KILOMETER_PER_HOUR, '12,0&nbsp;km/h', [
+        yield 'summary uses duration with distance' => [5.0, 1800, 1500, PaceUnit::KilometerPerHour->value, '12,0&nbsp;km/h', [
             'class' => 'bar blue',
             'style' => '--perc: 54%;',
         ]];
@@ -67,8 +67,8 @@ final class PaceKeyTest extends TestCase
             'class' => 'bar blue',
             'style' => '--perc: 54%;',
         ]];
-        yield 'no distance' => [null, 1800, 1500, PaceEnum::SECONDS_PER_KILOMETER, '', null];
-        yield 'no duration with distance' => [5.0, 1800, 0, PaceEnum::SECONDS_PER_KILOMETER, '', null];
-        yield 'activity with zero duration' => [5.0, 0, null, PaceEnum::SECONDS_PER_KILOMETER, '-:--/km', null];
+        yield 'no distance' => [null, 1800, 1500, PaceUnit::SecondsPerKilometer->value, '', null];
+        yield 'no duration with distance' => [5.0, 1800, 0, PaceUnit::SecondsPerKilometer->value, '', null];
+        yield 'activity with zero duration' => [5.0, 0, null, PaceUnit::SecondsPerKilometer->value, '-:--/km', null];
     }
 }

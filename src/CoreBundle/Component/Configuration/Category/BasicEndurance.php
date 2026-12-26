@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Component\Configuration\Category;
 
 use Runalyze\Bundle\CoreBundle\Component\Configuration\SettingsFieldset;
-use Runalyze\Metrics\Distance\Unit\Kilometer;
+use Runalyze\Bundle\CoreBundle\Component\Unit\DistanceUnit;
 
 class BasicEndurance extends AbstractFormCategory
 {
@@ -84,7 +84,7 @@ class BasicEndurance extends AbstractFormCategory
                     'BE_MIN_KM_FOR_LONGJOG',
                     $this->translator->trans('Minimal distance for longjogs'),
                     $this->translator->trans('Every run above this distance will be rated.'),
-                    unit: new Kilometer()->getAppendix()
+                    unit: DistanceUnit::Kilometer->getAppendix()
                 ),
                 $this->createIntegerField(
                     'BE_DAYS_FOR_LONGJOGS',

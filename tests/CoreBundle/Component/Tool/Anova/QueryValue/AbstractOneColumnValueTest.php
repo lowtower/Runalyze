@@ -6,7 +6,7 @@ use Doctrine\ORM\QueryBuilder;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\UnitSystem;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Anova\QueryValue\AbstractOneColumnValue;
-use Runalyze\Metrics\Common\UnitInterface;
+use Runalyze\Bundle\CoreBundle\Component\Unit\UnitInterface;
 
 final class TestableOneColumnValue extends AbstractOneColumnValue
 {

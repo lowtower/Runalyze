@@ -6,6 +6,7 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Controller\My;
 
 use DateTimeImmutable;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Raceresult;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
@@ -13,7 +14,6 @@ use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Repository\RaceresultRepository;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationUpdater;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
-use Runalyze\Metrics\Velocity\Unit\PaceEnum;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Component\DomCrawler\Crawler;
 
@@ -124,7 +124,7 @@ final class RaceResultControllerTest extends AbstractFixturesAwareWebTestCase
      */
     public static function sportPaceUnits(): iterable
     {
-        yield 'typed sport pace' => [PaceEnum::SECONDS_PER_KILOMETER, '5:00/km'];
+        yield 'typed sport pace' => [PaceUnit::SecondsPerKilometer->value, '5:00/km'];
         yield 'unknown unit falls back to speed' => [999, "12.0\u{00A0}km/h"];
     }
 

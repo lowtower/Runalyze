@@ -13,17 +13,16 @@ use Runalyze\Bundle\CoreBundle\Component\Tool\Anova\QueryValue\Vo2max;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Anova\QueryValue\Vo2maxWithElevation;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Anova\QueryValue\WeatherTemperature;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Anova\QueryValue\WeatherWindSpeed;
-use Runalyze\Metrics\Common\Unit\Factorial;
-use Runalyze\Metrics\HeartRate\Unit\AbstractHeartRateUnit;
-use Runalyze\Metrics\Temperature\Unit\AbstractTemperatureUnit;
-use Runalyze\Metrics\Velocity\Unit\AbstractPaceInDecimalFormatUnit;
-use Runalyze\Metrics\Velocity\Unit\AbstractPaceUnit;
+use Runalyze\Bundle\CoreBundle\Component\Unit\HeartRateUnit;
+use Runalyze\Bundle\CoreBundle\Component\Unit\LinearUnit;
+use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
+use Runalyze\Bundle\CoreBundle\Component\Unit\TemperatureUnit;
 
 final class QueryValueUnitDelegationTest extends TestCase
 {
     public function testWeatherWindSpeedDelegatesToUnitSystemsWindSpeedUnit(): void
     {
-        $expectedUnit = $this->createStub(AbstractPaceInDecimalFormatUnit::class);
+        $expectedUnit = PaceUnit::MilesPerHour;
 
         $unitSystem = $this->createMock(UnitSystem::class);
         $unitSystem->expects($this->once())
@@ -37,7 +36,7 @@ final class QueryValueUnitDelegationTest extends TestCase
 
     public function testHeartRateMaximumDelegatesToUnitSystemsHeartRateUnit(): void
     {
-        $expectedUnit = $this->createStub(AbstractHeartRateUnit::class);
+        $expectedUnit = HeartRateUnit::percentMaximum(200);
 
         $unitSystem = $this->createMock(UnitSystem::class);
         $unitSystem->expects($this->once())
@@ -51,7 +50,7 @@ final class QueryValueUnitDelegationTest extends TestCase
 
     public function testHeartRateAverageDelegatesToUnitSystemsHeartRateUnit(): void
     {
-        $expectedUnit = $this->createStub(AbstractHeartRateUnit::class);
+        $expectedUnit = HeartRateUnit::percentMaximum(200);
 
         $unitSystem = $this->createMock(UnitSystem::class);
         $unitSystem->expects($this->once())
@@ -65,7 +64,7 @@ final class QueryValueUnitDelegationTest extends TestCase
 
     public function testWeatherTemperatureDelegatesToUnitSystemsTemperatureUnit(): void
     {
-        $expectedUnit = $this->createStub(AbstractTemperatureUnit::class);
+        $expectedUnit = TemperatureUnit::Fahrenheit;
 
         $unitSystem = $this->createMock(UnitSystem::class);
         $unitSystem->expects($this->once())
@@ -79,7 +78,7 @@ final class QueryValueUnitDelegationTest extends TestCase
 
     public function testPaceDelegatesToUnitSystemsPaceUnit(): void
     {
-        $expectedUnit = $this->createStub(AbstractPaceUnit::class);
+        $expectedUnit = PaceUnit::MilesPerHour;
 
         $unitSystem = $this->createMock(UnitSystem::class);
         $unitSystem->expects($this->once())
@@ -93,7 +92,7 @@ final class QueryValueUnitDelegationTest extends TestCase
 
     public function testVo2maxDelegatesToUnitSystemsVO2maxUnit(): void
     {
-        $expectedUnit = $this->createStub(Factorial::class);
+        $expectedUnit = new LinearUnit('', 0.9, 2);
 
         $unitSystem = $this->createMock(UnitSystem::class);
         $unitSystem->expects($this->once())
@@ -107,7 +106,7 @@ final class QueryValueUnitDelegationTest extends TestCase
 
     public function testVo2maxWithElevationInheritsVo2maxsUnitDelegation(): void
     {
-        $expectedUnit = $this->createStub(Factorial::class);
+        $expectedUnit = new LinearUnit('', 0.9, 2);
 
         $unitSystem = $this->createMock(UnitSystem::class);
         $unitSystem->expects($this->once())

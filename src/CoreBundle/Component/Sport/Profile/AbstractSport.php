@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Sport\Profile;
 
+use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 use Runalyze\Profile\Sport\SportProfile;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -27,7 +28,7 @@ abstract class AbstractSport
 
     abstract public function isOutside(): bool;
 
-    abstract public function getPaceUnitEnum(): int;
+    abstract public function getPaceUnit(): PaceUnit;
 
     abstract public function usesShortDisplay(): bool;
 

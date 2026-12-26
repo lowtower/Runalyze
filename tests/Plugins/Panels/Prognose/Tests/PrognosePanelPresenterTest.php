@@ -11,15 +11,13 @@ use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\UnitSystem;
+use Runalyze\Bundle\CoreBundle\Component\Unit\DistanceUnit;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Plugin;
 use Runalyze\Bundle\CoreBundle\Repository\RaceresultRepository;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\PluginConfigurationStorageInterface;
-use Runalyze\Metrics\Distance\Unit\AbstractDistanceUnit;
-use Runalyze\Metrics\Distance\Unit\Kilometer;
-use Runalyze\Metrics\Distance\Unit\Miles;
 use Runalyze\Parameter\Application\Timezone;
 use Runalyze\Plugins\Panels\Prognose\PrognosePanelPresenter;
 use Runalyze\Tests\Fake\FakeTranslator;
@@ -31,7 +29,7 @@ final class PrognosePanelPresenterTest extends TestCase
     public function testExposesLegacyDefaultValuesForMetricConfiguration(): void
     {
         $account = $this->account(12);
-        $presenter = $this->presenter([], new Kilometer());
+        $presenter = $this->presenter([], DistanceUnit::Kilometer);
 
         $this->assertSame('RunalyzePluginPanel_Prognose', $presenter->getKey());
         $this->assertSame('Prognosis', $presenter->getName());
@@ -53,7 +51,7 @@ final class PrognosePanelPresenterTest extends TestCase
             5 => [
                 'distances' => '5,10',
             ],
-        ], new Miles());
+        ], DistanceUnit::Miles);
 
         $data = $presenter->getConfigurationData($account, $this->installation($account));
 
@@ -64,7 +62,7 @@ final class PrognosePanelPresenterTest extends TestCase
     public function testPredictionDistancesUseLegacyDefaultsWithoutStoredConfiguration(): void
     {
         $account = $this->account(12);
-        $presenter = $this->presenter([], new Kilometer());
+        $presenter = $this->presenter([], DistanceUnit::Kilometer);
 
         $this->assertSame(
             [1, 3, 5, 10, 21.1, 42.2],
@@ -79,7 +77,7 @@ final class PrognosePanelPresenterTest extends TestCase
             5 => [
                 'distances' => '5, 10, invalid, -2, 21.1',
             ],
-        ], new Miles());
+        ], DistanceUnit::Miles);
 
         $this->assertSame(
             [5.0, 10.0, 21.1],
@@ -94,7 +92,7 @@ final class PrognosePanelPresenterTest extends TestCase
             5 => [
                 'distances' => 'invalid,-2,0,1e999',
             ],
-        ], new Kilometer());
+        ], DistanceUnit::Kilometer);
 
         $this->assertSame(
             [1, 3, 5, 10, 21.1, 42.2],
@@ -162,7 +160,7 @@ final class PrognosePanelPresenterTest extends TestCase
 
         $this->expectException(InvalidArgumentException::class);
 
-        $this->presenter([], new Kilometer(), $storage)
+        $this->presenter([], DistanceUnit::Kilometer, $storage)
             ->getPredictionDistances($this->account(12), $this->installation($this->account(13)));
     }
 
@@ -173,7 +171,7 @@ final class PrognosePanelPresenterTest extends TestCase
             5 => [
                 'distances' => '3, 7',
             ],
-        ], new Kilometer());
+        ], DistanceUnit::Kilometer);
 
         $this->assertSame([3.0, 7.0], $presenter->getPredictionDistances($account, $this->installation($account, true)));
     }
@@ -195,7 +193,7 @@ final class PrognosePanelPresenterTest extends TestCase
             });
         $storage->expects($this->never())->method('update');
 
-        $this->presenter([], new Miles(), $storage)->updateConfiguration(
+        $this->presenter([], DistanceUnit::Miles, $storage)->updateConfiguration(
             $account,
             $this->installation($account),
             [
@@ -220,7 +218,7 @@ final class PrognosePanelPresenterTest extends TestCase
         $storage->expects($this->exactly(3))->method('update');
         $storage->expects($this->never())->method('insert');
 
-        $this->presenter([], new Kilometer(), $storage)->updateConfiguration(
+        $this->presenter([], DistanceUnit::Kilometer, $storage)->updateConfiguration(
             $account,
             $this->installation($account, true),
             [
@@ -240,7 +238,7 @@ final class PrognosePanelPresenterTest extends TestCase
         $storage->expects($this->never())->method('insert');
         $storage->expects($this->never())->method('update');
 
-        $this->presenter([], new Kilometer(), $storage)->updateConfiguration(
+        $this->presenter([], DistanceUnit::Kilometer, $storage)->updateConfiguration(
             $account,
             $this->installation($account),
             [
@@ -257,7 +255,7 @@ final class PrognosePanelPresenterTest extends TestCase
 
         $this->expectException(InvalidArgumentException::class);
 
-        $this->presenter([], new Kilometer(), $storage)
+        $this->presenter([], DistanceUnit::Kilometer, $storage)
             ->getConfigurationData($this->account(12), $this->installation($this->account(13)));
     }
 
@@ -266,7 +264,7 @@ final class PrognosePanelPresenterTest extends TestCase
      */
     private function presenter(
         array $configuration,
-        AbstractDistanceUnit $distanceUnit,
+        DistanceUnit $distanceUnit,
         (PluginConfigurationStorageInterface&Stub)|null $storage = null
     ): PrognosePanelPresenter {
         $storage ??= $this->createStub(PluginConfigurationStorageInterface::class);

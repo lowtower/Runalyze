@@ -2,7 +2,7 @@
 
 namespace Runalyze\Bundle\CoreBundle\Twig;
 
-use Runalyze\Metrics\Common\UnitInterface;
+use Runalyze\Bundle\CoreBundle\Component\Unit\UnitInterface;
 
 class DisplayableValue implements \Stringable
 {
@@ -18,7 +18,7 @@ class DisplayableValue implements \Stringable
         protected string $DefaultThousandsSeparator = ','
     ) {
         if ($unit instanceof UnitInterface) {
-            $value = $unit->fromBaseUnit($value);
+            $value = $unit->fromBaseUnit((float) $value);
             $unit = $unit->getAppendix();
         }
 

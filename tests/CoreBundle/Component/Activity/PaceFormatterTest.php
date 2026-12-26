@@ -7,10 +7,8 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Component\Activity;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
+use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
-use Runalyze\Metrics\Velocity\Unit\PaceEnum;
-use Runalyze\Metrics\Velocity\Unit\SecondsPer100m;
-use Runalyze\Metrics\Velocity\Unit\SecondsPerKilometer;
 
 final class PaceFormatterTest extends TestCase
 {
@@ -40,7 +38,7 @@ final class PaceFormatterTest extends TestCase
 
     public function testFormatsUsingSportUnitOrFallback(): void
     {
-        $sport = new Sport()->setSpeed(PaceEnum::MILES_PER_HOUR);
+        $sport = new Sport()->setSpeed(PaceUnit::MilesPerHour->value);
         $this->assertSame('7,5&nbsp;mph', PaceFormatter::forSport($sport)->format(300));
 
         $sport->setSpeed(999);
@@ -50,7 +48,7 @@ final class PaceFormatterTest extends TestCase
 
     public function testFormatsRunningPaceAndMissingDistance(): void
     {
-        $formatter = new PaceFormatter(new SecondsPerKilometer());
+        $formatter = new PaceFormatter(PaceUnit::SecondsPerKilometer);
 
         $this->assertSame('4:51/km', $formatter->format(PaceFormatter::secondsPerKilometer(291.5, 1.003)));
         $this->assertSame('-:--/km', $formatter->format(PaceFormatter::secondsPerKilometer(50.0, 0.0)));
@@ -59,7 +57,7 @@ final class PaceFormatterTest extends TestCase
 
     public function testFormatsSwimmingIntervalAndItsComparison(): void
     {
-        $formatter = new PaceFormatter(new SecondsPer100m());
+        $formatter = new PaceFormatter(PaceUnit::SecondsPer100m);
 
         $this->assertSame('1:00/100m', $formatter->format(PaceFormatter::secondsPerKilometer(30.0, 0.05)));
         $this->assertSame('<span class="plus">+0:01/100m</span>', $formatter->compare(590, 600));
