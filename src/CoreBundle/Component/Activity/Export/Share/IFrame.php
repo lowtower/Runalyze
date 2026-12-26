@@ -31,12 +31,4 @@ class IFrame extends AbstractSnippetSharer
     {
         return $this->translator->trans('Widget');
     }
-
-    /**
-     * Get HTML code for snippet
-     */
-    public function codeSnippet(string $activityUrl, int $width, int $height): string
-    {
-        return '<iframe style="padding:0;margin:0 auto;display:block;max-width:100%;" src="' . htmlspecialchars($activityUrl) . '?mode=iframe&amp;utm_medium=referral&amp;utm_source=iframe" width="' . $width . '" height="' . $height . '"></iframe>';
-    }
 }

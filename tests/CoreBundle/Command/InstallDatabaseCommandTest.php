@@ -199,6 +199,7 @@ final class InstallDatabaseCommandTest extends KernelTestCase
             $this->assertSame('/install/finish', $client->getResponse()->headers->get('Location'));
 
             $finished = $client->followRedirect();
+            $this->assertGreaterThan(0, $finished->filter('.console-output span[style^="color"]')->count());
             $login = $client->click($finished->filter('a[href$="/login"]')->link());
             $client->submit($login->filter('form')->form(), [
                 '_username' => 'web-admin',
