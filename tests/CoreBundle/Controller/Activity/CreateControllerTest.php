@@ -112,7 +112,7 @@ final class CreateControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStatusCode(200, $this->Client);
         $this->assertStringContainsString('id="upload-container"', $this->responseContent());
         $this->assertStringContainsString('data-runalyze-activity-upload', $this->responseContent());
-        $this->assertStringContainsString('<input type="file" accept=".csv,.fit,', $this->responseContent());
+        $this->assertStringContainsString('<input type="file" data-extensions=".csv,.fit,', $this->responseContent());
     }
 
     public function testCreateActionFallsBackToUploadFormWhenModeIsGarmin(): void
@@ -125,7 +125,7 @@ final class CreateControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStatusCode(200, $this->Client);
         $this->assertStringContainsString('id="upload-container"', $this->responseContent());
         $this->assertStringContainsString('data-runalyze-activity-upload', $this->responseContent());
-        $this->assertStringContainsString('<input type="file" accept=".csv,.fit,', $this->responseContent());
+        $this->assertStringContainsString('<input type="file" data-extensions=".csv,.fit,', $this->responseContent());
     }
 
     public function testCreateActionForwardsToNewActionWhenModeIsForm(): void
@@ -169,7 +169,7 @@ final class CreateControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStringContainsString('id="upload-container"', $this->responseContent());
         $this->assertStringContainsString('data-upload-endpoint=', $this->responseContent());
         $this->assertStringContainsString('data-import-url=', $this->responseContent());
-        $this->assertStringContainsString('<input type="file" accept=".csv,.fit,', $this->responseContent());
+        $this->assertStringContainsString('<input type="file" data-extensions=".csv,.fit,', $this->responseContent());
         $this->assertStringContainsString('*.fit', $this->responseContent());
         $this->assertStringContainsString('*.gpx', $this->responseContent());
         $this->assertStringContainsString('*.zip', $this->responseContent());

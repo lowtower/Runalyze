@@ -35,7 +35,7 @@ export function initializeActivityUploads({ $, browser }) {
             const results = await uploadFiles(files, {
                 endpoint: uploadEndpoint,
                 csrfToken,
-                allowedFileTypes: input.accept.split(','),
+                allowedFileTypes: input.dataset.extensions.split(','),
                 onRejected: (name, reason) => appendError(name + ': ' + reason),
             });
             $(root).removeClass('loading');

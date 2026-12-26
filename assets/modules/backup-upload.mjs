@@ -37,7 +37,7 @@ export function initializeBackupUploads({ $, runalyze, browser }) {
             const [result] = await uploadFiles(files, {
                 endpoint: uploadEndpoint,
                 csrfToken,
-                allowedFileTypes: input.accept.split(','),
+                allowedFileTypes: input.dataset.extensions.split(','),
                 onRejected: appendError,
             });
             $(root).removeClass('loading');

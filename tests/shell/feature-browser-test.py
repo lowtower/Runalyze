@@ -581,7 +581,7 @@ try {
     equal(requests.length, beforeCalendar + 1);
     equal(requests.at(-1).target, 'data-browser-inner');
     equal(requests.at(-1).url, 'call/call.DataBrowser.display.php?start=' + calendarStart / 1000 + '&end=' + calendarEnd / 1000);
-    const uploadMarkup = '<div id="upload-container" data-runalyze-activity-upload data-upload-endpoint="/fixture/upload" data-csrf-token="activity-token" data-import-url="/fixture/import" data-upload-error="Upload failed"><label id="file-upload">Upload<input type="file" accept=".fit,.gpx" multiple></label></div>';
+    const uploadMarkup = '<div id="upload-container" data-runalyze-activity-upload data-upload-endpoint="/fixture/upload" data-csrf-token="activity-token" data-import-url="/fixture/import" data-upload-error="Upload failed"><label id="file-upload">Upload<input type="file" data-extensions=".fit,.gpx" multiple></label></div>';
     const NativeXhr = window.XMLHttpRequest;
     const uploads = [];
     window.XMLHttpRequest = class {
@@ -683,7 +683,7 @@ try {
     equal(requests.length, beforeRetry + 1);
     equal(errors().length, 0);
 
-    const backupMarkup = '<div id="upload-container" data-runalyze-backup-upload data-upload-endpoint="/fixture/backup/upload" data-csrf-token="backup-token" data-import-url="/fixture/backup/import"><label id="file-upload">Backup<input type="file" accept=".gz"></label></div>';
+    const backupMarkup = '<div id="upload-container" data-runalyze-backup-upload data-upload-endpoint="/fixture/backup/upload" data-csrf-token="backup-token" data-import-url="/fixture/backup/import"><label id="file-upload">Backup<input type="file" data-extensions=".gz"></label></div>';
     if (!$('#ajax-outer').length) {
         $('#ajax').wrap('<div id="ajax-outer"></div>');
         $('<div id="overlay"></div>').prependTo('body');
@@ -1028,7 +1028,7 @@ def run_http_upload(browser, prefix):
             'data-upload-endpoint="fixture/upload" data-csrf-token="activity-token" data-import-url="fixture/import" '
             'data-upload-error="Upload failed">'
             '<label id="file-upload" class="c button upload-button">Upload'
-            '<input type="file" accept=".fit" multiple></label></div>',
+            '<input type="file" data-extensions=".fit" multiple></label></div>',
             encoding="utf-8",
         )
         (fixture / "import").write_text('<p id="fixture-imported">Imported</p>', encoding="utf-8")
