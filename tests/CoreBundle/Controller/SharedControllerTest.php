@@ -16,6 +16,7 @@ use Runalyze\Bundle\CoreBundle\Component\Account\TimezoneIds;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WeatherCondition;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\ActivityRoutePrivacy;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\TemperatureUnit;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetKey;
 use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Conf;
@@ -27,7 +28,6 @@ use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationUpdater;
 use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
-use Runalyze\Dataset\Keys;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\Process\Process;
 
@@ -895,9 +895,9 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
             $db->executeStatement('INSERT INTO ' . $this->databasePrefix . 'sport (id, accountid, name) VALUES (?, ?, ?)', [$sportId, $accountId, 'Running']);
 
             $dataset = 'INSERT INTO ' . $this->databasePrefix . 'dataset (accountid, keyid, active, position, style, privacy) VALUES (?, ?, 1, ?, ?, ?)';
-            $db->executeStatement($dataset, [$accountId, Keys::DISTANCE, 1, '', 1]);
-            $db->executeStatement($dataset, [$accountId, Keys::TITLE, 2, '', 1]);
-            $db->executeStatement($dataset, [$accountId, Keys::HEARTRATE_AVG, 3, 'color:rgb(17, 18, 19);', 0]);
+            $db->executeStatement($dataset, [$accountId, DatasetKey::Distance->value, 1, '', 1]);
+            $db->executeStatement($dataset, [$accountId, DatasetKey::Title->value, 2, '', 1]);
+            $db->executeStatement($dataset, [$accountId, DatasetKey::HeartrateAverage->value, 3, 'color:rgb(17, 18, 19);', 0]);
 
             $insert = 'INSERT INTO ' . $this->databasePrefix . 'training (id, accountid, sportid, time, s, distance, title, pulse_avg, is_public) VALUES (?, ?, ?, ?, 1800, 5, ?, ?, ?)';
             $db->executeStatement($insert, [$publicActivity->getId(), $accountId, $sportId, $publicActivity->getTime(), 'Public browser run', 177, 1]);
@@ -952,7 +952,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
         } finally {
             $db->transactional(function (Connection $db) use ($accountId, $sportId, $publicId, $privateId): void {
                 $db->executeStatement('DELETE FROM ' . $this->databasePrefix . 'training WHERE accountid = ? AND id IN (?, ?)', [$accountId, $publicId, $privateId]);
-                $db->executeStatement('DELETE FROM ' . $this->databasePrefix . 'dataset WHERE accountid = ? AND keyid IN (?, ?, ?)', [$accountId, Keys::DISTANCE, Keys::TITLE, Keys::HEARTRATE_AVG]);
+                $db->executeStatement('DELETE FROM ' . $this->databasePrefix . 'dataset WHERE accountid = ? AND keyid IN (?, ?, ?)', [$accountId, DatasetKey::Distance->value, DatasetKey::Title->value, DatasetKey::HeartrateAverage->value]);
                 $db->executeStatement('DELETE FROM ' . $this->databasePrefix . 'sport WHERE accountid = ? AND id = ?', [$accountId, $sportId]);
             });
         }

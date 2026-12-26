@@ -1,0 +1,45 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Runalyze\Bundle\CoreBundle\Component\Dataset\Column;
+
+use Runalyze\Bundle\CoreBundle\Component\Dataset\AbstractDatasetColumn;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
+
+final class FitPerformanceCondition extends AbstractDatasetColumn
+{
+    public function fields(): array
+    {
+        return ['fit_performance_condition', 'fit_performance_condition_end'];
+    }
+
+    public function label(): string
+    {
+        return $this->translator->trans('Performance Condition') . ' ' . $this->translator->trans('(by file)');
+    }
+
+    public function shortLabel(): string
+    {
+        return $this->translator->trans('PC');
+    }
+
+    public function description(): string
+    {
+        return $this->translator->trans(
+            'The performance condition is an assessment, detected by some Garmin devices, '
+            . 'of your ability to perform compared to your average fitness level.'
+        );
+    }
+
+    public function stringFor(DatasetContext $context): string
+    {
+        return $context->dataview()
+            ->fitPerformanceCondition();
+    }
+
+    public function cssClass(): string
+    {
+        return 'small';
+    }
+}

@@ -5,9 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Component\Dataset;
 
 use InvalidArgumentException;
-use Runalyze\Dataset\Keys;
-use Runalyze\Dataset\Keys\Pace;
-use Runalyze\Dataset\SummaryMode;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\Column\Pace;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 abstract class AbstractDatasetQuery extends DatasetProjection
@@ -186,21 +184,8 @@ abstract class AbstractDatasetQuery extends DatasetProjection
     private function summaryColumns(): string
     {
         $columns = [];
-        foreach ($this->Configuration->activeKeys() as $keyId) {
-            $key = Keys::get($keyId, $this->translator);
-            if (! $key->isInDatabase() || ! $key->isShownInSummary()) {
-                continue;
-            }
-
-            $mode = $key->summaryMode();
-            $elevationCorrection = $mode === SummaryMode::VO2MAX && $this->usesElevationCorrection();
-            $fields = $mode === SummaryMode::VO2MAX
-                ? [$elevationCorrection ? 'vo2max_with_elevation' : 'vo2max']
-                : (array) $key->column();
-
-            foreach ($fields as $field) {
-                $columns[$field] = SummaryMode::query($mode, $field, $elevationCorrection);
-            }
+        foreach ($this->Configuration->activeKeys() as $key) {
+            $columns = [...$columns, ...$key->column($this->translator)->summaryQueries($this->usesElevationCorrection())];
         }
 
         return 'SUM(IF(`distance` > 0, `s`, 0)) AS `' . Pace::DURATION_SUM_WITH_DISTANCE_KEY . '`, SUM(1) AS `num`, '

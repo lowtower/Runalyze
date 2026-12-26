@@ -14,12 +14,16 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityLinker;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\ActivityRoutePrivacy;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\WeekStart;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\Column\AbstractEquipment;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\Column\MainEquipment;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\Column\Pace;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\Column\RaceResult;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\Column\Route as RouteKey;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetConfiguration;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetKey;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetMetadataProvider;
 use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
-use Runalyze\Dataset\Keys;
-use Runalyze\Dataset\Keys\Route as RouteKey;
 use Runalyze\Model\Activity;
 use Runalyze\Model\Equipment\Entity as Equipment;
 use Runalyze\Model\Sport\Entity as Sport;
@@ -36,21 +40,21 @@ final class DatasetContextTest extends TestCase
             Activity\Entity::TIMESTAMP => mktime(12, 0, 0, 10, 30, 2015),
             Activity\Entity::TIME_IN_SECONDS => 3600,
             Activity\Entity::DISTANCE => 12.3,
-            Keys\Pace::DURATION_SUM_WITH_DISTANCE_KEY => 42,
+            Pace::DURATION_SUM_WITH_DISTANCE_KEY => 42,
         ]);
 
         $translator = new FakeTranslator();
         $Configuration = DatasetConfiguration::fromRows([], $translator);
 
-        foreach ($Configuration->allKeys() as $keyid) {
-            $key = Keys::get($keyid, $translator);
-            $this->assertIsString($key->stringFor($Context), 'Unexpected output for key ' . $keyid);
+        foreach ($Configuration->allKeys() as $key) {
+            $column = $key->column($translator);
+            $this->assertIsString($column->stringFor($Context), 'Unexpected output for key ' . $key->name);
         }
     }
 
     public function testPerceivedExertionPreservesEmptyAndFormattedValues(): void
     {
-        $key = Keys::get(Keys::RPE, new FakeTranslator());
+        $key = DatasetKey::RPE->column(new FakeTranslator());
         $missing = $this->createContext([
             Activity\Entity::RPE => null,
         ]);
@@ -183,14 +187,14 @@ final class DatasetContextTest extends TestCase
             'activity-view.TRAINING_DECIMALS' => '2',
         ]);
         $context = $this->createContext([
-            'id' => -1,
+            'id' => 1,
         ], $configuration);
-        $key = new Keys\RaceResult($translator);
+        $key = new RaceResult($translator);
 
-        $this->assertStringContainsString('6.21', $key->stringFor($context));
-        $this->assertStringContainsString('mi', $key->stringFor($context));
+        $this->assertStringContainsString('6.21', $key->stringForExample($context));
+        $this->assertStringContainsString('mi', $key->stringForExample($context));
         $configuration->set('general.DISTANCE_UNIT_SYSTEM', 'metric');
-        $this->assertStringContainsString('km', $key->stringFor($context));
+        $this->assertStringContainsString('km', $key->stringForExample($context));
     }
 
     public function testMainEquipmentLinksAreOnlyRenderedForPrivateDatasets(): void
@@ -205,11 +209,11 @@ final class DatasetContextTest extends TestCase
             Sport::MAIN_EQUIPMENTTYPEID => 3,
         ]);
         $data = [
-            Keys\AbstractEquipment::CONCAT_EQUIPMENT_KEY => '12,12',
+            AbstractEquipment::CONCAT_EQUIPMENT_KEY => '12,12',
         ];
         $private = new DatasetContext($data, $translator, $metadata, summarySport: $sport);
         $shared = new DatasetContext($data, $translator, $metadata, summarySport: $sport, isShared: true);
-        $key = new Keys\MainEquipment($translator);
+        $key = new MainEquipment($translator);
 
         $this->assertSame(
             '<a data-size="big" class="window" href="my/search?get=true&equipmentid=12">Running shoes</a>',
