@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Configuration;
 
+use App\Tests\Fake\FakeTranslator;
 use Runalyze\Bundle\CoreBundle\Component\Activity\AccountActivityViewSettings;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\ActivityPlotMode;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\ActivityRoutePrivacy;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\PaceAxisType;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
-use Runalyze\Tests\Fake\FakeTranslator;
 
 #[\PHPUnit\Framework\Attributes\Group('default')]
 final class RunalyzeConfigurationListTest extends \PHPUnit\Framework\TestCase

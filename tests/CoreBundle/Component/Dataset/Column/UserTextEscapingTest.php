@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Dataset\Column;
 
+use App\Tests\Fake\FakeTranslator;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
@@ -19,7 +20,6 @@ use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetKey;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetMetadataProvider;
 use Runalyze\Bundle\CoreBundle\Component\Sport\SportDetails;
 use Runalyze\Bundle\CoreBundle\Tests\Component\Activity\RendersTemplatesTrait;
-use Runalyze\Tests\Fake\FakeTranslator;
 
 #[Group('default')]
 final class UserTextEscapingTest extends TestCase

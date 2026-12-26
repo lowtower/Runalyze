@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Activity\Export\File;
 
+use App\Tests\Fake\FakeTranslator;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
@@ -13,7 +14,6 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\Export\File\Gpx;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Export\File\Kml;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Export\File\Tcx;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Export\File\Types;
-use Runalyze\Tests\Fake\FakeTranslator;
 
 #[Group('default')]
 final class TypesTest extends TestCase

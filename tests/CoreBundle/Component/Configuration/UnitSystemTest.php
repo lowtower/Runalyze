@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Configuration;
 
+use App\Tests\Fake\FakeTranslator;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\EnergyUnit as EnergyUnitParameter;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\HeartRateUnit as HeartRateUnitParameter;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\TemperatureUnit as TemperatureUnitParameter;
@@ -17,7 +18,6 @@ use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 use Runalyze\Bundle\CoreBundle\Component\Unit\TemperatureUnit;
 use Runalyze\Bundle\CoreBundle\Component\Unit\WeightUnit;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
-use Runalyze\Tests\Fake\FakeTranslator;
 
 #[\PHPUnit\Framework\Attributes\Group('default')]
 final class UnitSystemTest extends \PHPUnit\Framework\TestCase

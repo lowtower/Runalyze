@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Chart\Activity;
 
+use App\Tests\Fake\FakeTranslator;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
@@ -20,7 +21,6 @@ use Runalyze\Bundle\CoreBundle\Component\Running\Minetti;
 use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
 use Runalyze\Bundle\CoreBundle\Component\Sport\SportDetails;
 use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
-use Runalyze\Tests\Fake\FakeTranslator;
 
 #[Group('default')]
 final class PaceChartFactoryTest extends TestCase

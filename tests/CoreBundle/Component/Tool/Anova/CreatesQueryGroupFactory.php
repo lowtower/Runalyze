@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Tool\Anova;
 
+use App\Tests\Fake\FakeTranslator;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Anova\QueryGroup\QueryGroupFactory;
 use Runalyze\Bundle\CoreBundle\Repository\EquipmentRepository;
 use Runalyze\Bundle\CoreBundle\Repository\SportRepository;
 use Runalyze\Bundle\CoreBundle\Repository\TypeRepository;
-use Runalyze\Tests\Fake\FakeTranslator;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**

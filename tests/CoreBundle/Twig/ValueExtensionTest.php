@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Twig;
 
+use App\Tests\Fake\FakeTranslator;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\MockObject\Stub;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\WeightUnit as WeightUnitParameter;
@@ -16,7 +17,6 @@ use Runalyze\Bundle\CoreBundle\Component\Unit\TemperatureUnit;
 use Runalyze\Bundle\CoreBundle\Component\Unit\WeightUnit;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Twig\ValueExtension;
-use Runalyze\Tests\Fake\FakeTranslator;
 use Twig\Environment;
 use Twig\Extension\AttributeExtension;
 use Twig\Loader\ArrayLoader;

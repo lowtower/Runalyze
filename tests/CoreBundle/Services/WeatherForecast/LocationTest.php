@@ -2,7 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Runalyze\Bundle\CoreBundle\Services\WeatherForecast;
+namespace Runalyze\Bundle\CoreBundle\Tests\Services\WeatherForecast;
+
+use Runalyze\Bundle\CoreBundle\Services\WeatherForecast\Location;
 
 #[\PHPUnit\Framework\Attributes\Group('default')]
 final class LocationTest extends \PHPUnit\Framework\TestCase

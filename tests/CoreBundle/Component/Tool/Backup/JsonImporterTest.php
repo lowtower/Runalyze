@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Tool\Backup;
 
+use App\Tests\Fake\FakeTranslator;
 use App\Tests\Fixture\MariaDbAccountFixture;
 use Doctrine\DBAL\Connection;
 use InvalidArgumentException;
@@ -11,7 +12,6 @@ use PHPUnit\Framework\Attributes\TestWith;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\JsonBackup;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\JsonBackupAnalyzer;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\JsonImporter;
-use Runalyze\Tests\Fake\FakeTranslator;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -79,7 +79,7 @@ final class JsonImporterTest extends KernelTestCase
         $this->fillDummyTrainings();
         $numUser = $this->fillDummyUser();
 
-        $Importer = new JsonImporter($this->Base . 'default-empty.json.gz', $this->DB, $this->AccountID, $this->Prefix, new \Runalyze\Tests\Fake\FakeTranslator());
+        $Importer = new JsonImporter($this->Base . 'default-empty.json.gz', $this->DB, $this->AccountID, $this->Prefix, new \App\Tests\Fake\FakeTranslator());
         $Importer->deleteOldActivities();
 
         $this->assertEquals(0, $this->DB->executeQuery('SELECT COUNT(*) FROM `runalyze_training` WHERE `accountid`=' . $this->AccountID)->fetchOne());
@@ -108,7 +108,7 @@ final class JsonImporterTest extends KernelTestCase
         $numTrainings = $this->fillDummyTrainings();
         $this->fillDummyUser();
 
-        $Importer = new JsonImporter($this->Base . 'default-empty.json.gz', $this->DB, $this->AccountID, $this->Prefix, new \Runalyze\Tests\Fake\FakeTranslator());
+        $Importer = new JsonImporter($this->Base . 'default-empty.json.gz', $this->DB, $this->AccountID, $this->Prefix, new \App\Tests\Fake\FakeTranslator());
         $Importer->deleteOldBodyValues();
 
         $this->assertEquals($numTrainings, $this->DB->executeQuery('SELECT COUNT(*) FROM `runalyze_training` WHERE `accountid`=' . $this->AccountID)->fetchOne());
@@ -632,7 +632,7 @@ final class JsonImporterTest extends KernelTestCase
         $this->DB->executeStatement('INSERT INTO `runalyze_dataset` (`keyid`, `active`, `style`, `position`, `accountid`) VALUES (?, ?, ?, ?, ?)', [1, 1, '', 1, $this->AccountID]);
 
         // Act
-        $Importer = new JsonImporter($this->Base . 'default-update.json.gz', $this->DB, $this->AccountID, $this->Prefix, new \Runalyze\Tests\Fake\FakeTranslator());
+        $Importer = new JsonImporter($this->Base . 'default-update.json.gz', $this->DB, $this->AccountID, $this->Prefix, new \App\Tests\Fake\FakeTranslator());
         $Importer->enableOverwritingConfig();
         $Importer->enableOverwritingDataset();
         $Importer->enableOverwritingPlugins();
@@ -826,7 +826,7 @@ final class JsonImporterTest extends KernelTestCase
         $typeId = $this->DB->lastInsertId();
 
         // Act
-        $Importer = new JsonImporter($this->Base . 'default-insert.json.gz', $this->DB, $this->AccountID, $this->Prefix, new \Runalyze\Tests\Fake\FakeTranslator());
+        $Importer = new JsonImporter($this->Base . 'default-insert.json.gz', $this->DB, $this->AccountID, $this->Prefix, new \App\Tests\Fake\FakeTranslator());
         $Importer->importData();
 
         // Check nothing changed
@@ -866,7 +866,7 @@ final class JsonImporterTest extends KernelTestCase
 
     public function testWithEquipment(): void
     {
-        $Importer = new JsonImporter($this->Base . 'with-equipment.json.gz', $this->DB, $this->AccountID, $this->Prefix, new \Runalyze\Tests\Fake\FakeTranslator());
+        $Importer = new JsonImporter($this->Base . 'with-equipment.json.gz', $this->DB, $this->AccountID, $this->Prefix, new \App\Tests\Fake\FakeTranslator());
         $Importer->importData();
 
         $SportA = $this->DB->executeQuery('SELECT `id` FROM `runalyze_sport` WHERE `accountid`=' . $this->AccountID . ' AND `name`="Sport A"')->fetchOne();
@@ -919,7 +919,7 @@ final class JsonImporterTest extends KernelTestCase
 
         $ExistingTagA = $this->DB->lastInsertId();
 
-        $Importer = new JsonImporter($this->Base . 'with-equipment.json.gz', $this->DB, $this->AccountID, $this->Prefix, new \Runalyze\Tests\Fake\FakeTranslator());
+        $Importer = new JsonImporter($this->Base . 'with-equipment.json.gz', $this->DB, $this->AccountID, $this->Prefix, new \App\Tests\Fake\FakeTranslator());
         $Importer->importData();
 
         $SportA = $this->DB->executeQuery('SELECT `id` FROM `runalyze_sport` WHERE `accountid`=' . $this->AccountID . ' AND `name`="Sport A"')->fetchOne();
@@ -948,7 +948,7 @@ final class JsonImporterTest extends KernelTestCase
         $this->DB->executeStatement('INSERT INTO `runalyze_sport` (`name`, `accountid`, `internal_sport_id`) VALUES("Foobar", ' . $this->AccountID . ', 1)');
         $foobarSportId = $this->DB->lastInsertId();
 
-        $importer = new JsonImporter($this->Base . 'with-equipment.json.gz', $this->DB, $this->AccountID, $this->Prefix, new \Runalyze\Tests\Fake\FakeTranslator());
+        $importer = new JsonImporter($this->Base . 'with-equipment.json.gz', $this->DB, $this->AccountID, $this->Prefix, new \App\Tests\Fake\FakeTranslator());
         $importer->importData();
 
         $notInsertedSportId = $this->DB->executeQuery('SELECT `id` FROM `runalyze_sport` WHERE `accountid`=' . $this->AccountID . ' AND `name`="Sport A"')->fetchOne();
@@ -1006,7 +1006,7 @@ final class JsonImporterTest extends KernelTestCase
         $SecondTag = $this->DB->lastInsertId();
         $this->DB->executeStatement('INSERT INTO `runalyze_activity_tag` (`activityid`,`tagid`) VALUES(' . $SecondTraining . ', ' . $SecondTag . ')');
 
-        $Importer = new JsonImporter($this->Base . 'default-empty.json.gz', $this->DB, 0, $this->Prefix, new \Runalyze\Tests\Fake\FakeTranslator());
+        $Importer = new JsonImporter($this->Base . 'default-empty.json.gz', $this->DB, 0, $this->Prefix, new \App\Tests\Fake\FakeTranslator());
         $Importer->deleteOldActivities();
 
         $this->assertEquals(0, $this->DB->executeQuery('SELECT COUNT(*) FROM `runalyze_route` WHERE `accountid`=0')->fetchOne());

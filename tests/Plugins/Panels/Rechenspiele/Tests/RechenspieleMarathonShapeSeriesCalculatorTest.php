@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Panels\Rechenspiele\Tests;
 
+use App\Tests\Fake\FakeTranslator;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
@@ -11,7 +12,6 @@ use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Category\BasicEndurance;
 use Runalyze\Bundle\CoreBundle\Component\Running\MarathonShape;
 use Runalyze\Plugins\Panels\Rechenspiele\RechenspieleMarathonShapeSeriesCalculator;
-use Runalyze\Tests\Fake\FakeTranslator;
 
 #[Group('plugin')]
 final class RechenspieleMarathonShapeSeriesCalculatorTest extends TestCase

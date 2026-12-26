@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Dataset;
 
+use App\Tests\Fake\FakeTranslator;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\DriverManager;
 use LogicException;
@@ -18,7 +19,6 @@ use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetTable;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DbalDatasetMetadata;
 use Runalyze\Bundle\CoreBundle\Component\Sport\SportDetails;
 use Runalyze\Bundle\CoreBundle\Tests\Component\Activity\RendersTemplatesTrait;
-use Runalyze\Tests\Fake\FakeTranslator;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[Group('requiresSqlite')]

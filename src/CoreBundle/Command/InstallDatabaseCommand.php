@@ -18,7 +18,7 @@ use Symfony\Component\Lock\LockFactory;
 #[\Symfony\Component\Console\Attribute\AsCommand(name: 'runalyze:install:database', description: 'Setup RUNALYZE database.')]
 class InstallDatabaseCommand extends Command
 {
-    public const string DATABASE_STRUCTURE_FILE = 'inc/install/structure.sql';
+    public const string DATABASE_STRUCTURE_FILE = 'migrations/structure.sql';
 
     public function __construct(
         private readonly Connection $connection,

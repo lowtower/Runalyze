@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Activity\Export\File;
 
+use App\Tests\Fake\FakeContext;
+use App\Tests\Fake\FakeTranslator;
 use DateTimeImmutable;
 use DateTimeZone;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -18,8 +20,6 @@ use Runalyze\Bundle\CoreBundle\Component\Date\LocalTime;
 use Runalyze\Bundle\CoreBundle\Services\Import\Parser\Fitlog as FitlogParser;
 use Runalyze\Bundle\CoreBundle\Services\Import\Parser\Gpx as GpxParser;
 use Runalyze\Bundle\CoreBundle\Services\Import\Parser\Tcx as TcxParser;
-use Runalyze\Tests\Fake\FakeContext;
-use Runalyze\Tests\Fake\FakeTranslator;
 use SimpleXMLElement;
 
 #[Group('default')]

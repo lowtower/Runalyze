@@ -38,7 +38,7 @@ final class ElevationCalculatorTest extends TestCase
 
     private function createNoSmoothingMethod(): ElevationMethod
     {
-        $method = new ElevationMethod(new \Runalyze\Tests\Fake\FakeTranslator());
+        $method = new ElevationMethod(new \App\Tests\Fake\FakeTranslator());
         $method->set(ElevationMethod::NONE);
 
         return $method;
@@ -52,7 +52,7 @@ final class ElevationCalculatorTest extends TestCase
         $route->expects($this->once())->method('setElevationUp')->with(0)->willReturn($route);
         $route->expects($this->once())->method('setElevationDown')->with(0)->willReturn($route);
 
-        $this->calculator->calculateFor($route, new ElevationMethod(new \Runalyze\Tests\Fake\FakeTranslator()), 5);
+        $this->calculator->calculateFor($route, new ElevationMethod(new \App\Tests\Fake\FakeTranslator()), 5);
     }
 
     public function testCalculateForDoesNotThrowWhenRouteHasNoElevationsRegardlessOfMethodOrThreshold(): void
@@ -63,7 +63,7 @@ final class ElevationCalculatorTest extends TestCase
         $route->expects($this->once())->method('setElevationUp')->with(0)->willReturn($route);
         $route->expects($this->once())->method('setElevationDown')->with(0)->willReturn($route);
 
-        $method = new ElevationMethod(new \Runalyze\Tests\Fake\FakeTranslator());
+        $method = new ElevationMethod(new \App\Tests\Fake\FakeTranslator());
         $method->set(ElevationMethod::DOUGLAS_PEUCKER);
 
         $this->calculator->calculateFor($route, $method, 100);

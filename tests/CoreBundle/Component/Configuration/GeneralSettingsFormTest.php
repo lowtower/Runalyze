@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Configuration;
 
+use App\Tests\Fake\FakeTranslator;
 use ArrayObject;
 use Closure;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -13,7 +14,6 @@ use Runalyze\Bundle\CoreBundle\Component\Configuration\GeneralSettingsForm;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\SettingsField;
 use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
-use Runalyze\Tests\Fake\FakeTranslator;
 use RuntimeException;
 
 #[Group('default')]
