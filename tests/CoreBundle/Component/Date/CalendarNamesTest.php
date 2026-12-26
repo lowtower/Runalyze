@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Date;
 
+use App\Tests\Fake\FakeTranslator;
 use DateTimeImmutable;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Date\CalendarNames;
-use Runalyze\Tests\Fake\FakeTranslator;
 
 #[Group('default')]
 final class CalendarNamesTest extends TestCase

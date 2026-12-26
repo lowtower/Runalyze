@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Activity\Export\File;
 
+use App\Tests\Fake\FakeContext;
+use App\Tests\Fake\FakeTranslator;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Export\File\Kml;
-use Runalyze\Tests\Fake\FakeContext;
-use Runalyze\Tests\Fake\FakeTranslator;
 use SimpleXMLElement;
 
 #[\PHPUnit\Framework\Attributes\Group('default')]

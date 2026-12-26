@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Activity\Laps;
 
+use App\Tests\Fake\FakeTranslator;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
@@ -15,7 +16,6 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\Laps\Lap;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Laps\LapCalculator;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Laps\Laps;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
-use Runalyze\Tests\Fake\FakeTranslator;
 
 #[Group('default')]
 final class LapCalculatorTest extends TestCase

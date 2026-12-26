@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Activity\TrainingView\Box;
 
+use App\Tests\Fake\FakeTranslator;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
@@ -15,7 +16,6 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Box\GradeAdjusted
 use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
 use Runalyze\Bundle\CoreBundle\Component\Sport\SportDetails;
 use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
-use Runalyze\Tests\Fake\FakeTranslator;
 
 #[Group('default')]
 final class GradeAdjustedPaceTest extends TestCase

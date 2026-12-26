@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Tests\Fake\FakeTranslator;
 use Doctrine\DBAL\DriverManager;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeries;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector\DataCollector;
@@ -13,7 +14,6 @@ use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\JsonBackupAnalyzer;
 use Runalyze\Bundle\CoreBundle\Services\Import\Converter\FitConverter;
 use Runalyze\Bundle\CoreBundle\Services\Import\Converter\TtbinConverter;
 use Runalyze\Bundle\CoreBundle\Services\Import\FileImporter;
-use Runalyze\Tests\Fake\FakeTranslator;
 use Symfony\Component\Filesystem\Filesystem;
 
 require dirname(__DIR__, 2) . '/vendor/autoload.php';

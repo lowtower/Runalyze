@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Dataset;
 
+use App\Tests\Fake\FakeTranslator;
 use InvalidArgumentException;
 use LogicException;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -29,7 +30,6 @@ use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetMetadataProvider;
 use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
 use Runalyze\Bundle\CoreBundle\Component\Sport\SportDetails;
 use Runalyze\Bundle\CoreBundle\Tests\Component\Activity\RendersTemplatesTrait;
-use Runalyze\Tests\Fake\FakeTranslator;
 use TypeError;
 
 #[Group('default')]

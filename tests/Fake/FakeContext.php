@@ -1,6 +1,6 @@
 <?php
 
-namespace Runalyze\Tests\Fake;
+namespace App\Tests\Fake;
 
 use DateTimeZone;
 use Runalyze\Bundle\CoreBundle\Component\Activity\AccountActivityViewSettings;

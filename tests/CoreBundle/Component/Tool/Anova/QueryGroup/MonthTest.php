@@ -20,12 +20,12 @@ final class MonthTest extends TestCase
             ->with('MONTH(FROM_UNIXTIME(tr.time)) as m')
             ->willReturn($queryBuilder);
 
-        new Month(new \Runalyze\Tests\Fake\FakeTranslator())->addSelectionToQuery($queryBuilder, 'tr', 'm', 'sp');
+        new Month(new \App\Tests\Fake\FakeTranslator())->addSelectionToQuery($queryBuilder, 'tr', 'm', 'sp');
     }
 
     public function testShowEmptyGroupsReturnsTrue(): void
     {
-        $this->assertTrue(new Month(new \Runalyze\Tests\Fake\FakeTranslator())->showEmptyGroups());
+        $this->assertTrue(new Month(new \App\Tests\Fake\FakeTranslator())->showEmptyGroups());
     }
 
     public function testLoadAllGroupsForSameYearRangeReturnsOnlyMonthsInRange(): void
@@ -38,7 +38,7 @@ final class MonthTest extends TestCase
 
         $account = $this->createStub(Account::class);
 
-        $result = new Month(new \Runalyze\Tests\Fake\FakeTranslator())->loadAllGroups($account, $anovaData);
+        $result = new Month(new \App\Tests\Fake\FakeTranslator())->loadAllGroups($account, $anovaData);
 
         $this->assertSame([3, 4, 5, 6, 7], array_keys($result));
     }
@@ -53,7 +53,7 @@ final class MonthTest extends TestCase
 
         $account = $this->createStub(Account::class);
 
-        $result = new Month(new \Runalyze\Tests\Fake\FakeTranslator())->loadAllGroups($account, $anovaData);
+        $result = new Month(new \App\Tests\Fake\FakeTranslator())->loadAllGroups($account, $anovaData);
 
         $this->assertSame([10, 11, 12, 1, 2, 3], array_keys($result));
     }
@@ -68,7 +68,7 @@ final class MonthTest extends TestCase
 
         $account = $this->createStub(Account::class);
 
-        $result = new Month(new \Runalyze\Tests\Fake\FakeTranslator())->loadAllGroups($account, $anovaData);
+        $result = new Month(new \App\Tests\Fake\FakeTranslator())->loadAllGroups($account, $anovaData);
 
         $this->assertSame(range(1, 12), array_keys($result));
     }
@@ -82,6 +82,6 @@ final class MonthTest extends TestCase
         $this->expectException(\LogicException::class);
         $this->expectExceptionMessageIsOrContains('No start date has been selected.');
 
-        new Month(new \Runalyze\Tests\Fake\FakeTranslator())->loadAllGroups($this->createStub(Account::class), $anovaData);
+        new Month(new \App\Tests\Fake\FakeTranslator())->loadAllGroups($this->createStub(Account::class), $anovaData);
     }
 }

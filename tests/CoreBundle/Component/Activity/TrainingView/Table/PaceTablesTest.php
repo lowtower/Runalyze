@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Activity\TrainingView\Table;
 
+use App\Tests\Fake\FakeTranslator;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Activity\AccountActivityViewSettings;
@@ -17,7 +18,6 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Table\TableSwimLa
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\SignedDifference;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Tests\Component\Activity\RendersTemplatesTrait;
-use Runalyze\Tests\Fake\FakeTranslator;
 
 #[Group('default')]
 final class PaceTablesTest extends TestCase

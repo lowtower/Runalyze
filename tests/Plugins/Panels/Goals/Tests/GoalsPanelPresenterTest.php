@@ -316,7 +316,7 @@ final class GoalsPanelPresenterTest extends TestCase
 
         $clock ??= new MockClock('2026-11-22 12:00:00 UTC');
 
-        return new GoalsPanelPresenter(new GoalsTimeRangeProvider(new \Runalyze\Tests\Fake\FakeTranslator()), new GoalsTrainingDataProvider($repository), new GoalsProgressCalculator(new \Runalyze\Tests\Fake\FakeTranslator()), $configuration, $storage, $clock, new \Runalyze\Tests\Fake\FakeTranslator());
+        return new GoalsPanelPresenter(new GoalsTimeRangeProvider(new \App\Tests\Fake\FakeTranslator()), new GoalsTrainingDataProvider($repository), new GoalsProgressCalculator(new \App\Tests\Fake\FakeTranslator()), $configuration, $storage, $clock, new \App\Tests\Fake\FakeTranslator());
     }
 
     private function account(int $id, string $timezone = 'UTC'): Account

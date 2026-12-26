@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Tool\DatabaseCleanup;
 
+use App\Tests\Fake\FakeTranslator;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ConnectionException;
 use InvalidArgumentException;
@@ -17,7 +18,6 @@ use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationUpdater;
 use Runalyze\Bundle\CoreBundle\Services\HeartRateStatisticsUpdater;
 use Runalyze\Bundle\CoreBundle\Services\Recalculation\RecalculationManager;
-use Runalyze\Tests\Fake\FakeTranslator;
 
 #[Group('default')]
 final class JobGeneralTest extends TestCase

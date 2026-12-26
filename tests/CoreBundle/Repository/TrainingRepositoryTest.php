@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Repository;
 
+use App\Tests\Fake\FakeTranslator;
 use DateTimeImmutable;
 use DateTimeZone;
 use Doctrine\ORM\EntityNotFoundException;
@@ -29,7 +30,6 @@ use Runalyze\Bundle\CoreBundle\Services\Recalculation\Task\MarathonShapeCalculat
 use Runalyze\Bundle\CoreBundle\Services\Recalculation\Task\VO2maxShapeCalculation;
 use Runalyze\Plugins\Panels\Rechenspiele\RechenspieleShapeDailyAggregator;
 use Runalyze\Plugins\Panels\Rechenspiele\RechenspieleShapeDataProvider;
-use Runalyze\Tests\Fake\FakeTranslator;
 use Symfony\Component\Clock\MockClock;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresDoctrine')]

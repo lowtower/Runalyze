@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Runalyze\Tests\Fake;
+namespace App\Tests\Fake;
 
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationDataProvider;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityTypeDetails;

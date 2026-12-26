@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Activity\Export\File;
 
+use App\Tests\Fake\FakeContext;
+use App\Tests\Fake\FakeTranslator;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Data\ActivityDetails;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Export\File\AbstractFileExporter;
 use Runalyze\Bundle\CoreBundle\Component\Date\LocalTime;
-use Runalyze\Tests\Fake\FakeContext;
-use Runalyze\Tests\Fake\FakeTranslator;
 use Symfony\Component\HttpFoundation\Response;
 
 final class ConcreteFileExporterForTest extends AbstractFileExporter

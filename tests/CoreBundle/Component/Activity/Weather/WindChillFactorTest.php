@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Activity\Weather;
 
+use App\Tests\Fake\FakeTranslator;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
@@ -16,7 +17,6 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WindChillFactor;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WindSpeed;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\TemperatureUnit;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
-use Runalyze\Tests\Fake\FakeTranslator;
 
 #[Group('default')]
 final class WindChillFactorTest extends TestCase

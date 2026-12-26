@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Panels\Prognose\Tests;
 
+use App\Tests\Fake\FakeTranslator;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
@@ -15,7 +16,6 @@ use Runalyze\Bundle\CoreBundle\Repository\RaceresultRepository;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Plugins\Panels\Prognose\PrognoseCalculatorPersonalBestProvider;
 use Runalyze\Plugins\Panels\Prognose\PrognoseCalculatorPredictionRows;
-use Runalyze\Tests\Fake\FakeTranslator;
 
 #[Group('plugin')]
 final class PrognoseCalculatorPredictionRowsTest extends TestCase
@@ -187,6 +187,6 @@ final class PrognoseCalculatorPredictionRowsTest extends TestCase
         RaceresultRepository $raceResults,
         TrainingRepository $trainings
     ): PrognoseCalculatorPredictionRows {
-        return new PrognoseCalculatorPredictionRows(new PrognoseCalculatorPersonalBestProvider($raceResults, $trainings), new \Runalyze\Tests\Fake\FakeTranslator());
+        return new PrognoseCalculatorPredictionRows(new PrognoseCalculatorPersonalBestProvider($raceResults, $trainings), new \App\Tests\Fake\FakeTranslator());
     }
 }

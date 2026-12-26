@@ -13,7 +13,7 @@
             <file>tests/Fixture/MariaDbAccountFixtureTest.php</file>
             <file>tests/Fixture/TestBootstrapTest.php</file>
             <directory suffix="Test.php">tests/CoreBundle/Component/Math</directory>
-            <file>tests/inc/core/Fake/FakeTranslatorTest.php</file>
+            <file>tests/Fake/FakeTranslatorTest.php</file>
             <file>tests/CoreBundle/Component/Activity/Export/File/AbstractFileExporterTest.php</file>
             <file>tests/CoreBundle/Component/Activity/Export/File/TypesTest.php</file>
             <file>tests/CoreBundle/Component/Activity/Export/File/FitlogTest.php</file>

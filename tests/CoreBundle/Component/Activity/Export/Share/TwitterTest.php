@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Activity\Export\Share;
 
+use App\Tests\Fake\FakeContext;
+use App\Tests\Fake\FakeTranslator;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Export\Share\Twitter;
-use Runalyze\Tests\Fake\FakeContext;
-use Runalyze\Tests\Fake\FakeTranslator;
 
 #[Group('default')]
 final class TwitterTest extends TestCase

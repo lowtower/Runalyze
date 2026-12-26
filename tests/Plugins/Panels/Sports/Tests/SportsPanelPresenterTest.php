@@ -67,7 +67,7 @@ final class SportsPanelPresenterTest extends TestCase
                 return $statistics[count($actualTimestamps) - 1];
             });
 
-        $presenter = new SportsPanelPresenter($repository, $configurationManager, $clock, new \Runalyze\Tests\Fake\FakeTranslator());
+        $presenter = new SportsPanelPresenter($repository, $configurationManager, $clock, new \App\Tests\Fake\FakeTranslator());
 
         $data = $presenter->present($account, $installation);
 
@@ -83,7 +83,7 @@ final class SportsPanelPresenterTest extends TestCase
         $clock = $this->createStub(ClockInterface::class);
         $repository = $this->createStub(SportRepository::class);
         $configurationManager = $this->createStub(ConfigurationManager::class);
-        $presenter = new SportsPanelPresenter($repository, $configurationManager, $clock, new \Runalyze\Tests\Fake\FakeTranslator());
+        $presenter = new SportsPanelPresenter($repository, $configurationManager, $clock, new \App\Tests\Fake\FakeTranslator());
 
         $this->assertSame('RunalyzePluginPanel_Sports', $presenter->getKey());
         $this->assertSame('@Sports/panel.html.twig', $presenter->getTemplate());
@@ -121,7 +121,7 @@ final class SportsPanelPresenterTest extends TestCase
                 return $statistics;
             });
 
-        $presenter = new SportsPanelPresenter($repository, $configurationManager, $clock, new \Runalyze\Tests\Fake\FakeTranslator());
+        $presenter = new SportsPanelPresenter($repository, $configurationManager, $clock, new \App\Tests\Fake\FakeTranslator());
 
         $presenter->present($account, new Plugin());
 
@@ -147,7 +147,7 @@ final class SportsPanelPresenterTest extends TestCase
                 return new SportStatistics(new \DateTimeImmutable(), []);
             });
 
-        new SportsPanelPresenter($repository, $configurationManager, new MockClock('2026-05-31 22:30:00 UTC'), new \Runalyze\Tests\Fake\FakeTranslator())
+        new SportsPanelPresenter($repository, $configurationManager, new MockClock('2026-05-31 22:30:00 UTC'), new \App\Tests\Fake\FakeTranslator())
             ->present($account, new Plugin());
 
         $firstOfJune = gmmktime(0, 0, 0, 6, 1, 2026);

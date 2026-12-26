@@ -168,7 +168,7 @@ final class DashboardStatisticsProviderTest extends TestCase
             new PluginDiscovery($panels, $statistics),
             $panels,
             $statistics
-        ), $statistics, new \Runalyze\Tests\Fake\FakeTranslator());
+        ), $statistics, new \App\Tests\Fake\FakeTranslator());
     }
 
     /**
