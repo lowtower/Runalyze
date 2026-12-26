@@ -7,11 +7,11 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Services\WeatherForecast\Strategy;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use Psr\Log\LoggerInterface;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WeatherCondition;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WeatherSource;
 use Runalyze\Bundle\CoreBundle\Services\WeatherForecast\Location;
 use Runalyze\Bundle\CoreBundle\Services\WeatherForecast\Strategy\MeteostatNet;
 use Runalyze\Parser\Activity\Common\Data\WeatherData;
-use Runalyze\Profile\Weather\Source\WeatherSourceProfile;
-use Runalyze\Profile\Weather\WeatherConditionProfile;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
@@ -110,8 +110,8 @@ final class MeteostatNetTest extends \PHPUnit\Framework\TestCase
         $this->assertSame(81, $weather->Humidity);
         $this->assertSame(13, $weather->WindSpeed);
         $this->assertSame(270, $weather->WindDirection);
-        $this->assertSame(WeatherConditionProfile::SUNNY, $weather->InternalConditionId);
-        $this->assertSame(WeatherSourceProfile::METEOSTAT_NET, $weather->Source);
+        $this->assertSame(WeatherCondition::Sunny->value, $weather->InternalConditionId);
+        $this->assertSame(WeatherSource::MeteostatNet->value, $weather->Source);
         $this->assertSame(new \DateTime('2020-10-01 15:00:00 Europe/Berlin')->getTimestamp(), $location->getTimestamp());
         $this->assertTrue($strategy->isCachable());
     }
@@ -136,7 +136,7 @@ final class MeteostatNetTest extends \PHPUnit\Framework\TestCase
 
         $weather = new MeteostatNet('api-key', null, new MockHttpClient($response))->loadForecast($this->createLocation());
 
-        $this->assertSame(WeatherConditionProfile::UNKNOWN, $weather?->InternalConditionId);
+        $this->assertSame(WeatherCondition::Unknown->value, $weather?->InternalConditionId);
     }
 
     public function testInvalidTimezoneIsReplacedByTheDefault(): void

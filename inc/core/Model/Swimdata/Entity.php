@@ -7,10 +7,10 @@
 
 namespace Runalyze\Model\Swimdata;
 
+use Runalyze\Bundle\CoreBundle\Component\Activity\StrokeType;
 use Runalyze\Model;
 use Runalyze\Model\StoredSeries;
 use Runalyze\Model\Trackdata;
-use Runalyze\Profile\FitSdk\StrokeTypeProfile;
 
 /**
  * Swimdata entity
@@ -69,7 +69,7 @@ class Entity extends Model\Entity implements Model\Loopable
 
         if (is_array($row[self::STROKETYPE])) {
             $row[self::STROKETYPE] = array_map(
-                static fn (int|float|null $type): int => is_int($type) && StrokeTypeProfile::isValidValue($type) ? $type : StrokeTypeProfile::FREESTYLE,
+                static fn (int|float|null $type): int => (StrokeType::tryFrom(is_int($type) ? $type : 0) ?? StrokeType::Freestyle)->value,
                 $row[self::STROKETYPE]
             );
         }
@@ -178,7 +178,7 @@ class Entity extends Model\Entity implements Model\Loopable
                 $d = 0;
                 foreach ($this->stroketype() as &$strtype) {
                     // only add pool-length if stroke-type is not pause are done in this lane
-                    $d += $strtype != StrokeTypeProfile::BREAK ? $length : null;
+                    $d += $strtype != StrokeType::Break->value ? $length : null;
                     $distance[] = $d;
                 }
             } else {

@@ -2,9 +2,9 @@
 
 namespace Runalyze\Bundle\CoreBundle\Services\Import;
 
+use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WeatherCondition;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Parser\Activity\Common\Data\WeatherData;
-use Runalyze\Profile\Weather\Mapping\EnglishTextMapping;
 
 class WeatherDataToActivityConverter
 {
@@ -24,7 +24,7 @@ class WeatherDataToActivityConverter
         if ($weatherData->InternalConditionId !== null) {
             $activity->setWeatherid($weatherData->InternalConditionId);
         } elseif ($weatherData->Condition !== '') {
-            $activity->setWeatherid(new EnglishTextMapping()->toInternal($weatherData->Condition));
+            $activity->setWeatherid(WeatherCondition::fromEnglishText($weatherData->Condition)->value);
         }
     }
 

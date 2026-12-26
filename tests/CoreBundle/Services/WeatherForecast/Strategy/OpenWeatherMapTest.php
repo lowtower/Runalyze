@@ -6,11 +6,11 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Services\WeatherForecast\Strategy;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WeatherCondition;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WeatherSource;
 use Runalyze\Bundle\CoreBundle\Services\WeatherForecast\Location;
 use Runalyze\Bundle\CoreBundle\Services\WeatherForecast\Strategy\OpenWeatherMap;
 use Runalyze\Parser\Activity\Common\Data\WeatherData;
-use Runalyze\Profile\Weather\Source\WeatherSourceProfile;
-use Runalyze\Profile\Weather\WeatherConditionProfile;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
@@ -59,13 +59,13 @@ final class OpenWeatherMapTest extends \PHPUnit\Framework\TestCase
 
         $this->assertInstanceOf(WeatherData::class, $result);
 
-        $this->assertSame(WeatherConditionProfile::CLOUDY, $result->InternalConditionId);
+        $this->assertSame(WeatherCondition::Cloudy->value, $result->InternalConditionId);
         $this->assertEqualsWithDelta(6.34, $result->WindSpeed, 0.01);
         $this->assertSame(314, $result->WindDirection);
         $this->assertSame(59, $result->Humidity);
         $this->assertEquals(1013, $result->AirPressure);
         $this->assertEqualsWithDelta(17.0, $result->Temperature, 0.1);
-        $this->assertSame(WeatherSourceProfile::OPEN_WEATHER_MAP, $result->Source);
+        $this->assertSame(WeatherSource::OpenWeatherMap->value, $result->Source);
     }
 
     public function testWindDirectionOf360(): void
@@ -131,7 +131,7 @@ final class OpenWeatherMapTest extends \PHPUnit\Framework\TestCase
         $result = $openWeatherMap->loadForecast($location);
 
         $this->assertInstanceOf(WeatherData::class, $result);
-        $this->assertSame(WeatherConditionProfile::SUNNY, $result->InternalConditionId);
+        $this->assertSame(WeatherCondition::Sunny->value, $result->InternalConditionId);
     }
 
     public function testAgeOfTheActivityIsDeterminedWithTheClock(): void

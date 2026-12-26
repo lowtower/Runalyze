@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Tests\Entity;
 
 use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Sport\CalendarView;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Entity\Type;
-use Runalyze\Profile\View\DataBrowserRowProfile;
 
 #[\PHPUnit\Framework\Attributes\Group('default')]
 final class TypeTest extends TestCase
@@ -30,9 +30,9 @@ final class TypeTest extends TestCase
         $this->assertSame('', $this->type->getAbbr());
     }
 
-    public function testDisplayModeDefaultsToTwo(): void
+    public function testDisplayModeDefaultsToTheSport(): void
     {
-        $this->assertSame(2, $this->type->getDisplayMode());
+        $this->assertSame(CalendarView::InheritFromSport, $this->type->getDisplayMode());
     }
 
     public function testHrAvgDefaultsTo100(): void
@@ -85,28 +85,28 @@ final class TypeTest extends TestCase
 
     public function testSetDisplayModeGetDisplayMode(): void
     {
-        $this->type->setDisplayMode(DataBrowserRowProfile::COMPLETE_ROW);
+        $this->type->setDisplayMode(CalendarView::CompleteRow);
 
-        $this->assertSame(DataBrowserRowProfile::COMPLETE_ROW, $this->type->getDisplayMode());
+        $this->assertSame(CalendarView::CompleteRow, $this->type->getDisplayMode());
     }
 
     public function testInheritsDisplayModeIsTrueForInheritFromParent(): void
     {
-        $this->type->setDisplayMode(DataBrowserRowProfile::INHERIT_FROM_PARENT);
+        $this->type->setDisplayMode(CalendarView::InheritFromSport);
 
         $this->assertTrue($this->type->inheritsDisplayMode());
     }
 
     public function testInheritsDisplayModeIsFalseForExplicitMode(): void
     {
-        $this->type->setDisplayMode(DataBrowserRowProfile::COMPLETE_ROW);
+        $this->type->setDisplayMode(CalendarView::CompleteRow);
 
         $this->assertFalse($this->type->inheritsDisplayMode());
     }
 
     public function testShowsCompleteRowWhenDisplayModeIsCompleteRow(): void
     {
-        $this->type->setDisplayMode(DataBrowserRowProfile::COMPLETE_ROW);
+        $this->type->setDisplayMode(CalendarView::CompleteRow);
 
         $this->assertTrue($this->type->showsCompleteRow());
         $this->assertFalse($this->type->showsOnlyIcon());
@@ -114,7 +114,7 @@ final class TypeTest extends TestCase
 
     public function testShowsOnlyIconWhenDisplayModeIsOnlyIcon(): void
     {
-        $this->type->setDisplayMode(DataBrowserRowProfile::ONLY_ICON);
+        $this->type->setDisplayMode(CalendarView::OnlyIcon);
 
         $this->assertTrue($this->type->showsOnlyIcon());
         $this->assertFalse($this->type->showsCompleteRow());
@@ -126,7 +126,7 @@ final class TypeTest extends TestCase
         $sport->setShort(false);
 
         $this->type->setSport($sport);
-        $this->type->setDisplayMode(DataBrowserRowProfile::INHERIT_FROM_PARENT);
+        $this->type->setDisplayMode(CalendarView::InheritFromSport);
 
         $this->assertTrue($this->type->showsCompleteRow());
     }
@@ -137,7 +137,7 @@ final class TypeTest extends TestCase
         $sport->setShort(true);
 
         $this->type->setSport($sport);
-        $this->type->setDisplayMode(DataBrowserRowProfile::INHERIT_FROM_PARENT);
+        $this->type->setDisplayMode(CalendarView::InheritFromSport);
 
         $this->assertTrue($this->type->showsOnlyIcon());
     }

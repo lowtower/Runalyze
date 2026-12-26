@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Notifications\Message;
 
-use Runalyze\Profile\Notifications\MessageTypeProfile;
+use Runalyze\Bundle\CoreBundle\Component\Notifications\MessageType;
 use Symfony\Component\Routing\RouterInterface;
 
 class BackupReadyMessage implements MessageInterface
 {
-    public function getMessageType(): int
+    public function getMessageType(): MessageType
     {
-        return MessageTypeProfile::BACKUP_READY_MESSAGE;
+        return MessageType::BackupReady;
     }
 
     public function getData(): string

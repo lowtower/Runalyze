@@ -4,31 +4,23 @@ declare(strict_types=1);
 
 namespace Runalyze;
 
-use Runalyze\Profile\Athlete\Gender;
+use Runalyze\Bundle\CoreBundle\Component\Account\Gender;
 
 class Athlete
 {
-    protected int $Gender;
-
     /**
-     * @param null|int $Gender see \Runalyze\Profile\Athlete\Gender
      * @param null|int $maximalHR [bpm]
      * @param null|int $restingHR [bpm]
      */
     public function __construct(
-        ?int $Gender = null,
+        private readonly ?Gender $gender = null,
         protected ?int $maximalHR = null,
         protected ?int $restingHR = null
-    ) {
-        $this->Gender = $Gender ?: Gender::NONE;
-    }
+    ) {}
 
-    /**
-     * @see \Runalyze\Profile\Athlete\Gender
-     */
-    public function gender(): int
+    public function gender(): Gender
     {
-        return $this->Gender;
+        return $this->gender ?? Gender::None;
     }
 
     /**

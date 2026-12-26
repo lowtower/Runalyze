@@ -231,7 +231,7 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
 
         if (! $WeatherObject->isEmpty()) {
             $Temperature = $WeatherObject->temperature();
-            $Weather = new BoxedValue($WeatherObject->condition()->string(), '', $this->translator->trans('Weather condition'), $WeatherObject->condition()->icon($this->Context->activity()->isNight()));
+            $Weather = new BoxedValue($WeatherObject->condition()->trans($this->translator), '', $this->translator->trans('Weather condition'), $WeatherObject->condition()->icon($this->Context->activity()->isNight()));
             $Weather->defineAsFloatingBlock('w50');
 
             $Temp = new BoxedValue($Temperature->string(false, false), $Temperature->unit(), $this->translator->trans('Temperature'));

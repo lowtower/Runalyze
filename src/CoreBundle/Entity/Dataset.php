@@ -5,7 +5,6 @@ namespace Runalyze\Bundle\CoreBundle\Entity;
 use Doctrine\ORM\Mapping as ORM;
 use Runalyze\Bundle\CoreBundle\Entity\Common\AccountRelatedEntityInterface;
 use Runalyze\Bundle\CoreBundle\Repository\DatasetRepository;
-use Runalyze\Profile\View\DatasetPrivacyProfile;
 
 #[ORM\Table(name: 'dataset')]
 #[ORM\Index(name: 'position', columns: ['accountid', 'position'])]
@@ -37,7 +36,7 @@ class Dataset implements AccountRelatedEntityInterface
     private int $position = 0;
 
     /**
-     * @see DatasetPrivacyProfile
+     * true if the key is visible for others
      */
     #[ORM\Column(name: 'privacy', type: \Doctrine\DBAL\Types\Types::BOOLEAN)]
     private bool $privacy = true;
@@ -112,15 +111,5 @@ class Dataset implements AccountRelatedEntityInterface
     public function getPrivacy(): bool
     {
         return $this->privacy;
-    }
-
-    public function isPrivate(): bool
-    {
-        return (bool) DatasetPrivacyProfile::PRIVATE_KEY === $this->privacy;
-    }
-
-    public function isPublic(): bool
-    {
-        return (bool) DatasetPrivacyProfile::PUBLIC_KEY === $this->privacy;
     }
 }

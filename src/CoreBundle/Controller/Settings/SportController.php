@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Runalyze\Bundle\CoreBundle\Controller\Settings;
 
 use Runalyze\Bundle\CoreBundle\Component\Sport\Profile\SportProfileFactory;
@@ -12,7 +14,6 @@ use Runalyze\Bundle\CoreBundle\Repository\SportRepository;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Repository\TypeRepository;
 use Runalyze\Bundle\CoreBundle\Services\AutomaticReloadFlagSetter;
-use Runalyze\Profile\View\DataBrowserRowProfile;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -48,8 +49,6 @@ class SportController extends AbstractController
             'hasTrainings' => array_flip($this->trainingRepository->getSportsWithTraining($account)),
             'freeInternalTypes' => $this->sportRepository
                 ->getFreeInternalTypes($account),
-            'calendarView' => new DataBrowserRowProfile(),
-            'translator' => $this->translator,
         ]);
     }
 
@@ -258,9 +257,7 @@ class SportController extends AbstractController
             'form' => $form->createView(),
             'types' => $this->typeRepository
                 ->findAllFor($account, $sport),
-            'calendarView' => new DataBrowserRowProfile(),
             'hasTrainings' => array_flip($this->trainingRepository->getTypesWithTraining($account)),
-            'translator' => $this->translator,
         ]);
     }
 

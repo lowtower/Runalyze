@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Controller;
 
 use Runalyze\Bundle\CoreBundle\Component\Notifications\Message\AnnouncementMessage;
+use Runalyze\Bundle\CoreBundle\Component\Notifications\MessageType;
 use Runalyze\Bundle\CoreBundle\Entity\Notification;
 use Runalyze\Bundle\CoreBundle\Form\AnnouncementType;
 use Runalyze\Bundle\CoreBundle\Repository\NotificationRepository;
 use Runalyze\Bundle\CoreBundle\Security\AdministrationVoter;
-use Runalyze\Profile\Notifications\MessageTypeProfile;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -60,7 +60,7 @@ final class AdminNotificationController extends AbstractAdminController
         foreach ($notifications as $notification) {
             $deleteForms[$notification['id']] = $this->createDeletionForm($notification['id'])->createView();
             // Other notifications are only described by the name of their template, which may be missing by now.
-            $message = $notification['messageType'] === MessageTypeProfile::ANNOUNCEMENT_MESSAGE
+            $message = $notification['messageType'] === MessageType::Announcement->value
                 ? AnnouncementMessage::fromData($notification['data'])
                 : new AnnouncementMessage($notification['data']);
             $entries[] = [

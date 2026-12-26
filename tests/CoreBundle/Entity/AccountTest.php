@@ -10,10 +10,10 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use ReflectionProperty;
+use Runalyze\Bundle\CoreBundle\Component\Account\Gender;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Model\Account\UserRole;
 use Runalyze\Parameter\Application\Timezone;
-use Runalyze\Profile\Athlete\Gender;
 use Symfony\Component\Security\Core\User\UserInterface;
 
 #[\PHPUnit\Framework\Attributes\Group('default')]
@@ -344,13 +344,13 @@ final class AccountTest extends TestCase
 
     public function testGender(): void
     {
-        $this->Account->setGender(Gender::FEMALE);
+        $this->Account->setGender(Gender::Female);
 
         $this->assertTrue($this->Account->knowsGender());
         $this->assertTrue($this->Account->isFemale());
         $this->assertFalse($this->Account->isMale());
 
-        $this->Account->setGender(Gender::MALE);
+        $this->Account->setGender(Gender::Male);
 
         $this->assertTrue($this->Account->knowsGender());
         $this->assertFalse($this->Account->isFemale());
@@ -359,8 +359,8 @@ final class AccountTest extends TestCase
 
     public function testGenderNoneIsNotKnown(): void
     {
-        $this->Account->setGender(Gender::FEMALE);
-        $this->Account->setGender(Gender::NONE);
+        $this->Account->setGender(Gender::Female);
+        $this->Account->setGender(Gender::None);
 
         $this->assertFalse($this->Account->knowsGender());
         $this->assertFalse($this->Account->isFemale());
@@ -663,7 +663,7 @@ final class AccountTest extends TestCase
         new \ReflectionProperty(Account::class, 'gender')->setValue($this->Account, null);
 
         $this->assertFalse($this->Account->knowsGender());
-        $this->assertSame(Gender::NONE, $this->Account->getGender());
+        $this->assertSame(Gender::None, $this->Account->getGender());
     }
 
     public function testUnknownStoredTimezoneIsReplacedByUtc(): void

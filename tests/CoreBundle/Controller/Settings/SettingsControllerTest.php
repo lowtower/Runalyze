@@ -8,6 +8,7 @@ use Locale;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestWith;
 use ReflectionMethod;
+use Runalyze\Bundle\CoreBundle\Component\Account\Gender;
 use Runalyze\Bundle\CoreBundle\Controller\Settings\SettingsController;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Dataset;
@@ -392,6 +393,25 @@ final class SettingsControllerTest extends AbstractFixturesAwareWebTestCase
 
             Locale::setDefault($previousDefaultLocale);
         }
+    }
+
+    public function testSubmittingAccountFormStoresTheGender(): void
+    {
+        $this->loginClient($this->Client, $this->Account, 'default');
+
+        $crawler = $this->Client->request('GET', '/settings/account');
+        $form = $this->getSingleForm($crawler);
+        $gender = $this->findFieldName($form, 'gender');
+        $this->assertSame(
+            ['not set', 'male', 'female'],
+            $crawler->filter('select[name="' . $gender . '"] option')->extract(['_text'])
+        );
+        $form[$gender] = '2';
+        $this->Client->submit($form);
+
+        $reloaded = $this->findFresh(Account::class, $this->idOf($this->Account));
+        $this->assertInstanceOf(Account::class, $reloaded);
+        $this->assertSame(Gender::Female, $reloaded->getGender());
     }
 
     public function testSubmittingAccountFormWithResetConfigurationFlagShowsSuccessMessage(): void

@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Dataset\Keys;
 
+use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WeatherCondition;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
 
 /**
@@ -58,7 +59,7 @@ class Weather extends AbstractKey
     {
         $weather = $context->weather();
 
-        if (! $weather->condition()->isUnknown() && ($context->hasSport() && $context->sport()->isOutside())) {
+        if ($weather->condition() !== WeatherCondition::Unknown && ($context->hasSport() && $context->sport()->isOutside())) {
             $TooltipCode = '';
 
             if ($context->hasData('temperature')) {
