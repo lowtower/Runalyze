@@ -66,7 +66,7 @@ final class FitlogActivity extends AbstractSingleParser
             $this->Container->Metadata->setRouteDescription((string) $this->Xml->Location['Name']);
         }
 
-        if (! empty($this->Xml->Weather['Temp'])) {
+        if (is_numeric((string) $this->Xml->Weather['Temp'])) {
             $this->Container->WeatherData->Temperature = (int) $this->Xml->Weather['Temp'];
         }
 
@@ -120,7 +120,7 @@ final class FitlogActivity extends AbstractSingleParser
                 $this->Container->Rounds->add(new Round($lapDistance, (int) $lap['DurationSeconds']));
             }
 
-            if (! empty($lap->Distance['TotalCal'])) {
+            if (! empty($lap->Calories['TotalCal'])) {
                 $kcal += (int) $lap->Calories['TotalCal'];
             }
         }
@@ -130,7 +130,7 @@ final class FitlogActivity extends AbstractSingleParser
         }
 
         if ($kcal > 0) {
-            $this->Container->ActivityData->EnergyConsumption = $kcal;
+            $this->Container->ActivityData->EnergyConsumption ??= $kcal;
         }
     }
 
