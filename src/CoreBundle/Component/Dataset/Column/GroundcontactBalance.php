@@ -30,7 +30,7 @@ final class GroundcontactBalance extends AbstractDatasetColumn
         return $this->translator->trans('Ground contact time balance measures your running symmetry.');
     }
 
-    public function stringFor(DatasetContext $context): string
+    public function contentFor(DatasetContext $context): string
     {
         return $context->dataview()
             ->groundcontactBalance();

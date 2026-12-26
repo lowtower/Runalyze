@@ -25,7 +25,7 @@ final class Temperature extends AbstractDatasetColumn
         return $this->translator->trans('Temp.');
     }
 
-    public function stringFor(DatasetContext $context): string
+    public function contentFor(DatasetContext $context): string
     {
         // #TSC show the temperatur in the dataset if temp is available; the original code only shows in case of "not indoor"
         if (! $context->weather()->temperature()->isEmpty()) {

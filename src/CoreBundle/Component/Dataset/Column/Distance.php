@@ -23,7 +23,7 @@ final class Distance extends AbstractDatasetColumn
         return $this->translator->trans('Distance');
     }
 
-    public function stringFor(DatasetContext $context): string
+    public function contentFor(DatasetContext $context): string
     {
         if ($context->hasData(self::KEY_DISTANCE_COMPARISON)) {
             return $context->dataview()

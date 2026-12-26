@@ -25,7 +25,7 @@ final class VerticalRatio extends AbstractDatasetColumn
         return $this->translator->trans('Vertical ratio is the ratio of vertical oscillation to stride length.');
     }
 
-    public function stringFor(DatasetContext $context): string
+    public function contentFor(DatasetContext $context): string
     {
         return $context->dataview()
             ->verticalRatio();

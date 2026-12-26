@@ -24,7 +24,7 @@ final class RPE extends AbstractDatasetColumn
         return $this->translator->trans('Rating of Perceived Exertion or Borg scale, a scale devised to show perceived exertion during exercise');
     }
 
-    public function stringFor(DatasetContext $context): string
+    public function contentFor(DatasetContext $context): string
     {
         return (string) $context->dataview()->rpe();
     }

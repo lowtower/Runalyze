@@ -25,7 +25,7 @@ final class VerticalOscillation extends AbstractDatasetColumn
         return $this->translator->trans('Vertical oscillation is your vertical motion of your torso measured in centimeters');
     }
 
-    public function stringFor(DatasetContext $context): string
+    public function contentFor(DatasetContext $context): string
     {
         return $context->dataview()
             ->verticalOscillation();

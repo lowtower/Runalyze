@@ -25,7 +25,7 @@ final class Groundcontact extends AbstractDatasetColumn
         return $this->translator->trans('Groundcontact');
     }
 
-    public function stringFor(DatasetContext $context): string
+    public function contentFor(DatasetContext $context): string
     {
         return $context->dataview()
             ->groundcontact();

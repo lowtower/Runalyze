@@ -6,6 +6,7 @@ namespace Runalyze\Bundle\CoreBundle\Component\Dataset\Column;
 
 use Runalyze\Bundle\CoreBundle\Component\Activity\VO2maxTrend;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\AbstractDatasetColumn;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\CellTemplate;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\SummaryMode;
 
@@ -36,11 +37,11 @@ final class VO2maxIcon extends AbstractDatasetColumn
             . implode('', array_map(static fn (VO2maxTrend $trend): string => $trend->icon(), VO2maxTrend::cases()));
     }
 
-    public function stringFor(DatasetContext $context): string
+    public function contentFor(DatasetContext $context): string|CellTemplate
     {
         if ($context->isRunning() && $context->dataview()->usedVO2maxValue() > 0) {
             if (! $context->isShared() && $context->activity()->id() > 0) {
-                return '<a class="window" href="activity/' . $context->activity()->id() . '/vo2max-info">' . $context->dataview()->effectiveVO2maxIcon() . '</a>';
+                return CellTemplate::windowLink('activity/' . $context->activity()->id() . '/vo2max-info', $context->dataview()->effectiveVO2maxIcon());
             }
 
             return $context->dataview()

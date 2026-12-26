@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Component\Dataset\Column;
 
 use Runalyze\Bundle\CoreBundle\Component\Dataset\AbstractDatasetColumn;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\CellTemplate;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\SummaryMode;
 
@@ -30,11 +31,11 @@ final class Elevation extends AbstractDatasetColumn
         return $this->translator->trans('Calculated value for total elevation, i.e. maximum of total ascent or descent.');
     }
 
-    public function stringFor(DatasetContext $context): string
+    public function contentFor(DatasetContext $context): string|CellTemplate
     {
         if ($context->activity()->elevation() > 0) {
             if ($context->activity()->id() > 0 && ! $context->isShared()) {
-                return '<a class="window" href="activity/' . $context->activity()->id() . '/elevation-info">' . $context->dataview()->elevation()->string() . '</a>';
+                return CellTemplate::windowLink('activity/' . $context->activity()->id() . '/elevation-info', $context->dataview()->elevation()->string());
             }
 
             return $context->dataview()

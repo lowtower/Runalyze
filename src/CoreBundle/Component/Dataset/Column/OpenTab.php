@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Component\Dataset\Column;
 
 use Runalyze\Bundle\CoreBundle\Component\Dataset\AbstractDatasetColumn;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\CellTemplate;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
 
 final class OpenTab extends AbstractDatasetColumn
@@ -31,25 +32,21 @@ final class OpenTab extends AbstractDatasetColumn
         );
     }
 
-    public function stringFor(DatasetContext $context): string
+    public function contentFor(DatasetContext $context): string|CellTemplate
     {
         $id = $context->activity()
             ->id();
-        if ($id > 0) {
-            return '<a href="/dashboard?id=' . $id . '#statistics-scrolltag" target="_blank" data-runalyze-stop-propagation>' . $this->getCodeForIcon() . '</a>';
-        }
 
-        return '';
+        return $id > 0 ? new CellTemplate('dataset/column/open_tab.html.twig', [
+            'activity_id' => $id,
+        ]) : '';
     }
 
-    public function stringForExample(DatasetContext $context): string
+    public function exampleFor(DatasetContext $context): CellTemplate
     {
-        return '<span class="link">' . $this->getCodeForIcon() . '</span>';
-    }
-
-    private function getCodeForIcon(): string
-    {
-        return '<i class="fa far fa-fw fa-external-link-alt" style="font-weight: 900;"></i>';
+        return new CellTemplate('dataset/column/open_tab.html.twig', [
+            'activity_id' => null,
+        ]);
     }
 
     public function cssClass(): string

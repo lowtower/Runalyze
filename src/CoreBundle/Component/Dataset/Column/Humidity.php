@@ -19,7 +19,7 @@ final class Humidity extends AbstractDatasetColumn
         return $this->translator->trans('Humidity');
     }
 
-    public function stringFor(DatasetContext $context): string
+    public function contentFor(DatasetContext $context): string
     {
         $weather = $context->weather();
 

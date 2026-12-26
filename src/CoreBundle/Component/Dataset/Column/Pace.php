@@ -38,7 +38,7 @@ final class Pace extends AbstractDatasetColumn
         return $this->translator->trans('Pace');
     }
 
-    public function stringFor(DatasetContext $context): string
+    public function contentFor(DatasetContext $context): string
     {
         $pace = $this->secondsPerKilometer($context);
         if ($pace === null) {

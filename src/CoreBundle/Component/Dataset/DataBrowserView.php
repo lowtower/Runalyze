@@ -346,7 +346,7 @@ class DataBrowserView
     }
 
     /**
-     * @return list<array{number: int, sport: string, cells: list<array{class: string, style: string, content: string|Markup}>}>
+     * @return list<array{number: int, sport: string, cells: list<array{class: string, style: string, content: string|CellTemplate}>}>
      */
     private function summaryRows(DatasetTable $table, DatasetContext $context): array
     {
