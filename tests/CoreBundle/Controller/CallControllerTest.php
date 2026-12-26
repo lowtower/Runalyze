@@ -485,7 +485,8 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
             Assert::assertSame(200, $client->getResponse()->getStatusCode());
             Assert::assertSame('imperial', $page->filter('select[name="DISTANCE_UNIT_SYSTEM"] option[selected]')->attr('value'));
             Assert::assertCount(2, $page->filter('#submit-info .warning'));
-            Assert::assertCount(4, $page->filter('#submit-info .info'));
+            Assert::assertCount(4, $page->filter('#submit-info .info > strong'));
+            Assert::assertCount(1, $page->filter('#submit-info .info > sub'));
             Assert::assertCount(1, $page->filter('template[data-runalyze-command="set-background-image"]'));
             Assert::assertCount(1, $page->filter('template[data-runalyze-command="change-data-browser-range"]'));
             $assertCold();

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Configuration;
 
+use Twig\Markup;
+
 final readonly class SettingsFieldset
 {
     /**
@@ -12,7 +14,7 @@ final readonly class SettingsFieldset
      */
     public function __construct(
         public string $category,
-        public string $title,
+        public string|Markup $title,
         public array $fields
     ) {}
 }

@@ -9,6 +9,7 @@ use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\FloatingPoint;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\Parameter;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\SettingsField;
 use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
+use Twig\Markup;
 
 abstract class AbstractFormCategory extends AbstractCategory
 {
@@ -17,7 +18,7 @@ abstract class AbstractFormCategory extends AbstractCategory
         return new SettingsField($key, new Boolean($this->Variables[$key] === 'true'), $label, $tooltip, $reloadFlag);
     }
 
-    protected function createIntegerField(string $key, string $label, string $tooltip = '', int $reloadFlag = ReloadFlag::NONE, string $unit = ''): SettingsField
+    protected function createIntegerField(string $key, string|Markup $label, string $tooltip = '', int $reloadFlag = ReloadFlag::NONE, string $unit = ''): SettingsField
     {
         return new SettingsField($key, new Parameter((int) $this->Variables[$key]), $label, $tooltip, $reloadFlag, $unit);
     }

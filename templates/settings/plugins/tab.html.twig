@@ -5,7 +5,7 @@
         <div class="panel-heading" id="submit-info">
             <p class="okay"><em>{% trans %}The settings have been saved.{% endtrans %}</em></p>
         </div>
-        {{ reload_command|raw }}
+        {{ reload_command }}
     {% endif %}
     {% if show_container %}
         <div id="config-tabs">

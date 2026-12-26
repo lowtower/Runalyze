@@ -8,13 +8,16 @@ use DateTimeImmutable;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Distance;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DbalDatasetMetadata;
-use Runalyze\Bundle\CoreBundle\Component\Html\MessageRenderer;
 use Runalyze\Bundle\CoreBundle\Component\Running\MarathonShape;
 use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
 use Runalyze\Bundle\CoreBundle\Component\Sport\SportDetails;
 use Symfony\Component\HttpFoundation\InputBag;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
+/**
+ * @phpstan-type MenuLink array{label: string, url: string, active: bool}
+ * @phpstan-type Menu array{title: string, links: non-empty-list<MenuLink>}
+ */
 abstract class SumChartData
 {
     /**
@@ -149,14 +152,14 @@ abstract class SumChartData
     /**
      * Data for the twig template shared/athlete/plot_sum_data.html.twig
      *
-     * @return array<string, mixed>
+     * @return array{navigation_menus: list<Menu>, title: string, shows_target: bool}
      */
     public function templateData(): array
     {
         return [
-            'navigation_menu' => $this->getNavigationMenu(),
+            'navigation_menus' => $this->navigationMenus(),
             'title' => $this->getTitle() . ' ' . $this->getTitleAppendix(),
-            'info' => $this->showsTarget() ? MessageRenderer::info($this->translator->trans('Target is based on current marathon shape calculations.')) : '',
+            'shows_target' => $this->showsTarget(),
         ];
     }
 
@@ -203,34 +206,20 @@ abstract class SumChartData
     }
 
     /**
-     * Get navigation
+     * @return list<Menu>
      */
-    private function getNavigationMenu(): string
+    private function navigationMenus(): array
     {
-        $Menus = [
-            $this->getMenuLinksForGrouping(),
+        return [
+            ...($this->ParamGroup === 'sport' || $this->ParamGroup === 'mainsport' ? [] : [$this->getMenuLinksForGrouping()]),
             $this->getMenuLinksForAnalysis(),
             $this->getMenuLinksForSports(),
             $this->getMenuLinksForYears(),
         ];
-
-        if ($this->ParamGroup === 'sport' || $this->ParamGroup === 'mainsport') {
-            unset($Menus[0]);
-        }
-
-        $Code = '<ul>';
-
-        foreach ($Menus as $Menu) {
-            $Code .= '<li class="with-submenu"><span class="link">' . htmlspecialchars($Menu['title'], ENT_QUOTES, 'UTF-8') . '</span><ul class="submenu">';
-            $Code .= implode('', $Menu['links']);
-            $Code .= '</ul></li>';
-        }
-
-        return $Code . '</ul>';
     }
 
     /**
-     * @return array{title: string, links: list<string>}
+     * @return Menu
      */
     private function getMenuLinksForGrouping(): array
     {
@@ -251,7 +240,7 @@ abstract class SumChartData
     }
 
     /**
-     * @return array{title: string, links: list<string>}
+     * @return Menu
      */
     private function getMenuLinksForAnalysis(): array
     {
@@ -273,7 +262,7 @@ abstract class SumChartData
     }
 
     /**
-     * @return array{title: string, links: list<string>}
+     * @return Menu
      */
     private function getMenuLinksForSports(): array
     {
@@ -302,7 +291,7 @@ abstract class SumChartData
     }
 
     /**
-     * @return array{title: string, links: non-empty-list<string>}
+     * @return Menu
      */
     private function getMenuLinksForYears(): array
     {
@@ -330,9 +319,9 @@ abstract class SumChartData
     }
 
     /**
-     * Link to plot
+     * @return MenuLink
      */
-    private function link(string $text, string $year, int $sportid, string $group, bool $current = false, ?string $analysis = null): string
+    private function link(string $label, string $year, int $sportid, string $group, bool $active, ?string $analysis = null): array
     {
         $analysis ??= $this->Analysis;
 
@@ -343,9 +332,12 @@ abstract class SumChartData
             'group' => $group,
             'analysis' => $analysis,
         ]);
-        $href = htmlspecialchars($this->navigationUrl . '?' . $query, ENT_QUOTES, 'UTF-8');
 
-        return '<li' . ($current ? ' class="active"' : '') . '><a class="window" href="' . $href . '">' . htmlspecialchars($text, ENT_QUOTES, 'UTF-8') . '</a></li>';
+        return [
+            'label' => $label,
+            'url' => $this->navigationUrl . '?' . $query,
+            'active' => $active,
+        ];
     }
 
     protected function yearForTimestamp(int $timestamp): int
