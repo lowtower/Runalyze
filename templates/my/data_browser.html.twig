@@ -6,31 +6,31 @@
 <div class="panel-heading">
     <div class="panel-menu">
         {% if is_shared %}
-            <a class="window" href="{{ athlete_url }}?type=month"><span rel="tooltip" title="{{ 'Activity per month'|trans }}"><i class="fa far fa-fw fa-chart-bar"></i></span></a>
-            <a class="window" href="{{ athlete_url }}?type=week"><span rel="tooltip" title="{{ 'Activity per week'|trans }}"><i class="fa far fa-fw fa-chart-bar"></i></span></a>
+            <a class="window" href="{{ athlete_url }}?type=month"><span rel="tooltip" title="{{ 'Activity per month'|trans }}"><i class="fa fa-fw fa-chart-bar"></i></span></a>
+            <a class="window" href="{{ athlete_url }}?type=week"><span rel="tooltip" title="{{ 'Activity per week'|trans }}"><i class="fa fa-fw fa-chart-bar"></i></span></a>
         {% else %}
             <ul>
                 <li>
                     {% if config(app.user).privacy.listPublic %}
-                        <a href="{{ path('shared-athlete', {username: app.user.username}) }}" target="_blank" rel="tooltip" title="{{ 'Your public athlete page'|trans }}"><i class="fa far fa-fw fa-address-card"></i></a>
+                        <a href="{{ path('shared-athlete', {username: app.user.username}) }}" target="_blank" rel="tooltip" title="{{ 'Your public athlete page'|trans }}"><i class="fa fa-fw fa-address-card"></i></a>
                     {% else %}
-                        <a href="{{ path('settings-privacy') }}" class="window" rel="tooltip" title="{{ 'You can activate your public athlete page at <em>Configuration->Privacy</em>'|trans }}"><i class="fa far fa-fw fa-address-card"></i></a>
+                        <a href="{{ path('settings-privacy') }}" class="window" rel="tooltip" title="{{ 'You can activate your public athlete page at <em>Configuration->Privacy</em>'|trans }}"><i class="fa fa-fw fa-address-card"></i></a>
                     {% endif %}
                 </li>
-                <li><a class="window" href="call/window.plotSumData.php?type=month" rel="tooltip" title="{{ 'Activity per month'|trans }}"><i class="fa far fa-fw fa-chart-bar"></i></a></li>
-                <li><a class="window" href="call/window.plotSumData.php?type=week" rel="tooltip" title="{{ 'Activity per week'|trans }}"><i class="fa far fa-fw fa-chart-bar"></i></a></li>
-                <li><a data-size="small" class="window" href="activity/add"><i class="fa far fa-fw fa-plus"></i> {{ 'Add workout'|trans }}</a></li>
+                <li><a class="window" href="call/window.plotSumData.php?type=month" rel="tooltip" title="{{ 'Activity per month'|trans }}"><i class="fa fa-fw fa-chart-bar"></i></a></li>
+                <li><a class="window" href="call/window.plotSumData.php?type=week" rel="tooltip" title="{{ 'Activity per week'|trans }}"><i class="fa fa-fw fa-chart-bar"></i></a></li>
+                <li><a data-size="small" class="window" href="activity/add"><i class="fa fa-fw fa-plus"></i> {{ 'Add workout'|trans }}</a></li>
             </ul>
         {% endif %}
     </div>
     <div class="icons-left">
         {%- set navigation_icon_style = 'width: 25px; text-align: center; display: inline-block;' -%}
         <span class="fa-lg" style="{{ navigation_icon_style }}">
-            {%- if not is_shared %}<span id="calendar-link" class="link" title="{{ 'Calendar'|trans }}"><i class="fa far fa-fw fa-calendar"></i></span>{% endif -%}
+            {%- if not is_shared %}<span id="calendar-link" class="link" title="{{ 'Calendar'|trans }}"><i class="fa fa-fw fa-calendar"></i></span>{% endif -%}
         </span>
         {%- for item in [
-            {link: navigation.previous, title: 'back'|trans, icon: 'far fa-fw fa-chevron-left'},
-            {link: navigation.next, title: 'next'|trans, icon: 'far fa-fw fa-chevron-right'},
+            {link: navigation.previous, title: 'back'|trans, icon: 'fa-fw fa-chevron-left'},
+            {link: navigation.next, title: 'next'|trans, icon: 'fa-fw fa-chevron-right'},
             {link: navigation.today, title: 'today'|trans, icon: 'fa-lg fa-fw fa-circle'},
         ] -%}
             <span class="fa-lg" style="{{ navigation_icon_style }}"><a {{ include('my/data_browser/link_attributes.html.twig', item.link, with_context=false) }} title="{{ item.title }}"><i class="fa {{ item.icon }}"></i></a></span>
@@ -42,8 +42,8 @@
         {%- endfor -%}
     </h1>
     <div class="hover-icons">
-        {%- if not is_shared %}<a class="window tab" href="settings/dataset"><i class="fa far fa-fw fa-cog"></i></a>{% endif -%}
-        <a id="refreshDataBrowser" rel="tooltip" title="{{ 'Reload current datasheet'|trans }}" {{ include('my/data_browser/link_attributes.html.twig', navigation.refresh, with_context=false) }}><i class="fa far fa-fw fa-redo"></i></a>
+        {%- if not is_shared %}<a class="window tab" href="settings/dataset"><i class="fa fa-fw fa-cog"></i></a>{% endif -%}
+        <a id="refreshDataBrowser" rel="tooltip" title="{{ 'Reload current datasheet'|trans }}" {{ include('my/data_browser/link_attributes.html.twig', navigation.refresh, with_context=false) }}><i class="fa fa-fw fa-redo"></i></a>
     </div>
     {# #TSC shows the sport icons for the timerange #}
     <div style="max-width: 148px; display: inline-block; white-space: nowrap;">
@@ -119,9 +119,9 @@
                                 {{ row.date.date[:6] }}
                                 {% if show_create_links %}
                                     {% if row.date.is_future %}
-                                        <span style="opacity:.25;"><i class="fa far fa-fw fa-plus fa-grey"></i></span>
+                                        <span style="opacity:.25;"><i class="fa fa-fw fa-plus fa-grey"></i></span>
                                     {% else %}
-                                        <a data-size="small" class="window" href="activity/new?date={{ row.date.date }}"><i class="fa far fa-fw fa-plus fa-grey"></i></a>
+                                        <a data-size="small" class="window" href="activity/new?date={{ row.date.date }}"><i class="fa fa-fw fa-plus fa-grey"></i></a>
                                     {% endif %}
                                 {% endif %}
                                 {% if row.date.is_today %}<strong>{{ row.date.weekday }}</strong>{% else %}{{ row.date.weekday }}{% endif %}
@@ -131,7 +131,7 @@
                         {% endif %}
                         {% if row.activity %}
                             {% if is_shared %}
-                                <td{% if row.activity.is_public %} class="link"{% endif %}>{% if row.activity.is_public %}<i class="fa far fa-fw fa-plus fa-green"></i>{% endif %}</td>
+                                <td{% if row.activity.is_public %} class="link"{% endif %}>{% if row.activity.is_public %}<i class="fa fa-fw fa-plus fa-green"></i>{% endif %}</td>
                             {% endif %}
                             {{ include('dataset/cells.html.twig', {cells: row.cells}, with_context=false) }}
                         {% else %}

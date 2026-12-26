@@ -11,7 +11,7 @@
         <tbody>
             {% for plugin in plugins %}
                 <tr>
-                    <td><i class="fa far fa-fw fa-plus"></i></td>
+                    <td><i class="fa fa-fw fa-plus"></i></td>
                     <td class="b">
                         <button type="button" class="link" data-runalyze-post-url="call/call.Plugin.install.php?key={{ plugin.key|url_encode }}" data-target="ajax" data-csrf-token="{{ csrf_token('panel-write') }}"><span rel="tooltip" title="{{ 'Install plugin'|trans }}">{{ plugin.name }}</span></button>
                     </td>

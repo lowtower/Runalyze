@@ -198,7 +198,7 @@ class ActivityDataview
             $hue = 128 - 64 * ($this->Activity->fitHRVscore() / 1000);
             $tooltip = TooltipRenderer::attributes($this->translator->trans('HRV score') . ': ' . round($this->Activity->fitHRVscore()));
 
-            return '<i class="fa far fa-fw fa-dot-circle" style="color:hsl(' . min(128, max(0, round($hue))) . ',74%,44%);" ' . $tooltip . '></i>';
+            return '<i class="fa fa-fw fa-dot-circle" style="color:hsl(' . min(128, max(0, round($hue))) . ',74%,44%);" ' . $tooltip . '></i>';
         }
 
         return '';

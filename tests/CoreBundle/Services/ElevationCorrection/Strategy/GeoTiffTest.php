@@ -141,7 +141,7 @@ final class GeoTiffTest extends \PHPUnit\Framework\TestCase
     #[\PHPUnit\Framework\Attributes\Group('dependsOnSRTM')]
     public function testWindhoek(): void
     {
-        if ($this->checkExistenceOf('srtm_36_02.tif')) {
+        if ($this->checkExistenceOf('srtm_40_17.tif')) {
             $this->assertEquals(
                 [1666, 1669, 1671],
                 $this->GeoTiff->loadAltitudeData(
@@ -156,7 +156,7 @@ final class GeoTiffTest extends \PHPUnit\Framework\TestCase
     #[\PHPUnit\Framework\Attributes\Group('dependsOnSRTM')]
     public function testNewYork(): void
     {
-        if ($this->checkExistenceOf('srtm_36_02.tif')) {
+        if ($this->checkExistenceOf('srtm_22_04.tif')) {
             $this->assertEquals(
                 [22, 25, 42],
                 $this->GeoTiff->loadAltitudeData(

@@ -4,8 +4,8 @@
 
 {% block panelHeadingMenu %}
     <ul>
-        <li><a class="window" rel="tooltip" title="{{ 'Show shape'|trans }}" href="/plugin/RunalyzePluginPanel_Rechenspiele/window.plot.php"><i class="fa far fa-fw fa-chart-line"></i></a></li>
-        <li><a class="window" rel="tooltip" title="{{ 'Show training paces'|trans }}" href="/my/tools/tables/vo2max-pace"><i class="fa far fa-fw fa-tachometer-alt"></i></a></li>
+        <li><a class="window" rel="tooltip" title="{{ 'Show shape'|trans }}" href="/plugin/RunalyzePluginPanel_Rechenspiele/window.plot.php"><i class="fa fa-fw fa-chart-line"></i></a></li>
+        <li><a class="window" rel="tooltip" title="{{ 'Show training paces'|trans }}" href="/my/tools/tables/vo2max-pace"><i class="fa fa-fw fa-tachometer-alt"></i></a></li>
         <li><a class="window" rel="tooltip" title="{{ 'How are these values calculated?'|trans }}" href="/plugin/RunalyzePluginPanel_Rechenspiele/window.php"><i class="fa fa-fw fa-magic"></i></a></li>
         <li><a class="window" rel="tooltip" title="{{ 'Explanations: What are VO2max and TRIMP?'|trans }}" href="/dashboard/help-calculations"><i class="fa fa-fw fa-info-circle"></i></a></li>
     </ul>
@@ -17,7 +17,7 @@
             <tr>
                 <td>
                     {% if row.glossary is not null %}
-                        <a class="window" href="glossary/{{ row.glossary }}"><i class="fa far fa-question-circle"></i></a>
+                        <a class="window" href="glossary/{{ row.glossary }}"><i class="fa fa-question-circle"></i></a>
                     {% endif %}
                 </td>
                 <td class="nowrap">

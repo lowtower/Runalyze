@@ -32,3 +32,7 @@ Cold-process HTTP tests need committed fixture rows visible to the subprocess, o
 The CI QA job runs the standalone suite and an explicit full-bootstrap smoke selection without database services. Full integration, installation, cold-process HTTP regressions, Rector, ECS, PHPStan and coverage comparison remain mandatory. The tracked dependency inventory in CI identifies named connections, groups, data providers, cache uses and subprocess consumers. It is a reference inventory, not proof of the absence of dynamically constructed dependencies.
 
 The previous bootstrap-free probe exposed two Phpfastcache vendor deprecations from its Files driver. Validate the removal with the full PHPUnit report rather than suppressing warnings in the bootstrap.
+
+## SRTM test tiles
+
+`GeoTiffTest` reads five SRTM4 tiles. Their archives are committed in `data/srtm/`, `composer download:tif-testfiles` extracts them. The tests are skipped without the extracted files.

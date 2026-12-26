@@ -27,9 +27,9 @@
                             <div class="{{ field.layout }}">
                                 <label>{{ field.label }}</label>
                                 <div class="full-size left">
-                                    <span class="input-with-unit"><input type="text" name="date-from" id="date-from" value="{{ field.from }}" class="pick-a-date small-size"><label for="date-from" class="input-unit"><i class="fa far fa-fw fa-calendar"></i></label></span>
+                                    <span class="input-with-unit"><input type="text" name="date-from" id="date-from" value="{{ field.from }}" class="pick-a-date small-size"><label for="date-from" class="input-unit"><i class="fa fa-fw fa-calendar"></i></label></span>
                                     {% trans %}to{% endtrans %}
-                                    <span class="input-with-unit"><input type="text" name="date-to" id="date-to" value="{{ field.to }}" class="pick-a-date small-size"><label for="date-to" class="input-unit"><i class="fa far fa-fw fa-calendar"></i></label></span>
+                                    <span class="input-with-unit"><input type="text" name="date-to" id="date-to" value="{{ field.to }}" class="pick-a-date small-size"><label for="date-to" class="input-unit"><i class="fa fa-fw fa-calendar"></i></label></span>
                                 </div>
                             </div>
                         {% elseif field.kind == 'sort' %}
