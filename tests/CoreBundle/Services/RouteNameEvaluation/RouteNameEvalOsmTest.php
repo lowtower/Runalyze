@@ -13,6 +13,7 @@ use Psr\Log\AbstractLogger;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 use ReflectionMethod;
+use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
 use Runalyze\Bundle\CoreBundle\Entity\Route;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Services\OverpassClient;
@@ -20,7 +21,6 @@ use Runalyze\Bundle\CoreBundle\Services\RouteNameEvaluation\OsmCsvData;
 use Runalyze\Bundle\CoreBundle\Services\RouteNameEvaluation\OsmCsvDataCollection;
 use Runalyze\Bundle\CoreBundle\Services\RouteNameEvaluation\RouteNameEvalOsm;
 use Runalyze\Bundle\CoreBundle\Services\RouteNameEvaluation\RouteNameEvalResult;
-use Runalyze\Profile\Sport\SportProfile;
 use RuntimeException;
 use Stringable;
 use Symfony\Component\Clock\MockClock;
@@ -75,7 +75,7 @@ final class RouteNameEvalOsmTest extends TestCase
     private function getSportRunning(): Sport
     {
         $s = new Sport();
-        $s->setInternalSportId(SportProfile::RUNNING);
+        $s->setInternalSportId(InternalSport::Running->value);
 
         return $s;
     }
@@ -83,7 +83,7 @@ final class RouteNameEvalOsmTest extends TestCase
     private function getSportMountain(): Sport
     {
         $s = new Sport();
-        $s->setInternalSportId(SportProfile::MOUNTAINEERING);
+        $s->setInternalSportId(InternalSport::Mountaineering->value);
 
         return $s;
     }

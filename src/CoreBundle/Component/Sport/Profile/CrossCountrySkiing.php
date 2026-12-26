@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Sport\Profile;
 
+use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
 use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
-use Runalyze\Profile\Sport\SportProfile;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 class CrossCountrySkiing extends AbstractSport
 {
     public function __construct()
     {
-        parent::__construct(SportProfile::CROSS_COUNTRY_SKIING);
+        parent::__construct(InternalSport::CrossCountrySkiing);
     }
 
     public function getIconClass(): string

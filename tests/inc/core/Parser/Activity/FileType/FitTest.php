@@ -7,6 +7,7 @@ namespace Runalyze\Tests\Parser\Activity\FileType;
 use DateTimeImmutable;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\SelfEvaluationFeeling;
+use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
 use Runalyze\Parser\Activity\Common\Data\ActivityDataContainer;
 use Runalyze\Parser\Activity\Converter\FitConverter;
 use Runalyze\Parser\Activity\FileType\Fit;
@@ -867,48 +868,6 @@ final class FitTest extends AbstractActivityParserTestCase
         $this->assertNull($this->Container->FitDetails->HrvAnalysis);
     }
 
-    public function testBoulderingSubSportMapping(): void
-    {
-        $mapping = new \Runalyze\Profile\Sport\Mapping\FitSdkMapping();
-
-        $this->assertEquals(\Runalyze\Profile\Sport\SportProfile::BOULDERING, $mapping->sportWithSubsportToInternal(31, 69));
-    }
-
-    public function testIndoorClimbingSubSportMapping(): void
-    {
-        $mapping = new \Runalyze\Profile\Sport\Mapping\FitSdkMapping();
-
-        $this->assertEquals(\Runalyze\Profile\Sport\SportProfile::CLIMBING_INDOOR, $mapping->sportWithSubsportToInternal(31, 68));
-    }
-
-    public function testUnknownSubSportMappingReturnsNull(): void
-    {
-        $mapping = new \Runalyze\Profile\Sport\Mapping\FitSdkMapping();
-
-        $this->assertNull($mapping->sportWithSubsportToInternal(31, 999));
-    }
-
-    public function testBoulderingMapping(): void
-    {
-        $mapping = new \Runalyze\Profile\Sport\Mapping\FitSdkMapping();
-
-        $this->assertEquals(\Runalyze\Profile\Sport\SportProfile::BOULDERING, $mapping->sportWithSubsportToInternal(31, 69));
-    }
-
-    public function testIndoorClimbingMapping(): void
-    {
-        $mapping = new \Runalyze\Profile\Sport\Mapping\FitSdkMapping();
-
-        $this->assertEquals(\Runalyze\Profile\Sport\SportProfile::CLIMBING_INDOOR, $mapping->sportWithSubsportToInternal(31, 68));
-    }
-
-    public function testUnknownClimbingSubSportReturnsNull(): void
-    {
-        $mapping = new \Runalyze\Profile\Sport\Mapping\FitSdkMapping();
-
-        $this->assertNull($mapping->sportWithSubsportToInternal(31, 999));
-    }
-
     #[DataProvider('daylightSavingChangeProvider')]
     public function testDaylightSavingChangeDoesNotAffectTimes(string $start, string $expectedLocalStart, int $expectedOffset): void
     {
@@ -965,6 +924,53 @@ final class FitTest extends AbstractActivityParserTestCase
         );
 
         $this->assertSame(0, $this->Container->ActivityData->AvgTemperature);
+    }
+
+    /**
+     * @return iterable<string, array{string, InternalSport, string}>
+     */
+    public static function sportProvider(): iterable
+    {
+        yield 'sport without sub-sport' => ["--- sport=15=rowing\n", InternalSport::Rowing, 'rowing'];
+        yield 'elliptical as generic sport' => ["--- sport=0=generic\n--- sub_sport=15=elliptical\n", InternalSport::Generic, 'generic'];
+        yield 'bouldering' => ["--- sport=31=rock_climbing\n--- sub_sport=69=bouldering\n", InternalSport::Bouldering, 'Bouldering'];
+        yield 'indoor climbing' => ["--- sport=31=rock_climbing\n--- sub_sport=68=indoor_climbing\n", InternalSport::ClimbingIndoor, 'Indoor Climbing'];
+    }
+
+    #[DataProvider('sportProvider')]
+    public function testSportOfSession(string $fields, InternalSport $expectedSport, string $expectedName): void
+    {
+        $this->parseConvertedFit(
+            "= TYPE=0 NAME=file_id NUMBER=0\n--- time_created=0=2026-01-10T09:00:00Z\n--- type=4=activity\n==\n"
+            . "= TYPE=1 NAME=session NUMBER=18\n--- timestamp=0=2026-01-10T09:10:00Z\n--- start_time=0=2026-01-10T09:00:00Z\n" . $fields . "==\n"
+        );
+
+        $this->assertSame($expectedSport, $this->Container->Metadata->getInternalSport());
+        $this->assertSame($expectedName, $this->Container->Metadata->getSportName());
+    }
+
+    public function testExercisesOfStrengthTrainingSets(): void
+    {
+        $this->parseConvertedFit(
+            "= TYPE=0 NAME=file_id NUMBER=0\n--- time_created=0=2026-01-10T09:00:00Z\n--- type=4=activity\n==\n"
+            . "= TYPE=1 NAME=set NUMBER=225\n--- duration=60000=60.000 s\n--- type=1=active\n--- category=10=10\n--- category_subtype=1=1\n--- repetitions=12=12\n==\n"
+            . "= TYPE=1 NAME=set NUMBER=225\n--- duration=30000=30.000 s\n--- type=0=rest\n==\n"
+            . "= TYPE=1 NAME=set NUMBER=225\n--- duration=60000=60.000 s\n--- type=1=active\n--- category=9=9\n==\n"
+        );
+
+        $this->assertEquals(
+            [
+                (object) [
+                    'excercise' => 'barbell_hip_thrust_with_bench',
+                    'repetitions' => 12,
+                ],
+                (object) [],
+                (object) [
+                    'excercise' => 'flye',
+                ],
+            ],
+            $this->Container->ActivityData->SplitsAdditional['data'] ?? null
+        );
     }
 
     private function parseConvertedFit(string $content): void

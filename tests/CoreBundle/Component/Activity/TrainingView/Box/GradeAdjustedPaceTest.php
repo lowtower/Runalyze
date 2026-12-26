@@ -9,12 +9,12 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Box\GradeAdjustedPace;
+use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
 use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 use Runalyze\Model\Activity\Entity as Activity;
 use Runalyze\Model\Route\Entity as Route;
 use Runalyze\Model\Sport\Entity as Sport;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
-use Runalyze\Profile\Sport\SportProfile;
 use Runalyze\Tests\Fake\FakeTranslator;
 
 #[Group('default')]
@@ -26,7 +26,7 @@ final class GradeAdjustedPaceTest extends TestCase
         $translator = new FakeTranslator();
         $context = $this->createStub(ActivityPresentationContext::class);
         $context->method('sport')->willReturn(new Sport([
-            Sport::INTERNAL_SPORT_ID => SportProfile::RUNNING,
+            Sport::INTERNAL_SPORT_ID => InternalSport::Running->value,
             Sport::PACE_UNIT => $unit,
         ]));
         $context->method('activity')->willReturn(new Activity([

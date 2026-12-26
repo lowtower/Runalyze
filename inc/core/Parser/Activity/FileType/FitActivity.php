@@ -5,6 +5,7 @@ namespace Runalyze\Parser\Activity\FileType;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Laps\LapIntensity;
 use Runalyze\Bundle\CoreBundle\Component\Activity\StrokeType;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\SelfEvaluationFeeling;
+use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
 use Runalyze\Import\Exception\ParserException;
 use Runalyze\Parser\Activity\Common\AbstractSingleParser;
 use Runalyze\Parser\Activity\Common\Data\Metadata;
@@ -12,8 +13,6 @@ use Runalyze\Parser\Activity\Common\Data\Pause\Pause;
 use Runalyze\Parser\Activity\Common\Data\Round\Round;
 use Runalyze\Parser\Activity\Common\StrtotimeWithLocalTimezoneOffsetTrait;
 use Runalyze\Parser\Common\NumericStringConverter;
-use Runalyze\Profile\Sport\Mapping\FitSdkMapping;
-use Runalyze\Profile\Sport\SportProfile;
 
 class FitActivity extends AbstractSingleParser
 {
@@ -582,8 +581,8 @@ class FitActivity extends AbstractSingleParser
 
         // #TSC swiming or STRENGTH_TRAINING have a "special" belastungs-time
         if (($this->IsSwimming
-                || $this->Container->Metadata->getInternalSportId() == \Runalyze\Profile\Sport\SportProfile::STRENGTH_TRAINING
-                || $this->Container->Metadata->getInternalSportId() == \Runalyze\Profile\Sport\SportProfile::HIIT_CARDIO)
+                || $this->Container->Metadata->getInternalSport() === InternalSport::StrengthTraining
+                || $this->Container->Metadata->getInternalSport() === InternalSport::HiitCardio)
                 && isset($this->Values['total_active_time'])) {
             // #TSC: if special activity and "total_active_time" is available, this is the real swim time without rests (this was introduced with a new FW-version)
             $this->Container->ActivityData->Duration += round($this->number('total_active_time') / 1e3);
@@ -717,7 +716,7 @@ class FitActivity extends AbstractSingleParser
         $metadata = $this->Container->Metadata;
 
         // Do not overwrite a sport that has already been identified.
-        if ($metadata->getInternalSportId() !== null && $metadata->getSportName() !== ''
+        if ($metadata->getInternalSport() instanceof InternalSport && $metadata->getSportName() !== ''
         ) {
             return;
         }
@@ -731,19 +730,14 @@ class FitActivity extends AbstractSingleParser
             return;
         }
 
-        $fitSdkMapping = new FitSdkMapping();
-        $internalId = null;
-        // Prefer a specific sport/sub-sport mapping when available.
-        if (isset($this->Values['sub_sport'][0])) {
-            $internalId = $fitSdkMapping->sportWithSubsportToInternal($this->text('sport', 0), $this->text('sub_sport', 0));
-        }
-
-        // Fall back to the generic FIT sport mapping.
-        $internalId ??= (int) $fitSdkMapping->toInternal($this->text('sport', 0));
+        $internalSport = InternalSport::fromFit(
+            $this->integer('sport'),
+            isset($this->Values['sub_sport'][0]) ? $this->integer('sub_sport') : 0
+        );
 
         $fitSportName = (string) ($this->Values['sport'][1] ?? '');
-        $metadata->setInternalSportId($internalId);
-        $metadata->setSportName($this->getSportNameFor($internalId, $fitSportName));
+        $metadata->setInternalSport($internalSport);
+        $metadata->setSportName($this->getSportNameFor($internalSport, $fitSportName));
     }
 
     protected function readUserProfile(): void
@@ -1223,13 +1217,13 @@ class FitActivity extends AbstractSingleParser
     /**
      * Determines the canonical sport name.
      */
-    protected function getSportNameFor(int $internalId, string $fitSportName): string
+    protected function getSportNameFor(InternalSport $internalSport, string $fitSportName): string
     {
-        if ($internalId === SportProfile::BOULDERING) {
+        if ($internalSport === InternalSport::Bouldering) {
             return 'Bouldering';
         }
 
-        if ($internalId === SportProfile::CLIMBING_INDOOR) {
+        if ($internalSport === InternalSport::ClimbingIndoor) {
             return 'Indoor Climbing';
         }
 

@@ -4,15 +4,14 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Entity;
 
-use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
 use Runalyze\Bundle\CoreBundle\Component\Sport\Profile\Generic;
 use Runalyze\Bundle\CoreBundle\Component\Sport\Profile\SportProfileFactory;
 use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
-use Runalyze\Profile\Sport\SportProfile;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -37,12 +36,12 @@ final class SportTest extends TestCase
 
     public function testRunningAndCycling(): void
     {
-        $this->Sport->setInternalSportId(SportProfile::RUNNING);
+        $this->Sport->setInternalSportId(InternalSport::Running->value);
 
         $this->assertTrue($this->Sport->hasInternalSportId());
         $this->assertTrue($this->Sport->getInternalSport()->isRunning());
 
-        $this->Sport->setInternalSportId(SportProfile::CYCLING);
+        $this->Sport->setInternalSportId(InternalSport::Cycling->value);
 
         $this->assertTrue($this->Sport->hasInternalSportId());
         $this->assertTrue($this->Sport->getInternalSport()->isCycling());
@@ -50,16 +49,16 @@ final class SportTest extends TestCase
 
     public function testAllSportProfilesCanBeConstructed(): void
     {
-        foreach (SportProfile::getEnum() as $id) {
-            $this->Sport->setInternalSportId($id);
+        foreach (InternalSport::cases() as $sport) {
+            $this->Sport->setInternalSportId($sport->value);
             $profile = $this->Sport->getInternalSport();
 
             $this->assertSame($profile, $this->Sport->getInternalSport());
-            $this->assertSame($id, $profile->getInternalProfileEnum());
-            $this->assertSame($id === SportProfile::GENERIC, $profile->isCustom());
-            $this->assertSame($id === SportProfile::RUNNING, $profile->isRunning());
-            $this->assertSame(in_array($id, [SportProfile::CYCLING, SportProfile::E_MTB_MOUNTAIN], true), $profile->isCycling());
-            $this->assertSame($id === SportProfile::SWIMMING, $profile->isSwimming());
+            $this->assertSame($sport, $profile->getInternalProfileEnum());
+            $this->assertSame($sport === InternalSport::Generic, $profile->isCustom());
+            $this->assertSame($sport === InternalSport::Running, $profile->isRunning());
+            $this->assertSame(in_array($sport, [InternalSport::Cycling, InternalSport::EMtbMountain], true), $profile->isCycling());
+            $this->assertSame($sport === InternalSport::Swimming, $profile->isSwimming());
         }
     }
 
@@ -67,13 +66,13 @@ final class SportTest extends TestCase
     {
         $translator = new FakeTranslator();
         $choices = SportProfileFactory::getChoices($translator);
-        $this->assertCount(count(SportProfile::getEnum()), $choices);
-        $this->assertSame(SportProfile::RUNNING, $choices['Running']);
+        $this->assertCount(count(InternalSport::cases()), $choices);
+        $this->assertSame(InternalSport::Running->value, $choices['Running']);
 
-        foreach (SportProfile::getEnum() as $id) {
-            $profile = SportProfileFactory::get((string) $id);
-            $this->assertSame($id, $profile->getInternalProfileEnum());
-            $this->assertSame($id, $choices[$profile->getName($translator)]);
+        foreach (InternalSport::cases() as $sport) {
+            $profile = SportProfileFactory::get($sport);
+            $this->assertSame($sport, $profile->getInternalProfileEnum());
+            $this->assertSame($sport->value, $choices[$profile->getName($translator)]);
         }
     }
 
@@ -81,37 +80,37 @@ final class SportTest extends TestCase
     {
         $translator = $this->createStub(TranslatorInterface::class);
         $translator->method('trans')->willReturnCallback(static fn (string $id): string => 'translated: ' . $id);
-        $profile = SportProfileFactory::get(SportProfile::RUNNING);
+        $profile = SportProfileFactory::get(InternalSport::Running);
 
         $this->assertSame('Running', $profile->getName(new FakeTranslator()));
         $this->assertSame('translated: Running', $profile->getName($translator));
-        $this->assertSame(SportProfile::RUNNING, SportProfileFactory::getChoices($translator)['translated: Running']);
+        $this->assertSame(InternalSport::Running->value, SportProfileFactory::getChoices($translator)['translated: Running']);
     }
 
     /**
-     * @return iterable<string, array{int, string, string, int, int, bool, bool, bool, int}>
+     * @return iterable<string, array{InternalSport, string, string, int, int, bool, bool, bool, int}>
      */
     public static function sportProfiles(): iterable
     {
-        yield 'generic' => [SportProfile::GENERIC, 'Generic', 'icons8-Sports-Mode', 500, 120, false, false, false, PaceUnit::KilometerPerHour->value];
-        yield 'running' => [SportProfile::RUNNING, 'Running', 'icons8-Running', 880, 140, true, false, true, PaceUnit::SecondsPerKilometer->value];
-        yield 'cycling' => [SportProfile::CYCLING, 'Cycling', 'icons8-Regular-Biking', 770, 120, true, true, true, PaceUnit::KilometerPerHour->value];
-        yield 'swimming' => [SportProfile::SWIMMING, 'Swimming', 'icons8-Swimming', 743, 130, true, false, false, PaceUnit::SecondsPer100m->value];
-        yield 'rowing' => [SportProfile::ROWING, 'Rowing', 'icons8-Rowing', 510, 120, true, false, false, PaceUnit::SecondsPer500m->value];
-        yield 'hiking' => [SportProfile::HIKING, 'Hiking', 'icons8-Trekking', 340, 100, true, false, true, PaceUnit::KilometerPerHour->value];
-        yield 'mountaineering' => [SportProfile::MOUNTAINEERING, 'Bergsteigen', 'icons8-Mountaineering', 540, 120, true, false, true, PaceUnit::KilometerPerHour->value];
-        yield 'snowshoeing' => [SportProfile::SNOW_SHOEING, 'Schneeschuh', 'icons8-SnowShoeing', 450, 120, true, false, true, PaceUnit::KilometerPerHour->value];
-        yield 'cross-country skiing' => [SportProfile::CROSS_COUNTRY_SKIING, 'Langlauf', 'icons8-CrossCountrySkiing', 500, 115, true, false, true, PaceUnit::KilometerPerHour->value];
-        yield 'bouldering' => [SportProfile::BOULDERING, 'Bouldering', 'icons8-Bouldern', 500, 120, false, false, false, PaceUnit::SecondsPerKilometer->value];
-        yield 'indoor climbing' => [SportProfile::CLIMBING_INDOOR, 'Climbing Indoor', 'icons8-Climbing', 500, 120, false, false, false, PaceUnit::SecondsPerKilometer->value];
-        yield 'strength training' => [SportProfile::STRENGTH_TRAINING, 'Krafttraining', 'icons8-Weightlift', 260, 105, false, false, false, PaceUnit::KilometerPerHour->value];
-        yield 'e-mtb' => [SportProfile::E_MTB_MOUNTAIN, 'E-MTB Berg', 'icons8-Mountain-Biking', 450, 120, true, true, true, PaceUnit::KilometerPerHour->value];
-        yield 'hiit cardio' => [SportProfile::HIIT_CARDIO, 'HIIT Cardio', 'icons8-Pushups', 700, 135, false, false, false, PaceUnit::KilometerPerHour->value];
+        yield 'generic' => [InternalSport::Generic, 'Generic', 'icons8-Sports-Mode', 500, 120, false, false, false, PaceUnit::KilometerPerHour->value];
+        yield 'running' => [InternalSport::Running, 'Running', 'icons8-Running', 880, 140, true, false, true, PaceUnit::SecondsPerKilometer->value];
+        yield 'cycling' => [InternalSport::Cycling, 'Cycling', 'icons8-Regular-Biking', 770, 120, true, true, true, PaceUnit::KilometerPerHour->value];
+        yield 'swimming' => [InternalSport::Swimming, 'Swimming', 'icons8-Swimming', 743, 130, true, false, false, PaceUnit::SecondsPer100m->value];
+        yield 'rowing' => [InternalSport::Rowing, 'Rowing', 'icons8-Rowing', 510, 120, true, false, false, PaceUnit::SecondsPer500m->value];
+        yield 'hiking' => [InternalSport::Hiking, 'Hiking', 'icons8-Trekking', 340, 100, true, false, true, PaceUnit::KilometerPerHour->value];
+        yield 'mountaineering' => [InternalSport::Mountaineering, 'Bergsteigen', 'icons8-Mountaineering', 540, 120, true, false, true, PaceUnit::KilometerPerHour->value];
+        yield 'snowshoeing' => [InternalSport::SnowShoeing, 'Schneeschuh', 'icons8-SnowShoeing', 450, 120, true, false, true, PaceUnit::KilometerPerHour->value];
+        yield 'cross-country skiing' => [InternalSport::CrossCountrySkiing, 'Langlauf', 'icons8-CrossCountrySkiing', 500, 115, true, false, true, PaceUnit::KilometerPerHour->value];
+        yield 'bouldering' => [InternalSport::Bouldering, 'Bouldering', 'icons8-Bouldern', 500, 120, false, false, false, PaceUnit::SecondsPerKilometer->value];
+        yield 'indoor climbing' => [InternalSport::ClimbingIndoor, 'Climbing Indoor', 'icons8-Climbing', 500, 120, false, false, false, PaceUnit::SecondsPerKilometer->value];
+        yield 'strength training' => [InternalSport::StrengthTraining, 'Krafttraining', 'icons8-Weightlift', 260, 105, false, false, false, PaceUnit::KilometerPerHour->value];
+        yield 'e-mtb' => [InternalSport::EMtbMountain, 'E-MTB Berg', 'icons8-Mountain-Biking', 450, 120, true, true, true, PaceUnit::KilometerPerHour->value];
+        yield 'hiit cardio' => [InternalSport::HiitCardio, 'HIIT Cardio', 'icons8-Pushups', 700, 135, false, false, false, PaceUnit::KilometerPerHour->value];
     }
 
     #[DataProvider('sportProfiles')]
     public function testApplyingSportProfilePreservesDefaults(
-        int $id,
+        InternalSport $sport,
         string $name,
         string $icon,
         int $calories,
@@ -121,14 +120,14 @@ final class SportTest extends TestCase
         bool $outside,
         int $paceUnit
     ): void {
-        $profile = SportProfileFactory::get($id);
+        $profile = SportProfileFactory::get($sport);
         $this->assertSame($name, $profile->getName(new FakeTranslator()));
         $this->assertFalse($profile->usesShortDisplay());
 
         $translatedName = 'translated: ' . $name;
         $this->Sport->setDataFrom($profile, $translatedName);
 
-        $this->assertSame($id, $this->Sport->getInternalSportId());
+        $this->assertSame($sport->value, $this->Sport->getInternalSportId());
         $this->assertSame($translatedName, $this->Sport->getName());
         $this->assertSame($icon, $this->Sport->getImg());
         $this->assertSame($calories, $this->Sport->getKcal());
@@ -137,14 +136,6 @@ final class SportTest extends TestCase
         $this->assertSame($power, $this->Sport->getPower());
         $this->assertSame($outside, $this->Sport->getOutside());
         $this->assertSame($paceUnit, $this->Sport->getSpeed());
-    }
-
-    public function testUnknownSportProfileThrows(): void
-    {
-        $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessageIsOrContains('Invalid enum "unknown".');
-
-        SportProfileFactory::get('unknown');
     }
 
     public function testInvalidStoredSportIdFallsBackToGenericProfile(): void

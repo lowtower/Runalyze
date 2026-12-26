@@ -24,8 +24,8 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Section\SectionSw
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Section\TrainingViewSection;
 use Runalyze\Bundle\CoreBundle\Component\Html\ActionIcon;
 use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
+use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
-use Runalyze\Profile\Sport\SportProfile;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -209,7 +209,7 @@ class TrainingView
                 $this->Context->trackdata()
                     ->has(Trackdata::CADENCE)
                 && $this->Context->sport()
-                    ->getInternalProfileEnum() === SportProfile::RUNNING
+                    ->getInternalProfileEnum() === InternalSport::Running
             )
             || $this->Context->trackdata()
                 ->has(Trackdata::GROUNDCONTACT)

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Parser\Activity\Common\Data;
 
 use Runalyze\Bundle\CoreBundle\Component\Date\LocalTime;
+use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
 
 class Metadata
 {
@@ -20,7 +21,7 @@ class Metadata
 
     protected string $SportName = '';
 
-    protected ?int $InternalSportId = null;
+    protected ?InternalSport $InternalSport = null;
 
     protected string $TypeName = '';
 
@@ -137,14 +138,14 @@ class Metadata
         return $this->SportName;
     }
 
-    public function setInternalSportId(?int $id): void
+    public function setInternalSport(?InternalSport $sport): void
     {
-        $this->InternalSportId = $id;
+        $this->InternalSport = $sport;
     }
 
-    public function getInternalSportId(): ?int
+    public function getInternalSport(): ?InternalSport
     {
-        return $this->InternalSportId;
+        return $this->InternalSport;
     }
 
     public function setTypeName(string $typeName): void

@@ -2,6 +2,7 @@
 
 namespace Runalyze\Parser\Activity\Common\Data\Merge;
 
+use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
 use Runalyze\Parser\Activity\Common\Data\Metadata;
 
 class MetadataMerger implements MergerInterface
@@ -36,8 +37,8 @@ class MetadataMerger implements MergerInterface
             $this->ResultingMetadata->setSportName($this->MetadataToMerge->getSportName());
         }
 
-        if ($this->ResultingMetadata->getInternalSportId() === null) {
-            $this->ResultingMetadata->setInternalSportId($this->MetadataToMerge->getInternalSportId());
+        if (! $this->ResultingMetadata->getInternalSport() instanceof InternalSport) {
+            $this->ResultingMetadata->setInternalSport($this->MetadataToMerge->getInternalSport());
         }
 
         if ($this->ResultingMetadata->getTypeName() === '') {
