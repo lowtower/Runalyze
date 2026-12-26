@@ -1,10 +1,5 @@
 <?php
 
-/**
- * This file contains class::ActiveRoundCalculator
- * @package Runalyze\Calculation\Activity
- */
-
 namespace Runalyze\Parser\Activity\Common\Data;
 
 use Runalyze\Parser\Activity\Common\Data\Round\RoundCollection;
@@ -13,7 +8,6 @@ use Runalyze\Parser\Activity\Common\Data\Round\RoundCollection;
  * Calculate values based only on active rounds. Inactive rounds will be ignored.
  *
  * @author #TSC
- * @package Runalyze\Calculation\Activity
  */
 class ActiveRoundCalculator
 {

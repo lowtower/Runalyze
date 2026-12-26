@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Table;
 
+use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\PaceCalculator;
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Tool\TrackdataDistribution;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\HeartRate;
-use Runalyze\Calculation\Activity\PaceSmoother;
 use Runalyze\Metrics\Velocity\Unit\AbstractPaceInTimeFormatUnit;
 use Runalyze\Metrics\Velocity\Unit\AbstractPaceUnit;
 use Runalyze\Model\Trackdata;
@@ -68,8 +68,7 @@ class TableZonesPace extends TableZonesAbstract
         // - make zones configurable
         $Zones = [];
         $SmoothTrackdata = clone $this->Context->trackdata();
-        $Smoother = new PaceSmoother($SmoothTrackdata, true);
-        $SmoothTrackdata->set(Trackdata\Entity::PACE, $Smoother->smooth(self::STEP_SIZE, PaceSmoother::MODE_STEP));
+        $SmoothTrackdata->set(Trackdata\Entity::PACE, PaceCalculator::calculateSeriesInSections($SmoothTrackdata, self::STEP_SIZE));
         $hasHR = $this->Context->trackdata()
             ->has(Trackdata\Entity::HEARTRATE);
 

@@ -200,4 +200,16 @@ final class LoopTest extends \PHPUnit\Framework\TestCase
         $Loop = new Loop(new Entity());
         $Loop->moveToTimeBeforeOrAt(100);
     }
+
+    public function testMoveByFractionalDistanceAdvancesLoop(): void
+    {
+        $loop = new Loop(new Entity([
+            Entity::DISTANCE => [0.1, 0.2, 0.3],
+        ]));
+
+        $loop->move(Entity::DISTANCE, 0.001);
+
+        $this->assertSame(1, $loop->index());
+        $this->assertSame(0, $loop->lastIndex());
+    }
 }

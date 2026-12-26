@@ -6,6 +6,7 @@ use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 use InvalidArgumentException;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Tool\HeartRateZones;
 use Runalyze\Bundle\CoreBundle\Component\Sport\Profile\AbstractSport;
 use Runalyze\Bundle\CoreBundle\Component\Sport\Profile\SportProfileFactory;
 use Runalyze\Bundle\CoreBundle\Entity\Common\AccountRelatedEntityInterface;
@@ -13,7 +14,6 @@ use Runalyze\Bundle\CoreBundle\Entity\Common\IdentifiableEntityInterface;
 use Runalyze\Bundle\CoreBundle\Entity\Common\NamedEntityInterface;
 use Runalyze\Bundle\CoreBundle\Entity\Common\RequiredIdTrait;
 use Runalyze\Bundle\CoreBundle\Repository\SportRepository;
-use Runalyze\Calculation\Activity\HrZonesCalculator;
 use Runalyze\Metrics\Velocity\Unit\AbstractPaceUnit;
 use Runalyze\Metrics\Velocity\Unit\PaceEnum;
 use Runalyze\Profile\Sport\SportProfile;
@@ -323,7 +323,7 @@ class Sport implements IdentifiableEntityInterface, NamedEntityInterface, Accoun
     public function setHrZoneBounds(?array $hrZoneBounds): self
     {
         if ($hrZoneBounds !== null) {
-            $hrZoneBounds = HrZonesCalculator::sortZones($hrZoneBounds);
+            $hrZoneBounds = HeartRateZones::sortBounds($hrZoneBounds);
         }
 
         $this->hrZoneBounds = $hrZoneBounds;

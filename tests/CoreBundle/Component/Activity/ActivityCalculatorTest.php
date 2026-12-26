@@ -9,7 +9,7 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Athlete;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityCalculator;
-use Runalyze\Calculation\Trimp\Calculator as TrimpCalculator;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Tool\TrimpFormula;
 use Runalyze\Model\Activity\Entity as ActivityEntity;
 use Runalyze\Model\Route\Entity as RouteEntity;
 use Runalyze\Model\Trackdata\Entity as TrackdataEntity;
@@ -71,13 +71,13 @@ final class ActivityCalculatorTest extends TestCase
         ]);
         $calculator = new ActivityCalculator($activity, $trackdata);
         $athlete = new Athlete(null, 180, 50);
-        $expected = new TrimpCalculator($athlete, [
+        $expected = new TrimpFormula($athlete)->valueFor([
             125 => 1800,
             175 => 1800,
         ]);
 
         $this->assertFalse($calculator->needsFallbackHeartRate());
-        $this->assertEqualsWithDelta(round($expected->value()), $calculator->calculateTrimp($athlete, 130), PHP_FLOAT_EPSILON);
+        $this->assertEqualsWithDelta(round($expected), $calculator->calculateTrimp($athlete, 130), PHP_FLOAT_EPSILON);
         $this->assertGreaterThan(new ActivityCalculator($activity)->calculateTrimp($athlete, 130), $calculator->calculateTrimp($athlete, 130));
     }
 
@@ -94,12 +94,12 @@ final class ActivityCalculatorTest extends TestCase
         ]);
         $calculator = new ActivityCalculator($activity, $trackdata);
         $athlete = new Athlete(null, 180, 50);
-        $expected = new TrimpCalculator($athlete, [
+        $expected = new TrimpFormula($athlete)->valueFor([
             150 => 3600,
         ]);
 
         $this->assertFalse($calculator->needsFallbackHeartRate());
-        $this->assertEqualsWithDelta(round($expected->value()), $calculator->calculateTrimp($athlete, 130), PHP_FLOAT_EPSILON);
+        $this->assertEqualsWithDelta(round($expected), $calculator->calculateTrimp($athlete, 130), PHP_FLOAT_EPSILON);
         $this->assertSame(new ActivityCalculator($activity)->calculateTrimp($athlete, 130), $calculator->calculateTrimp($athlete, 130));
     }
 

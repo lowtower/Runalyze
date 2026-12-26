@@ -108,4 +108,26 @@ final class PaceCalculatorTest extends TestCase
             596, 596, 596, 596, 737, 737, 737, 737, 737, 357,
         ], PaceCalculator::calculateSeries($trackData));
     }
+
+    public function testPaceOfSectionsKeepsTheNumberOfPoints(): void
+    {
+        $trackData = new Entity([
+            Entity::TIME => [0, 7, 16, 20, 24, 25, 30, 40, 60, 66],
+            Entity::DISTANCE => [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+        ]);
+
+        $this->assertEquals([
+            7, 7, 7, 3, 3, 3, 12, 12, 12, 0,
+        ], PaceCalculator::calculateSeriesInSections($trackData, 3));
+        $this->assertEquals([
+            7, 7, 7, 7, 7, 7, 7, 7, 7, 7,
+        ], PaceCalculator::calculateSeriesInSections($trackData, 10));
+    }
+
+    public function testNoPaceOfSectionsWithoutDistance(): void
+    {
+        $this->assertSame([], PaceCalculator::calculateSeriesInSections(new Entity([
+            Entity::TIME => [0, 7, 16],
+        ]), 2));
+    }
 }
