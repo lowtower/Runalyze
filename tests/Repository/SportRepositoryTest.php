@@ -106,6 +106,7 @@ final class SportRepositoryTest extends AbstractRepositoryTestCase
 
         $this->assertSame(0, $statistics->getCount());
         $this->assertEmpty($statistics->getStatistics());
+        $this->assertNull($statistics->getStartDate());
     }
 
     public function testSportStatisticsWithData(): void

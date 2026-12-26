@@ -2,6 +2,7 @@
 
 namespace App\Controller;
 
+use App\Component\Account\AccountLocalDate;
 use App\Component\Account\ClientIpRateLimitKey;
 use App\Component\Account\FirstAdministrator;
 use App\Component\Account\Registration;
@@ -65,6 +66,7 @@ class DefaultController extends AbstractPluginsAwareController
         private readonly ActivityShareMenu $shareMenu,
         private readonly SharedActivityUrlGenerator $sharedActivityUrls,
         private readonly AgeGradeLookup $ageGradeLookup,
+        private readonly ClockInterface $clock,
         private readonly DataBrowserFactory $dataBrowserFactory,
         private readonly ActivityPresentationContextFactory $activityPresentationContextFactory,
         TranslatorInterface $translator
@@ -95,7 +97,13 @@ class DefaultController extends AbstractPluginsAwareController
     {
         if ($statistics->activityId !== null) {
             try {
-                $context = $this->activityPresentationContextFactory->create($statistics->activityId, $account, ageGradeLookup: $this->ageGradeLookup->getLookup($account));
+                $referenceYear = (int) AccountLocalDate::fromInstant($account, $this->clock->now())->format('Y');
+                $context = $this->activityPresentationContextFactory->create(
+                    $statistics->activityId,
+                    $account,
+                    ageGradeLookup: $this->ageGradeLookup->getLookup($account, $referenceYear),
+                    ageGradeReferenceYear: $referenceYear
+                );
             } catch (ActivityPresentationNotFoundException $activityPresentationNotFoundException) {
                 throw $this->createNotFoundException('Activity not found.', $activityPresentationNotFoundException);
             }
@@ -154,7 +162,6 @@ class DefaultController extends AbstractPluginsAwareController
     public function registerAction(
         Request $request,
         Registration $registration,
-        ClockInterface $clock,
         FirstAdministrator $firstAdministrator,
         #[Autowire(param: 'app.user_can_register')]
         bool $canRegister,
@@ -165,7 +172,7 @@ class DefaultController extends AbstractPluginsAwareController
             return $this->render('register/disabled.html.twig');
         }
 
-        $account = new Account($clock->now()->getTimestamp());
+        $account = new Account($this->clock->now()->getTimestamp());
         $form = $this->createForm(RegistrationType::class, $account);
         $form->handleRequest($request);
 

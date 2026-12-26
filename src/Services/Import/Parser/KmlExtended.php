@@ -72,13 +72,11 @@ final class KmlExtended extends AbstractSingleParser implements FileContentAware
 
     private function parseTimeSteps(int $startTime): void
     {
-        $DstCorrector = date('I') - date('I', $startTime);
-
         foreach ($this->Xml->xpath('//when') ?: [] as $step) {
             $time = (int) strtotime((string) $step);
 
             if ($this->hasMorePauses()) {
-                $currentTime = date('H:i:s', $time + $DstCorrector * 3600);
+                $currentTime = gmdate('H:i:s', $time);
 
                 if ($currentTime == $this->ResumeTimes[$this->PauseIndex]) {
                     $this->Container->Pauses->add(new Pause(
@@ -195,7 +193,7 @@ final class KmlExtended extends AbstractSingleParser implements FileContentAware
                     } elseif ($mark->styleUrl == '#resume') {
                         $end = (int) strtotime($mark->description . 'Z');
 
-                        $this->ResumeTimes[] = date('H:i:s', $end);
+                        $this->ResumeTimes[] = gmdate('H:i:s', $end);
                         // The pause may cross midnight, but only the time of day is known.
                         $this->PauseTimes[] = ($end - $start + 86400) % 86400;
                     }

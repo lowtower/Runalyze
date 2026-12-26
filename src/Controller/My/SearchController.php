@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller\My;
 
+use App\Component\Account\AccountLocalDate;
 use App\Component\Search\SearchFormFields;
 use App\Component\Search\SearchFormOptions;
 use App\Component\Search\SearchResults;
@@ -69,8 +70,9 @@ class SearchController extends AbstractController
 
         $showForm = ! $showResults || $legacyLink;
         if ($showForm) {
-            $filters['date-from'] ??= date('Y-m-d', $trainingRepository->getStartTime($account) ?? $now);
-            $filters['date-to'] ??= date('Y-m-d', $now);
+            $today = AccountLocalDate::fromInstant($account, $this->clock->now());
+            $filters['date-from'] ??= gmdate('Y-m-d', $trainingRepository->getStartTime($account) ?? $today->getTimestamp());
+            $filters['date-to'] ??= $today->format('Y-m-d');
         }
 
         return $this->render('my/search.html.twig', [

@@ -18,11 +18,11 @@ use DateTimeZone;
 final class LocalTime extends DateTimeImmutable
 {
     /**
-     * @param int|null $timestampInNoTimezone timestamp, it is assumed that this timestamp is correctly shown in +00:00
+     * @param int $timestampInNoTimezone timestamp, it is assumed that this timestamp is correctly shown in +00:00
      */
-    public function __construct(?int $timestampInNoTimezone = null)
+    public function __construct(int $timestampInNoTimezone)
     {
-        parent::__construct('@' . ($timestampInNoTimezone ?? time()));
+        parent::__construct('@' . $timestampInNoTimezone);
     }
 
     /**

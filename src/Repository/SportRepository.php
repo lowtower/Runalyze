@@ -152,7 +152,9 @@ class SportRepository extends ServiceEntityRepository
 
     public function getSportStatisticsSince(?int $timestamp, Account $account): SportStatistics
     {
-        return new SportStatistics(new LocalTime($timestamp)->toServerTime(), $this->findSportTotalsSince($timestamp, $account));
+        $startDate = $timestamp === null ? null : new LocalTime($timestamp);
+
+        return new SportStatistics($startDate, $this->findSportTotalsSince($timestamp, $account));
     }
 
     /**

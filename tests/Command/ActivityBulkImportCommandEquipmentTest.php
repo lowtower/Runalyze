@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Command;
 
 use App\Command\ActivityBulkImportCommand;
+use App\Component\Account\TimezoneIds;
 use App\Component\Activity\ActivityEquipmentMap;
 use App\Component\Activity\ActivityImportReport;
 use App\Component\Activity\ActivityImportStatus;
@@ -17,6 +18,7 @@ use App\Entity\Training;
 use App\Repository\AccountRepository;
 use App\Services\Import\ActivityBulkImporter;
 use DateTimeImmutable;
+use DateTimeZone;
 use Doctrine\Common\Collections\ArrayCollection;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
@@ -77,6 +79,7 @@ final class ActivityBulkImportCommandEquipmentTest extends TestCase
 
         $account = $this->createStub(Account::class);
         $account->method('getEquipment')->willReturn(new ArrayCollection());
+        $account->method('getDateTimeZone')->willReturn(new DateTimeZone('UTC'));
         $repository = $this->createStub(AccountRepository::class);
         $repository->method('loadUserByUsername')->willReturn($account);
 
@@ -116,6 +119,30 @@ final class ActivityBulkImportCommandEquipmentTest extends TestCase
                 $filesystem->remove($directory);
             }
         }
+    }
+
+    public function testFilesAreImportedInTheTimezoneOfTheAccount(): void
+    {
+        $repository = $this->createStub(AccountRepository::class);
+        $repository->method('loadUserByUsername')
+            ->willReturn(new Account(1_700_000_000)->setTimezone(TimezoneIds::idOf('America/New_York')));
+        $timezoneDuringImport = null;
+        $importer = $this->createStub(ActivityBulkImporter::class);
+        $importer->method('import')
+            ->willReturnCallback(static function () use (&$timezoneDuringImport): ActivityImportReport {
+                $timezoneDuringImport = date_default_timezone_get();
+
+                return new ActivityImportReport();
+            });
+        $previousTimezone = date_default_timezone_get();
+
+        new CommandTester($this->createCommand($repository, importer: $importer))->execute([
+            'username' => 'runner',
+            'path' => __DIR__,
+        ]);
+
+        $this->assertSame('America/New_York', $timezoneDuringImport);
+        $this->assertSame($previousTimezone, date_default_timezone_get());
     }
 
     public function testCommandKeepsTheOriginalWhenMoveIsOmittedOrTheDestinationIsMissing(): void
@@ -263,6 +290,8 @@ final class ActivityBulkImportCommandEquipmentTest extends TestCase
             ->willReturn('tester');
         $account->method('getEquipment')
             ->willReturn(new ArrayCollection($equipment));
+        $account->method('getDateTimeZone')
+            ->willReturn(new DateTimeZone('UTC'));
 
         return $account;
     }

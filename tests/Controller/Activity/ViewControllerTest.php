@@ -232,6 +232,11 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
                 static fn ($value): bool => $value->text() === '#Run & walk'
             ));
             $this->assertCount(0, $sharedPage->filter('.boxed-value a[href*="equipmentid"], .boxed-value a[href*="tagid"]'));
+
+            $this->loginClient($this->Client, $owner, 'default');
+            $dashboard = $this->Client->request('GET', '/dashboard?id=' . $id);
+            $this->assertStatusCode(200, $this->Client);
+            $this->assertStringContainsString($expectedGrade, $dashboard->filter('#training-view-tabbed-misc-notes')->text());
         } finally {
             if ($db->isTransactionActive()) {
                 $db->rollBack();
