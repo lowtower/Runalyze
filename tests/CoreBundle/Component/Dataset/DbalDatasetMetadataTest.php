@@ -226,9 +226,7 @@ final class DbalDatasetMetadataTest extends TestCase
         $this->assertSame('Shoes', DatasetKey::MainEquipment->column($translator)->stringFor($context));
         $this->assertSame('#Morning ', DatasetKey::Tags->column($translator)->stringFor($context));
         $this->assertStringContainsString('Shoes', DatasetKey::CompleteEquipment->column($translator)->stringFor($context));
-        $this->assertStringContainsString('Shoes', $table->codeForColumns($context));
-        $this->assertStringContainsString('#Morning ', $table->codeForColumns($context));
-        $this->assertStringNotContainsString('Foreign', $table->codeForColumns($context));
+        $this->assertSame(['<strong>Race</strong>', 'Shoes', '#Morning '], array_map(strval(...), array_column($table->cells($context), 'content')));
 
         $context->setActivityData([
             'id' => 43,
@@ -257,9 +255,9 @@ final class DbalDatasetMetadataTest extends TestCase
         $first = new DatasetTable($configuration, $firstTranslator);
         $second = new DatasetTable($configuration, $secondTranslator);
 
-        $this->assertSame('<td><span rel="tooltip" title="First distance">First distance</span></td>', $first->codeForColumnLabels());
-        $this->assertSame('<td><span rel="tooltip" title="Second distance">Second distance</span></td>', $second->codeForColumnLabels());
+        $this->assertSame(['First distance'], array_column($first->columnLabels(), 'label'));
+        $this->assertSame(['Second distance'], array_column($second->columnLabels(), 'label'));
         $this->assertSame('Second distance', DatasetKey::Distance->column($secondTranslator)->label());
-        $this->assertSame('<td><span rel="tooltip" title="First distance">First distance</span></td>', $first->codeForColumnLabels());
+        $this->assertSame(['First distance'], array_column($first->columnLabels(), 'label'));
     }
 }

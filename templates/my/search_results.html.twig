@@ -2,22 +2,27 @@
     {% if results.withResults %}
         <p class="c">
             {% if results.showBack %}
-                <span id="search-back" class="link" data-runalyze-search-page="{{ results.page - 1 }}">{{ results.backIcon|raw }}</span>
+                <span id="search-back" class="link" data-runalyze-search-page="{{ results.page - 1 }}"><i class="fa far fa-fw fa-chevron-left"></i></span>
             {% endif %}
             {{ results.foundText }}
             {% if results.showNext %}
-                <span id="search-next" class="link" data-runalyze-search-page="{{ results.page + 1 }}">{{ results.nextIcon|raw }}</span>
+                <span id="search-next" class="link" data-runalyze-search-page="{{ results.page + 1 }}"><i class="fa far fa-fw fa-chevron-right"></i></span>
             {% endif %}
         </p>
         <table class="fullwidth zebra-style">
             <thead>
-                <tr style="font-size:.5em;line-height:1;"><td></td>{{ results.columnLabels|raw }}</tr>
+                <tr style="font-size:.5em;line-height:1;">
+                    <td></td>
+                    {% for column in results.columnLabels %}
+                        <td><span rel="tooltip" title="{{ column.label }}"><i class="fa fa-fw fa-info-circle"></i></span></td>
+                    {% endfor %}
+                </tr>
             </thead>
             <tbody>
                 {% for row in results.rows %}
                     <tr class="r">
-                        <td class="l"><small>{{ row.dateLink|raw }}</small></td>
-                        {{ row.cells|raw }}
+                        <td class="l"><small><a class="training" href="activity/{{ row.activityId }}" rel="{{ row.activityId }}" data-runalyze-close-overlay>{{ row.date }}</a></small></td>
+                        {{ include('dataset/cells.html.twig', {cells: row.cells}, with_context=false) }}
                     </tr>
                 {% endfor %}
             </tbody>

@@ -14,14 +14,4 @@ final class ActivityLinkRenderer
         return '<a class="training " href="activity/' . $id . '" rel="' . $id . '"'
             . ($closeOverlay ? ' data-runalyze-close-overlay' : '') . '>' . $html . '</a>';
     }
-
-    /**
-     * Render navigation attributes for an existing activity row.
-     */
-    public static function attributes(int $id, ?string $publicUrl = null): string
-    {
-        return 'data-runalyze-training-id="' . $id . '"' . ($publicUrl === null
-            ? ''
-            : ' data-runalyze-training-url="' . htmlspecialchars($publicUrl, ENT_QUOTES) . '"');
-    }
 }

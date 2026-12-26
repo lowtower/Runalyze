@@ -17,12 +17,12 @@ final class HeartrateAverageActive extends AbstractDatasetColumn
 
     public function label(): string
     {
-        return '&#216; ' . $this->translator->trans('Heart rate') . ' active rounds';
+        return 'Ø ' . $this->translator->trans('Heart rate') . ' active rounds';
     }
 
     public function shortLabel(): string
     {
-        return '&#216;  ' . $this->translator->trans('HR') . ' act';
+        return 'Ø ' . $this->translator->trans('HR') . ' act';
     }
 
     public function stringFor(DatasetContext $context): string
