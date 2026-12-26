@@ -10,8 +10,7 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\Laps\Laps;
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
 use Runalyze\Bundle\CoreBundle\Component\Chart\ChartDefinition;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
-use Runalyze\Metrics\Velocity\Unit\AbstractPaceInTimeFormatUnit;
-use Runalyze\Metrics\Velocity\Unit\AbstractPaceUnit;
+use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use ValueError;
@@ -129,7 +128,7 @@ final readonly class LapChartFactory
         string $key,
         string $id,
         string $name,
-        AbstractPaceUnit $unit,
+        PaceUnit $unit,
         array $labels,
         array $paces,
         bool $startAtZero,
@@ -140,7 +139,7 @@ final readonly class LapChartFactory
             return new ActivityChart($key, $id, null);
         }
 
-        $isTime = $unit instanceof AbstractPaceInTimeFormatUnit;
+        $isTime = $unit->isTimeFormat();
         $data = [];
         $values = [];
 

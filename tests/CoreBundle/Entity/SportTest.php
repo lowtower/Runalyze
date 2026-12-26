@@ -10,10 +10,8 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Sport\Profile\Generic;
 use Runalyze\Bundle\CoreBundle\Component\Sport\Profile\SportProfileFactory;
+use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
-use Runalyze\Metrics\Velocity\Unit\KilometerPerHour;
-use Runalyze\Metrics\Velocity\Unit\PaceEnum;
-use Runalyze\Metrics\Velocity\Unit\SecondsPerKilometer;
 use Runalyze\Profile\Sport\SportProfile;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -30,7 +28,7 @@ final class SportTest extends TestCase
 
     public function testEmptyEntity(): void
     {
-        $this->assertSame(PaceEnum::KILOMETER_PER_HOUR, $this->Sport->getSpeed());
+        $this->assertSame(PaceUnit::KilometerPerHour->value, $this->Sport->getSpeed());
 
         $this->assertFalse($this->Sport->hasInternalSportId());
         $this->assertInstanceOf(Generic::class, $this->Sport->getInternalSport());
@@ -95,20 +93,20 @@ final class SportTest extends TestCase
      */
     public static function sportProfiles(): iterable
     {
-        yield 'generic' => [SportProfile::GENERIC, 'Generic', 'icons8-Sports-Mode', 500, 120, false, false, false, PaceEnum::KILOMETER_PER_HOUR];
-        yield 'running' => [SportProfile::RUNNING, 'Running', 'icons8-Running', 880, 140, true, false, true, PaceEnum::SECONDS_PER_KILOMETER];
-        yield 'cycling' => [SportProfile::CYCLING, 'Cycling', 'icons8-Regular-Biking', 770, 120, true, true, true, PaceEnum::KILOMETER_PER_HOUR];
-        yield 'swimming' => [SportProfile::SWIMMING, 'Swimming', 'icons8-Swimming', 743, 130, true, false, false, PaceEnum::SECONDS_PER_100M];
-        yield 'rowing' => [SportProfile::ROWING, 'Rowing', 'icons8-Rowing', 510, 120, true, false, false, PaceEnum::SECONDS_PER_500M];
-        yield 'hiking' => [SportProfile::HIKING, 'Hiking', 'icons8-Trekking', 340, 100, true, false, true, PaceEnum::KILOMETER_PER_HOUR];
-        yield 'mountaineering' => [SportProfile::MOUNTAINEERING, 'Bergsteigen', 'icons8-Mountaineering', 540, 120, true, false, true, PaceEnum::KILOMETER_PER_HOUR];
-        yield 'snowshoeing' => [SportProfile::SNOW_SHOEING, 'Schneeschuh', 'icons8-SnowShoeing', 450, 120, true, false, true, PaceEnum::KILOMETER_PER_HOUR];
-        yield 'cross-country skiing' => [SportProfile::CROSS_COUNTRY_SKIING, 'Langlauf', 'icons8-CrossCountrySkiing', 500, 115, true, false, true, PaceEnum::KILOMETER_PER_HOUR];
-        yield 'bouldering' => [SportProfile::BOULDERING, 'Bouldering', 'icons8-Bouldern', 500, 120, false, false, false, PaceEnum::SECONDS_PER_KILOMETER];
-        yield 'indoor climbing' => [SportProfile::CLIMBING_INDOOR, 'Climbing Indoor', 'icons8-Climbing', 500, 120, false, false, false, PaceEnum::SECONDS_PER_KILOMETER];
-        yield 'strength training' => [SportProfile::STRENGTH_TRAINING, 'Krafttraining', 'icons8-Weightlift', 260, 105, false, false, false, PaceEnum::KILOMETER_PER_HOUR];
-        yield 'e-mtb' => [SportProfile::E_MTB_MOUNTAIN, 'E-MTB Berg', 'icons8-Mountain-Biking', 450, 120, true, true, true, PaceEnum::KILOMETER_PER_HOUR];
-        yield 'hiit cardio' => [SportProfile::HIIT_CARDIO, 'HIIT Cardio', 'icons8-Pushups', 700, 135, false, false, false, PaceEnum::KILOMETER_PER_HOUR];
+        yield 'generic' => [SportProfile::GENERIC, 'Generic', 'icons8-Sports-Mode', 500, 120, false, false, false, PaceUnit::KilometerPerHour->value];
+        yield 'running' => [SportProfile::RUNNING, 'Running', 'icons8-Running', 880, 140, true, false, true, PaceUnit::SecondsPerKilometer->value];
+        yield 'cycling' => [SportProfile::CYCLING, 'Cycling', 'icons8-Regular-Biking', 770, 120, true, true, true, PaceUnit::KilometerPerHour->value];
+        yield 'swimming' => [SportProfile::SWIMMING, 'Swimming', 'icons8-Swimming', 743, 130, true, false, false, PaceUnit::SecondsPer100m->value];
+        yield 'rowing' => [SportProfile::ROWING, 'Rowing', 'icons8-Rowing', 510, 120, true, false, false, PaceUnit::SecondsPer500m->value];
+        yield 'hiking' => [SportProfile::HIKING, 'Hiking', 'icons8-Trekking', 340, 100, true, false, true, PaceUnit::KilometerPerHour->value];
+        yield 'mountaineering' => [SportProfile::MOUNTAINEERING, 'Bergsteigen', 'icons8-Mountaineering', 540, 120, true, false, true, PaceUnit::KilometerPerHour->value];
+        yield 'snowshoeing' => [SportProfile::SNOW_SHOEING, 'Schneeschuh', 'icons8-SnowShoeing', 450, 120, true, false, true, PaceUnit::KilometerPerHour->value];
+        yield 'cross-country skiing' => [SportProfile::CROSS_COUNTRY_SKIING, 'Langlauf', 'icons8-CrossCountrySkiing', 500, 115, true, false, true, PaceUnit::KilometerPerHour->value];
+        yield 'bouldering' => [SportProfile::BOULDERING, 'Bouldering', 'icons8-Bouldern', 500, 120, false, false, false, PaceUnit::SecondsPerKilometer->value];
+        yield 'indoor climbing' => [SportProfile::CLIMBING_INDOOR, 'Climbing Indoor', 'icons8-Climbing', 500, 120, false, false, false, PaceUnit::SecondsPerKilometer->value];
+        yield 'strength training' => [SportProfile::STRENGTH_TRAINING, 'Krafttraining', 'icons8-Weightlift', 260, 105, false, false, false, PaceUnit::KilometerPerHour->value];
+        yield 'e-mtb' => [SportProfile::E_MTB_MOUNTAIN, 'E-MTB Berg', 'icons8-Mountain-Biking', 450, 120, true, true, true, PaceUnit::KilometerPerHour->value];
+        yield 'hiit cardio' => [SportProfile::HIIT_CARDIO, 'HIIT Cardio', 'icons8-Pushups', 700, 135, false, false, false, PaceUnit::KilometerPerHour->value];
     }
 
     #[DataProvider('sportProfiles')]
@@ -173,7 +171,7 @@ final class SportTest extends TestCase
 
     public function testUnknownStoredSpeedUnitIsReplaced(): void
     {
-        $this->assertInstanceOf(SecondsPerKilometer::class, $this->Sport->setSpeed(PaceEnum::SECONDS_PER_KILOMETER)->getSpeedUnit());
-        $this->assertInstanceOf(KilometerPerHour::class, $this->Sport->setSpeed(255)->getSpeedUnit());
+        $this->assertSame(PaceUnit::SecondsPerKilometer, $this->Sport->setSpeed(PaceUnit::SecondsPerKilometer->value)->getSpeedUnit());
+        $this->assertSame(PaceUnit::KilometerPerHour, $this->Sport->setSpeed(255)->getSpeedUnit());
     }
 }

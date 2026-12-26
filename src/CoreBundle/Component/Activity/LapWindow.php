@@ -6,7 +6,7 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\Laps\LapCalculator;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Laps\Laps;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
-use Runalyze\Metrics\Velocity\Unit\SecondsPerKilometer;
+use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -292,7 +292,7 @@ class LapWindow
             'options' => $this->options,
             'distance' => $this->options->distance ?? ($hasHandmadeSplits ? '' : '1'),
             'distance_unit' => $this->distanceUnit()->distanceUnit(),
-            'pace_unit' => new SecondsPerKilometer()->getAppendix(),
+            'pace_unit' => PaceUnit::SecondsPerKilometer->getAppendix(),
             'has_handmade_splits' => $hasHandmadeSplits,
             'handmade_laps_differ' => $hasHandmadeSplits && $this->handmadeLapsDiffer(),
             'table_html' => $this->createTable()->html(),

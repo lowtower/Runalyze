@@ -14,7 +14,7 @@ use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSys
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\PaceAxisType;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Component\Running\Minetti;
-use Runalyze\Metrics\Velocity\Unit\PaceEnum;
+use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 use Runalyze\Model\Activity\Entity as Activity;
 use Runalyze\Model\Route\Entity as Route;
 use Runalyze\Model\Sport\Entity as Sport;
@@ -71,15 +71,15 @@ final class PaceChartFactoryTest extends TestCase
      */
     public static function sportUnits(): iterable
     {
-        yield 'min/km' => [PaceEnum::SECONDS_PER_KILOMETER, 300000.0, 600000.0, null];
-        yield 'min/mi' => [PaceEnum::SECONDS_PER_MILE, 483000.0, 966000.0, null];
-        yield 'min/100m' => [PaceEnum::SECONDS_PER_100M, 30000.0, 60000.0, null];
-        yield 'min/100y' => [PaceEnum::SECONDS_PER_100Y, 27000.0, 55000.0, null];
-        yield 'min/500m' => [PaceEnum::SECONDS_PER_500M, 150000.0, 300000.0, null];
-        yield 'min/500y' => [PaceEnum::SECONDS_PER_500Y, 137000.0, 274000.0, null];
-        yield 'km/h' => [PaceEnum::KILOMETER_PER_HOUR, 12.0, 6.0, 'km/h'];
-        yield 'mph' => [PaceEnum::MILES_PER_HOUR, 7.5, 3.7, 'mph'];
-        yield 'm/s' => [PaceEnum::METER_PER_SECOND, 3.3, 1.7, 'm/s'];
+        yield 'min/km' => [PaceUnit::SecondsPerKilometer->value, 300000.0, 600000.0, null];
+        yield 'min/mi' => [PaceUnit::SecondsPerMile->value, 483000.0, 966000.0, null];
+        yield 'min/100m' => [PaceUnit::SecondsPer100m->value, 30000.0, 60000.0, null];
+        yield 'min/100y' => [PaceUnit::SecondsPer100y->value, 27000.0, 55000.0, null];
+        yield 'min/500m' => [PaceUnit::SecondsPer500m->value, 150000.0, 300000.0, null];
+        yield 'min/500y' => [PaceUnit::SecondsPer500y->value, 137000.0, 274000.0, null];
+        yield 'km/h' => [PaceUnit::KilometerPerHour->value, 12.0, 6.0, 'km/h'];
+        yield 'mph' => [PaceUnit::MilesPerHour->value, 7.5, 3.7, 'mph'];
+        yield 'm/s' => [PaceUnit::MeterPerSecond->value, 3.3, 1.7, 'm/s'];
         yield 'missing unit' => [null, 12.0, 6.0, 'km/h'];
         yield 'unknown unit' => [999, 12.0, 6.0, 'km/h'];
     }
@@ -95,7 +95,7 @@ final class PaceChartFactoryTest extends TestCase
         $route = new Route([
             Route::ELEVATIONS_ORIGINAL => [100, 120, 140, 160],
         ]);
-        $context = $this->context($trackdata, PaceEnum::SECONDS_PER_KILOMETER, $route, SportProfile::RUNNING);
+        $context = $this->context($trackdata, PaceUnit::SecondsPerKilometer->value, $route, SportProfile::RUNNING);
         $factory = new PaceChartFactory($this->translator);
         $spec = $this->specification($factory->create(
             $context,
@@ -135,8 +135,8 @@ final class PaceChartFactoryTest extends TestCase
         ]);
 
         foreach ([
-            $this->context($trackdata, PaceEnum::SECONDS_PER_KILOMETER, $route, SportProfile::CYCLING),
-            $this->context($trackdata, PaceEnum::SECONDS_PER_KILOMETER, null, SportProfile::RUNNING),
+            $this->context($trackdata, PaceUnit::SecondsPerKilometer->value, $route, SportProfile::CYCLING),
+            $this->context($trackdata, PaceUnit::SecondsPerKilometer->value, null, SportProfile::RUNNING),
         ] as $context) {
             $definition = new PaceChartFactory($this->translator)->pace($context, false, PaceAxisType::LINEAR, false);
 
@@ -152,7 +152,7 @@ final class PaceChartFactoryTest extends TestCase
         ]);
         $trackdata->setTheoreticalPace([0, 300, 310, 300, 1500, 310, 300, 310, 300]);
 
-        $context = $this->context($trackdata, PaceEnum::SECONDS_PER_KILOMETER);
+        $context = $this->context($trackdata, PaceUnit::SecondsPerKilometer->value);
         $factory = new PaceChartFactory($this->translator);
 
         $original = $factory->pace($context, false, PaceAxisType::LINEAR, false);
@@ -166,7 +166,7 @@ final class PaceChartFactoryTest extends TestCase
     public function testMissingPaceDoesNotProduceAChart(): void
     {
         $chart = new PaceChartFactory($this->translator)->create(
-            $this->context(new Trackdata([]), PaceEnum::SECONDS_PER_KILOMETER),
+            $this->context(new Trackdata([]), PaceUnit::SecondsPerKilometer->value),
             new DistanceUnitSystem($this->translator),
             false,
             PaceAxisType::AS_SPEED,
@@ -187,7 +187,7 @@ final class PaceChartFactoryTest extends TestCase
         $distanceUnit = new DistanceUnitSystem($this->translator, DistanceUnitSystem::IMPERIAL);
 
         $spec = $this->specification(new PaceChartFactory($this->translator)->create(
-            $this->context($trackdata, PaceEnum::SECONDS_PER_KILOMETER, timeAxis: false),
+            $this->context($trackdata, PaceUnit::SecondsPerKilometer->value, timeAxis: false),
             $distanceUnit,
             false,
             PaceAxisType::AS_SPEED,
@@ -214,7 +214,7 @@ final class PaceChartFactoryTest extends TestCase
 
         foreach ([true, false, true] as $timeAxis) {
             $spec = $this->specification($factory->create(
-                $this->context($trackdata, PaceEnum::SECONDS_PER_KILOMETER, $route, SportProfile::RUNNING, $timeAxis),
+                $this->context($trackdata, PaceUnit::SecondsPerKilometer->value, $route, SportProfile::RUNNING, $timeAxis),
                 $distanceUnit,
                 false,
                 PaceAxisType::AS_SPEED,

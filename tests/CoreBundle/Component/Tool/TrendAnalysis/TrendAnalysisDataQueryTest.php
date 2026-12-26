@@ -13,11 +13,11 @@ use Runalyze\Bundle\CoreBundle\Component\Tool\Anova\QueryValue\Pace;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Anova\QueryValue\QueryValueInterface;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Anova\QueryValue\QueryValues;
 use Runalyze\Bundle\CoreBundle\Component\Tool\TrendAnalysis\TrendAnalysisDataQuery;
+use Runalyze\Bundle\CoreBundle\Component\Unit\UnitInterface;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Form\Tools\TrendAnalysis\TrendAnalysisData;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
-use Runalyze\Metrics\Common\UnitInterface;
 
 #[\PHPUnit\Framework\Attributes\Group('default')]
 final class TrendAnalysisDataQueryTest extends TestCase

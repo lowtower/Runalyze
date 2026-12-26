@@ -13,6 +13,7 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\Tool\TimeSeriesStatistics;
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\TrainingView;
 use Runalyze\Bundle\CoreBundle\Component\Activity\VO2maxCalculationDetailsDecorator;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TerrainChartFactory;
+use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Common\AccountRelatedEntityInterface;
 use Runalyze\Bundle\CoreBundle\Entity\Route as RouteEntity;
@@ -29,7 +30,6 @@ use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\ElevationCorrection\StepwiseElevationProfileFixer;
 use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
 use Runalyze\Bundle\CoreBundle\Services\LegacyContentResponseFactory;
-use Runalyze\Metrics\Velocity\Unit\AbstractPaceUnit;
 use Runalyze\Model\Trackdata\Entity as TrackdataModel;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -302,7 +302,7 @@ class ViewController extends AbstractController
         $trackdataModel = $trackdata->getLegacyModel();
         $paceUnit = $trackdata->getActivity()?->getSport()->getSpeedUnit();
 
-        if (! $paceUnit instanceof AbstractPaceUnit || ! $trackdataModel->has(TrackdataModel::TIME)) {
+        if (! $paceUnit instanceof PaceUnit || ! $trackdataModel->has(TrackdataModel::TIME)) {
             return $this->render('activity/tool/not_possible.html.twig');
         }
 
@@ -329,7 +329,7 @@ class ViewController extends AbstractController
         $trackdataModel = $trackdata->getLegacyModel();
         $paceUnit = $trackdata->getActivity()?->getSport()->getSpeedUnit();
 
-        if (! $paceUnit instanceof AbstractPaceUnit || ! $trackdataModel->has(TrackdataModel::TIME) || ! $trackdataModel->has(TrackdataModel::DISTANCE)) {
+        if (! $paceUnit instanceof PaceUnit || ! $trackdataModel->has(TrackdataModel::TIME) || ! $trackdataModel->has(TrackdataModel::DISTANCE)) {
             return $this->render('activity/tool/not_possible.html.twig');
         }
 

@@ -11,7 +11,7 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityDataview;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Export\Share\AbstractSharer;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
-use Runalyze\Metrics\Velocity\Unit\PaceEnum;
+use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 use Runalyze\Model\Activity\Entity as Activity;
 use Runalyze\Model\Sport\Entity as Sport;
 use Runalyze\Tests\Fake\FakeContext;
@@ -111,7 +111,7 @@ final class AbstractSharerTest extends TestCase
         $context->method('titleByTypeOrSport')->willReturn('Running');
         $context->method('dataview')->willReturn(new ActivityDataview($activity, $translator, new AccountActivityViewSettings(new RunalyzeConfigurationList($translator))));
         $context->method('sport')->willReturn(new Sport([
-            Sport::PACE_UNIT => PaceEnum::SECONDS_PER_MILE,
+            Sport::PACE_UNIT => PaceUnit::SecondsPerMile->value,
         ]));
 
         $this->assertStringContainsString('(8:03/mi)', new AbstractSharerTestFixture($context, translator: $translator)->exposeText());

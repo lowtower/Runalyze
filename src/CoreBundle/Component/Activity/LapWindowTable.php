@@ -8,7 +8,7 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Elevation;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\HeartRate;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
-use Runalyze\Metrics\Velocity\Unit\AbstractPaceUnit;
+use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 use Runalyze\Model\Activity;
 use Runalyze\Model\Swimdata;
 use Runalyze\Parser\Activity\FileType\FitWorkoutStep;
@@ -58,7 +58,7 @@ class LapWindowTable
         protected Laps $Laps,
         protected Duration $DemandedTime,
         private readonly float $demandedSecondsPerKilometer,
-        AbstractPaceUnit $paceUnit,
+        PaceUnit $paceUnit,
         int $internalSportProfileEnum,
         private readonly TranslatorInterface $translator,
         ?array $splitsAdditional = null

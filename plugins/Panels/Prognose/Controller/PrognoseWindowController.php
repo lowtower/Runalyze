@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Panels\Prognose\Controller;
 
+use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Plugin as PluginInstallation;
 use Runalyze\Bundle\CoreBundle\Repository\PluginConfRepository;
@@ -13,7 +14,6 @@ use Runalyze\Bundle\CoreBundle\Repository\SportRepository;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\LegacyContentResponseFactory;
-use Runalyze\Metrics\Velocity\Unit\SecondsPerKilometer;
 use Runalyze\Plugins\Panels\Prognose\PrognoseCalculatorWindowRenderer;
 use Runalyze\Plugins\Panels\Prognose\PrognosePanelPresenter;
 use Runalyze\Plugins\Panels\Prognose\PrognoseTrendDataProvider;
@@ -66,7 +66,7 @@ final class PrognoseWindowController extends AbstractController
             'id' => $runningSportId,
             'account' => $account->getId(),
         ]);
-        $paceUnit = $sport?->getSpeedUnit() ?? new SecondsPerKilometer();
+        $paceUnit = $sport?->getSpeedUnit() ?? PaceUnit::SecondsPerKilometer;
 
         return $this->legacyContentResponseFactory->create(
             $windowRenderer->render(

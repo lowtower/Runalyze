@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Component\Tool\Anova\QueryValue;
 
 use Runalyze\Bundle\CoreBundle\Component\Configuration\UnitSystem;
-use Runalyze\Metrics\Common\Unit\Factorial;
+use Runalyze\Bundle\CoreBundle\Component\Unit\LinearUnit;
 
 class PercentageHilly extends AbstractOneColumnValue
 {
@@ -14,8 +14,8 @@ class PercentageHilly extends AbstractOneColumnValue
         return 'percentageHilly';
     }
 
-    public function getValueUnit(UnitSystem $unitSystem): Factorial
+    public function getValueUnit(UnitSystem $unitSystem): LinearUnit
     {
-        return new Factorial('%', 100, 0);
+        return new LinearUnit('%', 100, 0);
     }
 }

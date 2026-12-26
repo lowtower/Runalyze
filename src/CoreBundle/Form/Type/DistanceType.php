@@ -6,17 +6,17 @@ namespace Runalyze\Bundle\CoreBundle\Form\Type;
 
 use Closure;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Distance;
-use Runalyze\Metrics\Distance\Unit\AbstractDistanceUnit;
+use Runalyze\Bundle\CoreBundle\Component\Unit\DistanceUnit;
 use Symfony\Component\DependencyInjection\Attribute\AutowireServiceClosure;
 
 class DistanceType extends AbstractUnitBasedType
 {
     /**
-     * @param AbstractDistanceUnit|(Closure(): AbstractDistanceUnit) $distanceUnit
+     * @param DistanceUnit|(Closure(): DistanceUnit) $distanceUnit
      */
     public function __construct(
         #[AutowireServiceClosure('app.unit_system.distance')]
-        AbstractDistanceUnit|Closure $distanceUnit
+        DistanceUnit|Closure $distanceUnit
     ) {
         parent::__construct($distanceUnit);
 

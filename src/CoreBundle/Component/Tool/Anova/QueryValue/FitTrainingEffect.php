@@ -1,9 +1,11 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Runalyze\Bundle\CoreBundle\Component\Tool\Anova\QueryValue;
 
 use Runalyze\Bundle\CoreBundle\Component\Configuration\UnitSystem;
-use Runalyze\Metrics\Common\Unit\None;
+use Runalyze\Bundle\CoreBundle\Component\Unit\LinearUnit;
 
 class FitTrainingEffect extends AbstractOneColumnValue
 {
@@ -12,8 +14,8 @@ class FitTrainingEffect extends AbstractOneColumnValue
         return 'fitTrainingEffect';
     }
 
-    public function getValueUnit(UnitSystem $unitSystem): None
+    public function getValueUnit(UnitSystem $unitSystem): LinearUnit
     {
-        return new None();
+        return new LinearUnit();
     }
 }

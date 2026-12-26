@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter;
 
-use Runalyze\Metrics\Temperature\Unit\Fahrenheit;
+use Runalyze\Bundle\CoreBundle\Component\Unit\TemperatureUnit as TemperatureConversionUnit;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -61,10 +61,6 @@ class TemperatureUnit extends Select
      */
     public function celsiusToUnit(float $celsius): float
     {
-        if ($this->isFahrenheit()) {
-            return new Fahrenheit()->fromBaseUnit($celsius);
-        }
-
-        return $celsius;
+        return TemperatureConversionUnit::from($this->unit())->fromBaseUnit($celsius);
     }
 }

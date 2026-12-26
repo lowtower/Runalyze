@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Form\Settings;
 
 use Runalyze\Bundle\CoreBundle\Component\Sport\Profile\SportProfileFactory;
+use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\EquipmentType;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
@@ -15,7 +16,6 @@ use Runalyze\Bundle\CoreBundle\Form\Type\HrZoneBoundType;
 use Runalyze\Bundle\CoreBundle\Repository\EquipmentTypeRepository;
 use Runalyze\Bundle\CoreBundle\Repository\SportRepository;
 use Runalyze\Bundle\CoreBundle\Repository\TypeRepository;
-use Runalyze\Metrics\Velocity\Unit\PaceEnum;
 use Runalyze\Profile\Sport\Icon\SportIconProfile;
 use Runalyze\Profile\Sport\Settings\SportRelevanceProfile;
 use Runalyze\Profile\Sport\SportProfile;
@@ -127,7 +127,7 @@ class SportType extends AbstractType
                 'label' => 'avg. HR',
             ])
             ->add('speed', ChoiceType::class, [
-                'choices' => PaceEnum::getChoices(),
+                'choices' => array_column(array_map(static fn (PaceUnit $unit): array => [$unit->getLabel(), $unit->value], PaceUnit::cases()), 1, 0),
                 'choice_translation_domain' => false,
                 'label' => 'Speed unit',
             ])

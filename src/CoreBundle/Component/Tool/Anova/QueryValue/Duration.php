@@ -1,10 +1,11 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Runalyze\Bundle\CoreBundle\Component\Tool\Anova\QueryValue;
 
 use Runalyze\Bundle\CoreBundle\Component\Configuration\UnitSystem;
-use Runalyze\Metrics\Time\Unit\AbstractTimeUnit;
-use Runalyze\Metrics\Time\Unit\Hours;
+use Runalyze\Bundle\CoreBundle\Component\Unit\LinearUnit;
 
 class Duration extends AbstractOneColumnValue
 {
@@ -13,8 +14,8 @@ class Duration extends AbstractOneColumnValue
         return 's';
     }
 
-    public function getValueUnit(UnitSystem $unitSystem): AbstractTimeUnit
+    public function getValueUnit(UnitSystem $unitSystem): LinearUnit
     {
-        return new Hours();
+        return new LinearUnit('h', 1 / 3600, 1);
     }
 }

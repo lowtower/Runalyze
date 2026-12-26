@@ -5,20 +5,18 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Component\Activity;
 
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Duration;
+use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
-use Runalyze\Metrics\Velocity\Unit\AbstractPaceInTimeFormatUnit;
-use Runalyze\Metrics\Velocity\Unit\AbstractPaceUnit;
-use Runalyze\Metrics\Velocity\Unit\KilometerPerHour;
 
 final readonly class PaceFormatter
 {
     public function __construct(
-        private AbstractPaceUnit $unit
+        private PaceUnit $unit
     ) {}
 
     public static function forSport(?Sport $sport): self
     {
-        return new self($sport?->getSpeedUnit() ?? new KilometerPerHour());
+        return new self($sport?->getSpeedUnit() ?? PaceUnit::KilometerPerHour);
     }
 
     public static function secondsPerKilometer(float $seconds, float $kilometers): int
@@ -28,7 +26,7 @@ final readonly class PaceFormatter
 
     public function isTimeFormat(): bool
     {
-        return $this->unit instanceof AbstractPaceInTimeFormatUnit;
+        return $this->unit->isTimeFormat();
     }
 
     public function format(float $secondsPerKilometer): string

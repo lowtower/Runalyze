@@ -10,7 +10,7 @@ use League\Geotools\Geotools;
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Distance;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Duration;
-use Runalyze\Metrics\Velocity\Unit\SecondsPerKilometer;
+use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 use Runalyze\Model\Route\Entity as RouteEntity;
 use Runalyze\Model\Route\Loop as RouteLoop;
 use Runalyze\Model\Trackdata\Entity as TrackdataEntity;
@@ -192,7 +192,7 @@ class ActivityRoute extends Route
 
         if (round(new Distance($this->translator, $this->TrackdataLoop->distance(), $this->settings->distanceUnit)->valueInPreferredUnit(), 2) >= $this->Dist) {
             $time = $this->TrackdataLoop->time();
-            $splitTime = new PaceFormatter(new SecondsPerKilometer())->value($time - $this->Time);
+            $splitTime = new PaceFormatter(PaceUnit::SecondsPerKilometer)->value($time - $this->Time);
 
             $Tooltip = sprintf($this->translator->trans('<strong>%s. %s</strong> in %s'), $this->Dist, $this->settings->distanceUnit->distanceUnit(), $splitTime) . '<br>';
             $Tooltip .= sprintf($this->translator->trans('<strong>Time:</strong> %s'), Duration::format($time));

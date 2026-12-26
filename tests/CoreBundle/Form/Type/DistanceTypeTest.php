@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Form\Type;
 
+use Runalyze\Bundle\CoreBundle\Component\Unit\DistanceUnit;
 use Runalyze\Bundle\CoreBundle\Form\Type\DistanceType;
-use Runalyze\Metrics\Distance\Unit\Kilometer;
 
 final class DistanceTypeTest extends \PHPUnit\Framework\TestCase
 {
@@ -16,7 +16,7 @@ final class DistanceTypeTest extends \PHPUnit\Framework\TestCase
 
     protected function setUp(): void
     {
-        $this->Type = new DistanceType(new Kilometer());
+        $this->Type = new DistanceType(DistanceUnit::Kilometer);
     }
 
     public function testTransform(): void

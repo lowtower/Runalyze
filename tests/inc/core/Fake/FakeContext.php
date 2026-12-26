@@ -6,7 +6,7 @@ use DateTimeZone;
 use Runalyze\Bundle\CoreBundle\Component\Activity\AccountActivityViewSettings;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
-use Runalyze\Metrics\Velocity\Unit\PaceEnum;
+use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 use Runalyze\Model\Activity;
 use Runalyze\Model\HRV;
 use Runalyze\Model\Route;
@@ -80,7 +80,7 @@ final class FakeContext extends ActivityPresentationContext
             new HRV\Entity([]),
             new Sport\Entity([
                 Sport\Entity::NAME => 'Sport',
-                Sport\Entity::PACE_UNIT => PaceEnum::SECONDS_PER_KILOMETER,
+                Sport\Entity::PACE_UNIT => PaceUnit::SecondsPerKilometer->value,
                 Sport\Entity::HAS_DISTANCES => true,
                 Sport\Entity::IS_OUTSIDE => true,
             ]),
@@ -134,7 +134,7 @@ final class FakeContext extends ActivityPresentationContext
             new HRV\Entity([]),
             new Sport\Entity([
                 Sport\Entity::NAME => 'Sport',
-                Sport\Entity::PACE_UNIT => PaceEnum::SECONDS_PER_KILOMETER,
+                Sport\Entity::PACE_UNIT => PaceUnit::SecondsPerKilometer->value,
                 Sport\Entity::HAS_DISTANCES => false,
                 Sport\Entity::IS_OUTSIDE => false,
             ])
@@ -175,7 +175,7 @@ final class FakeContext extends ActivityPresentationContext
             new HRV\Entity([]),
             new Sport\Entity([
                 Sport\Entity::NAME => 'Sport',
-                Sport\Entity::PACE_UNIT => PaceEnum::SECONDS_PER_KILOMETER,
+                Sport\Entity::PACE_UNIT => PaceUnit::SecondsPerKilometer->value,
                 Sport\Entity::HAS_DISTANCES => true,
                 Sport\Entity::IS_OUTSIDE => true,
             ])
