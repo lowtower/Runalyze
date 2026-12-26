@@ -17,6 +17,8 @@ use App\Form\Settings\AccountType;
 use App\Security\TwoFactor\TotpAuthenticator;
 use App\Services\Activity\ActivityPresentationContextFactory;
 use App\Services\Dashboard\DataBrowserFactory;
+use App\Services\Import\GeoTiffReader;
+use App\Services\Import\TimezoneLookup;
 use Doctrine\DBAL\Driver\AbstractSQLiteDriver\Middleware\EnableForeignKeys;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Clock\NativeClock;
@@ -80,6 +82,11 @@ return static function (ContainerConfigurator $containerConfigurator): void {
         ->arg('$connection', service('doctrine.dbal.unittest_connection'))
         ->arg('$databasePrefix', '%database_prefix.unittest%');
 
+    $services->get(GeoTiffReader::class)
+        ->arg(0, '%kernel.project_dir%/data/srtm');
+    $services->get(TimezoneLookup::class)
+        ->arg(0, '%kernel.project_dir%/data/timezone.sqlite');
+
     $parameters = $containerConfigurator->parameters();
 
     // PHPUnit and CLI subprocesses may load different PHP-Parser copies through Rector.
@@ -102,6 +109,8 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $parameters->set('app.open_meteo_enabled', false);
 
     $parameters->set('app.darksky_api_key', '');
+
+    $parameters->set('app.data_directory', '%kernel.cache_dir%/data');
 
     $parameters->set('test_sqlite_path', '%kernel.cache_dir%/test.db');
 

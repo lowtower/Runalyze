@@ -8,6 +8,7 @@ use App\Services\DisposableDomainProvider;
 use App\Validator\Constraints\ContainsDisposableMailAddress;
 use App\Validator\Constraints\ContainsDisposableMailAddressValidator;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Component\Validator\Test\ConstraintValidatorTestCase;
 
 /**
@@ -29,19 +30,6 @@ final class ContainsDisposableMailAddressValidatorTest extends ConstraintValidat
         return new ContainsDisposableMailAddressValidator($this->disposableDomainProvider);
     }
 
-    private function isActuallyDisposable(string $email): bool
-    {
-        $parts = explode('@', $email);
-        if (count($parts) !== 2) {
-            return false;
-        }
-
-        $domain = strtolower($parts[1]);
-        $domains = $this->disposableDomainProvider->getDomains();
-
-        return isset($domains[$domain]);
-    }
-
     #[Test]
     public function testAcceptsValidEmail(): void
     {
@@ -49,86 +37,15 @@ final class ContainsDisposableMailAddressValidatorTest extends ConstraintValidat
         $this->assertNoViolation();
     }
 
-    #[Test]
-    #[\PHPUnit\Framework\Attributes\DoesNotPerformAssertions]
-    public function testRejectsDisposableEmail(): void
+    #[TestWith(['test@mailinator.com'])]
+    #[TestWith(['TEST@MAILINATOR.COM'])]
+    #[TestWith([' test@mailinator.com '])]
+    public function testRejectsDisposableEmail(string $email): void
     {
-        $email = 'test@mailinator.com';
-
-        if (! $this->isActuallyDisposable($email)) {
-            $this->markTestSkipped(
-                'The domain "' . $email . '" is not in the disposable list; adjust the test email.'
-            );
-        }
-
-        $constraint = new ContainsDisposableMailAddress();
-
-        $this->context->buildViolation($constraint->message)
-            ->setParameter('{{ value }}', $email)
-            ->atPath('')
-            ->setInvalidValue($email)
-            ->addViolation();
-
-        $this->validate($email, $constraint);
-    }
-
-    #[Test]
-    #[\PHPUnit\Framework\Attributes\DoesNotPerformAssertions]
-    public function testIsCaseInsensitive(): void
-    {
-        $email = 'TEST@MAILINATOR.COM';
-
-        if (! $this->isActuallyDisposable($email)) {
-            $this->markTestSkipped(
-                'The domain "' . $email . '" is not in the disposable list; adjust the test email.'
-            );
-        }
-
-        $constraint = new ContainsDisposableMailAddress();
-
-        $this->context->buildViolation($constraint->message)
-            ->setParameter('{{ value }}', $email)
-            ->atPath('')
-            ->setInvalidValue($email)
-            ->addViolation();
-
-        $this->validate($email, $constraint);
-    }
-
-    #[Test]
-    #[\PHPUnit\Framework\Attributes\DoesNotPerformAssertions]
-    public function testDisposableAddressRaisesViolation(): void
-    {
-        $email = 'someone@mailinator.com';
-
-        if (! $this->isActuallyDisposable($email)) {
-            $this->markTestSkipped(
-                'The domain "' . $email . '" is not in the disposable list; adjust the test email.'
-            );
-        }
-
-        $constraint = new ContainsDisposableMailAddress();
-
-        $this->context->buildViolation($constraint->message)
-            ->setParameter('{{ value }}', $email)
-            ->atPath('')
-            ->setInvalidValue($email)
-            ->addViolation();
-
-        $this->validate($email, $constraint);
-    }
-
-    #[Test]
-    public function testNonDisposableAddressRaisesNoViolation(): void
-    {
-        $email = 'valid.user@runalyze.com';
-
-        if ($this->isActuallyDisposable($email)) {
-            $this->markTestSkipped(
-                'The domain "' . $email . '" is unexpectedly classified as disposable; adjust the test email.'
-            );
-        }
-
         $this->validate($email, new ContainsDisposableMailAddress());
+
+        $this->buildViolation('Disposable email addresses are not permitted: "{{ value }}"')
+            ->setParameter('{{ value }}', $email)
+            ->assertRaised();
     }
 }

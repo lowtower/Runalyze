@@ -109,6 +109,16 @@ final class PaceCalculatorTest extends TestCase
         ], PaceCalculator::calculateSeries($trackData));
     }
 
+    public function testFirstSectionEndsAtTheMinimalDistanceFromZero(): void
+    {
+        $trackData = new TrackSeries([
+            TrackSeries::TIME => [0, 10, 40],
+            TrackSeries::DISTANCE => [0.0005, 0.001, 0.002],
+        ]);
+
+        $this->assertEquals([20000, 20000, 30000], PaceCalculator::calculateSeries($trackData));
+    }
+
     public function testPaceOfSectionsKeepsTheNumberOfPoints(): void
     {
         $trackData = new TrackSeries([

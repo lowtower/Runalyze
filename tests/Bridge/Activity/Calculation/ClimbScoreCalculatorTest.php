@@ -167,21 +167,6 @@ final class ClimbScoreCalculatorTest extends TestCase
         $this->assertEqualsWithDelta($expected, $score, 0.0001);
     }
 
-    public function testCalculateForUsesClimbProfileWhenAvailable(): void
-    {
-        $climb = $this->createClimbWithProfile(2.0, 100, 200, [1.0, 1.0], [50, 50]);
-
-        $route = $this->createRoute(10.0);
-        $activity = $this->createTraining(true, true, $route, 0.0);
-
-        $this->climbFinder->method('findClimbsFor')
-            ->willReturn(new ClimbCollection([$climb]));
-
-        $score = $this->calculator->calculateFor($activity);
-
-        $this->assertIsFloat($score);
-    }
-
     public function testCalculateForDelegatesToFietsIndexGetScoreForProfileWhenClimbHasAProfile(): void
     {
         $mockedFietsIndex = $this->createMock(FietsIndex::class);

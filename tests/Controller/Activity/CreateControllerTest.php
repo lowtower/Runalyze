@@ -46,13 +46,7 @@ final class CreateControllerTest extends AbstractFixturesAwareWebTestCase
 
     protected function tearDown(): void
     {
-        $filesystem = new Filesystem();
-
-        foreach ($this->temporaryImportCopies as $path) {
-            if ($filesystem->exists($path)) {
-                $filesystem->remove($path);
-            }
-        }
+        new Filesystem()->remove($this->temporaryImportCopies);
 
         parent::tearDown();
     }
