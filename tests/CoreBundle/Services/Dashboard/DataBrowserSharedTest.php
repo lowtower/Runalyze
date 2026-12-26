@@ -17,7 +17,6 @@ use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetKey;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetTable;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DbalDatasetMetadata;
 use Runalyze\Bundle\CoreBundle\Component\Date\LocalTime;
-use Runalyze\Bundle\CoreBundle\Component\Html\ActionIcon;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
@@ -25,6 +24,7 @@ use Runalyze\Bundle\CoreBundle\Services\Dashboard\DataBrowserFactory;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\MockClock;
+use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\Routing\Generator\UrlGenerator;
 use Symfony\Component\Routing\RequestContext;
 use Symfony\Component\Routing\Route;
@@ -87,27 +87,24 @@ final class DataBrowserSharedTest extends KernelTestCase
 
         $this->assertFalse($data['all_days_empty']);
 
-        $publicRow = null;
+        $page = $this->render($data);
+        $rows = $page->filter('tr.training');
 
-        foreach ($data['days'] as $row) {
-            if (str_contains((string) $row['row_attributes'], 'id="training_' . self::PUBLIC_TRAINING_ID . '"')) {
-                $publicRow = $row;
-            }
-        }
-
-        $this->assertNotNull($publicRow, 'The public activity must be rendered as a clickable training row.');
-        $this->assertStringContainsString($this->expectedPublicActivityUrl(), (string) $publicRow['row_attributes']);
-        $this->assertSame('<td class="link">' . ActionIcon::ADD_GREEN . '</td>', $publicRow['additional_columns_html']);
-        $this->assertCount(1, array_filter($data['days'], static fn (array $row): bool => ! $row['is_empty']));
+        $this->assertCount(1, $rows);
+        $this->assertSame('training_' . self::PUBLIC_TRAINING_ID, $rows->attr('id'));
+        $this->assertSame((string) self::PUBLIC_TRAINING_ID, $rows->attr('data-runalyze-training-id'));
+        $this->assertSame($this->expectedPublicActivityUrl(), $rows->attr('data-runalyze-training-url'));
+        $this->assertCount(1, $rows->filter('td.link .fa-plus.fa-green'));
     }
 
     public function testOwnerCanIncludeAReadOnlyRowForPrivateActivity(): void
     {
         $data = $this->dataBrowser(true)->templateData($this->sharedActivityUrls());
-        $rows = array_values(array_filter($data['days'], static fn (array $row): bool => ! $row['is_empty']));
+        $page = $this->render($data);
 
-        $this->assertCount(2, $rows);
-        $this->assertCount(1, array_filter($rows, static fn (array $row): bool => $row['row_attributes'] === ''));
+        $this->assertCount(2, $page->filter('tr.training'));
+        $this->assertCount(1, $page->filter('tr.training[data-runalyze-training-id]'));
+        $this->assertCount(1, $page->filter('tr.training:not([data-runalyze-training-id]):not([id])'));
     }
 
     public function testDatasetColumnsAndControlsFollowTheBrowserVisibility(): void
@@ -123,7 +120,7 @@ final class DataBrowserSharedTest extends KernelTestCase
             'start' => LocalTime::fromString('2020-01-13 00:00:00')->getTimestamp(),
             'end' => LocalTime::fromString('2020-01-19 23:59:59')->getTimestamp(),
         ])->templateData($this->sharedActivityUrls());
-        $privateCells = implode('', array_column($privateData['days'], 'cells_html'));
+        $privateCells = $this->cells($privateData);
         $this->assertStringContainsString('Private column value', $privateCells);
         $this->assertStringContainsString('data-action="privacy"', $privateCells);
         $this->assertStringContainsString('href="/dashboard?id=' . self::PUBLIC_TRAINING_ID . '#statistics-scrolltag" target="_blank" data-runalyze-stop-propagation', $privateCells);
@@ -131,7 +128,7 @@ final class DataBrowserSharedTest extends KernelTestCase
         $this->assertStringNotContainsString('onclick=', $privateCells);
 
         $publicData = $this->dataBrowser(false)->templateData($this->sharedActivityUrls());
-        $publicCells = implode('', array_column($publicData['days'], 'cells_html'));
+        $publicCells = $this->cells($publicData);
         $this->assertStringNotContainsString('Private column value', $publicCells);
         $this->assertStringNotContainsString('data-action="privacy"', $publicCells);
         $this->assertStringNotContainsString('data-runalyze-stop-propagation', $publicCells);
@@ -142,10 +139,10 @@ final class DataBrowserSharedTest extends KernelTestCase
     {
         $this->connection->executeStatement('UPDATE runalyze_sport SET short = 1 WHERE id = ' . self::SPORT_ID);
         $data = $this->dataBrowser(true)->templateData($this->sharedActivityUrls());
-        $shortLinks = implode('', array_column($data['days'], 'short_links_html'));
+        $page = $this->render($data);
 
-        $this->assertStringContainsString($this->expectedPublicActivityUrl(), $shortLinks);
-        $this->assertStringNotContainsString('Training.load(' . self::PRIVATE_TRAINING_ID, $shortLinks);
+        $this->assertCount(2, $page->filter('td.l span[rel="tooltip"][title="Running: 30:00"]'));
+        $this->assertSame([[(string) self::PUBLIC_TRAINING_ID, $this->expectedPublicActivityUrl()]], $page->filter('td.l > span.link')->extract(['data-runalyze-training-id', 'data-runalyze-training-url']));
     }
 
     private function sharedActivityUrls(): SharedActivityUrlGenerator
@@ -168,11 +165,14 @@ final class DataBrowserSharedTest extends KernelTestCase
             'end' => LocalTime::fromString('2020-01-19 23:59:59')->getTimestamp(),
         ], self::ATHLETE_URL)->templateData();
 
+        $page = $this->render($data);
+
         $this->assertCount(1, $data['sport_links']);
-        $this->assertStringContainsString('href="' . self::ATHLETE_URL . '?start=', (string) $data['sport_links'][0]);
-        $this->assertStringContainsString('&amp;sport=' . self::SPORT_ID, (string) $data['sport_links'][0]);
-        $this->assertStringContainsString('<a class="window" href="' . self::ATHLETE_URL . '?type=month"', (string) $data['icon_links'][0]);
-        $this->assertStringContainsString('<a class="window" href="' . self::ATHLETE_URL . '?type=week"', (string) $data['icon_links'][1]);
+        $this->assertStringStartsWith(self::ATHLETE_URL . '?start=', (string) $data['sport_links'][0]['link']['href']);
+        $this->assertStringEndsWith('&sport=' . self::SPORT_ID, (string) $data['sport_links'][0]['link']['href']);
+        $this->assertSame([self::ATHLETE_URL . '?type=month', self::ATHLETE_URL . '?type=week'], $page->filter('.panel-menu a.window')->extract(['href']));
+        $this->assertCount(0, $page->filter('#calendar-link'));
+        $this->assertCount(0, $page->filter('a[href="settings/dataset"]'));
     }
 
     public function testSportLinksPreserveStoredNamesWithoutTranslatingThem(): void
@@ -188,23 +188,29 @@ final class DataBrowserSharedTest extends KernelTestCase
             'end' => LocalTime::fromString('2020-01-19 23:59:59')->getTimestamp(),
         ], self::ATHLETE_URL, translator: $translator);
 
-        $sport = $browser->getSports()[self::SPORT_ID];
-
-        foreach ([true, false] as $active) {
-            $link = $browser->getSportLink(self::SPORT_ID, $sport['name'], $sport['icon'], $active);
-
-            $this->assertStringContainsString('title="Running"', $link);
-            $this->assertStringNotContainsString('title="Laufen"', $link);
-        }
+        $this->assertSame(['Running'], array_column($browser->templateData()['sport_links'], 'name'));
     }
 
-    public function testSportLinkEscapesUserDefinedNameInTitleAttribute(): void
+    public function testUserDefinedSportNameIsEscaped(): void
     {
-        $browser = $this->dataBrowser(false);
+        $name = 'Run "A" & <b>';
+        $this->connection->update('runalyze_sport', [
+            'name' => $name,
+        ], [
+            'id' => self::SPORT_ID,
+        ]);
+        $page = $this->render($this->dataBrowser(false)->templateData());
 
-        $link = $browser->getSportLink(self::SPORT_ID, 'Run "A" & B', 'fa-running', false);
+        $this->assertCount(1, $page->filter('.panel-heading a.ajax')->reduce(static fn (Crawler $link): bool => $link->attr('title') === $name));
+        $this->assertSame('1x ' . $name, $page->filter('tr.no-zebra td')->first()->text());
+    }
 
-        $this->assertStringContainsString('title="Run &quot;A&quot; &amp; B"', $link);
+    public function testTheLinkOfTheSelectedSportRemovesTheFilter(): void
+    {
+        $sport = $this->dataBrowser(false)->templateData()['sport_links'][0];
+
+        $this->assertTrue($sport['is_selected']);
+        $this->assertStringNotContainsString('sport=', (string) $sport['link']['href']);
     }
 
     #[DataProvider('publicDateRanges')]
@@ -218,7 +224,8 @@ final class DataBrowserSharedTest extends KernelTestCase
 
         $nextUrl = self::ATHLETE_URL . '?start=' . LocalTime::fromString($nextStart)->getTimestamp()
             . '&end=' . LocalTime::fromString($nextEnd)->getTimestamp() . '&sport=' . self::SPORT_ID;
-        $this->assertStringContainsString('href="' . htmlspecialchars($nextUrl, ENT_QUOTES) . '" target="publicList"', $browser->navigationLinks());
+        $this->assertSame($nextUrl, $browser->templateData()['navigation']['next']['href']);
+        $this->assertSame('publicList', $browser->templateData()['navigation']['next']['target']);
     }
 
     /**
@@ -240,11 +247,14 @@ final class DataBrowserSharedTest extends KernelTestCase
         ])->templateData();
         $this->assertSame($start, $data['timestamp_start']);
         $this->assertSame($end, $data['timestamp_end']);
-        $this->assertStringContainsString('href="call/call.DataBrowser.display.php?start=', (string) $data['navigation_links']);
-        $this->assertStringContainsString('<a class="window" href="call/window.plotSumData.php?type=month"', (string) $data['icon_links'][0]);
-        $this->assertStringContainsString('<a class="window" href="call/window.plotSumData.php?type=week"', (string) $data['icon_links'][1]);
-        $this->assertStringContainsString('<a data-size="small" class="window" href="activity/add"', (string) $data['icon_links'][2]);
-        $this->assertStringContainsString('<a class="window tab" href="settings/dataset"', (string) $data['hover_links']);
+        $page = $this->render($data);
+        $this->assertCount(3, $page->filter('.icons-left a.ajax[href^="call/call.DataBrowser.display.php?start="][data-runalyze-restart-pace]'));
+        $this->assertCount(1, $page->filter('#calendar-link'));
+        $this->assertCount(1, $page->filter('a.window[href="call/window.plotSumData.php?type=month"]'));
+        $this->assertCount(1, $page->filter('a.window[href="call/window.plotSumData.php?type=week"]'));
+        $this->assertCount(1, $page->filter('a.window[data-size="small"][href="activity/add"]'));
+        $this->assertCount(1, $page->filter('a.window.tab[href="settings/dataset"]'));
+        $this->assertSame('tooltip', $page->filter('a.ajax#refreshDataBrowser')->attr('rel'));
 
         $data = $this->createBrowser([
             'start' => 'invalid',
@@ -270,13 +280,28 @@ final class DataBrowserSharedTest extends KernelTestCase
             'data-browser.DB_SHOW_ACTIVE_DAYS_ONLY' => 'false',
         ])->templateData();
 
-        $dates = array_column($data['days'], 'date_html');
+        $dates = $this->render($data)
+            ->filter('td.as-small-as-possible');
+
         $this->assertCount(3, $dates);
-        $this->assertStringStartsWith($tomorrow->format('d.m.'), $dates[0]);
-        $this->assertStringNotContainsString('href=', (string) $dates[0]);
-        $this->assertStringContainsString('activity/new?date=31.12.2026', (string) $dates[1]);
-        $this->assertStringContainsString('<strong>', (string) $dates[1]);
-        $this->assertStringContainsString('<a data-size="small" class="window" href="activity/new?date=' . $yesterday->format('d.m.Y') . '"', (string) $dates[2]);
+        $this->assertStringStartsWith($tomorrow->format('d.m.'), $dates->eq(0)->text());
+        $this->assertCount(0, $dates->eq(0)->filter('a'));
+        $this->assertSame('activity/new?date=31.12.2026', $dates->eq(1)->filter('a.window[data-size="small"]')->attr('href'));
+        $this->assertCount(1, $dates->eq(1)->filter('strong'));
+        $this->assertSame('activity/new?date=30.12.2026', $dates->eq(2)->filter('a')->attr('href'));
+    }
+
+    public function testAnEmptyRangeShowsAMessageIfOnlyActiveDaysAreListed(): void
+    {
+        $data = $this->createBrowser([
+            'start' => LocalTime::fromString('2019-01-01 00:00:00')->getTimestamp(),
+            'end' => LocalTime::fromString('2019-01-07 23:59:59')->getTimestamp(),
+        ], preferences: [
+            'data-browser.DB_SHOW_ACTIVE_DAYS_ONLY' => 'true',
+        ])->templateData();
+
+        $this->assertSame([], $data['rows']);
+        $this->assertSame('There are no activities for this time range.', $this->render($data)->filter('#data-browser-container em')->text());
     }
 
     public function testExplicitBrowserPreferencesControlSharedView(): void
@@ -299,10 +324,9 @@ final class DataBrowserSharedTest extends KernelTestCase
 
         $this->assertFalse($data['show_labels']);
         $this->assertTrue($data['show_active_days_only']);
-        $this->assertCount(2, $data['days']);
-        $this->assertStringStartsWith('16.01.', (string) $data['days'][0]['date_html']);
-        $this->assertStringStartsWith('15.01.', (string) $data['days'][1]['date_html']);
-        $this->assertStringContainsString('start=' . $query['start'] . '&amp;end=' . $query['end'], (string) $data['title']);
+        $this->assertSame(['16.01.2020', '15.01.2020'], array_column(array_column($data['rows'], 'date'), 'date'));
+        $this->assertSame('', $data['rows'][0]['separator']);
+        $this->assertStringContainsString('start=' . $query['start'] . '&end=' . $query['end'], (string) $data['title_links'][2]['link']['href']);
     }
 
     public function testDatasetMetadataRemainsWithItsContextAcrossAccounts(): void
@@ -320,8 +344,24 @@ final class DataBrowserSharedTest extends KernelTestCase
         $this->assertSame('#Owner tag ', DatasetKey::Tags->column($translator)->stringFor($owner));
         $this->assertSame('Owner shoes', DatasetKey::MainEquipment->column($translator)->stringFor($owner));
         $this->assertStringContainsString('Owner shoes', DatasetKey::CompleteEquipment->column($translator)->stringFor($owner));
-        $this->assertStringContainsString('Owner sport', $table->codeForShortLink($owner));
+        $this->assertStringContainsString('Owner sport', (string) $table->shortLinkIcon($owner));
         $this->assertSame('#Viewer tag ', DatasetKey::Tags->column($translator)->stringFor($viewer));
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     */
+    private function render(array $data): Crawler
+    {
+        return new Crawler(self::getContainer()->get(\Twig\Environment::class)->render('my/data_browser.html.twig', $data));
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     */
+    private function cells(array $data): string
+    {
+        return implode('', array_column(array_merge(...array_column($data['rows'], 'cells')), 'content'));
     }
 
     private function metadataContext(int $accountId, string $prefix, bool $isShared): DatasetContext
