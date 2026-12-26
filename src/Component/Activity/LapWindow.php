@@ -224,6 +224,10 @@ class LapWindow
             $sum += $split->getDuration();
         }
 
+        // The recorded time may exceed the splits by a few seconds, which belong to the last split.
+        array_pop($Times);
+        $Times[] = max($sum, $this->Context->trackdata()->totalTime());
+
         $this->Laps->calculateFromTimes($Times, $this->Context->trackdata(), $this->Context->hasRoute() ? $this->Context->route() : null, $this->Context->swimdata());
     }
 

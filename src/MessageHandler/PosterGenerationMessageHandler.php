@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\MessageHandler;
 
 use App\Component\Notifications\Message\PosterGeneratedMessage;
-use App\Component\Tool\Poster\Converter\AbstractSvgToPngConverter;
 use App\Component\Tool\Poster\Converter\RsvgConverter;
 use App\Component\Tool\Poster\FileHandler;
 use App\Component\Tool\Poster\GenerateJsonData;
@@ -125,7 +124,7 @@ class PosterGenerationMessageHandler
 
                 $finalName = $this->fileHandler->buildFinalFileName($account, $sport, $message->getYear(), $type, $message->getSize());
                 $finalFile = $this->exportDirectory() . $finalName;
-                $converter = $this->getConverter();
+                $converter = new RsvgConverter($this->rsvgPath);
                 $converter->setHeight($message->getSize());
                 $svgFile = $this->generatePoster->generate();
                 $temporaryFile = $this->exportDirectory() . 'poster-tmp-' . bin2hex(random_bytes(16)) . '.png';
@@ -179,11 +178,6 @@ class PosterGenerationMessageHandler
         }
 
         $this->logger->error('Poster creation failed', $context);
-    }
-
-    private function getConverter(): AbstractSvgToPngConverter
-    {
-        return new RsvgConverter($this->rsvgPath);
     }
 
     private function exportDirectory(): string

@@ -109,16 +109,8 @@ final class LapCalculator
 
     private function readLapsFromTimes(): void
     {
-        $len = count($this->Times) - 1;
-
-        foreach ($this->Times as $i => $seconds) {
-            if ($i == $len) {
-                // #TSC in some cases we are at the last split-lap, but the "move" "has a further" (1 sec-) lap; so go NOW to the end
-                $this->goToEnd();
-            } else {
-                $this->moveToTime((int) $seconds);
-            }
-
+        foreach ($this->Times as $seconds) {
+            $this->moveToTime((int) $seconds);
             $this->readLap();
         }
     }

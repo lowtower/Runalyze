@@ -9,6 +9,8 @@ use App\Entity\Account;
 use App\Entity\Sport;
 use App\Repository\RaceresultRepository;
 use App\Repository\TrainingRepository;
+use League\Geotools\Coordinate\Coordinate;
+use League\Geotools\Geohash\Geohash;
 use LogicException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
@@ -94,6 +96,29 @@ final class GenerateJsonDataTest extends TestCase
 
         $this->assertFileExists($generator->getPathToJsonFiles() . '/' . self::ACTIVITY_FILE);
         $this->assertStringEqualsFile($generator->getPathToJsonFiles() . '/special.params', ' --special ' . self::ACTIVITY_FILE);
+
+        $generator->deleteGeneratedFiles();
+    }
+
+    public function testTrackIsSplitWhereTheRecordingWasPaused(): void
+    {
+        $geohashes = [];
+        foreach ([...range(0, 59), ...range(1000, 1059)] as $step) {
+            $geohash = new Geohash()->encode(new Coordinate([50.0 + $step * 0.0001, 8.0]), 12);
+            $this->assertInstanceOf(Geohash::class, $geohash);
+            $geohashes[] = $geohash->getGeohash();
+        }
+
+        $generator = $this->createGenerator(1.5, geohashes: implode('|', $geohashes));
+        $generator->createJsonFilesFor($this->createStub(Account::class), $this->createStub(Sport::class), 2024);
+
+        $json = file_get_contents($generator->getPathToJsonFiles() . '/' . self::ACTIVITY_FILE);
+        $this->assertIsString($json);
+        $segments = json_decode($json, true, flags: JSON_THROW_ON_ERROR)['segments'];
+
+        $this->assertCount(2, $segments);
+        $this->assertEqualsWithDelta(50.0055, array_last($segments[0])['lat'], 0.0001);
+        $this->assertEqualsWithDelta(50.1, $segments[1][0]['lat'], 0.0001);
 
         $generator->deleteGeneratedFiles();
     }

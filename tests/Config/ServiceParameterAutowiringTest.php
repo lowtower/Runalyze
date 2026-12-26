@@ -87,7 +87,6 @@ final class ServiceParameterAutowiringTest extends TestCase
     {
         $container = new ContainerBuilder();
         $container->setParameter('app.rsvg_path', '/configured/rsvg-convert');
-        $container->setParameter('app.inkscape_path', '/configured/inkscape');
         $container->setParameter('app.python3_path', '/configured/python3');
         $container->setParameter('app.data_directory', '/configured/data');
         $container->register(ClockInterface::class, MockClock::class);
@@ -101,8 +100,7 @@ final class ServiceParameterAutowiringTest extends TestCase
 
         $availability = $container->getDefinition(Availability::class);
         $this->assertSame('/configured/rsvg-convert', $availability->getArgument(0));
-        $this->assertSame('/configured/inkscape', $availability->getArgument(1));
-        $this->assertSame('/configured/python3', $availability->getArgument(2));
+        $this->assertSame('/configured/python3', $availability->getArgument(1));
         $this->assertSame('/configured/data', $container->getDefinition(FileHandler::class)->getArgument(0));
     }
 }
