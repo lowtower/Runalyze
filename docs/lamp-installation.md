@@ -2,7 +2,7 @@
 
 RUNALYZE runs in production on Apache, PHP-FPM and MariaDB without Docker, Redis or a permanent worker process. A cron job creates backups and posters. CI installs RUNALYZE on Ubuntu 26.04 with the files from [`deploy/lamp`](../deploy/lamp) and the steps below (`tests/shell/lamp-installation-test.sh`).
 
-The license of the combined application is unresolved. Read [#648](https://github.com/lowtower/Runalyze/pull/648) before you distribute it or run it for other people.
+The license of the combined application is unresolved. Read [LICENSING.md](../LICENSING.md#distributing-or-hosting-the-application) before you distribute it or run it for other people.
 
 ## Requirements
 
