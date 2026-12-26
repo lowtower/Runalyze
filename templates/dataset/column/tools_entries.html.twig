@@ -9,7 +9,7 @@
 {{ _self.entry(activity_id, 'time-series-info', 'fa-chart-line', 'Time series'|trans) }}
 {{ _self.entry(activity_id, 'sub-segments-info', 'fa-chart-bar', 'Sub segments'|trans) }}
 
-{% macro entry(activity_id, path, icon, label, size = '') %}
+{% macro entry(activity_id, path, icon, label, size='') %}
     <li>
         {%- if activity_id is null -%}
             <span class="link"><i class="fa far fa-fw {{ icon }}"></i> {{ label }}</span>
