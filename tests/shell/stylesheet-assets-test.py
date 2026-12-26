@@ -18,9 +18,10 @@ LEAFLET_IMAGES = ROOT / "node_modules/leaflet/dist/images"
 APPLICATION_FONTS = (
     ("public/assets/v2.x/vendor/icons8/Runalyze-sports_af360bca4f539e045596eeaa6580f7c2", "Runalyze-sports", True),
     ("public/assets/v2.x/vendor/iconvault-forecast/iconvault_forecastfont", "iconvault", False),
-    ("public/vendor/font-awesome/webfonts/fa-brands-400", "fontawesome", True),
-    ("public/vendor/font-awesome/webfonts/fa-regular-400", "fontawesome", True),
-    ("public/vendor/font-awesome/webfonts/fa-solid-900", "fontawesome", True),
+)
+FONT_AWESOME_FONTS = tuple(
+    f"node_modules/@fortawesome/fontawesome-free/webfonts/{name}.woff2"
+    for name in ("fa-brands-400", "fa-regular-400", "fa-solid-900", "fa-v4compatibility")
 )
 CSS_URL = re.compile(
     r"""url\(\s*(?:"([^"]*)"|'([^']*)'|([^)]*))\s*\)""",
@@ -84,7 +85,7 @@ def check_vite_installer(manifest):
 
 
 def expected_application_resources():
-    resources = {path: {""} for path in APPLICATION_IMAGES}
+    resources = {path: {""} for path in APPLICATION_IMAGES + FONT_AWESOME_FONTS}
     for path, svg_fragment, woff2 in APPLICATION_FONTS:
         resources[path + ".eot"] = {"", "iefix"}
         resources[path + ".svg"] = {svg_fragment}

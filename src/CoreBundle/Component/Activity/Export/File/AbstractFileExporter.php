@@ -39,7 +39,7 @@ abstract class AbstractFileExporter extends AbstractExporter
 
     public function iconClass(): string
     {
-        return 'far fa-file-alt';
+        return 'fa-file-alt';
     }
 
     public function url(): string

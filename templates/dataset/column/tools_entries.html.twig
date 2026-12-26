@@ -12,9 +12,9 @@
 {% macro entry(activity_id, path, icon, label, size='') %}
     <li>
         {%- if activity_id is null -%}
-            <span class="link"><i class="fa far fa-fw {{ icon }}"></i> {{ label }}</span>
+            <span class="link"><i class="fa fa-fw {{ icon }}"></i> {{ label }}</span>
         {%- else -%}
-            <a class="window"{% if size %} data-size="{{ size }}"{% endif %} href="activity/{{ activity_id }}/{{ path }}"><i class="fa far fa-fw {{ icon }}"></i> {{ label }}</a>
+            <a class="window"{% if size %} data-size="{{ size }}"{% endif %} href="activity/{{ activity_id }}/{{ path }}"><i class="fa fa-fw {{ icon }}"></i> {{ label }}</a>
         {%- endif -%}
     </li>
 {% endmacro %}

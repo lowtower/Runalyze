@@ -37,7 +37,7 @@
         </table>
     {% endif %}
 
-    {% set icons = {elevation: 'fa far fa-fw fa-chart-area', grade: 'fa far fa-fw fa-chart-line', cs: 'fa fa-fw fa-trophy'} %}
+    {% set icons = {elevation: 'fa fa-fw fa-chart-area', grade: 'fa fa-fw fa-chart-line', cs: 'fa fa-fw fa-trophy'} %}
     <div class="c blocklist blocklist-change-menu blocklist-width-auto margin-top-4x">
         {% for key, label in rankingLabels %}
             <a class="change{% if loop.first %} triggered{% endif %}" href="#elevation-ranking-{{ key }}" target="elevation-rankings"><strong><i class="{{ icons[key] }}"></i> {{ label }}</strong></a>
