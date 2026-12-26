@@ -5,10 +5,11 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView;
 
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityLinker;
-use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityLinkRenderer;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeries;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Export\File\AbstractFileExporter;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Export\File\Types as ExportTypes;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Export\Share\AbstractSharer;
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Section\SectionComposite;
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Section\SectionHeartrate;
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Section\SectionHRV;
@@ -23,10 +24,9 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Section\SectionRu
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Section\SectionRunScribeData;
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Section\SectionSwimLane;
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Section\TrainingViewSection;
-use Runalyze\Bundle\CoreBundle\Component\Html\ActionIcon;
-use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
 use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
 use Symfony\Contracts\Translation\TranslatorInterface;
+use Twig\Markup;
 
 /**
  * Display a training
@@ -41,117 +41,73 @@ class TrainingView
     protected array $Sections = [];
 
     /**
-     * @param list<string> $ToolbarLinks
+     * @param array{publicUrl: string|null, exporters: list<AbstractSharer>}|null $shareMenu
      */
     public function __construct(
         protected ActivityPresentationContext $Context,
         private readonly TranslatorInterface $translator,
-        protected array $ToolbarLinks = [],
+        private readonly ?array $shareMenu = null,
         private readonly ?int $previousActivityId = null,
         private readonly ?int $nextActivityId = null
     ) {
-        $this->initToolbarLinks();
         $this->initSections();
     }
 
-    private function initToolbarLinks(): void
+    /**
+     * @return array<string, mixed>
+     */
+    private function toolbar(): array
     {
-        if ($this->Context->isShared()) {
-            return;
-        }
+        $activity = $this->Context->activity();
+        $linker = new ActivityLinker($activity, $this->Context->viewSettings()->weekStart());
+        $dataview = $this->Context->dataview();
 
-        $Linker = new ActivityLinker($this->Context->activity(), $this->Context->viewSettings()->weekStart());
-        $this->initExportLinks();
-        $this->initToolsLinks();
-        $this->initEditLinks($Linker);
-
-        $this->ToolbarLinks[] = TooltipRenderer::wrap($Linker->weekLink(), '<em>' . $this->translator->trans('Show week') . '</em><br>' . $this->Context->dataview()->weekday() . ', ' . $this->Context->dataview()->dateAndDaytime());
+        return [
+            'share_menu' => $this->shareMenu,
+            'exporters' => $this->fileExporters(),
+            'tools' => $this->tools(),
+            'activity_id' => $activity->id(),
+            'is_public' => $activity->isPublic(),
+            'has_race_result' => $this->Context->hasRaceResult(),
+            'week_link' => new Markup($linker->weekLink(), 'UTF-8'),
+            'date' => $dataview->weekday() . ', ' . $dataview->dateAndDaytime(),
+        ];
     }
 
     /**
-     * Init download links
+     * @return list<AbstractFileExporter>
      */
-    protected function initExportLinks(): void
+    private function fileExporters(): array
     {
-        $this->ToolbarLinks[] = '<li class="with-submenu"><span class="link"><i class="fa fa-fw fa-download"></i> ' . $this->translator->trans('Export') . '</span><ul class="submenu">';
+        $exporters = array_map(
+            fn (int $typeId): AbstractFileExporter => ExportTypes::get($typeId, $this->Context, $this->translator),
+            array_values(ExportTypes::getEnum())
+        );
 
-        foreach (ExportTypes::getEnum() as $typeid) {
-            $Exporter = ExportTypes::get($typeid, $this->Context, $this->translator);
-
-            if ($Exporter->isPossible()) {
-                $this->ToolbarLinks[] = '<li><a href="' . $Exporter->url() . '"><i class="fa fa-fw ' . $Exporter->iconClass() . '"></i> ' . sprintf($this->translator->trans('as %s'), strtoupper($Exporter->extension())) . '</a></li>';
-            }
-        }
-
-        $this->ToolbarLinks[] = '</ul></li>';
+        return array_values(array_filter($exporters, static fn (AbstractFileExporter $exporter): bool => $exporter->isPossible()));
     }
 
-    protected function initToolsLinks(): void
+    /**
+     * @return list<string>
+     */
+    private function tools(): array
     {
-        $toolsLinks = [];
+        $hasTime = $this->Context->hasTrackdata() && $this->Context->trackdata()
+            ->has(TrackSeries::TIME);
+        $hasTimeAndDistance = $hasTime && $this->Context->trackdata()
+            ->has(TrackSeries::DISTANCE);
+        $hasElevations = $this->Context->hasRoute() && $this->Context->route()
+            ->hasElevations();
 
-        if (
-            $this->Context->hasTrackdata()
-            && $this->Context->trackdata()
-                ->has(TrackSeries::DISTANCE)
-            && $this->Context->trackdata()
-                ->has(TrackSeries::TIME)
-        ) {
-            $toolsLinks[] = '<li><a class="window link" data-size="big" href="activity/' . $this->Context->activity()->id() . '/splits-info"><i class="fa far fa-fw fa-chart-bar"></i> ' . $this->translator->trans('Analyze splits') . '</a></li>';
-        }
-
-        if ($this->Context->activity()->vo2maxByHeartRate() > 0) {
-            $toolsLinks[] = '<li><a class="window link" data-size="small" href="activity/' . $this->Context->activity()->id() . '/vo2max-info"><i class="fa fa-fw fa-calculator"></i> ' . $this->translator->trans('Show VO<sub>2</sub>max calculation') . '</a></li>';
-        }
-
-        if ($this->Context->hasRoute() && $this->Context->route()->hasElevations()) {
-            $toolsLinks[] = '<li><a class="window link" data-size="normal" href="activity/' . $this->Context->activity()->id() . '/elevation-info"><i class="fa far fa-fw fa-chart-area"></i> ' . $this->translator->trans('More about elevation') . '</a></li>';
-        }
-
-        if ($this->Context->hasTrackdata() && $this->Context->trackdata()->has(TrackSeries::TIME) && $this->Context->trackdata()->has(TrackSeries::DISTANCE) && $this->Context->hasRoute() && $this->Context->route()->hasElevations()) {
-            $toolsLinks[] = '<li><a class="window link" data-size="normal" href="activity/' . $this->Context->activity()->id() . '/climb-score"><i class="fa far fa-fw fa-chart-area"></i> ' . $this->translator->trans('Climb score') . '</a></li>';
-        }
-
-        if ($this->Context->hasTrackdata() && $this->Context->trackdata()->has(TrackSeries::TIME)) {
-            $toolsLinks[] = '<li><a class="window link" data-size="big" href="activity/' . $this->Context->activity()->id() . '/time-series-info"><i class="fa far fa-fw fa-chart-line"></i> ' . $this->translator->trans('Analyze time series') . '</a></li>';
-        }
-
-        if ($this->Context->hasTrackdata() && $this->Context->trackdata()->has(TrackSeries::TIME) && $this->Context->trackdata()->has(TrackSeries::DISTANCE)) {
-            $toolsLinks[] = '<li><a class="window link" data-size="big" href="activity/' . $this->Context->activity()->id() . '/sub-segments-info"><i class="fa far fa-fw fa-chart-bar"></i> ' . $this->translator->trans('Find best sub segments') . '</a></li>';
-        }
-
-        if ($toolsLinks !== []) {
-            $this->ToolbarLinks = array_merge(
-                $this->ToolbarLinks,
-                ['<li class="with-submenu"><span class="link"><i class="fa fa-fw fa-magic"></i> ' . $this->translator->trans('Tools') . '</span><ul class="submenu">'],
-                $toolsLinks,
-                ['</ul></li>']
-            );
-        }
-    }
-
-    protected function initEditLinks(ActivityLinker $linker): void
-    {
-        if ($this->Context->activity()->isPublic()) {
-            $privacyLabel = $this->translator->trans('Make private');
-            $privacyIcon = 'fa-lock';
-        } else {
-            $privacyLabel = $this->translator->trans('Make public');
-            $privacyIcon = 'fa-unlock';
-        }
-
-        if ($this->Context->hasRaceResult()) {
-            $raceResultLabel = $this->translator->trans('Edit race result');
-        } else {
-            $raceResultLabel = $this->translator->trans('Add race result');
-        }
-
-        $this->ToolbarLinks[] = '<li class="with-submenu"><span class="link"><i class="fa fa-fw fa-wrench"></i></span><ul class="submenu">';
-        $this->ToolbarLinks[] = '<li><a data-size="small" class="window link" href="' . $linker->editUrl() . '">' . ActionIcon::EDIT . ' ' . $this->translator->trans('Edit activity') . '</a></li>';
-        $this->ToolbarLinks[] = '<li><a class="window link" href="my/raceresult/' . $this->Context->activity()->id() . '"><i class="fa fa-fw fa-trophy"></i> ' . $raceResultLabel . '</a></li>';
-        $this->ToolbarLinks[] = '<li><button type="button" class="link" data-runalyze-activity-action="privacy" data-activityid="' . $this->Context->activity()->id() . '"><i class="fa fa-fw ' . $privacyIcon . '"></i> ' . $privacyLabel . '</button></li>';
-        $this->ToolbarLinks[] = '<li><button type="button" class="link" data-runalyze-activity-action="delete" data-activityid="' . $this->Context->activity()->id() . '" data-confirm="' . htmlspecialchars($this->translator->trans('Do you really want to delete this activity?'), ENT_QUOTES) . '"><i class="fa fa-fw fa-trash"></i> ' . $this->translator->trans('Delete activity') . '</button></li>';
-        $this->ToolbarLinks[] = '</ul></li>';
+        return array_keys(array_filter([
+            'splits' => $hasTimeAndDistance,
+            'vo2max' => $this->Context->activity()
+                ->vo2maxByHeartRate() > 0,
+            'elevation' => $hasElevations,
+            'climb_score' => $hasTimeAndDistance && $hasElevations,
+            'time_series' => $hasTime,
+            'sub_segments' => $hasTimeAndDistance,
+        ]));
     }
 
     protected function initSections(): void
@@ -237,29 +193,16 @@ class TrainingView
     public function templateData(): array
     {
         $isShared = $this->Context->isShared();
-        $showNavigation = ! $isShared || $this->previousActivityId !== null || $this->nextActivityId !== null;
 
         return [
             'is_shared' => $isShared,
             'title' => $this->Context->titleWithComment(),
-            'toolbar_links' => $this->ToolbarLinks,
-            'navigation_prev' => $showNavigation ? $this->navigationLink($this->previousActivityId, 'left') : '',
-            'navigation_next' => $showNavigation ? $this->navigationLink($this->nextActivityId, 'right') : '',
-            'refresh_icon' => ActionIcon::REFRESH,
+            'toolbar' => $isShared ? null : $this->toolbar(),
+            'show_navigation' => ! $isShared || $this->previousActivityId !== null || $this->nextActivityId !== null,
+            'previous_activity_id' => $this->previousActivityId,
+            'next_activity_id' => $this->nextActivityId,
             'sections' => $this->sectionsTemplateData(),
         ];
-    }
-
-    /**
-     * Link to the previous/next activity or a transparent icon if there is none
-     */
-    private function navigationLink(?int $id, string $direction): string
-    {
-        if ($id !== null) {
-            return ActivityLinkRenderer::link($id, '<i class="fa fa-fw fa-chevron-' . $direction . '"></i>');
-        }
-
-        return '<i class="transparent-70 fa-grey fa fa-fw fa-chevron-' . $direction . '"></i>';
     }
 
     /**

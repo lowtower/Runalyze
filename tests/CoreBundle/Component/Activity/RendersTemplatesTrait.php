@@ -1,0 +1,26 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Runalyze\Bundle\CoreBundle\Tests\Component\Activity;
+
+use Twig\Environment;
+use Twig\Loader\FilesystemLoader;
+use Twig\TwigFilter;
+
+trait RendersTemplatesTrait
+{
+    /**
+     * @param array<string, mixed> $data
+     */
+    private function renderTemplate(string $template, array $data): string
+    {
+        $twig = new Environment(new FilesystemLoader(dirname(__DIR__, 4) . '/templates'), [
+            'strict_variables' => true,
+            'autoescape' => 'html',
+        ]);
+        $twig->addFilter(new TwigFilter('trans', static fn (string $label): string => $label));
+
+        return $twig->render($template, $data);
+    }
+}
