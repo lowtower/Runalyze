@@ -48,7 +48,7 @@
                                     {% endif %}
                                 </td>
                                 <td class="l b">
-                                    {{ column.label()|raw }}
+                                    {{ column.label() }}
                                     {% if missing_keys[key_id] is defined and number_of_existing_keys > 0 %}<sup class="colored-green">{% trans %}new{% endtrans %}</sup>{% endif %}
 
                                     {{ form_widget(dataset.keyId) }}
@@ -80,7 +80,7 @@
                                     {% else %}
                                         {{ form_widget(dataset.style, {'value': default_configuration[key_id].style}) }}
                                     {% endif %}                    </td>
-                                <td class="{{ column.cssClass()|raw }}" style="{{ dataset.style.vars.data }}">
+                                <td class="{{ column.cssClass() }}" style="{{ dataset.style.vars.data }}">
                                     {{ include('dataset/cell_content.html.twig', {content: column.exampleFor(context)}, with_context=false) }}
                                 </td>
                             </tr>

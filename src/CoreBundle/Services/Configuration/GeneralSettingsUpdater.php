@@ -10,6 +10,7 @@ use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Services\Recalculation\RecalculationManager;
 use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
 use Symfony\Contracts\Translation\TranslatorInterface;
+use Twig\Markup;
 
 final readonly class GeneralSettingsUpdater
 {
@@ -22,7 +23,7 @@ final readonly class GeneralSettingsUpdater
 
     /**
      * @param array<string, bool|int|float|string|null> $settings
-     * @return array{reload_flag: int, background: ?string, calendar_range: ?string, messages: list<array{type: 'sports'|'cleanup'}|array{type: 'recalculated', label: string, new_value: string, old_value: string}>}
+     * @return array{reload_flag: int, background: ?string, calendar_range: ?string, messages: list<array{type: 'sports'|'cleanup'}|array{type: 'recalculated', label: string|Markup, new_value: string, old_value: string}>}
      */
     public function apply(Account $account, GeneralSettingsForm $tab, array $settings): array
     {
@@ -102,7 +103,7 @@ final readonly class GeneralSettingsUpdater
         if ($recalculateVO2max) {
             $result['messages'][] = [
                 'type' => 'recalculated',
-                'label' => $this->translator->trans('VO<sub>2</sub>max shape'),
+                'label' => new Markup($this->translator->trans('VO<sub>2</sub>max shape'), 'UTF-8'),
                 'new_value' => number_format($configuration->getData()->getVO2maxShape(), 1),
                 'old_value' => number_format($oldVO2max, 1),
             ];

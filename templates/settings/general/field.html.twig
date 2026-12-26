@@ -1,9 +1,9 @@
 <div class="w100 block">
     <label for="{{ field.name }}"{% if field.kind == 'checkbox' %} class="checkable"{% endif %}>
         {% if field.tooltip is not empty %}
-            <span rel="tooltip" title="{{ field.tooltip }}">{{ field.label|raw }}</span>
+            <span rel="tooltip" title="{{ field.tooltip }}">{{ field.label }}</span>
         {% else %}
-            {{ field.label|raw }}
+            {{ field.label }}
         {% endif %}
     </label>
     {% if field.kind == 'select' %}
@@ -18,6 +18,6 @@
     {% else %}
         {% if field.unit is not empty %}<span class="input-with-unit">{% endif %}
         <input type="text" name="{{ field.name }}" id="{{ field.name }}" value="{{ field.value }}" class="{{ field.size }}">
-        {% if field.unit is not empty %}<label for="{{ field.name }}" class="input-unit">{{ field.unit|raw }}</label></span>{% endif %}
+        {% if field.unit is not empty %}<label for="{{ field.name }}" class="input-unit">{{ field.unit }}</label></span>{% endif %}
     {% endif %}
 </div>
