@@ -71,7 +71,7 @@ final class RaceResult extends AbstractDatasetColumn
 
     private function icon(DatasetContext $context, RaceResultDetails $raceResult): CellTemplate
     {
-        $view = new RaceResultDataview($raceResult, $this->translator);
+        $view = new RaceResultDataview($raceResult);
         $lines = $raceResult->name === '' ? [] : [$raceResult->name];
         $lines[] = $this->translator->trans('Official distance') . ': ' . $context->dataview()->formatDistance($raceResult->officialDistance);
         $lines[] = $this->translator->trans('Official time') . ': ' . $view->officialTime()->competitionString();

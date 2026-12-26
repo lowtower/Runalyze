@@ -117,8 +117,6 @@ final readonly class TrainingTimeStatisticsPresenter implements StatisticsInterf
             'daytime' => $this->plot('daytime', $data['daytime'], $sports, range(0, 23)),
             'weekday' => $this->plot('weekday', $data['weekday'], $sports, $ticks),
             'nightTitle' => $this->translator->trans('Nightly activities'),
-            'nightDescription' => $this->translator->trans('2 a.m. is considered as <em>most extreme</em> time for a training. ')
-                . $this->translator->trans('The 20 trainings being nearest to that time are listed.'),
             'nights' => array_map(
                 fn (array $row): array => $this->nightRow($row, $sports[$row['sportId']], $units, $decimals, $mondayStart),
                 $data['nights']

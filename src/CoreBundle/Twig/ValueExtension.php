@@ -27,7 +27,7 @@ class ValueExtension
         $this->UnitSystem = new UnitSystem($configurationManager->getList($account));
     }
 
-    #[\Twig\Attribute\AsTwigFunction(name: 'value', isSafe: ['html'])]
+    #[\Twig\Attribute\AsTwigFunction(name: 'value')]
     public function value(mixed $value, string|UnitInterface $unit, int $defaultDecimals = 0, string $defaultDecimalPoint = '.', string $defaultThousandsSeparator = ','): DisplayableValue
     {
         return new DisplayableValue($value, $unit, $defaultDecimals, $defaultDecimalPoint, $defaultThousandsSeparator);
@@ -36,7 +36,7 @@ class ValueExtension
     /**
      * @param ?float $kilometer [km]
      */
-    #[\Twig\Attribute\AsTwigFunction(name: 'distance', isSafe: ['html'])]
+    #[\Twig\Attribute\AsTwigFunction(name: 'distance')]
     public function distance(?float $kilometer, ?DistanceUnit $unit = null, int $decimals = 2): DisplayableValue
     {
         $unit = $unit ?: $this->UnitSystem->getDistanceUnit();
@@ -47,7 +47,7 @@ class ValueExtension
     /**
      * @param float $meter [m]
      */
-    #[\Twig\Attribute\AsTwigFunction(name: 'elevation', isSafe: ['html'])]
+    #[\Twig\Attribute\AsTwigFunction(name: 'elevation')]
     public function elevation(float $meter, ?DistanceUnit $unit = null): DisplayableValue
     {
         $unit = $unit ?: $this->UnitSystem->getElevationUnit();
@@ -58,7 +58,7 @@ class ValueExtension
     /**
      * @param float $centimeter [cm]
      */
-    #[\Twig\Attribute\AsTwigFunction(name: 'strideLength', isSafe: ['html'])]
+    #[\Twig\Attribute\AsTwigFunction(name: 'strideLength')]
     public function strideLength(float $centimeter, ?DistanceUnit $unit = null, int $decimals = 2): DisplayableValue
     {
         $unit = $unit ?: $this->UnitSystem->getStrideLengthUnit();
@@ -69,7 +69,7 @@ class ValueExtension
     /**
      * @param float $kcal [kcal]
      */
-    #[\Twig\Attribute\AsTwigFunction(name: 'energy', isSafe: ['html'])]
+    #[\Twig\Attribute\AsTwigFunction(name: 'energy')]
     public function energy(float $kcal, ?EnergyUnit $unit = null): DisplayableValue
     {
         $unit = $unit ?: $this->UnitSystem->getEnergyUnit();
@@ -80,7 +80,7 @@ class ValueExtension
     /**
      * @param float $bpm [bpm]
      */
-    #[\Twig\Attribute\AsTwigFunction(name: 'heartRate', isSafe: ['html'])]
+    #[\Twig\Attribute\AsTwigFunction(name: 'heartRate')]
     public function heartRate(float $bpm, ?HeartRateUnit $unit = null): DisplayableValueInPercent|DisplayableValue
     {
         $unit = $unit ?: $this->UnitSystem->getHeartRateUnit();
@@ -96,7 +96,7 @@ class ValueExtension
      * @param int $bpm [bpm]
      * @param ?int $bpmMax [bpm]
      */
-    #[\Twig\Attribute\AsTwigFunction(name: 'heartRatePercentMaximum', isSafe: ['html'])]
+    #[\Twig\Attribute\AsTwigFunction(name: 'heartRatePercentMaximum')]
     public function heartRatePercentMaximum(int $bpm, ?int $bpmMax = null): DisplayableValueInPercent
     {
         return new DisplayableValueInPercent($bpm, $this->UnitSystem->getHeartRateUnitPercentMaximum($bpmMax));
@@ -117,7 +117,7 @@ class ValueExtension
     /**
      * @param float $secondsPerKilometer [s/km]
      */
-    #[\Twig\Attribute\AsTwigFunction(name: 'pace', isSafe: ['html'])]
+    #[\Twig\Attribute\AsTwigFunction(name: 'pace')]
     public function pace(float $secondsPerKilometer, ?PaceUnit $unit = null, int $decimals = 1): DisplayablePace|DisplayableValue
     {
         $unit = $unit ?: $this->UnitSystem->getPaceUnit();
@@ -144,7 +144,7 @@ class ValueExtension
     /**
      * @param float $celsius [°C]
      */
-    #[\Twig\Attribute\AsTwigFunction(name: 'temperature', isSafe: ['html'])]
+    #[\Twig\Attribute\AsTwigFunction(name: 'temperature')]
     public function temperature(float $celsius, ?TemperatureUnit $unit = null, int $decimals = 0): DisplayableValue
     {
         $unit = $unit ?: $this->UnitSystem->getTemperatureUnit();
@@ -155,7 +155,7 @@ class ValueExtension
     /**
      * @param float $kilogram [kg]
      */
-    #[\Twig\Attribute\AsTwigFunction(name: 'weight', isSafe: ['html'])]
+    #[\Twig\Attribute\AsTwigFunction(name: 'weight')]
     public function weight($kilogram, ?WeightUnit $unit = null, int $decimals = 1): DisplayableValue
     {
         $unit = $unit ?: $this->UnitSystem->getWeightUnit();

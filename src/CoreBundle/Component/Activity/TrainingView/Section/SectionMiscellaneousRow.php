@@ -423,7 +423,7 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
             ];
         }
 
-        $RaceResultView = new RaceResultDataview($raceResult, $this->translator);
+        $RaceResultView = new RaceResultDataview($raceResult);
 
         $items = [];
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Activity;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Activity\RaceResultDataview;
@@ -15,25 +16,40 @@ final class RaceResultDataviewTest extends TestCase
 {
     public function testOfficialTimeAndPlacements(): void
     {
-        $translator = new FakeTranslator();
-        $view = new RaceResultDataview(new RaceResultDetails(officialTime: 2400, placeTotal: 10, placeGender: 5, placeAgeclass: 2, participantsTotal: 200, participantsGender: 100, participantsAgeclass: 20), $translator);
+        $view = new RaceResultDataview(new RaceResultDetails(officialTime: 2400, placeTotal: 10, placeGender: 5, placeAgeclass: 2, participantsTotal: 200, participantsGender: 100, participantsAgeclass: 20));
 
         $this->assertSame('40:00', $view->officialTime()->string());
         $this->assertSame('10. of 200', $view->placementTotalWithParticipants());
         $this->assertSame('2. of 20', $view->placementAgeClassWithParticipants());
         $this->assertSame('5. of 100', $view->placementGenderWithParticipants());
-        $this->assertSame('<span rel="tooltip" title="of 200 overall (first 5%)">10.</span>', $view->placementTotalWithTooltip());
-        $this->assertSame('<span rel="tooltip" title="of 20 in your age group (first 10%)">2.</span>', $view->placementAgeClassWithTooltip());
-        $this->assertSame('<span rel="tooltip" title="of 100 men/women (first 5%)">5.</span>', $view->placementGenderWithTooltip());
     }
 
-    public function testTooltipHandlesMissingPlaceOrParticipantCount(): void
+    /**
+     * @param array{place: string, tooltip: string}|null $expected
+     */
+    #[DataProvider('provideTooltipOfPlacementNeedsPlaceAndParticipantCountCases')]
+    public function testTooltipOfPlacementNeedsPlaceAndParticipantCount(?array $expected, ?int $place, ?int $participants): void
     {
-        $translator = new FakeTranslator();
+        $this->assertSame($expected, RaceResultDataview::placement(new FakeTranslator(), $place, $participants, 'of %u overall'));
+    }
 
-        $this->assertSame('-', RaceResultDataview::placementWithTooltip($translator, null, 100, 'of %u overall'));
-        $this->assertSame('unknown', RaceResultDataview::placementWithTooltip($translator, null, null, 'of %u overall', 'unknown'));
-        $this->assertSame('7.', RaceResultDataview::placementWithTooltip($translator, 7, null, 'of %u overall'));
-        $this->assertSame('7.', RaceResultDataview::placementWithTooltip($translator, 7, 0, 'of %u overall'));
+    /**
+     * @return iterable<string, array{array{place: string, tooltip: string}|null, ?int, ?int}>
+     */
+    public static function provideTooltipOfPlacementNeedsPlaceAndParticipantCountCases(): iterable
+    {
+        yield 'place and participants' => [[
+            'place' => '10.',
+            'tooltip' => 'of 200 overall (first 5%)',
+        ], 10, 200];
+        yield 'unknown participants' => [[
+            'place' => '7.',
+            'tooltip' => '',
+        ], 7, null];
+        yield 'no participants' => [[
+            'place' => '7.',
+            'tooltip' => '',
+        ], 7, 0];
+        yield 'unknown place' => [null, null, 100];
     }
 }

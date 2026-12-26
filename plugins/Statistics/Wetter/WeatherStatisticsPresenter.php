@@ -21,6 +21,7 @@ use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\DoctrinePluginConfigurationStorage;
 use Symfony\Component\HttpFoundation\InputBag;
 use Symfony\Contracts\Translation\TranslatorInterface;
+use Twig\Markup;
 
 final readonly class WeatherStatisticsPresenter implements StatisticsInterface, StatisticsConfigurationInterface, StatisticsRequestHandlerInterface
 {
@@ -149,7 +150,7 @@ final readonly class WeatherStatisticsPresenter implements StatisticsInterface, 
     }
 
     /**
-     * @return array{array<int, float>, list<array{icon: string, counts: array<int, int>}>}
+     * @return array{array<int, float>, list<array{icon: Markup, counts: array<int, int>}>}
      */
     private function monthlyWeather(Account $account, ?int $sport, ?int $from, ?int $until): array
     {
@@ -174,7 +175,7 @@ final readonly class WeatherStatisticsPresenter implements StatisticsInterface, 
         foreach (WeatherCondition::cases() as $condition) {
             if ($condition !== WeatherCondition::Unknown) {
                 $conditions[] = [
-                    'icon' => $condition->icon(),
+                    'icon' => new Markup($condition->icon(), 'UTF-8'),
                     'counts' => $counts[$condition->value] ?? [],
                 ];
             }

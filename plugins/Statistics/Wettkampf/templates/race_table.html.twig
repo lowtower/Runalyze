@@ -1,3 +1,15 @@
+{% import _self as this %}
+
+{% macro placement(placement=null) %}
+    {%- if placement is null -%}
+        -
+    {%- elseif placement.tooltip is empty -%}
+        {{ placement.place }}
+    {%- else -%}
+        <span rel="tooltip" title="{{ placement.tooltip }}">{{ placement.place }}</span>
+    {%- endif -%}
+{% endmacro %}
+
 <table class="fullwidth zebra-style" id="{{ tableId }}" data-runalyze-tablesorter>
     <thead>
         <tr class="c">
@@ -30,22 +42,22 @@
                 <td>
                     <a class="window" href="{{ path('raceresult-form', {activityId: row.id}) }}"><i class="fa fa-fw far fa-pencil-alt" rel="tooltip" title="{{ 'Edit the race result details'|trans }}"></i></a>
                 </td>
-                <td class="c small">{{ row.dateLink|raw }}</td>
+                <td class="c small"><a {{ include('my/data_browser/link_attributes.html.twig', row.weekLink, with_context=false) }}>{{ row.date }}</a></td>
                 <td>
                     <a class="window" data-size="small" href="{{ path('activity-edit', {id: row.id}) }}"><i class="{{ sport.img }}" rel="tooltip" title="{{ 'Edit the activity'|trans }}"></i></a>
                 </td>
                 <td class="l"><strong><a class="training" href="{{ path('ActivityShow', {id: row.id}) }}" rel="{{ row.id }}">{{ row.name }}</a></strong></td>
-                <td>{{ row.distance|raw }}</td>
+                <td>{{ row.distance }}</td>
                 <td>{{ row.time }}</td>
                 {% if hasAgeGrade %}
                     <td class="small"{% if row.gradeTooltip is not empty %} rel="tooltip" title="{{ row.gradeTooltip }}"{% endif %}>{{ row.grade }}</td>
                 {% endif %}
-                <td class="small">{{ row.pace|raw }}</td>
+                <td class="small">{{ row.pace }}</td>
                 <td class="small">{{ row.heartRate }}</td>
-                <td class="small">{{ row.weather|raw }}</td>
-                <td>{{ row.overall|raw }}</td>
-                <td>{{ row.ageGroup|raw }}</td>
-                <td>{{ row.gender|raw }}</td>
+                <td class="small">{% if row.weather is not null %}{{ row.weather.icon }} {{ row.weather.text }}{% endif %}</td>
+                <td>{{ this.placement(row.overall) }}</td>
+                <td>{{ this.placement(row.ageGroup) }}</td>
+                <td>{{ this.placement(row.gender) }}</td>
                 <td>
                     {% set toggle = (row.fun ? 'nofun-' : 'fun-') ~ row.id %}
                     <button type="button" class="link" data-runalyze-post-url="{{ path('plugin-display', {id: pluginId, sport: sport.id, dat: toggle}) }}" data-target="statistics-inner" data-csrf-token="{{ csrf_token('panel-write') }}">

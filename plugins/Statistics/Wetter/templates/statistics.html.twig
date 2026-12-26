@@ -45,7 +45,7 @@
                 {% elseif key == 'humidity' %}
                     {{ row.value }}&nbsp;%
                 {% else %}
-                    {{ temperature(row.value).getWithUnit|raw }}
+                    {{ temperature(row.value).getWithUnit }}
                 {% endif %}
                 {{ 'on'|trans }}
                 <a class="training" href="{{ path('ActivityShow', {id: row.id}) }}" rel="{{ row.id }}">{{ row.time|date('d.m.Y', 'UTC') }}</a>{{ not loop.last ? ', ' : '' }}
@@ -72,13 +72,13 @@
                     <td colspan="{{ months|length }}" class="c"><em>{{ 'No data found.'|trans }}</em></td>
                 {% else %}
                     {% for month in months|keys %}
-                        <td>{% if temperatures[month] is defined %}{{ temperature(temperatures[month]).getWithUnit|raw }}{% endif %}</td>
+                        <td>{% if temperatures[month] is defined %}{{ temperature(temperatures[month]).getWithUnit }}{% endif %}</td>
                     {% endfor %}
                 {% endif %}
             </tr>
             {% for condition in conditions %}
                 <tr{% if loop.first %} class="top-spacer"{% endif %}>
-                    <td>{{ condition.icon|raw }}</td>
+                    <td>{{ condition.icon }}</td>
                     {{ _self.counts(months, condition.counts) }}
                 </tr>
             {% endfor %}
@@ -107,8 +107,8 @@
                         {% for item in row %}
                             {% if not loop.first %}<td>&nbsp;</td>{% endif %}
                             <td class="l">{{ item.name }}</td>
-                            <td>{{ temperature(item.minimum).getWithUnit|raw }} {{ 'to'|trans }} {{ temperature(item.maximum).getWithUnit|raw }}</td>
-                            <td>{{ temperature(item.average).getWithUnit|raw }}</td>
+                            <td>{{ temperature(item.minimum).getWithUnit }} {{ 'to'|trans }} {{ temperature(item.maximum).getWithUnit }}</td>
+                            <td>{{ temperature(item.average).getWithUnit }}</td>
                         {% endfor %}
                         {% if row|length < 3 %}<td colspan="{{ 4 * (3 - row|length) }}"></td>{% endif %}
                     </tr>

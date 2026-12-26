@@ -22,13 +22,13 @@
                             <td>
                                 {% if row.months[month] is defined %}
                                     {% set total = row.months[month] %}
-                                    <a data-size="big" class="window" href="{{ path('my-search', {get: 'true', 'date-from': total.from, 'date-to': total.until, 'search-sort-by': 'elevation', 'search-sort-order': 'DESC'}) }}">{{ total.value|raw }}</a>
+                                    <a data-size="big" class="window" href="{{ path('my-search', {get: 'true', 'date-from': total.from, 'date-to': total.until, 'search-sort-by': 'elevation', 'search-sort-order': 'DESC'}) }}">{{ total.value }}</a>
                                 {% else %}
                                     &nbsp;
                                 {% endif %}
                             </td>
                         {% endfor %}
-                        <td>{{ row.total|raw }}</td>
+                        <td>{{ row.total }}</td>
                     </tr>
                 {% else %}
                     <tr><td colspan="14" class="l"><em>{{ emptyMessage }}</em></td></tr>
@@ -68,11 +68,11 @@
                                 {% if row.elevation is null %}
                                     &ndash;
                                 {% elseif key == 'elevation' %}
-                                    {{ row.elevation|raw }}<br><small>{{ row.grade }}&nbsp;%,&nbsp;{{ row.distance|raw }}</small>
+                                    {{ row.elevation }}<br><small>{{ row.grade }}&nbsp;%,&nbsp;{{ row.distance }}</small>
                                 {% elseif key == 'grade' %}
-                                    {{ row.grade }}&nbsp;%<br><small>{{ row.elevation|raw }},&nbsp;{{ row.distance|raw }}</small>
+                                    {{ row.grade }}&nbsp;%<br><small>{{ row.elevation }},&nbsp;{{ row.distance }}</small>
                                 {% else %}
-                                    <small>{{ row.grade }}&nbsp;%<br>{{ row.elevation|raw }},&nbsp;{{ row.distance|raw }}</small>
+                                    <small>{{ row.grade }}&nbsp;%<br>{{ row.elevation }},&nbsp;{{ row.distance }}</small>
                                 {% endif %}
                             </td>
                             <td class="r vc"><a class="window" href="{{ path('activity-tool-climb-score', {id: row.id}) }}">{{ row.climbScore }}</a></td>
