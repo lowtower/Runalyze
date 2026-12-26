@@ -17,7 +17,6 @@ use Runalyze\Bundle\CoreBundle\Component\Html\ActionIcon;
 use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
 use Runalyze\Bundle\CoreBundle\Component\Search\SearchLink;
 use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
-use Runalyze\Dataset\Keys;
 use Runalyze\Model\Activity\Entity as ActivityEntity;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -371,7 +370,7 @@ class DataBrowserView
 
             $summaryRows[] = [
                 'label_html' => '<small>' . $num . 'x</small> ' . htmlspecialchars($Sport->name()),
-                'cells_html' => $Table->codeForColumns($Context, [Keys::SPORT]),
+                'cells_html' => $Table->codeForColumns($Context, [DatasetKey::Sport]),
             ];
         }
 

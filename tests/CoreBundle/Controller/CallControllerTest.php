@@ -6,13 +6,13 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Controller;
 
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetKey;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Plugin;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Repository\ConfRepository;
 use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
-use Runalyze\Dataset\Keys;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\Process\Process;
 
@@ -261,8 +261,8 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
         $db->transactional(function (Connection $db) use ($accountId, $sportId, $publicId, $privateId, $time): void {
             $db->executeStatement('INSERT INTO ' . $this->databasePrefix . 'sport (id, accountid, name) VALUES (?, ?, ?)', [$sportId, $accountId, 'Running']);
             $dataset = 'INSERT INTO ' . $this->databasePrefix . 'dataset (keyid, accountid, position) VALUES (?, ?, ?)';
-            $db->executeStatement($dataset, [Keys::SHARED_LINK, $accountId, 1]);
-            $db->executeStatement($dataset, [Keys::SETTING, $accountId, 2]);
+            $db->executeStatement($dataset, [DatasetKey::SharedLink->value, $accountId, 1]);
+            $db->executeStatement($dataset, [DatasetKey::Setting->value, $accountId, 2]);
 
             $training = 'INSERT INTO ' . $this->databasePrefix . 'training (id, accountid, sportid, time, s, distance, is_public) VALUES (?, ?, ?, ?, 1800, 5, ?)';
             $db->executeStatement($training, [$publicId, $accountId, $sportId, $time, 1]);
@@ -299,7 +299,7 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
             try {
                 $db->transactional(function (Connection $db) use ($accountId, $sportId, $publicId, $privateId): void {
                     $db->executeStatement('DELETE FROM ' . $this->databasePrefix . 'training WHERE accountid = ? AND id IN (?, ?)', [$accountId, $publicId, $privateId]);
-                    $db->executeStatement('DELETE FROM ' . $this->databasePrefix . 'dataset WHERE accountid = ? AND keyid IN (?, ?)', [$accountId, Keys::SHARED_LINK, Keys::SETTING]);
+                    $db->executeStatement('DELETE FROM ' . $this->databasePrefix . 'dataset WHERE accountid = ? AND keyid IN (?, ?)', [$accountId, DatasetKey::SharedLink->value, DatasetKey::Setting->value]);
                     $db->executeStatement('DELETE FROM ' . $this->databasePrefix . 'sport WHERE accountid = ? AND id = ?', [$accountId, $sportId]);
                 });
             } finally {

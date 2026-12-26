@@ -13,6 +13,7 @@ use Runalyze\Bundle\CoreBundle\Component\Dataset\DataBrowserView;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetConfiguration;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetConfigurationLoader;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetKey;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetTable;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DbalDatasetMetadata;
 use Runalyze\Bundle\CoreBundle\Component\Date\LocalTime;
@@ -21,7 +22,6 @@ use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\Dashboard\DataBrowserFactory;
-use Runalyze\Dataset\Keys;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\MockClock;
@@ -113,10 +113,10 @@ final class DataBrowserSharedTest extends KernelTestCase
     public function testDatasetColumnsAndControlsFollowTheBrowserVisibility(): void
     {
         $sql = 'INSERT INTO runalyze_dataset (keyid, accountid, position, privacy) VALUES (?, ?, ?, ?)';
-        $this->connection->executeStatement($sql, [Keys::TITLE, self::ACCOUNT_ID, 1, 0]);
-        $this->connection->executeStatement($sql, [Keys::SETTING, self::ACCOUNT_ID, 2, 1]);
-        $this->connection->executeStatement($sql, [Keys::SHARED_LINK, self::ACCOUNT_ID, 3, 1]);
-        $this->connection->executeStatement($sql, [Keys::OPEN_TAB, self::ACCOUNT_ID, 4, 0]);
+        $this->connection->executeStatement($sql, [DatasetKey::Title->value, self::ACCOUNT_ID, 1, 0]);
+        $this->connection->executeStatement($sql, [DatasetKey::Setting->value, self::ACCOUNT_ID, 2, 1]);
+        $this->connection->executeStatement($sql, [DatasetKey::SharedLink->value, self::ACCOUNT_ID, 3, 1]);
+        $this->connection->executeStatement($sql, [DatasetKey::OpenTab->value, self::ACCOUNT_ID, 4, 0]);
         $this->connection->executeStatement('UPDATE runalyze_training SET title = ? WHERE id = ?', ['Private column value', self::PUBLIC_TRAINING_ID]);
 
         $privateData = $this->createBrowser([
@@ -310,18 +310,18 @@ final class DataBrowserSharedTest extends KernelTestCase
         $translator = new FakeTranslator();
         $viewer = $this->metadataContext(self::ACCOUNT_ID, 'Viewer', false);
 
-        $this->assertSame('#Viewer tag ', Keys::get(Keys::TAGS, $translator)->stringFor($viewer));
-        $this->assertStringContainsString('Viewer shoes', Keys::get(Keys::COMPLETE_EQUIPMENT, $translator)->stringFor($viewer));
+        $this->assertSame('#Viewer tag ', DatasetKey::Tags->column($translator)->stringFor($viewer));
+        $this->assertStringContainsString('Viewer shoes', DatasetKey::CompleteEquipment->column($translator)->stringFor($viewer));
 
         $this->insertAccount(self::OWNER_ACCOUNT_ID, 'databrowser_shared_owner');
         $owner = $this->metadataContext(self::OWNER_ACCOUNT_ID, 'Owner', true);
         $translator = new FakeTranslator();
         $table = new DatasetTable(DatasetConfiguration::fromRows([], $translator), $translator);
-        $this->assertSame('#Owner tag ', Keys::get(Keys::TAGS, $translator)->stringFor($owner));
-        $this->assertSame('Owner shoes', Keys::get(Keys::MAIN_EQUIPMENT, $translator)->stringFor($owner));
-        $this->assertStringContainsString('Owner shoes', Keys::get(Keys::COMPLETE_EQUIPMENT, $translator)->stringFor($owner));
+        $this->assertSame('#Owner tag ', DatasetKey::Tags->column($translator)->stringFor($owner));
+        $this->assertSame('Owner shoes', DatasetKey::MainEquipment->column($translator)->stringFor($owner));
+        $this->assertStringContainsString('Owner shoes', DatasetKey::CompleteEquipment->column($translator)->stringFor($owner));
         $this->assertStringContainsString('Owner sport', $table->codeForShortLink($owner));
-        $this->assertSame('#Viewer tag ', Keys::get(Keys::TAGS, $translator)->stringFor($viewer));
+        $this->assertSame('#Viewer tag ', DatasetKey::Tags->column($translator)->stringFor($viewer));
     }
 
     private function metadataContext(int $accountId, string $prefix, bool $isShared): DatasetContext

@@ -8,11 +8,11 @@ use DateTimeImmutable;
 use LogicException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetKey;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Dataset;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationUpdater;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
-use Runalyze\Dataset\Keys;
 use Runalyze\Plugins\Statistics\Statistiken\SummaryTableProvider;
 
 #[Group('plugin')]
@@ -25,9 +25,9 @@ final class SummaryTableProviderTest extends AbstractFixturesAwareWebTestCase
         $owner = $this->getDefaultAccount();
         $viewer = $this->getEmptyAccount();
         $manager = $this->getEntityManager();
-        $manager->persist(new Dataset()->setAccount($owner)->setKeyId(Keys::DISTANCE)->setStyle('font-weight:bold;')->setPosition(1));
-        $manager->persist(new Dataset()->setAccount($owner)->setKeyId(Keys::DURATION)->setStyle('color:red;')->setPrivacy(false));
-        $manager->persist(new Dataset()->setAccount($viewer)->setKeyId(Keys::DISTANCE)->setStyle('color:blue;'));
+        $manager->persist(new Dataset()->setAccount($owner)->setKeyId(DatasetKey::Distance->value)->setStyle('font-weight:bold;')->setPosition(1));
+        $manager->persist(new Dataset()->setAccount($owner)->setKeyId(DatasetKey::Duration->value)->setStyle('color:red;')->setPrivacy(false));
+        $manager->persist(new Dataset()->setAccount($viewer)->setKeyId(DatasetKey::Distance->value)->setStyle('color:blue;'));
         $manager->persist($this->getActivityForDefaultAccount(strtotime('2023-06-15 UTC'), distance: 7.0)->setPublic(true));
         $manager->flush();
         $this->loginClient($this->Client, $viewer, 'default');
@@ -71,11 +71,11 @@ final class SummaryTableProviderTest extends AbstractFixturesAwareWebTestCase
     }
 
     #[DataProvider('provideKeysWithLeftAndRightColumns')]
-    public function testYearsAverageKeysWithLeftAndRightColumns(int $keyId): void
+    public function testYearsAverageKeysWithLeftAndRightColumns(DatasetKey $key): void
     {
         $account = $this->getDefaultAccount();
         $manager = $this->getEntityManager();
-        $manager->persist(new Dataset()->setAccount($account)->setKeyId($keyId));
+        $manager->persist(new Dataset()->setAccount($account)->setKeyId($key->value));
 
         foreach ([2, 4] as $value) {
             $manager->persist(
@@ -101,14 +101,14 @@ final class SummaryTableProviderTest extends AbstractFixturesAwareWebTestCase
     }
 
     /**
-     * @return iterable<string, array{int}>
+     * @return iterable<string, array{DatasetKey}>
      */
     public static function provideKeysWithLeftAndRightColumns(): iterable
     {
-        yield 'impact Gs' => [Keys::AVG_IMPACT_GS];
-        yield 'braking Gs' => [Keys::AVG_BRAKING_GS];
-        yield 'footstrike type' => [Keys::AVG_FOOTSTRIKE_TYPE];
-        yield 'pronation excursion' => [Keys::AVG_PRONATION_EXCURSION];
+        yield 'impact Gs' => [DatasetKey::AverageImpactGs];
+        yield 'braking Gs' => [DatasetKey::AverageBrakingGs];
+        yield 'footstrike type' => [DatasetKey::AverageFootstrikeType];
+        yield 'pronation excursion' => [DatasetKey::AveragePronationExcursion];
     }
 
     public function testFirstYearAveragesStartOnTheFirstActivityDay(): void

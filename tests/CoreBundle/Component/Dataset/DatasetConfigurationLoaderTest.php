@@ -10,7 +10,7 @@ use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetConfigurationLoader;
-use Runalyze\Dataset\Keys;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetKey;
 use Runalyze\Tests\Fake\FakeTranslator;
 
 #[Group('requiresSqlite')]
@@ -28,10 +28,10 @@ final class DatasetConfigurationLoaderTest extends TestCase
         ]);
         $this->connection->executeStatement('CREATE TABLE custom_dataset (accountid INTEGER, keyid INTEGER, position INTEGER, active INTEGER, style TEXT, privacy INTEGER)');
         foreach ([
-            [1, Keys::DISTANCE, 3, 1, 'color: red', 0],
-            [1, Keys::DURATION, 1, 1, '', 1],
-            [1, Keys::PACE, 2, 0, '', 1],
-            [2, Keys::TITLE, 1, 1, '', 1],
+            [1, DatasetKey::Distance->value, 3, 1, 'color: red', 0],
+            [1, DatasetKey::Duration->value, 1, 1, '', 1],
+            [1, DatasetKey::Pace->value, 2, 0, '', 1],
+            [2, DatasetKey::Title->value, 1, 1, '', 1],
         ] as $row) {
             $this->connection->executeStatement('INSERT INTO custom_dataset VALUES (?, ?, ?, ?, ?, ?)', $row);
         }
@@ -50,30 +50,29 @@ final class DatasetConfigurationLoaderTest extends TestCase
 
         $this->assertFalse($configuration->isEmpty());
         $this->assertFalse($configuration->isDefault());
-        $this->assertTrue($configuration->exists(Keys::DURATION));
-        $this->assertTrue($configuration->exists(Keys::PACE));
-        $this->assertTrue($configuration->exists(Keys::DISTANCE));
-        $this->assertFalse($configuration->exists(Keys::TITLE));
-        $this->assertFalse($configuration->exists(-1));
-        $this->assertTrue($configuration->isActive(Keys::DURATION));
-        $this->assertTrue($configuration->isActive(Keys::DISTANCE));
-        $this->assertFalse($configuration->isActive(Keys::PACE));
-        $this->assertSame('', $configuration->getStyle(Keys::DURATION));
-        $this->assertSame('', $configuration->getStyle(Keys::PACE));
-        $this->assertSame(1, $configuration->data()[Keys::DURATION]['privacy']);
-        $this->assertSame(1, $configuration->data()[Keys::PACE]['privacy']);
-        $this->assertSame([Keys::DURATION, Keys::PACE, Keys::DISTANCE], $configuration->allKeys());
-        $this->assertSame([Keys::DURATION, Keys::DISTANCE], $configuration->activeKeys());
-        $this->assertSame('color: red', $configuration->getStyle(Keys::DISTANCE));
-        $this->assertSame(0, $configuration->data()[Keys::DISTANCE]['privacy']);
-        $this->assertSame([Keys::DURATION], $this->loader->load(1, isShared: true)->activeKeys());
-        $this->assertSame([Keys::TITLE], $this->loader->load(2)->allKeys());
+        $this->assertTrue($configuration->exists(DatasetKey::Duration));
+        $this->assertTrue($configuration->exists(DatasetKey::Pace));
+        $this->assertTrue($configuration->exists(DatasetKey::Distance));
+        $this->assertFalse($configuration->exists(DatasetKey::Title));
+        $this->assertTrue($configuration->isActive(DatasetKey::Duration));
+        $this->assertTrue($configuration->isActive(DatasetKey::Distance));
+        $this->assertFalse($configuration->isActive(DatasetKey::Pace));
+        $this->assertSame('', $configuration->getStyle(DatasetKey::Duration));
+        $this->assertSame('', $configuration->getStyle(DatasetKey::Pace));
+        $this->assertSame(1, $configuration->data()[DatasetKey::Duration->value]['privacy']);
+        $this->assertSame(1, $configuration->data()[DatasetKey::Pace->value]['privacy']);
+        $this->assertSame([DatasetKey::Duration, DatasetKey::Pace, DatasetKey::Distance], $configuration->allKeys());
+        $this->assertSame([DatasetKey::Duration, DatasetKey::Distance], $configuration->activeKeys());
+        $this->assertSame('color: red', $configuration->getStyle(DatasetKey::Distance));
+        $this->assertSame(0, $configuration->data()[DatasetKey::Distance->value]['privacy']);
+        $this->assertSame([DatasetKey::Duration], $this->loader->load(1, isShared: true)->activeKeys());
+        $this->assertSame([DatasetKey::Title], $this->loader->load(2)->allKeys());
 
         $configuration->activateAllKeys();
         $this->assertSame($configuration->allKeys(), $configuration->activeKeys());
-        $this->assertTrue($configuration->isActive(Keys::PACE));
+        $this->assertTrue($configuration->isActive(DatasetKey::Pace));
         $configuration->deactivateAllKeys();
-        $this->assertFalse($configuration->isActive(Keys::PACE));
+        $this->assertFalse($configuration->isActive(DatasetKey::Pace));
     }
 
     public function testUnknownKeyCannotBeReadForActiveState(): void
@@ -81,7 +80,7 @@ final class DatasetConfigurationLoaderTest extends TestCase
         $configuration = $this->loader->load(1);
 
         $this->expectException(InvalidArgumentException::class);
-        $configuration->isActive(Keys::TITLE);
+        $configuration->isActive(DatasetKey::Title);
     }
 
     public function testUnknownKeyCannotBeReadForStyle(): void
@@ -89,7 +88,7 @@ final class DatasetConfigurationLoaderTest extends TestCase
         $configuration = $this->loader->load(1);
 
         $this->expectException(InvalidArgumentException::class);
-        $configuration->getStyle(Keys::TITLE);
+        $configuration->getStyle(DatasetKey::Title);
     }
 
     public function testMissingConfigurationUsesDefaultsOnlyWhenRequested(): void
@@ -97,8 +96,8 @@ final class DatasetConfigurationLoaderTest extends TestCase
         $configuration = $this->loader->load(3);
         $this->assertTrue($configuration->isDefault());
         $this->assertFalse($configuration->isEmpty());
-        $this->assertContains(Keys::DURATION, $configuration->activeKeys());
-        $this->assertContains(Keys::VO2MAX_VALUE, $configuration->allKeys());
+        $this->assertContains(DatasetKey::Duration, $configuration->activeKeys());
+        $this->assertContains(DatasetKey::VO2maxValue, $configuration->allKeys());
 
         $empty = $this->loader->load(3, false);
         $this->assertFalse($empty->isDefault());

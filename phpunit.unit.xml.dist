@@ -66,10 +66,14 @@
             <file>tests/CoreBundle/Bridge/Activity/Calculation/PaceCalculatorTest.php</file>
             <file>tests/CoreBundle/Component/Configuration/UnitSystemTest.php</file>
             <file>tests/CoreBundle/Component/Configuration/TimezoneChoicesTest.php</file>
-            <file>tests/inc/core/Dataset/KeysTest.php</file>
-            <file>tests/inc/core/Dataset/SummaryModeTest.php</file>
+            <file>tests/CoreBundle/Component/Dataset/DatasetKeyTest.php</file>
+            <file>tests/CoreBundle/Component/Dataset/SummaryModeTest.php</file>
             <file>tests/CoreBundle/Component/Dataset/DatasetConfigurationTest.php</file>
-            <file>tests/inc/core/Dataset/PaceKeyTest.php</file>
+            <file>tests/CoreBundle/Component/Dataset/Column/PaceTest.php</file>
+            <file>tests/CoreBundle/Component/Dataset/Column/RaceResultTest.php</file>
+            <file>tests/CoreBundle/Component/Dataset/Column/HeartrateAverageTest.php</file>
+            <file>tests/CoreBundle/Component/Dataset/Column/SplitsTest.php</file>
+            <file>tests/CoreBundle/Component/Dataset/Column/UserTextEscapingTest.php</file>
             <directory suffix="Test.php">tests/CoreBundle/Component/Activity/Laps</directory>
             <file>tests/CoreBundle/Component/Activity/TrainingView/Box/AveragePaceTest.php</file>
             <file>tests/CoreBundle/Component/Activity/TrainingView/Box/GradeAdjustedPaceTest.php</file>
