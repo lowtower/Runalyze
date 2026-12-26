@@ -28,13 +28,6 @@ class RaceresultRepository extends ServiceEntityRepository
 
     public const int NUMBER_OF_RACES_TO_CONSIDER_FOR_CORRECTION_FACTOR = 3;
 
-    public function findForActivity(int $activityId): ?Raceresult
-    {
-        return $this->findOneBy([
-            'activity' => $activityId,
-        ]);
-    }
-
     public function findForAccount(int $activityId, int $accountId): ?Raceresult
     {
         return $this->findOneBy([

@@ -241,6 +241,8 @@ final class JsonImporterTest extends KernelTestCase
     #[TestWith(['runalyze_equipment_to_sport', '{"sportid":1}', 'Backup row contains an invalid reference.'])]
     #[TestWith(['runalyze_conf', '{"key":"MAINSPORT"}', 'Backup row does not contain all required columns.'])]
     #[TestWith(['runalyze_dataset', '{"keyid":1}', 'Backup row does not contain all required columns.'])]
+    #[TestWith(['runalyze_sport', '{"id":1000000,"name":"Sport with a chosen ID"}', 'Backup row contains unknown columns.'])]
+    #[TestWith(['runalyze_sport', '{"accountid":2,"name":"Sport for another account"}', 'Backup row contains unknown columns.'])]
     public function testRejectsDamagedRows(string $table, string $row, string $expectedMessage): void
     {
         $filename = tempnam(sys_get_temp_dir(), 'runalyze-import-');
