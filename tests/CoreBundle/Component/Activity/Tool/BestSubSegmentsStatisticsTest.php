@@ -6,7 +6,7 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Component\Activity\Tool;
 
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Tool\BestSubSegmentsStatistics;
-use Runalyze\Calculation\Math\SubSegmentMaximization;
+use Runalyze\Bundle\CoreBundle\Component\Math\SubSegmentMaximization;
 use Runalyze\Model\Trackdata\Entity as TrackdataEntity;
 
 #[\PHPUnit\Framework\Attributes\Group('default')]
@@ -165,7 +165,7 @@ final class BestSubSegmentsStatisticsTest extends TestCase
         $stats->findTimeSegments();
 
         $timeSegments = $stats->getTimeSegments();
-        $this->assertInstanceOf(\Runalyze\Calculation\Math\SubSegmentMaximization::class, $timeSegments);
+        $this->assertInstanceOf(SubSegmentMaximization::class, $timeSegments);
         $this->assertEqualsWithDelta(999.9, $timeSegments->getMaximumForLengthIndex(0), 0.0001);
     }
 }

@@ -8,7 +8,7 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector\DataCollector;
 use Runalyze\Bundle\CoreBundle\Component\Chart\ChartDefinition;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
-use Runalyze\Calculation\Math\MovingAverage\Cumulative;
+use Runalyze\Bundle\CoreBundle\Component\Math\MovingAverage;
 use Runalyze\Metrics\Velocity\Unit\AbstractPaceInTimeFormatUnit;
 use Runalyze\Metrics\Velocity\Unit\AbstractPaceUnit;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
@@ -104,14 +104,12 @@ final readonly class PaceChartFactory
         ]];
 
         if ($includeAverage) {
-            $average = new Cumulative($trackdata->pace(), $trackdata->distance() ?? []);
-            $average->calculate();
             $series[] = [
                 'name' => $this->translator->trans('Moving average'),
                 'color' => 'rgb(200,200,255)',
                 'smooth' => $smooth,
                 'visible' => false,
-                'data' => $this->calculatedPoints($context, $trackdata, $average->movingAverage(), $unit),
+                'data' => $this->calculatedPoints($context, $trackdata, MovingAverage::cumulative($trackdata->pace(), $trackdata->distance() ?? []), $unit),
             ];
         }
 

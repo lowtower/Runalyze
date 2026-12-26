@@ -8,7 +8,7 @@
 namespace Runalyze\Model\Route;
 
 use League\Geotools\Geohash\Geohash;
-use Runalyze\Calculation\Route\GeohashLine;
+use Runalyze\Bundle\CoreBundle\Component\Map\GeohashLine;
 use Runalyze\Model;
 use Runalyze\Model\StoredSeries;
 

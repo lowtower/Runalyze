@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Parser\Activity\Common\Data;
 
-use Runalyze\Calculation\Distribution\TrackdataAverages;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Tool\TrackdataAverages;
 use Runalyze\Model\Trackdata;
 use Runalyze\Parser\Activity\Bridge\ContinuousDataConverter;
 use Runalyze\Parser\Activity\Common\Data\Pause\PauseCollection;

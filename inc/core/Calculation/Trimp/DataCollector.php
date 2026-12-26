@@ -1,9 +1,10 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Runalyze\Calculation\Trimp;
 
-use Runalyze\Mathematics\Distribution\EmpiricalDistribution;
-use Runalyze\Mathematics\Distribution\TimeSeries;
+use Runalyze\Bundle\CoreBundle\Component\Math\Distribution;
 
 /**
  * Data collector
@@ -63,8 +64,8 @@ class DataCollector
     protected function calculate(): void
     {
         $distribution = $this->Duration === []
-            ? new EmpiricalDistribution($this->HeartRate)
-            : new TimeSeries($this->HeartRate, $this->Duration);
+            ? Distribution::fromValues($this->HeartRate)
+            : Distribution::fromTimeSeries($this->HeartRate, $this->Duration);
 
         $this->Histogram = $distribution->histogram();
     }

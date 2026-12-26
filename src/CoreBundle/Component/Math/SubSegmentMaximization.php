@@ -1,6 +1,6 @@
 <?php
 
-namespace Runalyze\Calculation\Math;
+namespace Runalyze\Bundle\CoreBundle\Component\Math;
 
 /**
  * Sub-segment maximization
@@ -16,53 +16,50 @@ namespace Runalyze\Calculation\Math;
  * monotonous decreasing function to the input data, as long as it
  * stays strictly positive (e.g. f(x) = 1/x).
  *
- * See constructor for more details about the required input data.
+ * If a found segment is too long, its sum is reduced to the requested length,
+ * i.e. a sum of 600 for a length of 15 counts as 400 for a length of 10.
  *
- * @package Runalyze\Calculation\Math
+ * See constructor for more details about the required input data.
  */
-class SubSegmentMaximization
+final class SubSegmentMaximization
 {
-    protected int $NumData;
+    private readonly int $NumData;
 
-    protected int $NumSegmentLengths;
+    private readonly int $NumSegmentLengths;
 
     /**
      * @var array<int, int>
      */
-    protected array $StartIndex;
+    private array $StartIndex;
 
     /**
      * @var array<int, float|int>
      */
-    protected array $CurrentSum;
+    private array $CurrentSum;
 
     /**
      * @var array<int, float|int>
      */
-    protected array $CurrentLength;
+    private array $CurrentLength;
 
     /**
      * @var array<int, float|int>
      */
-    protected array $DataMax;
+    private array $DataMax;
 
     /**
      * @var array<int, int|false>
      */
-    protected array $DataMaxFromIndex;
+    private array $DataMaxFromIndex;
 
     /**
      * @var array<int, int|false>
      */
-    protected array $DataMaxToIndex;
+    private array $DataMaxToIndex;
 
-    protected bool $InterpolateOverlength = true;
-
-    protected int $MinimizationFactor = 1;
+    private int $MinimizationFactor = 1;
 
     /**
-     * Construct sub-segment maximization
-     *
      * Remind the following requirements and assumptions:
      *  - input data must be positive
      *  - index data must be strictly positive
@@ -76,9 +73,9 @@ class SubSegmentMaximization
      * @throws \InvalidArgumentException
      */
     public function __construct(
-        protected array $Data,
-        protected array $IndexData,
-        protected array $SegmentLengths
+        private readonly array $Data,
+        private readonly array $IndexData,
+        private readonly array $SegmentLengths
     ) {
         $this->NumData = count($this->Data);
         $this->NumSegmentLengths = count($this->SegmentLengths);
@@ -87,22 +84,9 @@ class SubSegmentMaximization
     }
 
     /**
-     * Values can be interpolated if segment length does not match exactly.
-     *
-     * An active interpolation will give a maximum of 400 for a length of 10,
-     * if a segment of length 15 and value 600 is found only.
-     *
-     * This is enabled by default.
-     */
-    public function disableInterpolationForOverlength(bool $flag = false): void
-    {
-        $this->InterpolateOverlength = $flag;
-    }
-
-    /**
      * @throws \InvalidArgumentException
      */
-    protected function checkInputData(): void
+    private function checkInputData(): void
     {
         if ($this->NumData === 0 || $this->NumSegmentLengths === 0) {
             throw new \InvalidArgumentException('Input data must not be empty.');
@@ -113,7 +97,7 @@ class SubSegmentMaximization
         }
     }
 
-    protected function prepareInternalVariables(): void
+    private function prepareInternalVariables(): void
     {
         $this->StartIndex = [];
         $this->DataMax = [];
@@ -141,7 +125,7 @@ class SubSegmentMaximization
                 $this->CurrentLength[$t] += $deltaLength;
 
                 if ($this->CurrentLength[$t] >= $this->SegmentLengths[$t]) {
-                    $overlengthFactor = $this->InterpolateOverlength ? $this->SegmentLengths[$t] / $this->CurrentLength[$t] : 1;
+                    $overlengthFactor = $this->SegmentLengths[$t] / $this->CurrentLength[$t];
 
                     if ($this->CurrentSum[$t] * $overlengthFactor * $this->MinimizationFactor > $this->DataMax[$t] * $this->MinimizationFactor) {
                         $this->DataMax[$t] = $this->CurrentSum[$t] * $overlengthFactor;
@@ -184,21 +168,5 @@ class SubSegmentMaximization
     public function getIndizesOfMaximumForLengthIndex(int $t): array
     {
         return [$this->DataMaxFromIndex[$t], $this->DataMaxToIndex[$t]];
-    }
-
-    /**
-     * @return array<int, float|int>
-     */
-    public function getAvailableSegmentLengths(): array
-    {
-        $lengths = [];
-
-        foreach ($this->SegmentLengths as $index => $length) {
-            if ($this->hasMaximumForLengthIndex($index)) {
-                $lengths[] = $length;
-            }
-        }
-
-        return $lengths;
     }
 }
