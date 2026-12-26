@@ -18,7 +18,7 @@ class GroundcontactBalance implements ValueInterface
     {
         $string = $basispoint > 0 ? self::formatLeft($basispoint) . 'L/' . self::formatRight($basispoint) . 'R' : '-/-';
 
-        return $string . ($withUnit ? '&nbsp;%' : '');
+        return $string . ($withUnit ? "\u{A0}%" : '');
     }
 
     /**
@@ -82,7 +82,7 @@ class GroundcontactBalance implements ValueInterface
         }
 
         if ($withUnit) {
-            return $string . '&nbsp;%';
+            return $string . "\u{A0}%";
         }
 
         return $string;

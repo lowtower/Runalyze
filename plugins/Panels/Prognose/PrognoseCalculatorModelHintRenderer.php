@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Panels\Prognose;
 
-use HTML;
-use Runalyze\Sports\Running\Prognosis\Bock;
-use Runalyze\Sports\Running\Prognosis\PrognosisInterface;
-use Runalyze\Sports\Running\Prognosis\VO2max;
+use Runalyze\Bundle\CoreBundle\Component\Html\MessageRenderer;
+use Runalyze\Bundle\CoreBundle\Model\Prognosis\Bock;
+use Runalyze\Bundle\CoreBundle\Model\Prognosis\PrognosisInterface;
+use Runalyze\Bundle\CoreBundle\Model\Prognosis\VO2max;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class PrognoseCalculatorModelHintRenderer
@@ -23,7 +23,7 @@ final readonly class PrognoseCalculatorModelHintRenderer
         }
 
         if ($model === 'vo2max' && $prognosis instanceof VO2max && ! $prognosis->areValuesValid()) {
-            return HTML::warning(sprintf(
+            return MessageRenderer::warning(sprintf(
                 $this->translator->trans('Effective VO2max must be between %u and %u.'),
                 VO2max::REASONABLE_VO2MAX_MINIMUM,
                 VO2max::REASONABLE_VO2MAX_MAXIMUM
@@ -35,14 +35,14 @@ final readonly class PrognoseCalculatorModelHintRenderer
 
     private function renderRobertBock(Bock $prognosis): string
     {
-        $html = HTML::info(sprintf(
+        $html = MessageRenderer::info(sprintf(
             $this->translator->trans('The results give the constants K = %f and e = %f.'),
             $prognosis->getK(),
             $prognosis->getE()
         )) . '<br>';
 
         if (! $prognosis->areValuesValid()) {
-            $html .= HTML::warning(sprintf(
+            $html .= MessageRenderer::warning(sprintf(
                 $this->translator->trans('K must be between %u and %u, e between %f and %f.'),
                 Bock::K_LOWER_BOUND,
                 Bock::K_UPPER_BOUND,

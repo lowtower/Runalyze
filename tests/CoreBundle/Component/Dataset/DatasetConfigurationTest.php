@@ -7,7 +7,7 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Component\Dataset;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetConfiguration;
-use Runalyze\Dataset\Keys;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetKey;
 use Runalyze\Tests\Fake\FakeTranslator;
 
 #[Group('default')]
@@ -20,21 +20,34 @@ final class DatasetConfigurationTest extends TestCase
         $this->assertTrue($configuration->isDefault());
     }
 
-    public function testThatAllKeysFromEnumAppearInDefaultConfiguration(): void
+    public function testDefaultConfigurationContainsEveryColumnOnce(): void
     {
-        $allKeys = DatasetConfiguration::fromRows([], new FakeTranslator())->allKeys();
+        $keys = DatasetConfiguration::fromRows([], new FakeTranslator())->allKeys();
 
-        foreach (Keys::getEnum() as $key) {
-            $this->assertContains($key, $allKeys, 'Key ' . $key . ' is missing in default dataset config.');
+        $this->assertCount(count(DatasetKey::cases()), $keys);
+        foreach (DatasetKey::cases() as $key) {
+            $this->assertContains($key, $keys);
         }
     }
 
-    public function testThatAllKeysFromDefaultConfigurationAreValid(): void
+    public function testRowsOfRemovedColumnsAreIgnored(): void
     {
-        $configuration = DatasetConfiguration::fromRows([], new FakeTranslator());
+        $row = [
+            'active' => 1,
+            'style' => '',
+            'privacy' => 1,
+        ];
+        $configuration = DatasetConfiguration::fromRows([
+            [
+                'keyid' => 18,
+                ...$row,
+            ],
+            [
+                'keyid' => '5',
+                ...$row,
+            ],
+        ], new FakeTranslator());
 
-        foreach ($configuration->allKeys() as $key) {
-            $this->assertTrue(Keys::isValidValue($key), 'Key ' . $key . ' is invalid.');
-        }
+        $this->assertSame([DatasetKey::Distance], $configuration->activeKeys());
     }
 }

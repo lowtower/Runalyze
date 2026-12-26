@@ -7,12 +7,12 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Component\Chart\Activity;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeries;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector\DataCollector;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TemperatureChartFactory;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Category\ActivityView;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\TemperatureUnit;
-use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Runalyze\Tests\Fake\FakeTranslator;
 
 #[Group('default')]
@@ -91,10 +91,10 @@ final class TemperatureChartFactoryTest extends TestCase
     public function testDistanceBasedSamplingUsesFractionalKilometerSteps(string $setting, array $expectedTimes): void
     {
         $translator = new FakeTranslator();
-        $trackdata = new Trackdata([
-            Trackdata::TIME => [0, 10, 20, 30, 40, 50, 60, 70, 80],
-            Trackdata::DISTANCE => [0.0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875, 1.0],
-            Trackdata::TEMPERATURE => array_fill(0, 9, 10),
+        $trackdata = new TrackSeries([
+            TrackSeries::TIME => [0, 10, 20, 30, 40, 50, 60, 70, 80],
+            TrackSeries::DISTANCE => [0.0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875, 1.0],
+            TrackSeries::TEMPERATURE => array_fill(0, 9, 10),
         ]);
         $settings = new ActivityView($translator, [
             'TRAINING_PLOT_PRECISION' => $setting,
@@ -103,7 +103,7 @@ final class TemperatureChartFactoryTest extends TestCase
 
         $chart = new TemperatureChartFactory($translator)->create(
             42,
-            new DataCollector($trackdata, Trackdata::TEMPERATURE, $settings),
+            new DataCollector($trackdata, TrackSeries::TEMPERATURE, $settings),
             new TemperatureUnit($translator),
             new DistanceUnitSystem($translator),
             false

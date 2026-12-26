@@ -6,7 +6,9 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Form;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
+use Runalyze\Bundle\CoreBundle\Component\Account\Gender;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
+use Runalyze\Bundle\CoreBundle\Component\Sport\CalendarView;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Conf;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
@@ -23,7 +25,6 @@ use Runalyze\Bundle\CoreBundle\Form\Tools\Anova\AnovaType;
 use Runalyze\Bundle\CoreBundle\Form\Tools\PosterType;
 use Runalyze\Bundle\CoreBundle\Form\Tools\TrendAnalysis\TrendAnalysisType;
 use Runalyze\Bundle\CoreBundle\Form\Type\ActivityEquipmentType;
-use Runalyze\Bundle\CoreBundle\Form\Type\ActivityLapIntensityChoiceType;
 use Runalyze\Bundle\CoreBundle\Form\Type\ActivityTypeChoiceType;
 use Runalyze\Bundle\CoreBundle\Form\Type\DistanceType;
 use Runalyze\Bundle\CoreBundle\Form\Type\ElevationType;
@@ -35,8 +36,6 @@ use Runalyze\Bundle\CoreBundle\Form\Type\WeightType;
 use Runalyze\Bundle\CoreBundle\Form\Type\WindSpeedType;
 use Runalyze\Bundle\CoreBundle\Repository\ConfRepository;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
-use Runalyze\Profile\Athlete\Gender;
-use Runalyze\Profile\View\DataBrowserRowProfile;
 use Runalyze\Tests\Fake\FakeTranslator;
 use RuntimeException;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -45,7 +44,6 @@ use Symfony\Component\Form\FormRegistryInterface;
 use Symfony\Component\Form\FormTypeInterface;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
-use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[Group('requiresKernel')]
 final class SimpleFormTypeRegistrationTest extends KernelTestCase
@@ -93,8 +91,6 @@ final class SimpleFormTypeRegistrationTest extends KernelTestCase
 
         /** @var FormFactoryInterface $formFactory */
         $formFactory = self::getContainer()->get('form.factory');
-        $translator = self::getContainer()->get('translator.default');
-        $this->assertInstanceOf(TranslatorInterface::class, $translator);
         $accountForm = $formFactory->create(AccountType::class);
         $typeForm = $formFactory->create(SportTypeType::class);
 
@@ -108,8 +104,8 @@ final class SimpleFormTypeRegistrationTest extends KernelTestCase
             'Español' => 'es',
             'Français' => 'fr',
         ], $accountForm->get('language')->getConfig()->getOption('choices'));
-        $this->assertSame(Gender::getChoices($translator), $accountForm->get('gender')->getConfig()->getOption('choices'));
-        $this->assertSame(DataBrowserRowProfile::getChoices($translator), $typeForm->get('displayMode')->getConfig()->getOption('choices'));
+        $this->assertSame(Gender::class, $accountForm->get('gender')->getConfig()->getOption('class'));
+        $this->assertSame(CalendarView::class, $typeForm->get('displayMode')->getConfig()->getOption('class'));
     }
 
     /**
@@ -263,7 +259,6 @@ final class SimpleFormTypeRegistrationTest extends KernelTestCase
     {
         yield 'activity' => [ActivityType::class];
         yield 'activity equipment' => [ActivityEquipmentType::class];
-        yield 'activity lap intensity' => [ActivityLapIntensityChoiceType::class];
         yield 'activity type choice' => [ActivityTypeChoiceType::class];
         yield 'body values' => [BodyValuesType::class];
         yield 'equipment category' => [EquipmentCategoryType::class];

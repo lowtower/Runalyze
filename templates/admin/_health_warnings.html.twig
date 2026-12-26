@@ -4,3 +4,6 @@
 {% if health.unwritableDirectories is not empty %}
     <p class="warning">{% trans %}The web server cannot write to all required directories. Check that they exist and belong to its user.{% endtrans %}</p>
 {% endif %}
+{% if not health.hostNamesRestricted %}
+    <p class="warning">{% trans %}Every host name is accepted, so links in password mails can be forged. Set SYMFONY_TRUSTED_HOSTS to the host name of this installation.{% endtrans %}</p>
+{% endif %}

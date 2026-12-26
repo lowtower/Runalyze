@@ -5,32 +5,28 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Component\Activity;
 
 use InvalidArgumentException;
-use Runalyze\Activity\Duration;
-use Runalyze\Activity\FitTrainingEffectBenefit;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\ActivityDetails;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\AnaerobicTrainingEffect;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Distance;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Elevation;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Energy;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\GroundcontactBalance;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\HeartRate;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\PerformanceCondition;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\SelfEvaluationFeeling;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\StrideLength;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Temperature;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\TrainingBenefit;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\TrainingEffect;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\VerticalRatio;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\HeatIndex;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WindChillFactor;
+use Runalyze\Bundle\CoreBundle\Component\Date\CalendarNames;
+use Runalyze\Bundle\CoreBundle\Component\Date\LocalTime;
+use Runalyze\Bundle\CoreBundle\Component\Html\StressColor;
 use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
-use Runalyze\Bundle\CoreBundle\Component\Search\SearchLink;
-use Runalyze\Metrics\Velocity\Unit\KilometerPerHour;
-use Runalyze\Model\Activity;
-use Runalyze\Sports\Running\VO2max\EffectiveVO2max;
-use Runalyze\Sports\Running\VO2max\EffectiveVO2maxCorrector;
-use Runalyze\Util\LocalTime;
-use Runalyze\Util\Time;
-use Runalyze\View\Icon\EffectiveVO2maxIcon;
-use Runalyze\View\RpeColor;
-use Runalyze\View\Stresscolor;
+use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 class ActivityDataview
@@ -45,8 +41,6 @@ class ActivityDataview
 
     protected ?HeartRate $HRavgActive = null;
 
-    protected ?EffectiveVO2max $VO2max = null;
-
     protected ?Cadence\AbstractCadence $Cadence = null;
 
     protected ?StrideLength $StrideLength = null;
@@ -58,7 +52,7 @@ class ActivityDataview
     protected ?HeatIndex $HeatIndex = null;
 
     public function __construct(
-        protected Activity\Entity $Activity,
+        protected ActivityDetails $Activity,
         private readonly TranslatorInterface $translator,
         private readonly ActivityViewSettings $settings
     ) {}
@@ -86,7 +80,7 @@ class ActivityDataview
 
     public function weekday(): string
     {
-        return Time::weekday($this->translator, new LocalTime($this->Activity->timestamp())->format('w'));
+        return CalendarNames::weekday($this->translator, (int) new LocalTime($this->Activity->timestamp())->format('w'));
     }
 
     public function duration(): Duration
@@ -160,9 +154,9 @@ class ActivityDataview
 
     public function trimp(): string
     {
-        $Stress = new Stresscolor($this->Activity->trimp() ?? 0);
+        $trimp = $this->Activity->trimp() ?? 0;
 
-        return $Stress->string();
+        return '<span style="color:' . StressColor::forValue($trimp) . ';">' . $trimp . '</span>';
     }
 
     public function rpe(bool $valueOnly = false): int|string|null
@@ -171,7 +165,7 @@ class ActivityDataview
             return $this->Activity->rpe();
         }
 
-        return new RpeColor($this->Activity->rpe())->string();
+        return RpeBadge::render($this->Activity->rpe());
     }
 
     public function fitVO2maxEstimate(): string
@@ -210,16 +204,18 @@ class ActivityDataview
         return '';
     }
 
-    /**
-     * #TSC The Hauptnutzen of the training
-     */
     public function fitTrainingEffectBenefit(): string
     {
-        if ($this->Activity->fitTrainingEffectBenefit()) {
-            return FitTrainingEffectBenefit::descriptionFromNum($this->Activity->fitTrainingEffectBenefit());
-        }
+        $benefit = TrainingBenefit::tryFrom($this->Activity->fitTrainingEffectBenefit() ?? 0);
 
-        return '';
+        return $benefit === null ? '' : '<span style="color:' . $benefit->color() . ';">' . $benefit->trans($this->translator) . '</span>';
+    }
+
+    public function selfEvaluationFeeling(): string
+    {
+        $feeling = SelfEvaluationFeeling::tryFrom($this->Activity->fitSelfEvaluationFeeling() ?? 0);
+
+        return $feeling === null ? '' : $feeling->value . ' ' . $feeling->trans($this->translator) . ' ' . $feeling->emoji();
     }
 
     public function fitTrainingEffect(): string
@@ -263,7 +259,7 @@ class ActivityDataview
     public function power(): string
     {
         if ($this->Activity->power() > 0) {
-            return round($this->Activity->power()) . '&nbsp;W';
+            return round($this->Activity->power()) . "\u{A0}W";
         }
 
         return '';
@@ -275,7 +271,7 @@ class ActivityDataview
     public function groundcontact(): string
     {
         if ($this->Activity->groundcontact() > 0) {
-            return round($this->Activity->groundcontact()) . '&nbsp;ms';
+            return round($this->Activity->groundcontact()) . "\u{A0}ms";
         }
 
         return '';
@@ -299,7 +295,7 @@ class ActivityDataview
     public function verticalOscillation(): string
     {
         if ($this->Activity->verticalOscillation() > 0) {
-            return number_format($this->Activity->verticalOscillation() / 10, 1) . '&nbsp;cm';
+            return number_format($this->Activity->verticalOscillation() / 10, 1) . "\u{A0}cm";
         }
 
         return '';
@@ -319,7 +315,7 @@ class ActivityDataview
         $flightTime = $this->Activity->flightTime();
 
         if ($flightTime !== null) {
-            return round($flightTime) . '&nbsp;ms';
+            return round($flightTime) . "\u{A0}ms";
         }
 
         return '';
@@ -330,7 +326,7 @@ class ActivityDataview
         $flightRatio = $this->Activity->flightRatio();
 
         if ($flightRatio !== null) {
-            return number_format(100 * $flightRatio, 1, '.', '') . '&nbsp;%';
+            return number_format(100 * $flightRatio, 1, '.', '') . "\u{A0}%";
         }
 
         return '';
@@ -397,13 +393,21 @@ class ActivityDataview
     /**
      * @return string gradient in percent with percent sign
      */
+    /**
+     * @return float|null average gradient [%]
+     */
+    public function gradient(): ?float
+    {
+        $distance = $this->Activity->distance();
+
+        return $distance > 0.0 ? round($this->Activity->elevation() / $distance / 10, 2) : null;
+    }
+
     public function gradientInPercent(): string
     {
-        if ($this->Activity->distance() == 0) {
-            return '-';
-        }
+        $gradient = $this->gradient();
 
-        return round($this->Activity->elevation() / $this->Activity->distance() / 10, 2) . '&nbsp;&#37;';
+        return $gradient === null ? '-' : $gradient . "\u{A0}%";
     }
 
     public function weather(): Weather
@@ -425,7 +429,7 @@ class ActivityDataview
             $this->translator,
             $this->weather()->windSpeed(),
             $this->temperature(),
-            round(new KilometerPerHour()->fromBaseUnit($this->paceInSecondsPerKilometer()), 1)
+            round(PaceUnit::KilometerPerHour->fromBaseUnit($this->paceInSecondsPerKilometer()), 1)
         );
     }
 
@@ -438,30 +442,12 @@ class ActivityDataview
         );
     }
 
-    public function partner(): string
+    /**
+     * @return string corrected effective VO2max [ml/kg/min]
+     */
+    public function vo2max(): string
     {
-        return htmlspecialchars($this->Activity->partner()->asString());
-    }
-
-    public function partnerAsLinks(): string
-    {
-        $links = [];
-
-        foreach ($this->Activity->partner()->asArray() as $partner) {
-            $links[] = SearchLink::to('partner', $partner, htmlspecialchars($partner), 'like');
-        }
-
-        return implode(', ', $links);
-    }
-
-    public function notes(): string
-    {
-        return nl2br(htmlspecialchars($this->Activity->notes() ?? ''));
-    }
-
-    public function vo2max(): EffectiveVO2max
-    {
-        return $this->VO2max ??= new EffectiveVO2max($this->usedVO2maxValue(), new EffectiveVO2maxCorrector($this->settings->vo2maxCorrectionFactor()));
+        return number_format($this->settings->vo2maxCorrectionFactor() * ($this->usedVO2maxValue() ?? 0.0), 2);
     }
 
     /**
@@ -483,13 +469,8 @@ class ActivityDataview
         $value = $this->usedVO2maxValue() * $this->settings->vo2maxIconCorrectionFactor();
 
         if ($value > 0) {
-            $Icon = new EffectiveVO2maxIcon($value, $this->settings->currentVO2maxShape());
-
-            if (! $this->Activity->usesVO2max()) {
-                $Icon->setTransparent();
-            }
-
-            return $Icon->code();
+            return VO2maxTrend::compare($value, $this->settings->currentVO2maxShape())
+                ->icon('VO<sub>2</sub>max: ' . number_format($value, 2), ! $this->Activity->usesVO2max());
         }
 
         return '';
@@ -507,7 +488,7 @@ class ActivityDataview
     public function percentageHilly(): string
     {
         if ($this->Activity->percentageHilly() !== null) {
-            return (100 * $this->Activity->percentageHilly()) . '&nbsp;&#37;';
+            return (100 * $this->Activity->percentageHilly()) . "\u{A0}%";
         }
 
         return '';

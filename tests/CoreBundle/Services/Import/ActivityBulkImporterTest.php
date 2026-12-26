@@ -21,14 +21,15 @@ use Runalyze\Bundle\CoreBundle\Services\Import\ActivityBulkImporter;
 use Runalyze\Bundle\CoreBundle\Services\Import\ActivityContextAdapterFactory;
 use Runalyze\Bundle\CoreBundle\Services\Import\ActivityDataContainerFilter;
 use Runalyze\Bundle\CoreBundle\Services\Import\ActivityDataContainerToActivityContextConverter;
+use Runalyze\Bundle\CoreBundle\Services\Import\Data\ActivityDataContainer;
+use Runalyze\Bundle\CoreBundle\Services\Import\Exception\ParserException;
 use Runalyze\Bundle\CoreBundle\Services\Import\FileImporter;
 use Runalyze\Bundle\CoreBundle\Services\Import\FileImportResult;
 use Runalyze\Bundle\CoreBundle\Services\Import\FileImportResultCollection;
-use Runalyze\Import\Exception\ParserException;
-use Runalyze\Parser\Activity\Common\Data\ActivityDataContainer;
 use Runalyze\Tests\Fake\FakeTranslator;
 
 #[Group('default')]
+#[\PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations]
 final class ActivityBulkImporterTest extends TestCase
 {
     /**
@@ -91,5 +92,105 @@ final class ActivityBulkImporterTest extends TestCase
         $this->assertSame('Running', $sessions[2]->Metadata->getSportName());
         $this->assertSame($expected, $report->statusFor('archive.zip'));
         $this->assertSame(ActivityImportStatus::Failed, $report->statusFor('empty.zip'));
+    }
+
+    public function testFilesAreParsedSeparatelyUnlessTheyBelongToOneActivity(): void
+    {
+        $imports = [];
+        $files = $this->createStub(FileImporter::class);
+        $files->method('importFiles')->willReturnCallback(static function (array $fileNames) use (&$imports): FileImportResultCollection {
+            $imports[] = $fileNames;
+
+            return new FileImportResultCollection([new FileImportResult([], $fileNames[0], $fileNames[0], new ParserException('Invalid file'))]);
+        });
+        $configuration = $this->createStub(ConfigurationManager::class);
+        $configuration->method('getList')->willReturn(new RunalyzeConfigurationList(new FakeTranslator()));
+
+        $importer = new ActivityBulkImporter(
+            $this->createStub(TrainingRepository::class),
+            $this->createStub(ConfRepository::class),
+            $this->createStub(UserRepository::class),
+            $files,
+            $this->createStub(ActivityDataContainerFilter::class),
+            $this->createStub(ActivityDataContainerToActivityContextConverter::class),
+            $this->createStub(ActivityContextAdapterFactory::class),
+            $configuration
+        );
+        $report = $importer->import(new Account(1_700_000_000), ['/a/1.gpx', '/a/1.hrm', '/a/1.tcx', '/a/2.gpx', '/b/2.hrm']);
+
+        $this->assertSame([['/a/1.gpx', '/a/1.hrm'], ['/a/1.tcx'], ['/a/2.gpx'], ['/b/2.hrm']], $imports);
+        $this->assertSame(ActivityImportStatus::Failed, $report->statusFor('/b/2.hrm'));
+    }
+
+    #[DataProvider('pauseDetectionSettings')]
+    public function testPauseDetectionFollowsTheAccountSetting(string $setting, bool $expected): void
+    {
+        $files = $this->createMock(FileImporter::class);
+        $files->expects($this->once())
+            ->method('importFiles')
+            ->with(['/a/1.tcx'], $expected)
+            ->willReturn(new FileImportResultCollection());
+        $configuration = $this->createStub(ConfigurationManager::class);
+        $configuration->method('getList')->willReturn(new RunalyzeConfigurationList(new FakeTranslator(), [
+            'activity-form.DETECT_PAUSES' => $setting,
+        ]));
+
+        new ActivityBulkImporter(
+            $this->createStub(TrainingRepository::class),
+            $this->createStub(ConfRepository::class),
+            $this->createStub(UserRepository::class),
+            $files,
+            $this->createStub(ActivityDataContainerFilter::class),
+            $this->createStub(ActivityDataContainerToActivityContextConverter::class),
+            $this->createStub(ActivityContextAdapterFactory::class),
+            $configuration
+        )->import(new Account(1_700_000_000), ['/a/1.tcx']);
+    }
+
+    /**
+     * @return iterable<string, array{string, bool}>
+     */
+    public static function pauseDetectionSettings(): iterable
+    {
+        yield 'activated' => ['true', true];
+        yield 'deactivated' => ['false', false];
+    }
+
+    public function testActivitiesAreReleasedAfterTheyWereSaved(): void
+    {
+        $account = new Account(1_700_000_000);
+        $activity = new Training()->setAccount($account)->setSport($this->createConfiguredStub(Sport::class, [
+            'getId' => 1,
+        ]))->setTime(1_700_000_000);
+        $files = $this->createStub(FileImporter::class);
+        $files->method('importFiles')->willReturn(new FileImportResultCollection([new FileImportResult([new ActivityDataContainer()], 'a.fit', 'a.fit')]));
+        $converter = $this->createStub(ActivityDataContainerToActivityContextConverter::class);
+        $converter->method('getActivityFor')->willReturn($activity);
+        $configuration = $this->createStub(ConfigurationManager::class);
+        $configuration->method('getList')->willReturn(new RunalyzeConfigurationList(new FakeTranslator()));
+        $calls = [];
+        $training = $this->createStub(TrainingRepository::class);
+        $training->method('save')->willReturnCallback(static function (Training $saved) use (&$calls): int {
+            $calls[] = ['save', $saved];
+
+            return 1;
+        });
+        $training->method('detach')->willReturnCallback(static function (Training $detached) use (&$calls): void {
+            $calls[] = ['detach', $detached];
+        });
+
+        $importer = new ActivityBulkImporter(
+            $training,
+            $this->createStub(ConfRepository::class),
+            $this->createStub(UserRepository::class),
+            $files,
+            $this->createStub(ActivityDataContainerFilter::class),
+            $converter,
+            $this->createStub(ActivityContextAdapterFactory::class),
+            $configuration
+        );
+        $importer->import($account, ['a.fit']);
+
+        $this->assertSame([['save', $activity], ['detach', $activity]], $calls);
     }
 }

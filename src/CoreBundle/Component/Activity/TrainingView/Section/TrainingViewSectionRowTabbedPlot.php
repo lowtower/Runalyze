@@ -6,6 +6,7 @@ namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Section;
 
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\ActivityChart;
+use Twig\Markup;
 
 /**
  * Row of the training view
@@ -15,7 +16,7 @@ use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\ActivityChart;
 abstract class TrainingViewSectionRowTabbedPlot extends TrainingViewSectionRow
 {
     /**
-     * @var array<string, string|ActivityChart|array<string, mixed>>
+     * @var array<string, ActivityChart|array<string, mixed>|null>
      */
     protected array $RightContent = [];
 
@@ -24,7 +25,7 @@ abstract class TrainingViewSectionRowTabbedPlot extends TrainingViewSectionRow
      */
     protected array $RightContentTitle = [];
 
-    protected string $TopContent = '';
+    protected ?Markup $Map = null;
 
     /**
      * CSS id
@@ -48,9 +49,9 @@ abstract class TrainingViewSectionRowTabbedPlot extends TrainingViewSectionRow
     abstract protected function setRightContent(): void;
 
     /**
-     * @param string|ActivityChart|array<string, mixed> $content html string, plot or template data (an optional 'template' key selects the twig template, defaults to activity/training_view/table.html.twig)
+     * @param ActivityChart|array<string, mixed>|null $content plot or template data (an optional 'template' key selects the twig template, defaults to activity/training_view/table.html.twig)
      */
-    final protected function addRightContent(string $key, string $title, string|ActivityChart|array $content): void
+    final protected function addRightContent(string $key, string $title, ActivityChart|array|null $content): void
     {
         $this->RightContent[$key] = $content;
         $this->RightContentTitle[$key] = $title;
@@ -74,34 +75,17 @@ abstract class TrainingViewSectionRowTabbedPlot extends TrainingViewSectionRow
         $tabs = [];
 
         foreach ($this->RightContent as $key => $Content) {
-            if ($Content instanceof ActivityChart) {
-                $tabs[] = [
-                    'key' => (string) $key,
-                    'html' => '',
-                    'plot' => $Content->templateData(),
-                    'table' => null,
-                ];
-            } elseif (is_array($Content)) {
-                $tabs[] = [
-                    'key' => (string) $key,
-                    'html' => '',
-                    'plot' => null,
-                    'table' => $Content,
-                ];
-            } else {
-                $tabs[] = [
-                    'key' => (string) $key,
-                    'html' => (string) $Content,
-                    'plot' => null,
-                    'table' => null,
-                ];
-            }
+            $tabs[] = [
+                'key' => (string) $key,
+                'plot' => $Content instanceof ActivityChart ? $Content->templateData() : null,
+                'table' => is_array($Content) ? $Content : null,
+            ];
         }
 
         return [
             'kind' => 'tabbed_plot',
             'css_id' => $this->cssID,
-            'top_content' => $this->TopContent,
+            'map' => $this->Map,
             'tabs' => $tabs,
         ];
     }

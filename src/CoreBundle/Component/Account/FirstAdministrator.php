@@ -11,7 +11,6 @@ use Doctrine\ORM\EntityManagerInterface;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Installation;
 use Runalyze\Bundle\CoreBundle\Repository\AccountRepository;
-use Runalyze\Model\Account\UserRole;
 use SensitiveParameter;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
@@ -124,7 +123,7 @@ final readonly class FirstAdministrator
                 throw new \LogicException('First administrator setup requires an empty account table.');
             }
 
-            $account->setRole(UserRole::ROLE_ADMIN)->removeActivationHash();
+            $account->setRole(UserRole::Admin)->removeActivationHash();
             $this->registration->setAccount($account);
             $this->registration->setLocale($locale);
             $this->registration->setPassword($account->getPlainPassword());

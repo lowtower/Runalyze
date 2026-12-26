@@ -24,6 +24,11 @@ class Version20221123203500 extends AbstractMigration
         return 'Add pulse_avg_active to training.';
     }
 
+    public function isTransactional(): bool
+    {
+        return false;
+    }
+
     public function up(Schema $schema): void
     {
         $table = '`' . $this->DatabasePrefix . 'training`';

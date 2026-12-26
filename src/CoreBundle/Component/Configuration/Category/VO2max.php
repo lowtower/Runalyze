@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Configuration\Category;
 
-use Runalyze\Configuration\Category\VO2max as LegacyVO2max;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\Parameter;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\SettingsField;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\SettingsFieldset;
+use Runalyze\Bundle\CoreBundle\Component\Unit\DistanceUnit;
+use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
 
-/**
- * @extends AbstractFormCategory<LegacyVO2max>
- */
 class VO2max extends AbstractFormCategory
 {
     /**
@@ -74,8 +75,53 @@ class VO2max extends AbstractFormCategory
         return (int) $this->Variables['VO2MAX_CORRECTION_NEGATIVE_ELEVATION'];
     }
 
-    protected function getLegacyCategoryName(): string
+    public function createSettingsFieldset(): SettingsFieldset
     {
-        return LegacyVO2max::class;
+        return new SettingsFieldset(
+            'vo2max',
+            $this->translator->trans('VO<sub>2</sub>max estimation'),
+            [
+                $this->createIntegerField(
+                    'VO2MAX_DAYS',
+                    $this->translator->trans('Time constant length for VO<sub>2</sub>max'),
+                    $this->translator->trans('Time constant length for VO<sub>2</sub>max rolling average'),
+                    ReloadFlag::ALL
+                ),
+                $this->createDecimalField(
+                    'VO2MAX_MANUAL_CORRECTOR',
+                    $this->translator->trans('Manual correction factor'),
+                    $this->translator->trans('Manual correction factor (e.g. 0.9), if the automatic factor does not fit. Can be left empty.')
+                        . '<br>' . sprintf($this->translator->trans('Value must be between %s and %s.'), '0.50', '2.00'),
+                    ReloadFlag::ALL,
+                    min: 0.50,
+                    max: 2.00,
+                    nullable: true
+                ),
+                new SettingsField(
+                    'VO2MAX_MANUAL_VALUE',
+                    new Parameter((string) $this->Variables['VO2MAX_MANUAL_VALUE']),
+                    $this->translator->trans('Use fixed VO<sub>2</sub>max value'),
+                    $this->translator->trans('Fixed VO<sub>2</sub>max value (e.g. 55), if the estimation does not fit. Can be left empty.'),
+                    ReloadFlag::PLUGINS
+                ),
+                $this->createCheckbox(
+                    'VO2MAX_USE_CORRECTION_FOR_ELEVATION',
+                    $this->translator->trans('Adapt for elevation'),
+                    $this->translator->trans('The distance can be corrected by a formula from Peter Greif to adapt for elevation.')
+                ),
+                $this->createIntegerField(
+                    'VO2MAX_CORRECTION_POSITIVE_ELEVATION',
+                    $this->translator->trans('Correction per positive elevation'),
+                    $this->translator->trans('Add for each meter upwards X meter to the distance.') . ' (' . $this->translator->trans('Only for VO2max estimation') . ')',
+                    unit: DistanceUnit::Meter->getAppendix()
+                ),
+                $this->createIntegerField(
+                    'VO2MAX_CORRECTION_NEGATIVE_ELEVATION',
+                    $this->translator->trans('Correction per negative elevation'),
+                    $this->translator->trans('Add for each meter downwards X meter to the distance.') . ' (' . $this->translator->trans('Only for VO2max estimation') . ')',
+                    unit: DistanceUnit::Meter->getAppendix()
+                ),
+            ]
+        );
     }
 }

@@ -2,10 +2,10 @@
 
 namespace Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation;
 
-use Runalyze\Athlete;
+use Runalyze\Bundle\CoreBundle\Component\Account\Athlete;
+use Runalyze\Bundle\CoreBundle\Component\Account\Gender;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Tool\TrimpFormula;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
-use Runalyze\Calculation\Trimp\Calculator;
-use Runalyze\Calculation\Trimp\DataCollector;
 
 class TrimpCalculator
 {
@@ -15,40 +15,25 @@ class TrimpCalculator
     ) {}
 
     /**
-     * @param int $gender enum, see \Runalyze\Profile\Athlete\Gender
      * @param int $heartRateMaximum [bpm]
      * @param int $heartRateResting [bpm]
      */
-    public function calculateFor(Training $activity, int $gender, int $heartRateMaximum, int $heartRateResting): void
+    public function calculateFor(Training $activity, Gender $gender, int $heartRateMaximum, int $heartRateResting): void
     {
-        $calculator = new Calculator(
-            new Athlete($gender, $heartRateMaximum, $heartRateResting),
-            $this->getHeartRateHistogram($activity)
-        );
+        $formula = new TrimpFormula(new Athlete($gender, $heartRateMaximum, $heartRateResting));
+        $heartRate = $activity->getTrackdata()?->getHeartrate() ?? [];
+        $time = $activity->getTrackdata()?->getTime() ?? [];
 
-        $value = (int) $calculator->value();
+        $value = (int) ($heartRate !== [] && $time !== []
+            ? $formula->valueForTimeSeries($heartRate, $time)
+            : $formula->valueFor([
+                $activity->getAdapter()
+                    ->getAverageHeartRateWithFallbackToTypeOrSport() => $activity->getS() ?? 0.0,
+            ]));
 
         $this->checkIfValueIsOutOfRange($value, $activity);
 
         $activity->setTrimp($value);
-    }
-
-    /**
-     * @return array<int|string, int|float> Heart rate in bpm mapped to duration in seconds.
-     */
-    protected function getHeartRateHistogram(Training $activity): array
-    {
-        $heartRate = $activity->getTrackdata()?->getHeartrate() ?? [];
-        $time = $activity->getTrackdata()?->getTime() ?? [];
-
-        if ($heartRate !== [] && $time !== []) {
-            return new DataCollector($heartRate, $time)->result();
-        }
-
-        return [
-            $activity->getAdapter()
-                ->getAverageHeartRateWithFallbackToTypeOrSport() => $activity->getS() ?? 0.0,
-        ];
     }
 
     protected function checkIfValueIsOutOfRange(?int &$value, Training $activity): void

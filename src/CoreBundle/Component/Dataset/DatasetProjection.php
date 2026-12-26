@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Dataset;
 
-use Runalyze\Dataset\Keys;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -87,7 +86,7 @@ class DatasetProjection
     }
 
     /**
-     * @param list<int> $keys
+     * @param list<DatasetKey> $keys
      * @return list<string>
      */
     protected function collectColumnsForKeys(array $keys): array
@@ -95,25 +94,13 @@ class DatasetProjection
         $columns = $this->defaultColumns();
 
         foreach ($keys as $key) {
-            $KeyObject = Keys::get($key, $this->translator);
-
-            if ($KeyObject->isInDatabase()) {
-                if ($KeyObject->requiresJoin()) {
-                    $joinDefinition = $KeyObject->joinDefinition($this->tablePrefix);
-
-                    if (! array_key_exists($joinDefinition['column'], $this->JoinTables)) {
-                        $this->JoinTables[$joinDefinition['column']] = $joinDefinition;
-                    }
-                } else {
-                    $appendix = $KeyObject->column();
-
-                    if (is_array($appendix)) {
-                        $columns = array_merge($columns, $appendix);
-                    } else {
-                        $columns[] = $appendix;
-                    }
-                }
+            $column = $key->column($this->translator);
+            $joinDefinition = $column->joinDefinition($this->tablePrefix);
+            if ($joinDefinition !== null) {
+                $this->JoinTables[$joinDefinition['alias']] ??= $joinDefinition;
             }
+
+            $columns = [...$columns, ...$column->fields()];
         }
 
         return array_values(array_unique($columns));

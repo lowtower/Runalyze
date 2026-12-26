@@ -5,10 +5,11 @@ declare(strict_types=1);
 namespace Runalyze\Plugins\Statistics\Rekorde;
 
 use DateTimeImmutable;
-use Runalyze\Activity\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Distance;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
+use Runalyze\Bundle\CoreBundle\Component\Date\CalendarNames;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Plugin;
 use Runalyze\Bundle\CoreBundle\Plugin\Statistics\StatisticsFilterFactory;
@@ -16,7 +17,6 @@ use Runalyze\Bundle\CoreBundle\Plugin\Statistics\StatisticsInterface;
 use Runalyze\Bundle\CoreBundle\Repository\SportRepository;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
-use Runalyze\Util\Time;
 use Symfony\Component\HttpFoundation\InputBag;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -161,7 +161,7 @@ final readonly class RecordStatisticsPresenter implements StatisticsInterface
         $week = $mondayStart ? $date : $date->modify('+1 day');
         $label = match ($type) {
             'year' => (string) $year,
-            'month' => Time::month($this->translator, $date->format('n')) . ' ' . $year,
+            'month' => CalendarNames::month($this->translator, (int) $date->format('n')) . ' ' . $year,
             default => $this->translator->trans('Week') . ' ' . (int) $week->format('W') . ' ' . $week->format('o'),
         };
 

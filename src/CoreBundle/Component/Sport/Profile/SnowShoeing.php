@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Sport\Profile;
 
-use Runalyze\Metrics\Velocity\Unit\PaceEnum;
-use Runalyze\Profile\Sport\SportProfile;
+use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
+use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 class SnowShoeing extends AbstractSport
 {
     public function __construct()
     {
-        parent::__construct(SportProfile::SNOW_SHOEING);
+        parent::__construct(InternalSport::SnowShoeing);
     }
 
     public function getIconClass(): string
@@ -51,9 +51,9 @@ class SnowShoeing extends AbstractSport
         return true;
     }
 
-    public function getPaceUnitEnum(): int
+    public function getPaceUnit(): PaceUnit
     {
-        return PaceEnum::KILOMETER_PER_HOUR;
+        return PaceUnit::KilometerPerHour;
     }
 
     public function usesShortDisplay(): bool

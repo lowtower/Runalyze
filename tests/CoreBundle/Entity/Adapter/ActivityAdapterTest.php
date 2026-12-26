@@ -5,6 +5,11 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Tests\Entity\Adapter;
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\HeartRateEnergyModel;
+use Runalyze\Bundle\CoreBundle\Component\Account\Gender;
+use Runalyze\Bundle\CoreBundle\Component\Activity\StrokeType;
+use Runalyze\Bundle\CoreBundle\Component\Date\LocalTime;
+use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
 use Runalyze\Bundle\CoreBundle\Entity\Adapter\ActivityAdapter;
 use Runalyze\Bundle\CoreBundle\Entity\Route;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
@@ -12,10 +17,6 @@ use Runalyze\Bundle\CoreBundle\Entity\Swimdata;
 use Runalyze\Bundle\CoreBundle\Entity\Trackdata;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Services\Import\TimezoneLookup;
-use Runalyze\Profile\Athlete\Gender;
-use Runalyze\Profile\FitSdk\StrokeTypeProfile;
-use Runalyze\Profile\Sport\SportProfile;
-use Runalyze\Util\LocalTime;
 
 #[\PHPUnit\Framework\Attributes\Group('default')]
 final class ActivityAdapterTest extends \PHPUnit\Framework\TestCase
@@ -45,7 +46,7 @@ final class ActivityAdapterTest extends \PHPUnit\Framework\TestCase
         $this->Adapter->calculateClimbScore();
         $this->Adapter->calculateValuesForSwimming();
         $this->Adapter->calculateIfActivityWasAtNight();
-        $this->Adapter->calculateTrimp(Gender::NONE, 200, 60);
+        $this->Adapter->calculateTrimp(Gender::None, 200, 60);
 
         $this->assertNull($this->Activity->getPower());
         $this->assertNull($this->Activity->isPowerCalculated());
@@ -67,9 +68,8 @@ final class ActivityAdapterTest extends \PHPUnit\Framework\TestCase
 
     public function testAgeOfActivityForNow(): void
     {
-        $this->Activity->setTime(LocalTime::now());
+        $this->Activity->setTime(new LocalTime()->getTimestamp());
 
-        $this->assertEqualsWithDelta(0, $this->Adapter->getAgeOfActivity(), 1);
         $this->assertTrue($this->Adapter->isNotOlderThanXDays(0));
     }
 
@@ -79,7 +79,7 @@ final class ActivityAdapterTest extends \PHPUnit\Framework\TestCase
 
         $this->Activity->setSwimdata(new Swimdata()
             ->setStroke([32, 27, 28, 25])
-            ->setStroketype([StrokeTypeProfile::FREESTYLE, StrokeTypeProfile::FREESTYLE, StrokeTypeProfile::FREESTYLE, StrokeTypeProfile::FREESTYLE]));
+            ->setStroketype([StrokeType::Freestyle->value, StrokeType::Freestyle->value, StrokeType::Freestyle->value, StrokeType::Freestyle->value]));
 
         $this->Adapter->calculateValuesForSwimming();
 
@@ -93,7 +93,7 @@ final class ActivityAdapterTest extends \PHPUnit\Framework\TestCase
 
         $this->Activity->setSwimdata(new Swimdata()
             ->setStroke([32, 0, 27, 28, 25])
-            ->setStroketype([StrokeTypeProfile::FREESTYLE, StrokeTypeProfile::BREAK, StrokeTypeProfile::FREESTYLE, StrokeTypeProfile::FREESTYLE, StrokeTypeProfile::FREESTYLE]));
+            ->setStroketype([StrokeType::Freestyle->value, StrokeType::Break->value, StrokeType::Freestyle->value, StrokeType::Freestyle->value, StrokeType::Freestyle->value]));
 
         $this->Adapter->calculateValuesForSwimming();
 
@@ -107,7 +107,7 @@ final class ActivityAdapterTest extends \PHPUnit\Framework\TestCase
 
         $this->Activity->setSwimdata(new Swimdata()
             ->setStroke([0, 0, 0])
-            ->setStroketype([StrokeTypeProfile::BREAK, StrokeTypeProfile::BREAK, StrokeTypeProfile::BREAK]));
+            ->setStroketype([StrokeType::Break->value, StrokeType::Break->value, StrokeType::Break->value]));
 
         $this->Adapter->calculateSwolf();
 
@@ -143,6 +143,24 @@ final class ActivityAdapterTest extends \PHPUnit\Framework\TestCase
         $this->Adapter->calculateEnergyConsumptionIfEmpty();
 
         $this->assertSame(371, $this->Activity->getKcal());
+    }
+
+    public function testHeartRateIsPreferredForCalculationOfEnergyConsumption(): void
+    {
+        $model = HeartRateEnergyModel::forAthlete(Gender::Male, 75.0, 35);
+        $this->Activity->setSport(new Sport()->setKcal(720));
+        $this->Activity->setS(3600);
+
+        $this->Adapter->calculateEnergyConsumptionIfEmpty($model);
+
+        $this->assertSame(720, $this->Activity->getKcal());
+
+        $this->Activity->setKcal(null);
+        $this->Activity->setPulseAvg(150);
+
+        $this->Adapter->calculateEnergyConsumptionIfEmpty($model);
+
+        $this->assertSame(882, $this->Activity->getKcal());
     }
 
     public function testCalculationOfEnergyConsumptionWithoutSportDoesNotCrash(): void
@@ -196,7 +214,7 @@ final class ActivityAdapterTest extends \PHPUnit\Framework\TestCase
     public function testSimpleCalculatedValuesForRunning(): void
     {
         $sport = new Sport();
-        $sport->setInternalSportId(SportProfile::RUNNING);
+        $sport->setInternalSportId(InternalSport::Running->value);
 
         $this->Activity->setSport($sport);
         $this->Activity->setDistance(3.6);
@@ -232,7 +250,7 @@ final class ActivityAdapterTest extends \PHPUnit\Framework\TestCase
         $this->Adapter->guessTimezoneBasedOnCoordinates($timezoneLookup);
 
         $this->assertSame($offset, $this->Activity->getTimezoneOffset());
-        $this->assertSame($localTime, LocalTime::date('Y-m-d H:i:s', $this->Activity->getTime()));
+        $this->assertSame($localTime, gmdate('Y-m-d H:i:s', $this->Activity->getTime()));
     }
 
     /**

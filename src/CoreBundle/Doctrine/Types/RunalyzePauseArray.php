@@ -5,8 +5,8 @@ namespace Runalyze\Bundle\CoreBundle\Doctrine\Types;
 use Doctrine\DBAL\Platforms\AbstractPlatform;
 use Doctrine\DBAL\Types\Type;
 use JsonException;
-use Runalyze\Parser\Activity\Common\Data\Pause\Pause;
-use Runalyze\Parser\Activity\Common\Data\Pause\PauseCollection;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Pause\Pause;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Pause\PauseCollection;
 
 class RunalyzePauseArray extends Type
 {
@@ -43,7 +43,7 @@ class RunalyzePauseArray extends Type
             $pauses = json_decode($value, true);
 
             if (is_array($pauses)) {
-                foreach ($pauses as $pause) {
+                foreach (array_filter($pauses, is_array(...)) as $pause) {
                     $collection->add($this->getPauseForNativeValue($pause));
                 }
             }
@@ -73,22 +73,19 @@ class RunalyzePauseArray extends Type
      */
     protected function getPauseForNativeValue(array $data): Pause
     {
-        $data = array_merge([
-            'time' => 0,
-            'duration' => 0,
-        ], $data);
-        $pause = new Pause($data['time'], $data['duration']);
+        $data = array_filter($data, is_numeric(...));
+        $pause = new Pause((int) ($data['time'] ?? 0), (float) ($data['duration'] ?? 0));
 
         if (isset($data['hr-start']) && isset($data['hr-end'])) {
-            $pause->setHeartRateDetails($data['hr-start'], $data['hr-end']);
+            $pause->setHeartRateDetails((int) $data['hr-start'], (int) $data['hr-end']);
         }
 
         if (isset($data['hr-rec']) && isset($data['time-rec'])) {
-            $pause->setRecoveryDetails($data['hr-rec'], $data['time-rec']);
+            $pause->setRecoveryDetails((int) $data['hr-rec'], (int) $data['time-rec']);
         }
 
         if (isset($data['pc'])) {
-            $pause->setPerformanceCondition($data['pc']);
+            $pause->setPerformanceCondition((int) $data['pc']);
         }
 
         return $pause;

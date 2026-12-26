@@ -1,5 +1,5 @@
 {% if not app.request.xmlHttpRequest %}<!DOCTYPE html>
-<html{{ html_attributes|default('')|raw }}>
+<html{% block html_attributes %}{% endblock %}>
 {% block html_head %}
     <head>
         {% block html_head_meta %}
@@ -48,7 +48,7 @@
     </head>
 {% endblock %}
 
-<body{{ body_attributes|default('')|raw }}>
+<body{% block body_attributes %}{% endblock %}>
 {% endif %}
 
 {% block body %}

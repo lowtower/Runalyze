@@ -5,14 +5,13 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Component\Chart\Activity;
 
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeries;
+use Runalyze\Bundle\CoreBundle\Component\Activity\DemandedPace;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Laps\Laps;
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
 use Runalyze\Bundle\CoreBundle\Component\Chart\ChartDefinition;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
-use Runalyze\Data\Laps\Laps;
-use Runalyze\Metrics\Velocity\Unit\AbstractPaceInTimeFormatUnit;
-use Runalyze\Metrics\Velocity\Unit\AbstractPaceUnit;
-use Runalyze\Model\Trackdata\Entity as Trackdata;
-use Runalyze\Util\StringReader;
+use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use ValueError;
 
@@ -28,7 +27,7 @@ final readonly class LapChartFactory
         $id = $key . '_' . $context->activity()->id();
         $trackdata = $context->trackdata();
 
-        if (! $trackdata->has(Trackdata::DISTANCE) || ! $trackdata->has(Trackdata::TIME) || $trackdata->totalDistance() <= 0 || $trackdata->num() < 2) {
+        if (! $trackdata->has(TrackSeries::DISTANCE) || ! $trackdata->has(TrackSeries::TIME) || $trackdata->totalDistance() <= 0 || $trackdata->num() < 2) {
             return new ActivityChart($key, $id, null, $this->translator->trans("No GPS-data available. Can't compute laps."));
         }
 
@@ -66,7 +65,7 @@ final readonly class LapChartFactory
             $key,
             $id,
             $this->translator->trans('Computed Laps'),
-            $context->sport()->getSpeedUnit(),
+            $context->sport()->paceUnit,
             $labels,
             $paces,
             $startAtZero,
@@ -80,18 +79,18 @@ final readonly class LapChartFactory
         $id = $key . '_' . $context->activity()->id();
         $splits = $context->activity()->splits();
 
-        if ($splits->isEmpty() || $splits->totalDistance() <= 0) {
+        if ($splits->isEmpty() || $splits->getTotalDistance() <= 0) {
             return new ActivityChart($key, $id, null, $this->translator->trans('There are no manual laps.'));
         }
 
-        $showInactive = ! $splits->hasActiveLaps(2);
+        $showInactive = ! $splits->hasActiveRounds(2);
         $distances = [];
         $paces = [];
 
-        foreach ($splits->asArray() as $split) {
-            if (($showInactive || $split->isActive()) && $split->distance() > 0) {
-                $distances[] = round($split->distance() * $distanceUnit->distanceToPreferredUnitFactor(), 2);
-                $paces[] = $split->time() / $split->distance();
+        foreach ($splits as $split) {
+            if (($showInactive || $split->isActive()) && $split->getDistance() > 0) {
+                $distances[] = round($split->getDistance() * $distanceUnit->distanceToPreferredUnitFactor(), 2);
+                $paces[] = $split->getDuration() / $split->getDistance();
             }
         }
 
@@ -112,12 +111,12 @@ final readonly class LapChartFactory
             $key,
             $id,
             $this->translator->trans('Manual Laps'),
-            $context->sport()->getSpeedUnit(),
+            $context->sport()->paceUnit,
             $labels,
             $paces,
             $startAtZero,
             array_sum($paces) / $count,
-            new StringReader($context->activity()->title())->findDemandedPace()
+            DemandedPace::fromTitle($context->activity()->title())
         );
     }
 
@@ -129,7 +128,7 @@ final readonly class LapChartFactory
         string $key,
         string $id,
         string $name,
-        AbstractPaceUnit $unit,
+        PaceUnit $unit,
         array $labels,
         array $paces,
         bool $startAtZero,
@@ -140,7 +139,7 @@ final readonly class LapChartFactory
             return new ActivityChart($key, $id, null);
         }
 
-        $isTime = $unit instanceof AbstractPaceInTimeFormatUnit;
+        $isTime = $unit->isTimeFormat();
         $data = [];
         $values = [];
 

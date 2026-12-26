@@ -14,6 +14,11 @@ class Version20260901000000 extends AbstractMigration
         return 'Remove obsolete bernard queue tables, replaced by symfony/messenger.';
     }
 
+    public function isTransactional(): bool
+    {
+        return false;
+    }
+
     public function up(Schema $schema): void
     {
         $this->addSql('DROP TABLE IF EXISTS bernard_messages');

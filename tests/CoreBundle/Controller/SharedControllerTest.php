@@ -11,8 +11,13 @@ use DOMXPath;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Runalyze\AgeGrade\Lookup;
 use Runalyze\AgeGrade\Table\MaleTable;
+use Runalyze\Bundle\CoreBundle\Component\Account\Gender;
+use Runalyze\Bundle\CoreBundle\Component\Account\TimezoneIds;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WeatherCondition;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\ActivityRoutePrivacy;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\TemperatureUnit;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetKey;
+use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Conf;
 use Runalyze\Bundle\CoreBundle\Entity\Raceresult;
@@ -23,11 +28,6 @@ use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationUpdater;
 use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
-use Runalyze\Dataset\Keys;
-use Runalyze\Parameter\Application\Timezone;
-use Runalyze\Profile\Athlete\Gender;
-use Runalyze\Profile\Sport\SportProfile;
-use Runalyze\Profile\Weather\WeatherConditionProfile;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\Process\Process;
 
@@ -71,7 +71,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
     {
         $activity = new Training()
             ->setAccount($account)
-            ->setSport($this->findSportOf($account, SportProfile::RUNNING))
+            ->setSport($this->findSportOf($account, InternalSport::Running))
             ->setTime(time())
             ->setS(1800.0)
             ->setPublic($isPublic);
@@ -189,7 +189,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
     #[DataProvider('publicActivityUrls')]
     public function testPublicActivityUsesItsOwnerAndCanonicalUrl(string $basePath, string $legacySuffix): void
     {
-        $this->Account->setGender(Gender::MALE)->setBirthyear(1970)->setTimezone(Timezone::NEW_YORK);
+        $this->Account->setGender(Gender::Male)->setBirthyear(1970)->setTimezone(TimezoneIds::idOf('America/New_York'));
         $activity = $this->createTrainingForAccount($this->Account, isPublic: true)
             ->setTime(new DateTimeImmutable('2020-01-01 00:15 UTC')->getTimestamp());
         $this->getTrainingRepository()->save($activity);
@@ -207,7 +207,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
             );
             $db->executeStatement(
                 'INSERT INTO `' . $this->databasePrefix . 'sport` (`id`, `accountid`, `name`, `internal_sport_id`) VALUES (?, ?, ?, ?)',
-                [$activity->getSport()->getId(), $this->Account->getId(), 'Owner running', SportProfile::RUNNING]
+                [$activity->getSport()->getId(), $this->Account->getId(), 'Owner running', InternalSport::Running->value]
             );
             $db->executeStatement(
                 'INSERT INTO `' . $this->databasePrefix . 'training`
@@ -303,7 +303,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
 
     public function testPublicActivityEmbedLinksToTheOwnersPublicProfile(): void
     {
-        $this->Account->setTimezone(Timezone::NEW_YORK);
+        $this->Account->setTimezone(TimezoneIds::idOf('America/New_York'));
         $activity = $this->createTrainingForAccount($this->Account, isPublic: true)
             ->setDistance(5.0)
             ->setTime(new DateTimeImmutable('2010-06-15 00:15 UTC')->getTimestamp())
@@ -447,7 +447,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
             // Preserve the original iframe fixture and exercise populated full-detail rendering separately.
             $db->transactional(function (Connection $db) use ($activity): void {
                 $db->update($this->databasePrefix . 'training', [
-                    'weatherid' => WeatherConditionProfile::SUNNY,
+                    'weatherid' => WeatherCondition::Sunny->value,
                     'temperature' => 10,
                     'wind_speed' => 12,
                     'humidity' => 60,
@@ -716,7 +716,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
         $em->flush();
 
         $url = '/runalyze/athlete/' . $this->Account->getUsername();
-        $ownerSport = $this->findSportOf($this->Account, SportProfile::RUNNING);
+        $ownerSport = $this->findSportOf($this->Account, InternalSport::Running);
         $sport = $ownerSport->getId();
         $year = (int) date('Y') - 2;
         $ownerTime = new DateTimeImmutable($year . '-06-15 12:00 UTC')->getTimestamp();
@@ -791,6 +791,48 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
         yield 'local time just after midnight' => [new DateTimeImmutable('2010-06-15 00:15 UTC')->getTimestamp(), '15.06.2010'];
     }
 
+    #[DataProvider('privateActivityModes')]
+    public function testPublicStatisticsContainPrivateActivitiesOnlyIfTheyAreListed(bool $showPrivateActivities, string $activities, string $firstActivity): void
+    {
+        self::getContainer()->get(ConfigurationUpdater::class)->updatePrivacyDetails($this->Account, [
+            'TRAINING_LIST_PUBLIC' => 'true',
+            'TRAINING_LIST_STATISTICS' => 'true',
+            'TRAINING_LIST_ALL' => $showPrivateActivities ? 'true' : 'false',
+        ]);
+        $this->createTrainingForAccount($this->Account, isPublic: true)->setTime(new DateTimeImmutable('2020-06-15 UTC')->getTimestamp());
+        $this->createTrainingForAccount($this->Account, isPublic: false)->setTime(new DateTimeImmutable('2019-05-10 UTC')->getTimestamp());
+        $this->getEntityManager()->flush();
+
+        $rows = $this->Client->request('GET', '/athlete/' . $this->Account->getUsername())->filter('#statistics-general tr');
+
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertSame($activities, $rows->eq(0)->filter('td')->last()->text());
+        $this->assertSame($firstActivity, $rows->eq(1)->filter('td')->last()->text());
+    }
+
+    /**
+     * @return iterable<string, array{bool, string, string}>
+     */
+    public static function privateActivityModes(): iterable
+    {
+        yield 'only public activities' => [false, '1x', '15.06.2020'];
+        yield 'all activities' => [true, '2x', '10.05.2019'];
+    }
+
+    public function testOnlySharedActivitiesMayBeEmbeddedByOtherWebsites(): void
+    {
+        foreach (['/shared/1', '/shared/1&legacy', '/shared/1?mode=iframe'] as $uri) {
+            $this->request('GET', $uri);
+            $this->assertFalse($this->Client->getResponse()->headers->has('Content-Security-Policy'));
+        }
+
+        foreach (['/athlete/unknown', '/en/login'] as $uri) {
+            $this->request('GET', $uri);
+            $this->assertSame("frame-ancestors 'self'", $this->Client->getResponse()->headers->get('Content-Security-Policy'));
+            $this->assertSame('nosniff', $this->Client->getResponse()->headers->get('X-Content-Type-Options'));
+        }
+    }
+
     #[DataProvider('sharedStartTimes')]
     public function testPublicAthleteShowsOnlyTheOwnersFirstActivityDate(int $startTime, string $expectedDate): void
     {
@@ -803,14 +845,14 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
 
         $viewer = $this->getDefaultAccount();
         $updater->updateStartTime($viewer, 946728000);
-        $viewer->setTimezone(Timezone::BERLIN);
-        $this->Account->setTimezone(Timezone::NEW_YORK);
+        $viewer->setTimezone(TimezoneIds::idOf('Europe/Berlin'));
+        $this->Account->setTimezone(TimezoneIds::idOf('America/New_York'));
         $this->getEntityManager()->flush();
 
         if ($startTime !== 0) {
             $activity = new Training()
                 ->setAccount($this->Account)
-                ->setSport($this->findSportOf($this->Account, SportProfile::RUNNING))
+                ->setSport($this->findSportOf($this->Account, InternalSport::Running))
                 ->setTime($startTime)
                 ->setS(1800.0)
                 ->setPublic(true);
@@ -853,9 +895,9 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
             $db->executeStatement('INSERT INTO ' . $this->databasePrefix . 'sport (id, accountid, name) VALUES (?, ?, ?)', [$sportId, $accountId, 'Running']);
 
             $dataset = 'INSERT INTO ' . $this->databasePrefix . 'dataset (accountid, keyid, active, position, style, privacy) VALUES (?, ?, 1, ?, ?, ?)';
-            $db->executeStatement($dataset, [$accountId, Keys::DISTANCE, 1, '', 1]);
-            $db->executeStatement($dataset, [$accountId, Keys::TITLE, 2, '', 1]);
-            $db->executeStatement($dataset, [$accountId, Keys::HEARTRATE_AVG, 3, 'color:rgb(17, 18, 19);', 0]);
+            $db->executeStatement($dataset, [$accountId, DatasetKey::Distance->value, 1, '', 1]);
+            $db->executeStatement($dataset, [$accountId, DatasetKey::Title->value, 2, '', 1]);
+            $db->executeStatement($dataset, [$accountId, DatasetKey::HeartrateAverage->value, 3, 'color:rgb(17, 18, 19);', 0]);
 
             $insert = 'INSERT INTO ' . $this->databasePrefix . 'training (id, accountid, sportid, time, s, distance, title, pulse_avg, is_public) VALUES (?, ?, ?, ?, 1800, 5, ?, ?, ?)';
             $db->executeStatement($insert, [$publicActivity->getId(), $accountId, $sportId, $publicActivity->getTime(), 'Public browser run', 177, 1]);
@@ -910,7 +952,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
         } finally {
             $db->transactional(function (Connection $db) use ($accountId, $sportId, $publicId, $privateId): void {
                 $db->executeStatement('DELETE FROM ' . $this->databasePrefix . 'training WHERE accountid = ? AND id IN (?, ?)', [$accountId, $publicId, $privateId]);
-                $db->executeStatement('DELETE FROM ' . $this->databasePrefix . 'dataset WHERE accountid = ? AND keyid IN (?, ?, ?)', [$accountId, Keys::DISTANCE, Keys::TITLE, Keys::HEARTRATE_AVG]);
+                $db->executeStatement('DELETE FROM ' . $this->databasePrefix . 'dataset WHERE accountid = ? AND keyid IN (?, ?, ?)', [$accountId, DatasetKey::Distance->value, DatasetKey::Title->value, DatasetKey::HeartrateAverage->value]);
                 $db->executeStatement('DELETE FROM ' . $this->databasePrefix . 'sport WHERE accountid = ? AND id = ?', [$accountId, $sportId]);
             });
         }
@@ -936,5 +978,46 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertStatusCode(200, $this->Client);
         $this->assertStringStartsWith('-', $crawler->filter('#training-overview .boxed-value-outer')->eq(4)->filter('.boxed-value')->text());
+    }
+
+    public function testSharedActivityWithoutDurationHasNoPaceMetadata(): void
+    {
+        $activity = $this->createTrainingForAccount($this->Account, isPublic: true)
+            ->setDistance(5.0)
+            ->setS(0.0);
+        $this->getTrainingRepository()->save($activity);
+        /** @var Connection $db */
+        $db = self::getContainer()->get('doctrine.dbal.unittest_connection');
+        $db->beginTransaction();
+        try {
+            $db->insert($this->databasePrefix . 'account', [
+                'id' => $this->Account->getId(),
+                'username' => $this->Account->getUsername(),
+                'mail' => $this->Account->getMail(),
+            ]);
+            $db->insert($this->databasePrefix . 'sport', [
+                'id' => $activity->getSport()->getId(),
+                'accountid' => $this->Account->getId(),
+                'name' => 'Running',
+                'internal_sport_id' => InternalSport::Running->value,
+            ]);
+            $db->insert($this->databasePrefix . 'training', [
+                'id' => $activity->getId(),
+                'accountid' => $this->Account->getId(),
+                'sportid' => $activity->getSport()->getId(),
+                'time' => $activity->getTime(),
+                's' => 0,
+                'distance' => 5,
+                'is_public' => 1,
+            ]);
+
+            $page = $this->Client->request('GET', '/shared/' . $this->encodeActivityHash($this->idOf($activity)));
+
+            $this->assertStatusCode(200, $this->Client);
+            $this->assertCount(1, $page->filter('meta[property="fitness:distance:value"]'));
+            $this->assertCount(0, $page->filter('meta[property="fitness:pace:value"]'));
+        } finally {
+            $db->rollBack();
+        }
     }
 }

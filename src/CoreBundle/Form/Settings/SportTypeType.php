@@ -4,20 +4,19 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Form\Settings;
 
+use Runalyze\Bundle\CoreBundle\Component\Sport\CalendarView;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Type;
 use Runalyze\Bundle\CoreBundle\Form\Type\HeartRateType;
-use Runalyze\Profile\View\DataBrowserRowProfile;
 use RuntimeException;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
-use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
+use Symfony\Component\Form\Extension\Core\Type\EnumType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Validator\Constraints\NotBlank;
-use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * @extends AbstractType<Type>
@@ -25,8 +24,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 class SportTypeType extends AbstractType
 {
     public function __construct(
-        protected TokenStorageInterface $TokenStorageInterface,
-        private readonly TranslatorInterface $translator
+        protected TokenStorageInterface $TokenStorageInterface
     ) {}
 
     /**
@@ -75,9 +73,8 @@ class SportTypeType extends AbstractType
                 'required' => false,
                 'label' => 'Quality session',
             ])
-            ->add('displayMode', ChoiceType::class, [
-                'choices' => DataBrowserRowProfile::getChoices($this->translator),
-                'choice_translation_domain' => false,
+            ->add('displayMode', EnumType::class, [
+                'class' => CalendarView::class,
                 'label' => 'Calendar view',
             ]);
     }

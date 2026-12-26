@@ -6,13 +6,12 @@ namespace Runalyze\Bundle\CoreBundle\Services\Recalculation\Task;
 
 use DateTimeImmutable;
 use Runalyze\Bundle\CoreBundle\Component\Account\AccountLocalDate;
+use Runalyze\Bundle\CoreBundle\Component\Performance\TsbModel;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationUpdater;
 use Runalyze\Bundle\CoreBundle\Services\Recalculation\RecalculationTaskInterface;
-use Runalyze\Calculation\Performance\MaximumCalculator;
-use Runalyze\Sports\Performance\Model\TsbModel;
 use Symfony\Component\Clock\ClockInterface;
 
 class TrimpMaximaCalculation implements RecalculationTaskInterface
@@ -41,18 +40,15 @@ class TrimpMaximaCalculation implements RecalculationTaskInterface
             $data[(int) $today->diff($day)->format('%r%a')] = $row['trimp'];
         }
 
-        $calculator = new MaximumCalculator(
-            static fn (array $trimp): TsbModel => new TsbModel(
-                $trimp,
-                (int) $configuration->get('trimp.CTL_DAYS'),
-                (int) $configuration->get('trimp.ATL_DAYS')
-            ),
-            $data
+        $model = new TsbModel(
+            $data,
+            (int) $configuration->get('trimp.CTL_DAYS'),
+            (int) $configuration->get('trimp.ATL_DAYS')
         );
 
-        $this->configurationUpdater->updateMaximalCtl($this->Account, $calculator->maxFitness());
-        $this->configurationUpdater->updateMaximalAtl($this->Account, $calculator->maxFatigue());
-        $this->configurationUpdater->updateMaximalTrimp($this->Account, $calculator->maxTrimp());
+        $this->configurationUpdater->updateMaximalCtl($this->Account, $model->maxFitness());
+        $this->configurationUpdater->updateMaximalAtl($this->Account, $model->maxFatigue());
+        $this->configurationUpdater->updateMaximalTrimp($this->Account, $data === [] ? 0 : (int) round(max($data)));
     }
 
     public function getOrder(): int

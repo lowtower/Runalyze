@@ -4,13 +4,16 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Bridge\Activity\Calculation;
 
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\PowerCalculator;
+use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
 use Runalyze\Bundle\CoreBundle\Entity\Route;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Entity\Trackdata;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
-use Runalyze\Profile\Sport\SportProfile;
 
+#[Group('default')]
 final class PowerCalculatorTest extends \PHPUnit\Framework\TestCase
 {
     protected PowerCalculator $Calculator;
@@ -27,12 +30,12 @@ final class PowerCalculatorTest extends \PHPUnit\Framework\TestCase
 
     /**
      * @param list<float>|null $distance
-     * @param list<int>|null $elevation
+     * @param list<int|float>|null $elevation
      */
     protected function setDataToActivity(?array $distance = null, ?array $elevation = null): void
     {
         $this->Activity->getSport()
-            ->setInternalSportId(SportProfile::CYCLING);
+            ->setInternalSportId(InternalSport::Cycling->value);
 
         if ($elevation !== null) {
             $this->Activity->setRoute(new Route()->setElevationsCorrected($elevation));
@@ -69,7 +72,7 @@ final class PowerCalculatorTest extends \PHPUnit\Framework\TestCase
     {
         $this->setDataToActivity([0.1, 0.2, 0.3, 0.4, 0.5], [100, 110, 120, 110, 100]);
         $this->Activity->getSport()
-            ->setInternalSportId(SportProfile::HIKING);
+            ->setInternalSportId(InternalSport::Hiking->value);
 
         $this->Calculator->calculateFor($this->Activity);
 
@@ -108,5 +111,48 @@ final class PowerCalculatorTest extends \PHPUnit\Framework\TestCase
         $power = $this->Activity->getTrackdata()?->getPower();
         $this->assertNotNull($power);
         $this->assertCount(5, $power);
+    }
+
+    /**
+     * @param list<float> $distance
+     * @param list<int|float> $elevation
+     * @param list<int> $time
+     * @param list<int> $expected
+     */
+    #[DataProvider('rides')]
+    public function testPowerOfRide(array $distance, array $elevation, array $time, int $expectedAverage, array $expected): void
+    {
+        $this->setDataToActivity($distance, $elevation);
+        $this->Activity->getTrackdata()?->setTime($time);
+
+        $this->Calculator->calculateFor($this->Activity, 65.0, 10.0);
+
+        $this->assertSame($expectedAverage, $this->Activity->getPower());
+        $this->assertEquals($expected, $this->Activity->getTrackdata()?->getPower());
+    }
+
+    /**
+     * @return iterable<string, array{list<float>, list<int|float>, list<int>, int, list<int>}>
+     * @see http://www.gribble.org/cycling/power_v_speed.html
+     */
+    public static function rides(): iterable
+    {
+        yield 'flat, 32 km/h' => [[0.0892, 0.1784, 0.2676], [100, 100, 100], [10, 20, 30], 135, [135, 135, 135]];
+        yield 'flat, 8 km/h' => [[0.0223, 0.0446, 0.0669], [100, 100, 100], [10, 20, 30], 8, [8, 8, 8]];
+        yield '12 % uphill, 8 km/h' => [[0.0223, 0.0446, 0.0669], [100, 102.676, 105.352], [10, 20, 30], 205, [205, 205, 205]];
+        yield 'hilly' => [[0.1, 0.2, 0.3, 0.4, 0.5, 0.6], [0, 1, 3, 8, 3, 3], [10, 20, 30, 40, 50, 60], 251, [256, 330, 551, 0, 183, 183]];
+        yield 'break' => [[0.1, 0.2, 0.2, 0.3], [100, 100, 100, 100], [10, 20, 20, 30], 122, [183, 0, 183, 183]];
+        yield 'single point' => [[0.1], [100], [10], 0, [0]];
+    }
+
+    public function testPowerIsRemovedIfItCannotBeCalculatedAnymore(): void
+    {
+        $this->Activity->setPowerCalculated(true);
+        $this->Activity->setPower(200);
+
+        $this->Calculator->calculateFor($this->Activity);
+
+        $this->assertNull($this->Activity->getPower());
+        $this->assertNull($this->Activity->isPowerCalculated());
     }
 }

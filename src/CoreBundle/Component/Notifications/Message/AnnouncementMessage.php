@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Notifications\Message;
 
-use Runalyze\Profile\Notifications\MessageTypeProfile;
+use Runalyze\Bundle\CoreBundle\Component\Notifications\MessageType;
 use Symfony\Component\Routing\RouterInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -36,9 +36,9 @@ final readonly class AnnouncementMessage implements MessageInterface
         return new self(is_string($text) ? $text : '', is_string($link) ? $link : '');
     }
 
-    public function getMessageType(): int
+    public function getMessageType(): MessageType
     {
-        return MessageTypeProfile::ANNOUNCEMENT_MESSAGE;
+        return MessageType::Announcement;
     }
 
     /**

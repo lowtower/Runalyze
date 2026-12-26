@@ -2,12 +2,12 @@
 
 namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Table;
 
-use HTML;
-use Runalyze\Activity\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityViewSettings;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeries;
+use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Section\RowMessage;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Distance;
-use Runalyze\Model\Trackdata;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Duration;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -33,7 +33,7 @@ abstract class TableZonesAbstract
         protected ActivityPresentationContext $Context,
         protected readonly TranslatorInterface $translator
     ) {
-        if ($this->Context->trackdata()->has(Trackdata\Entity::TIME)) {
+        if ($this->Context->trackdata()->has(TrackSeries::TIME)) {
             $this->initData();
             $this->convertData();
         }
@@ -115,7 +115,7 @@ abstract class TableZonesAbstract
             'header' => $this->headerTemplateData(),
             'show_average' => $this->showAverage(),
             'rows' => $this->rowsTemplateData(),
-            'footer_hint' => $this->footerHint() !== '' ? HTML::info($this->footerHint()) : '',
+            'messages' => $this->footerHint() !== '' ? [RowMessage::info($this->footerHint())] : [],
         ];
     }
 

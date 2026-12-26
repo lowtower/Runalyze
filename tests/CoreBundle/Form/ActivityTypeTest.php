@@ -4,16 +4,16 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Form;
 
-use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\Condition;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WeatherCondition;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
+use Runalyze\Bundle\CoreBundle\Entity\Route;
 use Runalyze\Bundle\CoreBundle\Entity\Tag;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Form\ActivityType;
 use Runalyze\Bundle\CoreBundle\Form\Type\RpeType;
 use Runalyze\Bundle\CoreBundle\Form\Type\WeatherConditionType;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
-use Runalyze\Data\RPE;
-use Runalyze\Profile\Weather\WeatherConditionProfile;
 use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -73,7 +73,18 @@ final class ActivityTypeTest extends AbstractFixturesAwareWebTestCase
 
         $rpe = $factory->create(RpeType::class);
         $this->assertSame(
-            RPE::completeList($translator),
+            [
+                1 => '1 - Very light',
+                2 => '2 - Light',
+                3 => '3 - Moderate',
+                4 => '4 - Somewhat hard',
+                5 => '5 - Hard',
+                6 => '6 - Hard',
+                7 => '7 - Very Hard',
+                8 => '8 - Very Hard',
+                9 => '9 - Extremely hard',
+                10 => '10 - Maximal exertion',
+            ],
             array_column($rpe->createView()->vars['choices'], 'label', 'data')
         );
         $rpe->submit('5');
@@ -82,17 +93,17 @@ final class ActivityTypeTest extends AbstractFixturesAwareWebTestCase
 
         $weather = $factory->create(WeatherConditionType::class);
         $labels = [];
-        foreach (Condition::completeList() as $id) {
-            $labels[$id] = new Condition($id, $translator)->string();
+        foreach (WeatherCondition::cases() as $condition) {
+            $labels[$condition->value] = $condition->trans($translator);
         }
 
         $this->assertSame(
             $labels,
             array_column($weather->createView()->vars['choices'], 'label', 'data')
         );
-        $weather->submit((string) WeatherConditionProfile::SUNNY);
+        $weather->submit((string) WeatherCondition::Sunny->value);
         $this->assertTrue($weather->isSynchronized());
-        $this->assertSame(WeatherConditionProfile::SUNNY, $weather->getData());
+        $this->assertSame(WeatherCondition::Sunny->value, $weather->getData());
     }
 
     public function testSelectingAPreviouslyUnassignedExistingTagAttachesIt(): void
@@ -190,5 +201,27 @@ final class ActivityTypeTest extends AbstractFixturesAwareWebTestCase
         $this->assertCount(1, $activity->getTag());
         $this->assertTrue($activity->getTag()->contains($newTag));
         $this->assertFalse($activity->getTag()->contains($oldTag));
+    }
+
+    #[DataProvider('startPoints')]
+    public function testStartCoordinatesRequireAValidStartPoint(string $startPoint, string $expectedPattern): void
+    {
+        $route = new Route()
+            ->setGeohashes(['u0v90mey4wr9', 'u0v90rp9092c'])
+            ->setStartpoint($startPoint);
+        $activity = $this->createTransientActivity()
+            ->setRoute($route);
+
+        $this->assertMatchesRegularExpression($expectedPattern, $this->createActivityForm($activity)->get('start-coordinates')->getData());
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function startPoints(): iterable
+    {
+        yield 'valid' => ['u0v90mey4w', '/^4\d\.\d+,\d+\.\d+$/'];
+        yield 'empty' => ['', '/^$/'];
+        yield 'invalid' => ['!', '/^$/'];
     }
 }

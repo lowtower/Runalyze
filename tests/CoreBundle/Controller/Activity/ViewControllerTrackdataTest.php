@@ -4,13 +4,14 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Controller\Activity;
 
+use PHPUnit\Framework\Attributes\DataProvider;
+use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Trackdata;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Repository\TrackdataRepository;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
-use Runalyze\Profile\Sport\SportProfile;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
 #[\PHPUnit\Framework\Attributes\Group('requiresClient')]
@@ -42,7 +43,7 @@ final class ViewControllerTrackdataTest extends AbstractFixturesAwareWebTestCase
     {
         $activity = new Training()
             ->setAccount($account)
-            ->setSport($this->findSportOf($account, SportProfile::RUNNING))
+            ->setSport($this->findSportOf($account, InternalSport::Running))
             ->setTime(time())
             ->setS(1800.0);
 
@@ -163,5 +164,85 @@ final class ViewControllerTrackdataTest extends AbstractFixturesAwareWebTestCase
             (string) $this->Client->getResponse()
                 ->getContent()
         );
+    }
+
+    #[DataProvider('unusableSeries')]
+    public function testTrackdataToolsAreNotAvailableWithoutTheRequiredSeries(string $tool, string $series): void
+    {
+        $activity = $this->createTrainingForAccount($this->Account);
+        $trackdata = $this->createTrackdataForActivity($activity);
+        $this->storeSeries($trackdata, $series, '');
+        $this->loginClient($this->Client, $this->Account, 'default');
+
+        $page = $this->Client->request('GET', '/activity/' . $activity->getId() . '/' . $tool);
+
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertSame('This tool is not available for this activity.', $page->filter('p.error')->text());
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function unusableSeries(): iterable
+    {
+        yield 'statistics without time' => ['time-series-info', 'time'];
+        yield 'sub segments without time' => ['sub-segments-info', 'time'];
+        yield 'sub segments without distance' => ['sub-segments-info', 'distance'];
+    }
+
+    #[DataProvider('invalidSeries')]
+    public function testTrackdataToolsSupportInvalidValues(string $series, string $stored): void
+    {
+        $activity = $this->createTrainingForAccount($this->Account);
+        $trackdata = $this->createTrackdataForActivity($activity);
+        $this->storeSeries($trackdata, $series, $stored);
+        $this->loginClient($this->Client, $this->Account, 'default');
+
+        foreach (['time-series-info', 'sub-segments-info'] as $tool) {
+            $page = $this->Client->request('GET', '/activity/' . $activity->getId() . '/' . $tool);
+
+            $this->assertStatusCode(200, $this->Client);
+            $this->assertCount(0, $page->filter('p.error'));
+        }
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function invalidSeries(): iterable
+    {
+        yield 'constant distance' => ['distance', '1|1|1|1|1|1'];
+        yield 'decreasing time' => ['time', '600|500|400|300|200|100'];
+        yield 'negative cadence' => ['cadence', '-5|-5|-5|-5|-5|-5'];
+        yield 'gaps in the heart rate' => ['heartrate', '120||x|140||160'];
+    }
+
+    private function storeSeries(Trackdata $trackdata, string $series, string $value): void
+    {
+        $this->getEntityManager()
+            ->getConnection()
+            ->update($this->getEntityManager()->getClassMetadata(Trackdata::class)->getTableName(), [
+                $series => $value,
+            ], [
+                'activityid' => $trackdata->getActivity()?->getId(),
+            ]);
+        $this->getEntityManager()
+            ->refresh($trackdata);
+    }
+
+    public function testTrackdataToolsSupportAnUnknownSpeedUnit(): void
+    {
+        $activity = $this->createTrainingForAccount($this->Account);
+        $this->createTrackdataForActivity($activity);
+        $activity->getSport()->setSpeed(255);
+        $this->getEntityManager()->flush();
+        $this->loginClient($this->Client, $this->Account, 'default');
+
+        foreach (['time-series-info', 'sub-segments-info'] as $tool) {
+            $page = $this->Client->request('GET', '/activity/' . $activity->getId() . '/' . $tool);
+
+            $this->assertStatusCode(200, $this->Client);
+            $this->assertStringContainsString('km/h', $page->text());
+        }
     }
 }

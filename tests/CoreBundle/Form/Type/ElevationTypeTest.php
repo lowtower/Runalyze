@@ -7,8 +7,8 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Form\Type;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Unit\DistanceUnit;
 use Runalyze\Bundle\CoreBundle\Form\Type\ElevationType;
-use Runalyze\Metrics\Distance\Unit\Meter;
 
 #[Group('default')]
 final class ElevationTypeTest extends TestCase
@@ -16,14 +16,14 @@ final class ElevationTypeTest extends TestCase
     #[DataProvider('submittedElevations')]
     public function testSubmittedElevationIsConvertedToMeters(string $submitted, float $expected): void
     {
-        $type = new ElevationType(new Meter());
+        $type = new ElevationType(DistanceUnit::Meter);
 
         $this->assertEqualsWithDelta($expected, $type->reverseTransform($submitted), 0.000001);
     }
 
     public function testMissingElevationStaysEmpty(): void
     {
-        $type = new ElevationType(new Meter());
+        $type = new ElevationType(DistanceUnit::Meter);
 
         $this->assertSame('', $type->transform(null));
         $this->assertNull($type->reverseTransform(null));
@@ -31,7 +31,7 @@ final class ElevationTypeTest extends TestCase
 
     public function testFlatActivityKeepsItsZeroElevation(): void
     {
-        $type = new ElevationType(new Meter());
+        $type = new ElevationType(DistanceUnit::Meter);
 
         $this->assertSame('0', $type->transform(0));
         $this->assertSame(0.0, $type->reverseTransform('0'));

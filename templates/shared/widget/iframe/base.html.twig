@@ -1,6 +1,6 @@
 {% extends "shared/base.html.twig" %}
 
-{% set body_attributes = ' id="shared-iframe"' %}
+{% block body_attributes %} id="shared-iframe"{% endblock %}
 
 {% import '_macro/leaflet.html.twig' as leaflet %}
 {% from '_macro/utilities.html.twig' import boxedValue, boxedValueFor %}

@@ -4,10 +4,8 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\EventListener;
 
-use DateTimeZone;
-use Exception;
+use DateInvalidTimeZoneException;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
-use Runalyze\Parameter\Application\Timezone;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 
@@ -26,20 +24,12 @@ class UserTimezoneListener
             return;
         }
 
-        $timezone = $user->getTimezone();
-
-        if (! Timezone::isValidValue($timezone)) {
-            return;
-        }
-
-        $timezoneName = Timezone::getFullNameByEnum($timezone);
-
         try {
-            new DateTimeZone($timezoneName);
-        } catch (Exception) {
+            $timezone = $user->getDateTimeZone();
+        } catch (DateInvalidTimeZoneException) {
             return;
         }
 
-        date_default_timezone_set($timezoneName);
+        date_default_timezone_set($timezone->getName());
     }
 }

@@ -6,8 +6,7 @@ namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Box;
 
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
-use Runalyze\Metrics\Velocity\Unit\SecondsPerKilometer;
-use Runalyze\Metrics\Velocity\Unit\SecondsPerMile;
+use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -22,8 +21,8 @@ class PaceAlternative extends AbstractBox
         TranslatorInterface $translator
     ) {
         $unit = $Context->viewSettings()->distanceUnitSystem()->isImperial()
-            ? new SecondsPerMile()
-            : new SecondsPerKilometer();
+            ? PaceUnit::SecondsPerMile
+            : PaceUnit::SecondsPerKilometer;
         $formatter = new PaceFormatter($unit);
 
         parent::__construct(

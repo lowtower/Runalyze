@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Box;
 
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\HeartRate;
-use Runalyze\View\Icon;
+use Runalyze\Bundle\CoreBundle\Component\Html\IconRenderer;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -38,20 +38,18 @@ class MaximalHeartRateInPercent extends MaximalHeartRate
 
     protected function unit(): string
     {
-        return '&#37;';
+        return '%';
     }
 
     public function addWarningIfMaximalHeartRateIsExceeded(HeartRate $heartRate): void
     {
         if ($heartRate->canShowInHRmax() && $heartRate->inPercent() > 100) {
             // TODO: Using 'minus' is currently a dirty hack to color this icon
-            $Icon = new Icon('fa-exclamation-circle minus');
-            $Icon->setTooltip(
+            $this->setIcon(IconRenderer::render(
+                'fa-exclamation-circle minus',
                 $this->translator->trans('This value exceeds your entered maximal heart rate.') . '<br>'
                 . $this->translator->trans('Please adjust your maximal heart rate.')
-            );
-
-            $this->setIcon($Icon->code());
+            ));
         }
     }
 }

@@ -5,15 +5,11 @@ declare(strict_types=1);
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 
 return static function (ContainerConfigurator $containerConfigurator): void {
-    $containerConfigurator->extension('framework', [
-        'router' => null,
-    ]);
+    $containerConfigurator->extension('router', null);
     if ($containerConfigurator->env() === 'prod') {
-        $containerConfigurator->extension('framework', [
-            'router' => [
-                'strict_requirements' => null,
-                'default_uri' => '%env(MAIL_LOCALDOMAIN)%',
-            ],
+        $containerConfigurator->extension('router', [
+            'strict_requirements' => null,
+            'default_uri' => '%env(MAIL_LOCALDOMAIN)%',
         ]);
     }
 };

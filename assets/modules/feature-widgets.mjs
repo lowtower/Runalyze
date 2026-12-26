@@ -1,4 +1,6 @@
 /* Derived from Runalyze Feature (c) 2014 Hannes Christiansen. */
+import { installTooltips } from './tooltips.mjs';
+
 export function radialProgress(element, scoreInPercent, scoreAsValue) {
     element.find('.inset').text(scoreAsValue.toFixed(1));
 
@@ -12,12 +14,9 @@ export function radialProgress(element, scoreInPercent, scoreAsValue) {
     }
 }
 
-export function createFeatureWidgets({ $ }) {
+export function createFeatureWidgets({ $, browser }) {
     function initTooltips() {
-        $("body > .tooltip").remove();
-        $("[rel=tooltip].atLeft").tooltip({animation: true, placement: 'left'});
-        $("[rel=tooltip].atRight").tooltip({animation: true, placement: 'right'});
-        $("[rel=tooltip]:not(.atLeft):not(.atRight)").tooltip({animation: true});
+        installTooltips(browser.document).reset();
     }
 
     function initRelativeTimes() {

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Component\Tool\Anova\QueryValue;
 
 use Runalyze\Bundle\CoreBundle\Component\Configuration\UnitSystem;
-use Runalyze\Metrics\Cadence\Unit\AbstractCadenceUnit;
+use Runalyze\Bundle\CoreBundle\Component\Unit\LinearUnit;
 
 class Cadence extends AbstractOneColumnValue
 {
@@ -14,7 +14,7 @@ class Cadence extends AbstractOneColumnValue
         return 'cadence';
     }
 
-    public function getValueUnit(UnitSystem $unitSystem): AbstractCadenceUnit
+    public function getValueUnit(UnitSystem $unitSystem): LinearUnit
     {
         return $unitSystem->getCadenceUnit();
     }

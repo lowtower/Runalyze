@@ -27,9 +27,9 @@
         <h1>{% trans %}Best sub segments{% endtrans %}</h1>
     </div>
 
-    {# @var distance_segments \Runalyze\Calculation\Math\SubSegmentMaximization #}
+    {# @var distance_segments \Runalyze\Bundle\CoreBundle\Component\Math\SubSegmentMaximization #}
     {% set distance_segments = statistics.distanceSegments %}
-    {# @var time_segments \Runalyze\Calculation\Math\SubSegmentMaximization #}
+    {# @var time_segments \Runalyze\Bundle\CoreBundle\Component\Math\SubSegmentMaximization #}
     {% set time_segments = statistics.timeSegments %}
 
     <div class="panel-content">
@@ -66,7 +66,7 @@
                     {{ this.tableRow(
                         time|date('H:i:s', false),
                         this.tableCellFor(distance(achieved_distance)),
-                        pace(time / achieved_distance, paceUnit),
+                        pace(achieved_distance > 0 ? time / achieved_distance : 0, paceUnit),
                         distanceArray[from_to[0]],
                         distanceArray[from_to[1]]
                     ) }}

@@ -15,6 +15,7 @@ use Doctrine\Persistence\ManagerRegistry;
 use LogicException;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Category\BasicEndurance;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Category\VO2max;
+use Runalyze\Bundle\CoreBundle\Component\Running\MarathonShape;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Hrv;
 use Runalyze\Bundle\CoreBundle\Entity\Raceresult;
@@ -25,8 +26,6 @@ use Runalyze\Bundle\CoreBundle\Entity\Trackdata;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Entity\Type;
 use Runalyze\Bundle\CoreBundle\Model\Account\AccountStatistics;
-use Runalyze\Sports\Running\MarathonShape;
-use Runalyze\Util\Time;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\Clock\NativeClock;
 
@@ -798,24 +797,6 @@ class TrainingRepository extends ServiceEntityRepository
             ->getResult();
     }
 
-    /**
-     * @see \Runalyze\Metrics\Velocity\Unit\PaceEnum
-     * @throws NoResultException
-     * @throws NonUniqueResultException
-     */
-    public function getSpeedUnitFor(int $activityid, int $accountid): mixed
-    {
-        return $this->getEntityManager()->createQueryBuilder()
-            ->select('s.speed')
-            ->from(Training::class, 't')
-            ->join('t.sport', 's')
-            ->where('t.id = :id AND t.account = :account')
-            ->setParameter('id', $activityid)
-            ->setParameter('account', $accountid)
-            ->getQuery()
-            ->getSingleScalarResult();
-    }
-
     public function isPossibleDuplicate(Training $activity): bool
     {
         if (! $activity->hasAccount() || ! is_numeric($activity->getAccount()->getId()) || $activity->getActivityId() === null) {
@@ -1018,11 +999,11 @@ class TrainingRepository extends ServiceEntityRepository
         ]);
     }
 
-    public function getAccountStatistics(Account $account): AccountStatistics
+    public function getAccountStatistics(Account $account, bool $onlyPublic = false): AccountStatistics
     {
         $statistics = new AccountStatistics();
 
-        $dataForAccount = $this->getEntityManager()->createQueryBuilder()
+        $queryBuilder = $this->getEntityManager()->createQueryBuilder()
             ->select(
                 'COUNT(1) as num',
                 'SUM(t.distance) as distance',
@@ -1030,8 +1011,13 @@ class TrainingRepository extends ServiceEntityRepository
             )
             ->from(Training::class, 't')
             ->where('t.account = :account')
-            ->setParameter('account', $account->getId())
-            ->getQuery()
+            ->setParameter('account', $account->getId());
+
+        if ($onlyPublic) {
+            $queryBuilder->andWhere('t.isPublic = 1');
+        }
+
+        $dataForAccount = $queryBuilder->getQuery()
             ->getOneOrNullResult();
 
         if ($dataForAccount !== null) {
@@ -1209,7 +1195,7 @@ class TrainingRepository extends ServiceEntityRepository
         $numberOfDaysSinceFirstActivity = match ($timestampOfFirstActivity) {
             null => null,
             0 => 0,
-            default => (int) Time::diffInDays($timestampOfFirstActivity, $timestamp),
+            default => intdiv(abs($timestampOfFirstActivity - $timestamp), 86400),
         };
         $startTimeForLongJogs = $timestamp - $configuration->getDaysToConsiderForLongJogs() * 86400;
         $startTimeForWeeklyMileage = $timestamp - $configuration->getDaysToConsiderForWeeklyMileage($numberOfDaysSinceFirstActivity) * 86400;
@@ -1292,6 +1278,25 @@ class TrainingRepository extends ServiceEntityRepository
         $this->getEntityManager()->flush();
 
         return $training->getId() ?? throw new LogicException('The activity has no id after it was saved.');
+    }
+
+    /**
+     * Releases the activity and its data series, e.g. while many activities are imported.
+     */
+    public function detach(Training $training): void
+    {
+        $entities = [
+            $training->getRoute(),
+            $training->getTrackdata(),
+            $training->getSwimdata(),
+            $training->getHrv(),
+            $training->getRaceresult(),
+            $training,
+        ];
+
+        foreach (array_filter($entities) as $entity) {
+            $this->getEntityManager()->detach($entity);
+        }
     }
 
     /**

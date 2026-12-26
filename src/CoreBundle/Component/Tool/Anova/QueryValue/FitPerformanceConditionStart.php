@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Component\Tool\Anova\QueryValue;
 
 use Runalyze\Bundle\CoreBundle\Component\Configuration\UnitSystem;
-use Runalyze\Metrics\Common\Unit\Linear;
+use Runalyze\Bundle\CoreBundle\Component\Unit\LinearUnit;
 
 class FitPerformanceConditionStart extends AbstractOneColumnValue
 {
@@ -14,11 +14,8 @@ class FitPerformanceConditionStart extends AbstractOneColumnValue
         return 'fitPerformanceCondition';
     }
 
-    public function getValueUnit(UnitSystem $unitSystem): Linear
+    public function getValueUnit(UnitSystem $unitSystem): LinearUnit
     {
-        return new Linear(
-            fn ($value): int|float => $value - 100,
-            fn ($value): int|float => $value + 100
-        );
+        return new LinearUnit(decimals: 0, offset: -100.0);
     }
 }

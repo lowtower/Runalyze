@@ -47,7 +47,7 @@ The license of the combined application is unresolved. Read [LICENSING.md](../LI
    sudoedit .env.local
    ```
 
-5. Install the PHP libraries. Do not use `--classmap-authoritative`, because the autoloader does not list the classes in `inc/core`:
+5. Install the PHP libraries:
 
    ```sh
    sudo composer install --no-dev --no-scripts --optimize-autoloader
@@ -125,27 +125,83 @@ Administrators can also retry or remove failed jobs under *Administration > Syst
 
 The same *System* page shows pending database migrations and directories that the web server cannot write to. It can also send a test mail to the administrator.
 
+The second cron job runs every night. It deletes user backups and posters after five days, and uploads that were not imported and registrations that were not activated after seven days. `BACKUP_STORAGE_PERIOD` and `POSTER_STORAGE_PERIOD` in `.env.local` change the first two periods.
+
 Always run the console as `www-data`. Files that belong to another user in `var` can stop the application.
 
 The limits for registrations, password recovery, backups and posters are stored in `var`. They and the sessions in `data/sessions` are local files, so an installation cannot be spread over several web servers.
 
+## Logs
+
+RUNALYZE writes its errors to `var/log/symfony-<date>.log` and to the system log. The other files in `var/log` cover the job queues, console commands, weather and map services, and activity uploads. All of them are deleted after seven days. Apache writes to `/var/log/apache2/runalyze_error.log`.
+
 ## Back up
 
-Save these three parts together:
+This command saves the database, the directory `data`, the file `.env.local` and the revision of the code in a new directory below `/var/backups/runalyze`, and prints its name:
 
-- the database: `sudo mariadb-dump --single-transaction runalyze > runalyze.sql`
-- the directory `data`
-- the file `.env.local`
+```sh
+sudo /var/www/runalyze/deploy/lamp/backup.sh /var/backups/runalyze
+```
+
+Only root can read the backups, because they contain secrets and health data. Copy them to another machine, and delete old ones yourself. For a daily backup, add this line to the crontab of root (`sudo crontab -e`):
+
+```crontab
+45 2 * * * /var/www/runalyze/deploy/lamp/backup.sh /var/backups/runalyze > /dev/null
+```
 
 `APP_SECRET` in `.env.local` encrypts the secrets of [two-factor authentication](two-factor-authentication.md#storage-and-app_secret) and signs queued messages. Keep it when you restore or move an installation.
 
-## Update
+The backups that users create under **Tools** only contain their own account and do not replace this one.
 
-1. Move `/etc/cron.d/runalyze` out of `/etc/cron.d`, set `MAINTENANCE=true` in `.env.local` and create a backup.
-2. Update the code and the database:
+## Restore
+
+These steps replace the database and all files in `data` with the backup. On a new server, first follow steps 1 to 5, 7 and 8 of the installation, and give the database user the password from the saved `.env.local`.
+
+1. Stop the web server and the cron jobs, and wait for a running job:
 
    ```sh
    cd /var/www/runalyze
+   sudo systemctl stop apache2
+   sudo mv /etc/cron.d/runalyze /root/runalyze.cron
+   sudo -u www-data flock var/worker.lock true
+   ```
+
+2. Restore the code, the database and the files. Replace the name of the directory with that of your backup:
+
+   ```sh
+   backup=/var/backups/runalyze/2026-12-25-024500
+   sudo git checkout "$(sudo cat $backup/revision)"
+   sudo mariadb --execute='DROP DATABASE runalyze; CREATE DATABASE runalyze CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci'
+   sudo zcat $backup/database.sql.gz | sudo mariadb runalyze
+   sudo rm -r data
+   sudo tar --extract --gzip --preserve-permissions --file=$backup/files.tar.gz
+   sudo composer install --no-dev --no-scripts --optimize-autoloader
+   sudo -u www-data php bin/console cache:clear
+   ```
+
+3. Remove `MAINTENANCE=true` from `.env.local` if the backup was created during an update. Then start everything again:
+
+   ```sh
+   sudo mv /root/runalyze.cron /etc/cron.d/runalyze
+   sudo systemctl start apache2
+   ```
+
+All users have to sign in again. Before the next update, return to the branch with `sudo git switch develop`.
+
+## Update
+
+1. Set `MAINTENANCE=true` in `.env.local`. Stop the cron jobs, wait for a running job and create a backup:
+
+   ```sh
+   cd /var/www/runalyze
+   sudo mv /etc/cron.d/runalyze /root/runalyze.cron
+   sudo -u www-data flock var/worker.lock true
+   sudo deploy/lamp/backup.sh /var/backups/runalyze
+   ```
+
+2. Update the code and the database:
+
+   ```sh
    sudo git pull --ff-only
    sudo composer install --no-dev --no-scripts --optimize-autoloader
    sudo -u www-data php bin/console cache:clear
@@ -153,9 +209,20 @@ Save these three parts together:
    sudo -u www-data php bin/console messenger:setup-transports
    ```
 
-3. Remove `MAINTENANCE=true` and move the cron file back.
+3. Look for changes that belong into your own configuration, such as new settings or headers:
 
-MariaDB cannot roll back schema changes, and some migrations are irreversible. If one fails, restore the backup from step 1. `--dry-run` is no safe trial, because the data migrations of 2016 and 2017 write to the database even then.
+   ```sh
+   sudo git diff ORIG_HEAD -- deploy/lamp .env .env.dist
+   ```
+
+4. Remove `MAINTENANCE=true` and start the cron jobs with the current version of the file:
+
+   ```sh
+   sudo cp deploy/lamp/crontab /etc/cron.d/runalyze
+   sudo rm /root/runalyze.cron
+   ```
+
+MariaDB cannot roll back schema changes, and some migrations are irreversible. If one fails, [restore](#restore) the backup from step 1. `--dry-run` is no safe trial, because the data migrations of 2016 and 2017 write to the database even then.
 
 ## Administrators
 

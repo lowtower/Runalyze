@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Section;
 
-use HTML;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityLinker;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Box;
@@ -88,7 +87,7 @@ class SectionRouteRowElevation extends TrainingViewSectionRow
 
             $this->BoxedValues[] = new BoxedValue(
                 (string) round(100 * $this->Context->activity()->percentageHilly()),
-                '&#37;',
+                '%',
                 $this->translator->trans('Percentage hilly')
             );
         }
@@ -99,8 +98,10 @@ class SectionRouteRowElevation extends TrainingViewSectionRow
      */
     protected function addCourse(): void
     {
-        if ($this->Context->route()->name() !== '') {
-            $PathBox = new BoxedValue(htmlspecialchars($this->Context->route()->name()), '', $this->translator->trans('Course'));
+        $routeName = $this->Context->visibleRouteName();
+
+        if ($routeName !== '') {
+            $PathBox = new BoxedValue($routeName, '', $this->translator->trans('Course'));
             $PathBox->defineAsFloatingBlock('w100 flexible-height');
 
             $this->BoxedValues[] = $PathBox;
@@ -109,22 +110,20 @@ class SectionRouteRowElevation extends TrainingViewSectionRow
 
     protected function addInfoLink(): void
     {
-        $this->Footer = '';
-
         $Linker = new ActivityLinker($this->Context->activity());
 
         if ($this->Context->activity()->climbScore() !== null) {
-            $this->Footer .= HTML::info('<a class="window" href="' . $Linker->urlToClimbScore() . '">' . $this->translator->trans('Climb Score view') . '</a>');
+            $this->FooterMessages[] = RowMessage::info($this->translator->trans('Climb Score view'), $Linker->urlToClimbScore());
         }
 
         if (! $this->Context->isShared()) {
-            $this->Footer .= HTML::info('<a class="window" href="' . $Linker->urlToElevationInfo() . '">' . $this->translator->trans('More about elevation') . '</a>');
+            $this->FooterMessages[] = RowMessage::info($this->translator->trans('More about elevation'), $Linker->urlToElevationInfo());
         }
 
         if ($this->Context->route()->hasCorrectedElevations()) {
-            $this->Footer .= HTML::info($this->translator->trans('Elevation data were corrected.'));
+            $this->FooterMessages[] = RowMessage::info($this->translator->trans('Elevation data were corrected.'));
         } elseif ($this->Context->route()->hasOriginalElevations() && $this->Context->isAutomaticElevationCorrectionActivated()) {
-            $this->Footer .= HTML::warning($this->translator->trans('Elevation data are not corrected.'));
+            $this->FooterMessages[] = RowMessage::warning($this->translator->trans('Elevation data are not corrected.'));
         }
 
         // TODO: Add link to correct them now!

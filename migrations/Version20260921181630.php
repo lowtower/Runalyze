@@ -24,6 +24,11 @@ final class Version20260921181630 extends AbstractMigration
         return 'Make elevations_source nullable and set default to NULL.';
     }
 
+    public function isTransactional(): bool
+    {
+        return false;
+    }
+
     public function up(Schema $schema) : void
     {
         $this->addSql('ALTER TABLE `' . $this->DatabasePrefix . 'route` CHANGE `elevations_source` `elevations_source` VARCHAR(255) NULL DEFAULT NULL');

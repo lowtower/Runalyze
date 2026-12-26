@@ -36,7 +36,7 @@ final class SportStatisticsTest extends TestCase
 
     public function testGetStartDateReturnsConstructorValue(): void
     {
-        $startDate = new \DateTime('2024-01-01');
+        $startDate = new \DateTimeImmutable('2024-01-01');
 
         $statistics = new SportStatistics($startDate, []);
 
@@ -45,7 +45,7 @@ final class SportStatisticsTest extends TestCase
 
     public function testEmptyQueryResultProducesEmptyStatistics(): void
     {
-        $statistics = new SportStatistics(new \DateTime(), []);
+        $statistics = new SportStatistics(new \DateTimeImmutable(), []);
 
         $this->assertSame([], $statistics->getStatistics());
         $this->assertSame(0, $statistics->getCount());
@@ -56,7 +56,7 @@ final class SportStatisticsTest extends TestCase
         $sport = $this->createSport(3);
         $row = $this->createRow($sport, 12, 8, 55.5, 7200.0);
 
-        $statistics = new SportStatistics(new \DateTime(), [$row]);
+        $statistics = new SportStatistics(new \DateTimeImmutable(), [$row]);
         $result = $statistics->getStatistics();
 
         $this->assertCount(1, $result);
@@ -74,7 +74,7 @@ final class SportStatisticsTest extends TestCase
             $this->createRow($this->createSport(2), 2, 2, 2.0, 2.0),
         ];
 
-        $statistics = new SportStatistics(new \DateTime(), $rows);
+        $statistics = new SportStatistics(new \DateTimeImmutable(), $rows);
 
         $this->assertSame(2, $statistics->getCount());
     }
@@ -84,7 +84,7 @@ final class SportStatisticsTest extends TestCase
         $sport = $this->createSport(5);
         $row = $this->createRow($sport, 3, 3, 10.0, 1000.0);
 
-        $statistics = new SportStatistics(new \DateTime(), [$row]);
+        $statistics = new SportStatistics(new \DateTimeImmutable(), [$row]);
 
         $this->assertTrue($statistics->hasStatisticFor($sport));
     }
@@ -94,7 +94,7 @@ final class SportStatisticsTest extends TestCase
         $sport = $this->createSport(5);
         $row = $this->createRow($sport, 3, 3, 10.0, 1000.0);
 
-        $statistics = new SportStatistics(new \DateTime(), [$row]);
+        $statistics = new SportStatistics(new \DateTimeImmutable(), [$row]);
         $result = $statistics->getStatisticFor($sport);
 
         $this->assertSame($sport, $result->getSport());
@@ -107,7 +107,7 @@ final class SportStatisticsTest extends TestCase
         $unknownSport = $this->createSport(999);
         $row = $this->createRow($knownSport, 1, 1, 1.0, 1.0);
 
-        $statistics = new SportStatistics(new \DateTime(), [$row]);
+        $statistics = new SportStatistics(new \DateTimeImmutable(), [$row]);
 
         $this->assertFalse($statistics->hasStatisticFor($unknownSport));
     }
@@ -118,7 +118,7 @@ final class SportStatisticsTest extends TestCase
         $unknownSport = $this->createSport(999);
         $row = $this->createRow($knownSport, 1, 1, 1.0, 1.0);
 
-        $statistics = new SportStatistics(new \DateTime(), [$row]);
+        $statistics = new SportStatistics(new \DateTimeImmutable(), [$row]);
         $result = $statistics->getStatisticFor($unknownSport);
 
         $this->assertSame($unknownSport, $result->getSport());
@@ -131,7 +131,7 @@ final class SportStatisticsTest extends TestCase
     {
         $unknownSport = $this->createSport(999);
 
-        $statistics = new SportStatistics(new \DateTime(), []);
+        $statistics = new SportStatistics(new \DateTimeImmutable(), []);
 
         $first = $statistics->getStatisticFor($unknownSport);
         $second = $statistics->getStatisticFor($unknownSport);
@@ -150,7 +150,7 @@ final class SportStatisticsTest extends TestCase
             $this->createRow($sportB, 7, 7, 30.0, 3000.0),
         ];
 
-        $statistics = new SportStatistics(new \DateTime(), $rows);
+        $statistics = new SportStatistics(new \DateTimeImmutable(), $rows);
 
         $this->assertTrue($statistics->hasStatisticFor($sportA));
         $this->assertTrue($statistics->hasStatisticFor($sportB));
@@ -167,7 +167,7 @@ final class SportStatisticsTest extends TestCase
             $this->createRow($sport, 99, 99, 999.0, 99999.0),
         ];
 
-        $statistics = new SportStatistics(new \DateTime(), $rows);
+        $statistics = new SportStatistics(new \DateTimeImmutable(), $rows);
 
         $this->assertSame(1, $statistics->getCount());
         $this->assertSame(99, $statistics->getStatisticFor($sport)->getNumberOfActivities());

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Box;
 
-use Helper;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -16,7 +15,7 @@ class FlightTime extends AbstractBox
     ) {
         $flightTime = $context->activity()->flightTime();
         parent::__construct(
-            $flightTime !== null ? Helper::Unknown(round($flightTime), '-') : '-',
+            $flightTime !== null ? self::valueOrDash(round($flightTime)) : '-',
             'ms',
             $translator->trans('Flight time')
         );

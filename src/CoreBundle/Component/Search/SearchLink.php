@@ -18,14 +18,6 @@ final class SearchLink
      */
     private array $Signs = [];
 
-    /**
-     * The link label is already rendered HTML.
-     */
-    public function link(string $name): string
-    {
-        return '<a data-size="big" class="window" href="' . $this->url() . '">' . $name . '</a>';
-    }
-
     public function url(): string
     {
         $parts = ['get=true'];
@@ -82,21 +74,10 @@ final class SearchLink
     /**
      * @param scalar|null|array<array-key, scalar|null> $value
      */
-    public static function to(string $key, array|string|int|float|bool|null $value, string $text, string $sign = ''): string
+    public static function urlFor(string $key, array|string|int|float|bool|null $value, string $sign = ''): string
     {
         $link = new self();
         $link->addParam($key, $value, $sign);
-
-        return $link->link($text);
-    }
-
-    /**
-     * @param scalar|null|array<array-key, scalar|null> $value
-     */
-    public static function urlFor(string $key, array|string|int|float|bool|null $value): string
-    {
-        $link = new self();
-        $link->addParam($key, $value);
 
         return $link->url();
     }

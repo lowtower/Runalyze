@@ -13,16 +13,19 @@ use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DatabaseOrder;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetConfiguration;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetKey;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetTable;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DbalDatasetMetadata;
-use Runalyze\Dataset\Keys;
-use Runalyze\Model\Sport\Entity as SportEntity;
+use Runalyze\Bundle\CoreBundle\Component\Sport\SportDetails;
+use Runalyze\Bundle\CoreBundle\Tests\Component\Activity\RendersTemplatesTrait;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[Group('requiresSqlite')]
 final class DbalDatasetMetadataTest extends TestCase
 {
+    use RendersTemplatesTrait;
+
     private Connection $connection;
 
     protected function setUp(): void
@@ -51,19 +54,19 @@ final class DbalDatasetMetadataTest extends TestCase
         $owner = new DbalDatasetMetadata($this->connection, 10, 'custom_');
         $viewer = new DbalDatasetMetadata($this->connection, 20, 'custom_');
 
-        $this->assertSame('Running', $owner->sport(1)->name());
-        $this->assertSame('Race', $owner->type(3)->abbreviation());
-        $this->assertSame('Shoes', $owner->equipment(5)->name());
-        $this->assertSame('Morning', $owner->tag(7)->tag());
-        $this->assertNull($owner->sport(2)->id());
-        $this->assertNull($owner->type(4)->id());
-        $this->assertNull($owner->equipment(6)->id());
-        $this->assertNull($owner->tag(8)->id());
-        $this->assertSame('Foreign sport', $viewer->sport(2)->name());
-        $this->assertSame('Foreign type', $viewer->type(4)->abbreviation());
-        $this->assertSame('Foreign equipment', $viewer->equipment(6)->name());
-        $this->assertSame('Foreign tag', $viewer->tag(8)->tag());
-        $this->assertNull($viewer->sport(1)->id());
+        $this->assertSame('Running', $owner->sport(1)->name);
+        $this->assertSame('Race', $owner->type(3)->abbreviation);
+        $this->assertSame('Shoes', $owner->equipment(5)->name);
+        $this->assertSame('Morning', $owner->tag(7)->name);
+        $this->assertNull($owner->sport(2)->id);
+        $this->assertNull($owner->type(4)->id);
+        $this->assertNull($owner->equipment(6)->id);
+        $this->assertNull($owner->tag(8)->id);
+        $this->assertSame('Foreign sport', $viewer->sport(2)->name);
+        $this->assertSame('Foreign type', $viewer->type(4)->abbreviation);
+        $this->assertSame('Foreign equipment', $viewer->equipment(6)->name);
+        $this->assertSame('Foreign tag', $viewer->tag(8)->name);
+        $this->assertNull($viewer->sport(1)->id);
     }
 
     public function testSportOrderingRemainsExplicitAfterMetadataWasLoaded(): void
@@ -77,9 +80,9 @@ final class DbalDatasetMetadataTest extends TestCase
             'activity-form.TRAINING_SORT_SPORTS' => DatabaseOrder::DESC,
         ]);
         $metadata = new DbalDatasetMetadata($this->connection, 10, 'custom_');
-        $ids = static fn (array $sports): array => array_map(static fn (SportEntity $sport): ?int => $sport->id(), $sports);
+        $ids = static fn (array $sports): array => array_map(static fn (SportDetails $sport): ?int => $sport->id, $sports);
 
-        $this->assertSame('Running', $metadata->sport(1)->name());
+        $this->assertSame('Running', $metadata->sport(1)->name);
         $this->assertSame([1, 9, 10], $ids($metadata->allSports($ascending->getActivityForm()->getDatabaseOrderForSport())));
         $this->assertSame([10, 9, 1], $ids($metadata->allSports($descending->getActivityForm()->getDatabaseOrderForSport())));
         $this->assertSame([1, 9, 10], $ids($metadata->allSports($ascending->getActivityForm()->getDatabaseOrderForSport())));
@@ -94,11 +97,11 @@ final class DbalDatasetMetadataTest extends TestCase
     {
         $metadata = new DbalDatasetMetadata($this->connection, 10, 'custom_');
 
-        $this->assertSame('Morning', $metadata->tag(7)->tag());
+        $this->assertSame('Morning', $metadata->tag(7)->name);
         $this->connection->executeStatement("UPDATE custom_tag SET tag = 'Evening' WHERE id = 7");
 
-        $this->assertSame('Morning', $metadata->tag(7)->tag());
-        $this->assertSame('Evening', new DbalDatasetMetadata($this->connection, 10, 'custom_')->tag(7)->tag());
+        $this->assertSame('Morning', $metadata->tag(7)->name);
+        $this->assertSame('Evening', new DbalDatasetMetadata($this->connection, 10, 'custom_')->tag(7)->name);
     }
 
     public function testDatasetFormattingUsesTheSelectedAccountConfiguration(): void
@@ -135,18 +138,18 @@ final class DbalDatasetMetadataTest extends TestCase
             'use_vo2max' => 1,
         ], $translator, $metadata, isShared: true, configuration: $configuration);
 
-        $this->assertSame('6.21&nbsp;mi', $context->dataview()->distance());
+        $this->assertSame("6.21\u{A0}mi", $context->dataview()->distance());
         $this->assertSame('ft', $context->dataview()->elevation()->unit());
-        $this->assertSame('3.3&nbsp;ft', Keys::get(Keys::STRIDE_LENGTH, $translator)->stringFor($context));
-        $this->assertSame('419&nbsp;kJ', Keys::get(Keys::ENERGY, $translator)->stringFor($context));
-        $this->assertSame('68&nbsp;°F', Keys::get(Keys::TEMPERATURE, $translator)->stringFor($context));
-        $this->assertSame('68&nbsp;°F', $context->activity()->weather()->temperature()->string());
-        $this->assertSame('10&nbsp;mph', $context->activity()->weather()->windSpeed()->string());
-        $this->assertSame('75&nbsp;%', $context->dataview()->hrAvg()->string());
-        $this->assertSame('90&nbsp;%', $context->dataview()->hrMax()->string());
+        $this->assertSame("3.3\u{A0}ft", DatasetKey::StrideLength->column($translator)->contentFor($context));
+        $this->assertSame("419\u{A0}kJ", DatasetKey::Energy->column($translator)->contentFor($context));
+        $this->assertSame("68\u{A0}°F", DatasetKey::Temperature->column($translator)->contentFor($context));
+        $this->assertSame("68\u{A0}°F", $context->activity()->weather()->temperature()->string());
+        $this->assertSame("10\u{A0}mph", $context->activity()->weather()->windSpeed()->string());
+        $this->assertSame("75\u{A0}%", $context->dataview()->hrAvg()->string());
+        $this->assertSame("90\u{A0}%", $context->dataview()->hrMax()->string());
         $this->assertSame('spm', $context->dataview()->cadence()->unitAsString());
         $this->assertEqualsWithDelta(50.0, $context->dataview()->usedVO2maxValue(), PHP_FLOAT_EPSILON);
-        $this->assertEqualsWithDelta(60.0, $context->dataview()->vo2max()->exactValue(), PHP_FLOAT_EPSILON);
+        $this->assertSame('60.00', $context->dataview()->vo2max());
         $this->assertStringContainsString('fa-arrow-right', $context->dataview()->effectiveVO2maxIcon());
 
         $context->setActivityData([
@@ -157,10 +160,10 @@ final class DbalDatasetMetadataTest extends TestCase
             'vo2max' => 45.0,
         ]);
 
-        $this->assertSame('3.11&nbsp;mi', $context->dataview()->distance());
-        $this->assertSame('50&nbsp;%', $context->dataview()->hrAvg()->string());
+        $this->assertSame("3.11\u{A0}mi", $context->dataview()->distance());
+        $this->assertSame("50\u{A0}%", $context->dataview()->hrAvg()->string());
         $this->assertEqualsWithDelta(45.0, $context->dataview()->usedVO2maxValue(), PHP_FLOAT_EPSILON);
-        $this->assertSame('', Keys::get(Keys::TEMPERATURE, $translator)->stringFor($context));
+        $this->assertSame('', DatasetKey::Temperature->column($translator)->contentFor($context));
         $this->assertTrue($context->activity()->weather()->windSpeed()->isUnknown());
     }
 
@@ -201,19 +204,19 @@ final class DbalDatasetMetadataTest extends TestCase
         ], $translator, $metadata, isShared: true);
         $configuration = DatasetConfiguration::fromRows([
             [
-                'keyid' => Keys::TYPE,
+                'keyid' => DatasetKey::Type->value,
                 'active' => 1,
                 'style' => '',
                 'privacy' => 1,
             ],
             [
-                'keyid' => Keys::MAIN_EQUIPMENT,
+                'keyid' => DatasetKey::MainEquipment->value,
                 'active' => 1,
                 'style' => '',
                 'privacy' => 1,
             ],
             [
-                'keyid' => Keys::TAGS,
+                'keyid' => DatasetKey::Tags->value,
                 'active' => 1,
                 'style' => '',
                 'privacy' => 1,
@@ -221,14 +224,12 @@ final class DbalDatasetMetadataTest extends TestCase
         ], $translator);
         $table = new DatasetTable($configuration, $translator);
 
-        $this->assertSame('Running', $context->sport()->name());
-        $this->assertSame('<strong>Race</strong>', Keys::get(Keys::TYPE, $translator)->stringFor($context));
-        $this->assertSame('Shoes', Keys::get(Keys::MAIN_EQUIPMENT, $translator)->stringFor($context));
-        $this->assertSame('#Morning ', Keys::get(Keys::TAGS, $translator)->stringFor($context));
-        $this->assertStringContainsString('Shoes', Keys::get(Keys::COMPLETE_EQUIPMENT, $translator)->stringFor($context));
-        $this->assertStringContainsString('Shoes', $table->codeForColumns($context));
-        $this->assertStringContainsString('#Morning ', $table->codeForColumns($context));
-        $this->assertStringNotContainsString('Foreign', $table->codeForColumns($context));
+        $this->assertSame('Running', $context->sport()->name);
+        $this->assertSame('<strong>Race</strong>', $this->renderCell(DatasetKey::Type->column($translator)->contentFor($context)));
+        $this->assertSame('Shoes', DatasetKey::MainEquipment->column($translator)->contentFor($context));
+        $this->assertSame('#Morning ', DatasetKey::Tags->column($translator)->contentFor($context));
+        $this->assertStringContainsString('Shoes', $this->renderCell(DatasetKey::CompleteEquipment->column($translator)->contentFor($context)));
+        $this->assertSame(['<strong>Race</strong>', 'Shoes', '#Morning'], array_map(fn (array $cell): string => $this->renderCell($cell['content']), $table->cells($context)));
 
         $context->setActivityData([
             'id' => 43,
@@ -236,7 +237,7 @@ final class DbalDatasetMetadataTest extends TestCase
         ]);
 
         $this->assertFalse($context->hasType());
-        $this->assertSame('', Keys::get(Keys::TAGS, $translator)->stringFor($context));
+        $this->assertSame('', DatasetKey::Tags->column($translator)->contentFor($context));
     }
 
     public function testDatasetTablesKeepTheirOwnTranslator(): void
@@ -247,7 +248,7 @@ final class DbalDatasetMetadataTest extends TestCase
         $secondTranslator->method('trans')->willReturn('Second distance');
         $configuration = DatasetConfiguration::fromRows([
             [
-                'keyid' => Keys::DISTANCE,
+                'keyid' => DatasetKey::Distance->value,
                 'active' => 1,
                 'style' => '',
                 'privacy' => 1,
@@ -257,9 +258,9 @@ final class DbalDatasetMetadataTest extends TestCase
         $first = new DatasetTable($configuration, $firstTranslator);
         $second = new DatasetTable($configuration, $secondTranslator);
 
-        $this->assertSame('<td><span rel="tooltip" title="First distance">First distance</span></td>', $first->codeForColumnLabels());
-        $this->assertSame('<td><span rel="tooltip" title="Second distance">Second distance</span></td>', $second->codeForColumnLabels());
-        $this->assertSame('Second distance', Keys::get(Keys::DISTANCE, $secondTranslator)->label());
-        $this->assertSame('<td><span rel="tooltip" title="First distance">First distance</span></td>', $first->codeForColumnLabels());
+        $this->assertSame(['First distance'], array_column($first->columnLabels(), 'label'));
+        $this->assertSame(['Second distance'], array_column($second->columnLabels(), 'label'));
+        $this->assertSame('Second distance', DatasetKey::Distance->column($secondTranslator)->label());
+        $this->assertSame(['First distance'], array_column($first->columnLabels(), 'label'));
     }
 }

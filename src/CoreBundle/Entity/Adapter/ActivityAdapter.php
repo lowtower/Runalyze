@@ -6,21 +6,23 @@ use DateTimeZone;
 use League\Geotools\Geohash\Geohash;
 use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\ClimbFinder;
 use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\ClimbScoreCalculator;
+use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\FietsIndex;
 use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\FlatOrHillyAnalyzer;
+use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\HeartRateEnergyModel;
 use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\NightDetector;
 use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\PowerCalculator;
 use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\TrimpCalculator;
 use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\VO2maxCalculator;
+use Runalyze\Bundle\CoreBundle\Component\Account\Gender;
+use Runalyze\Bundle\CoreBundle\Component\Activity\StrokeType;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WeatherCondition;
+use Runalyze\Bundle\CoreBundle\Component\Date\LocalTime;
 use Runalyze\Bundle\CoreBundle\Entity\Route;
 use Runalyze\Bundle\CoreBundle\Entity\Trackdata;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Entity\Type;
+use Runalyze\Bundle\CoreBundle\Services\ElevationCorrection\StepwiseElevationProfileFixer;
 use Runalyze\Bundle\CoreBundle\Services\Import\TimezoneLookup;
-use Runalyze\Profile\FitSdk\StrokeTypeProfile;
-use Runalyze\Profile\Weather\WeatherConditionProfile;
-use Runalyze\Service\ElevationCorrection\StepwiseElevationProfileFixer;
-use Runalyze\Sports\ClimbQuantification\FietsIndex;
-use Runalyze\Util\LocalTime;
 
 class ActivityAdapter
 {
@@ -37,11 +39,6 @@ class ActivityAdapter
         $this->Activity->getSwimdata()?->setAccount($account);
         $this->Activity->getHrv()?->setAccount($account);
         $this->Activity->getRaceresult()?->setAccount($account);
-    }
-
-    public function getAgeOfActivity(): int
-    {
-        return LocalTime::now() - $this->Activity->getTime();
     }
 
     public function isNotOlderThanXDays(int $days): bool
@@ -153,9 +150,22 @@ class ActivityAdapter
         ;
     }
 
-    public function calculateEnergyConsumptionIfEmpty(): void
+    public function isEnergyConsumptionEmpty(): bool
     {
-        if (($this->Activity->getKcal() === null || $this->Activity->getKcal() === 0) && $this->Activity->hasSport()) {
+        return $this->Activity->getKcal() === null || $this->Activity->getKcal() === 0;
+    }
+
+    public function calculateEnergyConsumptionIfEmpty(?HeartRateEnergyModel $heartRateModel = null): void
+    {
+        if (! $this->isEnergyConsumptionEmpty()) {
+            return;
+        }
+
+        $estimate = $heartRateModel?->estimate($this->Activity->getPulseAvg() ?? 0, $this->Activity->getS() ?? 0.0);
+
+        if ($estimate !== null) {
+            $this->Activity->setKcal($estimate);
+        } elseif ($this->Activity->hasSport()) {
             $energyConsumption = $this->Activity->getSport()
                 ->getKcal() * $this->Activity->getS() / 3600.0;
 
@@ -164,11 +174,10 @@ class ActivityAdapter
     }
 
     /**
-     * @param int $gender enum, see \Runalyze\Profile\Athlete\Gender
      * @param int $heartRateMaximum [bpm]
      * @param int $heartRateResting [bpm]
      */
-    public function calculateTrimp(int $gender, int $heartRateMaximum, int $heartRateResting): void
+    public function calculateTrimp(Gender $gender, int $heartRateMaximum, int $heartRateResting): void
     {
         $calculator = new TrimpCalculator();
         $calculator->calculateFor($this->Activity, $gender, $heartRateMaximum, $heartRateResting);
@@ -208,7 +217,7 @@ class ActivityAdapter
 
     public function removeWeather(): void
     {
-        $this->Activity->setWeatherid(WeatherConditionProfile::UNKNOWN);
+        $this->Activity->setWeatherid(WeatherCondition::Unknown->value);
         $this->Activity->setWeatherSource(null);
         // #TSC do not remove temperature for indoor sports
         // $this->Activity->setTemperature(null);
@@ -255,7 +264,7 @@ class ActivityAdapter
 
             if ($strokeTypes !== null) {
                 $totalTime = $this->Activity->getS();
-                $numberOfPoints = count(array_filter($strokeTypes, static fn (int|float|null $strokeType): bool => $strokeType != StrokeTypeProfile::BREAK));
+                $numberOfPoints = count(array_filter($strokeTypes, static fn (int|float|null $strokeType): bool => $strokeType != StrokeType::Break->value));
             } elseif ($this->Activity->getTrackdata() instanceof Trackdata && $this->Activity->getTrackdata()->hasTime()) {
                 /*
                  * Fallback for swimming data without stroke types:
@@ -298,7 +307,7 @@ class ActivityAdapter
 
         if ($originalElevations !== null) {
             $route->setElevationsCorrected(
-                new StepwiseElevationProfileFixer(5, StepwiseElevationProfileFixer::METHOD_VARIABLE_GROUP_SIZE)
+                new StepwiseElevationProfileFixer()
                     ->fixStepwiseElevations($originalElevations, $distances)
             );
         }

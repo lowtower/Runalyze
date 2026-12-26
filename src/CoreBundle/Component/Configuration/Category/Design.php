@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Configuration\Category;
 
-use Runalyze\Configuration\Category\Design as LegacyDesign;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\Select;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\SettingsField;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\SettingsFieldset;
+use Symfony\Component\Finder\Finder;
 
-/**
- * @extends AbstractFormCategory<LegacyDesign>
- */
 class Design extends AbstractFormCategory
 {
     /**
@@ -31,8 +31,38 @@ class Design extends AbstractFormCategory
         return 'assets/v2.x/img/backgrounds/' . basename($file);
     }
 
-    protected function getLegacyCategoryName(): string
+    public function createSettingsFieldset(): SettingsFieldset
     {
-        return LegacyDesign::class;
+        return new SettingsFieldset(
+            'design',
+            $this->translator->trans('Design'),
+            [
+                new SettingsField(
+                    'DESIGN_BG_FILE',
+                    new Select(basename((string) $this->Variables['DESIGN_BG_FILE']), $this->getBackgroundOptions()),
+                    $this->translator->trans('Background image')
+                ),
+            ]
+        );
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function getBackgroundOptions(): array
+    {
+        $files = Finder::create()
+            ->files()
+            ->in(dirname(__DIR__, 5) . '/public/assets/v2.x/img/backgrounds')
+            ->depth(0)
+            ->name('/\.(jpe?g|png|gif|svg|tiff|bmp)$/i')
+            ->sortByName();
+
+        $options = [];
+        foreach ($files as $file) {
+            $options[$file->getFilename()] = $file->getFilename();
+        }
+
+        return $options;
     }
 }

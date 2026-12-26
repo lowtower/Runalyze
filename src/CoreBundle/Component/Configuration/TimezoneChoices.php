@@ -7,24 +7,23 @@ namespace Runalyze\Bundle\CoreBundle\Component\Configuration;
 use DateInvalidTimeZoneException;
 use DateTimeImmutable;
 use DateTimeZone;
-use Runalyze\Parameter\Application\Timezone as TimezoneEnum;
+use Runalyze\Bundle\CoreBundle\Component\Account\TimezoneIds;
 
 final class TimezoneChoices
 {
     /**
-     * @return array<int, string> Labels indexed by persisted timezone ID.
+     * @return array<int, string> Labels indexed by timezone id.
      */
     public static function at(DateTimeImmutable $instant): array
     {
         $groups = [];
-        foreach (TimezoneEnum::getMapping() as $key => $name) {
+        foreach (TimezoneIds::NAMES as $id => $name) {
             try {
                 $local = $instant->setTimezone(new DateTimeZone($name));
             } catch (DateInvalidTimeZoneException) {
                 continue;
             }
 
-            $id = TimezoneEnum::{strtoupper($key)};
             $groups[$local->getOffset()][$id] = sprintf(
                 '(UTC%s) %s - %s',
                 $local->format('P'),

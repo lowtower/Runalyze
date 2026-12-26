@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Tests\Controller;
 
 use PHPUnit\Framework\Attributes\WithEnvironmentVariable;
+use Runalyze\Bundle\CoreBundle\Component\Account\UserRole;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
-use Runalyze\Model\Account\UserRole;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
 #[\PHPUnit\Framework\Attributes\Group('requiresClient')]
@@ -113,7 +113,7 @@ final class UpdateControllerTest extends AbstractFixturesAwareWebTestCase
 
     private function loginAsAdmin(): void
     {
-        $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
+        $admin = $this->getDefaultAccount()->setRole(UserRole::Admin);
         $this->getEntityManager()->flush();
         $this->loginClient($this->Client, $admin, 'default');
     }

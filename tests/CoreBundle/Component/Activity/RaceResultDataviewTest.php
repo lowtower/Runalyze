@@ -7,7 +7,7 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Component\Activity;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Activity\RaceResultDataview;
-use Runalyze\Model\RaceResult\Entity;
+use Runalyze\Bundle\CoreBundle\Component\Activity\RaceResultDetails;
 use Runalyze\Tests\Fake\FakeTranslator;
 
 #[Group('default')]
@@ -16,15 +16,7 @@ final class RaceResultDataviewTest extends TestCase
     public function testOfficialTimeAndPlacements(): void
     {
         $translator = new FakeTranslator();
-        $view = new RaceResultDataview(new Entity([
-            Entity::OFFICIAL_TIME => 2400,
-            Entity::PLACE_TOTAL => 10,
-            Entity::PARTICIPANTS_TOTAL => 200,
-            Entity::PLACE_AGECLASS => 2,
-            Entity::PARTICIPANTS_AGECLASS => 20,
-            Entity::PLACE_GENDER => 5,
-            Entity::PARTICIPANTS_GENDER => 100,
-        ]), $translator);
+        $view = new RaceResultDataview(new RaceResultDetails(officialTime: 2400, placeTotal: 10, placeGender: 5, placeAgeclass: 2, participantsTotal: 200, participantsGender: 100, participantsAgeclass: 20), $translator);
 
         $this->assertSame('40:00', $view->officialTime()->string());
         $this->assertSame('10. of 200', $view->placementTotalWithParticipants());

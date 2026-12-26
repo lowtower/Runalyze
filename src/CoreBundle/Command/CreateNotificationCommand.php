@@ -215,7 +215,8 @@ class CreateNotificationCommand
                 'INSERT INTO `' . $this->databasePrefix . 'notification` (`messageType`, `createdAt`, `expirationAt`, `data`, `account_id`) '
                             . 'SELECT ?, ?, ?, ?, `a`.`id` FROM `' . $this->databasePrefix . 'account` AS `a` WHERE ' . $accountWhere,
                 [
-                    $notification->getMessageType(),
+                    $notification->getMessageType()
+                        ->value,
                     $notification->getCreatedAt(),
                     $notification->getExpirationAt(),
                     $notification->getData(),

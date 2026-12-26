@@ -9,8 +9,11 @@ use DateTimeZone;
 use Doctrine\ORM\EntityNotFoundException;
 use Doctrine\Persistence\ManagerRegistry;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Runalyze\Bundle\CoreBundle\Component\Account\TimezoneIds;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Round\RoundCollection;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Category\BasicEndurance;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Category\VO2max;
+use Runalyze\Bundle\CoreBundle\Component\Date\LocalTime;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Equipment;
 use Runalyze\Bundle\CoreBundle\Entity\Hrv;
@@ -24,12 +27,9 @@ use Runalyze\Bundle\CoreBundle\Entity\Type;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Recalculation\Task\MarathonShapeCalculation;
 use Runalyze\Bundle\CoreBundle\Services\Recalculation\Task\VO2maxShapeCalculation;
-use Runalyze\Parameter\Application\Timezone as TimezoneEnum;
-use Runalyze\Parser\Activity\Common\Data\Round\RoundCollection;
 use Runalyze\Plugins\Panels\Rechenspiele\RechenspieleShapeDailyAggregator;
 use Runalyze\Plugins\Panels\Rechenspiele\RechenspieleShapeDataProvider;
 use Runalyze\Tests\Fake\FakeTranslator;
-use Runalyze\Util\LocalTime;
 use Symfony\Component\Clock\MockClock;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresDoctrine')]
@@ -52,6 +52,24 @@ final class TrainingRepositoryTest extends AbstractRepositoryTestCase
     {
         $this->assertFalse($this->TrainingRepository->accountHasLockedTrainings(new Account(1_700_000_000)));
         $this->assertSame(0, $this->TrainingRepository->getNumberOfActivitiesFor(new Account(1_700_000_000)));
+    }
+
+    public function testDetachReleasesTheActivityWithItsDataSeriesButKeepsSharedEntities(): void
+    {
+        $activity = $this->insertActivityForDefaultAccount(1_700_000_000, 1800, 5.0);
+        $route = new Route()->setAccount($this->Account);
+        $trackdata = new Trackdata();
+        $activity->setRoute($route);
+        $activity->setTrackdata($trackdata);
+        $this->TrainingRepository->save($activity);
+
+        $this->TrainingRepository->detach($activity);
+
+        $this->assertFalse($this->getEntityManager()->contains($activity));
+        $this->assertFalse($this->getEntityManager()->contains($route));
+        $this->assertFalse($this->getEntityManager()->contains($trackdata));
+        $this->assertTrue($this->getEntityManager()->contains($activity->getSport()));
+        $this->assertTrue($this->getEntityManager()->contains($this->Account));
     }
 
     public function testTrainingTotalsSinceAreScopedByAccountSportAndInclusiveStart(): void
@@ -278,7 +296,7 @@ final class TrainingRepositoryTest extends AbstractRepositoryTestCase
 
     public function testShapePlotHistoryMatchesAccountCalendarAcrossSpringDstBoundary(): void
     {
-        $this->Account->setTimezone(TimezoneEnum::BERLIN);
+        $this->Account->setTimezone(TimezoneIds::idOf('Europe/Berlin'));
         $runningSport = $this->getDefaultAccountsRunningSport();
 
         $activityBeforeMidnight = $this->insertActivityForDefaultAccount(
@@ -341,7 +359,7 @@ final class TrainingRepositoryTest extends AbstractRepositoryTestCase
 
     public function testShapePlotHistoryKeepsBothRepeatedAutumnHoursOnTheSameDay(): void
     {
-        $this->Account->setTimezone(TimezoneEnum::BERLIN);
+        $this->Account->setTimezone(TimezoneIds::idOf('Europe/Berlin'));
         $runningSport = $this->getDefaultAccountsRunningSport();
 
         $beforeLocalMidnight = $this->insertActivityForDefaultAccount(
@@ -567,26 +585,6 @@ final class TrainingRepositoryTest extends AbstractRepositoryTestCase
         $activityToCheck->setActivityId(null);
 
         $this->assertFalse($this->TrainingRepository->isPossibleDuplicate($activityToCheck));
-    }
-
-    public function testSpeedUnit(): void
-    {
-        $this->assertEquals(
-            $this->getDefaultAccountsRunningSport()
-                ->getSpeed(),
-            $this->TrainingRepository->getSpeedUnitFor(
-                $this->idOf($this->insertActivityForDefaultAccount(null, 3600, null, $this->getDefaultAccountsRunningSport())),
-                $this->idOf($this->Account)
-            )
-        );
-        $this->assertEquals(
-            $this->getDefaultAccountsCyclingSport()
-                ->getSpeed(),
-            $this->TrainingRepository->getSpeedUnitFor(
-                $this->idOf($this->insertActivityForDefaultAccount(null, 3600, null, $this->getDefaultAccountsCyclingSport())),
-                $this->idOf($this->Account)
-            )
-        );
     }
 
     public function testNumberOfActivities(): void
@@ -1797,7 +1795,7 @@ final class TrainingRepositoryTest extends AbstractRepositoryTestCase
             date_default_timezone_set($originalTimezone);
         }
 
-        $localTimes = array_map(static fn (array $activity): string => LocalTime::date('Y-m-d H:i:s', $activity['time']), $posterActivities);
+        $localTimes = array_map(static fn (array $activity): string => gmdate('Y-m-d H:i:s', $activity['time']), $posterActivities);
         sort($localTimes);
 
         $this->assertSame(2, $numberOfActivities);

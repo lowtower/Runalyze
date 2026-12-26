@@ -7,10 +7,10 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Component\Dataset;
 use Doctrine\DBAL\Connection;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\Group;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\Column\Pace;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetConfiguration;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetKey;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetQuery;
-use Runalyze\Dataset\Keys;
-use Runalyze\Dataset\Keys\Pace;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
@@ -261,7 +261,7 @@ final class DatasetQueryTest extends KernelTestCase
     public function testInvalidTimerangeIsRejected(): void
     {
         $this->expectException(InvalidArgumentException::class);
-        $this->query()->fetchSummaryForTimerange(self::SPORT_ID, 0);
+        $this->query()->fetchSummaryForTimerange(self::SPORT_ID, 0, self::START, self::START + 86400);
     }
 
     private function query(bool $elevationCorrection = false): DatasetQuery
@@ -269,19 +269,19 @@ final class DatasetQueryTest extends KernelTestCase
         $translator = new FakeTranslator();
         $configuration = DatasetConfiguration::fromRows([
             [
-                'keyid' => Keys::DURATION,
+                'keyid' => DatasetKey::Duration->value,
                 'active' => 1,
                 'style' => '',
                 'privacy' => 1,
             ],
             [
-                'keyid' => Keys::DISTANCE,
+                'keyid' => DatasetKey::Distance->value,
                 'active' => 1,
                 'style' => '',
                 'privacy' => 1,
             ],
             [
-                'keyid' => Keys::VO2MAX_VALUE,
+                'keyid' => DatasetKey::VO2maxValue->value,
                 'active' => 1,
                 'style' => '',
                 'privacy' => 1,

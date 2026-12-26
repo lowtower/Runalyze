@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Controller\My\Tools;
 
+use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\DriverManager;
+use PHPUnit\Framework\Attributes\TestWith;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\JsonBackupAnalyzer;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -647,6 +650,75 @@ final class JsonImportToolControllerTest extends AbstractFixturesAwareWebTestCas
             $this->assertStringContainsString('There is a problem with your file.', (string) $client->getResponse()->getContent());
             $this->assertNull($this->findGeneratedImportFile($importPath, $accountId));
         } finally {
+            $filesystem->remove($localPath);
+            $this->removeGeneratedImportFiles($importPath, $accountId);
+        }
+    }
+
+    #[TestWith(['runalyze_type', '{"1":{"name":"Type without sport","sportid":null}}'])]
+    #[TestWith(['runalyze_user', '{"1":{"time":"no timestamp","weight":"70"}}'])]
+    public function testBackupImportDoActionExplainsThatDamagedRowsCannotBeImported(string $table, string $row): void
+    {
+        $importPath = $this->getImportFilePath();
+        $filesystem = new Filesystem();
+        $filesystem->mkdir($importPath);
+
+        $accountId = $this->idOf($this->getDefaultAccount());
+        $matchingVersion = JsonBackupAnalyzer::extractMajorAndMinorVersion($this->getRunalyzeVersion());
+        $localPath = sys_get_temp_dir() . '/' . uniqid('backup-test-', true) . '.json.gz';
+        $this->createBackupGzipFile($localPath, $this->allExpectedBackupTables(), $matchingVersion !== '' ? $matchingVersion : '1.0', [
+            $table => [$row],
+        ]);
+
+        try {
+            $client = $this->makeAuthenticatedClient();
+            $this->uploadBackupFile($client, $localPath, 'damaged-row.json.gz');
+            $client->request('POST', '/my/tools/backup-import/import/do', [
+                '_token' => $this->previewImport($client),
+                'delete_trainings' => '1',
+            ]);
+
+            $this->assertStatusCode(200, $client);
+            $this->assertStringContainsString('Nothing has been imported or deleted.', (string) $client->getResponse()->getContent());
+            $this->assertNull($this->findGeneratedImportFile($importPath, $accountId));
+        } finally {
+            $filesystem->remove($localPath);
+            $this->removeGeneratedImportFiles($importPath, $accountId);
+        }
+    }
+
+    #[\PHPUnit\Framework\Attributes\Group('dependsOnOldDatabase')]
+    public function testBackupImportDoActionKeepsTheFileIfTheDatabaseIsLocked(): void
+    {
+        $importPath = $this->getImportFilePath();
+        $filesystem = new Filesystem();
+        $filesystem->mkdir($importPath);
+
+        $accountId = $this->idOf($this->getDefaultAccount());
+        $matchingVersion = JsonBackupAnalyzer::extractMajorAndMinorVersion($this->getRunalyzeVersion());
+        $localPath = sys_get_temp_dir() . '/' . uniqid('backup-test-', true) . '.json.gz';
+        $this->createBackupGzipFile($localPath, $this->allExpectedBackupTables(), $matchingVersion !== '' ? $matchingVersion : '1.0');
+
+        $client = $this->makeAuthenticatedClient();
+        $client->disableReboot();
+        $connection = self::getContainer()->get('doctrine.dbal.unittest_connection');
+        $this->assertInstanceOf(Connection::class, $connection);
+        $lockingConnection = DriverManager::getConnection($connection->getParams());
+
+        try {
+            $this->uploadBackupFile($client, $localPath, 'locked-database.json.gz');
+            $token = $this->previewImport($client);
+            $connection->executeStatement('SET SESSION lock_wait_timeout = 1');
+            $lockingConnection->executeStatement('LOCK TABLES runalyze_conf READ');
+
+            $client->request('POST', '/my/tools/backup-import/import/do', [
+                '_token' => $token,
+            ]);
+
+            $this->assertStatusCode(500, $client);
+            $this->assertNotNull($this->findGeneratedImportFile($importPath, $accountId));
+        } finally {
+            $lockingConnection->close();
             $filesystem->remove($localPath);
             $this->removeGeneratedImportFiles($importPath, $accountId);
         }

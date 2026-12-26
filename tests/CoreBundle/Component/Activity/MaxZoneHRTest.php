@@ -15,7 +15,7 @@ use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Entity\User;
 use Runalyze\Bundle\CoreBundle\Repository\ConfRepository;
 use Runalyze\Bundle\CoreBundle\Repository\UserRepository;
-use Runalyze\Parser\Activity\Common\Data\ActivityDataContainer;
+use Runalyze\Bundle\CoreBundle\Services\Import\Data\ActivityDataContainer;
 use Symfony\Component\Console\Output\BufferedOutput;
 
 #[\PHPUnit\Framework\Attributes\Group('default')]

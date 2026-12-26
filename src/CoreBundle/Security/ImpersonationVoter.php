@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Security;
 
+use Runalyze\Bundle\CoreBundle\Component\Account\UserRole;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
-use Runalyze\Model\Account\UserRole;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Authorization\AccessDecision;
 use Symfony\Component\Security\Core\Authorization\AccessDecisionManagerInterface;
@@ -38,7 +38,7 @@ final class ImpersonationVoter extends Voter
             return false;
         }
 
-        if ($subject->getRole() !== UserRole::ROLE_USER) {
+        if ($subject->getRole() !== UserRole::User) {
             $vote?->addReason('Administrators cannot be impersonated.');
 
             return false;

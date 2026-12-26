@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector;
 
 use InvalidArgumentException;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\RouteSeries;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\RouteSeriesLoop;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeries;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\ActivityPlotSettings;
-use Runalyze\Model\Route\Entity as Route;
-use Runalyze\Model\Route\Loop;
-use Runalyze\Model\Trackdata\Entity as Trackdata;
 
 /**
  * Collect data from trackdata
@@ -17,15 +17,15 @@ use Runalyze\Model\Trackdata\Entity as Trackdata;
  */
 class DataCollectorWithRoute extends DataCollector
 {
-    protected Loop $LoopRoute;
+    protected RouteSeriesLoop $LoopRoute;
 
     /**
      * @throws InvalidArgumentException
      */
     public function __construct(
-        Trackdata $trackdata,
+        TrackSeries $trackdata,
         string $key,
-        Route $route,
+        RouteSeries $route,
         ActivityPlotSettings $activityView
     ) {
         if (! $route->has($key)) {
@@ -34,10 +34,10 @@ class DataCollectorWithRoute extends DataCollector
 
         $this->Key = $key;
         $this->initializePreferences($activityView);
-        $this->KnowsDistance = $trackdata->has(Trackdata::DISTANCE);
+        $this->KnowsDistance = $trackdata->has(TrackSeries::DISTANCE);
 
         $this->init($trackdata);
-        $this->LoopRoute = new Loop($route);
+        $this->LoopRoute = new RouteSeriesLoop($route);
         $this->collect();
     }
 
@@ -50,9 +50,9 @@ class DataCollectorWithRoute extends DataCollector
             $value = $this->LoopRoute->average($this->Key);
 
             if ($this->XAxis === self::X_AXIS_DISTANCE) {
-                $this->Data[(string) $this->Loop->current(Trackdata::DISTANCE)] = $value;
+                $this->Data[(string) $this->Loop->current(TrackSeries::DISTANCE)] = $value;
             } elseif ($this->XAxis === self::X_AXIS_TIME) {
-                $this->Data[$this->Loop->current(Trackdata::TIME) . '000'] = $value;
+                $this->Data[$this->Loop->current(TrackSeries::TIME) . '000'] = $value;
             } else {
                 $this->Data[] = $value;
             }

@@ -3,9 +3,9 @@
 namespace Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation;
 
 use Runalyze\Bundle\CoreBundle\Component\Activity\ElevationDistanceModifier;
+use Runalyze\Bundle\CoreBundle\Component\Running\DanielsGilbertFormula;
 use Runalyze\Bundle\CoreBundle\Entity\Route;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
-use Runalyze\Sports\Running\VO2max\Estimation\DanielsGilbertFormula;
 
 class VO2maxCalculator
 {
@@ -26,10 +26,7 @@ class VO2maxCalculator
      */
     protected int $CorrectionForNegativeElevation;
 
-    /**
-     * @var DanielsGilbertFormula
-     */
-    protected $EstimationFormula;
+    protected DanielsGilbertFormula $EstimationFormula;
 
     /**
      * @param int $heartRateMaximum [bpm]
@@ -67,19 +64,11 @@ class VO2maxCalculator
      */
     protected function estimateVO2maxByHeartRate(?float $distance = null): float
     {
-        $duration = $this->Activity->getS();
-        $distance = $distance ?: $this->Activity->getDistance();
-        $heartRateInPercent = $this->Activity->getPulseAvg() / $this->HeartRateMaximum;
-
-        if ($heartRateInPercent <= 0.0 || $duration == 0) {
-            return 0.0;
-        }
-
-        $speedReallyAchieved = 60.0 * 1000.0 * $distance / $duration;
-        $percentageEstimateByHR = $this->getExpectedPercentageOfVO2maxAt($heartRateInPercent);
-        $speedEstimateAt100Percent = $speedReallyAchieved / $percentageEstimateByHR;
-
-        return $this->EstimationFormula->estimateFromVelocity($speedEstimateAt100Percent);
+        return $this->EstimationFormula->estimateFromHeartRate(
+            $distance ?: $this->Activity->getDistance(),
+            $this->Activity->getS(),
+            $this->Activity->getPulseAvg() / $this->HeartRateMaximum
+        );
     }
 
     /**
@@ -121,19 +110,5 @@ class VO2maxCalculator
         );
 
         return $this->estimateVO2maxByHeartRate($modifier->correctedDistance());
-    }
-
-    /**
-     * Expected % of VO2max at given heart rate
-     *
-     * This formula is derived via regression from respective tables.
-     *
-     * @param float $heartRateInPercent in [0.0, 1.0]
-     *
-     * @return float in [0.0, 1.0]
-     */
-    protected function getExpectedPercentageOfVO2maxAt(float $heartRateInPercent): float
-    {
-        return exp(($heartRateInPercent - 1.00466) / 0.68725);
     }
 }

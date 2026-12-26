@@ -9,11 +9,11 @@ use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Activity\AccountActivityViewSettings;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityDataview;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\ActivityDetails;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Export\Share\AbstractSharer;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
-use Runalyze\Metrics\Velocity\Unit\PaceEnum;
-use Runalyze\Model\Activity\Entity as Activity;
-use Runalyze\Model\Sport\Entity as Sport;
+use Runalyze\Bundle\CoreBundle\Component\Sport\SportDetails;
+use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 use Runalyze\Tests\Fake\FakeContext;
 use Runalyze\Tests\Fake\FakeTranslator;
 
@@ -102,17 +102,15 @@ final class AbstractSharerTest extends TestCase
     public function testShareTextUsesTheSportPaceUnit(): void
     {
         $translator = new FakeTranslator();
-        $activity = new Activity([
-            Activity::DISTANCE => 5.0,
-            Activity::TIME_IN_SECONDS => 1500,
+        $activity = new ActivityDetails([
+            ActivityDetails::DISTANCE => 5.0,
+            ActivityDetails::TIME_IN_SECONDS => 1500,
         ], $translator);
         $context = $this->createStub(ActivityPresentationContext::class);
         $context->method('activity')->willReturn($activity);
         $context->method('titleByTypeOrSport')->willReturn('Running');
         $context->method('dataview')->willReturn(new ActivityDataview($activity, $translator, new AccountActivityViewSettings(new RunalyzeConfigurationList($translator))));
-        $context->method('sport')->willReturn(new Sport([
-            Sport::PACE_UNIT => PaceEnum::SECONDS_PER_MILE,
-        ]));
+        $context->method('sport')->willReturn(new SportDetails(paceUnit: PaceUnit::SecondsPerMile));
 
         $this->assertStringContainsString('(8:03/mi)', new AbstractSharerTestFixture($context, translator: $translator)->exposeText());
     }

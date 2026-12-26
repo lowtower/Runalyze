@@ -4,26 +4,20 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Activity;
 
-use InvalidArgumentException;
-use Runalyze\Activity\Duration;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Duration;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\SignedDifference;
+use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
-use Runalyze\Metrics\Velocity\Unit\AbstractPaceInTimeFormatUnit;
-use Runalyze\Metrics\Velocity\Unit\AbstractPaceUnit;
-use Runalyze\Metrics\Velocity\Unit\KilometerPerHour;
 
 final readonly class PaceFormatter
 {
     public function __construct(
-        private AbstractPaceUnit $unit
+        private PaceUnit $unit
     ) {}
 
     public static function forSport(?Sport $sport): self
     {
-        try {
-            return new self($sport?->getSpeedUnit() ?? new KilometerPerHour());
-        } catch (InvalidArgumentException) {
-            return new self(new KilometerPerHour());
-        }
+        return new self($sport?->getSpeedUnit() ?? PaceUnit::KilometerPerHour);
     }
 
     public static function secondsPerKilometer(float $seconds, float $kilometers): int
@@ -33,7 +27,7 @@ final readonly class PaceFormatter
 
     public function isTimeFormat(): bool
     {
-        return $this->unit instanceof AbstractPaceInTimeFormatUnit;
+        return $this->unit->isTimeFormat();
     }
 
     public function format(float $secondsPerKilometer): string
@@ -54,13 +48,13 @@ final readonly class PaceFormatter
 
     public function appendix(): string
     {
-        return ($this->isTimeFormat() ? '' : '&nbsp;') . $this->unit->getAppendix();
+        return ($this->isTimeFormat() ? '' : "\u{A0}") . $this->unit->getAppendix();
     }
 
-    public function compare(int $pace, int $reference): string
+    public function compare(int $pace, int $reference): ?SignedDifference
     {
         if ($pace === 0 || $reference === 0) {
-            return '';
+            return null;
         }
 
         $difference = $reference - $pace;
@@ -68,12 +62,10 @@ final readonly class PaceFormatter
             $difference = $pace * $reference / $difference;
         }
 
-        $class = $difference >= 0 ? 'plus' : 'minus';
-        $sign = $difference >= 0 ? '+' : '-';
         $value = $difference === 0 && $this->isTimeFormat()
             ? '0:00' . $this->unit->getAppendix()
             : $this->format(abs($difference));
 
-        return '<span class="' . $class . '">' . $sign . $value . '</span>';
+        return new SignedDifference($difference >= 0, ($difference >= 0 ? '+' : '-') . $value);
     }
 }

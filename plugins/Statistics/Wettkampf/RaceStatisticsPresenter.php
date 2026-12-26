@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Statistics\Wettkampf;
 
-use Runalyze\Activity\Duration;
 use Runalyze\AgeGrade\Lookup;
 use Runalyze\Bundle\CoreBundle\Component\Activity\DataBrowserLinker;
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
 use Runalyze\Bundle\CoreBundle\Component\Activity\RaceResultDataview;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Distance;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Temperature;
-use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\Condition;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WeatherCondition;
 use Runalyze\Bundle\CoreBundle\Component\Chart\ChartDefinition;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
@@ -153,7 +153,7 @@ final readonly class RaceStatisticsPresenter implements StatisticsInterface, Sta
         foreach ($this->races->countWeatherConditionsForStatistics($account) as $condition => $count) {
             $weather[] = [
                 'count' => $count,
-                'icon' => new Condition($condition, $this->translator)->icon()->code(),
+                'icon' => WeatherCondition::fromId($condition)->icon(),
             ];
         }
 
@@ -188,12 +188,8 @@ final readonly class RaceStatisticsPresenter implements StatisticsInterface, Sta
         $distance = new Distance($this->translator, $race['officialDistance'], $general->getDistanceUnitSystem());
         $duration = new Duration($race['officialTime']);
         $pace = PaceFormatter::secondsPerKilometer($race['officialTime'], $race['officialDistance'] ?? 0.0);
-        $condition = new Condition($race['weatherid'], $this->translator);
+        $condition = WeatherCondition::fromId($race['weatherid']);
         $temperature = new Temperature($this->translator, $race['temperature'], $general->getTemperatureUnit());
-        $weatherIcon = $condition->icon();
-        if ($race['isNight']) {
-            $weatherIcon->setAsNight();
-        }
 
         $grade = null;
         if ($ageGrade instanceof Lookup && $race['officialDistance'] !== null && $race['officialDistance'] >= $ageGrade->getMinimalDistance() && $race['officialTime'] >= 1) {
@@ -206,15 +202,15 @@ final readonly class RaceStatisticsPresenter implements StatisticsInterface, Sta
         return [
             'id' => $race['id'],
             'name' => $race['name'],
-            'dateLink' => new DataBrowserLinker(weekStart: $general->getWeekStart())->weekLink(gmdate('d.m.Y', $race['time']), $race['time'], false),
+            'dateLink' => new DataBrowserLinker(weekStart: $general->getWeekStart())->weekLink(gmdate('d.m.Y', $race['time']), $race['time']),
             'distance' => $race['officialDistance'] > 0
                 ? ($race['isTrack'] ? $distance->stringMeter() : $distance->string(true, (int) $configuration->get('activity-view.TRAINING_DECIMALS')))
                 : '',
-            'time' => $duration->string(Duration::FORMAT_COMPETITION),
+            'time' => $duration->competitionString(),
             'pace' => $paceFormatter->format($pace),
             'heartRate' => ($race['pulseAvg'] ?: '?') . ' / ' . ($race['pulseMax'] ?: '?') . ' bpm',
-            'weather' => $condition->isUnknown() && $temperature->isEmpty()
-                ? '' : $weatherIcon->code() . ' ' . $condition->string() . ' ' . $this->translator->trans('at') . ' ' . $temperature->string(),
+            'weather' => $condition === WeatherCondition::Unknown && $temperature->isEmpty()
+                ? '' : $condition->icon($race['isNight'] === true) . ' ' . $condition->trans($this->translator) . ' ' . $this->translator->trans('at') . ' ' . $temperature->string(),
             'overall' => RaceResultDataview::placementWithTooltip($this->translator, $race['placeTotal'], $race['participantsTotal'], $this->translator->trans('of %u overall')),
             'ageGroup' => RaceResultDataview::placementWithTooltip($this->translator, $race['placeAgeclass'], $race['participantsAgeclass'], $this->translator->trans('of %u in your age group')),
             'gender' => RaceResultDataview::placementWithTooltip($this->translator, $race['placeGender'], $race['participantsGender'], $this->translator->trans('of %u men/women')),
@@ -263,7 +259,7 @@ final readonly class RaceStatisticsPresenter implements StatisticsInterface, Sta
                     'kind' => 'duration',
                 ],
             ]], [[
-                'name' => str_replace('&nbsp;', ' ', sprintf($this->translator->trans('Result over %s'), $name)),
+                'name' => str_replace("\u{A0}", ' ', sprintf($this->translator->trans('Result over %s'), $name)),
                 'data' => $points,
                 'showPoints' => true,
             ]])->templateData(),

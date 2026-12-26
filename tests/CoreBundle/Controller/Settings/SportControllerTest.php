@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Controller\Settings;
 
+use Runalyze\Bundle\CoreBundle\Component\Sport\CalendarView;
+use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Entity\Type;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
-use Runalyze\Profile\Sport\SportProfile;
 use RuntimeException;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\DomCrawler\Form;
@@ -277,6 +278,12 @@ final class SportControllerTest extends AbstractFixturesAwareWebTestCase
 
         $form[$this->findFieldName($form, '[name]')] = 'Updated Name';
         $form[$this->findFieldName($form, 'abbr')] = 'UPD';
+        $displayMode = $this->findFieldName($form, 'displayMode');
+        $this->assertSame(
+            ['complete row', 'only icon', 'Inherit from sport'],
+            $crawler->filter('select[name="' . $displayMode . '"] option')->extract(['_text'])
+        );
+        $form[$displayMode] = '1';
 
         $this->Client->submit($form);
         $this->assertStatusCode(302, $this->Client);
@@ -284,6 +291,10 @@ final class SportControllerTest extends AbstractFixturesAwareWebTestCase
         $reloaded = $this->findFresh(Type::class, $this->idOf($type));
         $this->assertInstanceOf(Type::class, $reloaded);
         $this->assertSame('Updated Name', $reloaded->getName());
+        $this->assertSame(CalendarView::OnlyIcon, $reloaded->getDisplayMode());
+
+        $crawler = $this->Client->request('GET', '/settings/sport/' . $sport->getId() . '/edit');
+        $this->assertStringContainsString('only icon', $crawler->filter('tr:contains("Updated Name")')->text());
     }
 
     public function testSubmittingTypeFormWithBlankAbbrShowsValidationErrorInsteadOfCrashing(): void
@@ -439,12 +450,20 @@ final class SportControllerTest extends AbstractFixturesAwareWebTestCase
         $token = $this->Client->request('GET', '/settings/sport')
             ->filter('button[data-runalyze-post-url*="/settings/sport/add/"]')
             ->attr('data-csrf-token');
-        $this->Client->request('POST', '/settings/sport/add/' . SportProfile::CYCLING, [
+        $this->Client->request('POST', '/settings/sport/add/' . InternalSport::Cycling->value, [
             '_token' => (string) $token,
         ]);
 
         $this->assertStatusCode(302, $this->Client);
         $this->assertSame('/settings/sport/add/custom', $this->Client->getResponse()->headers->get('Location'));
+    }
+
+    public function testSportAddActionRejectsUnknownInternalType(): void
+    {
+        $this->loginClient($this->Client, $this->Account, 'default');
+        $this->Client->request('POST', '/settings/sport/add/99');
+
+        $this->assertStatusCode(404, $this->Client);
     }
 
     public function testSportAddActionRejectsGetRequestsAndInvalidTokens(): void
@@ -463,7 +482,7 @@ final class SportControllerTest extends AbstractFixturesAwareWebTestCase
         ]);
         $this->assertStatusCode(403, $this->Client);
 
-        $this->assertTrue($repository->isInternalTypeFree($freeInternalTypeId, $this->Account));
+        $this->assertTrue($repository->isInternalTypeFree(InternalSport::from($freeInternalTypeId), $this->Account));
     }
 
     public function testSubmittingValidCustomSportFormPersistsNewSport(): void
@@ -541,6 +560,8 @@ final class SportControllerTest extends AbstractFixturesAwareWebTestCase
 
         $form[$this->findFieldName($form, '[name]')] = 'Updated Sport Name';
         $form[$this->findFieldName($form, '[img]')] = 'icons8-Running';
+        $form[$this->findFieldName($form, '[short]')] = '1';
+        $form[$this->findFieldName($form, '[isMain]')] = '1';
 
         $formName = $form->getName();
         $values = $form->getPhpValues();
@@ -555,6 +576,11 @@ final class SportControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertInstanceOf(Sport::class, $reloaded);
         $this->assertSame('Updated Sport Name', $reloaded->getName());
         $this->assertSame('icons8-Running', $reloaded->getImg());
+        $this->assertTrue($reloaded->getShort());
+        $this->assertTrue($reloaded->isMain());
+
+        $crawler = $this->Client->request('GET', '/settings/sport');
+        $this->assertStringContainsString('only icon', $crawler->filter('tr:contains("Updated Sport Name")')->text());
     }
 
     public function testSubmittingSportFormWithBlankNameShowsValidationErrorInsteadOfCrashing(): void

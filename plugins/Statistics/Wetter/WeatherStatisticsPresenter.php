@@ -5,8 +5,9 @@ declare(strict_types=1);
 namespace Runalyze\Plugins\Statistics\Wetter;
 
 use DateTimeImmutable;
-use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\Condition;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WeatherCondition;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WindSpeed;
+use Runalyze\Bundle\CoreBundle\Component\Date\CalendarNames;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Plugin;
 use Runalyze\Bundle\CoreBundle\Plugin\Statistics\StatisticsConfigurationInterface;
@@ -18,8 +19,6 @@ use Runalyze\Bundle\CoreBundle\Repository\EquipmentTypeRepository;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\DoctrinePluginConfigurationStorage;
-use Runalyze\Profile\Weather\WeatherConditionProfile;
-use Runalyze\Util\Time;
 use Symfony\Component\HttpFoundation\InputBag;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -114,7 +113,7 @@ final readonly class WeatherStatisticsPresenter implements StatisticsInterface, 
         $months = [];
         for ($index = 0; $index < 12; ++$index) {
             $month = ($firstMonth - 1 + $index) % 12 + 1;
-            $months[$month] = Time::month($this->translator, (string) $month, true);
+            $months[$month] = CalendarNames::shortMonth($this->translator, $month);
         }
 
         $configuration = $this->configurationManager->getList($account);
@@ -122,7 +121,7 @@ final readonly class WeatherStatisticsPresenter implements StatisticsInterface, 
         $unit = $configuration->getUnitSystem()->getTemperatureUnit();
         $extremes = $this->trainingRepository->findWeatherExtremesFor($account, $sport, $from, $until);
         foreach ($extremes['wind'] as &$row) {
-            $row['formatted'] = html_entity_decode(new WindSpeed($this->translator, $row['value'], $units)->string(), ENT_QUOTES, 'UTF-8');
+            $row['formatted'] = new WindSpeed($this->translator, $row['value'], $units)->string();
         }
 
         unset($row);
@@ -172,11 +171,11 @@ final readonly class WeatherStatisticsPresenter implements StatisticsInterface, 
         }
 
         $conditions = [];
-        foreach (Condition::completeList() as $id) {
-            if ($id !== WeatherConditionProfile::UNKNOWN) {
+        foreach (WeatherCondition::cases() as $condition) {
+            if ($condition !== WeatherCondition::Unknown) {
                 $conditions[] = [
-                    'icon' => new Condition($id, $this->translator)->icon()->code(),
-                    'counts' => $counts[$id] ?? [],
+                    'icon' => $condition->icon(),
+                    'counts' => $counts[$condition->value] ?? [],
                 ];
             }
         }

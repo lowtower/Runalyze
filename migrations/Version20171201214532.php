@@ -24,6 +24,11 @@ class Version20171201214532 extends AbstractMigration
         return 'Add privacy to dataset.';
     }
 
+    public function isTransactional(): bool
+    {
+        return false;
+    }
+
     public function up(Schema $schema): void
     {
         $this->addSql('ALTER TABLE `' . $this->DatabasePrefix . 'dataset` ADD `privacy` tinyint(3) unsigned NOT NULL DEFAULT 1 AFTER `position`');

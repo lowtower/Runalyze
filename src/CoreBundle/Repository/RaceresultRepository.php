@@ -4,6 +4,7 @@ namespace Runalyze\Bundle\CoreBundle\Repository;
 
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WeatherCondition;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Raceresult;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
@@ -126,9 +127,9 @@ class RaceresultRepository extends ServiceEntityRepository
     /**
      * @return list<RaceStatisticsRow>
      */
-    public function findForStatistics(Account $account, int $sportId): array
+    public function findForStatistics(Account $account, int $sportId, bool $onlyPublic = false): array
     {
-        return array_values($this->createQueryBuilder('race')
+        $queryBuilder = $this->createQueryBuilder('race')
             ->select(
                 'race.officialTime AS officialTime',
                 'race.officialDistance AS officialDistance',
@@ -154,9 +155,13 @@ class RaceresultRepository extends ServiceEntityRepository
             ->andWhere('activity.sport = :sport')
             ->setParameter('account', $account)
             ->setParameter('sport', $sportId)
-            ->orderBy('activity.time', \SortDirection::Descending)
-            ->getQuery()
-            ->getArrayResult());
+            ->orderBy('activity.time', \SortDirection::Descending);
+
+        if ($onlyPublic) {
+            $queryBuilder->andWhere('activity.isPublic = 1');
+        }
+
+        return array_values($queryBuilder->getQuery()->getArrayResult());
     }
 
     /**
@@ -171,7 +176,7 @@ class RaceresultRepository extends ServiceEntityRepository
             ->andWhere('activity.account = :account')
             ->andWhere('activity.weatherid <> :unknown')
             ->setParameter('account', $account)
-            ->setParameter('unknown', \Runalyze\Profile\Weather\WeatherConditionProfile::UNKNOWN)
+            ->setParameter('unknown', WeatherCondition::Unknown->value)
             ->groupBy('activity.weatherid')
             ->orderBy('activity.weatherid', \SortDirection::Ascending)
             ->getQuery()

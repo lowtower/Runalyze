@@ -5,11 +5,10 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Component\Configuration\Category;
 
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DataBrowserMode;
-use Runalyze\Configuration\Category\DataBrowser as LegacyDataBrowser;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\SettingsField;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\SettingsFieldset;
+use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
 
-/**
- * @extends AbstractFormCategory<LegacyDataBrowser>
- */
 class DataBrowser extends AbstractFormCategory
 {
     /**
@@ -51,8 +50,44 @@ class DataBrowser extends AbstractFormCategory
         return $this->Variables['DB_REVERSE_MODE'] === 'true';
     }
 
-    protected function getLegacyCategoryName(): string
+    public function createSettingsFieldset(): SettingsFieldset
     {
-        return LegacyDataBrowser::class;
+        $mode = new DataBrowserMode($this->translator);
+        $mode->set($this->Variables['DB_DISPLAY_MODE']);
+
+        return new SettingsFieldset(
+            'data-browser',
+            $this->translator->trans('Calendar view'),
+            [
+                new SettingsField(
+                    'DB_DISPLAY_MODE',
+                    $mode,
+                    $this->translator->trans('Calendar: mode'),
+                    $this->translator->trans('Default mode for the calendar')
+                ),
+                $this->createCheckbox(
+                    'DB_SHOW_DATASET_LABELS',
+                    $this->translator->trans('Calendar: show labels for dataset'),
+                    reloadFlag: ReloadFlag::DATA_BROWSER
+                ),
+                $this->createCheckbox(
+                    'DB_SHOW_ACTIVE_DAYS_ONLY',
+                    $this->translator->trans('Calendar: show days with activities only'),
+                    reloadFlag: ReloadFlag::DATA_BROWSER
+                ),
+                $this->createCheckbox(
+                    'DB_SHOW_CREATELINK_FOR_DAYS',
+                    $this->translator->trans('Calendar: create button'),
+                    $this->translator->trans('Add a link for every day to create a new activity.'),
+                    ReloadFlag::DATA_BROWSER
+                ),
+                $this->createCheckbox(
+                    'DB_REVERSE_MODE',
+                    $this->translator->trans('Calendar') . ': ' . $this->translator->trans('reverse order'),
+                    $this->translator->trans('Show days in reverse orders'),
+                    ReloadFlag::DATA_BROWSER
+                ),
+            ]
+        );
     }
 }

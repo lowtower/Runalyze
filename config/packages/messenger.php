@@ -15,30 +15,26 @@ return static function (ContainerConfigurator $containerConfigurator): void {
         'sign' => true,
     ];
 
-    $containerConfigurator->extension('framework', [
-        'messenger' => [
-            'failure_transport' => 'failed',
-            'transports' => [
-                'backup' => $signedTransport('%env(MESSENGER_BACKUP_TRANSPORT_DSN)%'),
-                'poster' => $signedTransport('%env(MESSENGER_POSTER_TRANSPORT_DSN)%'),
-                'failed' => $signedTransport('doctrine://default?queue_name=failed&auto_setup=0'),
-            ],
-            'routing' => [
-                BackupGenerationMessage::class => 'backup',
-                BackupReadyMail::class => 'backup',
-                PosterGenerationMessage::class => 'poster',
-                PosterReadyMail::class => 'poster',
-            ],
+    $containerConfigurator->extension('messenger', [
+        'failure_transport' => 'failed',
+        'transports' => [
+            'backup' => $signedTransport('%env(MESSENGER_BACKUP_TRANSPORT_DSN)%'),
+            'poster' => $signedTransport('%env(MESSENGER_POSTER_TRANSPORT_DSN)%'),
+            'failed' => $signedTransport('doctrine://default?queue_name=failed&auto_setup=0'),
+        ],
+        'routing' => [
+            BackupGenerationMessage::class => 'backup',
+            BackupReadyMail::class => 'backup',
+            PosterGenerationMessage::class => 'poster',
+            PosterReadyMail::class => 'poster',
         ],
     ]);
     if ($containerConfigurator->env() === 'test') {
-        $containerConfigurator->extension('framework', [
-            'messenger' => [
-                'transports' => [
-                    'backup' => 'in-memory://?serialize=true',
-                    'poster' => 'in-memory://?serialize=true',
-                    'failed' => 'in-memory://?serialize=true',
-                ],
+        $containerConfigurator->extension('messenger', [
+            'transports' => [
+                'backup' => 'in-memory://?serialize=true',
+                'poster' => 'in-memory://?serialize=true',
+                'failed' => 'in-memory://?serialize=true',
             ],
         ]);
     }

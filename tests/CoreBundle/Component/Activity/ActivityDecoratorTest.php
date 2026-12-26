@@ -109,7 +109,7 @@ final class ActivityDecoratorTest extends TestCase
         $decorator = $this->createDecorator($activity);
         $result = $decorator->getDateTime();
 
-        $this->assertSame('UTC', $result->getTimezone()->getName());
+        $this->assertSame(0, $result->getOffset());
         $this->assertSame($timestamp, $result->getTimestamp());
     }
 

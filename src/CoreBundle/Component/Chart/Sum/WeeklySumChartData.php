@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Component\Chart\Sum;
 
 use DateTimeImmutable;
-use Runalyze\Util\Time;
+use Runalyze\Bundle\CoreBundle\Component\Date\CalendarNames;
 
 final class WeeklySumChartData extends SumChartData
 {
@@ -21,7 +21,7 @@ final class WeeklySumChartData extends SumChartData
 
     protected function getCSSid(): string
     {
-        return 'weekKM' . $this->Year . '_' . $this->Sport->id();
+        return 'weekKM' . $this->Year . '_' . $this->Sport->id;
     }
 
     protected function getTitle(): string
@@ -38,7 +38,7 @@ final class WeeklySumChartData extends SumChartData
 
         foreach ($this->range->ends() as $index => $end) {
             $date = new DateTimeImmutable('@' . ($end - 1));
-            $label = (int) $date->format('d') <= 7 || $index === 0 ? Time::month($this->translator, $date->format('m'), true) : '';
+            $label = (int) $date->format('d') <= 7 || $index === 0 ? CalendarNames::shortMonth($this->translator, (int) $date->format('m')) : '';
 
             if ($label !== '' && $date->format('m') === '01') {
                 $label .= " '" . $date->format('y');

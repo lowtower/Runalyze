@@ -9,20 +9,20 @@ use Doctrine\DBAL\Schema\Schema;
 use Doctrine\Migrations\AbstractMigration;
 use Doctrine\Migrations\Exception\IrreversibleMigration;
 use Psr\Log\LoggerInterface;
-use Runalyze\Metrics\Velocity\Unit\PaceEnum;
+use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 
 final class Version20261222120000 extends AbstractMigration
 {
     private const array PACE_UNITS_BY_LABEL = [
-        'min/km' => PaceEnum::SECONDS_PER_KILOMETER,
-        'min/mi' => PaceEnum::SECONDS_PER_MILE,
-        'min/500m' => PaceEnum::SECONDS_PER_500M,
-        'min/500y' => PaceEnum::SECONDS_PER_500Y,
-        'min/100m' => PaceEnum::SECONDS_PER_100M,
-        'min/100y' => PaceEnum::SECONDS_PER_100Y,
-        'km/h' => PaceEnum::KILOMETER_PER_HOUR,
-        'mph' => PaceEnum::MILES_PER_HOUR,
-        'm/s' => PaceEnum::METER_PER_SECOND,
+        'min/km' => PaceUnit::SecondsPerKilometer->value,
+        'min/mi' => PaceUnit::SecondsPerMile->value,
+        'min/500m' => PaceUnit::SecondsPer500m->value,
+        'min/500y' => PaceUnit::SecondsPer500y->value,
+        'min/100m' => PaceUnit::SecondsPer100m->value,
+        'min/100y' => PaceUnit::SecondsPer100y->value,
+        'km/h' => PaceUnit::KilometerPerHour->value,
+        'mph' => PaceUnit::MilesPerHour->value,
+        'm/s' => PaceUnit::MeterPerSecond->value,
     ];
 
     public function __construct(
@@ -36,6 +36,11 @@ final class Version20261222120000 extends AbstractMigration
     public function getDescription(): string
     {
         return 'Align the schema of databases created by the installer with that of upgraded databases.';
+    }
+
+    public function isTransactional(): bool
+    {
+        return false;
     }
 
     public function preUp(Schema $schema): void

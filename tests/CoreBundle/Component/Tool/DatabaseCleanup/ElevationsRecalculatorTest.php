@@ -187,4 +187,20 @@ final class ElevationsRecalculatorTest extends \PHPUnit\Framework\TestCase
             1 => [100, 100, 50],
         ], $job->results());
     }
+
+    public function testAllBatchesAreRecalculated(): void
+    {
+        $numberOfRoutes = ElevationsRecalculator::BATCH_SIZE + 1;
+
+        for ($id = 1; $id <= $numberOfRoutes; ++$id) {
+            $this->connection->executeStatement('INSERT INTO runalyze_route VALUES (1, ?, 0, 0, 0, ?, ?)', [$id, '100|200|150', '']);
+        }
+
+        $job = new ElevationsRecalculator($this->connection, $this->AccountId, 'runalyze_', $this->activityView);
+        $job->run();
+
+        $this->assertSame($numberOfRoutes, $job->numberOfRoutes());
+        $this->assertSame(array_fill(1, $numberOfRoutes, [100, 100, 50]), $job->results());
+        $this->assertEquals($numberOfRoutes, $this->connection->fetchOne('SELECT COUNT(*) FROM runalyze_route WHERE elevation = 100'));
+    }
 }

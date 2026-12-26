@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Component\Tool\Anova\QueryValue;
 
 use Runalyze\Bundle\CoreBundle\Component\Configuration\UnitSystem;
-use Runalyze\Metrics\Velocity\Unit\AbstractPaceInDecimalFormatUnit;
+use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 
 class WeatherWindSpeed extends AbstractOneColumnValue
 {
@@ -14,7 +14,7 @@ class WeatherWindSpeed extends AbstractOneColumnValue
         return 'windSpeed';
     }
 
-    public function getValueUnit(UnitSystem $unitSystem): AbstractPaceInDecimalFormatUnit
+    public function getValueUnit(UnitSystem $unitSystem): PaceUnit
     {
         return $unitSystem->getWindSpeedUnit();
     }

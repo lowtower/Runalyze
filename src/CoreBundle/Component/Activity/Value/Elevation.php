@@ -130,6 +130,6 @@ class Elevation implements ValueInterface
 
     private static function formatValue(int $value, string $unit, bool $withUnit): string
     {
-        return number_format($value, 0, '', '.') . ($withUnit ? '&nbsp;' . $unit : '');
+        return number_format($value, 0, '', '.') . ($withUnit ? "\u{A0}" . $unit : '');
     }
 }

@@ -7,6 +7,7 @@ namespace Runalyze\Bundle\CoreBundle\Controller\My\Tools;
 use Doctrine\DBAL\Connection;
 use Runalyze\Bundle\CoreBundle\Component\Account\AccountLocalDate;
 use Runalyze\Bundle\CoreBundle\Component\Chart\ChartUnitFormatter;
+use Runalyze\Bundle\CoreBundle\Component\Running\DanielsGilbertFormula;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Anova\AnovaDataQuery;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Anova\QueryGroup\QueryGroupFactory;
 use Runalyze\Bundle\CoreBundle\Component\Tool\DatabaseCleanup\EquipmentStatisticsUpdater;
@@ -24,14 +25,13 @@ use Runalyze\Bundle\CoreBundle\Form\Tools\PosterType;
 use Runalyze\Bundle\CoreBundle\Form\Tools\TrendAnalysis\TrendAnalysisData;
 use Runalyze\Bundle\CoreBundle\Form\Tools\TrendAnalysis\TrendAnalysisType;
 use Runalyze\Bundle\CoreBundle\Message\PosterGenerationMessage;
+use Runalyze\Bundle\CoreBundle\Model\Prognosis\VO2max;
 use Runalyze\Bundle\CoreBundle\Repository\SportRepository;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\HeartRateStatisticsUpdater;
 use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
 use Runalyze\Bundle\CoreBundle\Services\Recalculation\RecalculationManager;
-use Runalyze\Sports\Running\Prognosis\VO2max;
-use Runalyze\Sports\Running\VO2max\VO2maxVelocity;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -135,7 +135,7 @@ class ToolsController extends AbstractController
         return $this->render('tools/tables/vo2max_paces.html.twig', [
             'activeTable' => 2,
             'currentVo2max' => $config->getCurrentVO2maxShape(),
-            'vo2maxVelocity' => new VO2maxVelocity(),
+            'formula' => new DanielsGilbertFormula(),
             'paceUnit' => $config->getUnitSystem()
                 ->getPaceUnit($running),
         ]);
@@ -159,14 +159,19 @@ class ToolsController extends AbstractController
     #[Route(path: '/my/tools/tables', name: 'tools-tables', methods: ['GET'])]
     public function tableVo2maxRaceResultAction(): Response
     {
+        $distances = [1.0, 3.0, 5.0, 10.0, 21.1, 42.2, 50.0];
+        $timesFor = static fn (float $vo2max): array => array_map(new VO2max($vo2max)->getSeconds(...), $distances);
+        $currentVo2max = $this->configurationManager
+            ->getList()
+            ->getCurrentVO2maxShape();
+        $vo2maxValues = range(30, 80);
+
         return $this->render('tools/tables/vo2max.html.twig', [
             'activeTable' => 1,
-            'currentVo2max' => $this->configurationManager
-                ->getList()
-                ->getCurrentVO2maxShape(),
-            'prognosis' => new VO2max(),
-            'distances' => [1.0, 3.0, 5.0, 10.0, 21.1, 42.2, 50],
-            'vo2maxValues' => range(30.0, 80.0),
+            'currentVo2max' => $currentVo2max,
+            'currentTimes' => $timesFor(round($currentVo2max)),
+            'distances' => $distances,
+            'timesByVo2max' => array_combine($vo2maxValues, array_map($timesFor, $vo2maxValues)),
         ]);
     }
 

@@ -6,6 +6,7 @@ namespace Runalyze\Bundle\CoreBundle\Controller;
 
 use Runalyze\Bundle\CoreBundle\Component\Account\AccountAccessManager;
 use Runalyze\Bundle\CoreBundle\Component\Account\ActivationMailSender;
+use Runalyze\Bundle\CoreBundle\Component\Account\UserRole;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Repository\AccountAccessEventRepository;
 use Runalyze\Bundle\CoreBundle\Repository\AccountApiTokenRepository;
@@ -15,7 +16,6 @@ use Runalyze\Bundle\CoreBundle\Security\AdministrationVoter;
 use Runalyze\Bundle\CoreBundle\Services\AccountFiles;
 use Runalyze\Bundle\CoreBundle\Services\AccountMailer;
 use Runalyze\Bundle\CoreBundle\Services\SystemHealthProvider;
-use Runalyze\Model\Account\UserRole;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\DependencyInjection\Attribute\AutowireServiceClosure;
@@ -126,14 +126,14 @@ final class AdminController extends AbstractAdminController
         int $page = 1,
     ): Response {
         $q = trim(mb_substr($q, 0, 100));
-        $roleId = match ($role) {
-            'admin' => UserRole::ROLE_ADMIN,
-            'user' => UserRole::ROLE_USER,
+        $userRole = match ($role) {
+            'admin' => UserRole::Admin,
+            'user' => UserRole::User,
             default => null,
         };
         $rows = $this->accounts->findAdministrationRows(
             $q,
-            $roleId,
+            $userRole,
             $status,
             min($page - 1, intdiv(PHP_INT_MAX, self::PAGE_SIZE)) * self::PAGE_SIZE,
             self::PAGE_SIZE + 1
@@ -412,7 +412,7 @@ final class AdminController extends AbstractAdminController
     {
         $target = $this->accounts->find($id);
         if (! $target instanceof Account || ($activated !== null && $target->isActivated() !== $activated)
-            || ($regularOnly && $target->getRole() !== UserRole::ROLE_USER)) {
+            || ($regularOnly && $target->getRole() !== UserRole::User)) {
             throw $this->createNotFoundException();
         }
 

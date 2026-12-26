@@ -6,11 +6,11 @@ namespace Runalyze\Bundle\CoreBundle\Component\Dataset;
 
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityTypeDetails;
+use Runalyze\Bundle\CoreBundle\Component\Activity\EquipmentDetails;
+use Runalyze\Bundle\CoreBundle\Component\Activity\TagDetails;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DatabaseOrder;
-use Runalyze\Model\Equipment\Entity as EquipmentEntity;
-use Runalyze\Model\Sport\Entity as SportEntity;
-use Runalyze\Model\Tag\Entity as TagEntity;
-use Runalyze\Model\Type\Entity as TypeEntity;
+use Runalyze\Bundle\CoreBundle\Component\Sport\SportDetails;
 
 final class DbalDatasetMetadata implements DatasetMetadataProvider
 {
@@ -25,46 +25,46 @@ final class DbalDatasetMetadata implements DatasetMetadataProvider
         private readonly string $tablePrefix
     ) {}
 
-    public function sport(int $sportid): SportEntity
+    public function sport(int $sportid): SportDetails
     {
-        return new SportEntity($this->row('sport', $sportid));
+        return SportDetails::fromRow($this->row('sport', $sportid));
     }
 
-    public function type(int $typeid): TypeEntity
+    public function type(int $typeid): ActivityTypeDetails
     {
-        return new TypeEntity($this->row('type', $typeid));
+        return ActivityTypeDetails::fromRow($this->row('type', $typeid));
     }
 
-    public function equipment(int $equipmentid): EquipmentEntity
+    public function equipment(int $equipmentid): EquipmentDetails
     {
-        return new EquipmentEntity($this->row('equipment', $equipmentid));
+        return EquipmentDetails::fromRow($this->row('equipment', $equipmentid));
     }
 
-    public function tag(int $tagid): TagEntity
+    public function tag(int $tagid): TagDetails
     {
-        return new TagEntity($this->row('tag', $tagid));
+        return TagDetails::fromRow($this->row('tag', $tagid));
     }
 
     /**
-     * @return list<SportEntity>
+     * @return list<SportDetails>
      */
     public function allSports(DatabaseOrder $order): array
     {
         $rows = $this->rowsFor('sport');
         $order->sort($rows);
 
-        return array_values(array_map(static fn (array $row): SportEntity => new SportEntity($row), $rows));
+        return array_values(array_map(SportDetails::fromRow(...), $rows));
     }
 
     /**
-     * @return list<TypeEntity>
+     * @return list<ActivityTypeDetails>
      */
     public function typeForSport(int $sportId, DatabaseOrder $order): array
     {
         $rows = array_filter($this->rowsFor('type'), static fn (array $row): bool => (int) $row['sportid'] === $sportId);
         $order->sort($rows);
 
-        return array_values(array_map(static fn (array $row): TypeEntity => new TypeEntity($row), $rows));
+        return array_values(array_map(ActivityTypeDetails::fromRow(...), $rows));
     }
 
     /**

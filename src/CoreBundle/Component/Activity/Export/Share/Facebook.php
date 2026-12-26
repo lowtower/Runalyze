@@ -12,7 +12,7 @@ namespace Runalyze\Bundle\CoreBundle\Component\Activity\Export\Share;
  */
 class Facebook extends AbstractSocialSharer
 {
-    public static string $APP_ID = '473795412675725';
+    public const string APP_ID = '473795412675725';
 
     public function iconClass(): string
     {
@@ -29,7 +29,7 @@ class Facebook extends AbstractSocialSharer
         $url = $this->publicActivityUrl . '?utm_medium=referral&utm_source=facebook';
 
         return 'https://www.facebook.com/dialog/feed?' . http_build_query([
-            'app_id' => self::$APP_ID,
+            'app_id' => self::APP_ID,
             'link' => $url,
             'picture' => $this->shareImageUrl,
             'name' => $this->Context->titleWithComment(),

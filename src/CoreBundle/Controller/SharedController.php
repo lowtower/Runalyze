@@ -9,6 +9,7 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\TrainingView;
 use Runalyze\Bundle\CoreBundle\Component\Map\ActivityRoute;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
+use Runalyze\Bundle\CoreBundle\EventListener\FramingProtectionListener;
 use Runalyze\Bundle\CoreBundle\Repository\AccountRepository;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Activity\ActivityContextFactory;
@@ -46,15 +47,23 @@ class SharedController extends AbstractController
 
     #[Route(path: '/shared/{activityHash}&{foo}&{bar}&{baz}', requirements: [
         'activityHash' => '[a-zA-Z0-9]+',
+    ], defaults: [
+        FramingProtectionListener::EMBEDDABLE => true,
     ], methods: ['GET'])]
     #[Route(path: '/shared/{activityHash}&{foo}&{bar}', requirements: [
         'activityHash' => '[a-zA-Z0-9]+',
+    ], defaults: [
+        FramingProtectionListener::EMBEDDABLE => true,
     ], methods: ['GET'])]
     #[Route(path: '/shared/{activityHash}&{foo}', requirements: [
         'activityHash' => '[a-zA-Z0-9]+',
+    ], defaults: [
+        FramingProtectionListener::EMBEDDABLE => true,
     ], methods: ['GET'])]
     #[Route(path: '/shared/{activityHash}', name: 'shared-activity', requirements: [
         'activityHash' => '[a-zA-Z0-9]+',
+    ], defaults: [
+        FramingProtectionListener::EMBEDDABLE => true,
     ], methods: ['GET'])]
     public function sharedTrainingAction(string $activityHash, Request $request, SharedActivityUrlGenerator $sharedActivityUrls): Response
     {
@@ -171,8 +180,11 @@ class SharedController extends AbstractController
         }
 
         if ($privacy->isListWithStatistics()) {
+            $onlyPublic = ! $privacy->isListShowingAllActivities();
             $accountStatistics = $this->trainingRepository
-                ->getAccountStatistics($account);
+                ->getAccountStatistics($account, $onlyPublic);
+            $firstActivity = $this->trainingRepository
+                ->getStartTime($account, $onlyPublic);
             $yearComparisonTable = $summaryTables->years($account, $configuration->getGeneral()->getRunningSport(), public: true);
             $raceYearComparison = $this->sharedAthleteStatisticsProvider->getRaceYearComparison($account);
             $publicList = $this->configurationManager
@@ -181,6 +193,7 @@ class SharedController extends AbstractController
                 ->isListPublic();
         } else {
             $accountStatistics = null;
+            $firstActivity = null;
             $yearComparisonTable = null;
             $raceYearComparison = null;
             $publicList = false;
@@ -189,6 +202,7 @@ class SharedController extends AbstractController
         return $this->render('shared/athlete/base.html.twig', [
             'account' => $account,
             'accountStatistics' => $accountStatistics,
+            'firstActivity' => $firstActivity,
             'yearComparisonTable' => $yearComparisonTable,
             'raceYearComparison' => $raceYearComparison,
             'dataBrowser' => $dataBrowserFactory->create($account, $request->query->all(), $athleteUrl, $privacy->isListShowingAllActivities())

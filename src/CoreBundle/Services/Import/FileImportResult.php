@@ -4,9 +4,9 @@ namespace Runalyze\Bundle\CoreBundle\Services\Import;
 
 use Exception;
 use OutOfBoundsException;
-use Runalyze\Import\Exception\DamagedFileException;
-use Runalyze\Import\Exception\ParserException;
-use Runalyze\Parser\Activity\Common\Data\ActivityDataContainer;
+use Runalyze\Bundle\CoreBundle\Services\Import\Data\ActivityDataContainer;
+use Runalyze\Bundle\CoreBundle\Services\Import\Exception\DamagedFileException;
+use Runalyze\Bundle\CoreBundle\Services\Import\Exception\ParserException;
 use Throwable;
 
 class FileImportResult
