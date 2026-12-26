@@ -1,7 +1,6 @@
 {% extends "shared/base.html.twig" %}
 
-{% set html_attributes = ' prefix="og: http://ogp.me/ns# fb: http://ogp.me/ns/fb# fitness: http://ogp.me/ns/fitness#"' %}
-{% set body_attributes = ' id="shared"' %}
+{% block html_attributes %} prefix="og: http://ogp.me/ns# fb: http://ogp.me/ns/fb# fitness: http://ogp.me/ns/fitness#"{% endblock %}
 
 {% if activity.notes %}
 {% set page_title = activity.notes ~ '|' ~ username ~ '|RUNALYZE' %}

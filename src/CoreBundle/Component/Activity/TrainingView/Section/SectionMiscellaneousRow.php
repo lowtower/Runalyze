@@ -504,7 +504,7 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
         }
 
         $createdDate = new DateTime();
-        $createdDate->setTimestamp($created);
+        $createdDate->setTimestamp((int) $created);
 
         $createdText = ($created == 0) ? null : sprintf(
             $this->translator->trans('You created this training on <strong>%s</strong> at <strong>%s</strong>.'),
@@ -513,7 +513,7 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
         );
 
         $editedDate = new DateTime();
-        $editedDate->setTimestamp($edited);
+        $editedDate->setTimestamp((int) $edited);
 
         $editedText = ($edited == 0) ? null : sprintf(
             $this->translator->trans('Last modification on <strong>%s</strong> at <strong>%s</strong>.'),
