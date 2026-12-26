@@ -12,9 +12,9 @@ use Runalyze\Bundle\CoreBundle\Component\Dataset\Column\Pace;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetMetadataProvider;
 use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
+use Runalyze\Bundle\CoreBundle\Component\Sport\SportDetails;
 use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 use Runalyze\Model\Activity\Entity as Activity;
-use Runalyze\Model\Sport\Entity as Sport;
 use Runalyze\Tests\Fake\FakeTranslator;
 
 #[Group('default')]
@@ -32,9 +32,9 @@ final class PaceTest extends TestCase
         string $expectedText,
         ?array $expectedBar
     ): void {
-        $sport = $unit === null ? null : new Sport([
-            Sport::INTERNAL_SPORT_ID => InternalSport::Running->value,
-            Sport::PACE_UNIT => $unit,
+        $sport = $unit === null ? null : SportDetails::fromRow([
+            'internal_sport_id' => InternalSport::Running->value,
+            'speed' => $unit,
         ]);
 
         $translator = new FakeTranslator();

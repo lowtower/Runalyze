@@ -29,7 +29,7 @@ final class Weather extends AbstractDatasetColumn
     {
         $weather = $context->weather();
 
-        if ($weather->condition() !== WeatherCondition::Unknown && ($context->hasSport() && $context->sport()->isOutside())) {
+        if ($weather->condition() !== WeatherCondition::Unknown && ($context->hasSport() && $context->sport()->isOutside)) {
             $TooltipCode = '';
 
             if ($context->hasData('temperature')) {

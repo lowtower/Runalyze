@@ -35,7 +35,7 @@ class TableZonesPace extends TableZonesAbstract
 
     protected function initData(): void
     {
-        $this->paceUnit = $this->Context->sport()->getSpeedUnit();
+        $this->paceUnit = $this->Context->sport()->paceUnit;
 
         $Zones = $this->computeZones();
         $paceFormatter = new PaceFormatter($this->paceUnit);

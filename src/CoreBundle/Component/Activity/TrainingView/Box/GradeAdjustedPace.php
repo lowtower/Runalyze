@@ -23,7 +23,7 @@ class GradeAdjustedPace extends AbstractBox
         ActivityPresentationContext $context,
         TranslatorInterface $translator
     ) {
-        $formatter = new PaceFormatter($context->sport()->getSpeedUnit());
+        $formatter = new PaceFormatter($context->sport()->paceUnit);
         $trackdata = $context->trackdata();
         $gradients = new GradientCalculator()->calculate($context->route()->elevations(), $trackdata->distance());
         $adjustedTime = new GradeAdjustedTimeCalculator()->calculate($trackdata->time(), $gradients);
@@ -39,7 +39,7 @@ class GradeAdjustedPace extends AbstractBox
     public static function hasPace(ActivityPresentationContext $context): bool
     {
         return $context->sport()
-            ->getInternalProfileEnum() === InternalSport::Running
+            ->internalSport === InternalSport::Running
             && $context->hasRoute() && $context->route()
                 ->hasElevations()
             && $context->hasTrackdata()

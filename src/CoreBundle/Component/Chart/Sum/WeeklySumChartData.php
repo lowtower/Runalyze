@@ -21,7 +21,7 @@ final class WeeklySumChartData extends SumChartData
 
     protected function getCSSid(): string
     {
-        return 'weekKM' . $this->Year . '_' . $this->Sport->id();
+        return 'weekKM' . $this->Year . '_' . $this->Sport->id;
     }
 
     protected function getTitle(): string

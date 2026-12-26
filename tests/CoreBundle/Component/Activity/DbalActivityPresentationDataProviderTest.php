@@ -16,13 +16,13 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityDataview;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationNotFoundException;
 use Runalyze\Bundle\CoreBundle\Component\Activity\DbalActivityPresentationDataProvider;
+use Runalyze\Bundle\CoreBundle\Component\Activity\EquipmentDetails;
+use Runalyze\Bundle\CoreBundle\Component\Activity\TagDetails;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Services\Activity\ActivityPresentationContextFactory;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Model\Activity\Entity as ActivityEntity;
-use Runalyze\Model\Equipment\Entity as EquipmentEntity;
-use Runalyze\Model\Tag\Entity as TagEntity;
 use Runalyze\Tests\Fake\FakeTranslator;
 
 #[Group('requiresSqlite')]
@@ -87,14 +87,14 @@ final class DbalActivityPresentationDataProviderTest extends TestCase
         $this->assertSame(10, $ownerContext->accountId());
         $this->assertSame(42, $ownerContext->activity()->id());
         $this->assertSame('Race: Morning', $ownerContext->titleWithComment());
-        $this->assertSame('Running', $ownerContext->sport()->name());
+        $this->assertSame('Running', $ownerContext->sport()->name);
         $this->assertTrue($ownerContext->hasTrackdata());
         $this->assertSame(3, $ownerContext->trackdata()->num());
         $this->assertTrue($ownerContext->hasHRV());
         $this->assertTrue($ownerContext->hasRoute());
         $this->assertSame('Owner route', $ownerContext->route()->name());
         $this->assertTrue($ownerContext->hasRaceResult());
-        $this->assertSame('Owner race', $ownerContext->raceResult()->name());
+        $this->assertSame('Owner race', $ownerContext->raceResult()->name);
         $this->assertFalse($ownerContext->hideMap());
         $this->assertSame('1.24&nbsp;mi', $ownerContext->dataview()->distance());
         $this->assertEqualsWithDelta(68.0, $ownerContext->dataview()->temperature()->valueInPreferredUnit(), PHP_FLOAT_EPSILON);
@@ -102,7 +102,7 @@ final class DbalActivityPresentationDataProviderTest extends TestCase
         $this->assertSame(20, $viewerContext->accountId());
         $this->assertSame(43, $viewerContext->activity()->id());
         $this->assertSame('Easy: Other', $viewerContext->titleWithComment());
-        $this->assertSame('Cycling', $viewerContext->sport()->name());
+        $this->assertSame('Cycling', $viewerContext->sport()->name);
         $this->assertFalse($viewerContext->hasTrackdata());
         $this->assertFalse($viewerContext->hasHRV());
         $this->assertFalse($viewerContext->hasRoute());
@@ -170,14 +170,14 @@ final class DbalActivityPresentationDataProviderTest extends TestCase
         $ownerContext = new ActivityPresentationContext(42, 10, $translator, $ownerProvider, new AccountActivityViewSettings(new RunalyzeConfigurationList($translator)), new DateTimeZone('UTC'));
         $viewerContext = new ActivityPresentationContext(43, 20, $translator, $viewerProvider, new AccountActivityViewSettings(new RunalyzeConfigurationList($translator)), new DateTimeZone('UTC'), isShared: true);
 
-        $this->assertSame([21, 25], array_map(static fn (EquipmentEntity $equipment): ?int => $equipment->id(), $ownerContext->equipment()));
-        $this->assertSame('Road <2026>', $ownerContext->equipment()[0]->name());
-        $this->assertSame('Shoes', $ownerContext->equipmentType(11)->name());
-        $this->assertNull($ownerContext->equipmentType(12)->id());
-        $this->assertSame(['Run & walk', 'Trail'], array_map(static fn (TagEntity $tag): string => $tag->tag(), $ownerContext->tags()));
-        $this->assertSame([22], array_map(static fn (EquipmentEntity $equipment): ?int => $equipment->id(), $viewerContext->equipment()));
-        $this->assertSame('Bike', $viewerContext->equipmentType(12)->name());
-        $this->assertSame(['Private tag'], array_map(static fn (TagEntity $tag): string => $tag->tag(), $viewerContext->tags()));
+        $this->assertSame([21, 25], array_map(static fn (EquipmentDetails $equipment): ?int => $equipment->id, $ownerContext->equipment()));
+        $this->assertSame('Road <2026>', $ownerContext->equipment()[0]->name);
+        $this->assertSame('Shoes', $ownerContext->equipmentTypeName(11));
+        $this->assertSame('', $ownerContext->equipmentTypeName(12));
+        $this->assertSame(['Run & walk', 'Trail'], array_map(static fn (TagDetails $tag): string => $tag->name, $ownerContext->tags()));
+        $this->assertSame([22], array_map(static fn (EquipmentDetails $equipment): ?int => $equipment->id, $viewerContext->equipment()));
+        $this->assertSame('Bike', $viewerContext->equipmentTypeName(12));
+        $this->assertSame(['Private tag'], array_map(static fn (TagDetails $tag): string => $tag->name, $viewerContext->tags()));
         $this->assertSame([], $ownerProvider->equipmentForActivity(43));
         $this->assertSame([], $ownerProvider->tagForActivity(43));
         $this->assertSame([], $viewerProvider->equipmentForActivity(42));
@@ -193,11 +193,11 @@ final class DbalActivityPresentationDataProviderTest extends TestCase
         $this->assertTrue($provider->trackdata(999)->isEmpty());
         $this->assertTrue($provider->swimdata(999)->isEmpty());
         $this->assertTrue($provider->hrv(999)->isEmpty());
-        $this->assertTrue($provider->raceResult(999)->isEmpty());
+        $this->assertNull($provider->raceResult(999));
         $this->assertNull($provider->route(999));
-        $this->assertTrue($provider->sport(999)->isEmpty());
-        $this->assertTrue($provider->type(999)->isEmpty());
-        $this->assertTrue($provider->equipmentType(999)->isEmpty());
+        $this->assertNull($provider->sport(999)->id);
+        $this->assertNull($provider->type(999)->id);
+        $this->assertSame('', $provider->equipmentTypeName(999));
     }
 
     public function testProviderReadsUpdatedActivityDataWithoutPersistentCache(): void

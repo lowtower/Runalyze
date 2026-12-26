@@ -11,6 +11,7 @@ use Runalyze\AgeGrade\Lookup;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\ActivityPlotSettings;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Component\Map\ActivityMapSettings;
+use Runalyze\Bundle\CoreBundle\Component\Sport\SportDetails;
 use Runalyze\Model;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -26,9 +27,9 @@ class ActivityPresentationContext
 
     protected Model\HRV\Entity $HRV;
 
-    protected Model\Sport\Entity $Sport;
+    protected SportDetails $Sport;
 
-    protected Model\RaceResult\Entity $RaceResult;
+    protected ?RaceResultDetails $RaceResult;
 
     protected ActivityDataview $Dataview;
 
@@ -78,8 +79,6 @@ class ActivityPresentationContext
         $this->Swimdata = $this->Swimdata instanceof Model\Swimdata\Entity ? clone $this->Swimdata : null;
         $this->Route = $this->Route instanceof Model\Route\Entity ? clone $this->Route : null;
         $this->HRV = clone $this->HRV;
-        $this->Sport = clone $this->Sport;
-        $this->RaceResult = clone $this->RaceResult;
         $this->Dataview = $this->createDataview();
     }
 
@@ -159,7 +158,7 @@ class ActivityPresentationContext
         return $this->HRV;
     }
 
-    public function sport(): Model\Sport\Entity
+    public function sport(): SportDetails
     {
         return $this->Sport;
     }
@@ -172,13 +171,16 @@ class ActivityPresentationContext
         return $this->Route ?? throw new LogicException('The activity has no route.');
     }
 
-    public function raceResult(): Model\RaceResult\Entity
+    /**
+     * @throws LogicException
+     */
+    public function raceResult(): RaceResultDetails
     {
-        return $this->RaceResult;
+        return $this->RaceResult ?? throw new LogicException('The activity has no race result.');
     }
 
     /**
-     * @return list<Model\Equipment\Entity>
+     * @return list<EquipmentDetails>
      */
     public function equipment(): array
     {
@@ -191,13 +193,13 @@ class ActivityPresentationContext
         return $this->dataProvider->equipmentForActivity($id);
     }
 
-    public function equipmentType(int $typeId): Model\EquipmentType\Entity
+    public function equipmentTypeName(int $typeId): string
     {
-        return $this->dataProvider->equipmentType($typeId);
+        return $this->dataProvider->equipmentTypeName($typeId);
     }
 
     /**
-     * @return list<Model\Tag\Entity>
+     * @return list<TagDetails>
      */
     public function tags(): array
     {
@@ -215,10 +217,10 @@ class ActivityPresentationContext
         $typeId = $this->Activity->typeid();
 
         if ($typeId === null || $typeId === 0) {
-            return $this->sport()->name();
+            return $this->sport()->name;
         }
 
-        return $this->dataProvider->type($typeId)->name();
+        return $this->dataProvider->type($typeId)->name;
     }
 
     public function titleWithComment(): string
@@ -256,7 +258,7 @@ class ActivityPresentationContext
 
     public function hasRaceResult(): bool
     {
-        return ! $this->RaceResult->isEmpty();
+        return $this->RaceResult instanceof RaceResultDetails;
     }
 
     public function isShared(): bool

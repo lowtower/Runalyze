@@ -209,7 +209,7 @@ class TrainingView
                 $this->Context->trackdata()
                     ->has(Trackdata::CADENCE)
                 && $this->Context->sport()
-                    ->getInternalProfileEnum() === InternalSport::Running
+                    ->internalSport === InternalSport::Running
             )
             || $this->Context->trackdata()
                 ->has(Trackdata::GROUNDCONTACT)

@@ -12,9 +12,9 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\LapChartFactory;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
+use Runalyze\Bundle\CoreBundle\Component\Sport\SportDetails;
 use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 use Runalyze\Model\Activity\Entity as Activity;
-use Runalyze\Model\Sport\Entity as Sport;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Runalyze\Tests\Fake\FakeTranslator;
 
@@ -41,8 +41,8 @@ final class LapChartFactoryTest extends TestCase
             Activity::SPLITS => '1.2|6:10',
             Activity::TITLE => 'Run in 5:00',
         ], $this->translator));
-        $context->method('sport')->willReturn(new Sport([
-            Sport::PACE_UNIT => $unit,
+        $context->method('sport')->willReturn(SportDetails::fromRow([
+            'speed' => $unit,
         ]));
         $context->method('trackdata')->willReturn(new Trackdata([
             Trackdata::TIME => [0, 308, 616],
@@ -89,9 +89,7 @@ final class LapChartFactoryTest extends TestCase
             Activity::SPLITS => '1|5:00-R0.2|2:00-2|12:00',
             Activity::TITLE => 'Run in 5:00',
         ], $this->translator));
-        $context->method('sport')->willReturn(new Sport([
-            Sport::PACE_UNIT => PaceUnit::SecondsPerKilometer->value,
-        ]));
+        $context->method('sport')->willReturn(new SportDetails(paceUnit: PaceUnit::SecondsPerKilometer));
 
         $chart = new LapChartFactory($this->translator)->createManual($context, new DistanceUnitSystem($this->translator), true)->templateData();
         $this->assertNotNull($chart['chart']);
@@ -113,9 +111,7 @@ final class LapChartFactoryTest extends TestCase
             Activity::DISTANCE => 2.5,
             Activity::TIME_IN_SECONDS => 750,
         ], $this->translator));
-        $context->method('sport')->willReturn(new Sport([
-            Sport::PACE_UNIT => PaceUnit::SecondsPerKilometer->value,
-        ]));
+        $context->method('sport')->willReturn(new SportDetails(paceUnit: PaceUnit::SecondsPerKilometer));
         $context->method('trackdata')->willReturn(new Trackdata([
             Trackdata::TIME => [0, 300, 600, 750],
             Trackdata::DISTANCE => [0, 1, 2, 2.5],

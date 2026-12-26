@@ -26,7 +26,7 @@ final class Wind extends AbstractDatasetColumn
 
         if (
             (! $weather->windSpeed()->isUnknown() || ! $weather->windDegree()->isUnknown())
-            && (! $context->hasSport() || $context->sport()->isOutside())
+            && (! $context->hasSport() || $context->sport()->isOutside)
         ) {
             return new WindIcon($weather->windSpeed(), $weather->windDegree(), $this->translator)->code();
         }

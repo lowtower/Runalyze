@@ -25,7 +25,7 @@ final class EntityTest extends \PHPUnit\Framework\TestCase
         $this->assertTrue($A->weather()->windSpeed()->isUnknown());
 
         $this->assertTrue($A->splits()->isEmpty());
-        $this->assertTrue($A->partner()->isEmpty());
+        $this->assertSame([], $A->partners());
     }
 
     public function testEmptyWeatherValues(): void

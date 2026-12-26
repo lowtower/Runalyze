@@ -7,6 +7,7 @@
 
 namespace Runalyze\Model\Activity;
 
+use Runalyze\Bundle\CoreBundle\Component\Activity\Round\RoundCollection;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Temperature;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\TrainingEffect;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Weather;
@@ -450,9 +451,7 @@ class Entity extends Model\EntityWithID
 
     protected ?Weather $Weather = null;
 
-    protected ?\Runalyze\Model\Activity\Splits\Entity $Splits = null;
-
-    protected ?Partner $Partner = null;
+    private ?RoundCollection $splits = null;
 
     public function __clone()
     {
@@ -1240,9 +1239,9 @@ class Entity extends Model\EntityWithID
         return $this->Data[self::IS_NIGHT] !== null;
     }
 
-    public function splits(): Splits\Entity
+    public function splits(): RoundCollection
     {
-        return $this->Splits ??= new Splits\Entity($this->Data[self::SPLITS]);
+        return $this->splits ??= RoundCollection::fromString((string) $this->Data[self::SPLITS])->withoutEmptyRounds();
     }
 
     /**
@@ -1282,9 +1281,14 @@ class Entity extends Model\EntityWithID
         return $this->Data[self::TITLE];
     }
 
-    public function partner(): Partner
+    /**
+     * @return list<string>
+     */
+    public function partners(): array
     {
-        return $this->Partner ??= new Partner($this->Data[self::PARTNER]);
+        $partners = (string) $this->Data[self::PARTNER];
+
+        return $partners === '' ? [] : array_map(trim(...), explode(',', $partners));
     }
 
     /**

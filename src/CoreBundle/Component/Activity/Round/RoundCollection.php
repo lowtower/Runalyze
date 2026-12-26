@@ -29,6 +29,19 @@ final class RoundCollection implements ArrayAccess, Countable, IteratorAggregate
         }
     }
 
+    /**
+     * @param string $string rounds as they are stored, e.g. "W1.000|5:00-0.400|1:20-R0.200|1:00"
+     */
+    public static function fromString(string $string): self
+    {
+        return new self(trim($string) === '' ? [] : array_map(Round::fromString(...), explode('-', $string)));
+    }
+
+    public function toString(): string
+    {
+        return implode('-', array_map(static fn (Round $round): string => $round->toString(), $this->Elements));
+    }
+
     public function __clone()
     {
         foreach ($this->Elements as $i => $element) {
@@ -187,6 +200,24 @@ final class RoundCollection implements ArrayAccess, Countable, IteratorAggregate
         }
 
         return false;
+    }
+
+    public function hasActiveRounds(int $minimum = 1): bool
+    {
+        return count(array_filter($this->Elements, static fn (Round $round): bool => $round->isActive())) >= $minimum;
+    }
+
+    public function hasActiveAndInactiveRounds(): bool
+    {
+        return $this->hasActiveRounds() && $this->hasInactiveRounds();
+    }
+
+    public function withoutEmptyRounds(): self
+    {
+        return new self(array_values(array_filter(
+            $this->Elements,
+            static fn (Round $round): bool => $round->getDistance() > 0 || $round->getDuration() > 0
+        )));
     }
 
     public function hasInactiveRounds(): bool

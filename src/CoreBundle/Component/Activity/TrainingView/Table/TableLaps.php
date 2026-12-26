@@ -40,7 +40,7 @@ class TableLaps extends TableLapsAbstract
     {
         $Splits = $this->Context->activity()
             ->splits();
-        $SplitsView = new SplitTable($Splits, $this->Context->sport()->getSpeedUnit(), $this->translator, $this->Context->viewSettings()->distanceUnitSystem());
+        $SplitsView = new SplitTable($Splits, $this->Context->sport()->paceUnit, $this->translator, $this->Context->viewSettings()->distanceUnitSystem());
         $SplitsView->setDemandedPace(DemandedPace::fromTitle($this->Context->activity()->title()));
 
         if ($this->Context->trackdata()->has(Trackdata\Entity::DISTANCE) && $this->Context->hasRaceResult()) {

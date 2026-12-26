@@ -11,7 +11,9 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\AccountActivityViewSettings;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityDataview;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationDataProvider;
+use Runalyze\Bundle\CoreBundle\Component\Activity\RaceResultDetails;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
+use Runalyze\Bundle\CoreBundle\Component\Sport\SportDetails;
 use Runalyze\Model;
 use Runalyze\Tests\Fake\FakeTranslator;
 
@@ -60,7 +62,7 @@ final class ActivityPresentationContextTest extends TestCase
 
     public function testSportReturnsThePropertySetViaConstructor(): void
     {
-        $sport = $this->newInstanceOf(Model\Sport\Entity::class);
+        $sport = $this->newInstanceOf(SportDetails::class);
         $this->setProperty('Sport', $sport);
 
         $this->assertSame($sport, $this->context->sport());
@@ -76,7 +78,7 @@ final class ActivityPresentationContextTest extends TestCase
 
     public function testRaceResultReturnsThePropertySetViaConstructor(): void
     {
-        $raceResult = $this->newInstanceOf(Model\RaceResult\Entity::class);
+        $raceResult = $this->newInstanceOf(RaceResultDetails::class);
         $this->setProperty('RaceResult', $raceResult);
 
         $this->assertSame($raceResult, $this->context->raceResult());
@@ -159,6 +161,18 @@ final class ActivityPresentationContextTest extends TestCase
         $this->expectExceptionMessageIsOrContains('The activity has no swim data.');
 
         $this->context->swimdata();
+    }
+
+    public function testRaceResultAccessWithoutRaceResultIsRejected(): void
+    {
+        $this->setProperty('RaceResult', null);
+
+        $this->assertFalse($this->context->hasRaceResult());
+
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessageIsOrContains('The activity has no race result.');
+
+        $this->context->raceResult();
     }
 
     public function testExplicitPlotSettingsAreReturnedWithoutLegacyConfiguration(): void

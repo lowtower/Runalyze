@@ -42,7 +42,7 @@ class TableZonesHeartrate extends TableZonesAbstract
     protected function initData(): void
     {
         $Zones = $this->computeZones();
-        $paceFormatter = new PaceFormatter($this->Context->sport()->getSpeedUnit());
+        $paceFormatter = new PaceFormatter($this->Context->sport()->paceUnit);
 
         foreach ($Zones as $Info) {
             if ($Info['time'] > parent::MINIMUM_TIME_IN_ZONE || $Info['#start'] > self::MINIMUM_TIME_IN_ZONE_MIN_HR) {
@@ -208,7 +208,7 @@ class TableZonesHeartrate extends TableZonesAbstract
      */
     private function getZones(int $minHr, int $maxHr, int $hrMaxUser, string $footerHintMaxHr): array
     {
-        $zones = new HeartRateZones($this->Context->activity()->hrZoneBounds(), $this->Context->sport()->hrZoneBounds(), $hrMaxUser);
+        $zones = new HeartRateZones($this->Context->activity()->hrZoneBounds(), $this->Context->sport()->hrZoneBounds, $hrMaxUser);
         $this->footerHint = 'Shows the ' . $zones->source . ' ' . $footerHintMaxHr;
 
         return $zones->between($minHr, $maxHr);

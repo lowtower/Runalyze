@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Table;
 
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Round\RoundCollection;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Distance;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
 use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
-use Runalyze\Model\Activity\Splits\Entity;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -33,7 +33,7 @@ final class SplitTable
     private ?int $achievedPaceActive = null;
 
     public function __construct(
-        private readonly Entity $Splits,
+        private readonly RoundCollection $Splits,
         PaceUnit $paceUnit,
         private readonly TranslatorInterface $translator,
         private readonly DistanceUnitSystem $distanceUnit
@@ -49,19 +49,19 @@ final class SplitTable
 
     private function init(): void
     {
-        $totalTime = $this->Splits->totalTime();
-        $totalDistance = $this->Splits->totalDistance();
+        $totalTime = $this->Splits->getTotalDuration();
+        $totalDistance = $this->Splits->getTotalDistance();
         $this->achievedPace = PaceFormatter::secondsPerKilometer($totalTime, $totalDistance);
         $this->hasAchievedPace = $totalTime > 0 && $totalDistance > 0.0;
 
-        if ($this->Splits->hasActiveAndInactiveLaps()) {
+        if ($this->Splits->hasActiveAndInactiveRounds()) {
             $timeActive = 0;
             $distanceActive = 0;
 
-            foreach ($this->Splits->asArray() as $Split) {
+            foreach ($this->Splits as $Split) {
                 if ($Split->isActive()) {
-                    $timeActive += $Split->time();
-                    $distanceActive += $Split->distance();
+                    $timeActive += $Split->getDuration();
+                    $distanceActive += $Split->getDistance();
                 }
             }
 
@@ -145,9 +145,9 @@ final class SplitTable
         $separated = false;
         $hasDistance = false;
 
-        $showOnlyActive = $this->Splits->hasActiveAndInactiveLaps() && $this->Splits->hasActiveLaps(2);
+        $showOnlyActive = $this->Splits->hasActiveAndInactiveRounds() && $this->Splits->hasActiveRounds(2);
 
-        foreach ($this->Splits->asArray() as $Split) {
+        foreach ($this->Splits as $Split) {
             if ($showOnlyActive && ! $Split->isActive()) {
                 if (! $separated && ($i > 0)) {
                     $rows[] = $this->separatorRow('space-line');
@@ -160,9 +160,9 @@ final class SplitTable
 
             $separated = false;
 
-            $pace = PaceFormatter::secondsPerKilometer($Split->time(), $Split->distance());
+            $pace = PaceFormatter::secondsPerKilometer($Split->getDuration(), $Split->getDistance());
 
-            if ($Split->distance() > 0) {
+            if ($Split->getDistance() > 0) {
                 $hasDistance = true;
             }
 
@@ -171,8 +171,8 @@ final class SplitTable
                 'style' => '',
                 'cells' => [
                     $this->numberCell(++$i),
-                    $this->cell($hasDistance ? $this->formatDistance($Split->distance()) : ''),
-                    $this->cell(Duration::format($Split->time())),
+                    $this->cell($hasDistance ? $this->formatDistance($Split->getDistance()) : ''),
+                    $this->cell(Duration::format($Split->getDuration())),
                     $this->cell($hasDistance ? $this->paceFormatter->value($pace) . '<small>' . $this->paceFormatter->appendix() . '</small>' : ''),
                     $this->cell($hasDistance ? $this->paceDifference($pace) : ''),
                 ],
