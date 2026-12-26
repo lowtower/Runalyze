@@ -13,6 +13,7 @@ use Runalyze\Bundle\CoreBundle\Component\Date\LocalTime;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
 use SimpleXMLElement;
+use Symfony\Component\DomCrawler\Crawler;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
 #[\PHPUnit\Framework\Attributes\Group('requiresClient')]
@@ -215,7 +216,10 @@ final class ExportControllerTest extends AbstractFixturesAwareWebTestCase
                 $this->assertCount(0, $crawler->filter('a.runalyze-emb-share'));
             }
 
-            $this->assertCount(1, $crawler->filter('textarea[name="code"]'));
+            $code = $crawler->filter('textarea[name="code"]')->text(normalizeWhitespace: false);
+            $this->assertStringNotContainsString("\n", $code);
+            $this->assertStringNotContainsString('<script', $code);
+            $this->assertCount(1, new Crawler($code)->filter('body > *'));
         } finally {
             $this->deleteExportFixture($db, $accountId, $activityId, $sportId);
         }
@@ -277,6 +281,9 @@ final class ExportControllerTest extends AbstractFixturesAwareWebTestCase
             $this->assertStatusCode(200, $this->Client);
             $this->assertStringContainsString($sportName, $crawler->filter('.runalyze-emb strong')->text());
             $this->assertCount(0, $crawler->filter('.runalyze-emb img'));
+            $this->assertSame('30:00', $crawler->filter('.runalyze-emb-time')->text());
+            $this->assertStringContainsString("10,0\u{00A0}km/h", $crawler->filter('.runalyze-emb-pace')->text());
+            $this->assertCount(0, $crawler->filter('.runalyze-emb-heart, .runalyze-emb-elev'));
             $this->assertStringContainsString('Run &amp; &lt;img src=x onerror=alert(1)&gt;', $crawler->filter('textarea[name="code"]')->text());
             $this->assertCount(0, $crawler->filter('a.runalyze-emb-share'));
         } finally {
