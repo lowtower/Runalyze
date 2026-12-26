@@ -54,7 +54,7 @@ final readonly class TagsSummaryPanelPresenter implements PanelInterface, PanelR
     }
 
     /**
-     * @return array{sports: list<array{id: int, name: string}>, selected_sport_id: ?int, timescales: list<int>, selected_timescale: int, active: int}
+     * @return array{sports: list<array{id: int, name: string}>, selected_sport_id: ?int, timescales: list<int>, selected_timescale: int}
      *
      * @throws InvalidArgumentException if the installation does not belong to the account
      */
@@ -92,7 +92,6 @@ final readonly class TagsSummaryPanelPresenter implements PanelInterface, PanelR
             'selected_sport_id' => $selectedSportId,
             'timescales' => self::TIMESCALES,
             'selected_timescale' => in_array($selectedTimescale, self::TIMESCALES, true) ? $selectedTimescale : 1,
-            'active' => $installation->getActive(),
         ];
     }
 

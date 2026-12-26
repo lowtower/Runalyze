@@ -7,6 +7,8 @@ namespace Runalyze\Plugins\Panels\Goals\Tests;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Twig\Environment;
+use Twig\Loader\ArrayLoader;
+use Twig\Loader\ChainLoader;
 use Twig\Loader\FilesystemLoader;
 use Twig\TwigFilter;
 use Twig\TwigFunction;
@@ -93,6 +95,8 @@ final class GoalsPanelTemplateTest extends TestCase
     {
         $html = $this->twig()->render('@Goals/configuration.html.twig', [
             'plugin_id' => 5,
+            'inactive' => false,
+            'reload_command' => '',
             'config_data' => [
                 'ranges' => [
                     [
@@ -115,7 +119,6 @@ final class GoalsPanelTemplateTest extends TestCase
                     ],
                 ],
                 'show_details' => false,
-                'active' => 1,
             ],
         ]);
 
@@ -136,7 +139,12 @@ final class GoalsPanelTemplateTest extends TestCase
         $loader = new FilesystemLoader($projectDirectory . '/templates');
         $loader->addPath($projectDirectory . '/plugins/Panels/Goals/templates', 'Goals');
 
-        $twig = new Environment($loader, [
+        $twig = new Environment(new ChainLoader([
+            new ArrayLoader([
+                'base_logged_in.twig' => '{% block content %}{% endblock %}',
+            ]),
+            $loader,
+        ]), [
             'strict_variables' => true,
         ]);
         $twig->addFilter(new TwigFilter('trans', static fn (string $message): string => $message));
