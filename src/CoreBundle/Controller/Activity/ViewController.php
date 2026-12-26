@@ -306,11 +306,8 @@ class ViewController extends AbstractController
             return $this->render('activity/tool/not_possible.html.twig');
         }
 
-        $statistics = new TimeSeriesStatistics($trackdataModel);
-        $statistics->calculateStatistics([0.1, 0.9]);
-
         return $this->render('activity/tool/time_series_statistics.html.twig', [
-            'statistics' => $statistics,
+            'statistics' => new TimeSeriesStatistics($trackdataModel),
             'paceAverage' => $trackdataModel->totalPace(),
             'paceUnit' => $paceUnit,
         ]);

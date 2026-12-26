@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Table;
 
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Tool\TrackdataDistribution;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\HeartRate;
 use Runalyze\Calculation\Activity\PaceSmoother;
-use Runalyze\Calculation\Distribution\TimeSeriesForTrackdata;
 use Runalyze\Metrics\Velocity\Unit\AbstractPaceInTimeFormatUnit;
 use Runalyze\Metrics\Velocity\Unit\AbstractPaceUnit;
 use Runalyze\Model\Trackdata;
@@ -73,7 +73,7 @@ class TableZonesPace extends TableZonesAbstract
         $hasHR = $this->Context->trackdata()
             ->has(Trackdata\Entity::HEARTRATE);
 
-        $Distribution = new TimeSeriesForTrackdata(
+        $Distribution = new TrackdataDistribution(
             $SmoothTrackdata,
             Trackdata\Entity::PACE,
             [Trackdata\Entity::DISTANCE],

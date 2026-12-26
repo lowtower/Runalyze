@@ -2,7 +2,7 @@
 
 namespace Runalyze\Sports\Running\Prognosis;
 
-use Runalyze\Mathematics\Numerics\Bisection;
+use Runalyze\Bundle\CoreBundle\Component\Math\Bisection;
 use Runalyze\Sports\Running\VO2max\Estimation\DanielsGilbertFormula;
 
 /**
@@ -112,11 +112,8 @@ class VO2max implements PrognosisInterface
         $function = new DanielsGilbertFormula();
 
         return new Bisection(
-            $effectiveVO2maxToReach,
-            round(2 * 60 * $distance),
-            round(10 * 60 * $distance),
-            fn (float $seconds): float => $function->estimateFromRaceResult($distance, $seconds)
-        )->findValue();
+            static fn (float $seconds): float => $function->estimateFromRaceResult($distance, $seconds)
+        )->solve($effectiveVO2maxToReach, round(2 * 60 * $distance), round(10 * 60 * $distance));
     }
 
     /**

@@ -6,7 +6,7 @@ namespace Runalyze\Bundle\CoreBundle\Doctrine\Types;
 
 use Doctrine\DBAL\Platforms\AbstractPlatform;
 use Doctrine\DBAL\Types\Type;
-use Runalyze\Calculation\Route\GeohashLine;
+use Runalyze\Bundle\CoreBundle\Component\Map\GeohashLine;
 
 class GeohashArray extends Type
 {

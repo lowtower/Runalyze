@@ -2,11 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Runalyze\Tests\Calculation\Math;
+namespace Runalyze\Bundle\CoreBundle\Tests\Component\Math;
 
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
-use Runalyze\Calculation\Math\SubSegmentMaximization;
+use Runalyze\Bundle\CoreBundle\Component\Math\SubSegmentMaximization;
 
+#[Group('default')]
 final class SubSegmentMaximizationTest extends TestCase
 {
     public function testConstructorThrowsWhenDataIsEmpty(): void
@@ -39,7 +41,7 @@ final class SubSegmentMaximizationTest extends TestCase
 
         $instance->maximize();
 
-        $this->assertSame([1, 2, 3], $instance->getAvailableSegmentLengths());
+        $this->assertFalse($instance->hasMaximumForLengthIndex(3));
         $this->assertEqualsWithDelta(3.0, $instance->getMaximumForLengthIndex(0), PHP_FLOAT_EPSILON);
         $this->assertEqualsWithDelta(5.0, $instance->getMaximumForLengthIndex(1), PHP_FLOAT_EPSILON);
         $this->assertEqualsWithDelta(6.0, $instance->getMaximumForLengthIndex(2), PHP_FLOAT_EPSILON);
@@ -65,7 +67,6 @@ final class SubSegmentMaximizationTest extends TestCase
 
         $this->assertFalse($instance->hasMaximumForLengthIndex(0));
         $this->assertSame([false, false], $instance->getIndizesOfMaximumForLengthIndex(0));
-        $this->assertSame([], $instance->getAvailableSegmentLengths());
     }
 
     public function testMaximizeReturnsExactSumWhenWindowLengthMatchesTargetExactly(): void
@@ -76,27 +77,9 @@ final class SubSegmentMaximizationTest extends TestCase
         $this->assertEqualsWithDelta(30.0, $instance->getMaximumForLengthIndex(0), PHP_FLOAT_EPSILON);
     }
 
-    public function testMaximizeInterpolatesValueDownForOverlengthWindowsByDefault(): void
+    public function testMaximizeInterpolatesValueDownForOverlengthWindows(): void
     {
         $instance = new SubSegmentMaximization([100], [20], [10]);
-        $instance->maximize();
-
-        $this->assertEqualsWithDelta(50.0, $instance->getMaximumForLengthIndex(0), PHP_FLOAT_EPSILON);
-    }
-
-    public function testMaximizeReturnsRawSumForOverlengthWindowWhenInterpolationIsDisabled(): void
-    {
-        $instance = new SubSegmentMaximization([100], [20], [10]);
-        $instance->disableInterpolationForOverlength();
-        $instance->maximize();
-
-        $this->assertEqualsWithDelta(100.0, $instance->getMaximumForLengthIndex(0), PHP_FLOAT_EPSILON);
-    }
-
-    public function testDisableInterpolationForOverlengthCalledWithTrueActuallyReEnablesInterpolation(): void
-    {
-        $instance = new SubSegmentMaximization([100], [20], [10]);
-        $instance->disableInterpolationForOverlength(true);
         $instance->maximize();
 
         $this->assertEqualsWithDelta(50.0, $instance->getMaximumForLengthIndex(0), PHP_FLOAT_EPSILON);
@@ -133,17 +116,5 @@ final class SubSegmentMaximizationTest extends TestCase
 
         $this->assertEqualsWithDelta(15.0, $instance->getMaximumForLengthIndex(0), PHP_FLOAT_EPSILON);
         $this->assertEqualsWithDelta(21.0, $instance->getMaximumForLengthIndex(1), PHP_FLOAT_EPSILON);
-        $this->assertSame([3, 5], $instance->getAvailableSegmentLengths());
-    }
-
-    public function testGetAvailableSegmentLengthsExcludesOnlyUnreachedLengths(): void
-    {
-        $data = array_fill(0, 5, 1.0);
-        $index = array_fill(0, 5, 1);
-
-        $instance = new SubSegmentMaximization($data, $index, [2, 1000]);
-        $instance->maximize();
-
-        $this->assertSame([2], $instance->getAvailableSegmentLengths());
     }
 }

@@ -2,11 +2,15 @@
 
 declare(strict_types=1);
 
-namespace Runalyze\Calculation\Distribution;
+namespace Runalyze\Bundle\CoreBundle\Tests\Component\Activity\Tool;
 
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Tool\TrackdataAverages;
 use Runalyze\Model\Trackdata;
 
-final class TrackdataAveragesTest extends \PHPUnit\Framework\TestCase
+#[Group('default')]
+final class TrackdataAveragesTest extends TestCase
 {
     public function testNoTimeData(): void
     {

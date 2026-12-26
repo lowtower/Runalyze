@@ -2,9 +2,14 @@
 
 declare(strict_types=1);
 
-namespace Runalyze\Calculation\Route;
+namespace Runalyze\Bundle\CoreBundle\Tests\Component\Map;
 
-final class GeohashLineTest extends \PHPUnit\Framework\TestCase
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Map\GeohashLine;
+
+#[Group('default')]
+final class GeohashLineTest extends TestCase
 {
     public function testShortenAndExtend(): void
     {
