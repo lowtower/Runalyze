@@ -63,7 +63,7 @@ final readonly class GoalsTimeRangeProvider
                 'name' => $this->translator->trans('Season'),
                 'start' => $seasonStart,
                 'end' => $seasonEnd,
-                'note' => $this->translator->trans('Note: Season means the current season in the german &quot;kmspiel&quot;'),
+                'note' => $this->translator->trans('Note: Season means the current season in the german "kmspiel"'),
             ],
             'jahr' => [
                 'name' => $this->translator->trans('Year'),

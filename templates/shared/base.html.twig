@@ -1,6 +1,6 @@
 {% extends "base.html.twig" %}
 
-{% set body_attributes = (body_attributes|default(' id="shared"')) %}
+{% block body_attributes %} id="shared"{% endblock %}
 
 {% block body %}
     {% if not app.request.xmlHttpRequest %}
