@@ -13,9 +13,9 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Section\SectionPaceRow;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
+use Runalyze\Bundle\CoreBundle\Component\Sport\SportDetails;
 use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 use Runalyze\Model\Activity\Entity as Activity;
-use Runalyze\Model\Sport\Entity as Sport;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Runalyze\Tests\Fake\FakeTranslator;
 
@@ -42,8 +42,8 @@ final class AveragePaceTest extends TestCase
         $context->method('viewSettings')->willReturn($settings);
         $context->method('activityPlotSettings')->willReturn($settings->plotSettings());
         $context->method('dataview')->willReturn(new ActivityDataview($activity, $translator, $settings));
-        $context->method('sport')->willReturn(new Sport([
-            Sport::PACE_UNIT => $sportUnit,
+        $context->method('sport')->willReturn(SportDetails::fromRow([
+            'speed' => $sportUnit,
         ]));
         $context->method('trackdata')->willReturn(new Trackdata([]));
 

@@ -31,14 +31,14 @@ final class MainEquipment extends AbstractEquipment
             $ids = explode(',', $context->data(self::CONCAT_EQUIPMENT_KEY));
             $metadata = $context->metadata();
             $mainTypeID = $context->sport()
-                ->mainEquipmentTypeID();
+                ->mainEquipmentTypeId;
             $names = [];
 
             foreach (array_unique($ids) as $id) {
                 $Equipment = $metadata->equipment((int) $id);
 
-                if ($Equipment->typeid() === $mainTypeID) {
-                    $name = htmlspecialchars($Equipment->name());
+                if ($Equipment->typeId === $mainTypeID) {
+                    $name = htmlspecialchars($Equipment->name);
                     $names[] = $context->isShared() ? $name : SearchLink::to('equipmentid', (int) $id, $name);
                 }
             }

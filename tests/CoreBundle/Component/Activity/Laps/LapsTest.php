@@ -12,9 +12,10 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\AccountActivityViewSettings;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Laps\Lap;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Laps\LapIntensity;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Laps\Laps;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Round\Round;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Round\RoundCollection;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\HeartRateUnit;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
-use Runalyze\Model\Activity\Splits;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Runalyze\Tests\Fake\FakeTranslator;
 
@@ -29,10 +30,10 @@ final class LapsTest extends TestCase
         $this->Laps = new Laps($translator, new AccountActivityViewSettings(new RunalyzeConfigurationList($translator)));
     }
 
-    private function createSingleSplit(): Splits\Entity
+    private function createSingleSplit(): RoundCollection
     {
-        $Splits = new Splits\Entity();
-        $Splits->add(new Splits\Split(1.0, 300, false));
+        $Splits = new RoundCollection();
+        $Splits->add(new Round(1.0, 300, false));
 
         return $Splits;
     }
@@ -46,9 +47,9 @@ final class LapsTest extends TestCase
 
     public function testRecordedSplitsKeepTheirIntensity(): void
     {
-        $splits = new Splits\Entity();
-        $splits->add(new Splits\Split(3.0, 1000, false));
-        $splits->add(new Splits\Split(0.4, 72, true));
+        $splits = new RoundCollection();
+        $splits->add(new Round(3.0, 1000, false));
+        $splits->add(new Round(0.4, 72, true));
 
         $this->Laps->readFrom($splits);
 
@@ -64,7 +65,7 @@ final class LapsTest extends TestCase
 
     public function testLapsOfAWorkoutHaveMoreThanActiveOrRestLaps(): void
     {
-        $this->Laps->readFrom(new Splits\Entity('W2.000|11:40-0.400|1:12'));
+        $this->Laps->readFrom(RoundCollection::fromString('W2.000|11:40-0.400|1:12'));
 
         $this->assertTrue($this->Laps->hasMoreThanActiveOrRestLaps());
     }

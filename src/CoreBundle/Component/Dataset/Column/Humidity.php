@@ -25,7 +25,7 @@ final class Humidity extends AbstractDatasetColumn
 
         if (
             ! $weather->humidity()->isUnknown()
-            && (! $context->hasSport() || $context->sport()->isOutside())
+            && (! $context->hasSport() || $context->sport()->isOutside)
         ) {
             return $weather->humidity()->string();
         }

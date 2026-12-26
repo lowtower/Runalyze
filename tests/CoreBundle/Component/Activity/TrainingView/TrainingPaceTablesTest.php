@@ -36,10 +36,10 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Table\TableZonesP
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\HeartRateUnit;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
+use Runalyze\Bundle\CoreBundle\Component\Sport\SportDetails;
 use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 use Runalyze\Model\Activity\Entity as Activity;
 use Runalyze\Model\Route\Entity as Route;
-use Runalyze\Model\Sport\Entity as Sport;
 use Runalyze\Model\Swimdata\Entity as Swimdata;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Runalyze\Tests\Fake\FakeTranslator;
@@ -62,8 +62,8 @@ final class TrainingPaceTablesTest extends TestCase
         $context->method('activity')->willReturn(new Activity([
             Activity::MAX_HR_USER => 190,
         ], $translator));
-        $context->method('sport')->willReturn(new Sport([
-            Sport::PACE_UNIT => $unit,
+        $context->method('sport')->willReturn(SportDetails::fromRow([
+            'speed' => $unit,
         ]));
         $context->method('trackdata')->willReturn($trackdata);
         $context->method('hasRoute')->willReturn(false);
@@ -442,9 +442,7 @@ final class TrainingPaceTablesTest extends TestCase
             Activity::SPLITS => 'R1.000|5:00',
         ], $translator);
         $trackdata = new Trackdata();
-        $sport = new Sport([
-            Sport::PACE_UNIT => PaceUnit::SecondsPerKilometer->value,
-        ]);
+        $sport = new SportDetails(paceUnit: PaceUnit::SecondsPerKilometer);
         $configuration = new RunalyzeConfigurationList($translator, [
             'general.DISTANCE_UNIT_SYSTEM' => DistanceUnitSystem::IMPERIAL,
         ]);
@@ -569,9 +567,7 @@ final class TrainingPaceTablesTest extends TestCase
         $context->method('viewSettings')->willReturn(new AccountActivityViewSettings($configuration));
         $context->method('activity')->willReturn($activity);
         $context->method('trackdata')->willReturn($trackdata);
-        $context->method('sport')->willReturn(new Sport([
-            Sport::PACE_UNIT => PaceUnit::SecondsPerKilometer->value,
-        ]));
+        $context->method('sport')->willReturn(new SportDetails(paceUnit: PaceUnit::SecondsPerKilometer));
 
         return $context;
     }

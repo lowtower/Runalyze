@@ -5,7 +5,7 @@ namespace Runalyze\Bundle\CoreBundle\Component\Dataset;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\Column\Distance;
 use Runalyze\Bundle\CoreBundle\Component\Html\ActionIcon;
 use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
-use Runalyze\Model\Sport;
+use Runalyze\Bundle\CoreBundle\Component\Sport\SportDetails;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -130,7 +130,7 @@ class DatasetTable
 
     public function codeForShortLink(DatasetContext $context): string
     {
-        $sport = $context->hasSport() ? $context->sport() : new Sport\Entity([]);
+        $sport = $context->hasSport() ? $context->sport() : new SportDetails();
 
         return $context->linker()
             ->codeWithSportIcon($sport, TooltipRenderer::POSITION_RIGHT);

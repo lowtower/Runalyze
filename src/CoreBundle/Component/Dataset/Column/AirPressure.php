@@ -30,7 +30,7 @@ final class AirPressure extends AbstractDatasetColumn
 
         if (
             ! $weather->pressure()->isUnknown()
-            && (! $context->hasSport() || $context->sport()->isOutside())
+            && (! $context->hasSport() || $context->sport()->isOutside)
         ) {
             return $weather->pressure()->string();
         }

@@ -45,7 +45,7 @@ final class Pace extends AbstractDatasetColumn
             return '';
         }
 
-        $unit = $context->hasSport() ? $context->sport()->getSpeedUnit() : PaceUnit::KilometerPerHour;
+        $unit = $context->hasSport() ? $context->sport()->paceUnit : PaceUnit::KilometerPerHour;
 
         return new PaceFormatter($unit)->format($pace);
     }
@@ -83,7 +83,7 @@ final class Pace extends AbstractDatasetColumn
         }
 
         $sport = $context->sport();
-        $minMax = self::SPEED_RANGES[$sport->getInternalProfileEnum()->value] ?? null;
+        $minMax = self::SPEED_RANGES[$sport->internalSport->value] ?? null;
         $pace = $this->secondsPerKilometer($context);
         if ($minMax === null || $pace === null || $pace <= 0) {
             return null;
@@ -91,7 +91,7 @@ final class Pace extends AbstractDatasetColumn
 
         $kmh = PaceUnit::KilometerPerHour->fromBaseUnit($pace);
         $percentage = round(100 * ($kmh - $minMax['min']) / ($minMax['max'] - $minMax['min']));
-        $timeFormat = $sport->getSpeedUnit()->isTimeFormat();
+        $timeFormat = $sport->paceUnit->isTimeFormat();
 
         return [
             'class' => $timeFormat ? 'bar gray' : 'bar blue',

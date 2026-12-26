@@ -437,14 +437,14 @@ class ActivityDataview
 
     public function partner(): string
     {
-        return htmlspecialchars($this->Activity->partner()->asString());
+        return htmlspecialchars(implode(', ', $this->Activity->partners()));
     }
 
     public function partnerAsLinks(): string
     {
         $links = [];
 
-        foreach ($this->Activity->partner()->asArray() as $partner) {
+        foreach ($this->Activity->partners() as $partner) {
             $links[] = SearchLink::to('partner', $partner, htmlspecialchars($partner), 'like');
         }
 

@@ -6,11 +6,11 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Component\Activity\TrainingView\Table
 
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Round\Round;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Round\RoundCollection;
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Table\SplitTable;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
 use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
-use Runalyze\Model\Activity\Splits\Entity;
-use Runalyze\Model\Activity\Splits\Split;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Twig\Environment;
 use Twig\Loader\FilesystemLoader;
@@ -20,10 +20,10 @@ final class SplitTableTest extends TestCase
 {
     public function testTypedSpeedPreservesValuesInTemplateDataAndRenderedTwig(): void
     {
-        $splits = new Entity([
-            new Split(1.0, 280, true),
-            new Split(0.25, 60, false),
-            new Split(1.0, 330, true),
+        $splits = new RoundCollection([
+            new Round(1.0, 280, true),
+            new Round(0.25, 60, false),
+            new Round(1.0, 330, true),
         ]);
         $table = $this->createTable($splits, PaceUnit::KilometerPerHour);
         $table->setDemandedPace(300.0);
@@ -41,8 +41,8 @@ final class SplitTableTest extends TestCase
         $metric = new DistanceUnitSystem($translator, DistanceUnitSystem::METRIC);
         $imperial = new DistanceUnitSystem($translator, DistanceUnitSystem::IMPERIAL);
 
-        $splits = new Entity([
-            new Split(1.0, 300, true),
+        $splits = new RoundCollection([
+            new Round(1.0, 300, true),
         ]);
         $metricTable = new SplitTable($splits, PaceUnit::SecondsPerKilometer, $translator, $metric);
         $imperialTable = new SplitTable($splits, PaceUnit::SecondsPerKilometer, $translator, $imperial);
@@ -72,7 +72,7 @@ final class SplitTableTest extends TestCase
 
     public function testThatEmptySplitsResultInAnEmptyTable(): void
     {
-        $data = $this->createTable(new Entity())->templateData();
+        $data = $this->createTable(new RoundCollection())->templateData();
 
         $this->assertSame('fullwidth zebra-style', $data['class']);
         $this->assertSame('', $data['wrapper_style']);
@@ -89,10 +89,10 @@ final class SplitTableTest extends TestCase
 
     public function testThatRestingSplitsAreSeparatedFromActiveSplits(): void
     {
-        $splits = new Entity([
-            new Split(1.0, 300, true),
-            new Split(0.5, 60, false),
-            new Split(1.0, 330, true),
+        $splits = new RoundCollection([
+            new Round(1.0, 300, true),
+            new Round(0.5, 60, false),
+            new Round(1.0, 330, true),
         ]);
 
         $data = $this->createTable($splits)->templateData();
@@ -114,8 +114,8 @@ final class SplitTableTest extends TestCase
 
     public function testThatDemandedPaceAndAverageAreAppendedAsSummaryRows(): void
     {
-        $table = $this->createTable(new Entity([
-            new Split(1.0, 300, true),
+        $table = $this->createTable(new RoundCollection([
+            new Round(1.0, 300, true),
         ]));
         $table->setDemandedPace(300.0);
 
@@ -138,8 +138,8 @@ final class SplitTableTest extends TestCase
 
     public function testThatHalfsOfCompetitionAreAppendedAsSummaryRows(): void
     {
-        $table = $this->createTable(new Entity([
-            new Split(2.0, 630, true),
+        $table = $this->createTable(new RoundCollection([
+            new Round(2.0, 630, true),
         ]));
         $table->setHalfsOfCompetition([
             [
@@ -174,8 +174,8 @@ final class SplitTableTest extends TestCase
 
     public function testTimeOnlySplitsHaveNoDistanceOrPaceAndProduceBalancedHtml(): void
     {
-        $table = $this->createTable(new Entity([
-            new Split(0.0, 60, true),
+        $table = $this->createTable(new RoundCollection([
+            new Round(0.0, 60, true),
         ]));
 
         $data = $table->templateData();
@@ -196,9 +196,9 @@ final class SplitTableTest extends TestCase
     public function testTableUsesTheProvidedSettings(): void
     {
         $translator = new FakeTranslator();
-        $splits = new Entity([
-            new Split(1.0, 300, true),
-            new Split(1.0, 360, true),
+        $splits = new RoundCollection([
+            new Round(1.0, 300, true),
+            new Round(1.0, 360, true),
         ]);
         $table = new SplitTable($splits, PaceUnit::SecondsPerKilometer, $translator, new DistanceUnitSystem($translator, DistanceUnitSystem::IMPERIAL));
 
@@ -220,7 +220,7 @@ final class SplitTableTest extends TestCase
         return $twig->render('activity/training_view/table.html.twig', $table->templateData());
     }
 
-    private function createTable(Entity $splits, PaceUnit $paceUnit = PaceUnit::SecondsPerKilometer): SplitTable
+    private function createTable(RoundCollection $splits, PaceUnit $paceUnit = PaceUnit::SecondsPerKilometer): SplitTable
     {
         $translator = new FakeTranslator();
 

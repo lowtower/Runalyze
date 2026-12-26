@@ -32,7 +32,7 @@ final class CompleteEquipment extends AbstractEquipment
             $names = [];
 
             foreach (array_unique($ids) as $id) {
-                $names[] = $metadata->equipment((int) $id)->name();
+                $names[] = $metadata->equipment((int) $id)->name;
             }
 
             return IconRenderer::render('fa-cubes', implode(', ', $names));

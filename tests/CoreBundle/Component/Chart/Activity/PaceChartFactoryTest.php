@@ -15,10 +15,10 @@ use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\PaceAxisType;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Component\Running\Minetti;
 use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
+use Runalyze\Bundle\CoreBundle\Component\Sport\SportDetails;
 use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 use Runalyze\Model\Activity\Entity as Activity;
 use Runalyze\Model\Route\Entity as Route;
-use Runalyze\Model\Sport\Entity as Sport;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Runalyze\Tests\Fake\FakeTranslator;
 
@@ -246,10 +246,10 @@ final class PaceChartFactoryTest extends TestCase
         $context->method('configuration')->willReturn($configuration);
         $context->method('activityPlotSettings')->willReturn($configuration->getActivityView());
         $context->method('trackdata')->willReturn($trackdata);
-        $context->method('sport')->willReturn(new Sport([
-            Sport::INTERNAL_SPORT_ID => $profile->value,
+        $context->method('sport')->willReturn(SportDetails::fromRow([
+            'internal_sport_id' => $profile->value,
             ...($unit === null ? [] : [
-                Sport::PACE_UNIT => (string) $unit,
+                'speed' => (string) $unit,
             ]),
         ]));
         $context->method('hasTrackdata')->willReturn(! $trackdata->isEmpty());

@@ -33,7 +33,7 @@ final class WindChill extends AbstractDatasetColumn
         if (
             ! $weather->temperature()->isEmpty()
             && ! $weather->windSpeed()->isUnknown()
-            && (! $context->hasSport() || $context->sport()->isOutside())
+            && (! $context->hasSport() || $context->sport()->isOutside)
         ) {
             return $context->dataview()
                 ->windChillFactor()
