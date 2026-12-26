@@ -146,6 +146,13 @@
             {{ form_row(form.partner, {'div_class': 'w100 with50erLabel', 'attr': {'class': 'full-size'}}) }}
 
             {{ form_row(form.routename, {'div_class': 'w100 with50erLabel only-outside', 'attr': {'class': 'full-size'}}) }}
+
+            {% if canLoadRouteName|default(false) %}
+            <div class="w100 with50erLabel only-outside">
+                <button type="button" class="link route-name-load" data-url="{{ path('activity-route-name', {'id': activity_id}) }}" data-csrf-token="{{ csrf_token('activity-route-name') }}" data-loading-text="{% trans %}Searching for the route name{% endtrans %} …" data-error-text="{% trans %}The route name could not be retrieved. Please try again later.{% endtrans %}"><i class="fa fa-fw fa-search" aria-hidden="true"></i> {% trans %}Find route name{% endtrans %}</button>
+                <small class="route-name-status" role="status"></small>
+            </div>
+            {% endif %}
         </fieldset>
 
         <fieldset id="fieldset-notes"{{ form_config.fieldSetIsCollapsed('NOTES') ? collapsed : '' }}>
