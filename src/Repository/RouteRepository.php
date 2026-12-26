@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Repository;
 
 use App\Entity\Account;
@@ -7,8 +9,6 @@ use App\Entity\Route;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\AbstractQuery;
 use Doctrine\Persistence\ManagerRegistry;
-use League\Geotools\Coordinate\CoordinateInterface;
-use League\Geotools\Geohash\Geohash;
 
 /**
  * @extends ServiceEntityRepository<Route>
@@ -29,25 +29,6 @@ class RouteRepository extends ServiceEntityRepository
             ->setParameter('accountid', $account->getId())
             ->getQuery()
             ->getOneOrNullResult(AbstractQuery::HYDRATE_SCALAR) !== null;
-    }
-
-    public function getStartCoordinatesFor(int $routeId): ?CoordinateInterface
-    {
-        $result = $this->createQueryBuilder('r')
-            ->select('r.startpoint')
-            ->setMaxResults(1)
-            ->where('r.id = :routeid')
-            ->setParameter('routeid', $routeId)
-            ->getQuery()
-            ->getOneOrNullResult(AbstractQuery::HYDRATE_SCALAR);
-
-        if ($result !== null && $result['startpoint'] !== null) {
-            /** @var Geohash $geohashObj */
-            $geohashObj = new Geohash()->decode($result['startpoint']);
-            return $geohashObj->getCoordinate();
-        }
-
-        return null;
     }
 
     public function save(Route $route): void

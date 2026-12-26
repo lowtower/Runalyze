@@ -17,11 +17,4 @@ class HrvRepository extends ServiceEntityRepository
     {
         parent::__construct($registry, Hrv::class);
     }
-
-    public function findForActivity(int $activityId): ?Hrv
-    {
-        return $this->findOneBy([
-            'activity' => $activityId,
-        ]);
-    }
 }

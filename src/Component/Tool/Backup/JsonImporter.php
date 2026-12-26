@@ -447,16 +447,17 @@ class JsonImporter
 
     /**
      * Column names are case-insensitive in the database, but references are corrected by their exact name.
+     * IDs and the account are assigned by the import. They are not part of a backup row.
      *
      * @param list<string> $columns
-     * @throws InvalidArgumentException if a column does not exist with exactly this name
+     * @throws InvalidArgumentException if a column does not exist with exactly this name or must not be set
      */
     private function checkColumns(string $tableName, array $columns): void
     {
         $table = str_replace('runalyze_', $this->DatabasePrefix, $tableName);
         $knownColumns = $this->DB->fetchFirstColumn('SHOW COLUMNS FROM ' . $this->DB->quoteSingleIdentifier($table));
 
-        if (array_diff($columns, $knownColumns) !== []) {
+        if (array_diff($columns, array_diff($knownColumns, ['id', 'accountid'])) !== []) {
             throw new InvalidArgumentException('Backup row contains unknown columns.');
         }
     }

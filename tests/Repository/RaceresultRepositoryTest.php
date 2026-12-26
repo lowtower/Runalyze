@@ -36,7 +36,6 @@ final class RaceresultRepositoryTest extends AbstractRepositoryTestCase
 
     public function testEmptyDatabase(): void
     {
-        $this->assertNull($this->RaceresultRepository->findForActivity(1));
         $this->assertNull($this->RaceresultRepository->findForAccount(1, 1));
         $this->assertEqualsWithDelta(1.0, $this->RaceresultRepository->getEffectiveVO2maxCorrectionFactor(
             $this->Account,
@@ -244,10 +243,6 @@ final class RaceresultRepositoryTest extends AbstractRepositoryTestCase
         $accountId = $this->idOf($this->Account);
 
         $this->assertNull($this->RaceresultRepository->findForAccount($activityId, $accountId + 1));
-        $this->assertEquals(
-            $this->RaceresultRepository->findForActivity($activityId),
-            $this->RaceresultRepository->findForAccount($activityId, $accountId)
-        );
         $this->assertEquals(2400, $this->RaceresultRepository->findForAccount($activityId, $accountId)?->getOfficialTime());
         $this->assertEmpty($this->RaceresultRepository->findForSportAndYear($this->Account, $this->getDefaultAccountsRunningSport(), 2017));
         $this->assertEmpty($this->RaceresultRepository->findForSportAndYear($this->Account, $this->getDefaultAccountsCyclingSport(), 2016));
