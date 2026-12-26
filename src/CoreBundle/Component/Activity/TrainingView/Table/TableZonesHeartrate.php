@@ -2,12 +2,10 @@
 
 namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Table;
 
-use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Tool\HeartRateZones;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Tool\TrackdataDistribution;
-use Runalyze\Calculation\Activity\HrZonesCalculator;
 use Runalyze\Model\Trackdata;
-use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Display heartrate zones
@@ -24,17 +22,6 @@ class TableZonesHeartrate extends TableZonesAbstract
     public const string DEFAULT_COLOR = '#c6c5c5';
 
     private string $footerHint = '';
-
-    protected HrZonesCalculator $Calculator;
-
-    public function __construct(
-        ActivityPresentationContext $context,
-        TranslatorInterface $translator
-    ) {
-        $this->Calculator = new HrZonesCalculator($context->activity()->hrZoneBounds(), $context->sport()->hrZoneBounds());
-
-        parent::__construct($context, $translator);
-    }
 
     /**
      * Get title for average
@@ -221,8 +208,9 @@ class TableZonesHeartrate extends TableZonesAbstract
      */
     private function getZones(int $minHr, int $maxHr, int $hrMaxUser, string $footerHintMaxHr): array
     {
-        $z = $this->Calculator->getZones($minHr, $maxHr, $hrMaxUser);
-        $this->footerHint = 'Shows the ' . $this->Calculator->getSourceHint() . ' ' . $footerHintMaxHr;
-        return $z;
+        $zones = new HeartRateZones($this->Context->activity()->hrZoneBounds(), $this->Context->sport()->hrZoneBounds(), $hrMaxUser);
+        $this->footerHint = 'Shows the ' . $zones->source . ' ' . $footerHintMaxHr;
+
+        return $zones->between($minHr, $maxHr);
     }
 }

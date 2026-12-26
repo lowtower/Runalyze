@@ -31,7 +31,7 @@
             <file>tests/CoreBundle/Component/Configuration/RunalyzeConfigurationListTest.php</file>
             <file>tests/CoreBundle/Component/Configuration/Category/BasicEnduranceTest.php</file>
             <file>tests/inc/core/Sports/Running/MarathonShapeTest.php</file>
-            <file>tests/inc/core/Calculation/JD/EffectiveVO2maxCorrectorTest.php</file>
+            <file>tests/inc/core/Sports/Running/VO2max/EffectiveVO2maxCorrectorTest.php</file>
             <file>tests/Plugins/Panels/Rechenspiele/Tests/RechenspieleMarathonShapeSeriesCalculatorTest.php</file>
             <file>tests/Plugins/Panels/Prognose/Tests/PrognoseTrendSeriesCalculatorTest.php</file>
             <file>tests/Plugins/Panels/Prognose/Tests/PrognoseTrendDataProviderTest.php</file>
