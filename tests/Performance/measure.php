@@ -9,10 +9,10 @@ use Runalyze\Bundle\CoreBundle\Component\Chart\ChartDefinition;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Category\ActivityView;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\JsonBackup;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\JsonBackupAnalyzer;
+use Runalyze\Bundle\CoreBundle\Services\Import\Converter\FitConverter;
+use Runalyze\Bundle\CoreBundle\Services\Import\Converter\TtbinConverter;
 use Runalyze\Bundle\CoreBundle\Services\Import\FileImporter;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
-use Runalyze\Parser\Activity\Converter\FitConverter;
-use Runalyze\Parser\Activity\Converter\TtbinConverter;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Symfony\Component\Filesystem\Filesystem;
 

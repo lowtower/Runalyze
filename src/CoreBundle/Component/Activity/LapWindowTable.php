@@ -10,9 +10,9 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\Value\HeartRate;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
 use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
 use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
+use Runalyze\Bundle\CoreBundle\Services\Import\Parser\FitWorkoutStep;
 use Runalyze\Model\Activity;
 use Runalyze\Model\Swimdata;
-use Runalyze\Parser\Activity\FileType\FitWorkoutStep;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**

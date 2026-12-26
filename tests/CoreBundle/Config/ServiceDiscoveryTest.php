@@ -44,6 +44,8 @@ use Runalyze\Bundle\CoreBundle\Services\Import\ActivityContextAdapterFactory;
 use Runalyze\Bundle\CoreBundle\Services\Import\ActivityDataContainerFilter;
 use Runalyze\Bundle\CoreBundle\Services\Import\ActivityDataContainerToActivityContextConverter;
 use Runalyze\Bundle\CoreBundle\Services\Import\ActivityUploadDirectory;
+use Runalyze\Bundle\CoreBundle\Services\Import\Converter\FitConverter;
+use Runalyze\Bundle\CoreBundle\Services\Import\Converter\TtbinConverter;
 use Runalyze\Bundle\CoreBundle\Services\Import\ElevationCorrection;
 use Runalyze\Bundle\CoreBundle\Services\Import\FileImporter;
 use Runalyze\Bundle\CoreBundle\Services\Import\GeoTiffReader;
@@ -111,8 +113,10 @@ final class ServiceDiscoveryTest extends TestCase
             ActivityUploadDirectory::class,
             ElevationCorrection::class,
             FileImporter::class,
+            FitConverter::class,
             GeoTiffReader::class,
             TimezoneLookup::class,
+            TtbinConverter::class,
             WeatherForecast::class,
             RecalculationManager::class,
         ];

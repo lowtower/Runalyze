@@ -8,7 +8,7 @@ use Doctrine\DBAL\ParameterType;
 use Doctrine\DBAL\Statement;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ElevationProfileCalculator;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Category\ActivityView;
-use Runalyze\Parser\Common\NumericStringConverter;
+use Runalyze\Bundle\CoreBundle\Component\Math\NumericStringConverter;
 
 class ElevationsRecalculator
 {

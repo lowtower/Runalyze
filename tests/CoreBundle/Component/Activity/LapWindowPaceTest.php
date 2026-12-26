@@ -18,11 +18,11 @@ use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\HeartRateUnit;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
 use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
+use Runalyze\Bundle\CoreBundle\Services\Import\Parser\FitWorkoutStep;
 use Runalyze\Model\Activity\Entity as Activity;
 use Runalyze\Model\Activity\Splits\Entity as Splits;
 use Runalyze\Model\Sport\Entity as Sport;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
-use Runalyze\Parser\Activity\FileType\FitWorkoutStep;
 use Runalyze\Tests\Fake\FakeTranslator;
 
 #[Group('default')]
