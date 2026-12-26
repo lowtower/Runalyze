@@ -2,7 +2,7 @@
 
 namespace Runalyze\Calculation\Power;
 
-use Runalyze\Mathematics\Distribution\TimeSeries;
+use Runalyze\Bundle\CoreBundle\Component\Math\Distribution;
 use Runalyze\Model\Route\Entity;
 use Runalyze\Model\Trackdata;
 
@@ -143,9 +143,6 @@ class Calculator
             return 0;
         }
 
-        $Series = new TimeSeries($this->Power, $this->Trackdata->time());
-        $Series->calculateStatistic();
-
-        return (int) round($Series->mean());
+        return (int) round(Distribution::fromTimeSeries($this->Power, $this->Trackdata->time())->mean());
     }
 }

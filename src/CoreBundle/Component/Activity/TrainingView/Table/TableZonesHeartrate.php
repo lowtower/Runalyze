@@ -4,8 +4,8 @@ namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Table;
 
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Tool\TrackdataDistribution;
 use Runalyze\Calculation\Activity\HrZonesCalculator;
-use Runalyze\Calculation\Distribution\TimeSeriesForTrackdata;
 use Runalyze\Model\Trackdata;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -117,7 +117,7 @@ class TableZonesHeartrate extends TableZonesAbstract
         $hasDistance = $this->Context->trackdata()
             ->has(Trackdata\Entity::DISTANCE);
 
-        $distribution = new TimeSeriesForTrackdata(
+        $distribution = new TrackdataDistribution(
             $this->Context->trackdata(),
             Trackdata\Entity::HEARTRATE,
             $hasDistance ? [Trackdata\Entity::DISTANCE] : []
@@ -133,8 +133,6 @@ class TableZonesHeartrate extends TableZonesAbstract
 
             return [];
         }
-
-        ksort($histogram);
 
         $minHr = array_key_first($histogram);
         $maxHr = array_key_last($histogram);

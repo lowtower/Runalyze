@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Runalyze\Sports\Performance;
 
-use Runalyze\Mathematics\Scale;
-
 /**
  * @see http://fellrnr.com/wiki/Training_Monotony
  */
@@ -86,9 +84,16 @@ class Monotony
         return $this->Avg * self::DAYS * $this->value();
     }
 
+    /**
+     * @return float 50 for the critical value
+     */
     public function valueAsPercentage(): float
     {
-        return new Scale\TwoPartPercental(self::MIN, self::CRITICAL, self::MAX)->transform($this->value());
+        $value = $this->value();
+
+        return $value < self::CRITICAL
+            ? 50.0 * $value / self::CRITICAL
+            : 50.0 + 50.0 * ($value - self::CRITICAL) / (self::MAX - self::CRITICAL);
     }
 
     /**
@@ -100,6 +105,8 @@ class Monotony
             throw new \RuntimeException('Maximum per day needs to be set to get a percentage.');
         }
 
-        return new Scale\Percental(0.0, $this->MaximumPerDay * self::DAYS)->transform($this->trainingStrain());
+        $maximum = $this->MaximumPerDay * self::DAYS;
+
+        return $maximum > 0 ? min(100.0, 100.0 * $this->trainingStrain() / $maximum) : 0.0;
     }
 }
