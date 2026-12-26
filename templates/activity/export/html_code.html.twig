@@ -1,0 +1,25 @@
+{#
+    The code is pasted into other websites: it brings its own styles and does not
+    load anything from another server.
+#}
+{%- set link_style = 'color:#666;text-decoration:none;' -%}
+<div class="runalyze-emb" style="box-sizing:border-box;min-width:250px;max-width:500px;margin:0 auto;padding:10px;border:1px solid #ddd;border-radius:5px;background:#fff;color:#333;font:12px/16px Verdana,sans-serif;">
+    {{- '' -}}
+    <a href="https://runalyze.com/" class="runalyze-emb-runalyze" style="float:right;font-weight:bold;{{ link_style }}">runalyze.com</a>
+    {{- '' -}}
+    <strong>{{ title }}</strong> <small>{{ date }}</small>
+    {{- '' -}}
+    <div class="runalyze-emb-infos" style="margin:8px 0;color:#666;">
+        {%- for name, value in {time: duration, pace: pace, heart: heart_rate, elev: elevation} -%}
+            {%- if value is not empty -%}
+                <span class="runalyze-emb-{{ name }}" style="display:inline-block;margin-right:20px;">
+                    {%- if name == 'heart' %}<span style="color:#800;">♥</span> {% elseif name == 'elev' %}↕ {% endif %}{{ value -}}
+                </span>
+            {%- endif -%}
+        {%- endfor -%}
+    </div>
+    {%- if url is not null -%}
+        <a href="{{ url }}?utm_medium=referral&amp;utm_source=sharehtml" class="runalyze-emb-share" style="{{ link_style }}">{{ url }}</a>
+    {%- endif -%}
+</div>
+{{- '' -}}

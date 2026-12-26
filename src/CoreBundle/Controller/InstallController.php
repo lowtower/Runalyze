@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Controller;
 
 use Runalyze\Bundle\CoreBundle\Component\Account\FirstAdministrator;
+use Runalyze\Bundle\CoreBundle\Console\AnsiToHtmlConverter;
 use Runalyze\Bundle\CoreBundle\Console\ConsoleCommandRunner;
-use Runalyze\Bundle\CoreBundle\Console\Formatter\HtmlOutputFormatter;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Form\FirstAdministratorType;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -63,7 +63,7 @@ final class InstallController extends AbstractController
             return $this->redirectToRoute('install');
         }
 
-        $output = new BufferedOutput(BufferedOutput::VERBOSITY_NORMAL, true, new HtmlOutputFormatter(true));
+        $output = new BufferedOutput(BufferedOutput::VERBOSITY_NORMAL, true);
         if ($form->isValid()) {
             $secret = $form->get('setupSecret')->getData();
             if (! is_string($secret) || ! $this->firstAdministrator->matchesSetupSecret($secret)) {
@@ -82,7 +82,7 @@ final class InstallController extends AbstractController
 
         return $this->render('system/install.html.twig', [
             'form' => $form,
-            'output' => $output->fetch(),
+            'output' => AnsiToHtmlConverter::convert($output->fetch()),
         ]);
     }
 
@@ -94,7 +94,7 @@ final class InstallController extends AbstractController
         }
 
         return $this->render('system/install.html.twig', [
-            'output' => $request->getSession()->get(self::SESSION_OUTPUT, ''),
+            'output' => AnsiToHtmlConverter::convert($request->getSession()->get(self::SESSION_OUTPUT, '')),
             'installationSuccessful' => true,
         ]);
     }
