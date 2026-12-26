@@ -7,11 +7,11 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Bridge\Activity\Calculation;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\PowerCalculator;
+use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
 use Runalyze\Bundle\CoreBundle\Entity\Route;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Entity\Trackdata;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
-use Runalyze\Profile\Sport\SportProfile;
 
 #[Group('default')]
 final class PowerCalculatorTest extends \PHPUnit\Framework\TestCase
@@ -35,7 +35,7 @@ final class PowerCalculatorTest extends \PHPUnit\Framework\TestCase
     protected function setDataToActivity(?array $distance = null, ?array $elevation = null): void
     {
         $this->Activity->getSport()
-            ->setInternalSportId(SportProfile::CYCLING);
+            ->setInternalSportId(InternalSport::Cycling->value);
 
         if ($elevation !== null) {
             $this->Activity->setRoute(new Route()->setElevationsCorrected($elevation));
@@ -72,7 +72,7 @@ final class PowerCalculatorTest extends \PHPUnit\Framework\TestCase
     {
         $this->setDataToActivity([0.1, 0.2, 0.3, 0.4, 0.5], [100, 110, 120, 110, 100]);
         $this->Activity->getSport()
-            ->setInternalSportId(SportProfile::HIKING);
+            ->setInternalSportId(InternalSport::Hiking->value);
 
         $this->Calculator->calculateFor($this->Activity);
 

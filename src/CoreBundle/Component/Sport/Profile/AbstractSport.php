@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Sport\Profile;
 
+use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
 use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
-use Runalyze\Profile\Sport\SportProfile;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 abstract class AbstractSport
 {
     public function __construct(
-        private readonly int $enum
+        private readonly InternalSport $enum
     ) {}
 
     abstract public function getIconClass(): string;
@@ -32,28 +32,28 @@ abstract class AbstractSport
 
     abstract public function usesShortDisplay(): bool;
 
-    public function getInternalProfileEnum(): int
+    public function getInternalProfileEnum(): InternalSport
     {
         return $this->enum;
     }
 
     final public function isCustom(): bool
     {
-        return $this->enum === SportProfile::GENERIC;
+        return $this->enum === InternalSport::Generic;
     }
 
     final public function isRunning(): bool
     {
-        return $this->enum === SportProfile::RUNNING;
+        return $this->enum === InternalSport::Running;
     }
 
     final public function isCycling(): bool
     {
-        return $this->enum === SportProfile::CYCLING || $this->enum === SportProfile::E_MTB_MOUNTAIN;
+        return $this->enum === InternalSport::Cycling || $this->enum === InternalSport::EMtbMountain;
     }
 
     final public function isSwimming(): bool
     {
-        return $this->enum === SportProfile::SWIMMING;
+        return $this->enum === InternalSport::Swimming;
     }
 }

@@ -12,6 +12,7 @@ use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Account\Gender;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Component\Date\LocalTime;
+use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
@@ -24,7 +25,6 @@ use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\Import\TimezoneLookup;
 use Runalyze\Bundle\CoreBundle\Services\Recalculation\RecalculationManager;
 use Runalyze\Parameter\Application\Timezone;
-use Runalyze\Profile\Sport\SportProfile;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Symfony\Component\Clock\MockClock;
 
@@ -39,7 +39,7 @@ final class ActivityListenerTest extends TestCase
         $newTime = LocalTime::fromString('2026-03-20 10:00:00')->getTimestamp();
         $activity = new Training()
             ->setAccount($account)
-            ->setSport(new Sport()->setInternalSportId(SportProfile::RUNNING))
+            ->setSport(new Sport()->setInternalSportId(InternalSport::Running->value))
             ->setTime($newTime)
             ->setS(3600)
             ->setUseVO2max(true)

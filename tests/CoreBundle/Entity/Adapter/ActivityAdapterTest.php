@@ -9,6 +9,7 @@ use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\HeartRateEnergyModel;
 use Runalyze\Bundle\CoreBundle\Component\Account\Gender;
 use Runalyze\Bundle\CoreBundle\Component\Activity\StrokeType;
 use Runalyze\Bundle\CoreBundle\Component\Date\LocalTime;
+use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
 use Runalyze\Bundle\CoreBundle\Entity\Adapter\ActivityAdapter;
 use Runalyze\Bundle\CoreBundle\Entity\Route;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
@@ -16,7 +17,6 @@ use Runalyze\Bundle\CoreBundle\Entity\Swimdata;
 use Runalyze\Bundle\CoreBundle\Entity\Trackdata;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Services\Import\TimezoneLookup;
-use Runalyze\Profile\Sport\SportProfile;
 
 #[\PHPUnit\Framework\Attributes\Group('default')]
 final class ActivityAdapterTest extends \PHPUnit\Framework\TestCase
@@ -214,7 +214,7 @@ final class ActivityAdapterTest extends \PHPUnit\Framework\TestCase
     public function testSimpleCalculatedValuesForRunning(): void
     {
         $sport = new Sport();
-        $sport->setInternalSportId(SportProfile::RUNNING);
+        $sport->setInternalSportId(InternalSport::Running->value);
 
         $this->Activity->setSport($sport);
         $this->Activity->setDistance(3.6);

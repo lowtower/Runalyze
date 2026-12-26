@@ -6,10 +6,10 @@ use League\Geotools\Geohash\Geohash;
 use Monolog\Attribute\WithMonologChannel;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
+use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
 use Runalyze\Bundle\CoreBundle\Entity\Route;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Services\OverpassClient;
-use Runalyze\Profile\Sport\SportProfile;
 
 /**
  * Implementation for the OSM route evaluation.
@@ -226,7 +226,7 @@ class RouteNameEvalOsm implements RouteNameEval
 
         // if we hiking, but no peak is set, but huts available...
         // special case "hüttenwandern" without peaks
-        if (($sport->getInternalSportId() == SportProfile::MOUNTAINEERING || $sport->getInternalSportId() == SportProfile::CROSS_COUNTRY_SKIING)
+        if (($sport->getInternalSportId() == InternalSport::Mountaineering->value || $sport->getInternalSportId() == InternalSport::CrossCountrySkiing->value)
             && $peak === [] && $hut !== [] && ! $hutSet) {
             $routes = array_merge($routes, $hut);
             $hutSet = true;

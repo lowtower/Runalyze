@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Form\Settings;
 
 use Runalyze\Bundle\CoreBundle\Component\Sport\CalendarView;
+use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
 use Runalyze\Bundle\CoreBundle\Component\Sport\Profile\SportProfileFactory;
 use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
@@ -17,7 +18,6 @@ use Runalyze\Bundle\CoreBundle\Form\Type\HrZoneBoundType;
 use Runalyze\Bundle\CoreBundle\Repository\EquipmentTypeRepository;
 use Runalyze\Bundle\CoreBundle\Repository\SportRepository;
 use Runalyze\Bundle\CoreBundle\Repository\TypeRepository;
-use Runalyze\Profile\Sport\SportProfile;
 use RuntimeException;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
@@ -102,7 +102,7 @@ class SportType extends AbstractType
         /** @var Sport $sport */
         $sport = $builder->getData();
         $usedInternalSportIds = $this->SportRepository->getUsedInternalSportIdsFor($this->getAccount());
-        $isRunning = $sport->getInternalSportId() == SportProfile::RUNNING;
+        $isRunning = $sport->getInternalSportId() == InternalSport::Running->value;
 
         if ($sport->getId() !== null) {
             $activityTypes = $this->TypeRepository->findAllFor($this->getAccount(), $sport);
@@ -242,8 +242,8 @@ class SportType extends AbstractType
             }
         }
 
-        if (isset($choicesWithIdsAsKeys[SportProfile::GENERIC])) {
-            unset($choicesWithIdsAsKeys[SportProfile::GENERIC]);
+        if (isset($choicesWithIdsAsKeys[InternalSport::Generic->value])) {
+            unset($choicesWithIdsAsKeys[InternalSport::Generic->value]);
         }
 
         return array_flip($choicesWithIdsAsKeys);

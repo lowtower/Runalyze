@@ -10,9 +10,9 @@ use Runalyze\Bundle\CoreBundle\Component\Chart\ChartDefinition;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
 use Runalyze\Bundle\CoreBundle\Component\Math\MovingAverage;
 use Runalyze\Bundle\CoreBundle\Component\Running\Minetti;
+use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
 use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
-use Runalyze\Profile\Sport\SportProfile;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class PaceChartFactory
@@ -112,7 +112,7 @@ final readonly class PaceChartFactory
             ];
         }
 
-        if ($context->sport()->getInternalProfileEnum() === SportProfile::RUNNING) {
+        if ($context->sport()->getInternalProfileEnum() === InternalSport::Running) {
             $gradient = $this->trackData->gradientValues($context);
             if ($gradient !== []) {
                 $algorithm = new Minetti();

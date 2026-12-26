@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Controller\Settings;
 
+use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
 use Runalyze\Bundle\CoreBundle\Component\Sport\Profile\SportProfileFactory;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
@@ -173,7 +174,7 @@ class SportController extends AbstractController
     #[Route(path: '/add/{internalType}', name: 'sport-add', requirements: [
         'internalType' => '\d+',
     ], methods: ['POST'])]
-    public function sportAddInternalAction(Request $request, int $internalType, #[CurrentUser] Account $account): RedirectResponse
+    public function sportAddInternalAction(Request $request, InternalSport $internalType, #[CurrentUser] Account $account): RedirectResponse
     {
         if (! $this->isCsrfTokenValid('sport-add', $request->request->getString('_token'))) {
             throw $this->createAccessDeniedException('Invalid CSRF token.');

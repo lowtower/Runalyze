@@ -8,9 +8,9 @@
 namespace Runalyze\Model\Sport;
 
 use Runalyze\Bundle\CoreBundle\Component\Html\IconRenderer;
+use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
 use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 use Runalyze\Model;
-use Runalyze\Profile\Sport\SportProfile;
 
 /**
  * Sport entity
@@ -130,9 +130,9 @@ class Entity extends Model\EntityWithID
         return $this->Data[self::NAME];
     }
 
-    public function getInternalProfileEnum(): int
+    public function getInternalProfileEnum(): InternalSport
     {
-        return $this->Data[self::INTERNAL_SPORT_ID] ?: SportProfile::GENERIC;
+        return InternalSport::tryFrom((int) $this->Data[self::INTERNAL_SPORT_ID]) ?? InternalSport::Generic;
     }
 
     public function icon(): string

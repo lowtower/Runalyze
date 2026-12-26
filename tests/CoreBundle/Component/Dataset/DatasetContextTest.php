@@ -17,13 +17,13 @@ use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetConfiguration;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetMetadataProvider;
+use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
 use Runalyze\Dataset\Keys;
 use Runalyze\Dataset\Keys\Route as RouteKey;
 use Runalyze\Model\Activity;
 use Runalyze\Model\Equipment\Entity as Equipment;
 use Runalyze\Model\Sport\Entity as Sport;
 use Runalyze\Model\Type\Entity as Type;
-use Runalyze\Profile\Sport\SportProfile;
 use Runalyze\Tests\Fake\FakeTranslator;
 use TypeError;
 
@@ -252,7 +252,7 @@ final class DatasetContextTest extends TestCase
     {
         $translator = new FakeTranslator();
         $sport = new Sport([
-            Sport::INTERNAL_SPORT_ID => SportProfile::RUNNING,
+            Sport::INTERNAL_SPORT_ID => InternalSport::Running->value,
         ]);
         $type = new Type([]);
         $metadata = $this->createStub(DatasetMetadataProvider::class);

@@ -21,10 +21,10 @@ use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TrackChartData;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TrackMetricChartFactory;
 use Runalyze\Bundle\CoreBundle\Component\Html\IconRenderer;
 use Runalyze\Bundle\CoreBundle\Component\Search\SearchLink;
+use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
 use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 use Runalyze\Model\Activity\Entity as ActivityEntity;
 use Runalyze\Model\Trackdata;
-use Runalyze\Profile\Sport\SportProfile;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -408,7 +408,7 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
         $officialDistance = $raceResult->officialDistance();
 
         if ($lookup instanceof Lookup
-            && $this->Context->sport()->getInternalProfileEnum() === SportProfile::RUNNING
+            && $this->Context->sport()->getInternalProfileEnum() === InternalSport::Running
             && $officialDistance >= $lookup->getMinimalDistance()
             && $raceResult->officialTime() >= 1
         ) {
