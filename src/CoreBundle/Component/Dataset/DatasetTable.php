@@ -105,7 +105,7 @@ class DatasetTable
                 }
 
                 $class = ($class !== '') ? ' class="' . $class . '"' : '';
-                $style = ($style !== '') ? ' style="' . $style . '"' : '';
+                $style = ($style !== '') ? ' style="' . htmlspecialchars($style, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '"' : '';
 
                 $Code .= '<td' . $class . $style . '>' . $column->stringFor($context) . '</td>';
             }
