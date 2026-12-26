@@ -675,6 +675,31 @@ final class EditControllerTest extends AbstractFixturesAwareWebTestCase
         ]];
     }
 
+    public function testRouteNameIsNotRequestedForAnActivityWithoutGpsData(): void
+    {
+        $evaluation = $this->createMock(RouteNameEval::class);
+        $evaluation->method('isPossible')
+            ->willReturn(true);
+        $evaluation->expects($this->never())
+            ->method('evaluate');
+        self::getContainer()->set(RouteNameEval::class, $evaluation);
+        $activity = $this->createTrainingForAccount($this->Account, time());
+        $activityWithGpsPath = $this->createTrainingWithGpsPath();
+        $this->loginClient($this->Client, $this->Account, 'default');
+        $this->Client->disableReboot();
+        $button = $this->Client->request('GET', '/activity/' . $activityWithGpsPath->getId() . '/edit')
+            ->filter('button.route-name-load');
+
+        $this->Client->request('POST', '/activity/' . $activity->getId() . '/route-name', [
+            '_token' => $button->attr('data-csrf-token'),
+        ]);
+
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertSame([
+            'message' => 'No route name has been found.',
+        ], json_decode((string) $this->Client->getResponse()->getContent(), true));
+    }
+
     public function testRouteNameButtonIsHiddenWithoutAConfiguredProvider(): void
     {
         $activity = $this->createTrainingWithGpsPath();
