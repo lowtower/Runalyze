@@ -11,6 +11,7 @@ use Doctrine\DBAL\Schema\DefaultSchemaManagerFactory;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Command\CreateNotificationCommand;
+use Runalyze\Bundle\CoreBundle\Component\Notifications\MessageType;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Notification;
 use Runalyze\Bundle\CoreBundle\Repository\AccountRepository;
@@ -276,7 +277,7 @@ final class CreateNotificationCommandTest extends TestCase
     {
         $notification = $this->createStub(Notification::class);
         $notification->method('getMessageType')
-            ->willReturn(1);
+            ->willReturn(MessageType::TemplateBased);
         $notification->method('getCreatedAt')
             ->willReturn(1_700_000_000);
         $notification->method('getExpirationAt')

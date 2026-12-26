@@ -6,6 +6,8 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Entity\Adapter;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\HeartRateEnergyModel;
+use Runalyze\Bundle\CoreBundle\Component\Account\Gender;
+use Runalyze\Bundle\CoreBundle\Component\Activity\StrokeType;
 use Runalyze\Bundle\CoreBundle\Component\Date\LocalTime;
 use Runalyze\Bundle\CoreBundle\Entity\Adapter\ActivityAdapter;
 use Runalyze\Bundle\CoreBundle\Entity\Route;
@@ -14,8 +16,6 @@ use Runalyze\Bundle\CoreBundle\Entity\Swimdata;
 use Runalyze\Bundle\CoreBundle\Entity\Trackdata;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Services\Import\TimezoneLookup;
-use Runalyze\Profile\Athlete\Gender;
-use Runalyze\Profile\FitSdk\StrokeTypeProfile;
 use Runalyze\Profile\Sport\SportProfile;
 
 #[\PHPUnit\Framework\Attributes\Group('default')]
@@ -46,7 +46,7 @@ final class ActivityAdapterTest extends \PHPUnit\Framework\TestCase
         $this->Adapter->calculateClimbScore();
         $this->Adapter->calculateValuesForSwimming();
         $this->Adapter->calculateIfActivityWasAtNight();
-        $this->Adapter->calculateTrimp(Gender::NONE, 200, 60);
+        $this->Adapter->calculateTrimp(Gender::None, 200, 60);
 
         $this->assertNull($this->Activity->getPower());
         $this->assertNull($this->Activity->isPowerCalculated());
@@ -79,7 +79,7 @@ final class ActivityAdapterTest extends \PHPUnit\Framework\TestCase
 
         $this->Activity->setSwimdata(new Swimdata()
             ->setStroke([32, 27, 28, 25])
-            ->setStroketype([StrokeTypeProfile::FREESTYLE, StrokeTypeProfile::FREESTYLE, StrokeTypeProfile::FREESTYLE, StrokeTypeProfile::FREESTYLE]));
+            ->setStroketype([StrokeType::Freestyle->value, StrokeType::Freestyle->value, StrokeType::Freestyle->value, StrokeType::Freestyle->value]));
 
         $this->Adapter->calculateValuesForSwimming();
 
@@ -93,7 +93,7 @@ final class ActivityAdapterTest extends \PHPUnit\Framework\TestCase
 
         $this->Activity->setSwimdata(new Swimdata()
             ->setStroke([32, 0, 27, 28, 25])
-            ->setStroketype([StrokeTypeProfile::FREESTYLE, StrokeTypeProfile::BREAK, StrokeTypeProfile::FREESTYLE, StrokeTypeProfile::FREESTYLE, StrokeTypeProfile::FREESTYLE]));
+            ->setStroketype([StrokeType::Freestyle->value, StrokeType::Break->value, StrokeType::Freestyle->value, StrokeType::Freestyle->value, StrokeType::Freestyle->value]));
 
         $this->Adapter->calculateValuesForSwimming();
 
@@ -107,7 +107,7 @@ final class ActivityAdapterTest extends \PHPUnit\Framework\TestCase
 
         $this->Activity->setSwimdata(new Swimdata()
             ->setStroke([0, 0, 0])
-            ->setStroketype([StrokeTypeProfile::BREAK, StrokeTypeProfile::BREAK, StrokeTypeProfile::BREAK]));
+            ->setStroketype([StrokeType::Break->value, StrokeType::Break->value, StrokeType::Break->value]));
 
         $this->Adapter->calculateSwolf();
 
@@ -147,7 +147,7 @@ final class ActivityAdapterTest extends \PHPUnit\Framework\TestCase
 
     public function testHeartRateIsPreferredForCalculationOfEnergyConsumption(): void
     {
-        $model = HeartRateEnergyModel::forAthlete(Gender::MALE, 75.0, 35);
+        $model = HeartRateEnergyModel::forAthlete(Gender::Male, 75.0, 35);
         $this->Activity->setSport(new Sport()->setKcal(720));
         $this->Activity->setS(3600);
 

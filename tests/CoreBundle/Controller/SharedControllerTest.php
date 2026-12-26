@@ -11,6 +11,8 @@ use DOMXPath;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Runalyze\AgeGrade\Lookup;
 use Runalyze\AgeGrade\Table\MaleTable;
+use Runalyze\Bundle\CoreBundle\Component\Account\Gender;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WeatherCondition;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\ActivityRoutePrivacy;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\TemperatureUnit;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
@@ -25,9 +27,7 @@ use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
 use Runalyze\Dataset\Keys;
 use Runalyze\Parameter\Application\Timezone;
-use Runalyze\Profile\Athlete\Gender;
 use Runalyze\Profile\Sport\SportProfile;
-use Runalyze\Profile\Weather\WeatherConditionProfile;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\Process\Process;
 
@@ -189,7 +189,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
     #[DataProvider('publicActivityUrls')]
     public function testPublicActivityUsesItsOwnerAndCanonicalUrl(string $basePath, string $legacySuffix): void
     {
-        $this->Account->setGender(Gender::MALE)->setBirthyear(1970)->setTimezone(Timezone::NEW_YORK);
+        $this->Account->setGender(Gender::Male)->setBirthyear(1970)->setTimezone(Timezone::NEW_YORK);
         $activity = $this->createTrainingForAccount($this->Account, isPublic: true)
             ->setTime(new DateTimeImmutable('2020-01-01 00:15 UTC')->getTimestamp());
         $this->getTrainingRepository()->save($activity);
@@ -447,7 +447,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
             // Preserve the original iframe fixture and exercise populated full-detail rendering separately.
             $db->transactional(function (Connection $db) use ($activity): void {
                 $db->update($this->databasePrefix . 'training', [
-                    'weatherid' => WeatherConditionProfile::SUNNY,
+                    'weatherid' => WeatherCondition::Sunny->value,
                     'temperature' => 10,
                     'wind_speed' => 12,
                     'humidity' => 60,

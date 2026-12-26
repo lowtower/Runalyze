@@ -21,7 +21,6 @@ use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\Dashboard\DataBrowserFactory;
 use Runalyze\Dataset\Keys;
 use Runalyze\Parameter\Application\Timezone;
-use Runalyze\Profile\View\DatasetPrivacyProfile;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\Clock\MockClock;
@@ -61,7 +60,7 @@ final class DataBrowserFactoryTest extends TestCase
             'keyid' => Keys::SPORT,
             'active' => 1,
             'style' => '',
-            'privacy' => DatasetPrivacyProfile::PUBLIC_KEY,
+            'privacy' => true,
         ]] : []);
         $factory = $this->factory($connection, [
             'data-browser.DB_SHOW_DATASET_LABELS' => 'false',
@@ -121,13 +120,13 @@ final class DataBrowserFactoryTest extends TestCase
                         'keyid' => Keys::SPORT,
                         'active' => 1,
                         'style' => '',
-                        'privacy' => DatasetPrivacyProfile::PUBLIC_KEY,
+                        'privacy' => true,
                     ],
                     [
                         'keyid' => Keys::TITLE,
                         'active' => 1,
                         'style' => '',
-                        'privacy' => DatasetPrivacyProfile::PRIVATE_KEY,
+                        'privacy' => false,
                     ],
                 ],
                 str_contains($sql, 'SELECT id, name, img'), str_contains($sql, 'SELECT * FROM `custom_sport`') => [$sport],

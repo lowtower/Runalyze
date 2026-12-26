@@ -3,6 +3,7 @@
 namespace Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation;
 
 use Runalyze\Athlete;
+use Runalyze\Bundle\CoreBundle\Component\Account\Gender;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Tool\TrimpFormula;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
 
@@ -14,11 +15,10 @@ class TrimpCalculator
     ) {}
 
     /**
-     * @param int $gender enum, see \Runalyze\Profile\Athlete\Gender
      * @param int $heartRateMaximum [bpm]
      * @param int $heartRateResting [bpm]
      */
-    public function calculateFor(Training $activity, int $gender, int $heartRateMaximum, int $heartRateResting): void
+    public function calculateFor(Training $activity, Gender $gender, int $heartRateMaximum, int $heartRateResting): void
     {
         $formula = new TrimpFormula(new Athlete($gender, $heartRateMaximum, $heartRateResting));
         $heartRate = $activity->getTrackdata()?->getHeartrate() ?? [];

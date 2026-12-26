@@ -8,6 +8,8 @@ use DateTimeImmutable;
 use DateTimeZone;
 use Runalyze\AgeGrade\Lookup;
 use Runalyze\AgeGrade\Table\FemaleTable;
+use Runalyze\Bundle\CoreBundle\Component\Account\Gender;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WeatherCondition;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Conf;
 use Runalyze\Bundle\CoreBundle\Entity\Dataset;
@@ -26,9 +28,7 @@ use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCa
 use Runalyze\Dataset\Keys;
 use Runalyze\Parameter\Application\Timezone;
 use Runalyze\Plugins\Statistics\Wettkampf\RaceStatisticsPresenter;
-use Runalyze\Profile\Athlete\Gender;
 use Runalyze\Profile\Sport\SportProfile;
-use Runalyze\Profile\Weather\WeatherConditionProfile;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\InputBag;
 use Symfony\Component\Process\Process;
@@ -1169,13 +1169,13 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
 
         $activities = [];
         foreach ([
-            [$account, $running, '2025-01-01 00:00:00', 0, 20, 45, WeatherConditionProfile::SUNNY, $shoes],
-            [$account, $running, '2025-01-01 23:59:59', 10, 40, 80, WeatherConditionProfile::RAINY, $shoes],
-            [$account, $running, '2025-02-01 00:00:00', -5, null, null, WeatherConditionProfile::SNOWING, $shoes],
-            [$account, $running, '2025-02-04 00:00:00', null, null, null, WeatherConditionProfile::SUNNY, $shoes],
-            [$account, $cycling, '2025-01-01 00:00:00', 35, 60, 90, WeatherConditionProfile::RAINY, null],
-            [$account, $running, '2024-12-31 23:59:59', 25, null, null, WeatherConditionProfile::SUNNY, $shoes],
-            [$other, $foreignRunning, '2025-01-01 00:00:00', 99, 90, 99, WeatherConditionProfile::SUNNY, null],
+            [$account, $running, '2025-01-01 00:00:00', 0, 20, 45, WeatherCondition::Sunny->value, $shoes],
+            [$account, $running, '2025-01-01 23:59:59', 10, 40, 80, WeatherCondition::Rainy->value, $shoes],
+            [$account, $running, '2025-02-01 00:00:00', -5, null, null, WeatherCondition::Snowing->value, $shoes],
+            [$account, $running, '2025-02-04 00:00:00', null, null, null, WeatherCondition::Sunny->value, $shoes],
+            [$account, $cycling, '2025-01-01 00:00:00', 35, 60, 90, WeatherCondition::Rainy->value, null],
+            [$account, $running, '2024-12-31 23:59:59', 25, null, null, WeatherCondition::Sunny->value, $shoes],
+            [$other, $foreignRunning, '2025-01-01 00:00:00', 99, 90, 99, WeatherCondition::Sunny->value, null],
         ] as [$owner, $sport, $date, $temperature, $wind, $humidity, $condition, $equipment]) {
             $activity = new Training()->setAccount($owner)->setSport($sport)->setTime(strtotime($date . ' UTC'))
                 ->setS(1800)->setTemperature($temperature)->setWindSpeed($wind)->setHumidity($humidity)->setWeatherid($condition);
@@ -1466,7 +1466,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $entityManager = $this->getEntityManager();
         $other = $this->registerUniqueAccount();
         $account = $this->findExisting(Account::class, $this->idOf($this->Account));
-        $account->setGender(Gender::FEMALE)->setBirthyear(1985);
+        $account->setGender(Gender::Female)->setBirthyear(1985);
         $entityManager->persist(new Conf()->setAccount($account)->setCategory('general')->setKey('WEEK_START')->setValue('0'));
         $entityManager->persist(new Conf()->setAccount($other)->setCategory('general')->setKey('WEEK_START')->setValue('1'));
         $running = $this->findSportOf($account, SportProfile::RUNNING);
@@ -1483,7 +1483,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
             [$other, $foreignRunning, '2025-02-10', 10.0, 1950.0, 'Foreign race'],
         ] as [$owner, $sport, $date, $km, $seconds, $name]) {
             $activity = new Training()->setAccount($owner)->setSport($sport)->setTime(strtotime($date . ' UTC'))
-                ->setS($seconds)->setDistance($km)->setWeatherid(WeatherConditionProfile::SUNNY);
+                ->setS($seconds)->setDistance($km)->setWeatherid(WeatherCondition::Sunny->value);
             $race = new Raceresult()->fillFromActivity($activity)->setName($name)->setPlaceTotal(3)->setParticipantsTotal(100);
             $entityManager->persist($activity);
             $entityManager->persist($race);
@@ -1741,7 +1741,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
             ->setTime(strtotime('2025-01-08 02:00:00 UTC'))
             ->setS(3600)
             ->setDistance(12.34)
-            ->setWeatherid(WeatherConditionProfile::SUNNY);
+            ->setWeatherid(WeatherCondition::Sunny->value);
         $foreignActivity = new Training()
             ->setAccount($otherAccount)
             ->setSport($otherRunning)

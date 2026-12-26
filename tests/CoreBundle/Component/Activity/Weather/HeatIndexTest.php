@@ -9,14 +9,13 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Temperature;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Weather;
-use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\Condition;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\HeatIndex;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\Humidity;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\Pressure;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WeatherCondition;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WindDegree;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WindSpeed;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\TemperatureUnit;
-use Runalyze\Profile\Weather\WeatherConditionProfile;
 use Runalyze\Tests\Fake\FakeTranslator;
 
 #[Group('default')]
@@ -124,19 +123,12 @@ final class HeatIndexTest extends TestCase
 
         return new Weather(
             new Temperature($translator, $celsius),
-            new Condition(WeatherConditionProfile::UNKNOWN, $translator),
+            WeatherCondition::Unknown,
             new WindSpeed($translator),
             new WindDegree($translator),
             new Humidity($translator, 50),
             new Pressure($translator),
             $translator
         );
-    }
-
-    public function testWeatherRejectsAnInvalidSource(): void
-    {
-        $this->expectException(InvalidArgumentException::class);
-
-        $this->weather(20.0)->setSource(-1);
     }
 }

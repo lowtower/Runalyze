@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Tests\Form;
 
 use PHPUnit\Framework\Attributes\DataProvider;
-use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\Condition;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WeatherCondition;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Route;
 use Runalyze\Bundle\CoreBundle\Entity\Tag;
@@ -14,7 +14,6 @@ use Runalyze\Bundle\CoreBundle\Form\ActivityType;
 use Runalyze\Bundle\CoreBundle\Form\Type\RpeType;
 use Runalyze\Bundle\CoreBundle\Form\Type\WeatherConditionType;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
-use Runalyze\Profile\Weather\WeatherConditionProfile;
 use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -94,17 +93,17 @@ final class ActivityTypeTest extends AbstractFixturesAwareWebTestCase
 
         $weather = $factory->create(WeatherConditionType::class);
         $labels = [];
-        foreach (Condition::completeList() as $id) {
-            $labels[$id] = new Condition($id, $translator)->string();
+        foreach (WeatherCondition::cases() as $condition) {
+            $labels[$condition->value] = $condition->trans($translator);
         }
 
         $this->assertSame(
             $labels,
             array_column($weather->createView()->vars['choices'], 'label', 'data')
         );
-        $weather->submit((string) WeatherConditionProfile::SUNNY);
+        $weather->submit((string) WeatherCondition::Sunny->value);
         $this->assertTrue($weather->isSynchronized());
-        $this->assertSame(WeatherConditionProfile::SUNNY, $weather->getData());
+        $this->assertSame(WeatherCondition::Sunny->value, $weather->getData());
     }
 
     public function testSelectingAPreviouslyUnassignedExistingTagAttachesIt(): void

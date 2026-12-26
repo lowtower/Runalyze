@@ -8,14 +8,13 @@ use DateTime;
 use Monolog\Attribute\WithMonologChannel;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WeatherCondition;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WeatherSource;
 use Runalyze\Bundle\CoreBundle\Services\Import\LastExceptionAwareInterface;
 use Runalyze\Bundle\CoreBundle\Services\WeatherForecast\Exception\TooOldForCurrentConditionsException;
 use Runalyze\Bundle\CoreBundle\Services\WeatherForecast\Location;
 use Runalyze\Bundle\CoreBundle\Services\WeatherForecast\WeatherValues;
 use Runalyze\Parser\Activity\Common\Data\WeatherData;
-use Runalyze\Profile\Weather\Mapping\OpenWeatherMapMapping;
-use Runalyze\Profile\Weather\Source\WeatherSourceProfile;
-use Runalyze\Profile\Weather\WeatherConditionProfile;
 use RuntimeException;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\Clock\NativeClock;
@@ -152,15 +151,14 @@ class OpenWeatherMap implements StrategyInterface, LastExceptionAwareInterface
             ->integer('id', 0, 999);
 
         $data = new WeatherData();
-        $data->Source = WeatherSourceProfile::OPEN_WEATHER_MAP;
+        $data->Source = WeatherSource::OpenWeatherMap->value;
         $data->Temperature = $main->temperature('temp', 273.15);
         $data->AirPressure = $main->airPressure('pressure');
         $data->Humidity = $main->humidity('humidity');
         $data->WindSpeed = $wind->windSpeed('speed', 3.6);
         $data->WindDirection = $wind->windDirection('deg');
-        $data->InternalConditionId = $condition === null
-            ? WeatherConditionProfile::UNKNOWN
-            : new OpenWeatherMapMapping()->toInternal($condition);
+        $data->InternalConditionId = WeatherCondition::fromOpenWeatherMap($condition)
+            ->value;
 
         return $data;
     }

@@ -5,12 +5,12 @@ namespace Runalyze\Bundle\CoreBundle\Entity;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
+use Runalyze\Bundle\CoreBundle\Component\Sport\CalendarView;
 use Runalyze\Bundle\CoreBundle\Entity\Common\AccountRelatedEntityInterface;
 use Runalyze\Bundle\CoreBundle\Entity\Common\IdentifiableEntityInterface;
 use Runalyze\Bundle\CoreBundle\Entity\Common\NamedEntityInterface;
 use Runalyze\Bundle\CoreBundle\Entity\Common\RequiredIdTrait;
 use Runalyze\Bundle\CoreBundle\Repository\TypeRepository;
-use Runalyze\Profile\View\DataBrowserRowProfile;
 
 #[ORM\Table(name: 'type')]
 #[ORM\Entity(repositoryClass: TypeRepository::class)]
@@ -38,12 +38,12 @@ class Type implements IdentifiableEntityInterface, NamedEntityInterface, Account
     private Sport $sport;
 
     /**
-     * @see DataBrowserRowProfile
+     * @see CalendarView
      */
     #[ORM\Column(name: 'short', type: 'tinyint', options: [
         'unsigned' => true,
     ])]
-    private int $displayMode = 2;
+    private int $displayMode = CalendarView::InheritFromSport->value;
 
     /**
      * @var int [bpm]
@@ -112,22 +112,16 @@ class Type implements IdentifiableEntityInterface, NamedEntityInterface, Account
         return $this->sport;
     }
 
-    /**
-     * @param int $mode see DataBrowserRowProfile
-     */
-    public function setDisplayMode(int $mode): self
+    public function setDisplayMode(CalendarView $mode): self
     {
-        $this->displayMode = $mode;
+        $this->displayMode = $mode->value;
 
         return $this;
     }
 
-    /**
-     * @return int see DataBrowserRowProfile
-     */
-    public function getDisplayMode(): int
+    public function getDisplayMode(): CalendarView
     {
-        return $this->displayMode;
+        return CalendarView::tryFrom($this->displayMode) ?? CalendarView::InheritFromSport;
     }
 
     public function showsCompleteRow(): bool
@@ -136,7 +130,7 @@ class Type implements IdentifiableEntityInterface, NamedEntityInterface, Account
             return ! $this->sport->getShort();
         }
 
-        return $this->displayMode === DataBrowserRowProfile::COMPLETE_ROW;
+        return $this->getDisplayMode() === CalendarView::CompleteRow;
     }
 
     public function showsOnlyIcon(): bool
@@ -145,12 +139,12 @@ class Type implements IdentifiableEntityInterface, NamedEntityInterface, Account
             return $this->sport->getShort();
         }
 
-        return $this->displayMode === DataBrowserRowProfile::ONLY_ICON;
+        return $this->getDisplayMode() === CalendarView::OnlyIcon;
     }
 
     public function inheritsDisplayMode(): bool
     {
-        return $this->displayMode === DataBrowserRowProfile::INHERIT_FROM_PARENT;
+        return $this->getDisplayMode() === CalendarView::InheritFromSport;
     }
 
     /**
