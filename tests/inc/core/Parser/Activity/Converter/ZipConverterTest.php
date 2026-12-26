@@ -7,7 +7,7 @@ namespace Runalyze\Tests\Parser\Activity\Converter;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
-use Runalyze\Import\Exception\UnsupportedFileException;
+use Runalyze\Bundle\CoreBundle\Services\Import\Exception\UnsupportedFileException;
 use Runalyze\Parser\Activity\Converter\ExtractionLimit;
 use Runalyze\Parser\Activity\Converter\KmzConverter;
 use Runalyze\Parser\Activity\Converter\ZipConverter;

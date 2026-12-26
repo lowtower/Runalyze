@@ -6,12 +6,12 @@ namespace Runalyze\Plugins\Panels\Prognose\Tests;
 
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Account\TimezoneIds;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Model\Prognosis\VO2max;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
-use Runalyze\Parameter\Application\Timezone;
 use Runalyze\Plugins\Panels\Prognose\PrognoseTrendDataProvider;
 use Runalyze\Plugins\Panels\Prognose\PrognoseTrendSeriesCalculator;
 use Runalyze\Tests\Fake\FakeTranslator;
@@ -44,7 +44,7 @@ final class PrognoseTrendDataProviderTest extends TestCase
 
     public function testUsesAccountConfigurationForVO2maxPrediction(): void
     {
-        $account = new Account(1_700_000_000)->setTimezone(Timezone::getEnumByOriginalName('Europe/Berlin'));
+        $account = new Account(1_700_000_000)->setTimezone(TimezoneIds::idOf('Europe/Berlin'));
         $today = '2026-07-01';
         $repository = $this->createMock(TrainingRepository::class);
         $repository->expects($this->once())

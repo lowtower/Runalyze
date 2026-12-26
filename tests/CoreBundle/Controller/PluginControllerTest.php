@@ -9,6 +9,7 @@ use DateTimeZone;
 use Runalyze\AgeGrade\Lookup;
 use Runalyze\AgeGrade\Table\FemaleTable;
 use Runalyze\Bundle\CoreBundle\Component\Account\Gender;
+use Runalyze\Bundle\CoreBundle\Component\Account\TimezoneIds;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WeatherCondition;
 use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
@@ -27,7 +28,6 @@ use Runalyze\Bundle\CoreBundle\Entity\Type;
 use Runalyze\Bundle\CoreBundle\Services\PluginInstallationManager;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
 use Runalyze\Dataset\Keys;
-use Runalyze\Parameter\Application\Timezone;
 use Runalyze\Plugins\Statistics\Wettkampf\RaceStatisticsPresenter;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\InputBag;
@@ -912,7 +912,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
     #[\PHPUnit\Framework\Attributes\Group('plugin')]
     public function testAnalysisRollingWindowWithHeartRateReserveAndWithoutDistances(): void
     {
-        $account = $this->Account->setTimezone(Timezone::UTC);
+        $account = $this->Account->setTimezone(TimezoneIds::UTC);
         $entityManager = $this->getEntityManager();
         $plugin = $this->findPluginOf($account, 'RunalyzePluginStat_Analyse');
         $sport = $this->findSportOf($account, InternalSport::Cycling);
@@ -1351,7 +1351,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
     #[\PHPUnit\Framework\Attributes\Group('plugin')]
     public function testSummaryStatisticsSupportTrainingWeeksStreaksAndSavedSettings(): void
     {
-        $account = $this->Account->setTimezone(Timezone::UTC);
+        $account = $this->Account->setTimezone(TimezoneIds::UTC);
         $entityManager = $this->getEntityManager();
         $plugin = $this->findPluginOf($account, 'RunalyzePluginStat_Statistiken');
         $running = $this->findSportOf($account, InternalSport::Running);
@@ -2546,7 +2546,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
     #[\PHPUnit\Framework\Attributes\Group('plugin')]
     public function testRechenspieleShapeWindowRendersAccountLocalYearLimits(): void
     {
-        $this->Account->setTimezone(Timezone::BERLIN);
+        $this->Account->setTimezone(TimezoneIds::idOf('Europe/Berlin'));
         $entityManager = $this->getEntityManager();
         $year = (int) new DateTimeImmutable('now', new DateTimeZone('Europe/Berlin'))->format('Y') - 1;
         $start = new DateTimeImmutable($year . '-01-01 01:00:00', new DateTimeZone('Europe/Berlin'));

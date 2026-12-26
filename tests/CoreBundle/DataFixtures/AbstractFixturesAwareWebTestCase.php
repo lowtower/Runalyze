@@ -11,6 +11,7 @@ use Doctrine\Persistence\ObjectManager;
 use Liip\TestFixturesBundle\Services\DatabaseToolCollection;
 use LogicException;
 use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
+use Runalyze\Bundle\CoreBundle\Component\Account\UserRole;
 use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Common\IdentifiableEntityInterface;
@@ -19,7 +20,6 @@ use Runalyze\Bundle\CoreBundle\Entity\Plugin;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\ORM\LoadAccountData;
-use Runalyze\Model\Account\UserRole;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\BrowserKit\Cookie;
@@ -348,7 +348,7 @@ abstract class AbstractFixturesAwareWebTestCase extends WebTestCase
 
     protected function registerUniqueAccount(
         string $password = 'irrelevant-for-this-test',
-        int $role = UserRole::ROLE_USER,
+        UserRole $role = UserRole::User,
         bool $requiresActivation = false
     ): Account {
         $username = 'test_' . uniqid('', true);

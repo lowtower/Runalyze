@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Command;
 
+use Runalyze\Bundle\CoreBundle\Component\Account\UserRole;
 use Runalyze\Bundle\CoreBundle\Repository\AccountRepository;
-use Runalyze\Model\Account\UserRole;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
@@ -36,8 +36,8 @@ final class PromoteAdministratorCommand extends Command
             return Command::FAILURE;
         }
 
-        if ($account->getRole() !== UserRole::ROLE_ADMIN) {
-            $this->accounts->save($account->setRole(UserRole::ROLE_ADMIN));
+        if ($account->getRole() !== UserRole::Admin) {
+            $this->accounts->save($account->setRole(UserRole::Admin));
         }
 
         $output->writeln('<info>The account has administrator rights.</info>');

@@ -6,11 +6,11 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Controller;
 
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\TestWith;
+use Runalyze\Bundle\CoreBundle\Component\Account\UserRole;
 use Runalyze\Bundle\CoreBundle\Component\Notifications\Message\TemplateBasedMessage;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Notification;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
-use Runalyze\Model\Account\UserRole;
 use Symfony\Component\DomCrawler\Crawler;
 
 #[Group('requiresKernel')]
@@ -180,7 +180,7 @@ final class AdminNotificationControllerTest extends AbstractFixturesAwareWebTest
 
     private function loginAdministrator(): void
     {
-        $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
+        $admin = $this->getDefaultAccount()->setRole(UserRole::Admin);
         $this->getEntityManager()->flush();
         $this->loginClient($this->Client, $admin, 'default');
     }

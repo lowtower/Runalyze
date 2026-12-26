@@ -6,7 +6,7 @@ namespace Runalyze\Tests\Parser\Common;
 
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
-use Runalyze\Import\Exception\UnsupportedFileException;
+use Runalyze\Bundle\CoreBundle\Services\Import\Exception\UnsupportedFileException;
 use Runalyze\Parser\Common\AbstractShellBasedFileTypeConverter;
 
 #[Group('import')]

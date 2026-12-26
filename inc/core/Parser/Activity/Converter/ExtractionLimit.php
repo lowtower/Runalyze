@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Parser\Activity\Converter;
 
-use Runalyze\Import\Exception\UnsupportedFileException;
+use Runalyze\Bundle\CoreBundle\Services\Import\Exception\UnsupportedFileException;
 
 /**
  * Limits the files and bytes that all archives of one upload may extract, including nested archives.

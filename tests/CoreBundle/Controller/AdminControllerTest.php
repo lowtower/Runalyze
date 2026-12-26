@@ -14,6 +14,7 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\Attributes\WithEnvironmentVariable;
 use Runalyze\Bundle\CoreBundle\Component\Account\AccountAccessManager;
+use Runalyze\Bundle\CoreBundle\Component\Account\UserRole;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\AccountAccessEvent;
 use Runalyze\Bundle\CoreBundle\Repository\AccountAccessEventRepository;
@@ -22,7 +23,6 @@ use Runalyze\Bundle\CoreBundle\Security\Api\ApiTokenManager;
 use Runalyze\Bundle\CoreBundle\Services\AccountFiles;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
 use Runalyze\Bundle\CoreBundle\Tests\Security\TwoFactor\EnablesTwoFactorTrait;
-use Runalyze\Model\Account\UserRole;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\Filesystem\Exception\IOException;
@@ -69,7 +69,7 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
 
     private function loginAdministratorWithPasswordEnteredMinutesAgo(int $minutes): Account
     {
-        $admin = $this->registerUniqueAccount(self::ADMIN_PASSWORD, UserRole::ROLE_ADMIN);
+        $admin = $this->registerUniqueAccount(self::ADMIN_PASSWORD, UserRole::Admin);
         $this->loginClient($this->Client, $admin, 'default', time() - $minutes * 60);
 
         return $admin;
@@ -149,7 +149,7 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
     public function testOverviewSummarizesAccountsAndSystem(): void
     {
         $longAgo = new \DateTimeImmutable('-31 days')->getTimestamp();
-        $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN)->setRegisterdate($longAgo);
+        $admin = $this->getDefaultAccount()->setRole(UserRole::Admin)->setRegisterdate($longAgo);
         $this->getEmptyAccount()->setSuspended(true)->setRegisterdate(time())->setLastaction($longAgo);
         $this->getEntityManager()->flush();
         $total = $this->getEntityManager()->getRepository(Account::class)->count([]);
@@ -179,7 +179,7 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
 
     public function testAdministratorCanFindUpdatesUnderSystem(): void
     {
-        $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
+        $admin = $this->getDefaultAccount()->setRole(UserRole::Admin);
         $this->getEntityManager()->flush();
         $this->loginClient($this->Client, $admin, 'default');
 
@@ -211,7 +211,7 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
         $dependencyFactory = $this->createStub(DependencyFactory::class);
         $dependencyFactory->method('getMigrationStatusCalculator')->willReturn($calculator);
         self::getContainer()->set('doctrine.migrations.dependency_factory', $dependencyFactory);
-        $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
+        $admin = $this->getDefaultAccount()->setRole(UserRole::Admin);
         $this->getEntityManager()->flush();
         $this->loginClient($this->Client, $admin, 'default');
 
@@ -260,7 +260,7 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
 
     public function testTestMailRequiresCsrfToken(): void
     {
-        $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
+        $admin = $this->getDefaultAccount()->setRole(UserRole::Admin);
         $this->getEntityManager()->flush();
         $this->loginClient($this->Client, $admin, 'default');
 
@@ -272,7 +272,7 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
 
     private function sendTestMail(): Account
     {
-        $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
+        $admin = $this->getDefaultAccount()->setRole(UserRole::Admin);
         $this->getEntityManager()->flush();
         $this->loginClient($this->Client, $admin, 'default');
 
@@ -287,7 +287,7 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
     #[WithEnvironmentVariable('MAINTENANCE', 'true')]
     public function testSystemDoesNotSendMenuDialogsToDashboardInMaintenance(): void
     {
-        $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
+        $admin = $this->getDefaultAccount()->setRole(UserRole::Admin);
         $this->getEntityManager()->flush();
         $this->loginClient($this->Client, $admin, 'default');
 
@@ -299,7 +299,7 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
     #[WithEnvironmentVariable('UPDATE_DISABLED', 'yes')]
     public function testSystemRespectsDisabledWebUpdates(): void
     {
-        $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
+        $admin = $this->getDefaultAccount()->setRole(UserRole::Admin);
         $this->getEntityManager()->flush();
         $this->loginClient($this->Client, $admin, 'default');
 
@@ -313,7 +313,7 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
 
     public function testAdministratorCanSearchAndOpenAccountDetails(): void
     {
-        $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
+        $admin = $this->getDefaultAccount()->setRole(UserRole::Admin);
         $admin->setMail('operator@example.org');
         $this->getEntityManager()->flush();
         $this->loginClient($this->Client, $admin, 'default');
@@ -336,7 +336,7 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
 
     public function testAdministratorCanSwitchToAnAccountFromItsDetailsAndReturn(): void
     {
-        $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
+        $admin = $this->getDefaultAccount()->setRole(UserRole::Admin);
         $target = $this->getEmptyAccount()->setAllowSupport(true);
         $this->getEntityManager()->flush();
         $this->loginClient($this->Client, $admin, 'default');
@@ -360,7 +360,7 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
 
     public function testAccountSwitchIsRecordedInTheAuditOfTheSwitchedAccount(): void
     {
-        $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
+        $admin = $this->getDefaultAccount()->setRole(UserRole::Admin);
         $target = $this->getEmptyAccount()->setAllowSupport(true);
         $this->getEntityManager()->flush();
         $this->loginClient($this->Client, $admin, 'default');
@@ -390,7 +390,7 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
 
     public function testRejectedAccountSwitchIsNotRecorded(): void
     {
-        $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
+        $admin = $this->getDefaultAccount()->setRole(UserRole::Admin);
         $target = $this->getEmptyAccount()->setAllowSupport(false);
         $this->getEntityManager()->flush();
         $this->loginClient($this->Client, $admin, 'default');
@@ -403,7 +403,7 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
 
     public function testAccountDetailsShowTwoFactorAuthenticationAndApiTokens(): void
     {
-        $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
+        $admin = $this->getDefaultAccount()->setRole(UserRole::Admin);
         $target = $this->getEmptyAccount();
         $this->getEntityManager()->flush();
         $recoveryCodes = $this->enableTwoFactor($target);
@@ -428,7 +428,7 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
 
     public function testAccountDetailsWithoutTwoFactorAuthenticationOrApiTokens(): void
     {
-        $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
+        $admin = $this->getDefaultAccount()->setRole(UserRole::Admin);
         $target = $this->getEmptyAccount();
         $this->getEntityManager()->flush();
         $this->loginClient($this->Client, $admin, 'default');
@@ -442,7 +442,7 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
 
     public function testAdministratorCanDisableTwoFactorAuthenticationWithAuditTrail(): void
     {
-        $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
+        $admin = $this->getDefaultAccount()->setRole(UserRole::Admin);
         $target = $this->getEmptyAccount();
         $this->getEntityManager()->flush();
         $this->enableTwoFactor($target);
@@ -466,7 +466,7 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
 
     public function testAdministratorCanRevokeAnApiTokenWithAuditTrail(): void
     {
-        $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
+        $admin = $this->getDefaultAccount()->setRole(UserRole::Admin);
         $target = $this->getEmptyAccount();
         $this->getEntityManager()->flush();
         $this->apiTokenManager()->create($target, 'First');
@@ -491,7 +491,7 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
 
     public function testAccessManagerRejectsInvalidTwoFactorAndApiTokenChanges(): void
     {
-        $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
+        $admin = $this->getDefaultAccount()->setRole(UserRole::Admin);
         $regular = $this->getEmptyAccount();
         $this->getEntityManager()->flush();
         $manager = self::getContainer()->get(AccountAccessManager::class);
@@ -507,12 +507,12 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertFalse($manager->disableTwoFactor($regular, $regular), 'own account');
         $this->assertFalse($manager->revokeApiToken($regular, $regular, $regularTokenId), 'own account');
 
-        $regular->setRole(UserRole::ROLE_ADMIN);
+        $regular->setRole(UserRole::Admin);
         $this->getEntityManager()->flush();
         $this->assertFalse($manager->disableTwoFactor($regular, $admin), 'administrator');
         $this->assertFalse($manager->revokeApiToken($regular, $admin, $regularTokenId), 'administrator');
 
-        $regular->setRole(UserRole::ROLE_USER);
+        $regular->setRole(UserRole::User);
         $this->getEntityManager()->flush();
         $this->assertTrue($manager->disableTwoFactor($regular, $admin));
         $this->assertTrue($manager->revokeApiToken($regular, $admin, $regularTokenId));
@@ -526,8 +526,8 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
 
     public function testTwoFactorAndApiTokensOfAdministratorsAreShownWithoutActions(): void
     {
-        $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
-        $otherAdmin = $this->getEmptyAccount()->setRole(UserRole::ROLE_ADMIN);
+        $admin = $this->getDefaultAccount()->setRole(UserRole::Admin);
+        $otherAdmin = $this->getEmptyAccount()->setRole(UserRole::Admin);
         $this->getEntityManager()->flush();
         $this->enableTwoFactor($otherAdmin);
         $this->apiTokenManager()->create($otherAdmin, 'Script');
@@ -542,7 +542,7 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
 
     public function testDisablingTwoFactorAuthenticationRequiresCsrfToken(): void
     {
-        $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
+        $admin = $this->getDefaultAccount()->setRole(UserRole::Admin);
         $target = $this->getEmptyAccount();
         $this->getEntityManager()->flush();
         $this->enableTwoFactor($target);
@@ -557,7 +557,7 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
 
     public function testAdministratorCanGrantAndRevokeAdministratorRightsWithAuditTrail(): void
     {
-        $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
+        $admin = $this->getDefaultAccount()->setRole(UserRole::Admin);
         $target = $this->getEmptyAccount();
         $this->getEntityManager()->flush();
         $this->loginClient($this->Client, $admin, 'default');
@@ -568,7 +568,7 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
         $this->Client->submit($details->filter('form[action$="/promote"] button')->form());
 
         $this->assertStatusCode(303, $this->Client);
-        $this->assertSame(UserRole::ROLE_ADMIN, $this->reloadAccount($target)->getRole());
+        $this->assertSame(UserRole::Admin, $this->reloadAccount($target)->getRole());
         $details = $this->Client->followRedirect();
         $this->assertStringContainsString('Administrator rights granted.', $details->text());
         $this->assertCount(0, $details->filter('form[action$="/promote"], form[action$="/suspend"]'));
@@ -576,7 +576,7 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
         $this->Client->submit($details->filter('form[action$="/demote"] button')->form());
 
         $this->assertStatusCode(303, $this->Client);
-        $this->assertSame(UserRole::ROLE_USER, $this->reloadAccount($target)->getRole());
+        $this->assertSame(UserRole::User, $this->reloadAccount($target)->getRole());
         $this->assertSame(
             [AccountAccessEvent::ACTION_DEMOTED, AccountAccessEvent::ACTION_PROMOTED],
             array_column($this->accessEventsFor((int) $target->getId()), 'action')
@@ -588,8 +588,8 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
 
     public function testRevokedAdministratorLosesAccessToTheAdministration(): void
     {
-        $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
-        $target = $this->getEmptyAccount()->setRole(UserRole::ROLE_ADMIN);
+        $admin = $this->getDefaultAccount()->setRole(UserRole::Admin);
+        $target = $this->getEmptyAccount()->setRole(UserRole::Admin);
         $this->getEntityManager()->flush();
         $this->assertInstanceOf(KernelInterface::class, self::$kernel);
         $targetClient = new KernelBrowser(self::$kernel);
@@ -610,7 +610,7 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
 
     public function testRoleFormsAreOnlyShownForOtherActivatedAccounts(): void
     {
-        $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
+        $admin = $this->getDefaultAccount()->setRole(UserRole::Admin);
         $target = $this->getEmptyAccount();
         $this->getEntityManager()->flush();
         $this->loginClient($this->Client, $admin, 'default');
@@ -631,7 +631,7 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
 
     public function testRoleChangeRequiresCsrfToken(): void
     {
-        $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
+        $admin = $this->getDefaultAccount()->setRole(UserRole::Admin);
         $target = $this->getEmptyAccount();
         $this->getEntityManager()->flush();
         $this->loginClient($this->Client, $admin, 'default');
@@ -639,12 +639,12 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
         $this->Client->request('POST', '/admin/accounts/' . $target->getId() . '/promote');
 
         $this->assertStatusCode(403, $this->Client);
-        $this->assertSame(UserRole::ROLE_USER, $this->reloadAccount($target)->getRole());
+        $this->assertSame(UserRole::User, $this->reloadAccount($target)->getRole());
     }
 
     public function testAccessManagerRejectsInvalidRoleChanges(): void
     {
-        $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
+        $admin = $this->getDefaultAccount()->setRole(UserRole::Admin);
         $regular = $this->getEmptyAccount();
         $this->getEntityManager()->flush();
         $manager = self::getContainer()->get(AccountAccessManager::class);
@@ -668,7 +668,7 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertTrue($manager->demote($admin, $regular), 'the new administrator may revoke the rights of the other one');
         $this->assertFalse($manager->demote($regular, $admin), 'the former administrator can no longer act');
-        $this->assertSame(UserRole::ROLE_ADMIN, $this->reloadAccount($regular)->getRole());
+        $this->assertSame(UserRole::Admin, $this->reloadAccount($regular)->getRole());
     }
 
     private function apiTokenManager(): ApiTokenManager
@@ -688,7 +688,7 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
 
     public function testPagesAreMarkedOnlyWhileImpersonating(): void
     {
-        $administrator = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
+        $administrator = $this->getDefaultAccount()->setRole(UserRole::Admin);
         $target = $this->getEmptyAccount()->setAllowSupport(true);
         $this->getEntityManager()->flush();
         $this->loginClient($this->Client, $administrator, 'default');
@@ -716,7 +716,7 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
 
     public function testAdministratorNeedsConsentToSwitchFromAccountDetails(): void
     {
-        $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
+        $admin = $this->getDefaultAccount()->setRole(UserRole::Admin);
         $target = $this->getEmptyAccount()->setAllowSupport(true);
         $this->getEntityManager()->flush();
         $this->loginClient($this->Client, $admin, 'default');
@@ -735,7 +735,7 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
 
     public function testAdministratorCannotSwitchToSuspendedOrAdministratorAccounts(): void
     {
-        $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
+        $admin = $this->getDefaultAccount()->setRole(UserRole::Admin);
         $target = $this->getEmptyAccount()->setAllowSupport(true);
         $this->getEntityManager()->flush();
         $this->loginClient($this->Client, $admin, 'default');
@@ -749,7 +749,7 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
         $this->Client->submit($form);
         $this->assertStatusCode(403, $this->Client);
 
-        $this->getEmptyAccount()->setSuspended(false)->setRole(UserRole::ROLE_ADMIN);
+        $this->getEmptyAccount()->setSuspended(false)->setRole(UserRole::Admin);
         $this->getEntityManager()->flush();
 
         $this->assertCount(0, $this->Client->request('GET', $detailsPath)->filter('form[action="/switch-user"]'));
@@ -763,7 +763,7 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
 
     public function testAdministratorCanSuspendAndRestoreRegularAccountWithAuditTrail(): void
     {
-        $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
+        $admin = $this->getDefaultAccount()->setRole(UserRole::Admin);
         $target = $this->getEmptyAccount();
         $this->getEntityManager()->flush();
         $this->loginClient($this->Client, $admin, 'default');
@@ -807,7 +807,7 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
 
     public function testDuplicateSuspensionDoesNotCreateAnotherAuditEvent(): void
     {
-        $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
+        $admin = $this->getDefaultAccount()->setRole(UserRole::Admin);
         $target = $this->getEmptyAccount();
         $this->getEntityManager()->flush();
         $this->loginClient($this->Client, $admin, 'default');
@@ -829,7 +829,7 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
 
     public function testSuspensionRequiresCsrfToken(): void
     {
-        $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
+        $admin = $this->getDefaultAccount()->setRole(UserRole::Admin);
         $target = $this->getEmptyAccount();
         $this->getEntityManager()->flush();
         $this->loginClient($this->Client, $admin, 'default');
@@ -843,8 +843,8 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
 
     public function testAdministratorCannotSuspendAnotherAdministrator(): void
     {
-        $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
-        $target = $this->getEmptyAccount()->setRole(UserRole::ROLE_ADMIN);
+        $admin = $this->getDefaultAccount()->setRole(UserRole::Admin);
+        $target = $this->getEmptyAccount()->setRole(UserRole::Admin);
         $this->getEntityManager()->flush();
         $this->loginClient($this->Client, $admin, 'default');
 
@@ -856,7 +856,7 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
 
     public function testAccessManagerRejectsInvalidTransitions(): void
     {
-        $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
+        $admin = $this->getDefaultAccount()->setRole(UserRole::Admin);
         $regular = $this->getEmptyAccount();
         $this->getEntityManager()->flush();
         $manager = self::getContainer()->get(AccountAccessManager::class);
@@ -871,18 +871,18 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertTrue($manager->restore($regular, $admin));
         $this->assertFalse($manager->restore($regular, $admin));
 
-        $regular->setRole(UserRole::ROLE_ADMIN);
+        $regular->setRole(UserRole::Admin);
         $this->getEntityManager()->flush();
         $this->assertFalse($manager->suspend($regular, $admin));
 
-        $regular->setRole(UserRole::ROLE_USER)->setActivationHash('pending');
+        $regular->setRole(UserRole::User)->setActivationHash('pending');
         $this->getEntityManager()->flush();
         $this->assertFalse($manager->suspend($regular, $admin));
     }
 
     public function testSuspensionInvalidatesAnExistingBrowserSession(): void
     {
-        $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
+        $admin = $this->getDefaultAccount()->setRole(UserRole::Admin);
         $target = $this->getEmptyAccount();
         $this->getEntityManager()->flush();
         $this->assertInstanceOf(KernelInterface::class, self::$kernel);
@@ -941,7 +941,7 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
 
     public function testSuspendedAccountIsRejectedByApiAuthentication(): void
     {
-        $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
+        $admin = $this->getDefaultAccount()->setRole(UserRole::Admin);
         $target = $this->getEmptyAccount();
         $passwordHasher = self::getContainer()->get(UserPasswordHasherInterface::class);
         $target->setPassword($passwordHasher->hashPassword($target, 'emptyPassword'));
@@ -963,7 +963,7 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
 
     public function testImpersonatingAdministratorCannotOpenAdministration(): void
     {
-        $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
+        $admin = $this->getDefaultAccount()->setRole(UserRole::Admin);
         $target = $this->getEmptyAccount()->setAllowSupport(true);
         $this->getEntityManager()->flush();
         $this->loginClient($this->Client, $admin, 'default');
@@ -1031,7 +1031,7 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
 
     public function testActivationMailIsOnlyAvailableForPendingAccounts(): void
     {
-        $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
+        $admin = $this->getDefaultAccount()->setRole(UserRole::Admin);
         $target = $this->getEmptyAccount()->setActivationHash(str_repeat('a1', 16));
         $this->getEntityManager()->flush();
         $this->loginClient($this->Client, $admin, 'default');
@@ -1057,7 +1057,7 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
 
     public function testActivationMailRequiresCsrfToken(): void
     {
-        $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
+        $admin = $this->getDefaultAccount()->setRole(UserRole::Admin);
         $target = $this->getEmptyAccount()->setActivationHash(str_repeat('a1', 16));
         $this->getEntityManager()->flush();
         $this->loginClient($this->Client, $admin, 'default');
@@ -1070,7 +1070,7 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
 
     private function resendActivationMail(Account $target): void
     {
-        $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
+        $admin = $this->getDefaultAccount()->setRole(UserRole::Admin);
         $this->getEntityManager()->flush();
         $this->loginClient($this->Client, $admin, 'default');
 
@@ -1137,7 +1137,7 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
 
     public function testDeletionRequiresCsrfToken(): void
     {
-        $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
+        $admin = $this->getDefaultAccount()->setRole(UserRole::Admin);
         $target = $this->getEmptyAccount();
         $this->getEntityManager()->flush();
         $this->loginClient($this->Client, $admin, 'default');
@@ -1154,7 +1154,7 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
 
     public function testAdministratorsCannotBeDeleted(): void
     {
-        $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
+        $admin = $this->getDefaultAccount()->setRole(UserRole::Admin);
         $target = $this->getEmptyAccount();
         $this->getEntityManager()->flush();
         $this->loginClient($this->Client, $admin, 'default');
@@ -1163,7 +1163,7 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
             'form[username]' => $target->getUsername(),
         ]);
 
-        $this->getEmptyAccount()->setRole(UserRole::ROLE_ADMIN);
+        $this->getEmptyAccount()->setRole(UserRole::Admin);
         $this->getEntityManager()->flush();
 
         $this->assertCount(0, $this->Client->request('GET', $path)->filter('form[action$="/delete"]'));
@@ -1193,7 +1193,7 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
 
     private function submitDeletion(Account $target, string $username): void
     {
-        $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
+        $admin = $this->getDefaultAccount()->setRole(UserRole::Admin);
         $this->getEntityManager()->flush();
         $this->loginClient($this->Client, $admin, 'default');
 

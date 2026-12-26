@@ -17,7 +17,7 @@ use PHPUnit\TextUI\Configuration\Configuration;
  * Some application code mutates the global default timezone, most notably
  * UserTimezoneListener::onKernelRequest(), which calls date_default_timezone_set()
  * with the authenticated account's timezone during kernel tests. As test accounts
- * default to Timezone::UTC, every test that runs after such a kernel test would
+ * default to UTC, every test that runs after such a kernel test would
  * otherwise be executed with UTC instead of the intended TEST_TIMEZONE as default
  * timezone.
  */

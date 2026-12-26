@@ -7,7 +7,8 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Component\Activity;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
-use Runalyze\Athlete;
+use Runalyze\Bundle\CoreBundle\Component\Account\Athlete;
+use Runalyze\Bundle\CoreBundle\Component\Account\Gender;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityCalculator;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Tool\TrimpFormula;
 use Runalyze\Bundle\CoreBundle\Component\Running\DanielsGilbertFormula;
@@ -68,7 +69,7 @@ final class ActivityCalculatorTest extends TestCase
             TrackdataEntity::HEARTRATE => [125, 175],
         ]);
         $calculator = new ActivityCalculator($activity, $trackdata);
-        $athlete = new Athlete(null, 180, 50);
+        $athlete = new Athlete(Gender::None, 180, 50);
         $expected = new TrimpFormula($athlete)->valueFor([
             125 => 1800,
             175 => 1800,
@@ -91,7 +92,7 @@ final class ActivityCalculatorTest extends TestCase
             TrackdataEntity::HEARTRATE => [0, 0],
         ]);
         $calculator = new ActivityCalculator($activity, $trackdata);
-        $athlete = new Athlete(null, 180, 50);
+        $athlete = new Athlete(Gender::None, 180, 50);
         $expected = new TrimpFormula($athlete)->valueFor([
             150 => 3600,
         ]);
@@ -113,7 +114,7 @@ final class ActivityCalculatorTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessageIsOrContains('Heart rate and duration array must be of equal size.');
 
-        $calculator->calculateTrimp(new Athlete(null, 180, 50), 130);
+        $calculator->calculateTrimp(new Athlete(Gender::None, 180, 50), 130);
     }
 
     public function testExplicitCalculatorUsesProvidedFallbackHeartRate(): void
@@ -124,7 +125,7 @@ final class ActivityCalculatorTest extends TestCase
         ], $translator);
 
         $calculator = new ActivityCalculator($activity);
-        $athlete = new Athlete(null, 180, 50);
+        $athlete = new Athlete(Gender::None, 180, 50);
 
         $this->assertTrue($calculator->needsFallbackHeartRate());
         $this->assertGreaterThan(0, $calculator->calculateTrimp($athlete, 140));
@@ -134,7 +135,7 @@ final class ActivityCalculatorTest extends TestCase
     public function testEmptyActivityReturnsZeroEstimatesAndTrainingLoad(): void
     {
         $calculator = new ActivityCalculator(new ActivityEntity([], new FakeTranslator()));
-        $athlete = new Athlete(null, 200, 60);
+        $athlete = new Athlete(Gender::None, 200, 60);
 
         $this->assertEqualsWithDelta(0.0, $calculator->estimateVO2maxByTime(), PHP_FLOAT_EPSILON);
         $this->assertEqualsWithDelta(0.0, $calculator->estimateVO2maxByHeartRate(200), PHP_FLOAT_EPSILON);
@@ -191,7 +192,7 @@ final class ActivityCalculatorTest extends TestCase
             ActivityEntity::HR_AVG => 150,
         ], new FakeTranslator());
         $calculator = new ActivityCalculator($activity);
-        $athlete = new Athlete(null, 200, 60);
+        $athlete = new Athlete(Gender::None, 200, 60);
 
         $byTime = $calculator->estimateVO2maxByTime();
         $byHeartRate = $calculator->estimateVO2maxByHeartRate(200);

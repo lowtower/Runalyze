@@ -7,13 +7,13 @@ namespace Runalyze\Plugins\Panels\Sports\Tests;
 use DateTimeImmutable;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Account\TimezoneIds;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Plugin;
 use Runalyze\Bundle\CoreBundle\Model\Sport\SportStatistics;
 use Runalyze\Bundle\CoreBundle\Repository\SportRepository;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
-use Runalyze\Parameter\Application\Timezone;
 use Runalyze\Plugins\Panels\Sports\SportsPanelPresenter;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\Clock\MockClock;
@@ -131,7 +131,7 @@ final class SportsPanelPresenterTest extends TestCase
     public function testPeriodsStartAtTheLocalDateOfTheAccount(): void
     {
         $account = new Account(1_700_000_000);
-        $account->setTimezone(Timezone::getEnumByOriginalName('Europe/Berlin'));
+        $account->setTimezone(TimezoneIds::idOf('Europe/Berlin'));
 
         $configurationList = $this->createStub(RunalyzeConfigurationList::class);
         $configurationList->method('get')->willReturn('1');

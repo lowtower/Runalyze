@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Tests\Services;
 
 use DateTimeImmutable;
+use DateTimeZone;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\DriverManager;
 use InvalidArgumentException;
@@ -21,7 +22,6 @@ use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\SumPlotFactory;
-use Runalyze\Parameter\Application\Timezone;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\Clock\MockClock;
@@ -260,7 +260,7 @@ final class SumPlotFactoryTest extends TestCase
 
     #[DataProvider('monthlyBoundaryProvider')]
     public function testMonthlyChartUsesTheAccountLocalDate(
-        int $timezone,
+        string $timezone,
         int $currentYear,
         float $firstOfSixMonths,
         float $lastMonth,
@@ -281,7 +281,7 @@ final class SumPlotFactoryTest extends TestCase
 
         $account = $this->createStub(Account::class);
         $account->method('getId')->willReturn(1);
-        $account->method('getTimezone')->willReturn($timezone);
+        $account->method('getDateTimeZone')->willReturnCallback(static fn (): DateTimeZone => new DateTimeZone($timezone));
         $repository = $this->createStub(TrainingRepository::class);
         $repository->method('getStartTime')->willReturn($firstActivity);
         $factory = $this->factory($repository, clock: new MockClock('2023-12-31 12:30:00 UTC'));
@@ -310,16 +310,16 @@ final class SumPlotFactoryTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{int, int, float, float, float}>
+     * @return iterable<string, array{string, int, float, float, float}>
      */
     public static function monthlyBoundaryProvider(): iterable
     {
-        yield 'Auckland is already in January' => [Timezone::AUCKLAND, 2024, 0.0, 1.0, 2.0];
-        yield 'Los Angeles is still in December' => [Timezone::LOS_ANGELES, 2023, 7.0, 12.0, 10.0];
+        yield 'Auckland is already in January' => ['Pacific/Auckland', 2024, 0.0, 1.0, 2.0];
+        yield 'Los Angeles is still in December' => ['America/Los_Angeles', 2023, 7.0, 12.0, 10.0];
     }
 
     #[DataProvider('weeklyBoundaryProvider')]
-    public function testWeeklyChartUsesTheAccountLocalDateAndWeekStart(int $timezone, int $weekStart, int $currentYear, float $lastTotal): void
+    public function testWeeklyChartUsesTheAccountLocalDateAndWeekStart(string $timezone, int $weekStart, int $currentYear, float $lastTotal): void
     {
         $this->connection->executeStatement("INSERT INTO custom_sport (id, accountid, name, distances) VALUES (1, 1, 'Running', 1)");
         $firstActivity = new DateTimeImmutable('2023-12-24 23:59:59 UTC')->getTimestamp();
@@ -337,7 +337,7 @@ final class SumPlotFactoryTest extends TestCase
 
         $account = $this->createStub(Account::class);
         $account->method('getId')->willReturn(1);
-        $account->method('getTimezone')->willReturn($timezone);
+        $account->method('getDateTimeZone')->willReturnCallback(static fn (): DateTimeZone => new DateTimeZone($timezone));
         $repository = $this->createMock(TrainingRepository::class);
         $repository->expects($this->exactly(2))->method('getStartTime')->with($account, true)->willReturn($firstActivity);
         $factory = $this->factory($repository, [
@@ -362,14 +362,14 @@ final class SumPlotFactoryTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{int, int, int, float}>
+     * @return iterable<string, array{string, int, int, float}>
      */
     public static function weeklyBoundaryProvider(): iterable
     {
-        yield 'Auckland Monday' => [Timezone::AUCKLAND, WeekStart::MONDAY, 2024, 11.0];
-        yield 'Los Angeles Monday' => [Timezone::LOS_ANGELES, WeekStart::MONDAY, 2023, 9.0];
-        yield 'Auckland Sunday' => [Timezone::AUCKLAND, WeekStart::SUNDAY, 2024, 9.0];
-        yield 'Los Angeles Sunday' => [Timezone::LOS_ANGELES, WeekStart::SUNDAY, 2024, 9.0];
+        yield 'Auckland Monday' => ['Pacific/Auckland', WeekStart::MONDAY, 2024, 11.0];
+        yield 'Los Angeles Monday' => ['America/Los_Angeles', WeekStart::MONDAY, 2023, 9.0];
+        yield 'Auckland Sunday' => ['Pacific/Auckland', WeekStart::SUNDAY, 2024, 9.0];
+        yield 'Los Angeles Sunday' => ['America/Los_Angeles', WeekStart::SUNDAY, 2024, 9.0];
     }
 
     public function testWeek53UsesTheConfiguredWeekStart(): void

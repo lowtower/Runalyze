@@ -2,9 +2,9 @@
 
 namespace Runalyze\Parser\Activity\FileType;
 
-use Runalyze\Import\Exception\InstallationSpecificException;
-use Runalyze\Import\Exception\UnexpectedContentException;
-use Runalyze\Import\Exception\UnsupportedFileException;
+use Runalyze\Bundle\CoreBundle\Services\Import\Exception\InstallationSpecificException;
+use Runalyze\Bundle\CoreBundle\Services\Import\Exception\UnexpectedContentException;
+use Runalyze\Bundle\CoreBundle\Services\Import\Exception\UnsupportedFileException;
 use Runalyze\Parser\Activity\Common\AbstractMultipleParserWithSubParser;
 use Runalyze\Parser\Common\FileNameAwareParserInterface;
 use Runalyze\Parser\Common\LineByLineParserTrait;
