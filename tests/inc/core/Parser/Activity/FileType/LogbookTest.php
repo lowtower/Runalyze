@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Tests\Parser\Activity\FileType;
 
-use Runalyze\Parser\Activity\Common\Data\ActivityDataContainer;
+use Runalyze\Bundle\CoreBundle\Services\Import\Data\ActivityDataContainer;
 use Runalyze\Parser\Activity\FileType\Logbook;
 
 #[\PHPUnit\Framework\Attributes\Group('import')]

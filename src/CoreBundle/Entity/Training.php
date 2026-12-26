@@ -5,6 +5,7 @@ namespace Runalyze\Bundle\CoreBundle\Entity;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Round\RoundCollection;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WeatherCondition;
 use Runalyze\Bundle\CoreBundle\Component\Date\LocalTime;
 use Runalyze\Bundle\CoreBundle\Entity\Adapter\ActivityAdapter;
@@ -12,7 +13,6 @@ use Runalyze\Bundle\CoreBundle\Entity\Common\AccountRelatedEntityInterface;
 use Runalyze\Bundle\CoreBundle\Entity\Common\IdentifiableEntityInterface;
 use Runalyze\Bundle\CoreBundle\Entity\Common\RequiredIdTrait;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
-use Runalyze\Parser\Activity\Common\Data\Round\RoundCollection;
 use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Table(name: 'training')]

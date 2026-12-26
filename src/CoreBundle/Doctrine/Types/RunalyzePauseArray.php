@@ -5,8 +5,8 @@ namespace Runalyze\Bundle\CoreBundle\Doctrine\Types;
 use Doctrine\DBAL\Platforms\AbstractPlatform;
 use Doctrine\DBAL\Types\Type;
 use JsonException;
-use Runalyze\Parser\Activity\Common\Data\Pause\Pause;
-use Runalyze\Parser\Activity\Common\Data\Pause\PauseCollection;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Pause\Pause;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Pause\PauseCollection;
 
 class RunalyzePauseArray extends Type
 {

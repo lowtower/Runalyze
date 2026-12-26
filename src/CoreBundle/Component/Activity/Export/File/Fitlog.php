@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Activity\Export\File;
 
+use Runalyze\Bundle\CoreBundle\Component\Activity\Pause\Pause;
 use Runalyze\Model\Route;
 use Runalyze\Model\Trackdata;
-use Runalyze\Parser\Activity\Common\Data\Pause\Pause;
 use SimpleXMLElement;
 
 /**

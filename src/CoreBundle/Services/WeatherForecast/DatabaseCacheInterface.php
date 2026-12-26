@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Services\WeatherForecast;
 
-use Runalyze\Parser\Activity\Common\Data\WeatherData;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WeatherData;
 
 interface DatabaseCacheInterface
 {

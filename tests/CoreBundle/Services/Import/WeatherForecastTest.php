@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Tests\Services\Import;
 
 use PHPUnit\Framework\Attributes\Group;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WeatherData;
 use Runalyze\Bundle\CoreBundle\Services\Import\WeatherForecast;
 use Runalyze\Bundle\CoreBundle\Services\WeatherForecast\DatabaseCacheInterface;
 use Runalyze\Bundle\CoreBundle\Services\WeatherForecast\Location;
@@ -12,7 +13,6 @@ use Runalyze\Bundle\CoreBundle\Services\WeatherForecast\Strategy\DatabaseCache;
 use Runalyze\Bundle\CoreBundle\Services\WeatherForecast\Strategy\MeteostatNet;
 use Runalyze\Bundle\CoreBundle\Services\WeatherForecast\Strategy\OpenWeatherMap;
 use Runalyze\Bundle\CoreBundle\Services\WeatherForecast\Strategy\StrategyInterface;
-use Runalyze\Parser\Activity\Common\Data\WeatherData;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
 

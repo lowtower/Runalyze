@@ -21,14 +21,15 @@ use Runalyze\Bundle\CoreBundle\Services\Import\ActivityBulkImporter;
 use Runalyze\Bundle\CoreBundle\Services\Import\ActivityContextAdapterFactory;
 use Runalyze\Bundle\CoreBundle\Services\Import\ActivityDataContainerFilter;
 use Runalyze\Bundle\CoreBundle\Services\Import\ActivityDataContainerToActivityContextConverter;
+use Runalyze\Bundle\CoreBundle\Services\Import\Data\ActivityDataContainer;
 use Runalyze\Bundle\CoreBundle\Services\Import\Exception\ParserException;
 use Runalyze\Bundle\CoreBundle\Services\Import\FileImporter;
 use Runalyze\Bundle\CoreBundle\Services\Import\FileImportResult;
 use Runalyze\Bundle\CoreBundle\Services\Import\FileImportResultCollection;
-use Runalyze\Parser\Activity\Common\Data\ActivityDataContainer;
 use Runalyze\Tests\Fake\FakeTranslator;
 
 #[Group('default')]
+#[\PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations]
 final class ActivityBulkImporterTest extends TestCase
 {
     /**

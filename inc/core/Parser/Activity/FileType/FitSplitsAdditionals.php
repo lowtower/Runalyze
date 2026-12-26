@@ -3,7 +3,7 @@
 namespace Runalyze\Parser\Activity\FileType;
 
 use Runalyze\Bundle\CoreBundle\Component\Activity\FitExercise;
-use Runalyze\Parser\Activity\Common\Data\Round\Round;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Round\Round;
 
 /**
  * Parser for parsing the FIT details for the laps/splits and store it as JSON.

@@ -5,11 +5,11 @@ namespace Runalyze\Bundle\CoreBundle\Repository;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\Persistence\ManagerRegistry;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WeatherData;
 use Runalyze\Bundle\CoreBundle\Entity\Weathercache;
 use Runalyze\Bundle\CoreBundle\Services\WeatherForecast\DatabaseCacheInterface;
 use Runalyze\Bundle\CoreBundle\Services\WeatherForecast\Location;
 use Runalyze\Bundle\CoreBundle\Services\WeatherForecast\Strategy\DatabaseCache;
-use Runalyze\Parser\Activity\Common\Data\WeatherData;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 
 /**

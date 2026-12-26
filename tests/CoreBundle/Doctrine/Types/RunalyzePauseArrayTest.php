@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Doctrine\Types;
 
+use Runalyze\Bundle\CoreBundle\Component\Activity\Pause\Pause;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Pause\PauseCollection;
 use Runalyze\Bundle\CoreBundle\Doctrine\Types\RunalyzePauseArray;
-use Runalyze\Parser\Activity\Common\Data\Pause\Pause;
-use Runalyze\Parser\Activity\Common\Data\Pause\PauseCollection;
 
 #[\PHPUnit\Framework\Attributes\Group('default')]
 final class RunalyzePauseArrayTest extends \PHPUnit\Framework\TestCase
@@ -46,13 +46,13 @@ final class RunalyzePauseArrayTest extends \PHPUnit\Framework\TestCase
         $newCollection = $this->Type->convertToPHPValue($this->Type->convertToDatabaseValue($collection, $PlatformMockStub), $PlatformMockStub);
 
         $this->assertCount(4, $newCollection);
-        $this->assertEquals(123, $newCollection[0]->getTimeIndex());
+        $this->assertSame(123, $newCollection[0]->getTimeIndex());
         $this->assertEquals(50, $newCollection[0]->getDuration());
-        $this->assertEquals(160, $newCollection[1]->getHeartRateAtStart());
-        $this->assertEquals(140, $newCollection[1]->getHeartRateAtEnd());
-        $this->assertEquals(120, $newCollection[2]->getHeartRateAtRecovery());
-        $this->assertEquals(90, $newCollection[2]->getTimeUntilRecovery());
-        $this->assertEquals(-4, $newCollection[3]->getPerformanceCondition());
+        $this->assertSame(160, $newCollection[1]->getHeartRateAtStart());
+        $this->assertSame(140, $newCollection[1]->getHeartRateAtEnd());
+        $this->assertSame(120, $newCollection[2]->getHeartRateAtRecovery());
+        $this->assertSame(90, $newCollection[2]->getTimeUntilRecovery());
+        $this->assertSame(-4, $newCollection[3]->getPerformanceCondition());
     }
 
     public function testLegacyExample(): void
