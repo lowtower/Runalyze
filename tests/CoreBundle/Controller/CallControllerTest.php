@@ -11,7 +11,6 @@ use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Plugin;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Repository\ConfRepository;
-use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\Process\Process;
@@ -270,9 +269,6 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
         });
 
         try {
-            self::getContainer()->get(LegacyCache::class)->delete('training' . $publicId, $accountId);
-            self::getContainer()->get(LegacyCache::class)->delete('training' . $privateId, $accountId);
-
             $this->loginClient($this->Client, $this->Account, 'default');
             $base = 'https://example.test/runalyze';
             $frontController = $path === '/index.php' ? 'app.php' : 'index.php';
@@ -296,16 +292,11 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
             $this->assertNull($publicMenuLink->attr('onclick'));
             $this->assertCount(0, $page->filter('a[href="' . $privateUrl . '"]'));
         } finally {
-            try {
-                $db->transactional(function (Connection $db) use ($accountId, $sportId, $publicId, $privateId): void {
-                    $db->executeStatement('DELETE FROM ' . $this->databasePrefix . 'training WHERE accountid = ? AND id IN (?, ?)', [$accountId, $publicId, $privateId]);
-                    $db->executeStatement('DELETE FROM ' . $this->databasePrefix . 'dataset WHERE accountid = ? AND keyid IN (?, ?)', [$accountId, DatasetKey::SharedLink->value, DatasetKey::Setting->value]);
-                    $db->executeStatement('DELETE FROM ' . $this->databasePrefix . 'sport WHERE accountid = ? AND id = ?', [$accountId, $sportId]);
-                });
-            } finally {
-                self::getContainer()->get(LegacyCache::class)->delete('training' . $publicId, $accountId);
-                self::getContainer()->get(LegacyCache::class)->delete('training' . $privateId, $accountId);
-            }
+            $db->transactional(function (Connection $db) use ($accountId, $sportId, $publicId, $privateId): void {
+                $db->executeStatement('DELETE FROM ' . $this->databasePrefix . 'training WHERE accountid = ? AND id IN (?, ?)', [$accountId, $publicId, $privateId]);
+                $db->executeStatement('DELETE FROM ' . $this->databasePrefix . 'dataset WHERE accountid = ? AND keyid IN (?, ?)', [$accountId, DatasetKey::SharedLink->value, DatasetKey::Setting->value]);
+                $db->executeStatement('DELETE FROM ' . $this->databasePrefix . 'sport WHERE accountid = ? AND id = ?', [$accountId, $sportId]);
+            });
         }
     }
 

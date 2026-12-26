@@ -26,7 +26,6 @@ use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Entity\Type;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationUpdater;
-use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\Process\Process;
@@ -219,7 +218,6 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
                 [$activity->getId(), $this->Account->getId(), 5.0, 1800, 1, 'New Year race']
             );
             $db->commit();
-            self::getContainer()->get(LegacyCache::class)->delete('training' . $activity->getId(), $this->idOf($this->Account));
 
             $client = $this->makeAuthenticatedClient();
             $activityUrl = 'https://example.test' . $basePath . '/shared/' . $hash;
@@ -287,8 +285,6 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
                     'id' => $this->Account->getId(),
                 ]);
             }
-            self::getContainer()->get(LegacyCache::class)->delete('training' . $activity->getId(), $this->idOf($this->Account));
-            self::getContainer()->get(LegacyCache::class)->delete('raceresult' . $activity->getId(), $this->idOf($this->Account));
         }
     }
 
@@ -400,9 +396,6 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
                 ]);
             }
             $db->commit();
-            self::getContainer()->get(LegacyCache::class)->delete('raceresult' . $activity->getId(), $this->idOf($this->Account));
-            self::getContainer()->get(LegacyCache::class)->delete('training' . $activity->getId(), $this->idOf($this->Account));
-            self::getContainer()->get(LegacyCache::class)->delete('route' . $route->getId(), $this->idOf($this->Account));
 
             $crawler = $this->Client->request('GET', '/shared/' . $this->encodeActivityHash($this->idOf($activity)) . '?mode=iframe');
             $this->assertStatusCode(200, $this->Client);
@@ -466,8 +459,6 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
                     'pauses' => '[{"time":900,"duration":45,"hr-start":150,"hr-end":120}]',
                 ]);
             });
-            self::getContainer()->get(LegacyCache::class)->delete('training' . $activity->getId(), $this->idOf($this->Account));
-            self::getContainer()->get(LegacyCache::class)->delete('trackdata' . $activity->getId(), $this->idOf($this->Account));
 
             $detailUrl = '/shared/' . $this->encodeActivityHash($this->idOf($activity));
             $detail = $this->Client->request('GET', $detailUrl);
@@ -550,10 +541,6 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
                     'id' => $this->Account->getId(),
                 ]);
             }
-            self::getContainer()->get(LegacyCache::class)->delete('training' . $activity->getId(), $this->idOf($this->Account));
-            self::getContainer()->get(LegacyCache::class)->delete('trackdata' . $activity->getId(), $this->idOf($this->Account));
-            self::getContainer()->get(LegacyCache::class)->delete('raceresult' . $activity->getId(), $this->idOf($this->Account));
-            self::getContainer()->get(LegacyCache::class)->delete('route' . $route->getId(), $this->idOf($this->Account));
         }
     }
 

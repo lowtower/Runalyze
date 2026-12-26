@@ -777,7 +777,6 @@ final class JsonImportToolControllerTest extends AbstractFixturesAwareWebTestCas
         use App\Kernel;
         use PHPUnit\Framework\Assert;
         use Runalyze\Bundle\CoreBundle\Entity\Account;
-        use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
         use Symfony\Component\Dotenv\Dotenv;
         use Symfony\Component\HttpFoundation\File\UploadedFile;
 
@@ -801,78 +800,64 @@ final class JsonImportToolControllerTest extends AbstractFixturesAwareWebTestCas
             $accountId = (int) $account->getId();
             $otherAccountId = (int) $argv[2];
             $connection = $container->get('doctrine')->getConnection('unittest');
-            $cache = $container->get(LegacyCache::class);
-            $keyword = uniqid('backup-cold-', true);
-            $cache->set($keyword, 'current', 3600, $accountId);
-            $cache->set($keyword, 'other', 3600, $otherAccountId);
-            $cache->set($keyword, 'shared', 3600);
+
+            $connection->beginTransaction();
 
             try {
-                $connection->beginTransaction();
-
-                try {
-                    foreach ([$accountId, $otherAccountId] as $ownerId) {
-                        if ($connection->fetchOne('SELECT id FROM runalyze_account WHERE id = ?', [$ownerId]) === false) {
-                            $username = uniqid('backup-', true);
-                            $connection->insert('runalyze_account', [
-                                'id' => $ownerId,
-                                'username' => $username,
-                                'mail' => $username . '@example.test',
-                            ]);
-                        }
+                foreach ([$accountId, $otherAccountId] as $ownerId) {
+                    if ($connection->fetchOne('SELECT id FROM runalyze_account WHERE id = ?', [$ownerId]) === false) {
+                        $username = uniqid('backup-', true);
+                        $connection->insert('runalyze_account', [
+                            'id' => $ownerId,
+                            'username' => $username,
+                            'mail' => $username . '@example.test',
+                        ]);
                     }
-
-                    $connection->executeStatement('DELETE FROM runalyze_conf WHERE accountid IN (?, ?) AND `key` IN ("MAINSPORT", "RUNNINGSPORT", "DISTANCE_UNIT_SYSTEM")', [$accountId, $otherAccountId]);
-                    $connection->executeStatement('INSERT INTO runalyze_conf (`accountid`, `category`, `key`, `value`) VALUES (?, ?, ?, ?)', [$otherAccountId, 'general', 'MAINSPORT', '987654']);
-
-                    $client = $container->get('test.client');
-                    $client->disableReboot();
-                    $client->catchExceptions(false);
-                    $client->loginUser($account, 'default');
-                    $assertCold();
-
-                    $uploadForm = $client->request('GET', '/my/tools/backup-import');
-                    $client->request('POST', '/my/tools/backup-import/upload', [
-                        '_token' => $uploadForm->filter('[data-runalyze-backup-upload]')->attr('data-csrf-token'),
-                    ], [
-                        'qqfile' => new UploadedFile($argv[3], 'cold-backup.json.gz', null, null, true),
-                    ]);
-                    Assert::assertSame(200, $client->getResponse()->getStatusCode());
-                    Assert::assertJsonStringEqualsJsonString('{"success":true}', (string) $client->getResponse()->getContent());
-                    $assertCold();
-
-                    $preview = $client->request('GET', '/my/tools/backup-import/import');
-                    Assert::assertSame(200, $client->getResponse()->getStatusCode());
-                    $assertCold();
-
-                    $client->request('POST', '/my/tools/backup-import/import/do', [
-                        '_token' => $preview->filter('input[name="_token"]')->attr('value'),
-                        'overwrite_config' => 'on',
-                    ]);
-                    Assert::assertSame(200, $client->getResponse()->getStatusCode());
-                    Assert::assertStringContainsString('Your data has been imported.', (string) $client->getResponse()->getContent());
-                    Assert::assertStringContainsString('data-runalyze-command="reload-content"', (string) $client->getResponse()->getContent());
-
-                    $sportId = $connection->fetchOne('SELECT id FROM runalyze_sport WHERE accountid = ? AND name = ?', [$accountId, $argv[4]]);
-                    Assert::assertNotFalse($sportId);
-                    Assert::assertNotSame('987654', (string) $sportId);
-                    $select = 'SELECT value FROM runalyze_conf WHERE accountid = ? AND `key` = ?';
-                    Assert::assertSame((string) $sportId, $connection->fetchOne($select, [$accountId, 'MAINSPORT']));
-                    Assert::assertSame((string) $sportId, $connection->fetchOne($select, [$accountId, 'RUNNINGSPORT']));
-                    Assert::assertSame('imperial', $connection->fetchOne($select, [$accountId, 'DISTANCE_UNIT_SYSTEM']));
-                    Assert::assertSame('987654', $connection->fetchOne($select, [$otherAccountId, 'MAINSPORT']));
-                    Assert::assertFalse($connection->fetchOne($select, [$otherAccountId, 'RUNNINGSPORT']));
-                    Assert::assertNull($cache->get($keyword, $accountId));
-                    Assert::assertSame('other', $cache->get($keyword, $otherAccountId));
-                    Assert::assertSame('shared', $cache->get($keyword));
-                    $assertCold();
-                } finally {
-                    $connection->rollBack();
                 }
+
+                $connection->executeStatement('DELETE FROM runalyze_conf WHERE accountid IN (?, ?) AND `key` IN ("MAINSPORT", "RUNNINGSPORT", "DISTANCE_UNIT_SYSTEM")', [$accountId, $otherAccountId]);
+                $connection->executeStatement('INSERT INTO runalyze_conf (`accountid`, `category`, `key`, `value`) VALUES (?, ?, ?, ?)', [$otherAccountId, 'general', 'MAINSPORT', '987654']);
+
+                $client = $container->get('test.client');
+                $client->disableReboot();
+                $client->catchExceptions(false);
+                $client->loginUser($account, 'default');
+                $assertCold();
+
+                $uploadForm = $client->request('GET', '/my/tools/backup-import');
+                $client->request('POST', '/my/tools/backup-import/upload', [
+                    '_token' => $uploadForm->filter('[data-runalyze-backup-upload]')->attr('data-csrf-token'),
+                ], [
+                    'qqfile' => new UploadedFile($argv[3], 'cold-backup.json.gz', null, null, true),
+                ]);
+                Assert::assertSame(200, $client->getResponse()->getStatusCode());
+                Assert::assertJsonStringEqualsJsonString('{"success":true}', (string) $client->getResponse()->getContent());
+                $assertCold();
+
+                $preview = $client->request('GET', '/my/tools/backup-import/import');
+                Assert::assertSame(200, $client->getResponse()->getStatusCode());
+                $assertCold();
+
+                $client->request('POST', '/my/tools/backup-import/import/do', [
+                    '_token' => $preview->filter('input[name="_token"]')->attr('value'),
+                    'overwrite_config' => 'on',
+                ]);
+                Assert::assertSame(200, $client->getResponse()->getStatusCode());
+                Assert::assertStringContainsString('Your data has been imported.', (string) $client->getResponse()->getContent());
+                Assert::assertStringContainsString('data-runalyze-command="reload-content"', (string) $client->getResponse()->getContent());
+
+                $sportId = $connection->fetchOne('SELECT id FROM runalyze_sport WHERE accountid = ? AND name = ?', [$accountId, $argv[4]]);
+                Assert::assertNotFalse($sportId);
+                Assert::assertNotSame('987654', (string) $sportId);
+                $select = 'SELECT value FROM runalyze_conf WHERE accountid = ? AND `key` = ?';
+                Assert::assertSame((string) $sportId, $connection->fetchOne($select, [$accountId, 'MAINSPORT']));
+                Assert::assertSame((string) $sportId, $connection->fetchOne($select, [$accountId, 'RUNNINGSPORT']));
+                Assert::assertSame('imperial', $connection->fetchOne($select, [$accountId, 'DISTANCE_UNIT_SYSTEM']));
+                Assert::assertSame('987654', $connection->fetchOne($select, [$otherAccountId, 'MAINSPORT']));
+                Assert::assertFalse($connection->fetchOne($select, [$otherAccountId, 'RUNNINGSPORT']));
+                $assertCold();
             } finally {
-                $cache->delete($keyword, $accountId);
-                $cache->delete($keyword, $otherAccountId);
-                $cache->delete($keyword);
+                $connection->rollBack();
             }
         } finally {
             $kernel->shutdown();

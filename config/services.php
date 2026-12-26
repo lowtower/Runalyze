@@ -68,7 +68,6 @@ use Runalyze\Bundle\CoreBundle\Services\Import\Converter\FitConverter;
 use Runalyze\Bundle\CoreBundle\Services\Import\Converter\TtbinConverter;
 use Runalyze\Bundle\CoreBundle\Services\Import\GeoTiffReader;
 use Runalyze\Bundle\CoreBundle\Services\Import\TimezoneLookup;
-use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
 use Runalyze\Bundle\CoreBundle\Services\LegacyContentResponseFactory;
 use Runalyze\Bundle\CoreBundle\Services\LegacyPluginOutputRenderer;
 use Runalyze\Bundle\CoreBundle\Services\OverpassClient;
@@ -192,7 +191,6 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $parameters->set('app.sqlite_mod_spatialite', '%env(string:SQLITE_MOD_SPATIALITE)%');
 
     $parameters->set('app.data_directory', '%kernel.project_dir%/data');
-    $parameters->set('app.legacy_cache_directory', '%kernel.project_dir%/var/cache/legacy');
 
     $services = $containerConfigurator->services();
 
@@ -320,13 +318,6 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $services->set(ElevationInfoPresenter::class);
 
     $services->set(SearchFormOptions::class);
-
-    $services->set('app.cache.legacy', FilesystemAdapter::class)
-        ->arg('$namespace', 'legacy')
-        ->arg('$directory', '%app.legacy_cache_directory%');
-
-    $services->set(LegacyCache::class)
-        ->arg('$cache', service('app.cache.legacy'));
 
     $services->set(EquipmentStatisticsUpdater::class)
         ->arg('$databasePrefix', '%app.database_prefix%');

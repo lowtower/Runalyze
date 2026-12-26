@@ -11,7 +11,6 @@ use Runalyze\Bundle\CoreBundle\Repository\RaceresultRepository;
 use Runalyze\Bundle\CoreBundle\Repository\SportRepository;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Activity\AgeGradeLookup;
-use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -29,7 +28,6 @@ class RaceResultController extends AbstractController
         private readonly RaceresultRepository $raceresultRepository,
         private readonly SportRepository $sportRepository,
         private readonly TrainingRepository $trainingRepository,
-        private readonly LegacyCache $legacyCache,
         private readonly AgeGradeLookup $ageGradeLookup,
     ) {}
 
@@ -69,8 +67,6 @@ class RaceResultController extends AbstractController
         if ($form->isSubmitted() && $form->isValid()) {
             $this->raceresultRepository
                 ->save($raceResult);
-            $this->legacyCache
-                ->clearRaceResultCache($raceResult);
         }
 
         return $this->render('my/raceresult/form.html.twig', [
@@ -100,8 +96,6 @@ class RaceResultController extends AbstractController
         if ($raceResult instanceof Raceresult) {
             $this->raceresultRepository
                 ->delete($raceResult);
-            $this->legacyCache
-                ->clearRaceResultCache($raceResult);
         } else {
             throw $this->createAccessDeniedException();
         }
