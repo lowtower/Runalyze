@@ -34,7 +34,7 @@ final class Tags extends AbstractDatasetColumn
             $metadata = $context->metadata();
 
             foreach (array_unique($ids) as $id) {
-                $string .= '#' . htmlspecialchars($metadata->tag((int) $id)->name) . ' ';
+                $string .= '#' . $metadata->tag((int) $id)->name . ' ';
             }
         }
 

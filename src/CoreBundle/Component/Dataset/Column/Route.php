@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Component\Dataset\Column;
 
 use Runalyze\Bundle\CoreBundle\Component\Dataset\AbstractDatasetColumn;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\CellTemplate;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
-use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
 
 final class Route extends AbstractDatasetColumn
 {
@@ -36,10 +36,10 @@ final class Route extends AbstractDatasetColumn
         );
     }
 
-    public function contentFor(DatasetContext $context): string
+    public function contentFor(DatasetContext $context): string|CellTemplate
     {
         if ($context->areRouteNamesVisible() && $context->hasData(self::ROUTE_NAME_KEY) && $context->data(self::ROUTE_NAME_KEY) != '') {
-            return TooltipRenderer::shorten(
+            return CellTemplate::shortened(
                 $context->data(self::ROUTE_NAME_KEY),
                 self::DEFAULT_CUT
             );

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Component\Dataset\Column;
 
 use Runalyze\Bundle\CoreBundle\Component\Dataset\AbstractDatasetColumn;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\CellTemplate;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
 
 final class WithGoal extends AbstractDatasetColumn
@@ -31,10 +32,10 @@ final class WithGoal extends AbstractDatasetColumn
         );
     }
 
-    public function contentFor(DatasetContext $context): string
+    public function contentFor(DatasetContext $context): string|CellTemplate
     {
         if ($context->activity()->withGoal()) {
-            return '<i class="fa fa-fw fa-flag-checkered"></i>';
+            return CellTemplate::icon('fa-flag-checkered');
         }
 
         return '';

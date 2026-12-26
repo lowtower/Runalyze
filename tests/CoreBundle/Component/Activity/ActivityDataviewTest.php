@@ -336,11 +336,11 @@ final class ActivityDataviewTest extends TestCase
 
         $this->assertSame("20\u{A0}°C", $temperatureKey->contentFor($metric));
         $this->assertSame("68\u{A0}°F", $temperatureKey->contentFor($imperial));
-        $this->assertStringContainsString("10\u{A0}km/h", $windKey->contentFor($metric));
-        $this->assertStringContainsString("6\u{A0}mph", $windKey->contentFor($imperial));
-        $this->assertStringContainsString("20\u{A0}°C", $weatherKey->contentFor($metric));
-        $this->assertStringContainsString("68\u{A0}°F", $weatherKey->contentFor($imperial));
-        $this->assertStringContainsString("6\u{A0}mph", $weatherKey->contentFor($imperial));
+        $this->assertStringContainsString("10\u{A0}km/h", $this->renderCell($windKey->contentFor($metric)));
+        $this->assertStringContainsString("6\u{A0}mph", $this->renderCell($windKey->contentFor($imperial)));
+        $this->assertStringContainsString("20\u{A0}°C", $this->renderCell($weatherKey->contentFor($metric)));
+        $this->assertStringContainsString("68\u{A0}°F", $this->renderCell($weatherKey->contentFor($imperial)));
+        $this->assertStringContainsString("6\u{A0}mph", $this->renderCell($weatherKey->contentFor($imperial)));
         $this->assertSame(WeatherSource::MeteostatNet, $imperial->dataview()->weather()->source());
         $this->assertEqualsWithDelta(10.0, $imperial->dataview()->weather()->windSpeed()->inKilometerPerHour(), PHP_FLOAT_EPSILON);
         $this->assertSame('°F', $imperial->dataview()->heatIndex()->unit());

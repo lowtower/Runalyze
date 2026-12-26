@@ -9,7 +9,6 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\RaceResultDetails;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\AbstractDatasetColumn;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\CellTemplate;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
-use Runalyze\Bundle\CoreBundle\Component\Html\IconRenderer;
 
 final class RaceResult extends AbstractDatasetColumn
 {
@@ -58,7 +57,7 @@ final class RaceResult extends AbstractDatasetColumn
         return $context->isShared() ? $icon : CellTemplate::windowLink('my/raceresult/' . $context->activity()->id(), $icon);
     }
 
-    public function exampleFor(DatasetContext $context): string
+    public function exampleFor(DatasetContext $context): CellTemplate
     {
         return $this->icon($context, new RaceResultDetails($this->translator->trans('Race name'), 10.0, 2400.0, 4, 5, 2, 2000, 300, 100));
     }
@@ -70,7 +69,7 @@ final class RaceResult extends AbstractDatasetColumn
         return $value === null ? null : (int) $value;
     }
 
-    private function icon(DatasetContext $context, RaceResultDetails $raceResult): string
+    private function icon(DatasetContext $context, RaceResultDetails $raceResult): CellTemplate
     {
         $view = new RaceResultDataview($raceResult, $this->translator);
         $lines = $raceResult->name === '' ? [] : [$raceResult->name];
@@ -88,6 +87,6 @@ final class RaceResult extends AbstractDatasetColumn
             $lines[] = $this->translator->trans('Gender') . ': ' . $view->placementGenderWithParticipants();
         }
 
-        return IconRenderer::render('fa-trophy', implode('<br>', $lines) . '<br>');
+        return CellTemplate::icon('fa-trophy', implode('<br>', $lines) . '<br>');
     }
 }

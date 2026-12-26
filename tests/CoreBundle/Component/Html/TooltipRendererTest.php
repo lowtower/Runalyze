@@ -55,16 +55,4 @@ final class TooltipRendererTest extends TestCase
             TooltipRenderer::attributes('" onmouseover="bad &unknown;', doubleEncode: false)
         );
     }
-
-    public function testOnlyTextsOfAtLeastTheGivenLengthAreShortened(): void
-    {
-        $this->assertSame('abcd', TooltipRenderer::shorten('abcd', 5));
-        $this->assertSame('<span rel="tooltip" title="äbcde">äb...</span>', TooltipRenderer::shorten('äbcde', 5));
-    }
-
-    public function testShortenedTextIsEscaped(): void
-    {
-        $this->assertSame('&lt;b&gt;', TooltipRenderer::shorten('<b>', 5));
-        $this->assertSame('<span rel="tooltip" title="&lt;b&gt;bold">&lt;b...</span>', TooltipRenderer::shorten('<b>bold', 5));
-    }
 }

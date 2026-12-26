@@ -7,6 +7,7 @@ namespace Runalyze\Bundle\CoreBundle\Component\Dataset\Column;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WeatherCondition;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\AbstractDatasetColumn;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
+use Twig\Markup;
 
 final class Weather extends AbstractDatasetColumn
 {
@@ -25,7 +26,7 @@ final class Weather extends AbstractDatasetColumn
         return '';
     }
 
-    public function contentFor(DatasetContext $context): string
+    public function contentFor(DatasetContext $context): string|Markup
     {
         $weather = $context->weather();
 
@@ -52,8 +53,7 @@ final class Weather extends AbstractDatasetColumn
                 $TooltipCode .= $this->translator->trans('Wind Degree') . ': ' . $weather->windDegree()->string() . '<br>';
             }
 
-            return $weather->condition()
-                ->icon($context->activity()->isNight(), $TooltipCode);
+            return new Markup($weather->condition()->icon($context->activity()->isNight(), $TooltipCode), 'UTF-8');
         }
 
         return '';

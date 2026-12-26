@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Component\Dataset\Column;
 
 use Runalyze\Bundle\CoreBundle\Component\Dataset\AbstractDatasetColumn;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\CellTemplate;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
 
 final class Type extends AbstractDatasetColumn
@@ -32,13 +33,14 @@ final class Type extends AbstractDatasetColumn
         );
     }
 
-    public function contentFor(DatasetContext $context): string
+    public function contentFor(DatasetContext $context): string|CellTemplate
     {
         if ($context->hasType()) {
-            $abbreviation = htmlspecialchars($context->type()->abbreviation);
+            $abbreviation = $context->type()->abbreviation;
 
-            return $context->type()
-                ->isQualitySession ? '<strong>' . $abbreviation . '</strong>' : $abbreviation;
+            return $context->type()->isQualitySession ? new CellTemplate('dataset/column/quality_session.html.twig', [
+                'text' => $abbreviation,
+            ]) : $abbreviation;
         }
 
         return '';
