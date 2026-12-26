@@ -42,7 +42,7 @@ class ExportController extends AbstractController
     public function exporterExportAction(int $id, int $typeid, Request $request, SharedActivityUrlGenerator $sharedActivityUrls, #[CurrentUser] Account $account): Response
     {
         if (! Share\Types::isValidValue($typeid)) {
-            return new Response();
+            throw $this->createNotFoundException('Unknown export format.');
         }
 
         $context = $this->getContext($id, $account);
@@ -99,17 +99,16 @@ class ExportController extends AbstractController
     ], methods: ['GET'])]
     public function fileExportAction(int $id, int $typeid, #[CurrentUser] Account $account): Response
     {
-        if (File\Types::isValidValue($typeid)) {
-            $context = $this->getContext($id, $account);
-            $exporter = File\Types::get($typeid, $context, $this->translator);
-
-            if (! $exporter->isPossible()) {
-                throw $this->createNotFoundException('The activity cannot be exported in this format.');
-            }
-
-            return $exporter->toResponse();
+        if (! File\Types::isValidValue($typeid)) {
+            throw $this->createNotFoundException('Unknown export format.');
         }
 
-        return new Response();
+        $exporter = File\Types::get($typeid, $this->getContext($id, $account), $this->translator);
+
+        if (! $exporter->isPossible()) {
+            throw $this->createNotFoundException('The activity cannot be exported in this format.');
+        }
+
+        return $exporter->toResponse();
     }
 }
