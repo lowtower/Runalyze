@@ -16,8 +16,7 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\LapWindowTable;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\HeartRateUnit;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
-use Runalyze\Metrics\Velocity\Unit\PaceEnum;
-use Runalyze\Metrics\Velocity\Unit\SecondsPerKilometer;
+use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 use Runalyze\Model\Activity\Entity as Activity;
 use Runalyze\Model\Activity\Splits\Entity as Splits;
 use Runalyze\Model\Sport\Entity as Sport;
@@ -112,7 +111,7 @@ final class LapWindowPaceTest extends TestCase
         ], $translator));
         $context->method('viewSettings')->willReturn($settings);
         $context->method('sport')->willReturn(new Sport([
-            Sport::PACE_UNIT => PaceEnum::SECONDS_PER_KILOMETER,
+            Sport::PACE_UNIT => PaceUnit::SecondsPerKilometer->value,
         ]));
         $context->method('trackdata')->willReturn(new Trackdata([
             Trackdata::TIME => [0, 280, 590],
@@ -148,7 +147,7 @@ final class LapWindowPaceTest extends TestCase
             $laps,
             new Duration(),
             0.0,
-            new SecondsPerKilometer(),
+            PaceUnit::SecondsPerKilometer,
             SportProfile::RUNNING,
             $translator,
             [
@@ -169,7 +168,7 @@ final class LapWindowPaceTest extends TestCase
      */
     public static function sportUnits(): iterable
     {
-        yield 'pace' => [PaceEnum::SECONDS_PER_KILOMETER, '4:40/km', '0:20/km', '5:33/km', '4:55/km'];
-        yield 'speed' => [PaceEnum::KILOMETER_PER_HOUR, '12,9&nbsp;km/h', '0,9&nbsp;km/h', '10,8&nbsp;km/h', '12,2&nbsp;km/h'];
+        yield 'pace' => [PaceUnit::SecondsPerKilometer->value, '4:40/km', '0:20/km', '5:33/km', '4:55/km'];
+        yield 'speed' => [PaceUnit::KilometerPerHour->value, '12,9&nbsp;km/h', '0,9&nbsp;km/h', '10,8&nbsp;km/h', '12,2&nbsp;km/h'];
     }
 }

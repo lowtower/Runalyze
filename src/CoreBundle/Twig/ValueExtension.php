@@ -1,22 +1,22 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Runalyze\Bundle\CoreBundle\Twig;
 
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityContext;
 use Runalyze\Bundle\CoreBundle\Component\Chart\ChartUnitFormatter;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\UnitSystem;
+use Runalyze\Bundle\CoreBundle\Component\Unit\DistanceUnit;
+use Runalyze\Bundle\CoreBundle\Component\Unit\EnergyUnit;
+use Runalyze\Bundle\CoreBundle\Component\Unit\HeartRateUnit;
+use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
+use Runalyze\Bundle\CoreBundle\Component\Unit\TemperatureUnit;
+use Runalyze\Bundle\CoreBundle\Component\Unit\UnitInterface;
+use Runalyze\Bundle\CoreBundle\Component\Unit\WeightUnit;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
-use Runalyze\Metrics\Common\UnitInterface;
-use Runalyze\Metrics\Distance\Unit\AbstractDistanceUnit;
-use Runalyze\Metrics\Energy\Unit\AbstractEnergyUnit;
-use Runalyze\Metrics\HeartRate\Unit\AbstractHeartRateUnit;
-use Runalyze\Metrics\HeartRate\Unit\AbstractHeartRateUnitInPercent;
-use Runalyze\Metrics\Temperature\Unit\AbstractTemperatureUnit;
-use Runalyze\Metrics\Velocity\Unit\AbstractPaceInTimeFormatUnit;
-use Runalyze\Metrics\Velocity\Unit\AbstractPaceUnit;
-use Runalyze\Metrics\Weight\Unit\AbstractWeightUnit;
 
 class ValueExtension
 {
@@ -37,7 +37,7 @@ class ValueExtension
      * @param ?float $kilometer [km]
      */
     #[\Twig\Attribute\AsTwigFunction(name: 'distance', isSafe: ['html'])]
-    public function distance(?float $kilometer, ?AbstractDistanceUnit $unit = null, int $decimals = 2): DisplayableValue
+    public function distance(?float $kilometer, ?DistanceUnit $unit = null, int $decimals = 2): DisplayableValue
     {
         $unit = $unit ?: $this->UnitSystem->getDistanceUnit();
 
@@ -48,7 +48,7 @@ class ValueExtension
      * @param float $meter [m]
      */
     #[\Twig\Attribute\AsTwigFunction(name: 'elevation', isSafe: ['html'])]
-    public function elevation(float $meter, ?AbstractDistanceUnit $unit = null): DisplayableValue
+    public function elevation(float $meter, ?DistanceUnit $unit = null): DisplayableValue
     {
         $unit = $unit ?: $this->UnitSystem->getElevationUnit();
 
@@ -59,7 +59,7 @@ class ValueExtension
      * @param float $centimeter [cm]
      */
     #[\Twig\Attribute\AsTwigFunction(name: 'strideLength', isSafe: ['html'])]
-    public function strideLength(float $centimeter, ?AbstractDistanceUnit $unit = null, int $decimals = 2): DisplayableValue
+    public function strideLength(float $centimeter, ?DistanceUnit $unit = null, int $decimals = 2): DisplayableValue
     {
         $unit = $unit ?: $this->UnitSystem->getStrideLengthUnit();
 
@@ -70,7 +70,7 @@ class ValueExtension
      * @param float $kcal [kcal]
      */
     #[\Twig\Attribute\AsTwigFunction(name: 'energy', isSafe: ['html'])]
-    public function energy(float $kcal, ?AbstractEnergyUnit $unit = null): DisplayableValue
+    public function energy(float $kcal, ?EnergyUnit $unit = null): DisplayableValue
     {
         $unit = $unit ?: $this->UnitSystem->getEnergyUnit();
 
@@ -81,11 +81,11 @@ class ValueExtension
      * @param float $bpm [bpm]
      */
     #[\Twig\Attribute\AsTwigFunction(name: 'heartRate', isSafe: ['html'])]
-    public function heartRate(float $bpm, ?AbstractHeartRateUnit $unit = null): DisplayableValueInPercent|DisplayableValue
+    public function heartRate(float $bpm, ?HeartRateUnit $unit = null): DisplayableValueInPercent|DisplayableValue
     {
         $unit = $unit ?: $this->UnitSystem->getHeartRateUnit();
 
-        if ($unit instanceof AbstractHeartRateUnitInPercent) {
+        if ($unit->isPercentage()) {
             return new DisplayableValueInPercent($bpm, $unit);
         }
 
@@ -107,22 +107,22 @@ class ValueExtension
      * @param float $comparisonValue [bpm]
      */
     #[\Twig\Attribute\AsTwigFunction(name: 'heartRateComparison')]
-    public function heartRateComparison(float $baseValue, float $comparisonValue, ?AbstractHeartRateUnit $unit = null): DisplayableValue
+    public function heartRateComparison(float $baseValue, float $comparisonValue, ?HeartRateUnit $unit = null): DisplayableValue
     {
         $unit = $unit ?: $this->UnitSystem->getHeartRateUnit();
 
-        return $this->heartRate($unit->compareBaseUnit($baseValue, $comparisonValue), $unit);
+        return $this->heartRate($unit->toBaseUnit($unit->fromBaseUnit($baseValue) - $unit->fromBaseUnit($comparisonValue)), $unit);
     }
 
     /**
      * @param float $secondsPerKilometer [s/km]
      */
     #[\Twig\Attribute\AsTwigFunction(name: 'pace', isSafe: ['html'])]
-    public function pace(float $secondsPerKilometer, ?AbstractPaceUnit $unit = null, int $decimals = 1): DisplayablePace|DisplayableValue
+    public function pace(float $secondsPerKilometer, ?PaceUnit $unit = null, int $decimals = 1): DisplayablePace|DisplayableValue
     {
         $unit = $unit ?: $this->UnitSystem->getPaceUnit();
 
-        if ($unit instanceof AbstractPaceInTimeFormatUnit) {
+        if ($unit->isTimeFormat()) {
             return new DisplayablePace($secondsPerKilometer, $unit);
         }
 
@@ -134,18 +134,18 @@ class ValueExtension
      * @param float $comparisonValue [s/km]
      */
     #[\Twig\Attribute\AsTwigFunction(name: 'paceComparison')]
-    public function paceComparison(float $baseValue, float $comparisonValue, ?AbstractPaceUnit $unit = null): DisplayableValue
+    public function paceComparison(float $baseValue, float $comparisonValue, ?PaceUnit $unit = null): DisplayableValue
     {
         $unit = $unit ?: $this->UnitSystem->getPaceUnit();
 
-        return $this->pace($unit->compareBaseUnit($baseValue, $comparisonValue), $unit);
+        return $this->pace($unit->toBaseUnit($unit->fromBaseUnit($baseValue) - $unit->fromBaseUnit($comparisonValue)), $unit);
     }
 
     /**
      * @param float $celsius [°C]
      */
     #[\Twig\Attribute\AsTwigFunction(name: 'temperature', isSafe: ['html'])]
-    public function temperature(float $celsius, ?AbstractTemperatureUnit $unit = null, int $decimals = 0): DisplayableValue
+    public function temperature(float $celsius, ?TemperatureUnit $unit = null, int $decimals = 0): DisplayableValue
     {
         $unit = $unit ?: $this->UnitSystem->getTemperatureUnit();
 
@@ -156,7 +156,7 @@ class ValueExtension
      * @param float $kilogram [kg]
      */
     #[\Twig\Attribute\AsTwigFunction(name: 'weight', isSafe: ['html'])]
-    public function weight($kilogram, ?AbstractWeightUnit $unit = null, int $decimals = 1): DisplayableValue
+    public function weight($kilogram, ?WeightUnit $unit = null, int $decimals = 1): DisplayableValue
     {
         $unit = $unit ?: $this->UnitSystem->getWeightUnit();
 

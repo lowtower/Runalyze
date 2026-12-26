@@ -8,6 +8,7 @@ use Exception;
 use IntlTimeZone;
 use InvalidArgumentException;
 use LogicException;
+use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Conf;
 use Runalyze\Bundle\CoreBundle\Entity\Equipment;
@@ -17,7 +18,6 @@ use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Entity\Type;
 use Runalyze\Bundle\CoreBundle\Repository\EquipmentTypeRepository;
 use Runalyze\Bundle\CoreBundle\Repository\SportRepository;
-use Runalyze\Metrics\Velocity\Unit\PaceEnum;
 use Runalyze\Parameter\Application\Timezone;
 use Runalyze\Profile\Sport\SportProfile;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -182,11 +182,11 @@ class Registration
     private function setSportData(): void
     {
         $sportData = [
-            [$this->translator->trans('Running'), 'icons8-Running', false, 880, 140, true, PaceEnum::SECONDS_PER_KILOMETER, false, true, true, SportProfile::RUNNING],
-            [$this->translator->trans('Swimming'), 'icons8-Swimming', false, 743, 130, true, PaceEnum::SECONDS_PER_100M, false, false, true, SportProfile::SWIMMING],
-            [$this->translator->trans('Biking'), 'icons8-Regular-Biking', false, 770, 120, true, PaceEnum::KILOMETER_PER_HOUR, true, true, true, SportProfile::CYCLING],
-            [$this->translator->trans('Gymnastics'), 'icons8-Yoga', true, 280, 100, false, PaceEnum::KILOMETER_PER_HOUR, false, false, false, null],
-            [$this->translator->trans('Other'), 'icons8-Sports-Mode', false, 500, 120, true, PaceEnum::KILOMETER_PER_HOUR, false, false, false, null],
+            [$this->translator->trans('Running'), 'icons8-Running', false, 880, 140, true, PaceUnit::SecondsPerKilometer->value, false, true, true, SportProfile::RUNNING],
+            [$this->translator->trans('Swimming'), 'icons8-Swimming', false, 743, 130, true, PaceUnit::SecondsPer100m->value, false, false, true, SportProfile::SWIMMING],
+            [$this->translator->trans('Biking'), 'icons8-Regular-Biking', false, 770, 120, true, PaceUnit::KilometerPerHour->value, true, true, true, SportProfile::CYCLING],
+            [$this->translator->trans('Gymnastics'), 'icons8-Yoga', true, 280, 100, false, PaceUnit::KilometerPerHour->value, false, false, false, null],
+            [$this->translator->trans('Other'), 'icons8-Sports-Mode', false, 500, 120, true, PaceUnit::KilometerPerHour->value, false, false, false, null],
         ];
 
         foreach ($sportData as $sData) {

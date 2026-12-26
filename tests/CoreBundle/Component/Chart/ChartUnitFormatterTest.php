@@ -9,16 +9,10 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Chart\ChartUnitFormatter;
-use Runalyze\Metrics\Common\Unit\Simple;
-use Runalyze\Metrics\Common\UnitInterface;
-use Runalyze\Metrics\Distance\Unit\Feet;
-use Runalyze\Metrics\Distance\Unit\Kilometer;
-use Runalyze\Metrics\Distance\Unit\Meter;
-use Runalyze\Metrics\Distance\Unit\Miles;
-use Runalyze\Metrics\Time\Unit\Hours;
-use Runalyze\Metrics\Velocity\Unit\KilometerPerHour;
-use Runalyze\Metrics\Velocity\Unit\SecondsPerKilometer;
-use Runalyze\Metrics\Velocity\Unit\SecondsPerMile;
+use Runalyze\Bundle\CoreBundle\Component\Unit\DistanceUnit;
+use Runalyze\Bundle\CoreBundle\Component\Unit\LinearUnit;
+use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
+use Runalyze\Bundle\CoreBundle\Component\Unit\UnitInterface;
 
 #[Group('default')]
 final class ChartUnitFormatterTest extends TestCase
@@ -28,7 +22,7 @@ final class ChartUnitFormatterTest extends TestCase
         $this->assertSame([
             'kind' => 'pace-seconds',
             'unit' => '/km',
-        ], ChartUnitFormatter::forConvertedValue(new SecondsPerKilometer()));
+        ], ChartUnitFormatter::forConvertedValue(PaceUnit::SecondsPerKilometer));
     }
 
     public function testKeepsDecimalPrecisionOfConvertedUnit(): void
@@ -37,7 +31,7 @@ final class ChartUnitFormatterTest extends TestCase
             'kind' => 'number',
             'unit' => 'h',
             'decimals' => 1,
-        ], ChartUnitFormatter::forConvertedValue(new Hours()));
+        ], ChartUnitFormatter::forConvertedValue(new LinearUnit('h', 1 / 3600, 1)));
     }
 
     public function testUsesDefaultPrecisionForPlainUnit(): void
@@ -45,7 +39,7 @@ final class ChartUnitFormatterTest extends TestCase
         $this->assertSame([
             'kind' => 'number',
             'unit' => 'bpm',
-        ], ChartUnitFormatter::forConvertedValue(new Simple('bpm')));
+        ], ChartUnitFormatter::forConvertedValue(new LinearUnit('bpm')));
     }
 
     /**
@@ -53,13 +47,13 @@ final class ChartUnitFormatterTest extends TestCase
      */
     public static function baseUnits(): iterable
     {
-        yield 'kilometres' => [new Kilometer(), 'factor', 1.0];
-        yield 'miles' => [new Miles(), 'factor', 0.621371192];
-        yield 'metres' => [new Meter(), 'factor', 1000.0];
-        yield 'feet' => [new Feet(), 'factor', 3280.84];
-        yield 'running pace' => [new SecondsPerKilometer(), 'factor', 1.0];
-        yield 'imperial pace' => [new SecondsPerMile(), 'factor', 1.0 / 0.621371192];
-        yield 'cycling speed' => [new KilometerPerHour(), 'dividend', 3600.0];
+        yield 'kilometres' => [DistanceUnit::Kilometer, 'factor', 1.0];
+        yield 'miles' => [DistanceUnit::Miles, 'factor', 0.621371192];
+        yield 'metres' => [DistanceUnit::Meter, 'factor', 1000.0];
+        yield 'feet' => [DistanceUnit::Feet, 'factor', 3280.84];
+        yield 'running pace' => [PaceUnit::SecondsPerKilometer, 'factor', 1.0];
+        yield 'imperial pace' => [PaceUnit::SecondsPerMile, 'factor', 1.0 / 0.621371192];
+        yield 'cycling speed' => [PaceUnit::KilometerPerHour, 'dividend', 3600.0];
     }
 
     #[DataProvider('baseUnits')]
@@ -76,6 +70,6 @@ final class ChartUnitFormatterTest extends TestCase
     {
         $this->expectException(InvalidArgumentException::class);
 
-        ChartUnitFormatter::forBaseValue(new Simple('bpm'));
+        ChartUnitFormatter::forBaseValue(new LinearUnit('bpm'));
     }
 }

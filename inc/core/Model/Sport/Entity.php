@@ -7,11 +7,8 @@
 
 namespace Runalyze\Model\Sport;
 
-use InvalidArgumentException;
 use Runalyze\Bundle\CoreBundle\Component\Html\IconRenderer;
-use Runalyze\Metrics\Velocity\Unit\AbstractPaceUnit;
-use Runalyze\Metrics\Velocity\Unit\KilometerPerHour;
-use Runalyze\Metrics\Velocity\Unit\PaceEnum;
+use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 use Runalyze\Model;
 use Runalyze\Profile\Sport\SportProfile;
 
@@ -173,13 +170,11 @@ class Entity extends Model\EntityWithID
         return (int) $this->Data[self::HR_AVG];
     }
 
-    public function getSpeedUnit(): AbstractPaceUnit
+    public function getSpeedUnit(): PaceUnit
     {
-        try {
-            return PaceEnum::get($this->Data[self::PACE_UNIT] ?? '');
-        } catch (InvalidArgumentException) {
-            return new KilometerPerHour();
-        }
+        $value = $this->Data[self::PACE_UNIT] ?? '';
+
+        return is_numeric($value) ? PaceUnit::tryFrom((int) $value) ?? PaceUnit::KilometerPerHour : PaceUnit::KilometerPerHour;
     }
 
     public function getPaceUnitEnum(): int

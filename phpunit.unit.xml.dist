@@ -160,11 +160,7 @@
             <file>tests/CoreBundle/Services/Dashboard/DataBrowserFactoryTest.php</file>
             <file>tests/CoreBundle/Services/SumPlotFactoryTest.php</file>
             <file>tests/CoreBundle/Services/PrivacyGuardTest.php</file>
-            <directory suffix="Test.php">tests/inc/core/Metrics/Common/Unit</directory>
-            <directory suffix="Test.php">tests/inc/core/Metrics/Distance/Unit</directory>
-            <directory suffix="Test.php">tests/inc/core/Metrics/Temperature/Unit</directory>
-            <directory suffix="Test.php">tests/inc/core/Metrics/Time/Unit</directory>
-            <directory suffix="Test.php">tests/inc/core/Metrics/Weight/Unit</directory>
+            <directory suffix="Test.php">tests/CoreBundle/Component/Unit</directory>
         </testsuite>
     </testsuites>
 
@@ -298,11 +294,7 @@
             <file>src/CoreBundle/Component/Chart/Activity/ActivityChart.php</file>
             <file>src/CoreBundle/Component/Chart/ChartDefinition.php</file>
             <directory suffix=".php">src/CoreBundle/Component/Chart/Sum</directory>
-            <directory suffix=".php">inc/core/Metrics/Common/Unit</directory>
-            <directory suffix=".php">inc/core/Metrics/Distance/Unit</directory>
-            <directory suffix=".php">inc/core/Metrics/Temperature/Unit</directory>
-            <directory suffix=".php">inc/core/Metrics/Time/Unit</directory>
-            <directory suffix=".php">inc/core/Metrics/Weight/Unit</directory>
+            <directory suffix=".php">src/CoreBundle/Component/Unit</directory>
         </include>
     </source>
 </phpunit>

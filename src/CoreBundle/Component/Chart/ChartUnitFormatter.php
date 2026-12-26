@@ -5,11 +5,9 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Component\Chart;
 
 use InvalidArgumentException;
-use Runalyze\Metrics\Common\FormattableUnitInterface;
-use Runalyze\Metrics\Common\UnitInterface;
-use Runalyze\Metrics\Distance\Unit\AbstractDistanceUnit;
-use Runalyze\Metrics\Velocity\Unit\AbstractPaceInDecimalFormatUnit;
-use Runalyze\Metrics\Velocity\Unit\AbstractPaceInTimeFormatUnit;
+use Runalyze\Bundle\CoreBundle\Component\Unit\DistanceUnit;
+use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
+use Runalyze\Bundle\CoreBundle\Component\Unit\UnitInterface;
 
 final class ChartUnitFormatter
 {
@@ -18,19 +16,21 @@ final class ChartUnitFormatter
      */
     public static function forConvertedValue(UnitInterface $unit): array
     {
-        if ($unit instanceof AbstractPaceInTimeFormatUnit) {
+        if ($unit instanceof PaceUnit && $unit->isTimeFormat()) {
             return [
                 'kind' => 'pace-seconds',
                 'unit' => $unit->getAppendix(),
             ];
         }
 
+        $decimals = $unit->getDecimals();
+
         return [
             'kind' => 'number',
             'unit' => $unit->getAppendix(),
-            ...($unit instanceof FormattableUnitInterface ? [
-                'decimals' => $unit->getDecimals(),
-            ] : []),
+            ...($decimals === null ? [] : [
+                'decimals' => $decimals,
+            ]),
         ];
     }
 
@@ -40,22 +40,14 @@ final class ChartUnitFormatter
      */
     public static function forBaseValue(UnitInterface $unit): array
     {
-        if ($unit instanceof AbstractPaceInDecimalFormatUnit) {
-            return [
-                ...self::forConvertedValue($unit),
-                'conversion' => 'dividend',
-                'multiplier' => (float) $unit->getDividendFromBaseUnit(),
-            ];
+        if (! $unit instanceof DistanceUnit && ! $unit instanceof PaceUnit) {
+            throw new InvalidArgumentException('Unsupported chart base unit: ' . $unit::class);
         }
 
-        if ($unit instanceof AbstractDistanceUnit || $unit instanceof AbstractPaceInTimeFormatUnit) {
-            return [
-                ...self::forConvertedValue($unit),
-                'conversion' => 'factor',
-                'multiplier' => (float) $unit->fromBaseUnit(1.0),
-            ];
-        }
-
-        throw new InvalidArgumentException('Unsupported chart base unit: ' . $unit::class);
+        return [
+            ...self::forConvertedValue($unit),
+            'conversion' => $unit instanceof PaceUnit && ! $unit->isTimeFormat() ? 'dividend' : 'factor',
+            'multiplier' => $unit->fromBaseUnit(1.0),
+        ];
     }
 }

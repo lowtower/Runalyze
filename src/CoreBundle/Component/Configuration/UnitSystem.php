@@ -3,41 +3,24 @@
 namespace Runalyze\Bundle\CoreBundle\Component\Configuration;
 
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
-use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\EnergyUnit;
-use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\HeartRateUnit;
-use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\TemperatureUnit;
-use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\WeightUnit;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\HeartRateUnit as HeartRateUnitParameter;
+use Runalyze\Bundle\CoreBundle\Component\Unit\DistanceUnit;
+use Runalyze\Bundle\CoreBundle\Component\Unit\EnergyUnit;
+use Runalyze\Bundle\CoreBundle\Component\Unit\HeartRateUnit;
+use Runalyze\Bundle\CoreBundle\Component\Unit\LinearUnit;
+use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
+use Runalyze\Bundle\CoreBundle\Component\Unit\TemperatureUnit;
+use Runalyze\Bundle\CoreBundle\Component\Unit\WeightUnit;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
-use Runalyze\Metrics\Cadence\Unit\RoundsPerMinute;
-use Runalyze\Metrics\Common\Unit\Factorial;
-use Runalyze\Metrics\Distance;
-use Runalyze\Metrics\Energy\Unit\AbstractEnergyUnit;
-use Runalyze\Metrics\Energy\Unit\Kilocalories;
-use Runalyze\Metrics\Energy\Unit\Kilojoules;
-use Runalyze\Metrics\HeartRate\Unit\AbstractHeartRateUnit;
-use Runalyze\Metrics\HeartRate\Unit\BeatsPerMinute;
-use Runalyze\Metrics\HeartRate\Unit\PercentMaximum;
-use Runalyze\Metrics\HeartRate\Unit\PercentReserve;
-use Runalyze\Metrics\Temperature\Unit\AbstractTemperatureUnit;
-use Runalyze\Metrics\Temperature\Unit\Celsius;
-use Runalyze\Metrics\Temperature\Unit\Fahrenheit;
-use Runalyze\Metrics\Velocity\Unit\AbstractPaceInDecimalFormatUnit;
-use Runalyze\Metrics\Velocity\Unit\AbstractPaceUnit;
-use Runalyze\Metrics\Velocity\Unit\KilometerPerHour;
-use Runalyze\Metrics\Velocity\Unit\MilesPerHour;
-use Runalyze\Metrics\Weight\Unit\AbstractWeightUnit;
-use Runalyze\Metrics\Weight\Unit\Kilogram;
-use Runalyze\Metrics\Weight\Unit\Pounds;
-use Runalyze\Metrics\Weight\Unit\Stones;
 
 class UnitSystem
 {
-    protected AbstractPaceUnit $PaceUnit;
+    protected PaceUnit $PaceUnit;
 
     public function __construct(
         protected RunalyzeConfigurationList $Configuration
     ) {
-        $this->PaceUnit = new KilometerPerHour();
+        $this->PaceUnit = PaceUnit::KilometerPerHour;
     }
 
     public function setPaceUnitFromSport(Sport $sport): void
@@ -45,12 +28,12 @@ class UnitSystem
         $this->PaceUnit = $sport->getSpeedUnit();
     }
 
-    public function setPaceUnit(AbstractPaceUnit $paceUnit): void
+    public function setPaceUnit(PaceUnit $paceUnit): void
     {
         $this->PaceUnit = $paceUnit;
     }
 
-    public function getPaceUnit(?Sport $sport = null): AbstractPaceUnit
+    public function getPaceUnit(?Sport $sport = null): PaceUnit
     {
         if ($sport instanceof Sport) {
             return $sport->getSpeedUnit();
@@ -59,92 +42,84 @@ class UnitSystem
         return $this->PaceUnit;
     }
 
-    public function getCadenceUnit(): RoundsPerMinute
+    public function getCadenceUnit(): LinearUnit
     {
-        return new RoundsPerMinute();
+        return new LinearUnit('rpm');
     }
 
-    public function getDistanceUnit(): Distance\Unit\AbstractDistanceUnit
-    {
-        if ($this->Configuration->get('general.DISTANCE_UNIT_SYSTEM') === DistanceUnitSystem::IMPERIAL) {
-            return new Distance\Unit\Miles();
-        }
-
-        return new Distance\Unit\Kilometer();
-    }
-
-    public function getElevationUnit(): Distance\Unit\AbstractDistanceUnit
+    public function getDistanceUnit(): DistanceUnit
     {
         if ($this->Configuration->get('general.DISTANCE_UNIT_SYSTEM') === DistanceUnitSystem::IMPERIAL) {
-            return new Distance\Unit\Feet();
+            return DistanceUnit::Miles;
         }
 
-        return new Distance\Unit\Meter();
+        return DistanceUnit::Kilometer;
     }
 
-    public function getStrideLengthUnit(): Distance\Unit\AbstractDistanceUnit
+    public function getElevationUnit(): DistanceUnit
+    {
+        if ($this->Configuration->get('general.DISTANCE_UNIT_SYSTEM') === DistanceUnitSystem::IMPERIAL) {
+            return DistanceUnit::Feet;
+        }
+
+        return DistanceUnit::Meter;
+    }
+
+    public function getStrideLengthUnit(): DistanceUnit
     {
         return $this->getElevationUnit();
     }
 
-    public function getEnergyUnit(): AbstractEnergyUnit
+    public function getEnergyUnit(): EnergyUnit
     {
-        return $this->Configuration->get('general.ENERGY_UNIT') === EnergyUnit::KJ
-            ? new Kilojoules()
-            : new Kilocalories();
+        return EnergyUnit::tryFrom($this->Configuration->get('general.ENERGY_UNIT')) ?? EnergyUnit::Kilocalories;
     }
 
     /**
      * @param int|null $maximalHeartRate [bpm]
      * @param int|null $restingHeartRate [bpm]
      */
-    public function getHeartRateUnit(?int $maximalHeartRate = null, ?int $restingHeartRate = null): AbstractHeartRateUnit
+    public function getHeartRateUnit(?int $maximalHeartRate = null, ?int $restingHeartRate = null): HeartRateUnit
     {
         return match ($this->Configuration->get('general.HEART_RATE_UNIT')) {
-            HeartRateUnit::HRMAX => $this->getHeartRateUnitPercentMaximum($maximalHeartRate),
-            HeartRateUnit::HRRESERVE => new PercentReserve(
+            HeartRateUnitParameter::HRMAX => $this->getHeartRateUnitPercentMaximum($maximalHeartRate),
+            HeartRateUnitParameter::HRRESERVE => HeartRateUnit::percentReserve(
                 $maximalHeartRate ?: $this->Configuration->getMaximalHeartRate(),
                 $restingHeartRate ?: $this->Configuration->getRestingHeartRate()
             ),
-            default => new BeatsPerMinute(),
+            default => HeartRateUnit::beatsPerMinute(),
         };
     }
 
     /**
      * @param null|int $maximalHeartRate [bpm]
      */
-    public function getHeartRateUnitPercentMaximum(?int $maximalHeartRate = null): PercentMaximum
+    public function getHeartRateUnitPercentMaximum(?int $maximalHeartRate = null): HeartRateUnit
     {
-        return new PercentMaximum($maximalHeartRate ?: $this->Configuration->getMaximalHeartRate());
+        return HeartRateUnit::percentMaximum($maximalHeartRate ?: $this->Configuration->getMaximalHeartRate());
     }
 
-    public function getTemperatureUnit(): AbstractTemperatureUnit
+    public function getTemperatureUnit(): TemperatureUnit
     {
-        return $this->Configuration->get('general.TEMPERATURE_UNIT') === TemperatureUnit::FAHRENHEIT
-            ? new Fahrenheit()
-            : new Celsius();
+        return TemperatureUnit::tryFrom($this->Configuration->get('general.TEMPERATURE_UNIT')) ?? TemperatureUnit::Celsius;
     }
 
-    public function getWindSpeedUnit(): AbstractPaceInDecimalFormatUnit
+    public function getWindSpeedUnit(): PaceUnit
     {
         if ($this->Configuration->get('general.DISTANCE_UNIT_SYSTEM') === DistanceUnitSystem::IMPERIAL) {
-            return new MilesPerHour();
+            return PaceUnit::MilesPerHour;
         }
 
-        return new KilometerPerHour();
+        return PaceUnit::KilometerPerHour;
     }
 
-    public function getWeightUnit(): AbstractWeightUnit
+    public function getWeightUnit(): WeightUnit
     {
-        return match ($this->Configuration->get('general.WEIGHT_UNIT')) {
-            WeightUnit::POUNDS => new Pounds(),
-            WeightUnit::STONES => new Stones(),
-            default => new Kilogram(),
-        };
+        return WeightUnit::tryFrom($this->Configuration->get('general.WEIGHT_UNIT')) ?? WeightUnit::Kilogram;
     }
 
-    public function getVO2maxUnit(?float $correctionFactor = null): Factorial
+    public function getVO2maxUnit(?float $correctionFactor = null): LinearUnit
     {
-        return new Factorial('', $correctionFactor ?: $this->Configuration->getVO2maxCorrectionFactor(), 2);
+        return new LinearUnit('', $correctionFactor ?: $this->Configuration->getVO2maxCorrectionFactor(), 2);
     }
 }

@@ -6,11 +6,11 @@ namespace Runalyze\Plugins\Statistics\Wetter;
 
 use Runalyze\Bundle\CoreBundle\Component\Chart\ChartDefinition;
 use Runalyze\Bundle\CoreBundle\Component\Date\CalendarNames;
+use Runalyze\Bundle\CoreBundle\Component\Unit\TemperatureUnit;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Plugin\Statistics\StatisticsFilterFactory;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
-use Runalyze\Metrics\Temperature\Unit\AbstractTemperatureUnit;
 use Symfony\Component\HttpFoundation\InputBag;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -73,7 +73,7 @@ final readonly class TemperatureWindowPresenter
      * @param array<int, string> $years
      * @return array{id: string, chart: array{id: string, width: int, height: int, specification: string}|null}
      */
-    private function averagePlot(Account $account, AbstractTemperatureUnit $unit, array $years): array
+    private function averagePlot(Account $account, TemperatureUnit $unit, array $years): array
     {
         $labels = [];
         for ($i = 0; $i < 12; ++$i) {
@@ -114,7 +114,7 @@ final readonly class TemperatureWindowPresenter
      * @param list<array{name: string, data: list<array{int, float|null}>, showPoints: bool}> $series
      * @return array{id: string, chart: array{id: string, width: int, height: int, specification: string}|null}
      */
-    private function chart(string $id, AbstractTemperatureUnit $unit, int $decimals, array $xAxis, array $series): array
+    private function chart(string $id, TemperatureUnit $unit, int $decimals, array $xAxis, array $series): array
     {
         if ($series === []) {
             return [
@@ -123,7 +123,7 @@ final readonly class TemperatureWindowPresenter
             ];
         }
 
-        $freezing = (float) $unit->fromBaseUnit(0);
+        $freezing = $unit->fromBaseUnit(0);
         $series[0]['markings'] = [
             [
                 'axis' => 'y',
@@ -131,7 +131,7 @@ final readonly class TemperatureWindowPresenter
             ],
             [
                 'axis' => 'y',
-                'from' => (float) $unit->fromBaseUnit(-99),
+                'from' => $unit->fromBaseUnit(-99),
                 'to' => $freezing,
             ],
         ];

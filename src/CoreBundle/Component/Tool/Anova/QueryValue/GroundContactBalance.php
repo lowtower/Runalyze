@@ -1,10 +1,11 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Runalyze\Bundle\CoreBundle\Component\Tool\Anova\QueryValue;
 
 use Runalyze\Bundle\CoreBundle\Component\Configuration\UnitSystem;
-use Runalyze\Metrics\GroundContactBalance\Unit\AbstractGroundContactBalanceUnit;
-use Runalyze\Metrics\GroundContactBalance\Unit\PercentLeft;
+use Runalyze\Bundle\CoreBundle\Component\Unit\LinearUnit;
 
 class GroundContactBalance extends AbstractOneColumnValue
 {
@@ -13,8 +14,8 @@ class GroundContactBalance extends AbstractOneColumnValue
         return 'groundcontactBalance';
     }
 
-    public function getValueUnit(UnitSystem $unitSystem): AbstractGroundContactBalanceUnit
+    public function getValueUnit(UnitSystem $unitSystem): LinearUnit
     {
-        return new PercentLeft();
+        return new LinearUnit('%L', 0.01, 2);
     }
 }

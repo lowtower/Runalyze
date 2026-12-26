@@ -6,7 +6,7 @@ namespace Runalyze\Bundle\CoreBundle\Component\Tool\Anova\QueryValue;
 
 use Doctrine\ORM\QueryBuilder;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\UnitSystem;
-use Runalyze\Metrics\Common\Unit\Factorial;
+use Runalyze\Bundle\CoreBundle\Component\Unit\LinearUnit;
 
 class FlightRatio implements QueryValueInterface
 {
@@ -18,8 +18,8 @@ class FlightRatio implements QueryValueInterface
             ->andWhere(sprintf('%s.groundcontact IS NOT NULL', $alias));
     }
 
-    public function getValueUnit(UnitSystem $unitSystem): Factorial
+    public function getValueUnit(UnitSystem $unitSystem): LinearUnit
     {
-        return new Factorial('%', 100, 1);
+        return new LinearUnit('%', 100, 1);
     }
 }

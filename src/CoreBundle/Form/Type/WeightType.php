@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Form\Type;
 
 use Closure;
-use Runalyze\Metrics\Weight\Unit\AbstractWeightUnit;
+use Runalyze\Bundle\CoreBundle\Component\Unit\WeightUnit;
 use Symfony\Component\DependencyInjection\Attribute\AutowireServiceClosure;
 
 class WeightType extends AbstractUnitBasedType
@@ -14,11 +14,11 @@ class WeightType extends AbstractUnitBasedType
     protected int $ViewPrecision = 1;
 
     /**
-     * @param AbstractWeightUnit|(Closure(): AbstractWeightUnit) $weightUnit
+     * @param WeightUnit|(Closure(): WeightUnit) $weightUnit
      */
     public function __construct(
         #[AutowireServiceClosure('app.unit_system.weight')]
-        AbstractWeightUnit|Closure $weightUnit
+        WeightUnit|Closure $weightUnit
     ) {
         parent::__construct($weightUnit);
     }

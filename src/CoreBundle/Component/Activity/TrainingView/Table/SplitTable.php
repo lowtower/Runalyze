@@ -8,7 +8,7 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Distance;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
-use Runalyze\Metrics\Velocity\Unit\AbstractPaceUnit;
+use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 use Runalyze\Model\Activity\Splits\Entity;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -34,7 +34,7 @@ final class SplitTable
 
     public function __construct(
         private readonly Entity $Splits,
-        AbstractPaceUnit $paceUnit,
+        PaceUnit $paceUnit,
         private readonly TranslatorInterface $translator,
         private readonly DistanceUnitSystem $distanceUnit
     ) {

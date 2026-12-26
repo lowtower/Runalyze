@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Twig;
 
-use Runalyze\Metrics\Velocity\Unit\AbstractPaceInTimeFormatUnit;
+use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 
 class DisplayablePace extends DisplayableValue
 {
-    public function __construct(mixed $value, AbstractPaceInTimeFormatUnit $unit)
+    public function __construct(mixed $value, PaceUnit $unit)
     {
         parent::__construct($value, $unit);
     }

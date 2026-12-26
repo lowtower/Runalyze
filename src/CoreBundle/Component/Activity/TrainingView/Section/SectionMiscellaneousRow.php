@@ -21,7 +21,7 @@ use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TrackChartData;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TrackMetricChartFactory;
 use Runalyze\Bundle\CoreBundle\Component\Html\IconRenderer;
 use Runalyze\Bundle\CoreBundle\Component\Search\SearchLink;
-use Runalyze\Metrics\Velocity\Unit\MeterPerSecond;
+use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 use Runalyze\Model\Activity\Entity as ActivityEntity;
 use Runalyze\Model\Trackdata;
 use Runalyze\Profile\Sport\SportProfile;
@@ -543,7 +543,7 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
         $thresholdSpeed = $activity->fitLactateThresholdPace();
         $thresholdPace = null;
         if ($thresholdSpeed !== null && $thresholdSpeed > 0.0) {
-            $secondsPerKilometer = round(new MeterPerSecond()->toBaseUnit($thresholdSpeed));
+            $secondsPerKilometer = round(PaceUnit::MeterPerSecond->toBaseUnit($thresholdSpeed));
             $thresholdPace = html_entity_decode(new PaceFormatter($this->Context->sport()->getSpeedUnit())->format($secondsPerKilometer));
         }
 

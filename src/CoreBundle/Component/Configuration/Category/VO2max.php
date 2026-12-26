@@ -7,8 +7,8 @@ namespace Runalyze\Bundle\CoreBundle\Component\Configuration\Category;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\Parameter;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\SettingsField;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\SettingsFieldset;
+use Runalyze\Bundle\CoreBundle\Component\Unit\DistanceUnit;
 use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
-use Runalyze\Metrics\Distance\Unit\Meter;
 
 class VO2max extends AbstractFormCategory
 {
@@ -113,13 +113,13 @@ class VO2max extends AbstractFormCategory
                     'VO2MAX_CORRECTION_POSITIVE_ELEVATION',
                     $this->translator->trans('Correction per positive elevation'),
                     $this->translator->trans('Add for each meter upwards X meter to the distance.') . ' (' . $this->translator->trans('Only for VO2max estimation') . ')',
-                    unit: new Meter()->getAppendix()
+                    unit: DistanceUnit::Meter->getAppendix()
                 ),
                 $this->createIntegerField(
                     'VO2MAX_CORRECTION_NEGATIVE_ELEVATION',
                     $this->translator->trans('Correction per negative elevation'),
                     $this->translator->trans('Add for each meter downwards X meter to the distance.') . ' (' . $this->translator->trans('Only for VO2max estimation') . ')',
-                    unit: new Meter()->getAppendix()
+                    unit: DistanceUnit::Meter->getAppendix()
                 ),
             ]
         );

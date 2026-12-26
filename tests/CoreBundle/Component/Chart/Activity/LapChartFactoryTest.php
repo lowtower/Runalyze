@@ -12,7 +12,7 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\LapChartFactory;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
-use Runalyze\Metrics\Velocity\Unit\PaceEnum;
+use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 use Runalyze\Model\Activity\Entity as Activity;
 use Runalyze\Model\Sport\Entity as Sport;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
@@ -72,7 +72,7 @@ final class LapChartFactoryTest extends TestCase
         $this->assertArrayNotHasKey('selection', $computedSpec);
         $this->assertGreaterThan($manualSpec['yAxes'][0]['min'], $manualSpec['yAxes'][0]['max']);
 
-        if ($unit === PaceEnum::SECONDS_PER_MILE) {
+        if ($unit === PaceUnit::SecondsPerMile->value) {
             $this->assertSame('duration', $manualSpec['yAxes'][0]['formatter']['kind']);
         } else {
             $this->assertSame('km/h', $manualSpec['yAxes'][0]['formatter']['unit']);
@@ -90,7 +90,7 @@ final class LapChartFactoryTest extends TestCase
             Activity::TITLE => 'Run in 5:00',
         ], $this->translator));
         $context->method('sport')->willReturn(new Sport([
-            Sport::PACE_UNIT => PaceEnum::SECONDS_PER_KILOMETER,
+            Sport::PACE_UNIT => PaceUnit::SecondsPerKilometer->value,
         ]));
 
         $chart = new LapChartFactory($this->translator)->createManual($context, new DistanceUnitSystem($this->translator), true)->templateData();
@@ -114,7 +114,7 @@ final class LapChartFactoryTest extends TestCase
             Activity::TIME_IN_SECONDS => 750,
         ], $this->translator));
         $context->method('sport')->willReturn(new Sport([
-            Sport::PACE_UNIT => PaceEnum::SECONDS_PER_KILOMETER,
+            Sport::PACE_UNIT => PaceUnit::SecondsPerKilometer->value,
         ]));
         $context->method('trackdata')->willReturn(new Trackdata([
             Trackdata::TIME => [0, 300, 600, 750],
@@ -155,8 +155,8 @@ final class LapChartFactoryTest extends TestCase
      */
     public static function paceFormats(): iterable
     {
-        yield 'minutes per mile' => [PaceEnum::SECONDS_PER_MILE, '496000', 482803, 496214, 495678, '8:16'];
-        yield 'kilometers per hour' => [PaceEnum::KILOMETER_PER_HOUR, '11.7', 12, 12, 12, '11,7'];
+        yield 'minutes per mile' => [PaceUnit::SecondsPerMile->value, '496000', 482803, 496214, 495678, '8:16'];
+        yield 'kilometers per hour' => [PaceUnit::KilometerPerHour->value, '11.7', 12, 12, 12, '11,7'];
         yield 'unknown unit' => [999, '11.7', 12, 12, 12, '11,7'];
     }
 }

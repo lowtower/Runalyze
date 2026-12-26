@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Component\Tool\Anova\QueryValue;
 
 use Runalyze\Bundle\CoreBundle\Component\Configuration\UnitSystem;
-use Runalyze\Metrics\Temperature\Unit\AbstractTemperatureUnit;
+use Runalyze\Bundle\CoreBundle\Component\Unit\TemperatureUnit;
 
 class WeatherTemperature extends AbstractOneColumnValue
 {
@@ -14,7 +14,7 @@ class WeatherTemperature extends AbstractOneColumnValue
         return 'temperature';
     }
 
-    public function getValueUnit(UnitSystem $unitSystem): AbstractTemperatureUnit
+    public function getValueUnit(UnitSystem $unitSystem): TemperatureUnit
     {
         return $unitSystem->getTemperatureUnit();
     }

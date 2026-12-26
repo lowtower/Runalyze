@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Component\Tool\Anova\QueryValue;
 
 use Runalyze\Bundle\CoreBundle\Component\Configuration\UnitSystem;
-use Runalyze\Metrics\HeartRate\Unit\AbstractHeartRateUnit;
+use Runalyze\Bundle\CoreBundle\Component\Unit\HeartRateUnit;
 
 class HeartRateAverage extends AbstractOneColumnValue
 {
@@ -14,7 +14,7 @@ class HeartRateAverage extends AbstractOneColumnValue
         return 'pulseAvg';
     }
 
-    public function getValueUnit(UnitSystem $unitSystem): AbstractHeartRateUnit
+    public function getValueUnit(UnitSystem $unitSystem): HeartRateUnit
     {
         return $unitSystem->getHeartRateUnit();
     }

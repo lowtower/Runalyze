@@ -26,7 +26,7 @@ use Runalyze\Bundle\CoreBundle\Component\Date\LocalTime;
 use Runalyze\Bundle\CoreBundle\Component\Html\StressColor;
 use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
 use Runalyze\Bundle\CoreBundle\Component\Search\SearchLink;
-use Runalyze\Metrics\Velocity\Unit\KilometerPerHour;
+use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 use Runalyze\Model\Activity;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -422,7 +422,7 @@ class ActivityDataview
             $this->translator,
             $this->weather()->windSpeed(),
             $this->temperature(),
-            round(new KilometerPerHour()->fromBaseUnit($this->paceInSecondsPerKilometer()), 1)
+            round(PaceUnit::KilometerPerHour->fromBaseUnit($this->paceInSecondsPerKilometer()), 1)
         );
     }
 

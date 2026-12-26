@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter;
 
-use Runalyze\Metrics\Energy\Unit\Kilojoules;
+use Runalyze\Bundle\CoreBundle\Component\Unit\EnergyUnit as EnergyConversionUnit;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -57,10 +57,6 @@ class EnergyUnit extends Select
 
     public function factorFromKcalToUnit(): float
     {
-        if ($this->isKJ()) {
-            return new Kilojoules()->getFactorFromBaseUnit();
-        }
-
-        return 1.0;
+        return EnergyConversionUnit::from($this->unit())->fromBaseUnit(1.0);
     }
 }

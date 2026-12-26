@@ -11,9 +11,9 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
 use Runalyze\Bundle\CoreBundle\Component\Date\LocalTime;
 use Runalyze\Bundle\CoreBundle\Component\Running\DanielsGilbertFormula;
+use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Model\Prognosis\PrognosisInterface;
-use Runalyze\Metrics\Velocity\Unit\AbstractPaceUnit;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class PrognoseCalculatorPredictionRows
@@ -33,7 +33,7 @@ final readonly class PrognoseCalculatorPredictionRows
         int $runningSportId,
         array $distances,
         PrognosisInterface $prognosis,
-        AbstractPaceUnit $paceUnit,
+        PaceUnit $paceUnit,
         DistanceUnitSystem $distanceUnitSystem
     ): array {
         if (! $prognosis->areValuesValid()) {

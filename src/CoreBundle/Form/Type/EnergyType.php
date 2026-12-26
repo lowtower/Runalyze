@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Form\Type;
 
 use Closure;
-use Runalyze\Metrics\Energy\Unit\AbstractEnergyUnit;
+use Runalyze\Bundle\CoreBundle\Component\Unit\EnergyUnit;
 use Symfony\Component\DependencyInjection\Attribute\AutowireServiceClosure;
 
 class EnergyType extends AbstractUnitBasedType
@@ -14,11 +14,11 @@ class EnergyType extends AbstractUnitBasedType
     protected int $ViewPrecision = 0;
 
     /**
-     * @param AbstractEnergyUnit|(Closure(): AbstractEnergyUnit) $energyUnit
+     * @param EnergyUnit|(Closure(): EnergyUnit) $energyUnit
      */
     public function __construct(
         #[AutowireServiceClosure('app.unit_system.energy')]
-        AbstractEnergyUnit|Closure $energyUnit
+        EnergyUnit|Closure $energyUnit
     ) {
         parent::__construct($energyUnit);
     }
