@@ -909,22 +909,6 @@ class TrainingRepository extends ServiceEntityRepository
     }
 
     /**
-     * @throws NoResultException
-     * @throws NonUniqueResultException
-     */
-    public function getNumberOfActivitiesWithActivityType(Type $type): bool|float|int|string|null
-    {
-        $queryBuilder = $this->getEntityManager()->createQueryBuilder()
-            ->select('COUNT(1) as num')
-            ->from(Training::class, 't')
-            ->where('t.type = :typeid')
-            ->setParameter('typeid', $type->getId());
-
-        return $queryBuilder->getQuery()
-            ->getSingleScalarResult();
-    }
-
-    /**
      * @return list<int|numeric-string>
      */
     public function getTypesWithTraining(Account $account): array

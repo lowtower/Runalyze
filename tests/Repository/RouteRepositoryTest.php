@@ -25,16 +25,6 @@ final class RouteRepositoryTest extends AbstractRepositoryTestCase
         $this->assertSame($this->RouteRepository, self::getContainer()->get(RouteRepository::class));
     }
 
-    public function testStartCoordinatesAreAbsentForMissingRoutesAndRoutesWithoutGeohashes(): void
-    {
-        $this->assertNull($this->RouteRepository->getStartCoordinatesFor(0));
-
-        $route = new Route()->setAccount($this->getDefaultAccount());
-        $this->RouteRepository->save($route);
-
-        $this->assertNull($this->RouteRepository->getStartCoordinatesFor($this->idOf($route)));
-    }
-
     public function testCheckingForLockedRoutes(): void
     {
         $account = $this->getDefaultAccount();

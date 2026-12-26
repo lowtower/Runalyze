@@ -17,11 +17,4 @@ class SwimdataRepository extends ServiceEntityRepository
     {
         parent::__construct($registry, Swimdata::class);
     }
-
-    public function findForActivity(int $activityId): ?Swimdata
-    {
-        return $this->findOneBy([
-            'activity' => $activityId,
-        ]);
-    }
 }
