@@ -2,8 +2,8 @@
 
 namespace Runalyze\Parser\Activity\FileType;
 
+use Runalyze\Bundle\CoreBundle\Services\Import\Data\ActivityDataContainer;
 use Runalyze\Parser\Activity\Common\AbstractMultipleParser;
-use Runalyze\Parser\Activity\Common\Data\ActivityDataContainer;
 use Runalyze\Parser\Common\FileContentAwareParserInterface;
 use Runalyze\Parser\Common\XmlParserTrait;
 use SimpleXMLElement;

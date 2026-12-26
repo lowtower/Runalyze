@@ -4,9 +4,9 @@ namespace Runalyze\Bundle\CoreBundle\Entity;
 
 use Doctrine\ORM\Mapping as ORM;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WeatherCondition;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WeatherData;
 use Runalyze\Bundle\CoreBundle\Repository\WeathercacheRepository;
 use Runalyze\Bundle\CoreBundle\Services\WeatherForecast\Location;
-use Runalyze\Parser\Activity\Common\Data\WeatherData;
 
 #[ORM\Table(name: 'weathercache')]
 #[ORM\Entity(repositoryClass: WeathercacheRepository::class)]
@@ -212,7 +212,7 @@ class Weathercache
         return $this->weatherSource;
     }
 
-    public function getAsWeatherData(): \Runalyze\Parser\Activity\Common\Data\WeatherData
+    public function getAsWeatherData(): \Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WeatherData
     {
         $data = new WeatherData();
         $data->InternalConditionId = $this->weatherid;

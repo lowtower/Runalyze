@@ -3,6 +3,7 @@
 namespace Runalyze\Bundle\CoreBundle\Controller\Internal\Service;
 
 use DateTime;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WeatherData;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WeatherSource;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
@@ -13,7 +14,6 @@ use Runalyze\Bundle\CoreBundle\Services\WeatherForecast\Strategy\DatabaseCache;
 use Runalyze\Bundle\CoreBundle\Services\WeatherForecast\Strategy\MeteostatNet;
 use Runalyze\Bundle\CoreBundle\Services\WeatherForecast\Strategy\OpenMeteo;
 use Runalyze\Bundle\CoreBundle\Services\WeatherForecast\Strategy\OpenWeatherMap;
-use Runalyze\Parser\Activity\Common\Data\WeatherData;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;

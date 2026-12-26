@@ -3,14 +3,14 @@
 namespace Runalyze\Parser\Activity\FileType;
 
 use Runalyze\Bundle\CoreBundle\Component\Activity\Laps\LapIntensity;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Pause\Pause;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Round\Round;
 use Runalyze\Bundle\CoreBundle\Component\Activity\StrokeType;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\SelfEvaluationFeeling;
 use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
+use Runalyze\Bundle\CoreBundle\Services\Import\Data\Metadata;
 use Runalyze\Bundle\CoreBundle\Services\Import\Exception\ParserException;
 use Runalyze\Parser\Activity\Common\AbstractSingleParser;
-use Runalyze\Parser\Activity\Common\Data\Metadata;
-use Runalyze\Parser\Activity\Common\Data\Pause\Pause;
-use Runalyze\Parser\Activity\Common\Data\Round\Round;
 use Runalyze\Parser\Activity\Common\StrtotimeWithLocalTimezoneOffsetTrait;
 use Runalyze\Parser\Common\NumericStringConverter;
 
@@ -637,17 +637,17 @@ class FitActivity extends AbstractSingleParser
             $this->readSportProfile();
         }
 
-        // #TSC: save effect (import at least is greater 0 - see also inc/core/Parser/Activity/Common/Filter/OutOfRangeValueFilter.php)
+        // #TSC: save effect (import at least is greater 0 - see also src/CoreBundle/Services/Import/Filter/OutOfRangeValueFilter.php)
         if (isset($this->Values['training_effect_benefit']) && $this->Values['training_effect_benefit'][0] > 0 && $this->Values['training_effect_benefit'][0] <= 99) {
             $this->Container->FitDetails->TrainingEffectBenefit = $this->integer('training_effect_benefit');
         }
 
-        // #TSC: save effect (import at least is greater 0 - see also inc/core/Parser/Activity/Common/Filter/OutOfRangeValueFilter.php)
+        // #TSC: save effect (import at least is greater 0 - see also src/CoreBundle/Services/Import/Filter/OutOfRangeValueFilter.php)
         if (isset($this->Values['total_training_effect']) && $this->Values['total_training_effect'][0] > 0 && $this->Values['total_training_effect'][0] <= 99.0) {
             $this->Container->FitDetails->TrainingEffect = $this->number('total_training_effect') / 10;
         }
 
-        // #TSC: save anaerob effect (import at least is greater 0 - see also inc/core/Parser/Activity/Common/Filter/OutOfRangeValueFilter.php)
+        // #TSC: save anaerob effect (import at least is greater 0 - see also src/CoreBundle/Services/Import/Filter/OutOfRangeValueFilter.php)
         if (isset($this->Values['total_anaerobic_training_effect']) && $this->Values['total_anaerobic_training_effect'][0] > 0 && $this->Values['total_anaerobic_training_effect'][0] <= 99.0) {
             $this->Container->FitDetails->AnaerobicTrainingEffect = $this->number('total_anaerobic_training_effect') / 10;
         }
@@ -808,7 +808,7 @@ class FitActivity extends AbstractSingleParser
                         $v = $this->integer('data', 1);
                         if ($v >= 0 && $v <= 255) {
                             // must set the original value around 100, because the UI substracts 100 - see class.SectionMiscellaneousRow.php
-                            // (and there is inc/core/Parser/Activity/Common/Filter/OutOfRangeValueFilter.php)
+                            // (and there is src/CoreBundle/Services/Import/Filter/OutOfRangeValueFilter.php)
                             $this->Container->FitDetails->PerformanceCondition = $v;
                         }
                     } else {
@@ -1112,7 +1112,7 @@ class FitActivity extends AbstractSingleParser
     protected function readSet(): void
     {
         $round = $this->fitSplitsAdditionals->getSetRoundAndCollect($this->Values);
-        if ($round instanceof \Runalyze\Parser\Activity\Common\Data\Round\Round) {
+        if ($round instanceof \Runalyze\Bundle\CoreBundle\Component\Activity\Round\Round) {
             $this->Container->Rounds->add($round);
         }
     }

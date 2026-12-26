@@ -2,9 +2,9 @@
 
 namespace Runalyze\Parser\Activity\FileType;
 
+use Runalyze\Bundle\CoreBundle\Component\Activity\Pause\Pause;
 use Runalyze\Bundle\CoreBundle\Services\Import\Exception\UnsupportedFileException;
 use Runalyze\Parser\Activity\Common\AbstractSingleParser;
-use Runalyze\Parser\Activity\Common\Data\Pause\Pause;
 use SimpleXMLElement;
 
 class GpxTrack extends AbstractSingleParser

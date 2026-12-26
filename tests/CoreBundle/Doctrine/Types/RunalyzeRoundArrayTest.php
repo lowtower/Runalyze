@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Doctrine\Types;
 
+use Runalyze\Bundle\CoreBundle\Component\Activity\Round\Round;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Round\RoundCollection;
 use Runalyze\Bundle\CoreBundle\Doctrine\Types\RunalyzeRoundArray;
-use Runalyze\Parser\Activity\Common\Data\Round\Round;
-use Runalyze\Parser\Activity\Common\Data\Round\RoundCollection;
 
 #[\PHPUnit\Framework\Attributes\Group('default')]
 final class RunalyzeRoundArrayTest extends \PHPUnit\Framework\TestCase

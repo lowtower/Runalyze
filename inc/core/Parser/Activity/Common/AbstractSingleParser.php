@@ -4,7 +4,7 @@ namespace Runalyze\Parser\Activity\Common;
 
 use Psr\Log\LoggerAwareInterface;
 use Psr\Log\NullLogger;
-use Runalyze\Parser\Activity\Common\Data\ActivityDataContainer;
+use Runalyze\Bundle\CoreBundle\Services\Import\Data\ActivityDataContainer;
 use Runalyze\Parser\Common\LoggerTrait;
 
 abstract class AbstractSingleParser implements ParserInterface, LoggerAwareInterface

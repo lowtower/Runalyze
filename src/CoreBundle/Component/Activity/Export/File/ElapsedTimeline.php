@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Activity\Export\File;
 
+use Runalyze\Bundle\CoreBundle\Component\Activity\Pause\Pause;
 use Runalyze\Model\Trackdata;
-use Runalyze\Parser\Activity\Common\Data\Pause\Pause;
 
 /**
  * Track data contains the active time of every point. Exported files need the elapsed time including pauses.
