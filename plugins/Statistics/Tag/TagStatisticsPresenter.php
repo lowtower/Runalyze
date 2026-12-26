@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Statistics\Tag;
 
-use Runalyze\Bundle\CoreBundle\Entity\Account;
-use Runalyze\Bundle\CoreBundle\Entity\Plugin;
-use Runalyze\Bundle\CoreBundle\Plugin\Statistics\StatisticsConfigurationInterface;
-use Runalyze\Bundle\CoreBundle\Plugin\Statistics\StatisticsFilterFactory;
-use Runalyze\Bundle\CoreBundle\Plugin\Statistics\StatisticsInterface;
-use Runalyze\Bundle\CoreBundle\Plugin\Statistics\StatisticsRequestHandlerInterface;
-use Runalyze\Bundle\CoreBundle\Repository\TagRepository;
-use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
+use App\Entity\Account;
+use App\Entity\Plugin;
+use App\Plugin\Statistics\StatisticsConfigurationInterface;
+use App\Plugin\Statistics\StatisticsFilterFactory;
+use App\Plugin\Statistics\StatisticsInterface;
+use App\Plugin\Statistics\StatisticsRequestHandlerInterface;
+use App\Repository\TagRepository;
+use App\Services\Configuration\ConfigurationManager;
 use Symfony\Component\HttpFoundation\InputBag;
 use Symfony\Contracts\Translation\TranslatorInterface;
 

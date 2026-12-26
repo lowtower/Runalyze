@@ -3,7 +3,7 @@
 {% import _self as this %}
 
 {% macro valueWithUnitFor(value) -%}
-    {# @var value \Runalyze\Bundle\CoreBundle\Twig\DisplayableValue #}
+    {# @var value \App\Twig\DisplayableValue #}
     {{ value.value }} <small>{{ value.unit }}</small>
 {%- endmacro %}
 

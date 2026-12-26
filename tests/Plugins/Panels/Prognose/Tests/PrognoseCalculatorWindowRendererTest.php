@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Panels\Prognose\Tests;
 
+use App\Component\Configuration\Parameter\DistanceUnitSystem;
+use App\Component\Unit\PaceUnit;
+use App\Entity\Account;
+use App\Repository\RaceresultRepository;
+use App\Repository\TrainingRepository;
 use App\Tests\Fake\FakeTranslator;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
-use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
-use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
-use Runalyze\Bundle\CoreBundle\Entity\Account;
-use Runalyze\Bundle\CoreBundle\Repository\RaceresultRepository;
-use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Plugins\Panels\Prognose\PrognoseCalculatorFormInput;
 use Runalyze\Plugins\Panels\Prognose\PrognoseCalculatorModelFactory;
 use Runalyze\Plugins\Panels\Prognose\PrognoseCalculatorModelHints;

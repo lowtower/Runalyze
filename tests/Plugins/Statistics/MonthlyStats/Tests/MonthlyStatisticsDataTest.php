@@ -4,17 +4,17 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Statistics\MonthlyStats\Tests;
 
+use App\Entity\Account;
+use App\Repository\TrainingRepository;
+use App\Services\Selection\Selection;
+use App\Services\Selection\SportSelectionFactory;
 use App\Tests\Fake\FakeTranslator;
+use App\Twig\DisplayableTime;
+use App\Twig\DisplayableValue;
+use App\Twig\ValueExtension;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
-use Runalyze\Bundle\CoreBundle\Entity\Account;
-use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
-use Runalyze\Bundle\CoreBundle\Services\Selection\Selection;
-use Runalyze\Bundle\CoreBundle\Services\Selection\SportSelectionFactory;
-use Runalyze\Bundle\CoreBundle\Twig\DisplayableTime;
-use Runalyze\Bundle\CoreBundle\Twig\DisplayableValue;
-use Runalyze\Bundle\CoreBundle\Twig\ValueExtension;
 use Runalyze\Plugins\Statistics\MonthlyStats\MonthlyStatisticsData;
 use Runalyze\Plugins\Statistics\MonthlyStats\MonthlyStatisticsMetricSelection;
 use RuntimeException;

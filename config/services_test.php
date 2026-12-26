@@ -2,22 +2,22 @@
 
 declare(strict_types=1);
 
+use App\Component\Account\Registration;
+use App\Component\Dataset\DatasetConfigurationLoader;
+use App\Component\Tool\DatabaseCleanup\EquipmentStatisticsUpdater;
+use App\Controller\AccountController;
+use App\Controller\My\BodyValuesController;
+use App\Controller\My\EquipmentController;
+use App\Controller\My\SearchController;
+use App\Controller\My\Tools\JsonImportToolController;
+use App\Controller\My\Tools\ToolsController;
+use App\Controller\Settings\SettingsController;
+use App\EntityListener\ActivityListener;
+use App\Form\Settings\AccountType;
+use App\Security\TwoFactor\TotpAuthenticator;
+use App\Services\Activity\ActivityPresentationContextFactory;
+use App\Services\Dashboard\DataBrowserFactory;
 use Doctrine\DBAL\Driver\AbstractSQLiteDriver\Middleware\EnableForeignKeys;
-use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
-use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetConfigurationLoader;
-use Runalyze\Bundle\CoreBundle\Component\Tool\DatabaseCleanup\EquipmentStatisticsUpdater;
-use Runalyze\Bundle\CoreBundle\Controller\AccountController;
-use Runalyze\Bundle\CoreBundle\Controller\My\BodyValuesController;
-use Runalyze\Bundle\CoreBundle\Controller\My\EquipmentController;
-use Runalyze\Bundle\CoreBundle\Controller\My\SearchController;
-use Runalyze\Bundle\CoreBundle\Controller\My\Tools\JsonImportToolController;
-use Runalyze\Bundle\CoreBundle\Controller\My\Tools\ToolsController;
-use Runalyze\Bundle\CoreBundle\Controller\Settings\SettingsController;
-use Runalyze\Bundle\CoreBundle\EntityListener\ActivityListener;
-use Runalyze\Bundle\CoreBundle\Form\Settings\AccountType;
-use Runalyze\Bundle\CoreBundle\Security\TwoFactor\TotpAuthenticator;
-use Runalyze\Bundle\CoreBundle\Services\Activity\ActivityPresentationContextFactory;
-use Runalyze\Bundle\CoreBundle\Services\Dashboard\DataBrowserFactory;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Clock\NativeClock;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;

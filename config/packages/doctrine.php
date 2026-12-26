@@ -2,25 +2,25 @@
 
 declare(strict_types=1);
 
+use App\Doctrine\Hydrator\ColumnHydrator;
+use App\Doctrine\Types\CastedDecimalScale1Type;
+use App\Doctrine\Types\CastedDecimalScale2Type;
+use App\Doctrine\Types\GeohashArray;
+use App\Doctrine\Types\JsonArrayType;
+use App\Doctrine\Types\PipeDelimitedArray;
+use App\Doctrine\Types\PipeDelimitedArrayString;
+use App\Doctrine\Types\RunalyzePauseArray;
+use App\Doctrine\Types\RunalyzeRoundArray;
+use App\Doctrine\Types\TinyIntType;
+use App\Tests\Doctrine\DQL\Sqlite\SqliteFromUnixtime;
+use App\Tests\Doctrine\DQL\Sqlite\SqliteMonth;
+use App\Tests\Doctrine\DQL\Sqlite\SqliteYear;
 use Doctrine\DBAL\Types\DateTimeImmutableType;
 use DoctrineExtensions\Query\Mysql\FromUnixtime;
 use DoctrineExtensions\Query\Mysql\Month;
 use DoctrineExtensions\Query\Mysql\Round;
 use DoctrineExtensions\Query\Mysql\Week;
 use DoctrineExtensions\Query\Mysql\Year;
-use Runalyze\Bundle\CoreBundle\Doctrine\Hydrator\ColumnHydrator;
-use Runalyze\Bundle\CoreBundle\Doctrine\Types\CastedDecimalScale1Type;
-use Runalyze\Bundle\CoreBundle\Doctrine\Types\CastedDecimalScale2Type;
-use Runalyze\Bundle\CoreBundle\Doctrine\Types\GeohashArray;
-use Runalyze\Bundle\CoreBundle\Doctrine\Types\JsonArrayType;
-use Runalyze\Bundle\CoreBundle\Doctrine\Types\PipeDelimitedArray;
-use Runalyze\Bundle\CoreBundle\Doctrine\Types\PipeDelimitedArrayString;
-use Runalyze\Bundle\CoreBundle\Doctrine\Types\RunalyzePauseArray;
-use Runalyze\Bundle\CoreBundle\Doctrine\Types\RunalyzeRoundArray;
-use Runalyze\Bundle\CoreBundle\Doctrine\Types\TinyIntType;
-use Runalyze\Bundle\CoreBundle\Tests\Doctrine\DQL\Sqlite\SqliteFromUnixtime;
-use Runalyze\Bundle\CoreBundle\Tests\Doctrine\DQL\Sqlite\SqliteMonth;
-use Runalyze\Bundle\CoreBundle\Tests\Doctrine\DQL\Sqlite\SqliteYear;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 
 return static function (ContainerConfigurator $containerConfigurator): void {
@@ -62,11 +62,11 @@ return static function (ContainerConfigurator $containerConfigurator): void {
             'naming_strategy' => 'doctrine.orm.naming_strategy.underscore_number_aware',
             'auto_mapping' => false,
             'mappings' => [
-                'CoreBundle' => [
+                'App' => [
                     'type' => 'attribute',
                     'is_bundle' => false,
-                    'dir' => '%kernel.project_dir%/src/CoreBundle/Entity',
-                    'prefix' => 'Runalyze\Bundle\CoreBundle\Entity',
+                    'dir' => '%kernel.project_dir%/src/Entity',
+                    'prefix' => 'App\Entity',
                 ],
             ],
             'resolve_target_entities' => null,
@@ -207,8 +207,8 @@ return static function (ContainerConfigurator $containerConfigurator): void {
             ->defaults()
             ->tag('doctrine.fixture.orm')
             ->load(
-                'Runalyze\\Bundle\\CoreBundle\\Tests\\DataFixtures\\ORM\\',
-                '%kernel.project_dir%/tests/CoreBundle/DataFixtures/ORM/*'
+                'App\\Tests\\DataFixtures\\ORM\\',
+                '%kernel.project_dir%/tests/DataFixtures/ORM/*'
             );
     }
 

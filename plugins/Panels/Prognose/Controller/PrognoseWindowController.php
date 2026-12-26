@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Panels\Prognose\Controller;
 
-use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
-use Runalyze\Bundle\CoreBundle\Entity\Account;
-use Runalyze\Bundle\CoreBundle\Entity\Plugin as PluginInstallation;
-use Runalyze\Bundle\CoreBundle\Repository\PluginConfRepository;
-use Runalyze\Bundle\CoreBundle\Repository\PluginRepository;
-use Runalyze\Bundle\CoreBundle\Repository\RaceresultRepository;
-use Runalyze\Bundle\CoreBundle\Repository\SportRepository;
-use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
-use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
+use App\Component\Unit\PaceUnit;
+use App\Entity\Account;
+use App\Entity\Plugin as PluginInstallation;
+use App\Repository\PluginConfRepository;
+use App\Repository\PluginRepository;
+use App\Repository\RaceresultRepository;
+use App\Repository\SportRepository;
+use App\Repository\TrainingRepository;
+use App\Services\Configuration\ConfigurationManager;
 use Runalyze\Plugins\Panels\Prognose\PrognoseCalculatorWindowRenderer;
 use Runalyze\Plugins\Panels\Prognose\PrognosePanelPresenter;
 use Runalyze\Plugins\Panels\Prognose\PrognoseTrendDataProvider;

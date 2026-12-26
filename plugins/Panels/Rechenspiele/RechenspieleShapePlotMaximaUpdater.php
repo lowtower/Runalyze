@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Panels\Rechenspiele;
 
-use Runalyze\Bundle\CoreBundle\Entity\Account;
-use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
-use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationUpdater;
+use App\Entity\Account;
+use App\Services\Configuration\ConfigurationManager;
+use App\Services\Configuration\ConfigurationUpdater;
 
 final readonly class RechenspieleShapePlotMaximaUpdater
 {

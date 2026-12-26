@@ -2,99 +2,99 @@
 
 declare(strict_types=1);
 
-use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\ClimbFinder;
-use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\ClimbScoreCalculator;
-use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\FietsIndex;
-use Runalyze\Bundle\CoreBundle\Component\Account\AccountAccessManager;
-use Runalyze\Bundle\CoreBundle\Component\Account\ActivationMailSender;
-use Runalyze\Bundle\CoreBundle\Component\Account\FirstAdministrator;
-use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
-use Runalyze\Bundle\CoreBundle\Component\Activity\ElevationInfoPresenter;
-use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TerrainChartFactory;
-use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TrackChartData;
-use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetConfigurationLoader;
-use Runalyze\Bundle\CoreBundle\Component\Search\SearchFormOptions;
-use Runalyze\Bundle\CoreBundle\Component\Tool\Anova\QueryGroup\QueryGroupFactory;
-use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\FinderFactory;
-use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\FinderFactoryInterface;
-use Runalyze\Bundle\CoreBundle\Component\Tool\DatabaseCleanup\EquipmentStatisticsUpdater;
-use Runalyze\Bundle\CoreBundle\Component\Tool\Poster\Availability;
-use Runalyze\Bundle\CoreBundle\Component\Tool\Poster\FileHandler;
-use Runalyze\Bundle\CoreBundle\Component\Tool\Poster\GenerateJsonData;
-use Runalyze\Bundle\CoreBundle\Component\Tool\Poster\GeneratePoster;
-use Runalyze\Bundle\CoreBundle\Component\Tool\Poster\PosterGenerationStateResolver;
-use Runalyze\Bundle\CoreBundle\Component\Unit\DistanceUnit;
-use Runalyze\Bundle\CoreBundle\Component\Unit\EnergyUnit;
-use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
-use Runalyze\Bundle\CoreBundle\Component\Unit\TemperatureUnit;
-use Runalyze\Bundle\CoreBundle\Component\Unit\WeightUnit;
-use Runalyze\Bundle\CoreBundle\Console\ConsoleCommandRunner;
-use Runalyze\Bundle\CoreBundle\Plugin\Panel\PanelRegistry;
-use Runalyze\Bundle\CoreBundle\Plugin\Statistics\StatisticsFilterFactory;
-use Runalyze\Bundle\CoreBundle\Plugin\Statistics\StatisticsRegistry;
-use Runalyze\Bundle\CoreBundle\Security\AdministrationVoter;
-use Runalyze\Bundle\CoreBundle\Security\Api\ApiAuthenticator;
-use Runalyze\Bundle\CoreBundle\Security\Api\ApiTokenManager;
-use Runalyze\Bundle\CoreBundle\Security\ImpersonationVoter;
-use Runalyze\Bundle\CoreBundle\Security\TwoFactor\SecretCipher;
-use Runalyze\Bundle\CoreBundle\Security\TwoFactor\TotpAuthenticator;
-use Runalyze\Bundle\CoreBundle\Security\TwoFactor\TwoFactorEnrolment;
-use Runalyze\Bundle\CoreBundle\Security\TwoFactor\TwoFactorFormRenderer;
-use Runalyze\Bundle\CoreBundle\Security\TwoFactor\TwoFactorManager;
-use Runalyze\Bundle\CoreBundle\Security\TwoFactor\TwoFactorProvider;
-use Runalyze\Bundle\CoreBundle\Services\AccountChecker;
-use Runalyze\Bundle\CoreBundle\Services\AccountFiles;
-use Runalyze\Bundle\CoreBundle\Services\AccountMailer;
-use Runalyze\Bundle\CoreBundle\Services\Activity\ActivityContextFactory;
-use Runalyze\Bundle\CoreBundle\Services\Activity\ActivityFeedRenderer;
-use Runalyze\Bundle\CoreBundle\Services\Activity\ActivityPresentationContextFactory;
-use Runalyze\Bundle\CoreBundle\Services\Activity\ActivityShareMenu;
-use Runalyze\Bundle\CoreBundle\Services\Activity\AgeGradeLookup;
-use Runalyze\Bundle\CoreBundle\Services\Activity\DataSeriesRemover;
-use Runalyze\Bundle\CoreBundle\Services\Activity\HeartRateEnergyModelFactory;
-use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
-use Runalyze\Bundle\CoreBundle\Services\AjaxLoginResponseFactory;
-use Runalyze\Bundle\CoreBundle\Services\AutomaticReloadFlagSetter;
-use Runalyze\Bundle\CoreBundle\Services\CompiledFilesClearer;
-use Runalyze\Bundle\CoreBundle\Services\Dashboard\DashboardStatisticsProvider;
-use Runalyze\Bundle\CoreBundle\Services\Dashboard\DataBrowserFactory;
-use Runalyze\Bundle\CoreBundle\Services\DisposableDomainProvider;
-use Runalyze\Bundle\CoreBundle\Services\DoctrinePluginConfigurationStorage;
-use Runalyze\Bundle\CoreBundle\Services\ElevationCorrection\Strategy\Geonames;
-use Runalyze\Bundle\CoreBundle\Services\ElevationCorrection\Strategy\GeoTiff;
-use Runalyze\Bundle\CoreBundle\Services\FailedJobs\FailedJobManager;
-use Runalyze\Bundle\CoreBundle\Services\HeartRateStatisticsUpdater;
-use Runalyze\Bundle\CoreBundle\Services\Import\Converter\FitConverter;
-use Runalyze\Bundle\CoreBundle\Services\Import\Converter\TtbinConverter;
-use Runalyze\Bundle\CoreBundle\Services\Import\GeoTiffReader;
-use Runalyze\Bundle\CoreBundle\Services\Import\TimezoneLookup;
-use Runalyze\Bundle\CoreBundle\Services\OverpassClient;
-use Runalyze\Bundle\CoreBundle\Services\PausingHttpClient;
-use Runalyze\Bundle\CoreBundle\Services\PluginConfigurationStorageInterface;
-use Runalyze\Bundle\CoreBundle\Services\PluginDiscovery;
-use Runalyze\Bundle\CoreBundle\Services\PluginInstallationManager;
-use Runalyze\Bundle\CoreBundle\Services\PluginSettingsProvider;
-use Runalyze\Bundle\CoreBundle\Services\PrivacyGuard;
-use Runalyze\Bundle\CoreBundle\Services\Recalculation\RecalculationManager;
-use Runalyze\Bundle\CoreBundle\Services\RouteNameEvaluation\RouteNameEval;
-use Runalyze\Bundle\CoreBundle\Services\RouteNameEvaluation\RouteNameEvalOsm;
-use Runalyze\Bundle\CoreBundle\Services\Selection\SportSelectionFactory;
-use Runalyze\Bundle\CoreBundle\Services\SensitiveUrlParameterProcessor;
-use Runalyze\Bundle\CoreBundle\Services\SessionRequestProcessor;
-use Runalyze\Bundle\CoreBundle\Services\Sha256SaltedEncoder;
-use Runalyze\Bundle\CoreBundle\Services\SharedAthleteStatisticsProvider;
-use Runalyze\Bundle\CoreBundle\Services\SumPlotFactory;
-use Runalyze\Bundle\CoreBundle\Services\SupportedLocales;
-use Runalyze\Bundle\CoreBundle\Services\SystemHealthProvider;
-use Runalyze\Bundle\CoreBundle\Services\UnitSystemFactory;
-use Runalyze\Bundle\CoreBundle\Services\UnsubscribeHashGenerator;
-use Runalyze\Bundle\CoreBundle\Services\UserLocaleSynchronizer;
-use Runalyze\Bundle\CoreBundle\Services\WeatherForecast\Strategy\DatabaseCache;
-use Runalyze\Bundle\CoreBundle\Services\WeatherForecast\Strategy\MeteostatNet;
-use Runalyze\Bundle\CoreBundle\Services\WeatherForecast\Strategy\OpenMeteo;
-use Runalyze\Bundle\CoreBundle\Services\WeatherForecast\Strategy\OpenWeatherMap;
-use Runalyze\Bundle\CoreBundle\Services\WritableDirectories;
-use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\ORM\LoadAccountData;
+use App\Bridge\Activity\Calculation\ClimbFinder;
+use App\Bridge\Activity\Calculation\ClimbScoreCalculator;
+use App\Bridge\Activity\Calculation\FietsIndex;
+use App\Component\Account\AccountAccessManager;
+use App\Component\Account\ActivationMailSender;
+use App\Component\Account\FirstAdministrator;
+use App\Component\Account\Registration;
+use App\Component\Activity\ElevationInfoPresenter;
+use App\Component\Chart\Activity\TerrainChartFactory;
+use App\Component\Chart\Activity\TrackChartData;
+use App\Component\Dataset\DatasetConfigurationLoader;
+use App\Component\Search\SearchFormOptions;
+use App\Component\Tool\Anova\QueryGroup\QueryGroupFactory;
+use App\Component\Tool\Backup\FinderFactory;
+use App\Component\Tool\Backup\FinderFactoryInterface;
+use App\Component\Tool\DatabaseCleanup\EquipmentStatisticsUpdater;
+use App\Component\Tool\Poster\Availability;
+use App\Component\Tool\Poster\FileHandler;
+use App\Component\Tool\Poster\GenerateJsonData;
+use App\Component\Tool\Poster\GeneratePoster;
+use App\Component\Tool\Poster\PosterGenerationStateResolver;
+use App\Component\Unit\DistanceUnit;
+use App\Component\Unit\EnergyUnit;
+use App\Component\Unit\PaceUnit;
+use App\Component\Unit\TemperatureUnit;
+use App\Component\Unit\WeightUnit;
+use App\Console\ConsoleCommandRunner;
+use App\Plugin\Panel\PanelRegistry;
+use App\Plugin\Statistics\StatisticsFilterFactory;
+use App\Plugin\Statistics\StatisticsRegistry;
+use App\Security\AdministrationVoter;
+use App\Security\Api\ApiAuthenticator;
+use App\Security\Api\ApiTokenManager;
+use App\Security\ImpersonationVoter;
+use App\Security\TwoFactor\SecretCipher;
+use App\Security\TwoFactor\TotpAuthenticator;
+use App\Security\TwoFactor\TwoFactorEnrolment;
+use App\Security\TwoFactor\TwoFactorFormRenderer;
+use App\Security\TwoFactor\TwoFactorManager;
+use App\Security\TwoFactor\TwoFactorProvider;
+use App\Services\AccountChecker;
+use App\Services\AccountFiles;
+use App\Services\AccountMailer;
+use App\Services\Activity\ActivityContextFactory;
+use App\Services\Activity\ActivityFeedRenderer;
+use App\Services\Activity\ActivityPresentationContextFactory;
+use App\Services\Activity\ActivityShareMenu;
+use App\Services\Activity\AgeGradeLookup;
+use App\Services\Activity\DataSeriesRemover;
+use App\Services\Activity\HeartRateEnergyModelFactory;
+use App\Services\Activity\SharedActivityUrlGenerator;
+use App\Services\AjaxLoginResponseFactory;
+use App\Services\AutomaticReloadFlagSetter;
+use App\Services\CompiledFilesClearer;
+use App\Services\Dashboard\DashboardStatisticsProvider;
+use App\Services\Dashboard\DataBrowserFactory;
+use App\Services\DisposableDomainProvider;
+use App\Services\DoctrinePluginConfigurationStorage;
+use App\Services\ElevationCorrection\Strategy\Geonames;
+use App\Services\ElevationCorrection\Strategy\GeoTiff;
+use App\Services\FailedJobs\FailedJobManager;
+use App\Services\HeartRateStatisticsUpdater;
+use App\Services\Import\Converter\FitConverter;
+use App\Services\Import\Converter\TtbinConverter;
+use App\Services\Import\GeoTiffReader;
+use App\Services\Import\TimezoneLookup;
+use App\Services\OverpassClient;
+use App\Services\PausingHttpClient;
+use App\Services\PluginConfigurationStorageInterface;
+use App\Services\PluginDiscovery;
+use App\Services\PluginInstallationManager;
+use App\Services\PluginSettingsProvider;
+use App\Services\PrivacyGuard;
+use App\Services\Recalculation\RecalculationManager;
+use App\Services\RouteNameEvaluation\RouteNameEval;
+use App\Services\RouteNameEvaluation\RouteNameEvalOsm;
+use App\Services\Selection\SportSelectionFactory;
+use App\Services\SensitiveUrlParameterProcessor;
+use App\Services\SessionRequestProcessor;
+use App\Services\Sha256SaltedEncoder;
+use App\Services\SharedAthleteStatisticsProvider;
+use App\Services\SumPlotFactory;
+use App\Services\SupportedLocales;
+use App\Services\SystemHealthProvider;
+use App\Services\UnitSystemFactory;
+use App\Services\UnsubscribeHashGenerator;
+use App\Services\UserLocaleSynchronizer;
+use App\Services\WeatherForecast\Strategy\DatabaseCache;
+use App\Services\WeatherForecast\Strategy\MeteostatNet;
+use App\Services\WeatherForecast\Strategy\OpenMeteo;
+use App\Services\WeatherForecast\Strategy\OpenWeatherMap;
+use App\Services\WritableDirectories;
+use App\Tests\DataFixtures\ORM\LoadAccountData;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use Symfony\Component\Security\Http\Authenticator\HttpBasicAuthenticator;
 
@@ -228,13 +228,13 @@ return static function (ContainerConfigurator $containerConfigurator): void {
 
     $services->alias(PluginConfigurationStorageInterface::class, DoctrinePluginConfigurationStorage::class);
 
-    $services->load('Runalyze\Bundle\CoreBundle\Controller\\', __DIR__ . '/../src/CoreBundle/Controller');
+    $services->load('App\Controller\\', __DIR__ . '/../src/Controller');
 
     $services->load('Runalyze\Bundle\GlossaryBundle\Controller\\', __DIR__ . '/../vendor/runalyze/glossary/Controller');
 
-    $services->load('Runalyze\Bundle\CoreBundle\Command\\', __DIR__ . '/../src/CoreBundle/Command');
+    $services->load('App\Command\\', __DIR__ . '/../src/Command');
 
-    $services->load('Runalyze\Bundle\CoreBundle\Repository\\', __DIR__ . '/../src/CoreBundle/Repository');
+    $services->load('App\Repository\\', __DIR__ . '/../src/Repository');
 
     $services->set(FinderFactory::class);
 
@@ -247,8 +247,8 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $services->set(ClimbScoreCalculator::class);
     $services->set(FietsIndex::class);
 
-    $services->load('Runalyze\Bundle\CoreBundle\EventListener\\', __DIR__ . '/../src/CoreBundle/EventListener/*.php')
-        ->exclude(__DIR__ . '/../src/CoreBundle/EventListener/SecurityExceptionListener.php');
+    $services->load('App\EventListener\\', __DIR__ . '/../src/EventListener/*.php')
+        ->exclude(__DIR__ . '/../src/EventListener/SecurityExceptionListener.php');
 
     $services->set(UserLocaleSynchronizer::class);
 
@@ -320,9 +320,9 @@ return static function (ContainerConfigurator $containerConfigurator): void {
         $services->set(LoadAccountData::class);
     }
 
-    $services->load('Runalyze\Bundle\CoreBundle\EntityListener\\', __DIR__ . '/../src/CoreBundle/EntityListener/*.php');
+    $services->load('App\EntityListener\\', __DIR__ . '/../src/EntityListener/*.php');
 
-    $services->load('Runalyze\Bundle\CoreBundle\Form\\', __DIR__ . '/../src/CoreBundle/Form/**/*Type.php');
+    $services->load('App\Form\\', __DIR__ . '/../src/Form/**/*Type.php');
 
     $services->set(AutomaticReloadFlagSetter::class);
 
@@ -341,7 +341,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
 
     $services->set(SharedActivityUrlGenerator::class);
 
-    $services->load('Runalyze\Bundle\CoreBundle\Services\Configuration\\', __DIR__ . '/../src/CoreBundle/Services/Configuration/*.php');
+    $services->load('App\Services\Configuration\\', __DIR__ . '/../src/Services/Configuration/*.php');
 
     $services->set(HeartRateStatisticsUpdater::class);
     $services->set(RecalculationManager::class);
@@ -410,7 +410,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
 
     $services->alias(WeightUnit::class . ' $weightUnit', 'app.unit_system.weight');
 
-    $services->load('Runalyze\Bundle\CoreBundle\Twig\\', __DIR__ . '/../src/CoreBundle/Twig/*Extension.php');
+    $services->load('App\Twig\\', __DIR__ . '/../src/Twig/*Extension.php');
 
     $services->set(GenerateJsonData::class);
 
@@ -420,7 +420,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
 
     $services->set(FileHandler::class);
 
-    $services->load('Runalyze\Bundle\CoreBundle\MessageHandler\\', __DIR__ . '/../src/CoreBundle/MessageHandler/*.php');
+    $services->load('App\MessageHandler\\', __DIR__ . '/../src/MessageHandler/*.php');
 
     $services->set(PosterGenerationStateResolver::class);
 
@@ -433,8 +433,8 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $services->set(TtbinConverter::class)
         ->arg('$PathToConverter', '%kernel.project_dir%/%app.ttbin_path%');
 
-    $services->load('Runalyze\Bundle\CoreBundle\Services\Import\\', __DIR__ . '/../src/CoreBundle/Services/Import/*.php')
-        ->exclude(__DIR__ . '/../src/CoreBundle/Services/Import/{FileImportResult.php,FileImportResultCollection.php,TimezoneLookup.php,TimezoneLookupException.php,WeatherDataToActivityConverter.php}');
+    $services->load('App\Services\Import\\', __DIR__ . '/../src/Services/Import/*.php')
+        ->exclude(__DIR__ . '/../src/Services/Import/{FileImportResult.php,FileImportResultCollection.php,TimezoneLookup.php,TimezoneLookupException.php,WeatherDataToActivityConverter.php}');
 
     $services->set(PausingHttpClient::class)
         ->arg('$client', service('external_provider.client'))
@@ -499,5 +499,5 @@ return static function (ContainerConfigurator $containerConfigurator): void {
 
     $services->set(DisposableDomainProvider::class);
 
-    $services->load('Runalyze\\Bundle\\CoreBundle\\Validator\\Constraints\\', __DIR__ . '/../src/CoreBundle/Validator/Constraints/*Validator.php');
+    $services->load('App\\Validator\\Constraints\\', __DIR__ . '/../src/Validator/Constraints/*Validator.php');
 };

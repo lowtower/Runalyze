@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Panels\Prognose;
 
-use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Distance;
-use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Duration;
-use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
-use Runalyze\Bundle\CoreBundle\Component\Date\LocalTime;
-use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
-use Runalyze\Bundle\CoreBundle\Entity\Account;
-use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
+use App\Component\Activity\Value\Distance;
+use App\Component\Activity\Value\Duration;
+use App\Component\Configuration\Parameter\DistanceUnitSystem;
+use App\Component\Date\LocalTime;
+use App\Component\Unit\PaceUnit;
+use App\Entity\Account;
+use App\Repository\TrainingRepository;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Twig\Environment;
 

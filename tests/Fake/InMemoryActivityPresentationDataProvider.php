@@ -4,17 +4,17 @@ declare(strict_types=1);
 
 namespace App\Tests\Fake;
 
-use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationDataProvider;
-use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityTypeDetails;
-use Runalyze\Bundle\CoreBundle\Component\Activity\Data\ActivityDetails;
-use Runalyze\Bundle\CoreBundle\Component\Activity\Data\HrvSeries;
-use Runalyze\Bundle\CoreBundle\Component\Activity\Data\RouteSeries;
-use Runalyze\Bundle\CoreBundle\Component\Activity\Data\SwimSeries;
-use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeries;
-use Runalyze\Bundle\CoreBundle\Component\Activity\EquipmentDetails;
-use Runalyze\Bundle\CoreBundle\Component\Activity\RaceResultDetails;
-use Runalyze\Bundle\CoreBundle\Component\Activity\TagDetails;
-use Runalyze\Bundle\CoreBundle\Component\Sport\SportDetails;
+use App\Component\Activity\ActivityPresentationDataProvider;
+use App\Component\Activity\ActivityTypeDetails;
+use App\Component\Activity\Data\ActivityDetails;
+use App\Component\Activity\Data\HrvSeries;
+use App\Component\Activity\Data\RouteSeries;
+use App\Component\Activity\Data\SwimSeries;
+use App\Component\Activity\Data\TrackSeries;
+use App\Component\Activity\EquipmentDetails;
+use App\Component\Activity\RaceResultDetails;
+use App\Component\Activity\TagDetails;
+use App\Component\Sport\SportDetails;
 
 final readonly class InMemoryActivityPresentationDataProvider implements ActivityPresentationDataProvider
 {

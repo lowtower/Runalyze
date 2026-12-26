@@ -9,7 +9,7 @@
 
 {% block content %}
 
-    {# @var config_object \Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList #}
+    {# @var config_object \App\Component\Configuration\RunalyzeConfigurationList #}
     {% set config_object = config(account) %}
 
     {% if not app.request.xmlHttpRequest %}

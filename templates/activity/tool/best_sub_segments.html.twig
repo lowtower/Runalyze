@@ -3,7 +3,7 @@
 {% import _self as this %}
 
 {% macro tableCellFor(value) %}
-    {# @var value \Runalyze\Bundle\CoreBundle\Twig\DisplayableValue #}
+    {# @var value \App\Twig\DisplayableValue #}
     {{ value.value }} <small>{{ value.unit }}</small>
 {% endmacro %}
 
@@ -23,9 +23,9 @@
         <h1>{% trans %}Best sub segments{% endtrans %}</h1>
     </div>
 
-    {# @var distance_segments \Runalyze\Bundle\CoreBundle\Component\Math\SubSegmentMaximization #}
+    {# @var distance_segments \App\Component\Math\SubSegmentMaximization #}
     {% set distance_segments = statistics.distanceSegments %}
-    {# @var time_segments \Runalyze\Bundle\CoreBundle\Component\Math\SubSegmentMaximization #}
+    {# @var time_segments \App\Component\Math\SubSegmentMaximization #}
     {% set time_segments = statistics.timeSegments %}
 
     <div class="panel-content">

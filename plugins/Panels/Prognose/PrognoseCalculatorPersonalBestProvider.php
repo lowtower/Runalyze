@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Panels\Prognose;
 
-use Runalyze\Bundle\CoreBundle\Entity\Account;
-use Runalyze\Bundle\CoreBundle\Repository\RaceresultRepository;
-use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
+use App\Entity\Account;
+use App\Repository\RaceresultRepository;
+use App\Repository\TrainingRepository;
 
 final readonly class PrognoseCalculatorPersonalBestProvider
 {
@@ -34,7 +34,7 @@ final readonly class PrognoseCalculatorPersonalBestProvider
         foreach ($results as $distance => $result) {
             $activity = $this->trainingRepository->findForAccount($result['activity_id'], $accountId);
 
-            if (! $activity instanceof \Runalyze\Bundle\CoreBundle\Entity\Training) {
+            if (! $activity instanceof \App\Entity\Training) {
                 continue;
             }
 

@@ -40,7 +40,7 @@ docker run --rm --network host --shm-size=512m \
         if [[ -f tests/Performance/overpass.py ]]; then
             python3 tests/Performance/overpass.py
             RUNALYZE_MEASURE=1 php vendor/bin/phpunit -c phpunit.xml.dist --no-coverage --no-logging \
-                --filter testPersistedImportAndBatchedRecalculation tests/CoreBundle/Controller/ExternalRestApi/ImportActivityControllerTest.php
+                --filter ImportActivityControllerTest::testPersistedImportAndBatchedRecalculation
         fi
         composer test:coverage-clover -- --display-all
         # Older baseline revisions may not contain the performance benchmark.
