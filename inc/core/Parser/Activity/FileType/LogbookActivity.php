@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Parser\Activity\FileType;
 
-use Runalyze\Import\Exception\UnsupportedFileException;
+use Runalyze\Bundle\CoreBundle\Services\Import\Exception\UnsupportedFileException;
 use Runalyze\Parser\Activity\Common\AbstractSingleParser;
 use Runalyze\Parser\Activity\Common\Data\Round\Round;
 use SimpleXMLElement;

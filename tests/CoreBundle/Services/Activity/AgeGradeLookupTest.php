@@ -11,9 +11,9 @@ use Runalyze\AgeGrade\Lookup;
 use Runalyze\AgeGrade\Table\FemaleTable;
 use Runalyze\AgeGrade\Table\MaleTable;
 use Runalyze\Bundle\CoreBundle\Component\Account\Gender;
+use Runalyze\Bundle\CoreBundle\Component\Account\TimezoneIds;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Services\Activity\AgeGradeLookup;
-use Runalyze\Parameter\Application\Timezone;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorage;
 
@@ -26,7 +26,7 @@ final class AgeGradeLookupTest extends TestCase
         $account = new Account(1_700_000_000)
             ->setGender(Gender::Female)
             ->setBirthyear(1990)
-            ->setTimezone(Timezone::getEnumByOriginalName($timezone));
+            ->setTimezone(TimezoneIds::idOf($timezone));
 
         $this->assertEquals(new Lookup(new FemaleTable(), $expectedAge), $this->ageGradeLookup()->getLookup($account));
     }

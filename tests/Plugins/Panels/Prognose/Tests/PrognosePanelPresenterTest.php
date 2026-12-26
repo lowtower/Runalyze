@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Panels\Prognose\Tests;
 
+use DateTimeZone;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
@@ -18,7 +19,6 @@ use Runalyze\Bundle\CoreBundle\Repository\RaceresultRepository;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\PluginConfigurationStorageInterface;
-use Runalyze\Parameter\Application\Timezone;
 use Runalyze\Plugins\Panels\Prognose\PrognosePanelPresenter;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Symfony\Component\Clock\MockClock;
@@ -101,7 +101,7 @@ final class PrognosePanelPresenterTest extends TestCase
     }
 
     #[DataProvider('provideAccountLocalDayBoundaries')]
-    public function testMarathonShapeUsesStoredValueOrAccountSpecificCalculation(int $timezone, string $instant, string $expectedCutoff): void
+    public function testMarathonShapeUsesStoredValueOrAccountSpecificCalculation(string $timezone, string $instant, string $expectedCutoff): void
     {
         $translator = new FakeTranslator();
         $owner = $this->account(12);
@@ -143,14 +143,14 @@ final class PrognosePanelPresenterTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{int, string, string}>
+     * @return iterable<string, array{string, string, string}>
      */
     public static function provideAccountLocalDayBoundaries(): iterable
     {
-        yield 'Auckland next day' => [Timezone::AUCKLAND, '2026-11-22 12:00:00 UTC', '2026-11-23 23:59:59 UTC'];
-        yield 'Los Angeles same UTC day' => [Timezone::LOS_ANGELES, '2026-11-22 12:00:00 UTC', '2026-11-22 23:59:59 UTC'];
-        yield 'Berlin summer time' => [Timezone::BERLIN, '2026-03-29 22:30:00 UTC', '2026-03-30 23:59:59 UTC'];
-        yield 'Berlin winter time' => [Timezone::BERLIN, '2026-10-25 22:30:00 UTC', '2026-10-25 23:59:59 UTC'];
+        yield 'Auckland next day' => ['Pacific/Auckland', '2026-11-22 12:00:00 UTC', '2026-11-23 23:59:59 UTC'];
+        yield 'Los Angeles same UTC day' => ['America/Los_Angeles', '2026-11-22 12:00:00 UTC', '2026-11-22 23:59:59 UTC'];
+        yield 'Berlin summer time' => ['Europe/Berlin', '2026-03-29 22:30:00 UTC', '2026-03-30 23:59:59 UTC'];
+        yield 'Berlin winter time' => ['Europe/Berlin', '2026-10-25 22:30:00 UTC', '2026-10-25 23:59:59 UTC'];
     }
 
     public function testPredictionDistancesRejectAnotherAccountsInstallationWithoutReadingStorage(): void
@@ -284,11 +284,11 @@ final class PrognosePanelPresenterTest extends TestCase
         return new PrognosePanelPresenter($this->createStub(TrainingRepository::class), $this->createStub(RaceresultRepository::class), $configurationManager, $storage, new \Runalyze\Tests\Fake\FakeTranslator(), new MockClock('2026-11-22 12:00:00 UTC'));
     }
 
-    private function account(int $id, int $timezone = Timezone::UTC): Account
+    private function account(int $id, string $timezone = 'UTC'): Account
     {
         $account = $this->createStub(Account::class);
         $account->method('getId')->willReturn($id);
-        $account->method('getTimezone')->willReturn($timezone);
+        $account->method('getDateTimeZone')->willReturnCallback(static fn (): DateTimeZone => new DateTimeZone($timezone));
 
         return $account;
     }

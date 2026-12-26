@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\EventListener;
 
+use DateInvalidTimeZoneException;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Account\TimezoneIds;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\EventListener\UserTimezoneListener;
-use Runalyze\Parameter\Application\Timezone;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\User\InMemoryUser;
@@ -32,11 +33,11 @@ final class UserTimezoneListenerTest extends TestCase
 
     public function testAppliesTimezoneOfAuthenticatedAccount(): void
     {
-        $account = new Account(1_700_000_000)->setTimezone(Timezone::UTC);
+        $account = new Account(1_700_000_000)->setTimezone(TimezoneIds::UTC);
 
         $this->listenerFor($account)->onKernelRequest();
 
-        $this->assertSame(Timezone::getFullNameByEnum(Timezone::UTC), date_default_timezone_get());
+        $this->assertSame('UTC', date_default_timezone_get());
     }
 
     public function testUsesUtcForAnUnknownTimezone(): void
@@ -46,6 +47,16 @@ final class UserTimezoneListenerTest extends TestCase
         $this->listenerFor($account)->onKernelRequest();
 
         $this->assertSame('UTC', date_default_timezone_get());
+    }
+
+    public function testKeepsTheDefaultIfTheTimezoneIsNotAvailable(): void
+    {
+        $account = $this->createStub(Account::class);
+        $account->method('getDateTimeZone')->willThrowException(new DateInvalidTimeZoneException());
+
+        $this->listenerFor($account)->onKernelRequest();
+
+        $this->assertSame('Europe/Berlin', date_default_timezone_get());
     }
 
     public function testIgnoresUnauthenticatedRequest(): void

@@ -10,7 +10,6 @@ use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\AccountAccessEvent;
 use Runalyze\Bundle\CoreBundle\Security\Api\ApiTokenManager;
 use Runalyze\Bundle\CoreBundle\Security\TwoFactor\TwoFactorManager;
-use Runalyze\Model\Account\UserRole;
 use Symfony\Component\Clock\ClockInterface;
 
 /**
@@ -104,9 +103,9 @@ final readonly class AccountAccessManager
             $target,
             $actor,
             AccountAccessEvent::ACTION_PROMOTED,
-            static fn (Account $account): bool => $account->getRole() === UserRole::ROLE_USER && $account->isEnabled(),
+            static fn (Account $account): bool => $account->getRole() === UserRole::User && $account->isEnabled(),
             static function (Account $account): bool {
-                $account->setRole(UserRole::ROLE_ADMIN);
+                $account->setRole(UserRole::Admin);
 
                 return true;
             }
@@ -124,9 +123,9 @@ final readonly class AccountAccessManager
             $target,
             $actor,
             AccountAccessEvent::ACTION_DEMOTED,
-            static fn (Account $account): bool => $account->getRole() === UserRole::ROLE_ADMIN,
+            static fn (Account $account): bool => $account->getRole() === UserRole::Admin,
             static function (Account $account): bool {
-                $account->setRole(UserRole::ROLE_USER);
+                $account->setRole(UserRole::User);
 
                 return true;
             }
@@ -144,7 +143,7 @@ final readonly class AccountAccessManager
             $target,
             $actor,
             AccountAccessEvent::ACTION_DELETED,
-            static fn (Account $account): bool => $account->getRole() === UserRole::ROLE_USER,
+            static fn (Account $account): bool => $account->getRole() === UserRole::User,
             function (Account $account): bool {
                 $this->entityManager->remove($account);
 
@@ -241,11 +240,11 @@ final readonly class AccountAccessManager
 
     private function isAdministrator(Account $account): bool
     {
-        return $account->getRole() === UserRole::ROLE_ADMIN && $account->isEnabled();
+        return $account->getRole() === UserRole::Admin && $account->isEnabled();
     }
 
     private function isRegularAccount(Account $account): bool
     {
-        return $account->getRole() === UserRole::ROLE_USER && $account->isActivated();
+        return $account->getRole() === UserRole::User && $account->isActivated();
     }
 }

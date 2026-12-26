@@ -2,7 +2,7 @@
 
 namespace Runalyze\Parser\Common;
 
-use Runalyze\Import\Exception\UnsupportedFileException;
+use Runalyze\Bundle\CoreBundle\Services\Import\Exception\UnsupportedFileException;
 use SimpleXMLElement;
 
 trait XmlParserTrait

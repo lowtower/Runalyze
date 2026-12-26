@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Runalyze\Parser\Common;
 
-use Runalyze\Import\Exception\ParserException;
-use Runalyze\Import\Exception\UnsupportedFileException;
+use Runalyze\Bundle\CoreBundle\Services\Import\Exception\ParserException;
+use Runalyze\Bundle\CoreBundle\Services\Import\Exception\UnsupportedFileException;
 use Symfony\Component\Process\Exception\ProcessTimedOutException;
 use Symfony\Component\Process\Process;
 

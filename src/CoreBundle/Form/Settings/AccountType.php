@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Form\Settings;
 
 use Runalyze\Bundle\CoreBundle\Component\Account\Gender;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\TimezoneChoices;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Services\SupportedLocales;
-use Runalyze\Timezone;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
@@ -48,7 +48,7 @@ class AccountType extends AbstractType
                 'label' => 'Language',
             ])
             ->add('timezone', ChoiceType::class, [
-                'choices' => Timezone::getChoices(),
+                'choices' => array_flip(TimezoneChoices::at($this->clock->now())),
                 'choice_translation_domain' => false,
                 'label' => 'Timezone',
             ])

@@ -5,11 +5,9 @@ declare(strict_types=1);
 namespace Runalyze\Plugins\Panels\Rechenspiele;
 
 use DateTimeImmutable;
-use DateTimeZone;
 use InvalidArgumentException;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
-use Runalyze\Parameter\Application\Timezone as TimezoneEnum;
 
 /**
  * Connects account-scoped shape history to the daily plot model inputs.
@@ -41,7 +39,7 @@ final readonly class RechenspieleShapeDataProvider
         float $minimalLongJogDistance,
         bool $withElevation
     ): array {
-        $timezone = new DateTimeZone(TimezoneEnum::getFullNameByEnum($account->getTimezone()));
+        $timezone = $account->getDateTimeZone();
         $start = new DateTimeImmutable($startDay->format('Y-m-d'), $timezone);
         $end = new DateTimeImmutable($endDay->format('Y-m-d'), $timezone);
 

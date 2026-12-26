@@ -6,7 +6,7 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\Laps\LapIntensity;
 use Runalyze\Bundle\CoreBundle\Component\Activity\StrokeType;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\SelfEvaluationFeeling;
 use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
-use Runalyze\Import\Exception\ParserException;
+use Runalyze\Bundle\CoreBundle\Services\Import\Exception\ParserException;
 use Runalyze\Parser\Activity\Common\AbstractSingleParser;
 use Runalyze\Parser\Activity\Common\Data\Metadata;
 use Runalyze\Parser\Activity\Common\Data\Pause\Pause;

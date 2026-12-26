@@ -5,11 +5,9 @@ declare(strict_types=1);
 namespace Runalyze\Plugins\Panels\Rechenspiele;
 
 use DateTimeImmutable;
-use DateTimeZone;
 use InvalidArgumentException;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
-use Runalyze\Parameter\Application\Timezone as TimezoneEnum;
 use Symfony\Component\Clock\ClockInterface;
 
 /**
@@ -64,7 +62,7 @@ final readonly class RechenspieleShapePlotDataProvider
             return null;
         }
 
-        $timezone = new DateTimeZone(TimezoneEnum::getFullNameByEnum($account->getTimezone()));
+        $timezone = $account->getDateTimeZone();
         $firstActivity = new DateTimeImmutable('@' . $startTimestamp)->setTimezone($timezone);
         $today = $this->clock->now()->setTimezone($timezone);
         $basicEndurance = $configuration->getBasicEndurance();

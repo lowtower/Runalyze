@@ -6,11 +6,11 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Plugin\Statistics;
 
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Account\TimezoneIds;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Plugin\Statistics\StatisticsFilterFactory;
 use Runalyze\Bundle\CoreBundle\Repository\SportRepository;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
-use Runalyze\Parameter\Application\Timezone;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\HttpFoundation\InputBag;
@@ -20,7 +20,7 @@ final class StatisticsFilterFactoryTest extends TestCase
 {
     public function testDateBoundsUseTheAccountsLocalCalendarAtNewYear(): void
     {
-        $account = new Account(1_700_000_000)->setTimezone(Timezone::BERLIN);
+        $account = new Account(1_700_000_000)->setTimezone(TimezoneIds::idOf('Europe/Berlin'));
         $sports = $this->createStub(SportRepository::class);
         $sports->method('findAllFor')->willReturn([]);
         $training = $this->createStub(TrainingRepository::class);
@@ -57,7 +57,7 @@ final class StatisticsFilterFactoryTest extends TestCase
 
     public function testInvalidYearFallsBackToDefaultPeriodForEmptyAccount(): void
     {
-        $account = new Account(1_700_000_000)->setTimezone(Timezone::BERLIN);
+        $account = new Account(1_700_000_000)->setTimezone(TimezoneIds::idOf('Europe/Berlin'));
         $sports = $this->createStub(SportRepository::class);
         $training = $this->createStub(TrainingRepository::class);
         $training->method('getStartTime')->willReturn(null);

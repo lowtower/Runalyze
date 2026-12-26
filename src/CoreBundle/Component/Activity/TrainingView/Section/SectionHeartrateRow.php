@@ -35,8 +35,8 @@ class SectionHeartrateRow extends TrainingViewSectionRowTabbedPlot
         $this->addRightContent('plot', $this->translator->trans('Heartrate plot'), new HeartRateChartFactory($this->translator)->create(
             $this->Context,
             $this->Context->viewSettings()->heartRateUnit(),
-            $athlete->maximalHR(),
-            $athlete->restingHR(),
+            $athlete->maximalHR,
+            $athlete->restingHR,
             $this->Context->viewSettings()->distanceUnitSystem(),
             $this->Context->activityPlotSettings()->shouldSmoothCurves()
         ));

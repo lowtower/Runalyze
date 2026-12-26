@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Component\Activity;
 
 use InvalidArgumentException;
-use Runalyze\Athlete;
+use Runalyze\Bundle\CoreBundle\Component\Account\Athlete;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Tool\TrimpFormula;
 use Runalyze\Bundle\CoreBundle\Component\Running\DanielsGilbertFormula;
 use Runalyze\Model\Activity;

@@ -74,7 +74,7 @@ final readonly class DataBrowserFactory
 
         try {
             return AccountLocalDate::localTimeFromInstant($account, $now)->getTimestamp();
-        } catch (InvalidArgumentException|DateInvalidTimeZoneException) {
+        } catch (DateInvalidTimeZoneException) {
             return $now->getTimestamp();
         }
     }

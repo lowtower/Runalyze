@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Services\Activity;
 
-use DateTimeZone;
 use Doctrine\DBAL\Connection;
 use InvalidArgumentException;
 use Runalyze\AgeGrade\Lookup;
@@ -14,7 +13,6 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationNotFoundEx
 use Runalyze\Bundle\CoreBundle\Component\Activity\DbalActivityPresentationDataProvider;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
-use Runalyze\Parameter\Application\Timezone;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class ActivityPresentationContextFactory
@@ -51,7 +49,7 @@ final readonly class ActivityPresentationContextFactory
             $this->translator,
             new DbalActivityPresentationDataProvider($this->connection, $accountId, $this->databasePrefix, $this->translator, $configuration),
             new AccountActivityViewSettings($configuration),
-            new DateTimeZone(Timezone::getFullNameByEnum($account->getTimezone())),
+            $account->getDateTimeZone(),
             $isShared,
             $ageGradeLookup,
             $ageGradeReferenceYear

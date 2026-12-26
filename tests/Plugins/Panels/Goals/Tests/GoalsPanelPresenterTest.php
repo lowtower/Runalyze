@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Panels\Goals\Tests;
 
+use DateTimeZone;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
@@ -14,7 +15,6 @@ use Runalyze\Bundle\CoreBundle\Entity\Plugin;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\PluginConfigurationStorageInterface;
-use Runalyze\Parameter\Application\Timezone;
 use Runalyze\Plugins\Panels\Goals\GoalsPanelPresenter;
 use Runalyze\Plugins\Panels\Goals\GoalsProgressCalculator;
 use Runalyze\Plugins\Panels\Goals\GoalsTimeRangeProvider;
@@ -50,8 +50,8 @@ final class GoalsPanelPresenterTest extends TestCase
 
     public function testUsesTheExplicitAccountsCalendarDateAcrossTheInternationalDateLine(): void
     {
-        $auckland = $this->account(12, Timezone::AUCKLAND);
-        $losAngeles = $this->account(13, Timezone::LOS_ANGELES);
+        $auckland = $this->account(12, 'Pacific/Auckland');
+        $losAngeles = $this->account(13, 'America/Los_Angeles');
         $repository = $this->createMock(TrainingRepository::class);
         $repository->expects($this->exactly(2))
             ->method('findTrainingTotalsSince')
@@ -320,11 +320,11 @@ final class GoalsPanelPresenterTest extends TestCase
         return new GoalsPanelPresenter(new GoalsTimeRangeProvider(new \Runalyze\Tests\Fake\FakeTranslator()), new GoalsTrainingDataProvider($repository), new GoalsProgressCalculator(new \Runalyze\Tests\Fake\FakeTranslator()), $configuration, $storage, $clock, new \Runalyze\Tests\Fake\FakeTranslator());
     }
 
-    private function account(int $id, int $timezone = Timezone::UTC): Account
+    private function account(int $id, string $timezone = 'UTC'): Account
     {
         $account = $this->createStub(Account::class);
         $account->method('getId')->willReturn($id);
-        $account->method('getTimezone')->willReturn($timezone);
+        $account->method('getDateTimeZone')->willReturnCallback(static fn (): DateTimeZone => new DateTimeZone($timezone));
 
         return $account;
     }

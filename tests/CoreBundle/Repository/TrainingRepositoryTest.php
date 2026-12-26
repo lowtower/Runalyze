@@ -9,6 +9,7 @@ use DateTimeZone;
 use Doctrine\ORM\EntityNotFoundException;
 use Doctrine\Persistence\ManagerRegistry;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Runalyze\Bundle\CoreBundle\Component\Account\TimezoneIds;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Category\BasicEndurance;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Category\VO2max;
 use Runalyze\Bundle\CoreBundle\Component\Date\LocalTime;
@@ -25,7 +26,6 @@ use Runalyze\Bundle\CoreBundle\Entity\Type;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Recalculation\Task\MarathonShapeCalculation;
 use Runalyze\Bundle\CoreBundle\Services\Recalculation\Task\VO2maxShapeCalculation;
-use Runalyze\Parameter\Application\Timezone as TimezoneEnum;
 use Runalyze\Parser\Activity\Common\Data\Round\RoundCollection;
 use Runalyze\Plugins\Panels\Rechenspiele\RechenspieleShapeDailyAggregator;
 use Runalyze\Plugins\Panels\Rechenspiele\RechenspieleShapeDataProvider;
@@ -296,7 +296,7 @@ final class TrainingRepositoryTest extends AbstractRepositoryTestCase
 
     public function testShapePlotHistoryMatchesAccountCalendarAcrossSpringDstBoundary(): void
     {
-        $this->Account->setTimezone(TimezoneEnum::BERLIN);
+        $this->Account->setTimezone(TimezoneIds::idOf('Europe/Berlin'));
         $runningSport = $this->getDefaultAccountsRunningSport();
 
         $activityBeforeMidnight = $this->insertActivityForDefaultAccount(
@@ -359,7 +359,7 @@ final class TrainingRepositoryTest extends AbstractRepositoryTestCase
 
     public function testShapePlotHistoryKeepsBothRepeatedAutumnHoursOnTheSameDay(): void
     {
-        $this->Account->setTimezone(TimezoneEnum::BERLIN);
+        $this->Account->setTimezone(TimezoneIds::idOf('Europe/Berlin'));
         $runningSport = $this->getDefaultAccountsRunningSport();
 
         $beforeLocalMidnight = $this->insertActivityForDefaultAccount(

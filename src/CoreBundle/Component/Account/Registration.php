@@ -19,7 +19,6 @@ use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Entity\Type;
 use Runalyze\Bundle\CoreBundle\Repository\EquipmentTypeRepository;
 use Runalyze\Bundle\CoreBundle\Repository\SportRepository;
-use Runalyze\Parameter\Application\Timezone;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -68,10 +67,10 @@ class Registration
     public function setTimezoneByName(string $timezoneName): void
     {
         try {
-            $this->Account->setTimezone(Timezone::getEnumByOriginalName($timezoneName));
+            $this->Account->setTimezone(TimezoneIds::idOf($timezoneName));
         } catch (InvalidArgumentException) {
             $this->Account->setTimezone(
-                $this->findTimezoneByAlias($timezoneName) ?? Timezone::getEnumByOriginalName(date_default_timezone_get())
+                $this->findTimezoneByAlias($timezoneName) ?? TimezoneIds::idOf(date_default_timezone_get())
             );
         }
     }
@@ -96,9 +95,9 @@ class Registration
             return null;
         }
 
-        foreach (Timezone::getMapping() as $name) {
+        foreach (TimezoneIds::NAMES as $name) {
             if (isset($knownIdentifiers[$name]) && IntlTimeZone::getCanonicalID($name) === $canonical) {
-                return Timezone::getEnumByOriginalName($name);
+                return TimezoneIds::idOf($name);
             }
         }
 

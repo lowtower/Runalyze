@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Activity\Value;
 
-use Runalyze\Athlete;
+use Runalyze\Bundle\CoreBundle\Component\Account\Athlete;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\HeartRateUnit;
 
 /**
@@ -125,11 +125,11 @@ class HeartRate
 
     public function getHRmax(): ?int
     {
-        return $this->athlete?->maximalHR();
+        return $this->athlete?->maximalHR;
     }
 
     public function getHRrest(): ?int
     {
-        return $this->athlete?->restingHR();
+        return $this->athlete?->restingHR;
     }
 }

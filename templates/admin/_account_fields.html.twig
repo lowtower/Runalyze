@@ -1,11 +1,5 @@
 {% macro role(role) %}
-    {% if role == constant('Runalyze\\Model\\Account\\UserRole::ROLE_ADMIN') %}
-        {% trans %}Administrator{% endtrans %}
-    {% elseif role == constant('Runalyze\\Model\\Account\\UserRole::ROLE_USER') %}
-        {% trans %}User{% endtrans %}
-    {% else %}
-        {% trans %}Unknown{% endtrans %}
-    {% endif %}
+    {{ role is null ? 'Unknown'|trans : role|trans }}
 {% endmacro %}
 
 {% macro status(activated, suspended=false) %}

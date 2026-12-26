@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Controller\Internal;
 
+use Runalyze\Bundle\CoreBundle\Component\Account\TimezoneIds;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Controller\Internal\PanelController;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
-use Runalyze\Parameter\Application\Timezone;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Symfony\Component\Clock\MockClock;
 
@@ -99,7 +99,7 @@ final class PanelControllerTest extends AbstractFixturesAwareWebTestCase
 
     public function testLocalSundayAndNewYearIncludeActivitiesAtMidnight(): void
     {
-        $this->Account->setTimezone(Timezone::BERLIN);
+        $this->Account->setTimezone(TimezoneIds::idOf('Europe/Berlin'));
         $this->persistTrainingForDefaultAccount(strtotime('2026-12-31 23:59:59 UTC'), 600, 1.0);
         $this->persistTrainingForDefaultAccount(strtotime('2027-01-01 00:00:00 UTC'), 600, 1.0);
         $this->persistTrainingForDefaultAccount(strtotime('2027-01-03 00:00:00 UTC'), 600, 1.0);

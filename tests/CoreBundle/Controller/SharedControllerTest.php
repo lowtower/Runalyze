@@ -12,6 +12,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Runalyze\AgeGrade\Lookup;
 use Runalyze\AgeGrade\Table\MaleTable;
 use Runalyze\Bundle\CoreBundle\Component\Account\Gender;
+use Runalyze\Bundle\CoreBundle\Component\Account\TimezoneIds;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WeatherCondition;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\ActivityRoutePrivacy;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\TemperatureUnit;
@@ -27,7 +28,6 @@ use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationUpdater;
 use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
 use Runalyze\Dataset\Keys;
-use Runalyze\Parameter\Application\Timezone;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\Process\Process;
 
@@ -189,7 +189,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
     #[DataProvider('publicActivityUrls')]
     public function testPublicActivityUsesItsOwnerAndCanonicalUrl(string $basePath, string $legacySuffix): void
     {
-        $this->Account->setGender(Gender::Male)->setBirthyear(1970)->setTimezone(Timezone::NEW_YORK);
+        $this->Account->setGender(Gender::Male)->setBirthyear(1970)->setTimezone(TimezoneIds::idOf('America/New_York'));
         $activity = $this->createTrainingForAccount($this->Account, isPublic: true)
             ->setTime(new DateTimeImmutable('2020-01-01 00:15 UTC')->getTimestamp());
         $this->getTrainingRepository()->save($activity);
@@ -303,7 +303,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
 
     public function testPublicActivityEmbedLinksToTheOwnersPublicProfile(): void
     {
-        $this->Account->setTimezone(Timezone::NEW_YORK);
+        $this->Account->setTimezone(TimezoneIds::idOf('America/New_York'));
         $activity = $this->createTrainingForAccount($this->Account, isPublic: true)
             ->setDistance(5.0)
             ->setTime(new DateTimeImmutable('2010-06-15 00:15 UTC')->getTimestamp())
@@ -845,8 +845,8 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
 
         $viewer = $this->getDefaultAccount();
         $updater->updateStartTime($viewer, 946728000);
-        $viewer->setTimezone(Timezone::BERLIN);
-        $this->Account->setTimezone(Timezone::NEW_YORK);
+        $viewer->setTimezone(TimezoneIds::idOf('Europe/Berlin'));
+        $this->Account->setTimezone(TimezoneIds::idOf('America/New_York'));
         $this->getEntityManager()->flush();
 
         if ($startTime !== 0) {
