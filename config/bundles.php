@@ -25,9 +25,6 @@ return [
         'test' => true,
         'test_empty' => true,
     ],
-    Runalyze\Bundle\CoreBundle\CoreBundle::class => [
-        'all' => true,
-    ],
     Runalyze\Bundle\GlossaryBundle\GlossaryBundle::class => [
         'all' => true,
     ],

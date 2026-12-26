@@ -1,0 +1,150 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Component\Activity\Value;
+
+use App\Component\Configuration\Parameter\DistanceUnitSystem;
+use Symfony\Contracts\Translation\TranslatorInterface;
+
+/**
+ * @author Hannes Christiansen
+ */
+class PoolLength implements ValueInterface
+{
+    /**
+     * Value [cm]
+     */
+    protected float $value;
+
+    protected int $Centimeter;
+
+    protected DistanceUnitSystem $UnitSystem;
+
+    public static function format(int $centimeter, bool $withUnit = true): string
+    {
+        return self::formatMeter((int) round($centimeter), $withUnit);
+    }
+
+    public function __construct(
+        private readonly TranslatorInterface $translator,
+        float $value = 0.0,
+        ?DistanceUnitSystem $unitSystem = null
+    ) {
+        $this->set($value);
+        $this->UnitSystem = $unitSystem ?? new DistanceUnitSystem($this->translator);
+    }
+
+    public function label(): string
+    {
+        return $this->translator->trans('Pool length');
+    }
+
+    public function unit(): string
+    {
+        if ($this->UnitSystem->isImperial()) {
+            return DistanceUnitSystem::YARDS;
+        }
+
+        return DistanceUnitSystem::METER;
+    }
+
+    public function set(mixed $value): self
+    {
+        $this->value = (float) $value;
+        $this->Centimeter = (int) round((float) $value);
+
+        return $this;
+    }
+
+    public function setMeter(float $meter): self
+    {
+        $this->set($meter * 100);
+
+        return $this;
+    }
+
+    public function setYards(float $yards): self
+    {
+        $this->set($yards / DistanceUnitSystem::YARD_MULTIPLIER * 1000 * 100);
+
+        return $this;
+    }
+
+    public function setInPreferredUnit(float $poolLength): self
+    {
+        if ($this->UnitSystem->isImperial()) {
+            $this->setYards($poolLength);
+        } else {
+            $this->setMeter($poolLength);
+        }
+
+        return $this;
+    }
+
+    /**
+     * @return float [cm]
+     */
+    public function value(): float
+    {
+        return $this->value;
+    }
+
+    public function cm(): int
+    {
+        return $this->Centimeter;
+    }
+
+    public function centimeter(): int
+    {
+        return $this->Centimeter;
+    }
+
+    public function meter(): float
+    {
+        return round($this->value / 100, 2);
+    }
+
+    public function yards(): float
+    {
+        return round($this->value * DistanceUnitSystem::YARD_MULTIPLIER / 1000 / 100, 2);
+    }
+
+    public function valueInPreferredUnit(): float
+    {
+        if ($this->UnitSystem->isImperial()) {
+            return $this->yards();
+        }
+
+        return $this->meter();
+    }
+
+    public function string(bool $withUnit = true): string
+    {
+        if ($this->UnitSystem->isImperial()) {
+            return $this->stringYards($withUnit);
+        }
+
+        return $this->stringMeter($withUnit);
+    }
+
+    public function stringMeter(bool $withUnit = true): string
+    {
+        return self::formatMeter($this->Centimeter, $withUnit);
+    }
+
+    private static function formatMeter(int $centimeter, bool $withUnit): string
+    {
+        return number_format($centimeter / 100, 0) . ($withUnit ? "\u{A0}" . DistanceUnitSystem::METER : '');
+    }
+
+    public function stringCM(bool $withUnit = true): string
+    {
+        return number_format($this->Centimeter, 0, '', '') . ($withUnit ? "\u{A0}" . DistanceUnitSystem::CM : '');
+    }
+
+    public function stringYards(bool $withUnit = true): string
+    {
+        return number_format($this->yards(), 2, '.', '') . ($withUnit ? "\u{A0}" . DistanceUnitSystem::YARDS : '');
+    }
+}

@@ -1,0 +1,116 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Component\Activity\TrainingView\Table;
+
+use App\Bridge\Activity\Calculation\PaceCalculator;
+use App\Component\Activity\Data\TrackSeries;
+use App\Component\Activity\PaceFormatter;
+use App\Component\Activity\Tool\TrackdataDistribution;
+use App\Component\Activity\Value\HeartRate;
+use App\Component\Unit\PaceUnit;
+
+/**
+ * Display pace zones
+ *
+ * @author Hannes Christiansen
+ */
+class TableZonesPace extends TableZonesAbstract
+{
+    /**
+     * Step size to smooth pace date
+     */
+    public const int STEP_SIZE = 10;
+
+    protected PaceUnit $paceUnit;
+
+    /**
+     * Get title for average
+     */
+    public function titleForAverage(): string
+    {
+        return $this->translator->trans('avg.') . "\u{A0}" . $this->translator->trans('HR');
+    }
+
+    protected function initData(): void
+    {
+        $this->paceUnit = $this->Context->sport()->paceUnit;
+
+        $Zones = $this->computeZones();
+        $paceFormatter = new PaceFormatter($this->paceUnit);
+
+        $settings = $this->viewSettings();
+        $HR = new HeartRate(0, $settings->athlete(), $settings->heartRateUnit());
+
+        foreach ($Zones as $paceInSeconds => $Info) {
+            if ($Info['time'] > parent::MINIMUM_TIME_IN_ZONE) {
+                $HR->setBPM($Info['time'] > 0 ? $Info['hr'] / $Info['time'] : 0);
+
+                $this->Data[] = [
+                    'zone' => $paceInSeconds == 0 ? $this->translator->trans('faster') : '> ' . $paceFormatter->format($paceInSeconds),
+                    'time' => $Info['time'],
+                    'distance' => $Info['distance'],
+                    'average' => $HR->inBPM() > 0 ? $HR->string() : '-',
+                ];
+            }
+        }
+    }
+
+    /**
+     * @return array<int, array{time: int|float, distance: int|float, hr: int|float}>
+     */
+    protected function computeZones(): array
+    {
+        // TODO
+        // - move this a calculation class
+        // - make zones configurable
+        $Zones = [];
+        $SmoothTrackdata = clone $this->Context->trackdata();
+        $SmoothTrackdata->set(TrackSeries::PACE, PaceCalculator::calculateSeriesInSections($SmoothTrackdata, self::STEP_SIZE));
+        $hasHR = $this->Context->trackdata()
+            ->has(TrackSeries::HEARTRATE);
+
+        $Distribution = new TrackdataDistribution(
+            $SmoothTrackdata,
+            TrackSeries::PACE,
+            [TrackSeries::DISTANCE],
+            $hasHR ? [TrackSeries::HEARTRATE] : []
+        );
+        $Data = $Distribution->data();
+
+        foreach ($Distribution->histogram() as $paceInSeconds => $seconds) {
+            $pace = $this->zoneFor((int) $paceInSeconds);
+
+            if (! isset($Zones[$pace])) {
+                $Zones[$pace] = [
+                    'time' => $seconds,
+                    'distance' => $Data[$paceInSeconds][TrackSeries::DISTANCE],
+                    'hr' => $hasHR ? $Data[$paceInSeconds][TrackSeries::HEARTRATE] * $seconds : 0,
+                ];
+            } else {
+                $Zones[$pace]['time'] += $seconds;
+                $Zones[$pace]['distance'] += $Data[$paceInSeconds][TrackSeries::DISTANCE];
+                $Zones[$pace]['hr'] += $hasHR ? $Data[$paceInSeconds][TrackSeries::HEARTRATE] * $seconds : 0;
+            }
+        }
+
+        ksort($Zones, SORT_NUMERIC);
+
+        return $Zones;
+    }
+
+    protected function zoneFor(int $paceInSeconds): int
+    {
+        if ($paceInSeconds === 0) {
+            return 0;
+        }
+
+        $value = $this->paceUnit->fromBaseUnit($paceInSeconds);
+        if ($this->paceUnit->isTimeFormat()) {
+            return (int) round($this->paceUnit->toBaseUnit(30 * floor($value / 30)));
+        }
+
+        return $value < 1.0 ? 0 : (int) $this->paceUnit->toBaseUnit(floor($value));
+    }
+}

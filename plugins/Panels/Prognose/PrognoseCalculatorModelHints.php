@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Panels\Prognose;
 
-use Runalyze\Bundle\CoreBundle\Model\Prognosis\Bock;
-use Runalyze\Bundle\CoreBundle\Model\Prognosis\PrognosisInterface;
-use Runalyze\Bundle\CoreBundle\Model\Prognosis\VO2max;
+use App\Model\Prognosis\Bock;
+use App\Model\Prognosis\PrognosisInterface;
+use App\Model\Prognosis\VO2max;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class PrognoseCalculatorModelHints

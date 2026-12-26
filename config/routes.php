@@ -5,7 +5,7 @@ declare(strict_types=1);
 use Symfony\Component\Routing\Loader\Configurator\RoutingConfigurator;
 
 return static function (RoutingConfigurator $routingConfigurator): void {
-    $routingConfigurator->import('../src/CoreBundle/Controller/', 'attribute');
+    $routingConfigurator->import('../src/Controller/', 'attribute');
     $routingConfigurator->import('../plugins/{Panels,Statistics}/*/Controller/**/*.php', 'attribute');
 
     $routingConfigurator->import('../vendor/runalyze/glossary/Controller/', 'attribute')

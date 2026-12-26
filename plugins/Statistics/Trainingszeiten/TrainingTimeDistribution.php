@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Statistics\Trainingszeiten;
 
-use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
+use App\Repository\TrainingRepository;
 use SplPriorityQueue;
 
 /**

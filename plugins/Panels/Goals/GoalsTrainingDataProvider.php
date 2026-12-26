@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Panels\Goals;
 
+use App\Entity\Account;
+use App\Repository\TrainingRepository;
 use DateTimeImmutable;
 use DateTimeInterface;
 use DateTimeZone;
-use Runalyze\Bundle\CoreBundle\Entity\Account;
-use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 
 final readonly class GoalsTrainingDataProvider
 {

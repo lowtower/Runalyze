@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Panels\Prognose;
 
-use Runalyze\Bundle\CoreBundle\Component\Account\AccountLocalDate;
-use Runalyze\Bundle\CoreBundle\Entity\Account;
-use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
-use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
+use App\Component\Account\AccountLocalDate;
+use App\Entity\Account;
+use App\Repository\TrainingRepository;
+use App\Services\Configuration\ConfigurationManager;
 use Symfony\Component\Clock\ClockInterface;
 
 final readonly class PrognoseTrendDataProvider

@@ -32,7 +32,7 @@
                 </thead>
                 <tbody>
                 {% for activity in form.activity %}
-                    {# @var preview \Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPreview #}
+                    {# @var preview \App\Component\Activity\ActivityPreview #}
                     {% set preview = previews[loop.index0] %}
                     <tr{% if preview.possibleDuplicate %} class="possible-duplicate"{% endif %}>
                         <td>{% if preview.possibleDuplicate %}<i class="fa fa-fw fa-exclamation-triangle" rel="tooltip" title="{% trans %}It seems that you already have imported this activity{% endtrans %}."></i>{% endif %}</td>

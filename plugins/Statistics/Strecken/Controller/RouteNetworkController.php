@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Statistics\Strecken\Controller;
 
-use Runalyze\Bundle\CoreBundle\Entity\Account;
+use App\Entity\Account;
 use Runalyze\Plugins\Statistics\Strecken\RouteNetworkPresenter;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;

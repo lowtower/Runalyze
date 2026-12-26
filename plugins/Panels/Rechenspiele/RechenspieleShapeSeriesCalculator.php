@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Panels\Rechenspiele;
 
+use App\Component\Performance\BanisterModel;
+use App\Component\Performance\TsbModel;
 use InvalidArgumentException;
-use Runalyze\Bundle\CoreBundle\Component\Performance\BanisterModel;
-use Runalyze\Bundle\CoreBundle\Component\Performance\TsbModel;
 
 /**
  * Calculates shape plot model series without database or rendering dependencies.

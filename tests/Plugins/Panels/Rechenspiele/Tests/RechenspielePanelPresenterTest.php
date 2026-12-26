@@ -4,6 +4,13 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Panels\Rechenspiele\Tests;
 
+use App\Component\Configuration\RunalyzeConfigurationList;
+use App\Entity\Account;
+use App\Entity\Plugin;
+use App\Repository\TrainingRepository;
+use App\Services\Configuration\ConfigurationManager;
+use App\Services\Configuration\ConfigurationUpdater;
+use App\Services\PluginConfigurationStorageInterface;
 use App\Tests\Fake\FakeTranslator;
 use DateTimeImmutable;
 use DateTimeZone;
@@ -11,13 +18,6 @@ use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
-use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
-use Runalyze\Bundle\CoreBundle\Entity\Account;
-use Runalyze\Bundle\CoreBundle\Entity\Plugin;
-use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
-use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
-use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationUpdater;
-use Runalyze\Bundle\CoreBundle\Services\PluginConfigurationStorageInterface;
 use Runalyze\Plugins\Panels\Rechenspiele\RechenspielePanelPresenter;
 use Runalyze\Plugins\Panels\Rechenspiele\RechenspieleTrainingLoadCalculator;
 use Runalyze\Plugins\Panels\Rechenspiele\RechenspieleTrimpDataProvider;

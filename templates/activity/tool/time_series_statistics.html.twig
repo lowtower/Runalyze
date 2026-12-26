@@ -7,12 +7,12 @@
 {% endmacro %}
 
 {% macro statisticsCellUnit(value) %}
-    {# @var value \Runalyze\Bundle\CoreBundle\Twig\DisplayableValue #}
+    {# @var value \App\Twig\DisplayableValue #}
     {{ value.value }} <small>{{ value.unit }}</small>
 {% endmacro %}
 
 {% macro statisticsCellUnitStd(value) %}
-    {# @var value \Runalyze\Bundle\CoreBundle\Twig\DisplayableValue #}
+    {# @var value \App\Twig\DisplayableValue #}
     &plusmn;{{ value.value|trim('-', 'left') }} <small>{{ value.unit }}</small>
 {% endmacro %}
 
@@ -51,7 +51,7 @@
 {% endmacro %}
 
 {% macro statisticsRowDefault(label, unit, distribution, factor=1, decimals=0) %}
-    {# @var distribution \Runalyze\Bundle\CoreBundle\Component\Math\Distribution #}
+    {# @var distribution \App\Component\Math\Distribution #}
     {% import _self as this %}
 
     {{ this.statisticsRow(
@@ -93,7 +93,7 @@
             <tbody class="top-and-bottom-border">
                 {% if statistics.hasStatisticsForPace %}
                     {% set current = statistics.statisticsForPace %}
-                    {# @var current \Runalyze\Bundle\CoreBundle\Component\Math\Distribution #}
+                    {# @var current \App\Component\Math\Distribution #}
                     {{ this.statisticsRowUnit(
                         "Pace"|trans,
                         pace(paceAverage, paceUnit),
@@ -109,7 +109,7 @@
                 {% endif %}
                 {% if statistics.hasStatisticsForHeartRate %}
                     {% set current = statistics.statisticsForHeartRate %}
-                    {# @var current \Runalyze\Bundle\CoreBundle\Component\Math\Distribution #}
+                    {# @var current \App\Component\Math\Distribution #}
                     {{ this.statisticsRowUnit(
                         "Heart rate"|trans,
                         heartRate(current.mean),
@@ -128,7 +128,7 @@
                 {% endif %}
                 {% if statistics.hasStatisticsForStrideLength %}
                     {% set current = statistics.statisticsForStrideLength %}
-                    {# @var current \Runalyze\Bundle\CoreBundle\Component\Math\Distribution #}
+                    {# @var current \App\Component\Math\Distribution #}
                     {{ this.statisticsRowUnit(
                         "Stride length"|trans,
                         strideLength(current.mean),

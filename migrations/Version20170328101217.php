@@ -8,7 +8,7 @@ use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Schema\Schema;
 use Doctrine\Migrations\AbstractMigration;
 use Psr\Log\LoggerInterface;
-use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
+use App\Component\Unit\PaceUnit;
 
 class Version20170328101217 extends AbstractMigration
 {

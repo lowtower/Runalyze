@@ -4,20 +4,20 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Panels\Sportler\Tests;
 
+use App\Component\Configuration\Parameter\WeightUnit;
+use App\Component\Configuration\RunalyzeConfigurationList;
+use App\Entity\Account;
+use App\Entity\Plugin as PluginInstallation;
+use App\Entity\User;
+use App\Repository\UserRepository;
+use App\Services\Configuration\ConfigurationManager;
+use App\Services\PluginConfigurationStorageInterface;
 use App\Tests\Fake\FakeTranslator;
 use DateTimeImmutable;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use ReflectionProperty;
-use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\WeightUnit;
-use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
-use Runalyze\Bundle\CoreBundle\Entity\Account;
-use Runalyze\Bundle\CoreBundle\Entity\Plugin as PluginInstallation;
-use Runalyze\Bundle\CoreBundle\Entity\User;
-use Runalyze\Bundle\CoreBundle\Repository\UserRepository;
-use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
-use Runalyze\Bundle\CoreBundle\Services\PluginConfigurationStorageInterface;
 use Runalyze\Plugins\Panels\Sportler\SportlerPanelDataProvider;
 use Runalyze\Plugins\Panels\Sportler\SportlerPanelPresenter;
 use Symfony\Component\Clock\ClockInterface;

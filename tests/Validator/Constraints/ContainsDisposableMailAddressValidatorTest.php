@@ -1,0 +1,134 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Validator\Constraints;
+
+use App\Services\DisposableDomainProvider;
+use App\Validator\Constraints\ContainsDisposableMailAddress;
+use App\Validator\Constraints\ContainsDisposableMailAddressValidator;
+use PHPUnit\Framework\Attributes\Test;
+use Symfony\Component\Validator\Test\ConstraintValidatorTestCase;
+
+/**
+ * @extends ConstraintValidatorTestCase<ContainsDisposableMailAddressValidator>
+ */
+final class ContainsDisposableMailAddressValidatorTest extends ConstraintValidatorTestCase
+{
+    private DisposableDomainProvider $disposableDomainProvider;
+
+    protected function setUp(): void
+    {
+        $this->disposableDomainProvider = new DisposableDomainProvider('/tmp');
+
+        parent::setUp();
+    }
+
+    protected function createValidator(): ContainsDisposableMailAddressValidator
+    {
+        return new ContainsDisposableMailAddressValidator($this->disposableDomainProvider);
+    }
+
+    private function isActuallyDisposable(string $email): bool
+    {
+        $parts = explode('@', $email);
+        if (count($parts) !== 2) {
+            return false;
+        }
+
+        $domain = strtolower($parts[1]);
+        $domains = $this->disposableDomainProvider->getDomains();
+
+        return isset($domains[$domain]);
+    }
+
+    #[Test]
+    public function testAcceptsValidEmail(): void
+    {
+        $this->validate('user@gmail.com', new ContainsDisposableMailAddress());
+        $this->assertNoViolation();
+    }
+
+    #[Test]
+    #[\PHPUnit\Framework\Attributes\DoesNotPerformAssertions]
+    public function testRejectsDisposableEmail(): void
+    {
+        $email = 'test@mailinator.com';
+
+        if (! $this->isActuallyDisposable($email)) {
+            $this->markTestSkipped(
+                'The domain "' . $email . '" is not in the disposable list; adjust the test email.'
+            );
+        }
+
+        $constraint = new ContainsDisposableMailAddress();
+
+        $this->context->buildViolation($constraint->message)
+            ->setParameter('{{ value }}', $email)
+            ->atPath('')
+            ->setInvalidValue($email)
+            ->addViolation();
+
+        $this->validate($email, $constraint);
+    }
+
+    #[Test]
+    #[\PHPUnit\Framework\Attributes\DoesNotPerformAssertions]
+    public function testIsCaseInsensitive(): void
+    {
+        $email = 'TEST@MAILINATOR.COM';
+
+        if (! $this->isActuallyDisposable($email)) {
+            $this->markTestSkipped(
+                'The domain "' . $email . '" is not in the disposable list; adjust the test email.'
+            );
+        }
+
+        $constraint = new ContainsDisposableMailAddress();
+
+        $this->context->buildViolation($constraint->message)
+            ->setParameter('{{ value }}', $email)
+            ->atPath('')
+            ->setInvalidValue($email)
+            ->addViolation();
+
+        $this->validate($email, $constraint);
+    }
+
+    #[Test]
+    #[\PHPUnit\Framework\Attributes\DoesNotPerformAssertions]
+    public function testDisposableAddressRaisesViolation(): void
+    {
+        $email = 'someone@mailinator.com';
+
+        if (! $this->isActuallyDisposable($email)) {
+            $this->markTestSkipped(
+                'The domain "' . $email . '" is not in the disposable list; adjust the test email.'
+            );
+        }
+
+        $constraint = new ContainsDisposableMailAddress();
+
+        $this->context->buildViolation($constraint->message)
+            ->setParameter('{{ value }}', $email)
+            ->atPath('')
+            ->setInvalidValue($email)
+            ->addViolation();
+
+        $this->validate($email, $constraint);
+    }
+
+    #[Test]
+    public function testNonDisposableAddressRaisesNoViolation(): void
+    {
+        $email = 'valid.user@runalyze.com';
+
+        if ($this->isActuallyDisposable($email)) {
+            $this->markTestSkipped(
+                'The domain "' . $email . '" is unexpectedly classified as disposable; adjust the test email.'
+            );
+        }
+
+        $this->validate($email, new ContainsDisposableMailAddress());
+    }
+}

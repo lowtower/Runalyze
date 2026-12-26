@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Panels\TagsSummary;
 
+use App\Entity\Account;
+use App\Entity\Plugin;
+use App\Repository\SportRepository;
+use App\Services\PluginConfigurationStorageInterface;
 use InvalidArgumentException;
-use Runalyze\Bundle\CoreBundle\Entity\Account;
-use Runalyze\Bundle\CoreBundle\Entity\Plugin;
-use Runalyze\Bundle\CoreBundle\Repository\SportRepository;
-use Runalyze\Bundle\CoreBundle\Services\PluginConfigurationStorageInterface;
 
 final readonly class TagsSummaryPanelSelectionHandler
 {
@@ -30,7 +30,7 @@ final readonly class TagsSummaryPanelSelectionHandler
         assert($pluginId !== null);
 
         $sports = $this->sportRepository->findAllFor($account);
-        $validSportIds = array_map(static fn (\Runalyze\Bundle\CoreBundle\Entity\Sport $sport): ?int => $sport->getId(), $sports);
+        $validSportIds = array_map(static fn (\App\Entity\Sport $sport): ?int => $sport->getId(), $sports);
 
         foreach (['sport', 'tagssummary_timescale'] as $key) {
             $requested = $queryParameters[$key] ?? null;

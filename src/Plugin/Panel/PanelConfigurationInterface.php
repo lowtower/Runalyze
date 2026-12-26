@@ -1,0 +1,23 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\Panel;
+
+use App\Entity\Account;
+use App\Entity\Plugin;
+
+interface PanelConfigurationInterface
+{
+    public function getConfigurationTemplate(): string;
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function getConfigurationData(Account $account, Plugin $installation): array;
+
+    /**
+     * @param array<string, mixed> $data
+     */
+    public function updateConfiguration(Account $account, Plugin $installation, array $data): void;
+}

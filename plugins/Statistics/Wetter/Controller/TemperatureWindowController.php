@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Statistics\Wetter\Controller;
 
-use Runalyze\Bundle\CoreBundle\Entity\Account;
+use App\Entity\Account;
 use Runalyze\Plugins\Statistics\Wetter\TemperatureWindowPresenter;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;

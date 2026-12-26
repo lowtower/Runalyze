@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Panels\Rechenspiele;
 
+use App\Entity\Account;
+use App\Repository\TrainingRepository;
 use DateTimeImmutable;
 use InvalidArgumentException;
-use Runalyze\Bundle\CoreBundle\Entity\Account;
-use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 
 /**
  * Connects account-scoped shape history to the daily plot model inputs.
