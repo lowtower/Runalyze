@@ -127,13 +127,14 @@ class ActivityPresentationContext
     }
 
     /**
-     * The explicit reference year is the year used to construct the lookup.
-     * Legacy callers may still supply a lookup based on the process-local current year.
+     * The reference year is the year used to construct the lookup.
+     *
+     * @throws LogicException if the lookup has no reference year
      */
     public function ageGradeYearsAgo(): int
     {
         if ($this->ageGradeReferenceYear === null) {
-            return (int) date('Y') - (int) date('Y', $this->Activity->timestamp());
+            throw new LogicException('The age grade lookup has no reference year.');
         }
 
         return $this->ageGradeReferenceYear - (int) gmdate('Y', $this->Activity->timestamp());

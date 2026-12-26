@@ -29,16 +29,16 @@ class AnovaData
     /**
      * @param Sport[] $sport
      * @param Type[] $type
+     * @param \DateTimeImmutable $today date of the account as UTC
      */
-    public static function getDefault(array $sport, array $type): self
+    public static function getDefault(array $sport, array $type, \DateTimeImmutable $today): self
     {
         $data = new self();
         $data->setSport($sport);
         $data->setType($type);
 
-        $utc = new \DateTimeZone('UTC');
-        $data->setDateFrom(new \DateTime('now', $utc)->sub(new \DateInterval('P6M')));
-        $data->setDateTo(new \DateTime('now', $utc));
+        $data->setDateFrom(\DateTime::createFromImmutable($today->sub(new \DateInterval('P6M'))));
+        $data->setDateTo(\DateTime::createFromImmutable($today));
 
         return $data;
     }

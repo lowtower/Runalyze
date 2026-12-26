@@ -40,8 +40,7 @@ final class LocalTimeTest extends \PHPUnit\Framework\TestCase
 
     public function testThatConstructorDoesNotChangeTimestamps(): void
     {
-        $this->assertEqualsWithDelta(time(), new LocalTime()->getTimestamp(), 1);
-        $this->assertEqualsWithDelta(time(), new LocalTime(time())->getTimestamp(), 1);
+        $this->assertSame(1_700_000_000, new LocalTime(1_700_000_000)->getTimestamp());
     }
 
     public function testThatServerTimezoneIsIgnored(): void
@@ -61,7 +60,6 @@ final class LocalTimeTest extends \PHPUnit\Framework\TestCase
 
     public function testThatObjectHasNoOffset(): void
     {
-        $this->assertSame(0, new LocalTime()->getOffset());
         $this->assertSame(0, new LocalTime(time())->getOffset());
         $this->assertSame(0, LocalTime::fromServerTime(time())->getOffset());
         $this->assertSame(0, LocalTime::fromString('2016-01-01 12:00:00+06:00')->getOffset());

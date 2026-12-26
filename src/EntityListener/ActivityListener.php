@@ -14,6 +14,7 @@ use App\Services\Activity\HeartRateEnergyModelFactory;
 use App\Services\Configuration\ConfigurationManager;
 use App\Services\Import\TimezoneLookup;
 use App\Services\Recalculation\RecalculationManager;
+use DateTimeImmutable;
 use Doctrine\Bundle\DoctrineBundle\Attribute\AsEntityListener;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Event\PreUpdateEventArgs;
@@ -247,11 +248,13 @@ class ActivityListener
     protected function scheduleRunningRelatedRecalculationsIfRequired(Training $activity): void
     {
         if ($activity->getAdapter()->isRunning()) {
-            if ($activity->getAdapter()->isRelevantForCurrentEffectiveVO2maxShape($this->getNumberOfDaysToConsiderForEffectiveVO2maxShape($activity->getAccount()))) {
+            $now = $this->localNow($activity);
+
+            if ($activity->getAdapter()->isRelevantForCurrentEffectiveVO2maxShape($this->getNumberOfDaysToConsiderForEffectiveVO2maxShape($activity->getAccount()), $now)) {
                 $this->RecalculationManager->scheduleEffectiveVO2maxShapeCalculation($activity->getAccount());
             }
 
-            if ($activity->getAdapter()->isRelevantForCurrentMarathonShape($this->getNumberOfDaysToConsiderForMarathonShape($activity->getAccount()))) {
+            if ($activity->getAdapter()->isRelevantForCurrentMarathonShape($this->getNumberOfDaysToConsiderForMarathonShape($activity->getAccount()), $now)) {
                 $this->RecalculationManager->scheduleMarathonShapeCalculation($activity->getAccount());
             }
         }
@@ -283,7 +286,7 @@ class ActivityListener
                 || $args->hasChangedField('vo2maxWithElevation')
             ) && (
                 $activity->getAdapter()
-                    ->isNotOlderThanXDays($days)
+                    ->isNotOlderThanXDays($days, $this->localNow($activity))
                 || $this->timestampEnteredOrLeftPeriodOfLastXDays($activity, $days, $args)
             )
         ) || (
@@ -307,7 +310,7 @@ class ActivityListener
         ) || (
             $args->hasChangedField('sport')
             && $activity->getAdapter()
-                ->isNotOlderThanXDays($daysToConsider)
+                ->isNotOlderThanXDays($daysToConsider, $this->localNow($activity))
         );
     }
 
@@ -350,13 +353,18 @@ class ActivityListener
         );
     }
 
+    private function localNow(Training $activity): DateTimeImmutable
+    {
+        return AccountLocalDate::localTimeFromInstant($activity->getAccount(), $this->clock->now());
+    }
+
     protected function timestampEnteredOrLeftPeriodOfLastXDays(Training $activity, int $numberOfDays, PreUpdateEventArgs $args): bool
     {
         if (! $args->hasChangedField('time')) {
             return false;
         }
 
-        $now = AccountLocalDate::localTimeFromInstant($activity->getAccount(), $this->clock->now());
+        $now = $this->localNow($activity);
         $ageOfOldDate = new LocalTime($args->getOldValue('time'))->diff($now, true)
             ->days;
         $ageOfNewDate = new LocalTime($args->getNewValue('time'))->diff($now, true)
