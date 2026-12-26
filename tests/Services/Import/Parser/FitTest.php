@@ -485,9 +485,8 @@ final class FitTest extends AbstractActivityParserTestCase
 
         $this->assertNull($this->Container->FitDetails->HrvAnalysis);
 
-        // New values for later on:
-        //  - lactate threshold: 163 bpm / 2.583 m/s
         $this->assertSame(163, $this->Container->FitDetails->LactateThresholdHR);
+        $this->assertSame(2.58, $this->Container->FitDetails->LactateThresholdPace);
 
         $this->assertSame(22, $this->Container->FitDetails->TotalAscent);
         $this->assertSame(38, $this->Container->FitDetails->TotalDescent);
@@ -1008,5 +1007,69 @@ final class FitTest extends AbstractActivityParserTestCase
         $this->Parser->parse();
 
         $this->setContainerFrom($this->Parser);
+    }
+
+    #[DataProvider('barometerProvider')]
+    public function testBarometricAltitudeIsRecognisedByTheListedSensors(string $file, bool $isBarometric): void
+    {
+        $this->convertAndParse($file);
+
+        $this->assertSame($isBarometric, $this->Container->ContinuousData->IsAltitudeDataBarometric);
+    }
+
+    /**
+     * @return iterable<string, array{string, bool}>
+     */
+    public static function barometerProvider(): iterable
+    {
+        yield 'Fenix 3 with barometer' => ['fit/Fenix-3-with-runscribe-v1-38.fit', true];
+        yield 'FR265 with barometer' => ['fit/FR265-with-self-evaluation.fit', true];
+        yield 'FR630 without barometer' => ['fit/FR630-with-lth.fit', false];
+        yield 'Zwift without list of sensors' => ['fit/Zwift-bad-training-effect.fit', false];
+    }
+
+    #[DataProvider('enhancedAltitudeProvider')]
+    public function testEnhancedAltitudeIsOnlyBarometricWithoutContradictingSensors(string $sensors, bool $isBarometric): void
+    {
+        $this->parseConvertedFit(
+            "= TYPE=0 NAME=file_id NUMBER=0\n--- time_created=0=2026-06-01T10:00:00Z\n--- type=4=activity\n==\n"
+            . $sensors
+            . "= TYPE=6 NAME=record NUMBER=20\n--- timestamp=0=2026-06-01T10:00:05Z\n--- enhanced_altitude=2620=24.0 m\n==\n"
+        );
+
+        $this->assertEquals([24.0], $this->Container->ContinuousData->Altitude);
+        $this->assertSame($isBarometric, $this->Container->ContinuousData->IsAltitudeDataBarometric);
+    }
+
+    /**
+     * @return iterable<string, array{string, bool}>
+     */
+    public static function enhancedAltitudeProvider(): iterable
+    {
+        yield 'no sensors listed' => ['', true];
+        yield 'only GPS listed' => ["= TYPE=3 NAME=device_info NUMBER=23\n--- device_type=0=0\n--- source_type=5=local\n==\n", false];
+        yield 'barometer listed before GPS' => [
+            "= TYPE=3 NAME=device_info NUMBER=23\n--- device_type=4=4\n--- source_type=5=local\n==\n"
+            . "= TYPE=3 NAME=device_info NUMBER=23\n--- device_type=0=0\n--- source_type=5=local\n==\n",
+            true,
+        ];
+    }
+
+    public function testBarometerIsKnownInAllSessionsOfTheFile(): void
+    {
+        $record = "= TYPE=6 NAME=record NUMBER=20\n--- timestamp=0=2026-06-01T10:%s:00Z\n--- altitude=2620=24.0 m\n==\n";
+
+        $this->parseConvertedFit(
+            "= TYPE=0 NAME=file_id NUMBER=0\n--- time_created=0=2026-06-01T10:00:00Z\n--- type=4=activity\n==\n"
+            . "= TYPE=3 NAME=device_info NUMBER=23\n--- device_type=4=4\n--- source_type=5=local\n==\n"
+            . sprintf($record, '01')
+            . "= TYPE=4 NAME=sport NUMBER=12\n--- sport=1=running\n==\n"
+            . sprintf($record, '30')
+        );
+
+        $this->assertSame([true, true], array_map(
+            static fn (ActivityDataContainer $container): ?bool => $container->ContinuousData->IsAltitudeDataBarometric,
+            $this->Containers
+        ));
     }
 }

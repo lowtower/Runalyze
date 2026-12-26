@@ -64,6 +64,8 @@ final class SlfTest extends AbstractActivityParserTestCase
         $this->assertEqualsWithDelta(1068, $this->Container->ActivityData->EnergyConsumption, 1);
 
         $this->assertCount(14, $this->Container->Rounds);
+        $this->assertEquals(269, $this->Container->Rounds[0]->getDuration());
+        $this->assertEqualsWithDelta(5559, $this->Container->Rounds->getTotalDuration(), 7);
     }
 
     public function testVersion4WithoutEntriesFile(): void

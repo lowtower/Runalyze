@@ -40,9 +40,9 @@ final class FitDetails
     public ?int $LactateThresholdHR = null;
 
     /**
-     * @var int|null [m/s]
+     * @var float|null [m/s]
      */
-    public ?int $LactateThresholdPace = null;
+    public ?float $LactateThresholdPace = null;
 
     public ?int $TotalAscent = null;
 

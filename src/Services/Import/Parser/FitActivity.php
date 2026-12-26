@@ -22,6 +22,8 @@ final class FitActivity extends AbstractSingleParser
      */
     public const int TIME_LIMIT_FOR_TIME_JUMP = 3600;
 
+    private const int LOCAL_DEVICE_TYPE_BAROMETER = 4;
+
     public const string APP_ID_RUNSCRIBE_LIGHT = '80,32,146,179,176,221,69,173,137,179,71,42,178,6,10,182';
 
     public const string APP_ID_RUNSCRIBE_PLUS = '193,245,200,10,90,5,78,138,151,179,253,163,78,149,112,53';
@@ -64,6 +66,13 @@ final class FitActivity extends AbstractSingleParser
     private float $CompressedLastDistance16 = 0.0;
 
     private string $SoftwareVersion = '';
+
+    /**
+     * @var bool|null null if the file does not list the built-in sensors
+     */
+    private ?bool $HasBarometer = null;
+
+    private bool $HasEnhancedAltitude = false;
 
     /**
      * @var int|null Recovery time from undocumented message 140
@@ -234,6 +243,10 @@ final class FitActivity extends AbstractSingleParser
             $this->Container->FitDetails->RecoveryTime = $this->RecoveryTimeFallback;
         }
 
+        if (array_any($this->Container->ContinuousData->Altitude, static fn (float|int|null $altitude): bool => $altitude !== null)) {
+            $this->Container->ContinuousData->IsAltitudeDataBarometric = $this->HasBarometer ?? $this->HasEnhancedAltitude;
+        }
+
         // #TSC: set the temporary collected/calculated values of swimming if we have "valid" values collected
         if ($this->IsSwimming) {
             if (array_sum($this->SwimHeartrate) > 0) {
@@ -263,6 +276,11 @@ final class FitActivity extends AbstractSingleParser
         if ($this->fitWorkoutStep->hasCustomTarget() || $this->Container->ActivityData->PaceGoal) {
             $this->Container->ActivityData->WithGoal = true;
         }
+    }
+
+    public function readSensorsForMultiSessionFrom(self $previousSession): void
+    {
+        $this->HasBarometer = $previousSession->HasBarometer;
     }
 
     public function readMetadataForMultiSessionFrom(Metadata $metadata): void
@@ -561,6 +579,8 @@ final class FitActivity extends AbstractSingleParser
 
     private function readDeviceInfo(): void
     {
+        $this->readBarometer();
+
         if (isset($this->Values['device_index']) && $this->Values['device_index'][0] == 0) {
             if (isset($this->Values['garmin_product'])) {
                 $this->Container->Metadata->setCreator($this->text('garmin_product'));
@@ -572,6 +592,26 @@ final class FitActivity extends AbstractSingleParser
                 $this->Container->Metadata->setCreator($this->Container->Metadata->getCreator(), 'firmware ' . $this->SoftwareVersion);
             }
         }
+    }
+
+    private function readBarometer(): void
+    {
+        if (isset($this->Values['device_type'], $this->Values['source_type']) && $this->text('source_type') === 'local') {
+            $this->HasBarometer = $this->HasBarometer === true || $this->integer('device_type') === self::LOCAL_DEVICE_TYPE_BAROMETER;
+        }
+    }
+
+    private function readAltitude(): float|int|null
+    {
+        foreach (['enhanced_altitude', 'altitude'] as $field) {
+            if (isset($this->Values[$field]) && $this->number($field) !== 0.0) {
+                $this->HasEnhancedAltitude = $this->HasEnhancedAltitude || $field === 'enhanced_altitude';
+
+                return NumericStringConverter::toNumber(substr($this->text($field), 0, -4));
+            }
+        }
+
+        return null;
     }
 
     private function readSession(): void
@@ -782,7 +822,7 @@ final class FitActivity extends AbstractSingleParser
             // a value of 999 means 99 km/h
             if ($ltp > 0 && $ltp <= 999) {
                 // see https://forum.intervals.icu/t/all-fields-from-garmin-activity/28097
-                $this->Container->FitDetails->LactateThresholdPace = (int) ($ltp / 36);
+                $this->Container->FitDetails->LactateThresholdPace = round($ltp / 36, 2);
             }
         }
     }
@@ -948,22 +988,7 @@ final class FitActivity extends AbstractSingleParser
         $this->Container->ContinuousData->Latitude[] = isset($this->Values['position_lat']) ? NumericStringConverter::toNumber(substr($this->text('position_lat'), 0, -4)) : null;
         $this->Container->ContinuousData->Longitude[] = isset($this->Values['position_long']) ? NumericStringConverter::toNumber(substr($this->text('position_long'), 0, -4)) : null;
 
-        // TSC: check if altitude baro is not yet set; try to set it one time
-        if ($this->Container->ContinuousData->IsAltitudeDataBarometric === null) {
-            // TSC: check if "enhanced_altitude" is existing - if true => reading alti by Baro!
-            if (isset($this->Values['enhanced_altitude']) && $this->Values['enhanced_altitude'][0] != 0) {
-                $this->Container->ContinuousData->IsAltitudeDataBarometric = true;
-            } elseif (isset($this->Values['altitude']) && $this->Values['altitude'][0] != 0) {
-                $this->Container->ContinuousData->IsAltitudeDataBarometric = false;
-            }
-        }
-
-        if ($this->Container->ContinuousData->IsAltitudeDataBarometric) {
-            $this->Container->ContinuousData->Altitude[] = isset($this->Values['enhanced_altitude']) && $this->Values['enhanced_altitude'][0] != 0 ? NumericStringConverter::toNumber(substr($this->text('enhanced_altitude'), 0, -4)) : null;
-        } else {
-            $this->Container->ContinuousData->Altitude[] = isset($this->Values['altitude']) && $this->Values['altitude'][0] != 0 ? NumericStringConverter::toNumber(substr($this->text('altitude'), 0, -4)) : null;
-        }
-
+        $this->Container->ContinuousData->Altitude[] = $this->readAltitude();
         $this->Container->ContinuousData->Distance[] = isset($this->Values['distance']) ? $this->number('distance') / 1e5 : array_last($this->Container->ContinuousData->Distance);
         $this->Container->ContinuousData->HeartRate[] = isset($this->Values['heart_rate']) ? $this->integer('heart_rate') : null;
         $this->Container->ContinuousData->Cadence[] = isset($this->Values['cadence']) ? $this->integer('cadence') : null;

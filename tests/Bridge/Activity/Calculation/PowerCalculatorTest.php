@@ -155,4 +155,15 @@ final class PowerCalculatorTest extends \PHPUnit\Framework\TestCase
         $this->assertNull($this->Activity->getPower());
         $this->assertNull($this->Activity->isPowerCalculated());
     }
+
+    public function testThatEnteredPowerIsNotOverridden(): void
+    {
+        $this->setDataToActivity([0.1, 0.2, 0.3], [100, 110, 120]);
+        $this->Activity->setPower(200);
+
+        $this->Calculator->calculateFor($this->Activity);
+
+        $this->assertSame(200, $this->Activity->getPower());
+        $this->assertNull($this->Activity->isPowerCalculated());
+    }
 }

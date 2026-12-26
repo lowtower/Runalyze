@@ -65,7 +65,9 @@ final class Fit extends AbstractMultipleParser implements FileNameAwareParserInt
         if (str_ends_with($line, 'NAME=sport NUMBER=12') && ! $container->ContinuousData->isEmpty()) {
             $this->finishCurrentSubParser();
 
+            $previousSubParser = $this->currentSubParser;
             $this->currentSubParser = new FitActivity();
+            $this->currentSubParser->readSensorsForMultiSessionFrom($previousSubParser);
             $this->currentSubParser->readMetadataForMultiSessionFrom($container->Metadata);
         }
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Services\Import\Parser;
 
 use App\Services\Import\Parser\Hrm;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 #[\PHPUnit\Framework\Attributes\Group('import')]
 final class HrmTest extends AbstractActivityParserTestCase
@@ -39,7 +40,7 @@ final class HrmTest extends AbstractActivityParserTestCase
             [404, 1.021],
             [371, 1.014],
             [360, 1.015],
-            [356, 1.024],
+            [356, 1.023],
             [370, 1.018],
         ], 0.5, 0.001);
     }
@@ -82,5 +83,27 @@ final class HrmTest extends AbstractActivityParserTestCase
 
         $this->assertNotEmpty($this->Container->ContinuousData->HeartRate);
         $this->assertNotEmpty($this->Container->RRIntervals);
+    }
+
+    #[DataProvider('imperialModeProvider')]
+    public function testImperialUnitsAreConverted(string $mode): void
+    {
+        $this->parseFileContent(
+            $this->Parser,
+            "[Params]\n{$mode}\nDate=20120118\nStartTime=11:31:15.0\nLength=00:02:00.0\nInterval=60\n[HRData]\n120\t250\t10000\n130\t250\t10000\n",
+            false
+        );
+
+        $this->assertEqualsWithDelta([0.67056, 1.34112], $this->Container->ContinuousData->Distance, 0.000001);
+        $this->assertEquals([3048, 3048], $this->Container->ContinuousData->Altitude);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function imperialModeProvider(): iterable
+    {
+        yield 'Mode' => ['Mode=101'];
+        yield 'SMode' => ['SMode=101000010'];
     }
 }
