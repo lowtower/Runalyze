@@ -8,7 +8,7 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Distance;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Date\LocalTime;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
-use Runalyze\Sports\Running\Prognosis\VO2max;
+use Runalyze\Bundle\CoreBundle\Model\Prognosis\VO2max;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 class RaceAnalysis

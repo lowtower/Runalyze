@@ -7,7 +7,6 @@ namespace Runalyze\Bundle\CoreBundle\Model\Prognosis;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Repository\RaceresultRepository;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
-use Runalyze\Sports\Running\Prognosis\PrognosisInterface;
 
 /**
  * Prognosis data for the prognosis panel.

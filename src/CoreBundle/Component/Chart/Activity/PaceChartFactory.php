@@ -9,11 +9,11 @@ use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector\DataCollector;
 use Runalyze\Bundle\CoreBundle\Component\Chart\ChartDefinition;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
 use Runalyze\Bundle\CoreBundle\Component\Math\MovingAverage;
+use Runalyze\Bundle\CoreBundle\Component\Running\Minetti;
 use Runalyze\Metrics\Velocity\Unit\AbstractPaceInTimeFormatUnit;
 use Runalyze\Metrics\Velocity\Unit\AbstractPaceUnit;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Runalyze\Profile\Sport\SportProfile;
-use Runalyze\Sports\Running\GradeAdjustedPace\Algorithm\Minetti;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class PaceChartFactory

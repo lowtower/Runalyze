@@ -149,9 +149,11 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
     public function testTableVo2maxRaceResultActionIsAccessibleForLoggedInUser(): void
     {
         $client = $this->makeAuthenticatedClient();
-        $client->request('GET', '/my/tools/tables/vo2max');
+        $page = $client->request('GET', '/my/tools/tables/vo2max');
 
         $this->assertStatusCode(200, $client);
+        $this->assertCount(51, $page->filter('tbody:last-of-type tr'));
+        $this->assertStringContainsString('19:56', $page->filter('tbody:last-of-type tr')->eq(20)->text());
     }
 
     public function testTableVo2maxRaceResultActionIsAlsoReachableViaShortRoute(): void

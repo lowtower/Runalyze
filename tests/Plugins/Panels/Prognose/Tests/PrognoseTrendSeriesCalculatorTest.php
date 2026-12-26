@@ -7,8 +7,8 @@ namespace Runalyze\Plugins\Panels\Prognose\Tests;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Category\BasicEndurance;
+use Runalyze\Bundle\CoreBundle\Model\Prognosis\VO2max;
 use Runalyze\Plugins\Panels\Prognose\PrognoseTrendSeriesCalculator;
-use Runalyze\Sports\Running\Prognosis\VO2max;
 use Runalyze\Tests\Fake\FakeTranslator;
 
 #[Group('plugin')]
@@ -82,7 +82,7 @@ final class PrognoseTrendSeriesCalculatorTest extends TestCase
             $today
         );
 
-        $expectedSeconds = VO2max::getPrognosisInSecondsFor(50.0, 10.0);
+        $expectedSeconds = new VO2max(50.0)->getSeconds(10.0);
         $this->assertNotNull($expectedSeconds);
         $this->assertArrayHasKey($key, $result['prognosis']);
         $this->assertEqualsWithDelta($expectedSeconds * 1000, $result['prognosis'][$key], 0.1);
@@ -132,8 +132,8 @@ final class PrognoseTrendSeriesCalculatorTest extends TestCase
             $today
         );
 
-        $expected = VO2max::getPrognosisInSecondsFor(50.0, 42.195);
-        $expectedWithEndurance = new VO2max(50.0, true, 34.0)->getSeconds(42.195);
+        $expected = new VO2max(50.0)->getSeconds(42.195);
+        $expectedWithEndurance = new VO2max(50.0, 34.0)->getSeconds(42.195);
 
         $this->assertNotNull($expected);
         $this->assertNotNull($expectedWithEndurance);
@@ -158,7 +158,7 @@ final class PrognoseTrendSeriesCalculatorTest extends TestCase
             $today
         );
 
-        $expected = VO2max::getPrognosisInSecondsFor(50.0, 10.0);
+        $expected = new VO2max(50.0)->getSeconds(10.0);
         $this->assertNotNull($expected);
         $this->assertCount(1, $result['prognosis']);
         $this->assertCount(1, $result['prognosis_with_basic_endurance']);
@@ -192,7 +192,7 @@ final class PrognoseTrendSeriesCalculatorTest extends TestCase
             $today
         );
 
-        $expected = new VO2max(50.0, true, 50.0)->getSeconds(42.195);
+        $expected = new VO2max(50.0, 50.0)->getSeconds(42.195);
         $this->assertNotNull($expected);
         $this->assertEqualsWithDelta($expected * 1000, $result['prognosis_with_basic_endurance'][$key], 0.1);
     }

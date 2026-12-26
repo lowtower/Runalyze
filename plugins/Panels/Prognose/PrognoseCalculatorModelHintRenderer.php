@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Runalyze\Plugins\Panels\Prognose;
 
 use Runalyze\Bundle\CoreBundle\Component\Html\MessageRenderer;
-use Runalyze\Sports\Running\Prognosis\Bock;
-use Runalyze\Sports\Running\Prognosis\PrognosisInterface;
-use Runalyze\Sports\Running\Prognosis\VO2max;
+use Runalyze\Bundle\CoreBundle\Model\Prognosis\Bock;
+use Runalyze\Bundle\CoreBundle\Model\Prognosis\PrognosisInterface;
+use Runalyze\Bundle\CoreBundle\Model\Prognosis\VO2max;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class PrognoseCalculatorModelHintRenderer
