@@ -13,7 +13,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 #[Group('requiresClient')]
 final class FreshInstallationTest extends WebTestCase
 {
-    // test_empty can already contain the schema created by the test setup.
+    // An interrupted test run can leave tables in the test_empty database.
     #[WithEnvironmentVariable('DATABASE_PREFIX', 'fresh_install_')]
     #[WithEnvironmentVariable('UPDATE_DISABLED', 'no')]
     #[WithEnvironmentVariable('INSTALL_SETUP_SECRET_FILE', '')]
