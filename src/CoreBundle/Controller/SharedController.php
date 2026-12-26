@@ -9,7 +9,7 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\TrainingView;
 use Runalyze\Bundle\CoreBundle\Component\Map\ActivityRoute;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
-use Runalyze\Bundle\CoreBundle\EventListener\FramingProtectionListener;
+use Runalyze\Bundle\CoreBundle\EventListener\SecurityHeadersListener;
 use Runalyze\Bundle\CoreBundle\Repository\AccountRepository;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Activity\ActivityContextFactory;
@@ -48,22 +48,22 @@ class SharedController extends AbstractController
     #[Route(path: '/shared/{activityHash}&{foo}&{bar}&{baz}', requirements: [
         'activityHash' => '[a-zA-Z0-9]+',
     ], defaults: [
-        FramingProtectionListener::EMBEDDABLE => true,
+        SecurityHeadersListener::EMBEDDABLE => true,
     ], methods: ['GET'])]
     #[Route(path: '/shared/{activityHash}&{foo}&{bar}', requirements: [
         'activityHash' => '[a-zA-Z0-9]+',
     ], defaults: [
-        FramingProtectionListener::EMBEDDABLE => true,
+        SecurityHeadersListener::EMBEDDABLE => true,
     ], methods: ['GET'])]
     #[Route(path: '/shared/{activityHash}&{foo}', requirements: [
         'activityHash' => '[a-zA-Z0-9]+',
     ], defaults: [
-        FramingProtectionListener::EMBEDDABLE => true,
+        SecurityHeadersListener::EMBEDDABLE => true,
     ], methods: ['GET'])]
     #[Route(path: '/shared/{activityHash}', name: 'shared-activity', requirements: [
         'activityHash' => '[a-zA-Z0-9]+',
     ], defaults: [
-        FramingProtectionListener::EMBEDDABLE => true,
+        SecurityHeadersListener::EMBEDDABLE => true,
     ], methods: ['GET'])]
     public function sharedTrainingAction(string $activityHash, Request $request, SharedActivityUrlGenerator $sharedActivityUrls): Response
     {

@@ -91,7 +91,7 @@ headers() {
 }
 headers en/login > /tmp/headers
 for line in 'strict-transport-security: max-age=31536000' 'x-content-type-options: nosniff' \
-    'referrer-policy: strict-origin-when-cross-origin' "content-security-policy: frame-ancestors 'self'" 'HTTP version: 2'; do
+    'referrer-policy: strict-origin-when-cross-origin' "content-security-policy: script-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'" 'HTTP version: 2'; do
     expect "$line" "$line" "$(grep -iFx "$line" /tmp/headers)"
 done
 expect 'no limit for embedding shared activities' 0 "$(headers shared/unknown | grep -ic content-security-policy || true)"
