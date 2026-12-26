@@ -10,6 +10,7 @@ use App\Services\ElevationCorrection\Exception\OverQueryLimitException;
 use App\Services\ElevationCorrection\Exception\StrategyException;
 use App\Services\ElevationCorrection\Strategy\Geonames;
 use App\Services\PausingHttpClient;
+use App\Services\ProviderPause;
 use Monolog\Handler\TestHandler;
 use Monolog\Logger;
 use Monolog\Processor\PsrLogMessageProcessor;
@@ -84,7 +85,7 @@ final class GeonamesTest extends \PHPUnit\Framework\TestCase
             ));
             $logs = new TestHandler();
             $logger = new Logger('external_services', [$logs], [new PsrLogMessageProcessor()]);
-            $geonames = new Geonames('foobar', new PausingHttpClient($transport, new ArrayAdapter(), $logger), $logger);
+            $geonames = new Geonames('foobar', new PausingHttpClient($transport, new ProviderPause(new ArrayAdapter(), $logger)), $logger);
 
             $this->assertNull($geonames->loadAltitudeData([49.444], [7.769]));
             $this->assertSame($expectedException, get_debug_type($geonames->getLastException()));

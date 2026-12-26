@@ -8,6 +8,8 @@ use App\Entity\Training;
 use App\Repository\AccountRepository;
 use App\Repository\TrainingRepository;
 use App\Services\Import\ActivityContextAdapterFactory;
+use App\Services\ProviderPause;
+use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
@@ -27,7 +29,9 @@ class ActivityBulkRouteNameEvaluationCommand extends Command
         #[Autowire(param: 'app.osm_overpass_url')]
         private readonly string $osmOverpassUrl,
         private readonly TrainingRepository $trainingRepository,
-        private readonly ActivityContextAdapterFactory $activityContextAdapterFactory
+        private readonly ActivityContextAdapterFactory $activityContextAdapterFactory,
+        private readonly ProviderPause $providerPause,
+        private readonly ClockInterface $clock
     ) {
         parent::__construct();
     }
@@ -115,6 +119,11 @@ class ActivityBulkRouteNameEvaluationCommand extends Command
 
         if ($activity->hasRoute()) {
             if (empty($activity->getRouteName()) || $override) {
+                if ($this->providerPause->isActive($this->osmOverpassUrl)) {
+                    $output->writeln('Overpass is not available, waiting for ' . ProviderPause::SECONDS . ' seconds.');
+                    $this->clock->sleep(ProviderPause::SECONDS);
+                }
+
                 $context = new ActivityContext($activity, Route: $activity->getRoute());
                 $contextAdapter = $this->activityContextAdapterFactory->getAdapterFor($context);
 
