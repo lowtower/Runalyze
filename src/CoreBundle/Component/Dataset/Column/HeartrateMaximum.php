@@ -25,7 +25,7 @@ final class HeartrateMaximum extends AbstractDatasetColumn
         return 'max. ' . $this->translator->trans('HR');
     }
 
-    public function stringFor(DatasetContext $context): string
+    public function contentFor(DatasetContext $context): string
     {
         if ($context->activity()->hrMax() > 0) {
             return $context->dataview()

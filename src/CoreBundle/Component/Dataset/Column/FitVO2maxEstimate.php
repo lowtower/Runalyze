@@ -31,7 +31,7 @@ final class FitVO2maxEstimate extends AbstractDatasetColumn
             . $this->translator->trans('This value refers to your estimated VO2max at the start of the activity.');
     }
 
-    public function stringFor(DatasetContext $context): string
+    public function contentFor(DatasetContext $context): string
     {
         if ($context->isRunning()) {
             return $context->dataview()

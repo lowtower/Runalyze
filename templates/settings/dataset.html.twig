@@ -81,7 +81,7 @@
                                         {{ form_widget(dataset.style, {'value': default_configuration[key_id].style}) }}
                                     {% endif %}                    </td>
                                 <td class="{{ column.cssClass()|raw }}" style="{{ dataset.style.vars.data }}">
-                                    {{ column.stringForExample(context)|raw }}
+                                    {{ include('dataset/cell_content.html.twig', {content: column.exampleFor(context)}, with_context=false) }}
                                 </td>
                             </tr>
 

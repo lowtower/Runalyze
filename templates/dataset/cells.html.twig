@@ -1,3 +1,3 @@
 {% for cell in cells %}
-    <td{% if cell.class %} class="{{ cell.class }}"{% endif %}{% if cell.style %} style="{{ cell.style }}"{% endif %}>{{ cell.content }}</td>
+    <td{% if cell.class %} class="{{ cell.class }}"{% endif %}{% if cell.style %} style="{{ cell.style }}"{% endif %}>{{ include('dataset/cell_content.html.twig', {content: cell.content}, with_context=false) }}</td>
 {% endfor %}

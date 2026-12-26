@@ -31,7 +31,7 @@ final class WithGoal extends AbstractDatasetColumn
         );
     }
 
-    public function stringFor(DatasetContext $context): string
+    public function contentFor(DatasetContext $context): string
     {
         if ($context->activity()->withGoal()) {
             return '<i class="fa fa-fw fa-flag-checkered"></i>';

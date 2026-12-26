@@ -20,7 +20,7 @@ final class Wind extends AbstractDatasetColumn
         return $this->translator->trans('Wind');
     }
 
-    public function stringFor(DatasetContext $context): string
+    public function contentFor(DatasetContext $context): string
     {
         $weather = $context->weather();
 

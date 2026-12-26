@@ -29,9 +29,7 @@
                             {% endif %}
                         </td>
                     {% endif %}
-                    {% for cell in row.cells %}
-                        <td{% if cell.class is not empty %} class="{{ cell.class }}"{% endif %}{% if cell.style is not empty %} style="{{ cell.style }}"{% endif %}>{{ cell.html|raw }}</td>
-                    {% endfor %}
+                    {{ include('dataset/cells.html.twig', {cells: row.cells}, with_context=false) }}
                 {% else %}
                     <td colspan="{{ table.colspan - 1 }}" class="c small"><em>{{ 'No activities'|trans }}</em></td>
                 {% endif %}

@@ -20,7 +20,7 @@ final class Swolf extends AbstractDatasetColumn
         return $this->translator->trans('Swolf');
     }
 
-    public function stringFor(DatasetContext $context): string
+    public function contentFor(DatasetContext $context): string
     {
         return (string) $context->activity()
             ->swolf();

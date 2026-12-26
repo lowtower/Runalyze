@@ -20,7 +20,7 @@ final class AverageFootstrikeType extends AbstractDatasetColumn
         return $this->translator->trans('Footstrike type');
     }
 
-    public function stringFor(DatasetContext $context): string
+    public function contentFor(DatasetContext $context): string
     {
         return $context->dataview()
             ->footstrikeType();

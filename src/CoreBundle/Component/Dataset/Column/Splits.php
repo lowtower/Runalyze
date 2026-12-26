@@ -7,6 +7,7 @@ namespace Runalyze\Bundle\CoreBundle\Component\Dataset\Column;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Round\RoundCollection;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\AbstractDatasetColumn;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\CellTemplate;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
 use Runalyze\Bundle\CoreBundle\Component\Html\IconRenderer;
 
@@ -31,7 +32,7 @@ final class Splits extends AbstractDatasetColumn
         );
     }
 
-    public function stringFor(DatasetContext $context): string
+    public function contentFor(DatasetContext $context): string|CellTemplate
     {
         if (! $context->activity()->splits()->isEmpty()) {
             if (
@@ -43,7 +44,7 @@ final class Splits extends AbstractDatasetColumn
                 $icon = IconRenderer::render('far fa-clock', $this->stringForActiveLaps($context->activity()->splits()));
 
                 if (! $context->isShared() && $context->activity()->id() > 0) {
-                    return '<a class="window large" data-size="big" href="activity/' . $context->activity()->id() . '/splits-info">' . $icon . '</a>';
+                    return CellTemplate::windowLink('activity/' . $context->activity()->id() . '/splits-info', $icon, 'large', 'big');
                 }
 
                 return $icon;

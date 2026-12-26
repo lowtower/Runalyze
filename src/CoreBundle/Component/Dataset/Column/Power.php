@@ -20,7 +20,7 @@ final class Power extends AbstractDatasetColumn
         return $this->translator->trans('Power');
     }
 
-    public function stringFor(DatasetContext $context): string
+    public function contentFor(DatasetContext $context): string
     {
         return $context->dataview()
             ->power();

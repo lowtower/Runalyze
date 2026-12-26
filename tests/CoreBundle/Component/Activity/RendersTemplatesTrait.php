@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Activity;
 
+use Runalyze\Bundle\CoreBundle\Component\Dataset\CellTemplate;
 use Twig\Environment;
 use Twig\Loader\FilesystemLoader;
 use Twig\TwigFilter;
@@ -22,5 +23,12 @@ trait RendersTemplatesTrait
         $twig->addFilter(new TwigFilter('trans', static fn (string $label): string => $label));
 
         return $twig->render($template, $data);
+    }
+
+    private function renderCell(string|CellTemplate $content): string
+    {
+        return trim($this->renderTemplate('dataset/cell_content.html.twig', [
+            'content' => $content,
+        ]));
     }
 }

@@ -29,7 +29,7 @@ final class Gradient extends AbstractDatasetColumn
         return $this->translator->trans('The gradient describes the ratio of elevation gain (or less) and distance. Dividing total elevation by total distance gives this value.');
     }
 
-    public function stringFor(DatasetContext $context): string
+    public function contentFor(DatasetContext $context): string
     {
         if ($context->activity()->elevation() > 0 && $context->activity()->distance() > 0) {
             return $context->dataview()

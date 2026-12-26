@@ -28,12 +28,15 @@ use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetKey;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetMetadataProvider;
 use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
 use Runalyze\Bundle\CoreBundle\Component\Sport\SportDetails;
+use Runalyze\Bundle\CoreBundle\Tests\Component\Activity\RendersTemplatesTrait;
 use Runalyze\Tests\Fake\FakeTranslator;
 use TypeError;
 
 #[Group('default')]
 final class DatasetContextTest extends TestCase
 {
+    use RendersTemplatesTrait;
+
     public function testThatAllStringMethodsWork(): void
     {
         $Context = $this->createContext([
@@ -48,7 +51,7 @@ final class DatasetContextTest extends TestCase
 
         foreach ($Configuration->allKeys() as $key) {
             $column = $key->column($translator);
-            $this->assertIsString($column->stringFor($Context), 'Unexpected output for key ' . $key->name);
+            $this->assertIsString($column->contentFor($Context), 'Unexpected output for key ' . $key->name);
         }
     }
 
@@ -62,10 +65,10 @@ final class DatasetContextTest extends TestCase
             ActivityDetails::RPE => 7,
         ]);
 
-        $this->assertSame('', $key->stringFor($missing));
+        $this->assertSame('', $key->contentFor($missing));
         $this->assertSame(7, $recorded->dataview()->rpe(true));
-        $this->assertStringContainsString('class="rpe-icon"', $key->stringFor($recorded));
-        $this->assertStringContainsString('>7</span>', $key->stringForExample($recorded));
+        $this->assertStringContainsString('class="rpe-icon"', $this->renderCell($key->contentFor($recorded)));
+        $this->assertStringContainsString('>7</span>', $this->renderCell($key->exampleFor($recorded)));
     }
 
     public function testContextFromArrayWithoutSportAndType(): void
@@ -191,10 +194,10 @@ final class DatasetContextTest extends TestCase
         ], $configuration);
         $key = new RaceResult($translator);
 
-        $this->assertStringContainsString('6.21', $key->stringForExample($context));
-        $this->assertStringContainsString('mi', $key->stringForExample($context));
+        $this->assertStringContainsString('6.21', $this->renderCell($key->exampleFor($context)));
+        $this->assertStringContainsString('mi', $this->renderCell($key->exampleFor($context)));
         $configuration->set('general.DISTANCE_UNIT_SYSTEM', 'metric');
-        $this->assertStringContainsString('km', $key->stringForExample($context));
+        $this->assertStringContainsString('km', $this->renderCell($key->exampleFor($context)));
     }
 
     public function testMainEquipmentLinksAreOnlyRenderedForPrivateDatasets(): void
@@ -212,9 +215,9 @@ final class DatasetContextTest extends TestCase
 
         $this->assertSame(
             '<a data-size="big" class="window" href="my/search?get=true&equipmentid=12">Running shoes</a>',
-            $key->stringFor($private)
+            $key->contentFor($private)
         );
-        $this->assertSame('Running shoes', $key->stringFor($shared));
+        $this->assertSame('Running shoes', $key->contentFor($shared));
     }
 
     public function testEmptyReplacementData(): void
@@ -303,7 +306,7 @@ final class DatasetContextTest extends TestCase
             'privacy.TRAINING_MAP_PUBLIC_MODE' => $mapPrivacy,
         ]));
 
-        $this->assertSame($expected, new RouteKey($translator)->stringFor($context));
+        $this->assertSame($expected, new RouteKey($translator)->contentFor($context));
     }
 
     /**

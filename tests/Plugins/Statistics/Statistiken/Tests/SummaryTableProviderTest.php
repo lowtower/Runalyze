@@ -97,7 +97,7 @@ final class SummaryTableProviderTest extends AbstractFixturesAwareWebTestCase
         $cells = array_last($table['rows'])['cells'];
 
         $this->assertCount(1, $cells);
-        $this->assertMatchesRegularExpression('/3(\.0)?\D+7(\.0)?/', strip_tags((string) $cells[0]['html']));
+        $this->assertMatchesRegularExpression('/3(\.0)?\D+7(\.0)?/', strip_tags((string) $cells[0]['content']));
     }
 
     /**

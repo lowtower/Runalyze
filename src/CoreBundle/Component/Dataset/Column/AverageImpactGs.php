@@ -20,7 +20,7 @@ final class AverageImpactGs extends AbstractDatasetColumn
         return $this->translator->trans('Impact Gs');
     }
 
-    public function stringFor(DatasetContext $context): string
+    public function contentFor(DatasetContext $context): string
     {
         return $context->dataview()
             ->impactGs();
