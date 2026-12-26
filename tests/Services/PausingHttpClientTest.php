@@ -71,7 +71,10 @@ final class PausingHttpClientTest extends TestCase
         yield 'invalid credentials' => [401, 2];
         yield 'unknown place' => [404, 2];
         yield 'rate limit' => [429, 1];
+        yield 'internal error' => [500, 1];
+        yield 'bad gateway' => [502, 1];
         yield 'maintenance' => [503, 1];
+        yield 'gateway timeout' => [504, 1];
     }
 
     #[DataProvider('provideStatusCodes')]

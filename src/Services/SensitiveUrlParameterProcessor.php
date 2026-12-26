@@ -10,11 +10,11 @@ use Throwable;
 
 /**
  * Some providers only accept credentials as query parameters. The HTTP client logs every requested URL
- * and repeats it in its exception messages, so the credentials are removed from all log records here.
+ * and repeats it in its exception messages, so credentials and places are removed from all log records here.
  */
 final readonly class SensitiveUrlParameterProcessor
 {
-    private const string PATTERN = '/([?&](?:appid|username)=)[^&#\s"\']+/i';
+    private const string PATTERN = '/([?&](?:appid|username|lats?|lon|lngs?|latitude|longitude)=)[^&#\s"\']+/i';
 
     #[AsMonologProcessor]
     public function processRecord(LogRecord $record): LogRecord
@@ -36,20 +36,20 @@ final readonly class SensitiveUrlParameterProcessor
     }
 
     /**
-     * Exception messages are immutable, so only exceptions that contain credentials are replaced by a description.
+     * Exception messages are immutable, so only exceptions that contain sensitive values are replaced by a description.
      */
     private function redactThrowable(Throwable $throwable): Throwable|string
     {
         $descriptions = [];
-        $containsCredentials = false;
+        $containsSensitiveValues = false;
 
         for ($current = $throwable; $current instanceof Throwable; $current = $current->getPrevious()) {
             $message = $this->redact($current->getMessage());
-            $containsCredentials = $containsCredentials || $message !== $current->getMessage();
+            $containsSensitiveValues = $containsSensitiveValues || $message !== $current->getMessage();
             $descriptions[] = sprintf('%s: %s at %s:%d', $current::class, $message, $current->getFile(), $current->getLine());
         }
 
-        return $containsCredentials ? implode(' | previous: ', $descriptions) : $throwable;
+        return $containsSensitiveValues ? implode(' | previous: ', $descriptions) : $throwable;
     }
 
     private function redact(string $text): string

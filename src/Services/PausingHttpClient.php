@@ -27,10 +27,11 @@ final readonly class PausingHttpClient implements HttpClientInterface
      */
     public const int PAUSE = 60;
 
-    private const array STATUS_CODES = [
-        Response::HTTP_TOO_MANY_REQUESTS,
-        Response::HTTP_SERVICE_UNAVAILABLE,
-    ];
+    /**
+     * Key of the option "extra" for a callable(ResponseInterface): bool,
+     * which recognizes unavailable providers that do not use the HTTP status code.
+     */
+    public const string IS_UNAVAILABLE = 'is_unavailable';
 
     public function __construct(
         #[Autowire(service: 'external_provider.client')]
@@ -56,7 +57,9 @@ final readonly class PausingHttpClient implements HttpClientInterface
         try {
             $response = $this->client->request($method, $url, $options);
             $response->getContent(false);
-            $isUnavailable = in_array($response->getStatusCode(), self::STATUS_CODES, true);
+            $isUnavailable = $response->getStatusCode() === Response::HTTP_TOO_MANY_REQUESTS
+                || $response->getStatusCode() >= Response::HTTP_INTERNAL_SERVER_ERROR
+                || (isset($options['extra'][self::IS_UNAVAILABLE]) && $options['extra'][self::IS_UNAVAILABLE]($response));
         } catch (TransportExceptionInterface $exception) {
             $this->pause($host);
 

@@ -7,8 +7,14 @@ namespace App\Tests\Services\ElevationCorrection\Strategy;
 use App\Services\ElevationCorrection\Exception\InvalidResponseException;
 use App\Services\ElevationCorrection\Exception\NoResponseException;
 use App\Services\ElevationCorrection\Exception\OverQueryLimitException;
+use App\Services\ElevationCorrection\Exception\StrategyException;
 use App\Services\ElevationCorrection\Strategy\Geonames;
+use App\Services\PausingHttpClient;
+use Monolog\Handler\TestHandler;
+use Monolog\Logger;
+use Monolog\Processor\PsrLogMessageProcessor;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Component\Cache\Adapter\ArrayAdapter;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
 
@@ -49,22 +55,45 @@ final class GeonamesTest extends \PHPUnit\Framework\TestCase
         $this->assertInstanceOf(NoResponseException::class, $geonames->getLastException());
     }
 
-    public function testLimitExceededResponse(): void
+    /**
+     * @return iterable<string, array{int, class-string<StrategyException>, int}>
+     */
+    public static function provideErrorCodes(): iterable
     {
-        $geonames = new Geonames('foobar', new MockHttpClient([
-            new MockResponse('{"status":{"message":"the daily limit of 30000 credits for demo has been exceeded. Please use an application specific account. Do not use the demo account for your application.","value":18}}'),
-        ]));
-
-        $this->assertNull($geonames->loadAltitudeData([49.444], [7.769]));
-        $this->assertInstanceOf(OverQueryLimitException::class, $geonames->getLastException());
+        yield 'unknown user' => [10, InvalidResponseException::class, 2];
+        yield 'database timeout' => [13, NoResponseException::class, 1];
+        yield 'invalid parameter' => [14, InvalidResponseException::class, 2];
+        yield 'daily limit' => [18, OverQueryLimitException::class, 1];
+        yield 'hourly limit' => [19, OverQueryLimitException::class, 1];
+        yield 'weekly limit' => [20, OverQueryLimitException::class, 1];
+        yield 'overloaded server' => [22, NoResponseException::class, 1];
     }
 
-    public function testUnknownUserIsAnInvalidResponse(): void
+    /**
+     * @param class-string<StrategyException> $expectedException
+     */
+    #[DataProvider('provideErrorCodes')]
+    public function testErrorCodeDecidesOnTheExceptionAndThePause(int $code, string $expectedException, int $expectedRequests): void
     {
-        $geonames = new Geonames('foobar', new MockHttpClient(new MockResponse('{"status":{"message":"user does not exist.","value":10}}')));
+        foreach ([200, 401] as $httpCode) {
+            $transport = new MockHttpClient(static fn (): MockResponse => new MockResponse(
+                sprintf('{"status":{"message":"error for foobar","value":%d}}', $code),
+                [
+                    'http_code' => $httpCode,
+                ]
+            ));
+            $logs = new TestHandler();
+            $logger = new Logger('external_services', [$logs], [new PsrLogMessageProcessor()]);
+            $geonames = new Geonames('foobar', new PausingHttpClient($transport, new ArrayAdapter(), $logger), $logger);
 
-        $this->assertNull($geonames->loadAltitudeData([49.444], [7.769]));
-        $this->assertInstanceOf(InvalidResponseException::class, $geonames->getLastException());
+            $this->assertNull($geonames->loadAltitudeData([49.444], [7.769]));
+            $this->assertSame($expectedException, get_debug_type($geonames->getLastException()));
+            $this->assertTrue($logs->hasWarning(sprintf('Geonames request failed with code %d.', $code)));
+            $this->assertFalse($logs->hasWarningThatContains('foobar'));
+
+            $geonames->loadAltitudeData([49.444], [7.769]);
+            $this->assertSame($expectedRequests, $transport->getRequestsCount());
+        }
     }
 
     /**
