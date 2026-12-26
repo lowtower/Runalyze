@@ -42,7 +42,7 @@ class HeartRate
 
     public function asBPM(): string
     {
-        return $this->inBPM() . '&nbsp;bpm';
+        return $this->inBPM() . "\u{A0}bpm";
     }
 
     /**
@@ -51,7 +51,7 @@ class HeartRate
      */
     public function asHRmax(): string
     {
-        return $this->inHRmax() . '&nbsp;%';
+        return $this->inHRmax() . "\u{A0}%";
     }
 
     /**
@@ -60,7 +60,7 @@ class HeartRate
      */
     public function asHRrest(): string
     {
-        return $this->inHRrest() . '&nbsp;%';
+        return $this->inHRrest() . "\u{A0}%";
     }
 
     /**

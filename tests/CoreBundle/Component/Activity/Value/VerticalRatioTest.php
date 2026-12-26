@@ -15,7 +15,7 @@ final class VerticalRatioTest extends TestCase
 {
     public function testStaticFunction(): void
     {
-        $this->assertSame('7.9&nbsp;%', VerticalRatio::format(79, true));
+        $this->assertSame("7.9\u{A0}%", VerticalRatio::format(79, true));
         $this->assertEquals('6.8', VerticalRatio::format(68, false));
         $this->assertSame('', VerticalRatio::format(0));
         $this->assertSame('', VerticalRatio::format(-1, false));

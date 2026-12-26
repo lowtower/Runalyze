@@ -201,7 +201,7 @@ class Distance implements ValueInterface
             $decimals = self::DEFAULT_DECIMALS;
         }
 
-        return number_format($km, (int) $decimals, self::DECIMAL_SEPARATOR, self::THOUSANDS_SEPARATOR) . ($withUnit ? '&nbsp;' . DistanceUnitSystem::KM : '');
+        return number_format($km, (int) $decimals, self::DECIMAL_SEPARATOR, self::THOUSANDS_SEPARATOR) . ($withUnit ? "\u{A0}" . DistanceUnitSystem::KM : '');
     }
 
     /**
@@ -219,7 +219,7 @@ class Distance implements ValueInterface
      */
     public function stringFeet(bool $withUnit = true): string
     {
-        return number_format($this->Kilometer * DistanceUnitSystem::FEET_MULTIPLIER, 0, '', '.') . ($withUnit ? '&nbsp;' . DistanceUnitSystem::FEET : '');
+        return number_format($this->Kilometer * DistanceUnitSystem::FEET_MULTIPLIER, 0, '', '.') . ($withUnit ? "\u{A0}" . DistanceUnitSystem::FEET : '');
     }
 
     /**
@@ -228,7 +228,7 @@ class Distance implements ValueInterface
      */
     public function stringYards(bool $withUnit = true): string
     {
-        return number_format($this->Kilometer * DistanceUnitSystem::YARD_MULTIPLIER, 0, '', '.') . ($withUnit ? '&nbsp;' . DistanceUnitSystem::YARDS : '');
+        return number_format($this->Kilometer * DistanceUnitSystem::YARD_MULTIPLIER, 0, '', '.') . ($withUnit ? "\u{A0}" . DistanceUnitSystem::YARDS : '');
     }
 
     /**
@@ -246,7 +246,7 @@ class Distance implements ValueInterface
             $decimals = self::DEFAULT_DECIMALS;
         }
 
-        return number_format($km * DistanceUnitSystem::MILE_MULTIPLIER, (int) $decimals, '.', ',') . ($withUnit ? '&nbsp;' . DistanceUnitSystem::MILES : '');
+        return number_format($km * DistanceUnitSystem::MILE_MULTIPLIER, (int) $decimals, '.', ',') . ($withUnit ? "\u{A0}" . DistanceUnitSystem::MILES : '');
     }
 
     /**

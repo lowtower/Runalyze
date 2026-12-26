@@ -383,9 +383,9 @@ final class TrainingViewTest extends KernelTestCase
         $this->assertTrue($sharedOwner->hideMap());
         $this->assertFalse($sharedViewer->hideMap());
         $this->assertFalse($private->hideMap());
-        $this->assertSame('6.21&nbsp;mi', $sharedOwner->dataview()->distance());
-        $this->assertStringEndsWith('&nbsp;km', $sharedViewer->dataview()->distance());
-        $this->assertSame('6.21&nbsp;mi', $sharedOwner->dataview()->distance());
+        $this->assertSame("6.21\u{A0}mi", $sharedOwner->dataview()->distance());
+        $this->assertStringEndsWith("\u{A0}km", $sharedViewer->dataview()->distance());
+        $this->assertSame("6.21\u{A0}mi", $sharedOwner->dataview()->distance());
         $this->assertSame($owner, (clone $private)->configuration());
 
         $data = new TrainingView($private, $translator)->templateData();
@@ -502,8 +502,8 @@ final class TrainingViewTest extends KernelTestCase
      */
     public static function raceDistanceSettings(): iterable
     {
-        yield 'imperial with two decimals' => ['imperial', '2', '/^6\\.21&nbsp;mi$/'];
-        yield 'metric with one decimal' => ['metric', '1', '/^10[,.]0&nbsp;km$/'];
+        yield 'imperial with two decimals' => ['imperial', '2', '/^6\\.21\x{A0}mi$/u'];
+        yield 'metric with one decimal' => ['metric', '1', "/^10[,.]0\u{A0}km\$/"];
     }
 
     public function testTrainingViewUsesDeclarativePowerTemperatureRespirationAndHrvChartsWithDatabaseMeasurements(): void

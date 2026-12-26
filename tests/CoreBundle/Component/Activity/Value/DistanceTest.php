@@ -32,7 +32,7 @@ final class DistanceTest extends TestCase
 
     public function testStaticFormatting(): void
     {
-        $this->assertSame('1,000&nbsp;km', Distance::format(1.0));
+        $this->assertSame("1,000\u{A0}km", Distance::format(1.0));
     }
 
     public function testAutoFormat(): void
@@ -42,9 +42,9 @@ final class DistanceTest extends TestCase
         $this->assertSame('100m', $Distance->set(0.1)->stringAuto());
         $this->assertSame('1.000m', $Distance->set(1.0)->stringAuto());
         $this->assertSame('1.500m', $Distance->set(1.5)->stringAuto());
-        $this->assertSame('1,756&nbsp;km', $Distance->set(1.756)->stringAuto());
+        $this->assertSame("1,756\u{A0}km", $Distance->set(1.756)->stringAuto());
         $this->assertSame('3.000m', $Distance->set(3.0)->stringAuto());
-        $this->assertSame('5,000&nbsp;km', $Distance->set(5)->stringAuto());
+        $this->assertSame("5,000\u{A0}km", $Distance->set(5)->stringAuto());
     }
 
     public function testWithoutUnit(): void
@@ -153,14 +153,14 @@ final class DistanceTest extends TestCase
     {
         $Distance = new Distance(new FakeTranslator(), 12.3456);
 
-        $this->assertSame('12,346&nbsp;km', $Distance->stringKilometer());
+        $this->assertSame("12,346\u{A0}km", $Distance->stringKilometer());
     }
 
     public function testStringKilometerUsesExplicitlyProvidedDecimals(): void
     {
         $Distance = new Distance(new FakeTranslator(), 12.3456);
 
-        $this->assertSame('12,35&nbsp;km', $Distance->stringKilometer(true, 2));
+        $this->assertSame("12,35\u{A0}km", $Distance->stringKilometer(true, 2));
     }
 
     public function testStringKilometerWithoutUnitOmitsSuffix(): void
@@ -183,7 +183,7 @@ final class DistanceTest extends TestCase
 
     public function testFormatStaticShortcutDelegatesToKilometerString(): void
     {
-        $this->assertSame('1,000&nbsp;km', Distance::format(1.0));
+        $this->assertSame("1,000\u{A0}km", Distance::format(1.0));
     }
 
     public function testFormatStaticShortcutRespectsExplicitDecimalsAndNoUnit(): void
@@ -213,7 +213,7 @@ final class DistanceTest extends TestCase
     {
         $Distance = new Distance(new FakeTranslator(), 1.001);
 
-        $this->assertSame('1,001&nbsp;km', $Distance->stringAuto());
+        $this->assertSame("1,001\u{A0}km", $Distance->stringAuto());
     }
 
     #[DataProvider('provideMilesValues')]
@@ -258,42 +258,42 @@ final class DistanceTest extends TestCase
     {
         $Distance = new Distance(new FakeTranslator(), 1.609);
 
-        $this->assertSame('1.000&nbsp;mi', $Distance->stringMiles());
+        $this->assertSame("1.000\u{A0}mi", $Distance->stringMiles());
     }
 
     public function testStringMilesWithUnitUsesExplicitDecimals(): void
     {
         $Distance = new Distance(new FakeTranslator(), 5.0);
 
-        $this->assertSame('3.1&nbsp;mi', $Distance->stringMiles(true, 1));
+        $this->assertSame("3.1\u{A0}mi", $Distance->stringMiles(true, 1));
     }
 
     public function testStringFeetWithUnitUsesThousandsSeparatorAndNoDecimals(): void
     {
         $Distance = new Distance(new FakeTranslator(), 5.0);
 
-        $this->assertSame('16.404&nbsp;ft', $Distance->stringFeet());
+        $this->assertSame("16.404\u{A0}ft", $Distance->stringFeet());
     }
 
     public function testStringYardsWithUnitUsesThousandsSeparatorAndNoDecimals(): void
     {
         $Distance = new Distance(new FakeTranslator(), 5.0);
 
-        $this->assertSame('5.468&nbsp;yd', $Distance->stringYards());
+        $this->assertSame("5.468\u{A0}yd", $Distance->stringYards());
     }
 
     public function testStringFeetWithUnitForValueBelowThousand(): void
     {
         $Distance = new Distance(new FakeTranslator(), 0.1);
 
-        $this->assertSame('328&nbsp;ft', $Distance->stringFeet());
+        $this->assertSame("328\u{A0}ft", $Distance->stringFeet());
     }
 
     public function testStringYardsWithUnitForValueBelowThousand(): void
     {
         $Distance = new Distance(new FakeTranslator(), 0.1);
 
-        $this->assertSame('109&nbsp;yd', $Distance->stringYards());
+        $this->assertSame("109\u{A0}yd", $Distance->stringYards());
     }
 
     public function testStaticFormatUsesAccountUnits(): void
@@ -302,7 +302,7 @@ final class DistanceTest extends TestCase
         $unit = new DistanceUnitSystem($translator, DistanceUnitSystem::IMPERIAL);
 
         $this->assertSame('1,50', Distance::format(1.5, false, 2));
-        $this->assertSame('0.93&nbsp;mi', Distance::format(1.5, true, 2, $unit));
+        $this->assertSame("0.93\u{A0}mi", Distance::format(1.5, true, 2, $unit));
         $this->assertSame('Distance', new Distance($translator)->label());
     }
 }

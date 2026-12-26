@@ -14,7 +14,7 @@
             <tr class="c{% if not row.is_active %} unimportant{% endif %}">
                 <td class="small">{{ row.is_active ? row.number ~ '.' : '(' ~ row.number ~ '.)' }}</td>
                 {% for value in row.values %}
-                    <td>{{ value }}</td>
+                    <td>{{ include('activity/value.html.twig', {value: value}, with_context=false) }}</td>
                 {% endfor %}
                 {% for value in row.measurements %}
                     <td>{{ value }}</td>

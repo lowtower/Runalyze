@@ -8,6 +8,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Duration;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\SignedDifference;
 
 #[Group('default')]
 final class DurationTest extends TestCase
@@ -112,24 +113,24 @@ final class DurationTest extends TestCase
     }
 
     #[DataProvider('comparisons')]
-    public function testComparison(float $seconds, float $otherSeconds, bool $invert, string $expected): void
+    public function testComparison(float $seconds, float $otherSeconds, bool $invert, ?SignedDifference $expected): void
     {
-        $this->assertSame($expected, new Duration($seconds)->compareTo(new Duration($otherSeconds), $invert));
+        $this->assertEquals($expected, new Duration($seconds)->compareTo(new Duration($otherSeconds), $invert));
     }
 
     /**
-     * @return iterable<string, array{float, float, bool, string}>
+     * @return iterable<string, array{float, float, bool, ?SignedDifference}>
      */
     public static function comparisons(): iterable
     {
-        yield 'larger' => [130.0, 100.0, false, '<span class="plus">+0:30</span>'];
-        yield 'smaller' => [100.0, 130.0, false, '<span class="minus">-0:30</span>'];
-        yield 'larger, inverted' => [130.0, 100.0, true, '<span class="minus">-0:30</span>'];
-        yield 'smaller, inverted' => [100.0, 130.0, true, '<span class="plus">+0:30</span>'];
-        yield 'equal' => [100.0, 100.0, false, '<span class="minus">-0:00</span>'];
-        yield 'equal, inverted' => [100.0, 100.0, true, '<span class="plus">+0:00</span>'];
-        yield 'difference is rounded' => [100.5, 100.0, false, '<span class="plus">+0:01</span>'];
-        yield 'zero' => [0.0, 100.0, false, ''];
-        yield 'compared to zero' => [100.0, 0.0, false, ''];
+        yield 'larger' => [130.0, 100.0, false, new SignedDifference(true, '+0:30')];
+        yield 'smaller' => [100.0, 130.0, false, new SignedDifference(false, '-0:30')];
+        yield 'larger, inverted' => [130.0, 100.0, true, new SignedDifference(false, '-0:30')];
+        yield 'smaller, inverted' => [100.0, 130.0, true, new SignedDifference(true, '+0:30')];
+        yield 'equal' => [100.0, 100.0, false, new SignedDifference(false, '-0:00')];
+        yield 'equal, inverted' => [100.0, 100.0, true, new SignedDifference(true, '+0:00')];
+        yield 'difference is rounded' => [100.5, 100.0, false, new SignedDifference(true, '+0:01')];
+        yield 'zero' => [0.0, 100.0, false, null];
+        yield 'compared to zero' => [100.0, 0.0, false, null];
     }
 }

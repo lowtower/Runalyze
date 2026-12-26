@@ -65,6 +65,6 @@ final class Splits extends AbstractDatasetColumn
             }
         }
 
-        return str_replace('&nbsp;', ' ', implode(' / ', $laps));
+        return str_replace("\u{A0}", ' ', implode(' / ', $laps));
     }
 }

@@ -16,7 +16,7 @@ final class StrideLengthTest extends TestCase
 {
     public function testStaticFunction(): void
     {
-        $this->assertSame('1.23&nbsp;' . DistanceUnitSystem::METER, StrideLength::format(123, true));
+        $this->assertSame("1.23\u{A0}" . DistanceUnitSystem::METER, StrideLength::format(123, true));
         $this->assertSame('1.23', StrideLength::format(123, false));
         $this->assertSame('1,234.56', StrideLength::format(123456, false));
     }
@@ -27,7 +27,7 @@ final class StrideLengthTest extends TestCase
         $StrideLength->setMeter(1.07);
 
         $this->assertEqualsWithDelta(1.07, $StrideLength->meter(), PHP_FLOAT_EPSILON);
-        $this->assertSame('1.07&nbsp;' . DistanceUnitSystem::METER, $StrideLength->stringMeter());
+        $this->assertSame("1.07\u{A0}" . DistanceUnitSystem::METER, $StrideLength->stringMeter());
     }
 
     public function testInCentimeter(): void
@@ -36,7 +36,7 @@ final class StrideLengthTest extends TestCase
         $StrideLength->set(87);
 
         $this->assertSame(87, $StrideLength->cm());
-        $this->assertSame('87&nbsp;' . DistanceUnitSystem::CM, $StrideLength->stringCM());
+        $this->assertSame("87\u{A0}" . DistanceUnitSystem::CM, $StrideLength->stringCM());
     }
 
     public function testInFeet(): void
@@ -45,7 +45,7 @@ final class StrideLengthTest extends TestCase
         $StrideLength->setFeet(3.2);
 
         $this->assertEqualsWithDelta(3.2, $StrideLength->feet(), PHP_FLOAT_EPSILON);
-        $this->assertSame('3.2&nbsp;' . DistanceUnitSystem::FEET, $StrideLength->stringFeet());
+        $this->assertSame("3.2\u{A0}" . DistanceUnitSystem::FEET, $StrideLength->stringFeet());
     }
 
     public function testSettingInPreferredUnit(): void

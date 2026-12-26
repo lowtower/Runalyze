@@ -1,0 +1,6 @@
+{# value: text, SignedDifference or null #}
+{%- if value.isImprovement is defined -%}
+    <span class="{{ value.isImprovement ? 'plus' : 'minus' }}">{{ value.text }}</span>
+{%- else -%}
+    {{ value }}
+{%- endif -%}

@@ -138,16 +138,16 @@ class StrideLength implements ValueInterface
 
     private static function formatMeter(int $centimeter, bool $withUnit): string
     {
-        return number_format($centimeter / 100, 2) . ($withUnit ? '&nbsp;' . DistanceUnitSystem::METER : '');
+        return number_format($centimeter / 100, 2) . ($withUnit ? "\u{A0}" . DistanceUnitSystem::METER : '');
     }
 
     public function stringCM(bool $withUnit = true): string
     {
-        return number_format($this->Centimeter, 0) . ($withUnit ? '&nbsp;' . DistanceUnitSystem::CM : '');
+        return number_format($this->Centimeter, 0) . ($withUnit ? "\u{A0}" . DistanceUnitSystem::CM : '');
     }
 
     public function stringFeet(bool $withUnit = true): string
     {
-        return number_format($this->feet(), 1, '.', '') . ($withUnit ? '&nbsp;' . DistanceUnitSystem::FEET : '');
+        return number_format($this->feet(), 1, '.', '') . ($withUnit ? "\u{A0}" . DistanceUnitSystem::FEET : '');
     }
 }

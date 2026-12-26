@@ -132,7 +132,7 @@ final class LapsTest extends TestCase
         $this->assertSame('mi', $recorded->at(0)->distance()->unit());
         $this->assertSame($recorded->at(0)->distance()->string(), $computed->at(0)->distance()->string());
         $this->assertSame(300, $computed->at(0)->paceInSecondsPerKilometer());
-        $this->assertSame('67&nbsp;%', $computed->at(0)->HRavg()->string());
+        $this->assertSame("67\u{A0}%", $computed->at(0)->HRavg()->string());
     }
 
     public function testExplicitLapSettings(): void
@@ -150,8 +150,8 @@ final class LapsTest extends TestCase
 
         $this->assertSame('mi', $lap->distance()->unit());
         $this->assertSame('mi', $lap->trackDistance()->unit());
-        $this->assertSame('67&nbsp;%', $lap->HRavg()->string());
-        $this->assertSame('80&nbsp;%', $lap->HRmax()->string());
+        $this->assertSame("67\u{A0}%", $lap->HRavg()->string());
+        $this->assertSame("80\u{A0}%", $lap->HRmax()->string());
         $this->assertTrue($lap->isActive());
     }
 

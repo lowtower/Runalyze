@@ -259,7 +259,7 @@ class ActivityDataview
     public function power(): string
     {
         if ($this->Activity->power() > 0) {
-            return round($this->Activity->power()) . '&nbsp;W';
+            return round($this->Activity->power()) . "\u{A0}W";
         }
 
         return '';
@@ -271,7 +271,7 @@ class ActivityDataview
     public function groundcontact(): string
     {
         if ($this->Activity->groundcontact() > 0) {
-            return round($this->Activity->groundcontact()) . '&nbsp;ms';
+            return round($this->Activity->groundcontact()) . "\u{A0}ms";
         }
 
         return '';
@@ -295,7 +295,7 @@ class ActivityDataview
     public function verticalOscillation(): string
     {
         if ($this->Activity->verticalOscillation() > 0) {
-            return number_format($this->Activity->verticalOscillation() / 10, 1) . '&nbsp;cm';
+            return number_format($this->Activity->verticalOscillation() / 10, 1) . "\u{A0}cm";
         }
 
         return '';
@@ -315,7 +315,7 @@ class ActivityDataview
         $flightTime = $this->Activity->flightTime();
 
         if ($flightTime !== null) {
-            return round($flightTime) . '&nbsp;ms';
+            return round($flightTime) . "\u{A0}ms";
         }
 
         return '';
@@ -326,7 +326,7 @@ class ActivityDataview
         $flightRatio = $this->Activity->flightRatio();
 
         if ($flightRatio !== null) {
-            return number_format(100 * $flightRatio, 1, '.', '') . '&nbsp;%';
+            return number_format(100 * $flightRatio, 1, '.', '') . "\u{A0}%";
         }
 
         return '';
@@ -407,7 +407,7 @@ class ActivityDataview
     {
         $gradient = $this->gradient();
 
-        return $gradient === null ? '-' : $gradient . '&nbsp;&#37;';
+        return $gradient === null ? '-' : $gradient . "\u{A0}%";
     }
 
     public function weather(): Weather
@@ -488,7 +488,7 @@ class ActivityDataview
     public function percentageHilly(): string
     {
         if ($this->Activity->percentageHilly() !== null) {
-            return (100 * $this->Activity->percentageHilly()) . '&nbsp;&#37;';
+            return (100 * $this->Activity->percentageHilly()) . "\u{A0}%";
         }
 
         return '';

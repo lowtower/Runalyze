@@ -367,7 +367,7 @@ final readonly class AnalysisStatisticsPresenter implements StatisticsInterface,
                 default => $paceFormatter->value($group + $step) . ' ' . $this->translator->trans('to') . ' ' . $paceFormatter->format($group),
             };
             $labels[$group] = [
-                'text' => html_entity_decode($text, ENT_QUOTES, 'UTF-8'),
+                'text' => $text,
             ];
         }
 

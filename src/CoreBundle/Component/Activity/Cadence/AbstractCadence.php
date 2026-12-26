@@ -38,7 +38,7 @@ abstract class AbstractCadence
      */
     final public function asString(): string
     {
-        return $this->Value . '&nbsp;' . $this->unitAsString();
+        return $this->Value . "\u{A0}" . $this->unitAsString();
     }
 
     /**
