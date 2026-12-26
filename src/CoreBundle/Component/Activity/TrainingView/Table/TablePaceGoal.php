@@ -4,10 +4,11 @@ namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Table;
 
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
+use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Section\RowMessage;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Distance;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Duration;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\SignedDifference;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
-use Runalyze\Bundle\CoreBundle\Component\Html\MessageRenderer;
 use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -24,7 +25,7 @@ class TablePaceGoal
     // Tolerance in % between stored running values and run-values from the plan; if the diff is higher than the tolerance, a warning is shown
     protected float $TolerancePercent = 3.5;
 
-    protected string $GreenTooltip = '<i class="fa fa-fw fa-info-circle atRight" rel="tooltip" title="Plus/green means you are faster/better than<br/>your goal. Minus/red you are slower/worse."></i>';
+    private const string DIFFERENCE_HINT = 'Plus/green means you are faster/better than<br/>your goal. Minus/red you are slower/worse.';
 
     public function __construct(
         protected ActivityPresentationContext $context,
@@ -108,7 +109,7 @@ class TablePaceGoal
             'class' => 'fullwidth zebra-style',
             // set height, so that the layout not change why change the tab
             'wrapper_style' => 'height: 200px; overflow: scroll;',
-            'warning' => $this->warningFor($activityTimeS, $activityDistanceM, $sumTimeS, $sumDistM),
+            'messages' => $this->messagesFor($activityTimeS, $activityDistanceM, $sumTimeS, $sumDistM),
             'header' => $this->headerTemplateData(),
             'bodies' => [
                 [
@@ -126,24 +127,24 @@ class TablePaceGoal
      *
      * @param int $activityTimeS [s]
      * @param float $activityDistanceM [m]
-     * @return string empty if the values match the goal
+     * @return list<RowMessage> empty if the values match the goal
      */
-    private function warningFor(int $activityTimeS, float $activityDistanceM, int|float $sumTimeS, int|float $sumDistM): string
+    private function messagesFor(int $activityTimeS, float $activityDistanceM, int|float $sumTimeS, int|float $sumDistM): array
     {
         if ($sumTimeS <= 0 || $sumDistM <= 0) {
-            return MessageRenderer::warning('Pace-Goal values do not contain a valid recorded distance and duration.');
+            return [RowMessage::warning('Pace-Goal values do not contain a valid recorded distance and duration.')];
         }
 
         $diffTime = round(abs(100 / $sumTimeS * $activityTimeS - 100), 1);
         $diffDist = round(abs(100 / $sumDistM * $activityDistanceM - 100), 1);
 
         if ($diffTime >= $this->TolerancePercent || $diffDist >= $this->TolerancePercent) {
-            return MessageRenderer::warning('Your activity distance (' . $this->formatDistance((int) $activityDistanceM) . ', ' . $diffDist . '%) and/or '
+            return [RowMessage::warning('Your activity distance (' . $this->formatDistance((int) $activityDistanceM) . ', ' . $diffDist . '%) and/or '
                 . 'duration (' . Duration::format($activityTimeS) . ', ' . $diffTime . '%) differ more than ' . $this->TolerancePercent . '% from your goal values. '
-                . 'Maybe you have changed your activity data after the import and the Pace-Goal values are out-dated.');
+                . 'Maybe you have changed your activity data after the import and the Pace-Goal values are out-dated.')];
         }
 
-        return '';
+        return [];
     }
 
     /**
@@ -155,13 +156,13 @@ class TablePaceGoal
             $this->cell('#'),
             $this->goalCell($this->translator->trans('Distance') . ' ' . $this->translator->trans('Goal')),
             $this->cell($this->translator->trans('Distance')),
-            $this->cell($this->translator->trans('Distance') . ' &sum;'),
+            $this->cell($this->translator->trans('Distance') . ' ∑'),
             $this->goalCell($this->translator->trans('Time') . ' ' . $this->translator->trans('Goal')),
             $this->cell($this->translator->trans('Time')),
-            $this->cell($this->translator->trans('Time') . ' &Delta; ' . $this->GreenTooltip),
+            $this->differenceHeaderCell($this->translator->trans('Time')),
             $this->goalCell($this->translator->trans('Pace') . ' ' . $this->translator->trans('Goal')),
             $this->cell($this->translator->trans('Pace')),
-            $this->cell($this->translator->trans('Pace') . ' &Delta; ' . $this->GreenTooltip, 'padding-right: 20px;'),
+            $this->differenceHeaderCell($this->translator->trans('Pace'), 'padding-right: 20px;'),
         ];
     }
 
@@ -174,13 +175,24 @@ class TablePaceGoal
     /**
      * @return array<string, mixed>
      */
-    private function cell(string $content, string $style = ''): array
+    private function cell(string|SignedDifference|null $content, string $style = ''): array
     {
         return [
             'content' => $content,
             'style' => $style,
             'colspan' => 0,
             'italic' => false,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function differenceHeaderCell(string $label, string $style = ''): array
+    {
+        return [
+            ...$this->cell($label . ' Δ', $style),
+            'hint' => self::DIFFERENCE_HINT,
         ];
     }
 

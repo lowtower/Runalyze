@@ -163,6 +163,6 @@ class WindSpeed implements ValueInterface
             return '';
         }
 
-        return number_format($value, $decimals) . ($withUnit ? '&nbsp;' . $this->unit() : '');
+        return number_format($value, $decimals) . ($withUnit ? "\u{A0}" . $this->unit() : '');
     }
 }

@@ -90,9 +90,9 @@ final class LapWindowPaceTest extends TestCase
         $this->assertStringContainsString('<td>' . $target . '</td>', $html);
         $this->assertStringContainsString('<td class="c">' . $average . '</td>', $html);
         $this->assertSame('1', $data['distance']);
-        $this->assertStringContainsString('<td>230&nbsp;W</td>', $html);
-        $this->assertStringContainsString('<td>130&nbsp;bpm</td>', $html);
-        $this->assertStringContainsString('<td>140&nbsp;bpm</td>', $html);
+        $this->assertStringContainsString("<td>230\u{A0}W</td>", $html);
+        $this->assertStringContainsString("<td>130\u{A0}bpm</td>", $html);
+        $this->assertStringContainsString("<td>140\u{A0}bpm</td>", $html);
         $this->assertStringContainsString('&lt;img src=x&gt;', $html);
         $this->assertStringContainsString('&lt;img src=y&gt;', $html);
         $this->assertStringNotContainsString('<img', $html);
@@ -160,7 +160,7 @@ final class LapWindowPaceTest extends TestCase
         $table->setAverage(300);
 
         $this->assertFalse($laps->at(0)->hasHR());
-        $this->assertStringContainsString('<td>150&nbsp;bpm</td>', $this->renderTemplate('activity/tool/laps_table.html.twig', $table->templateData()));
+        $this->assertStringContainsString("<td>150\u{A0}bpm</td>", $this->renderTemplate('activity/tool/laps_table.html.twig', $table->templateData()));
     }
 
     /**

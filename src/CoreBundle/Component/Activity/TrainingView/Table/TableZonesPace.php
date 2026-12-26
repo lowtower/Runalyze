@@ -30,7 +30,7 @@ class TableZonesPace extends TableZonesAbstract
      */
     public function titleForAverage(): string
     {
-        return $this->translator->trans('avg.') . '&nbsp;' . $this->translator->trans('HR');
+        return $this->translator->trans('avg.') . "\u{A0}" . $this->translator->trans('HR');
     }
 
     protected function initData(): void
@@ -48,7 +48,7 @@ class TableZonesPace extends TableZonesAbstract
                 $HR->setBPM($Info['time'] > 0 ? $Info['hr'] / $Info['time'] : 0);
 
                 $this->Data[] = [
-                    'zone' => $paceInSeconds == 0 ? $this->translator->trans('faster') : '&gt; ' . $paceFormatter->format($paceInSeconds),
+                    'zone' => $paceInSeconds == 0 ? $this->translator->trans('faster') : '> ' . $paceFormatter->format($paceInSeconds),
                     'time' => $Info['time'],
                     'distance' => $Info['distance'],
                     'average' => $HR->inBPM() > 0 ? $HR->string() : '-',

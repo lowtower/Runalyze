@@ -31,8 +31,8 @@ final class ActivityDataviewTest extends TestCase
 {
     use RendersTemplatesTrait;
 
-    #[TestWith([10.0, 120.0, 1.2, '1.2&nbsp;&#37;'])]
-    #[TestWith([10.0, 0.0, 0.0, '0&nbsp;&#37;'])]
+    #[TestWith([10.0, 120.0, 1.2, "1.2\u{A0}%"])]
+    #[TestWith([10.0, 0.0, 0.0, "0\u{A0}%"])]
     #[TestWith([0.0, 120.0, null, '-'])]
     #[TestWith([null, 120.0, null, '-'])]
     public function testGradientNeedsADistance(?float $distance, float $elevation, ?float $gradient, string $text): void
@@ -98,20 +98,20 @@ final class ActivityDataviewTest extends TestCase
         $viewerView = $viewer->dataview();
         $this->assertSame(ActivityDataview::class, $ownerView::class);
         $this->assertSame(ActivityLinker::class, $owner->linker()::class);
-        $this->assertSame('3.11&nbsp;mi', $ownerView->distance());
-        $this->assertStringEndsWith('&nbsp;km', $viewerView->distance());
-        $this->assertSame('75&nbsp;%', $ownerView->hrAvg()->string());
-        $this->assertSame('160&nbsp;bpm', $viewerView->hrAvg()->string());
+        $this->assertSame("3.11\u{A0}mi", $ownerView->distance());
+        $this->assertStringEndsWith("\u{A0}km", $viewerView->distance());
+        $this->assertSame("75\u{A0}%", $ownerView->hrAvg()->string());
+        $this->assertSame("160\u{A0}bpm", $viewerView->hrAvg()->string());
         $this->assertSame(200, $ownerView->hrAvg()->getHRmax());
         $this->assertSame(180, $viewerView->hrAvg()->getHRmax());
-        $this->assertSame('170&nbsp;spm', $ownerView->cadence()->asString());
-        $this->assertSame('85&nbsp;rpm', $viewerView->cadence()->asString());
+        $this->assertSame("170\u{A0}spm", $ownerView->cadence()->asString());
+        $this->assertSame("85\u{A0}rpm", $viewerView->cadence()->asString());
         $this->assertSame('kJ', $ownerView->energy()->unit());
         $this->assertSame('kcal', $viewerView->energy()->unit());
-        $this->assertSame('419&nbsp;kJ', $ownerView->energy()->string());
-        $this->assertSame('100&nbsp;kcal', $viewerView->energy()->string());
-        $this->assertSame('3.2&nbsp;ft', $ownerView->strideLength()->string());
-        $this->assertSame('0.98&nbsp;m', $viewerView->strideLength()->string());
+        $this->assertSame("419\u{A0}kJ", $ownerView->energy()->string());
+        $this->assertSame("100\u{A0}kcal", $viewerView->energy()->string());
+        $this->assertSame("3.2\u{A0}ft", $ownerView->strideLength()->string());
+        $this->assertSame("0.98\u{A0}m", $viewerView->strideLength()->string());
         $this->assertEqualsWithDelta(68.0, $ownerView->temperature()->valueInPreferredUnit(), 0.0001);
         $this->assertEqualsWithDelta(20.0, $viewerView->temperature()->valueInPreferredUnit(), 0.0001);
         $this->assertSame('°F', $ownerView->heatIndex()->unit());
@@ -126,8 +126,8 @@ final class ActivityDataviewTest extends TestCase
         $this->assertStringContainsString('fa-arrow-down', $viewerView->effectiveVO2maxIcon());
         $this->assertStringContainsString('start=' . gmmktime(0, 0, 0, 12, 31, 2023), $owner->linker()->weekLink('Week'));
         $this->assertStringContainsString('start=' . gmmktime(0, 0, 0, 1, 1, 2024), $viewer->linker()->weekLink('Week'));
-        $this->assertSame('3.11&nbsp;mi', $ownerView->distance());
-        $this->assertSame('75&nbsp;%', $ownerView->hrAvg()->string());
+        $this->assertSame("3.11\u{A0}mi", $ownerView->distance());
+        $this->assertSame("75\u{A0}%", $ownerView->hrAvg()->string());
         $this->assertSame(360, $ownerView->paceInSecondsPerKilometer());
         $this->assertSame($ownerView->duration(), $ownerView->duration());
     }
@@ -148,9 +148,9 @@ final class ActivityDataviewTest extends TestCase
             'temperature' => 20.0,
         ], $translator, $this->createStub(DatasetMetadataProvider::class), configuration: new RunalyzeConfigurationList($translator), settings: $settings);
 
-        $this->assertSame('3.11&nbsp;mi', $context->dataview()->distance());
-        $this->assertSame('68&nbsp;°F', $context->weather()->temperature()->string());
-        $this->assertSame('68&nbsp;°F', $context->activity()->weather()->temperature()->string());
+        $this->assertSame("3.11\u{A0}mi", $context->dataview()->distance());
+        $this->assertSame("68\u{A0}°F", $context->weather()->temperature()->string());
+        $this->assertSame("68\u{A0}°F", $context->activity()->weather()->temperature()->string());
         $this->assertStringContainsString('start=' . gmmktime(0, 0, 0, 12, 31, 2023), $context->linker()->weekLink('Week'));
 
         $context->setActivityData([
@@ -159,8 +159,8 @@ final class ActivityDataviewTest extends TestCase
             'temperature' => 20.0,
         ]);
 
-        $this->assertSame('6.21&nbsp;mi', $context->dataview()->distance());
-        $this->assertSame('68&nbsp;°F', $context->weather()->temperature()->string());
+        $this->assertSame("6.21\u{A0}mi", $context->dataview()->distance());
+        $this->assertSame("68\u{A0}°F", $context->weather()->temperature()->string());
     }
 
     public function testDatasetWithoutConfigurationUsesIndependentDefaults(): void
@@ -173,8 +173,8 @@ final class ActivityDataviewTest extends TestCase
             'vo2max' => 40.0,
         ], $translator, $this->createStub(DatasetMetadataProvider::class));
 
-        $this->assertStringEndsWith('&nbsp;km', $context->dataview()->distance());
-        $this->assertSame('20&nbsp;°C', $context->weather()->temperature()->string());
+        $this->assertStringEndsWith("\u{A0}km", $context->dataview()->distance());
+        $this->assertSame("20\u{A0}°C", $context->weather()->temperature()->string());
         $this->assertSame('40.00', $context->dataview()->vo2max());
     }
 
@@ -198,9 +198,9 @@ final class ActivityDataviewTest extends TestCase
         ]);
         $key = new RaceResultKey(new FakeTranslator());
 
-        $this->assertStringContainsString('6.21&nbsp;mi', $this->renderCell($key->contentFor($imperial)));
-        $this->assertMatchesRegularExpression('/10[,.]0&nbsp;km/', $this->renderCell($key->contentFor($metric)));
-        $this->assertStringContainsString('6.21&nbsp;mi', $this->renderCell($key->contentFor($imperial)));
+        $this->assertStringContainsString("6.21\u{A0}mi", $this->renderCell($key->contentFor($imperial)));
+        $this->assertMatchesRegularExpression("/10[,.]0\u{A0}km/", $this->renderCell($key->contentFor($metric)));
+        $this->assertStringContainsString("6.21\u{A0}mi", $this->renderCell($key->contentFor($imperial)));
     }
 
     public function testMissingValuesDoNotRequireLegacyConfiguration(): void
@@ -251,8 +251,8 @@ final class ActivityDataviewTest extends TestCase
         $this->assertSame('+3', $view->fitPerformanceConditionStart());
         $this->assertSame('-3', $view->fitPerformanceConditionEnd());
         $this->assertSame('+3/-3', $view->fitPerformanceCondition());
-        $this->assertSame('51.0L/49.0R&nbsp;%', $view->groundcontactBalance());
-        $this->assertSame('8.2&nbsp;%', $view->verticalRatio());
+        $this->assertSame("51.0L/49.0R\u{A0}%", $view->groundcontactBalance());
+        $this->assertSame("8.2\u{A0}%", $view->verticalRatio());
     }
 
     public function testHeartRateValuesUseTheAccountReserve(): void
@@ -268,9 +268,9 @@ final class ActivityDataviewTest extends TestCase
             'data.HF_REST' => '40',
         ])->dataview();
 
-        $this->assertSame('75&nbsp;%', $view->hrAvg()->string());
-        $this->assertSame('80&nbsp;%', $view->hrAvgActive()->string());
-        $this->assertSame('95&nbsp;%', $view->hrMax()->string());
+        $this->assertSame("75\u{A0}%", $view->hrAvg()->string());
+        $this->assertSame("80\u{A0}%", $view->hrAvgActive()->string());
+        $this->assertSame("95\u{A0}%", $view->hrMax()->string());
         $this->assertSame($view->hrAvg(), $view->hrAvg());
     }
 
@@ -287,10 +287,10 @@ final class ActivityDataviewTest extends TestCase
             'general.DISTANCE_UNIT_SYSTEM' => DistanceUnitSystem::IMPERIAL,
         ])->dataview();
 
-        $this->assertSame('1.000&nbsp;m', $metric->elevation()->string());
-        $this->assertSame('3.281&nbsp;ft', $imperial->elevation()->string());
+        $this->assertSame("1.000\u{A0}m", $metric->elevation()->string());
+        $this->assertSame("3.281\u{A0}ft", $imperial->elevation()->string());
         $this->assertSame($metric->elevation(), $metric->elevation());
-        $this->assertSame('0&nbsp;m', $this->context([
+        $this->assertSame("0\u{A0}m", $this->context([
             'id' => 42,
         ], [])->dataview()->elevation()->string());
     }
@@ -334,18 +334,18 @@ final class ActivityDataviewTest extends TestCase
         $windKey = new WindKey($translator);
         $weatherKey = new WeatherKey($translator);
 
-        $this->assertSame('20&nbsp;°C', $temperatureKey->contentFor($metric));
-        $this->assertSame('68&nbsp;°F', $temperatureKey->contentFor($imperial));
-        $this->assertStringContainsString('10&nbsp;km/h', $windKey->contentFor($metric));
-        $this->assertStringContainsString('6&nbsp;mph', $windKey->contentFor($imperial));
-        $this->assertStringContainsString('20&nbsp;°C', $weatherKey->contentFor($metric));
-        $this->assertStringContainsString('68&nbsp;°F', $weatherKey->contentFor($imperial));
-        $this->assertStringContainsString('6&nbsp;mph', $weatherKey->contentFor($imperial));
+        $this->assertSame("20\u{A0}°C", $temperatureKey->contentFor($metric));
+        $this->assertSame("68\u{A0}°F", $temperatureKey->contentFor($imperial));
+        $this->assertStringContainsString("10\u{A0}km/h", $windKey->contentFor($metric));
+        $this->assertStringContainsString("6\u{A0}mph", $windKey->contentFor($imperial));
+        $this->assertStringContainsString("20\u{A0}°C", $weatherKey->contentFor($metric));
+        $this->assertStringContainsString("68\u{A0}°F", $weatherKey->contentFor($imperial));
+        $this->assertStringContainsString("6\u{A0}mph", $weatherKey->contentFor($imperial));
         $this->assertSame(WeatherSource::MeteostatNet, $imperial->dataview()->weather()->source());
         $this->assertEqualsWithDelta(10.0, $imperial->dataview()->weather()->windSpeed()->inKilometerPerHour(), PHP_FLOAT_EPSILON);
         $this->assertSame('°F', $imperial->dataview()->heatIndex()->unit());
         $this->assertSame('°F', $imperial->dataview()->windChillFactor()->unit());
-        $this->assertSame('20&nbsp;°C', $temperatureKey->contentFor($metric));
+        $this->assertSame("20\u{A0}°C", $temperatureKey->contentFor($metric));
     }
 
     public function testWeatherPresentationKeepsCachedEntityMeasurementsAndDoesNotMutateThem(): void
@@ -371,8 +371,8 @@ final class ActivityDataviewTest extends TestCase
         $presentation = $view->weather();
 
         $this->assertNotSame($original, $presentation);
-        $this->assertSame('77&nbsp;°F', $presentation->temperature()->string());
-        $this->assertSame('10&nbsp;mph', $presentation->windSpeed()->string());
+        $this->assertSame("77\u{A0}°F", $presentation->temperature()->string());
+        $this->assertSame("10\u{A0}mph", $presentation->windSpeed()->string());
         $this->assertEqualsWithDelta(60.0, $presentation->humidity()->value(), 0.0001);
         $this->assertSame(WeatherCondition::Sunny, $presentation->condition());
         $this->assertSame(WeatherSource::MeteostatNet, $presentation->source());
@@ -382,10 +382,10 @@ final class ActivityDataviewTest extends TestCase
         $presentation->humidity()->set(80.0);
 
         $this->assertSame($original, $activity->weather());
-        $this->assertSame('25&nbsp;°C', $original->temperature()->string());
-        $this->assertSame('16&nbsp;km/h', $original->windSpeed()->string());
+        $this->assertSame("25\u{A0}°C", $original->temperature()->string());
+        $this->assertSame("16\u{A0}km/h", $original->windSpeed()->string());
         $this->assertEqualsWithDelta(60.0, $original->humidity()->value(), 0.0001);
-        $this->assertSame('77&nbsp;°F', $view->temperature()->string());
+        $this->assertSame("77\u{A0}°F", $view->temperature()->string());
     }
 
     public function testExplicitZeroVo2maxFactorRemainsIndependentOfOtherAccounts(): void

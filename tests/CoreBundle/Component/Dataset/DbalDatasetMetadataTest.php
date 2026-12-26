@@ -138,15 +138,15 @@ final class DbalDatasetMetadataTest extends TestCase
             'use_vo2max' => 1,
         ], $translator, $metadata, isShared: true, configuration: $configuration);
 
-        $this->assertSame('6.21&nbsp;mi', $context->dataview()->distance());
+        $this->assertSame("6.21\u{A0}mi", $context->dataview()->distance());
         $this->assertSame('ft', $context->dataview()->elevation()->unit());
-        $this->assertSame('3.3&nbsp;ft', DatasetKey::StrideLength->column($translator)->contentFor($context));
-        $this->assertSame('419&nbsp;kJ', DatasetKey::Energy->column($translator)->contentFor($context));
-        $this->assertSame('68&nbsp;°F', DatasetKey::Temperature->column($translator)->contentFor($context));
-        $this->assertSame('68&nbsp;°F', $context->activity()->weather()->temperature()->string());
-        $this->assertSame('10&nbsp;mph', $context->activity()->weather()->windSpeed()->string());
-        $this->assertSame('75&nbsp;%', $context->dataview()->hrAvg()->string());
-        $this->assertSame('90&nbsp;%', $context->dataview()->hrMax()->string());
+        $this->assertSame("3.3\u{A0}ft", DatasetKey::StrideLength->column($translator)->contentFor($context));
+        $this->assertSame("419\u{A0}kJ", DatasetKey::Energy->column($translator)->contentFor($context));
+        $this->assertSame("68\u{A0}°F", DatasetKey::Temperature->column($translator)->contentFor($context));
+        $this->assertSame("68\u{A0}°F", $context->activity()->weather()->temperature()->string());
+        $this->assertSame("10\u{A0}mph", $context->activity()->weather()->windSpeed()->string());
+        $this->assertSame("75\u{A0}%", $context->dataview()->hrAvg()->string());
+        $this->assertSame("90\u{A0}%", $context->dataview()->hrMax()->string());
         $this->assertSame('spm', $context->dataview()->cadence()->unitAsString());
         $this->assertEqualsWithDelta(50.0, $context->dataview()->usedVO2maxValue(), PHP_FLOAT_EPSILON);
         $this->assertSame('60.00', $context->dataview()->vo2max());
@@ -160,8 +160,8 @@ final class DbalDatasetMetadataTest extends TestCase
             'vo2max' => 45.0,
         ]);
 
-        $this->assertSame('3.11&nbsp;mi', $context->dataview()->distance());
-        $this->assertSame('50&nbsp;%', $context->dataview()->hrAvg()->string());
+        $this->assertSame("3.11\u{A0}mi", $context->dataview()->distance());
+        $this->assertSame("50\u{A0}%", $context->dataview()->hrAvg()->string());
         $this->assertEqualsWithDelta(45.0, $context->dataview()->usedVO2maxValue(), PHP_FLOAT_EPSILON);
         $this->assertSame('', DatasetKey::Temperature->column($translator)->contentFor($context));
         $this->assertTrue($context->activity()->weather()->windSpeed()->isUnknown());

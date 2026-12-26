@@ -62,7 +62,7 @@ final readonly class ActivityFeedRenderer
         }
         $title .= ': ' . $duration . 'h';
         if ($distanceLabel !== null) {
-            $title .= ' - ' . str_replace('&nbsp;', ' ', $distanceLabel);
+            $title .= ' - ' . str_replace("\u{A0}", ' ', $distanceLabel);
         }
         if ($activity->getTitle() !== null && $activity->getTitle() !== '') {
             $title .= ' - ' . $activity->getTitle();

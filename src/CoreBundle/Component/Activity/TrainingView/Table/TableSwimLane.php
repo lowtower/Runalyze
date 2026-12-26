@@ -131,7 +131,6 @@ class TableSwimLane extends TableLapsAbstract
         return [
             'class' => 'fullwidth zebra-style',
             'wrapper_style' => '',
-            'warning' => '',
             'header' => $header,
             'bodies' => [
                 [
@@ -185,8 +184,8 @@ class TableSwimLane extends TableLapsAbstract
                 $this->cell($interval . './' . $intervalLanes),
                 $this->cell($distance->stringMeter()),
                 $this->cell(''),
-                $this->cell('&#216; ' . ($intervalLanes !== 0 ? round($swolfs / $intervalLanes) : '-')),
-                $this->cell('&#216; ' . ($intervalLanes !== 0 ? round($strokes / $intervalLanes) : '-')),
+                $this->cell('Ø ' . ($intervalLanes !== 0 ? round($swolfs / $intervalLanes) : '-')),
+                $this->cell('Ø ' . ($intervalLanes !== 0 ? round($strokes / $intervalLanes) : '-')),
                 $this->cell('Summary'),
             ],
         ];

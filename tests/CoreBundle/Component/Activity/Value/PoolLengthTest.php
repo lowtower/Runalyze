@@ -16,7 +16,7 @@ final class PoolLengthTest extends TestCase
 {
     public function testStaticFunction(): void
     {
-        $this->assertSame('25&nbsp;' . DistanceUnitSystem::METER, PoolLength::format(2500, true));
+        $this->assertSame("25\u{A0}" . DistanceUnitSystem::METER, PoolLength::format(2500, true));
         $this->assertSame('25', PoolLength::format(2500, false));
         $this->assertSame('26', PoolLength::format(2550, false));
         $this->assertSame('1,500', PoolLength::format(150000, false));
@@ -28,7 +28,7 @@ final class PoolLengthTest extends TestCase
         $PoolLength->setMeter(50);
 
         $this->assertEquals(50, $PoolLength->meter());
-        $this->assertSame('50&nbsp;' . DistanceUnitSystem::METER, $PoolLength->stringMeter());
+        $this->assertSame("50\u{A0}" . DistanceUnitSystem::METER, $PoolLength->stringMeter());
     }
 
     public function testInCentimeter(): void
@@ -37,7 +37,7 @@ final class PoolLengthTest extends TestCase
         $PoolLength->set(5000);
 
         $this->assertSame(5000, $PoolLength->cm());
-        $this->assertSame('5000&nbsp;' . DistanceUnitSystem::CM, $PoolLength->stringCM());
+        $this->assertSame("5000\u{A0}" . DistanceUnitSystem::CM, $PoolLength->stringCM());
     }
 
     public function testInYards(): void
@@ -46,7 +46,7 @@ final class PoolLengthTest extends TestCase
         $PoolLength->setYards(27.34);
 
         $this->assertEqualsWithDelta(27.34, $PoolLength->yards(), PHP_FLOAT_EPSILON);
-        $this->assertSame('27.34&nbsp;' . DistanceUnitSystem::YARDS, $PoolLength->stringYards());
+        $this->assertSame("27.34\u{A0}" . DistanceUnitSystem::YARDS, $PoolLength->stringYards());
     }
 
     public function testSettingInPreferredUnit(): void
