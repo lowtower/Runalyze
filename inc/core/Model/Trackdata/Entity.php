@@ -8,8 +8,7 @@
 namespace Runalyze\Model\Trackdata;
 
 use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\PaceCalculator;
-use Runalyze\Calculation\Activity\VerticalRatioCalculator;
-use Runalyze\Calculation\StrideLength;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Tool\RunningDynamics;
 use Runalyze\Model;
 use Runalyze\Model\StoredSeries;
 use Runalyze\Parser\Activity\Common\Data\Pause\Pause as ParserPause;
@@ -730,18 +729,18 @@ class Entity extends Model\Entity implements Model\Loopable
     protected function calculateStrideLengthArray(): void
     {
         if (! $this->has(self::STRIDE_LENGTH)) {
-            $StridesCalculator = new StrideLength\Calculator($this);
-
-            $this->setCalculatedSeries(self::STRIDE_LENGTH, $StridesCalculator->calculate());
+            $this->setCalculatedSeries(self::STRIDE_LENGTH, $this->has(self::TIME) && $this->has(self::DISTANCE) && $this->has(self::CADENCE)
+                ? RunningDynamics::strideLengths($this->time(), $this->distance(), $this->cadence())
+                : []);
         }
     }
 
     protected function calculateVerticalRatioArray(): void
     {
         if (! $this->has(self::VERTICAL_RATIO)) {
-            $RatioCalculator = new VerticalRatioCalculator($this);
-
-            $this->setCalculatedSeries(self::VERTICAL_RATIO, $RatioCalculator->calculate());
+            $this->setCalculatedSeries(self::VERTICAL_RATIO, $this->has(self::VERTICAL_OSCILLATION) && $this->has(self::STRIDE_LENGTH)
+                ? RunningDynamics::verticalRatios($this->verticalOscillation(), $this->strideLength())
+                : []);
         }
     }
 

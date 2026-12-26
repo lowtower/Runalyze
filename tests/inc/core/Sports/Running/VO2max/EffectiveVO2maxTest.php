@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Runalyze\Calculation\JD;
+namespace Runalyze\Tests\Sports\Running\VO2max;
 
 use Runalyze\Sports\Running\VO2max\EffectiveVO2max;
 use Runalyze\Sports\Running\VO2max\EffectiveVO2maxCorrector;

@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Box;
 
+use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\GradeAdjustedTimeCalculator;
+use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\GradientCalculator;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
-use Runalyze\Calculation\Activity\GradeAdjustedPaceCalculator;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Runalyze\Profile\Sport\SportProfile;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -23,7 +24,9 @@ class GradeAdjustedPace extends AbstractBox
         TranslatorInterface $translator
     ) {
         $formatter = new PaceFormatter($context->sport()->getSpeedUnit());
-        $adjustedTime = new GradeAdjustedPaceCalculator($context)->getAdjustedTime();
+        $trackdata = $context->trackdata();
+        $gradients = new GradientCalculator()->calculate($context->route()->elevations(), $trackdata->distance());
+        $adjustedTime = new GradeAdjustedTimeCalculator()->calculate($trackdata->time(), $gradients);
         $pace = PaceFormatter::secondsPerKilometer($adjustedTime, $context->activity()->distance() ?? 0.0);
 
         parent::__construct(
