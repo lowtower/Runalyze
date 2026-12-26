@@ -177,8 +177,8 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
                         : $client->xmlHttpRequest('GET', $path . $query);
                     Assert::assertSame(200, $client->getResponse()->getStatusCode());
                     Assert::assertCount(1, $page->filter('#data-browser-container'));
-                    Assert::assertSame((string) ($start * 1000), $page->filter('#calendar-start')->attr('value'));
-                    Assert::assertSame((string) ($end * 1000), $page->filter('#calendar-end')->attr('value'));
+                    Assert::assertSame(gmdate('Y-m-d', $start), $page->filter('#calendar-start')->attr('value'));
+                    Assert::assertSame(gmdate('Y-m-d', $end), $page->filter('#calendar-end')->attr('value'));
                     Assert::assertCount(1, $page->filter('#data-browser-container tr.training'));
                     $row = $page->filter('#training_' . $activityId);
                     Assert::assertCount(1, $row);

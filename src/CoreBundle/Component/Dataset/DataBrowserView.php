@@ -259,7 +259,6 @@ class DataBrowserView
             'sport_links' => $this->sportLinks(),
             'timestamp_start' => $this->TimestampStart,
             'timestamp_end' => $this->TimestampEnd,
-            'locale_json' => $this->calendarLocaleJson(),
             'year_links' => $this->yearLinks(),
             'show_labels' => $this->browserConfiguration->showLabels(),
             'show_create_links' => $this->browserConfiguration->showCreateLink() && ! $this->isShared,
@@ -396,18 +395,6 @@ class DataBrowserView
             'url' => $url,
             'is_linked' => ! $this->isShared || $url !== null,
         ];
-    }
-
-    private function calendarLocaleJson(): string
-    {
-        return (string) json_encode([
-            'days' => [$this->translator->trans('Sunday'), $this->translator->trans('Monday'), $this->translator->trans('Tuesday'), $this->translator->trans('Wednesday'), $this->translator->trans('Thursday'), $this->translator->trans('Friday'), $this->translator->trans('Saturday')],
-            'daysMin' => [$this->translator->trans('Su'), $this->translator->trans('Mo'), $this->translator->trans('Tu'), $this->translator->trans('We'), $this->translator->trans('Th'), $this->translator->trans('Fr'), $this->translator->trans('Sa')],
-            'daysShort' => [$this->translator->trans('Sun'), $this->translator->trans('Mon'), $this->translator->trans('Tue'), $this->translator->trans('Wed'), $this->translator->trans('Thu'), $this->translator->trans('Fri'), $this->translator->trans('Sat')],
-            'months' => [$this->translator->trans('January'), $this->translator->trans('February'), $this->translator->trans('March'), $this->translator->trans('April'), $this->translator->trans('May'), $this->translator->trans('June'), $this->translator->trans('July'), $this->translator->trans('August'), $this->translator->trans('September'), $this->translator->trans('October'), $this->translator->trans('November'), $this->translator->trans('December')],
-            'monthsShort' => [$this->translator->trans('Jan'), $this->translator->trans('Feb'), $this->translator->trans('Mar'), $this->translator->trans('Apr'), $this->translator->trans('May'), $this->translator->trans('Jun'), $this->translator->trans('Jul'), $this->translator->trans('Aug'), $this->translator->trans('Sep'), $this->translator->trans('Oct'), $this->translator->trans('Nov'), $this->translator->trans('Dec')],
-            'weekMin' => $this->translator->trans('wk'),
-        ]);
     }
 
     /**

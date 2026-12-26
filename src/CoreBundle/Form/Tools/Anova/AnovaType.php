@@ -55,10 +55,8 @@ class AnovaType extends AbstractType
         $builder
             ->add('dateFrom', DateType::class, [
                 'widget' => 'single_text',
-                'format' => 'dd.MM.yyyy',
-                'html5' => false,
                 'attr' => [
-                    'class' => 'pick-a-date small-size',
+                    'class' => 'small-size',
                 ],
                 'model_timezone' => 'UTC',
                 'view_timezone' => 'UTC',
@@ -68,10 +66,8 @@ class AnovaType extends AbstractType
             ])
             ->add('dateTo', DateType::class, [
                 'widget' => 'single_text',
-                'format' => 'dd.MM.yyyy',
-                'html5' => false,
                 'attr' => [
-                    'class' => 'pick-a-date small-size',
+                    'class' => 'small-size',
                 ],
                 'model_timezone' => 'UTC',
                 'view_timezone' => 'UTC',

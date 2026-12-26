@@ -488,6 +488,10 @@ class SearchResults
 
     private function parseSearchDate(mixed $value, LocalTime $now): ?int
     {
+        if (is_string($value) && preg_match('/^(\d{4})-(\d{2})-(\d{2})$/D', $value, $isoParts) === 1) {
+            $value = $isoParts[3] . '.' . $isoParts[2] . '.' . $isoParts[1];
+        }
+
         if (! is_string($value) || preg_match('/^(\d{1,2})\.(\d{1,2})(?:\.(\d{1,4}))?\.?$/D', trim($value), $parts) !== 1) {
             return null;
         }

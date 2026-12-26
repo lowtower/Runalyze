@@ -22,10 +22,8 @@ FIXTURE = """
     <div id="data-browser-inner">
         <span id="calendar-link">Calendar</span>
         <div id="data-browser-calendar" style="display:none">
-            <div id="widget-calendar"></div>
-            <input id="calendar-start" type="hidden">
-            <input id="calendar-end" type="hidden">
-            <input id="calendar-locale" type="hidden">
+            <input id="calendar-start" type="date">
+            <input id="calendar-end" type="date">
             <span id="calendar-submit">Show selection</span>
         </div>
     </div>
@@ -61,7 +59,6 @@ FIXTURE = """
     <select id="tags" class="chosen-select" multiple><option value="1">One</option><option value="2">Two</option></select>
     <button class="chosen-select-all" data-target="tags">All</button>
     <button class="chosen-select-none" data-target="tags">None</button>
-    <input id="date-input" class="pick-a-date" value="05.12.2026">
     <div id="progress"><div class="inset"></div><div class="fill"></div><div class="fill fix"></div></div>
 </div>
 <pre id="result">pending</pre>
@@ -92,18 +89,8 @@ try {
         settings?.success?.();
         return this;
     };
-    const calendarStart = Date.UTC(2026, 11, 1);
-    const calendarEnd = Date.UTC(2026, 11, 3, 23, 59, 59);
-    $('#calendar-start').val(calendarStart);
-    $('#calendar-end').val(calendarEnd);
-    $('#calendar-locale').val(JSON.stringify({
-        days: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
-        daysShort: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
-        daysMin: ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'],
-        months: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
-        monthsShort: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
-        weekMin: 'wk'
-    }));
+    $('#calendar-start').val('2026-12-01');
+    $('#calendar-end').val('2026-12-03');
     Runalyze.reloadContent = () => { reloads++; };
     Runalyze.init();
     $('#ajax').html('<form class="ajax" id="feature-form" action="/save"><input name="name" value="run"><input type="submit"></form>');
@@ -454,7 +441,6 @@ try {
     equal($('#tags').val().join(','), '1,2');
     $('.chosen-select-none').trigger('click');
     equal($('#tags').val().length, 0);
-    equal($('#date-input').hasClass('has-a-datepicker'), true);
     Runalyze.Feature.radialProgress($('#progress'), 0.25, 12.34);
     equal($('#progress .inset').text(), '12.3');
 
@@ -569,18 +555,21 @@ try {
 
     $('#calendar-link').trigger('click');
     equal(visible('#data-browser-calendar'), true);
-    const pickerId = $('#widget-calendar').data('datepickerId');
-    equal(typeof pickerId, 'string');
     $('#calendar-link').trigger('click');
     equal(visible('#data-browser-calendar'), false);
     initialize();
     $('#calendar-link').trigger('click');
-    equal($('#widget-calendar').data('datepickerId'), pickerId);
     const beforeCalendar = requests.length;
     $('#calendar-submit').trigger('click');
     equal(requests.length, beforeCalendar + 1);
     equal(requests.at(-1).target, 'data-browser-inner');
-    equal(requests.at(-1).url, 'call/call.DataBrowser.display.php?start=' + calendarStart / 1000 + '&end=' + calendarEnd / 1000);
+    equal(requests.at(-1).url, 'call/call.DataBrowser.display.php?start=' + Date.UTC(2026, 11, 1) / 1000 + '&end=' + Date.UTC(2026, 11, 3, 23, 59, 59) / 1000);
+    $('#calendar-start').val('2026-12-05');
+    $('#calendar-submit').trigger('click');
+    equal(requests.at(-1).url, 'call/call.DataBrowser.display.php?start=' + Date.UTC(2026, 11, 3) / 1000 + '&end=' + Date.UTC(2026, 11, 5, 23, 59, 59) / 1000);
+    $('#calendar-end').val('');
+    $('#calendar-submit').trigger('click');
+    equal(requests.length, beforeCalendar + 2);
     const uploadMarkup = '<div id="upload-container" data-runalyze-activity-upload data-upload-endpoint="/fixture/upload" data-csrf-token="activity-token" data-import-url="/fixture/import" data-upload-error="Upload failed"><label id="file-upload">Upload<input type="file" data-extensions=".fit,.gpx" multiple></label></div>';
     const NativeXhr = window.XMLHttpRequest;
     const uploads = [];
@@ -755,10 +744,7 @@ try {
     equal(window.$, $);
     equal($.fn.jquery, '4.1.0');
     const chosen = $.fn.chosen;
-    const datePicker = $.fn.DatePicker;
-    for (const plugin of [chosen, datePicker]) {
-        equal(typeof plugin, 'function');
-    }
+    equal(typeof chosen, 'function');
 
     const select = $('#tags');
     select.chosen({width: '200px'});
@@ -777,33 +763,7 @@ try {
     equal($('#tags_chosen').length, 0);
     equal(select.is(':visible'), true);
 
-    const input = $('#date-input');
-    let selected;
-    input.DatePicker({
-        format: 'd.m.Y',
-        date: '05.12.2026',
-        current: '05.12.2026',
-        onChange: formatted => { selected = formatted; }
-    });
-    const calendar = $('#' + input.data('datepickerId'));
-    equal(calendar.length, 1);
-    equal(input.DatePickerGetDate(true), '05.12.2026');
-    input.DatePickerSetDate('13.12.2026', true);
-    equal(input.DatePickerGetDate(true), '13.12.2026');
-    equal(calendar.find('.datepickerDays td.datepickerSelected').text(), '13');
-    input.DatePickerShow();
-    const day = calendar.find('.datepickerDays td:not(.datepickerNotInMonth) a').filter(function () {
-        return $(this).text() === '20';
-    });
-    equal(day.length, 1);
-    day.trigger('click');
-    equal(selected, '20.12.2026');
-    equal(input.DatePickerGetDate(true), '20.12.2026');
-    input.DatePickerHide();
-    equal(calendar.is(':visible'), false);
-
     equal($.fn.chosen, chosen);
-    equal($.fn.DatePicker, datePicker);
     equal(window.jQuery, $);
     equal(window.L.version, '1.9.4');
     equal(typeof window.RunalyzeLeaflet.Routes.addRoute, 'function');
