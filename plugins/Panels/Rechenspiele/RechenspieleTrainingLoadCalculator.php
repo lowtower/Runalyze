@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Panels\Rechenspiele;
 
-use Runalyze\Sports\Performance\Model\TsbModel;
-use Runalyze\Sports\Performance\Monotony;
+use Runalyze\Bundle\CoreBundle\Component\Performance\Monotony;
+use Runalyze\Bundle\CoreBundle\Component\Performance\TsbModel;
 
 final readonly class RechenspieleTrainingLoadCalculator
 {
@@ -38,7 +38,6 @@ final readonly class RechenspieleTrainingLoadCalculator
         int $maxCtl
     ): array {
         $model = new TsbModel($modelTrimp, $ctlDays, $atlDays);
-        $model->calculate();
 
         $maxAtl = max(1, $maxAtl, $model->maxFatigue());
         $maxCtl = max(1, $maxCtl, $model->maxFitness());
@@ -49,7 +48,6 @@ final readonly class RechenspieleTrainingLoadCalculator
         $tsbPercent = (int) round(100 * $tsb / max(1, $atl, $ctl));
 
         $monotony = new Monotony($recentTrimp, 2.0 * $maxAtl);
-        $monotony->calculate();
 
         return [
             'atl' => $atl,

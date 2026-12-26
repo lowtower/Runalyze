@@ -6,12 +6,12 @@ namespace Runalyze\Bundle\CoreBundle\Services\Recalculation\Task;
 
 use DateTimeImmutable;
 use Runalyze\Bundle\CoreBundle\Component\Account\AccountLocalDate;
+use Runalyze\Bundle\CoreBundle\Component\Performance\TsbModel;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationUpdater;
 use Runalyze\Bundle\CoreBundle\Services\Recalculation\RecalculationTaskInterface;
-use Runalyze\Sports\Performance\Model\TsbModel;
 use Symfony\Component\Clock\ClockInterface;
 
 class TrimpMaximaCalculation implements RecalculationTaskInterface
@@ -45,7 +45,6 @@ class TrimpMaximaCalculation implements RecalculationTaskInterface
             (int) $configuration->get('trimp.CTL_DAYS'),
             (int) $configuration->get('trimp.ATL_DAYS')
         );
-        $model->calculate();
 
         $this->configurationUpdater->updateMaximalCtl($this->Account, $model->maxFitness());
         $this->configurationUpdater->updateMaximalAtl($this->Account, $model->maxFatigue());

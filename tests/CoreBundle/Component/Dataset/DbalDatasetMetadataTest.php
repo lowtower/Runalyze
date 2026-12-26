@@ -146,7 +146,7 @@ final class DbalDatasetMetadataTest extends TestCase
         $this->assertSame('90&nbsp;%', $context->dataview()->hrMax()->string());
         $this->assertSame('spm', $context->dataview()->cadence()->unitAsString());
         $this->assertEqualsWithDelta(50.0, $context->dataview()->usedVO2maxValue(), PHP_FLOAT_EPSILON);
-        $this->assertEqualsWithDelta(60.0, $context->dataview()->vo2max()->exactValue(), PHP_FLOAT_EPSILON);
+        $this->assertSame('60.00', $context->dataview()->vo2max());
         $this->assertStringContainsString('fa-arrow-right', $context->dataview()->effectiveVO2maxIcon());
 
         $context->setActivityData([

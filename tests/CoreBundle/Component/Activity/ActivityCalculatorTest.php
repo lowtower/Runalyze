@@ -10,10 +10,10 @@ use PHPUnit\Framework\TestCase;
 use Runalyze\Athlete;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityCalculator;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Tool\TrimpFormula;
+use Runalyze\Bundle\CoreBundle\Component\Running\DanielsGilbertFormula;
 use Runalyze\Model\Activity\Entity as ActivityEntity;
 use Runalyze\Model\Route\Entity as RouteEntity;
 use Runalyze\Model\Trackdata\Entity as TrackdataEntity;
-use Runalyze\Sports\Running\VO2max\EffectiveVO2max;
 use Runalyze\Tests\Fake\FakeTranslator;
 
 #[Group('default')]
@@ -32,16 +32,14 @@ final class ActivityCalculatorTest extends TestCase
         ]);
         $calculator = new ActivityCalculator($activity, route: $route);
 
-        $expected = new EffectiveVO2max();
-        $expected->fromPace(10.0, 3000);
-        $this->assertSame($expected->uncorrectedValue(), $calculator->estimateVO2maxByTime());
+        $formula = new DanielsGilbertFormula();
 
-        $expected->fromPaceAndHR(10.0, 3000, 150 / 180);
-        $this->assertSame($expected->value(), $calculator->estimateVO2maxByHeartRate(180));
+        $this->assertSame(round($formula->estimateFromRaceResult(10.0, 3000), 2), $calculator->estimateVO2maxByTime());
+
+        $this->assertSame(round($formula->estimateFromHeartRate(10.0, 3000, 150 / 180), 2), $calculator->estimateVO2maxByHeartRate(180));
 
         $this->assertEqualsWithDelta(11.8, $calculator->correctedDistance(500, 100, 4, -2), 0.000001);
-        $expected->fromPaceAndHR(11.8, 3000, 150 / 180);
-        $this->assertSame($expected->value(), $calculator->estimateVO2maxByHeartRateWithElevation(180, 4, -2));
+        $this->assertSame(round($formula->estimateFromHeartRate(11.8, 3000, 150 / 180), 2), $calculator->estimateVO2maxByHeartRateWithElevation(180, 4, -2));
     }
 
     public function testElevationFallbackDistinguishesMissingRouteFromZeroElevationRoute(): void
@@ -138,9 +136,9 @@ final class ActivityCalculatorTest extends TestCase
         $calculator = new ActivityCalculator(new ActivityEntity([], new FakeTranslator()));
         $athlete = new Athlete(null, 200, 60);
 
-        $this->assertEqualsWithDelta(0.0, (float) $calculator->estimateVO2maxByTime(), PHP_FLOAT_EPSILON);
-        $this->assertEqualsWithDelta(0.0, (float) $calculator->estimateVO2maxByHeartRate(200), PHP_FLOAT_EPSILON);
-        $this->assertEqualsWithDelta(0.0, (float) $calculator->estimateVO2maxByHeartRateWithElevation(200, 2, -1), PHP_FLOAT_EPSILON);
+        $this->assertEqualsWithDelta(0.0, $calculator->estimateVO2maxByTime(), PHP_FLOAT_EPSILON);
+        $this->assertEqualsWithDelta(0.0, $calculator->estimateVO2maxByHeartRate(200), PHP_FLOAT_EPSILON);
+        $this->assertEqualsWithDelta(0.0, $calculator->estimateVO2maxByHeartRateWithElevation(200, 2, -1), PHP_FLOAT_EPSILON);
         $this->assertEqualsWithDelta(0.0, $calculator->calculateTrimp($athlete, 0), PHP_FLOAT_EPSILON);
     }
 
@@ -168,11 +166,11 @@ final class ActivityCalculatorTest extends TestCase
 
         $this->assertSame([0, 500], $onlyDescent->elevations());
 
-        $flat = (float) $onlyActivity->estimateVO2maxByHeartRate(200);
-        $activityElevation = (float) $onlyActivity->estimateVO2maxByHeartRateWithElevation(200, 2, -1);
-        $routeElevation = (float) $onlyElevation->estimateVO2maxByHeartRateWithElevation(200, 2, -1);
-        $upAndDown = (float) $ascentAndDescent->estimateVO2maxByHeartRateWithElevation(200, 2, -1);
-        $down = (float) $onlyDescent->estimateVO2maxByHeartRateWithElevation(200, 2, -1);
+        $flat = $onlyActivity->estimateVO2maxByHeartRate(200);
+        $activityElevation = $onlyActivity->estimateVO2maxByHeartRateWithElevation(200, 2, -1);
+        $routeElevation = $onlyElevation->estimateVO2maxByHeartRateWithElevation(200, 2, -1);
+        $upAndDown = $ascentAndDescent->estimateVO2maxByHeartRateWithElevation(200, 2, -1);
+        $down = $onlyDescent->estimateVO2maxByHeartRateWithElevation(200, 2, -1);
 
         $this->assertGreaterThan($flat, $activityElevation);
         $this->assertGreaterThan($activityElevation, $routeElevation);
@@ -195,12 +193,12 @@ final class ActivityCalculatorTest extends TestCase
         $calculator = new ActivityCalculator($activity);
         $athlete = new Athlete(null, 200, 60);
 
-        $byTime = (float) $calculator->estimateVO2maxByTime();
-        $byHeartRate = (float) $calculator->estimateVO2maxByHeartRate(200);
+        $byTime = $calculator->estimateVO2maxByTime();
+        $byHeartRate = $calculator->estimateVO2maxByHeartRate(200);
 
         $this->assertGreaterThan(0.0, $byTime);
         $this->assertGreaterThan($byTime, $byHeartRate);
-        $this->assertGreaterThan(0.0, (float) $calculator->estimateVO2maxByHeartRateWithElevation(200, 2, -1));
+        $this->assertGreaterThan(0.0, $calculator->estimateVO2maxByHeartRateWithElevation(200, 2, -1));
         $this->assertGreaterThan(0.0, $calculator->calculateTrimp($athlete, 0));
     }
 }

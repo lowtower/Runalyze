@@ -7,11 +7,11 @@ namespace Runalyze\Plugins\Panels\Prognose\Tests;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Model\Prognosis\Bock;
+use Runalyze\Bundle\CoreBundle\Model\Prognosis\Cameron;
+use Runalyze\Bundle\CoreBundle\Model\Prognosis\Steffny;
+use Runalyze\Bundle\CoreBundle\Model\Prognosis\VO2max;
 use Runalyze\Plugins\Panels\Prognose\PrognoseCalculatorModelFactory;
-use Runalyze\Sports\Running\Prognosis\Bock;
-use Runalyze\Sports\Running\Prognosis\Cameron;
-use Runalyze\Sports\Running\Prognosis\Steffny;
-use Runalyze\Sports\Running\Prognosis\VO2max;
 
 #[Group('plugin')]
 final class PrognoseCalculatorModelFactoryTest extends TestCase

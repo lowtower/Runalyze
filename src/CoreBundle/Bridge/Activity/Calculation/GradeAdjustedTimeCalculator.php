@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation;
 
-use Runalyze\Sports\Running\GradeAdjustedPace\Algorithm\Minetti;
+use Runalyze\Bundle\CoreBundle\Component\Running\Minetti;
 
 /**
  * Time that the same effort would take for the same distance on a flat course. This is only valid for running.

@@ -6,9 +6,9 @@ namespace Runalyze\Plugins\Panels\Prognose\Tests;
 
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Model\Prognosis\Bock;
+use Runalyze\Bundle\CoreBundle\Model\Prognosis\VO2max;
 use Runalyze\Plugins\Panels\Prognose\PrognoseCalculatorModelHintRenderer;
-use Runalyze\Sports\Running\Prognosis\Bock;
-use Runalyze\Sports\Running\Prognosis\VO2max;
 
 #[Group('plugin')]
 final class PrognoseCalculatorModelHintRendererTest extends TestCase

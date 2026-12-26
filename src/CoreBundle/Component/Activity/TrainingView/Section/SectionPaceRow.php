@@ -77,7 +77,7 @@ class SectionPaceRow extends TrainingViewSectionRowTabbedPlot
             $Value->defineAsFloatingBlock('w50');
         }
 
-        if ($this->Context->dataview()->vo2max()->value() > 0) {
+        if ($this->Context->dataview()->vo2max() > 0) {
             $this->addInfoLink();
         }
     }
@@ -107,14 +107,14 @@ class SectionPaceRow extends TrainingViewSectionRowTabbedPlot
      */
     protected function addCalculations(): void
     {
-        if ($this->Context->dataview()->vo2max()->value() > 0) {
-            $this->BoxedValues[] = new BoxedValue(BoxedValue::valueOrDash($this->Context->dataview()->vo2max()->value()), '', $this->translator->trans('Effective VO<sub>2</sub>max'), $this->Context->dataview()->effectiveVO2maxIcon());
+        if ($this->Context->dataview()->vo2max() > 0) {
+            $this->BoxedValues[] = new BoxedValue(BoxedValue::valueOrDash($this->Context->dataview()->vo2max()), '', $this->translator->trans('Effective VO<sub>2</sub>max'), $this->Context->dataview()->effectiveVO2maxIcon());
         }
     }
 
     protected function addInfoLink(): void
     {
-        if ($this->Context->dataview()->vo2max()->value() > 0) {
+        if ($this->Context->dataview()->vo2max() > 0) {
             if (! $this->Context->isShared()) {
                 $Linker = new ActivityLinker($this->Context->activity());
                 $InfoLink = '<a data-size="small" class="window" href="' . $Linker->urlToVO2maxinfo() . '">' . $this->translator->trans('More about VO<sub>2</sub>max estimation') . '</a>';
