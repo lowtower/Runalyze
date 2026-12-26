@@ -2,7 +2,7 @@
 
 namespace Runalyze\Parser\Activity\FileType;
 
-use Runalyze\Activity\LapIntensity;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Laps\LapIntensity;
 
 /**
  * Parser for workout_step's of a FIT file.
@@ -56,11 +56,11 @@ class FitWorkoutStep
      *
      * @param array<string, mixed> $values
      */
-    public function collectWorkoutstep(array &$values): void
+    public function collectWorkoutstep(array $values): void
     {
         // intensity (like warmup, cooldown ...)
         if (isset($values['intensity'][0])) {
-            $this->intensitys[] = LapIntensity::fromFitToEnum($values['intensity'][0]);
+            $this->intensitys[] = LapIntensity::tryFromFit((int) $values['intensity'][0]);
         } else {
             // the workout steps of type "repeat_steps" has no intensity, but are needed in the array for correct indexing
             $this->intensitys[] = null;

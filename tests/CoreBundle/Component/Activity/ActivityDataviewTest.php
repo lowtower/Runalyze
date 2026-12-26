@@ -417,6 +417,33 @@ final class ActivityDataviewTest extends TestCase
         $this->assertEqualsWithDelta(60.0, $other->vo2max()->exactValue(), PHP_FLOAT_EPSILON);
     }
 
+    public function testTrainingBenefitAndFeelingOfTheDevice(): void
+    {
+        $view = $this->context([
+            ActivityEntity::FIT_TRAINING_EFFECT_BENEFIT => 4,
+            ActivityEntity::FIT_SELF_ELEVATION_FEELING => 5,
+        ], [])->dataview();
+
+        $this->assertSame('<span style="color:#f27019;">Threshold</span>', $view->fitTrainingEffectBenefit());
+        $this->assertSame('5 Very strong 😀', $view->selfEvaluationFeeling());
+    }
+
+    public function testMissingOrUnknownTrainingBenefitAndFeelingAreEmpty(): void
+    {
+        $missing = $this->context([
+            'id' => 42,
+        ], [])->dataview();
+        $unknown = $this->context([
+            ActivityEntity::FIT_TRAINING_EFFECT_BENEFIT => 8,
+            ActivityEntity::FIT_SELF_ELEVATION_FEELING => 6,
+        ], [])->dataview();
+
+        $this->assertSame('', $missing->fitTrainingEffectBenefit());
+        $this->assertSame('', $missing->selfEvaluationFeeling());
+        $this->assertSame('', $unknown->fitTrainingEffectBenefit());
+        $this->assertSame('', $unknown->selfEvaluationFeeling());
+    }
+
     /**
      * @param array<string, mixed>|ActivityEntity $activity
      * @param array<string, mixed> $variables

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Parser\Activity\Common\Data\Round;
 
-use Runalyze\Activity\LapIntensity;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Laps\LapIntensity;
 
 class Round
 {
@@ -29,9 +29,9 @@ class Round
         $this->setDistance($distance);
         $this->setDuration($duration);
         if ($isActive) {
-            $this->Intensity = LapIntensity::getInstanceActive();
+            $this->Intensity = LapIntensity::Active;
         } else {
-            $this->Intensity = LapIntensity::getInstanceRest();
+            $this->Intensity = LapIntensity::Rest;
         }
     }
 
@@ -84,12 +84,12 @@ class Round
 
     public function setActive(bool $flag = true): void
     {
-        $this->Intensity = $flag ? LapIntensity::getInstanceActive() : LapIntensity::getInstanceRest();
+        $this->Intensity = $flag ? LapIntensity::Active : LapIntensity::Rest;
     }
 
     public function isActive(): bool
     {
-        return $this->Intensity->isNotRest();
+        return $this->Intensity !== LapIntensity::Rest;
     }
 
     public function isEqualTo(self $other): bool
@@ -97,8 +97,7 @@ class Round
         return
             $this->getDuration() === $other->getDuration()
             && $this->getDistance() === $other->getDistance()
-            && $this->getIntensity()
-                ->isEqualTo($other->getIntensity())
+            && $this->getIntensity() === $other->getIntensity()
         ;
     }
 }

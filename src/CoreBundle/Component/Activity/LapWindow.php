@@ -2,10 +2,10 @@
 
 namespace Runalyze\Bundle\CoreBundle\Component\Activity;
 
-use Runalyze\Activity\Duration;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Laps\LapCalculator;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Laps\Laps;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
-use Runalyze\Data\Laps\Calculator;
-use Runalyze\Data\Laps\Laps;
 use Runalyze\Metrics\Velocity\Unit\SecondsPerKilometer;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -45,12 +45,12 @@ class LapWindow
     protected float $demandedSecondsPerKilometer = 0.0;
 
     /**
-     * @var array<int, int|float|string>
+     * @var list<int|float>
      */
     protected array $ManualDistances = [];
 
     /**
-     * @var array<int, int|float>
+     * @var list<int|float>
      */
     protected array $ManualTimes = [];
 
@@ -95,37 +95,37 @@ class LapWindow
         }
 
         if ($this->options->demandedTime !== '') {
-            $this->DemandedTime->fromString($this->options->demandedTime);
+            $this->DemandedTime = new Duration($this->options->demandedTime);
 
             if ($this->LapDistance > 0) {
                 $this->demandedSecondsPerKilometer = $this->DemandedTime->seconds() / $this->LapDistance;
             }
         } elseif ($this->LapDistance > 0) {
-            $this->DemandedTime->fromSeconds($this->Context->trackdata()->totalTime() / $this->Context->trackdata()->totalDistance() * $this->LapDistance);
+            $this->DemandedTime = new Duration($this->Context->trackdata()->totalTime() / $this->Context->trackdata()->totalDistance() * $this->LapDistance);
             $this->demandedSecondsPerKilometer = $this->DemandedTime->seconds() / $this->LapDistance;
         }
 
         if ($this->options->demandedPace !== '') {
             $this->demandedSecondsPerKilometer = new Duration($this->options->demandedPace)->seconds();
-            $this->DemandedTime->fromSeconds($this->LapDistance * round($this->demandedSecondsPerKilometer));
+            $this->DemandedTime = new Duration($this->LapDistance * round($this->demandedSecondsPerKilometer));
         } elseif (round($this->demandedSecondsPerKilometer) === 0.0) {
             $activity = $this->Context->activity();
             $this->demandedSecondsPerKilometer = $activity->distance() > 0.0 ? $activity->duration() / $activity->distance() : 0.0;
         }
 
         if ($this->options->manualDistances !== '') {
-            $this->ManualDistances = Calculator::getDistancesFromString($this->options->manualDistances);
+            $this->ManualDistances = LapCalculator::getDistancesFromString($this->options->manualDistances);
 
             if ($this->distanceUnit()->isImperial()) {
                 $this->ManualDistances = array_map(
-                    fn (float|int|string $distance): float => $this->distanceToKm((float) $distance),
+                    $this->distanceToKm(...),
                     $this->ManualDistances
                 );
             }
         }
 
         if ($this->options->manualTimes !== '') {
-            $this->ManualTimes = Calculator::getTimesFromString($this->options->manualTimes);
+            $this->ManualTimes = LapCalculator::getTimesFromString($this->options->manualTimes);
         }
     }
 

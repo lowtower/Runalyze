@@ -9,15 +9,16 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 use ReflectionProperty;
-use Runalyze\Activity\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Activity\AccountActivityViewSettings;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Laps\Laps;
 use Runalyze\Bundle\CoreBundle\Component\Activity\LapWindowTable;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
-use Runalyze\Data\Laps\Laps;
 use Runalyze\Metrics\Velocity\Unit\AbstractPaceUnit;
 use Runalyze\Metrics\Velocity\Unit\KilometerPerHour;
 use Runalyze\Metrics\Velocity\Unit\MeterPerSecond;
 use Runalyze\Metrics\Velocity\Unit\SecondsPerKilometer;
+use Runalyze\Model\Activity\Splits\Entity as Splits;
 use Runalyze\Profile\Sport\SportProfile;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Symfony\Component\DomCrawler\Crawler;
@@ -27,20 +28,13 @@ use Symfony\Component\DomCrawler\Crawler;
 final class LapWindowTableHeaderTest extends TestCase
 {
     /**
-     * Creates a LapWindowTable instance with a given pace unit, without
-     * requiring a fully populated Laps object.
+     * Creates a LapWindowTable instance with a given pace unit.
      */
-    private function createTable(AbstractPaceUnit $paceUnit, int $sportProfileEnum = SportProfile::RUNNING, bool $showIntensity = false): LapWindowTable
+    private function createTable(AbstractPaceUnit $paceUnit, int $sportProfileEnum = SportProfile::RUNNING, string $splits = ''): LapWindowTable
     {
         $translator = new FakeTranslator();
-        $laps = $this->createStub(Laps::class);
-        $laps->method('viewSettings')->willReturn(new AccountActivityViewSettings(new RunalyzeConfigurationList($translator)));
-        $laps->method('hasMoreThanActiveOrRestLaps')
-            ->willReturn($showIntensity);
-        $laps->method('objects')
-            ->willReturn([]);
-        $laps->method('num')
-            ->willReturn(0);
+        $laps = new Laps($translator, new AccountActivityViewSettings(new RunalyzeConfigurationList($translator)));
+        $laps->readFrom(new Splits($splits));
 
         return new LapWindowTable($laps, new Duration(0), 0.0, $paceUnit, $sportProfileEnum, translator: $translator);
     }
@@ -68,7 +62,7 @@ final class LapWindowTableHeaderTest extends TestCase
 
     public function testHeadersUseDeclarativeSortingOptions(): void
     {
-        $header = $this->renderHeader($this->createTable(new SecondsPerKilometer(), showIntensity: true));
+        $header = $this->renderHeader($this->createTable(new SecondsPerKilometer(), splits: 'W1.000|5:00'));
         $crawler = new Crawler($header);
 
         $this->assertSame(

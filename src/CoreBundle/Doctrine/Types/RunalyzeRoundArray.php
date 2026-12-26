@@ -4,8 +4,8 @@ namespace Runalyze\Bundle\CoreBundle\Doctrine\Types;
 
 use Doctrine\DBAL\Platforms\AbstractPlatform;
 use Doctrine\DBAL\Types\Type;
-use Runalyze\Activity\Duration;
-use Runalyze\Activity\LapIntensity;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Laps\LapIntensity;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Duration;
 use Runalyze\Parser\Activity\Common\Data\Round\Round;
 use Runalyze\Parser\Activity\Common\Data\Round\RoundCollection;
 
@@ -54,12 +54,12 @@ class RunalyzeRoundArray extends Type
         $duration = Duration::format($round->getDuration());
 
         $intensity = $round->getIntensity();
-        return $intensity->getValue() . $distance . '|' . $duration;
+        return $intensity->value . $distance . '|' . $duration;
     }
 
     protected function getRoundForNativeValue(string $data): Round
     {
-        $intensity = LapIntensity::fromValue(substr($data, 0, 1));
+        $intensity = LapIntensity::tryFrom(substr($data, 0, 1));
 
         $data = $intensity instanceof LapIntensity ? substr($data, 1) : $data;
 
@@ -71,7 +71,7 @@ class RunalyzeRoundArray extends Type
             $r->setIntensity($intensity);
         } else {
             // default is active if no special char exits
-            $r->setIntensity(LapIntensity::getInstanceActive());
+            $r->setIntensity(LapIntensity::Active);
         }
 
         return $r;

@@ -2,7 +2,6 @@
 
 namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Table;
 
-use Runalyze\Activity\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Stroketype;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Distance;
@@ -54,7 +53,7 @@ class TableSwimLaneAggregateInterval extends TableLapsAbstract
         $distanceUnit = $this->Context->viewSettings()->distanceUnitSystem();
         $distance = new Distance($this->translator, 0, $distanceUnit); // whole distance
         $distance100 = new Distance($this->translator, 0, $distanceUnit); // distance for every 100m interval
-        $duration = new Duration(0);    // duration for every 100m interval
+        $duration = 0.0; // [s] duration for every 100m interval
 
         $TrackLoop = new Trackdata\Loop($this->Context->trackdata());
         // creates an array with indexes of the TrackLoop lap-changes
@@ -81,7 +80,7 @@ class TableSwimLaneAggregateInterval extends TableLapsAbstract
 
             // if no break aggregate and write 100m interval row
             if (! $Stroketype->isBreak()) {
-                $duration->add(new Duration($TrackLoop->difference(Trackdata\Entity::TIME)));
+                $duration += $TrackLoop->difference(Trackdata\Entity::TIME);
 
                 // aggregate values (pace is diff by the TrackLoop)
                 $swolfs += empty($Loop->swolf()) ? 0 : $Loop->swolf();
@@ -104,7 +103,7 @@ class TableSwimLaneAggregateInterval extends TableLapsAbstract
                     $cells[] = $this->cell($distance100->stringMeter());
 
                     // pace
-                    $pace = PaceFormatter::secondsPerKilometer($duration->seconds(), $distance100->value());
+                    $pace = PaceFormatter::secondsPerKilometer($duration, $distance100->value());
                     $cells[] = $this->cell($paceFormatter->format($pace));
                     // make it very easy: the pace seconds define the bar-width
                     $cells[] = [
@@ -160,7 +159,7 @@ class TableSwimLaneAggregateInterval extends TableLapsAbstract
                     // reset values
                     $swolfs = 0;
                     $strokes = 0;
-                    $duration->fromSeconds(0);
+                    $duration = 0.0;
                     $distance100->set(0);
                     $stroketypePrimary = [];
 

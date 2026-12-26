@@ -9,8 +9,8 @@ declare(strict_types=1);
 
 namespace Runalyze\Model\Activity\Splits;
 
-use Runalyze\Activity\Duration;
-use Runalyze\Activity\LapIntensity;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Laps\LapIntensity;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Duration;
 use Runalyze\Model\StringObject;
 
 /**
@@ -46,21 +46,21 @@ class Split extends StringObject
             $this->Distance = (float) $dataOrDistance;
             $this->Time = $time;
             if ($active) {
-                $this->Intensity = LapIntensity::getInstanceActive();
+                $this->Intensity = LapIntensity::Active;
             } else {
-                $this->Intensity = LapIntensity::getInstanceRest();
+                $this->Intensity = LapIntensity::Rest;
             }
         }
     }
 
     public function fromString(string $string): void
     {
-        $intensity = LapIntensity::fromValue(substr($string, 0, 1));
-        if ($intensity instanceof \Runalyze\Activity\LapIntensity) {
+        $intensity = LapIntensity::tryFrom(substr($string, 0, 1));
+        if ($intensity instanceof LapIntensity) {
             $this->Intensity = $intensity;
             $string = substr($string, 1);
         } else {
-            $this->Intensity = LapIntensity::getInstanceActive();
+            $this->Intensity = LapIntensity::Active;
         }
 
         $Duration = new Duration(substr((string) strrchr($string, self::SEPARATOR), 1));
@@ -71,7 +71,7 @@ class Split extends StringObject
 
     public function asString(): string
     {
-        $string = $this->Intensity->getValue();
+        $string = $this->Intensity->value;
         $string .= $this->distanceAsString();
         $string .= self::SEPARATOR;
 
@@ -101,7 +101,7 @@ class Split extends StringObject
      */
     public function setResting(bool $flag = true): void
     {
-        $this->Intensity = $flag ? LapIntensity::getInstanceRest() : LapIntensity::getInstanceActive();
+        $this->Intensity = $flag ? LapIntensity::Rest : LapIntensity::Active;
     }
 
     public function distance(): float
@@ -124,7 +124,7 @@ class Split extends StringObject
      */
     public function isActive(): bool
     {
-        return $this->Intensity->isNotRest();
+        return $this->Intensity !== LapIntensity::Rest;
     }
 
     /**
