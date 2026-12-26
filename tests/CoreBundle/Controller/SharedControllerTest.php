@@ -810,14 +810,16 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
 
     public function testOnlySharedActivitiesMayBeEmbeddedByOtherWebsites(): void
     {
+        $contentPolicy = "script-src 'self'; object-src 'none'; base-uri 'self'";
+
         foreach (['/shared/1', '/shared/1&legacy', '/shared/1?mode=iframe'] as $uri) {
             $this->request('GET', $uri);
-            $this->assertFalse($this->Client->getResponse()->headers->has('Content-Security-Policy'));
+            $this->assertSame($contentPolicy, $this->Client->getResponse()->headers->get('Content-Security-Policy'));
         }
 
         foreach (['/athlete/unknown', '/en/login'] as $uri) {
             $this->request('GET', $uri);
-            $this->assertSame("frame-ancestors 'self'", $this->Client->getResponse()->headers->get('Content-Security-Policy'));
+            $this->assertSame($contentPolicy . "; frame-ancestors 'self'", $this->Client->getResponse()->headers->get('Content-Security-Policy'));
             $this->assertSame('nosniff', $this->Client->getResponse()->headers->get('X-Content-Type-Options'));
         }
     }

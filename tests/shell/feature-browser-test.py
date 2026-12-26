@@ -743,7 +743,7 @@ try {
     equal($.fn.jquery, '4.1.0');
     const chosen = $.fn.chosen;
     const datePicker = $.fn.DatePicker;
-    for (const plugin of [chosen, datePicker, window.tmpl]) {
+    for (const plugin of [chosen, datePicker]) {
         equal(typeof plugin, 'function');
     }
 

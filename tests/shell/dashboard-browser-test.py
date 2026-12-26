@@ -1259,7 +1259,6 @@ function runtimeDependencies() {
         tablesorterAutosort: $.fn.tablesorterAutosort,
         loadDiv: $.fn.loadDiv,
         FineUploader: window.qq.FineUploader,
-        template: window.tmpl,
         encodeGeohash: window.Geohash.encode,
         decodeGeohash: window.Geohash.decode,
         onEvery: window.ifvisible.onEvery,
