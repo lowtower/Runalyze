@@ -66,8 +66,11 @@ grep -Fq 'mysqladmin ping -h127.0.0.1 -P3308' "$tmp/calls"
 grep -Fq 'DROP DATABASE IF EXISTS `custom_unit`' "$tmp/calls"
 grep -Fq 'DROP DATABASE IF EXISTS `custom_empty`' "$tmp/calls"
 grep -Fq 'php bin/console --env=test doctrine:schema:update --force' "$tmp/calls"
-grep -Fq 'php bin/console --env=test_empty doctrine:schema:update --force' "$tmp/calls"
-[[ "$(grep -Fc 'env 127.0.0.1 3308 custom_unit custom_empty' "$tmp/calls")" -eq 2 ]]
+if grep -Fq -- '--env=test_empty' "$tmp/calls"; then
+    echo 'Expected the test_empty database to stay empty.' >&2
+    exit 1
+fi
+[[ "$(grep -Fc 'env 127.0.0.1 3308 custom_unit custom_empty' "$tmp/calls")" -eq 1 ]]
 grep -Fq 'mysql -h127.0.0.1 -P3308 -uroot -proot custom_unit' "$tmp/calls"
 
 echo 'Test database setup regression tests passed.'
