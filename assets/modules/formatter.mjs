@@ -1,6 +1,7 @@
+import { Duration } from 'luxon';
 import * as commonModule from './common.mjs';
 
-export function createFormatter({ common = commonModule, getMoment = () => globalThis.moment } = {}) {
+export function createFormatter({ common = commonModule } = {}) {
 
     var paceUnits = [
         { appendix: 'min/km', factor: 1.0, isDecimal: false },
@@ -45,16 +46,14 @@ export function createFormatter({ common = commonModule, getMoment = () => globa
     };
 
     self.formatRaceDuration = function(s) {
-        const moment = getMoment();
-        if (s >= 3600) {
-            return moment.duration(s, "seconds").format("h:mm:ss");
-        } else if (s >= 600) {
-            return moment.duration(s, "seconds").format("mm:ss");
-        } else if (s >= 60) {
-            return moment.duration(s, "seconds").format("m:ss.SS");
+        if (s >= 600) {
+            return Duration.fromMillis(Math.round(s) * 1000).toFormat(s >= 3600 ? 'h:mm:ss' : 'mm:ss');
         }
 
-        return moment.duration(s, "seconds").format("s.SS[s]");
+        // Luxon only knows milliseconds, race times show truncated hundredths.
+        const time = Duration.fromMillis(Math.round(s * 1000)).toFormat(s >= 60 ? 'm:ss.SSS' : 's.SSS').slice(0, -1);
+
+        return s >= 60 ? time : time + 's';
     };
 
     self.formatPace = function(secondsPerKilometer, internalUnitEnum, withUnit) {

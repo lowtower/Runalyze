@@ -1,6 +1,7 @@
+import { PolynomialRegression } from 'ml-regression-polynomial';
 import { interpolatedQuantiles } from './distribution.mjs';
 
-export function polynomialTrend(points, from, to, regression) {
+export function polynomialTrend(points, from, to) {
     if (new Set(points.map(point => point[0])).size < 5) {
         return [];
     }
@@ -10,21 +11,21 @@ export function polynomialTrend(points, from, to, regression) {
     const scale = (last - first) / 2;
     // Keep the fourth-degree least-squares fit, but avoid large epoch powers.
     const normalized = points.map(([time, value]) => [(time - center) / scale, value]);
-    const { equation } = regression('polynomial', normalized, 4);
-    if (!Array.isArray(equation) || equation.length !== 5 || !equation.every(Number.isFinite)) {
+    const { coefficients } = new PolynomialRegression(normalized.map(point => point[0]), normalized.map(point => point[1]), 4);
+    if (coefficients.length !== 5 || !coefficients.every(Number.isFinite)) {
         return [];
     }
 
     const result = Array.from({ length: 201 }, (_, index) => {
         const time = index === 200 ? to : from + (to - from) * index / 200;
         const x = (time - center) / scale;
-        const value = equation.reduceRight((sum, coefficient) => sum * x + coefficient, 0);
+        const value = coefficients.reduceRight((sum, coefficient) => sum * x + coefficient, 0);
         return [time, value];
     });
     return result.every(point => Number.isFinite(point[1])) ? result : [];
 }
 
-export function createTrendSpecification(values, range, formatter, labels, regression) {
+export function createTrendSpecification(values, range, formatter, labels) {
     if (values === null || typeof values !== 'object') {
         throw new TypeError('Trend analysis requires timestamped measurements');
     }
@@ -46,7 +47,7 @@ export function createTrendSpecification(values, range, formatter, labels, regre
     const min = measurements.reduce((lowest, value) => Math.min(lowest, value), Infinity);
     const max = measurements.reduce((highest, value) => Math.max(highest, value), -Infinity);
     const padding = min === max ? Math.max(1, Math.abs(min) * 0.05) : (max - min) * 0.05;
-    const curve = polynomialTrend(points, from, to, regression);
+    const curve = polynomialTrend(points, from, to);
     return {
         kind: 'trend',
         xAxis: {

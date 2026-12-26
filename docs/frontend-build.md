@@ -18,16 +18,8 @@ CI performs a clean frontend build, checks the generated files against the commi
 
 Font Awesome comes from the npm package `@fortawesome/fontawesome-free`. `lib/less/runalyze-style.less` imports its stylesheet and Vite copies the fonts into `public/build`. Icons are drawn in their natural width, add `fa-fw` for a fixed width. The free regular style only contains a few icons.
 
-## Retained vendor libraries
+## Browser libraries
 
-The seven remaining `public/vendor` directories and the retained third-party sources under `lib` are committed to Git. A fresh checkout contains these sources; no Bower installation or separate upstream download is required. The former vendor recovery script used historical upstream tags (including older Moment and Moment Timezone versions) and could replace the committed distribution or discard local changes. It has been retired.
-
-If tracked vendor files are missing, first inspect `git status --short -- public/vendor` and preserve any intended local modifications. To restore a specific missing tracked file from the current commit, use:
-
-```sh
-git restore --source=HEAD --worktree -- public/vendor/path/to/missing-file
-```
-
-Replace the example path with the actual missing file. Do not download an arbitrary upstream archive to repair a checkout. Library upgrades are separate, reviewed changes including source bytes, version evidence, license notices, generated assets and regression tests as appropriate.
+Browser libraries are npm packages, `npm ci` installs the versions of the lockfile. The only exceptions are the third-party sources committed under `lib`.
 
 See the [browser library inventory](security/browser-library-inventory.json) for retained component versions and known evidence gaps. A successful npm audit covers the npm lockfile, not all manually vendored code; the inventory does not by itself establish upstream integrity or advisory coverage.
