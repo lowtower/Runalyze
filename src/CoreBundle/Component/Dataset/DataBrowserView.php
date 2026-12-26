@@ -7,6 +7,7 @@ namespace Runalyze\Bundle\CoreBundle\Component\Dataset;
 use DateInterval;
 use DateTimeImmutable;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityLinkRenderer;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\ActivityDetails;
 use Runalyze\Bundle\CoreBundle\Component\Activity\DataBrowserLinker;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Category\DataBrowser as BrowserConfiguration;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\WeekStart;
@@ -17,7 +18,6 @@ use Runalyze\Bundle\CoreBundle\Component\Html\ActionIcon;
 use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
 use Runalyze\Bundle\CoreBundle\Component\Search\SearchLink;
 use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
-use Runalyze\Model\Activity\Entity as ActivityEntity;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -284,7 +284,7 @@ class DataBrowserView
         $showActiveDaysOnly = $this->browserConfiguration->showActiveDaysOnly();
 
         $Table = new DatasetTable($this->DatasetConfig, $this->translator);
-        $activity = new ActivityEntity([], $this->translator);
+        $activity = new ActivityDetails([], $this->translator);
         $Context = new DatasetContext($activity, $this->translator, $this->metadata, sharedActivityUrls: $sharedActivityUrls, isShared: $this->isShared, configuration: $this->configuration);
 
         $this->Table = $Table;

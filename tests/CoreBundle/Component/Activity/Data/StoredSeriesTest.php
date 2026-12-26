@@ -2,16 +2,17 @@
 
 declare(strict_types=1);
 
-namespace Runalyze\Model;
+namespace Runalyze\Bundle\CoreBundle\Tests\Component\Activity\Data;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\HrvSeries;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\RouteSeries;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\StoredSeries;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\SwimSeries;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeries;
 use Runalyze\Bundle\CoreBundle\Component\Activity\StrokeType;
-use Runalyze\Model\HRV\Entity as HRV;
-use Runalyze\Model\Route\Entity as Route;
-use Runalyze\Model\Swimdata\Entity as Swimdata;
-use Runalyze\Model\Trackdata\Entity as Trackdata;
 
 #[Group('default')]
 final class StoredSeriesTest extends TestCase
@@ -97,30 +98,30 @@ final class StoredSeriesTest extends TestCase
 
     public function testTrackdataIgnoresImpossibleTimesAndDistances(): void
     {
-        $trackdata = Trackdata::fromDatabase([
-            Trackdata::TIME => '0|10|99999999|30',
-            Trackdata::DISTANCE => '0|0.1|99999999|0.3',
-            Trackdata::HEARTRATE => '120|x|140|150',
-            Trackdata::CADENCE => '90|90',
+        $trackdata = TrackSeries::fromDatabase([
+            TrackSeries::TIME => '0|10|99999999|30',
+            TrackSeries::DISTANCE => '0|0.1|99999999|0.3',
+            TrackSeries::HEARTRATE => '120|x|140|150',
+            TrackSeries::CADENCE => '90|90',
         ]);
 
         $this->assertSame([0, 10, 10, 30], $trackdata->time());
         $this->assertSame(30, $trackdata->totalTime());
         $this->assertSame([0, 0.1, 0.1, 0.3], $trackdata->distance());
         $this->assertSame(0.3, $trackdata->totalDistance());
-        $this->assertSame([120, null, 140, 150], $trackdata->get(Trackdata::HEARTRATE));
-        $this->assertFalse($trackdata->has(Trackdata::CADENCE));
+        $this->assertSame([120, null, 140, 150], $trackdata->get(TrackSeries::HEARTRATE));
+        $this->assertFalse($trackdata->has(TrackSeries::CADENCE));
     }
 
     public function testTrackdataWithoutDistancesHasNoTotalDistance(): void
     {
-        $this->assertSame(0.0, Trackdata::fromDatabase([])->totalDistance());
+        $this->assertSame(0.0, TrackSeries::fromDatabase([])->totalDistance());
     }
 
     public function testTrackdataIgnoresInvalidPauses(): void
     {
-        $trackdata = Trackdata::fromDatabase([
-            Trackdata::PAUSES => '[1, {"time": 60, "duration": 10}]',
+        $trackdata = TrackSeries::fromDatabase([
+            TrackSeries::PAUSES => '[1, {"time": 60, "duration": 10}]',
         ]);
 
         $this->assertCount(1, $trackdata->pauses());
@@ -128,25 +129,25 @@ final class StoredSeriesTest extends TestCase
 
     public function testRouteReplacesInvalidGeohashesByThePreviousPosition(): void
     {
-        $route = Route::fromDatabase([
-            Route::GEOHASHES => 'u0v90mey4wr9|!|aaaa|u0v90xh7kdtg',
+        $route = RouteSeries::fromDatabase([
+            RouteSeries::GEOHASHES => 'u0v90mey4wr9|!|aaaa|u0v90xh7kdtg',
         ]);
 
-        $this->assertSame(['u0v90mey4wr9', 'u0v90mey4wr9', 'u0v90mey4wr9', 'u0v90xh7kdtg'], $route->get(Route::GEOHASHES));
+        $this->assertSame(['u0v90mey4wr9', 'u0v90mey4wr9', 'u0v90mey4wr9', 'u0v90xh7kdtg'], $route->get(RouteSeries::GEOHASHES));
     }
 
     public function testRouteWithoutValidGeohashesHasNoPositionData(): void
     {
-        $this->assertFalse(Route::fromDatabase([
-            Route::GEOHASHES => '!|!',
+        $this->assertFalse(RouteSeries::fromDatabase([
+            RouteSeries::GEOHASHES => '!|!',
         ])->hasPositionData());
     }
 
     public function testLongerCorrectedElevationsAreCutToTheRoute(): void
     {
-        $route = Route::fromDatabase([
-            Route::GEOHASHES => 'u0v90mey4wr9|u0v90rp9092c',
-            Route::ELEVATIONS_CORRECTED => '100|101|102|103',
+        $route = RouteSeries::fromDatabase([
+            RouteSeries::GEOHASHES => 'u0v90mey4wr9|u0v90rp9092c',
+            RouteSeries::ELEVATIONS_CORRECTED => '100|101|102|103',
         ]);
 
         $this->assertSame([100, 101], $route->elevationsCorrected());
@@ -154,10 +155,10 @@ final class StoredSeriesTest extends TestCase
 
     public function testElevationsAreKeptIfTheGeohashesAreIncomplete(): void
     {
-        $route = Route::fromDatabase([
-            Route::GEOHASHES => 'u0v90mey4wr9|u0v90rp9092c',
-            Route::ELEVATIONS_ORIGINAL => '90|91|92|93',
-            Route::ELEVATIONS_CORRECTED => '100|101|102|103',
+        $route = RouteSeries::fromDatabase([
+            RouteSeries::GEOHASHES => 'u0v90mey4wr9|u0v90rp9092c',
+            RouteSeries::ELEVATIONS_ORIGINAL => '90|91|92|93',
+            RouteSeries::ELEVATIONS_CORRECTED => '100|101|102|103',
         ]);
 
         $this->assertFalse($route->hasPositionData());
@@ -167,9 +168,9 @@ final class StoredSeriesTest extends TestCase
 
     public function testUnknownStrokeTypesAreFreestyle(): void
     {
-        $swimdata = Swimdata::fromDatabase([
-            Swimdata::STROKE => '10|11|12',
-            Swimdata::STROKETYPE => StrokeType::Breast->value . '|77|x',
+        $swimdata = SwimSeries::fromDatabase([
+            SwimSeries::STROKE => '10|11|12',
+            SwimSeries::STROKETYPE => StrokeType::Breast->value . '|77|x',
         ]);
 
         $this->assertSame([StrokeType::Breast->value, StrokeType::Freestyle->value, StrokeType::Freestyle->value], $swimdata->stroketype());
@@ -177,11 +178,11 @@ final class StoredSeriesTest extends TestCase
 
     public function testHeartRateVariabilityOnlyContainsPositiveIntervals(): void
     {
-        $this->assertSame([500, 510], HRV::fromDatabase([
-            HRV::DATA => '500|0|-5||510',
+        $this->assertSame([500, 510], HrvSeries::fromDatabase([
+            HrvSeries::DATA => '500|0|-5||510',
         ])->data());
-        $this->assertTrue(HRV::fromDatabase([
-            HRV::DATA => '0|0',
+        $this->assertTrue(HrvSeries::fromDatabase([
+            HrvSeries::DATA => '0|0',
         ])->isEmpty());
     }
 }

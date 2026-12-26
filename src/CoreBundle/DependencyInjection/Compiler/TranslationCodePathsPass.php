@@ -18,7 +18,6 @@ final class TranslationCodePathsPass implements CompilerPassInterface
     ];
 
     private const array ADDITIONAL_PATHS = [
-        '%kernel.project_dir%/inc',
         '%kernel.project_dir%/plugins',
         '%kernel.project_dir%/templates',
     ];

@@ -93,7 +93,6 @@
         "ext-zip": "Imports activities from ZIP archives"
     },
     "autoload": {
-        "exclude-from-classmap": ["inc/core/"],
         "psr-4": {
             "App\\": "src/",
             "DoctrineExtensions\\": "vendor/beberlei/DoctrineExtensions/src/",
@@ -104,8 +103,7 @@
             "Runalyze\\Devices\\": "vendor/runalyze/devices/src/",
             "Runalyze\\Migrations\\": "migrations/",
             "Runalyze\\Bundle\\": "src/",
-            "Runalyze\\Plugins\\": "plugins/",
-            "Runalyze\\": "inc/core/"
+            "Runalyze\\Plugins\\": "plugins/"
         }
     },
     "autoload-dev": {
@@ -231,16 +229,11 @@
         ],
         "analyse": [
             "@analyse:production",
-            "@analyse:inc",
             "@analyse:tests"
         ],
         "analyse:production": [
             "@cache:dev:warmup",
             "vendor/bin/phpstan analyse --configuration=phpstan.dist.neon"
-        ],
-        "analyse:inc": [
-            "@cache:dev:warmup",
-            "vendor/bin/phpstan analyse --configuration=phpstan-inc.neon"
         ],
         "analyse:tests": [
             "@cache:test:warmup",

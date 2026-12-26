@@ -6,12 +6,12 @@ namespace Runalyze\Bundle\CoreBundle\Component\Chart\Activity;
 
 use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\GradientCalculator;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\RouteSeries;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeries;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector\DataCollector;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector\DataCollectorForArray;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector\DataCollectorWithRoute;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
-use Runalyze\Model\Route\Entity as Route;
-use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class TrackChartData
@@ -70,7 +70,7 @@ final readonly class TrackChartData
 
         $route = $context->route();
         $trackdata = $context->trackdata();
-        $key = $route->hasCorrectedElevations() && ! $forceOriginal ? Route::ELEVATIONS_CORRECTED : Route::ELEVATIONS_ORIGINAL;
+        $key = $route->hasCorrectedElevations() && ! $forceOriginal ? RouteSeries::ELEVATIONS_CORRECTED : RouteSeries::ELEVATIONS_ORIGINAL;
 
         if (! $route->has($key) || $route->num() !== $trackdata->num()) {
             return null;
@@ -98,7 +98,7 @@ final readonly class TrackChartData
         $route = $context->route();
         $trackdata = $context->trackdata();
 
-        if (! $route->hasElevations() || ! $trackdata->has(Trackdata::DISTANCE) || $trackdata->num() < 2 || $route->num() !== $trackdata->num()) {
+        if (! $route->hasElevations() || ! $trackdata->has(TrackSeries::DISTANCE) || $trackdata->num() < 2 || $route->num() !== $trackdata->num()) {
             return [];
         }
 
@@ -113,9 +113,9 @@ final readonly class TrackChartData
             && ! $context->hideMap()
             && $context->route()->hasPositionData()
             && $context->route()->num() === $trackdata->num()
-            && $trackdata->has(Trackdata::TIME)
-            && $trackdata->has(Trackdata::DISTANCE)) {
-            return new DataCollector($trackdata, Trackdata::DISTANCE, activityView: $context->activityPlotSettings());
+            && $trackdata->has(TrackSeries::TIME)
+            && $trackdata->has(TrackSeries::DISTANCE)) {
+            return new DataCollector($trackdata, TrackSeries::DISTANCE, activityView: $context->activityPlotSettings());
         }
 
         return null;

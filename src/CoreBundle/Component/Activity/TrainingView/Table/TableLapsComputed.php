@@ -3,11 +3,11 @@
 namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Table;
 
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeries;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Laps\Laps;
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Distance;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Elevation;
-use Runalyze\Model\Trackdata;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use ValueError;
 
@@ -58,7 +58,7 @@ class TableLapsComputed extends TableLapsAbstract
     public function templateData(): array
     {
         $showCellForHeartrate = $this->Context->trackdata()
-            ->has(Trackdata\Entity::HEARTRATE);
+            ->has(TrackSeries::HEARTRATE);
         $showCellForElevation = $this->Context->hasRoute() && $this->Context->route()
             ->hasElevations();
 

@@ -6,6 +6,7 @@ use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
 use Doctrine\DBAL\Result;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityLinkRenderer;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\ActivityDetails;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetConfiguration;
@@ -19,7 +20,6 @@ use Runalyze\Bundle\CoreBundle\Component\Html\ActionIcon;
 use Runalyze\Bundle\CoreBundle\Component\Html\IconRenderer;
 use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
-use Runalyze\Model\Activity\Entity;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -686,7 +686,7 @@ class SearchResults
     {
         $rows = [];
         $metadata = new DbalDatasetMetadata($this->db, $this->accountId, $this->tablePrefix);
-        $context = new DatasetContext(new Entity([], $this->translator), $this->translator, $metadata, sharedActivityUrls: $sharedActivityUrls, configuration: $this->configuration);
+        $context = new DatasetContext(new ActivityDetails([], $this->translator), $this->translator, $metadata, sharedActivityUrls: $sharedActivityUrls, configuration: $this->configuration);
 
         foreach ($this->trainings as $training) {
             $context->setActivityData($training);

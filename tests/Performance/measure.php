@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Doctrine\DBAL\DriverManager;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeries;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector\DataCollector;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TrackChartData;
 use Runalyze\Bundle\CoreBundle\Component\Chart\ChartDefinition;
@@ -12,7 +13,6 @@ use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\JsonBackupAnalyzer;
 use Runalyze\Bundle\CoreBundle\Services\Import\Converter\FitConverter;
 use Runalyze\Bundle\CoreBundle\Services\Import\Converter\TtbinConverter;
 use Runalyze\Bundle\CoreBundle\Services\Import\FileImporter;
-use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Symfony\Component\Filesystem\Filesystem;
 
@@ -92,11 +92,11 @@ try {
     ]);
 
     measureRunalyzeWorkload('track-chart-points', static function () use ($translator, $settings): int {
-        $track = new Trackdata([
-            Trackdata::TIME => range(0, 35999),
-            Trackdata::TEMPERATURE => array_fill(0, 36000, 12.5),
+        $track = new TrackSeries([
+            TrackSeries::TIME => range(0, 35999),
+            TrackSeries::TEMPERATURE => array_fill(0, 36000, 12.5),
         ]);
-        $points = new TrackChartData($translator)->points(new DataCollector($track, Trackdata::TEMPERATURE, $settings));
+        $points = new TrackChartData($translator)->points(new DataCollector($track, TrackSeries::TEMPERATURE, $settings));
         $chart = new ChartDefinition('temperature', 800, 300, [], [[]], [
             [
                 'name' => 'temperature',

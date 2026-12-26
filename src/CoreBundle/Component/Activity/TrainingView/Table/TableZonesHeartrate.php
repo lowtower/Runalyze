@@ -2,10 +2,10 @@
 
 namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Table;
 
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeries;
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Tool\HeartRateZones;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Tool\TrackdataDistribution;
-use Runalyze\Model\Trackdata;
 
 /**
  * Display heartrate zones
@@ -102,12 +102,12 @@ class TableZonesHeartrate extends TableZonesAbstract
         $zones = [];
 
         $hasDistance = $this->Context->trackdata()
-            ->has(Trackdata\Entity::DISTANCE);
+            ->has(TrackSeries::DISTANCE);
 
         $distribution = new TrackdataDistribution(
             $this->Context->trackdata(),
-            Trackdata\Entity::HEARTRATE,
-            $hasDistance ? [Trackdata\Entity::DISTANCE] : []
+            TrackSeries::HEARTRATE,
+            $hasDistance ? [TrackSeries::DISTANCE] : []
         );
 
         $data = $distribution->data();
@@ -180,7 +180,7 @@ class TableZonesHeartrate extends TableZonesAbstract
 
             $zones[$zoneIndex]['time'] += $seconds;
             $zones[$zoneIndex]['distance'] += $hasDistance
-                ? ($data[$bpm][Trackdata\Entity::DISTANCE] ?? 0.0)
+                ? ($data[$bpm][TrackSeries::DISTANCE] ?? 0.0)
                 : 0.0;
         }
 

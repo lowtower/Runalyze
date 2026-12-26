@@ -10,11 +10,11 @@ use Doctrine\DBAL\Statement;
 use Runalyze\Bundle\CoreBundle\Component\Account\Athlete;
 use Runalyze\Bundle\CoreBundle\Component\Account\Gender;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityCalculator;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\ActivityDetails;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\RouteSeries;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeries;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
-use Runalyze\Model\Activity;
-use Runalyze\Model\Route;
-use Runalyze\Model\Trackdata;
 use RuntimeException;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -144,15 +144,15 @@ class JobLoop extends Job
         $elevations = $this->elevationsFor($data);
 
         return new ActivityCalculator(
-            new Activity\Entity($data, $this->translator),
-            new Trackdata\Entity([
-                Trackdata\Entity::TIME => $data['trackdata_time'],
-                Trackdata\Entity::HEARTRATE => $data['trackdata_heartrate'],
+            new ActivityDetails($data, $this->translator),
+            new TrackSeries([
+                TrackSeries::TIME => $data['trackdata_time'],
+                TrackSeries::HEARTRATE => $data['trackdata_heartrate'],
             ]),
-            new Route\Entity([
-                Route\Entity::ELEVATION => $elevations[0],
-                Route\Entity::ELEVATION_UP => $elevations[1],
-                Route\Entity::ELEVATION_DOWN => $elevations[2],
+            new RouteSeries([
+                RouteSeries::ELEVATION => $elevations[0],
+                RouteSeries::ELEVATION_UP => $elevations[1],
+                RouteSeries::ELEVATION_DOWN => $elevations[2],
             ])
         );
     }

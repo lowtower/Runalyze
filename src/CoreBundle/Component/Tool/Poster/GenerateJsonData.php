@@ -4,11 +4,12 @@ namespace Runalyze\Bundle\CoreBundle\Component\Tool\Poster;
 
 use JsonException;
 use LogicException;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\RouteSeries;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\RouteSeriesLoop;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Repository\RaceresultRepository;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
-use Runalyze\Model;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Filesystem\Filesystem;
 
@@ -71,8 +72,8 @@ class GenerateJsonData
             return $segments;
         }
 
-        $loop = new Model\Route\Loop(new Model\Route\Entity([
-            Model\Route\Entity::GEOHASHES => $geohashLine,
+        $loop = new RouteSeriesLoop(new RouteSeries([
+            RouteSeries::GEOHASHES => $geohashLine,
         ]));
         $loop->setStepSize(5);
 

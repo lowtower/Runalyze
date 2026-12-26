@@ -8,13 +8,13 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\ActivityDetails;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\RouteSeries;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeries;
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Box\GradeAdjustedPace;
 use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
 use Runalyze\Bundle\CoreBundle\Component\Sport\SportDetails;
 use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
-use Runalyze\Model\Activity\Entity as Activity;
-use Runalyze\Model\Route\Entity as Route;
-use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Runalyze\Tests\Fake\FakeTranslator;
 
 #[Group('default')]
@@ -29,16 +29,16 @@ final class GradeAdjustedPaceTest extends TestCase
             'internal_sport_id' => InternalSport::Running->value,
             'speed' => $unit,
         ]));
-        $context->method('activity')->willReturn(new Activity([
-            Activity::DISTANCE => 1.0,
-            Activity::TIME_IN_SECONDS => 360,
+        $context->method('activity')->willReturn(new ActivityDetails([
+            ActivityDetails::DISTANCE => 1.0,
+            ActivityDetails::TIME_IN_SECONDS => 360,
         ], $translator));
-        $context->method('trackdata')->willReturn(new Trackdata([
-            Trackdata::TIME => [0, 100, 200, 300],
-            Trackdata::DISTANCE => [0, 0.3, 0.6, 1],
+        $context->method('trackdata')->willReturn(new TrackSeries([
+            TrackSeries::TIME => [0, 100, 200, 300],
+            TrackSeries::DISTANCE => [0, 0.3, 0.6, 1],
         ]));
-        $context->method('route')->willReturn(new Route([
-            Route::ELEVATIONS_ORIGINAL => [125, 125, 125, 125],
+        $context->method('route')->willReturn(new RouteSeries([
+            RouteSeries::ELEVATIONS_ORIGINAL => [125, 125, 125, 125],
         ]));
         $context->method('hasRoute')->willReturn(true);
         $context->method('hasTrackdata')->willReturn(true);

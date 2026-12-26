@@ -1,57 +1,26 @@
 <?php
 
-/**
- * This file contains class::Entity
- * @package Runalyze\Model\Swimdata
- */
+declare(strict_types=1);
 
-namespace Runalyze\Model\Swimdata;
+namespace Runalyze\Bundle\CoreBundle\Component\Activity\Data;
 
 use Runalyze\Bundle\CoreBundle\Component\Activity\StrokeType;
-use Runalyze\Model;
-use Runalyze\Model\StoredSeries;
-use Runalyze\Model\Trackdata;
 
-/**
- * Swimdata entity
- *
- * @author Hannes Christiansen & Michael Pohl
- * @package Runalyze\Model\Swimdata
- */
-class Entity extends Model\Entity implements Model\Loopable
+final class SwimSeries extends AbstractData implements LoopableSeries
 {
-    /**
-     * Key: activity id
-     */
     public const string ACTIVITYID = 'activityid';
 
-    /**
-     * Key: stroke
-     */
     public const string STROKE = 'stroke';
 
-    /**
-     * Key: pool length
-     */
     public const string POOL_LENGTH = 'pool_length';
 
-    /**
-     * Key: stroketype
-     */
     public const string STROKETYPE = 'stroketype';
 
-    /**
-     * Key: swolf
-     */
     public const string SWOLF = 'swolf';
 
-    /**
-     * Key: SWOLFCYCLES
-     */
     public const string SWOLFCYCLES = 'swolfcycles';
 
     /**
-     * Construct
      * @param array<string, mixed> $data
      */
     public function __construct(array $data = [])
@@ -92,9 +61,6 @@ class Entity extends Model\Entity implements Model\Loopable
         ];
     }
 
-    /**
-     * Can be null?
-     */
     protected function canBeNull(string $key): bool
     {
         return match ($key) {
@@ -103,9 +69,6 @@ class Entity extends Model\Entity implements Model\Loopable
         };
     }
 
-    /**
-     * Is the property an array?
-     */
     public function isArray(string $key): bool
     {
         return $key !== self::ACTIVITYID && $key !== self::POOL_LENGTH;
@@ -119,21 +82,7 @@ class Entity extends Model\Entity implements Model\Loopable
         return self::allProperties();
     }
 
-    /**
-     * Number of points
-     */
-    public function num(): int
-    {
-        return $this->numberOfPoints;
-    }
-
-    /**
-     * Value at
-     *
-     * Remark: This method may throw index offsets.
-     * @return mixed
-     */
-    public function at(int $index, string $key)
+    public function at(int $index, string $key): mixed
     {
         return $this->Data[$key][$index];
     }
@@ -155,7 +104,6 @@ class Entity extends Model\Entity implements Model\Loopable
     }
 
     /**
-     * STROKETYPE
      * @return int [cm]
      */
     public function poollength(): int
@@ -167,9 +115,9 @@ class Entity extends Model\Entity implements Model\Loopable
      * Calculate Distance based on pool length
      * Fills a array like [0.025,0.05,0.075,0.75,0.1 ...]
      */
-    public function fillDistanceArray(Trackdata\Entity $trackdata): void
+    public function fillDistanceArray(TrackSeries $trackdata): void
     {
-        if ($this->poollength() && ! $trackdata->has(Trackdata\Entity::DISTANCE) && $this->num() === $trackdata->num()) {
+        if ($this->poollength() && ! $trackdata->has(TrackSeries::DISTANCE) && $this->num() === $trackdata->num()) {
             $length = $this->poollength();
 
             $distance = null;
@@ -188,7 +136,7 @@ class Entity extends Model\Entity implements Model\Loopable
 
             // from meter to kilometer
             $distance = array_map(fn ($v): int|float => $v / 100000, $distance);
-            $trackdata->set(Trackdata\Entity::DISTANCE, $distance);
+            $trackdata->set(TrackSeries::DISTANCE, $distance);
             $trackdata->calculatePaceArray();
         }
     }
@@ -197,18 +145,18 @@ class Entity extends Model\Entity implements Model\Loopable
      * Create swolf array
      * http://marathonswimmers.org/blog/2012/05/stroke-count-games/
      */
-    public function fillSwolfArray(Trackdata\Entity $trackdata): void
+    public function fillSwolfArray(TrackSeries $trackdata): void
     {
-        if ($this->stroke() && $trackdata->has(Trackdata\Entity::TIME) && $this->num() === $trackdata->num()) {
-            $TrackLoop = new Trackdata\Loop($trackdata);
-            $Loop = new Loop($this);
+        if ($this->stroke() && $trackdata->has(TrackSeries::TIME) && $this->num() === $trackdata->num()) {
+            $TrackLoop = new TrackSeriesLoop($trackdata);
+            $Loop = new SwimSeriesLoop($this);
 
             $max = $Loop->num();
             $swolf = [];
             $swolfcycles = [];
 
             for ($i = 1; $i <= $max; ++$i) {
-                $duration = $TrackLoop->difference(Trackdata\Entity::TIME);
+                $duration = $TrackLoop->difference(TrackSeries::TIME);
 
                 // #TSC if we have no stroke for this lane we cant calulate SWOLF
                 if ($Loop->stroke() > 0) {

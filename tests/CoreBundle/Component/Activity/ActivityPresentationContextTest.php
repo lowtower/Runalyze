@@ -11,10 +11,14 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\AccountActivityViewSettings;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityDataview;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationDataProvider;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\ActivityDetails;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\HrvSeries;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\RouteSeries;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\SwimSeries;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeries;
 use Runalyze\Bundle\CoreBundle\Component\Activity\RaceResultDetails;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Component\Sport\SportDetails;
-use Runalyze\Model;
 use Runalyze\Tests\Fake\FakeTranslator;
 
 #[Group('default')]
@@ -30,7 +34,7 @@ final class ActivityPresentationContextTest extends TestCase
 
     public function testActivityReturnsThePropertySetViaConstructor(): void
     {
-        $activity = $this->newInstanceOf(Model\Activity\Entity::class);
+        $activity = $this->newInstanceOf(ActivityDetails::class);
         $this->setProperty('Activity', $activity);
 
         $this->assertSame($activity, $this->context->activity());
@@ -38,7 +42,7 @@ final class ActivityPresentationContextTest extends TestCase
 
     public function testTrackdataReturnsThePropertySetViaConstructor(): void
     {
-        $trackdata = $this->newInstanceOf(Model\Trackdata\Entity::class);
+        $trackdata = $this->newInstanceOf(TrackSeries::class);
         $this->setProperty('Trackdata', $trackdata);
 
         $this->assertSame($trackdata, $this->context->trackdata());
@@ -46,7 +50,7 @@ final class ActivityPresentationContextTest extends TestCase
 
     public function testSwimdataReturnsThePropertySetViaConstructor(): void
     {
-        $swimdata = $this->newInstanceOf(Model\Swimdata\Entity::class);
+        $swimdata = $this->newInstanceOf(SwimSeries::class);
         $this->setProperty('Swimdata', $swimdata);
 
         $this->assertSame($swimdata, $this->context->swimdata());
@@ -54,7 +58,7 @@ final class ActivityPresentationContextTest extends TestCase
 
     public function testHrvReturnsThePropertySetViaConstructor(): void
     {
-        $hrv = $this->newInstanceOf(Model\HRV\Entity::class);
+        $hrv = $this->newInstanceOf(HrvSeries::class);
         $this->setProperty('HRV', $hrv);
 
         $this->assertSame($hrv, $this->context->hrv());
@@ -70,7 +74,7 @@ final class ActivityPresentationContextTest extends TestCase
 
     public function testRouteReturnsThePropertySetViaConstructor(): void
     {
-        $route = $this->newInstanceOf(Model\Route\Entity::class);
+        $route = $this->newInstanceOf(RouteSeries::class);
         $this->setProperty('Route', $route);
 
         $this->assertSame($route, $this->context->route());
@@ -94,7 +98,7 @@ final class ActivityPresentationContextTest extends TestCase
 
     public function testHasRouteIsTrueWhenRoutePropertyIsARouteEntity(): void
     {
-        $this->setProperty('Route', $this->newInstanceOf(Model\Route\Entity::class));
+        $this->setProperty('Route', $this->newInstanceOf(RouteSeries::class));
 
         $this->assertTrue($this->context->hasRoute());
     }
@@ -108,7 +112,7 @@ final class ActivityPresentationContextTest extends TestCase
 
     public function testHasSwimdataIsTrueWhenSwimdataPropertyIsASwimdataEntity(): void
     {
-        $this->setProperty('Swimdata', $this->newInstanceOf(Model\Swimdata\Entity::class));
+        $this->setProperty('Swimdata', $this->newInstanceOf(SwimSeries::class));
 
         $this->assertTrue($this->context->hasSwimdata());
     }
@@ -126,7 +130,7 @@ final class ActivityPresentationContextTest extends TestCase
         $provider->expects($this->never())->method('equipmentForActivity');
         $provider->expects($this->never())->method('tagForActivity');
         $this->setProperty('dataProvider', $provider);
-        $this->setProperty('Activity', new Model\Activity\Entity([], new FakeTranslator()));
+        $this->setProperty('Activity', new ActivityDetails([], new FakeTranslator()));
 
         $this->assertSame([], $this->context->equipment());
         $this->assertSame([], $this->context->tags());
@@ -134,8 +138,8 @@ final class ActivityPresentationContextTest extends TestCase
 
     public function testLegacyAgeGradeYearsAgoUsesTheCurrentCalendarYear(): void
     {
-        $activity = new Model\Activity\Entity([
-            Model\Activity\Entity::TIMESTAMP => gmmktime(12, 0, 0, 6, 15, 2020),
+        $activity = new ActivityDetails([
+            ActivityDetails::TIMESTAMP => gmmktime(12, 0, 0, 6, 15, 2020),
         ], new FakeTranslator());
         $this->setProperty('Activity', $activity);
         $this->setProperty('ageGradeReferenceYear', null);

@@ -9,6 +9,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Activity\AccountActivityViewSettings;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeries;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Laps\Lap;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Laps\LapIntensity;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Laps\Laps;
@@ -16,7 +17,6 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\Round\Round;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Round\RoundCollection;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\HeartRateUnit;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
-use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Runalyze\Tests\Fake\FakeTranslator;
 
 #[Group('default')]
@@ -121,10 +121,10 @@ final class LapsTest extends TestCase
         $recorded->readFrom($this->createSingleSplit());
 
         $computed = new Laps($translator, $settings);
-        $computed->calculateFrom([1.0], new Trackdata([
-            Trackdata::TIME => [0, 150, 300],
-            Trackdata::DISTANCE => [0.0, 0.5, 1.0],
-            Trackdata::HEARTRATE => [150, 150, 150],
+        $computed->calculateFrom([1.0], new TrackSeries([
+            TrackSeries::TIME => [0, 150, 300],
+            TrackSeries::DISTANCE => [0.0, 0.5, 1.0],
+            TrackSeries::HEARTRATE => [150, 150, 150],
         ]));
 
         $this->assertSame($settings, $recorded->viewSettings());
