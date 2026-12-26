@@ -4,12 +4,6 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Model\Prognosis;
 
-use Runalyze\Sports\Running\Prognosis\Bock;
-use Runalyze\Sports\Running\Prognosis\Cameron;
-use Runalyze\Sports\Running\Prognosis\PrognosisInterface;
-use Runalyze\Sports\Running\Prognosis\Steffny;
-use Runalyze\Sports\Running\Prognosis\VO2max;
-
 /**
  * Prognosis model selection.
  *
@@ -34,60 +28,20 @@ class PrognosisModel
 
     public function getPrognosisObject(): PrognosisInterface
     {
+        $first = $this->topResults[0] ?? [
+            'distance' => 0.0,
+            's' => 0.0,
+        ];
+        $second = $this->topResults[1] ?? [
+            'distance' => 0.0,
+            's' => 0.0,
+        ];
+
         return match ($this->model) {
-            'cpp' => $this->buildBock(),
-            'steffny' => $this->buildSteffny(),
-            'cameron' => $this->buildCameron(),
-            default => $this->buildVO2max(),
+            'cpp' => new Bock($first['distance'], $first['s'], $second['distance'], $second['s']),
+            'steffny' => new Steffny($first['distance'], $first['s']),
+            'cameron' => new Cameron($first['distance'], $first['s']),
+            default => new VO2max($this->vo2maxShape, $this->useBasicEndurance ? $this->basicEndurance : null),
         };
-    }
-
-    private function buildBock(): Bock
-    {
-        $prognosis = new Bock();
-
-        if (count($this->topResults) === 2) {
-            $prognosis->setFromResults(
-                $this->topResults[0]['distance'],
-                $this->topResults[0]['s'],
-                $this->topResults[1]['distance'],
-                $this->topResults[1]['s']
-            );
-        }
-
-        return $prognosis;
-    }
-
-    private function buildSteffny(): Steffny
-    {
-        $prognosis = new Steffny();
-
-        if (count($this->topResults) >= 1) {
-            $prognosis->setReferenceResult(
-                $this->topResults[0]['distance'],
-                $this->topResults[0]['s']
-            );
-        }
-
-        return $prognosis;
-    }
-
-    private function buildCameron(): Cameron
-    {
-        $prognosis = new Cameron();
-
-        if (count($this->topResults) >= 1) {
-            $prognosis->setReferenceResult(
-                $this->topResults[0]['distance'],
-                $this->topResults[0]['s']
-            );
-        }
-
-        return $prognosis;
-    }
-
-    private function buildVO2max(): VO2max
-    {
-        return new VO2max($this->vo2maxShape, $this->useBasicEndurance, $this->basicEndurance);
     }
 }

@@ -8,9 +8,9 @@ use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Performance\BanisterModel;
+use Runalyze\Bundle\CoreBundle\Component\Performance\TsbModel;
 use Runalyze\Plugins\Panels\Rechenspiele\RechenspieleShapeSeriesCalculator;
-use Runalyze\Sports\Performance\Model\BanisterModel;
-use Runalyze\Sports\Performance\Model\TsbModel;
 
 #[Group('plugin')]
 final class RechenspieleShapeSeriesCalculatorTest extends TestCase
@@ -19,7 +19,6 @@ final class RechenspieleShapeSeriesCalculatorTest extends TestCase
     {
         $trimp = [0.0, 50.0, 0.0, 100.0, 25.0, 0.0];
         $model = new TsbModel($trimp, 42, 7);
-        $model->calculate();
 
         $result = $this->calculate($trimp);
 
@@ -39,8 +38,7 @@ final class RechenspieleShapeSeriesCalculatorTest extends TestCase
     public function testBanisterModelUsesFixedNormalizationAndDisablesPercentMode(): void
     {
         $trimp = [0.0, 50.0, 0.0, 100.0, 25.0, 0.0];
-        $model = new BanisterModel($trimp, 42, 7, 1, 3);
-        $model->calculate();
+        $model = new BanisterModel($trimp, 42, 7, 3);
 
         $result = $this->calculate($trimp, 'banister', useCalculatedMaxima: true);
 
@@ -88,7 +86,6 @@ final class RechenspieleShapeSeriesCalculatorTest extends TestCase
     {
         $trimp = [0.0, 50.0, 0.0, 100.0, 25.0, 0.0];
         $model = new TsbModel($trimp, 42, 7);
-        $model->calculate();
 
         $result = new RechenspieleShapeSeriesCalculator()->calculate(
             $trimp,

@@ -7,10 +7,10 @@ namespace Runalyze\Bundle\CoreBundle\Component\Activity;
 use InvalidArgumentException;
 use Runalyze\Athlete;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Tool\TrimpFormula;
+use Runalyze\Bundle\CoreBundle\Component\Running\DanielsGilbertFormula;
 use Runalyze\Model\Activity;
 use Runalyze\Model\Route;
 use Runalyze\Model\Trackdata;
-use Runalyze\Sports\Running\VO2max\EffectiveVO2max;
 
 final readonly class ActivityCalculator
 {
@@ -20,29 +20,30 @@ final readonly class ActivityCalculator
         private ?Route\Entity $route = null
     ) {}
 
-    public function estimateVO2maxByTime(): string
+    /**
+     * @return float [ml/kg/min]
+     */
+    public function estimateVO2maxByTime(): float
     {
-        $vo2max = new EffectiveVO2max();
-        $vo2max->fromPace($this->activity->distance(), $this->activity->duration());
-
-        return $vo2max->uncorrectedValue();
+        return round(new DanielsGilbertFormula()->estimateFromRaceResult($this->activity->distance(), $this->activity->duration()), 2);
     }
 
-    public function estimateVO2maxByHeartRate(int $heartRateMaximum, ?float $distance = null): string
+    /**
+     * @return float [ml/kg/min]
+     */
+    public function estimateVO2maxByHeartRate(int $heartRateMaximum, ?float $distance = null): float
     {
-        $distance ??= $this->activity->distance();
-
-        $vo2max = new EffectiveVO2max();
-        $vo2max->fromPaceAndHR(
-            $distance,
+        return round(new DanielsGilbertFormula()->estimateFromHeartRate(
+            $distance ?? $this->activity->distance(),
             $this->activity->duration(),
             (int) $this->activity->hrAvg() / $heartRateMaximum
-        );
-
-        return $vo2max->value();
+        ), 2);
     }
 
-    public function estimateVO2maxByHeartRateWithElevation(int $heartRateMaximum, int $positiveCorrection, int $negativeCorrection): string
+    /**
+     * @return float [ml/kg/min]
+     */
+    public function estimateVO2maxByHeartRateWithElevation(int $heartRateMaximum, int $positiveCorrection, int $negativeCorrection): float
     {
         [$up, $down] = $this->elevations();
 

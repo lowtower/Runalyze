@@ -127,8 +127,8 @@ final class ActivityDataviewTest extends TestCase
         $this->assertSame('°C', $viewerView->windChillFactor()->unit());
         $this->assertEqualsWithDelta(50.0, $ownerView->usedVO2maxValue(), 0.0001);
         $this->assertEqualsWithDelta(40.0, $viewerView->usedVO2maxValue(), 0.0001);
-        $this->assertEqualsWithDelta(60.0, $ownerView->vo2max()->exactValue(), 0.0001);
-        $this->assertEqualsWithDelta(40.0, $viewerView->vo2max()->exactValue(), 0.0001);
+        $this->assertSame('60.00', $ownerView->vo2max());
+        $this->assertSame('40.00', $viewerView->vo2max());
         $this->assertStringContainsString('fa-arrow-right', $ownerView->effectiveVO2maxIcon());
         $this->assertStringContainsString('fa-arrow-down', $viewerView->effectiveVO2maxIcon());
         $this->assertStringContainsString('start=' . gmmktime(0, 0, 0, 12, 31, 2023), $owner->linker()->weekLink('Week'));
@@ -182,7 +182,7 @@ final class ActivityDataviewTest extends TestCase
 
         $this->assertStringEndsWith('&nbsp;km', $context->dataview()->distance());
         $this->assertSame('20&nbsp;°C', $context->weather()->temperature()->string());
-        $this->assertEqualsWithDelta(40.0, $context->dataview()->vo2max()->exactValue(), PHP_FLOAT_EPSILON);
+        $this->assertSame('40.00', $context->dataview()->vo2max());
     }
 
     public function testRaceResultDatasetDistanceUsesTheAccountsUnitsAndPrecision(): void
@@ -410,11 +410,11 @@ final class ActivityDataviewTest extends TestCase
         ])->dataview();
         $default = $this->context($activity, [])->dataview();
 
-        $this->assertEqualsWithDelta(60.0, $other->vo2max()->exactValue(), PHP_FLOAT_EPSILON);
-        $this->assertEqualsWithDelta(0.0, $zero->vo2max()->exactValue(), PHP_FLOAT_EPSILON);
+        $this->assertSame('60.00', $other->vo2max());
+        $this->assertSame('0.00', $zero->vo2max());
         $this->assertSame('', $zero->effectiveVO2maxIcon());
-        $this->assertEqualsWithDelta(40.0, $default->vo2max()->exactValue(), PHP_FLOAT_EPSILON);
-        $this->assertEqualsWithDelta(60.0, $other->vo2max()->exactValue(), PHP_FLOAT_EPSILON);
+        $this->assertSame('40.00', $default->vo2max());
+        $this->assertSame('60.00', $other->vo2max());
     }
 
     public function testTrainingBenefitAndFeelingOfTheDevice(): void
