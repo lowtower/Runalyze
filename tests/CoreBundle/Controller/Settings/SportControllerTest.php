@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Tests\Controller\Settings;
 
 use Runalyze\Bundle\CoreBundle\Component\Sport\CalendarView;
+use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Entity\Type;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
-use Runalyze\Profile\Sport\SportProfile;
 use RuntimeException;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\DomCrawler\Form;
@@ -450,12 +450,20 @@ final class SportControllerTest extends AbstractFixturesAwareWebTestCase
         $token = $this->Client->request('GET', '/settings/sport')
             ->filter('button[data-runalyze-post-url*="/settings/sport/add/"]')
             ->attr('data-csrf-token');
-        $this->Client->request('POST', '/settings/sport/add/' . SportProfile::CYCLING, [
+        $this->Client->request('POST', '/settings/sport/add/' . InternalSport::Cycling->value, [
             '_token' => (string) $token,
         ]);
 
         $this->assertStatusCode(302, $this->Client);
         $this->assertSame('/settings/sport/add/custom', $this->Client->getResponse()->headers->get('Location'));
+    }
+
+    public function testSportAddActionRejectsUnknownInternalType(): void
+    {
+        $this->loginClient($this->Client, $this->Account, 'default');
+        $this->Client->request('POST', '/settings/sport/add/99');
+
+        $this->assertStatusCode(404, $this->Client);
     }
 
     public function testSportAddActionRejectsGetRequestsAndInvalidTokens(): void
@@ -474,7 +482,7 @@ final class SportControllerTest extends AbstractFixturesAwareWebTestCase
         ]);
         $this->assertStatusCode(403, $this->Client);
 
-        $this->assertTrue($repository->isInternalTypeFree($freeInternalTypeId, $this->Account));
+        $this->assertTrue($repository->isInternalTypeFree(InternalSport::from($freeInternalTypeId), $this->Account));
     }
 
     public function testSubmittingValidCustomSportFormPersistsNewSport(): void

@@ -10,11 +10,11 @@ use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetMetadataProvider;
+use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
 use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 use Runalyze\Dataset\Keys\Pace;
 use Runalyze\Model\Activity\Entity as Activity;
 use Runalyze\Model\Sport\Entity as Sport;
-use Runalyze\Profile\Sport\SportProfile;
 use Runalyze\Tests\Fake\FakeTranslator;
 
 #[Group('default')]
@@ -33,7 +33,7 @@ final class PaceKeyTest extends TestCase
         ?array $expectedBar
     ): void {
         $sport = $unit === null ? null : new Sport([
-            Sport::INTERNAL_SPORT_ID => SportProfile::RUNNING,
+            Sport::INTERNAL_SPORT_ID => InternalSport::Running->value,
             Sport::PACE_UNIT => $unit,
         ]);
 

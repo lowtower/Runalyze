@@ -3,6 +3,7 @@
 namespace Runalyze\Bundle\CoreBundle\Services\Import;
 
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityContext;
+use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Hrv;
 use Runalyze\Bundle\CoreBundle\Entity\Route;
@@ -20,8 +21,6 @@ use Runalyze\Parser\Activity\Common\Data\ActivityDataContainer;
 use Runalyze\Parser\Activity\Common\Data\FitDetails;
 use Runalyze\Parser\Activity\Common\Data\Metadata;
 use Runalyze\Parser\Activity\Common\Data\WeatherData;
-use Runalyze\Profile\Sport\Mapping\EnglishLanguageMapping;
-use Runalyze\Profile\Sport\SportProfile;
 use RuntimeException;
 use Symfony\Component\Clock\ClockInterface;
 
@@ -114,10 +113,10 @@ class ActivityDataContainerToActivityContextConverter
     protected function tryToSetSportFor(Training $activity, Metadata $metadata): void
     {
         $sport = null;
-        $internalId = $this->getInternalSportIdFrom($metadata);
+        $internalSport = $this->getInternalSportFrom($metadata);
 
-        if ($internalId !== null) {
-            $sport = $this->SportRepository->findInternalIdFor($internalId, $activity->getAccount());
+        if ($internalSport instanceof InternalSport) {
+            $sport = $this->SportRepository->findInternalIdFor($internalSport, $activity->getAccount());
         }
 
         $sport ??= $this->SportRepository->findThisOrAny(
@@ -142,17 +141,17 @@ class ActivityDataContainerToActivityContextConverter
         }
     }
 
-    protected function getInternalSportIdFrom(Metadata $metadata): ?int
+    protected function getInternalSportFrom(Metadata $metadata): ?InternalSport
     {
-        if ($metadata->getInternalSportId() !== null) {
-            return $metadata->getInternalSportId();
+        if ($metadata->getInternalSport() instanceof InternalSport) {
+            return $metadata->getInternalSport();
         }
 
         if ($metadata->getSportName() !== '') {
-            $internalId = new EnglishLanguageMapping()->toInternal($metadata->getSportName());
+            $internalSport = InternalSport::fromEnglishName($metadata->getSportName());
 
-            if ($internalId !== SportProfile::GENERIC) {
-                return $internalId;
+            if ($internalSport !== InternalSport::Generic) {
+                return $internalSport;
             }
         }
 

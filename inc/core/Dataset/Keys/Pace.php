@@ -11,9 +11,9 @@ namespace Runalyze\Dataset\Keys;
 
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
+use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
 use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 use Runalyze\Dataset\SummaryMode;
-use Runalyze\Profile\Sport\SportProfile;
 
 /**
  * Dataset key: Pace
@@ -26,17 +26,17 @@ class Pace extends AbstractKey
     // #TSC minimum- and maximum-values in "km/h" to bound the pace bar
     public const array P_MIN_MAX = [
         // km/h values means: pace between 12min/km - 3:20min/km
-        SportProfile::RUNNING => [
+        InternalSport::Running->value => [
             'min' => 5,
             'max' => 18,
         ],
         // km/h values means: pace between 3min/100m - 1:20min/100
-        SportProfile::SWIMMING => [
+        InternalSport::Swimming->value => [
             'min' => 2,
             'max' => 4.5,
         ],
         // 10 - 32 km/h
-        SportProfile::CYCLING => [
+        InternalSport::Cycling->value => [
             'min' => 10,
             'max' => 32,
         ],
@@ -132,7 +132,7 @@ class Pace extends AbstractKey
         }
 
         $sport = $context->sport();
-        $minMax = self::P_MIN_MAX[$sport->getInternalProfileEnum()] ?? null;
+        $minMax = self::P_MIN_MAX[$sport->getInternalProfileEnum()->value] ?? null;
         $pace = $this->secondsPerKilometer($context);
         if ($minMax === null || $pace === null || $pace <= 0) {
             return null;

@@ -5,8 +5,8 @@ namespace Runalyze\Bundle\CoreBundle\Entity;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
-use InvalidArgumentException;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Tool\HeartRateZones;
+use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
 use Runalyze\Bundle\CoreBundle\Component\Sport\Profile\AbstractSport;
 use Runalyze\Bundle\CoreBundle\Component\Sport\Profile\SportProfileFactory;
 use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
@@ -15,7 +15,6 @@ use Runalyze\Bundle\CoreBundle\Entity\Common\IdentifiableEntityInterface;
 use Runalyze\Bundle\CoreBundle\Entity\Common\NamedEntityInterface;
 use Runalyze\Bundle\CoreBundle\Entity\Common\RequiredIdTrait;
 use Runalyze\Bundle\CoreBundle\Repository\SportRepository;
-use Runalyze\Profile\Sport\SportProfile;
 
 #[ORM\Table(name: 'sport')]
 #[ORM\UniqueConstraint(name: 'unique_internal_id', columns: ['accountid', 'internal_sport_id'])]
@@ -105,7 +104,7 @@ class Sport implements IdentifiableEntityInterface, NamedEntityInterface, Accoun
     private bool $isMain = false;
 
     /**
-     * @var ?int see \Runalyze\Profile\Sport\SportProfile
+     * @var ?int see InternalSport
      */
     #[ORM\Column(name: 'internal_sport_id', type: 'tinyint', nullable: true, options: [
         'unsigned' => true,
@@ -146,7 +145,7 @@ class Sport implements IdentifiableEntityInterface, NamedEntityInterface, Accoun
 
     public function setDataFrom(AbstractSport $profile, string $name): self
     {
-        $this->setInternalSportId($profile->getInternalProfileEnum());
+        $this->setInternalSportId($profile->getInternalProfileEnum()->value);
         $this->setImg($profile->getIconClass());
         $this->setHfavg($profile->getAverageHeartRate());
         $this->setName($name);
@@ -383,7 +382,7 @@ class Sport implements IdentifiableEntityInterface, NamedEntityInterface, Accoun
     }
 
     /**
-     * @param int|null $internalSportId see \Runalyze\Profile\Sport\SportProfile
+     * @param int|null $internalSportId see InternalSport
      */
     public function setInternalSportId(?int $internalSportId): self
     {
@@ -395,11 +394,11 @@ class Sport implements IdentifiableEntityInterface, NamedEntityInterface, Accoun
 
     public function hasInternalSportId(): bool
     {
-        return $this->internalSportId !== null && $this->internalSportId !== SportProfile::GENERIC;
+        return $this->internalSportId !== null && $this->internalSportId !== InternalSport::Generic->value;
     }
 
     /**
-     * @return int|null see \Runalyze\Profile\Sport\SportProfile
+     * @return int|null see InternalSport
      */
     public function getInternalSportId(): ?int
     {
@@ -409,14 +408,13 @@ class Sport implements IdentifiableEntityInterface, NamedEntityInterface, Accoun
     public function getInternalSport(): AbstractSport
     {
         if (! $this->internalSport instanceof AbstractSport) {
-            $id = $this->internalSportId ?? SportProfile::GENERIC;
+            $sport = $this->internalSportId === null ? InternalSport::Generic : InternalSport::tryFrom($this->internalSportId);
 
-            try {
-                $this->internalSport = SportProfileFactory::get($id);
-            } catch (InvalidArgumentException) {
+            if ($sport === null) {
                 $this->internalSportId = null;
-                $this->internalSport = SportProfileFactory::get(SportProfile::GENERIC);
             }
+
+            $this->internalSport = SportProfileFactory::get($sport ?? InternalSport::Generic);
         }
 
         return $this->internalSport;

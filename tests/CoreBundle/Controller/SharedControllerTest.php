@@ -15,6 +15,7 @@ use Runalyze\Bundle\CoreBundle\Component\Account\Gender;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WeatherCondition;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\ActivityRoutePrivacy;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\TemperatureUnit;
+use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Conf;
 use Runalyze\Bundle\CoreBundle\Entity\Raceresult;
@@ -27,7 +28,6 @@ use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
 use Runalyze\Dataset\Keys;
 use Runalyze\Parameter\Application\Timezone;
-use Runalyze\Profile\Sport\SportProfile;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\Process\Process;
 
@@ -71,7 +71,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
     {
         $activity = new Training()
             ->setAccount($account)
-            ->setSport($this->findSportOf($account, SportProfile::RUNNING))
+            ->setSport($this->findSportOf($account, InternalSport::Running))
             ->setTime(time())
             ->setS(1800.0)
             ->setPublic($isPublic);
@@ -207,7 +207,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
             );
             $db->executeStatement(
                 'INSERT INTO `' . $this->databasePrefix . 'sport` (`id`, `accountid`, `name`, `internal_sport_id`) VALUES (?, ?, ?, ?)',
-                [$activity->getSport()->getId(), $this->Account->getId(), 'Owner running', SportProfile::RUNNING]
+                [$activity->getSport()->getId(), $this->Account->getId(), 'Owner running', InternalSport::Running->value]
             );
             $db->executeStatement(
                 'INSERT INTO `' . $this->databasePrefix . 'training`
@@ -716,7 +716,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
         $em->flush();
 
         $url = '/runalyze/athlete/' . $this->Account->getUsername();
-        $ownerSport = $this->findSportOf($this->Account, SportProfile::RUNNING);
+        $ownerSport = $this->findSportOf($this->Account, InternalSport::Running);
         $sport = $ownerSport->getId();
         $year = (int) date('Y') - 2;
         $ownerTime = new DateTimeImmutable($year . '-06-15 12:00 UTC')->getTimestamp();
@@ -852,7 +852,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
         if ($startTime !== 0) {
             $activity = new Training()
                 ->setAccount($this->Account)
-                ->setSport($this->findSportOf($this->Account, SportProfile::RUNNING))
+                ->setSport($this->findSportOf($this->Account, InternalSport::Running))
                 ->setTime($startTime)
                 ->setS(1800.0)
                 ->setPublic(true);
@@ -999,7 +999,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
                 'id' => $activity->getSport()->getId(),
                 'accountid' => $this->Account->getId(),
                 'name' => 'Running',
-                'internal_sport_id' => SportProfile::RUNNING,
+                'internal_sport_id' => InternalSport::Running->value,
             ]);
             $db->insert($this->databasePrefix . 'training', [
                 'id' => $activity->getId(),

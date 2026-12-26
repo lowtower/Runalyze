@@ -10,8 +10,8 @@ use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DbalDatasetMetadata;
 use Runalyze\Bundle\CoreBundle\Component\Html\MessageRenderer;
 use Runalyze\Bundle\CoreBundle\Component\Running\MarathonShape;
+use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
 use Runalyze\Model\Sport\Entity as SportEntity;
-use Runalyze\Profile\Sport\SportProfile;
 use Symfony\Component\HttpFoundation\InputBag;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -537,7 +537,7 @@ abstract class SumChartData
 
     private function showsTarget(): bool
     {
-        return ! $this->onlyPublic && $this->Sport->getInternalProfileEnum() === SportProfile::RUNNING && $this->Analysis === self::ANALYSIS_DEFAULT && $this->usesDistance;
+        return ! $this->onlyPublic && $this->Sport->getInternalProfileEnum() === InternalSport::Running && $this->Analysis === self::ANALYSIS_DEFAULT && $this->usesDistance;
     }
 
     /**

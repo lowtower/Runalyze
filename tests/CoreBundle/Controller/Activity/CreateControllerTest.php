@@ -6,6 +6,7 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Controller\Activity;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use Runalyze\Bundle\CoreBundle\Component\Account\Gender;
+use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Conf;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
@@ -15,7 +16,6 @@ use Runalyze\Bundle\CoreBundle\Repository\SportRepository;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Import\ActivityCache;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
-use Runalyze\Profile\Sport\SportProfile;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\DomCrawler\Form;
 use Symfony\Component\Filesystem\Filesystem;
@@ -574,7 +574,7 @@ final class CreateControllerTest extends AbstractFixturesAwareWebTestCase
         $token = $this->Client->request('GET', '/activity/new')->filter('input[name="activity[_token]"]')->attr('value');
         $activity = new Training()
             ->setAccount($this->Account)
-            ->setSport($this->findSportOf($this->Account, SportProfile::RUNNING))
+            ->setSport($this->findSportOf($this->Account, InternalSport::Running))
             ->setTime(1_700_000_000)
             ->setS(600.0);
 

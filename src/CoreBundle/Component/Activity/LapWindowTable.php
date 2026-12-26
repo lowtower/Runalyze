@@ -8,11 +8,11 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Elevation;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\HeartRate;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
+use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
 use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 use Runalyze\Model\Activity;
 use Runalyze\Model\Swimdata;
 use Runalyze\Parser\Activity\FileType\FitWorkoutStep;
-use Runalyze\Profile\Sport\SportProfile;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -59,14 +59,14 @@ class LapWindowTable
         protected Duration $DemandedTime,
         private readonly float $demandedSecondsPerKilometer,
         PaceUnit $paceUnit,
-        int $internalSportProfileEnum,
+        InternalSport $internalSport,
         private readonly TranslatorInterface $translator,
         ?array $splitsAdditional = null
     ) {
         $this->viewSettings = $this->Laps->viewSettings();
         $this->distanceUnit = $this->viewSettings->distanceUnitSystem();
         $this->paceFormatter = new PaceFormatter($paceUnit);
-        $this->defineAdditionalKeys($internalSportProfileEnum === SportProfile::RUNNING);
+        $this->defineAdditionalKeys($internalSport === InternalSport::Running);
 
         // #TSC: parse the additional infos (only if it has the same lap count)
         if (! empty($splitsAdditional) && count($splitsAdditional['data']) === $this->Laps->num()) {

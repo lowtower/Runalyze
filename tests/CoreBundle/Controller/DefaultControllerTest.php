@@ -7,6 +7,7 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Controller;
 use DateTimeImmutable;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\Attributes\WithEnvironmentVariable;
+use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Conf;
 use Runalyze\Bundle\CoreBundle\Entity\Equipment;
@@ -23,7 +24,6 @@ use Runalyze\Bundle\CoreBundle\Services\PluginInstallationManager;
 use Runalyze\Bundle\CoreBundle\Services\UnsubscribeHashGenerator;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
 use Runalyze\Model\Account\UserRole;
-use Runalyze\Profile\Sport\SportProfile;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\DomCrawler\Form;
 use Symfony\Component\Mime\Email;
@@ -1145,7 +1145,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
     public function testPrognosisPlotWindowReadsFunRaceSettingsWhenTheRacePluginIsInstalled(): void
     {
         $entityManager = $this->getEntityManager();
-        $running = $this->findSportOf($this->Account, SportProfile::RUNNING);
+        $running = $this->findSportOf($this->Account, InternalSport::Running);
         $plugin = $this->findPluginOf($this->Account, 'RunalyzePluginStat_Wettkampf');
         $activity = new Training()->setAccount($this->Account)->setSport($running)->setTime(strtotime('yesterday UTC'))
             ->setS(2500.25)->setDistance(10.0);

@@ -30,10 +30,10 @@ use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\WeekStart;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Component\Date\LocalTime;
 use Runalyze\Bundle\CoreBundle\Component\Html\ActionIcon;
+use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
 use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Services\Activity\AgeGradeLookup;
-use Runalyze\Profile\Sport\SportProfile;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\MockClock;
@@ -1104,7 +1104,7 @@ final class TrainingViewTest extends KernelTestCase
             'id' => self::TRAINING_ID,
         ]);
         $this->connection->update($this->tablePrefix . 'sport', [
-            'internal_sport_id' => SportProfile::RUNNING,
+            'internal_sport_id' => InternalSport::Running->value,
         ], [
             'id' => self::SPORT_ID,
         ]);

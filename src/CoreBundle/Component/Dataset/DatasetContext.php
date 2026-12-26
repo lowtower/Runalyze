@@ -12,11 +12,11 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityLinker;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityViewSettings;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Weather;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
+use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
 use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
 use Runalyze\Model\Activity\Entity as ActivityEntity;
 use Runalyze\Model\Sport\Entity as SportEntity;
 use Runalyze\Model\Type\Entity as TypeEntity;
-use Runalyze\Profile\Sport\SportProfile;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 class DatasetContext
@@ -76,7 +76,7 @@ class DatasetContext
         $this->Sport = $this->summarySport ?? ($object->sportid() > 0 ? $this->metadata()->sport($object->sportid()) : null);
         $this->Type = $object->typeid() > 0 ? $this->metadata()->type($object->typeid()) : null;
         $this->ActivityData = $object->completeData();
-        $this->IsRunning = $this->Sport?->getInternalProfileEnum() === SportProfile::RUNNING;
+        $this->IsRunning = $this->Sport?->getInternalProfileEnum() === InternalSport::Running;
     }
 
     /**

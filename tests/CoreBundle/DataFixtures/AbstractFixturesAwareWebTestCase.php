@@ -11,6 +11,7 @@ use Doctrine\Persistence\ObjectManager;
 use Liip\TestFixturesBundle\Services\DatabaseToolCollection;
 use LogicException;
 use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
+use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Common\IdentifiableEntityInterface;
 use Runalyze\Bundle\CoreBundle\Entity\EquipmentType;
@@ -299,15 +300,15 @@ abstract class AbstractFixturesAwareWebTestCase extends WebTestCase
     /**
      * @throws LogicException if the account has no such sport
      */
-    protected function findSportOf(Account $account, int $internalSportId): Sport
+    protected function findSportOf(Account $account, InternalSport $internalSport): Sport
     {
         return $this->getEntityManager()
             ->getRepository(Sport::class)
-            ->findInternalIdFor($internalSportId, $account)
+            ->findInternalIdFor($internalSport, $account)
             ?? throw new LogicException(sprintf(
                 'Account "%s" has no sport with internal id %d.',
                 $account->getUsername(),
-                $internalSportId
+                $internalSport->value
             ));
     }
 
