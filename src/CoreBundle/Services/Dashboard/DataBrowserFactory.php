@@ -53,7 +53,6 @@ final readonly class DataBrowserFactory
         $metadata = new DbalDatasetMetadata($this->connection, $accountId, $this->databasePrefix);
 
         return new DataBrowserView(
-            $accountId,
             $query,
             $this->translator,
             $datasetQuery,
