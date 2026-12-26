@@ -15,12 +15,12 @@ use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\WeekStart;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DataBrowserView;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetConfigurationLoader;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetKey;
 use Runalyze\Bundle\CoreBundle\Component\Html\ActionIcon;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\Dashboard\DataBrowserFactory;
-use Runalyze\Dataset\Keys;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\Clock\MockClock;
@@ -57,7 +57,7 @@ final class DataBrowserFactoryTest extends TestCase
     {
         $connection = $this->createStub(Connection::class);
         $connection->method('fetchAllAssociative')->willReturnCallback(static fn (string $sql): array => str_contains($sql, 'FROM `custom_dataset`') ? [[
-            'keyid' => Keys::SPORT,
+            'keyid' => DatasetKey::Sport->value,
             'active' => 1,
             'style' => '',
             'privacy' => true,
@@ -117,13 +117,13 @@ final class DataBrowserFactoryTest extends TestCase
             return match (true) {
                 str_contains($sql, 'FROM `custom_dataset`') => [
                     [
-                        'keyid' => Keys::SPORT,
+                        'keyid' => DatasetKey::Sport->value,
                         'active' => 1,
                         'style' => '',
                         'privacy' => true,
                     ],
                     [
-                        'keyid' => Keys::TITLE,
+                        'keyid' => DatasetKey::Title->value,
                         'active' => 1,
                         'style' => '',
                         'privacy' => false,

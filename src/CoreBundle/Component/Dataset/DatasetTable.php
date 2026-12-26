@@ -2,9 +2,9 @@
 
 namespace Runalyze\Bundle\CoreBundle\Component\Dataset;
 
+use Runalyze\Bundle\CoreBundle\Component\Dataset\Column\Distance;
 use Runalyze\Bundle\CoreBundle\Component\Html\ActionIcon;
 use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
-use Runalyze\Dataset\Keys;
 use Runalyze\Model\Sport;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -16,7 +16,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 class DatasetTable
 {
     /**
-     * @var int[]
+     * @var list<DatasetKey>
      */
     protected array $ActiveKeys;
 
@@ -33,7 +33,7 @@ class DatasetTable
     /**
      * @var array<int, AbstractDatasetColumn>
      */
-    private array $keys = [];
+    private array $columns = [];
 
     public function __construct(
         protected DatasetConfiguration $Configuration,
@@ -62,11 +62,11 @@ class DatasetTable
     public function codeForColumnLabels(string $icon = ''): string
     {
         $Code = '';
-        foreach ($this->ActiveKeys as $keyid) {
-            $Key = $this->keys[$keyid] ??= Keys::get($keyid, $this->translator);
-            $Header = $icon ?: $Key->shortLabel();
+        foreach ($this->ActiveKeys as $key) {
+            $column = $this->column($key);
+            $Header = $icon ?: $column->shortLabel();
 
-            $Header = TooltipRenderer::wrap($Header, $Key->label(), doubleEncode: false, renderEmpty: true);
+            $Header = TooltipRenderer::wrap($Header, $column->label(), doubleEncode: false, renderEmpty: true);
 
             $Code .= '<td>' . $Header . '</td>';
         }
@@ -75,30 +75,30 @@ class DatasetTable
     }
 
     /**
-     * @param int[] $hiddenKeys
+     * @param list<DatasetKey> $hiddenKeys
      */
     public function codeForColumns(DatasetContext $context, array $hiddenKeys = []): string
     {
         $Code = '';
 
         if ($this->AutomaticDistanceComparison) {
-            $context->setData(Keys\Distance::KEY_DISTANCE_COMPARISON, $this->LastDistance);
+            $context->setData(Distance::KEY_DISTANCE_COMPARISON, $this->LastDistance);
             $this->LastDistance = $context->activity()
                 ->distance() ?? 0.0;
         }
 
-        foreach ($this->ActiveKeys as $keyid) {
-            if (in_array($keyid, $hiddenKeys)) {
+        foreach ($this->ActiveKeys as $key) {
+            if (in_array($key, $hiddenKeys, true)) {
                 $Code .= '<td></td>';
             } else {
-                $Key = $this->keys[$keyid] ??= Keys::get($keyid, $this->translator);
+                $column = $this->column($key);
 
                 // css style via class
-                $class = ($Key->cssClass() != '') ? $Key->cssClass() : '';
+                $class = $column->cssClass();
                 // css style from the configuration
-                $style = $this->Configuration->getStyle($keyid);
+                $style = $this->Configuration->getStyle($key);
                 // css class&style depending on values
-                $valueClassStyle = $Key->valueDependendCssStyle($context);
+                $valueClassStyle = $column->valueDependendCssStyle($context);
                 if ($valueClassStyle !== null) {
                     $class = $class . ' ' . $valueClassStyle['class'];
                     $style .= $valueClassStyle['style'];
@@ -107,11 +107,16 @@ class DatasetTable
                 $class = ($class !== '') ? ' class="' . $class . '"' : '';
                 $style = ($style !== '') ? ' style="' . $style . '"' : '';
 
-                $Code .= '<td' . $class . $style . '>' . $Key->stringFor($context) . '</td>';
+                $Code .= '<td' . $class . $style . '>' . $column->stringFor($context) . '</td>';
             }
         }
 
         return $Code;
+    }
+
+    private function column(DatasetKey $key): AbstractDatasetColumn
+    {
+        return $this->columns[$key->value] ??= $key->column($this->translator);
     }
 
     public function codeForPublicIcon(DatasetContext $context): string

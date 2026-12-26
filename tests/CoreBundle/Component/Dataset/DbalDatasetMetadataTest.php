@@ -13,9 +13,9 @@ use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DatabaseOrder;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetConfiguration;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetKey;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetTable;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DbalDatasetMetadata;
-use Runalyze\Dataset\Keys;
 use Runalyze\Model\Sport\Entity as SportEntity;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -137,9 +137,9 @@ final class DbalDatasetMetadataTest extends TestCase
 
         $this->assertSame('6.21&nbsp;mi', $context->dataview()->distance());
         $this->assertSame('ft', $context->dataview()->elevation()->unit());
-        $this->assertSame('3.3&nbsp;ft', Keys::get(Keys::STRIDE_LENGTH, $translator)->stringFor($context));
-        $this->assertSame('419&nbsp;kJ', Keys::get(Keys::ENERGY, $translator)->stringFor($context));
-        $this->assertSame('68&nbsp;°F', Keys::get(Keys::TEMPERATURE, $translator)->stringFor($context));
+        $this->assertSame('3.3&nbsp;ft', DatasetKey::StrideLength->column($translator)->stringFor($context));
+        $this->assertSame('419&nbsp;kJ', DatasetKey::Energy->column($translator)->stringFor($context));
+        $this->assertSame('68&nbsp;°F', DatasetKey::Temperature->column($translator)->stringFor($context));
         $this->assertSame('68&nbsp;°F', $context->activity()->weather()->temperature()->string());
         $this->assertSame('10&nbsp;mph', $context->activity()->weather()->windSpeed()->string());
         $this->assertSame('75&nbsp;%', $context->dataview()->hrAvg()->string());
@@ -160,7 +160,7 @@ final class DbalDatasetMetadataTest extends TestCase
         $this->assertSame('3.11&nbsp;mi', $context->dataview()->distance());
         $this->assertSame('50&nbsp;%', $context->dataview()->hrAvg()->string());
         $this->assertEqualsWithDelta(45.0, $context->dataview()->usedVO2maxValue(), PHP_FLOAT_EPSILON);
-        $this->assertSame('', Keys::get(Keys::TEMPERATURE, $translator)->stringFor($context));
+        $this->assertSame('', DatasetKey::Temperature->column($translator)->stringFor($context));
         $this->assertTrue($context->activity()->weather()->windSpeed()->isUnknown());
     }
 
@@ -201,19 +201,19 @@ final class DbalDatasetMetadataTest extends TestCase
         ], $translator, $metadata, isShared: true);
         $configuration = DatasetConfiguration::fromRows([
             [
-                'keyid' => Keys::TYPE,
+                'keyid' => DatasetKey::Type->value,
                 'active' => 1,
                 'style' => '',
                 'privacy' => 1,
             ],
             [
-                'keyid' => Keys::MAIN_EQUIPMENT,
+                'keyid' => DatasetKey::MainEquipment->value,
                 'active' => 1,
                 'style' => '',
                 'privacy' => 1,
             ],
             [
-                'keyid' => Keys::TAGS,
+                'keyid' => DatasetKey::Tags->value,
                 'active' => 1,
                 'style' => '',
                 'privacy' => 1,
@@ -222,10 +222,10 @@ final class DbalDatasetMetadataTest extends TestCase
         $table = new DatasetTable($configuration, $translator);
 
         $this->assertSame('Running', $context->sport()->name());
-        $this->assertSame('<strong>Race</strong>', Keys::get(Keys::TYPE, $translator)->stringFor($context));
-        $this->assertSame('Shoes', Keys::get(Keys::MAIN_EQUIPMENT, $translator)->stringFor($context));
-        $this->assertSame('#Morning ', Keys::get(Keys::TAGS, $translator)->stringFor($context));
-        $this->assertStringContainsString('Shoes', Keys::get(Keys::COMPLETE_EQUIPMENT, $translator)->stringFor($context));
+        $this->assertSame('<strong>Race</strong>', DatasetKey::Type->column($translator)->stringFor($context));
+        $this->assertSame('Shoes', DatasetKey::MainEquipment->column($translator)->stringFor($context));
+        $this->assertSame('#Morning ', DatasetKey::Tags->column($translator)->stringFor($context));
+        $this->assertStringContainsString('Shoes', DatasetKey::CompleteEquipment->column($translator)->stringFor($context));
         $this->assertStringContainsString('Shoes', $table->codeForColumns($context));
         $this->assertStringContainsString('#Morning ', $table->codeForColumns($context));
         $this->assertStringNotContainsString('Foreign', $table->codeForColumns($context));
@@ -236,7 +236,7 @@ final class DbalDatasetMetadataTest extends TestCase
         ]);
 
         $this->assertFalse($context->hasType());
-        $this->assertSame('', Keys::get(Keys::TAGS, $translator)->stringFor($context));
+        $this->assertSame('', DatasetKey::Tags->column($translator)->stringFor($context));
     }
 
     public function testDatasetTablesKeepTheirOwnTranslator(): void
@@ -247,7 +247,7 @@ final class DbalDatasetMetadataTest extends TestCase
         $secondTranslator->method('trans')->willReturn('Second distance');
         $configuration = DatasetConfiguration::fromRows([
             [
-                'keyid' => Keys::DISTANCE,
+                'keyid' => DatasetKey::Distance->value,
                 'active' => 1,
                 'style' => '',
                 'privacy' => 1,
@@ -259,7 +259,7 @@ final class DbalDatasetMetadataTest extends TestCase
 
         $this->assertSame('<td><span rel="tooltip" title="First distance">First distance</span></td>', $first->codeForColumnLabels());
         $this->assertSame('<td><span rel="tooltip" title="Second distance">Second distance</span></td>', $second->codeForColumnLabels());
-        $this->assertSame('Second distance', Keys::get(Keys::DISTANCE, $secondTranslator)->label());
+        $this->assertSame('Second distance', DatasetKey::Distance->column($secondTranslator)->label());
         $this->assertSame('<td><span rel="tooltip" title="First distance">First distance</span></td>', $first->codeForColumnLabels());
     }
 }

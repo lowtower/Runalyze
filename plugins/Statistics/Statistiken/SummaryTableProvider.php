@@ -7,6 +7,8 @@ namespace Runalyze\Plugins\Statistics\Statistiken;
 use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use LogicException;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\AbstractDatasetColumn;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\Column\Distance;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetConfiguration;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DbalDatasetMetadata;
@@ -18,9 +20,6 @@ use Runalyze\Bundle\CoreBundle\Repository\DatasetRepository;
 use Runalyze\Bundle\CoreBundle\Repository\SportRepository;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
-use Runalyze\Dataset\Keys;
-use Runalyze\Dataset\Keys\AbstractKey;
-use Runalyze\Dataset\Keys\Distance;
 use Runalyze\Model\Sport\Entity as DatasetSport;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -181,7 +180,7 @@ final readonly class SummaryTableProvider
     }
 
     /**
-     * @return list<array{key: AbstractKey, style: string}>
+     * @return list<array{key: AbstractDatasetColumn, style: string}>
      */
     private function columns(Account $account, bool $public): array
     {
@@ -197,12 +196,12 @@ final readonly class SummaryTableProvider
 
         $configuration = DatasetConfiguration::fromRows($definitions, $this->translator, isShared: $public);
         $columns = [];
-        foreach ($configuration->activeKeys() as $id) {
-            $key = Keys::get($id, $this->translator);
-            if ($key->isShownInSummary()) {
+        foreach ($configuration->activeKeys() as $datasetKey) {
+            $key = $datasetKey->column($this->translator);
+            if ($key->summaryMode() !== null) {
                 $columns[] = [
                     'key' => $key,
-                    'style' => $configuration->getStyle($id),
+                    'style' => $configuration->getStyle($datasetKey),
                 ];
             }
         }

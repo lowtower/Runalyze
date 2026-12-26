@@ -4,8 +4,11 @@ namespace Runalyze\Bundle\CoreBundle\Controller\Settings;
 
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\Column\AbstractEquipment;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\Column\Tags;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetConfiguration;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetKey;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DbalDatasetMetadata;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Dataset;
@@ -23,7 +26,6 @@ use Runalyze\Bundle\CoreBundle\Services\AutomaticReloadFlagSetter;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationUpdater;
 use Runalyze\Bundle\CoreBundle\Services\UserLocaleSynchronizer;
-use Runalyze\Dataset\Keys;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -266,14 +268,14 @@ class SettingsController extends AbstractController
     {
         $dataset = $this->datasetRepository
             ->findAllFor($account);
-        $missingKeyObjects = array_flip(Keys::getEnum());
+        $missingKeys = array_column(DatasetKey::cases(), 'value', 'value');
         $numberOfExistingKeys = count($dataset);
 
         foreach ($dataset as $datasetObject) {
-            unset($missingKeyObjects[$datasetObject->getKeyId()]);
+            unset($missingKeys[$datasetObject->getKeyId()]);
         }
 
-        foreach ($missingKeyObjects as $key => $missingDataset) {
+        foreach ($missingKeys as $key) {
             $dataset[] = new Dataset()->setActive(false)->setKeyId($key)->setAccount($account);
         }
 
@@ -284,16 +286,16 @@ class SettingsController extends AbstractController
         ]);
         $form->handleRequest($request);
 
-        $datasetKeys = [];
+        $columns = [];
         foreach ($dataset as $datasetObject) {
             $keyId = $datasetObject->getKeyId();
-            $datasetKeys[$keyId] = Keys::get($keyId, $this->translator);
+            $columns[$keyId] = DatasetKey::from($keyId)->column($this->translator);
         }
 
         return $this->render('settings/dataset.html.twig', [
             'form' => $form->createView(),
-            'dataset_keys' => $datasetKeys,
-            'missing_keys' => $missingKeyObjects,
+            'columns' => $columns,
+            'missing_keys' => $missingKeys,
             'default_configuration' => DatasetConfiguration::fromRows([], $this->translator)->data(),
             'number_of_existing_keys' => $numberOfExistingKeys,
             'context' => new DatasetContext(
@@ -385,8 +387,8 @@ class SettingsController extends AbstractController
             'fit_load_peak' => 78,
             'fit_training_effect_benefit' => 1, // #TSC Recovery
             'with_goal' => '1',
-            Keys\Tags::CONCAT_TAGIDS_KEY => $this->exampleTagID($account),
-            Keys\CompleteEquipment::CONCAT_EQUIPMENT_KEY => $this->exampleEquipmentIDs($account),
+            Tags::CONCAT_TAGIDS_KEY => $this->exampleTagID($account),
+            AbstractEquipment::CONCAT_EQUIPMENT_KEY => $this->exampleEquipmentIDs($account),
         ];
     }
 
