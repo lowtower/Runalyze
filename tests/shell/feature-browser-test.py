@@ -1035,8 +1035,6 @@ def run_http_upload(browser, prefix):
             '<!doctype html><meta charset="utf-8">'
             + f'<base href="{prefix}/">'
             + f'<link rel="stylesheet" href="{prefix}/{stylesheet}">'
-            + '<script data-pace-options=\'{"ajax":{"ignoreURLs":["_internal/notifications","_wdt/"]},"document":true}\' '
-            + f'src="{prefix}/vendor/pace/pace.min.js"></script>'
             + tags
             + '<div hidden data-runalyze-bootstrap data-runalyze-options data-shared-view="false"></div>'
             + '<div id="container"></div>'
@@ -1055,7 +1053,6 @@ def run_http_upload(browser, prefix):
         assert tokens == [b"activity-token"], tokens
         assert (prefix + "/fixture/upload-form", 200) in responses, responses
         assert (prefix + "/fixture/import", 200) in responses, responses
-        assert (prefix + "/vendor/pace/pace.min.js", 200) in responses, responses
         assert not any("scripts.min.js" in path for path, _ in responses), responses
     print(f"Real multipart activity upload passed (Vite, {prefix or '/'}).")
 

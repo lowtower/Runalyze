@@ -34,7 +34,7 @@
                             <span class="no-link">{{ message.text(translator) }}</span>
                         {% endif %}
 
-                        <time class="timeago" datetime="{{ notification.createdAt|date('c') }}">{{ notification.createdAt|date('Y-m-d H:i') }}</time>
+                        <relative-time lang="{{ app.request.locale }}" tense="past" datetime="{{ notification.createdAt|date('c') }}">{{ notification.createdAt|date('Y-m-d H:i') }}</relative-time>
                     </li>
                 {% endfor %}
             </ul>

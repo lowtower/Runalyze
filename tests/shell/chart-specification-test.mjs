@@ -4,7 +4,6 @@ import { buildChartOptions, formatChartValue, transformChartValue } from '../../
 import { interpolatedQuantiles, summarizeBoxplot } from '../../assets/modules/charts/distribution.mjs';
 import { createBoxplotSpecification } from '../../assets/modules/charts/boxplot.mjs';
 import { createTrendSpecification } from '../../assets/modules/charts/trend.mjs';
-import regression from '../../public/vendor/regression-js/build/regression.min.js';
 import { bestResultAnnotationLayout } from '../../assets/modules/charts/race-performance-annotation.mjs';
 import { createD3Plot } from '../../assets/modules/charts/d3-plot.mjs';
 import { calculateClimbScore } from '../../assets/modules/charts/climb-score.mjs';
@@ -589,7 +588,7 @@ test('formats already converted statistical pace without changing units or wrapp
 
 const trendLabels = { measurements: 'Activities', trend: 'Trend', median: 'Median' };
 
-test('trend analysis fits a fourth-degree polynomial with real epoch timestamps and the existing solver', () => {
+test('trend analysis fits a fourth-degree polynomial with real epoch timestamps', () => {
     const start = 1767225600;
     const day = 86400;
     const polynomial = x => 20 + 2 * x - 3 * x ** 2 + x ** 3 + 4 * x ** 4;
@@ -597,7 +596,7 @@ test('trend analysis fits a fourth-degree polynomial with real epoch timestamps 
         [start + day * i, polynomial((i - 4) / 4)]));
     const before = JSON.stringify(values);
     const range = { from: start - day, to: start + 9 * day };
-    const specification = createTrendSpecification(values, range, { unit: 'W' }, trendLabels, regression);
+    const specification = createTrendSpecification(values, range, { unit: 'W' }, trendLabels);
     assert.equal(specification.series[0].data.length, 9);
     const curve = specification.series[1].data;
     assert.equal(curve.length, 201);
@@ -613,7 +612,7 @@ test('trend analysis fits a fourth-degree polynomial with real epoch timestamps 
 test('trend analysis preserves selected UTC range, measurement tooltip and quantile markers', () => {
     const range = { from: 0, to: 86400 };
     const specification = createTrendSpecification({ 20: 30, 0: 0, 10: 10, 30: 20, 40: null, 50: Infinity, 90000: 100 },
-        range, { unit: 'W' }, trendLabels, regression);
+        range, { unit: 'W' }, trendLabels);
     assert.deepEqual(specification.series[0].data, [[0, 0], [10000, 10], [20000, 30], [30000, 20]]);
     assert.equal(specification.series.length, 1);
     const options = buildChartOptions(specification);
@@ -630,17 +629,17 @@ test('trend analysis preserves selected UTC range, measurement tooltip and quant
 
 test('trend analysis handles empty, constant, undersampled and singular data without invalid chart values', () => {
     const range = { from: 0, to: 60 };
-    assert.equal(createTrendSpecification({}, range, {}, trendLabels, regression), null);
-    assert.equal(createTrendSpecification({ 0: null, 1: Infinity }, range, {}, trendLabels, regression), null);
-    const singleton = createTrendSpecification({ 0: 0 }, range, {}, trendLabels, regression);
+    assert.equal(createTrendSpecification({}, range, {}, trendLabels), null);
+    assert.equal(createTrendSpecification({ 0: null, 1: Infinity }, range, {}, trendLabels), null);
+    const singleton = createTrendSpecification({ 0: 0 }, range, {}, trendLabels);
     assert.equal(singleton.series.length, 1);
     assert.ok(singleton.yAxes[0].min < 0 && singleton.yAxes[0].max > 0);
     const values = { 0: 7, 1: 7, 2: 7, 3: 7, 4: 7 };
-    const constant = createTrendSpecification(values, range, {}, trendLabels, regression);
+    const constant = createTrendSpecification(values, range, {}, trendLabels);
     assert.ok(constant.series[1].data.every(point => Math.abs(point[1] - 7) < 1e-6));
-    const singular = createTrendSpecification(values, range, {}, trendLabels, () => ({ equation: [NaN, 0, 0, 0, 0] }));
-    assert.equal(singular.series.length, 1);
-    assert.throws(() => createTrendSpecification(values, { from: 60, to: 0 }, {}, trendLabels, regression), RangeError);
+    const overflowing = createTrendSpecification({ 0: 1e308, 1: 1e308, 2: 1e308, 3: 1e308, 4: 1e308 }, range, {}, trendLabels);
+    assert.equal(overflowing.series.length, 1);
+    assert.throws(() => createTrendSpecification(values, { from: 60, to: 0 }, {}, trendLabels), RangeError);
 });
 
 test('best result annotation places labels toward the plot center and away from the top edge', () => {
