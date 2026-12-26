@@ -9,9 +9,9 @@ use DateTimeZone;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Account\TimezoneIds;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
-use Runalyze\Parameter\Application\Timezone as TimezoneEnum;
 use Runalyze\Plugins\Panels\Rechenspiele\RechenspieleShapeDailyAggregator;
 use Runalyze\Plugins\Panels\Rechenspiele\RechenspieleShapeDataProvider;
 
@@ -88,7 +88,7 @@ final class RechenspieleShapeDataProviderTest extends TestCase
     public function testAccountTimezoneDeterminesHistoryBoundsAcrossDaylightSavingChange(): void
     {
         $account = new Account(1_700_000_000);
-        $account->setTimezone(TimezoneEnum::BERLIN);
+        $account->setTimezone(TimezoneIds::idOf('Europe/Berlin'));
 
         $timezone = new DateTimeZone('Europe/Berlin');
         $repository = $this->createMock(TrainingRepository::class);

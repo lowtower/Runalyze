@@ -7,6 +7,7 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Controller;
 use DateTimeImmutable;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\Attributes\WithEnvironmentVariable;
+use Runalyze\Bundle\CoreBundle\Component\Account\UserRole;
 use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Conf;
@@ -23,7 +24,6 @@ use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationUpdater;
 use Runalyze\Bundle\CoreBundle\Services\PluginInstallationManager;
 use Runalyze\Bundle\CoreBundle\Services\UnsubscribeHashGenerator;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
-use Runalyze\Model\Account\UserRole;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\DomCrawler\Form;
 use Symfony\Component\Mime\Email;
@@ -316,7 +316,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
     {
         $this->allowSupportFor($this->Account);
 
-        $admin = $this->registerUniqueAccount(self::KNOWN_PASSWORD, UserRole::ROLE_ADMIN);
+        $admin = $this->registerUniqueAccount(self::KNOWN_PASSWORD, UserRole::Admin);
         $this->loginClient($this->Client, $admin, 'default');
 
         $this->switchUser($this->Client, $this->Account->getUsername());
@@ -336,7 +336,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
     {
         $this->allowSupportFor($this->Account);
 
-        $admin = $this->registerUniqueAccount(self::KNOWN_PASSWORD, UserRole::ROLE_ADMIN);
+        $admin = $this->registerUniqueAccount(self::KNOWN_PASSWORD, UserRole::Admin);
         $this->loginClient($this->Client, $admin, 'default');
 
         $this->Client->request('GET', '/dashboard?_switch_user=' . $this->Account->getUsername());
@@ -356,7 +356,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
     {
         $this->allowSupportFor($this->Account);
 
-        $admin = $this->registerUniqueAccount(self::KNOWN_PASSWORD, UserRole::ROLE_ADMIN);
+        $admin = $this->registerUniqueAccount(self::KNOWN_PASSWORD, UserRole::Admin);
         $this->loginClient($this->Client, $admin, 'default');
 
         $this->Client->request('POST', '/switch-user', [
@@ -370,7 +370,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
     {
         $this->allowSupportFor($this->Account);
 
-        $admin = $this->registerUniqueAccount(self::KNOWN_PASSWORD, UserRole::ROLE_ADMIN);
+        $admin = $this->registerUniqueAccount(self::KNOWN_PASSWORD, UserRole::Admin);
         $this->loginClient($this->Client, $admin, 'default');
 
         $this->Client->request('POST', '/switch-user', [
@@ -387,7 +387,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
     {
         $this->allowSupportFor($this->Account);
 
-        $admin = $this->registerUniqueAccount(self::KNOWN_PASSWORD, UserRole::ROLE_ADMIN);
+        $admin = $this->registerUniqueAccount(self::KNOWN_PASSWORD, UserRole::Admin);
         $this->loginClient($this->Client, $admin, 'default');
 
         $this->switchUser($this->Client, $this->Account->getUsername());
@@ -418,10 +418,10 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
 
     public function testSwitchUserIsDeniedForAdministratorTarget(): void
     {
-        $target = $this->registerUniqueAccount(self::KNOWN_PASSWORD, UserRole::ROLE_ADMIN);
+        $target = $this->registerUniqueAccount(self::KNOWN_PASSWORD, UserRole::Admin);
         $this->allowSupportFor($target);
 
-        $admin = $this->registerUniqueAccount(self::KNOWN_PASSWORD, UserRole::ROLE_ADMIN);
+        $admin = $this->registerUniqueAccount(self::KNOWN_PASSWORD, UserRole::Admin);
         $this->loginClient($this->Client, $admin, 'default');
 
         $this->switchUser($this->Client, $target->getUsername());
@@ -437,7 +437,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
     {
         $this->assertFalse($this->Account->getAllowSupport());
 
-        $admin = $this->registerUniqueAccount(self::KNOWN_PASSWORD, UserRole::ROLE_ADMIN);
+        $admin = $this->registerUniqueAccount(self::KNOWN_PASSWORD, UserRole::Admin);
         $this->loginClient($this->Client, $admin, 'default');
 
         $this->switchUser($this->Client, $this->Account->getUsername());
@@ -1358,7 +1358,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
     {
         $this->allowSupportFor($this->Account);
 
-        $admin = $this->registerUniqueAccount(self::KNOWN_PASSWORD, UserRole::ROLE_ADMIN);
+        $admin = $this->registerUniqueAccount(self::KNOWN_PASSWORD, UserRole::Admin);
         $this->loginClient($this->Client, $admin, 'default');
 
         $this->switchUser($this->Client, $this->Account->getUsername());

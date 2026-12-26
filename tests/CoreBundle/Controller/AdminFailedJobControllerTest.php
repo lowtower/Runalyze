@@ -7,11 +7,11 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Controller;
 use Doctrine\DBAL\DriverManager;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\TestWith;
+use Runalyze\Bundle\CoreBundle\Component\Account\UserRole;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Message\BackupGenerationMessage;
 use Runalyze\Bundle\CoreBundle\Message\BackupReadyMail;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
-use Runalyze\Model\Account\UserRole;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\Messenger\Bridge\Doctrine\Transport\Connection;
 use Symfony\Component\Messenger\Bridge\Doctrine\Transport\DoctrineTransport;
@@ -188,7 +188,7 @@ final class AdminFailedJobControllerTest extends AbstractFixturesAwareWebTestCas
 
     private function loginAdministrator(): Account
     {
-        $administrator = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
+        $administrator = $this->getDefaultAccount()->setRole(UserRole::Admin);
         $this->getEntityManager()->flush();
         $this->loginClient($this->Client, $administrator, 'default');
 

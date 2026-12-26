@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Services\Dashboard;
 
+use DateTimeZone;
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DataBrowserMode;
@@ -21,7 +22,6 @@ use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\Dashboard\DataBrowserFactory;
 use Runalyze\Dataset\Keys;
-use Runalyze\Parameter\Application\Timezone;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\MockClock;
@@ -374,7 +374,7 @@ final class DataBrowserSharedTest extends KernelTestCase
         $manager->method('getList')->willReturn($configuration);
         $account = $this->createStub(Account::class);
         $account->method('getId')->willReturn(self::ACCOUNT_ID);
-        $account->method('getTimezone')->willReturn(Timezone::UTC);
+        $account->method('getDateTimeZone')->willReturnCallback(static fn (): DateTimeZone => new DateTimeZone('UTC'));
         $factory = new DataBrowserFactory(
             $this->connection,
             new DatasetConfigurationLoader($this->connection, $translator, 'runalyze_'),

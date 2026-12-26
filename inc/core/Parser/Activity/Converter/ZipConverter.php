@@ -2,7 +2,7 @@
 
 namespace Runalyze\Parser\Activity\Converter;
 
-use Runalyze\Import\Exception\UnsupportedFileException;
+use Runalyze\Bundle\CoreBundle\Services\Import\Exception\UnsupportedFileException;
 use Runalyze\Parser\Common\FileTypeConverterInterface;
 
 class ZipConverter implements FileTypeConverterInterface

@@ -13,7 +13,6 @@ use Runalyze\Bundle\CoreBundle\Services\WeatherForecast\Strategy\DatabaseCache;
 use Runalyze\Bundle\CoreBundle\Services\WeatherForecast\Strategy\MeteostatNet;
 use Runalyze\Bundle\CoreBundle\Services\WeatherForecast\Strategy\OpenMeteo;
 use Runalyze\Bundle\CoreBundle\Services\WeatherForecast\Strategy\OpenWeatherMap;
-use Runalyze\Parameter\Application\Timezone;
 use Runalyze\Parser\Activity\Common\Data\WeatherData;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -197,9 +196,7 @@ class WeatherController extends AbstractController
         }
 
         // #TSC set also the timezone for fetch historical time based data
-        $timezone = $account->getTimezone();
-        $timezoneName = Timezone::getFullNameByEnum($timezone);
-        $location->setTimezone($timezoneName);
+        $location->setTimezone($account->getDateTimeZone()->getName());
 
         return $location;
     }

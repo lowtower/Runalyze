@@ -110,10 +110,10 @@ final class TrainingViewTest extends KernelTestCase
         $second = $secondSettings->athlete();
 
         $this->assertNotSame($first, $second);
-        $this->assertSame(190, $first->maximalHR());
-        $this->assertSame(50, $first->restingHR());
-        $this->assertSame(175, $second->maximalHR());
-        $this->assertSame(65, $second->restingHR());
+        $this->assertSame(190, $first->maximalHR);
+        $this->assertSame(50, $first->restingHR);
+        $this->assertSame(175, $second->maximalHR);
+        $this->assertSame(65, $second->restingHR);
         $this->assertSame(45.0, $secondSettings->currentVO2maxShape());
         $this->assertEquals(new Lookup(new MaleTable(), 35), $ageGradeLookup->getLookup($firstAccount, 2025));
         $this->assertEquals(new Lookup(new FemaleTable(), 40), $ageGradeLookup->getLookup($secondAccount, 2025));

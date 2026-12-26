@@ -6,10 +6,10 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Controller\Settings;
 
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\TestWith;
+use Runalyze\Bundle\CoreBundle\Component\Account\UserRole;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
 use Runalyze\Bundle\CoreBundle\Tests\Security\TwoFactor\EnablesTwoFactorTrait;
-use Runalyze\Model\Account\UserRole;
 use Symfony\Component\DomCrawler\Crawler;
 
 #[Group('requiresKernel')]
@@ -160,7 +160,7 @@ final class TwoFactorControllerTest extends AbstractFixturesAwareWebTestCase
     public function testAdministratorCannotManageTheSecondFactorOfAnotherAccount(): void
     {
         $administrator = $this->getEmptyAccount()
-            ->setRole(UserRole::ROLE_ADMIN);
+            ->setRole(UserRole::Admin);
         $this->account->setAllowSupport(true);
         $this->getEntityManager()->flush();
         $this->loginClient($this->Client, $administrator, 'default');

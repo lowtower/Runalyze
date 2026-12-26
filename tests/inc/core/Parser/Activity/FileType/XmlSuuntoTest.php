@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Tests\Parser\Activity\FileType;
 
 use PHPUnit\Framework\Attributes\DataProvider;
-use Runalyze\Import\Exception\UnsupportedFileException;
+use Runalyze\Bundle\CoreBundle\Services\Import\Exception\UnsupportedFileException;
 use Runalyze\Parser\Activity\FileType\XmlSuunto;
 
 #[\PHPUnit\Framework\Attributes\Group('import')]

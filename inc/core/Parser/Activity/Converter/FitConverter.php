@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Runalyze\Parser\Activity\Converter;
 
-use Runalyze\Import\Exception\InstallationSpecificException;
-use Runalyze\Import\Exception\ParserException;
-use Runalyze\Import\Exception\UnexpectedContentException;
+use Runalyze\Bundle\CoreBundle\Services\Import\Exception\InstallationSpecificException;
+use Runalyze\Bundle\CoreBundle\Services\Import\Exception\ParserException;
+use Runalyze\Bundle\CoreBundle\Services\Import\Exception\UnexpectedContentException;
 use Runalyze\Parser\Common\AbstractShellBasedFileTypeConverter;
 
 class FitConverter extends AbstractShellBasedFileTypeConverter

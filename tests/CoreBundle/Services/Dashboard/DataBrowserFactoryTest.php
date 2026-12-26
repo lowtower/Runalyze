@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Tests\Services\Dashboard;
 
 use DateTimeImmutable;
+use DateTimeZone;
 use Doctrine\DBAL\Connection;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -20,7 +21,6 @@ use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\Dashboard\DataBrowserFactory;
 use Runalyze\Dataset\Keys;
-use Runalyze\Parameter\Application\Timezone;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\Clock\MockClock;
@@ -182,7 +182,7 @@ final class DataBrowserFactoryTest extends TestCase
     }
 
     #[DataProvider('ownerCalendarDates')]
-    public function testSharedBrowserUsesTheOwnersCalendarAtNewYear(int $timezone, string $start, string $end, string $today, string $otherDay, string $year): void
+    public function testSharedBrowserUsesTheOwnersCalendarAtNewYear(string $timezone, string $start, string $end, string $today, string $otherDay, string $year): void
     {
         $connection = $this->createStub(Connection::class);
         $connection->method('fetchAllAssociative')->willReturn([]);
@@ -198,17 +198,17 @@ final class DataBrowserFactoryTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{int, string, string, string, string, string}>
+     * @return iterable<string, array{string, string, string, string, string, string}>
      */
     public static function ownerCalendarDates(): iterable
     {
-        yield 'Berlin already in January' => [Timezone::BERLIN, '2027-01-01', '2027-01-31 23:59:59', '2027-01-01', '2026-12-31', '2027'];
-        yield 'New York still in December' => [Timezone::NEW_YORK, '2026-12-01', '2026-12-31 23:59:59', '2026-12-31', '2027-01-01', '2026'];
-        yield 'invalid timezone falls back to UTC' => [-1, '2026-12-01', '2026-12-31 23:59:59', '2026-12-31', '2027-01-01', '2026'];
+        yield 'Berlin already in January' => ['Europe/Berlin', '2027-01-01', '2027-01-31 23:59:59', '2027-01-01', '2026-12-31', '2027'];
+        yield 'New York still in December' => ['America/New_York', '2026-12-01', '2026-12-31 23:59:59', '2026-12-31', '2027-01-01', '2026'];
+        yield 'unavailable timezone falls back to UTC' => ['Europe/Nowhere', '2026-12-01', '2026-12-31 23:59:59', '2026-12-31', '2027-01-01', '2026'];
     }
 
     #[DataProvider('ownerCalendarDates')]
-    public function testPrivateMonthUsesTheAccountsCalendarAtNewYear(int $timezone, string $start, string $end, string $today, string $otherDay, string $year): void
+    public function testPrivateMonthUsesTheAccountsCalendarAtNewYear(string $timezone, string $start, string $end, string $today, string $otherDay, string $year): void
     {
         $connection = $this->createStub(Connection::class);
         $connection->method('fetchAllAssociative')->willReturn([]);
@@ -231,7 +231,7 @@ final class DataBrowserFactoryTest extends TestCase
     }
 
     #[DataProvider('weekBoundaryDates')]
-    public function testPrivateWeekUsesTheAccountLocalDateAndConfiguredWeekStart(int $timezone, int $weekStart, string $start, string $end, int $week): void
+    public function testPrivateWeekUsesTheAccountLocalDateAndConfiguredWeekStart(string $timezone, int $weekStart, string $start, string $end, int $week): void
     {
         $connection = $this->createStub(Connection::class);
         $connection->method('fetchAllAssociative')->willReturn([]);
@@ -256,14 +256,14 @@ final class DataBrowserFactoryTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{int, int, string, string, int}>
+     * @return iterable<string, array{string, int, string, string, int}>
      */
     public static function weekBoundaryDates(): iterable
     {
-        yield 'Auckland Monday' => [Timezone::AUCKLAND, WeekStart::MONDAY, '2024-01-01', '2024-01-07 23:59:59', 1];
-        yield 'Los Angeles Monday' => [Timezone::LOS_ANGELES, WeekStart::MONDAY, '2023-12-25', '2023-12-31 23:59:59', 52];
-        yield 'Auckland Sunday' => [Timezone::AUCKLAND, WeekStart::SUNDAY, '2023-12-31', '2024-01-06 23:59:59', 1];
-        yield 'Los Angeles Sunday' => [Timezone::LOS_ANGELES, WeekStart::SUNDAY, '2023-12-31', '2024-01-06 23:59:59', 1];
+        yield 'Auckland Monday' => ['Pacific/Auckland', WeekStart::MONDAY, '2024-01-01', '2024-01-07 23:59:59', 1];
+        yield 'Los Angeles Monday' => ['America/Los_Angeles', WeekStart::MONDAY, '2023-12-25', '2023-12-31 23:59:59', 52];
+        yield 'Auckland Sunday' => ['Pacific/Auckland', WeekStart::SUNDAY, '2023-12-31', '2024-01-06 23:59:59', 1];
+        yield 'Los Angeles Sunday' => ['America/Los_Angeles', WeekStart::SUNDAY, '2023-12-31', '2024-01-06 23:59:59', 1];
     }
 
     #[DataProvider('invalidTimeRanges')]
@@ -327,11 +327,11 @@ final class DataBrowserFactoryTest extends TestCase
         yield 'start of the unix epoch' => ['1970-01-01 00:00:00', '1970-01-02 23:59:59', '1970-01-02 08:00:00', 2];
     }
 
-    private function account(int $timezone = Timezone::UTC): Account
+    private function account(string $timezone = 'UTC'): Account
     {
         $account = $this->createStub(Account::class);
         $account->method('getId')->willReturn(1);
-        $account->method('getTimezone')->willReturn($timezone);
+        $account->method('getDateTimeZone')->willReturnCallback(static fn (): DateTimeZone => new DateTimeZone($timezone));
 
         return $account;
     }

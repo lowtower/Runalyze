@@ -6,7 +6,7 @@ namespace Runalyze\Dataset;
 
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
-use Runalyze\Athlete;
+use Runalyze\Bundle\CoreBundle\Component\Account\Athlete;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\HeartRate;
 use Runalyze\Dataset\Keys\HeartrateAverage;
 use Runalyze\Tests\Fake\FakeTranslator;

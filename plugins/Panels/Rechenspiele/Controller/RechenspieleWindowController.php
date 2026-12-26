@@ -5,13 +5,11 @@ declare(strict_types=1);
 namespace Runalyze\Plugins\Panels\Rechenspiele\Controller;
 
 use DateTimeImmutable;
-use DateTimeZone;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Plugin as PluginInstallation;
 use Runalyze\Bundle\CoreBundle\Repository\PluginRepository;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\LegacyContentResponseFactory;
-use Runalyze\Parameter\Application\Timezone as TimezoneEnum;
 use Runalyze\Plugins\Panels\Rechenspiele\RechenspieleExplanationWindowProvider;
 use Runalyze\Plugins\Panels\Rechenspiele\RechenspielePlotSelection;
 use Runalyze\Plugins\Panels\Rechenspiele\RechenspieleShapePlotDataProvider;
@@ -74,7 +72,7 @@ final class RechenspieleWindowController extends AbstractController
             throw $this->createNotFoundException('The Rechenspiele panel is not installed.');
         }
 
-        $timezone = new DateTimeZone(TimezoneEnum::getFullNameByEnum($account->getTimezone()));
+        $timezone = $account->getDateTimeZone();
         $today = $clock->now()->setTimezone($timezone);
         $startTimestamp = $this->configurationManager->getList($account)->getData()->getStartTime();
         $firstActivity = new DateTimeImmutable('@' . $startTimestamp)->setTimezone($timezone);

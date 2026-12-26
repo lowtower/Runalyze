@@ -12,13 +12,13 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\Stub;
 use ReflectionProperty;
 use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
+use Runalyze\Bundle\CoreBundle\Component\Account\TimezoneIds;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\EquipmentType;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Repository\AccountRepository;
 use Runalyze\Bundle\CoreBundle\Repository\EquipmentTypeRepository;
 use Runalyze\Bundle\CoreBundle\Repository\SportRepository;
-use Runalyze\Parameter\Application\Timezone;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -151,11 +151,11 @@ final class RegistrationTest extends KernelTestCase
      */
     public static function browserTimezones(): iterable
     {
-        yield 'Berlin' => ['Europe/Berlin', Timezone::BERLIN];
-        yield 'New York' => ['America/New_York', Timezone::NEW_YORK];
-        yield 'Kolkata' => ['Asia/Kolkata', Timezone::KOLKATA];
-        yield 'Calcutta alias' => ['Asia/Calcutta', Timezone::KOLKATA];
-        yield 'UTC' => ['UTC', Timezone::UTC];
+        yield 'Berlin' => ['Europe/Berlin', TimezoneIds::idOf('Europe/Berlin')];
+        yield 'New York' => ['America/New_York', TimezoneIds::idOf('America/New_York')];
+        yield 'Kolkata' => ['Asia/Kolkata', TimezoneIds::idOf('Asia/Kolkata')];
+        yield 'Calcutta alias' => ['Asia/Calcutta', TimezoneIds::idOf('Asia/Kolkata')];
+        yield 'UTC' => ['UTC', TimezoneIds::UTC];
     }
 
     #[DataProvider('unrecognizedTimezones')]
@@ -169,7 +169,7 @@ final class RegistrationTest extends KernelTestCase
             $this->createRegistration($account)
                 ->setTimezoneByName($name);
 
-            $this->assertSame(Timezone::BERLIN, $account->getTimezone());
+            $this->assertSame(TimezoneIds::idOf('Europe/Berlin'), $account->getTimezone());
         } finally {
             date_default_timezone_set($previousTimezone);
         }

@@ -8,7 +8,7 @@ use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
-use Runalyze\Athlete;
+use Runalyze\Bundle\CoreBundle\Component\Account\Athlete;
 use Runalyze\Bundle\CoreBundle\Component\Account\Gender;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Tool\TrimpFormula;
 
@@ -73,7 +73,7 @@ final class TrimpFormulaTest extends TestCase
     public function testDefaultHeartRates(Athlete $athlete): void
     {
         $this->assertSame(
-            new TrimpFormula(new Athlete(null, 200, 60))->valueFor(self::DURATIONS),
+            new TrimpFormula(new Athlete(Gender::None, 200, 60))->valueFor(self::DURATIONS),
             new TrimpFormula($athlete)
                 ->valueFor(self::DURATIONS)
         );
@@ -85,17 +85,17 @@ final class TrimpFormulaTest extends TestCase
     public static function athletesWithDefaults(): iterable
     {
         yield 'unknown heart rates' => [new Athlete()];
-        yield 'maximum equals resting heart rate' => [new Athlete(null, 70, 70)];
-        yield 'maximum below resting heart rate' => [new Athlete(null, 50, 70)];
+        yield 'maximum equals resting heart rate' => [new Athlete(Gender::None, 70, 70)];
+        yield 'maximum below resting heart rate' => [new Athlete(Gender::None, 50, 70)];
     }
 
     public function testSameProportionOfTheHeartRateReserveHasTheSameValue(): void
     {
         $this->assertEqualsWithDelta(
-            new TrimpFormula(new Athlete(null, 200, 60))->valueFor([
+            new TrimpFormula(new Athlete(Gender::None, 200, 60))->valueFor([
                 130 => 600,
             ]),
-            new TrimpFormula(new Athlete(null, 180, 40))->valueFor([
+            new TrimpFormula(new Athlete(Gender::None, 180, 40))->valueFor([
                 110 => 600,
             ]),
             PHP_FLOAT_EPSILON

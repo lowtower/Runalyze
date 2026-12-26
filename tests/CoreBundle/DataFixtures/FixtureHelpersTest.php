@@ -6,10 +6,10 @@ namespace Runalyze\Bundle\CoreBundle\Tests\DataFixtures;
 
 use LogicException;
 use PHPUnit\Framework\Attributes\Group;
+use Runalyze\Bundle\CoreBundle\Component\Account\UserRole;
 use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Entity\Tag;
-use Runalyze\Model\Account\UserRole;
 
 #[Group('requiresKernel')]
 #[Group('requiresDoctrine')]
@@ -93,12 +93,12 @@ final class FixtureHelpersTest extends AbstractFixturesAwareWebTestCase
     public function testRegisterUniqueAccountCreatesDistinctAccounts(): void
     {
         $first = $this->registerUniqueAccount();
-        $second = $this->registerUniqueAccount(role: UserRole::ROLE_ADMIN, requiresActivation: true);
+        $second = $this->registerUniqueAccount(role: UserRole::Admin, requiresActivation: true);
 
         $this->assertNotSame($first->getUsername(), $second->getUsername());
         $this->assertNull($first->getActivationHash());
         $this->assertNotNull($second->getActivationHash());
-        $this->assertSame(UserRole::ROLE_USER, $first->getRole());
-        $this->assertSame(UserRole::ROLE_ADMIN, $second->getRole());
+        $this->assertSame(UserRole::User, $first->getRole());
+        $this->assertSame(UserRole::Admin, $second->getRole());
     }
 }
