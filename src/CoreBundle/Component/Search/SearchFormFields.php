@@ -3,9 +3,9 @@
 namespace Runalyze\Bundle\CoreBundle\Component\Search;
 
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Duration;
-use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\Condition;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\Humidity;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\Pressure;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WeatherCondition;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
 use Runalyze\Dataset\Keys;
@@ -73,12 +73,9 @@ class SearchFormFields
     private function weatherField(): array
     {
         $options = [];
-        $condition = new Condition(0, $this->translator);
 
-        foreach (Condition::completeList() as $id) {
-            $condition->set($id);
-
-            $options[(string) $id] = $condition->string();
+        foreach (WeatherCondition::cases() as $condition) {
+            $options[$condition->value] = $condition->trans($this->translator);
         }
 
         return [

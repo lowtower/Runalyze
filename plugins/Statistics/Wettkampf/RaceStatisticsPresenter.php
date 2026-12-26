@@ -11,7 +11,7 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\RaceResultDataview;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Distance;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Temperature;
-use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\Condition;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WeatherCondition;
 use Runalyze\Bundle\CoreBundle\Component\Chart\ChartDefinition;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
@@ -153,7 +153,7 @@ final readonly class RaceStatisticsPresenter implements StatisticsInterface, Sta
         foreach ($this->races->countWeatherConditionsForStatistics($account) as $condition => $count) {
             $weather[] = [
                 'count' => $count,
-                'icon' => new Condition($condition, $this->translator)->icon(),
+                'icon' => WeatherCondition::fromId($condition)->icon(),
             ];
         }
 
@@ -188,7 +188,7 @@ final readonly class RaceStatisticsPresenter implements StatisticsInterface, Sta
         $distance = new Distance($this->translator, $race['officialDistance'], $general->getDistanceUnitSystem());
         $duration = new Duration($race['officialTime']);
         $pace = PaceFormatter::secondsPerKilometer($race['officialTime'], $race['officialDistance'] ?? 0.0);
-        $condition = new Condition($race['weatherid'], $this->translator);
+        $condition = WeatherCondition::fromId($race['weatherid']);
         $temperature = new Temperature($this->translator, $race['temperature'], $general->getTemperatureUnit());
 
         $grade = null;
@@ -209,8 +209,8 @@ final readonly class RaceStatisticsPresenter implements StatisticsInterface, Sta
             'time' => $duration->competitionString(),
             'pace' => $paceFormatter->format($pace),
             'heartRate' => ($race['pulseAvg'] ?: '?') . ' / ' . ($race['pulseMax'] ?: '?') . ' bpm',
-            'weather' => $condition->isUnknown() && $temperature->isEmpty()
-                ? '' : $condition->icon($race['isNight'] === true) . ' ' . $condition->string() . ' ' . $this->translator->trans('at') . ' ' . $temperature->string(),
+            'weather' => $condition === WeatherCondition::Unknown && $temperature->isEmpty()
+                ? '' : $condition->icon($race['isNight'] === true) . ' ' . $condition->trans($this->translator) . ' ' . $this->translator->trans('at') . ' ' . $temperature->string(),
             'overall' => RaceResultDataview::placementWithTooltip($this->translator, $race['placeTotal'], $race['participantsTotal'], $this->translator->trans('of %u overall')),
             'ageGroup' => RaceResultDataview::placementWithTooltip($this->translator, $race['placeAgeclass'], $race['participantsAgeclass'], $this->translator->trans('of %u in your age group')),
             'gender' => RaceResultDataview::placementWithTooltip($this->translator, $race['placeGender'], $race['participantsGender'], $this->translator->trans('of %u men/women')),

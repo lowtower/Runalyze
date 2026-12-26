@@ -60,12 +60,12 @@ final class DatasetConfigurationLoaderTest extends TestCase
         $this->assertFalse($configuration->isActive(Keys::PACE));
         $this->assertSame('', $configuration->getStyle(Keys::DURATION));
         $this->assertSame('', $configuration->getStyle(Keys::PACE));
-        $this->assertSame(1, $configuration->getPrivacy(Keys::DURATION));
-        $this->assertSame(1, $configuration->getPrivacy(Keys::PACE));
+        $this->assertSame(1, $configuration->data()[Keys::DURATION]['privacy']);
+        $this->assertSame(1, $configuration->data()[Keys::PACE]['privacy']);
         $this->assertSame([Keys::DURATION, Keys::PACE, Keys::DISTANCE], $configuration->allKeys());
         $this->assertSame([Keys::DURATION, Keys::DISTANCE], $configuration->activeKeys());
         $this->assertSame('color: red', $configuration->getStyle(Keys::DISTANCE));
-        $this->assertSame(0, $configuration->getPrivacy(Keys::DISTANCE));
+        $this->assertSame(0, $configuration->data()[Keys::DISTANCE]['privacy']);
         $this->assertSame([Keys::DURATION], $this->loader->load(1, isShared: true)->activeKeys());
         $this->assertSame([Keys::TITLE], $this->loader->load(2)->allKeys());
 
@@ -74,14 +74,6 @@ final class DatasetConfigurationLoaderTest extends TestCase
         $this->assertTrue($configuration->isActive(Keys::PACE));
         $configuration->deactivateAllKeys();
         $this->assertFalse($configuration->isActive(Keys::PACE));
-    }
-
-    public function testUnknownKeyCannotBeReadForPrivacy(): void
-    {
-        $configuration = $this->loader->load(1);
-
-        $this->expectException(InvalidArgumentException::class);
-        $configuration->getPrivacy(Keys::TITLE);
     }
 
     public function testUnknownKeyCannotBeReadForActiveState(): void

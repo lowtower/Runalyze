@@ -10,7 +10,8 @@ namespace Runalyze\Model\Activity;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Temperature;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\TrainingEffect;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Weather;
-use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\Sources;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WeatherCondition;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WeatherSource;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\TemperatureUnit;
 use Runalyze\Model;
@@ -1217,14 +1218,14 @@ class Entity extends Model\EntityWithID
 
         $weather = new Weather(
             new Temperature($this->translator, $this->Data[self::TEMPERATURE], $temperatureUnit),
-            new Weather\Condition((int) $this->Data[self::WEATHERID], $this->translator),
+            WeatherCondition::fromId((int) $this->Data[self::WEATHERID]),
             new Weather\WindSpeed($this->translator, $this->Data[self::WINDSPEED], $distanceUnitSystem),
             new Weather\WindDegree($this->translator, $this->Data[self::WINDDEG]),
             new Weather\Humidity($this->translator, $humidity >= 0 && $humidity <= 100 ? $humidity : null),
             new Weather\Pressure($this->translator, $this->Data[self::PRESSURE]),
             $this->translator
         );
-        $weather->setSource($source !== null && Sources::isValidValue($source) ? $source : null);
+        $weather->setSource($source === null ? null : WeatherSource::tryFrom($source));
 
         return $weather;
     }

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Runalyze\Parser\Activity\Common\Data;
 
-use Runalyze\Profile\Weather\Source\WeatherSourceProfile;
-use Runalyze\Profile\Weather\WeatherConditionProfile;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WeatherCondition;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WeatherSource;
 
 class WeatherData
 {
@@ -39,7 +39,7 @@ class WeatherData
     public $AirPressure;
 
     /**
-     * @see WeatherSourceProfile
+     * @see WeatherSource
      */
     public ?int $Source = null;
 
@@ -59,7 +59,7 @@ class WeatherData
     public function hasNoUsableData(): bool
     {
         return
-            ($this->InternalConditionId === null || $this->InternalConditionId === WeatherConditionProfile::UNKNOWN)
+            ($this->InternalConditionId === null || $this->InternalConditionId === WeatherCondition::Unknown->value)
             && $this->Temperature === null
             && $this->WindSpeed === null
             && $this->WindDirection === null

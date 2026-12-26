@@ -4,13 +4,12 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Table;
 
-use Runalyze\Bundle\CoreBundle\Component\Activity\Stroketype;
+use Runalyze\Bundle\CoreBundle\Component\Activity\StrokeType;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Distance;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Duration;
 use Runalyze\Model\Activity\Splits;
 use Runalyze\Model\Swimdata;
 use Runalyze\Model\Trackdata;
-use Runalyze\Profile\FitSdk\StrokeTypeProfile;
 
 /**
  * Display swim lanes
@@ -41,7 +40,7 @@ class TableSwimLane extends TableLapsAbstract
         $Poollength = $this->Context->swimdata()
             ->poollength() / 100000;
         $TrackLoop = new Trackdata\Loop($this->Context->trackdata());
-        $Stroketype = new Stroketype(StrokeTypeProfile::FREESTYLE, $this->translator);
+        $strokeType = StrokeType::Freestyle;
         $Distance = new Distance($this->translator, 0, $this->Context->viewSettings()->distanceUnitSystem());
 
         $pauseTrackloopIdx = $this->getTrackloopPauseIdx($this->Context->activity()->splits(), $TrackLoop);
@@ -54,13 +53,13 @@ class TableSwimLane extends TableLapsAbstract
         $strokes = 0;
 
         for ($i = 1, $lane = 0; $i <= $max; ++$i) {
-            $Stroketype->set($Loop->stroketype());
+            $strokeType = StrokeType::tryFrom($Loop->stroketype()) ?? StrokeType::Freestyle;
             $Distance->set($TrackLoop->distance());
 
             $lapFinished = in_array($TrackLoop->index(), $pauseTrackloopIdx);
 
             // #TSC: add more info to lanes-table: pause-lanes, summary line
-            if ($lapFinished && $Stroketype->isBreak()) {
+            if ($lapFinished && $strokeType === StrokeType::Break) {
                 if ($swolfs > 0 || $strokes > 0) {
                     // show the summary lane of this interval
                     $rows[] = $this->summaryRow($Poollength, $interval, $intervalLanes, $swolfs, $strokes);
@@ -82,7 +81,7 @@ class TableSwimLane extends TableLapsAbstract
                         $this->cell(Duration::format($TrackLoop->difference(Trackdata\Entity::TIME))),
                         $this->cell(''),
                         $this->cell(''),
-                        $this->cell($Stroketype->shortString()),
+                        $this->cell($strokeType->shortName($this->translator)),
                     ],
                 ];
 
@@ -90,7 +89,7 @@ class TableSwimLane extends TableLapsAbstract
             } else {
                 $cells = [];
 
-                if (! $Stroketype->isBreak()) {
+                if ($strokeType !== StrokeType::Break) {
                     $lane++;
                     $intervalLanes++;
 
@@ -110,7 +109,7 @@ class TableSwimLane extends TableLapsAbstract
                 $swolfs += empty($Loop->swolf()) ? 0 : $Loop->swolf();
                 $strokes += empty($Loop->stroke()) ? 0 : $Loop->stroke();
 
-                $cells[] = $this->cell($Stroketype->shortString());
+                $cells[] = $this->cell($strokeType->shortName($this->translator));
 
                 $rows[] = [
                     'class' => 'r',
@@ -124,7 +123,7 @@ class TableSwimLane extends TableLapsAbstract
         }
 
         // #TSC: in break/rest add the last interval "summary"; but only if the last is not a break interval
-        if ($hasBreak && ! $Stroketype->isBreak()) {
+        if ($hasBreak && $strokeType !== StrokeType::Break) {
             $rows[] = $this->summaryRow($Poollength, $interval, $intervalLanes, $swolfs, $strokes);
         }
 

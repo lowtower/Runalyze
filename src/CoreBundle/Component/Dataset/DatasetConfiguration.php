@@ -6,7 +6,6 @@ namespace Runalyze\Bundle\CoreBundle\Component\Dataset;
 
 use InvalidArgumentException;
 use Runalyze\Dataset\Keys;
-use Runalyze\Profile\View\DatasetPrivacyProfile;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 class DatasetConfiguration
@@ -119,7 +118,7 @@ class DatasetConfiguration
             $data[$keyId] = [
                 'active' => $active,
                 'style' => $key->defaultCssStyle(),
-                'privacy' => $key->defaultPrivacy(),
+                'privacy' => $key->isPublicByDefault(),
                 'privacyOption' => $key->hasPrivacyOption(),
             ];
         }
@@ -166,7 +165,7 @@ class DatasetConfiguration
 
         $activeKeys = [];
         foreach ($this->Data as $keyId => $keyData) {
-            if (($keyData['privacy'] != DatasetPrivacyProfile::PRIVATE_KEY || ! $this->isShared) && $keyData['active'] == 1) {
+            if (((bool) $keyData['privacy'] || ! $this->isShared) && $keyData['active'] == 1) {
                 $activeKeys[] = $keyId;
             }
         }
@@ -201,14 +200,6 @@ class DatasetConfiguration
     public function getStyle(int|string $keyId): string
     {
         return (string) $this->keyData($keyId)['style'];
-    }
-
-    /**
-     * @throws InvalidArgumentException
-     */
-    public function getPrivacy(int|string $keyId): int
-    {
-        return (int) $this->keyData($keyId)['privacy'];
     }
 
     /**

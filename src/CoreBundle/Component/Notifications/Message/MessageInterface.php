@@ -4,15 +4,13 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Notifications\Message;
 
+use Runalyze\Bundle\CoreBundle\Component\Notifications\MessageType;
 use Symfony\Component\Routing\RouterInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 interface MessageInterface
 {
-    /**
-     * @see \Runalyze\Profile\Notifications\MessageTypeProfile
-     */
-    public function getMessageType(): int;
+    public function getMessageType(): MessageType;
 
     public function getData(): string;
 

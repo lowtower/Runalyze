@@ -8,6 +8,7 @@ use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Runalyze\AgeGrade\Lookup;
 use Runalyze\AgeGrade\Table\FemaleTable;
+use Runalyze\Bundle\CoreBundle\Component\Account\Gender;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Conf;
 use Runalyze\Bundle\CoreBundle\Entity\Route;
@@ -15,7 +16,6 @@ use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
-use Runalyze\Profile\Athlete\Gender;
 use Runalyze\Profile\Sport\SportProfile;
 use Symfony\Component\DomCrawler\Crawler;
 
@@ -129,7 +129,7 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
 
     public function testActivityUsesTheOwnersMetadataAndTheSignedInAccountsNavigation(): void
     {
-        $owner = $this->registerUniqueAccount()->setGender(Gender::FEMALE)->setBirthyear(1980);
+        $owner = $this->registerUniqueAccount()->setGender(Gender::Female)->setBirthyear(1980);
         $viewer = $this->getEntityManager()->getRepository(Account::class)->find($this->Account->getId());
         $this->assertInstanceOf(Account::class, $viewer);
 

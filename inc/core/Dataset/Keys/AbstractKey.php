@@ -6,7 +6,6 @@ namespace Runalyze\Dataset\Keys;
 
 use Runalyze\Bundle\CoreBundle\Component\Dataset\AbstractDatasetColumn;
 use Runalyze\Dataset\SummaryMode;
-use Runalyze\Profile\View\DatasetPrivacyProfile;
 
 abstract class AbstractKey extends AbstractDatasetColumn
 {
@@ -39,9 +38,9 @@ abstract class AbstractKey extends AbstractDatasetColumn
         ];
     }
 
-    public function defaultPrivacy(): int
+    public function isPublicByDefault(): bool
     {
-        return DatasetPrivacyProfile::PUBLIC_KEY;
+        return true;
     }
 
     public function hasPrivacyOption(): bool

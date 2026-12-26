@@ -5,6 +5,7 @@ namespace Runalyze\Bundle\CoreBundle\Entity;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WeatherCondition;
 use Runalyze\Bundle\CoreBundle\Component\Date\LocalTime;
 use Runalyze\Bundle\CoreBundle\Entity\Adapter\ActivityAdapter;
 use Runalyze\Bundle\CoreBundle\Entity\Common\AccountRelatedEntityInterface;
@@ -569,7 +570,7 @@ class Training implements IdentifiableEntityInterface, AccountRelatedEntityInter
     private ?bool $isNight = null;
 
     /**
-     * @var int enum, see \Runalyze\Profile\Weather\WeatherConditionProfile
+     * @var int enum, see WeatherCondition
      */
     #[ORM\Column(name: 'weatherid', type: \Doctrine\DBAL\Types\Types::SMALLINT, nullable: false, options: [
         'unsigned' => true,
@@ -1909,7 +1910,7 @@ class Training implements IdentifiableEntityInterface, AccountRelatedEntityInter
     }
 
     /**
-     * @param int $weatherid enum, see \Runalyze\Profile\Weather\WeatherConditionProfile
+     * @param int $weatherid enum, see WeatherCondition
      */
     public function setWeatherid(int $weatherid): self
     {
@@ -1919,7 +1920,7 @@ class Training implements IdentifiableEntityInterface, AccountRelatedEntityInter
     }
 
     /**
-     * @return int enum, see \Runalyze\Profile\Weather\WeatherConditionProfile
+     * @return int enum, see WeatherCondition
      */
     public function getWeatherid(): int
     {

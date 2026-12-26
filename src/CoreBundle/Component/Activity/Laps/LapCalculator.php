@@ -6,13 +6,13 @@ namespace Runalyze\Bundle\CoreBundle\Component\Activity\Laps;
 
 use Runalyze\Bundle\CoreBundle\Component\Activity\ElevationDistanceModifier;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ElevationProfileCalculator;
+use Runalyze\Bundle\CoreBundle\Component\Activity\StrokeType;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Running\DanielsGilbertFormula;
 use Runalyze\Model\Activity;
 use Runalyze\Model\Route;
 use Runalyze\Model\Swimdata;
 use Runalyze\Model\Trackdata;
-use Runalyze\Profile\FitSdk\StrokeTypeProfile;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final class LapCalculator
@@ -260,7 +260,7 @@ final class LapCalculator
             // first determine the lanes
             $st = 0;
             while (! $NewLoop->isAtEnd()) {
-                if ($NewLoop->current(Swimdata\Entity::STROKETYPE) != StrokeTypeProfile::BREAK) {
+                if ($NewLoop->current(Swimdata\Entity::STROKETYPE) != StrokeType::Break->value) {
                     // number of lanes of a lap
                     $st++;
                 }
@@ -268,7 +268,7 @@ final class LapCalculator
                 $NewLoop->nextStep();
             }
 
-            if ($NewLoop->current(Swimdata\Entity::STROKETYPE) != StrokeTypeProfile::BREAK) {
+            if ($NewLoop->current(Swimdata\Entity::STROKETYPE) != StrokeType::Break->value) {
                 $st++;
             }
 

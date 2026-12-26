@@ -7,11 +7,11 @@ namespace Runalyze\Model;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Activity\StrokeType;
 use Runalyze\Model\HRV\Entity as HRV;
 use Runalyze\Model\Route\Entity as Route;
 use Runalyze\Model\Swimdata\Entity as Swimdata;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
-use Runalyze\Profile\FitSdk\StrokeTypeProfile;
 
 #[Group('default')]
 final class StoredSeriesTest extends TestCase
@@ -169,10 +169,10 @@ final class StoredSeriesTest extends TestCase
     {
         $swimdata = Swimdata::fromDatabase([
             Swimdata::STROKE => '10|11|12',
-            Swimdata::STROKETYPE => StrokeTypeProfile::BREAST . '|77|x',
+            Swimdata::STROKETYPE => StrokeType::Breast->value . '|77|x',
         ]);
 
-        $this->assertSame([StrokeTypeProfile::BREAST, StrokeTypeProfile::FREESTYLE, StrokeTypeProfile::FREESTYLE], $swimdata->stroketype());
+        $this->assertSame([StrokeType::Breast->value, StrokeType::Freestyle->value, StrokeType::Freestyle->value], $swimdata->stroketype());
     }
 
     public function testHeartRateVariabilityOnlyContainsPositiveIntervals(): void

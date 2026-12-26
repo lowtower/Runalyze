@@ -8,6 +8,7 @@ use App\Tests\Fixture\MariaDbAccountFixture;
 use Doctrine\DBAL\Connection;
 use Override;
 use Runalyze\Athlete;
+use Runalyze\Bundle\CoreBundle\Component\Account\Gender;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityCalculator;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Tool\TrimpFormula;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\ElevationMethod;
@@ -15,7 +16,6 @@ use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList
 use Runalyze\Bundle\CoreBundle\Component\Running\DanielsGilbertFormula;
 use Runalyze\Bundle\CoreBundle\Component\Tool\DatabaseCleanup\JobLoop;
 use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
-use Runalyze\Profile\Athlete\Gender;
 use Runalyze\Tests\Fake\FakeTranslator;
 use RuntimeException;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -125,7 +125,7 @@ final class JobLoopTest extends KernelTestCase
 
         $job = new class([
             JobLoop::TRIMP => true,
-        ], $this->connection, 0, 'runalyze_', new FakeTranslator(), $cache, $this->configuration, Gender::FEMALE) extends JobLoop {
+        ], $this->connection, 0, 'runalyze_', new FakeTranslator(), $cache, $this->configuration, Gender::Female) extends JobLoop {
             /**
              * @param array<string, mixed> $data
              * @throws RuntimeException
@@ -368,7 +368,7 @@ final class JobLoopTest extends KernelTestCase
             (7, 1, 900002, 900002, 1477839906, 3600.75, NULL, 17)');
         $this->connection->executeStatement('INSERT INTO runalyze_trackdata (accountid, activityid, time, heartrate) VALUES (0, 1, ?, ?)', ['0|1800|3600', '160|160|160']);
 
-        $formula = new TrimpFormula(new Athlete(Gender::FEMALE, 180, 50));
+        $formula = new TrimpFormula(new Athlete(Gender::Female, 180, 50));
         $expected = [(int) round($formula->valueForTimeSeries([160, 160, 160], [0, 1800, 3600]))];
 
         foreach ([150, 140, 130, 0, 0] as $heartRate) {
@@ -381,7 +381,7 @@ final class JobLoopTest extends KernelTestCase
 
         $job = new JobLoop([
             JobLoop::TRIMP => true,
-        ], $this->connection, 0, 'runalyze_', new FakeTranslator(), $this->createStub(LegacyCache::class), $this->configuration, Gender::FEMALE);
+        ], $this->connection, 0, 'runalyze_', new FakeTranslator(), $this->createStub(LegacyCache::class), $this->configuration, Gender::Female);
         $job->run();
 
         $this->assertSame($expected, array_map(intval(...), $this->connection->fetchFirstColumn('SELECT trimp FROM runalyze_training ORDER BY id')));
@@ -423,7 +423,7 @@ final class JobLoopTest extends KernelTestCase
 
         $job = new JobLoop([
             JobLoop::TRIMP => true,
-        ], $this->connection, 0, 'runalyze_', new FakeTranslator(), $this->createStub(LegacyCache::class), $this->configuration, Gender::FEMALE);
+        ], $this->connection, 0, 'runalyze_', new FakeTranslator(), $this->createStub(LegacyCache::class), $this->configuration, Gender::Female);
         $job->run();
 
         $this->assertSame([$numberOfActivities . ' activities have been updated.'], $job->messages());

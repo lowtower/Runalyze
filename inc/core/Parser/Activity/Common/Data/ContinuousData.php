@@ -2,6 +2,8 @@
 
 namespace Runalyze\Parser\Activity\Common\Data;
 
+use Runalyze\Bundle\CoreBundle\Component\Activity\StrokeType;
+
 class ContinuousData
 {
     /**
@@ -147,7 +149,7 @@ class ContinuousData
     public array $Strokes = [];
 
     /**
-     * @see \Runalyze\Profile\FitSdk\StrokeTypeProfile
+     * @see StrokeType
      * @var array<int, float|int|null>
      */
     public array $StrokeType = [];

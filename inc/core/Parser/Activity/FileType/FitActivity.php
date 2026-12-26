@@ -3,6 +3,7 @@
 namespace Runalyze\Parser\Activity\FileType;
 
 use Runalyze\Bundle\CoreBundle\Component\Activity\Laps\LapIntensity;
+use Runalyze\Bundle\CoreBundle\Component\Activity\StrokeType;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\SelfEvaluationFeeling;
 use Runalyze\Import\Exception\ParserException;
 use Runalyze\Parser\Activity\Common\AbstractSingleParser;
@@ -11,7 +12,6 @@ use Runalyze\Parser\Activity\Common\Data\Pause\Pause;
 use Runalyze\Parser\Activity\Common\Data\Round\Round;
 use Runalyze\Parser\Activity\Common\StrtotimeWithLocalTimezoneOffsetTrait;
 use Runalyze\Parser\Common\NumericStringConverter;
-use Runalyze\Profile\FitSdk\StrokeTypeProfile;
 use Runalyze\Profile\Sport\Mapping\FitSdkMapping;
 use Runalyze\Profile\Sport\SportProfile;
 
@@ -1143,7 +1143,7 @@ class FitActivity extends AbstractSingleParser
         // #TSC: if there is a rest/pause-lap ("length_type=0=idle" means nothink happens in this interval), set the BREAK-type
         $stroketype = isset($this->Values['swim_stroke']) ? $this->integer('swim_stroke') : null;
         if ($stroketype == null && isset($this->Values['length_type']) && $this->Values['length_type'][0] == '0') {
-            $this->Container->ContinuousData->StrokeType[] = StrokeTypeProfile::BREAK;
+            $this->Container->ContinuousData->StrokeType[] = StrokeType::Break->value;
         } else {
             $this->Container->ContinuousData->StrokeType[] = $stroketype;
         }
@@ -1251,7 +1251,7 @@ class FitActivity extends AbstractSingleParser
      */
     protected function isActiveLap(): bool
     {
-        // this is for lap and StrokeTypeProfile::BREAK (for lanes) can't be used here
+        // this is for lap and StrokeType::Break (for lanes) can't be used here
         return ! ($this->IsSwimming && isset($this->Values['total_distance']) && $this->Values['total_distance'][0] == '0' && isset($this->Values['total_strokes']) && $this->Values['total_strokes'][0] == '0');
     }
 

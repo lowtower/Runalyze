@@ -2,7 +2,7 @@
 
 namespace Runalyze\Bundle\CoreBundle\Component\Notifications\Message;
 
-use Runalyze\Profile\Notifications\MessageTypeProfile;
+use Runalyze\Bundle\CoreBundle\Component\Notifications\MessageType;
 use Symfony\Component\Routing\RouterInterface;
 use Symfony\Component\Yaml\Yaml;
 
@@ -37,9 +37,9 @@ class TemplateBasedMessage implements MessageInterface
         $this->TemplateName = $templateName;
     }
 
-    public function getMessageType(): int
+    public function getMessageType(): MessageType
     {
-        return MessageTypeProfile::TEMPLATE_BASED_MESSAGE;
+        return MessageType::TemplateBased;
     }
 
     public function getData(): string

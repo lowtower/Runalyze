@@ -10,7 +10,8 @@ use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Activity\AccountActivityViewSettings;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityDataview;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityLinker;
-use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\Sources;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WeatherCondition;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WeatherSource;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\TemperatureUnit;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
@@ -22,7 +23,6 @@ use Runalyze\Dataset\Keys\Weather as WeatherKey;
 use Runalyze\Dataset\Keys\Wind as WindKey;
 use Runalyze\Model\Activity\Entity as ActivityEntity;
 use Runalyze\Model\Sport\Entity as SportEntity;
-use Runalyze\Profile\Weather\WeatherConditionProfile;
 use Runalyze\Tests\Fake\FakeTranslator;
 
 #[Group('default')]
@@ -325,8 +325,8 @@ final class ActivityDataviewTest extends TestCase
             'wind_deg' => 180,
             'humidity' => 50.0,
             'pressure' => 1025.0,
-            'weatherid' => WeatherConditionProfile::SUNNY,
-            'weather_source' => Sources::METEOSTAT_NET,
+            'weatherid' => WeatherCondition::Sunny->value,
+            'weather_source' => WeatherSource::MeteostatNet->value,
         ], $translator);
         $metric = $this->context($activity, [
             'general.TEMPERATURE_UNIT' => TemperatureUnit::CELSIUS,
@@ -348,7 +348,7 @@ final class ActivityDataviewTest extends TestCase
         $this->assertStringContainsString('20&nbsp;°C', $weatherKey->stringFor($metric));
         $this->assertStringContainsString('68&nbsp;°F', $weatherKey->stringFor($imperial));
         $this->assertStringContainsString('6&nbsp;mph', $weatherKey->stringFor($imperial));
-        $this->assertSame(Sources::METEOSTAT_NET, $imperial->dataview()->weather()->source());
+        $this->assertSame(WeatherSource::MeteostatNet, $imperial->dataview()->weather()->source());
         $this->assertEqualsWithDelta(10.0, $imperial->dataview()->weather()->windSpeed()->inKilometerPerHour(), PHP_FLOAT_EPSILON);
         $this->assertSame('°F', $imperial->dataview()->heatIndex()->unit());
         $this->assertSame('°F', $imperial->dataview()->windChillFactor()->unit());
@@ -363,8 +363,8 @@ final class ActivityDataviewTest extends TestCase
             'temperature' => 20.0,
             'wind_speed' => 10.0,
             'humidity' => 50.0,
-            'weatherid' => WeatherConditionProfile::SUNNY,
-            'weather_source' => Sources::METEOSTAT_NET,
+            'weatherid' => WeatherCondition::Sunny->value,
+            'weather_source' => WeatherSource::MeteostatNet->value,
         ], $translator, new TemperatureUnit($translator, TemperatureUnit::CELSIUS), new DistanceUnitSystem($translator, DistanceUnitSystem::METRIC));
         $original = $activity->weather();
         $original->temperature()->set(25.0);
@@ -381,8 +381,8 @@ final class ActivityDataviewTest extends TestCase
         $this->assertSame('77&nbsp;°F', $presentation->temperature()->string());
         $this->assertSame('10&nbsp;mph', $presentation->windSpeed()->string());
         $this->assertEqualsWithDelta(60.0, $presentation->humidity()->value(), 0.0001);
-        $this->assertSame(WeatherConditionProfile::SUNNY, $presentation->condition()->id());
-        $this->assertSame(Sources::METEOSTAT_NET, $presentation->source());
+        $this->assertSame(WeatherCondition::Sunny, $presentation->condition());
+        $this->assertSame(WeatherSource::MeteostatNet, $presentation->source());
 
         $presentation->temperature()->set(40.0);
         $presentation->windSpeed()->setKilometerPerHour(50.0);

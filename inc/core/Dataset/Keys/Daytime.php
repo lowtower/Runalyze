@@ -10,7 +10,6 @@ declare(strict_types=1);
 namespace Runalyze\Dataset\Keys;
 
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
-use Runalyze\Profile\View\DatasetPrivacyProfile;
 
 /**
  * Dataset key: Daytime
@@ -55,9 +54,9 @@ class Daytime extends AbstractKey
     /**
      * @codeCoverageIgnore
      */
-    public function defaultPrivacy(): int
+    public function isPublicByDefault(): bool
     {
-        return DatasetPrivacyProfile::PRIVATE_KEY;
+        return false;
     }
 
     /**

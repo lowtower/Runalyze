@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Form\Settings;
 
+use Runalyze\Bundle\CoreBundle\Component\Sport\CalendarView;
 use Runalyze\Bundle\CoreBundle\Component\Sport\Profile\SportProfileFactory;
 use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
@@ -16,10 +17,7 @@ use Runalyze\Bundle\CoreBundle\Form\Type\HrZoneBoundType;
 use Runalyze\Bundle\CoreBundle\Repository\EquipmentTypeRepository;
 use Runalyze\Bundle\CoreBundle\Repository\SportRepository;
 use Runalyze\Bundle\CoreBundle\Repository\TypeRepository;
-use Runalyze\Profile\Sport\Icon\SportIconProfile;
-use Runalyze\Profile\Sport\Settings\SportRelevanceProfile;
 use Runalyze\Profile\Sport\SportProfile;
-use Runalyze\Profile\View\DataBrowserRowProfile;
 use RuntimeException;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
@@ -38,6 +36,44 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 class SportType extends AbstractType
 {
+    private const array ICON_CLASSES = [
+        'icons8-Sports-Mode',
+        'icons8-Running',
+        'icons8-Regular-Biking',
+        'icons8-Swimming',
+        'icons8-Yoga',
+        'icons8-Climbing',
+        'icons8-Dancing',
+        'icons8-Exercise',
+        'icons8-Football',
+        'icons8-Guru',
+        'icons8-Handball',
+        'icons8-Mountain-Biking',
+        'icons8-Paddling',
+        'icons8-Pilates',
+        'icons8-Pushups',
+        'icons8-Roller-Skating',
+        'icons8-Rowing',
+        'icons8-Time-Trial-Biking',
+        'icons8-Trekking',
+        'icons8-Walking',
+        'icons8-Weightlift',
+        'icons8-skiing',
+        'icons8-Mountaineering',
+        'icons8-SnowShoeing',
+        'icons8-CrossCountrySkiing',
+        'icons8-Boating',
+        'icons8-Rock-Climbing',
+        'icons8-Golf',
+        'icons8-Kayaking',
+        'icons8-SnowBoarding',
+        'icons8-Surfing',
+        'icons8-WindSurfing',
+        'icons8-Tennis',
+        'icons8-Free-Swimming',
+        'icons8-Bouldern',
+    ];
+
     public function __construct(
         protected TypeRepository $TypeRepository,
         protected SportRepository $SportRepository,
@@ -88,7 +124,7 @@ class SportType extends AbstractType
                 ],
             ])
             ->add('img', ChoiceType::class, [
-                'choices' => SportIconProfile::getChoices(),
+                'choices' => array_combine(self::ICON_CLASSES, self::ICON_CLASSES),
                 'choice_translation_domain' => false,
                 'label' => 'Icon',
             ])
@@ -132,12 +168,18 @@ class SportType extends AbstractType
                 'label' => 'Speed unit',
             ])
             ->add('short', ChoiceType::class, [
-                'choices' => DataBrowserRowProfile::getChoicesWithoutParent($this->translator),
+                'choices' => [
+                    CalendarView::CompleteRow->trans($this->translator) => false,
+                    CalendarView::OnlyIcon->trans($this->translator) => true,
+                ],
                 'choice_translation_domain' => false,
                 'label' => 'Calendar view',
             ])
             ->add('isMain', ChoiceType::class, [
-                'choices' => SportRelevanceProfile::getChoices($this->translator),
+                'choices' => [
+                    $this->translator->trans('Alternative sport') => false,
+                    $this->translator->trans('Main Sport') => true,
+                ],
                 'choice_translation_domain' => false,
                 'label' => 'Sport relevance',
             ])

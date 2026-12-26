@@ -22,7 +22,6 @@ use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\Dashboard\DataBrowserFactory;
 use Runalyze\Dataset\Keys;
 use Runalyze\Parameter\Application\Timezone;
-use Runalyze\Profile\View\DatasetPrivacyProfile;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\MockClock;
@@ -114,10 +113,10 @@ final class DataBrowserSharedTest extends KernelTestCase
     public function testDatasetColumnsAndControlsFollowTheBrowserVisibility(): void
     {
         $sql = 'INSERT INTO runalyze_dataset (keyid, accountid, position, privacy) VALUES (?, ?, ?, ?)';
-        $this->connection->executeStatement($sql, [Keys::TITLE, self::ACCOUNT_ID, 1, DatasetPrivacyProfile::PRIVATE_KEY]);
-        $this->connection->executeStatement($sql, [Keys::SETTING, self::ACCOUNT_ID, 2, DatasetPrivacyProfile::PUBLIC_KEY]);
-        $this->connection->executeStatement($sql, [Keys::SHARED_LINK, self::ACCOUNT_ID, 3, DatasetPrivacyProfile::PUBLIC_KEY]);
-        $this->connection->executeStatement($sql, [Keys::OPEN_TAB, self::ACCOUNT_ID, 4, DatasetPrivacyProfile::PRIVATE_KEY]);
+        $this->connection->executeStatement($sql, [Keys::TITLE, self::ACCOUNT_ID, 1, 0]);
+        $this->connection->executeStatement($sql, [Keys::SETTING, self::ACCOUNT_ID, 2, 1]);
+        $this->connection->executeStatement($sql, [Keys::SHARED_LINK, self::ACCOUNT_ID, 3, 1]);
+        $this->connection->executeStatement($sql, [Keys::OPEN_TAB, self::ACCOUNT_ID, 4, 0]);
         $this->connection->executeStatement('UPDATE runalyze_training SET title = ? WHERE id = ?', ['Private column value', self::PUBLIC_TRAINING_ID]);
 
         $privateData = $this->createBrowser([
