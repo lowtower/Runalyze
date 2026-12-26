@@ -601,7 +601,7 @@ function checkAnalysisCharts() {
         const labels = { measurements: 'Activities', trend: 'Trend', median: 'Median' };
         const range = { from: 1767225600, to: 1767657600 };
         const values = Object.fromEntries(Array.from({ length: 6 }, (_, index) => [range.from + 86400 * index, 10 + index]));
-        const specification = createTrendSpecification(values, range, { unit: 'W' }, labels, window.regression);
+        const specification = createTrendSpecification(values, range, { unit: 'W' }, labels);
         trendChart = createChart(trend, buildChartOptions(specification));
         trendChart.getZr().flush();
         equal(trendChart.getOption().series[0].data.length, 6);

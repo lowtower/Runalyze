@@ -12,7 +12,7 @@ def audit(components, query):
     selected = [entry for entry in components if entry["npmPackage"] and entry["version"]]
     queries = [{"package": {"ecosystem": "npm", "name": e["npmPackage"]},
                 "version": e["version"]} for e in selected]
-    results = query(queries)
+    results = query(queries) if queries else []
     if not isinstance(results, list) or len(results) != len(selected):
         raise ValueError("Unexpected OSV result count")
     report = []

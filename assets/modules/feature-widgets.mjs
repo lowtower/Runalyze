@@ -19,10 +19,6 @@ export function createFeatureWidgets({ $, browser }) {
         installTooltips(browser.document).reset();
     }
 
-    function initRelativeTimes() {
-        $('time.timeago').timeago();
-    }
-
     function updateCheckboxTargets(checkbox) {
         const { runalyzeVisibilityTarget, runalyzeDisabledTarget } = checkbox.dataset;
         if (runalyzeVisibilityTarget) {
@@ -47,5 +43,5 @@ export function createFeatureWidgets({ $, browser }) {
             });
     }
 
-    return { initTooltips, initRelativeTimes, radialProgress, initDeclarativeControls };
+    return { initTooltips, radialProgress, initDeclarativeControls };
 }

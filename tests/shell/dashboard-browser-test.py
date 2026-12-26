@@ -1258,16 +1258,11 @@ function runtimeDependencies() {
         tablesorterPager: $.fn.tablesorterPager,
         tablesorterAutosort: $.fn.tablesorterAutosort,
         loadDiv: $.fn.loadDiv,
-        timeago: $.fn.timeago,
         FineUploader: window.qq.FineUploader,
         template: window.tmpl,
         encodeGeohash: window.Geohash.encode,
         decodeGeohash: window.Geohash.decode,
-        moment: window.moment,
-        timezone: window.moment.tz,
-        durationFormat: window.moment.duration.fn.format,
         onEvery: window.ifvisible.onEvery,
-        regression: window.regression,
         map: window.L.map,
         layers: leaflet.getNewLayers,
         addRoute: leaflet.Routes.addRoute
@@ -1297,8 +1292,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const dependencies = runtimeDependencies();
     const position = window.Geohash.decode(window.Geohash.encode(50, 8, 10));
     if (Math.abs(position.lat - 50) > 0.00001 || Math.abs(position.lon - 8) > 0.00001
-        || window.moment.tz('2025-01-01 12:00', 'Europe/Berlin').utcOffset() !== 60
-        || window.regression('linear', [[0, 1], [1, 3], [2, 5]]).equation.join(',') !== '2,1') {
+) {
         throw new Error('Unexpected vendor calculation result');
     }
     let inits = 0;
@@ -1397,7 +1391,6 @@ def run_iframe_resize(browser):
         directory = Path(temp)
         (directory / "assets").symlink_to(ROOT / "public/assets", target_is_directory=True)
         (directory / "build").symlink_to(ROOT / "public/build", target_is_directory=True)
-        (directory / "vendor").symlink_to(ROOT / "public/vendor", target_is_directory=True)
         child = directory / "shared-iframe.html"
         child.write_text(
             '<!doctype html><meta charset="utf-8">'
@@ -1616,33 +1609,15 @@ document.addEventListener('DOMContentLoaded', async () => {
         equal(typeof runtime.Config.setLeafletLayer, 'function', 'Configuration API');
         equal(typeof $.fn.loadDiv, 'function', 'AJAX fragment API');
 
-        const moment = window.moment;
-        const timezone = moment.tz;
-        const durationFormat = moment.duration.fn.format;
-        const setup = window.momentDurationFormatSetup;
-        const timeago = $.fn.timeago;
-        equal(moment.version, '2.31.0', 'Moment version');
-        equal(timezone.version, '0.6.6', 'Timezone version');
-        equal(typeof durationFormat, 'function', 'Duration format installed on shared Moment');
-        equal(typeof setup, 'function', 'Duration format setup compatibility');
-        equal(moment.tz('2025-01-15 12:00', 'Europe/Berlin').utcOffset(), 60, 'Winter offset');
-        equal(moment.tz('2025-07-15 12:00', 'Europe/Berlin').utcOffset(), 120, 'Summer offset');
-        equal(moment.tz('2025-01-15 12:00', 'Asia/Kathmandu').utcOffset(), 345, 'Fractional offset');
-        equal(moment.duration(3723, 'seconds').format('h:mm:ss'), '1:02:03', 'Duration formatting');
         equal(runtime.Formatter.formatRaceDuration(3723), '1:02:03', 'Runalyze race duration');
-        equal(typeof timeago, 'function', 'Timeago installed on shared jQuery');
-        equal($.timeago.inWords(5 * 60000), '5 minutes ago', 'Relative time formatting');
-        const previousRefresh = $.timeago.settings.refreshMillis;
-        $.timeago.settings.refreshMillis = 0;
-        const time = $('<time class="timeago">Original time</time>').attr(
+        equal(typeof window.Pace.restart, 'function', 'Progress bar API');
+        const time = $('<relative-time lang="en" tense="past">Original time</relative-time>').attr(
             'datetime', new Date(Date.now() - 5 * 60000).toISOString()
         ).appendTo(document.body);
-        time.timeago();
-        equal(time.text(), '5 minutes ago', 'Timeago rendered timestamp');
-        time.timeago('update', new Date(Date.now() - 10 * 60000));
-        equal(time.text(), '10 minutes ago', 'Timeago updated timestamp');
-        time.timeago('dispose').remove();
-        $.timeago.settings.refreshMillis = previousRefresh;
+        await customElements.whenDefined('relative-time');
+        await time[0].updateComplete;
+        equal(time[0].shadowRoot.textContent, '5 minutes ago', 'Relative time rendered');
+        time.remove();
 
         const qq = window.qq;
         const uploaderConstructor = qq.FineUploaderBasic;
@@ -1691,12 +1666,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         const bounds = geohash.bounds(hash);
         equal(bounds.sw.lat <= 50 && bounds.ne.lat >= 50, true, 'Geohash latitude bounds');
         equal(Object.keys(geohash.neighbours(hash)).length, 8, 'Geohash neighbours');
-        const regression = window.regression;
-        const line = regression('linear', [[0, 1], [1, 3], [2, 5]]);
-        equal(line.equation.join(','), '2,1', 'Linear regression');
-        equal(line.r2, 1, 'Linear regression fit');
-        equal(JSON.stringify(line.points), '[[0,1],[1,3],[2,5]]', 'Regression points');
-
         const ifvisible = window.ifvisible;
         const states = [];
         const listener = event => states.push(event.status);
@@ -1742,15 +1711,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         equal(window.jQuery, $, 'jQuery identity after AJAX');
         equal(runtime.Options, options, 'Options identity after AJAX');
         equal($.fn.loadDiv, loadDiv, 'Transport identity after AJAX');
-        equal(window.moment, moment, 'Moment identity after AJAX');
-        equal(moment.tz, timezone, 'Timezone identity after AJAX');
-        equal(moment.duration.fn.format, durationFormat, 'Duration format identity after AJAX');
-        equal(window.momentDurationFormatSetup, setup, 'Duration setup identity after AJAX');
-        equal($.fn.timeago, timeago, 'Timeago identity after AJAX');
         equal(window.qq, qq, 'Uploader identity after AJAX');
         equal(qq.FineUploaderBasic, uploaderConstructor, 'Uploader constructor identity after AJAX');
         equal(window.Geohash, geohash, 'Geohash identity after AJAX');
-        equal(window.regression, regression, 'Regression identity after AJAX');
         equal(window.ifvisible, ifvisible, 'Visibility identity after AJAX');
         equal(window.L.version, '1.9.4', 'Leaflet version');
         equal(typeof window.RunalyzeLeaflet.Routes.addRoute, 'function', 'Route API');
