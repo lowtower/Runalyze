@@ -78,9 +78,12 @@ class JsonImporter
         $this->Results = new JsonImporterResults($translator);
     }
 
-    public function resultsAsString(): string
+    /**
+     * @return list<array{label: string, deleted: int, updated: int, inserted: int}>
+     */
+    public function results(): array
     {
-        return $this->Results->completeString();
+        return $this->Results->rows();
     }
 
     public function enableOverwritingConfig(bool $flag = true): void

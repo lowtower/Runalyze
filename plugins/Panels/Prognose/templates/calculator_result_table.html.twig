@@ -1,15 +1,15 @@
 <table class="fullwidth zebra-style">
     <thead>
         <tr>
-            <th>{{ headings.distance }}</th>
-            <th>{{ headings.prognosis }}</th>
-            <th class="small">{{ headings.pace }}</th>
+            <th>{{ 'Distance'|trans }}</th>
+            <th>{{ 'Prognosis'|trans }}</th>
+            <th class="small">{{ 'Pace'|trans }}</th>
             <th class="small">VO2max</th>
-            <th>{{ headings.difference }}</th>
-            <th>{{ headings.personal_best }}</th>
-            <th class="small">{{ headings.pace }}</th>
+            <th>{{ 'Difference'|trans }}</th>
+            <th>{{ 'Personal best'|trans }}</th>
+            <th class="small">{{ 'Pace'|trans }}</th>
             <th class="small">VO2max</th>
-            <th class="small">{{ headings.date }}</th>
+            <th class="small">{{ 'Date'|trans }}</th>
         </tr>
     </thead>
     <tbody>
@@ -29,7 +29,7 @@
             {% endfor %}
         {% else %}
             <tr class="c">
-                <td colspan="9"><em>{{ headings.invalid_input }}</em></td>
+                <td colspan="9"><em>{{ 'Your input is invalid'|trans }}</em></td>
             </tr>
         {% endif %}
     </tbody>

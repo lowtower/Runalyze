@@ -153,14 +153,13 @@ to the renderer. The renderer prepares GET defaults and POST values through
 `PrognoseCalculatorModelFactory`, and delegates row calculations to
 `PrognoseCalculatorPredictionRows`. The account-scoped
 `PrognoseCalculatorPersonalBestProvider` supplies activity details.
-`PrognoseCalculatorResultTableRenderer` renders the results, and
-`PrognoseCalculatorModelHintRenderer` preserves the model-specific notices.
+`PrognoseCalculatorModelHints` supplies the model-specific notices.
 
 The calculator uses `@Prognose/calculator_form.html.twig` and
 `@Prognose/calculator_result_table.html.twig`. These retain the original
 AJAX/no-automatic-reload behavior, submitted field names, model visibility
-JavaScript, column layout classes, and unit wrappers. Only trusted, generated
-activity links are inserted as raw HTML in the result table. The window renderer
+JavaScript, column layout classes, and unit wrappers. The templates
+escape all values. The window renderer
 also formats reference-result summaries from explicit units rather than reading
 global distance settings. The legacy output response factory remains in the
 controller to preserve the HTTP/AJAX response contract until that cross-cutting

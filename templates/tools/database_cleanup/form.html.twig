@@ -23,12 +23,12 @@
 
                     <div class="checkbox">
                         {{ form_widget(form.vo2maxCorrector) }}
-                        {{ form_label(form.vo2maxCorrector, 'Recalculate your effective %VO2max% correction factor'|trans({'%VO2max%': 'VO<sub>2</sub>max'})) }}
+                        {{ form_label(form.vo2maxCorrector, 'Recalculate your effective %VO2max% correction factor'|trans({'%VO2max%': 'VO<sub>2</sub>max'}), {label_html: true}) }}
                     </div>
 
                     <div class="checkbox">
                         {{ form_widget(form.vo2max) }}
-                        {{ form_label(form.vo2max, 'Recalculate your effective %VO2max% shape'|trans({'%VO2max%': 'VO<sub>2</sub>max'})) }}
+                        {{ form_label(form.vo2max, 'Recalculate your effective %VO2max% shape'|trans({'%VO2max%': 'VO<sub>2</sub>max'}), {label_html: true}) }}
                     </div>
 
                     <div class="checkbox">
@@ -68,7 +68,7 @@
                     </div>
                     <div class="checkbox">
                             {{ form_widget(form.activityVO2max) }}
-                            {{ form_label(form.activityVO2max, 'Recalculate effective %VO2max% values'|trans({'%VO2max%': 'VO<sub>2</sub>max'})) }}
+                            {{ form_label(form.activityVO2max, 'Recalculate effective %VO2max% values'|trans({'%VO2max%': 'VO<sub>2</sub>max'}), {label_html: true}) }}
                     </div>
                     <div class="checkbox">
                             {{ form_widget(form.activityTrimp) }}

@@ -6,17 +6,17 @@ namespace Runalyze\Plugins\Panels\Prognose\Tests;
 
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
-use Runalyze\Plugins\Panels\Prognose\PrognoseCalculatorResultTableRenderer;
 use Twig\Environment;
 use Twig\Loader\FilesystemLoader;
+use Twig\TwigFilter;
 use Twig\TwigFunction;
 
 #[Group('plugin')]
-final class PrognoseCalculatorResultTableRendererTest extends TestCase
+final class PrognoseCalculatorResultTableTest extends TestCase
 {
     public function testRendersPredictionAndPersonalBestActivityLink(): void
     {
-        $html = $this->renderer()->render([[
+        $html = $this->render([[
             'distance' => '5.72 km',
             'prognosis' => '0:35:00',
             'prognosis-pace' => '6:07 min/km',
@@ -40,7 +40,7 @@ final class PrognoseCalculatorResultTableRendererTest extends TestCase
 
     public function testEscapesOrdinaryTableValues(): void
     {
-        $html = $this->renderer()->render([[
+        $html = $this->render([[
             'distance' => '<script>alert(1)</script>',
             'prognosis' => '-',
             'prognosis-pace' => '-',
@@ -61,7 +61,7 @@ final class PrognoseCalculatorResultTableRendererTest extends TestCase
 
     public function testRendersNonbreakingDistanceSpaceWithoutLiteralHtmlEntity(): void
     {
-        $html = $this->renderer()->render([[
+        $html = $this->render([[
             'distance' => "5,000\u{00A0}km",
             'prognosis' => '-',
             'prognosis-pace' => '-',
@@ -82,21 +82,25 @@ final class PrognoseCalculatorResultTableRendererTest extends TestCase
 
     public function testRendersInvalidInputInsteadOfResults(): void
     {
-        $html = $this->renderer()->render([], false);
+        $html = $this->render([], false);
 
         $this->assertStringContainsString('colspan="9"', $html);
         $this->assertStringContainsString('Your input is invalid', $html);
         $this->assertStringNotContainsString('<tr class="r">', $html);
     }
 
-    private function renderer(): PrognoseCalculatorResultTableRenderer
+    /**
+     * @param list<array<string, int|string|null>> $prognoses
+     */
+    private function render(array $prognoses, bool $isValid): string
     {
-        $loader = new FilesystemLoader();
-        $loader->addPath(dirname(__DIR__, 5) . '/plugins/Panels/Prognose/templates', 'Prognose');
-
-        $twig = new Environment($loader);
+        $twig = new Environment(new FilesystemLoader(dirname(__DIR__, 5) . '/plugins/Panels/Prognose/templates'));
+        $twig->addFilter(new TwigFilter('trans', static fn (string $value): string => $value));
         $twig->addFunction(new TwigFunction('path', static fn (string $name, array $parameters): string => '/activity/' . $parameters['id']));
 
-        return new PrognoseCalculatorResultTableRenderer($twig, new \Runalyze\Tests\Fake\FakeTranslator());
+        return $twig->render('calculator_result_table.html.twig', [
+            'prognoses' => $prognoses,
+            'is_valid' => $isValid,
+        ]);
     }
 }
