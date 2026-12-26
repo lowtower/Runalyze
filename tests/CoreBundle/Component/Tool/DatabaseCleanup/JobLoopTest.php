@@ -134,7 +134,7 @@ final class JobLoopTest extends KernelTestCase
             protected function calculatorFor(array $data): ActivityCalculator
             {
                 if ((int) $data['id'] === 1) {
-                    throw new RuntimeException('Calculation failed.');
+                    throw new RuntimeException('Calculation of <i>TRIMP</i> failed.');
                 }
 
                 return parent::calculatorFor($data);
@@ -143,7 +143,7 @@ final class JobLoopTest extends KernelTestCase
         $job->run();
 
         $this->assertSame([
-            'There was a problem with activity 1.<br>Error message: Calculation failed.',
+            'There was a problem with activity 1.<br>Error message: Calculation of &lt;i&gt;TRIMP&lt;/i&gt; failed.',
             '1 activities have been updated.',
         ], $job->messages());
 
