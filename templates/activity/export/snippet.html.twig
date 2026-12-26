@@ -1,3 +1,4 @@
+{% set code %}{% if is_iframe %}{{ include('activity/export/iframe_code.html.twig', {url: url, width: width, height: height}, with_context: false) }}{% else %}{{ include('activity/export/html_code.html.twig', activity, with_context: false) }}{% endif %}{% endset %}
 <div class="panel-content">
     <form{% if is_iframe %} class="ajax no-automatic-reload" action="{{ action }}" method="get"{% endif %}>
         <fieldset>
@@ -7,7 +8,7 @@
             {% endif %}
             <div class="w100 block">
                 <label for="activity-export-code">{{ 'Code'|trans }}</label>
-                <textarea id="activity-export-code" name="code" class="fullwidth" rows="{{ is_iframe ? 3 : 8 }}">{{ code }}</textarea>
+                <textarea id="activity-export-code" name="code" class="fullwidth" rows="{{ is_iframe ? 3 : 8 }}">{{ code|e }}</textarea>
             </div>
             {% if is_iframe %}
                 <div class="w50">
@@ -26,7 +27,7 @@
         </fieldset>
         <fieldset>
             <legend>{{ 'Preview'|trans }}</legend>
-            <p class="block">{{ code|raw }}</p>
+            <div class="block">{{ code }}</div>
             {% if not is_iframe and is_private %}
                 <p class="warning">{{ 'Your training is private: There is no link included.'|trans }}</p>
             {% endif %}

@@ -53,7 +53,7 @@ class ExportController extends AbstractController
 
         if ($exporter instanceof Share\Html) {
             return $this->render('activity/export/snippet.html.twig', [
-                'code' => str_replace(["\r", "\n", "\t"], ['', '', ''], $exporter->codeSnippet($activityUrl, $isLocalhost)),
+                'activity' => $exporter->templateData($activityUrl, $isLocalhost),
                 'is_iframe' => false,
                 'is_private' => ! $context->activity()->isPublic(),
                 'is_localhost' => $isLocalhost,
@@ -66,7 +66,7 @@ class ExportController extends AbstractController
             $height = $this->snippetDimension($input['height'] ?? null, Share\IFrame::DEFAULT_HEIGHT);
 
             return $this->render('activity/export/snippet.html.twig', [
-                'code' => $exporter->codeSnippet($activityUrl, $width, $height),
+                'url' => $activityUrl,
                 'is_iframe' => true,
                 'is_private' => ! $context->activity()->isPublic(),
                 'is_localhost' => $isLocalhost,
