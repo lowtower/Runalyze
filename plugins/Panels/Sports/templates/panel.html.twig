@@ -39,7 +39,7 @@
             {% endfor %}
             </div>
         {% else %}
-            <div class="panel-content"><p><em>{{ 'No data available since %date%.'|trans({'%date%': stats.startDate.format('d.m.Y')}) }}</em></p></div>
+            <div class="panel-content"><p><em>{{ stats.startDate ? 'No data available since %date%.'|trans({'%date%': stats.startDate.format('d.m.Y')}) : 'No data available.'|trans }}</em></p></div>
         {% endif %}
         </div>
     {% endfor %}

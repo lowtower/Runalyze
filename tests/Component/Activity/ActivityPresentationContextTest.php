@@ -15,6 +15,7 @@ use App\Component\Activity\Data\SwimSeries;
 use App\Component\Activity\Data\TrackSeries;
 use App\Component\Activity\RaceResultDetails;
 use App\Component\Configuration\RunalyzeConfigurationList;
+use App\Component\Date\LocalTime;
 use App\Component\Sport\SportDetails;
 use App\Tests\Fake\FakeTranslator;
 use LogicException;
@@ -136,15 +137,24 @@ final class ActivityPresentationContextTest extends TestCase
         $this->assertSame([], $this->context->tags());
     }
 
-    public function testLegacyAgeGradeYearsAgoUsesTheCurrentCalendarYear(): void
+    public function testAgeGradeUsesTheLocalYearOfTheActivity(): void
     {
-        $activity = new ActivityDetails([
-            ActivityDetails::TIMESTAMP => gmmktime(12, 0, 0, 6, 15, 2020),
-        ], new FakeTranslator());
-        $this->setProperty('Activity', $activity);
+        $this->setProperty('Activity', new ActivityDetails([
+            ActivityDetails::TIMESTAMP => LocalTime::fromString('2020-12-31 23:30')->getTimestamp(),
+        ], new FakeTranslator()));
+        $this->setProperty('ageGradeReferenceYear', 2027);
+
+        $this->assertSame(7, $this->context->ageGradeYearsAgo());
+    }
+
+    public function testAgeGradeWithoutReferenceYearIsRejected(): void
+    {
         $this->setProperty('ageGradeReferenceYear', null);
 
-        $this->assertSame((int) date('Y') - 2020, $this->context->ageGradeYearsAgo());
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessageIsOrContains('no reference year');
+
+        $this->context->ageGradeYearsAgo();
     }
 
     public function testRouteAccessWithoutRouteIsRejected(): void
