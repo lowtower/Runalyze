@@ -68,6 +68,7 @@ FIXTURE = """
 """
 
 CHECKS = """
+(async () => {
 try {
     const $ = window.jQuery;
     $.fx.off = true;
@@ -580,72 +581,109 @@ try {
     equal(requests.length, beforeCalendar + 1);
     equal(requests.at(-1).target, 'data-browser-inner');
     equal(requests.at(-1).url, 'call/call.DataBrowser.display.php?start=' + calendarStart / 1000 + '&end=' + calendarEnd / 1000);
-    const uploadMarkup = '<div id="upload-container" data-runalyze-activity-upload data-upload-endpoint="/fixture/upload" data-csrf-token="activity-token" data-import-url="/fixture/import" data-upload-error="Upload failed"><div id="file-upload">Upload</div><p data-upload-unsupported hidden>Unsupported</p></div>';
-    const originalUploader = window.qq.FineUploaderBasic;
-    const originalSupport = window.qq.supportedFeatures.ajaxUploading;
-    equal(originalSupport, true);
-    const uploaders = [];
-    window.qq.FineUploaderBasic = function (options) { uploaders.push(options); };
-    window.qq.supportedFeatures.ajaxUploading = true;
+    const uploadMarkup = '<div id="upload-container" data-runalyze-activity-upload data-upload-endpoint="/fixture/upload" data-csrf-token="activity-token" data-import-url="/fixture/import" data-upload-error="Upload failed"><label id="file-upload">Upload<input type="file" data-extensions=".fit,.gpx" multiple></label></div>';
+    const NativeXhr = window.XMLHttpRequest;
+    const uploads = [];
+    window.XMLHttpRequest = class {
+        static DONE = 4;
+        upload = {};
+        readyState = 0;
+        status = 0;
+        open(method, url) { this.method = method; this.url = url; }
+        setRequestHeader() {}
+        send(body) { this.body = body; uploads.push(this); }
+        abort() {}
+        respond(status, body) {
+            this.readyState = 4;
+            this.status = status;
+            this.statusText = '';
+            this.responseText = JSON.stringify(body);
+            this.onload();
+        }
+    };
+    const pause = async () => {
+        for (let turn = 0; turn < 20; turn++) {
+            await new Promise(resolve => {
+                const channel = new MessageChannel();
+                channel.port1.onmessage = resolve;
+                channel.port2.postMessage(null);
+            });
+        }
+    };
+    const fileInput = () => document.querySelector('#file-upload input[type=file]');
+    const chooseFiles = async (...names) => {
+        const transfer = new DataTransfer();
+        names.forEach(name => transfer.items.add(new File(['fixture'], name)));
+        const input = fileInput();
+        input.files = transfer.files;
+        input.dispatchEvent(new Event('change'));
+        await pause();
+        return input;
+    };
+    const respond = async (status, ...bodies) => {
+        uploads.splice(0).forEach((upload, index) => upload.respond(status, bodies[index]));
+        await pause();
+    };
+    const errors = () => $('#upload-container .error').toArray().map(error => error.textContent);
+    const loading = () => $('#upload-container').hasClass('loading');
+
     $('#ajax').html(uploadMarkup);
     initialize();
     initialize();
     Runalyze.Feature.init();
-    equal(uploaders.length, 1);
-    equal(uploaders[0].request.endpoint, '/fixture/upload');
-    equal(uploaders[0].request.params._token, 'activity-token');
-    equal(uploaders[0].validation.allowedExtensions.includes('fit'), true);
-    equal($('#upload-container [data-upload-unsupported]').prop('hidden'), true);
-
-    const upload = uploaders[0].callbacks;
     const beforeUpload = requests.length;
-    upload.onSubmit(0, 'first;file.fit');
-    upload.onSubmit(1, 'second & file.gpx');
-    equal($('#upload-container').hasClass('loading'), true);
-    upload.onComplete(1, 'second & file.gpx', {success: true});
+    let input = await chooseFiles('first;file.fit', 'second & file.gpx');
+    equal(uploads.length, 2);
+    equal(uploads[0].method.toUpperCase(), 'POST');
+    equal(uploads[0].url, '/fixture/upload');
+    equal(uploads[0].body.get('_token'), 'activity-token');
+    equal([...uploads[0].body.keys()].join(), '_token,file');
+    equal(uploads[0].body.get('file').name, 'first;file.fit');
+    equal(loading(), true);
+    equal(input.disabled, true);
     equal(requests.length, beforeUpload);
-    upload.onComplete(1, 'second & file.gpx', {success: true});
-    equal(requests.length, beforeUpload);
-    upload.onComplete(0, 'first;file.fit', {success: true});
+    await respond(200, {success: true}, {success: true});
     equal(requests.length, beforeUpload + 1);
     equal(requests.at(-1).target, 'ajax');
     equal(requests.at(-1).url, '/fixture/import?files=' + encodeURIComponent('first_-_file.fit;second & file.gpx'));
-    equal($('#upload-container').hasClass('loading'), false);
-    equal(upload.onSubmit(2, 'late.fit'), false);
+    equal(loading(), false);
 
     $('#ajax').html(uploadMarkup);
     initialize();
-    equal(uploaders.length, 2);
-    const retry = uploaders[1].callbacks;
     const beforeRetry = requests.length;
-    retry.onError(null, '<img src=x>', '<b>Invalid</b>');
-    equal($('#upload-container .error').text(), '<img src=x>: <b>Invalid</b>');
-    equal($('#upload-container .error img, #upload-container .error b').length, 0);
-    retry.onSubmit(0, 'failed.fit');
-    retry.onSubmit(1, 'ok.fit');
-    retry.onComplete(0, 'failed.fit', {success: false});
-    equal($('#upload-container').hasClass('loading'), true);
-    retry.onComplete(1, 'ok.fit', {success: true});
+    input = await chooseFiles('<img src=x>.txt');
+    equal(uploads.length, 0);
+    equal(errors()[0].startsWith('<img src=x>.txt: '), true);
+    equal($('#upload-container .error img').length, 0);
+    equal(input.disabled, false);
+    equal(loading(), false);
+    await chooseFiles('failed.fit', 'ok.fit');
+    await respond(200, {error: '<b>Rejected</b>'}, {success: true});
+    equal(errors().slice(1).join('|'), 'failed.fit: <b>Rejected</b>|Upload failed');
+    equal($('#upload-container .error b').length, 0);
     equal(requests.length, beforeRetry);
-    equal($('#upload-container').hasClass('loading'), false);
-    retry.onSubmit(2, 'cancelled.fit');
-    retry.onCancel(2);
-    equal($('#upload-container').hasClass('loading'), false);
+    equal(input.disabled, false);
+    await chooseFiles('broken.fit');
+    await respond(500, {});
+    await new Promise(resolve => setTimeout(resolve, 200));
+    equal(uploads.length, 0);
+    equal(errors().at(-2).startsWith('broken.fit: '), true);
     equal(requests.length, beforeRetry);
-    retry.onSubmit(3, 'new.fit');
+    await chooseFiles('failed.fit');
+    await respond(200, {success: true});
+    equal(requests.length, beforeRetry + 1);
+    equal(requests.at(-1).url, '/fixture/import?file=failed.fit');
+    equal(errors().length, 0);
+
     $('#ajax').html(uploadMarkup);
     initialize();
-    retry.onError(3, 'new.fit', 'Stale error');
-    retry.onComplete(3, 'new.fit', {success: true});
-    equal(requests.length, beforeRetry);
-    equal($('#upload-container .error').length, 0);
-    const single = uploaders[2].callbacks;
-    single.onSubmit(0, 'single.fit');
-    single.onComplete(0, 'single.fit', {success: true});
-    equal(requests.at(-1).url, '/fixture/import?file=single.fit');
+    await chooseFiles('stale.fit');
+    $('#ajax').html(uploadMarkup);
+    await respond(200, {success: true});
     equal(requests.length, beforeRetry + 1);
+    equal(errors().length, 0);
 
-    const backupMarkup = '<div id="upload-container" data-runalyze-backup-upload data-upload-endpoint="/fixture/backup/upload" data-csrf-token="backup-token" data-import-url="/fixture/backup/import"><div id="file-upload">Backup</div></div>';
+    const backupMarkup = '<div id="upload-container" data-runalyze-backup-upload data-upload-endpoint="/fixture/backup/upload" data-csrf-token="backup-token" data-import-url="/fixture/backup/import"><label id="file-upload">Backup<input type="file" data-extensions=".gz"></label></div>';
     if (!$('#ajax-outer').length) {
         $('#ajax').wrap('<div id="ajax-outer"></div>');
         $('<div id="overlay"></div>').prependTo('body');
@@ -653,83 +691,58 @@ try {
     Runalyze.Overlay.init();
     $('#ajax').show().html(backupMarkup);
     const beforeBackup = requests.length;
-    const backupIndex = uploaders.length;
     initialize();
     initialize();
     Runalyze.Feature.init();
-    equal(uploaders.length, backupIndex + 1);
-    equal(uploaders[backupIndex].multiple, false);
-    equal(uploaders[backupIndex].request.endpoint, '/fixture/backup/upload');
-    equal(uploaders[backupIndex].request.params._token, 'backup-token');
-    equal(JSON.stringify(uploaders[backupIndex].validation.allowedExtensions), '["json.gz"]');
-    const backup = uploaders[backupIndex].callbacks;
-    backup.onError(null, 'bad', '<b>Invalid</b>');
-    equal($('#upload-container .error').text(), '<b>Invalid</b>');
+    input = await chooseFiles('<b>bad</b>.txt');
+    equal(uploads.length, 0);
+    equal(errors().length, 1);
+    equal(errors()[0].startsWith('<b>bad</b>.txt: '), true);
     equal($('#upload-container .error b').length, 0);
-    backup.onSubmit(0);
-    equal($('#upload-container .error').length, 0);
-    equal($('#upload-container').hasClass('loading'), true);
-    equal(backup.onSubmit(1), false);
-    backup.onError(0, '<img src=x>', 'Transport error');
-    backup.onComplete(0, '<img src=x>', {success: false, error: '<b>Rejected</b>'});
-    equal($('#upload-container .error').text(), '<img src=x>: <b>Rejected</b>');
-    equal($('#upload-container .error img, #upload-container .error b').length, 0);
-    equal($('#upload-container').hasClass('loading'), false);
-    backup.onSubmit(2);
-    backup.onError(2, 'backup.json.gz', 'Transport error');
-    backup.onComplete(2, 'backup.json.gz', {});
-    equal($('#upload-container .error').text(), 'backup.json.gz: Transport error');
-    backup.onSubmit(3);
-    backup.onComplete(3, 'backup.json.gz', null);
-    equal($('#upload-container .error').text(), 'backup.json.gz: An unknown error occurred.');
-    backup.onSubmit(4);
-    backup.onCancel(4);
-    equal($('#upload-container').hasClass('loading'), false);
-    backup.onComplete(4, 'cancelled.json.gz', {success: true});
+    await chooseFiles('backup.json.gz');
+    equal(errors().length, 0);
+    equal(uploads.length, 1);
+    equal(uploads[0].url, '/fixture/backup/upload');
+    equal(uploads[0].body.get('_token'), 'backup-token');
+    equal(uploads[0].body.get('file').name, 'backup.json.gz');
+    equal(loading(), true);
+    equal(input.disabled, true);
+    await respond(200, {success: false, error: '<b>Rejected</b>'});
+    equal(errors().join(), 'backup.json.gz: <b>Rejected</b>');
+    equal($('#upload-container .error b').length, 0);
+    equal(loading(), false);
+    equal(input.disabled, false);
+    await chooseFiles('backup.json.gz');
+    await respond(200, {});
+    equal(errors().join(), 'backup.json.gz: An unknown error occurred.');
     equal(requests.length, beforeBackup);
-    backup.onSubmit(5);
+
+    await chooseFiles('old.json.gz');
     $('#ajax').html(backupMarkup);
     initialize();
-    backup.onError(5, 'old.json.gz', 'Stale');
-    backup.onComplete(5, 'old.json.gz', {success: true});
+    await respond(200, {success: true});
     equal(requests.length, beforeBackup);
-    equal($('#upload-container .error').length, 0);
-    const closedBackup = uploaders.at(-1).callbacks;
-    closedBackup.onSubmit(0);
+    equal(errors().length, 0);
+    await chooseFiles('closed.json.gz');
     Runalyze.Overlay.close();
-    closedBackup.onComplete(0, 'closed.json.gz', {success: true});
+    await respond(200, {success: true});
     equal(requests.length, beforeBackup);
-    equal(closedBackup.onSubmit(1), false);
     Runalyze.Overlay.load('/fixture/backup');
     $('#ajax').removeClass(Runalyze.Options.loadingClass()).html(backupMarkup);
     initialize();
-    const currentBackup = uploaders.at(-1).callbacks;
     const beforeSuccess = requests.length;
-    currentBackup.onSubmit(0);
-    currentBackup.onComplete(0, 'backup.json.gz', {success: true});
-    currentBackup.onComplete(0, 'backup.json.gz', {success: true});
+    input = await chooseFiles('backup.json.gz');
+    await respond(200, {success: true});
     equal(requests.length, beforeSuccess + 1);
     equal(requests.at(-1).target, 'ajax');
     equal(requests.at(-1).url, '/fixture/backup/import');
-    equal(currentBackup.onSubmit(1), false);
-
-    window.qq.FineUploaderBasic = originalUploader;
-    window.qq.supportedFeatures.ajaxUploading = originalSupport;
-    $('#ajax').html(uploadMarkup);
-    initialize();
-    equal($('#upload-container [data-upload-unsupported]').prop('hidden'), true);
-    equal($('#file-upload input[type=file]').length, 1);
-    initialize();
-    equal($('#file-upload input[type=file]').length, 1);
-    $('#ajax').html(backupMarkup);
-    initialize();
-    initialize();
-    equal($('#file-upload input[type=file]').length, 1);
-    equal($('#file-upload input[type=file]').prop('multiple'), false);
+    equal(input.disabled, true);
+    window.XMLHttpRequest = NativeXhr;
     document.getElementById('result').textContent = 'passed';
 } catch (error) {
     document.getElementById('result').textContent = error.stack || String(error);
 }
+})();
 """
 
 
@@ -792,7 +805,6 @@ try {
     equal($.fn.chosen, chosen);
     equal($.fn.DatePicker, datePicker);
     equal(window.jQuery, $);
-    equal(typeof window.qq.FineUploaderBasic, 'function');
     equal(window.L.version, '1.9.4');
     equal(typeof window.RunalyzeLeaflet.Routes.addRoute, 'function');
     document.getElementById('result').textContent = 'passed';
@@ -954,19 +966,9 @@ document.addEventListener('DOMContentLoaded', () => {
             $.fx.off = true;
             assert(Runalyze.isReady(), 'Bootstrap not ready');
             assert(typeof window.Pace?.start === 'function', 'Pace not loaded');
-            assert(window.qq.isXhrUploadSupported(), 'Live XHR upload detection failed');
-            assert(window.qq.supportedFeatures.ajaxUploading === true,
-                'Cached FineUploader support: ' + JSON.stringify(window.qq.supportedFeatures));
             Runalyze.Overlay.load('fixture/upload-form', {size: 'small'});
             await waitFor(() => document.querySelector('#file-upload input[type=file]'),
                 'Real upload input missing after AJAX');
-            const warning = document.querySelector('[data-upload-unsupported]');
-            assert(warning.hidden && getComputedStyle(warning).display === 'none',
-                'Unsupported browser warning visible');
-            warning.hidden = false;
-            assert(getComputedStyle(warning).display !== 'none',
-                'Unsupported browser warning cannot be displayed');
-            warning.hidden = true;
             Runalyze.reinit();
             assert(document.querySelectorAll('#file-upload input[type=file]').length === 1,
                 'Duplicate upload input');
@@ -1007,7 +1009,7 @@ def run_http_upload(browser, prefix):
             b"Content-Type: " + headers["Content-Type"].encode("ascii") + b"\r\nMIME-Version: 1.0\r\n\r\n" + body
         )
         for part in message.iter_parts():
-            if part.get_param("name", header="content-disposition") == "qqfile":
+            if part.get_param("name", header="content-disposition") == "file":
                 uploaded.append((part.get_filename(), part.get_payload(decode=True)))
             if part.get_param("name", header="content-disposition") == "_token":
                 tokens.append(part.get_payload(decode=True))
@@ -1025,8 +1027,8 @@ def run_http_upload(browser, prefix):
             '<div id="upload-container" data-runalyze-activity-upload '
             'data-upload-endpoint="fixture/upload" data-csrf-token="activity-token" data-import-url="fixture/import" '
             'data-upload-error="Upload failed">'
-            '<div id="file-upload" class="c button">Upload</div>'
-            '<p class="error" data-upload-unsupported hidden>Unsupported</p></div>',
+            '<label id="file-upload" class="c button upload-button">Upload'
+            '<input type="file" data-extensions=".fit" multiple></label></div>',
             encoding="utf-8",
         )
         (fixture / "import").write_text('<p id="fixture-imported">Imported</p>', encoding="utf-8")

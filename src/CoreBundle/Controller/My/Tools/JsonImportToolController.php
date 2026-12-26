@@ -81,7 +81,7 @@ class JsonImportToolController extends AbstractController
     #[Route(path: '/upload', name: 'tools-backup-json-upload', methods: ['POST'])]
     public function backupUploadAction(Request $request, #[CurrentUser] Account $account): JsonResponse
     {
-        $backupFile = $request->files->get('qqfile');
+        $backupFile = $request->files->get('file');
 
         if (! $backupFile instanceof UploadedFile) {
             return $this->json([

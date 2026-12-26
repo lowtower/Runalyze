@@ -768,7 +768,7 @@ jobs:
           const notices = require('./public/build/third-party-notices.json');
           const lock = require('./package-lock.json');
           for (const [path, metadata] of Object.entries(lock.packages)) {
-              if (!/^node_modules\/(d3-[^/]+|echarts|zrender|tslib|internmap|jquery|luxon|pace-js|ml-regression-polynomial|ifvisible\.js|@github\/relative-time-element)$/.test(path)) {
+              if (!/^node_modules\/(d3-[^/]+|echarts|zrender|tslib|internmap|jquery|luxon|pace-js|ml-regression-polynomial|ifvisible\.js|@github\/relative-time-element|@uppy\/[^/]+|@transloadit\/prettier-bytes|lodash)$/.test(path)) {
                   continue;
               }
               const name = path.slice('node_modules/'.length);
@@ -785,7 +785,9 @@ jobs:
               ['d3-time', 'LICENSE'],
               ['d3-time-format', 'LICENSE'],
               ['internmap', 'LICENSE'],
-              ['leaflet', 'LICENSE']
+              ['leaflet', 'LICENSE'],
+              ['mime-match', 'README.md'],
+              ['wildcard', 'README.md']
           ]) {
               const version = lock.packages['node_modules/' + name].version;
               const entry = notices.find(entry => entry.name === name && entry.version === version && entry.path === path);
