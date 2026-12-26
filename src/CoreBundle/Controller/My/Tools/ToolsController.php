@@ -30,7 +30,6 @@ use Runalyze\Bundle\CoreBundle\Repository\SportRepository;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\HeartRateStatisticsUpdater;
-use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
 use Runalyze\Bundle\CoreBundle\Services\Recalculation\RecalculationManager;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Clock\ClockInterface;
@@ -72,7 +71,7 @@ class ToolsController extends AbstractController
      * @throws AccessDeniedException if the user is not logged in
      */
     #[Route(path: '/my/tools/cleanup', name: 'tools-cleanup', methods: ['GET', 'POST'])]
-    public function cleanupAction(Request $request, RecalculationManager $recalculationManager, EquipmentStatisticsUpdater $equipmentStatisticsUpdater, HeartRateStatisticsUpdater $heartRateStatisticsUpdater, LegacyCache $legacyCache, #[CurrentUser] Account $account): Response
+    public function cleanupAction(Request $request, RecalculationManager $recalculationManager, EquipmentStatisticsUpdater $equipmentStatisticsUpdater, HeartRateStatisticsUpdater $heartRateStatisticsUpdater, #[CurrentUser] Account $account): Response
     {
         $defaultData = [];
         $form = $this->createForm(DatabaseCleanupType::class, $defaultData);
@@ -88,8 +87,7 @@ class ToolsController extends AbstractController
                     $recalculationManager,
                     $this->configurationManager,
                     $equipmentStatisticsUpdater,
-                    $heartRateStatisticsUpdater,
-                    $legacyCache
+                    $heartRateStatisticsUpdater
                 );
             } else {
                 $configuration = $this->configurationManager->getList($account);
@@ -100,7 +98,6 @@ class ToolsController extends AbstractController
                     $account->requireId(),
                     $this->databasePrefix,
                     $this->translator,
-                    $legacyCache,
                     $configuration,
                     $account->getGender()
                 );

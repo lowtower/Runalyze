@@ -7,9 +7,7 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Kernel;
 use App\Kernel;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
-use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
 use Symfony\Bundle\FrameworkBundle\FrameworkBundle;
-use Symfony\Component\Cache\Adapter\FilesystemAdapter;
 use Symfony\Component\Filesystem\Filesystem;
 
 #[Group('requiresKernel')]
@@ -44,36 +42,6 @@ final class ServiceConfigurationCacheTest extends TestCase
             $kernel->shutdown();
         } finally {
             $filesystem->remove($projectDir);
-        }
-    }
-
-    public function testTestKernelsUseTheRunSpecificLegacyCacheDirectory(): void
-    {
-        $directory = getenv('RUNALYZE_TEST_LEGACY_CACHE_DIRECTORY');
-        $this->assertIsString($directory);
-        $this->assertDirectoryExists($directory);
-
-        $probe = new LegacyCache(new FilesystemAdapter('legacy', 0, $directory));
-        $keyword = bin2hex(random_bytes(16));
-        $probe->set($keyword, 'cached-value', 3600);
-
-        try {
-            foreach (['test', 'test_empty'] as $environment) {
-                $kernel = new Kernel($environment, true);
-                $kernel->boot();
-
-                try {
-                    $container = $kernel->getContainer();
-                    $this->assertSame($directory, $container->getParameter('app.legacy_cache_directory'));
-                    $cache = $container->get('test.service_container')->get(LegacyCache::class);
-                    $this->assertInstanceOf(LegacyCache::class, $cache);
-                    $this->assertSame('cached-value', $cache->get($keyword));
-                } finally {
-                    $kernel->shutdown();
-                }
-            }
-        } finally {
-            $probe->delete($keyword);
         }
     }
 

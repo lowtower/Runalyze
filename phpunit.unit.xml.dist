@@ -142,7 +142,6 @@
             <file>tests/CoreBundle/MessageHandler/PosterGenerationMessageHandlerTest.php</file>
             <file>tests/CoreBundle/Component/Tool/Poster/GenerateJsonDataTest.php</file>
             <file>tests/CoreBundle/Component/Tool/Poster/GeneratePosterTest.php</file>
-            <file>tests/CoreBundle/Services/LegacyCacheTest.php</file>
             <file>tests/CoreBundle/Services/Import/ActivityCacheTest.php</file>
             <file>tests/CoreBundle/Services/Import/ActivityContextAdapterFactoryTest.php</file>
             <directory suffix="Test.php">tests/CoreBundle/Services/RouteNameEvaluation</directory>
@@ -247,7 +246,6 @@
             <file>src/CoreBundle/MessageHandler/PosterGenerationMessageHandler.php</file>
             <file>src/CoreBundle/Component/Tool/Poster/GenerateJsonData.php</file>
             <file>src/CoreBundle/Component/Tool/Poster/GeneratePoster.php</file>
-            <file>src/CoreBundle/Services/LegacyCache.php</file>
             <file>src/CoreBundle/Services/Import/ActivityCache.php</file>
             <file>src/CoreBundle/Services/Import/ActivityContextAdapterFactory.php</file>
             <directory suffix=".php">src/CoreBundle/Services/RouteNameEvaluation</directory>
