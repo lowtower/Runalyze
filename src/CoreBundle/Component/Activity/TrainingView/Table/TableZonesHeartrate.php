@@ -84,7 +84,7 @@ class TableZonesHeartrate extends TableZonesAbstract
                 $hrMax
             );
         } else {
-            $hrMax = $this->Context->viewSettings()->athlete()->maximalHR() ?? 0;
+            $hrMax = $this->Context->viewSettings()->athlete()->maximalHR ?? 0;
             $footerHintMaxHr = sprintf(
                 'with a maximum user heart rate of %d from the user body data.',
                 $hrMax

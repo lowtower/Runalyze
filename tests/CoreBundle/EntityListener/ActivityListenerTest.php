@@ -10,6 +10,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Account\Gender;
+use Runalyze\Bundle\CoreBundle\Component\Account\TimezoneIds;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Component\Date\LocalTime;
 use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
@@ -24,7 +25,6 @@ use Runalyze\Bundle\CoreBundle\Services\Activity\HeartRateEnergyModelFactory;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\Import\TimezoneLookup;
 use Runalyze\Bundle\CoreBundle\Services\Recalculation\RecalculationManager;
-use Runalyze\Parameter\Application\Timezone;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Symfony\Component\Clock\MockClock;
 
@@ -34,7 +34,7 @@ final class ActivityListenerTest extends TestCase
     #[DataProvider('timezones')]
     public function testPeriodOfTheVO2maxShapeEndsAtTheLocalTimeOfTheAccount(string $timezone, int $expectedRecalculations): void
     {
-        $account = new Account(1_700_000_000)->setTimezone(Timezone::getEnumByOriginalName($timezone));
+        $account = new Account(1_700_000_000)->setTimezone(TimezoneIds::idOf($timezone));
         $oldTime = LocalTime::fromString('2026-03-01 00:30:00')->getTimestamp();
         $newTime = LocalTime::fromString('2026-03-20 10:00:00')->getTimestamp();
         $activity = new Training()

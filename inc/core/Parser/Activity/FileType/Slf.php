@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Parser\Activity\FileType;
 
-use Runalyze\Import\Exception\UnsupportedFileException;
+use Runalyze\Bundle\CoreBundle\Services\Import\Exception\UnsupportedFileException;
 use Runalyze\Parser\Activity\Common\AbstractMultipleParserWithSubParser;
 use Runalyze\Parser\Common\FileContentAwareParserInterface;
 use Runalyze\Parser\Common\FileContentAwareParserTrait;

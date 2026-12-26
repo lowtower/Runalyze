@@ -7,7 +7,8 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Component\Activity\Value;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
-use Runalyze\Athlete;
+use Runalyze\Bundle\CoreBundle\Component\Account\Athlete;
+use Runalyze\Bundle\CoreBundle\Component\Account\Gender;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\HeartRate;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\HeartRateUnit;
 use Runalyze\Tests\Fake\FakeTranslator;
@@ -57,7 +58,7 @@ final class HeartRateTest extends TestCase
 
     public function testWithAthlete(): void
     {
-        $HR = new HeartRate(160, new Athlete(null, 200, 40));
+        $HR = new HeartRate(160, new Athlete(Gender::None, 200, 40));
 
         $this->assertTrue($HR->canShowInHRmax());
         $this->assertTrue($HR->canShowInHRrest());
@@ -67,7 +68,7 @@ final class HeartRateTest extends TestCase
 
     public function testWithOnlyHRmax(): void
     {
-        $HR = new HeartRate(150, new Athlete(null, 200));
+        $HR = new HeartRate(150, new Athlete(Gender::None, 200));
 
         $this->assertTrue($HR->canShowInHRmax());
         $this->assertFalse($HR->canShowInHRrest());
@@ -109,7 +110,7 @@ final class HeartRateTest extends TestCase
 
     public function testInHRmaxReturnsNullForNullValueWithoutDeprecation(): void
     {
-        $HR = new HeartRate(null, new Athlete(null, 200, 40));
+        $HR = new HeartRate(null, new Athlete(Gender::None, 200, 40));
 
         $deprecations = $this->captureDeprecations(function () use ($HR, &$result): void {
             $result = $HR->inHRmax();
@@ -121,7 +122,7 @@ final class HeartRateTest extends TestCase
 
     public function testInHRrestReturnsNullForNullValueWithoutDeprecation(): void
     {
-        $HR = new HeartRate(null, new Athlete(null, 200, 40));
+        $HR = new HeartRate(null, new Athlete(Gender::None, 200, 40));
 
         $deprecations = $this->captureDeprecations(function () use ($HR, &$result): void {
             $result = $HR->inHRrest();
@@ -133,7 +134,7 @@ final class HeartRateTest extends TestCase
 
     public function testInPercentReturnsNullForNullValueRegardlessOfPreferredUnit(): void
     {
-        $HR = new HeartRate(null, new Athlete(null, 200, 40));
+        $HR = new HeartRate(null, new Athlete(Gender::None, 200, 40));
 
         $this->assertNull($HR->inPercent());
     }
@@ -147,21 +148,21 @@ final class HeartRateTest extends TestCase
 
     public function testAsHRmaxFormatsPercentageWithUnit(): void
     {
-        $HR = new HeartRate(160, new Athlete(null, 200, 40));
+        $HR = new HeartRate(160, new Athlete(Gender::None, 200, 40));
 
         $this->assertSame('80&nbsp;%', $HR->asHRmax());
     }
 
     public function testAsHRrestFormatsPercentageWithUnit(): void
     {
-        $HR = new HeartRate(160, new Athlete(null, 200, 40));
+        $HR = new HeartRate(160, new Athlete(Gender::None, 200, 40));
 
         $this->assertSame('75&nbsp;%', $HR->asHRrest());
     }
 
     public function testGetHRmaxReturnsAthletesMaximalHeartRate(): void
     {
-        $HR = new HeartRate(150, new Athlete(null, 200, 40));
+        $HR = new HeartRate(150, new Athlete(Gender::None, 200, 40));
 
         $this->assertSame(200, $HR->getHRmax());
     }
@@ -175,7 +176,7 @@ final class HeartRateTest extends TestCase
 
     public function testGetHRrestReturnsAthletesRestingHeartRate(): void
     {
-        $HR = new HeartRate(150, new Athlete(null, 200, 40));
+        $HR = new HeartRate(150, new Athlete(Gender::None, 200, 40));
 
         $this->assertSame(40, $HR->getHRrest());
     }
@@ -189,7 +190,7 @@ final class HeartRateTest extends TestCase
 
     public function testGetHRrestReturnsNullWhenAthleteHasOnlyMaximalHeartRate(): void
     {
-        $HR = new HeartRate(150, new Athlete(null, 200));
+        $HR = new HeartRate(150, new Athlete(Gender::None, 200));
 
         $this->assertNull($HR->getHRrest());
     }
@@ -223,7 +224,7 @@ final class HeartRateTest extends TestCase
         $translator = new FakeTranslator();
         $unit = new HeartRateUnit($translator);
         $unit->set(HeartRateUnit::BPM);
-        $HR = new HeartRate(160, new Athlete(null, 200, 40), preferredUnit: $unit);
+        $HR = new HeartRate(160, new Athlete(Gender::None, 200, 40), preferredUnit: $unit);
 
         $this->assertSame('160&nbsp;bpm', $HR->string());
     }
@@ -233,7 +234,7 @@ final class HeartRateTest extends TestCase
         $translator = new FakeTranslator();
         $unit = new HeartRateUnit($translator);
         $unit->set(HeartRateUnit::HRMAX);
-        $HR = new HeartRate(160, new Athlete(null, 200, 40), preferredUnit: $unit);
+        $HR = new HeartRate(160, new Athlete(Gender::None, 200, 40), preferredUnit: $unit);
 
         $this->assertSame('80&nbsp;%', $HR->string());
     }
@@ -243,7 +244,7 @@ final class HeartRateTest extends TestCase
         $translator = new FakeTranslator();
         $unit = new HeartRateUnit($translator);
         $unit->set(HeartRateUnit::HRRESERVE);
-        $HR = new HeartRate(160, new Athlete(null, 200, 40), preferredUnit: $unit);
+        $HR = new HeartRate(160, new Athlete(Gender::None, 200, 40), preferredUnit: $unit);
 
         $this->assertSame('75&nbsp;%', $HR->string());
     }
@@ -263,7 +264,7 @@ final class HeartRateTest extends TestCase
         $translator = new FakeTranslator();
         $unit = new HeartRateUnit($translator);
         $unit->set(HeartRateUnit::HRMAX);
-        $HR = new HeartRate(160, new Athlete(null, 200, 40), preferredUnit: $unit);
+        $HR = new HeartRate(160, new Athlete(Gender::None, 200, 40), preferredUnit: $unit);
 
         $this->assertEqualsWithDelta(80.0, $HR->inPercent(), PHP_FLOAT_EPSILON);
     }
@@ -273,7 +274,7 @@ final class HeartRateTest extends TestCase
         $translator = new FakeTranslator();
         $unit = new HeartRateUnit($translator);
         $unit->set(HeartRateUnit::HRRESERVE);
-        $HR = new HeartRate(160, new Athlete(null, 200, 40), preferredUnit: $unit);
+        $HR = new HeartRate(160, new Athlete(Gender::None, 200, 40), preferredUnit: $unit);
 
         $this->assertEqualsWithDelta(75.0, $HR->inPercent(), PHP_FLOAT_EPSILON);
     }

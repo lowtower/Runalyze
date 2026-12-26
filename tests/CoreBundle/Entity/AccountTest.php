@@ -4,17 +4,17 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Entity;
 
-use InvalidArgumentException;
 use LogicException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use ReflectionProperty;
 use Runalyze\Bundle\CoreBundle\Component\Account\Gender;
+use Runalyze\Bundle\CoreBundle\Component\Account\TimezoneIds;
+use Runalyze\Bundle\CoreBundle\Component\Account\UserRole;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
-use Runalyze\Model\Account\UserRole;
-use Runalyze\Parameter\Application\Timezone;
 use Symfony\Component\Security\Core\User\UserInterface;
+use ValueError;
 
 #[\PHPUnit\Framework\Attributes\Group('default')]
 final class AccountTest extends TestCase
@@ -121,7 +121,7 @@ final class AccountTest extends TestCase
         $this->assertSame($this->Account, $this->Account->setUsername('chained'));
         $this->assertSame($this->Account, $this->Account->setMail('chained@example.test'));
         $this->assertSame($this->Account, $this->Account->setLanguage('de'));
-        $this->assertSame($this->Account, $this->Account->setRole(UserRole::ROLE_ADMIN));
+        $this->assertSame($this->Account, $this->Account->setRole(UserRole::Admin));
     }
 
     public function testUserIdentifierIsTheUsername(): void
@@ -403,22 +403,23 @@ final class AccountTest extends TestCase
 
     public function testRoleDefaultsToRoleUser(): void
     {
-        $this->assertSame([UserRole::getRoleName(UserRole::ROLE_USER)], $this->Account->getRoles());
+        $this->assertSame(['ROLE_USER'], $this->Account->getRoles());
     }
 
     public function testSetRoleChangesRoles(): void
     {
-        $this->Account->setRole(UserRole::ROLE_ADMIN);
+        $this->Account->setRole(UserRole::Admin);
 
-        $this->assertSame(UserRole::ROLE_ADMIN, $this->Account->getRole());
+        $this->assertSame(UserRole::Admin, $this->Account->getRole());
         $this->assertSame(['ROLE_ADMIN'], $this->Account->getRoles());
     }
 
-    public function testGetRolesThrowsInvalidArgumentExceptionForUnknownRole(): void
+    public function testUnknownStoredRoleIsRejected(): void
     {
-        $this->Account->setRole(99);
+        new ReflectionProperty(Account::class, 'role')->setValue($this->Account, 99);
 
-        $this->expectException(InvalidArgumentException::class);
+        $this->assertNull($this->Account->getRole());
+        $this->expectException(ValueError::class);
 
         $this->Account->getRoles();
     }
@@ -533,11 +534,11 @@ final class AccountTest extends TestCase
 
     public function testSerializationRoundTripPreservesAdminRole(): void
     {
-        $this->Account->setRole(UserRole::ROLE_ADMIN);
+        $this->Account->setRole(UserRole::Admin);
 
         $restored = $this->serializeAndRestore();
 
-        $this->assertSame([UserRole::getRoleName(UserRole::ROLE_ADMIN)], $restored->getRoles());
+        $this->assertSame(['ROLE_ADMIN'], $restored->getRoles());
     }
 
     public function testSerializationRoundTripPreservesAllowSupportFlag(): void
@@ -564,7 +565,7 @@ final class AccountTest extends TestCase
         string $username = 'same-user',
         string $password = 'same-password',
         string $salt = 'same-salt',
-        int $role = UserRole::ROLE_USER
+        UserRole $role = UserRole::User
     ): Account {
         $account = new Account(1_700_000_000)
             ->setUsername($username)
@@ -591,7 +592,7 @@ final class AccountTest extends TestCase
 
     public function testAccountIsEqualToItsOwnSerializedAndRestoredCopy(): void
     {
-        $this->Account = $this->createAccount(id: 42, role: UserRole::ROLE_ADMIN);
+        $this->Account = $this->createAccount(id: 42, role: UserRole::Admin);
 
         $this->assertTrue($this->Account->isEqualTo($this->serializeAndRestore()));
     }
@@ -619,7 +620,7 @@ final class AccountTest extends TestCase
     public function testAccountIsNotEqualWhenTheRoleDiffers(): void
     {
         $this->assertFalse(
-            $this->createAccount(role: UserRole::ROLE_USER)->isEqualTo($this->createAccount(role: UserRole::ROLE_ADMIN))
+            $this->createAccount(role: UserRole::User)->isEqualTo($this->createAccount(role: UserRole::Admin))
         );
     }
 
@@ -668,7 +669,8 @@ final class AccountTest extends TestCase
 
     public function testUnknownStoredTimezoneIsReplacedByUtc(): void
     {
-        $this->assertSame(Timezone::NEW_YORK, $this->Account->setTimezone(Timezone::NEW_YORK)->getTimezone());
-        $this->assertSame(Timezone::UTC, $this->Account->setTimezone(65535)->getTimezone());
+        $this->assertSame(TimezoneIds::idOf('America/New_York'), $this->Account->setTimezone(TimezoneIds::idOf('America/New_York'))->getTimezone());
+        $this->assertSame(TimezoneIds::UTC, $this->Account->setTimezone(65535)->getTimezone());
+        $this->assertSame('UTC', $this->Account->getDateTimeZone()->getName());
     }
 }

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Activity\Tool;
 
-use Runalyze\Athlete;
+use Runalyze\Bundle\CoreBundle\Component\Account\Athlete;
 use Runalyze\Bundle\CoreBundle\Component\Account\Gender;
 use Runalyze\Bundle\CoreBundle\Component\Math\Distribution;
 
@@ -35,14 +35,14 @@ final readonly class TrimpFormula
      */
     public function __construct(Athlete $athlete)
     {
-        [$this->factor, $this->exponent] = match ($athlete->gender()) {
+        [$this->factor, $this->exponent] = match ($athlete->gender) {
             Gender::Male => [0.64, 1.92],
             Gender::Female => [0.821776, 1.67],
             Gender::None => [0.725215, 1.795],
         };
 
-        $maximum = $athlete->maximalHR() ?? self::DEFAULT_MAXIMAL_HEART_RATE;
-        $resting = $athlete->restingHR() ?? self::DEFAULT_RESTING_HEART_RATE;
+        $maximum = $athlete->maximalHR ?? self::DEFAULT_MAXIMAL_HEART_RATE;
+        $resting = $athlete->restingHR ?? self::DEFAULT_RESTING_HEART_RATE;
 
         if ($maximum <= $resting) {
             $maximum = self::DEFAULT_MAXIMAL_HEART_RATE;

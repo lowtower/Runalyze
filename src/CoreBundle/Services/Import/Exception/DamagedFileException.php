@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Runalyze\Import\Exception;
+namespace Runalyze\Bundle\CoreBundle\Services\Import\Exception;
 
 use Throwable;
 

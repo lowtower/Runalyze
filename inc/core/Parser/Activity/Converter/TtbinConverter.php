@@ -2,8 +2,8 @@
 
 namespace Runalyze\Parser\Activity\Converter;
 
-use Runalyze\Import\Exception\InstallationSpecificException;
-use Runalyze\Import\Exception\UnexpectedContentException;
+use Runalyze\Bundle\CoreBundle\Services\Import\Exception\InstallationSpecificException;
+use Runalyze\Bundle\CoreBundle\Services\Import\Exception\UnexpectedContentException;
 use Runalyze\Parser\Common\AbstractShellBasedFileTypeConverter;
 
 class TtbinConverter extends AbstractShellBasedFileTypeConverter

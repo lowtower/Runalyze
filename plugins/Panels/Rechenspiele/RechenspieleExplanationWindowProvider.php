@@ -12,7 +12,6 @@ use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Model\Prognosis\VO2max as Vo2maxPrognosis;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
-use Runalyze\Parameter\Application\Timezone as TimezoneEnum;
 use Symfony\Component\Clock\ClockInterface;
 
 /**
@@ -259,6 +258,6 @@ final readonly class RechenspieleExplanationWindowProvider
 
     private function timezoneFor(Account $account): DateTimeZone
     {
-        return new DateTimeZone(TimezoneEnum::getFullNameByEnum($account->getTimezone()));
+        return $account->getDateTimeZone();
     }
 }

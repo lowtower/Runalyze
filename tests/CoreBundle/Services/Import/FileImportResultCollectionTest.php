@@ -7,9 +7,9 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Services\Import;
 use InvalidArgumentException;
 use OutOfBoundsException;
 use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Services\Import\Exception\ParserException;
 use Runalyze\Bundle\CoreBundle\Services\Import\FileImportResult;
 use Runalyze\Bundle\CoreBundle\Services\Import\FileImportResultCollection;
-use Runalyze\Import\Exception\ParserException;
 use Runalyze\Parser\Activity\Common\Data\ActivityDataContainer;
 use stdClass;
 

@@ -2,7 +2,7 @@
 
 namespace Runalyze\Parser\Activity\FileType;
 
-use Runalyze\Import\Exception\UnsupportedFileException;
+use Runalyze\Bundle\CoreBundle\Services\Import\Exception\UnsupportedFileException;
 
 class Sml extends XmlSuunto
 {

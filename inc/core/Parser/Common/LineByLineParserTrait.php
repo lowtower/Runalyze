@@ -2,7 +2,7 @@
 
 namespace Runalyze\Parser\Common;
 
-use Runalyze\Import\Exception\ParserException;
+use Runalyze\Bundle\CoreBundle\Services\Import\Exception\ParserException;
 
 trait LineByLineParserTrait
 {

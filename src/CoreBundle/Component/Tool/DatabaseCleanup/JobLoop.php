@@ -7,7 +7,7 @@ use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception;
 use Doctrine\DBAL\ParameterType;
 use Doctrine\DBAL\Statement;
-use Runalyze\Athlete;
+use Runalyze\Bundle\CoreBundle\Component\Account\Athlete;
 use Runalyze\Bundle\CoreBundle\Component\Account\Gender;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityCalculator;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
@@ -49,7 +49,7 @@ class JobLoop extends Job
         TranslatorInterface $translator,
         private readonly LegacyCache $legacyCache,
         private readonly RunalyzeConfigurationList $configuration,
-        private readonly ?Gender $gender
+        private readonly Gender $gender
     ) {
         parent::__construct($RequestData, $AccountId, $translator);
     }

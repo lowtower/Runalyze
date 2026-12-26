@@ -8,9 +8,9 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Account\TimezoneIds;
 use Runalyze\Bundle\CoreBundle\Validator\Constraints\IsValidTimezone;
 use Runalyze\Bundle\CoreBundle\Validator\Constraints\IsValidTimezoneValidator;
-use Runalyze\Parameter\Application\Timezone as TimezoneEnum;
 use Symfony\Component\Validator\Constraints\NotBlank;
 use Symfony\Component\Validator\Context\ExecutionContextInterface;
 use Symfony\Component\Validator\Violation\ConstraintViolationBuilder;
@@ -44,26 +44,26 @@ final class IsValidTimezoneValidatorTest extends TestCase
         ];
     }
 
-    #[DataProvider('provideValidTimezoneEnumValues')]
-    public function testValidTimezoneEnumValueRaisesNoViolation(int $enumValue): void
+    #[DataProvider('provideKnownTimezoneIds')]
+    public function testKnownTimezoneIdRaisesNoViolation(int $id): void
     {
         [$validator, $context] = $this->createValidatorWithMockContext();
         $context->expects($this->never())
             ->method('buildViolation');
 
-        $validator->validateInContext($enumValue, new IsValidTimezone(), $context);
+        $validator->validateInContext($id, new IsValidTimezone(), $context);
     }
 
     /**
      * @return array<string, int[]>
      */
-    public static function provideValidTimezoneEnumValues(): array
+    public static function provideKnownTimezoneIds(): array
     {
         return [
-            'UTC' => [TimezoneEnum::UTC],
-            'Berlin' => [TimezoneEnum::BERLIN],
-            'New York' => [TimezoneEnum::NEW_YORK],
-            'Tokyo' => [TimezoneEnum::TOKYO],
+            'UTC' => [TimezoneIds::UTC],
+            'Berlin' => [TimezoneIds::idOf('Europe/Berlin')],
+            'New York' => [TimezoneIds::idOf('America/New_York')],
+            'Tokyo' => [TimezoneIds::idOf('Asia/Tokyo')],
         ];
     }
 
@@ -109,7 +109,7 @@ final class IsValidTimezoneValidatorTest extends TestCase
         $context->expects($this->never())
             ->method('buildViolation');
 
-        $validator->validateInContext(TimezoneEnum::BERLIN, new NotBlank(), $context);
+        $validator->validateInContext(TimezoneIds::idOf('Europe/Berlin'), new NotBlank(), $context);
     }
 
     public function testWrongConstraintTypeThrowsOnlyWhenValueIsAlsoInvalid(): void

@@ -8,9 +8,9 @@ use DivisionByZeroError;
 use Exception;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Services\Import\ActivityDataContainerFilter;
+use Runalyze\Bundle\CoreBundle\Services\Import\Exception\DamagedFileException;
+use Runalyze\Bundle\CoreBundle\Services\Import\Exception\ParserException;
 use Runalyze\Bundle\CoreBundle\Services\Import\FileImportResult;
-use Runalyze\Import\Exception\DamagedFileException;
-use Runalyze\Import\Exception\ParserException;
 use Runalyze\Parser\Activity\Common\Data\ActivityDataContainer;
 
 #[\PHPUnit\Framework\Attributes\Group('default')]
