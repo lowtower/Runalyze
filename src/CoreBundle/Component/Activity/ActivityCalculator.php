@@ -6,8 +6,7 @@ namespace Runalyze\Bundle\CoreBundle\Component\Activity;
 
 use InvalidArgumentException;
 use Runalyze\Athlete;
-use Runalyze\Calculation\Trimp\Calculator as TrimpCalculator;
-use Runalyze\Calculation\Trimp\DataCollector;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Tool\TrimpFormula;
 use Runalyze\Model\Activity;
 use Runalyze\Model\Route;
 use Runalyze\Model\Trackdata;
@@ -83,20 +82,21 @@ final readonly class ActivityCalculator
     }
 
     /**
-     * @throws InvalidArgumentException if the heart-rate histogram is empty or the trackdata arrays are inconsistent
+     * @throws InvalidArgumentException if the trackdata arrays are inconsistent
      */
     public function calculateTrimp(Athlete $athlete, int $fallbackHeartRate): float
     {
+        $formula = new TrimpFormula($athlete);
+
         if ($this->trackdata instanceof Trackdata\Entity && $this->trackdata->has(Trackdata\Entity::HEARTRATE)) {
-            $data = new DataCollector($this->trackdata->heartRate(), $this->trackdata->time())->result();
-        } else {
-            $heartRate = $this->activity->hrAvg() > 0 ? $this->activity->hrAvg() : $fallbackHeartRate;
-            $data = [
-                $heartRate => $this->activity->duration(),
-            ];
+            return round($formula->valueForTimeSeries($this->trackdata->heartRate(), $this->trackdata->time()));
         }
 
-        return round(new TrimpCalculator($athlete, $data)->value());
+        $heartRate = $this->activity->hrAvg() > 0 ? $this->activity->hrAvg() : $fallbackHeartRate;
+
+        return round($formula->valueFor([
+            $heartRate => $this->activity->duration(),
+        ]));
     }
 
     private function hasTrackHeartRate(): bool

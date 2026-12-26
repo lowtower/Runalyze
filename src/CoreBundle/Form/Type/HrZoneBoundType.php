@@ -2,7 +2,7 @@
 
 namespace Runalyze\Bundle\CoreBundle\Form\Type;
 
-use Runalyze\Calculation\Activity\HrZonesCalculator;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Tool\HeartRateZones;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\DataTransformerInterface;
 use Symfony\Component\Form\Exception\TransformationFailedException;
@@ -48,7 +48,7 @@ class HrZoneBoundType extends AbstractType implements DataTransformerInterface
             return null;
         }
 
-        if (HrZonesCalculator::validateInputZone($zone)) {
+        if (! HeartRateZones::isValidBound($zone)) {
             throw new TransformationFailedException('Zone is invalid');
         }
 
