@@ -7,6 +7,7 @@ namespace App\Tests\Entity\Adapter;
 use App\Bridge\Activity\Calculation\HeartRateEnergyModel;
 use App\Component\Account\Gender;
 use App\Component\Activity\StrokeType;
+use App\Component\Activity\Value\EnergySource;
 use App\Component\Date\LocalTime;
 use App\Component\Sport\InternalSport;
 use App\Entity\Adapter\ActivityAdapter;
@@ -137,12 +138,15 @@ final class ActivityAdapterTest extends \PHPUnit\Framework\TestCase
         $this->Adapter->calculateEnergyConsumptionIfEmpty();
 
         $this->assertSame(360, $this->Activity->getKcal());
+        $this->assertSame(EnergySource::Estimated, $this->Activity->getKcalSource());
 
         $this->Activity->setKcal(371);
+        $this->Activity->setKcalSource(EnergySource::Device);
 
         $this->Adapter->calculateEnergyConsumptionIfEmpty();
 
         $this->assertSame(371, $this->Activity->getKcal());
+        $this->assertSame(EnergySource::Device, $this->Activity->getKcalSource());
     }
 
     public function testHeartRateIsPreferredForCalculationOfEnergyConsumption(): void
@@ -174,6 +178,7 @@ final class ActivityAdapterTest extends \PHPUnit\Framework\TestCase
             'Without a sport, energy consumption cannot be calculated - '
             . 'getKcal() should remain null (its default), not crash.'
         );
+        $this->assertNull($this->Activity->getKcalSource());
     }
 
     public function testCalculationOfClimbScore(): void

@@ -3,6 +3,7 @@
 namespace App\Services\Import;
 
 use App\Component\Activity\ActivityContext;
+use App\Component\Activity\Value\EnergySource;
 use App\Component\Activity\Weather\WeatherData;
 use App\Component\Sport\InternalSport;
 use App\Entity\Account;
@@ -199,6 +200,7 @@ class ActivityDataContainerToActivityContextConverter
         $activity->setDistance($this->getRoundedValue($activityData->Distance, self::DISTANCE_PRECISION_FOR_ACTIVITY_DATA));
         $activity->setElevation($activityData->Elevation);
         $activity->setKcal($activityData->EnergyConsumption);
+        $activity->setKcalSource($activityData->EnergyConsumption === null ? null : EnergySource::Device);
         $activity->setKcalInRest($activityData->EnergyInRest); // #TSC
         $activity->setPower($this->getRoundedInteger($activityData->AvgPower));
         $activity->setPulseAvg($this->getRoundedInteger($activityData->AvgHeartRate));

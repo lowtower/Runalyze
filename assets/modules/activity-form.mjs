@@ -105,6 +105,7 @@ export function createActivityForm({ $ = globalThis.jQuery, common = commonModul
         initChangeRaceHandler();
         initChangeDistanceOrDurationHandler();
         initChangeHeartRateHandler();
+        initChangeCaloriesHandler();
         initSplitsHandlers();
         initSingleSplitHandlers();
         initWeatherHandlers();
@@ -398,7 +399,14 @@ export function createActivityForm({ $ = globalThis.jQuery, common = commonModul
         });
     }
 
+    function initChangeCaloriesHandler() {
+        findId('kcal').change(function() {
+            findId('kcalSource').val('manual');
+        });
+    }
+
     function updateCalories() {
+        findId('kcalSource').val('estimated');
         findId('kcal').val(estimateCaloriesFromHeartRate() || Math.round(Number(caloriesPerHour) * getTimeInHours()));
     }
 

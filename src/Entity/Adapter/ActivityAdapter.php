@@ -13,6 +13,7 @@ use App\Bridge\Activity\Calculation\TrimpCalculator;
 use App\Bridge\Activity\Calculation\VO2maxCalculator;
 use App\Component\Account\Gender;
 use App\Component\Activity\StrokeType;
+use App\Component\Activity\Value\EnergySource;
 use App\Component\Activity\Weather\WeatherCondition;
 use App\Component\Date\LocalTime;
 use App\Entity\Route;
@@ -171,6 +172,8 @@ class ActivityAdapter
 
             $this->Activity->setKcal($energyConsumption > 0 ? (int) $energyConsumption : null);
         }
+
+        $this->Activity->setKcalSource($this->Activity->getKcal() > 0 ? EnergySource::Estimated : null);
     }
 
     /**

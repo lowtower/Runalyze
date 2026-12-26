@@ -66,6 +66,7 @@
             {{ form_row(form.time.time, {'div_class': 'w50', 'attr': {'class': 'small-size'}}) }}
 
             {{ form_row(form.s, {'div_class': 'w50', 'attr': {'class': 'small-size'}}) }}
+            {{ form_row(form.kcalSource) }}
             {{ form_row(form.kcal, {'div_class': 'w50', 'attr': {'class': 'small-size'}, 'help': 'This value will be calculated automatically from duration and average heart rate, or from duration and sport settings if heart rate, gender, year of birth or weight are unknown. If activated in your configuration, it is updated when you change the duration, the average heart rate or the type of sport.'}) }}
 
             {{ form_row(form.pulseAvg, {'div_class': 'w50', 'attr': {'class': 'small-size'}}) }}

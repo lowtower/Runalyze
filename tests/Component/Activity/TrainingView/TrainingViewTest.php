@@ -11,6 +11,7 @@ use App\Component\Activity\DbalActivityPresentationDataProvider;
 use App\Component\Activity\Export\File\AbstractFileExporter;
 use App\Component\Activity\TrainingView\Section\SectionMiscellaneousRow;
 use App\Component\Activity\TrainingView\TrainingView;
+use App\Component\Activity\Value\EnergySource;
 use App\Component\Activity\Weather\WeatherSource;
 use App\Component\Configuration\Parameter\ActivityPlotMode;
 use App\Component\Configuration\Parameter\ActivityRoutePrivacy;
@@ -1237,5 +1238,25 @@ final class TrainingViewTest extends KernelTestCase
             'officially_measured' => 1,
             'name' => 'Test race',
         ]);
+    }
+
+    #[TestWith([null, false])]
+    #[TestWith([EnergySource::Device, false])]
+    #[TestWith([EnergySource::Manual, false])]
+    #[TestWith([EnergySource::Estimated, true])]
+    public function testOnlyEstimatedEnergyIsMarked(?EnergySource $source, bool $isMarked): void
+    {
+        $this->storeCompleteActivity();
+        $this->connection->update($this->tablePrefix . 'training', [
+            'kcal' => 500,
+            'kcal_source' => $source?->value,
+            'pulse_avg' => 150,
+        ], [
+            'id' => self::TRAINING_ID,
+        ]);
+
+        $page = $this->renderedSections(new RunalyzeConfigurationList(new FakeTranslator(), []), false);
+
+        $this->assertSame($isMarked, $page->filter('.boxed-value-container.with-icon > .fa-calculator[title="This value has been estimated."]')->count() > 0);
     }
 }

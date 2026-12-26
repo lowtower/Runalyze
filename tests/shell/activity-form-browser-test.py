@@ -25,6 +25,7 @@ FIXTURE = """
 <input name="distance-to-km-factor" value="1">
 <input id="activity_s" value="50:00">
 <input id="activity_kcal" name="activity[kcal]" value="">
+<input id="activity_kcalSource" name="activity[kcalSource]" value="">
 <input id="activity_pulseAvg" value="">
 <input id="activity_pace"><span id="pace-unit"></span>
 <input id="activity_is_race" type="checkbox">
@@ -88,9 +89,13 @@ try {
     equal($('#activity_pace').val(), '5:00');
     equal($('#pace-unit').text(), '/km');
     equal($('#activity_kcal').val(), '500');
+    equal($('#activity_kcalSource').val(), 'estimated');
+    $('#activity_kcal').val('510').trigger('change');
+    equal($('#activity_kcalSource').val(), 'manual');
     $('#activity_s').val('1:00:00').trigger('change');
     equal($('#activity_pace').val(), '6:00');
     equal($('#activity_kcal').val(), '600');
+    equal($('#activity_kcalSource').val(), 'estimated');
     $('#activity_pulseAvg').val('150').trigger('change');
     equal($('#activity_kcal').val(), '600');
     activityForm.setOptions({heartRateEnergyModel: {offset: -500, slope: 9}});
