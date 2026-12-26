@@ -108,7 +108,7 @@ class DefaultController extends AbstractPluginsAwareController
             $trainingView = new TrainingView(
                 $context,
                 $this->translator,
-                $this->shareMenu->links($context, $request),
+                $this->shareMenu->templateData($context, $request),
                 $this->trainingRepository->getIdOfPreviousActivityForAccount($account, $statistics->activityId, $time),
                 $this->trainingRepository->getIdOfNextActivityForAccount($account, $statistics->activityId, $time)
             );

@@ -28,6 +28,8 @@ use Runalyze\Tests\Fake\FakeTranslator;
 #[Group('default')]
 final class LapWindowPaceTest extends TestCase
 {
+    use RendersTemplatesTrait;
+
     #[DataProvider('sportUnits')]
     public function testDisplaysPaceGoalLapAndFitTargetInSportUnit(
         int $unit,
@@ -78,7 +80,7 @@ final class LapWindowPaceTest extends TestCase
 
         $window = new LapWindow($context, new LapWindowOptions(distance: '1', demandedPace: '5:00'), '/activity/42/splits-info', $translator);
         $data = $window->templateData();
-        $html = (string) $data['table_html'];
+        $html = $this->renderTemplate('activity/tool/laps_table.html.twig', $data['table']);
 
         $this->assertStringContainsString('id="rounds-info-window" data-runalyze-tablesorter', $html);
         $this->assertStringNotContainsString('data-runalyze-tablesorter-selector', $html);
@@ -94,7 +96,7 @@ final class LapWindowPaceTest extends TestCase
         $this->assertStringContainsString('&lt;img src=x&gt;', $html);
         $this->assertStringContainsString('&lt;img src=y&gt;', $html);
         $this->assertStringNotContainsString('<img', $html);
-        $this->assertSame($data['table_html'], $window->templateData()['table_html']);
+        $this->assertEquals($data['table'], $window->templateData()['table']);
     }
 
     public function testMismatchedHandmadeLapsKeepRecordedValues(): void
@@ -120,7 +122,7 @@ final class LapWindowPaceTest extends TestCase
         $window = new LapWindow($context, new LapWindowOptions(), '/activity/42/splits-info', $translator);
         $data = $window->templateData();
 
-        $html = (string) $data['table_html'];
+        $html = $this->renderTemplate('activity/tool/laps_table.html.twig', $data['table']);
 
         $this->assertTrue($data['has_handmade_splits']);
         $this->assertTrue($data['handmade_laps_differ']);
@@ -158,7 +160,7 @@ final class LapWindowPaceTest extends TestCase
         $table->setAverage(300);
 
         $this->assertFalse($laps->at(0)->hasHR());
-        $this->assertStringContainsString('<td>150&nbsp;bpm</td>', $table->html());
+        $this->assertStringContainsString('<td>150&nbsp;bpm</td>', $this->renderTemplate('activity/tool/laps_table.html.twig', $table->templateData()));
     }
 
     /**

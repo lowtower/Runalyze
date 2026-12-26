@@ -17,6 +17,7 @@ use Runalyze\Bundle\CoreBundle\Component\Account\Gender;
 use Runalyze\Bundle\CoreBundle\Component\Activity\AccountActivityViewSettings;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\DbalActivityPresentationDataProvider;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Export\File\AbstractFileExporter;
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Section\SectionMiscellaneousRow;
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\TrainingView;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WeatherSource;
@@ -29,7 +30,6 @@ use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\TemperatureUnit
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\WeekStart;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Component\Date\LocalTime;
-use Runalyze\Bundle\CoreBundle\Component\Html\ActionIcon;
 use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
 use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
@@ -126,45 +126,35 @@ final class TrainingViewTest extends KernelTestCase
         $this->assertFalse($data['is_shared']);
         $this->assertSame('Running: My Test Activity', $data['title']);
 
-        $this->assertNotEmpty($data['toolbar_links']);
-        $this->assertContains(
-            '<li class="with-submenu"><span class="link"><i class="fa fa-fw fa-wrench"></i></span><ul class="submenu">',
-            $data['toolbar_links']
-        );
-        $this->assertContains(
-            '<li><a data-size="small" class="window link" href="activity/' . self::TRAINING_ID . '/edit">' . ActionIcon::EDIT . ' Edit activity</a></li>',
-            $data['toolbar_links']
-        );
-
-        $this->assertSame(
-            '<i class="transparent-70 fa-grey fa fa-fw fa-chevron-left"></i>',
-            $data['navigation_prev']
-        );
-        $this->assertStringContainsString('activity/' . self::NEXT_TRAINING_ID, (string) $data['navigation_next']);
-        $this->assertStringNotContainsString('transparent-70', (string) $data['navigation_next']);
-
-        $this->assertSame(ActionIcon::REFRESH, $data['refresh_icon']);
+        $this->assertSame(self::TRAINING_ID, $data['toolbar']['activity_id']);
+        $this->assertNull($data['toolbar']['share_menu']);
+        $this->assertTrue($data['show_navigation']);
+        $this->assertNull($data['previous_activity_id']);
+        $this->assertSame(self::NEXT_TRAINING_ID, $data['next_activity_id']);
 
         $this->assertThatSectionsProvideTheOverviewRow($data);
         $this->assertArrayNotHasKey('plots_js', $data);
     }
 
-    public function testPrivateViewRetainsProvidedToolbarLinkAndBothNavigationLinks(): void
+    public function testPrivateViewRetainsProvidedShareMenuAndBothNavigationLinks(): void
     {
         $translator = new FakeTranslator();
         $context = $this->presentationContext(self::TRAINING_ID, translator: $translator);
-        $toolbarLink = '<li>Custom action</li>';
+        $shareMenu = [
+            'publicUrl' => 'https://example.test/shared/1',
+            'exporters' => [],
+        ];
         $data = new TrainingView(
             $context,
             $translator,
-            [$toolbarLink],
+            $shareMenu,
             previousActivityId: self::TRAINING_ID - 1,
             nextActivityId: self::NEXT_TRAINING_ID
         )->templateData();
 
-        $this->assertSame($toolbarLink, $data['toolbar_links'][0]);
-        $this->assertStringContainsString('activity/' . (self::TRAINING_ID - 1), (string) $data['navigation_prev']);
-        $this->assertStringContainsString('activity/' . self::NEXT_TRAINING_ID, (string) $data['navigation_next']);
+        $this->assertSame($shareMenu, $data['toolbar']['share_menu']);
+        $this->assertSame(self::TRAINING_ID - 1, $data['previous_activity_id']);
+        $this->assertSame(self::NEXT_TRAINING_ID, $data['next_activity_id']);
     }
 
     public function testThatTheSharedActivityViewOmitsThePrivateToolbarAndNavigation(): void
@@ -173,10 +163,8 @@ final class TrainingViewTest extends KernelTestCase
 
         $this->assertTrue($data['is_shared']);
 
-        $this->assertSame([], $data['toolbar_links']);
-
-        $this->assertSame('', $data['navigation_prev']);
-        $this->assertSame('', $data['navigation_next']);
+        $this->assertNull($data['toolbar']);
+        $this->assertFalse($data['show_navigation']);
 
         $this->assertThatSectionsProvideTheOverviewRow($data);
     }
@@ -190,8 +178,27 @@ final class TrainingViewTest extends KernelTestCase
             nextActivityId: self::NEXT_TRAINING_ID
         )->templateData();
 
-        $this->assertStringContainsString('transparent-70', (string) $data['navigation_prev']);
-        $this->assertStringContainsString('activity/' . self::NEXT_TRAINING_ID, (string) $data['navigation_next']);
+        $this->assertTrue($data['show_navigation']);
+        $this->assertNull($data['previous_activity_id']);
+        $this->assertSame(self::NEXT_TRAINING_ID, $data['next_activity_id']);
+    }
+
+    public function testAnActivityWithoutRecordedDataOffersNoTools(): void
+    {
+        $this->assertSame([], $this->trainingViewFor(self::TRAINING_ID)->templateData()['toolbar']['tools']);
+    }
+
+    public function testACompleteActivityOffersAllToolsAndFileExporters(): void
+    {
+        $this->storeCompleteActivity();
+        $this->connection->executeStatement('UPDATE `' . $this->tablePrefix . 'training` SET `vo2max` = 45 WHERE `id` = ?', [self::TRAINING_ID]);
+        $toolbar = $this->trainingViewFor(self::TRAINING_ID)->templateData()['toolbar'];
+
+        $this->assertEqualsCanonicalizing(['splits', 'vo2max', 'elevation', 'climb_score', 'time_series', 'sub_segments'], $toolbar['tools']);
+        $this->assertEqualsCanonicalizing(
+            ['tcx', 'gpx', 'kml', 'fitlog'],
+            array_map(static fn (AbstractFileExporter $exporter): string => $exporter->extension(), $toolbar['exporters'])
+        );
     }
 
     public function testSharedNotesHideCreationAndModificationTimesButRetainActivityNotes(): void
@@ -291,7 +298,7 @@ final class TrainingViewTest extends KernelTestCase
 
         $data = new TrainingView($private, $translator)->templateData();
 
-        $this->assertStringContainsString('start=' . gmmktime(0, 0, 0, 1, 12, 2020), implode('', $data['toolbar_links']));
+        $this->assertStringContainsString('start=' . gmmktime(0, 0, 0, 1, 12, 2020), (string) $data['toolbar']['week_link']);
         $this->assertStringContainsString('fullheight', json_encode($data['sections'], JSON_THROW_ON_ERROR));
         $this->assertTrue($sharedOwner->hideMap());
     }
@@ -315,11 +322,8 @@ final class TrainingViewTest extends KernelTestCase
         $configuration->set('general.WEEK_START', (string) WeekStart::MONDAY);
         $monday = new TrainingView($context, $translator)->templateData();
 
-        $this->assertStringContainsString('start=' . gmmktime(0, 0, 0, 1, 12, 2020), implode('', $sunday['toolbar_links']));
-        $this->assertStringContainsString('start=' . gmmktime(0, 0, 0, 1, 13, 2020), implode('', $monday['toolbar_links']));
-        $editLink = '<li><a data-size="small" class="window link" href="activity/' . self::TRAINING_ID . '/edit">' . ActionIcon::EDIT . ' Edit activity</a></li>';
-        $this->assertContains($editLink, $sunday['toolbar_links']);
-        $this->assertContains($editLink, $monday['toolbar_links']);
+        $this->assertStringContainsString('start=' . gmmktime(0, 0, 0, 1, 12, 2020), (string) $sunday['toolbar']['week_link']);
+        $this->assertStringContainsString('start=' . gmmktime(0, 0, 0, 1, 13, 2020), (string) $monday['toolbar']['week_link']);
     }
 
     public function testWeatherUsesPresentationSettingsWithoutConfigurationList(): void

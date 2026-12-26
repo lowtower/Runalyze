@@ -1,15 +1,11 @@
 {#
-    Training view for the activity detail page, replaces the display methods of
-    inc/training/view/class.TrainingView.php.
-
     Content-only template: it is included in the shared activity page
     (templates/shared/activity/base.html.twig) and delivered bare for XHR
     requests or wrapped in the page shell for direct requests, see
-    LegacyOutputCaptureTrait::wrapLegacyContent().
+    LegacyContentResponseFactory.
 
-    The section shells are rendered here. Their content (boxed values,
-    tables, plots) is still built by the legacy classes and will be ported
-    to twig templates step by step.
+    The content of the sections (boxed values, tables, plots) is still built in
+    PHP and will be ported to twig templates step by step.
 #}
 <div class="panel-heading">
     <div class="panel-menu">
@@ -18,22 +14,27 @@
                 <li><a href="{{ activityUrl }}" target="_blank"><i class="fa far fa-fw fa-link"></i></a></li>
                 <li><a href="{{ path('shared-athlete', {username: username}) }}" target="_blank"><i class="fa far fa-fw fa-table"></i></a></li>
             {% else %}
-                {% for link in toolbar_links %}
-                    {% if link starts with '<li' or link starts with '</' %}
-                        {{ link|raw }}
-                    {% else %}
-                        <li>{{ link|raw }}</li>
-                    {% endif %}
-                {% endfor %}
+                {{ include('activity/training_view/toolbar.html.twig', toolbar, with_context=false) }}
             {% endif %}
         </ul>
     </div>
-    {{ navigation_prev|raw }}{{ navigation_next|raw }}
+    {% if show_navigation %}
+        {{- _self.navigation_link(previous_activity_id, 'left') -}}
+        {{- _self.navigation_link(next_activity_id, 'right') -}}
+    {% endif %}
     <h1>{{ title }}</h1>
     {% if not is_shared %}
-        <div class="hover-icons"><span class="link" data-runalyze-statistics-reload>{{ refresh_icon|raw }}</span></div>
+        <div class="hover-icons"><span class="link" data-runalyze-statistics-reload><i class="fa far fa-fw fa-redo"></i></span></div>
     {% endif %}
 </div>
 {% for section in sections %}
     {% include 'activity/training_view/section.html.twig' with section %}
 {% endfor %}
+
+{% macro navigation_link(activity_id, direction) %}
+    {%- if activity_id is null -%}
+        <i class="transparent-70 fa-grey fa fa-fw fa-chevron-{{ direction }}"></i>
+    {%- else -%}
+        <a class="training" href="activity/{{ activity_id }}" rel="{{ activity_id }}"><i class="fa fa-fw fa-chevron-{{ direction }}"></i></a>
+    {%- endif -%}
+{% endmacro %}
