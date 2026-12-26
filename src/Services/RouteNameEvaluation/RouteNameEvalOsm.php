@@ -58,24 +58,29 @@ class RouteNameEvalOsm implements RouteNameEval
         private readonly LoggerInterface $logger = new NullLogger()
     ) {}
 
+    public function isPossible(): bool
+    {
+        return $this->Url !== '';
+    }
+
     /**
      * Retrieves the route-name and some other relevant informations for the route.
      *
      * @throws \Exception
      */
-    public function evaluate(Sport $sport, Route $route, float $distance): ?RouteNameEvalResult
+    public function evaluate(Sport $sport, Route $route, float $distance, bool $isUserWaiting = false): ?RouteNameEvalResult
     {
-        if (! empty($this->Url)) {
+        if ($this->isPossible()) {
             // needed to use min/max position
             $route->synchronizeMinMaxGeohashIfRequired();
 
-            $osmPayload = $this->createOsmPayload($route, $distance);
+            $osmPayload = $this->createOsmPayload($route, $distance, $isUserWaiting ? OverpassClient::TIMEOUT_FOR_WAITING_USER : self::TIMEOUT);
 
             if ($osmPayload === null) {
                 return null;
             }
 
-            $csvResponse = $this->request($osmPayload);
+            $csvResponse = $this->request($osmPayload, $isUserWaiting);
             if ($csvResponse != null) {
                 $coll = new OsmCsvDataCollection($csvResponse);
                 if ($coll->hasNames()) {
@@ -92,14 +97,14 @@ class RouteNameEvalOsm implements RouteNameEval
     /**
      * @throws \RuntimeException
      */
-    private function request(string $payload): string
+    private function request(string $payload, bool $isUserWaiting = false): string
     {
-        $response = $this->client->query($this->Url, $this->Proxy, $payload, $this->logger);
+        $response = $this->client->query($this->Url, $this->Proxy, $payload, $this->logger, $isUserWaiting);
 
         return str_replace(['|', "\t"], ['/', '|'], $response);
     }
 
-    private function createOsmPayload(Route $route, float $distance): ?string
+    private function createOsmPayload(Route $route, float $distance, int $timeout = self::TIMEOUT): ?string
     {
         $min = $route->getMin();
         $max = $route->getMax();
@@ -142,7 +147,7 @@ class RouteNameEvalOsm implements RouteNameEval
         // out is CSV (it's smaller than XML or JSON)
         // we generate the csv-output with TAB and replace it later
         $osm = '[out:csv(::type,name,"name:de",place,traffic_sign,tourism,landuse,natural,ele,hiking,sac_scale,amenity;true;"\t")]';
-        $osm .= sprintf('[timeout:%d]', self::TIMEOUT);
+        $osm .= sprintf('[timeout:%d]', $timeout);
 
         // set a (bounding)box for better performance
         /** @var Geohash $geohashMin */

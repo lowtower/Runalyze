@@ -21,6 +21,8 @@ use App\Services\ElevationCorrection\Exception\OverQueryLimitException;
 use App\Services\ElevationCorrection\Strategy\Geonames;
 use App\Services\ElevationCorrection\Strategy\GeoTiff;
 use App\Services\Import\ElevationCorrection;
+use App\Services\RouteNameEvaluation\RouteNameEval;
+use App\Services\RouteNameEvaluation\RouteNameEvalResult;
 use App\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
@@ -626,9 +628,116 @@ final class EditControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertSame('Elevation data could not be retrieved.', $page->filter('.flash-messages .error')->text());
     }
 
+    /**
+     * @param array<string, string> $expectedResponse
+     */
+    #[DataProvider('routeNameResults')]
+    public function testRouteNameIsReturnedForTheFormButNotSaved(RouteNameEvalResult|Throwable|null $result, array $expectedResponse): void
+    {
+        $evaluation = $this->createStub(RouteNameEval::class);
+        $evaluation->method('isPossible')
+            ->willReturn(true);
+        $result instanceof Throwable
+            ? $evaluation->method('evaluate')->willThrowException($result)
+            : $evaluation->method('evaluate')->willReturn($result);
+        self::getContainer()->set(RouteNameEval::class, $evaluation);
+        $activity = $this->createTrainingWithGpsPath();
+        $this->loginClient($this->Client, $this->Account, 'default');
+        $this->Client->disableReboot();
+        $button = $this->Client->request('GET', '/activity/' . $activity->getId() . '/edit')
+            ->filter('button.route-name-load');
+
+        $this->Client->request('POST', (string) $button->attr('data-url'), [
+            '_token' => $button->attr('data-csrf-token'),
+            'notes' => 'My note',
+        ]);
+
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertSame($expectedResponse, json_decode((string) $this->Client->getResponse()->getContent(), true));
+        $this->assertNull($this->findFresh(Training::class, $this->idOf($activity))?->getRouteName());
+    }
+
+    /**
+     * @return iterable<string, array{RouteNameEvalResult|Throwable|null, array<string, string>}>
+     */
+    public static function routeNameResults(): iterable
+    {
+        yield 'name found' => [new RouteNameEvalResult('Garmisch - Kramerspitz', 'Info: Hut'), [
+            'routeName' => 'Garmisch - Kramerspitz',
+            'notes' => "My note\n\nStrecken-Info>>\nInfo: Hut\n<<Strecken-Info",
+            'message' => 'The route name has been filled in. It is saved together with the form.',
+        ]];
+        yield 'no name found' => [null, [
+            'message' => 'No route name has been found.',
+        ]];
+        yield 'provider not available' => [new RuntimeException('Overpass is not available'), [
+            'message' => 'The route name could not be retrieved. Please try again later.',
+        ]];
+    }
+
+    public function testRouteNameIsNotRequestedForAnActivityWithoutGpsData(): void
+    {
+        $evaluation = $this->createMock(RouteNameEval::class);
+        $evaluation->method('isPossible')
+            ->willReturn(true);
+        $evaluation->expects($this->never())
+            ->method('evaluate');
+        self::getContainer()->set(RouteNameEval::class, $evaluation);
+        $activity = $this->createTrainingForAccount($this->Account, time());
+        $activityWithGpsPath = $this->createTrainingWithGpsPath();
+        $this->loginClient($this->Client, $this->Account, 'default');
+        $this->Client->disableReboot();
+        $button = $this->Client->request('GET', '/activity/' . $activityWithGpsPath->getId() . '/edit')
+            ->filter('button.route-name-load');
+
+        $this->Client->request('POST', '/activity/' . $activity->getId() . '/route-name', [
+            '_token' => $button->attr('data-csrf-token'),
+        ]);
+
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertSame([
+            'message' => 'No route name has been found.',
+        ], json_decode((string) $this->Client->getResponse()->getContent(), true));
+    }
+
+    public function testRouteNameButtonIsHiddenWithoutAConfiguredProvider(): void
+    {
+        $activity = $this->createTrainingWithGpsPath();
+        $this->loginClient($this->Client, $this->Account, 'default');
+
+        $page = $this->Client->request('GET', '/activity/' . $activity->getId() . '/edit');
+
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertCount(0, $page->filter('button.route-name-load'));
+    }
+
+    public function testRouteNameIsNotReturnedWithInvalidTokenOrForUnknownAndForeignActivities(): void
+    {
+        $evaluation = $this->createStub(RouteNameEval::class);
+        $evaluation->method('isPossible')
+            ->willReturn(true);
+        self::getContainer()->set(RouteNameEval::class, $evaluation);
+        $foreignActivity = $this->createTrainingForAccount($this->registerUniqueAccount(), time());
+        $activity = $this->createTrainingWithGpsPath();
+        $this->loginClient($this->Client, $this->Account, 'default');
+        $token = $this->Client->request('GET', '/activity/' . $activity->getId() . '/edit')
+            ->filter('button.route-name-load')
+            ->attr('data-csrf-token');
+
+        $this->Client->request('POST', '/activity/' . $activity->getId() . '/route-name');
+        $this->assertStatusCode(403, $this->Client);
+
+        foreach ([$this->idOf($foreignActivity), 999999999] as $id) {
+            $this->Client->request('POST', '/activity/' . $id . '/route-name', [
+                '_token' => $token,
+            ]);
+            $this->assertStatusCode(404, $this->Client);
+        }
+    }
+
     private function createTrainingWithGpsPath(): Training
     {
-        $activity = $this->createTrainingForAccount($this->Account, time());
+        $activity = $this->createTrainingForAccount($this->findExisting(Account::class, $this->idOf($this->Account)), time());
         $activity->setRoute(new Route()->setGeohashes(['u1xjhxf507s1', 'u1xjhxf6b7s9']));
         $this->getTrainingRepository()->save($activity);
 

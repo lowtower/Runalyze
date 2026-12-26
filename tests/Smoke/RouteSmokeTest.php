@@ -114,6 +114,7 @@ final class RouteSmokeTest extends WebTestCase
         yield ['activity-edit', '/activity/{id}/edit', 'GET', 302, true];
         yield ['multi-editor', '/activity/multi-editor', 'GET', 302, true];
         yield ['activity-elevation-correction', '/activity/{id}/elevation-correction', 'POST', 302, true];
+        yield ['activity-route-name', '/activity/{id}/route-name', 'POST', 302, true];
         yield ['app_activity_export_exporterexport', '/activity/{id}/export/social/{typeid}', 'GET', 302, true];
         yield ['app_activity_export_fileexport', '/activity/{id}/export/file/{typeid}', 'GET', 302, true];
         yield ['ActivityShow', '/activity/{id}', 'GET', 302, true];

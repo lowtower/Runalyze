@@ -16,6 +16,11 @@ final readonly class OverpassClient
 {
     public const int TIMEOUT = 180;
 
+    /**
+     * @var int [s]
+     */
+    public const int TIMEOUT_FOR_WAITING_USER = 30;
+
     private const array RETRY_DELAYS = [5, 10];
 
     public function __construct(
@@ -27,7 +32,7 @@ final readonly class OverpassClient
     /**
      * @throws RuntimeException when the provider fails, is paused or the retry budget is exhausted
      */
-    public function query(string $url, string $proxy, string $payload, LoggerInterface $logger): string
+    public function query(string $url, string $proxy, string $payload, LoggerInterface $logger, bool $isUserWaiting = false): string
     {
         if ($this->providerPause->isActive($url)) {
             throw new RuntimeException('Overpass was not available recently and is not requested at the moment.');
@@ -35,7 +40,8 @@ final readonly class OverpassClient
 
         $options = [
             'body' => 'data=' . $payload,
-            'timeout' => self::TIMEOUT,
+            'timeout' => $isUserWaiting ? self::TIMEOUT_FOR_WAITING_USER : self::TIMEOUT,
+            'max_duration' => $isUserWaiting ? self::TIMEOUT_FOR_WAITING_USER : 0,
             'headers' => [
                 'User-Agent' => 'Runalyze/5.0.0 host-' . gethostname(),
             ],
@@ -50,7 +56,7 @@ final readonly class OverpassClient
                 return $this->client->request('POST', $url, $options)->getContent();
             } catch (ExceptionInterface $exception) {
                 $status = $exception instanceof HttpExceptionInterface ? $exception->getResponse()->getStatusCode() : null;
-                $delay = self::RETRY_DELAYS[$attempt] ?? null;
+                $delay = $isUserWaiting ? null : self::RETRY_DELAYS[$attempt] ?? null;
                 if ($delay === null || ! in_array($status, [429, 502, 503, 504], true)) {
                     $logger->error('RouteNameEvalOsm: Overpass-API request failed.', [
                         'exception' => $exception,

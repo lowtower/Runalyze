@@ -718,6 +718,26 @@
                 <source>Moderate</source>
                 <target>Moderat</target>
             </trans-unit>
+            <trans-unit id="route-name-find">
+                <source>Find route name</source>
+                <target>Streckennamen ermitteln</target>
+            </trans-unit>
+            <trans-unit id="route-name-loading">
+                <source>Searching for the route name</source>
+                <target>Streckenname wird gesucht</target>
+            </trans-unit>
+            <trans-unit id="route-name-filled-in">
+                <source>The route name has been filled in. It is saved together with the form.</source>
+                <target>Der Streckenname wurde eingetragen. Er wird zusammen mit dem Formular gespeichert.</target>
+            </trans-unit>
+            <trans-unit id="route-name-not-found">
+                <source>No route name has been found.</source>
+                <target>Es wurde kein Streckenname gefunden.</target>
+            </trans-unit>
+            <trans-unit id="route-name-failed">
+                <source>The route name could not be retrieved. Please try again later.</source>
+                <target>Der Streckenname konnte nicht abgerufen werden. Bitte versuche es später erneut.</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>
