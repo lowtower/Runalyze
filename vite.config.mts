@@ -50,6 +50,9 @@ export default defineConfig({
                     ['d3-time-format', 'LICENSE'],
                     ['internmap', 'LICENSE'],
                     ['leaflet', 'LICENSE'],
+                    // These Uppy dependencies state their license in the readme only.
+                    ['mime-match', 'README.md'],
+                    ['wildcard', 'README.md'],
                     // Tablesorter declares dual licensing but does not ship a standalone license file.
                     ['tablesorter', 'MIT', 'assets/licenses/tablesorter-MIT.txt'],
                 ];

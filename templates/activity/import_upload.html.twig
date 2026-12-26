@@ -18,11 +18,10 @@
              data-csrf-token="{{ csrf_token('activity-upload') }}"
              data-import-url="{{ url('activity-upload') }}"
              data-upload-error="{{ 'There were problems while uploading.'|trans }}">
-            <div class="c button" id="file-upload">{% trans %}Upload file{% endtrans %}</div>
-            <p class="error" data-upload-unsupported hidden>
-                {% trans %}Your browser does not seem to support this uploader, see{% endtrans %}
-                <a href="https://docs.fineuploader.com/browser-support.html" target="_blank" rel="noopener noreferrer">https://docs.fineuploader.com/browser-support.html</a>.
-            </p>
+            <label class="c button upload-button" id="file-upload">
+                {% trans %}Upload file{% endtrans %}
+                <input type="file" data-extensions=".csv,.fit,.fitlog,.gpx,.hrm,.kml,.kmz,.logbook,.logbook3,.pwx,.slf,.sml,.tcx,.trk,.ttbin,.xml,.zip" multiple>
+            </label>
         </div>
 
         <p class="text">
