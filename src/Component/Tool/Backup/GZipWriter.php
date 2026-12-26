@@ -7,6 +7,11 @@ namespace App\Component\Tool\Backup;
 final class GZipWriter
 {
     /**
+     * Level 4 needs less than half the time of the default level 6, while backups are only about 5 % larger.
+     */
+    private const string WRITE_MODE = 'wb4';
+
+    /**
      * @var ?resource
      */
     private $resource;
@@ -16,7 +21,7 @@ final class GZipWriter
      */
     public function __construct(string $fileName)
     {
-        $resource = gzopen($fileName, 'wb');
+        $resource = gzopen($fileName, self::WRITE_MODE);
 
         if ($resource === false) {
             throw new \RuntimeException('The file "' . $fileName . '" couldn\'t be opened for writing.');

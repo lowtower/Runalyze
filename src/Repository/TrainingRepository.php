@@ -784,10 +784,12 @@ class TrainingRepository extends ServiceEntityRepository
      */
     public function findVO2maxAnalysisRaces(Account $account, int $sportId): array
     {
-        return $this->createQueryBuilder('t')
-            ->join('t.raceresult', 'r')
+        $queryBuilder = $this->createQueryBuilder('t')
+            ->select('partial t.{id, time, title, isTrack, distance, s, pulseAvg, vo2max, vo2maxByTime, sport}');
+
+        return $this->joinOneToOneRelations($queryBuilder)
             ->where('t.account = :account')
-            ->andWhere('r.account = :account')
+            ->andWhere('raceresult.account = :account')
             ->andWhere('t.sport = :sport')
             ->andWhere('t.pulseAvg != 0')
             ->setParameter('account', $account)
@@ -795,6 +797,20 @@ class TrainingRepository extends ServiceEntityRepository
             ->orderBy('t.time', \SortDirection::Descending)
             ->getQuery()
             ->getResult();
+    }
+
+    /**
+     * Doctrine cannot load the inverse side of a one-to-one relation lazily. Without these joins, it sends one query
+     * per activity and relation and loads the complete measurement series.
+     */
+    private function joinOneToOneRelations(QueryBuilder $queryBuilder): QueryBuilder
+    {
+        foreach (['trackdata', 'swimdata', 'hrv', 'raceresult'] as $relation) {
+            $queryBuilder->leftJoin('t.' . $relation, $relation)
+                ->addSelect('partial ' . $relation . '.{activity, account}');
+        }
+
+        return $queryBuilder;
     }
 
     public function isPossibleDuplicate(Training $activity): bool
@@ -1109,7 +1125,9 @@ class TrainingRepository extends ServiceEntityRepository
     public function getPartialEntitiesForPreview(array $ids, Account $account, int $limit = 20): array
     {
         $queryBuilder = $this->createQueryBuilder('t')
-            ->select('partial t.{id, time, s, distance, pulseAvg, splits, route, title, sport}')
+            ->select('partial t.{id, time, s, distance, pulseAvg, splits, route, title, sport, type}');
+
+        $this->joinOneToOneRelations($queryBuilder)
             ->where('t.account = :accountid')
             ->setParameter('accountid', $account->getId());
 
