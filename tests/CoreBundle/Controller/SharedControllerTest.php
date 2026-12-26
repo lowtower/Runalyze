@@ -617,7 +617,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
 
         $em = $this->getEntityManager();
         $em->persist($type);
-        $publicActivity->setType($type)->setTitle('Public owner activity');
+        $publicActivity->setType($type)->setTitle('Public owner activity')->setDistance(10.0);
         $privateActivity->setTitle('Private owner activity');
         $otherActivity->setTitle('Other athlete activity');
         $em->persist(new Conf()->setAccount($this->Account)->setCategory('privacy')->setKey('TRAINING_LIST_PUBLIC')->setValue('true'));
@@ -633,6 +633,8 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertEqualsWithDelta(1.0, $xpath->evaluate('count(/rss/channel/item)'), PHP_FLOAT_EPSILON);
         $title = (string) $xpath->evaluate('string(/rss/channel/item/title)');
         $this->assertStringContainsString('Running (Tempo session)', $title);
+        $this->assertStringContainsString(' - 10.00 km - ', $title);
+        $this->assertStringContainsString("10.00\u{A0}km", (string) $xpath->evaluate('string(/rss/channel/item/*[local-name()="encoded"])'));
         $this->assertStringContainsString('Public owner activity', $title);
         $this->assertStringContainsString('/shared/' . $this->encodeActivityHash($this->idOf($publicActivity)) . '?utm_medium=feed', (string) $xpath->evaluate('string(/rss/channel/item/link)'));
     }

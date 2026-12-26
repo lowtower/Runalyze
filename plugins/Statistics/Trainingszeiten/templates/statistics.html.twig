@@ -40,13 +40,13 @@
                                     <span rel="tooltip" title="{{ row.sportName }}{% if row.duration > 0 %}: {{ row.duration|duration }}{% endif %}"><i class="{{ row.sportIcon }}"></i></span>
                                 </a>
                             </td>
-                            <td>{{ row.value|raw }} {{ row.sportName }}</td>
+                            <td>{{ row.value }} {{ row.sportName }}</td>
                             <td><a class="ajax" target="data-browser-inner" rel="week-link" href="{{ path('databrowser', {start: row.weekStart, end: row.weekEnd}) }}" data-runalyze-restart-pace>{{ row.date }}</a></td>
                         {% endfor %}
                     </tr>
                 {% endfor %}
             </tbody>
         </table>
-        <p class="text">{{ nightDescription|raw }}</p>
+        <p class="text">{{ '2 a.m. is considered as <em>most extreme</em> time for a training. '|trans|raw }}{{ 'The 20 trainings being nearest to that time are listed.'|trans }}</p>
     {% endif %}
 {% endblock %}
