@@ -8,7 +8,7 @@
             {% set duration = totals.duration|duration %}
             <span rel="tooltip" title="{{ totals.count }}x{% if metric != 's' %}, {{ duration }}{% endif %}">
                 {% if metric == 'km' %}
-                    {{ distance(totals.distance, decimals: 0).getWithUnit(0, ',', '.')|raw }}
+                    {{ distance(totals.distance, decimals: 0).getWithUnit(0, ',', '.') }}
                 {% elseif metric == 's' %}
                     {{ duration }}
                 {% else %}
@@ -27,7 +27,7 @@
         {% if totals is null %}
             &nbsp;
         {% elseif useDistance %}
-            {{ distance(totals.distance, decimals: 0).getWithUnit(0, ',', '.')|raw }}
+            {{ distance(totals.distance, decimals: 0).getWithUnit(0, ',', '.') }}
         {% else %}
             {{ totals.duration|duration }}
         {% endif %}

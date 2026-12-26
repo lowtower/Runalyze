@@ -766,6 +766,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertSame([2, 0.25], $daytime['Ride & <Hill>'][2]);
         $this->assertSame(['23:30', '02:00'], $dashboard->filter('.statistics-container tbody td.b')->each(static fn ($node): string => $node->text()));
         $this->assertCount(1, $dashboard->filter('.statistics-container tbody tr'));
+        $this->assertSame('most extreme', $dashboard->filter('.statistics-container p.text em')->text());
         $weekLink = $dashboard->filter('.statistics-container a[rel=week-link]')->first();
         $this->assertSame('data-browser-inner', $weekLink->attr('target'));
         $this->assertCount(1, $weekLink->filter('a[data-runalyze-restart-pace]'));
@@ -1483,7 +1484,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
             [$other, $foreignRunning, '2025-02-10', 10.0, 1950.0, 'Foreign race'],
         ] as [$owner, $sport, $date, $km, $seconds, $name]) {
             $activity = new Training()->setAccount($owner)->setSport($sport)->setTime(strtotime($date . ' UTC'))
-                ->setS($seconds)->setDistance($km)->setWeatherid(WeatherCondition::Sunny->value);
+                ->setS($seconds)->setDistance($km)->setWeatherid(WeatherCondition::Sunny->value)->setTemperature(12);
             $race = new Raceresult()->fillFromActivity($activity)->setName($name)->setPlaceTotal(3)->setParticipantsTotal(100);
             $entityManager->persist($activity);
             $entityManager->persist($race);
@@ -1507,6 +1508,12 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
             'call/call.DataBrowser.display.php?start=' . strtotime('2025-02-09 UTC') . '&end=' . strtotime('2025-02-15 23:59:59 UTC'),
             $dashboard->filter('#pb-table a[rel="week-link"]')->attr('href')
         );
+        $this->assertSame('09.02.2025', $dashboard->filter('#pb-table a[rel="week-link"]')->text());
+        $this->assertCount(1, $dashboard->filter('#pb-table td.small i.weather-sun'));
+        $this->assertSame("sunny at 12\u{A0}°C", $dashboard->filter('#pb-table tbody tr')->first()->filter('td')->slice(-5, 1)->text());
+        $placements = $dashboard->filter('#pb-table tbody tr')->first()->filter('td')->slice(-4, 3);
+        $this->assertSame(['3.', '-', '-'], $placements->each(static fn ($cell): string => $cell->text()));
+        $this->assertSame('of 100 overall (first 3%)', $placements->filter('span[rel="tooltip"]')->attr('title'));
 
         $foreignPlugin = $this->findPluginOf($other, 'RunalyzePluginStat_Wettkampf');
         $presenter = self::getContainer()->get(RaceStatisticsPresenter::class);
@@ -1514,7 +1521,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertSame([$otherResult], array_keys($foreignData['races']));
         $this->assertSame(
             'call/call.DataBrowser.display.php?start=' . strtotime('2025-02-10 UTC') . '&end=' . strtotime('2025-02-16 23:59:59 UTC'),
-            new Crawler($foreignData['races'][$otherResult]['dateLink'])->filter('a')->attr('href')
+            $foreignData['races'][$otherResult]['weekLink']['href']
         );
         $this->assertCount(3, $dashboard->filter('#all-competitions-table a.training'));
         $this->assertSame(

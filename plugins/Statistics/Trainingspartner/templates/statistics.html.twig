@@ -26,5 +26,8 @@
             {% endfor %}
         </tbody>
     </table>
-    <p class="text">{{ summary|raw }}</p>
+    <p class="text">
+        {{ 'You have trained <strong>%sx</strong> in total and out of that <strong>%sx</strong> with a training partner, '|trans|format(total, withPartner)|raw -}}
+        {{ 'that are <strong>%s</strong> &#37;.'|trans|format(total == 0 ? 0 : (100 * withPartner / total)|round)|raw }}
+    </p>
 {% endblock %}
