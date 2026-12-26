@@ -13,13 +13,13 @@ use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\PaceChartFactory;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\PaceAxisType;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
+use Runalyze\Bundle\CoreBundle\Component\Running\Minetti;
 use Runalyze\Metrics\Velocity\Unit\PaceEnum;
 use Runalyze\Model\Activity\Entity as Activity;
 use Runalyze\Model\Route\Entity as Route;
 use Runalyze\Model\Sport\Entity as Sport;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Runalyze\Profile\Sport\SportProfile;
-use Runalyze\Sports\Running\GradeAdjustedPace\Algorithm\Minetti;
 use Runalyze\Tests\Fake\FakeTranslator;
 
 #[Group('default')]

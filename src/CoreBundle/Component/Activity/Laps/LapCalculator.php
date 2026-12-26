@@ -7,12 +7,12 @@ namespace Runalyze\Bundle\CoreBundle\Component\Activity\Laps;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ElevationDistanceModifier;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ElevationProfileCalculator;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Duration;
+use Runalyze\Bundle\CoreBundle\Component\Running\DanielsGilbertFormula;
 use Runalyze\Model\Activity;
 use Runalyze\Model\Route;
 use Runalyze\Model\Swimdata;
 use Runalyze\Model\Trackdata;
 use Runalyze\Profile\FitSdk\StrokeTypeProfile;
-use Runalyze\Sports\Running\VO2max\EffectiveVO2max;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final class LapCalculator
@@ -332,16 +332,10 @@ final class LapCalculator
             return;
         }
 
-        $vo2max = new EffectiveVO2max();
-        $vo2max->fromPaceAndHR(
-            $distance,
-            (int) $Lap->duration()
-                ->seconds(),
-            $heartRate / 100
-        );
+        $vo2max = round(new DanielsGilbertFormula()->estimateFromHeartRate($distance, (int) $Lap->duration()->seconds(), $heartRate / 100), 2);
 
-        if ($vo2max->value() > 0) {
-            $AdditionalData[Activity\Entity::VO2MAX] = $vo2max->value();
+        if ($vo2max > 0.0) {
+            $AdditionalData[Activity\Entity::VO2MAX] = $vo2max;
         }
     }
 

@@ -174,8 +174,8 @@ class SectionCompositeRow extends TrainingViewSectionRowTabbedPlot
      */
     protected function addCalculations(): void
     {
-        if ($this->Context->dataview()->vo2max()->value() > 0) {
-            $this->BoxedValues[] = new BoxedValue(BoxedValue::valueOrDash($this->Context->dataview()->vo2max()->value()), '', 'VO<sub>2</sub>max', $this->Context->dataview()->effectiveVO2maxIcon());
+        if ($this->Context->dataview()->vo2max() > 0) {
+            $this->BoxedValues[] = new BoxedValue(BoxedValue::valueOrDash($this->Context->dataview()->vo2max()), '', 'VO<sub>2</sub>max', $this->Context->dataview()->effectiveVO2maxIcon());
         }
     }
 
@@ -184,7 +184,7 @@ class SectionCompositeRow extends TrainingViewSectionRowTabbedPlot
      */
     protected function addVO2maxInfoLink(): void
     {
-        if (! $this->Context->isShared() && $this->Context->dataview()->vo2max()->value() > 0) {
+        if (! $this->Context->isShared() && $this->Context->dataview()->vo2max() > 0) {
             $Linker = new ActivityLinker($this->Context->activity());
             $InfoLink = '<a data-size="small" class="window" href="' . $Linker->urlToVO2maxinfo() . '">' . $this->translator->trans('More about VO<sub>2</sub>max calculation') . '</a>';
 

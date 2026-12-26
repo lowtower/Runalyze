@@ -9,8 +9,8 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Category\BasicEndurance;
+use Runalyze\Bundle\CoreBundle\Component\Running\MarathonShape;
 use Runalyze\Plugins\Panels\Rechenspiele\RechenspieleMarathonShapeSeriesCalculator;
-use Runalyze\Sports\Running\MarathonShape;
 use Runalyze\Tests\Fake\FakeTranslator;
 
 #[Group('plugin')]

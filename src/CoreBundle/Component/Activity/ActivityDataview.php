@@ -28,8 +28,6 @@ use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
 use Runalyze\Bundle\CoreBundle\Component\Search\SearchLink;
 use Runalyze\Metrics\Velocity\Unit\KilometerPerHour;
 use Runalyze\Model\Activity;
-use Runalyze\Sports\Running\VO2max\EffectiveVO2max;
-use Runalyze\Sports\Running\VO2max\EffectiveVO2maxCorrector;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 class ActivityDataview
@@ -43,8 +41,6 @@ class ActivityDataview
     protected ?HeartRate $HRavg = null;
 
     protected ?HeartRate $HRavgActive = null;
-
-    protected ?EffectiveVO2max $VO2max = null;
 
     protected ?Cadence\AbstractCadence $Cadence = null;
 
@@ -460,9 +456,12 @@ class ActivityDataview
         return nl2br(htmlspecialchars($this->Activity->notes() ?? ''));
     }
 
-    public function vo2max(): EffectiveVO2max
+    /**
+     * @return string corrected effective VO2max [ml/kg/min]
+     */
+    public function vo2max(): string
     {
-        return $this->VO2max ??= new EffectiveVO2max($this->usedVO2maxValue(), new EffectiveVO2maxCorrector($this->settings->vo2maxCorrectionFactor()));
+        return number_format($this->settings->vo2maxCorrectionFactor() * ($this->usedVO2maxValue() ?? 0.0), 2);
     }
 
     /**

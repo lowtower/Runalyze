@@ -226,7 +226,7 @@ class LapWindowTable
                 Activity\Entity::VERTICAL_OSCILLATION => $Code .= '<td>' . $View->verticalOscillation() . '</td>',
                 Activity\Entity::VERTICAL_RATIO => $Code .= '<td>' . $View->verticalRatio() . '</td>',
                 Activity\Entity::STRIDE_LENGTH => $Code .= '<td>' . $View->strideLength()->string() . '</td>',
-                Activity\Entity::VO2MAX => $Code .= '<td>' . $View->vo2max()->value() . '</td>',
+                Activity\Entity::VO2MAX => $Code .= '<td>' . $View->vo2max() . '</td>',
                 Activity\Entity::POWER => $Code .= '<td>' . $View->power() . '</td>',
                 // #TSC new info from swimming; i'm not using the $View for this
                 Swimdata\Entity::STROKE => $Code .= '<td>' . round($Lap->additionalValues()[$key], 1) . '</td>',

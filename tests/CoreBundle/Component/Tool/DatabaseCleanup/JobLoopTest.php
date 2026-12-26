@@ -12,10 +12,10 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityCalculator;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Tool\TrimpFormula;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\ElevationMethod;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
+use Runalyze\Bundle\CoreBundle\Component\Running\DanielsGilbertFormula;
 use Runalyze\Bundle\CoreBundle\Component\Tool\DatabaseCleanup\JobLoop;
 use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
 use Runalyze\Profile\Athlete\Gender;
-use Runalyze\Sports\Running\VO2max\EffectiveVO2max;
 use Runalyze\Tests\Fake\FakeTranslator;
 use RuntimeException;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -333,14 +333,10 @@ final class JobLoopTest extends KernelTestCase
             [$this->configuration->getGeneral()->getRunningSport()]
         );
 
-        $expected = new EffectiveVO2max();
-        $expected->fromPace(10.0, 3600);
-
-        $byTime = $expected->uncorrectedValue();
-        $expected->fromPaceAndHR(10.0, 3600, 150 / 180);
-        $byHeartRate = $expected->value();
-        $expected->fromPaceAndHR(10.3, 3600, 150 / 180);
-        $withElevation = $expected->value();
+        $formula = new DanielsGilbertFormula();
+        $byTime = number_format($formula->estimateFromRaceResult(10.0, 3600), 2);
+        $byHeartRate = number_format($formula->estimateFromHeartRate(10.0, 3600, 150 / 180), 2);
+        $withElevation = number_format($formula->estimateFromHeartRate(10.3, 3600, 150 / 180), 2);
 
         $job = new JobLoop([
             JobLoop::VO2MAX => true,

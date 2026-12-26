@@ -57,15 +57,14 @@ class VO2maxValue extends AbstractKey
         if ($context->isRunning() && $context->dataview()->usedVO2maxValue() > 0) {
             if (! $context->isShared() && $context->activity()->id() > 0) {
                 if (! $context->activity()->usesVO2max()) {
-                    return '<a class="window unimportant" href="activity/' . $context->activity()->id() . '/vo2max-info">' . $context->dataview()->vo2max()->value() . '</a>';
+                    return '<a class="window unimportant" href="activity/' . $context->activity()->id() . '/vo2max-info">' . $context->dataview()->vo2max() . '</a>';
                 }
 
-                return '<a class="window" href="activity/' . $context->activity()->id() . '/vo2max-info">' . $context->dataview()->vo2max()->value() . '</a>';
+                return '<a class="window" href="activity/' . $context->activity()->id() . '/vo2max-info">' . $context->dataview()->vo2max() . '</a>';
             }
 
             return $context->dataview()
-                ->vo2max()
-                ->value();
+                ->vo2max();
         }
 
         return '';

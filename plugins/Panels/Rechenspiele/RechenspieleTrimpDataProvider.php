@@ -6,10 +6,10 @@ namespace Runalyze\Plugins\Panels\Rechenspiele;
 
 use DateTimeImmutable;
 use DateTimeZone;
+use Runalyze\Bundle\CoreBundle\Component\Performance\Monotony;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Parameter\Application\Timezone as TimezoneEnum;
-use Runalyze\Sports\Performance\Monotony;
 use Symfony\Component\Clock\ClockInterface;
 
 final readonly class RechenspieleTrimpDataProvider

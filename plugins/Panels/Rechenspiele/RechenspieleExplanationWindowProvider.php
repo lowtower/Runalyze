@@ -6,15 +6,13 @@ namespace Runalyze\Plugins\Panels\Rechenspiele;
 
 use DateTimeImmutable;
 use DateTimeZone;
+use Runalyze\Bundle\CoreBundle\Component\Performance\TsbModel;
+use Runalyze\Bundle\CoreBundle\Component\Running\MarathonShape;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
+use Runalyze\Bundle\CoreBundle\Model\Prognosis\VO2max as Vo2maxPrognosis;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Parameter\Application\Timezone as TimezoneEnum;
-use Runalyze\Sports\Performance\Model\TsbModel;
-use Runalyze\Sports\Running\MarathonShape;
-use Runalyze\Sports\Running\Prognosis\VO2max as Vo2maxPrognosis;
-use Runalyze\Sports\Running\VO2max\EffectiveVO2max;
-use Runalyze\Sports\Running\VO2max\EffectiveVO2maxCorrector;
 use Symfony\Component\Clock\ClockInterface;
 
 /**
@@ -67,7 +65,6 @@ final readonly class RechenspieleExplanationWindowProvider
         $atlDays = (int) $configuration->get('trimp.ATL_DAYS');
         $ctlDays = (int) $configuration->get('trimp.CTL_DAYS');
         $model = new TsbModel($this->trimpDataProvider->getPerformanceModelData($account), $ctlDays, $atlDays);
-        $model->calculate();
 
         $atl = $model->fatigueAt(0);
         $ctl = $model->fitnessAt(0);
@@ -104,10 +101,7 @@ final readonly class RechenspieleExplanationWindowProvider
         $vo2maxCategory = $configuration->getVO2max();
         $vo2max = $configuration->getCurrentVO2maxShape();
         $days = $vo2maxCategory->getNumberOfDaysToConsider();
-        $effective = new EffectiveVO2max(
-            0,
-            new EffectiveVO2maxCorrector($configuration->getVO2maxCorrectionFactor())
-        );
+        $correctionFactor = $configuration->getVO2maxCorrectionFactor();
         $timezone = $this->timezoneFor($account);
         $fromTimestamp = $this->clock->now()->getTimestamp() - $days * 86400;
 
@@ -122,13 +116,12 @@ final readonly class RechenspieleExplanationWindowProvider
         ) {
             $date = new DateTimeImmutable('@' . $row['time'])->setTimezone($timezone)->format('d.m.Y');
             $distance = number_format($configuration->getUnitSystem()->getDistanceUnit()->fromBaseUnit($row['distance']), 2);
-            $effective->setValue($row['vo2max']);
 
             $values[] = [
                 'id' => $row['id'],
                 'date' => $date,
                 'distance' => $distance,
-                'vo2max' => number_format($effective->exactValue(), 2),
+                'vo2max' => number_format($correctionFactor * $row['vo2max'], 2),
                 'tooltip' => $date . ': ' . $distance,
             ];
         }
@@ -188,8 +181,9 @@ final readonly class RechenspieleExplanationWindowProvider
         $weekDays = $basicEndurance->getDaysToConsiderForWeeklyMileage($accountAgeDays);
         $longJogDays = $basicEndurance->getDaysToConsiderForLongJogs();
         $minimalLongJogKm = (float) $basicEndurance->getMinimalDistanceForLongJog();
-        $targetWeekKm = $usedVO2max ** 1.135;
-        $targetLongJogKm = max(0.1, new MarathonShape($usedVO2max, $basicEndurance)->getTargetForLongJogEachWeek() - $minimalLongJogKm);
+        $shape = new MarathonShape($vo2max, $basicEndurance);
+        $targetWeekKm = $shape->getTargetForWeeklyMileage();
+        $targetLongJogKm = max(0.1, $shape->getTargetForLongJogEachWeek() - $minimalLongJogKm);
 
         $endTimestamp = $today->setTime(23, 59, 59)->getTimestamp();
         $distanceUnit = $configuration->getUnitSystem()->getDistanceUnit();

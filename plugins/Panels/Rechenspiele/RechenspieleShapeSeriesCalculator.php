@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Runalyze\Plugins\Panels\Rechenspiele;
 
 use InvalidArgumentException;
-use Runalyze\Sports\Performance\Model\BanisterModel;
-use Runalyze\Sports\Performance\Model\TsbModel;
+use Runalyze\Bundle\CoreBundle\Component\Performance\BanisterModel;
+use Runalyze\Bundle\CoreBundle\Component\Performance\TsbModel;
 
 /**
  * Calculates shape plot model series without database or rendering dependencies.
@@ -66,10 +66,9 @@ final readonly class RechenspieleShapeSeriesCalculator
         }
 
         $performanceModel = $model === 'banister'
-            ? new BanisterModel($trimp, $ctlDays, $atlDays, 1, 3)
+            ? new BanisterModel($trimp, $ctlDays, $atlDays, 3)
             : new TsbModel($trimp, $ctlDays, $atlDays);
 
-        $performanceModel->calculate();
 
         $maxAtl = $useCalculatedMaxima ? $performanceModel->maxFatigue() : $storedMaxAtl;
         $maxCtl = $useCalculatedMaxima ? $performanceModel->maxFitness() : $storedMaxCtl;

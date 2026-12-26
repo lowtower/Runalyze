@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Tests\Model\Prognosis;
 
 use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Model\Prognosis\Bock;
+use Runalyze\Bundle\CoreBundle\Model\Prognosis\Cameron;
 use Runalyze\Bundle\CoreBundle\Model\Prognosis\PrognosisModel;
-use Runalyze\Sports\Running\Prognosis\Bock;
-use Runalyze\Sports\Running\Prognosis\Cameron;
-use Runalyze\Sports\Running\Prognosis\Steffny;
-use Runalyze\Sports\Running\Prognosis\VO2max;
+use Runalyze\Bundle\CoreBundle\Model\Prognosis\Steffny;
+use Runalyze\Bundle\CoreBundle\Model\Prognosis\VO2max;
 
 final class PrognosisModelTest extends TestCase
 {
@@ -105,9 +105,12 @@ final class PrognosisModelTest extends TestCase
 
     public function testVo2maxModelUsesVO2max(): void
     {
-        $prognosis = new PrognosisModel('vo2max', [], 50.0, 60, true)->getPrognosisObject();
+        $this->assertEquals(new VO2max(50.0, 60.0), new PrognosisModel('vo2max', [], 50.0, 60, true)->getPrognosisObject());
+    }
 
-        $this->assertInstanceOf(VO2max::class, $prognosis);
+    public function testVo2maxModelIgnoresBasicEnduranceIfNotWanted(): void
+    {
+        $this->assertEquals(new VO2max(50.0), new PrognosisModel('vo2max', [], 50.0, 60, false)->getPrognosisObject());
     }
 
     public function testUnknownModelFallsBackToVO2max(): void

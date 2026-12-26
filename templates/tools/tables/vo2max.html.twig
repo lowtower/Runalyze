@@ -13,17 +13,17 @@
         <tbody>
             <tr class="highlight bottom-spacer">
                 <td class="b">{{ currentVo2max|round }}</td>
-                {% for km in distances %}
-                    <td>{{ (prognosis.secondsFor(km, currentVo2max|round) ?: 0)|duration }}</td>
+                {% for seconds in currentTimes %}
+                    <td>{{ (seconds ?: 0)|duration }}</td>
                 {% endfor %}
             </tr>
         </tbody>
         <tbody>
-            {% for vo2max in vo2maxValues %}
+            {% for vo2max, times in timesByVo2max %}
                 <tr>
                     <td class="b">{{ vo2max }}</td>
-                    {% for km in distances %}
-                        <td>{{ prognosis.secondsFor(km, vo2max)|duration }}</td>
+                    {% for seconds in times %}
+                        <td>{{ seconds|duration }}</td>
                     {% endfor %}
                 </tr>
             {% endfor %}

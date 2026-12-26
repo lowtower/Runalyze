@@ -6,7 +6,7 @@ namespace Runalyze\Plugins\Panels\Rechenspiele;
 
 use InvalidArgumentException;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Category\BasicEndurance;
-use Runalyze\Sports\Running\MarathonShape;
+use Runalyze\Bundle\CoreBundle\Component\Running\MarathonShape;
 
 /**
  * Calculates historical marathon shape percentages from daily running history.
@@ -47,7 +47,6 @@ final readonly class RechenspieleMarathonShapeSeriesCalculator
             throw new InvalidArgumentException('Invalid marathon shape plot history or time window.');
         }
 
-        $shape = new MarathonShape(0.0, $configuration);
         $series = [];
 
         for ($day = $firstIndex; $day <= $lastIndex; ++$day) {
@@ -55,7 +54,7 @@ final readonly class RechenspieleMarathonShapeSeriesCalculator
                 continue;
             }
 
-            $shape->setEffectiveVO2max($rollingVo2max[$day]);
+            $shape = new MarathonShape($rollingVo2max[$day], $configuration);
             $distance = array_sum(array_slice($distances, max(0, $day - $weekKmDays), $weekKmDays));
             $longJogPoints = 0.0;
 
