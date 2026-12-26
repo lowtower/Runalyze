@@ -3,13 +3,12 @@
 namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Table;
 
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
-use Runalyze\Bundle\CoreBundle\Component\Activity\Stroketype;
+use Runalyze\Bundle\CoreBundle\Component\Activity\StrokeType;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Distance;
 use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 use Runalyze\Model\Activity\Splits;
 use Runalyze\Model\Swimdata;
 use Runalyze\Model\Trackdata;
-use Runalyze\Profile\FitSdk\StrokeTypeProfile;
 
 /**
  * Display swim lanes in details of 100m intervals.
@@ -49,7 +48,6 @@ class TableSwimLaneAggregateInterval extends TableLapsAbstract
         $Loop = new Swimdata\Loop($this->Context->swimdata());
         $poollength = $this->Context->swimdata()
             ->poollength() / 100000; // in KM
-        $Stroketype = new Stroketype(StrokeTypeProfile::FREESTYLE, $this->translator);
         $distanceUnit = $this->Context->viewSettings()->distanceUnitSystem();
         $distance = new Distance($this->translator, 0, $distanceUnit); // whole distance
         $distance100 = new Distance($this->translator, 0, $distanceUnit); // distance for every 100m interval
@@ -74,12 +72,12 @@ class TableSwimLaneAggregateInterval extends TableLapsAbstract
         $stroketypePrimary = [];
 
         for ($i = 1, $lap = 1, $beginLap = true; $i <= $max; ++$i) {
-            $Stroketype->set($Loop->stroketype());
+            $strokeType = StrokeType::tryFrom($Loop->stroketype()) ?? StrokeType::Freestyle;
             $distance->set($TrackLoop->distance());
             $distance100->add(new Distance($this->translator, $TrackLoop->difference(Trackdata\Entity::DISTANCE), $distanceUnit)); // in KM
 
             // if no break aggregate and write 100m interval row
-            if (! $Stroketype->isBreak()) {
+            if ($strokeType !== StrokeType::Break) {
                 $duration += $TrackLoop->difference(Trackdata\Entity::TIME);
 
                 // aggregate values (pace is diff by the TrackLoop)
@@ -87,7 +85,7 @@ class TableSwimLaneAggregateInterval extends TableLapsAbstract
                 $strokes += empty($Loop->stroke()) ? 0 : $Loop->stroke();
 
                 // calc a array where the type is the id; later the id with the highest value can be used for primary type
-                $stroketypePrimary[$Stroketype->id()] = array_key_exists($Stroketype->id(), $stroketypePrimary) ? $stroketypePrimary[$Stroketype->id()] + 1 : 1;
+                $stroketypePrimary[$strokeType->value] = ($stroketypePrimary[$strokeType->value] ?? 0) + 1;
 
                 $lapFinished = in_array($TrackLoop->index(), $lapTrackloopIdx);
 
@@ -138,11 +136,10 @@ class TableSwimLaneAggregateInterval extends TableLapsAbstract
                     }
 
                     $primaryStroketypeId = array_keys($stroketypePrimary, max($stroketypePrimary), true)[0];
-                    $Stroketype->set($primaryStroketypeId);
                     $cells[] = [
                         'class' => '',
                         'style' => 'padding-right: 20px;',
-                        'content' => $Stroketype->shortString(),
+                        'content' => StrokeType::from($primaryStroketypeId)->shortName($this->translator),
                     ];
 
                     $rows[] = [

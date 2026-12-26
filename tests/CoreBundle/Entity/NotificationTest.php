@@ -11,6 +11,7 @@ use Iterator;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use ReflectionProperty;
 use Runalyze\Bundle\CoreBundle\Component\Notifications\Message\BackupReadyMessage;
 use Runalyze\Bundle\CoreBundle\Component\Notifications\Message\PosterGeneratedMessage;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
@@ -101,7 +102,7 @@ final class NotificationTest extends TestCase
 
     public function testUnknownMessageTypeIsRejected(): void
     {
-        $this->Notification->setMessageType(-1);
+        new ReflectionProperty(Notification::class, 'messageType')->setValue($this->Notification, 99);
 
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessageIsOrContains('Given notification is of unknown type.');

@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Repository;
 
+use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WeatherCondition;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WeatherSource;
 use Runalyze\Bundle\CoreBundle\Entity\Weathercache;
 use Runalyze\Bundle\CoreBundle\Repository\WeathercacheRepository;
 use Runalyze\Bundle\CoreBundle\Services\WeatherForecast\Location;
 use Runalyze\Parser\Activity\Common\Data\WeatherData;
-use Runalyze\Profile\Weather\Source\WeatherSourceProfile;
-use Runalyze\Profile\Weather\WeatherConditionProfile;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresDoctrine')]
 final class WeathercacheRepositoryTest extends AbstractRepositoryTestCase
@@ -40,8 +40,8 @@ final class WeathercacheRepositoryTest extends AbstractRepositoryTestCase
         $cache->setWindDeg(302);
         $cache->setHumidity(86);
         $cache->setPressure(1033);
-        $cache->setWeatherid(WeatherConditionProfile::CLOUDY);
-        $cache->setWeatherSource(WeatherSourceProfile::OPEN_WEATHER_MAP);
+        $cache->setWeatherid(WeatherCondition::Cloudy->value);
+        $cache->setWeatherSource(WeatherSource::OpenWeatherMap->value);
 
         $this->Repository->save($cache);
     }
@@ -63,8 +63,8 @@ final class WeathercacheRepositoryTest extends AbstractRepositoryTestCase
         $this->assertSame(302, $result->WindDirection);
         $this->assertSame(86, $result->Humidity);
         $this->assertEquals(1033, $result->AirPressure);
-        $this->assertSame(WeatherConditionProfile::CLOUDY, $result->InternalConditionId);
-        $this->assertSame(WeatherSourceProfile::OPEN_WEATHER_MAP, $result->Source);
+        $this->assertSame(WeatherCondition::Cloudy->value, $result->InternalConditionId);
+        $this->assertSame(WeatherSource::OpenWeatherMap->value, $result->Source);
     }
 
     public function testWrongGeohashOrTime(): void

@@ -5,8 +5,10 @@ namespace Runalyze\Bundle\CoreBundle\Entity;
 use DateTimeImmutable;
 use DateTimeZone;
 use Doctrine\ORM\Mapping as ORM;
+use InvalidArgumentException;
 use Runalyze\Bundle\CoreBundle\Component\Notifications\Message\MessageInterface;
 use Runalyze\Bundle\CoreBundle\Component\Notifications\MessageFactory;
+use Runalyze\Bundle\CoreBundle\Component\Notifications\MessageType;
 use Runalyze\Bundle\CoreBundle\Entity\Common\AccountRelatedEntityInterface;
 use Runalyze\Bundle\CoreBundle\Entity\Common\IdentifiableEntityInterface;
 use Runalyze\Bundle\CoreBundle\Repository\NotificationRepository;
@@ -23,7 +25,7 @@ class Notification implements IdentifiableEntityInterface, AccountRelatedEntityI
     private ?int $id = null;
 
     /**
-     * @see \Runalyze\Profile\Notifications\MessageTypeProfile
+     * @see MessageType
      */
     #[ORM\Column(name: 'messageType', type: \Doctrine\DBAL\Types\Types::SMALLINT, nullable: false, options: [
         'unsigned' => true,
@@ -66,22 +68,20 @@ class Notification implements IdentifiableEntityInterface, AccountRelatedEntityI
         return $this->id;
     }
 
-    /**
-     * @see \Runalyze\Profile\Notifications\MessageTypeProfile
-     */
-    public function setMessageType(int $messageType): self
+    public function setMessageType(MessageType $messageType): self
     {
-        $this->messageType = $messageType;
+        $this->messageType = $messageType->value;
 
         return $this;
     }
 
     /**
-     * @see \Runalyze\Profile\Notifications\MessageTypeProfile
+     * @throws InvalidArgumentException if the stored type is unknown
      */
-    public function getMessageType(): int
+    public function getMessageType(): MessageType
     {
-        return $this->messageType;
+        return MessageType::tryFrom($this->messageType)
+            ?? throw new InvalidArgumentException('Given notification is of unknown type.');
     }
 
     /**

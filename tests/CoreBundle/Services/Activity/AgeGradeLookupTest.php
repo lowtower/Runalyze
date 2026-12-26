@@ -10,10 +10,10 @@ use PHPUnit\Framework\TestCase;
 use Runalyze\AgeGrade\Lookup;
 use Runalyze\AgeGrade\Table\FemaleTable;
 use Runalyze\AgeGrade\Table\MaleTable;
+use Runalyze\Bundle\CoreBundle\Component\Account\Gender;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Services\Activity\AgeGradeLookup;
 use Runalyze\Parameter\Application\Timezone;
-use Runalyze\Profile\Athlete\Gender;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorage;
 
@@ -24,7 +24,7 @@ final class AgeGradeLookupTest extends TestCase
     public function testCurrentYearDependsOnTheTimezoneOfTheAccount(string $timezone, int $expectedAge): void
     {
         $account = new Account(1_700_000_000)
-            ->setGender(Gender::FEMALE)
+            ->setGender(Gender::Female)
             ->setBirthyear(1990)
             ->setTimezone(Timezone::getEnumByOriginalName($timezone));
 
@@ -42,7 +42,7 @@ final class AgeGradeLookupTest extends TestCase
 
     public function testNoLookupWithoutBirthyearOrAccount(): void
     {
-        $this->assertNull($this->ageGradeLookup()->getLookup(new Account(1_700_000_000)->setGender(Gender::MALE)));
+        $this->assertNull($this->ageGradeLookup()->getLookup(new Account(1_700_000_000)->setGender(Gender::Male)));
         $this->assertNull($this->ageGradeLookup()->getLookup());
     }
 

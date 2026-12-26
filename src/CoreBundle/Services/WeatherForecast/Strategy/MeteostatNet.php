@@ -10,13 +10,12 @@ use Exception;
 use Monolog\Attribute\WithMonologChannel;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WeatherCondition;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WeatherSource;
 use Runalyze\Bundle\CoreBundle\Services\Import\LastExceptionAwareInterface;
 use Runalyze\Bundle\CoreBundle\Services\WeatherForecast\Location;
 use Runalyze\Bundle\CoreBundle\Services\WeatherForecast\WeatherValues;
 use Runalyze\Parser\Activity\Common\Data\WeatherData;
-use Runalyze\Profile\Weather\Mapping\MeteostatNetMapping;
-use Runalyze\Profile\Weather\Source\WeatherSourceProfile;
-use Runalyze\Profile\Weather\WeatherConditionProfile;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\Clock\NativeClock;
 use Symfony\Contracts\HttpClient\Exception\ExceptionInterface;
@@ -147,15 +146,14 @@ class MeteostatNet implements StrategyInterface, LastExceptionAwareInterface
         $condition = $hour->integer('coco', 0, 99);
 
         $data = new WeatherData();
-        $data->Source = WeatherSourceProfile::METEOSTAT_NET;
+        $data->Source = WeatherSource::MeteostatNet->value;
         $data->Temperature = $hour->temperature('temp');
         $data->AirPressure = $hour->airPressure('pres');
         $data->Humidity = $hour->humidity('rhum');
         $data->WindSpeed = $windSpeed === null ? null : (int) round($windSpeed);
         $data->WindDirection = $hour->windDirection('wdir');
-        $data->InternalConditionId = $condition === null
-            ? WeatherConditionProfile::UNKNOWN
-            : new MeteostatNetMapping()->toInternal($condition);
+        $data->InternalConditionId = WeatherCondition::fromMeteostat($condition)
+            ->value;
 
         return $data;
     }

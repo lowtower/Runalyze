@@ -10,7 +10,6 @@ use Runalyze\AgeGrade\Table\MaleTable;
 use Runalyze\Bundle\CoreBundle\Component\Account\AccountLocalDate;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Services\TokenStorageAwareServiceTrait;
-use Runalyze\Profile\Athlete\Gender;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 
@@ -28,7 +27,7 @@ class AgeGradeLookup
     public function getLookup(?Account $account = null, ?int $referenceYear = null): ?Lookup
     {
         $account ??= $this->getUser();
-        if (! $account instanceof Account || ! in_array($account->getGender(), [Gender::MALE, Gender::FEMALE], true)) {
+        if (! $account instanceof Account || ! $account->knowsGender()) {
             return null;
         }
 

@@ -6,6 +6,7 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Controller\My;
 
 use DateTimeImmutable;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Runalyze\Bundle\CoreBundle\Component\Account\Gender;
 use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Raceresult;
@@ -378,7 +379,7 @@ final class RaceResultControllerTest extends AbstractFixturesAwareWebTestCase
     public function testPerformanceChartActionUsesAccountSpecificLookupWhenGenderAndBirthYearAreKnown(): void
     {
         $this->Account
-            ->setGender(\Runalyze\Profile\Athlete\Gender::FEMALE)
+            ->setGender(Gender::Female)
             ->setBirthyear((int) date('Y') - 30);
         $this->getEntityManager()->persist($this->Account);
         $this->getEntityManager()->flush();

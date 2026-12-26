@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Component\Activity\Tool;
 
 use Runalyze\Athlete;
+use Runalyze\Bundle\CoreBundle\Component\Account\Gender;
 use Runalyze\Bundle\CoreBundle\Component\Math\Distribution;
-use Runalyze\Profile\Athlete\Gender;
 
 /**
  * Training impulse (TRIMP) with exponential weighting of the heart rate reserve.
@@ -36,9 +36,9 @@ final readonly class TrimpFormula
     public function __construct(Athlete $athlete)
     {
         [$this->factor, $this->exponent] = match ($athlete->gender()) {
-            Gender::MALE => [0.64, 1.92],
-            Gender::FEMALE => [0.821776, 1.67],
-            default => [0.725215, 1.795],
+            Gender::Male => [0.64, 1.92],
+            Gender::Female => [0.821776, 1.67],
+            Gender::None => [0.725215, 1.795],
         };
 
         $maximum = $athlete->maximalHR() ?? self::DEFAULT_MAXIMAL_HEART_RATE;

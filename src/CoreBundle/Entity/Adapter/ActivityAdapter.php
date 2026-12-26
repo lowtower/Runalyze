@@ -13,6 +13,9 @@ use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\NightDetector;
 use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\PowerCalculator;
 use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\TrimpCalculator;
 use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\VO2maxCalculator;
+use Runalyze\Bundle\CoreBundle\Component\Account\Gender;
+use Runalyze\Bundle\CoreBundle\Component\Activity\StrokeType;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WeatherCondition;
 use Runalyze\Bundle\CoreBundle\Component\Date\LocalTime;
 use Runalyze\Bundle\CoreBundle\Entity\Route;
 use Runalyze\Bundle\CoreBundle\Entity\Trackdata;
@@ -20,8 +23,6 @@ use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Entity\Type;
 use Runalyze\Bundle\CoreBundle\Services\ElevationCorrection\StepwiseElevationProfileFixer;
 use Runalyze\Bundle\CoreBundle\Services\Import\TimezoneLookup;
-use Runalyze\Profile\FitSdk\StrokeTypeProfile;
-use Runalyze\Profile\Weather\WeatherConditionProfile;
 
 class ActivityAdapter
 {
@@ -173,11 +174,10 @@ class ActivityAdapter
     }
 
     /**
-     * @param int $gender enum, see \Runalyze\Profile\Athlete\Gender
      * @param int $heartRateMaximum [bpm]
      * @param int $heartRateResting [bpm]
      */
-    public function calculateTrimp(int $gender, int $heartRateMaximum, int $heartRateResting): void
+    public function calculateTrimp(Gender $gender, int $heartRateMaximum, int $heartRateResting): void
     {
         $calculator = new TrimpCalculator();
         $calculator->calculateFor($this->Activity, $gender, $heartRateMaximum, $heartRateResting);
@@ -217,7 +217,7 @@ class ActivityAdapter
 
     public function removeWeather(): void
     {
-        $this->Activity->setWeatherid(WeatherConditionProfile::UNKNOWN);
+        $this->Activity->setWeatherid(WeatherCondition::Unknown->value);
         $this->Activity->setWeatherSource(null);
         // #TSC do not remove temperature for indoor sports
         // $this->Activity->setTemperature(null);
@@ -264,7 +264,7 @@ class ActivityAdapter
 
             if ($strokeTypes !== null) {
                 $totalTime = $this->Activity->getS();
-                $numberOfPoints = count(array_filter($strokeTypes, static fn (int|float|null $strokeType): bool => $strokeType != StrokeTypeProfile::BREAK));
+                $numberOfPoints = count(array_filter($strokeTypes, static fn (int|float|null $strokeType): bool => $strokeType != StrokeType::Break->value));
             } elseif ($this->Activity->getTrackdata() instanceof Trackdata && $this->Activity->getTrackdata()->hasTime()) {
                 /*
                  * Fallback for swimming data without stroke types:

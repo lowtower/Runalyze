@@ -8,11 +8,11 @@ use DateTime;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WeatherCondition;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WeatherSource;
 use Runalyze\Bundle\CoreBundle\Services\WeatherForecast\Location;
 use Runalyze\Bundle\CoreBundle\Services\WeatherForecast\Strategy\OpenMeteo;
 use Runalyze\Parser\Activity\Common\Data\WeatherData;
-use Runalyze\Profile\Weather\Source\WeatherSourceProfile;
-use Runalyze\Profile\Weather\WeatherConditionProfile;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
@@ -71,8 +71,8 @@ final class OpenMeteoTest extends TestCase
         $this->assertSame(1012, $weather->AirPressure);
         $this->assertSame(9, $weather->WindSpeed);
         $this->assertSame(0, $weather->WindDirection);
-        $this->assertSame(WeatherConditionProfile::SUNNY, $weather->InternalConditionId);
-        $this->assertSame(WeatherSourceProfile::OPEN_METEO, $weather->Source);
+        $this->assertSame(WeatherCondition::Sunny->value, $weather->InternalConditionId);
+        $this->assertSame(WeatherSource::OpenMeteo->value, $weather->Source);
         $this->assertSame(new DateTime('2019-07-25 13:00:00 UTC')->getTimestamp(), $location->getTimestamp());
         $this->assertTrue($strategy->isCachable());
     }
@@ -121,7 +121,7 @@ final class OpenMeteoTest extends TestCase
         $this->assertNull($weather->WindDirection);
         $this->assertNull($weather->Humidity);
         $this->assertNull($weather->AirPressure);
-        $this->assertSame(WeatherConditionProfile::UNKNOWN, $weather->InternalConditionId);
+        $this->assertSame(WeatherCondition::Unknown->value, $weather->InternalConditionId);
     }
 
     /**

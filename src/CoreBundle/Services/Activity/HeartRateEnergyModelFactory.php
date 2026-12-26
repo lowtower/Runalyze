@@ -24,7 +24,7 @@ class HeartRateEnergyModelFactory
         $birthYear = $account->getBirthyear();
         $age = (int) new LocalTime($activity->getTime())->format('Y') - (int) $birthYear;
 
-        if ($birthYear === null || $age <= 0 || ! $account->isMale() && ! $account->isFemale()) {
+        if ($birthYear === null || $age <= 0 || ! $account->knowsGender()) {
             return null;
         }
 

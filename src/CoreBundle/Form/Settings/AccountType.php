@@ -4,20 +4,20 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Form\Settings;
 
+use Runalyze\Bundle\CoreBundle\Component\Account\Gender;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Services\SupportedLocales;
-use Runalyze\Profile\Athlete\Gender;
 use Runalyze\Timezone;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\EmailType;
+use Symfony\Component\Form\Extension\Core\Type\EnumType;
 use Symfony\Component\Form\Extension\Core\Type\IntegerType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
-use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * @extends AbstractType<Account>
@@ -25,7 +25,6 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 class AccountType extends AbstractType
 {
     public function __construct(
-        private readonly TranslatorInterface $translator,
         private readonly SupportedLocales $supportedLocales,
         private readonly ClockInterface $clock
     ) {}
@@ -53,9 +52,8 @@ class AccountType extends AbstractType
                 'choice_translation_domain' => false,
                 'label' => 'Timezone',
             ])
-            ->add('gender', ChoiceType::class, [
-                'choices' => Gender::getChoices($this->translator),
-                'choice_translation_domain' => false,
+            ->add('gender', EnumType::class, [
+                'class' => Gender::class,
             ])
             ->add('birthyear', IntegerType::class, [
                 'attr' => [

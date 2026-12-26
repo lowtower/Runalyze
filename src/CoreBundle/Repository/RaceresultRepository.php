@@ -4,6 +4,7 @@ namespace Runalyze\Bundle\CoreBundle\Repository;
 
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WeatherCondition;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Raceresult;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
@@ -175,7 +176,7 @@ class RaceresultRepository extends ServiceEntityRepository
             ->andWhere('activity.account = :account')
             ->andWhere('activity.weatherid <> :unknown')
             ->setParameter('account', $account)
-            ->setParameter('unknown', \Runalyze\Profile\Weather\WeatherConditionProfile::UNKNOWN)
+            ->setParameter('unknown', WeatherCondition::Unknown->value)
             ->groupBy('activity.weatherid')
             ->orderBy('activity.weatherid', \SortDirection::Ascending)
             ->getQuery()

@@ -9,8 +9,8 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Athlete;
+use Runalyze\Bundle\CoreBundle\Component\Account\Gender;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Tool\TrimpFormula;
-use Runalyze\Profile\Athlete\Gender;
 
 #[Group('default')]
 final class TrimpFormulaTest extends TestCase
@@ -45,28 +45,28 @@ final class TrimpFormulaTest extends TestCase
      */
     public static function referenceAthletes(): iterable
     {
-        yield 'with resting heart rate' => [new Athlete(Gender::MALE, 200, 40), 130];
-        yield 'without resting heart rate' => [new Athlete(Gender::MALE, 160, 0), 90];
+        yield 'with resting heart rate' => [new Athlete(Gender::Male, 200, 40), 130];
+        yield 'without resting heart rate' => [new Athlete(Gender::Male, 160, 0), 90];
     }
 
     #[DataProvider('genders')]
-    public function testMaximalEffortHasTheSameValueForEveryGender(int $gender): void
+    public function testMaximalEffortHasTheSameValueForEveryGender(Gender $gender): void
     {
         $maximalEffort = [
             200 => 60,
         ];
-        $expected = new TrimpFormula(new Athlete(Gender::MALE, 200, 60))->valueFor($maximalEffort);
+        $expected = new TrimpFormula(new Athlete(Gender::Male, 200, 60))->valueFor($maximalEffort);
 
         $this->assertEqualsWithDelta($expected, new TrimpFormula(new Athlete($gender, 200, 60))->valueFor($maximalEffort), 0.01 * $expected);
     }
 
     /**
-     * @return iterable<string, array{int}>
+     * @return iterable<string, array{Gender}>
      */
     public static function genders(): iterable
     {
-        yield 'female' => [Gender::FEMALE];
-        yield 'not set' => [Gender::NONE];
+        yield 'female' => [Gender::Female];
+        yield 'not set' => [Gender::None];
     }
 
     #[DataProvider('athletesWithDefaults')]

@@ -10,13 +10,13 @@ use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Exception;
 use LogicException;
+use Runalyze\Bundle\CoreBundle\Component\Account\Gender;
 use Runalyze\Bundle\CoreBundle\Entity\Common\IdentifiableEntityInterface;
 use Runalyze\Bundle\CoreBundle\Entity\Common\RequiredIdTrait;
 use Runalyze\Bundle\CoreBundle\Repository\AccountRepository;
 use Runalyze\Bundle\CoreBundle\Validator\Constraints as RunalyzeAssert;
 use Runalyze\Model\Account\UserRole;
 use Runalyze\Parameter\Application\Timezone;
-use Runalyze\Profile\Athlete\Gender;
 use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 use Symfony\Component\Security\Core\User\EquatableInterface;
 use Symfony\Component\Security\Core\User\LegacyPasswordAuthenticatedUserInterface;
@@ -90,7 +90,7 @@ class Account implements UserInterface, LegacyPasswordAuthenticatedUserInterface
         'unsigned' => true,
     ])]
     #[Assert\Type('int')]
-    private ?int $gender = Gender::NONE;
+    private ?int $gender = Gender::None->value;
 
     #[ORM\Column(name: 'birthyear', type: \Doctrine\DBAL\Types\Types::SMALLINT, nullable: true, options: [
         'unsigned' => true,
@@ -304,37 +304,31 @@ class Account implements UserInterface, LegacyPasswordAuthenticatedUserInterface
         return Timezone::isValidValue($this->timezone) ? $this->timezone : Timezone::UTC;
     }
 
-    /**
-     * @see Gender
-     */
-    public function setGender(int $enum): self
+    public function setGender(Gender $gender): self
     {
-        $this->gender = $enum;
+        $this->gender = $gender->value;
 
         return $this;
     }
 
-    /**
-     * @see Gender
-     */
-    public function getGender(): int
+    public function getGender(): Gender
     {
-        return $this->gender ?? Gender::NONE;
+        return Gender::tryFrom((int) $this->gender) ?? Gender::None;
     }
 
     public function knowsGender(): bool
     {
-        return $this->getGender() !== Gender::NONE;
+        return $this->getGender() !== Gender::None;
     }
 
     public function isMale(): bool
     {
-        return $this->gender == Gender::MALE;
+        return $this->getGender() === Gender::Male;
     }
 
     public function isFemale(): bool
     {
-        return $this->gender == Gender::FEMALE;
+        return $this->getGender() === Gender::Female;
     }
 
     public function setBirthyear(?int $birthYear): self

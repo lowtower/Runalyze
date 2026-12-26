@@ -11,6 +11,7 @@ use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Activity\AccountActivityViewSettings;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityDataview;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
+use Runalyze\Bundle\CoreBundle\Component\Activity\StrokeType;
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Box\Distance as DistanceBox;
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Box\FlightTime;
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Box\PoolLength as PoolLengthBox;
@@ -41,7 +42,6 @@ use Runalyze\Model\Sport\Entity as Sport;
 use Runalyze\Model\Swimdata\Entity as Swimdata;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Runalyze\Parser\Activity\Common\Data\Pause\Pause;
-use Runalyze\Profile\FitSdk\StrokeTypeProfile;
 use Runalyze\Tests\Fake\FakeTranslator;
 
 #[Group('default')]
@@ -417,7 +417,7 @@ final class TrainingPaceTablesTest extends TestCase
         $swimdata = new Swimdata([
             Swimdata::POOL_LENGTH => 2500,
             Swimdata::STROKE => [20, 22, 24, 26],
-            Swimdata::STROKETYPE => array_fill(0, 4, StrokeTypeProfile::FREESTYLE),
+            Swimdata::STROKETYPE => array_fill(0, 4, StrokeType::Freestyle->value),
             Swimdata::SWOLF => [40, 44, 48, 52],
         ]);
         $context = $this->zoneContext($configuration, $activity, $trackdata);

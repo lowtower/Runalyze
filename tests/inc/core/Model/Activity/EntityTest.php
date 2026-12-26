@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Model\Activity;
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WeatherCondition;
 use Runalyze\Tests\Fake\FakeTranslator;
 
 final class EntityTest extends \PHPUnit\Framework\TestCase
@@ -17,7 +18,7 @@ final class EntityTest extends \PHPUnit\Framework\TestCase
 
         $this->assertTrue($A->weather()->isEmpty());
         $this->assertTrue($A->weather()->temperature()->isEmpty());
-        $this->assertTrue($A->weather()->condition()->isUnknown());
+        $this->assertSame(WeatherCondition::Unknown, $A->weather()->condition());
         $this->assertTrue($A->weather()->humidity()->isUnknown());
         $this->assertTrue($A->weather()->pressure()->isUnknown());
         $this->assertTrue($A->weather()->windDegree()->isUnknown());

@@ -13,12 +13,13 @@ use ReflectionProperty;
 use Runalyze\AgeGrade\Lookup;
 use Runalyze\AgeGrade\Table\FemaleTable;
 use Runalyze\AgeGrade\Table\MaleTable;
+use Runalyze\Bundle\CoreBundle\Component\Account\Gender;
 use Runalyze\Bundle\CoreBundle\Component\Activity\AccountActivityViewSettings;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\DbalActivityPresentationDataProvider;
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Section\SectionMiscellaneousRow;
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\TrainingView;
-use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\Sources;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WeatherSource;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\ActivityPlotMode;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\ActivityRoutePrivacy;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
@@ -32,7 +33,6 @@ use Runalyze\Bundle\CoreBundle\Component\Html\ActionIcon;
 use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Services\Activity\AgeGradeLookup;
-use Runalyze\Profile\Athlete\Gender;
 use Runalyze\Profile\Sport\SportProfile;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -100,8 +100,8 @@ final class TrainingViewTest extends KernelTestCase
             'data.HF_REST' => '65',
             'vo2max.VO2MAX_MANUAL_VALUE' => '45',
         ]));
-        $firstAccount = new Account(1_700_000_000)->setGender(Gender::MALE)->setBirthyear(1990);
-        $secondAccount = new Account(1_700_000_000)->setGender(Gender::FEMALE)->setBirthyear(1985);
+        $firstAccount = new Account(1_700_000_000)->setGender(Gender::Male)->setBirthyear(1990);
+        $secondAccount = new Account(1_700_000_000)->setGender(Gender::Female)->setBirthyear(1985);
         $tokenStorage = $this->createMock(TokenStorageInterface::class);
         $tokenStorage->expects($this->never())->method('getToken');
         $ageGradeLookup = new AgeGradeLookup($tokenStorage, new MockClock());
@@ -324,7 +324,7 @@ final class TrainingViewTest extends KernelTestCase
 
     public function testWeatherUsesPresentationSettingsWithoutConfigurationList(): void
     {
-        $this->connection->executeStatement('UPDATE `' . $this->tablePrefix . 'training` SET `temperature` = ?, `wind_speed` = ?, `wind_deg` = ?, `humidity` = ?, `pressure` = ?, `weather_source` = ? WHERE `id` = ?', [10, 16, 90, 60, 1013, Sources::DBWEATHERCACHE, self::TRAINING_ID]);
+        $this->connection->executeStatement('UPDATE `' . $this->tablePrefix . 'training` SET `temperature` = ?, `wind_speed` = ?, `wind_deg` = ?, `humidity` = ?, `pressure` = ?, `weather_source` = ? WHERE `id` = ?', [10, 16, 90, 60, 1013, WeatherSource::DatabaseCache->value, self::TRAINING_ID]);
         $translator = new FakeTranslator();
         $configuration = new RunalyzeConfigurationList($translator, [
             'general.TEMPERATURE_UNIT' => TemperatureUnit::FAHRENHEIT,
