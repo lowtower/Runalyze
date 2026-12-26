@@ -477,22 +477,6 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
-      - name: PHPStan inc (level 8)
-        if: ${{ matrix.check == 'qa' && !cancelled() && steps.phpstan-warmup.outcome == 'success' }}
-        id: phpstan-inc
-        run: |
-          set -o pipefail
-          vendor/bin/phpstan analyse --configuration=phpstan-inc.neon --error-format=json --no-progress | tee "$RUNNER_TEMP/phpstan-inc.json"
-
-      - name: Upload PHPStan inc inventory
-        if: ${{ matrix.check == 'qa' && (!cancelled() && (steps.phpstan-inc.outcome == 'success' || steps.phpstan-inc.outcome == 'failure')) }}
-        uses: actions/upload-artifact@v7
-        with:
-          name: phpstan-inc-inventory
-          path: ${{ runner.temp }}/phpstan-inc.json
-          if-no-files-found: warn
-          retention-days: 7
-
       - name: PHPStan tests (level 8)
         if: ${{ matrix.check == 'qa' && !cancelled() && steps.phpstan-warmup.outcome == 'success' }}
         id: phpstan-tests

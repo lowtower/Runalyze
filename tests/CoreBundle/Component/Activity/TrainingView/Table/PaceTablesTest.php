@@ -8,12 +8,12 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Activity\AccountActivityViewSettings;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\ActivityDetails;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\SwimSeries;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeries;
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Table\TablePaceGoal;
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Table\TableSwimLaneAggregateInterval;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
-use Runalyze\Model\Activity\Entity as Activity;
-use Runalyze\Model\Swimdata\Entity as Swimdata;
-use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Runalyze\Tests\Fake\FakeTranslator;
 
 #[Group('default')]
@@ -23,10 +23,10 @@ final class PaceTablesTest extends TestCase
     {
         $translator = new FakeTranslator();
         $context = $this->createStub(ActivityPresentationContext::class);
-        $context->method('activity')->willReturn(new Activity([
-            Activity::DISTANCE => 0.2,
-            Activity::TIME_IN_SECONDS => 110,
-            Activity::PACE_GOAL => json_encode([
+        $context->method('activity')->willReturn(new ActivityDetails([
+            ActivityDetails::DISTANCE => 0.2,
+            ActivityDetails::TIME_IN_SECONDS => 110,
+            ActivityDetails::PACE_GOAL => json_encode([
                 [
                     'pp_dist_m' => 100,
                     'pp_t_s' => 45,
@@ -57,10 +57,10 @@ final class PaceTablesTest extends TestCase
     {
         $translator = new FakeTranslator();
         $context = $this->createStub(ActivityPresentationContext::class);
-        $context->method('activity')->willReturn(new Activity([
-            Activity::DISTANCE => 0.0,
-            Activity::TIME_IN_SECONDS => 0,
-            Activity::PACE_GOAL => json_encode([
+        $context->method('activity')->willReturn(new ActivityDetails([
+            ActivityDetails::DISTANCE => 0.0,
+            ActivityDetails::TIME_IN_SECONDS => 0,
+            ActivityDetails::PACE_GOAL => json_encode([
                 [
                     'pp_dist_m' => 100,
                     'pp_t_s' => 45,
@@ -81,18 +81,18 @@ final class PaceTablesTest extends TestCase
     {
         $translator = new FakeTranslator();
         $context = $this->createStub(ActivityPresentationContext::class);
-        $context->method('activity')->willReturn(new Activity([
-            Activity::SPLITS => '',
+        $context->method('activity')->willReturn(new ActivityDetails([
+            ActivityDetails::SPLITS => '',
         ], $translator));
-        $context->method('trackdata')->willReturn(new Trackdata([
-            Trackdata::TIME => [0, 50, 110],
-            Trackdata::DISTANCE => [0.0, 0.1, 0.2],
+        $context->method('trackdata')->willReturn(new TrackSeries([
+            TrackSeries::TIME => [0, 50, 110],
+            TrackSeries::DISTANCE => [0.0, 0.1, 0.2],
         ]));
-        $context->method('swimdata')->willReturn(new Swimdata([
-            Swimdata::POOL_LENGTH => 10000,
-            Swimdata::STROKE => [25, 20, 20],
-            Swimdata::STROKETYPE => [0, 0, 0],
-            Swimdata::SWOLF => [75, 70, 80],
+        $context->method('swimdata')->willReturn(new SwimSeries([
+            SwimSeries::POOL_LENGTH => 10000,
+            SwimSeries::STROKE => [25, 20, 20],
+            SwimSeries::STROKETYPE => [0, 0, 0],
+            SwimSeries::SWOLF => [75, 70, 80],
         ]));
 
         $context->method('viewSettings')->willReturn(new AccountActivityViewSettings(new RunalyzeConfigurationList($translator)));

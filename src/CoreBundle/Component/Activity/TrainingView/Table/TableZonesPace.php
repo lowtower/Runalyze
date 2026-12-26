@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Table;
 
 use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\PaceCalculator;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeries;
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Tool\TrackdataDistribution;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\HeartRate;
 use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
-use Runalyze\Model\Trackdata;
 
 /**
  * Display pace zones
@@ -67,15 +67,15 @@ class TableZonesPace extends TableZonesAbstract
         // - make zones configurable
         $Zones = [];
         $SmoothTrackdata = clone $this->Context->trackdata();
-        $SmoothTrackdata->set(Trackdata\Entity::PACE, PaceCalculator::calculateSeriesInSections($SmoothTrackdata, self::STEP_SIZE));
+        $SmoothTrackdata->set(TrackSeries::PACE, PaceCalculator::calculateSeriesInSections($SmoothTrackdata, self::STEP_SIZE));
         $hasHR = $this->Context->trackdata()
-            ->has(Trackdata\Entity::HEARTRATE);
+            ->has(TrackSeries::HEARTRATE);
 
         $Distribution = new TrackdataDistribution(
             $SmoothTrackdata,
-            Trackdata\Entity::PACE,
-            [Trackdata\Entity::DISTANCE],
-            $hasHR ? [Trackdata\Entity::HEARTRATE] : []
+            TrackSeries::PACE,
+            [TrackSeries::DISTANCE],
+            $hasHR ? [TrackSeries::HEARTRATE] : []
         );
         $Data = $Distribution->data();
 
@@ -85,13 +85,13 @@ class TableZonesPace extends TableZonesAbstract
             if (! isset($Zones[$pace])) {
                 $Zones[$pace] = [
                     'time' => $seconds,
-                    'distance' => $Data[$paceInSeconds][Trackdata\Entity::DISTANCE],
-                    'hr' => $hasHR ? $Data[$paceInSeconds][Trackdata\Entity::HEARTRATE] * $seconds : 0,
+                    'distance' => $Data[$paceInSeconds][TrackSeries::DISTANCE],
+                    'hr' => $hasHR ? $Data[$paceInSeconds][TrackSeries::HEARTRATE] * $seconds : 0,
                 ];
             } else {
                 $Zones[$pace]['time'] += $seconds;
-                $Zones[$pace]['distance'] += $Data[$paceInSeconds][Trackdata\Entity::DISTANCE];
-                $Zones[$pace]['hr'] += $hasHR ? $Data[$paceInSeconds][Trackdata\Entity::HEARTRATE] * $seconds : 0;
+                $Zones[$pace]['distance'] += $Data[$paceInSeconds][TrackSeries::DISTANCE];
+                $Zones[$pace]['hr'] += $hasHR ? $Data[$paceInSeconds][TrackSeries::HEARTRATE] * $seconds : 0;
             }
         }
 

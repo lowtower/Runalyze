@@ -8,6 +8,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityTypeDetails;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\ActivityDetails;
 use Runalyze\Bundle\CoreBundle\Component\Activity\EquipmentDetails;
 use Runalyze\Bundle\CoreBundle\Component\Activity\TagDetails;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\Column\AbstractEquipment;
@@ -17,7 +18,6 @@ use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetKey;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetMetadataProvider;
 use Runalyze\Bundle\CoreBundle\Component\Sport\SportDetails;
-use Runalyze\Model\Activity\Entity as ActivityEntity;
 use Runalyze\Tests\Fake\FakeTranslator;
 
 #[Group('default')]
@@ -63,10 +63,10 @@ final class UserTextEscapingTest extends TestCase
 
         return new DatasetContext([
             'id' => 9,
-            ActivityEntity::SPORTID => 1,
-            ActivityEntity::TYPEID => 2,
-            ActivityEntity::TITLE => self::TEXT,
-            ActivityEntity::PARTNER => self::TEXT,
+            ActivityDetails::SPORTID => 1,
+            ActivityDetails::TYPEID => 2,
+            ActivityDetails::TITLE => self::TEXT,
+            ActivityDetails::PARTNER => self::TEXT,
             Route::ROUTE_NAME_KEY => self::TEXT,
             Tags::CONCAT_TAGIDS_KEY => '5',
             AbstractEquipment::CONCAT_EQUIPMENT_KEY => '4',

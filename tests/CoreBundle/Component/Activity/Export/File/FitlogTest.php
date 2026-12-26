@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Activity\Export\File;
 
 use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\RouteSeries;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeries;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Export\File\Fitlog;
-use Runalyze\Model\Route;
-use Runalyze\Model\Trackdata;
 use Runalyze\Tests\Fake\FakeContext;
 use Runalyze\Tests\Fake\FakeTranslator;
 use SimpleXMLElement;
@@ -68,8 +68,8 @@ final class FitlogTest extends TestCase
     public function testMissingValuesAreOmittedInsteadOfExportedAsEmptyAttributes(): void
     {
         $context = FakeContext::outdoorContext();
-        $context->trackdata()->set(Trackdata\Entity::HEARTRATE, [120, null, 140, 140, 150, 160]);
-        $context->route()->set(Route\Entity::ELEVATIONS_ORIGINAL, [0, 105, null, 120, 115, 100]);
+        $context->trackdata()->set(TrackSeries::HEARTRATE, [120, null, 140, 140, 150, 160]);
+        $context->route()->set(RouteSeries::ELEVATIONS_ORIGINAL, [0, 105, null, 120, 115, 100]);
 
         $exporter = new Fitlog($context, new FakeTranslator());
         $exporter->createFileWithoutDirectDownload();

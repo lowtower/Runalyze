@@ -8,6 +8,8 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Activity\AccountActivityViewSettings;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\ActivityDetails;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\SwimSeries;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Laps\Lap;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Laps\LapIntensity;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Laps\Laps;
@@ -16,8 +18,6 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
 use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
-use Runalyze\Model\Activity\Entity as Activity;
-use Runalyze\Model\Swimdata\Entity as Swimdata;
 use Runalyze\Tests\Fake\FakeTranslator;
 
 #[CoversClass(LapWindowTable::class)]
@@ -30,18 +30,18 @@ final class LapWindowTableTest extends TestCase
         $settings = new AccountActivityViewSettings(new RunalyzeConfigurationList($translator));
         $lap = new Lap(300.0, 1.0, $translator, $settings);
         $lap->setAdditionalValues([
-            Activity::CADENCE => 170,
-            Activity::GROUNDCONTACT => 200,
-            Activity::GROUNDCONTACT_BALANCE => 50,
-            Activity::VERTICAL_OSCILLATION => 100,
-            Activity::VERTICAL_RATIO => 10,
-            Activity::STRIDE_LENGTH => 98,
-            Activity::VO2MAX => 45.0,
-            Activity::POWER => 230,
-            Swimdata::STROKE => 20.5,
-            Activity::TOTAL_STROKES => 100,
-            Swimdata::SWOLF => 40,
-            Swimdata::SWOLFCYCLES => 2,
+            ActivityDetails::CADENCE => 170,
+            ActivityDetails::GROUNDCONTACT => 200,
+            ActivityDetails::GROUNDCONTACT_BALANCE => 50,
+            ActivityDetails::VERTICAL_OSCILLATION => 100,
+            ActivityDetails::VERTICAL_RATIO => 10,
+            ActivityDetails::STRIDE_LENGTH => 98,
+            ActivityDetails::VO2MAX => 45.0,
+            ActivityDetails::POWER => 230,
+            SwimSeries::STROKE => 20.5,
+            ActivityDetails::TOTAL_STROKES => 100,
+            SwimSeries::SWOLF => 40,
+            SwimSeries::SWOLFCYCLES => 2,
             'lanes' => 4,
             'unknown' => 1,
         ]);

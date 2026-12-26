@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Activity\Tool;
 
-use Runalyze\Model\Trackdata\Entity as Trackdata;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeries;
 
 /**
  * Averages weighted by time. Zeros are ignored unless a series contains nothing else.
@@ -20,9 +20,9 @@ final readonly class TrackdataAverages
      * @param list<string> $keys
      * @throws \InvalidArgumentException
      */
-    public function __construct(Trackdata $trackdata, array $keys)
+    public function __construct(TrackSeries $trackdata, array $keys)
     {
-        if (! $trackdata->has(Trackdata::TIME)) {
+        if (! $trackdata->has(TrackSeries::TIME)) {
             throw new \InvalidArgumentException('Trackdata must have time data.');
         }
 
@@ -30,7 +30,7 @@ final readonly class TrackdataAverages
             throw new \InvalidArgumentException("Trackdata's time array must not be empty.");
         }
 
-        $time = $trackdata->get(Trackdata::TIME);
+        $time = $trackdata->get(TrackSeries::TIME);
         $averages = [];
 
         foreach ($keys as $key) {

@@ -10,13 +10,13 @@ use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Activity\AccountActivityViewSettings;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityDataview;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\ActivityDetails;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeries;
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Section\SectionPaceRow;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Component\Sport\SportDetails;
 use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
-use Runalyze\Model\Activity\Entity as Activity;
-use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Runalyze\Tests\Fake\FakeTranslator;
 
 #[Group('default')]
@@ -32,9 +32,9 @@ final class AveragePaceTest extends TestCase
         $configuration = new RunalyzeConfigurationList($translator, [
             'general.DISTANCE_UNIT_SYSTEM' => $system,
         ]);
-        $activity = new Activity([
-            Activity::DISTANCE => 5.0,
-            Activity::TIME_IN_SECONDS => 1500,
+        $activity = new ActivityDetails([
+            ActivityDetails::DISTANCE => 5.0,
+            ActivityDetails::TIME_IN_SECONDS => 1500,
         ], $translator);
         $settings = new AccountActivityViewSettings($configuration);
         $context = $this->createStub(ActivityPresentationContext::class);
@@ -45,7 +45,7 @@ final class AveragePaceTest extends TestCase
         $context->method('sport')->willReturn(SportDetails::fromRow([
             'speed' => $sportUnit,
         ]));
-        $context->method('trackdata')->willReturn(new Trackdata([]));
+        $context->method('trackdata')->willReturn(new TrackSeries([]));
 
         $boxes = new SectionPaceRow($context, $translator)->templateData()['info']['boxed_values'];
 

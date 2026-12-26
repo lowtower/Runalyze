@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Runalyze\Model;
+namespace Runalyze\Bundle\CoreBundle\Component\Activity\Data;
 
 /**
  * Prepares the pipe-separated series of a database row for the models, which expect numeric series of the same size.
@@ -138,7 +138,7 @@ final class StoredSeries
             return array_values($series);
         }
 
-        return is_string($series) && $series !== '' ? explode(Entity::ARRAY_SEPARATOR, $series) : [];
+        return is_string($series) && $series !== '' ? explode(AbstractData::ARRAY_SEPARATOR, $series) : [];
     }
 
     private static function number(mixed $value, float $maximum): int|float|null

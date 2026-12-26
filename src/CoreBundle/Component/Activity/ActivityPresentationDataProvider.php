@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Activity;
 
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\ActivityDetails;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\HrvSeries;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\RouteSeries;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\SwimSeries;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeries;
 use Runalyze\Bundle\CoreBundle\Component\Sport\SportDetails;
-use Runalyze\Model;
 
 interface ActivityPresentationDataProvider
 {
@@ -14,15 +18,15 @@ interface ActivityPresentationDataProvider
     /**
      * @throws ActivityPresentationNotFoundException
      */
-    public function activity(int $activityId): Model\Activity\Entity;
+    public function activity(int $activityId): ActivityDetails;
 
-    public function trackdata(int $activityId): Model\Trackdata\Entity;
+    public function trackdata(int $activityId): TrackSeries;
 
-    public function swimdata(int $activityId): Model\Swimdata\Entity;
+    public function swimdata(int $activityId): SwimSeries;
 
-    public function route(int $routeId): ?Model\Route\Entity;
+    public function route(int $routeId): ?RouteSeries;
 
-    public function hrv(int $activityId): Model\HRV\Entity;
+    public function hrv(int $activityId): HrvSeries;
 
     public function raceResult(int $activityId): ?RaceResultDetails;
 

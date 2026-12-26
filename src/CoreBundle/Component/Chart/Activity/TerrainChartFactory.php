@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Component\Chart\Activity;
 
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeries;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ElevationProfileCalculator;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector\DataCollector;
 use Runalyze\Bundle\CoreBundle\Component\Chart\ChartDefinition;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\ElevationMethod;
-use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class TerrainChartFactory
@@ -112,8 +112,8 @@ final readonly class TerrainChartFactory
             foreach ($strategy->smoothingIndices() as $i => $index) {
                 $index = min($index, $trackdata->num() - 1);
                 $x = match ($axisType) {
-                    DataCollector::X_AXIS_DISTANCE => (float) $trackdata->at($index, Trackdata::DISTANCE),
-                    DataCollector::X_AXIS_TIME => 1000 * (int) $trackdata->at($index, Trackdata::TIME),
+                    DataCollector::X_AXIS_DISTANCE => (float) $trackdata->at($index, TrackSeries::DISTANCE),
+                    DataCollector::X_AXIS_TIME => 1000 * (int) $trackdata->at($index, TrackSeries::TIME),
                     default => $index,
                 };
                 $value = (float) $smoothed[$i];

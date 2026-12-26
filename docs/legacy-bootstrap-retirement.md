@@ -15,7 +15,7 @@ Bundle 5 was 39 commits ahead and zero behind at `ae3653355cc3517f647cd770b334b5
 | `inc/class.Frontend.php` | Sets translator registry, constants, autoload, cache, legacy PDO, account identity, PHP/MySQL timezone, static configuration, global VO2max correction and helper loading. | Retire each responsibility only when all its live consumers have migrated. |
 | `tests/bootstrap.php` | Boots kernel and translator, defines constants, connects legacy PDO, recreates account fixtures, sets static identity, probes timezone database, clears cache and loads helpers. | Separate infrastructure requirements from pure unit tests; preserve fixture semantics and coverage. |
 | `phpunit.unit.xml.dist` | Standalone suite uses only Composer autoload. | Extend existing suite after coordination with #620; no weakening of strict diagnostics. |
-| `composer.json` | Classmap for inc/ (excluding inc/core/), PSR-4 mapping for Runalyze namespace to inc/core/. | Remove mappings only after all corresponding classes and references have moved. |
+| `composer.json` | Classmap for inc/ (excluding inc/core/), PSR-4 mapping for Runalyze namespace to inc/core/. | Done. Both mappings were removed with the last classes in `inc/core/`. |
 
 ## Existing replacement paths
 

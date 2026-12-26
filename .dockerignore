@@ -42,7 +42,6 @@ tests/
 phpunit.xml.dist
 phpunit-baseline.xml
 phpstan.dist.neon
-phpstan-baseline.neon
 rector.php
 ecs.php
 

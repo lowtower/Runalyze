@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation;
 
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeries;
 use Runalyze\Bundle\CoreBundle\Component\Math\Distribution;
 use Runalyze\Bundle\CoreBundle\Entity\Trackdata;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
-use Runalyze\Model\Trackdata\Entity;
 
 /**
  * Estimates the power of cyclists from speed and grade
@@ -65,11 +65,11 @@ class PowerCalculator
             && $trackdata->hasTime()
             && $trackdata->hasDistance()
         ) {
-            $series = new Entity([
-                Entity::TIME => $trackdata->getTime(),
-                Entity::DISTANCE => $trackdata->getDistance(),
+            $series = new TrackSeries([
+                TrackSeries::TIME => $trackdata->getTime(),
+                TrackSeries::DISTANCE => $trackdata->getDistance(),
             ]);
-            $power = $series->has(Entity::TIME) && $series->has(Entity::DISTANCE)
+            $power = $series->has(TrackSeries::TIME) && $series->has(TrackSeries::DISTANCE)
                 ? $this->calculateSeries($series->time(), $series->distance(), $elevations, $athleteWeight + $bikeWeight)
                 : [];
 

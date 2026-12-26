@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Section;
 
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeries;
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Box;
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Box\BoxedValue;
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Table\TableZonesHeartrate;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\HeartRateChartFactory;
-use Runalyze\Model\Trackdata;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -43,9 +43,9 @@ class SectionHeartrateRow extends TrainingViewSectionRowTabbedPlot
 
         if (
             $this->Context->trackdata()
-                ->has(Trackdata\Entity::HEARTRATE)
+                ->has(TrackSeries::HEARTRATE)
             && $this->Context->trackdata()
-                ->has(Trackdata\Entity::TIME)
+                ->has(TrackSeries::TIME)
         ) {
             $Table = new TableZonesHeartrate($this->Context, $this->translator);
 

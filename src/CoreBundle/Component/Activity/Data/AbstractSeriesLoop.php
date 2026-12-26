@@ -1,21 +1,12 @@
 <?php
 
-/**
- * This file contains class::Loop
- * @package Runalyze\Model
- */
+declare(strict_types=1);
 
-namespace Runalyze\Model;
+namespace Runalyze\Bundle\CoreBundle\Component\Activity\Data;
 
 use League\Geotools\Geohash\Geohash;
 
-/**
- * Loop through object
- *
- * @author Hannes Christiansen
- * @package Runalyze\Model
- */
-abstract class Loop
+abstract class AbstractSeriesLoop
 {
     public const BOUNDARY_AT_OR_AFTER = 0;
 
@@ -23,31 +14,16 @@ abstract class Loop
 
     public const BOUNDARY_NEAREST = 2;
 
-    /**
-     * Current index
-     */
     protected int $Index = 0;
 
-    /**
-     * Last index
-     */
     protected int $LastIndex = 0;
 
-    /**
-     * Step size
-     */
     protected int $StepSize = 1;
 
-    /**
-     * Total size
-     */
     protected int $TotalSize;
 
-    /**
-     * Construct
-     */
     public function __construct(
-        protected Loopable $Object
+        protected LoopableSeries $Object
     ) {
         $this->countTotalSize();
         $this->reset();
@@ -82,9 +58,6 @@ abstract class Loop
         $this->StepSize = $size;
     }
 
-    /**
-     * Move index forward
-     */
     public function nextStep(): bool
     {
         $this->LastIndex = $this->Index;
@@ -99,8 +72,6 @@ abstract class Loop
     }
 
     /**
-     * Is at the end?
-     *
      * @phpstan-impure
      */
     public function isAtEnd(): bool
@@ -109,7 +80,6 @@ abstract class Loop
     }
 
     /**
-     * Move pointer
      * @param float $value to move
      * @throws \InvalidArgumentException
      */
@@ -215,9 +185,6 @@ abstract class Loop
         }
     }
 
-    /**
-     * Current value
-     */
     public function current(string $key): int|float|string|null
     {
         if ($this->Object->has($key)) {
@@ -318,9 +285,9 @@ abstract class Loop
      * Slice object based on last/current index
      * @throws \RuntimeException
      */
-    public function sliceObject(): \Runalyze\Model\Entity
+    public function sliceObject(): AbstractData
     {
-        if (! $this->Object instanceof \Runalyze\Model\Entity) {
+        if (! $this->Object instanceof AbstractData) {
             throw new \RuntimeException('This object cannot be sliced.');
         }
 
@@ -338,7 +305,7 @@ abstract class Loop
     /**
      * @param mixed[][] $data
      */
-    abstract protected function createNewObject(array $data): \Runalyze\Model\Entity;
+    abstract protected function createNewObject(array $data): AbstractData;
 
     protected function decodedGeohash(string $geohash): Geohash
     {

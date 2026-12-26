@@ -6,20 +6,24 @@ namespace Runalyze\Tests\Fake;
 
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationDataProvider;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityTypeDetails;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\ActivityDetails;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\HrvSeries;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\RouteSeries;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\SwimSeries;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeries;
 use Runalyze\Bundle\CoreBundle\Component\Activity\EquipmentDetails;
 use Runalyze\Bundle\CoreBundle\Component\Activity\RaceResultDetails;
 use Runalyze\Bundle\CoreBundle\Component\Activity\TagDetails;
 use Runalyze\Bundle\CoreBundle\Component\Sport\SportDetails;
-use Runalyze\Model;
 
 final readonly class InMemoryActivityPresentationDataProvider implements ActivityPresentationDataProvider
 {
     public function __construct(
-        private Model\Activity\Entity $activity,
-        private Model\Trackdata\Entity $trackdata,
-        private Model\Swimdata\Entity $swimdata,
-        private Model\Route\Entity $route,
-        private Model\HRV\Entity $hrv,
+        private ActivityDetails $activity,
+        private TrackSeries $trackdata,
+        private SwimSeries $swimdata,
+        private RouteSeries $route,
+        private HrvSeries $hrv,
         private SportDetails $sport
     ) {}
 
@@ -28,27 +32,27 @@ final readonly class InMemoryActivityPresentationDataProvider implements Activit
         return 0;
     }
 
-    public function activity(int $activityId): Model\Activity\Entity
+    public function activity(int $activityId): ActivityDetails
     {
         return $this->activity;
     }
 
-    public function trackdata(int $activityId): Model\Trackdata\Entity
+    public function trackdata(int $activityId): TrackSeries
     {
         return $this->trackdata;
     }
 
-    public function swimdata(int $activityId): Model\Swimdata\Entity
+    public function swimdata(int $activityId): SwimSeries
     {
         return $this->swimdata;
     }
 
-    public function route(int $routeId): Model\Route\Entity
+    public function route(int $routeId): RouteSeries
     {
         return $this->route;
     }
 
-    public function hrv(int $activityId): Model\HRV\Entity
+    public function hrv(int $activityId): HrvSeries
     {
         return $this->hrv;
     }

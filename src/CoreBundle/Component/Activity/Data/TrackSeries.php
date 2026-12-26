@@ -1,195 +1,108 @@
 <?php
 
-/**
- * This file contains class::Entity
- * @package Runalyze\Model\Trackdata
- */
+declare(strict_types=1);
 
-namespace Runalyze\Model\Trackdata;
+namespace Runalyze\Bundle\CoreBundle\Component\Activity\Data;
 
 use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\PaceCalculator;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Pause\Pause as ParserPause;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Pause\PauseCollection;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Tool\RunningDynamics;
-use Runalyze\Model;
-use Runalyze\Model\StoredSeries;
 
 /**
- * Trackdata entity.
- *
  * !!!! #TSC if you add a new array which can contain only 0, exclude it in the
  * #checkArraySizes like TEMPERATURE or PERFORMANCE_CONDITION !!!!!!!!!!!!!!!!!
- *
- * @author Hannes Christiansen
- * @package Runalyze\Model\Trackdata
  */
-class Entity extends Model\Entity implements Model\Loopable
+final class TrackSeries extends AbstractData implements LoopableSeries
 {
-    /**
-     * Key: activity id
-     */
     public const string ACTIVITYID = 'activityid';
 
-    /**
-     * Key: time
-     */
     public const string TIME = 'time';
 
-    /**
-     * Key: distance
-     */
     public const string DISTANCE = 'distance';
 
     /**
-     * Key: pace - must be calculated (not in db!)
+     * pace - must be calculated (not in db!)
      */
     public const string PACE = 'pace';
 
-    /**
-     * Key: heart rate
-     */
     public const string HEARTRATE = 'heartrate';
 
-    /**
-     * Key: cadence
-     */
     public const string CADENCE = 'cadence';
 
     /**
-     * Key: stridelength - must be calculated (not in db!)
+     * stridelength - must be calculated (not in db!)
      */
     public const string STRIDE_LENGTH = 'stridelength';
 
-    /**
-     * Key: power
-     */
     public const string POWER = 'power';
 
-    /**
-     * Key: temperature
-     */
     public const string TEMPERATURE = 'temperature';
 
-    /**
-     * Key: ground contact time
-     */
     public const string GROUNDCONTACT = 'groundcontact';
 
-    /**
-     * Key: vertical oscillation
-     */
     public const string VERTICAL_OSCILLATION = 'vertical_oscillation';
 
     /**
-     * Key: vertical ratio - must be calculated (not in db!)
+     * vertical ratio - must be calculated (not in db!)
      */
     public const string VERTICAL_RATIO = 'vertical_ratio';
 
-    /**
-     * Key: ground contact time balance
-     */
     public const string GROUNDCONTACT_BALANCE = 'groundcontact_balance';
 
-    /**
-     * Key: smo2 (0)
-     */
     public const string SMO2_0 = 'smo2_0';
 
-    /**
-     * Key: smo2 (1)
-     */
     public const string SMO2_1 = 'smo2_1';
 
-    /**
-     * Key: thb (0)
-     */
     public const string THB_0 = 'thb_0';
 
-    /**
-     * Key: thb (1)
-     */
     public const string THB_1 = 'thb_1';
 
-    /**
-     * Key: impact GS left
-     */
     public const string IMPACT_GS_LEFT = 'impact_gs_left';
 
-    /**
-     * Key: impact GS right
-     */
     public const string IMPACT_GS_RIGHT = 'impact_gs_right';
 
-    /**
-     * Key: braking GS left
-     */
     public const string BRAKING_GS_LEFT = 'braking_gs_left';
 
-    /**
-     * Key: braking GS right
-     */
     public const string BRAKING_GS_RIGHT = 'braking_gs_right';
 
-    /**
-     * Key: footstrike type left
-     */
     public const string FOOTSTRIKE_TYPE_LEFT = 'footstrike_type_left';
 
-    /**
-     * Key: footstrike type right
-     */
     public const string FOOTSTRIKE_TYPE_RIGHT = 'footstrike_type_right';
 
-    /**
-     * Key: pronation excursion left
-     */
     public const string PRONATION_EXCURSION_LEFT = 'pronation_excursion_left';
 
-    /**
-     * Key: pronation excursion right
-     */
     public const string PRONATION_EXCURSION_RIGHT = 'pronation_excursion_right';
 
-    /**
-     * Key: performance condition
-     */
     public const string PERFORMANCE_CONDITION = 'performance_condition';
 
-    /**
-     * Key: respiration rate
-     */
     public const string RESPIRATION_RATE = 'respiration_rate';
 
-    /**
-     * Key: pauses
-     */
     public const string PAUSES = 'pauses';
 
     /**
-     * Pauses
+     * Largest duration that can be stored for an activity [s]
      */
-    protected PauseCollection $Pauses;
-
-    protected bool $TimeHasBeenRemoved = false;
+    private const float MAX_STORED_TIME = 1_000_000.0;
 
     /**
-     * Flag: ensure arrays to be equally sized
+     * Largest distance that can be stored for an activity [km]
      */
+    private const float MAX_STORED_DISTANCE = 10_000.0;
+
+    private PauseCollection $Pauses;
+
     #[\Override]
     protected bool $checkArraySizes = true;
 
-    protected bool $hasTheoreticalPace = false;
+    private bool $hasTheoreticalPace = false;
 
-    /**
-     * Clone object
-     */
     public function __clone()
     {
-        $this->cloneInternalObjects();
+        $this->Pauses = clone $this->Pauses;
     }
 
     /**
-     * Construct
      * @param array<string, mixed> $data
      */
     public function __construct(array $data = [])
@@ -201,16 +114,6 @@ class Entity extends Model\Entity implements Model\Loopable
         $this->calculateVerticalRatioArray();
         $this->readPauses();
     }
-
-    /**
-     * Largest duration that can be stored for an activity [s]
-     */
-    private const float MAX_STORED_TIME = 1_000_000.0;
-
-    /**
-     * Largest distance that can be stored for an activity [km]
-     */
-    private const float MAX_STORED_DISTANCE = 10_000.0;
 
     /**
      * @param array<string, mixed> $row stored values, which may be incomplete or invalid
@@ -242,7 +145,6 @@ class Entity extends Model\Entity implements Model\Loopable
 
                     // TODO: Move all these fixes to a new script to correct defect activities
                     if ($key == self::TIME && ! empty($this->Data[$key]) && min($this->Data[$key]) < 0) {
-                        $this->TimeHasBeenRemoved = true;
                         $this->Data[$key] = [];
                     }
 
@@ -268,7 +170,7 @@ class Entity extends Model\Entity implements Model\Loopable
         }
     }
 
-    protected function fixDistanceArray(): void
+    private function fixDistanceArray(): void
     {
         foreach ($this->Data[self::DISTANCE] as $i => $dist) {
             if ($i > 0 && $dist == 0) {
@@ -277,7 +179,7 @@ class Entity extends Model\Entity implements Model\Loopable
         }
     }
 
-    protected function readPauses(): void
+    private function readPauses(): void
     {
         $this->Pauses = new PauseCollection();
 
@@ -352,17 +254,11 @@ class Entity extends Model\Entity implements Model\Loopable
         );
     }
 
-    /**
-     * Is the property an array?
-     */
     public function isArray(string $key): bool
     {
         return $key !== self::PAUSES && $key !== self::ACTIVITYID;
     }
 
-    /**
-     * Can be null?
-     */
     protected function canBeNull(string $key): bool
     {
         return match ($key) {
@@ -371,9 +267,6 @@ class Entity extends Model\Entity implements Model\Loopable
         };
     }
 
-    /**
-     * Ignore a key while checking for emptiness
-     */
     protected function ignoreNonEmptyValue(string $key): bool
     {
         return $key === self::ACTIVITYID;
@@ -386,22 +279,15 @@ class Entity extends Model\Entity implements Model\Loopable
         $this->Pauses->clear();
     }
 
-    /**
-     * Can set key?
-     */
     protected function canSet(string $key): bool
     {
         return $key !== self::PAUSES;
     }
 
     /**
-     * Value at
-     *
-     * Remark: This method may throw index offsets.
      * Existing values are returned as-is, i.e. null for gaps within nullable arrays.
-     * @return mixed
      */
-    public function at(int $index, string $key)
+    public function at(int $index, string $key): mixed
     {
         if (! is_array($this->Data[$key]) || ! array_key_exists($index, $this->Data[$key])) {
             throw new \OutOfBoundsException("Undefined offset: {$index}");
@@ -411,20 +297,11 @@ class Entity extends Model\Entity implements Model\Loopable
     }
 
     /**
-     * Get activity id
-     */
-    public function activityID(): int
-    {
-        return $this->Data[self::ACTIVITYID];
-    }
-
-    /**
-     * Get time
      * @return array<int, float|int|numeric-string|null> unit: [s]
      */
-    public function time()
+    public function time(): array
     {
-        return $this->Data[self::TIME];
+        return $this->Data[self::TIME] ?? [];
     }
 
     public function totalTime(): int
@@ -437,12 +314,11 @@ class Entity extends Model\Entity implements Model\Loopable
     }
 
     /**
-     * Get distance
      * @return array<int, float|int|numeric-string|null> unit: [km]
      */
-    public function distance()
+    public function distance(): array
     {
-        return $this->Data[self::DISTANCE];
+        return $this->Data[self::DISTANCE] ?? [];
     }
 
     public function totalDistance(): float
@@ -460,12 +336,11 @@ class Entity extends Model\Entity implements Model\Loopable
     }
 
     /**
-     * Get pace
      * @return array<int, float|int|numeric-string|null> unit: [s/km]
      */
-    public function pace()
+    public function pace(): array
     {
-        return $this->Data[self::PACE];
+        return $this->Data[self::PACE] ?? [];
     }
 
     /**
@@ -485,192 +360,139 @@ class Entity extends Model\Entity implements Model\Loopable
     }
 
     /**
-     * Get heart rate
      * @return array<int, float|int|numeric-string|null> unit: [bpm]
      */
-    public function heartRate()
+    public function heartRate(): array
     {
-        return $this->Data[self::HEARTRATE];
+        return $this->Data[self::HEARTRATE] ?? [];
     }
 
     /**
-     * Get cadence
      * @return array<int, float|int|numeric-string|null> unit: [rpm]
      */
-    public function cadence()
+    public function cadence(): array
     {
-        return $this->Data[self::CADENCE];
+        return $this->Data[self::CADENCE] ?? [];
     }
 
     /**
-     * Get stride length
      * @return array<int, float|int|numeric-string|null> unit: [cm]
      */
-    public function strideLength()
+    public function strideLength(): array
     {
-        return $this->Data[self::STRIDE_LENGTH];
+        return $this->Data[self::STRIDE_LENGTH] ?? [];
     }
 
     /**
-     * Get power
      * @return array<int, float|int|numeric-string|null> unit: [W]
      */
-    public function power()
+    public function power(): array
     {
-        return $this->Data[self::POWER];
+        return $this->Data[self::POWER] ?? [];
     }
 
     /**
-     * Get temperature
      * @return array<int, float|int|numeric-string|null> unit: [°C]
      */
-    public function temperature()
+    public function temperature(): array
     {
-        return $this->Data[self::TEMPERATURE];
+        return $this->Data[self::TEMPERATURE] ?? [];
     }
 
     /**
-     * Get ground contact time
      * @return array<int, float|int|numeric-string|null> unit: [ms]
      */
-    public function groundcontact()
+    public function groundcontact(): array
     {
-        return $this->Data[self::GROUNDCONTACT];
+        return $this->Data[self::GROUNDCONTACT] ?? [];
     }
 
     /**
-     * Get vertical oscillation
      * @return array<int, float|int|numeric-string|null> unit: [mm]
      */
-    public function verticalOscillation()
+    public function verticalOscillation(): array
     {
-        return $this->Data[self::VERTICAL_OSCILLATION];
+        return $this->Data[self::VERTICAL_OSCILLATION] ?? [];
     }
 
     /**
-     * Get ground contact time balance
      * @return array<int, float|int|numeric-string|null> unit: [%*100]
      */
-    public function groundContactBalance()
+    public function groundContactBalance(): array
     {
-        return $this->Data[self::GROUNDCONTACT_BALANCE];
+        return $this->Data[self::GROUNDCONTACT_BALANCE] ?? [];
     }
 
     /**
-     * Get vertical ratio
      * @return array<int, float|int|numeric-string|null> unit: [%]
      */
-    public function verticalRatio()
+    public function verticalRatio(): array
     {
-        return $this->Data[self::VERTICAL_RATIO];
+        return $this->Data[self::VERTICAL_RATIO] ?? [];
     }
 
     /**
-     * Get smo2 (0)
-     * @return array<int, float|int|numeric-string|null> unit: [%]
-     */
-    public function smo2_0()
-    {
-        return $this->Data[self::SMO2_0];
-    }
-
-    /**
-     * Get smo2 (11)
-     * @return array<int, float|int|numeric-string|null> unit: [%]
-     */
-    public function smo2_1()
-    {
-        return $this->Data[self::SMO2_1];
-    }
-
-    /**
-     * Get thb (0)
-     * @return array<int, float|int|numeric-string|null> unit: [%]
-     */
-    public function thb_0()
-    {
-        return $this->Data[self::THB_0];
-    }
-
-    /**
-     * Get thb (1)
-     * @return array<int, float|int|numeric-string|null> unit: [%]
-     */
-    public function thb_1()
-    {
-        return $this->Data[self::THB_1];
-    }
-
-    /**
-     * Get impact GS left
      * @return array<int, float|int|numeric-string|null> unit: [G]
      */
-    public function impactGsLeft()
+    public function impactGsLeft(): array
     {
-        return $this->Data[self::IMPACT_GS_LEFT];
+        return $this->Data[self::IMPACT_GS_LEFT] ?? [];
     }
 
     /**
-     * Get impact GS right
      * @return array<int, float|int|numeric-string|null> unit: [G]
      */
-    public function impactGsRight()
+    public function impactGsRight(): array
     {
-        return $this->Data[self::IMPACT_GS_RIGHT];
+        return $this->Data[self::IMPACT_GS_RIGHT] ?? [];
     }
 
     /**
-     * Get braking GS left
      * @return array<int, float|int|numeric-string|null> unit: [G]
      */
-    public function brakingGsLeft()
+    public function brakingGsLeft(): array
     {
-        return $this->Data[self::BRAKING_GS_LEFT];
+        return $this->Data[self::BRAKING_GS_LEFT] ?? [];
     }
 
     /**
-     * Get braking GS right
      * @return array<int, float|int|numeric-string|null> unit: [G]
      */
-    public function brakingGsRight()
+    public function brakingGsRight(): array
     {
-        return $this->Data[self::BRAKING_GS_RIGHT];
+        return $this->Data[self::BRAKING_GS_RIGHT] ?? [];
     }
 
     /**
-     * Get footstrike type left
      * @return array<int, float|int|numeric-string|null> unit: [G]
      */
-    public function footstrikeTypeLeft()
+    public function footstrikeTypeLeft(): array
     {
-        return $this->Data[self::FOOTSTRIKE_TYPE_LEFT];
+        return $this->Data[self::FOOTSTRIKE_TYPE_LEFT] ?? [];
     }
 
     /**
-     * Get footstrike type right
      * @return array<int, float|int|numeric-string|null> unit: [G]
      */
-    public function footstrikeTypeRight()
+    public function footstrikeTypeRight(): array
     {
-        return $this->Data[self::FOOTSTRIKE_TYPE_RIGHT];
+        return $this->Data[self::FOOTSTRIKE_TYPE_RIGHT] ?? [];
     }
 
     /**
-     * Get footstrike type left
      * @return array<int, float|int|numeric-string|null> unit: [°]
      */
-    public function pronationExcursionLeft()
+    public function pronationExcursionLeft(): array
     {
-        return $this->Data[self::PRONATION_EXCURSION_LEFT];
+        return $this->Data[self::PRONATION_EXCURSION_LEFT] ?? [];
     }
 
     /**
-     * Get footstrike type right
      * @return array<int, float|int|numeric-string|null> unit: [°]
      */
-    public function pronationExcursionRight()
+    public function pronationExcursionRight(): array
     {
-        return $this->Data[self::PRONATION_EXCURSION_RIGHT];
+        return $this->Data[self::PRONATION_EXCURSION_RIGHT] ?? [];
     }
 
     public function hasRunScribeData(): bool
@@ -686,34 +508,26 @@ class Entity extends Model\Entity implements Model\Loopable
     }
 
     /**
-     * Get performance condition
      * @return array<int, float|int|numeric-string|null> unit: [n]
      */
-    public function performanceCondition()
+    public function performanceCondition(): array
     {
-        return $this->Data[self::PERFORMANCE_CONDITION];
+        return $this->Data[self::PERFORMANCE_CONDITION] ?? [];
     }
 
     /**
-     * Get respiration rate
      * @return array<int, float|int|numeric-string|null> unit: [perMinute]
      */
-    public function respirationRate()
+    public function respirationRate(): array
     {
-        return $this->Data[self::RESPIRATION_RATE];
+        return $this->Data[self::RESPIRATION_RATE] ?? [];
     }
 
-    /**
-     * Get pauses
-     */
     public function pauses(): PauseCollection
     {
         return $this->Pauses;
     }
 
-    /**
-     * Are there pauses?
-     */
     public function hasPauses(): bool
     {
         return ! $this->Pauses->isEmpty();
@@ -726,7 +540,7 @@ class Entity extends Model\Entity implements Model\Loopable
         }
     }
 
-    protected function calculateStrideLengthArray(): void
+    private function calculateStrideLengthArray(): void
     {
         if (! $this->has(self::STRIDE_LENGTH)) {
             $this->setCalculatedSeries(self::STRIDE_LENGTH, $this->has(self::TIME) && $this->has(self::DISTANCE) && $this->has(self::CADENCE)
@@ -735,7 +549,7 @@ class Entity extends Model\Entity implements Model\Loopable
         }
     }
 
-    protected function calculateVerticalRatioArray(): void
+    private function calculateVerticalRatioArray(): void
     {
         if (! $this->has(self::VERTICAL_RATIO)) {
             $this->setCalculatedSeries(self::VERTICAL_RATIO, $this->has(self::VERTICAL_OSCILLATION) && $this->has(self::STRIDE_LENGTH)

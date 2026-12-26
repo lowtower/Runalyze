@@ -2,19 +2,21 @@
 
 declare(strict_types=1);
 
-namespace Runalyze\Model\Swimdata;
+namespace Runalyze\Bundle\CoreBundle\Tests\Component\Activity\Data;
 
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\SwimSeries;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\SwimSeriesLoop;
 
 #[Group('default')]
-final class LoopTest extends TestCase
+final class SwimSeriesLoopTest extends TestCase
 {
     public function testSwimdataLoop(): void
     {
-        $Loop = new Loop(new Entity([
-            Entity::STROKE => [25, 20, 15, 20],
-            Entity::STROKETYPE => [2, 2, 2, 2],
+        $Loop = new SwimSeriesLoop(new SwimSeries([
+            SwimSeries::STROKE => [25, 20, 15, 20],
+            SwimSeries::STROKETYPE => [2, 2, 2, 2],
         ]));
 
         $Loop->nextStep();

@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Component\Activity;
 
 use LogicException;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\ActivityDetails;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\WeekStart;
 use Runalyze\Bundle\CoreBundle\Component\Date\LocalTime;
 use Runalyze\Bundle\CoreBundle\Component\Html\ActionIcon;
 use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
 use Runalyze\Bundle\CoreBundle\Component\Sport\SportDetails;
-use Runalyze\Model\Activity;
 
 /**
  * Linker for activities
@@ -23,7 +23,7 @@ class ActivityLinker
     private readonly DataBrowserLinker $navigationLinker;
 
     public function __construct(
-        protected Activity\Entity $Activity,
+        protected ActivityDetails $Activity,
         ?WeekStart $weekStart = null
     ) {
         $this->navigationLinker = new DataBrowserLinker(weekStart: $weekStart);

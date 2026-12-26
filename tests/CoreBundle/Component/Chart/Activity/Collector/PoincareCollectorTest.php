@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Chart\Activity\Collector;
 
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\HrvSeries;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector\PoincareCollector;
-use Runalyze\Model\HRV\Entity;
 
 #[\PHPUnit\Framework\Attributes\Group('default')]
 final class PoincareCollectorTest extends \PHPUnit\Framework\TestCase
@@ -13,8 +13,8 @@ final class PoincareCollectorTest extends \PHPUnit\Framework\TestCase
     public function testPairsWithinFilterAreCollected(): void
     {
         $collector = new PoincareCollector(
-            new Entity([
-                Entity::DATA => [500, 550, 600],
+            new HrvSeries([
+                HrvSeries::DATA => [500, 550, 600],
             ])
         );
 
@@ -30,8 +30,8 @@ final class PoincareCollectorTest extends \PHPUnit\Framework\TestCase
     public function testPairsExceedingFilterAreExcluded(): void
     {
         $collector = new PoincareCollector(
-            new Entity([
-                Entity::DATA => [500, 800],
+            new HrvSeries([
+                HrvSeries::DATA => [500, 800],
             ]),
             200
         );
@@ -42,8 +42,8 @@ final class PoincareCollectorTest extends \PHPUnit\Framework\TestCase
     public function testDifferenceExactlyAtFilterIsExcluded(): void
     {
         $collector = new PoincareCollector(
-            new Entity([
-                Entity::DATA => [500, 700],
+            new HrvSeries([
+                HrvSeries::DATA => [500, 700],
             ]),
             200
         );
@@ -54,8 +54,8 @@ final class PoincareCollectorTest extends \PHPUnit\Framework\TestCase
     public function testDifferenceJustBelowFilterIsIncluded(): void
     {
         $collector = new PoincareCollector(
-            new Entity([
-                Entity::DATA => [500, 699],
+            new HrvSeries([
+                HrvSeries::DATA => [500, 699],
             ]),
             200
         );
@@ -71,8 +71,8 @@ final class PoincareCollectorTest extends \PHPUnit\Framework\TestCase
     public function testCustomFilterIsRespected(): void
     {
         $collector = new PoincareCollector(
-            new Entity([
-                Entity::DATA => [500, 530],
+            new HrvSeries([
+                HrvSeries::DATA => [500, 530],
             ]),
             20
         );
@@ -83,8 +83,8 @@ final class PoincareCollectorTest extends \PHPUnit\Framework\TestCase
     public function testSingleValueProducesEmptyPlotData(): void
     {
         $collector = new PoincareCollector(
-            new Entity([
-                Entity::DATA => [500],
+            new HrvSeries([
+                HrvSeries::DATA => [500],
             ])
         );
 
@@ -94,8 +94,8 @@ final class PoincareCollectorTest extends \PHPUnit\Framework\TestCase
     public function testEmptyDataProducesEmptyPlotData(): void
     {
         $collector = new PoincareCollector(
-            new Entity([
-                Entity::DATA => [],
+            new HrvSeries([
+                HrvSeries::DATA => [],
             ])
         );
 
@@ -105,15 +105,15 @@ final class PoincareCollectorTest extends \PHPUnit\Framework\TestCase
     public function testNegativeDifferenceIsHandledBySameFilter(): void
     {
         $collectorDescending = new PoincareCollector(
-            new Entity([
-                Entity::DATA => [600, 550],
+            new HrvSeries([
+                HrvSeries::DATA => [600, 550],
             ]),
             100
         );
 
         $collectorAscending = new PoincareCollector(
-            new Entity([
-                Entity::DATA => [550, 600],
+            new HrvSeries([
+                HrvSeries::DATA => [550, 600],
             ]),
             100
         );
@@ -136,8 +136,8 @@ final class PoincareCollectorTest extends \PHPUnit\Framework\TestCase
     public function testPairsContainAllDataPointsWithoutDeduplication(): void
     {
         $collector = new PoincareCollector(
-            new Entity([
-                Entity::DATA => [500, 510, 500, 520],
+            new HrvSeries([
+                HrvSeries::DATA => [500, 510, 500, 520],
             ])
         );
 
@@ -154,8 +154,8 @@ final class PoincareCollectorTest extends \PHPUnit\Framework\TestCase
     public function testPairsIgnoreMissingValues(): void
     {
         $collector = new PoincareCollector(
-            new Entity([
-                Entity::DATA => [500, null, 510, 520],
+            new HrvSeries([
+                HrvSeries::DATA => [500, null, 510, 520],
             ])
         );
 

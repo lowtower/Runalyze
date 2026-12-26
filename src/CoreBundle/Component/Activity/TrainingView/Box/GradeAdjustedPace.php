@@ -7,9 +7,9 @@ namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Box;
 use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\GradeAdjustedTimeCalculator;
 use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\GradientCalculator;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeries;
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
 use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
-use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -44,9 +44,9 @@ class GradeAdjustedPace extends AbstractBox
                 ->hasElevations()
             && $context->hasTrackdata()
             && $context->trackdata()
-                ->has(Trackdata::DISTANCE)
+                ->has(TrackSeries::DISTANCE)
             && $context->trackdata()
-                ->has(Trackdata::TIME)
+                ->has(TrackSeries::TIME)
             && $context->trackdata()
                 ->num() === $context->route()
                 ->num();
