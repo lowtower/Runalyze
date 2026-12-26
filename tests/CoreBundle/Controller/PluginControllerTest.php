@@ -11,6 +11,7 @@ use Runalyze\AgeGrade\Table\FemaleTable;
 use Runalyze\Bundle\CoreBundle\Component\Account\Gender;
 use Runalyze\Bundle\CoreBundle\Component\Account\TimezoneIds;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WeatherCondition;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetKey;
 use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Conf;
@@ -27,7 +28,6 @@ use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Entity\Type;
 use Runalyze\Bundle\CoreBundle\Services\PluginInstallationManager;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
-use Runalyze\Dataset\Keys;
 use Runalyze\Plugins\Statistics\Wettkampf\RaceStatisticsPresenter;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\InputBag;
@@ -1298,10 +1298,10 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $running = $this->findSportOf($account, InternalSport::Running);
         $cycling = $this->findSportOf($account, InternalSport::Cycling);
         $foreign = $this->findSportOf($other, InternalSport::Running);
-        $entityManager->persist(new Dataset()->setAccount($account)->setKeyId(Keys::DISTANCE)->setStyle('font-weight:bold;'));
-        $entityManager->persist(new Dataset()->setAccount($account)->setKeyId(Keys::HEARTRATE_AVG)->setPosition(1));
-        $entityManager->persist(new Dataset()->setAccount($account)->setKeyId(Keys::PACE)->setPosition(2));
-        $entityManager->persist(new Dataset()->setAccount($account)->setKeyId(Keys::TEMPERATURE)->setActive(false)->setPosition(3));
+        $entityManager->persist(new Dataset()->setAccount($account)->setKeyId(DatasetKey::Distance->value)->setStyle('font-weight:bold;'));
+        $entityManager->persist(new Dataset()->setAccount($account)->setKeyId(DatasetKey::HeartrateAverage->value)->setPosition(1));
+        $entityManager->persist(new Dataset()->setAccount($account)->setKeyId(DatasetKey::Pace->value)->setPosition(2));
+        $entityManager->persist(new Dataset()->setAccount($account)->setKeyId(DatasetKey::Temperature->value)->setActive(false)->setPosition(3));
 
         foreach ([
             [$account, $running, '2024-12-31 23:59:59', 24.0, 3000, null],
@@ -1424,8 +1424,8 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $entityManager->persist(new Conf()->setAccount($owner)->setCategory('general')->setKey('DISTANCE_UNIT_SYSTEM')->setValue('imperial'));
         $entityManager->persist(new Conf()->setAccount($owner)->setCategory('activity-view')->setKey('TRAINING_DECIMALS')->setValue('2'));
         $entityManager->persist(new Conf()->setAccount($visitor)->setCategory('general')->setKey('DISTANCE_UNIT_SYSTEM')->setValue('metric'));
-        $entityManager->persist(new Dataset()->setAccount($owner)->setKeyId(Keys::DISTANCE)->setPrivacy(true));
-        $entityManager->persist(new Dataset()->setAccount($owner)->setKeyId(Keys::DURATION)->setPrivacy(false)->setPosition(1));
+        $entityManager->persist(new Dataset()->setAccount($owner)->setKeyId(DatasetKey::Distance->value)->setPrivacy(true));
+        $entityManager->persist(new Dataset()->setAccount($owner)->setKeyId(DatasetKey::Duration->value)->setPrivacy(false)->setPosition(1));
 
         foreach ([
             [$owner, $running, 3.0, true],
@@ -1756,8 +1756,8 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $entityManager->persist(new Conf()->setAccount($account)->setCategory('activity-view')->setKey('TRAINING_DECIMALS')->setValue('2'));
         $entityManager->persist(new Conf()->setAccount($account)->setCategory('vo2max')->setKey('VO2MAX_USE_CORRECTION_FOR_ELEVATION')->setValue('true'));
         $entityManager->persist(new Conf()->setAccount($account)->setCategory('vo2max')->setKey('VO2MAX_MANUAL_CORRECTOR')->setValue('1'));
-        $entityManager->persist(new Dataset()->setAccount($account)->setKeyId(Keys::DISTANCE));
-        $entityManager->persist(new Dataset()->setAccount($account)->setKeyId(Keys::VO2MAX_VALUE)->setPosition(1));
+        $entityManager->persist(new Dataset()->setAccount($account)->setKeyId(DatasetKey::Distance->value));
+        $entityManager->persist(new Dataset()->setAccount($account)->setKeyId(DatasetKey::VO2maxValue->value)->setPosition(1));
         $entityManager->persist(new Conf()->setAccount($account)->setCategory('data')->setKey('VO2MAX_FORM')->setValue('48.25'));
         $entityManager->persist(new Conf()->setAccount($otherAccount)->setCategory('data')->setKey('BASIC_ENDURANCE')->setValue('83'));
         $entityManager->flush();

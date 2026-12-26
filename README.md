@@ -282,9 +282,9 @@ Here some fixes/improvements i have done in RUNALYZE (see details in the commits
 	* Add quick/shortcut-filters of sports(-icons) in the header of the data browser; show maximal 7 recent sports available in the current time-range selection
 	* Bit larger/optimized navigation icons in the header for calender, previous, next, today (hope it's easier for tablet usage)
 	* In the data view for _pace_ and _heart rate_ columns a percent-bar is shown in the background of the cell
-		* for _heart rate_ users body-data's rest- and max-HR are used for calculation (if not available, use the hardcoded defaults from `inc/core/Dataset/Keys/HeartrateAverage.php`)
+		* for _heart rate_ users body-data's rest- and max-HR are used for calculation (if not available, use the hardcoded defaults from `src/CoreBundle/Component/Dataset/Column/HeartrateAverage.php`)
 		* _pace_
-			* the min/max ranges for calc per sport are currently hardcoded in `inc/core/Dataset/Keys/Pace.php`; in the future this could be configurable per sports
+			* the min/max ranges for calc per sport are currently hardcoded in `src/CoreBundle/Component/Dataset/Column/Pace.php`; in the future this could be configurable per sports
 			* gray bar means _time_-based (like minutes/km or minutes/100m) and blue is _decimal_-based (like km/h)
 			* for _pace_ currently only the based sports running, cycling and swimming are supported
 * 2024-05-31:
@@ -299,7 +299,7 @@ Here some fixes/improvements i have done in RUNALYZE (see details in the commits
 		* in the laps windows this values are new columns
 		* the information is stored in `training.splits_additional` in the JSON structure with the unit of meter/second
 	* the laps windows is now wider to show more columns
-	* the dataset _Settings_ now contains also the sub-menu items of _Tools_; if you want to revert this, set `inc/core/Dataset/Keys/Setting.php#INCLUDE_TOOLS` to `false`
+	* the dataset _Settings_ now contains also the sub-menu items of _Tools_
 * 2025-05-17:
 	* Auto detection of type "Basic Endurance" (_GA_ / Grundlagenausdauer) while importing activity based on self-evaluation
 		* You must configure a training-type with short-cut _GA_ to your sports (of default _GA_ exists)

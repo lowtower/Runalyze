@@ -6,11 +6,11 @@ namespace Runalyze\Plugins\Statistics\Statistiken;
 
 use Doctrine\DBAL\ParameterType;
 use Doctrine\ORM\EntityManagerInterface;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\AbstractDatasetColumn;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\Column\Pace;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\SummaryMode;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
-use Runalyze\Dataset\Keys\AbstractKey;
-use Runalyze\Dataset\Keys\Pace;
-use Runalyze\Dataset\SummaryMode;
 
 final readonly class DatasetSummaryRepository
 {
@@ -20,7 +20,7 @@ final readonly class DatasetSummaryRepository
 
     /**
      * @param non-empty-list<int> $starts
-     * @param list<AbstractKey> $keys
+     * @param list<AbstractDatasetColumn> $keys
      * @return array<int, array<string, mixed>> Summaries indexed by the first timestamp of each period.
      */
     public function summarize(Account $account, ?int $sportId, array $starts, int $until, array $keys, bool $elevationCorrection, bool $onlyPublic = false): array
@@ -40,20 +40,11 @@ final readonly class DatasetSummaryRepository
         }
 
         $columns = [
-            'distance' => SummaryMode::query(SummaryMode::SUM, 'distance'),
-            's' => SummaryMode::query(SummaryMode::SUM, 's'),
+            'distance' => SummaryMode::Sum->query('distance'),
+            's' => SummaryMode::Sum->query('s'),
         ];
         foreach ($keys as $key) {
-            if ($key->isInDatabase()) {
-                $mode = $key->summaryMode();
-                $fields = $mode === SummaryMode::VO2MAX
-                    ? [$elevationCorrection ? 'vo2max_with_elevation' : 'vo2max']
-                    : (array) $key->column();
-
-                foreach ($fields as $field) {
-                    $columns[$field] ??= SummaryMode::query($mode, $field, $elevationCorrection);
-                }
-            }
+            $columns += $key->summaryQueries($elevationCorrection);
         }
 
         $sql = 'SELECT CASE ' . implode(' ', $periods) . ' END AS period_start, COUNT(*) AS num, '
