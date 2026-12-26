@@ -226,7 +226,7 @@ Here some fixes/improvements i have done in RUNALYZE (see details in the commits
 	* **Migration 20230111150000 is necessary!** to migrate your existing values to the Borg CR10
 * 2023-02-03: Store additional informations of _strength training_ (=Krafttraining) in the new database field `training.splits_additional`
 	* This includes the FIT informations about weight, repetitions and the excercises (only in english Sdk names) name based on the FitSdk
-	* The new field `training.splits_additional` is a JSON structure, which can be used in future for other activities; details of structure see `inc/core/Parser/Activity/FileType/FitSplitsAdditionals.php`
+	* The new field `training.splits_additional` is a JSON structure, which can be used in future for other activities; details of structure see `src/CoreBundle/Services/Import/Parser/FitSplitsAdditionals.php`
 		* Limitations of `training.splits_additional`: if you edit/change a activity, these data is not updated! but this is a general problem of Runalyze
 	* The activity details are shown in the UI laps-window table; all available values of the JSON will be shown dynamic
 	* **Migration 20230201200000 is necessary!**
