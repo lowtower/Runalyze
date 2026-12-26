@@ -117,7 +117,7 @@ final class Hrm extends AbstractSingleParser implements FileContentAwareParserIn
     private function setImperialFactors(): void
     {
         $this->PaceFactor = 3600.0 / 1.609344;
-        $this->DistanceFactor = 0.305;
+        $this->DistanceFactor = 0.3048;
     }
 
     private function readLap(): void
@@ -152,8 +152,8 @@ final class Hrm extends AbstractSingleParser implements FileContentAwareParserIn
             $this->Container->ContinuousData->Time[] = $this->TotalTime;
             $this->Container->ContinuousData->HeartRate[] = (int) trim($values[0]);
 
-            $pace = isset($values[1]) && (int) trim($values[1]) > 0 ? round($this->PaceFactor / ((int) trim($values[1]) / 10)) : 0.0;
-            $dist = $pace > 0 ? $this->RecordingInterval / $pace : 0.0;
+            $speed = isset($values[1]) ? max(0, (int) trim($values[1])) / 10 : 0.0;
+            $dist = $this->RecordingInterval * $speed / $this->PaceFactor;
 
             $this->Container->ContinuousData->Distance[] = $this->Container->ContinuousData->Distance === [] ? $dist : $dist + end($this->Container->ContinuousData->Distance);
 

@@ -15,6 +15,11 @@ class XmlSuunto extends AbstractSingleParser implements FileContentAwareParserIn
         setFileContent as protected setFileContentInTrait;
     }
 
+    /**
+     * Smaller values are regarded as meters.
+     */
+    private const int SHORTEST_POOL_LENGTH_IN_CM = 1000;
+
     protected SimpleXMLElement $Header;
 
     protected ?float $CurrentLatitude = null;
@@ -166,7 +171,10 @@ class XmlSuunto extends AbstractSingleParser implements FileContentAwareParserIn
         }
 
         if (! empty($this->Header->PoolLength)) {
-            $this->Container->ActivityData->PoolLength = (int) $this->Header->PoolLength;
+            $poolLength = (float) $this->Header->PoolLength;
+            $isInMeters = $poolLength < self::SHORTEST_POOL_LENGTH_IN_CM;
+
+            $this->Container->ActivityData->PoolLength = (int) round($isInMeters ? 100 * $poolLength : $poolLength);
         }
 
         if (! empty($this->Header->PeakTrainingEffect)) {

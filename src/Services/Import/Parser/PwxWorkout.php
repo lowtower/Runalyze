@@ -108,7 +108,7 @@ final class PwxWorkout extends AbstractSingleParser
         $this->Container->ContinuousData->HeartRate[] = (! empty($log->hr)) ? round((int) $log->hr) : null;
         $this->Container->ContinuousData->Distance[] = (! empty($log->dist)) ? (float) $log->dist / 1000 : null;
         $this->Container->ContinuousData->Cadence[] = (! empty($log->cad)) ? (int) $log->cad : null;
-        $this->Container->ContinuousData->Temperature[] = (! empty($log->temp)) ? round((int) $log->temp) : null;
+        $this->Container->ContinuousData->Temperature[] = is_numeric((string) $log->temp) ? round((int) $log->temp) : null;
         $this->Container->ContinuousData->Power[] = (! empty($log->pwr)) ? round((int) $log->pwr) : null;
     }
 

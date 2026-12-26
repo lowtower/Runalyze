@@ -8,6 +8,7 @@ use App\Services\Import\Exception\UnsupportedFileException;
 use App\Services\Import\Parser\Fitlog;
 use Monolog\Handler\TestHandler;
 use Monolog\Logger;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 #[\PHPUnit\Framework\Attributes\Group('import')]
 final class FitlogTest extends AbstractActivityParserTestCase
@@ -142,5 +143,48 @@ final class FitlogTest extends AbstractActivityParserTestCase
         $this->parseFileContent($this->Parser, $content, false);
 
         $this->assertSame([12, null, 0], $this->Container->ContinuousData->Altitude);
+    }
+
+    #[DataProvider('caloriesProvider')]
+    public function testCaloriesOfLapsAreOnlyUsedWithoutTotal(string $total, int $expected): void
+    {
+        $this->parseFileContent($this->Parser, $this->activityWith(
+            $total . '<Laps><Lap DurationSeconds="10"><Calories TotalCal="100"/></Lap><Lap DurationSeconds="10"><Calories TotalCal="50"/></Lap></Laps>'
+        ), false);
+
+        $this->assertSame($expected, $this->Container->ActivityData->EnergyConsumption);
+    }
+
+    /**
+     * @return iterable<string, array{string, int}>
+     */
+    public static function caloriesProvider(): iterable
+    {
+        yield 'only laps' => ['', 150];
+        yield 'laps and total' => ['<Calories TotalCal="140"/>', 140];
+    }
+
+    #[DataProvider('temperatureProvider')]
+    public function testTemperature(string $weather, ?int $expected): void
+    {
+        $this->parseFileContent($this->Parser, $this->activityWith($weather), false);
+
+        $this->assertSame($expected, $this->Container->WeatherData->Temperature);
+    }
+
+    /**
+     * @return iterable<string, array{string, int|null}>
+     */
+    public static function temperatureProvider(): iterable
+    {
+        yield 'zero degrees' => ['<Weather Temp="0"/>', 0];
+        yield 'empty' => ['<Weather Temp=""/>', null];
+        yield 'missing' => ['', null];
+    }
+
+    private function activityWith(string $elements): string
+    {
+        return '<?xml version="1.0"?><FitnessWorkbook><AthleteLog><Activity StartTime="2026-06-01T10:00:00Z"><Duration TotalSeconds="20"/><Distance TotalMeters="60"/>'
+            . $elements . '</Activity></AthleteLog></FitnessWorkbook>';
     }
 }

@@ -95,4 +95,17 @@ final class PwxTest extends AbstractActivityParserTestCase
             [637, 286, 154, 154],
         ]);
     }
+
+    public function testZeroDegreesAreNotTreatedAsMissing(): void
+    {
+        $this->parseFileContent(
+            $this->Parser,
+            '<?xml version="1.0"?><pwx><workout><device id="test"/><time>2026-01-10T10:00:00</time>'
+            . '<sample><timeoffset>1</timeoffset><dist>3</dist><temp>0</temp></sample>'
+            . '<sample><timeoffset>2</timeoffset><dist>6</dist></sample></workout></pwx>',
+            false
+        );
+
+        $this->assertEquals([0, null], $this->Container->ContinuousData->Temperature);
+    }
 }

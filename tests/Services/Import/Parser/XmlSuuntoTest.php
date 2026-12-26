@@ -150,4 +150,25 @@ final class XmlSuuntoTest extends AbstractActivityParserTestCase
         $this->assertContains(0, $this->Container->ContinuousData->Altitude);
         $this->assertSame([0], array_values(array_unique(array_filter($this->Container->ContinuousData->Altitude, is_int(...)))));
     }
+
+    #[DataProvider('poolLengthProvider')]
+    public function testPoolLengthIsStoredInCentimeters(string $poolLength, int $expected): void
+    {
+        $content = file_get_contents($this->pathToTestFiles() . 'xml/Suunto-Ambit-reduced.xml');
+        $this->assertIsString($content);
+
+        $this->parseFileContent($this->Parser, str_replace('</header>', "<PoolLength>{$poolLength}</PoolLength></header>", $content));
+
+        $this->assertSame($expected, $this->Container->ActivityData->PoolLength);
+    }
+
+    /**
+     * @return iterable<string, array{string, int}>
+     */
+    public static function poolLengthProvider(): iterable
+    {
+        yield 'meters' => ['25', 2500];
+        yield 'meters with decimals' => ['33.33', 3333];
+        yield 'centimeters' => ['2500', 2500];
+    }
 }
