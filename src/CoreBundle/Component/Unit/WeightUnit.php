@@ -20,11 +20,6 @@ enum WeightUnit: string implements UnitInterface
         return $this->value;
     }
 
-    public function getDecimals(): null
-    {
-        return null;
-    }
-
     private function factor(): float
     {
         return match ($this) {

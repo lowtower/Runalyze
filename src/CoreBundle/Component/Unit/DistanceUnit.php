@@ -7,7 +7,7 @@ namespace Runalyze\Bundle\CoreBundle\Component\Unit;
 /**
  * Base unit: kilometer
  */
-enum DistanceUnit: string implements UnitInterface
+enum DistanceUnit: string implements FormattableUnitInterface
 {
     use FactorConversionTrait;
 

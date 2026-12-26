@@ -19,11 +19,6 @@ enum EnergyUnit: string implements UnitInterface
         return $this->value;
     }
 
-    public function getDecimals(): null
-    {
-        return null;
-    }
-
     private function factor(): float
     {
         return $this === self::Kilojoules ? 4.1868 : 1.0;

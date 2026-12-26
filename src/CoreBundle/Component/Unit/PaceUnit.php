@@ -9,7 +9,7 @@ namespace Runalyze\Bundle\CoreBundle\Component\Unit;
  *
  * The values are stored in the database.
  */
-enum PaceUnit: int implements UnitInterface
+enum PaceUnit: int implements FormattableUnitInterface
 {
     case SecondsPerKilometer = 0;
     case SecondsPerMile = 1;

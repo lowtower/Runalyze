@@ -53,9 +53,4 @@ final readonly class HeartRateUnit implements UnitInterface
     {
         return $this->minimum + $valueInThisUnit * $this->range;
     }
-
-    public function getDecimals(): null
-    {
-        return null;
-    }
 }

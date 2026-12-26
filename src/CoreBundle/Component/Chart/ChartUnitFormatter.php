@@ -6,6 +6,7 @@ namespace Runalyze\Bundle\CoreBundle\Component\Chart;
 
 use InvalidArgumentException;
 use Runalyze\Bundle\CoreBundle\Component\Unit\DistanceUnit;
+use Runalyze\Bundle\CoreBundle\Component\Unit\FormattableUnitInterface;
 use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 use Runalyze\Bundle\CoreBundle\Component\Unit\UnitInterface;
 
@@ -23,7 +24,7 @@ final class ChartUnitFormatter
             ];
         }
 
-        $decimals = $unit->getDecimals();
+        $decimals = $unit instanceof FormattableUnitInterface ? $unit->getDecimals() : null;
 
         return [
             'kind' => 'number',

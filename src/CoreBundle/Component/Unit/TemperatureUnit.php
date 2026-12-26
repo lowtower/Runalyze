@@ -26,9 +26,4 @@ enum TemperatureUnit: string implements UnitInterface
     {
         return $this === self::Fahrenheit ? ($valueInThisUnit - 32) / 1.8 : $valueInThisUnit;
     }
-
-    public function getDecimals(): null
-    {
-        return null;
-    }
 }

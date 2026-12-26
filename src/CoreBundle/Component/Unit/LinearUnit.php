@@ -7,7 +7,7 @@ namespace Runalyze\Bundle\CoreBundle\Component\Unit;
 /**
  * Unit without own class: value = factor * base value + offset
  */
-final readonly class LinearUnit implements UnitInterface
+final readonly class LinearUnit implements FormattableUnitInterface
 {
     public function __construct(
         private string $appendix = '',
