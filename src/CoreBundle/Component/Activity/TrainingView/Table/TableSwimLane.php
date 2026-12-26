@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Table;
 
+use Runalyze\Bundle\CoreBundle\Component\Activity\Round\RoundCollection;
 use Runalyze\Bundle\CoreBundle\Component\Activity\StrokeType;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Distance;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Duration;
-use Runalyze\Model\Activity\Splits;
 use Runalyze\Model\Swimdata;
 use Runalyze\Model\Trackdata;
 
@@ -144,7 +144,7 @@ class TableSwimLane extends TableLapsAbstract
     /**
      * @return list<int>
      */
-    protected function getTrackloopPauseIdx(Splits\Entity $splits, Trackdata\Loop $trackLoop): array
+    protected function getTrackloopPauseIdx(RoundCollection $splits, Trackdata\Loop $trackLoop): array
     {
         $result = [];
 
@@ -153,10 +153,10 @@ class TableSwimLane extends TableLapsAbstract
         }
 
         $time = 0;
-        foreach ($splits->asArray() as $Split) {
-            $time += $Split->time();
+        foreach ($splits as $Split) {
+            $time += $Split->getDuration();
             if (! $Split->isActive()) {
-                $trackLoop->moveToTime($time);
+                $trackLoop->moveToTime((int) $time);
                 $result[] = $trackLoop->index();
             }
         }

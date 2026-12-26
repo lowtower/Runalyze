@@ -59,7 +59,7 @@ abstract class AbstractSharer extends AbstractExporter
 
     final protected function formattedPace(): string
     {
-        return new PaceFormatter($this->Context->sport()->getSpeedUnit())
+        return new PaceFormatter($this->Context->sport()->paceUnit)
             ->format($this->Context->dataview()->paceInSecondsPerKilometer());
     }
 

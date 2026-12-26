@@ -13,15 +13,15 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\Laps\Laps;
 use Runalyze\Bundle\CoreBundle\Component\Activity\LapWindow;
 use Runalyze\Bundle\CoreBundle\Component\Activity\LapWindowOptions;
 use Runalyze\Bundle\CoreBundle\Component\Activity\LapWindowTable;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Round\RoundCollection;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\HeartRateUnit;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
+use Runalyze\Bundle\CoreBundle\Component\Sport\SportDetails;
 use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 use Runalyze\Bundle\CoreBundle\Services\Import\Parser\FitWorkoutStep;
 use Runalyze\Model\Activity\Entity as Activity;
-use Runalyze\Model\Activity\Splits\Entity as Splits;
-use Runalyze\Model\Sport\Entity as Sport;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Runalyze\Tests\Fake\FakeTranslator;
 
@@ -66,8 +66,8 @@ final class LapWindowPaceTest extends TestCase
         $context = $this->createStub(ActivityPresentationContext::class);
         $context->method('activity')->willReturn($activity);
         $context->method('viewSettings')->willReturn(new AccountActivityViewSettings($configuration));
-        $context->method('sport')->willReturn(new Sport([
-            Sport::PACE_UNIT => $unit,
+        $context->method('sport')->willReturn(SportDetails::fromRow([
+            'speed' => $unit,
         ]));
         $context->method('trackdata')->willReturn(new Trackdata([
             Trackdata::TIME => [0, 280, 590],
@@ -110,9 +110,7 @@ final class LapWindowPaceTest extends TestCase
             Activity::SPLITS => 'R1.000|5:00',
         ], $translator));
         $context->method('viewSettings')->willReturn($settings);
-        $context->method('sport')->willReturn(new Sport([
-            Sport::PACE_UNIT => PaceUnit::SecondsPerKilometer->value,
-        ]));
+        $context->method('sport')->willReturn(new SportDetails(paceUnit: PaceUnit::SecondsPerKilometer));
         $context->method('trackdata')->willReturn(new Trackdata([
             Trackdata::TIME => [0, 280, 590],
             Trackdata::DISTANCE => [0, 1, 2],
@@ -140,7 +138,7 @@ final class LapWindowPaceTest extends TestCase
             'data.HF_REST' => '50',
         ]));
         $laps = new Laps($translator, $settings);
-        $laps->readFrom(new Splits('R1.000|5:00'));
+        $laps->readFrom(RoundCollection::fromString('R1.000|5:00'));
         $targetKey = FitWorkoutStep::ADD_TARGET_HR . ' low';
 
         $table = new LapWindowTable(

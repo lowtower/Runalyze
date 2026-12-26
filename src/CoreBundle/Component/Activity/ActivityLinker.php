@@ -10,8 +10,8 @@ use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\WeekStart;
 use Runalyze\Bundle\CoreBundle\Component\Date\LocalTime;
 use Runalyze\Bundle\CoreBundle\Component\Html\ActionIcon;
 use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
+use Runalyze\Bundle\CoreBundle\Component\Sport\SportDetails;
 use Runalyze\Model\Activity;
-use Runalyze\Model\Sport;
 
 /**
  * Linker for activities
@@ -47,7 +47,7 @@ class ActivityLinker
      * @param string $tooltipCssClass optional, e.g. 'atRight'
      * @return string HTML-link to this training
      */
-    public function linkWithSportIcon(Sport\Entity $sport, string $tooltipCssClass = ''): string
+    public function linkWithSportIcon(SportDetails $sport, string $tooltipCssClass = ''): string
     {
         return $this->link($this->codeWithSportIcon($sport, $tooltipCssClass));
     }
@@ -56,13 +56,13 @@ class ActivityLinker
      * @param string $tooltipCssClass optional, e.g. 'atRight'
      * @return string HTML-code that can be linked to this training
      */
-    public function codeWithSportIcon(Sport\Entity $sport, string $tooltipCssClass = ''): string
+    public function codeWithSportIcon(SportDetails $sport, string $tooltipCssClass = ''): string
     {
         $Time = new Duration($this->Activity->duration());
 
         return TooltipRenderer::wrap(
             $sport->icon(),
-            $sport->name() . (! $Time->isZero() ? ': ' . $Time->string() : ''),
+            $sport->name . (! $Time->isZero() ? ': ' . $Time->string() : ''),
             $tooltipCssClass,
             doubleEncode: false,
             renderEmpty: true

@@ -13,6 +13,7 @@ use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetConfiguration;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DbalDatasetMetadata;
 use Runalyze\Bundle\CoreBundle\Component\Date\CalendarNames;
+use Runalyze\Bundle\CoreBundle\Component\Sport\SportDetails;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Plugin\Statistics\StatisticsFilterFactory;
@@ -20,7 +21,6 @@ use Runalyze\Bundle\CoreBundle\Repository\DatasetRepository;
 use Runalyze\Bundle\CoreBundle\Repository\SportRepository;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
-use Runalyze\Model\Sport\Entity as DatasetSport;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -114,13 +114,13 @@ final readonly class SummaryTableProvider
             $public && ! $configuration->getPrivacy()->isListShowingAllActivities()
         );
 
-        $datasetSport = $sport instanceof Sport ? new DatasetSport([
-            'id' => $sportId,
-            DatasetSport::NAME => $sport->getName(),
-            DatasetSport::HAS_DISTANCES => $sport->getDistances(),
-            DatasetSport::PACE_UNIT => $sport->getSpeed(),
-            DatasetSport::INTERNAL_SPORT_ID => $sport->getInternalSportId(),
-        ]) : null;
+        $datasetSport = $sport instanceof Sport ? new SportDetails(
+            $sportId,
+            $sport->getName(),
+            paceUnit: $sport->getSpeedUnit(),
+            internalSport: $sport->getInternalSport()->getInternalProfileEnum(),
+            hasDistances: $sport->getDistances()
+        ) : null;
         $metadata = new DbalDatasetMetadata($this->connection, $accountId, $this->databasePrefix);
         $today = $runningAverages ? $this->filters->todayFor($account) : null;
         $sundayStart = (int) $configuration->get('general.WEEK_START') !== 1;

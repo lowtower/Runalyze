@@ -11,6 +11,8 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityDataview;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityLinker;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityTypeDetails;
+use Runalyze\Bundle\CoreBundle\Component\Activity\EquipmentDetails;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\ActivityRoutePrivacy;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\WeekStart;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
@@ -24,10 +26,8 @@ use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetKey;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetMetadataProvider;
 use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
+use Runalyze\Bundle\CoreBundle\Component\Sport\SportDetails;
 use Runalyze\Model\Activity;
-use Runalyze\Model\Equipment\Entity as Equipment;
-use Runalyze\Model\Sport\Entity as Sport;
-use Runalyze\Model\Type\Entity as Type;
 use Runalyze\Tests\Fake\FakeTranslator;
 use TypeError;
 
@@ -201,13 +201,8 @@ final class DatasetContextTest extends TestCase
     {
         $translator = new FakeTranslator();
         $metadata = $this->createStub(DatasetMetadataProvider::class);
-        $metadata->method('equipment')->willReturn(new Equipment([
-            Equipment::NAME => 'Running shoes',
-            Equipment::TYPEID => 3,
-        ]));
-        $sport = new Sport([
-            Sport::MAIN_EQUIPMENTTYPEID => 3,
-        ]);
+        $metadata->method('equipment')->willReturn(new EquipmentDetails(name: 'Running shoes', typeId: 3));
+        $sport = new SportDetails(mainEquipmentTypeId: 3);
         $data = [
             AbstractEquipment::CONCAT_EQUIPMENT_KEY => '12,12',
         ];
@@ -255,10 +250,8 @@ final class DatasetContextTest extends TestCase
     public function testMetadataAndRunningStateAreUpdatedWhenActivityChanges(): void
     {
         $translator = new FakeTranslator();
-        $sport = new Sport([
-            Sport::INTERNAL_SPORT_ID => InternalSport::Running->value,
-        ]);
-        $type = new Type([]);
+        $sport = new SportDetails(internalSport: InternalSport::Running);
+        $type = new ActivityTypeDetails();
         $metadata = $this->createStub(DatasetMetadataProvider::class);
         $metadata->method('sport')->willReturn($sport);
         $metadata->method('type')->willReturn($type);

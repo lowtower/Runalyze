@@ -140,12 +140,12 @@ class LapWindow
 
     protected function handmadeLapsTimeDiffers(): bool
     {
-        return abs($this->Context->trackdata()->totalTime() - $this->Context->activity()->splits()->totalTime()) > self::HANDMADE_LIMIT_TIME;
+        return abs($this->Context->trackdata()->totalTime() - $this->Context->activity()->splits()->getTotalDuration()) > self::HANDMADE_LIMIT_TIME;
     }
 
     protected function handmadeLapsDistanceDiffers(): bool
     {
-        return abs($this->Context->trackdata()->totalDistance() - $this->Context->activity()->splits()->totalDistance()) > self::HANDMADE_LIMIT_DISTANCE;
+        return abs($this->Context->trackdata()->totalDistance() - $this->Context->activity()->splits()->getTotalDistance()) > self::HANDMADE_LIMIT_DISTANCE;
     }
 
     /**
@@ -187,7 +187,7 @@ class LapWindow
 
         $num = $this->Laps->num();
 
-        foreach ($this->Context->activity()->splits()->asArray() as $i => $split) {
+        foreach ($this->Context->activity()->splits() as $i => $split) {
             if ($i < $num) {
                 $this->Laps->at($i)
                     ->setMode($split->getIntensity());
@@ -203,9 +203,9 @@ class LapWindow
         $Distances = [];
         $sum = 0;
 
-        foreach ($this->Context->activity()->splits()->asArray() as $split) {
-            $Distances[] = $split->distance() + $sum;
-            $sum += $split->distance();
+        foreach ($this->Context->activity()->splits() as $split) {
+            $Distances[] = $split->getDistance() + $sum;
+            $sum += $split->getDistance();
         }
 
         $this->Laps->calculateFrom($Distances, $this->Context->trackdata(), $this->Context->hasRoute() ? $this->Context->route() : null);
@@ -219,9 +219,9 @@ class LapWindow
         $Times = [];
         $sum = 0;
 
-        foreach ($this->Context->activity()->splits()->asArray() as $split) {
-            $Times[] = $split->time() + $sum;
-            $sum += $split->time();
+        foreach ($this->Context->activity()->splits() as $split) {
+            $Times[] = $split->getDuration() + $sum;
+            $sum += $split->getDuration();
         }
 
         $this->Laps->calculateFromTimes($Times, $this->Context->trackdata(), $this->Context->hasRoute() ? $this->Context->route() : null, $this->Context->swimdata());
@@ -305,9 +305,9 @@ class LapWindow
             $this->Laps,
             $this->DemandedTime,
             $this->demandedSecondsPerKilometer,
-            $this->Context->sport()->getSpeedUnit(),
+            $this->Context->sport()->paceUnit,
             $this->Context->sport()
-                ->getInternalProfileEnum(),
+                ->internalSport,
             $this->translator,
             $this->Context->activity()
                 ->splitsAdditional()

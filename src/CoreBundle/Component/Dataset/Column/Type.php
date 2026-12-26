@@ -35,10 +35,10 @@ final class Type extends AbstractDatasetColumn
     public function stringFor(DatasetContext $context): string
     {
         if ($context->hasType()) {
-            $abbreviation = htmlspecialchars($context->type()->abbreviation());
+            $abbreviation = htmlspecialchars($context->type()->abbreviation);
 
             return $context->type()
-                ->isQualitySession() ? '<strong>' . $abbreviation . '</strong>' : $abbreviation;
+                ->isQualitySession ? '<strong>' . $abbreviation . '</strong>' : $abbreviation;
         }
 
         return '';

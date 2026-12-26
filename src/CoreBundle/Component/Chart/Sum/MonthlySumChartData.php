@@ -16,7 +16,7 @@ final class MonthlySumChartData extends SumChartData
 
     protected function getCSSid(): string
     {
-        return 'monthKM' . $this->Year . '_' . $this->Sport->id();
+        return 'monthKM' . $this->Year . '_' . $this->Sport->id;
     }
 
     protected function getTitle(): string

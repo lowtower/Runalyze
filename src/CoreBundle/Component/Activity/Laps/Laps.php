@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Component\Activity\Laps;
 
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityViewSettings;
-use Runalyze\Model\Activity\Splits;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Round\RoundCollection;
 use Runalyze\Model\Route;
 use Runalyze\Model\Swimdata;
 use Runalyze\Model\Trackdata;
@@ -57,10 +57,10 @@ final class Laps
         $calculator->calculateFrom($trackdata, $route, ($swimdata != null && $swimdata->num() > 0 ? $swimdata : null));
     }
 
-    public function readFrom(Splits\Entity $splits): void
+    public function readFrom(RoundCollection $splits): void
     {
-        foreach ($splits->asArray() as $split) {
-            $this->add(new Lap($split->time(), $split->distance(), $this->translator, $this->settings, $split->getIntensity()));
+        foreach ($splits as $split) {
+            $this->add(new Lap($split->getDuration(), $split->getDistance(), $this->translator, $this->settings, $split->getIntensity()));
         }
     }
 

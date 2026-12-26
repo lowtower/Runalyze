@@ -65,7 +65,7 @@ final readonly class LapChartFactory
             $key,
             $id,
             $this->translator->trans('Computed Laps'),
-            $context->sport()->getSpeedUnit(),
+            $context->sport()->paceUnit,
             $labels,
             $paces,
             $startAtZero,
@@ -79,18 +79,18 @@ final readonly class LapChartFactory
         $id = $key . '_' . $context->activity()->id();
         $splits = $context->activity()->splits();
 
-        if ($splits->isEmpty() || $splits->totalDistance() <= 0) {
+        if ($splits->isEmpty() || $splits->getTotalDistance() <= 0) {
             return new ActivityChart($key, $id, null, $this->translator->trans('There are no manual laps.'));
         }
 
-        $showInactive = ! $splits->hasActiveLaps(2);
+        $showInactive = ! $splits->hasActiveRounds(2);
         $distances = [];
         $paces = [];
 
-        foreach ($splits->asArray() as $split) {
-            if (($showInactive || $split->isActive()) && $split->distance() > 0) {
-                $distances[] = round($split->distance() * $distanceUnit->distanceToPreferredUnitFactor(), 2);
-                $paces[] = $split->time() / $split->distance();
+        foreach ($splits as $split) {
+            if (($showInactive || $split->isActive()) && $split->getDistance() > 0) {
+                $distances[] = round($split->getDistance() * $distanceUnit->distanceToPreferredUnitFactor(), 2);
+                $paces[] = $split->getDuration() / $split->getDistance();
             }
         }
 
@@ -111,7 +111,7 @@ final readonly class LapChartFactory
             $key,
             $id,
             $this->translator->trans('Manual Laps'),
-            $context->sport()->getSpeedUnit(),
+            $context->sport()->paceUnit,
             $labels,
             $paces,
             $startAtZero,

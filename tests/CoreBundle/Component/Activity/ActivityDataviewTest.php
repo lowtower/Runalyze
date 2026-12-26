@@ -21,8 +21,8 @@ use Runalyze\Bundle\CoreBundle\Component\Dataset\Column\Weather as WeatherKey;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\Column\Wind as WindKey;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetMetadataProvider;
+use Runalyze\Bundle\CoreBundle\Component\Sport\SportDetails;
 use Runalyze\Model\Activity\Entity as ActivityEntity;
-use Runalyze\Model\Sport\Entity as SportEntity;
 use Runalyze\Tests\Fake\FakeTranslator;
 
 #[Group('default')]
@@ -452,12 +452,7 @@ final class ActivityDataviewTest extends TestCase
     {
         $translator = new FakeTranslator();
         $metadata = $this->createStub(DatasetMetadataProvider::class);
-        $metadata->method('sport')->willReturn(new SportEntity([
-            'id' => 7,
-            'name' => 'Running',
-            'img' => 'fa-running',
-            'outside' => 1,
-        ]));
+        $metadata->method('sport')->willReturn(new SportDetails(id: 7, name: 'Running', iconClass: 'fa-running', isOutside: true));
 
         return new DatasetContext($activity, $translator, $metadata, configuration: new RunalyzeConfigurationList($translator, $variables));
     }

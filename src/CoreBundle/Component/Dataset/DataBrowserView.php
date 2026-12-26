@@ -369,7 +369,7 @@ class DataBrowserView
             $num = (int) ($data['num'] ?? 0);
 
             $summaryRows[] = [
-                'label_html' => '<small>' . $num . 'x</small> ' . htmlspecialchars($Sport->name()),
+                'label_html' => '<small>' . $num . 'x</small> ' . htmlspecialchars($Sport->name),
                 'cells_html' => $Table->codeForColumns($Context, [DatasetKey::Sport]),
             ];
         }
