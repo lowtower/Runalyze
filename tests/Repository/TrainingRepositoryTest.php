@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Repository;
 
 use App\Component\Account\TimezoneIds;
+use App\Component\Activity\ActivityPreview;
 use App\Component\Activity\Round\RoundCollection;
 use App\Component\Configuration\Category\BasicEndurance;
 use App\Component\Configuration\Category\VO2max;
@@ -23,13 +24,17 @@ use App\Repository\TrainingRepository;
 use App\Services\Recalculation\Task\MarathonShapeCalculation;
 use App\Services\Recalculation\Task\VO2maxShapeCalculation;
 use App\Tests\Fake\FakeTranslator;
+use Closure;
 use DateTimeImmutable;
 use DateTimeZone;
+use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\EntityNotFoundException;
 use Doctrine\Persistence\ManagerRegistry;
+use Iterator;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Runalyze\Plugins\Panels\Rechenspiele\RechenspieleShapeDailyAggregator;
 use Runalyze\Plugins\Panels\Rechenspiele\RechenspieleShapeDataProvider;
+use Symfony\Bridge\Doctrine\Middleware\Debug\DebugDataHolder;
 use Symfony\Component\Clock\MockClock;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresDoctrine')]
@@ -1614,6 +1619,73 @@ final class TrainingRepositoryTest extends AbstractRepositoryTestCase
         $this->assertCount(1, $results);
         $this->assertSame($activity1->getId(), $results[0]->getId());
         $this->assertSame([], $this->TrainingRepository->getPartialEntitiesForPreview([$this->idOf($activity1)], $this->getEmptyAccount()));
+    }
+
+    /**
+     * @param Closure(EntityManager, Account, int): array<mixed> $loadList
+     */
+    #[DataProvider('provideActivityLists')]
+    public function testActivityListsNeedOneQueryForAllActivities(Closure $loadList): void
+    {
+        $entityManager = $this->getEntityManager();
+
+        foreach (['2016-06-01 12:00', '2016-06-02 12:00', '2016-06-03 12:00'] as $date) {
+            $activity = $this->insertActivityForDefaultAccount(new DateTimeImmutable($date)->getTimestamp());
+            $activity->setPulseAvg(160);
+            $entityManager->persist(new Trackdata()->setAccount($this->Account)->setActivity($activity)->setTime([1, 2, 3]));
+            $entityManager->persist(new Raceresult()->fillFromActivity($activity)->setAccount($this->Account));
+        }
+
+        $sportId = $this->idOf($this->getDefaultAccountsRunningSport());
+        $entityManager->flush();
+        $entityManager->clear();
+
+        $queries = self::getContainer()->get('doctrine.debug_data_holder');
+        $this->assertInstanceOf(DebugDataHolder::class, $queries);
+        $queries->reset();
+
+        $this->assertCount(3, $loadList($entityManager, $this->Account, $sportId));
+        $this->assertCount(1, $queries->getData()['default']);
+    }
+
+    /**
+     * @return Iterator<string, array{Closure(EntityManager, Account, int): array<mixed>}>
+     */
+    public static function provideActivityLists(): Iterator
+    {
+        yield 'multi editor' => [
+            static fn (EntityManager $entityManager, Account $account): array => $entityManager
+                ->getRepository(Training::class)
+                ->getPartialEntitiesForPreview([], $account),
+        ];
+        yield 'VO2max analysis' => [
+            static fn (EntityManager $entityManager, Account $account, int $sportId): array => $entityManager
+                ->getRepository(Training::class)
+                ->findVO2maxAnalysisRaces($account, $sportId),
+        ];
+        yield 'race results' => [
+            static fn (EntityManager $entityManager, Account $account): array => $entityManager
+                ->getRepository(Raceresult::class)
+                ->findAllWithActivityStats($account),
+        ];
+    }
+
+    public function testPreviewContainsTheActivityType(): void
+    {
+        $type = new Type()
+            ->setAccount($this->Account)
+            ->setSport($this->getDefaultAccountsRunningSport())
+            ->setName('Intervals')
+            ->setAbbr('IT');
+        $this->getEntityManager()->persist($type);
+        $this->insertActivityForDefaultAccount(new DateTimeImmutable('2016-06-01 12:00')->getTimestamp())
+            ->setType($type);
+        $this->getEntityManager()->flush();
+        $this->getEntityManager()->clear();
+
+        $activities = $this->TrainingRepository->getPartialEntitiesForPreview([], $this->Account);
+
+        $this->assertStringEndsWith(': Intervals', new ActivityPreview($activities[0])->getTitle());
     }
 
     public function testLatestActivitiesOrderAndLimit(): void

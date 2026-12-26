@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace App\Controller\Internal\Data;
 
 use App\Component\Account\AccountLocalDate;
+use App\Component\Date\LocalTime;
 use App\Entity\Account;
 use App\Repository\PluginConfRepository;
 use App\Repository\RaceresultRepository;
 use App\Services\Activity\AgeGradeLookup;
-use LogicException;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -27,9 +27,6 @@ class RaceResultsController extends AbstractController
         private readonly ClockInterface $clock
     ) {}
 
-    /**
-     * @throws LogicException if a race result has no activity
-     */
     #[Route(path: '/all', name: 'internal-data-race-results-all', methods: ['GET'])]
     #[IsGranted('ROLE_USER')]
     public function allRaceResultsAction(#[CurrentUser] Account $account): JsonResponse
@@ -45,37 +42,34 @@ class RaceResultsController extends AbstractController
 
         $now = AccountLocalDate::localTimeFromInstant($account, $this->clock->now());
         foreach ($races as $race) {
-            $activity = $race->getActivity() ?? throw new LogicException('The race result has no activity.');
-            $distance = $race->getOfficialDistance();
-            $seconds = (int) $race->getOfficialTime();
+            $dateTime = new LocalTime($race['time']);
+            $distance = $race['officialDistance'];
+            $seconds = (int) $race['officialTime'];
             $ageGrade = $distance === null || $seconds < 1 ? null : $ageGradeLookup->getAgeGrade(
                 $distance,
                 $seconds,
-                (int) $activity->getDateTime()
-                    ->diff($now)
+                (int) $dateTime->diff($now)
                     ->format('%y')
             );
 
             $result[] = [
-                'name' => $race->getName(),
-                'date' => $activity->getDateTime()
-                    ->format('c'),
-                'sport_id' => $activity->getSport()
-                    ->getId(),
+                'name' => $race['name'],
+                'date' => $dateTime->format('c'),
+                'sport_id' => $race['sportId'],
                 'distance' => $distance,
-                'duration' => $race->getOfficialTime(),
-                'officially_measured' => $race->getOfficiallyMeasured(),
-                'place_total' => $race->getPlaceTotal(),
-                'place_gender' => $race->getPlaceGender(),
-                'place_ageclass' => $race->getPlaceAgeclass(),
-                'participants_total' => $race->getParticipantsTotal(),
-                'participants_gender' => $race->getParticipantsGender(),
-                'participants_ageclass' => $race->getParticipantsAgeclass(),
-                'vo2max' => $activity->getVO2max(),
-                'vo2max_by_time' => $activity->getVO2maxByTime(),
-                'vo2max_with_elevation' => $activity->getVO2maxWithElevation(),
+                'duration' => $race['officialTime'],
+                'officially_measured' => $race['officiallyMeasured'],
+                'place_total' => $race['placeTotal'],
+                'place_gender' => $race['placeGender'],
+                'place_ageclass' => $race['placeAgeclass'],
+                'participants_total' => $race['participantsTotal'],
+                'participants_gender' => $race['participantsGender'],
+                'participants_ageclass' => $race['participantsAgeclass'],
+                'vo2max' => $race['vo2max'],
+                'vo2max_by_time' => $race['vo2maxByTime'],
+                'vo2max_with_elevation' => $race['vo2maxWithElevation'],
                 'age_grade' => $ageGrade?->getPerformance(),
-                'is_fun' => in_array($activity->getId(), $funIds),
+                'is_fun' => in_array($race['activityId'], $funIds),
             ];
         }
 

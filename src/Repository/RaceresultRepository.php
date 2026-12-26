@@ -18,6 +18,13 @@ use Doctrine\Persistence\ManagerRegistry;
  *     id: int, time: int, isTrack: bool, pulseAvg: ?int, pulseMax: ?int,
  *     weatherid: int, temperature: ?int, isNight: ?bool
  * }
+ * @phpstan-type RaceWithActivityStatsRow array{
+ *     name: string, officialDistance: ?float, officialTime: float, officiallyMeasured: bool,
+ *     placeTotal: ?int, placeGender: ?int, placeAgeclass: ?int,
+ *     participantsTotal: ?int, participantsGender: ?int, participantsAgeclass: ?int,
+ *     activityId: int, time: int, sportId: int,
+ *     vo2max: ?float, vo2maxByTime: ?float, vo2maxWithElevation: ?float
+ * }
  */
 class RaceresultRepository extends ServiceEntityRepository
 {
@@ -216,19 +223,23 @@ class RaceresultRepository extends ServiceEntityRepository
     }
 
     /**
-     * @return Raceresult[]
+     * @return list<RaceWithActivityStatsRow>
      */
     public function findAllWithActivityStats(Account $account): array
     {
-        return $this->createQueryBuilder('r')
-            ->select('r')
-            ->addSelect('partial a.{id, time, sport, vo2max, vo2maxByTime, vo2maxWithElevation}')
+        return array_values($this->createQueryBuilder('r')
+            ->select('r.name, r.officialDistance, r.officialTime, r.officiallyMeasured')
+            ->addSelect('r.placeTotal, r.placeGender, r.placeAgeclass')
+            ->addSelect('r.participantsTotal, r.participantsGender, r.participantsAgeclass')
+            ->addSelect('a.id AS activityId, a.time, s.id AS sportId')
+            ->addSelect('a.vo2max, a.vo2maxByTime, a.vo2maxWithElevation')
             ->join('r.activity', 'a')
+            ->join('a.sport', 's')
             ->where('r.account = :account')
             ->andWhere('a.account = :account')
             ->setParameter('account', $account)
             ->getQuery()
-            ->getResult();
+            ->getArrayResult());
     }
 
     public function getEffectiveVO2maxCorrectionFactor(Account $account, int $sportId): float

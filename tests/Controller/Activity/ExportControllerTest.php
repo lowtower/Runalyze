@@ -48,34 +48,22 @@ final class ExportControllerTest extends AbstractFixturesAwareWebTestCase
         $this->isSuccessful($this->Client->getResponse(), false);
     }
 
-    public function testExporterExportActionReturnsEmptyResponseForAnInvalidTypeId(): void
+    public function testUnknownSocialExportFormatIsNotFound(): void
     {
         $this->loginClient($this->Client, $this->Account, 'default');
 
         $this->Client->request('GET', '/activity/1/export/social/0');
 
-        $this->assertStatusCode(200, $this->Client);
-        $this->assertSame('', $this->Client->getResponse()->getContent());
-        $this->assertStringNotContainsString(
-            'Failed to start the session',
-            $this->Client->getResponse()
-                ->getContent()
-        );
+        $this->assertStatusCode(404, $this->Client);
     }
 
-    public function testFileExportActionReturnsEmptyResponseForAnInvalidTypeId(): void
+    public function testUnknownFileExportFormatIsNotFound(): void
     {
         $this->loginClient($this->Client, $this->Account, 'default');
 
         $this->Client->request('GET', '/activity/1/export/file/0');
 
-        $this->assertStatusCode(200, $this->Client);
-        $this->assertSame('', $this->Client->getResponse()->getContent());
-        $this->assertStringNotContainsString(
-            'Failed to start the session',
-            $this->Client->getResponse()
-                ->getContent()
-        );
+        $this->assertStatusCode(404, $this->Client);
     }
 
     public function testFitlogDownloadUsesTheLocalTimeInItsFilenameAndTheAccountTimezoneInItsContent(): void
