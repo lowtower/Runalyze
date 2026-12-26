@@ -8,7 +8,6 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\Pressure;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WeatherCondition;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetKey;
-use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -50,21 +49,13 @@ class SearchFormFields
         return [
             'kind' => 'multiselect',
             'name' => 'sportid',
-            'label' => $this->translator->trans('Sport') . $this->shortLinksForSportField(),
+            'label' => $this->translator->trans('Sport'),
+            'hasSelectAllLinks' => true,
             'layout' => 'w100 with33erLabel',
             'options' => $options,
             'selected' => isset($this->filters['sportid']) ? $this->filterArray('sportid') : array_map(strval(...), array_keys($options)),
             'placeholder' => $this->translator->trans('Choose sport(s)'),
         ];
-    }
-
-    private function shortLinksForSportField(): string
-    {
-        $code = '<span class="link chosen-select-all" data-target="sportid">' . $this->translator->trans('all') . '</span>';
-        $code .= ' | ';
-        $code .= '<span class="link chosen-select-none" data-target="sportid">' . $this->translator->trans('none') . '</span>';
-
-        return '<span class="right small">' . $code . '&nbsp;</span>';
     }
 
     /**
@@ -343,11 +334,8 @@ class SearchFormFields
         return [
             'kind' => 'checkbox',
             'name' => 'send-to-multi-editor',
-            'label' => TooltipRenderer::wrap(
-                $this->translator->trans('Send to multi editor'),
-                sprintf($this->translator->trans('Our multi editor is limited to a maximum of %d activities.'), SearchResults::MAX_LIMIT_FOR_MULTI_EDITOR),
-                TooltipRenderer::POSITION_RIGHT
-            ),
+            'label' => $this->translator->trans('Send to multi editor'),
+            'tooltip' => sprintf($this->translator->trans('Our multi editor is limited to a maximum of %d activities.'), SearchResults::MAX_LIMIT_FOR_MULTI_EDITOR),
             'layout' => 'w33',
             'checked' => ! empty($this->filters['send-to-multi-editor']),
         ];
