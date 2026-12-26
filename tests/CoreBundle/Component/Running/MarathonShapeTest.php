@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Running;
 
+use App\Tests\Fake\FakeTranslator;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Category\BasicEndurance;
 use Runalyze\Bundle\CoreBundle\Component\Running\MarathonShape;
-use Runalyze\Tests\Fake\FakeTranslator;
 
 #[Group('default')]
 final class MarathonShapeTest extends TestCase

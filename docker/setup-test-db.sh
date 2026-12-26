@@ -72,6 +72,6 @@ log "Updating the schema of the SQLite database (environment test) ..."
 php bin/console --env=test doctrine:schema:update --force
 
 log "Importing the legacy schema into ${DB_UNITTEST_NAME} ..."
-mysql "${mysql_args[@]}" "${DB_UNITTEST_NAME}" < inc/install/structure.sql
+mysql "${mysql_args[@]}" "${DB_UNITTEST_NAME}" < migrations/structure.sql
 
 log "Done."

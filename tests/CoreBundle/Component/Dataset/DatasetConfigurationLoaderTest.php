@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Dataset;
 
+use App\Tests\Fake\FakeTranslator;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\DriverManager;
 use InvalidArgumentException;
@@ -11,7 +12,6 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetConfigurationLoader;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetKey;
-use Runalyze\Tests\Fake\FakeTranslator;
 
 #[Group('requiresSqlite')]
 final class DatasetConfigurationLoaderTest extends TestCase

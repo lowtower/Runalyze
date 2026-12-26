@@ -59,7 +59,7 @@ final class LoadAccountData extends Fixture implements OrderedFixtureInterface
         $registration = new Registration(
             $manager,
             $this->passwordHasher,
-            new \Runalyze\Tests\Fake\FakeTranslator(),
+            new \App\Tests\Fake\FakeTranslator(),
             $manager->getRepository(Sport::class),
             $manager->getRepository(EquipmentType::class)
         );

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Activity;
 
+use App\Tests\Fake\FakeTranslator;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Elevation\Strategy\NoSmoothing;
@@ -11,7 +12,6 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\Elevation\Strategy\ReumannWitk
 use Runalyze\Bundle\CoreBundle\Component\Activity\Elevation\Strategy\Threshold;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ElevationProfileCalculator;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\ElevationMethod;
-use Runalyze\Tests\Fake\FakeTranslator;
 use TypeError;
 
 #[Group('default')]

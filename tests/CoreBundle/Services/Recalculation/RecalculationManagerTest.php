@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Services\Recalculation;
 
+use App\Tests\Fake\FakeTranslator;
 use DateTimeImmutable;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
@@ -25,7 +26,6 @@ use Runalyze\Bundle\CoreBundle\Services\Recalculation\Task\TrimpMaximaCalculatio
 use Runalyze\Bundle\CoreBundle\Services\Recalculation\Task\VO2maxCorrectionFactorCalculation;
 use Runalyze\Bundle\CoreBundle\Services\Recalculation\Task\VO2maxShapeCalculation;
 use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
-use Runalyze\Tests\Fake\FakeTranslator;
 use RuntimeException;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\Clock\MockClock;

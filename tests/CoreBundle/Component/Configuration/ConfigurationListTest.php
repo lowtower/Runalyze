@@ -2,9 +2,14 @@
 
 declare(strict_types=1);
 
+namespace Runalyze\Bundle\CoreBundle\Tests\Component\Configuration;
+
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\ConfigurationList;
 
-final class ConfigurationListTest extends \PHPUnit\Framework\TestCase
+#[Group('default')]
+final class ConfigurationListTest extends TestCase
 {
     public function testSimpleConstructor(): void
     {
