@@ -39,6 +39,7 @@ final class DatasetKeyTest extends TestCase
 
         $this->assertStringEndsWith('\\Column\\' . $key->name, $column::class);
         $this->assertNotSame('', $column->label());
+        $this->assertStringNotContainsString('<', $column->label());
         $this->assertStringNotContainsString('<', $column->cssClass() . $column->defaultCssStyle());
     }
 
@@ -47,7 +48,7 @@ final class DatasetKeyTest extends TestCase
     {
         $column = $key->column(new FakeTranslator());
 
-        $this->assertLessThanOrEqual(mb_strlen($column->label()), mb_strlen($column->shortLabel()));
+        $this->assertLessThanOrEqual(mb_strlen($column->label()), mb_strlen(strip_tags((string) $column->shortLabel())));
         $this->assertNotSame($column->label(), $column->description());
     }
 

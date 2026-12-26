@@ -20,12 +20,12 @@ final class VO2maxIcon extends AbstractDatasetColumn
 
     public function label(): string
     {
-        return $this->translator->trans('Effective VO<sub>2</sub>max icon');
+        return $this->translator->trans('Effective VO2max icon');
     }
 
-    public function shortLabel(): string
+    public function shortLabel(): Markup
     {
-        return 'VO<sub>2</sub>max';
+        return new Markup('VO<sub>2</sub>max', 'UTF-8');
     }
 
     public function description(): string

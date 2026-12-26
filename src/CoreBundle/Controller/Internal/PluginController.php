@@ -113,6 +113,8 @@ class PluginController extends AbstractPluginsAwareController
     #[Route(path: '/all-panels', name: 'internal-plugin-all-panels', methods: ['GET'])]
     public function contentPanelsAction(Request $request, #[CurrentUser] Account $account): Response
     {
-        return $this->getResponseForAllEnabledPanels($request, $account);
+        return $this->render('dashboard/panels.html.twig', [
+            'panels' => $this->enabledPanels($request, $account),
+        ]);
     }
 }

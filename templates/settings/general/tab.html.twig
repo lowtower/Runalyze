@@ -18,11 +18,12 @@
                     {% set cleanup_label %}<em>{{ 'Database cleanup'|trans }}</em>{% endset %}
                     <p class="warning">{{ 'You can now use the %s to recalculate the concerning values.'|trans|format(cleanup_label)|raw }}</p>
                 {% elseif message.type == 'recalculated' %}
-                    <p class="info">{{ '%s has been recalculated. New value: <strong>%s</strong> (old value: %s)'|trans|format(message.label, message.new_value|e, message.old_value|e)|raw }}</p>
+                    {% set recalculated_label %}{{ message.label }}{% endset %}
+                    <p class="info">{{ '%s has been recalculated. New value: <strong>%s</strong> (old value: %s)'|trans|format(recalculated_label, message.new_value|e, message.old_value|e)|raw }}</p>
                 {% endif %}
             {% endfor %}
         </div>
-        {{ reload_command|raw }}
+        {{ reload_command }}
     {% endif %}
     {% if show_container %}
         <div id="config-tabs">

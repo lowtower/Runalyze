@@ -20,6 +20,9 @@ use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Throwable;
 
+/**
+ * @phpstan-type PanelView array{plugin_id: int|null, is_hidden: bool, panel_data: array<string, mixed>}
+ */
 abstract class AbstractPluginsAwareController extends AbstractController
 {
     public function __construct(
@@ -31,11 +34,13 @@ abstract class AbstractPluginsAwareController extends AbstractController
     ) {}
 
     /**
+     * @return list<array{id: int, template: string, reloads_after_training: bool, view: PanelView}>
+     *
      * @throws Throwable if a plugin throws
      */
-    protected function getResponseForAllEnabledPanels(Request $request, Account $account): Response
+    protected function enabledPanels(Request $request, Account $account): array
     {
-        $content = '';
+        $panels = [];
 
         foreach ($this->pluginSettingsProvider->getInstalledPluginData() as $pluginData) {
             if ($pluginData['type'] !== PluginInstallation::TYPE_PANEL || $pluginData['active'] === PluginInstallation::STATE_INACTIVE
@@ -48,13 +53,16 @@ abstract class AbstractPluginsAwareController extends AbstractController
 
             if ($installation instanceof PluginInstallation) {
                 $panel = $this->panelRegistry->get($pluginData['key']);
-                $panelContent = $this->renderView($panel->getTemplate(), $this->getPanelView($account, $installation, $request));
-                $panelClass = $panel->shouldReloadAfterTraining() ? 'panel' : 'panel dont-reload-for-training';
-                $content .= '<div class="' . $panelClass . '" id="panel-' . $pluginData['id'] . '">' . $panelContent . '</div>';
+                $panels[] = [
+                    'id' => $pluginData['id'],
+                    'template' => $panel->getTemplate(),
+                    'reloads_after_training' => $panel->shouldReloadAfterTraining(),
+                    'view' => $this->getPanelView($account, $installation, $request),
+                ];
             }
         }
 
-        return new Response($content);
+        return $panels;
     }
 
     /**
@@ -111,7 +119,7 @@ abstract class AbstractPluginsAwareController extends AbstractController
     }
 
     /**
-     * @return array{plugin_id: int|null, is_hidden: bool, panel_data: array<string, mixed>}
+     * @return PanelView
      *
      * @throws InvalidArgumentException if a panel rejects the installation or request parameters
      */
