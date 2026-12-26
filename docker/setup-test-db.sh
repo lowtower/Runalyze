@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 #
 # Prepares the databases of the tests ("composer test:setup"):
-#  - the MySQL databases for the legacy tests and for the test_empty environment
+#  - the MySQL database for the legacy tests
+#  - the empty MySQL database for the test_empty environment
 #  - the schema of the SQLite database of the kernel tests
 #
 # The test database lives in RAM (service "db-test"), so run this again after it was restarted.
@@ -69,9 +70,6 @@ rm -rf var/cache/test var/cache/test_empty \
 
 log "Updating the schema of the SQLite database (environment test) ..."
 php bin/console --env=test doctrine:schema:update --force
-
-log "Updating the schema of the MySQL database (environment test_empty) ..."
-php bin/console --env=test_empty doctrine:schema:update --force
 
 log "Importing the legacy schema into ${DB_UNITTEST_NAME} ..."
 mysql "${mysql_args[@]}" "${DB_UNITTEST_NAME}" < inc/install/structure.sql
