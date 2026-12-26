@@ -11,17 +11,17 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityDataview;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityLinker;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityTypeDetails;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityViewSettings;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\ActivityDetails;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Weather;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
 use Runalyze\Bundle\CoreBundle\Component\Sport\SportDetails;
 use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
-use Runalyze\Model\Activity\Entity as ActivityEntity;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 class DatasetContext
 {
-    protected ActivityEntity $Activity;
+    protected ActivityDetails $Activity;
 
     /**
      * @var array<string, mixed>
@@ -43,11 +43,11 @@ class DatasetContext
     private readonly bool $routeNamesAreVisible;
 
     /**
-     * @param array<string, mixed>|ActivityEntity $dataOrObject
+     * @param array<string, mixed>|ActivityDetails $dataOrObject
      * @throws InvalidArgumentException
      */
     public function __construct(
-        array|ActivityEntity $dataOrObject,
+        array|ActivityDetails $dataOrObject,
         private readonly TranslatorInterface $translator,
         private readonly DatasetMetadataProvider $metadata,
         private readonly ?SportDetails $summarySport = null,
@@ -66,7 +66,7 @@ class DatasetContext
         }
     }
 
-    public function setActivity(ActivityEntity $object): void
+    public function setActivity(ActivityDetails $object): void
     {
         $this->Activity = $object;
         $this->Dataview = new ActivityDataview($object, $this->translator, $this->viewSettings);
@@ -89,7 +89,7 @@ class DatasetContext
             throw new InvalidArgumentException('Provided data must not be empty.');
         }
 
-        $this->setActivity(new ActivityEntity($data, $this->translator, $this->viewSettings->temperatureUnit(), $this->viewSettings->distanceUnitSystem()));
+        $this->setActivity(new ActivityDetails($data, $this->translator, $this->viewSettings->temperatureUnit(), $this->viewSettings->distanceUnitSystem()));
         $this->ActivityData = $data;
     }
 
@@ -98,7 +98,7 @@ class DatasetContext
         return $this->metadata;
     }
 
-    public function activity(): ActivityEntity
+    public function activity(): ActivityDetails
     {
         return $this->Activity;
     }

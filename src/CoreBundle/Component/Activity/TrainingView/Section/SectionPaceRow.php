@@ -6,12 +6,12 @@ namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Section;
 
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityLinker;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeries;
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Box;
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Box\BoxedValue;
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Table\TableZonesPace;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\PaceChartFactory;
 use Runalyze\Bundle\CoreBundle\Component\Html\MessageRenderer;
-use Runalyze\Model\Trackdata;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -33,7 +33,7 @@ class SectionPaceRow extends TrainingViewSectionRowTabbedPlot
      */
     protected function setRightContent(): void
     {
-        if ($this->Context->trackdata()->has(Trackdata\Entity::PACE)) {
+        if ($this->Context->trackdata()->has(TrackSeries::PACE)) {
             $configuration = $this->Context->activityPlotSettings();
             $minimum = $configuration->getPaceAxisMinimum();
             $maximum = $configuration->getPaceAxisMaximum();
@@ -50,9 +50,9 @@ class SectionPaceRow extends TrainingViewSectionRowTabbedPlot
 
         if (
             $this->Context->trackdata()
-                ->has(Trackdata\Entity::PACE)
+                ->has(TrackSeries::PACE)
             && $this->Context->trackdata()
-                ->has(Trackdata\Entity::TIME)
+                ->has(TrackSeries::TIME)
         ) {
             $Table = new TableZonesPace($this->Context, $this->translator);
             $tableData = $Table->templateData();

@@ -7,8 +7,8 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Component\Activity\Tool;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeries;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Tool\TimeSeriesStatistics;
-use Runalyze\Model\Trackdata\Entity as TrackdataEntity;
 
 #[Group('default')]
 final class TimeSeriesStatisticsTest extends TestCase
@@ -18,14 +18,14 @@ final class TimeSeriesStatisticsTest extends TestCase
         $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessageIsOrContains('Provided trackdata object must have time array.');
 
-        new TimeSeriesStatistics(new TrackdataEntity());
+        new TimeSeriesStatistics(new TrackSeries());
     }
 
     #[DataProvider('series')]
     public function testEverySeriesHasItsOwnStatistics(string $key, string $method, float $expectedMean = 20.0): void
     {
-        $statistics = new TimeSeriesStatistics(new TrackdataEntity([
-            TrackdataEntity::TIME => [10, 20, 30],
+        $statistics = new TimeSeriesStatistics(new TrackSeries([
+            TrackSeries::TIME => [10, 20, 30],
             $key => [10, 20, 30],
         ]));
 
@@ -42,36 +42,36 @@ final class TimeSeriesStatisticsTest extends TestCase
      */
     public static function series(): iterable
     {
-        yield 'Pace' => [TrackdataEntity::PACE, 'StatisticsForPace'];
-        yield 'HeartRate' => [TrackdataEntity::HEARTRATE, 'StatisticsForHeartRate'];
-        yield 'Cadence' => [TrackdataEntity::CADENCE, 'StatisticsForCadence'];
-        yield 'StrideLength' => [TrackdataEntity::STRIDE_LENGTH, 'StatisticsForStrideLength'];
-        yield 'Power' => [TrackdataEntity::POWER, 'StatisticsForPower'];
-        yield 'Groundcontact' => [TrackdataEntity::GROUNDCONTACT, 'StatisticsForGroundcontact'];
-        yield 'GroundcontactBalance' => [TrackdataEntity::GROUNDCONTACT_BALANCE, 'StatisticsForGroundcontactBalance'];
-        yield 'VerticalOscillation' => [TrackdataEntity::VERTICAL_OSCILLATION, 'StatisticsForVerticalOscillation'];
-        yield 'VerticalRatio' => [TrackdataEntity::VERTICAL_RATIO, 'StatisticsForVerticalRatio'];
-        yield 'SaturatedHemoglobin' => [TrackdataEntity::SMO2_0, 'StatisticsForSaturatedHemoglobin'];
-        yield 'SaturatedHemoglobin2' => [TrackdataEntity::SMO2_1, 'StatisticsForSaturatedHemoglobin2'];
-        yield 'TotalHemoglobin' => [TrackdataEntity::THB_0, 'StatisticsForTotalHemoglobin'];
-        yield 'TotalHemoglobin2' => [TrackdataEntity::THB_1, 'StatisticsForTotalHemoglobin2'];
-        yield 'ImpactGsLeft' => [TrackdataEntity::IMPACT_GS_LEFT, 'StatisticsForImpactGsLeft', 200.0];
-        yield 'ImpactGsRight' => [TrackdataEntity::IMPACT_GS_RIGHT, 'StatisticsForImpactGsRight', 200.0];
-        yield 'BrakingGsLeft' => [TrackdataEntity::BRAKING_GS_LEFT, 'StatisticsForBrakingGsLeft', 200.0];
-        yield 'BrakingGsRight' => [TrackdataEntity::BRAKING_GS_RIGHT, 'StatisticsForBrakingGsRight', 200.0];
-        yield 'FootstrikeTypeLeft' => [TrackdataEntity::FOOTSTRIKE_TYPE_LEFT, 'StatisticsForFootstrikeTypeLeft'];
-        yield 'FootstrikeTypeRight' => [TrackdataEntity::FOOTSTRIKE_TYPE_RIGHT, 'StatisticsForFootstrikeTypeRight'];
-        yield 'PronationExcursionLeft' => [TrackdataEntity::PRONATION_EXCURSION_LEFT, 'StatisticsForPronationExcursionLeft', 200.0];
-        yield 'PronationExcursionRight' => [TrackdataEntity::PRONATION_EXCURSION_RIGHT, 'StatisticsForPronationExcursionRight', 200.0];
+        yield 'Pace' => [TrackSeries::PACE, 'StatisticsForPace'];
+        yield 'HeartRate' => [TrackSeries::HEARTRATE, 'StatisticsForHeartRate'];
+        yield 'Cadence' => [TrackSeries::CADENCE, 'StatisticsForCadence'];
+        yield 'StrideLength' => [TrackSeries::STRIDE_LENGTH, 'StatisticsForStrideLength'];
+        yield 'Power' => [TrackSeries::POWER, 'StatisticsForPower'];
+        yield 'Groundcontact' => [TrackSeries::GROUNDCONTACT, 'StatisticsForGroundcontact'];
+        yield 'GroundcontactBalance' => [TrackSeries::GROUNDCONTACT_BALANCE, 'StatisticsForGroundcontactBalance'];
+        yield 'VerticalOscillation' => [TrackSeries::VERTICAL_OSCILLATION, 'StatisticsForVerticalOscillation'];
+        yield 'VerticalRatio' => [TrackSeries::VERTICAL_RATIO, 'StatisticsForVerticalRatio'];
+        yield 'SaturatedHemoglobin' => [TrackSeries::SMO2_0, 'StatisticsForSaturatedHemoglobin'];
+        yield 'SaturatedHemoglobin2' => [TrackSeries::SMO2_1, 'StatisticsForSaturatedHemoglobin2'];
+        yield 'TotalHemoglobin' => [TrackSeries::THB_0, 'StatisticsForTotalHemoglobin'];
+        yield 'TotalHemoglobin2' => [TrackSeries::THB_1, 'StatisticsForTotalHemoglobin2'];
+        yield 'ImpactGsLeft' => [TrackSeries::IMPACT_GS_LEFT, 'StatisticsForImpactGsLeft', 200.0];
+        yield 'ImpactGsRight' => [TrackSeries::IMPACT_GS_RIGHT, 'StatisticsForImpactGsRight', 200.0];
+        yield 'BrakingGsLeft' => [TrackSeries::BRAKING_GS_LEFT, 'StatisticsForBrakingGsLeft', 200.0];
+        yield 'BrakingGsRight' => [TrackSeries::BRAKING_GS_RIGHT, 'StatisticsForBrakingGsRight', 200.0];
+        yield 'FootstrikeTypeLeft' => [TrackSeries::FOOTSTRIKE_TYPE_LEFT, 'StatisticsForFootstrikeTypeLeft'];
+        yield 'FootstrikeTypeRight' => [TrackSeries::FOOTSTRIKE_TYPE_RIGHT, 'StatisticsForFootstrikeTypeRight'];
+        yield 'PronationExcursionLeft' => [TrackSeries::PRONATION_EXCURSION_LEFT, 'StatisticsForPronationExcursionLeft', 200.0];
+        yield 'PronationExcursionRight' => [TrackSeries::PRONATION_EXCURSION_RIGHT, 'StatisticsForPronationExcursionRight', 200.0];
     }
 
     public function testSeriesWithoutUsableValuesHaveNoStatistics(): void
     {
-        $statistics = new TimeSeriesStatistics(new TrackdataEntity([
-            TrackdataEntity::TIME => [10, 20, 30],
-            TrackdataEntity::HEARTRATE => [120, 0, 140],
-            TrackdataEntity::CADENCE => [null, null, null],
-            TrackdataEntity::POWER => [0, 0, 0],
+        $statistics = new TimeSeriesStatistics(new TrackSeries([
+            TrackSeries::TIME => [10, 20, 30],
+            TrackSeries::HEARTRATE => [120, 0, 140],
+            TrackSeries::CADENCE => [null, null, null],
+            TrackSeries::POWER => [0, 0, 0],
         ]));
 
         $this->assertSame(120.0, $statistics->getStatisticsForHeartRate()->min());
@@ -81,8 +81,8 @@ final class TimeSeriesStatisticsTest extends TestCase
 
     public function testStatisticsOfAMissingSeriesAreRejected(): void
     {
-        $statistics = new TimeSeriesStatistics(new TrackdataEntity([
-            TrackdataEntity::TIME => [10, 20, 30],
+        $statistics = new TimeSeriesStatistics(new TrackSeries([
+            TrackSeries::TIME => [10, 20, 30],
         ]));
 
         $this->expectException(\InvalidArgumentException::class);

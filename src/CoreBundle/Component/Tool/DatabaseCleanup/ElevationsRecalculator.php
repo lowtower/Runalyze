@@ -6,6 +6,7 @@ use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
 use Doctrine\DBAL\Statement;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\AbstractData;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ElevationProfileCalculator;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Category\ActivityView;
 use Runalyze\Bundle\CoreBundle\Component\Math\NumericStringConverter;
@@ -39,7 +40,7 @@ class ElevationsRecalculator
 
         foreach (array_chunk($this->routeIds(), self::BATCH_SIZE) as $routeIds) {
             foreach ($this->routes($routeIds) as $Data) {
-                $Elevation = NumericStringConverter::toNumbers(\Runalyze\Model\Entity::explode($Data['elevations']));
+                $Elevation = NumericStringConverter::toNumbers(AbstractData::explode($Data['elevations']));
                 $Calculator = new ElevationProfileCalculator($Elevation, $method, $threshold);
                 $Calculator->calculate();
 

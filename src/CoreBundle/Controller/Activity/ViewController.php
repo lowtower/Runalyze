@@ -5,6 +5,7 @@ namespace Runalyze\Bundle\CoreBundle\Controller\Activity;
 use Runalyze\AgeGrade\Lookup;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationNotFoundException;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeries;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ElevationInfoPresenter;
 use Runalyze\Bundle\CoreBundle\Component\Activity\LapWindow;
 use Runalyze\Bundle\CoreBundle\Component\Activity\LapWindowOptions;
@@ -30,7 +31,6 @@ use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\ElevationCorrection\StepwiseElevationProfileFixer;
 use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
 use Runalyze\Bundle\CoreBundle\Services\LegacyContentResponseFactory;
-use Runalyze\Model\Trackdata\Entity as TrackdataModel;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -302,7 +302,7 @@ class ViewController extends AbstractController
         $trackdataModel = $trackdata->getLegacyModel();
         $paceUnit = $trackdata->getActivity()?->getSport()->getSpeedUnit();
 
-        if (! $paceUnit instanceof PaceUnit || ! $trackdataModel->has(TrackdataModel::TIME)) {
+        if (! $paceUnit instanceof PaceUnit || ! $trackdataModel->has(TrackSeries::TIME)) {
             return $this->render('activity/tool/not_possible.html.twig');
         }
 
@@ -329,7 +329,7 @@ class ViewController extends AbstractController
         $trackdataModel = $trackdata->getLegacyModel();
         $paceUnit = $trackdata->getActivity()?->getSport()->getSpeedUnit();
 
-        if (! $paceUnit instanceof PaceUnit || ! $trackdataModel->has(TrackdataModel::TIME) || ! $trackdataModel->has(TrackdataModel::DISTANCE)) {
+        if (! $paceUnit instanceof PaceUnit || ! $trackdataModel->has(TrackSeries::TIME) || ! $trackdataModel->has(TrackSeries::DISTANCE)) {
             return $this->render('activity/tool/not_possible.html.twig');
         }
 

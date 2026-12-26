@@ -10,6 +10,7 @@ use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Activity\AccountActivityViewSettings;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityDataview;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityLinker;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\ActivityDetails;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WeatherCondition;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WeatherSource;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
@@ -22,7 +23,6 @@ use Runalyze\Bundle\CoreBundle\Component\Dataset\Column\Wind as WindKey;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetMetadataProvider;
 use Runalyze\Bundle\CoreBundle\Component\Sport\SportDetails;
-use Runalyze\Model\Activity\Entity as ActivityEntity;
 use Runalyze\Tests\Fake\FakeTranslator;
 
 #[Group('default')]
@@ -31,7 +31,7 @@ final class ActivityDataviewTest extends TestCase
     public function testTrainingPartnerLinksEncodeSearchValues(): void
     {
         $view = $this->context([
-            ActivityEntity::PARTNER => 'Anna + Ben, Chris',
+            ActivityDetails::PARTNER => 'Anna + Ben, Chris',
         ], [])->dataview();
 
         $this->assertSame(
@@ -44,8 +44,8 @@ final class ActivityDataviewTest extends TestCase
     public function testNotesAndTrainingPartnersAreEscaped(): void
     {
         $view = $this->context([
-            ActivityEntity::PARTNER => '<img src=x>',
-            ActivityEntity::NOTES => "<script>alert('x')</script>\nSecond line",
+            ActivityDetails::PARTNER => '<img src=x>',
+            ActivityDetails::NOTES => "<script>alert('x')</script>\nSecond line",
         ], [])->dataview();
 
         $this->assertSame('&lt;img src=x&gt;', $view->partner());
@@ -315,7 +315,7 @@ final class ActivityDataviewTest extends TestCase
     public function testWeatherForExternalActivityUsesAccountUnits(): void
     {
         $translator = new FakeTranslator();
-        $activity = new ActivityEntity([
+        $activity = new ActivityDetails([
             'id' => 42,
             'sportid' => 7,
             's' => 1800,
@@ -358,7 +358,7 @@ final class ActivityDataviewTest extends TestCase
     public function testWeatherPresentationKeepsCachedEntityMeasurementsAndDoesNotMutateThem(): void
     {
         $translator = new FakeTranslator();
-        $activity = new ActivityEntity([
+        $activity = new ActivityDetails([
             'id' => 42,
             'temperature' => 20.0,
             'wind_speed' => 10.0,
@@ -420,8 +420,8 @@ final class ActivityDataviewTest extends TestCase
     public function testTrainingBenefitAndFeelingOfTheDevice(): void
     {
         $view = $this->context([
-            ActivityEntity::FIT_TRAINING_EFFECT_BENEFIT => 4,
-            ActivityEntity::FIT_SELF_ELEVATION_FEELING => 5,
+            ActivityDetails::FIT_TRAINING_EFFECT_BENEFIT => 4,
+            ActivityDetails::FIT_SELF_ELEVATION_FEELING => 5,
         ], [])->dataview();
 
         $this->assertSame('<span style="color:#f27019;">Threshold</span>', $view->fitTrainingEffectBenefit());
@@ -434,8 +434,8 @@ final class ActivityDataviewTest extends TestCase
             'id' => 42,
         ], [])->dataview();
         $unknown = $this->context([
-            ActivityEntity::FIT_TRAINING_EFFECT_BENEFIT => 8,
-            ActivityEntity::FIT_SELF_ELEVATION_FEELING => 6,
+            ActivityDetails::FIT_TRAINING_EFFECT_BENEFIT => 8,
+            ActivityDetails::FIT_SELF_ELEVATION_FEELING => 6,
         ], [])->dataview();
 
         $this->assertSame('', $missing->fitTrainingEffectBenefit());
@@ -445,10 +445,10 @@ final class ActivityDataviewTest extends TestCase
     }
 
     /**
-     * @param array<string, mixed>|ActivityEntity $activity
+     * @param array<string, mixed>|ActivityDetails $activity
      * @param array<string, mixed> $variables
      */
-    private function context(array|ActivityEntity $activity, array $variables): DatasetContext
+    private function context(array|ActivityDetails $activity, array $variables): DatasetContext
     {
         $translator = new FakeTranslator();
         $metadata = $this->createStub(DatasetMetadataProvider::class);

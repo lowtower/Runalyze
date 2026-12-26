@@ -15,6 +15,7 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\AccountActivityViewSettings;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityDataview;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationNotFoundException;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\ActivityDetails;
 use Runalyze\Bundle\CoreBundle\Component\Activity\DbalActivityPresentationDataProvider;
 use Runalyze\Bundle\CoreBundle\Component\Activity\EquipmentDetails;
 use Runalyze\Bundle\CoreBundle\Component\Activity\TagDetails;
@@ -22,7 +23,6 @@ use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Services\Activity\ActivityPresentationContextFactory;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
-use Runalyze\Model\Activity\Entity as ActivityEntity;
 use Runalyze\Tests\Fake\FakeTranslator;
 
 #[Group('requiresSqlite')]
@@ -145,7 +145,7 @@ final class DbalActivityPresentationDataProviderTest extends TestCase
         $this->assertNotSame($context->trackdata(), $copy->trackdata());
         $this->assertSame($context->titleWithComment(), $copy->titleWithComment());
 
-        $copy->activity()->set(ActivityEntity::DISTANCE, 4.0);
+        $copy->activity()->set(ActivityDetails::DISTANCE, 4.0);
 
         $this->assertSame('2.49&nbsp;mi', $copy->dataview()->distance());
         $this->assertSame('1.24&nbsp;mi', $context->dataview()->distance());

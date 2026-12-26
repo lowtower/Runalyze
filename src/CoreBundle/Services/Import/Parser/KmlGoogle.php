@@ -2,8 +2,8 @@
 
 namespace Runalyze\Bundle\CoreBundle\Services\Import\Parser;
 
+use Runalyze\Bundle\CoreBundle\Component\Map\GpsDistance;
 use Runalyze\Bundle\CoreBundle\Component\Math\NumericStringConverter;
-use Runalyze\Bundle\CoreBundle\Services\Import\Data\GpsDistanceCalculator;
 use Runalyze\Bundle\CoreBundle\Services\Import\Exception\UnsupportedFileException;
 
 final class KmlGoogle extends AbstractSingleParser implements FileContentAwareParserInterface
@@ -66,7 +66,7 @@ final class KmlGoogle extends AbstractSingleParser implements FileContentAwarePa
                 }
 
                 if ($lastPosition !== null) {
-                    $this->CurrentDistance += GpsDistanceCalculator::gpsDistance($latitude, $longitude, $lastPosition[0], $lastPosition[1]);
+                    $this->CurrentDistance += GpsDistance::between($latitude, $longitude, $lastPosition[0], $lastPosition[1]);
                 }
 
                 $this->Container->ContinuousData->Latitude[] = $latitude;

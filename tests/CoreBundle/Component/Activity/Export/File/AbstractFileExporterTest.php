@@ -6,9 +6,9 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Component\Activity\Export\File;
 
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\ActivityDetails;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Export\File\AbstractFileExporter;
 use Runalyze\Bundle\CoreBundle\Component\Date\LocalTime;
-use Runalyze\Model\Activity\Entity;
 use Runalyze\Tests\Fake\FakeContext;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Symfony\Component\HttpFoundation\Response;
@@ -121,9 +121,9 @@ final class AbstractFileExporterTest extends TestCase
     {
         $context = $this->createStub(ActivityPresentationContext::class);
         $context->method('accountId')->willReturn(73);
-        $context->method('activity')->willReturn(new Entity([
+        $context->method('activity')->willReturn(new ActivityDetails([
             'id' => 5,
-            Entity::TIMESTAMP => LocalTime::fromString('2025-02-10 12:34:00')->getTimestamp(),
+            ActivityDetails::TIMESTAMP => LocalTime::fromString('2025-02-10 12:34:00')->getTimestamp(),
         ], new FakeTranslator()));
 
         $exporter = new ConcreteFileExporterForTest($context, new FakeTranslator());

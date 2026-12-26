@@ -3,11 +3,11 @@
 namespace Runalyze\Bundle\CoreBundle\Entity;
 
 use Doctrine\ORM\Mapping as ORM;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeries;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Pause\PauseCollection;
 use Runalyze\Bundle\CoreBundle\Entity\Adapter\TrackDataAdapter;
 use Runalyze\Bundle\CoreBundle\Entity\Common\AccountRelatedEntityInterface;
 use Runalyze\Bundle\CoreBundle\Repository\TrackdataRepository;
-use Runalyze\Model;
 
 #[ORM\Table(name: 'trackdata')]
 #[ORM\Entity(repositoryClass: TrackdataRepository::class)]
@@ -847,36 +847,36 @@ class Trackdata implements AccountRelatedEntityInterface
         ;
     }
 
-    public function getLegacyModel(): Model\Trackdata\Entity
+    public function getLegacyModel(): TrackSeries
     {
-        return Model\Trackdata\Entity::fromDatabase([
-            Model\Trackdata\Entity::ACTIVITYID => $this->activity->getId(),
-            Model\Trackdata\Entity::TIME => $this->time,
-            Model\Trackdata\Entity::DISTANCE => $this->distance,
-            Model\Trackdata\Entity::HEARTRATE => $this->heartrate,
-            Model\Trackdata\Entity::CADENCE => $this->cadence,
-            Model\Trackdata\Entity::POWER => $this->power,
-            Model\Trackdata\Entity::TEMPERATURE => $this->temperature,
-            Model\Trackdata\Entity::GROUNDCONTACT => $this->groundcontact,
-            Model\Trackdata\Entity::GROUNDCONTACT_BALANCE => $this->groundcontactBalance,
-            Model\Trackdata\Entity::VERTICAL_OSCILLATION => $this->verticalOscillation,
-            Model\Trackdata\Entity::SMO2_0 => $this->smo20,
-            Model\Trackdata\Entity::SMO2_1 => $this->smo21,
-            Model\Trackdata\Entity::THB_0 => $this->thb0,
-            Model\Trackdata\Entity::THB_1 => $this->thb1,
-            Model\Trackdata\Entity::IMPACT_GS_LEFT => $this->impactGsLeft,
-            Model\Trackdata\Entity::IMPACT_GS_RIGHT => $this->impactGsRight,
-            Model\Trackdata\Entity::BRAKING_GS_LEFT => $this->brakingGsLeft,
-            Model\Trackdata\Entity::BRAKING_GS_RIGHT => $this->brakingGsRight,
-            Model\Trackdata\Entity::FOOTSTRIKE_TYPE_LEFT => $this->footstrikeTypeLeft,
-            Model\Trackdata\Entity::FOOTSTRIKE_TYPE_RIGHT => $this->footstrikeTypeRight,
-            Model\Trackdata\Entity::PRONATION_EXCURSION_LEFT => $this->pronationExcursionLeft,
-            Model\Trackdata\Entity::PRONATION_EXCURSION_RIGHT => $this->pronationExcursionRight,
-            Model\Trackdata\Entity::PERFORMANCE_CONDITION => $this->performanceCondition,
-            Model\Trackdata\Entity::RESPIRATION_RATE => $this->respirationRate,
+        return TrackSeries::fromDatabase([
+            TrackSeries::ACTIVITYID => $this->activity->getId(),
+            TrackSeries::TIME => $this->time,
+            TrackSeries::DISTANCE => $this->distance,
+            TrackSeries::HEARTRATE => $this->heartrate,
+            TrackSeries::CADENCE => $this->cadence,
+            TrackSeries::POWER => $this->power,
+            TrackSeries::TEMPERATURE => $this->temperature,
+            TrackSeries::GROUNDCONTACT => $this->groundcontact,
+            TrackSeries::GROUNDCONTACT_BALANCE => $this->groundcontactBalance,
+            TrackSeries::VERTICAL_OSCILLATION => $this->verticalOscillation,
+            TrackSeries::SMO2_0 => $this->smo20,
+            TrackSeries::SMO2_1 => $this->smo21,
+            TrackSeries::THB_0 => $this->thb0,
+            TrackSeries::THB_1 => $this->thb1,
+            TrackSeries::IMPACT_GS_LEFT => $this->impactGsLeft,
+            TrackSeries::IMPACT_GS_RIGHT => $this->impactGsRight,
+            TrackSeries::BRAKING_GS_LEFT => $this->brakingGsLeft,
+            TrackSeries::BRAKING_GS_RIGHT => $this->brakingGsRight,
+            TrackSeries::FOOTSTRIKE_TYPE_LEFT => $this->footstrikeTypeLeft,
+            TrackSeries::FOOTSTRIKE_TYPE_RIGHT => $this->footstrikeTypeRight,
+            TrackSeries::PRONATION_EXCURSION_LEFT => $this->pronationExcursionLeft,
+            TrackSeries::PRONATION_EXCURSION_RIGHT => $this->pronationExcursionRight,
+            TrackSeries::PERFORMANCE_CONDITION => $this->performanceCondition,
+            TrackSeries::RESPIRATION_RATE => $this->respirationRate,
 
             // Legacy model does still use the pauses object
-            // Model\Trackdata\Entity::PAUSES => $this->pauses
+            // TrackSeries::PAUSES => $this->pauses
         ]);
     }
 

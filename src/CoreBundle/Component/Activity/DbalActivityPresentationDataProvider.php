@@ -6,10 +6,14 @@ namespace Runalyze\Bundle\CoreBundle\Component\Activity;
 
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\ActivityDetails;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\HrvSeries;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\RouteSeries;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\SwimSeries;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeries;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DbalDatasetMetadata;
 use Runalyze\Bundle\CoreBundle\Component\Sport\SportDetails;
-use Runalyze\Model;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class DbalActivityPresentationDataProvider implements ActivityPresentationDataProvider
@@ -34,7 +38,7 @@ final readonly class DbalActivityPresentationDataProvider implements ActivityPre
     /**
      * @throws ActivityPresentationNotFoundException
      */
-    public function activity(int $activityId): Model\Activity\Entity
+    public function activity(int $activityId): ActivityDetails
     {
         $row = $this->row('training', $activityId);
 
@@ -42,7 +46,7 @@ final readonly class DbalActivityPresentationDataProvider implements ActivityPre
             throw new ActivityPresentationNotFoundException('Unknown activity (id = ' . $activityId . ').');
         }
 
-        return new Model\Activity\Entity(
+        return new ActivityDetails(
             $row,
             $this->translator,
             $this->configuration->getGeneral()->getTemperatureUnit(),
@@ -50,26 +54,26 @@ final readonly class DbalActivityPresentationDataProvider implements ActivityPre
         );
     }
 
-    public function trackdata(int $activityId): Model\Trackdata\Entity
+    public function trackdata(int $activityId): TrackSeries
     {
-        return Model\Trackdata\Entity::fromDatabase($this->row('trackdata', $activityId));
+        return TrackSeries::fromDatabase($this->row('trackdata', $activityId));
     }
 
-    public function swimdata(int $activityId): Model\Swimdata\Entity
+    public function swimdata(int $activityId): SwimSeries
     {
-        return Model\Swimdata\Entity::fromDatabase($this->row('swimdata', $activityId));
+        return SwimSeries::fromDatabase($this->row('swimdata', $activityId));
     }
 
-    public function route(int $routeId): ?Model\Route\Entity
+    public function route(int $routeId): ?RouteSeries
     {
         $row = $this->row('route', $routeId);
 
-        return $row === [] ? null : Model\Route\Entity::fromDatabase($row);
+        return $row === [] ? null : RouteSeries::fromDatabase($row);
     }
 
-    public function hrv(int $activityId): Model\HRV\Entity
+    public function hrv(int $activityId): HrvSeries
     {
-        return Model\HRV\Entity::fromDatabase($this->row('hrv', $activityId));
+        return HrvSeries::fromDatabase($this->row('hrv', $activityId));
     }
 
     public function raceResult(int $activityId): ?RaceResultDetails

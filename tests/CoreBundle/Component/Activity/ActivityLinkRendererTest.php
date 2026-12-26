@@ -8,9 +8,9 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityLinker;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityLinkRenderer;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\ActivityDetails;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\WeekStart;
 use Runalyze\Bundle\CoreBundle\Component\Sport\SportDetails;
-use Runalyze\Model\Activity\Entity as ActivityEntity;
 use Runalyze\Tests\Fake\FakeTranslator;
 
 #[Group('default')]
@@ -44,7 +44,7 @@ final class ActivityLinkRendererTest extends TestCase
     public function testActivityLinkerUsesExplicitWeekStartAndPreservesActivityUrls(): void
     {
         $translator = new FakeTranslator();
-        $activity = new ActivityEntity([
+        $activity = new ActivityDetails([
             'id' => 42,
             'time' => mktime(12, 0, 0, 1, 4, 2024),
             's' => 1800,

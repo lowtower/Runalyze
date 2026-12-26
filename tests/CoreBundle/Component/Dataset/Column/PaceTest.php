@@ -7,6 +7,7 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Component\Dataset\Column;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\ActivityDetails;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\Column\Pace;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
@@ -14,7 +15,6 @@ use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetMetadataProvider;
 use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
 use Runalyze\Bundle\CoreBundle\Component\Sport\SportDetails;
 use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
-use Runalyze\Model\Activity\Entity as Activity;
 use Runalyze\Tests\Fake\FakeTranslator;
 
 #[Group('default')]
@@ -39,8 +39,8 @@ final class PaceTest extends TestCase
 
         $translator = new FakeTranslator();
         $context = new DatasetContext([
-            Activity::DISTANCE => $distance,
-            Activity::TIME_IN_SECONDS => $duration,
+            ActivityDetails::DISTANCE => $distance,
+            ActivityDetails::TIME_IN_SECONDS => $duration,
             Pace::DURATION_SUM_WITH_DISTANCE_KEY => $durationWithDistance,
         ], $translator, $this->createStub(DatasetMetadataProvider::class), $sport, configuration: new RunalyzeConfigurationList($translator));
 

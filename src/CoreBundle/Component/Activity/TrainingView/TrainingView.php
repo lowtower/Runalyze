@@ -7,6 +7,7 @@ namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityLinker;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityLinkRenderer;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeries;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Export\File\Types as ExportTypes;
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Section\SectionComposite;
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Section\SectionHeartrate;
@@ -25,7 +26,6 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Section\TrainingV
 use Runalyze\Bundle\CoreBundle\Component\Html\ActionIcon;
 use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
 use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
-use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -93,9 +93,9 @@ class TrainingView
         if (
             $this->Context->hasTrackdata()
             && $this->Context->trackdata()
-                ->has(Trackdata::DISTANCE)
+                ->has(TrackSeries::DISTANCE)
             && $this->Context->trackdata()
-                ->has(Trackdata::TIME)
+                ->has(TrackSeries::TIME)
         ) {
             $toolsLinks[] = '<li><a class="window link" data-size="big" href="activity/' . $this->Context->activity()->id() . '/splits-info"><i class="fa far fa-fw fa-chart-bar"></i> ' . $this->translator->trans('Analyze splits') . '</a></li>';
         }
@@ -108,15 +108,15 @@ class TrainingView
             $toolsLinks[] = '<li><a class="window link" data-size="normal" href="activity/' . $this->Context->activity()->id() . '/elevation-info"><i class="fa far fa-fw fa-chart-area"></i> ' . $this->translator->trans('More about elevation') . '</a></li>';
         }
 
-        if ($this->Context->hasTrackdata() && $this->Context->trackdata()->has(Trackdata::TIME) && $this->Context->trackdata()->has(Trackdata::DISTANCE) && $this->Context->hasRoute() && $this->Context->route()->hasElevations()) {
+        if ($this->Context->hasTrackdata() && $this->Context->trackdata()->has(TrackSeries::TIME) && $this->Context->trackdata()->has(TrackSeries::DISTANCE) && $this->Context->hasRoute() && $this->Context->route()->hasElevations()) {
             $toolsLinks[] = '<li><a class="window link" data-size="normal" href="activity/' . $this->Context->activity()->id() . '/climb-score"><i class="fa far fa-fw fa-chart-area"></i> ' . $this->translator->trans('Climb score') . '</a></li>';
         }
 
-        if ($this->Context->hasTrackdata() && $this->Context->trackdata()->has(Trackdata::TIME)) {
+        if ($this->Context->hasTrackdata() && $this->Context->trackdata()->has(TrackSeries::TIME)) {
             $toolsLinks[] = '<li><a class="window link" data-size="big" href="activity/' . $this->Context->activity()->id() . '/time-series-info"><i class="fa far fa-fw fa-chart-line"></i> ' . $this->translator->trans('Analyze time series') . '</a></li>';
         }
 
-        if ($this->Context->hasTrackdata() && $this->Context->trackdata()->has(Trackdata::TIME) && $this->Context->trackdata()->has(Trackdata::DISTANCE)) {
+        if ($this->Context->hasTrackdata() && $this->Context->trackdata()->has(TrackSeries::TIME) && $this->Context->trackdata()->has(TrackSeries::DISTANCE)) {
             $toolsLinks[] = '<li><a class="window link" data-size="big" href="activity/' . $this->Context->activity()->id() . '/sub-segments-info"><i class="fa far fa-fw fa-chart-bar"></i> ' . $this->translator->trans('Find best sub segments') . '</a></li>';
         }
 
@@ -207,14 +207,14 @@ class TrainingView
         if (
             (
                 $this->Context->trackdata()
-                    ->has(Trackdata::CADENCE)
+                    ->has(TrackSeries::CADENCE)
                 && $this->Context->sport()
                     ->internalSport === InternalSport::Running
             )
             || $this->Context->trackdata()
-                ->has(Trackdata::GROUNDCONTACT)
+                ->has(TrackSeries::GROUNDCONTACT)
             || $this->Context->trackdata()
-                ->has(Trackdata::VERTICAL_OSCILLATION)
+                ->has(TrackSeries::VERTICAL_OSCILLATION)
         ) {
             $this->Sections[] = new SectionRunningDynamics($this->Context, $this->translator);
             $this->Sections[] = new SectionRunScribeData($this->Context, $this->translator);

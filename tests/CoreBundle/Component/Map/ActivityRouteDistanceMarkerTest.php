@@ -8,12 +8,12 @@ use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\RouteSeries;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeries;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Component\Map\ActivityMapSettings;
 use Runalyze\Bundle\CoreBundle\Component\Map\ActivityRoute;
-use Runalyze\Model\Route\Entity as RouteEntity;
-use Runalyze\Model\Trackdata\Entity;
 use Runalyze\Tests\Fake\FakeTranslator;
 
 #[Group('default')]
@@ -23,12 +23,12 @@ final class ActivityRouteDistanceMarkerTest extends TestCase
     public function testDistanceMarkersDisplaySplitAndCumulativeTimes(string $system, float $step, string $unit): void
     {
         $translator = new FakeTranslator();
-        $route = new RouteEntity([
-            RouteEntity::GEOHASHES => ['u0v90mey4wr9', 'u0v90rp9092c', 'u0v90xh7kdtg'],
+        $route = new RouteSeries([
+            RouteSeries::GEOHASHES => ['u0v90mey4wr9', 'u0v90rp9092c', 'u0v90xh7kdtg'],
         ]);
-        $trackdata = new Entity([
-            Entity::TIME => [0, 300, 300],
-            Entity::DISTANCE => [0, $step, 2 * $step],
+        $trackdata = new TrackSeries([
+            TrackSeries::TIME => [0, 300, 300],
+            TrackSeries::DISTANCE => [0, $step, 2 * $step],
         ]);
         $configuration = new RunalyzeConfigurationList($translator, [
             'general.DISTANCE_UNIT_SYSTEM' => $system,
@@ -73,12 +73,12 @@ final class ActivityRouteDistanceMarkerTest extends TestCase
     public function testExplicitRouteSettingsAndDistanceMarkersAreAccountSpecific(): void
     {
         $translator = new FakeTranslator();
-        $route = new RouteEntity([
-            RouteEntity::GEOHASHES => ['u0v90mey4wr9', 'u0v90rp9092c', 'u0v90xh7kdtg'],
+        $route = new RouteSeries([
+            RouteSeries::GEOHASHES => ['u0v90mey4wr9', 'u0v90rp9092c', 'u0v90xh7kdtg'],
         ]);
-        $trackdata = new Entity([
-            Entity::TIME => [0, 300, 600],
-            Entity::DISTANCE => [0.0, 1.0, 2.0],
+        $trackdata = new TrackSeries([
+            TrackSeries::TIME => [0, 300, 600],
+            TrackSeries::DISTANCE => [0.0, 1.0, 2.0],
         ]);
         $metric = new RunalyzeConfigurationList($translator, [
             'general.DISTANCE_UNIT_SYSTEM' => DistanceUnitSystem::METRIC,
@@ -108,12 +108,12 @@ final class ActivityRouteDistanceMarkerTest extends TestCase
     public function testRouteBreakPreferenceControlsSegmentationWithoutChangingSamples(): void
     {
         $translator = new FakeTranslator();
-        $route = new RouteEntity([
-            RouteEntity::GEOHASHES => ['u0v90mey4wr9', 'u0v90rp9092c', 'u0v90xh7kdtg'],
+        $route = new RouteSeries([
+            RouteSeries::GEOHASHES => ['u0v90mey4wr9', 'u0v90rp9092c', 'u0v90xh7kdtg'],
         ]);
-        $trackdata = new Entity([
-            Entity::TIME => [0, 300, 600],
-            Entity::DISTANCE => [0.0, 1.0, 2.0],
+        $trackdata = new TrackSeries([
+            TrackSeries::TIME => [0, 300, 600],
+            TrackSeries::DISTANCE => [0.0, 1.0, 2.0],
         ]);
         $continuous = new RunalyzeConfigurationList($translator, [
             'activity-view.GMAP_PATH_PRECISION' => '1',
@@ -145,7 +145,7 @@ final class ActivityRouteDistanceMarkerTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessageIsOrContains('Route needs position data.');
 
-        new ActivityRoute('test', new RouteEntity(), $translator, $settings);
+        new ActivityRoute('test', new RouteSeries(), $translator, $settings);
     }
 
     /**

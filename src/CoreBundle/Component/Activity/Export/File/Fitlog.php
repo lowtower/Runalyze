@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Activity\Export\File;
 
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\RouteSeries;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\RouteSeriesLoop;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeries;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeriesLoop;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Pause\Pause;
-use Runalyze\Model\Route;
-use Runalyze\Model\Trackdata;
 use SimpleXMLElement;
 
 /**
@@ -78,13 +80,13 @@ class Fitlog extends AbstractFileExporter
         }
 
         $timeline = ElapsedTimeline::fromTrackdata($this->Context->trackdata());
-        $Trackdata = new Trackdata\Loop($this->Context->trackdata());
+        $Trackdata = new TrackSeriesLoop($this->Context->trackdata());
         $Route = ($this->Context->hasRoute() && $this->Context->route()->hasPositionData())
-            ? new Route\Loop($this->Context->route()) : null;
+            ? new RouteSeriesLoop($this->Context->route()) : null;
 
         $hasElevation = $this->Context->hasRoute() && $this->Context->route()->hasOriginalElevations();
         $hasHeartrate = $this->Context->trackdata()
-            ->has(Trackdata\Entity::HEARTRATE);
+            ->has(TrackSeries::HEARTRATE);
 
         $Track = $this->Activity->addChild('Track');
         $Track->addAttribute('StartTime', $this->timeToString());
@@ -93,11 +95,11 @@ class Fitlog extends AbstractFileExporter
             $Point = $Track->addChild('pt');
             $Point->addAttribute('tm', (string) $timeline->elapsedTimeAt($Trackdata->index()));
 
-            if ($Route instanceof Route\Loop) {
+            if ($Route instanceof RouteSeriesLoop) {
                 $coordinate = $Route->coordinate();
                 $Point->addAttribute('lat', (string) $coordinate->getLatitude());
                 $Point->addAttribute('lon', (string) $coordinate->getLongitude());
-                $elevation = $Route->current(Route\Entity::ELEVATIONS_ORIGINAL);
+                $elevation = $Route->current(RouteSeries::ELEVATIONS_ORIGINAL);
 
                 if ($hasElevation && is_numeric($elevation)) {
                     $Point->addAttribute('ele', (string) $elevation);
@@ -106,7 +108,7 @@ class Fitlog extends AbstractFileExporter
                 $Route->nextStep();
             }
 
-            $heartRate = $Trackdata->current(Trackdata\Entity::HEARTRATE);
+            $heartRate = $Trackdata->current(TrackSeries::HEARTRATE);
 
             if ($hasHeartrate && is_numeric($heartRate)) {
                 $Point->addAttribute('hr', (string) $heartRate);

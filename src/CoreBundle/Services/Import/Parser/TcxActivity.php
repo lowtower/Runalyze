@@ -4,7 +4,7 @@ namespace Runalyze\Bundle\CoreBundle\Services\Import\Parser;
 
 use Runalyze\Bundle\CoreBundle\Component\Activity\Pause\Pause;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Round\Round;
-use Runalyze\Bundle\CoreBundle\Services\Import\Data\GpsDistanceCalculator;
+use Runalyze\Bundle\CoreBundle\Component\Map\GpsDistance;
 use Runalyze\Bundle\CoreBundle\Services\Import\Exception\UnsupportedFileException;
 use SimpleXMLElement;
 
@@ -342,7 +342,7 @@ class TcxActivity extends AbstractSingleParser implements PauseDetectionCapableP
             return $currentDistance + 0.001;
         }
 
-        return $currentDistance + GpsDistanceCalculator::gpsDistance(
+        return $currentDistance + GpsDistance::between(
             $currentLatitude,
             $currentLongitude,
             (float) $trackPoint->Position->LatitudeDegrees,

@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Component\Chart\Activity;
 
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeries;
 use Runalyze\Bundle\CoreBundle\Component\Activity\DemandedPace;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Laps\Laps;
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
 use Runalyze\Bundle\CoreBundle\Component\Chart\ChartDefinition;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
 use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
-use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use ValueError;
 
@@ -27,7 +27,7 @@ final readonly class LapChartFactory
         $id = $key . '_' . $context->activity()->id();
         $trackdata = $context->trackdata();
 
-        if (! $trackdata->has(Trackdata::DISTANCE) || ! $trackdata->has(Trackdata::TIME) || $trackdata->totalDistance() <= 0 || $trackdata->num() < 2) {
+        if (! $trackdata->has(TrackSeries::DISTANCE) || ! $trackdata->has(TrackSeries::TIME) || $trackdata->totalDistance() <= 0 || $trackdata->num() < 2) {
             return new ActivityChart($key, $id, null, $this->translator->trans("No GPS-data available. Can't compute laps."));
         }
 

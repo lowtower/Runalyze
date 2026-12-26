@@ -8,13 +8,13 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\ActivityDetails;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeries;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\ActivityChart;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\HeartRateChartFactory;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\HeartRateUnit;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
-use Runalyze\Model\Activity\Entity as Activity;
-use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Runalyze\Tests\Fake\FakeTranslator;
 
 #[Group('default')]
@@ -29,11 +29,11 @@ final class HeartRateChartFactoryTest extends TestCase
 
     public function testBpmChartPreservesLeadingGapsAndDoesNotMutateMeasurements(): void
     {
-        $trackdata = new Trackdata([
-            Trackdata::TIME => [0, 1, 2, 3, 4, 5],
-            Trackdata::HEARTRATE => [0, 0, 120, 0, null, 150],
+        $trackdata = new TrackSeries([
+            TrackSeries::TIME => [0, 1, 2, 3, 4, 5],
+            TrackSeries::HEARTRATE => [0, 0, 120, 0, null, 150],
         ]);
-        $original = $trackdata->get(Trackdata::HEARTRATE);
+        $original = $trackdata->get(TrackSeries::HEARTRATE);
         $chart = new HeartRateChartFactory($this->translator)->create(
             $this->context($trackdata, 135),
             $this->unit(HeartRateUnit::BPM),
@@ -56,7 +56,7 @@ final class HeartRateChartFactoryTest extends TestCase
         $this->assertTrue($spec['series'][0]['smooth']);
         $this->assertTrue($spec['selection']);
         $this->assertArrayNotHasKey('route', $spec);
-        $this->assertSame($original, $trackdata->get(Trackdata::HEARTRATE));
+        $this->assertSame($original, $trackdata->get(TrackSeries::HEARTRATE));
     }
 
     #[DataProvider('percentageUnits')]
@@ -69,9 +69,9 @@ final class HeartRateChartFactoryTest extends TestCase
         float $expectedAverage,
         int $expectedZones
     ): void {
-        $trackdata = new Trackdata([
-            Trackdata::TIME => [0, 1, 2],
-            Trackdata::HEARTRATE => [100, 140, 180],
+        $trackdata = new TrackSeries([
+            TrackSeries::TIME => [0, 1, 2],
+            TrackSeries::HEARTRATE => [100, 140, 180],
         ]);
         $chart = new HeartRateChartFactory($this->translator)->create(
             $this->context($trackdata, 150),
@@ -106,9 +106,9 @@ final class HeartRateChartFactoryTest extends TestCase
     public function testMeasurementsAboveConfiguredMaximumRemainVisible(): void
     {
         $spec = $this->specification(new HeartRateChartFactory($this->translator)->create(
-            $this->context(new Trackdata([
-                Trackdata::TIME => [0, 1, 2],
-                Trackdata::HEARTRATE => [180, 200, 210],
+            $this->context(new TrackSeries([
+                TrackSeries::TIME => [0, 1, 2],
+                TrackSeries::HEARTRATE => [180, 200, 210],
             ])),
             $this->unit(HeartRateUnit::BPM),
             190,
@@ -125,9 +125,9 @@ final class HeartRateChartFactoryTest extends TestCase
     public function testCombinedSeriesRetainsZonesWithoutAverageAnnotation(): void
     {
         $definition = new HeartRateChartFactory($this->translator)->heartRate(
-            $this->context(new Trackdata([
-                Trackdata::TIME => [0, 1],
-                Trackdata::HEARTRATE => [100, 140],
+            $this->context(new TrackSeries([
+                TrackSeries::TIME => [0, 1],
+                TrackSeries::HEARTRATE => [100, 140],
             ])),
             $this->unit(HeartRateUnit::HRMAX),
             200,
@@ -142,9 +142,9 @@ final class HeartRateChartFactoryTest extends TestCase
 
     public function testMissingHeartRateDoesNotProduceAChart(): void
     {
-        foreach ([new Trackdata([]), new Trackdata([
-            Trackdata::TIME => [0, 1, 2],
-            Trackdata::HEARTRATE => [0, null, 0],
+        foreach ([new TrackSeries([]), new TrackSeries([
+            TrackSeries::TIME => [0, 1, 2],
+            TrackSeries::HEARTRATE => [0, null, 0],
         ])] as $trackdata) {
             $chart = new HeartRateChartFactory($this->translator)->create(
                 $this->context($trackdata),
@@ -161,10 +161,10 @@ final class HeartRateChartFactoryTest extends TestCase
 
     public function testAccountAxisPreferencesAreIsolated(): void
     {
-        $trackdata = new Trackdata([
-            Trackdata::TIME => [0, 1, 2],
-            Trackdata::DISTANCE => [0.0, 0.125, 0.25],
-            Trackdata::HEARTRATE => [100, 140, 180],
+        $trackdata = new TrackSeries([
+            TrackSeries::TIME => [0, 1, 2],
+            TrackSeries::DISTANCE => [0.0, 0.125, 0.25],
+            TrackSeries::HEARTRATE => [100, 140, 180],
         ]);
         $factory = new HeartRateChartFactory($this->translator);
         $time = new RunalyzeConfigurationList($this->translator, [
@@ -193,12 +193,12 @@ final class HeartRateChartFactoryTest extends TestCase
         }
     }
 
-    private function context(Trackdata $trackdata, ?int $average = null, ?RunalyzeConfigurationList $configuration = null): ActivityPresentationContext
+    private function context(TrackSeries $trackdata, ?int $average = null, ?RunalyzeConfigurationList $configuration = null): ActivityPresentationContext
     {
         $context = $this->createStub(ActivityPresentationContext::class);
-        $context->method('activity')->willReturn(new Activity([
+        $context->method('activity')->willReturn(new ActivityDetails([
             'id' => 42,
-            Activity::HR_AVG => $average,
+            ActivityDetails::HR_AVG => $average,
         ], $this->translator));
 
         $configuration ??= new RunalyzeConfigurationList($this->translator, [

@@ -6,18 +6,18 @@ namespace Runalyze\Bundle\CoreBundle\Component\Activity;
 
 use InvalidArgumentException;
 use Runalyze\Bundle\CoreBundle\Component\Account\Athlete;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\ActivityDetails;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\RouteSeries;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeries;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Tool\TrimpFormula;
 use Runalyze\Bundle\CoreBundle\Component\Running\DanielsGilbertFormula;
-use Runalyze\Model\Activity;
-use Runalyze\Model\Route;
-use Runalyze\Model\Trackdata;
 
 final readonly class ActivityCalculator
 {
     public function __construct(
-        private Activity\Entity $activity,
-        private ?Trackdata\Entity $trackdata = null,
-        private ?Route\Entity $route = null
+        private ActivityDetails $activity,
+        private ?TrackSeries $trackdata = null,
+        private ?RouteSeries $route = null
     ) {}
 
     /**
@@ -55,7 +55,7 @@ final readonly class ActivityCalculator
      */
     public function elevations(): array
     {
-        if ($this->route instanceof Route\Entity) {
+        if ($this->route instanceof RouteSeries) {
             if ($this->route->elevationUp() > 0 || $this->route->elevationDown() > 0) {
                 return [$this->route->elevationUp(), $this->route->elevationDown()];
             }
@@ -89,7 +89,7 @@ final readonly class ActivityCalculator
     {
         $formula = new TrimpFormula($athlete);
 
-        if ($this->trackdata instanceof Trackdata\Entity && $this->trackdata->has(Trackdata\Entity::HEARTRATE)) {
+        if ($this->trackdata instanceof TrackSeries && $this->trackdata->has(TrackSeries::HEARTRATE)) {
             return round($formula->valueForTimeSeries($this->trackdata->heartRate(), $this->trackdata->time()));
         }
 
@@ -102,6 +102,6 @@ final readonly class ActivityCalculator
 
     private function hasTrackHeartRate(): bool
     {
-        return $this->trackdata instanceof Trackdata\Entity && $this->trackdata->has(Trackdata\Entity::HEARTRATE);
+        return $this->trackdata instanceof TrackSeries && $this->trackdata->has(TrackSeries::HEARTRATE);
     }
 }

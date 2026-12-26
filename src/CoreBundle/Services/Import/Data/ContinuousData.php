@@ -2,8 +2,8 @@
 
 namespace Runalyze\Bundle\CoreBundle\Services\Import\Data;
 
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeries;
 use Runalyze\Bundle\CoreBundle\Component\Activity\StrokeType;
-use Runalyze\Model\Trackdata\Entity as TrackdataEntity;
 use RuntimeException;
 
 final class ContinuousData
@@ -280,31 +280,31 @@ final class ContinuousData
         }
     }
 
-    public function toTrackdata(): TrackdataEntity
+    public function toTrackdata(): TrackSeries
     {
-        return new TrackdataEntity([
-            TrackdataEntity::TIME => $this->Time,
-            TrackdataEntity::HEARTRATE => $this->HeartRate,
-            TrackdataEntity::CADENCE => $this->Cadence,
-            TrackdataEntity::POWER => $this->Power,
-            TrackdataEntity::TEMPERATURE => $this->Temperature,
-            TrackdataEntity::GROUNDCONTACT => $this->GroundContactTime,
-            TrackdataEntity::VERTICAL_OSCILLATION => $this->VerticalOscillation,
-            TrackdataEntity::GROUNDCONTACT_BALANCE => $this->GroundContactBalance,
-            TrackdataEntity::SMO2_0 => $this->MuscleOxygenation,
-            TrackdataEntity::SMO2_1 => $this->MuscleOxygenation_2,
-            TrackdataEntity::THB_0 => $this->TotalHaemoglobin,
-            TrackdataEntity::THB_1 => $this->TotalHaemoglobin_2,
-            TrackdataEntity::IMPACT_GS_LEFT => $this->ImpactGsLeft,
-            TrackdataEntity::IMPACT_GS_RIGHT => $this->ImpactGsRight,
-            TrackdataEntity::BRAKING_GS_LEFT => $this->BrakingGsLeft,
-            TrackdataEntity::BRAKING_GS_RIGHT => $this->BrakingGsRight,
-            TrackdataEntity::FOOTSTRIKE_TYPE_LEFT => $this->FootstrikeTypeLeft,
-            TrackdataEntity::FOOTSTRIKE_TYPE_RIGHT => $this->FootstrikeTypeRight,
-            TrackdataEntity::PRONATION_EXCURSION_LEFT => $this->PronationExcursionLeft,
-            TrackdataEntity::PRONATION_EXCURSION_RIGHT => $this->PronationExcursionRight,
-            TrackdataEntity::PERFORMANCE_CONDITION => $this->PerformanceCondition,
-            TrackdataEntity::RESPIRATION_RATE => $this->RespirationRate,
+        return new TrackSeries([
+            TrackSeries::TIME => $this->Time,
+            TrackSeries::HEARTRATE => $this->HeartRate,
+            TrackSeries::CADENCE => $this->Cadence,
+            TrackSeries::POWER => $this->Power,
+            TrackSeries::TEMPERATURE => $this->Temperature,
+            TrackSeries::GROUNDCONTACT => $this->GroundContactTime,
+            TrackSeries::VERTICAL_OSCILLATION => $this->VerticalOscillation,
+            TrackSeries::GROUNDCONTACT_BALANCE => $this->GroundContactBalance,
+            TrackSeries::SMO2_0 => $this->MuscleOxygenation,
+            TrackSeries::SMO2_1 => $this->MuscleOxygenation_2,
+            TrackSeries::THB_0 => $this->TotalHaemoglobin,
+            TrackSeries::THB_1 => $this->TotalHaemoglobin_2,
+            TrackSeries::IMPACT_GS_LEFT => $this->ImpactGsLeft,
+            TrackSeries::IMPACT_GS_RIGHT => $this->ImpactGsRight,
+            TrackSeries::BRAKING_GS_LEFT => $this->BrakingGsLeft,
+            TrackSeries::BRAKING_GS_RIGHT => $this->BrakingGsRight,
+            TrackSeries::FOOTSTRIKE_TYPE_LEFT => $this->FootstrikeTypeLeft,
+            TrackSeries::FOOTSTRIKE_TYPE_RIGHT => $this->FootstrikeTypeRight,
+            TrackSeries::PRONATION_EXCURSION_LEFT => $this->PronationExcursionLeft,
+            TrackSeries::PRONATION_EXCURSION_RIGHT => $this->PronationExcursionRight,
+            TrackSeries::PERFORMANCE_CONDITION => $this->PerformanceCondition,
+            TrackSeries::RESPIRATION_RATE => $this->RespirationRate,
         ]);
     }
 }

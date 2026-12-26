@@ -9,15 +9,15 @@ use DateTimeZone;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\ActivityDetails;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\RouteSeries;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeries;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Export\File\Types;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Pause\Pause;
 use Runalyze\Bundle\CoreBundle\Component\Date\LocalTime;
 use Runalyze\Bundle\CoreBundle\Services\Import\Parser\Fitlog as FitlogParser;
 use Runalyze\Bundle\CoreBundle\Services\Import\Parser\Gpx as GpxParser;
 use Runalyze\Bundle\CoreBundle\Services\Import\Parser\Tcx as TcxParser;
-use Runalyze\Model\Activity;
-use Runalyze\Model\Route;
-use Runalyze\Model\Trackdata;
 use Runalyze\Tests\Fake\FakeContext;
 use Runalyze\Tests\Fake\FakeTranslator;
 use SimpleXMLElement;
@@ -146,9 +146,9 @@ final class ExportedTimesTest extends TestCase
             120,
             'Europe/Berlin',
             [
-                Trackdata\Entity::TIME => [0, 300, 301, 600],
-                Trackdata\Entity::DISTANCE => [0.0, 0.99, 1.0, 2.0],
-                Trackdata\Entity::PAUSES => json_encode([[
+                TrackSeries::TIME => [0, 300, 301, 600],
+                TrackSeries::DISTANCE => [0.0, 0.99, 1.0, 2.0],
+                TrackSeries::PAUSES => json_encode([[
                     'time' => 300,
                     'duration' => 60,
                 ]]),
@@ -164,9 +164,9 @@ final class ExportedTimesTest extends TestCase
         $times = range(0, 600);
 
         return $this->exportActivity($type, '2026-07-01 18:00:00', 120, 'Europe/Berlin', [
-            Trackdata\Entity::TIME => $times,
-            Trackdata\Entity::DISTANCE => array_map(static fn (int $time): float => 0.003 * $time, $times),
-            Trackdata\Entity::PAUSES => json_encode([
+            TrackSeries::TIME => $times,
+            TrackSeries::DISTANCE => array_map(static fn (int $time): float => 0.003 * $time, $times),
+            TrackSeries::PAUSES => json_encode([
                 [
                     'time' => 200,
                     'duration' => 300,
@@ -182,8 +182,8 @@ final class ExportedTimesTest extends TestCase
     private function export(int $type, string $localStart, ?int $offset, string $accountTimezone): SimpleXMLElement
     {
         return $this->exportActivity($type, $localStart, $offset, $accountTimezone, [
-            Trackdata\Entity::TIME => [0, 1800],
-            Trackdata\Entity::DISTANCE => [0.0, 0.9],
+            TrackSeries::TIME => [0, 1800],
+            TrackSeries::DISTANCE => [0.0, 0.9],
         ]);
     }
 
@@ -192,18 +192,18 @@ final class ExportedTimesTest extends TestCase
      */
     private function exportActivity(int $type, string $localStart, ?int $offset, string $accountTimezone, array $trackdata): SimpleXMLElement
     {
-        $times = $trackdata[Trackdata\Entity::TIME];
+        $times = $trackdata[TrackSeries::TIME];
         $this->assertIsArray($times);
 
         $context = FakeContext::withDefaultSport(
-            new Activity\Entity([
-                Activity\Entity::TIMESTAMP => LocalTime::fromString($localStart)->getTimestamp(),
-                Activity\Entity::TIMEZONE_OFFSET => $offset,
-                Activity\Entity::TIME_IN_SECONDS => array_last($times),
+            new ActivityDetails([
+                ActivityDetails::TIMESTAMP => LocalTime::fromString($localStart)->getTimestamp(),
+                ActivityDetails::TIMEZONE_OFFSET => $offset,
+                ActivityDetails::TIME_IN_SECONDS => array_last($times),
             ], new FakeTranslator()),
-            new Trackdata\Entity($trackdata),
-            new Route\Entity([
-                Route\Entity::GEOHASHES => array_map(static fn (int $index): string => $index % 2 === 0 ? 'u0v90mey4wr9' : 'u0v90rp9092c', array_keys($times)),
+            new TrackSeries($trackdata),
+            new RouteSeries([
+                RouteSeries::GEOHASHES => array_map(static fn (int $index): string => $index % 2 === 0 ? 'u0v90mey4wr9' : 'u0v90rp9092c', array_keys($times)),
             ]),
             new DateTimeZone($accountTimezone)
         );

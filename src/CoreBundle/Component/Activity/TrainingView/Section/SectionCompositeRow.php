@@ -6,6 +6,7 @@ namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Section;
 
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityLinker;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeries;
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Box;
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Box\BoxedValue;
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Table\TableZonesHeartrate;
@@ -15,7 +16,6 @@ use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\CompositeChartFactory;
 use Runalyze\Bundle\CoreBundle\Component\Html\MessageRenderer;
 use Runalyze\Bundle\CoreBundle\Component\Map\ActivityRoute;
 use Runalyze\Bundle\CoreBundle\Component\Map\Map;
-use Runalyze\Model\Trackdata;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -69,13 +69,13 @@ class SectionCompositeRow extends TrainingViewSectionRowTabbedPlot
 
         $this->addRightContent('plot', $this->translator->trans('Composite plot'), $this->getPlot());
 
-        if ($this->Context->trackdata()->has(Trackdata\Entity::PACE)) {
+        if ($this->Context->trackdata()->has(TrackSeries::PACE)) {
             $Table = new TableZonesPace($this->Context, $this->translator);
 
             $this->addRightContent('zones-pace', $this->translator->trans('Pace zones'), $Table->templateData() ?? '');
         }
 
-        if ($this->Context->trackdata()->has(Trackdata\Entity::HEARTRATE)) {
+        if ($this->Context->trackdata()->has(TrackSeries::HEARTRATE)) {
             $Table = new TableZonesHeartrate($this->Context, $this->translator);
 
             $this->addRightContent('zones-hr', $this->translator->trans('Heart rate zones'), $Table->templateData() ?? '');

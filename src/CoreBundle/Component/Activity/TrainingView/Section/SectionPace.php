@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Section;
 
-use Runalyze\Model\Trackdata;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeries;
 
 /**
  * Section: Pace
@@ -26,7 +26,7 @@ class SectionPace extends TrainingViewSectionTabbedPlot
     protected function hasRequiredData(): bool
     {
         return ($this->Context->activity()->distance() > 0 && $this->Context->activity()->duration() > 0) || $this->Context->trackdata()
-            ->has(Trackdata\Entity::PACE);
+            ->has(TrackSeries::PACE);
     }
 
     /**

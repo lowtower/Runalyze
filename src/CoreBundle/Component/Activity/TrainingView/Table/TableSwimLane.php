@@ -4,12 +4,13 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Table;
 
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\SwimSeriesLoop;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeries;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeriesLoop;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Round\RoundCollection;
 use Runalyze\Bundle\CoreBundle\Component\Activity\StrokeType;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Distance;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Duration;
-use Runalyze\Model\Swimdata;
-use Runalyze\Model\Trackdata;
 
 /**
  * Display swim lanes
@@ -36,10 +37,10 @@ class TableSwimLane extends TableLapsAbstract
 
         $rows = [];
 
-        $Loop = new Swimdata\Loop($this->Context->swimdata());
+        $Loop = new SwimSeriesLoop($this->Context->swimdata());
         $Poollength = $this->Context->swimdata()
             ->poollength() / 100000;
-        $TrackLoop = new Trackdata\Loop($this->Context->trackdata());
+        $TrackLoop = new TrackSeriesLoop($this->Context->trackdata());
         $strokeType = StrokeType::Freestyle;
         $Distance = new Distance($this->translator, 0, $this->Context->viewSettings()->distanceUnitSystem());
 
@@ -78,7 +79,7 @@ class TableSwimLane extends TableLapsAbstract
                     'cells' => [
                         $this->cell(''),
                         $this->cell(''),
-                        $this->cell(Duration::format($TrackLoop->difference(Trackdata\Entity::TIME))),
+                        $this->cell(Duration::format($TrackLoop->difference(TrackSeries::TIME))),
                         $this->cell(''),
                         $this->cell(''),
                         $this->cell($strokeType->shortName($this->translator)),
@@ -95,13 +96,13 @@ class TableSwimLane extends TableLapsAbstract
 
                     $cells[] = $this->cell($lane . '.');
                     $cells[] = $this->cell($Distance->stringMeter());
-                    $cells[] = $this->cell(Duration::format($TrackLoop->difference(Trackdata\Entity::TIME)));
+                    $cells[] = $this->cell(Duration::format($TrackLoop->difference(TrackSeries::TIME)));
                     $cells[] = $this->cell((string) $Loop->swolf());
                     $cells[] = $this->cell((string) $Loop->stroke());
                 } else {
                     $cells[] = $this->cell('');
                     $cells[] = $this->cell('');
-                    $cells[] = $this->cell(Duration::format($TrackLoop->difference(Trackdata\Entity::TIME)));
+                    $cells[] = $this->cell(Duration::format($TrackLoop->difference(TrackSeries::TIME)));
                     $cells[] = $this->cell('');
                     $cells[] = $this->cell('');
                 }
@@ -144,11 +145,11 @@ class TableSwimLane extends TableLapsAbstract
     /**
      * @return list<int>
      */
-    protected function getTrackloopPauseIdx(RoundCollection $splits, Trackdata\Loop $trackLoop): array
+    protected function getTrackloopPauseIdx(RoundCollection $splits, TrackSeriesLoop $trackLoop): array
     {
         $result = [];
 
-        if (! $this->Context->trackdata()->has(Trackdata\Entity::TIME)) {
+        if (! $this->Context->trackdata()->has(TrackSeries::TIME)) {
             return $result;
         }
 
