@@ -16,9 +16,11 @@ For dependency changes, update `package.json` and `package-lock.json` together u
 
 CI performs a clean frontend build, checks the generated files against the committed tree, verifies license notices and exercises the browser fixtures. The isolated chart prototype fixture uses Vite without the production configuration and writes only to a temporary directory.
 
+Font Awesome comes from the npm package `@fortawesome/fontawesome-free`. `lib/less/runalyze-style.less` imports its stylesheet and Vite copies the fonts into `public/build`. Icons are drawn in their natural width, add `fa-fw` for a fixed width. The free regular style only contains a few icons.
+
 ## Retained vendor libraries
 
-The eight remaining `public/vendor` directories and the retained third-party sources under `lib` are committed to Git. A fresh checkout contains these sources; no Bower installation or separate upstream download is required. The former vendor recovery script used historical upstream tags (including older Moment and Moment Timezone versions) and could replace the committed distribution or discard local changes. It has been retired.
+The seven remaining `public/vendor` directories and the retained third-party sources under `lib` are committed to Git. A fresh checkout contains these sources; no Bower installation or separate upstream download is required. The former vendor recovery script used historical upstream tags (including older Moment and Moment Timezone versions) and could replace the committed distribution or discard local changes. It has been retired.
 
 If tracked vendor files are missing, first inspect `git status --short -- public/vendor` and preserve any intended local modifications. To restore a specific missing tracked file from the current commit, use:
 

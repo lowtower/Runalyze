@@ -40,9 +40,9 @@
                         <ul class="submenu right-oriented">
                             <li>
                                 {% if 'true' == configVar('privacy.TRAINING_LIST_PUBLIC') %}
-                                <a target="_blank" href="{{ url('shared-athlete', {'username': app.user.username}) }}"><i class="fa far fa-fw fa-address-card"></i>&nbsp;{{ 'Public athlete page'|trans }}</a>
+                                <a target="_blank" href="{{ url('shared-athlete', {'username': app.user.username}) }}"><i class="fa fa-fw fa-address-card"></i>&nbsp;{{ 'Public athlete page'|trans }}</a>
                                 {% else %}
-                                <span class="no-link cursor-not-allowed unimportant" title="{{ 'Your public athlete page is deactivated'|trans }}"><i class="fa far fa-fw fa-address-card"></i>&nbsp;{{ 'Public athlete page'|trans }}</span>
+                                <span class="no-link cursor-not-allowed unimportant" title="{{ 'Your public athlete page is deactivated'|trans }}"><i class="fa fa-fw fa-address-card"></i>&nbsp;{{ 'Public athlete page'|trans }}</span>
                                 {% endif %}
                             </li>
                             <li class="separator"></li>
@@ -51,7 +51,7 @@
                             {% if is_granted('ROLE_ADMIN') and not is_granted('IS_IMPERSONATOR') %}
                                 <li><a href="{{ path('admin_overview') }}"><i class="fa fa-fw fa-user-cog" aria-hidden="true"></i>&nbsp;{% trans %}Administration{% endtrans %}</a></li>
                             {% endif %}
-                            <li><a class="window" href="{{ url('logout') }}"><i class="fa far fa-fw fa-sign-out-alt"></i>&nbsp;{% trans %}Logout{% endtrans %}</a></li>
+                            <li><a class="window" href="{{ url('logout') }}"><i class="fa fa-fw fa-sign-out-alt"></i>&nbsp;{% trans %}Logout{% endtrans %}</a></li>
                             <li class="separator"></li>
                             <li style="text-align: center;">v{{ RUNALYZE_VERSION }}#{{ RUNALYZE_DATE }}</li>
                         </ul>
@@ -118,7 +118,7 @@
 
                     <div class="headline-menu left">
                         <div class="submenu-label b">
-                            <a class="window" href="{{ url('tools') }}"><i class="fa far fa-fw fa-lg fa-tachometer-alt"></i>&nbsp;{% trans %}Tools{% endtrans %}</a>
+                            <a class="window" href="{{ url('tools') }}"><i class="fa fa-fw fa-lg fa-tachometer-alt"></i>&nbsp;{% trans %}Tools{% endtrans %}</a>
                         </div>
                         <ul class="submenu">
                             <li><a class="window" href="{{ url('tools-trend-analysis') }}"><i class="fa fa-fw fa-chevron-right small"></i>&nbsp;{% trans %}Trend analysis{% endtrans %}</a></li>

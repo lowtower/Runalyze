@@ -44,7 +44,7 @@
                 {% for entry in values %}
                     {# @var entry \Runalyze\Bundle\CoreBundle\Entity\User #}
                     <tr>
-                        <td><a class="window" href="{{ url('body-values-edit', {'id': entry.id}) }}"><i class="fa far fa-fw fa-pencil-alt"></i></a></td>
+                        <td><a class="window" href="{{ url('body-values-edit', {'id': entry.id}) }}"><i class="fa fa-fw fa-pencil-alt"></i></a></td>
                         <td>
                             <form action="{{ url('body-values-delete', {'id': entry.id}) }}" method="post" class="ajax no-automatic-reload" data-confirm="{% trans %}Do you really want to delete this?{% endtrans %}">
                                 <input type="hidden" name="_token" value="{{ csrf_token('body-values-delete') }}">

@@ -22,7 +22,7 @@
     {% endif %}
     <h2>
         {{- header -}}
-        {%- if help_url %} <a {% if help_url starts with 'https://' %}target="_blank"{% else %}class="window"{% endif %} href="{{ help_url }}"><i class="fa far fa-question-circle"></i></a>{% endif -%}
+        {%- if help_url %} <a {% if help_url starts with 'https://' %}target="_blank"{% else %}class="window"{% endif %} href="{{ help_url }}"><i class="fa fa-question-circle"></i></a>{% endif -%}
     </h2>
 </div>
 <div{% if container_id %} id="{{ container_id }}"{% endif %}>

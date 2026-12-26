@@ -3,7 +3,7 @@
         <span class="link"><i class="fa fa-fw fa-share-alt"></i> {{ 'Share'|trans }}</span>
         <ul class="submenu">
             {% if share_menu.publicUrl is not null %}
-                <li><a href="{{ share_menu.publicUrl }}" target="_blank"><i class="fa far fa-fw fa-link"></i> {{ 'Public link'|trans }}</a></li>
+                <li><a href="{{ share_menu.publicUrl }}" target="_blank"><i class="fa fa-fw fa-link"></i> {{ 'Public link'|trans }}</a></li>
             {% endif %}
             {% for exporter in share_menu.exporters %}
                 <li><a{% if not exporter.isExternalLink %} class="window"{% endif %} href="{{ exporter.url }}"{% if exporter.isExternalLink %} target="_blank"{% endif %}><i class="fa fa-fw {{ exporter.iconClass }}"></i> {{ exporter.name }}</a></li>
@@ -24,22 +24,22 @@
         <span class="link"><i class="fa fa-fw fa-magic"></i> {{ 'Tools'|trans }}</span>
         <ul class="submenu">
             {% if 'splits' in tools %}
-                <li><a class="window link" data-size="big" href="activity/{{ activity_id }}/splits-info"><i class="fa far fa-fw fa-chart-bar"></i> {{ 'Analyze splits'|trans }}</a></li>
+                <li><a class="window link" data-size="big" href="activity/{{ activity_id }}/splits-info"><i class="fa fa-fw fa-chart-bar"></i> {{ 'Analyze splits'|trans }}</a></li>
             {% endif %}
             {% if 'vo2max' in tools %}
                 <li><a class="window link" data-size="small" href="activity/{{ activity_id }}/vo2max-info"><i class="fa fa-fw fa-calculator"></i> {{ 'Show VO<sub>2</sub>max calculation'|trans|raw }}</a></li>
             {% endif %}
             {% if 'elevation' in tools %}
-                <li><a class="window link" data-size="normal" href="activity/{{ activity_id }}/elevation-info"><i class="fa far fa-fw fa-chart-area"></i> {{ 'More about elevation'|trans }}</a></li>
+                <li><a class="window link" data-size="normal" href="activity/{{ activity_id }}/elevation-info"><i class="fa fa-fw fa-chart-area"></i> {{ 'More about elevation'|trans }}</a></li>
             {% endif %}
             {% if 'climb_score' in tools %}
-                <li><a class="window link" data-size="normal" href="activity/{{ activity_id }}/climb-score"><i class="fa far fa-fw fa-chart-area"></i> {{ 'Climb score'|trans }}</a></li>
+                <li><a class="window link" data-size="normal" href="activity/{{ activity_id }}/climb-score"><i class="fa fa-fw fa-chart-area"></i> {{ 'Climb score'|trans }}</a></li>
             {% endif %}
             {% if 'time_series' in tools %}
-                <li><a class="window link" data-size="big" href="activity/{{ activity_id }}/time-series-info"><i class="fa far fa-fw fa-chart-line"></i> {{ 'Analyze time series'|trans }}</a></li>
+                <li><a class="window link" data-size="big" href="activity/{{ activity_id }}/time-series-info"><i class="fa fa-fw fa-chart-line"></i> {{ 'Analyze time series'|trans }}</a></li>
             {% endif %}
             {% if 'sub_segments' in tools %}
-                <li><a class="window link" data-size="big" href="activity/{{ activity_id }}/sub-segments-info"><i class="fa far fa-fw fa-chart-bar"></i> {{ 'Find best sub segments'|trans }}</a></li>
+                <li><a class="window link" data-size="big" href="activity/{{ activity_id }}/sub-segments-info"><i class="fa fa-fw fa-chart-bar"></i> {{ 'Find best sub segments'|trans }}</a></li>
             {% endif %}
         </ul>
     </li>
@@ -47,7 +47,7 @@
 <li class="with-submenu">
     <span class="link"><i class="fa fa-fw fa-wrench"></i></span>
     <ul class="submenu">
-        <li><a data-size="small" class="window link" href="activity/{{ activity_id }}/edit"><i class="fa far fa-fw fa-pencil-alt"></i> {{ 'Edit activity'|trans }}</a></li>
+        <li><a data-size="small" class="window link" href="activity/{{ activity_id }}/edit"><i class="fa fa-fw fa-pencil-alt"></i> {{ 'Edit activity'|trans }}</a></li>
         <li><a class="window link" href="my/raceresult/{{ activity_id }}"><i class="fa fa-fw fa-trophy"></i> {{ has_race_result ? 'Edit race result'|trans : 'Add race result'|trans }}</a></li>
         <li><button type="button" class="link" data-runalyze-activity-action="privacy" data-activityid="{{ activity_id }}"><i class="fa fa-fw {{ is_public ? 'fa-lock' : 'fa-unlock' }}"></i> {{ is_public ? 'Make private'|trans : 'Make public'|trans }}</button></li>
         <li><button type="button" class="link" data-runalyze-activity-action="delete" data-activityid="{{ activity_id }}" data-confirm="{{ 'Do you really want to delete this activity?'|trans }}"><i class="fa fa-fw fa-trash"></i> {{ 'Delete activity'|trans }}</button></li>

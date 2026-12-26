@@ -30,7 +30,7 @@ final readonly class CellTemplate
     }
 
     /**
-     * @param string $icon FontAwesome classes, e.g. "fa-trophy" or "far fa-clock"
+     * @param string $icon FontAwesome classes, e.g. "fa-trophy" or "fab fa-github"
      * @param string $tooltip can contain the tags em, strong, b, i and br
      */
     public static function icon(string $icon, string $tooltip = ''): self

@@ -18,6 +18,7 @@
     "test": "./vendor/bin/phpunit --bootstrap ./tests/bootstrap.php"
   },
   "dependencies": {
+    "@fortawesome/fontawesome-free": "7.3.1",
     "@popperjs/core": "2.11.8",
     "bootstrap": "5.3.9",
     "d3-array": "3.2.5",

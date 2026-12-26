@@ -12,7 +12,7 @@
         <tbody>
             {% for plugin in plugins %}
                 <tr id="{{ plugin.id }}_tr" class="a{{ plugin.active == inactive_state ? ' unimportant' : '' }}">
-                    <td>{% if plugin.is_configurable %}<a data-size="small" class="window" href="{{ path('plugin-config', {id: plugin.id}) }}"><i class="fa far fa-fw fa-cog"></i></a>{% endif %}</td>
+                    <td>{% if plugin.is_configurable %}<a data-size="small" class="window" href="{{ path('plugin-config', {id: plugin.id}) }}"><i class="fa fa-fw fa-cog"></i></a>{% endif %}</td>
                     <td class="b">{{ plugin.name }}</td>
                     <td>{{ plugin.description }}</td>
                     <td>
@@ -24,8 +24,8 @@
                     </td>
                     <td style="white-space:nowrap;">
                         <input class="plugin-position" data-runalyze-row-position type="text" name="plugin_order_{{ plugin.id }}" size="3" value="{{ loop.index }}">
-                        <span class="link" data-runalyze-row-move="up"><i class="fa far fa-fw fa-arrow-up"></i></span>
-                        <span class="link" data-runalyze-row-move="down"><i class="fa far fa-fw fa-arrow-down"></i></span>
+                        <span class="link" data-runalyze-row-move="up"><i class="fa fa-fw fa-arrow-up"></i></span>
+                        <span class="link" data-runalyze-row-move="down"><i class="fa fa-fw fa-arrow-down"></i></span>
                     </td>
                 </tr>
             {% endfor %}
