@@ -9,7 +9,6 @@ use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Plugin as PluginInstallation;
 use Runalyze\Bundle\CoreBundle\Repository\PluginRepository;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
-use Runalyze\Bundle\CoreBundle\Services\LegacyContentResponseFactory;
 use Runalyze\Plugins\Panels\Rechenspiele\RechenspieleExplanationWindowProvider;
 use Runalyze\Plugins\Panels\Rechenspiele\RechenspielePlotSelection;
 use Runalyze\Plugins\Panels\Rechenspiele\RechenspieleShapePlotDataProvider;
@@ -23,15 +22,13 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Throwable;
-use Twig\Environment;
 
 #[IsGranted('ROLE_USER')]
 final class RechenspieleWindowController extends AbstractController
 {
     public function __construct(
         private readonly PluginRepository $pluginRepository,
-        private readonly ConfigurationManager $configurationManager,
-        private readonly LegacyContentResponseFactory $legacyContentResponseFactory
+        private readonly ConfigurationManager $configurationManager
     ) {}
 
     /**
@@ -39,8 +36,6 @@ final class RechenspieleWindowController extends AbstractController
      */
     #[Route(path: '/plugin/RunalyzePluginPanel_Rechenspiele/window.php', name: 'rechenspiele-explanation-window', methods: ['GET', 'POST'], priority: 10)]
     public function rechenspieleWindowAction(
-        Request $request,
-        Environment $twig,
         RechenspieleExplanationWindowProvider $explanationWindowProvider,
         #[CurrentUser]
         Account $account
@@ -49,9 +44,7 @@ final class RechenspieleWindowController extends AbstractController
             throw $this->createNotFoundException('The Rechenspiele panel is not installed.');
         }
 
-        $content = $twig->render('@Rechenspiele/explanation-window.html.twig', $explanationWindowProvider->getWindowData($account));
-
-        return $this->legacyContentResponseFactory->create($content, $request);
+        return $this->render('@Rechenspiele/explanation-window.html.twig', $explanationWindowProvider->getWindowData($account));
     }
 
     /**
@@ -60,7 +53,6 @@ final class RechenspieleWindowController extends AbstractController
     #[Route(path: '/plugin/RunalyzePluginPanel_Rechenspiele/window.plot.php', name: 'rechenspiele-shape-window', methods: ['GET'], priority: 10)]
     public function rechenspielePlotWindowAction(
         Request $request,
-        Environment $twig,
         ClockInterface $clock,
         RechenspieleShapePlotDataProvider $dataProvider,
         RechenspieleShapePlotOutputAdapter $outputAdapter,
@@ -83,7 +75,7 @@ final class RechenspieleWindowController extends AbstractController
 
         $data = $hasHistory ? $dataProvider->getPlotData($account, $selection->range, $selection->model) : null;
         $plot = $outputAdapter->render($selection->range, $selection->model, $data, $timezone);
-        $content = $twig->render('@Rechenspiele/shape-window.html.twig', [
+        $response = $this->render('@Rechenspiele/shape-window.html.twig', [
             'range' => $selection->range,
             'model' => $selection->model,
             'ranges' => RechenspielePlotSelection::availableRanges($startYear, $currentYear),
@@ -93,6 +85,6 @@ final class RechenspieleWindowController extends AbstractController
 
         $maximaUpdater->update($account, $data['recomputed_maxima'] ?? null);
 
-        return $this->legacyContentResponseFactory->create($content, $request);
+        return $response;
     }
 }

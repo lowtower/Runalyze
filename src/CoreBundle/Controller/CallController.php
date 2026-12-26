@@ -14,7 +14,6 @@ use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\GeneralSettingsRenderer;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\SettingsSubmissionValidator;
 use Runalyze\Bundle\CoreBundle\Services\Dashboard\DataBrowserFactory;
-use Runalyze\Bundle\CoreBundle\Services\LegacyContentResponseFactory;
 use Runalyze\Bundle\CoreBundle\Services\PluginInstallationManager;
 use Runalyze\Bundle\CoreBundle\Services\PluginSettingsProvider;
 use Runalyze\Bundle\CoreBundle\Services\ReloadCommand;
@@ -33,8 +32,7 @@ class CallController extends AbstractController
 {
     public function __construct(
         private readonly PluginInstallationManager $pluginInstallationManager,
-        private readonly PluginSettingsProvider $pluginSettingsProvider,
-        private readonly LegacyContentResponseFactory $legacyContentResponseFactory
+        private readonly PluginSettingsProvider $pluginSettingsProvider
     ) {}
 
     /**
@@ -50,13 +48,11 @@ class CallController extends AbstractController
         #[CurrentUser]
         Account $account
     ): Response {
-        $dataBrowserContent = $this->renderView('my/data_browser.html.twig', $dataBrowserFactory->create($account, $request->query->all())->templateData($sharedActivityUrls));
-
-        return $this->legacyContentResponseFactory->create($dataBrowserContent, $request);
+        return $this->render('my/data_browser_window.html.twig', $dataBrowserFactory->create($account, $request->query->all())->templateData($sharedActivityUrls));
     }
 
     /**
-     * @throws Throwable if the legacy config tabs throw
+     * @throws Throwable if the settings cannot be updated or rendered
      */
     #[Route(path: '/settings', name: 'settings', methods: ['GET', 'POST'])]
     #[IsGranted('ROLE_USER')]
@@ -85,7 +81,7 @@ class CallController extends AbstractController
                 $reloadFlag = $this->pluginInstallationManager->updateInstalledPluginSettings($settings) ? ReloadFlag::ALL : ReloadFlag::NONE;
             }
 
-            return $this->legacyContentResponseFactory->create($this->renderView('settings/plugins/tab.html.twig', [
+            return $this->render('settings/plugins/tab.html.twig', [
                 'submitted' => $submitted,
                 'show_container' => $showContainer,
                 'reload_command' => ReloadCommand::render($reloadFlag),
@@ -97,7 +93,7 @@ class CallController extends AbstractController
                 'active_state' => Plugin::STATE_ACTIVE,
                 'hidden_state' => Plugin::STATE_HIDDEN,
                 'inactive_state' => Plugin::STATE_INACTIVE,
-            ]), $request);
+            ]);
         }
 
         $tab = in_array($key, ['', 'config_tab_general'], true)
@@ -111,9 +107,7 @@ class CallController extends AbstractController
             : [];
         $generalToken = $tab instanceof GeneralSettingsForm ? $csrfTokenManager->getToken('general_settings')->getValue() : null;
 
-        $legacyContent = $generalSettingsRenderer->render($account, $tab, $submitted, $showContainer, $generalSettings, $generalToken);
-
-        return $this->legacyContentResponseFactory->create($legacyContent, $request);
+        return new Response($generalSettingsRenderer->render($account, $tab, $submitted, $showContainer, $generalSettings, $generalToken));
     }
 
     #[Route(path: '/call/window.plotSumData.php', name: 'runalyze_core_call_windowsplotsumdata', methods: ['GET'])]
@@ -126,10 +120,7 @@ class CallController extends AbstractController
     ): Response {
         $plot = $plotFactory->create($account, $request->query, $this->generateUrl('runalyze_core_call_windowsplotsumdata'));
 
-        return $this->legacyContentResponseFactory->create(
-            $this->renderView('shared/athlete/plot_sum_data.html.twig', $plot),
-            $request
-        );
+        return $this->render('my/plot_sum_data_window.html.twig', $plot);
     }
 
     #[Route(path: '/call/login.php', methods: ['GET', 'POST'])]

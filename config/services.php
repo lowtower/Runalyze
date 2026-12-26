@@ -68,9 +68,6 @@ use Runalyze\Bundle\CoreBundle\Services\Import\Converter\FitConverter;
 use Runalyze\Bundle\CoreBundle\Services\Import\Converter\TtbinConverter;
 use Runalyze\Bundle\CoreBundle\Services\Import\GeoTiffReader;
 use Runalyze\Bundle\CoreBundle\Services\Import\TimezoneLookup;
-use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
-use Runalyze\Bundle\CoreBundle\Services\LegacyContentResponseFactory;
-use Runalyze\Bundle\CoreBundle\Services\LegacyPluginOutputRenderer;
 use Runalyze\Bundle\CoreBundle\Services\OverpassClient;
 use Runalyze\Bundle\CoreBundle\Services\PausingHttpClient;
 use Runalyze\Bundle\CoreBundle\Services\PluginConfigurationStorageInterface;
@@ -98,7 +95,6 @@ use Runalyze\Bundle\CoreBundle\Services\WeatherForecast\Strategy\OpenMeteo;
 use Runalyze\Bundle\CoreBundle\Services\WeatherForecast\Strategy\OpenWeatherMap;
 use Runalyze\Bundle\CoreBundle\Services\WritableDirectories;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\ORM\LoadAccountData;
-use Symfony\Component\Cache\Adapter\FilesystemAdapter;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use Symfony\Component\Security\Http\Authenticator\HttpBasicAuthenticator;
 
@@ -192,7 +188,6 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $parameters->set('app.sqlite_mod_spatialite', '%env(string:SQLITE_MOD_SPATIALITE)%');
 
     $parameters->set('app.data_directory', '%kernel.project_dir%/data');
-    $parameters->set('app.legacy_cache_directory', '%kernel.project_dir%/var/cache/legacy');
 
     $services = $containerConfigurator->services();
 
@@ -202,10 +197,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
 
     $services->set(DoctrinePluginConfigurationStorage::class);
 
-    $services->set(LegacyContentResponseFactory::class);
     $services->set(AjaxLoginResponseFactory::class);
-
-    $services->set(LegacyPluginOutputRenderer::class);
 
     $services->set(PluginDiscovery::class);
 
@@ -320,13 +312,6 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $services->set(ElevationInfoPresenter::class);
 
     $services->set(SearchFormOptions::class);
-
-    $services->set('app.cache.legacy', FilesystemAdapter::class)
-        ->arg('$namespace', 'legacy')
-        ->arg('$directory', '%app.legacy_cache_directory%');
-
-    $services->set(LegacyCache::class)
-        ->arg('$cache', service('app.cache.legacy'));
 
     $services->set(EquipmentStatisticsUpdater::class)
         ->arg('$databasePrefix', '%app.database_prefix%');

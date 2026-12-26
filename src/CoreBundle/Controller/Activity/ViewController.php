@@ -29,8 +29,6 @@ use Runalyze\Bundle\CoreBundle\Services\Activity\AgeGradeLookup;
 use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\ElevationCorrection\StepwiseElevationProfileFixer;
-use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
-use Runalyze\Bundle\CoreBundle\Services\LegacyContentResponseFactory;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -51,8 +49,6 @@ class ViewController extends AbstractController
         private readonly ActivityContextFactory $activityContextFactory,
         private readonly ActivityPresentationContextFactory $activityPresentationContextFactory,
         private readonly ConfigurationManager $configurationManager,
-        private readonly LegacyCache $legacyCache,
-        private readonly LegacyContentResponseFactory $legacyContentResponseFactory,
         private readonly TranslatorInterface $translator
     ) {}
 
@@ -87,7 +83,7 @@ class ViewController extends AbstractController
     /**
      * @throws NotFoundHttpException
      * @throws BadRequestHttpException if an obsolete write action is requested
-     * @throws Throwable if the legacy training view throws
+     * @throws Throwable if the training view throws
      */
     #[Route(path: '/activity/{id}', name: 'ActivityShow', requirements: [
         'id' => '\d+',
@@ -125,14 +121,11 @@ class ViewController extends AbstractController
                 $repository->getIdOfNextActivityForAccount($account, $id, $activity->getTime())
             );
 
-            return $this->legacyContentResponseFactory->create(
-                $this->renderView('activity/training_view.html.twig', [
-                    ...$view->templateData(),
-                    'activityUrl' => $sharedActivityUrls->generate($activity->requireId()),
-                    'username' => $owner->getUsername(),
-                ]),
-                $request
-            );
+            return $this->render('activity/training_view_window.html.twig', [
+                ...$view->templateData(),
+                'activityUrl' => $sharedActivityUrls->generate($activity->requireId()),
+                'username' => $owner->getUsername(),
+            ]);
         }
 
         return new Response();
@@ -160,8 +153,6 @@ class ViewController extends AbstractController
         $this->checkThatEntityBelongsToActivity($activity, $account);
         $this->trainingRepository
             ->save($activity->togglePrivacy());
-        $this->legacyCache
-            ->clearActivityCache($activity);
 
         return new Response();
     }
@@ -218,10 +209,7 @@ class ViewController extends AbstractController
 
         $window = new LapWindow($context, $options, $formAction, $this->translator);
 
-        return $this->legacyContentResponseFactory->create(
-            $this->renderView('activity/tool/splits_info.html.twig', $window->templateData()),
-            $request
-        );
+        return $this->render('activity/tool/splits_info.html.twig', $window->templateData());
     }
 
     /**
@@ -231,7 +219,7 @@ class ViewController extends AbstractController
         'id' => '\d+',
     ], methods: ['GET'])]
     #[IsGranted('ROLE_USER')]
-    public function elevationInfoAction(int $id, Request $request, TerrainChartFactory $terrainCharts, ElevationInfoPresenter $presenter, #[CurrentUser] Account $account): Response
+    public function elevationInfoAction(int $id, TerrainChartFactory $terrainCharts, ElevationInfoPresenter $presenter, #[CurrentUser] Account $account): Response
     {
         $context = $this->getPresentationContext($id, $account);
 
@@ -245,13 +233,11 @@ class ViewController extends AbstractController
             $configuration->getGeneral()->getDistanceUnitSystem(),
             $configuration->getActivityView()->getElevationCalculationThreshold()
         );
-        return $this->legacyContentResponseFactory->create(
-            $this->renderView('activity/tool/elevation_info.html.twig', [
-                ...$presenter->templateData($context, $configuration),
-                'plot' => $plot->templateData(),
-            ]),
-            $request
-        );
+
+        return $this->render('activity/tool/elevation_info.html.twig', [
+            ...$presenter->templateData($context, $configuration),
+            'plot' => $plot->templateData(),
+        ]);
     }
 
     /**
@@ -278,8 +264,6 @@ class ViewController extends AbstractController
             ->useElevationFromRoute();
         $this->trainingRepository
             ->save($activity);
-        $this->legacyCache
-            ->clearActivityCache($activity);
 
         return $this->redirectToRoute('runalyze_core_activity_view_elevationinfo', [
             'id' => $id,

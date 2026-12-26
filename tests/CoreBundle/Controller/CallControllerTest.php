@@ -11,7 +11,6 @@ use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Plugin;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Repository\ConfRepository;
-use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\Process\Process;
@@ -71,6 +70,40 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStringContainsString('zebra-style', $content);
         $this->assertStringContainsString('id="calendar-start"', $content);
         $this->assertStringContainsString('id="direct-timerange"', $content);
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function windows(): iterable
+    {
+        yield 'data browser' => ['/databrowser', '#data-browser-container'];
+        yield 'general settings' => ['/settings?key=config_tab_general', '#config_tab_general'];
+        yield 'plugin settings' => ['/settings?key=config_tab_plugins', '#config_tab_plugins'];
+        yield 'sum chart' => ['/call/window.plotSumData.php?type=month', '.panel-content'];
+        yield 'plugin configuration without id' => ['/call/call.Plugin.config.php', 'p.error'];
+        yield 'prognosis calculator' => ['/plugin/RunalyzePluginPanel_Prognose/window.php', '#prognosis-calculator'];
+        yield 'prognosis trend' => ['/plugin/RunalyzePluginPanel_Prognose/window.plot.php', '.panel-content'];
+        yield 'calculations explanation' => ['/plugin/RunalyzePluginPanel_Rechenspiele/window.php', '#rechenspiele-calculator'];
+        yield 'calculations shape' => ['/plugin/RunalyzePluginPanel_Rechenspiele/window.plot.php', '.panel-content'];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('windows')]
+    public function testWindowsRenderOnePageForDirectRequestsAndOnlyTheContentForAjaxRequests(string $url, string $contentSelector): void
+    {
+        $this->loginClient($this->Client, $this->Account, 'default');
+
+        $page = $this->Client->request('GET', $url);
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertSame(1, substr_count((string) $this->Client->getResponse()->getContent(), '<!DOCTYPE html>'));
+        $this->assertCount(1, $page->filter('#headline'));
+        $this->assertGreaterThan(0, $page->filter($contentSelector)->count());
+
+        $fragment = $this->Client->xmlHttpRequest('GET', $url);
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertStringNotContainsString('<!DOCTYPE html>', (string) $this->Client->getResponse()->getContent());
+        $this->assertCount(0, $fragment->filter('#headline'));
+        $this->assertGreaterThan(0, $fragment->filter($contentSelector)->count());
     }
 
     public function testDataBrowserAndDashboardRenderOwnedActivitiesWithoutLegacyFrontend(): void
@@ -270,9 +303,6 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
         });
 
         try {
-            self::getContainer()->get(LegacyCache::class)->delete('training' . $publicId, $accountId);
-            self::getContainer()->get(LegacyCache::class)->delete('training' . $privateId, $accountId);
-
             $this->loginClient($this->Client, $this->Account, 'default');
             $base = 'https://example.test/runalyze';
             $frontController = $path === '/index.php' ? 'app.php' : 'index.php';
@@ -296,16 +326,11 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
             $this->assertNull($publicMenuLink->attr('onclick'));
             $this->assertCount(0, $page->filter('a[href="' . $privateUrl . '"]'));
         } finally {
-            try {
-                $db->transactional(function (Connection $db) use ($accountId, $sportId, $publicId, $privateId): void {
-                    $db->executeStatement('DELETE FROM ' . $this->databasePrefix . 'training WHERE accountid = ? AND id IN (?, ?)', [$accountId, $publicId, $privateId]);
-                    $db->executeStatement('DELETE FROM ' . $this->databasePrefix . 'dataset WHERE accountid = ? AND keyid IN (?, ?)', [$accountId, DatasetKey::SharedLink->value, DatasetKey::Setting->value]);
-                    $db->executeStatement('DELETE FROM ' . $this->databasePrefix . 'sport WHERE accountid = ? AND id = ?', [$accountId, $sportId]);
-                });
-            } finally {
-                self::getContainer()->get(LegacyCache::class)->delete('training' . $publicId, $accountId);
-                self::getContainer()->get(LegacyCache::class)->delete('training' . $privateId, $accountId);
-            }
+            $db->transactional(function (Connection $db) use ($accountId, $sportId, $publicId, $privateId): void {
+                $db->executeStatement('DELETE FROM ' . $this->databasePrefix . 'training WHERE accountid = ? AND id IN (?, ?)', [$accountId, $publicId, $privateId]);
+                $db->executeStatement('DELETE FROM ' . $this->databasePrefix . 'dataset WHERE accountid = ? AND keyid IN (?, ?)', [$accountId, DatasetKey::SharedLink->value, DatasetKey::Setting->value]);
+                $db->executeStatement('DELETE FROM ' . $this->databasePrefix . 'sport WHERE accountid = ? AND id = ?', [$accountId, $sportId]);
+            });
         }
     }
 

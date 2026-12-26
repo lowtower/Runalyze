@@ -39,7 +39,6 @@ runtime_directories=(
     data/sessions
     data/views
     var/cache
-    var/cache/legacy/cache
     var/email
     var/log
     var/poster

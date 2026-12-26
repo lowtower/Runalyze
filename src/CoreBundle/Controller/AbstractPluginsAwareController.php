@@ -3,7 +3,6 @@
 namespace Runalyze\Bundle\CoreBundle\Controller;
 
 use InvalidArgumentException;
-use Runalyze\Bundle\CoreBundle\Component\Html\MessageRenderer;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Plugin as PluginInstallation;
 use Runalyze\Bundle\CoreBundle\Plugin\Panel\PanelRegistry;
@@ -49,7 +48,7 @@ abstract class AbstractPluginsAwareController extends AbstractController
 
             if ($installation instanceof PluginInstallation) {
                 $panel = $this->panelRegistry->get($pluginData['key']);
-                $panelContent = $this->getResponseForPanel($account, $installation, $request)->getContent();
+                $panelContent = $this->renderView($panel->getTemplate(), $this->getPanelView($account, $installation, $request));
                 $panelClass = $panel->shouldReloadAfterTraining() ? 'panel' : 'panel dont-reload-for-training';
                 $content .= '<div class="' . $panelClass . '" id="panel-' . $pluginData['id'] . '">' . $panelContent . '</div>';
             }
@@ -82,7 +81,10 @@ abstract class AbstractPluginsAwareController extends AbstractController
             && ! $installation->isInactive()
             && $this->panelRegistry->has($installation->getKey())
         ) {
-            return $this->getResponseForPanel($account, $installation, $request);
+            return $this->render('my/panels/window.html.twig', [
+                'panel_template' => $this->panelRegistry->get($installation->getKey())->getTemplate(),
+                ...$this->getPanelView($account, $installation, $request),
+            ]);
         }
 
         if ($installation instanceof PluginInstallation && $installation->isStatistic()) {
@@ -102,13 +104,18 @@ abstract class AbstractPluginsAwareController extends AbstractController
             }
         }
 
-        return new Response(MessageRenderer::error($this->translator->trans('The plugin could not be found.')));
+        return $this->render('my/plugin_message.html.twig', [
+            'type' => 'error',
+            'message' => $this->translator->trans('The plugin could not be found.'),
+        ]);
     }
 
     /**
+     * @return array{plugin_id: int|null, is_hidden: bool, panel_data: array<string, mixed>}
+     *
      * @throws InvalidArgumentException if a panel rejects the installation or request parameters
      */
-    private function getResponseForPanel(Account $account, PluginInstallation $installation, Request $request): Response
+    private function getPanelView(Account $account, PluginInstallation $installation, Request $request): array
     {
         $panel = $this->panelRegistry->get($installation->getKey());
 
@@ -116,10 +123,10 @@ abstract class AbstractPluginsAwareController extends AbstractController
             $panel->handleRequest($account, $installation, $request->query->all());
         }
 
-        return $this->render($panel->getTemplate(), [
+        return [
             'plugin_id' => $installation->getId(),
             'is_hidden' => $installation->isHidden(),
             'panel_data' => $panel->present($account, $installation),
-        ]);
+        ];
     }
 }

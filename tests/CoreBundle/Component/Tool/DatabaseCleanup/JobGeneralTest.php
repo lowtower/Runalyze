@@ -16,7 +16,6 @@ use Runalyze\Bundle\CoreBundle\Repository\UserRepository;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationUpdater;
 use Runalyze\Bundle\CoreBundle\Services\HeartRateStatisticsUpdater;
-use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
 use Runalyze\Bundle\CoreBundle\Services\Recalculation\RecalculationManager;
 use Runalyze\Tests\Fake\FakeTranslator;
 
@@ -81,8 +80,7 @@ final class JobGeneralTest extends TestCase
             $this->createStub(RecalculationManager::class),
             $this->createStub(ConfigurationManager::class),
             new EquipmentStatisticsUpdater($connection, 'runalyze_'),
-            new HeartRateStatisticsUpdater($this->createStub(UserRepository::class), $this->createStub(ConfigurationUpdater::class)),
-            $this->createStub(LegacyCache::class)
+            new HeartRateStatisticsUpdater($this->createStub(UserRepository::class), $this->createStub(ConfigurationUpdater::class))
         );
     }
 }

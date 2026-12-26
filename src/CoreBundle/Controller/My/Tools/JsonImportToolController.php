@@ -16,7 +16,6 @@ use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\JsonBackupAnalyzer;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\JsonImporter;
 use Runalyze\Bundle\CoreBundle\Component\Tool\UploadFilename;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
-use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
 use SplFileInfo;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Clock\ClockInterface;
@@ -176,7 +175,7 @@ class JsonImportToolController extends AbstractController
      * @throws RetryableException if the import can be tried again with the same file
      */
     #[Route(path: '/import/do', name: 'tools-backup-json-import-do', methods: ['POST'])]
-    public function backupImportDoAction(Request $request, LegacyCache $legacyCache, #[CurrentUser] Account $account): Response
+    public function backupImportDoAction(Request $request, #[CurrentUser] Account $account): Response
     {
         $session = $request->getSession();
         $filename = $this->getStoredImportFilename($session, $account);
@@ -209,8 +208,7 @@ class JsonImportToolController extends AbstractController
             $this->connection,
             $account->requireId(),
             $this->databasePrefix,
-            $this->translator,
-            $legacyCache
+            $this->translator
         );
 
         $importer->enableOverwritingConfig($overwriteConfig);

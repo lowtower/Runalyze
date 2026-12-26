@@ -9,7 +9,6 @@ use InvalidArgumentException;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\HeartRateStatisticsUpdater;
-use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
 use Runalyze\Bundle\CoreBundle\Services\Recalculation\RecalculationManager;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -26,8 +25,7 @@ class JobGeneral extends Job
         private readonly RecalculationManager $recalculationManager,
         private readonly ConfigurationManager $configurationManager,
         private readonly EquipmentStatisticsUpdater $equipmentStatisticsUpdater,
-        private readonly HeartRateStatisticsUpdater $heartRateStatisticsUpdater,
-        private readonly LegacyCache $legacyCache
+        private readonly HeartRateStatisticsUpdater $heartRateStatisticsUpdater
     ) {
         $accountId = $account->getId();
         if ($accountId === null) {
@@ -48,8 +46,6 @@ class JobGeneral extends Job
     public const string ENDURANCE = 'endurance';
 
     public const string MAX_TRIMP = 'trimp';
-
-    public const string CACHECLEAN = 'cacheclean';
 
     public function run(): void
     {
@@ -75,10 +71,6 @@ class JobGeneral extends Job
 
         if ($this->isRequested(self::MAX_TRIMP)) {
             $this->recalculateMaximalPerformanceValues();
-        }
-
-        if ($this->isRequested(self::CACHECLEAN)) {
-            $this->clearCache();
         }
     }
 
@@ -157,12 +149,5 @@ class JobGeneral extends Job
         $this->addSuccessMessage($this->translator->trans('Maximal CTL'), $oldCTL, $newCTL);
         $this->addSuccessMessage($this->translator->trans('Maximal ATL'), $oldATL, $newATL);
         $this->addSuccessMessage($this->translator->trans('Maximal TRIMP'), $oldTRIMP, $newTRIMP);
-    }
-
-    protected function clearCache(): void
-    {
-        $this->legacyCache->clearAccount($this->AccountId);
-
-        $this->addMessage($this->translator->trans('Your personal cache has been cleared.'));
     }
 }

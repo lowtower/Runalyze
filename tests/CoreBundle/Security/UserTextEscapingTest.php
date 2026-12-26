@@ -21,7 +21,6 @@ use Runalyze\Bundle\CoreBundle\Entity\Tag;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Entity\Type;
 use Runalyze\Bundle\CoreBundle\Repository\ConfRepository;
-use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
 use Runalyze\Bundle\CoreBundle\Services\PluginDiscovery;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
 
@@ -82,7 +81,6 @@ final class UserTextEscapingTest extends AbstractFixturesAwareWebTestCase
     protected function tearDown(): void
     {
         $this->sqlConnection->rollBack();
-        self::getContainer()->get(LegacyCache::class)->clearAccount($this->idOf($this->account));
 
         parent::tearDown();
     }

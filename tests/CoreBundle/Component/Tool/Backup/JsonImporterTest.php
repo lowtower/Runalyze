@@ -11,10 +11,8 @@ use PHPUnit\Framework\Attributes\TestWith;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\JsonBackup;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\JsonBackupAnalyzer;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\JsonImporter;
-use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
-use Symfony\Component\Cache\Adapter\FilesystemAdapter;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -32,8 +30,6 @@ final class JsonImporterTest extends KernelTestCase
 
     protected string $Prefix = 'runalyze_';
 
-    private LegacyCache $legacyCache;
-
     protected function setUp(): void
     {
         parent::setUp();
@@ -46,7 +42,6 @@ final class JsonImporterTest extends KernelTestCase
         MariaDbAccountFixture::replaceLegacyAccounts($connection);
 
         $this->AccountID = 1;
-        $this->legacyCache = $this->createStub(LegacyCache::class);
     }
 
     protected function tearDown(): void
@@ -84,7 +79,7 @@ final class JsonImporterTest extends KernelTestCase
         $this->fillDummyTrainings();
         $numUser = $this->fillDummyUser();
 
-        $Importer = new JsonImporter($this->Base . 'default-empty.json.gz', $this->DB, $this->AccountID, $this->Prefix, new \Runalyze\Tests\Fake\FakeTranslator(), $this->legacyCache);
+        $Importer = new JsonImporter($this->Base . 'default-empty.json.gz', $this->DB, $this->AccountID, $this->Prefix, new \Runalyze\Tests\Fake\FakeTranslator());
         $Importer->deleteOldActivities();
 
         $this->assertEquals(0, $this->DB->executeQuery('SELECT COUNT(*) FROM `runalyze_training` WHERE `accountid`=' . $this->AccountID)->fetchOne());
@@ -97,7 +92,7 @@ final class JsonImporterTest extends KernelTestCase
         $translator = $this->createStub(TranslatorInterface::class);
         $translator->method('trans')
             ->willReturnCallback(static fn (string $id): string => 'translated-' . $id);
-        $importer = new JsonImporter($this->Base . 'default-empty.json.gz', $this->DB, $this->AccountID, $this->Prefix, $translator, $this->legacyCache);
+        $importer = new JsonImporter($this->Base . 'default-empty.json.gz', $this->DB, $this->AccountID, $this->Prefix, $translator);
         $importer->deleteOldActivities();
 
         $this->assertStringContainsString('<strong>translated-Activities</strong>: 2 deleted, 0 updated, 0 inserted', $importer->resultsAsString());
@@ -108,7 +103,7 @@ final class JsonImporterTest extends KernelTestCase
         $numTrainings = $this->fillDummyTrainings();
         $this->fillDummyUser();
 
-        $Importer = new JsonImporter($this->Base . 'default-empty.json.gz', $this->DB, $this->AccountID, $this->Prefix, new \Runalyze\Tests\Fake\FakeTranslator(), $this->legacyCache);
+        $Importer = new JsonImporter($this->Base . 'default-empty.json.gz', $this->DB, $this->AccountID, $this->Prefix, new \Runalyze\Tests\Fake\FakeTranslator());
         $Importer->deleteOldBodyValues();
 
         $this->assertEquals($numTrainings, $this->DB->executeQuery('SELECT COUNT(*) FROM `runalyze_training` WHERE `accountid`=' . $this->AccountID)->fetchOne());
@@ -140,9 +135,7 @@ final class JsonImporterTest extends KernelTestCase
 
         try {
             $this->writeImportArchive($filename, [...$lines, '{"2":{"name":"Invalid backup sport","img":"unknown.gif"}}', '']);
-            $cache = $this->createMock(LegacyCache::class);
-            $cache->expects($this->never())->method('clearAccount');
-            $importer = new JsonImporter($filename, $this->DB, $this->AccountID, $this->Prefix, new FakeTranslator(), $cache);
+            $importer = new JsonImporter($filename, $this->DB, $this->AccountID, $this->Prefix, new FakeTranslator());
             $importer->enableOverwritingConfig();
 
             try {
@@ -162,9 +155,7 @@ final class JsonImporterTest extends KernelTestCase
             unset($importer);
             $this->writeImportArchive($filename, [...$lines, '']);
 
-            $retryCache = $this->createMock(LegacyCache::class);
-            $retryCache->expects($this->once())->method('clearAccount')->with($this->AccountID);
-            $retry = new JsonImporter($filename, $this->DB, $this->AccountID, $this->Prefix, new FakeTranslator(), $retryCache);
+            $retry = new JsonImporter($filename, $this->DB, $this->AccountID, $this->Prefix, new FakeTranslator());
             $retry->enableOverwritingConfig();
             $retry->importData(deleteActivities: true, deleteBodyValues: true);
 
@@ -175,31 +166,6 @@ final class JsonImporterTest extends KernelTestCase
             $this->assertNotFalse($this->DB->fetchOne($selectSport, [$this->AccountID, 'Atomic backup sport']));
         } finally {
             unlink($filename);
-        }
-    }
-
-    public function testSuccessfulImportInvalidatesOnlyTheTargetAccountCache(): void
-    {
-        $path = sys_get_temp_dir() . '/import_cache_test_' . uniqid('', true);
-        $filesystem = new Filesystem();
-        $filesystem->mkdir($path);
-
-        try {
-            $cache = new LegacyCache(new FilesystemAdapter('legacy', 0, $path));
-            $cache->set('training42', 'target', 3600, $this->AccountID);
-            $cache->set('training42', 'other', 3600, 2);
-            $cache->set('training42', 'account-zero', 3600, 0);
-            $cache->set('training42', 'shared', 3600);
-
-            $importer = new JsonImporter($this->Base . 'default-empty.json.gz', $this->DB, $this->AccountID, $this->Prefix, new FakeTranslator(), $cache);
-            $importer->importData();
-
-            $this->assertNull($cache->get('training42', $this->AccountID));
-            $this->assertSame('other', $cache->get('training42', 2));
-            $this->assertSame('account-zero', $cache->get('training42', 0));
-            $this->assertSame('shared', $cache->get('training42'));
-        } finally {
-            $filesystem->remove($path);
         }
     }
 
@@ -226,7 +192,7 @@ final class JsonImporterTest extends KernelTestCase
                 '',
             ]);
 
-            $importer = new JsonImporter($filename, $this->DB, $accountId, $this->Prefix, new FakeTranslator(), $this->legacyCache);
+            $importer = new JsonImporter($filename, $this->DB, $accountId, $this->Prefix, new FakeTranslator());
             try {
                 $importer->importData();
                 $this->fail('The incomplete backup must not be imported.');
@@ -276,7 +242,7 @@ final class JsonImporterTest extends KernelTestCase
         $this->assertNotFalse($filename);
         $this->writeImportArchive($filename, ['{"TABLE":"' . $table . '"}', '{"1":' . $row . '}', '']);
 
-        $importer = new JsonImporter($filename, $this->DB, $this->AccountID, $this->Prefix, new FakeTranslator(), $this->legacyCache);
+        $importer = new JsonImporter($filename, $this->DB, $this->AccountID, $this->Prefix, new FakeTranslator());
         $importer->enableOverwritingConfig();
         $importer->enableOverwritingDataset();
 
@@ -301,7 +267,7 @@ final class JsonImporterTest extends KernelTestCase
 
         try {
             $this->writeImportArchive($filename, ['{"TABLE":"runalyze_sport"}', '{"1":{"img":"unknown.gif","name":"Existing sport"}}', '']);
-            new JsonImporter($filename, $this->DB, $this->AccountID, $this->Prefix, new FakeTranslator(), $this->legacyCache)->importData();
+            new JsonImporter($filename, $this->DB, $this->AccountID, $this->Prefix, new FakeTranslator())->importData();
 
             $this->assertEquals([$sportId], $this->DB->fetchFirstColumn('SELECT id FROM runalyze_sport WHERE accountid = ? AND name = ?', [$this->AccountID, 'Existing sport']));
         } finally {
@@ -324,7 +290,7 @@ final class JsonImporterTest extends KernelTestCase
                 '',
             ]);
 
-            $importer = new JsonImporter($filename, $this->DB, $this->AccountID, $this->Prefix, new FakeTranslator(), $this->legacyCache);
+            $importer = new JsonImporter($filename, $this->DB, $this->AccountID, $this->Prefix, new FakeTranslator());
             $importer->importData();
 
             $this->assertSame([
@@ -369,7 +335,7 @@ final class JsonImporterTest extends KernelTestCase
                 sprintf('{"1":{%s,"%s":%d}}', $values, $column, $foreignId),
                 '',
             ]);
-            $importer = new JsonImporter($filename, $this->DB, $this->AccountID, $this->Prefix, new FakeTranslator(), $this->legacyCache);
+            $importer = new JsonImporter($filename, $this->DB, $this->AccountID, $this->Prefix, new FakeTranslator());
 
             $this->expectException(InvalidArgumentException::class);
             $this->expectExceptionMessageIsOrContains('Backup row contains unknown columns.');
@@ -426,7 +392,7 @@ final class JsonImporterTest extends KernelTestCase
                 '',
             ]);
 
-            $importer = new JsonImporter($filename, $this->DB, $this->AccountID, $this->Prefix, new FakeTranslator(), $this->legacyCache);
+            $importer = new JsonImporter($filename, $this->DB, $this->AccountID, $this->Prefix, new FakeTranslator());
             $importer->importData();
 
             $this->assertEquals([
@@ -562,7 +528,7 @@ final class JsonImporterTest extends KernelTestCase
             $this->assertSame(1, $analyzer->count('runalyze_training'));
             $this->assertSame(1, $analyzer->count('runalyze_activity_tag'));
 
-            $importer = new JsonImporter($filename, $this->DB, $targetAccountId, $this->Prefix, new FakeTranslator(), $this->legacyCache);
+            $importer = new JsonImporter($filename, $this->DB, $targetAccountId, $this->Prefix, new FakeTranslator());
             $importer->importData();
 
             $this->assertSame(1, $this->DB->getTransactionNestingLevel());
@@ -655,7 +621,7 @@ final class JsonImporterTest extends KernelTestCase
         $this->DB->executeStatement('INSERT INTO `runalyze_dataset` (`keyid`, `active`, `style`, `position`, `accountid`) VALUES (?, ?, ?, ?, ?)', [1, 1, '', 1, $this->AccountID]);
 
         // Act
-        $Importer = new JsonImporter($this->Base . 'default-update.json.gz', $this->DB, $this->AccountID, $this->Prefix, new \Runalyze\Tests\Fake\FakeTranslator(), $this->legacyCache);
+        $Importer = new JsonImporter($this->Base . 'default-update.json.gz', $this->DB, $this->AccountID, $this->Prefix, new \Runalyze\Tests\Fake\FakeTranslator());
         $Importer->enableOverwritingConfig();
         $Importer->enableOverwritingDataset();
         $Importer->enableOverwritingPlugins();
@@ -699,7 +665,7 @@ final class JsonImporterTest extends KernelTestCase
                 '',
             ]);
 
-            $importer = new JsonImporter($filename, $this->DB, 1, $this->Prefix, new FakeTranslator(), $this->legacyCache);
+            $importer = new JsonImporter($filename, $this->DB, 1, $this->Prefix, new FakeTranslator());
             $importer->enableOverwritingConfig();
             $importer->importData(synchronizeConfiguration: true);
 
@@ -713,7 +679,7 @@ final class JsonImporterTest extends KernelTestCase
             $this->assertFalse($this->DB->fetchOne($select, [0, 'MAINSPORT']));
 
             $rows = $this->DB->fetchAllAssociative('SELECT * FROM runalyze_conf WHERE accountid = 1 ORDER BY id');
-            $second = new JsonImporter($this->Base . 'default-empty.json.gz', $this->DB, 1, $this->Prefix, new FakeTranslator(), $this->legacyCache);
+            $second = new JsonImporter($this->Base . 'default-empty.json.gz', $this->DB, 1, $this->Prefix, new FakeTranslator());
             $second->importData(synchronizeConfiguration: true);
             $this->assertSame($rows, $this->DB->fetchAllAssociative('SELECT * FROM runalyze_conf WHERE accountid = 1 ORDER BY id'));
             $this->assertSame('Nothing changed.', $second->resultsAsString());
@@ -741,9 +707,7 @@ final class JsonImporterTest extends KernelTestCase
                 '',
             ]);
 
-            $cache = $this->createMock(LegacyCache::class);
-            $cache->expects($this->never())->method('clearAccount');
-            $importer = new JsonImporter($filename, $this->DB, $this->AccountID, $this->Prefix, new FakeTranslator(), $cache);
+            $importer = new JsonImporter($filename, $this->DB, $this->AccountID, $this->Prefix, new FakeTranslator());
 
             try {
                 $importer->importData(synchronizeConfiguration: true);
@@ -785,7 +749,7 @@ final class JsonImporterTest extends KernelTestCase
                 '',
             ]);
 
-            $importer = new JsonImporter($filename, $this->DB, $this->AccountID, $this->Prefix, new FakeTranslator(), $this->legacyCache);
+            $importer = new JsonImporter($filename, $this->DB, $this->AccountID, $this->Prefix, new FakeTranslator());
             $importer->enableOverwritingConfig();
             $importer->importData();
 
@@ -823,7 +787,7 @@ final class JsonImporterTest extends KernelTestCase
             $this->assertNotFalse($backup);
             $this->assertNotFalse(file_put_contents($filename, $backup));
 
-            $importer = new JsonImporter($filename, $this->DB, 1, $this->Prefix, $translator, $this->legacyCache);
+            $importer = new JsonImporter($filename, $this->DB, 1, $this->Prefix, $translator);
             $importer->enableOverwritingConfig();
             $importer->importData();
 
@@ -851,7 +815,7 @@ final class JsonImporterTest extends KernelTestCase
         $typeId = $this->DB->lastInsertId();
 
         // Act
-        $Importer = new JsonImporter($this->Base . 'default-insert.json.gz', $this->DB, $this->AccountID, $this->Prefix, new \Runalyze\Tests\Fake\FakeTranslator(), $this->legacyCache);
+        $Importer = new JsonImporter($this->Base . 'default-insert.json.gz', $this->DB, $this->AccountID, $this->Prefix, new \Runalyze\Tests\Fake\FakeTranslator());
         $Importer->importData();
 
         // Check nothing changed
@@ -891,7 +855,7 @@ final class JsonImporterTest extends KernelTestCase
 
     public function testWithEquipment(): void
     {
-        $Importer = new JsonImporter($this->Base . 'with-equipment.json.gz', $this->DB, $this->AccountID, $this->Prefix, new \Runalyze\Tests\Fake\FakeTranslator(), $this->legacyCache);
+        $Importer = new JsonImporter($this->Base . 'with-equipment.json.gz', $this->DB, $this->AccountID, $this->Prefix, new \Runalyze\Tests\Fake\FakeTranslator());
         $Importer->importData();
 
         $SportA = $this->DB->executeQuery('SELECT `id` FROM `runalyze_sport` WHERE `accountid`=' . $this->AccountID . ' AND `name`="Sport A"')->fetchOne();
@@ -944,7 +908,7 @@ final class JsonImporterTest extends KernelTestCase
 
         $ExistingTagA = $this->DB->lastInsertId();
 
-        $Importer = new JsonImporter($this->Base . 'with-equipment.json.gz', $this->DB, $this->AccountID, $this->Prefix, new \Runalyze\Tests\Fake\FakeTranslator(), $this->legacyCache);
+        $Importer = new JsonImporter($this->Base . 'with-equipment.json.gz', $this->DB, $this->AccountID, $this->Prefix, new \Runalyze\Tests\Fake\FakeTranslator());
         $Importer->importData();
 
         $SportA = $this->DB->executeQuery('SELECT `id` FROM `runalyze_sport` WHERE `accountid`=' . $this->AccountID . ' AND `name`="Sport A"')->fetchOne();
@@ -973,7 +937,7 @@ final class JsonImporterTest extends KernelTestCase
         $this->DB->executeStatement('INSERT INTO `runalyze_sport` (`name`, `accountid`, `internal_sport_id`) VALUES("Foobar", ' . $this->AccountID . ', 1)');
         $foobarSportId = $this->DB->lastInsertId();
 
-        $importer = new JsonImporter($this->Base . 'with-equipment.json.gz', $this->DB, $this->AccountID, $this->Prefix, new \Runalyze\Tests\Fake\FakeTranslator(), $this->legacyCache);
+        $importer = new JsonImporter($this->Base . 'with-equipment.json.gz', $this->DB, $this->AccountID, $this->Prefix, new \Runalyze\Tests\Fake\FakeTranslator());
         $importer->importData();
 
         $notInsertedSportId = $this->DB->executeQuery('SELECT `id` FROM `runalyze_sport` WHERE `accountid`=' . $this->AccountID . ' AND `name`="Sport A"')->fetchOne();
@@ -1031,7 +995,7 @@ final class JsonImporterTest extends KernelTestCase
         $SecondTag = $this->DB->lastInsertId();
         $this->DB->executeStatement('INSERT INTO `runalyze_activity_tag` (`activityid`,`tagid`) VALUES(' . $SecondTraining . ', ' . $SecondTag . ')');
 
-        $Importer = new JsonImporter($this->Base . 'default-empty.json.gz', $this->DB, 0, $this->Prefix, new \Runalyze\Tests\Fake\FakeTranslator(), $this->legacyCache);
+        $Importer = new JsonImporter($this->Base . 'default-empty.json.gz', $this->DB, 0, $this->Prefix, new \Runalyze\Tests\Fake\FakeTranslator());
         $Importer->deleteOldActivities();
 
         $this->assertEquals(0, $this->DB->executeQuery('SELECT COUNT(*) FROM `runalyze_route` WHERE `accountid`=0')->fetchOne());
@@ -1075,7 +1039,7 @@ final class JsonImporterTest extends KernelTestCase
                 '',
             ]);
 
-            $importer = new JsonImporter($filename, $this->DB, $this->AccountID, $this->Prefix, new FakeTranslator(), $this->legacyCache);
+            $importer = new JsonImporter($filename, $this->DB, $this->AccountID, $this->Prefix, new FakeTranslator());
             $importer->enableOverwritingPlugins();
             $importer->enableOverwritingDataset();
             $importer->importData();
