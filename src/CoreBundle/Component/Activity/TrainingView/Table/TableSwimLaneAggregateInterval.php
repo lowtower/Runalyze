@@ -2,13 +2,14 @@
 
 namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Table;
 
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\SwimSeriesLoop;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeries;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeriesLoop;
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Round\RoundCollection;
 use Runalyze\Bundle\CoreBundle\Component\Activity\StrokeType;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Distance;
 use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
-use Runalyze\Model\Swimdata;
-use Runalyze\Model\Trackdata;
 
 /**
  * Display swim lanes in details of 100m intervals.
@@ -45,7 +46,7 @@ class TableSwimLaneAggregateInterval extends TableLapsAbstract
         $rows = [];
 
         // needed data
-        $Loop = new Swimdata\Loop($this->Context->swimdata());
+        $Loop = new SwimSeriesLoop($this->Context->swimdata());
         $poollength = $this->Context->swimdata()
             ->poollength() / 100000; // in KM
         $distanceUnit = $this->Context->viewSettings()->distanceUnitSystem();
@@ -53,7 +54,7 @@ class TableSwimLaneAggregateInterval extends TableLapsAbstract
         $distance100 = new Distance($this->translator, 0, $distanceUnit); // distance for every 100m interval
         $duration = 0.0; // [s] duration for every 100m interval
 
-        $TrackLoop = new Trackdata\Loop($this->Context->trackdata());
+        $TrackLoop = new TrackSeriesLoop($this->Context->trackdata());
         // creates an array with indexes of the TrackLoop lap-changes
         $lapTrackloopIdx = $this->getTrackloopLapIdx($this->Context->activity()->splits(), $TrackLoop);
 
@@ -74,11 +75,11 @@ class TableSwimLaneAggregateInterval extends TableLapsAbstract
         for ($i = 1, $lap = 1, $beginLap = true; $i <= $max; ++$i) {
             $strokeType = StrokeType::tryFrom($Loop->stroketype()) ?? StrokeType::Freestyle;
             $distance->set($TrackLoop->distance());
-            $distance100->add(new Distance($this->translator, $TrackLoop->difference(Trackdata\Entity::DISTANCE), $distanceUnit)); // in KM
+            $distance100->add(new Distance($this->translator, $TrackLoop->difference(TrackSeries::DISTANCE), $distanceUnit)); // in KM
 
             // if no break aggregate and write 100m interval row
             if ($strokeType !== StrokeType::Break) {
-                $duration += $TrackLoop->difference(Trackdata\Entity::TIME);
+                $duration += $TrackLoop->difference(TrackSeries::TIME);
 
                 // aggregate values (pace is diff by the TrackLoop)
                 $swolfs += empty($Loop->swolf()) ? 0 : $Loop->swolf();
@@ -191,11 +192,11 @@ class TableSwimLaneAggregateInterval extends TableLapsAbstract
     /**
      * @return list<int>
      */
-    protected function getTrackloopLapIdx(RoundCollection $splits, Trackdata\Loop $trackLoop): array
+    protected function getTrackloopLapIdx(RoundCollection $splits, TrackSeriesLoop $trackLoop): array
     {
         $result = [];
 
-        if (! $this->Context->trackdata()->has(Trackdata\Entity::TIME)) {
+        if (! $this->Context->trackdata()->has(TrackSeries::TIME)) {
             return $result;
         }
 

@@ -6,8 +6,8 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Component\Activity\Tool;
 
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeries;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Tool\TrackdataAverages;
-use Runalyze\Model\Trackdata;
 
 #[Group('default')]
 final class TrackdataAveragesTest extends TestCase
@@ -15,15 +15,15 @@ final class TrackdataAveragesTest extends TestCase
     public function testNoTimeData(): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        new TrackdataAverages(new Trackdata\Entity([]), []);
+        new TrackdataAverages(new TrackSeries([]), []);
     }
 
     public function testEmptyTimeData(): void
     {
         $this->expectException(\InvalidArgumentException::class);
         new TrackdataAverages(
-            new Trackdata\Entity([
-                Trackdata\Entity::TIME => [0, 0, 0, 0, 0],
+            new TrackSeries([
+                TrackSeries::TIME => [0, 0, 0, 0, 0],
             ]),
             []
         );
@@ -33,52 +33,52 @@ final class TrackdataAveragesTest extends TestCase
     {
         $this->expectException(\InvalidArgumentException::class);
         $Averages = new TrackdataAverages(
-            new Trackdata\Entity([
-                Trackdata\Entity::TIME => [1, 2, 3, 4, 5],
+            new TrackSeries([
+                TrackSeries::TIME => [1, 2, 3, 4, 5],
             ]),
             [
-                Trackdata\Entity::HEARTRATE,
+                TrackSeries::HEARTRATE,
             ]
         );
 
-        $Averages->average(Trackdata\Entity::CADENCE);
+        $Averages->average(TrackSeries::CADENCE);
     }
 
     public function testSimpleAverages(): void
     {
         $Averages = new TrackdataAverages(
-            new Trackdata\Entity([
-                Trackdata\Entity::TIME => [1, 3, 5, 10],
-                Trackdata\Entity::HEARTRATE => [120, 130, 140, 150],
+            new TrackSeries([
+                TrackSeries::TIME => [1, 3, 5, 10],
+                TrackSeries::HEARTRATE => [120, 130, 140, 150],
             ]),
             [
-                Trackdata\Entity::HEARTRATE,
-                Trackdata\Entity::CADENCE,
+                TrackSeries::HEARTRATE,
+                TrackSeries::CADENCE,
             ]
         );
 
-        $this->assertEquals(141, $Averages->average(Trackdata\Entity::HEARTRATE));
-        $this->assertEquals(null, $Averages->average(Trackdata\Entity::CADENCE));
+        $this->assertEquals(141, $Averages->average(TrackSeries::HEARTRATE));
+        $this->assertEquals(null, $Averages->average(TrackSeries::CADENCE));
     }
 
     public function testAveragesWithZero(): void
     {
         $Averages = new TrackdataAverages(
-            new Trackdata\Entity([
-                Trackdata\Entity::TIME => [1, 3, 5, 10],
-                Trackdata\Entity::HEARTRATE => [0, 0, 0, 0],
-                Trackdata\Entity::CADENCE => [120, 120, 0, 0],
-                Trackdata\Entity::STRIDE_LENGTH => [1, 1, 0, 0],
+            new TrackSeries([
+                TrackSeries::TIME => [1, 3, 5, 10],
+                TrackSeries::HEARTRATE => [0, 0, 0, 0],
+                TrackSeries::CADENCE => [120, 120, 0, 0],
+                TrackSeries::STRIDE_LENGTH => [1, 1, 0, 0],
             ]),
             [
-                Trackdata\Entity::HEARTRATE,
-                Trackdata\Entity::CADENCE,
-                Trackdata\Entity::STRIDE_LENGTH,
+                TrackSeries::HEARTRATE,
+                TrackSeries::CADENCE,
+                TrackSeries::STRIDE_LENGTH,
             ]
         );
 
-        $this->assertEquals(0, $Averages->average(Trackdata\Entity::HEARTRATE));
-        $this->assertEquals(120, $Averages->average(Trackdata\Entity::CADENCE));
-        $this->assertEquals(1, $Averages->average(Trackdata\Entity::STRIDE_LENGTH));
+        $this->assertEquals(0, $Averages->average(TrackSeries::HEARTRATE));
+        $this->assertEquals(120, $Averages->average(TrackSeries::CADENCE));
+        $this->assertEquals(1, $Averages->average(TrackSeries::STRIDE_LENGTH));
     }
 }

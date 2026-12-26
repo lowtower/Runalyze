@@ -6,11 +6,11 @@ namespace Runalyze\Plugins\Statistics\Strecken;
 
 use League\Geotools\Geohash\Geohash;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\ActivityRouteBreak;
+use Runalyze\Bundle\CoreBundle\Component\Map\GpsDistance;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Plugin\Statistics\StatisticsFilterFactory;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
-use Runalyze\Model\Route\Entity as LegacyRoute;
 use Symfony\Component\HttpFoundation\InputBag;
 
 /**
@@ -114,7 +114,7 @@ final readonly class RouteNetworkPresenter
             $decoded = new Geohash()->decode($hash);
             $coordinate = $decoded->getCoordinate();
             $position = [(float) $coordinate->getLatitude(), (float) $coordinate->getLongitude()];
-            if ($previous !== null && LegacyRoute::gpsDistance($previous[0], $previous[1], $position[0], $position[1]) > $breakDistance) {
+            if ($previous !== null && GpsDistance::between($previous[0], $previous[1], $position[0], $position[1]) > $breakDistance) {
                 $segments[] = $segment;
                 $segment = [];
             }

@@ -1,43 +1,23 @@
 <?php
 
-/**
- * This file contains class::Entity
- * @package Runalyze\Model
- */
+declare(strict_types=1);
 
-namespace Runalyze\Model;
+namespace Runalyze\Bundle\CoreBundle\Component\Activity\Data;
 
 /**
- * Abstract entity
- *
- * An object represents a set of properties, e.g. a row from database.
- * The internal data array contains all raw values, only arrays are automatically transformed.
- *
- * @author Hannes Christiansen
- * @package Runalyze\Model
+ * Properties of a database row. The values are stored as they are, only series are converted to arrays.
  */
-abstract class Entity
+abstract class AbstractData
 {
-    /**
-     * Array separator
-     * @var string
-     */
-    public const ARRAY_SEPARATOR = '|';
+    public const string ARRAY_SEPARATOR = '|';
 
     /**
-     * Raw data
      * @var array<string, mixed>
      */
     protected array $Data = [];
 
-    /**
-     * Number of data points
-     */
     protected int $numberOfPoints = 0;
 
-    /**
-     * Flag: ensure arrays to be equally sized
-     */
     protected bool $checkArraySizes = false;
 
     /**
@@ -54,15 +34,6 @@ abstract class Entity
         }
     }
 
-    protected function cloneInternalObjects(): void
-    {
-        foreach (get_object_vars($this) as $property => $value) {
-            if (is_object($value)) {
-                $this->{$property} = clone $value;
-            }
-        }
-    }
-
     /**
      * @param array<string, mixed> $data
      */
@@ -70,7 +41,7 @@ abstract class Entity
     {
         foreach ($this->properties() as $key) {
             if (isset($data[$key]) && $data[$key] !== '') {
-                $this->Data[$key] = $this->isArray($key) && ! is_array($data[$key]) ? self::explode($data[$key]) : $data[$key];
+                $this->Data[$key] = $this->isArray($key) && ! is_array($data[$key]) ? self::explode((string) $data[$key]) : $data[$key];
             } else {
                 $this->Data[$key] = $this->isArray($key) ? [] : ($this->canBeNull($key) ? null : '');
             }
@@ -92,9 +63,6 @@ abstract class Entity
         }
     }
 
-    /**
-     * Number of points
-     */
     public function num(): int
     {
         return $this->numberOfPoints;
@@ -161,7 +129,7 @@ abstract class Entity
     public function set(string $key, mixed $value): void
     {
         if (! array_key_exists($key, $this->Data)) {
-            throw new \InvalidArgumentException('Unkown data index "' . $key . '".');
+            throw new \InvalidArgumentException('Unknown data index "' . $key . '".');
         }
 
         if (! $this->canSet($key)) {
@@ -203,7 +171,6 @@ abstract class Entity
     }
 
     /**
-     * Has array for this key
      * @throws \InvalidArgumentException
      */
     public function has(string $key): bool
@@ -228,24 +195,17 @@ abstract class Entity
         $this->numberOfPoints = 0;
     }
 
-    /**
-     * Is this object empty?
-     */
     public function isEmpty(): bool
     {
         return array_all($this->properties(), fn (string $key): bool => empty($this->Data[$key]) || $this->ignoreNonEmptyValue($key));
     }
 
-    /**
-     * Ignore a key while checking for emptiness
-     */
     protected function ignoreNonEmptyValue(string $key): bool
     {
         return false;
     }
 
     /**
-     * Get complete data
      * @return array<string, mixed>
      */
     public function completeData(): array
@@ -254,7 +214,6 @@ abstract class Entity
     }
 
     /**
-     * Explode string to array
      * @return array<int, string>
      */
     public static function explode(string $string): array

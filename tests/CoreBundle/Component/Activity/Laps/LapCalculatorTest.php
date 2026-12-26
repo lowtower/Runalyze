@@ -8,13 +8,13 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Activity\AccountActivityViewSettings;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\ActivityDetails;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\RouteSeries;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeries;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Laps\Lap;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Laps\LapCalculator;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Laps\Laps;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
-use Runalyze\Model\Activity;
-use Runalyze\Model\Route;
-use Runalyze\Model\Trackdata;
 use Runalyze\Tests\Fake\FakeTranslator;
 
 #[Group('default')]
@@ -31,10 +31,10 @@ final class LapCalculatorTest extends TestCase
         $this->object = new LapCalculator($this->Laps, $translator);
     }
 
-    private function trackdata(): Trackdata\Entity
+    private function trackdata(): TrackSeries
     {
-        return new Trackdata\Entity([
-            Trackdata\Entity::TIME => [
+        return new TrackSeries([
+            TrackSeries::TIME => [
                 0, 60, 120, 180, 240, 300,
                 335, 370,
                 390, 410, 430,
@@ -42,7 +42,7 @@ final class LapCalculatorTest extends TestCase
                 520, 540, 560,
                 620, 680, 740, 800, 840,
             ],
-            Trackdata\Entity::DISTANCE => [
+            TrackSeries::DISTANCE => [
                 0.0, 0.2, 0.4, 0.6, 0.8, 1.0,
                 1.2, 1.4,
                 1.47, 1.54, 1.60,
@@ -50,7 +50,7 @@ final class LapCalculatorTest extends TestCase
                 2.07, 2.14, 2.20,
                 2.4, 2.6, 2.8, 3.0, 3.2,
             ],
-            Trackdata\Entity::HEARTRATE => [
+            TrackSeries::HEARTRATE => [
                 100, 120, 125, 130, 133, 135,
                 150, 175,
                 170, 165, 160,
@@ -61,10 +61,10 @@ final class LapCalculatorTest extends TestCase
         ]);
     }
 
-    private function route(): Route\Entity
+    private function route(): RouteSeries
     {
-        return new Route\Entity([
-            Route\Entity::ELEVATIONS_ORIGINAL => [
+        return new RouteSeries([
+            RouteSeries::ELEVATIONS_ORIGINAL => [
                 100, 100, 110, 120, 115, 115,
                 115, 115,
                 115, 115, 115,
@@ -156,8 +156,8 @@ final class LapCalculatorTest extends TestCase
         $this->assertSame(20, $hillLap->elevationUp());
         $this->assertSame(5, $hillLap->elevationDown());
         $this->assertGreaterThan(
-            (float) $flatLap->additionalValues()[Activity\Entity::VO2MAX],
-            (float) $hillLap->additionalValues()[Activity\Entity::VO2MAX]
+            (float) $flatLap->additionalValues()[ActivityDetails::VO2MAX],
+            (float) $hillLap->additionalValues()[ActivityDetails::VO2MAX]
         );
     }
 
@@ -254,8 +254,8 @@ final class LapCalculatorTest extends TestCase
             1, 2, 3, 4, 5, 6, 7, 8, 9, 10,
         ]);
         $this->object->calculateFrom(
-            new Trackdata\Entity([
-                Trackdata\Entity::TIME => [
+            new TrackSeries([
+                TrackSeries::TIME => [
                     0, 150, 300,
                     450, 600,
                     800,
@@ -263,7 +263,7 @@ final class LapCalculatorTest extends TestCase
                     2200,
                     2750,
                 ],
-                Trackdata\Entity::DISTANCE => [
+                TrackSeries::DISTANCE => [
                     0.0, 0.5, 1.0,
                     1.6, 2.1,
                     2.8,
@@ -271,7 +271,7 @@ final class LapCalculatorTest extends TestCase
                     7.3,
                     8.9,
                 ],
-                Trackdata\Entity::HEARTRATE => [
+                TrackSeries::HEARTRATE => [
                     150, 150, 150,
                     150, 150,
                     150,

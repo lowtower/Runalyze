@@ -43,7 +43,7 @@ translation catalogs. The debug command can return a nonzero exit status for
 missing, unused, or fallback messages; examine the report rather than treating
 every nonzero exit as a command failure.
 
-The compiler pass adds `inc/`, `plugins/` and `templates/` to the regular Symfony
+The compiler pass adds `plugins/` and `templates/` to the regular Symfony
 source paths. The existing `TranslationExtractionTest` verifies representative
 PHP and Twig messages and fixed labels that were previously dynamic. It is not
 a proof of complete coverage: form choices, dynamic messages and client-side

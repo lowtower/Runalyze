@@ -2,32 +2,12 @@
 
 declare(strict_types=1);
 
-/**
- * This file contains class::Entity
- * @package Runalyze\Model\HRV
- */
+namespace Runalyze\Bundle\CoreBundle\Component\Activity\Data;
 
-namespace Runalyze\Model\HRV;
-
-use Runalyze\Model;
-use Runalyze\Model\StoredSeries;
-
-/**
- * HRV entity
- *
- * @author Hannes Christiansen
- * @package Runalyze\Model\HRV
- */
-class Entity extends Model\EntityWithID implements Model\Loopable
+final class HrvSeries extends AbstractData implements LoopableSeries
 {
-    /**
-     * Key: acitivityid
-     */
     public const string ACTIVITYID = 'activityid';
 
-    /**
-     * Key: data
-     */
     public const string DATA = 'data';
 
     /**
@@ -57,38 +37,21 @@ class Entity extends Model\EntityWithID implements Model\Loopable
         return self::allProperties();
     }
 
-    /**
-     * Is the property an array?
-     * @param string $key
-     */
-    public function isArray($key): bool
-    {
-        return $key == self::DATA;
-    }
-
-    /**
-     * Can be null?
-     * @param string $key
-     */
-    protected function canBeNull($key): bool
+    public function isArray(string $key): bool
     {
         return $key === self::DATA;
     }
 
-    /**
-     * Ignore a key while checking for emptiness
-     * @param string $key enum
-     */
-    protected function ignoreNonEmptyValue($key): bool
+    protected function canBeNull(string $key): bool
     {
-        return $key == self::ACTIVITYID;
+        return $key === self::DATA;
     }
 
-    /**
-     * Value at
-     *
-     * Remark: This method may throw index offsets.
-     */
+    protected function ignoreNonEmptyValue(string $key): bool
+    {
+        return $key === self::ACTIVITYID;
+    }
+
     public function at(int $index, string $key): mixed
     {
         return $this->Data[$key][$index];
@@ -97,8 +60,8 @@ class Entity extends Model\EntityWithID implements Model\Loopable
     /**
      * @return array<int, float|int|numeric-string|null> unit: [ms]
      */
-    public function data()
+    public function data(): array
     {
-        return $this->Data[self::DATA];
+        return $this->Data[self::DATA] ?? [];
     }
 }

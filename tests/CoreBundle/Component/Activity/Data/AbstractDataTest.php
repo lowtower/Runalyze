@@ -2,12 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Runalyze\Model;
+namespace Runalyze\Bundle\CoreBundle\Tests\Component\Activity\Data;
 
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\AbstractData;
 
-class EntityTestDouble extends Entity
+class DataDouble extends AbstractData
 {
     /**
      * @param array<string, mixed> $data
@@ -43,7 +44,7 @@ class EntityTestDouble extends Entity
     }
 }
 
-final class IgnoringScalarEntityTestDouble extends EntityTestDouble
+final class IgnoringScalarDataDouble extends DataDouble
 {
     protected function ignoreNonEmptyValue(string $key): bool
     {
@@ -52,11 +53,11 @@ final class IgnoringScalarEntityTestDouble extends EntityTestDouble
 }
 
 #[Group('default')]
-final class EntityTest extends TestCase
+final class AbstractDataTest extends TestCase
 {
     public function testEmptyConstructorAppliesDefaultsForEachPropertyType(): void
     {
-        $entity = new EntityTestDouble();
+        $entity = new DataDouble();
 
         $this->assertSame('', $entity->get('scalar'));
         $this->assertSame([], $entity->get('arr'));
@@ -67,7 +68,7 @@ final class EntityTest extends TestCase
 
     public function testProvidedScalarValueIsUsedAsIs(): void
     {
-        $entity = new EntityTestDouble([
+        $entity = new DataDouble([
             'scalar' => 'hello',
         ]);
 
@@ -76,7 +77,7 @@ final class EntityTest extends TestCase
 
     public function testProvidedEmptyStringIsTreatedAsNotSetAndFallsBackToDefault(): void
     {
-        $entity = new EntityTestDouble([
+        $entity = new DataDouble([
             'scalar' => '',
         ]);
 
@@ -85,7 +86,7 @@ final class EntityTest extends TestCase
 
     public function testExplicitNullForNonNullablePropertyFallsBackToDefaultEmptyString(): void
     {
-        $entity = new EntityTestDouble([
+        $entity = new DataDouble([
             'scalar' => null,
         ]);
 
@@ -94,7 +95,7 @@ final class EntityTest extends TestCase
 
     public function testExplicitNullForNullablePropertyIsAcceptedAsDefault(): void
     {
-        $entity = new EntityTestDouble([
+        $entity = new DataDouble([
             'nullable' => null,
         ]);
 
@@ -103,7 +104,7 @@ final class EntityTest extends TestCase
 
     public function testArrayValueGivenAsArrayIsUsedDirectly(): void
     {
-        $entity = new EntityTestDouble([
+        $entity = new DataDouble([
             'arr' => ['a', 'b', 'c'],
         ]);
 
@@ -112,8 +113,8 @@ final class EntityTest extends TestCase
 
     public function testArrayValueGivenAsSeparatedStringIsExploded(): void
     {
-        $entity = new EntityTestDouble([
-            'arr' => 'a' . Entity::ARRAY_SEPARATOR . 'b' . Entity::ARRAY_SEPARATOR . 'c',
+        $entity = new DataDouble([
+            'arr' => 'a' . AbstractData::ARRAY_SEPARATOR . 'b' . AbstractData::ARRAY_SEPARATOR . 'c',
         ]);
 
         $this->assertSame(['a', 'b', 'c'], $entity->get('arr'));
@@ -121,7 +122,7 @@ final class EntityTest extends TestCase
 
     public function testNumReflectsLargestArrayPropertyWhenSizesDiffer(): void
     {
-        $entity = new EntityTestDouble([
+        $entity = new DataDouble([
             'arr' => ['a', 'b'],
             'arr2' => ['x', 'y', 'z'],
         ]);
@@ -131,7 +132,7 @@ final class EntityTest extends TestCase
 
     public function testCheckArraySizesAcceptsEquallySizedArrays(): void
     {
-        $entity = new EntityTestDouble([
+        $entity = new DataDouble([
             'arr' => ['a', 'b'],
             'arr2' => ['x', 'y'],
         ], checkArraySizes: true);
@@ -141,7 +142,7 @@ final class EntityTest extends TestCase
 
     public function testCheckArraySizesIgnoresEmptyArraysWhenComparingSizes(): void
     {
-        $entity = new EntityTestDouble([
+        $entity = new DataDouble([
             'arr' => ['a', 'b'],
             'arr2' => [],
         ], checkArraySizes: true);
@@ -154,7 +155,7 @@ final class EntityTest extends TestCase
         $this->expectException(\RuntimeException::class);
         $this->expectExceptionMessageMatches('/for arr2/');
 
-        new EntityTestDouble([
+        new DataDouble([
             'arr' => ['a', 'b'],
             'arr2' => ['x', 'y', 'z'],
         ], checkArraySizes: true);
@@ -162,7 +163,7 @@ final class EntityTest extends TestCase
 
     public function testSetUpdatesValueForKnownKey(): void
     {
-        $entity = new EntityTestDouble();
+        $entity = new DataDouble();
         $entity->set('scalar', 'updated');
 
         $this->assertSame('updated', $entity->get('scalar'));
@@ -170,7 +171,7 @@ final class EntityTest extends TestCase
 
     public function testSetThrowsForUnknownKey(): void
     {
-        $entity = new EntityTestDouble();
+        $entity = new DataDouble();
 
         $this->expectException(\InvalidArgumentException::class);
 
@@ -179,7 +180,7 @@ final class EntityTest extends TestCase
 
     public function testSetThrowsWhenCanSetForbidsTheKey(): void
     {
-        $entity = new EntityTestDouble();
+        $entity = new DataDouble();
 
         $this->expectException(\InvalidArgumentException::class);
 
@@ -188,7 +189,7 @@ final class EntityTest extends TestCase
 
     public function testSetThrowsWhenArrayPropertyIsGivenANonArrayValue(): void
     {
-        $entity = new EntityTestDouble();
+        $entity = new DataDouble();
 
         $this->expectException(\RuntimeException::class);
 
@@ -197,7 +198,7 @@ final class EntityTest extends TestCase
 
     public function testSetRejectsNullForArrayPropertyThatCannotBeNull(): void
     {
-        $entity = new EntityTestDouble();
+        $entity = new DataDouble();
 
         $this->expectException(\RuntimeException::class);
 
@@ -206,7 +207,7 @@ final class EntityTest extends TestCase
 
     public function testSetRecalculatesNumWhenArraySizeChanges(): void
     {
-        $entity = new EntityTestDouble([
+        $entity = new DataDouble([
             'arr' => ['a'],
         ]);
         $this->assertSame(1, $entity->num());
@@ -218,7 +219,7 @@ final class EntityTest extends TestCase
 
     public function testGetThrowsForUnknownKey(): void
     {
-        $entity = new EntityTestDouble();
+        $entity = new DataDouble();
 
         $this->expectException(\InvalidArgumentException::class);
 
@@ -227,7 +228,7 @@ final class EntityTest extends TestCase
 
     public function testHasReturnsFalseForDefaultEmptyValues(): void
     {
-        $entity = new EntityTestDouble();
+        $entity = new DataDouble();
 
         $this->assertFalse($entity->has('scalar'));
         $this->assertFalse($entity->has('arr'));
@@ -236,7 +237,7 @@ final class EntityTest extends TestCase
 
     public function testHasReturnsTrueForNonEmptyValues(): void
     {
-        $entity = new EntityTestDouble([
+        $entity = new DataDouble([
             'scalar' => 'value',
             'arr' => ['x'],
         ]);
@@ -247,7 +248,7 @@ final class EntityTest extends TestCase
 
     public function testHasThrowsForUnknownKey(): void
     {
-        $entity = new EntityTestDouble();
+        $entity = new DataDouble();
 
         $this->expectException(\InvalidArgumentException::class);
 
@@ -256,7 +257,7 @@ final class EntityTest extends TestCase
 
     public function testClearResetsAllPropertiesToTheirEmptyDefaults(): void
     {
-        $entity = new EntityTestDouble([
+        $entity = new DataDouble([
             'scalar' => 'value',
             'arr' => ['a', 'b'],
         ]);
@@ -269,14 +270,14 @@ final class EntityTest extends TestCase
 
     public function testIsEmptyReturnsTrueForAllDefaultValues(): void
     {
-        $entity = new EntityTestDouble();
+        $entity = new DataDouble();
 
         $this->assertTrue($entity->isEmpty());
     }
 
     public function testIsEmptyReturnsFalseWhenAnyPropertyHasAValue(): void
     {
-        $entity = new EntityTestDouble([
+        $entity = new DataDouble([
             'scalar' => 'value',
         ]);
 
@@ -285,7 +286,7 @@ final class EntityTest extends TestCase
 
     public function testIsEmptyIgnoresPropertiesIdentifiedByIgnoreNonEmptyValue(): void
     {
-        $entity = new IgnoringScalarEntityTestDouble([
+        $entity = new IgnoringScalarDataDouble([
             'scalar' => 'value',
         ]);
 
@@ -294,7 +295,7 @@ final class EntityTest extends TestCase
 
     public function testCompleteDataReturnsTheFullInternalDataArray(): void
     {
-        $entity = new EntityTestDouble([
+        $entity = new DataDouble([
             'scalar' => 'value',
             'arr' => ['a'],
         ]);
@@ -310,6 +311,6 @@ final class EntityTest extends TestCase
 
     public function testExplodeSplitsStringBySeparator(): void
     {
-        $this->assertSame(['a', 'b', 'c'], Entity::explode('a' . Entity::ARRAY_SEPARATOR . 'b' . Entity::ARRAY_SEPARATOR . 'c'));
+        $this->assertSame(['a', 'b', 'c'], AbstractData::explode('a' . AbstractData::ARRAY_SEPARATOR . 'b' . AbstractData::ARRAY_SEPARATOR . 'c'));
     }
 }

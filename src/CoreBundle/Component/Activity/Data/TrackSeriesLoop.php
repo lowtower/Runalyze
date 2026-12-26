@@ -1,23 +1,18 @@
 <?php
 
-/**
- * This file contains class::Loop
- * @package Runalyze\Model\Trackdata
- */
+declare(strict_types=1);
 
-namespace Runalyze\Model\Trackdata;
+namespace Runalyze\Bundle\CoreBundle\Component\Activity\Data;
 
 /**
  * Loop through trackdata object
- *
- * @author Hannes Christiansen
- * @package Runalyze\Model\Trackdata
  */
-class Loop extends \Runalyze\Model\Loop
+final class TrackSeriesLoop extends AbstractSeriesLoop
 {
-    public function __construct(Entity $object)
-    {
-        parent::__construct($object);
+    public function __construct(
+        private readonly TrackSeries $track
+    ) {
+        parent::__construct($track);
     }
 
     /**
@@ -25,7 +20,7 @@ class Loop extends \Runalyze\Model\Loop
      */
     public function time(): int
     {
-        return (int) $this->current(Entity::TIME);
+        return (int) $this->current(TrackSeries::TIME);
     }
 
     /**
@@ -33,7 +28,7 @@ class Loop extends \Runalyze\Model\Loop
      */
     public function distance(): float
     {
-        return (float) $this->current(Entity::DISTANCE);
+        return (float) $this->current(TrackSeries::DISTANCE);
     }
 
     /**
@@ -47,44 +42,42 @@ class Loop extends \Runalyze\Model\Loop
     }
 
     /**
-     * @throws \RuntimeException for negative values or if time is empty
+     * @throws \InvalidArgumentException without time values
      */
     public function moveToTime(int $seconds): void
     {
-        $this->moveTo(Entity::TIME, $seconds);
+        $this->moveTo(TrackSeries::TIME, $seconds);
     }
 
     /**
-     * Move for distance
-     * @throws \RuntimeException for negative values or if distance is empty
+     * @throws \InvalidArgumentException without distance values
      */
     public function moveDistance(float $kilometer): void
     {
-        $this->move(Entity::DISTANCE, $kilometer);
+        $this->move(TrackSeries::DISTANCE, $kilometer);
     }
 
     /**
-     * @throws \RuntimeException for negative values or if distance is empty
+     * @throws \InvalidArgumentException without distance values
      */
     public function moveToDistance(float $kilometer): void
     {
-        $this->moveTo(Entity::DISTANCE, $kilometer);
+        $this->moveTo(TrackSeries::DISTANCE, $kilometer);
     }
 
     public function average(string $key): ?float
     {
-        if ($this->LastIndex < $this->Index && $this->Object->has(Entity::TIME) && $this->Object->has($key)) {
-            if ($key === Entity::PACE) {
-                $hasTheoreticalPace = method_exists($this->Object, 'hasTheoreticalPace') && $this->Object->hasTheoreticalPace();
-                return $hasTheoreticalPace ? $this->averageTheoreticalPace() : $this->averagePace();
+        if ($this->LastIndex < $this->Index && $this->Object->has(TrackSeries::TIME) && $this->Object->has($key)) {
+            if ($key === TrackSeries::PACE) {
+                return $this->track->hasTheoreticalPace() ? $this->averageTheoreticalPace() : $this->averagePace();
             }
 
-            $lastTime = $this->Object->at($this->LastIndex, Entity::TIME);
+            $lastTime = $this->Object->at($this->LastIndex, TrackSeries::TIME);
             $totalTime = 0;
             $sum = null;
 
             for ($i = $this->LastIndex + 1; $i <= $this->Index; ++$i) {
-                $currentTime = $this->Object->at($i, Entity::TIME);
+                $currentTime = $this->Object->at($i, TrackSeries::TIME);
 
                 // #TSC check if we have a value -> if not don't summarize/avg and set not the total time
                 // this functionality builds the avg of an timerange for the plot. if we have no "full" values for the given timerange, we must
@@ -115,21 +108,21 @@ class Loop extends \Runalyze\Model\Loop
 
     public function averagePace(): float
     {
-        $totalTime = $this->difference(Entity::TIME);
-        $totalDistance = $this->difference(Entity::DISTANCE);
+        $totalTime = $this->difference(TrackSeries::TIME);
+        $totalDistance = $this->difference(TrackSeries::DISTANCE);
 
         return $totalDistance > 0 ? $totalTime / $totalDistance : 0;
     }
 
     public function averageTheoreticalPace(): float
     {
-        $lastTime = $this->Object->at($this->LastIndex, Entity::TIME);
+        $lastTime = $this->Object->at($this->LastIndex, TrackSeries::TIME);
         $totalTime = 0;
         $totalDistance = 0;
 
         for ($i = $this->LastIndex + 1; $i <= $this->Index; ++$i) {
-            $currentPace = $this->Object->at($i, Entity::PACE);
-            $currentTime = $this->Object->at($i, Entity::TIME);
+            $currentPace = $this->Object->at($i, TrackSeries::PACE);
+            $currentTime = $this->Object->at($i, TrackSeries::TIME);
             $totalTime += $currentTime - $lastTime;
 
             if ($currentPace > 0) {
@@ -142,9 +135,9 @@ class Loop extends \Runalyze\Model\Loop
         return $totalDistance > 0 ? $totalTime / $totalDistance : 0;
     }
 
-    protected function createNewObject(array $data): \Runalyze\Model\Trackdata\Entity
+    protected function createNewObject(array $data): TrackSeries
     {
-        return new Entity($data);
+        return new TrackSeries($data);
     }
 
     /**
@@ -152,6 +145,6 @@ class Loop extends \Runalyze\Model\Loop
      */
     public function moveToTimeBeforeOrAt($seconds): void
     {
-        $this->moveTo(Entity::TIME, $seconds, self::BOUNDARY_AT_OR_BEFORE_IF_POSSIBLE);
+        $this->moveTo(TrackSeries::TIME, $seconds, self::BOUNDARY_AT_OR_BEFORE_IF_POSSIBLE);
     }
 }

@@ -47,7 +47,7 @@ The license of the combined application is unresolved. Read [#648](https://githu
    sudoedit .env.local
    ```
 
-5. Install the PHP libraries. Do not use `--classmap-authoritative`, because the autoloader does not list the classes in `inc/core`:
+5. Install the PHP libraries:
 
    ```sh
    sudo composer install --no-dev --no-scripts --optimize-autoloader

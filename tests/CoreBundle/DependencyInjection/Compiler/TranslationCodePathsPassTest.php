@@ -49,7 +49,6 @@ final class TranslationCodePathsPassTest extends TestCase
         $this->assertSame(['/translations'], $definition->getArgument($translationPathsIndex));
         $this->assertSame([
             '/src',
-            '%kernel.project_dir%/inc',
             '%kernel.project_dir%/plugins',
             '%kernel.project_dir%/templates',
         ], $definition->getArgument($codePathsIndex));

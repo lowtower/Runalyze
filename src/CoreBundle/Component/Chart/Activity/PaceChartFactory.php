@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Component\Chart\Activity;
 
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeries;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector\DataCollector;
 use Runalyze\Bundle\CoreBundle\Component\Chart\ChartDefinition;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
@@ -12,7 +13,6 @@ use Runalyze\Bundle\CoreBundle\Component\Math\MovingAverage;
 use Runalyze\Bundle\CoreBundle\Component\Running\Minetti;
 use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
 use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
-use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class PaceChartFactory
@@ -72,12 +72,12 @@ final readonly class PaceChartFactory
         bool $includeAverage = false
     ): ?array {
         $trackdata = $context->trackdata();
-        if (! $trackdata->has(Trackdata::PACE)) {
+        if (! $trackdata->has(TrackSeries::PACE)) {
             return null;
         }
 
         $unit = $context->sport()->paceUnit;
-        $collector = new DataCollector($trackdata, Trackdata::PACE, activityView: $context->activityPlotSettings());
+        $collector = new DataCollector($trackdata, TrackSeries::PACE, activityView: $context->activityPlotSettings());
         $axisType = $collector->xAxis();
         $points = $this->points($collector, $unit);
 
@@ -108,7 +108,7 @@ final readonly class PaceChartFactory
                 'color' => 'rgb(200,200,255)',
                 'smooth' => $smooth,
                 'visible' => false,
-                'data' => $this->calculatedPoints($context, $trackdata, MovingAverage::cumulative($trackdata->pace(), $trackdata->distance() ?? []), $unit),
+                'data' => $this->calculatedPoints($context, $trackdata, MovingAverage::cumulative($trackdata->pace(), $trackdata->distance()), $unit),
             ];
         }
 
@@ -145,12 +145,12 @@ final readonly class PaceChartFactory
      * @param array<int, mixed> $values
      * @return list<array{int|float, float|null}>
      */
-    private function calculatedPoints(ActivityPresentationContext $context, Trackdata $trackdata, array $values, PaceUnit $unit): array
+    private function calculatedPoints(ActivityPresentationContext $context, TrackSeries $trackdata, array $values, PaceUnit $unit): array
     {
         $trackdata = clone $trackdata;
         $trackdata->setTheoreticalPace($values);
 
-        return $this->points(new DataCollector($trackdata, Trackdata::PACE, activityView: $context->activityPlotSettings()), $unit);
+        return $this->points(new DataCollector($trackdata, TrackSeries::PACE, activityView: $context->activityPlotSettings()), $unit);
     }
 
     /**

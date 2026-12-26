@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Section;
 
-use Runalyze\Model\Swimdata;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\SwimSeries;
 
 /**
  * Section: Swim Lane
@@ -25,7 +25,7 @@ class SectionSwimLane extends TrainingViewSectionTabbedPlot
     protected function hasRequiredData(): bool
     {
         return $this->Context->swimdata()
-            ->has(Swimdata\Entity::STROKE);
+            ->has(SwimSeries::STROKE);
     }
 
     /**

@@ -8,6 +8,9 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\ActivityDetails;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\RouteSeries;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeries;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\ActivityChart;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\PaceChartFactory;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
@@ -17,9 +20,6 @@ use Runalyze\Bundle\CoreBundle\Component\Running\Minetti;
 use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
 use Runalyze\Bundle\CoreBundle\Component\Sport\SportDetails;
 use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
-use Runalyze\Model\Activity\Entity as Activity;
-use Runalyze\Model\Route\Entity as Route;
-use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Runalyze\Tests\Fake\FakeTranslator;
 
 #[Group('default')]
@@ -35,8 +35,8 @@ final class PaceChartFactoryTest extends TestCase
     #[DataProvider('sportUnits')]
     public function testSportSpecificPaceConversion(?int $unit, float $first, float $second, ?string $speedUnit): void
     {
-        $trackdata = new Trackdata([
-            Trackdata::TIME => [0, 10, 20],
+        $trackdata = new TrackSeries([
+            TrackSeries::TIME => [0, 10, 20],
         ]);
         $trackdata->setTheoreticalPace([0, 300, 600]);
 
@@ -86,14 +86,14 @@ final class PaceChartFactoryTest extends TestCase
 
     public function testRunningAverageAndGapUseExistingCalculationsWithoutMutatingTrackdata(): void
     {
-        $trackdata = new Trackdata([
-            Trackdata::TIME => [0, 10, 20, 30],
-            Trackdata::DISTANCE => [0, 0.1, 0.2, 0.3],
+        $trackdata = new TrackSeries([
+            TrackSeries::TIME => [0, 10, 20, 30],
+            TrackSeries::DISTANCE => [0, 0.1, 0.2, 0.3],
         ]);
         $trackdata->setTheoreticalPace([0, 300, 600, 300]);
 
-        $route = new Route([
-            Route::ELEVATIONS_ORIGINAL => [100, 120, 140, 160],
+        $route = new RouteSeries([
+            RouteSeries::ELEVATIONS_ORIGINAL => [100, 120, 140, 160],
         ]);
         $context = $this->context($trackdata, PaceUnit::SecondsPerKilometer->value, $route, InternalSport::Running);
         $factory = new PaceChartFactory($this->translator);
@@ -124,14 +124,14 @@ final class PaceChartFactoryTest extends TestCase
 
     public function testGapIsOmittedForNonRunningSportAndMissingElevation(): void
     {
-        $trackdata = new Trackdata([
-            Trackdata::TIME => [0, 10, 20],
-            Trackdata::DISTANCE => [0, 0.1, 0.2],
+        $trackdata = new TrackSeries([
+            TrackSeries::TIME => [0, 10, 20],
+            TrackSeries::DISTANCE => [0, 0.1, 0.2],
         ]);
         $trackdata->setTheoreticalPace([0, 300, 300]);
 
-        $route = new Route([
-            Route::ELEVATIONS_ORIGINAL => [100, 120, 140],
+        $route = new RouteSeries([
+            RouteSeries::ELEVATIONS_ORIGINAL => [100, 120, 140],
         ]);
 
         foreach ([
@@ -147,8 +147,8 @@ final class PaceChartFactoryTest extends TestCase
 
     public function testPeaksAreOnlyRemovedIfOutliersShouldBeIgnored(): void
     {
-        $trackdata = new Trackdata([
-            Trackdata::TIME => range(0, 80, 10),
+        $trackdata = new TrackSeries([
+            TrackSeries::TIME => range(0, 80, 10),
         ]);
         $trackdata->setTheoreticalPace([0, 300, 310, 300, 1500, 310, 300, 310, 300]);
 
@@ -166,7 +166,7 @@ final class PaceChartFactoryTest extends TestCase
     public function testMissingPaceDoesNotProduceAChart(): void
     {
         $chart = new PaceChartFactory($this->translator)->create(
-            $this->context(new Trackdata([]), PaceUnit::SecondsPerKilometer->value),
+            $this->context(new TrackSeries([]), PaceUnit::SecondsPerKilometer->value),
             new DistanceUnitSystem($this->translator),
             false,
             PaceAxisType::AS_SPEED,
@@ -178,9 +178,9 @@ final class PaceChartFactoryTest extends TestCase
 
     public function testDistanceTooltipUsesTheLocalizedPositionLabelAndPreferredUnit(): void
     {
-        $trackdata = new Trackdata([
-            Trackdata::TIME => [0, 10, 20],
-            Trackdata::DISTANCE => [0, 0.1, 0.2],
+        $trackdata = new TrackSeries([
+            TrackSeries::TIME => [0, 10, 20],
+            TrackSeries::DISTANCE => [0, 0.1, 0.2],
         ]);
         $trackdata->setTheoreticalPace([0, 300, 600]);
 
@@ -200,14 +200,14 @@ final class PaceChartFactoryTest extends TestCase
 
     public function testCalculatedPaceSeriesFollowAccountAxisPreferences(): void
     {
-        $trackdata = new Trackdata([
-            Trackdata::TIME => [0, 10, 20, 30],
-            Trackdata::DISTANCE => [0.0, 0.1, 0.2, 0.3],
+        $trackdata = new TrackSeries([
+            TrackSeries::TIME => [0, 10, 20, 30],
+            TrackSeries::DISTANCE => [0.0, 0.1, 0.2, 0.3],
         ]);
         $trackdata->setTheoreticalPace([0, 300, 600, 300]);
 
-        $route = new Route([
-            Route::ELEVATIONS_ORIGINAL => [100, 120, 140, 160],
+        $route = new RouteSeries([
+            RouteSeries::ELEVATIONS_ORIGINAL => [100, 120, 140, 160],
         ]);
         $factory = new PaceChartFactory($this->translator);
         $distanceUnit = new DistanceUnitSystem($this->translator);
@@ -232,10 +232,10 @@ final class PaceChartFactoryTest extends TestCase
         $this->assertSame([0, 300, 600, 300], $trackdata->pace());
     }
 
-    private function context(Trackdata $trackdata, ?int $unit, ?Route $route = null, InternalSport $profile = InternalSport::Generic, bool $timeAxis = true): ActivityPresentationContext
+    private function context(TrackSeries $trackdata, ?int $unit, ?RouteSeries $route = null, InternalSport $profile = InternalSport::Generic, bool $timeAxis = true): ActivityPresentationContext
     {
         $context = $this->createStub(ActivityPresentationContext::class);
-        $context->method('activity')->willReturn(new Activity([
+        $context->method('activity')->willReturn(new ActivityDetails([
             'id' => 42,
         ], $this->translator));
 
@@ -253,9 +253,9 @@ final class PaceChartFactoryTest extends TestCase
             ]),
         ]));
         $context->method('hasTrackdata')->willReturn(! $trackdata->isEmpty());
-        $context->method('hasRoute')->willReturn($route instanceof Route);
+        $context->method('hasRoute')->willReturn($route instanceof RouteSeries);
 
-        if ($route instanceof Route) {
+        if ($route instanceof RouteSeries) {
             $context->method('route')->willReturn($route);
         }
 

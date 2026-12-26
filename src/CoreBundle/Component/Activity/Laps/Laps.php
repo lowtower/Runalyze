@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Component\Activity\Laps;
 
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityViewSettings;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\RouteSeries;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\SwimSeries;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeries;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Round\RoundCollection;
-use Runalyze\Model\Route;
-use Runalyze\Model\Swimdata;
-use Runalyze\Model\Trackdata;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final class Laps
@@ -38,7 +38,7 @@ final class Laps
     /**
      * @param list<float|int> $distances
      */
-    public function calculateFrom(array $distances, Trackdata\Entity $trackdata, ?Route\Entity $route = null): void
+    public function calculateFrom(array $distances, TrackSeries $trackdata, ?RouteSeries $route = null): void
     {
         $calculator = new LapCalculator($this, $this->translator);
         $calculator->calculateAdditionalValues($this->CalculateAdditionalValues);
@@ -49,7 +49,7 @@ final class Laps
     /**
      * @param list<float|int> $times
      */
-    public function calculateFromTimes(array $times, Trackdata\Entity $trackdata, ?Route\Entity $route = null, ?Swimdata\Entity $swimdata = null): void
+    public function calculateFromTimes(array $times, TrackSeries $trackdata, ?RouteSeries $route = null, ?SwimSeries $swimdata = null): void
     {
         $calculator = new LapCalculator($this, $this->translator);
         $calculator->calculateAdditionalValues($this->CalculateAdditionalValues);

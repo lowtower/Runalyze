@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Activity\Export\File;
 
 use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\ActivityDetails;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\RouteSeries;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeries;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Export\File\Tcx;
 use Runalyze\Bundle\CoreBundle\Services\Import\Parser\Tcx as TcxParser;
-use Runalyze\Model\Activity;
-use Runalyze\Model\Route;
-use Runalyze\Model\Trackdata;
 use Runalyze\Tests\Fake\FakeContext;
 use Runalyze\Tests\Fake\FakeTranslator;
 use SimpleXMLElement;
@@ -94,13 +94,13 @@ final class TcxTest extends TestCase
     public function testMinimalExampleWithOnlyTime(): void
     {
         $Exporter = new Tcx(FakeContext::withDefaultSport(
-            new Activity\Entity([
-                Activity\Entity::TIMESTAMP => time(),
-                Activity\Entity::TIMESTAMP_CREATED => time(),
-                Activity\Entity::TIME_IN_SECONDS => 600,
+            new ActivityDetails([
+                ActivityDetails::TIMESTAMP => time(),
+                ActivityDetails::TIMESTAMP_CREATED => time(),
+                ActivityDetails::TIME_IN_SECONDS => 600,
             ], new FakeTranslator()),
-            new Trackdata\Entity([
-                Trackdata\Entity::TIME => [100, 200, 300, 400, 500, 600],
+            new TrackSeries([
+                TrackSeries::TIME => [100, 200, 300, 400, 500, 600],
             ])
         ), new FakeTranslator());
         $Exporter->createFileWithoutDirectDownload();
@@ -118,14 +118,14 @@ final class TcxTest extends TestCase
     public function testMinimalExampleWithTimeAndHeartrate(): void
     {
         $Exporter = new Tcx(FakeContext::withDefaultSport(
-            new Activity\Entity([
-                Activity\Entity::TIMESTAMP => time(),
-                Activity\Entity::TIMESTAMP_CREATED => time(),
-                Activity\Entity::TIME_IN_SECONDS => 600,
+            new ActivityDetails([
+                ActivityDetails::TIMESTAMP => time(),
+                ActivityDetails::TIMESTAMP_CREATED => time(),
+                ActivityDetails::TIME_IN_SECONDS => 600,
             ], new FakeTranslator()),
-            new Trackdata\Entity([
-                Trackdata\Entity::TIME => [100, 200, 300, 400, 500, 600],
-                Trackdata\Entity::HEARTRATE => [120, 130, 140, 140, 150, 160],
+            new TrackSeries([
+                TrackSeries::TIME => [100, 200, 300, 400, 500, 600],
+                TrackSeries::HEARTRATE => [120, 130, 140, 140, 150, 160],
             ])
         ), new FakeTranslator());
         $Exporter->createFileWithoutDirectDownload();
@@ -142,17 +142,17 @@ final class TcxTest extends TestCase
     public function testMinimalExampleWithCompleteTrackdata(): void
     {
         $Exporter = new Tcx(FakeContext::withDefaultSport(
-            new Activity\Entity([
-                Activity\Entity::TIMESTAMP => time(),
-                Activity\Entity::TIMESTAMP_CREATED => time(),
-                Activity\Entity::TIME_IN_SECONDS => 600,
+            new ActivityDetails([
+                ActivityDetails::TIMESTAMP => time(),
+                ActivityDetails::TIMESTAMP_CREATED => time(),
+                ActivityDetails::TIME_IN_SECONDS => 600,
             ], new FakeTranslator()),
-            new Trackdata\Entity([
-                Trackdata\Entity::TIME => [100, 200, 300, 400, 500, 600],
-                Trackdata\Entity::HEARTRATE => [120, 130, 140, 140, 150, 160],
-                Trackdata\Entity::DISTANCE => [0.4, 0.8, 1.2, 1.6, 2.0, 2.4],
-                Trackdata\Entity::CADENCE => [90, 90, 90, 90, 90, 90],
-                Trackdata\Entity::POWER => [100, 150, 150, 200, 150, 100],
+            new TrackSeries([
+                TrackSeries::TIME => [100, 200, 300, 400, 500, 600],
+                TrackSeries::HEARTRATE => [120, 130, 140, 140, 150, 160],
+                TrackSeries::DISTANCE => [0.4, 0.8, 1.2, 1.6, 2.0, 2.4],
+                TrackSeries::CADENCE => [90, 90, 90, 90, 90, 90],
+                TrackSeries::POWER => [100, 150, 150, 200, 150, 100],
             ])
         ), new FakeTranslator());
         $Exporter->createFileWithoutDirectDownload();
@@ -172,17 +172,17 @@ final class TcxTest extends TestCase
     public function testMinimalExampleWithOnlyElevationForRoute(): void
     {
         $Exporter = new Tcx(FakeContext::withDefaultSport(
-            new Activity\Entity([
-                Activity\Entity::TIMESTAMP => time(),
-                Activity\Entity::TIMESTAMP_CREATED => time(),
-                Activity\Entity::TIME_IN_SECONDS => 600,
+            new ActivityDetails([
+                ActivityDetails::TIMESTAMP => time(),
+                ActivityDetails::TIMESTAMP_CREATED => time(),
+                ActivityDetails::TIME_IN_SECONDS => 600,
             ], new FakeTranslator()),
-            new Trackdata\Entity([
-                Trackdata\Entity::TIME => [100, 200, 300, 400, 500, 600],
-                Trackdata\Entity::HEARTRATE => [120, 130, 140, 140, 150, 160],
+            new TrackSeries([
+                TrackSeries::TIME => [100, 200, 300, 400, 500, 600],
+                TrackSeries::HEARTRATE => [120, 130, 140, 140, 150, 160],
             ]),
-            new Route\Entity([
-                Route\Entity::ELEVATIONS_ORIGINAL => [230, 235, 232, 235, 225, 230],
+            new RouteSeries([
+                RouteSeries::ELEVATIONS_ORIGINAL => [230, 235, 232, 235, 225, 230],
             ])
         ), new FakeTranslator());
         $Exporter->createFileWithoutDirectDownload();
@@ -203,16 +203,16 @@ final class TcxTest extends TestCase
     public function testCoordinatesAreExportedForEveryPoint(): void
     {
         $exporter = new Tcx(FakeContext::withDefaultSport(
-            new Activity\Entity([
-                Activity\Entity::TIMESTAMP => time(),
-                Activity\Entity::TIMESTAMP_CREATED => time(),
-                Activity\Entity::TIME_IN_SECONDS => 2,
+            new ActivityDetails([
+                ActivityDetails::TIMESTAMP => time(),
+                ActivityDetails::TIMESTAMP_CREATED => time(),
+                ActivityDetails::TIME_IN_SECONDS => 2,
             ], new FakeTranslator()),
-            new Trackdata\Entity([
-                Trackdata\Entity::TIME => [1, 2],
+            new TrackSeries([
+                TrackSeries::TIME => [1, 2],
             ]),
-            new Route\Entity([
-                Route\Entity::GEOHASHES => ['u0v90z8yh3wr', 'gbsuv7ztqzrm'],
+            new RouteSeries([
+                RouteSeries::GEOHASHES => ['u0v90z8yh3wr', 'gbsuv7ztqzrm'],
             ])
         ), new FakeTranslator());
         $exporter->createFileWithoutDirectDownload();
@@ -231,10 +231,10 @@ final class TcxTest extends TestCase
     public function testMissingValuesAreOmittedInsteadOfExportedAsEmptyElements(): void
     {
         $context = FakeContext::outdoorContext();
-        $context->trackdata()->set(Trackdata\Entity::HEARTRATE, [120, null, 140, 140, 150, 160]);
-        $context->route()->set(Route\Entity::ELEVATIONS_ORIGINAL, [0, 105, null, 120, 115, 100]);
-        $context->trackdata()->set(Trackdata\Entity::CADENCE, [90, 90, null, 90, 90, 90]);
-        $context->trackdata()->set(Trackdata\Entity::POWER, [200, null, 210, 220, 230, 240]);
+        $context->trackdata()->set(TrackSeries::HEARTRATE, [120, null, 140, 140, 150, 160]);
+        $context->route()->set(RouteSeries::ELEVATIONS_ORIGINAL, [0, 105, null, 120, 115, 100]);
+        $context->trackdata()->set(TrackSeries::CADENCE, [90, 90, null, 90, 90, 90]);
+        $context->trackdata()->set(TrackSeries::POWER, [200, null, 210, 220, 230, 240]);
 
         $exporter = new Tcx($context, new FakeTranslator());
         $exporter->createFileWithoutDirectDownload();

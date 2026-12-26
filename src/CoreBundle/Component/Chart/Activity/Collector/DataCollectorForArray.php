@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector;
 
 use InvalidArgumentException;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeries;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\ActivityPlotSettings;
-use Runalyze\Model\Trackdata\Entity as Trackdata;
 
 class DataCollectorForArray extends DataCollector
 {
@@ -20,7 +20,7 @@ class DataCollectorForArray extends DataCollector
      * @throws InvalidArgumentException
      */
     public function __construct(
-        Trackdata $trackdata,
+        TrackSeries $trackdata,
         array $data,
         ActivityPlotSettings $activityView,
         protected bool $InterpolateData = true
@@ -31,7 +31,7 @@ class DataCollectorForArray extends DataCollector
 
         $this->RawData = $data;
 
-        parent::__construct($trackdata, Trackdata::DISTANCE, $activityView);
+        parent::__construct($trackdata, TrackSeries::DISTANCE, $activityView);
     }
 
     #[\Override]
@@ -49,9 +49,9 @@ class DataCollectorForArray extends DataCollector
             }
 
             if ($this->XAxis === self::X_AXIS_DISTANCE) {
-                $this->Data[(string) $this->Loop->current(Trackdata::DISTANCE)] = $value;
+                $this->Data[(string) $this->Loop->current(TrackSeries::DISTANCE)] = $value;
             } elseif ($this->XAxis === self::X_AXIS_TIME) {
-                $this->Data[$this->Loop->current(Trackdata::TIME) . '000'] = $value;
+                $this->Data[$this->Loop->current(TrackSeries::TIME) . '000'] = $value;
             } else {
                 $this->Data[] = $value;
             }

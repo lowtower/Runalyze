@@ -7,9 +7,9 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Component\Activity\Export\File;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeries;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Export\File\ElapsedTimeline;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Pause\Pause;
-use Runalyze\Model\Trackdata;
 
 #[Group('default')]
 final class ElapsedTimelineTest extends TestCase
@@ -74,7 +74,7 @@ final class ElapsedTimelineTest extends TestCase
 
     public function testTrackdataWithoutTimes(): void
     {
-        $timeline = ElapsedTimeline::fromTrackdata(new Trackdata\Entity([]));
+        $timeline = ElapsedTimeline::fromTrackdata(new TrackSeries([]));
 
         $this->assertSame(0, $timeline->elapsedTimeAt(0));
         $this->assertFalse($timeline->hasPauseBefore(0));
@@ -97,9 +97,9 @@ final class ElapsedTimelineTest extends TestCase
      */
     private function timeline(array $times, array $pauses): ElapsedTimeline
     {
-        return ElapsedTimeline::fromTrackdata(new Trackdata\Entity([
-            Trackdata\Entity::TIME => $times,
-            Trackdata\Entity::PAUSES => json_encode($pauses),
+        return ElapsedTimeline::fromTrackdata(new TrackSeries([
+            TrackSeries::TIME => $times,
+            TrackSeries::PAUSES => json_encode($pauses),
         ]));
     }
 }

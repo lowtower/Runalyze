@@ -2,6 +2,8 @@
 
 namespace Runalyze\Bundle\CoreBundle\Component\Activity;
 
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\ActivityDetails;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\SwimSeries;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Laps\Lap;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Laps\Laps;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Duration;
@@ -11,8 +13,6 @@ use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSys
 use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
 use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 use Runalyze\Bundle\CoreBundle\Services\Import\Parser\FitWorkoutStep;
-use Runalyze\Model\Activity;
-use Runalyze\Model\Swimdata;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -88,12 +88,12 @@ class LapWindowTable
 
         if (! $isRunning) {
             $this->AdditionalKeys = array_diff($this->AdditionalKeys, [
-                Activity\Entity::GROUNDCONTACT,
-                Activity\Entity::GROUNDCONTACT_BALANCE,
-                Activity\Entity::VERTICAL_OSCILLATION,
-                Activity\Entity::VERTICAL_RATIO,
-                Activity\Entity::STRIDE_LENGTH,
-                Activity\Entity::VO2MAX,
+                ActivityDetails::GROUNDCONTACT,
+                ActivityDetails::GROUNDCONTACT_BALANCE,
+                ActivityDetails::VERTICAL_OSCILLATION,
+                ActivityDetails::VERTICAL_RATIO,
+                ActivityDetails::STRIDE_LENGTH,
+                ActivityDetails::VO2MAX,
             ]);
         }
     }
@@ -213,24 +213,24 @@ class LapWindowTable
             return $Code;
         }
 
-        $View = new ActivityDataview(new Activity\Entity(
+        $View = new ActivityDataview(new ActivityDetails(
             $Lap->additionalValues(),
             $this->translator
         ), $this->translator, $this->viewSettings);
 
         foreach ($this->AdditionalKeys as $key) {
             match ($key) {
-                Activity\Entity::CADENCE => $Code .= '<td>' . $View->cadence()->asString() . '</td>',
-                Activity\Entity::GROUNDCONTACT => $Code .= '<td>' . $View->groundcontact() . '</td>',
-                Activity\Entity::GROUNDCONTACT_BALANCE => $Code .= '<td>' . $View->groundcontactBalance() . '</td>',
-                Activity\Entity::VERTICAL_OSCILLATION => $Code .= '<td>' . $View->verticalOscillation() . '</td>',
-                Activity\Entity::VERTICAL_RATIO => $Code .= '<td>' . $View->verticalRatio() . '</td>',
-                Activity\Entity::STRIDE_LENGTH => $Code .= '<td>' . $View->strideLength()->string() . '</td>',
-                Activity\Entity::VO2MAX => $Code .= '<td>' . $View->vo2max() . '</td>',
-                Activity\Entity::POWER => $Code .= '<td>' . $View->power() . '</td>',
+                ActivityDetails::CADENCE => $Code .= '<td>' . $View->cadence()->asString() . '</td>',
+                ActivityDetails::GROUNDCONTACT => $Code .= '<td>' . $View->groundcontact() . '</td>',
+                ActivityDetails::GROUNDCONTACT_BALANCE => $Code .= '<td>' . $View->groundcontactBalance() . '</td>',
+                ActivityDetails::VERTICAL_OSCILLATION => $Code .= '<td>' . $View->verticalOscillation() . '</td>',
+                ActivityDetails::VERTICAL_RATIO => $Code .= '<td>' . $View->verticalRatio() . '</td>',
+                ActivityDetails::STRIDE_LENGTH => $Code .= '<td>' . $View->strideLength()->string() . '</td>',
+                ActivityDetails::VO2MAX => $Code .= '<td>' . $View->vo2max() . '</td>',
+                ActivityDetails::POWER => $Code .= '<td>' . $View->power() . '</td>',
                 // #TSC new info from swimming; i'm not using the $View for this
-                Swimdata\Entity::STROKE => $Code .= '<td>' . round($Lap->additionalValues()[$key], 1) . '</td>',
-                Activity\Entity::TOTAL_STROKES, Swimdata\Entity::SWOLF, Swimdata\Entity::SWOLFCYCLES, 'lanes' => $Code .= '<td>' . round($Lap->additionalValues()[$key]) . '</td>',
+                SwimSeries::STROKE => $Code .= '<td>' . round($Lap->additionalValues()[$key], 1) . '</td>',
+                ActivityDetails::TOTAL_STROKES, SwimSeries::SWOLF, SwimSeries::SWOLFCYCLES, 'lanes' => $Code .= '<td>' . round($Lap->additionalValues()[$key]) . '</td>',
                 default => $Code .= '<td></td>',
             };
         }
@@ -241,19 +241,19 @@ class LapWindowTable
     protected function labelForAdditionalValue(string $key): string
     {
         return match ($key) {
-            Activity\Entity::CADENCE => $this->translator->trans('Cadence'),
-            Activity\Entity::GROUNDCONTACT => $this->translator->trans('Ground contact time'),
-            Activity\Entity::GROUNDCONTACT_BALANCE => $this->translator->trans('Ground contact balance'),
-            Activity\Entity::VERTICAL_OSCILLATION => $this->translator->trans('Vertical oscillation'),
-            Activity\Entity::VERTICAL_RATIO => $this->translator->trans('Vertical ratio'),
-            Activity\Entity::STRIDE_LENGTH => $this->translator->trans('Stride length'),
-            Activity\Entity::VO2MAX => 'VO<sub>2</sub>max',
-            Activity\Entity::POWER => $this->translator->trans('Power'),
+            ActivityDetails::CADENCE => $this->translator->trans('Cadence'),
+            ActivityDetails::GROUNDCONTACT => $this->translator->trans('Ground contact time'),
+            ActivityDetails::GROUNDCONTACT_BALANCE => $this->translator->trans('Ground contact balance'),
+            ActivityDetails::VERTICAL_OSCILLATION => $this->translator->trans('Vertical oscillation'),
+            ActivityDetails::VERTICAL_RATIO => $this->translator->trans('Vertical ratio'),
+            ActivityDetails::STRIDE_LENGTH => $this->translator->trans('Stride length'),
+            ActivityDetails::VO2MAX => 'VO<sub>2</sub>max',
+            ActivityDetails::POWER => $this->translator->trans('Power'),
             'lanes' => '# ' . $this->translator->trans('Lanes'),
-            Swimdata\Entity::STROKE => '&#8709; ' . $this->translator->trans('Strokes') . '/' . $this->translator->trans('Track'),
-            Activity\Entity::TOTAL_STROKES => $this->translator->trans('Total strokes'),
-            Swimdata\Entity::SWOLF => '&#8709; ' . $this->translator->trans('Swolf'),
-            Swimdata\Entity::SWOLFCYCLES => '&#8709; ' . $this->translator->trans('SWOLFcycles'),
+            SwimSeries::STROKE => '&#8709; ' . $this->translator->trans('Strokes') . '/' . $this->translator->trans('Track'),
+            ActivityDetails::TOTAL_STROKES => $this->translator->trans('Total strokes'),
+            SwimSeries::SWOLF => '&#8709; ' . $this->translator->trans('Swolf'),
+            SwimSeries::SWOLFCYCLES => '&#8709; ' . $this->translator->trans('SWOLFcycles'),
             default => '',
         };
     }

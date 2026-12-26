@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Chart\Activity;
 
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\HrvSeries;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Tool\RrIntervals;
 use Runalyze\Bundle\CoreBundle\Component\Chart\ChartDefinition;
-use Runalyze\Model\HRV\Entity;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class HrvChartFactory
@@ -19,9 +19,9 @@ final readonly class HrvChartFactory
      * @param array<int, int|float|string|null> $trackTimes elapsed seconds
      * @return array{ActivityChart, ActivityChart}
      */
-    public function create(?int $activityId, Entity $hrv, array $trackTimes = []): array
+    public function create(?int $activityId, HrvSeries $hrv, array $trackTimes = []): array
     {
-        $raw = array_values($hrv->data() ?? []);
+        $raw = array_values($hrv->data());
         $filtered = new RrIntervals($raw)->intervals;
         $times = $this->timeAxis($raw, array_values($trackTimes));
         $points = [];

@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Chart\Activity;
 
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\HrvSeries;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector\PoincareCollector;
 use Runalyze\Bundle\CoreBundle\Component\Chart\ChartDefinition;
-use Runalyze\Model\HRV\Entity;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class PoincareChartFactory
@@ -15,7 +15,7 @@ final readonly class PoincareChartFactory
         private TranslatorInterface $translator
     ) {}
 
-    public function create(?int $activityId, Entity $hrv): ActivityChart
+    public function create(?int $activityId, HrvSeries $hrv): ActivityChart
     {
         $key = 'hrvpoincare';
         $id = $key . '_' . $activityId;

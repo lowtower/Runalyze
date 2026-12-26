@@ -17,7 +17,6 @@ return RectorConfig::configure()
     ->withPaths([
         __DIR__ . '/bin',
         __DIR__ . '/config',
-        __DIR__ . '/inc',
         __DIR__ . '/lib',
         __DIR__ . '/plugins',
         __DIR__ . '/public',

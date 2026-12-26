@@ -1,118 +1,63 @@
 <?php
 
-/**
- * This file contains class::Entity
- * @package Runalyze\Model\Route
- */
+declare(strict_types=1);
 
-namespace Runalyze\Model\Route;
+namespace Runalyze\Bundle\CoreBundle\Component\Activity\Data;
 
-use League\Geotools\Geohash\Geohash;
 use Runalyze\Bundle\CoreBundle\Component\Map\GeohashLine;
-use Runalyze\Model;
-use Runalyze\Model\StoredSeries;
 
-/**
- * Route entity
- *
- * @author Hannes Christiansen
- * @package Runalyze\Model\Route
- */
-class Entity extends Model\EntityWithID implements Model\Loopable
+final class RouteSeries extends AbstractData implements LoopableSeries
 {
-    /**
-     * Key: name
-     */
     public const string NAME = 'name';
 
-    /**
-     * Key: cities
-     */
     public const string CITIES = 'cities';
 
-    /**
-     * Key: distance
-     */
     public const string DISTANCE = 'distance';
 
-    /**
-     * Key: elevation
-     */
     public const string ELEVATION = 'elevation';
 
-    /**
-     * Key: elevation up
-     */
     public const string ELEVATION_UP = 'elevation_up';
 
-    /**
-     * Key: elevation down
-     */
     public const string ELEVATION_DOWN = 'elevation_down';
 
-    /**
-     * Key: geohash
-     */
     public const string GEOHASHES = 'geohashes';
 
-    /**
-     * Key: elevations original
-     */
     public const string ELEVATIONS_ORIGINAL = 'elevations_original';
 
-    /**
-     * Key: elevations corrected
-     */
     public const string ELEVATIONS_CORRECTED = 'elevations_corrected';
 
-    /**
-     * Key: elevations source
-     */
     public const string ELEVATIONS_SOURCE = 'elevations_source';
 
-    /**
-     * Key: elevations source
-     */
     public const string ALTITUDE_BAROMETRIC = 'altitude_barometric';
 
     /**
-     * Key: startpoint in geohash
+     * startpoint in geohash
      */
     public const string STARTPOINT = 'startpoint';
 
     /**
-     * Key: endpoint in geohash
+     * endpoint in geohash
      */
     public const string ENDPOINT = 'endpoint';
 
     /**
-     * Key: minimal longitude & latitude in geohash
+     * minimal longitude & latitude in geohash
      */
     public const string MIN = 'min';
 
     /**
-     * Key: maximal longitude & latitude in geohash
+     * maximal longitude & latitude in geohash
      */
     public const string MAX = 'max';
 
-    /**
-     * Key: in routenet
-     */
     public const string IN_ROUTENET = 'in_routenet';
 
-    /**
-     * Key: lock
-     */
     public const string LOCK = 'lock';
 
-    /**
-     * Flag: ensure arrays to be equally sized
-     */
     #[\Override]
     protected bool $checkArraySizes = true;
 
     /**
-     * Construct
      * @param array<string, mixed> $data
      */
     public function __construct(array $data = [])
@@ -196,9 +141,6 @@ class Entity extends Model\EntityWithID implements Model\Loopable
         return self::allProperties();
     }
 
-    /**
-     * Is the property an array?
-     */
     public function isArray(string $key): bool
     {
         return match ($key) {
@@ -207,9 +149,6 @@ class Entity extends Model\EntityWithID implements Model\Loopable
         };
     }
 
-    /**
-     * Can be null?
-     */
     protected function canBeNull(string $key): bool
     {
         return match ($key) {
@@ -218,19 +157,6 @@ class Entity extends Model\EntityWithID implements Model\Loopable
         };
     }
 
-    /**
-     * Number of points
-     */
-    public function num(): int
-    {
-        return $this->numberOfPoints;
-    }
-
-    /**
-     * Value at
-     *
-     * Remark: This method may throw index offsets.
-     */
     public function at(int $index, string $key): mixed
     {
         return $this->Data[$key][$index];
@@ -238,7 +164,7 @@ class Entity extends Model\EntityWithID implements Model\Loopable
 
     public function name(): string
     {
-        return $this->Data[self::NAME];
+        return (string) $this->Data[self::NAME];
     }
 
     public function elevation(): int
@@ -256,24 +182,17 @@ class Entity extends Model\EntityWithID implements Model\Loopable
         return (int) $this->Data[self::ELEVATION_DOWN];
     }
 
-    /**
-     * Has position data?
-     */
     public function hasPositionData(): bool
     {
         return $this->has(self::GEOHASHES);
     }
 
-    /**
-     * Has geohash data?
-     */
     public function hasGeohashes(): bool
     {
         return $this->has(self::GEOHASHES);
     }
 
     /**
-     * Original elevations
      * @return array<int, float|int|numeric-string|null>
      */
     public function elevationsOriginal(): array
@@ -282,7 +201,6 @@ class Entity extends Model\EntityWithID implements Model\Loopable
     }
 
     /**
-     * Corrected elevations
      * @return array<int, float|int|numeric-string|null>
      */
     public function elevationsCorrected(): array
@@ -295,15 +213,12 @@ class Entity extends Model\EntityWithID implements Model\Loopable
      */
     public function elevationsSource(): string
     {
-        return $this->Data[self::ELEVATIONS_SOURCE];
+        return (string) $this->Data[self::ELEVATIONS_SOURCE];
     }
 
-    /**
-     * Barometric device
-     */
     public function altitudeBarometric(): string
     {
-        return $this->Data[self::ALTITUDE_BAROMETRIC];
+        return (string) $this->Data[self::ALTITUDE_BAROMETRIC];
     }
 
     /**
@@ -336,25 +251,5 @@ class Entity extends Model\EntityWithID implements Model\Loopable
     public function hasCorrectedElevations(): bool
     {
         return isset($this->Data[self::ELEVATIONS_CORRECTED]) && ! empty($this->Data[self::ELEVATIONS_CORRECTED]);
-    }
-
-    /**
-     * Calculate distance between two coordinates
-     */
-    public static function gpsDistance(float $lat1, float $lon1, float $lat2, float $lon2): float
-    {
-        $rad1 = deg2rad($lat1);
-        $rad2 = deg2rad($lat2);
-        $dist = sin($rad1) * sin($rad2) + cos($rad1) * cos($rad2) * cos(deg2rad($lon1 - $lon2));
-        $dist = acos($dist);
-        $dist = rad2deg($dist);
-
-        $miles = $dist * 60 * 1.1515;
-
-        if (is_nan($miles)) {
-            return 0;
-        }
-
-        return $miles * 1.609344;
     }
 }

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Section;
 
-use Runalyze\Model\Trackdata;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeries;
 
 /**
  * Section: Running dynamics
@@ -27,11 +27,11 @@ class SectionRunningDynamics extends TrainingViewSectionTabbedPlot
     {
         return
             $this->Context->trackdata()
-                ->has(Trackdata\Entity::CADENCE)
+                ->has(TrackSeries::CADENCE)
             || $this->Context->trackdata()
-                ->has(Trackdata\Entity::VERTICAL_OSCILLATION)
+                ->has(TrackSeries::VERTICAL_OSCILLATION)
             || $this->Context->trackdata()
-                ->has(Trackdata\Entity::GROUNDCONTACT)
+                ->has(TrackSeries::GROUNDCONTACT)
         ;
     }
 

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Activity\Tool;
 
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeries;
 use Runalyze\Bundle\CoreBundle\Component\Math\Distribution;
-use Runalyze\Model\Trackdata\Entity as Trackdata;
 
 /**
  * Time, sums and averages for each value of a series, e.g. the distance for each heart rate
@@ -25,10 +25,10 @@ final readonly class TrackdataDistribution
      * @param list<string> $keysToAverage
      * @throws \InvalidArgumentException
      */
-    public function __construct(Trackdata $trackdata, string $key, array $keysToSum = [], array $keysToAverage = [])
+    public function __construct(TrackSeries $trackdata, string $key, array $keysToSum = [], array $keysToAverage = [])
     {
         $values = $trackdata->get($key);
-        $time = $trackdata->get(Trackdata::TIME);
+        $time = $trackdata->get(TrackSeries::TIME);
         $this->distribution = Distribution::fromTimeSeries($values, $time);
 
         $histogram = $this->distribution->histogram();

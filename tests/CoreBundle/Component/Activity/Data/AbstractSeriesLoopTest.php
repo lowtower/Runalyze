@@ -1,8 +1,12 @@
 <?php
 
-namespace Runalyze\Model;
+namespace Runalyze\Bundle\CoreBundle\Tests\Component\Activity\Data;
 
-final class Loopable_MockTester extends Entity implements Loopable
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\AbstractData;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\AbstractSeriesLoop;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\LoopableSeries;
+
+final class SeriesDouble extends AbstractData implements LoopableSeries
 {
     /**
      * @param array<string, mixed>|false $data
@@ -73,11 +77,11 @@ final class Loopable_MockTester extends Entity implements Loopable
     }
 }
 
-final class Loop_MockTest extends Loop
+final class LoopDouble extends AbstractSeriesLoop
 {
-    protected function createNewObject(array $data): \Runalyze\Model\Loopable_MockTester
+    protected function createNewObject(array $data): SeriesDouble
     {
-        return new Loopable_MockTester($data);
+        return new SeriesDouble($data);
     }
 
     /**
@@ -111,21 +115,21 @@ final class Loop_MockTest extends Loop
     }
 }
 
-final class LoopTest extends \PHPUnit\Framework\TestCase
+final class AbstractSeriesLoopTest extends \PHPUnit\Framework\TestCase
 {
     /**
      * @param int[] $values
      */
-    protected function loopWithFooValues(array $values): \Runalyze\Model\Loop_MockTest
+    protected function loopWithFooValues(array $values): LoopDouble
     {
-        return new Loop_MockTest(new Loopable_MockTester([
+        return new LoopDouble(new SeriesDouble([
             'foo' => $values,
         ]));
     }
 
-    protected function exampleLoop(): \Runalyze\Model\Loop_MockTest
+    protected function exampleLoop(): LoopDouble
     {
-        return new Loop_MockTest(new Loopable_MockTester());
+        return new LoopDouble(new SeriesDouble());
     }
 
     public function testSimpleLoop(): void
@@ -260,7 +264,7 @@ final class LoopTest extends \PHPUnit\Framework\TestCase
 
     public function testMockSupportsCustomProperties(): void
     {
-        $object = new Loopable_MockTester([
+        $object = new SeriesDouble([
             'foo' => [0, 10, 20],
         ]);
 

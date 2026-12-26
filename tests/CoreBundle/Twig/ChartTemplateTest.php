@@ -9,10 +9,10 @@ use JsonException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\HrvSeries;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\ActivityChart;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\PoincareChartFactory;
 use Runalyze\Bundle\CoreBundle\Component\Chart\ChartDefinition;
-use Runalyze\Model\HRV\Entity;
 use Twig\Environment;
 use Twig\Error\RuntimeError;
 use Twig\Loader\FilesystemLoader;
@@ -97,8 +97,8 @@ final class ChartTemplateTest extends TestCase
 
     public function testRendersAllPoincarePairsWithoutLegacyScripts(): void
     {
-        $activityChart = new PoincareChartFactory(new \Runalyze\Tests\Fake\FakeTranslator())->create(42, new Entity([
-            Entity::DATA => '500|510|500|520|800',
+        $activityChart = new PoincareChartFactory(new \Runalyze\Tests\Fake\FakeTranslator())->create(42, new HrvSeries([
+            HrvSeries::DATA => '500|510|500|520|800',
         ]));
         $data = $activityChart->templateData();
         $this->assertSame('hrvpoincare', $data['key']);
@@ -125,8 +125,8 @@ final class ChartTemplateTest extends TestCase
         $this->assertStringContainsString('data-runalyze-chart=', $html);
         $this->assertStringNotContainsString('RunalyzePlot.', $html);
 
-        $empty = new PoincareChartFactory(new \Runalyze\Tests\Fake\FakeTranslator())->create(42, new Entity([
-            Entity::DATA => [500, 700],
+        $empty = new PoincareChartFactory(new \Runalyze\Tests\Fake\FakeTranslator())->create(42, new HrvSeries([
+            HrvSeries::DATA => [500, 700],
         ]))->templateData();
         $this->assertNull($empty['chart']);
         $this->assertStringContainsString('No plot available.', $twig->render('activity/training_view/plot.html.twig', $empty));

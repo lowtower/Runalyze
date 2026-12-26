@@ -4,10 +4,10 @@ namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Table;
 
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityViewSettings;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeries;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Distance;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Html\MessageRenderer;
-use Runalyze\Model\Trackdata;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -33,7 +33,7 @@ abstract class TableZonesAbstract
         protected ActivityPresentationContext $Context,
         protected readonly TranslatorInterface $translator
     ) {
-        if ($this->Context->trackdata()->has(Trackdata\Entity::TIME)) {
+        if ($this->Context->trackdata()->has(TrackSeries::TIME)) {
             $this->initData();
             $this->convertData();
         }

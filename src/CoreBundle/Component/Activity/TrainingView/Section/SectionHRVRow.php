@@ -3,6 +3,8 @@
 namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Section;
 
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\HrvSeries;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeries;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Tool\HrvStatistics;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Tool\RrIntervals;
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Box;
@@ -12,8 +14,6 @@ use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\HrvChartFactory;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\PoincareChartFactory;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TrackChartData;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TrackMetricChartFactory;
-use Runalyze\Model\HRV;
-use Runalyze\Model\Trackdata;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -40,7 +40,7 @@ class SectionHRVRow extends TrainingViewSectionRowTabbedPlot
      */
     protected function setRightContent(): void
     {
-        if ($this->Context->hrv()->has(HRV\Entity::DATA)) {
+        if ($this->Context->hrv()->has(HrvSeries::DATA)) {
             [$intervals, $differences] = new HrvChartFactory($this->translator)->create(
                 $this->Context->activity()->id(),
                 $this->Context->hrv(),
@@ -53,10 +53,10 @@ class SectionHRVRow extends TrainingViewSectionRowTabbedPlot
 
         // #TSC show respiration-rate, if available; it's not part of the HVR table, but on Fenix its only
         // available/tracked if the HRM sensor run is used
-        if ($this->Context->hasTrackdata() && $this->Context->trackdata()->has(Trackdata\Entity::RESPIRATION_RATE)) {
+        if ($this->Context->hasTrackdata() && $this->Context->trackdata()->has(TrackSeries::RESPIRATION_RATE)) {
             $this->addRightContent('respirationrate', $this->translator->trans('Atemfrequenz'), new TrackMetricChartFactory($this->translator)->createRespirationRate(
                 $this->Context->activity()->id(),
-                new DataCollector($this->Context->trackdata(), Trackdata\Entity::RESPIRATION_RATE, activityView: $this->Context->activityPlotSettings()),
+                new DataCollector($this->Context->trackdata(), TrackSeries::RESPIRATION_RATE, activityView: $this->Context->activityPlotSettings()),
                 $this->Context->viewSettings()->distanceUnitSystem(),
                 $this->Context->activityPlotSettings()->shouldSmoothCurves(),
                 new TrackChartData($this->translator)->routeDistance($this->Context)
@@ -69,7 +69,7 @@ class SectionHRVRow extends TrainingViewSectionRowTabbedPlot
      */
     protected function addBoxesForHRVstatistics(): void
     {
-        $rrIntervals = new RrIntervals($this->Context->hrv()->data() ?? []);
+        $rrIntervals = new RrIntervals($this->Context->hrv()->data());
         $statistics = new HrvStatistics($rrIntervals->intervals);
 
         $boxes = [

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Section;
 
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
-use Runalyze\Model\Trackdata;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeries;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -30,7 +30,7 @@ class SectionLaps extends TrainingViewSectionTabbed
             $this->appendRowTabbed(new SectionLapsRowManual($this->Context, $this->translator), $this->translator->trans('Manual Laps'));
         }
 
-        if ($this->Context->trackdata()->has(Trackdata\Entity::DISTANCE) && $this->Context->trackdata()->has(Trackdata\Entity::TIME)) {
+        if ($this->Context->trackdata()->has(TrackSeries::DISTANCE) && $this->Context->trackdata()->has(TrackSeries::TIME)) {
             $this->appendRowTabbed(new SectionLapsRowComputed($this->Context, $this->translator), $this->translator->trans('Computed Laps'));
         }
 
@@ -46,7 +46,7 @@ class SectionLaps extends TrainingViewSectionTabbed
     {
         // #TSC only splits are needed as required-data, if the splits()->totalDistance() is 0, anyway show laps
         return (! $this->Context->activity()->splits()->isEmpty())
-            || ($this->Context->trackdata()->has(Trackdata\Entity::DISTANCE) && $this->Context->trackdata()->has(Trackdata\Entity::TIME));
+            || ($this->Context->trackdata()->has(TrackSeries::DISTANCE) && $this->Context->trackdata()->has(TrackSeries::TIME));
     }
 
     /**

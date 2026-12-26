@@ -12,6 +12,7 @@ use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityDataview;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityLinker;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityTypeDetails;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\ActivityDetails;
 use Runalyze\Bundle\CoreBundle\Component\Activity\EquipmentDetails;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\ActivityRoutePrivacy;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\WeekStart;
@@ -27,7 +28,6 @@ use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetKey;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetMetadataProvider;
 use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
 use Runalyze\Bundle\CoreBundle\Component\Sport\SportDetails;
-use Runalyze\Model\Activity;
 use Runalyze\Tests\Fake\FakeTranslator;
 use TypeError;
 
@@ -37,9 +37,9 @@ final class DatasetContextTest extends TestCase
     public function testThatAllStringMethodsWork(): void
     {
         $Context = $this->createContext([
-            Activity\Entity::TIMESTAMP => mktime(12, 0, 0, 10, 30, 2015),
-            Activity\Entity::TIME_IN_SECONDS => 3600,
-            Activity\Entity::DISTANCE => 12.3,
+            ActivityDetails::TIMESTAMP => mktime(12, 0, 0, 10, 30, 2015),
+            ActivityDetails::TIME_IN_SECONDS => 3600,
+            ActivityDetails::DISTANCE => 12.3,
             Pace::DURATION_SUM_WITH_DISTANCE_KEY => 42,
         ]);
 
@@ -56,10 +56,10 @@ final class DatasetContextTest extends TestCase
     {
         $key = DatasetKey::RPE->column(new FakeTranslator());
         $missing = $this->createContext([
-            Activity\Entity::RPE => null,
+            ActivityDetails::RPE => null,
         ]);
         $recorded = $this->createContext([
-            Activity\Entity::RPE => 7,
+            ActivityDetails::RPE => 7,
         ]);
 
         $this->assertSame('', $key->stringFor($missing));
@@ -71,9 +71,9 @@ final class DatasetContextTest extends TestCase
     public function testContextFromArrayWithoutSportAndType(): void
     {
         $Context = $this->createContext([
-            Activity\Entity::TIMESTAMP => mktime(12, 0, 0, 10, 30, 2015),
-            Activity\Entity::TIME_IN_SECONDS => 3600,
-            Activity\Entity::DISTANCE => 12.3,
+            ActivityDetails::TIMESTAMP => mktime(12, 0, 0, 10, 30, 2015),
+            ActivityDetails::TIME_IN_SECONDS => 3600,
+            ActivityDetails::DISTANCE => 12.3,
             'more-data' => 42,
         ]);
 
@@ -91,8 +91,8 @@ final class DatasetContextTest extends TestCase
 
     public function testContextFromObject(): void
     {
-        $Context = $this->createContext(new Activity\Entity([
-            Activity\Entity::TIMESTAMP => mktime(12, 0, 0, 10, 30, 2015),
+        $Context = $this->createContext(new ActivityDetails([
+            ActivityDetails::TIMESTAMP => mktime(12, 0, 0, 10, 30, 2015),
         ], new FakeTranslator()));
 
         $this->assertSame('30.10.2015', date('d.m.Y', $Context->activity()->timestamp()));
@@ -101,8 +101,8 @@ final class DatasetContextTest extends TestCase
     public function testUnknownData(): void
     {
         $this->expectException(InvalidArgumentException::class);
-        $Context = $this->createContext(new Activity\Entity([
-            Activity\Entity::TIMESTAMP => mktime(12, 0, 0, 10, 30, 2015),
+        $Context = $this->createContext(new ActivityDetails([
+            ActivityDetails::TIMESTAMP => mktime(12, 0, 0, 10, 30, 2015),
         ], new FakeTranslator()));
 
         $Context->data('non-existing-key');
@@ -110,8 +110,8 @@ final class DatasetContextTest extends TestCase
 
     public function testUnknownDataWithNull(): void
     {
-        $Context = $this->createContext(new Activity\Entity([
-            Activity\Entity::TIMESTAMP => mktime(12, 0, 0, 10, 30, 2015),
+        $Context = $this->createContext(new ActivityDetails([
+            ActivityDetails::TIMESTAMP => mktime(12, 0, 0, 10, 30, 2015),
             'null-data' => null,
         ], new FakeTranslator()));
 
@@ -139,13 +139,13 @@ final class DatasetContextTest extends TestCase
             'activity-view.TRAINING_DECIMALS' => '2',
         ]);
         $context = $this->createContext([
-            Activity\Entity::DISTANCE => 2.0,
+            ActivityDetails::DISTANCE => 2.0,
         ], $configuration);
 
         $this->assertSame('1.24&nbsp;mi', $context->dataview()->distance());
 
         $context->setActivityData([
-            Activity\Entity::DISTANCE => 4.0,
+            ActivityDetails::DISTANCE => 4.0,
         ]);
 
         $this->assertSame('2.49&nbsp;mi', $context->dataview()->distance());
@@ -161,7 +161,7 @@ final class DatasetContextTest extends TestCase
             'general.WEEK_START' => (string) WeekStart::SUNDAY,
         ]);
         $context = $this->createContext([
-            Activity\Entity::TIMESTAMP => mktime(12, 0, 0, 1, 4, 2024),
+            ActivityDetails::TIMESTAMP => mktime(12, 0, 0, 1, 4, 2024),
         ], $configuration);
 
         $this->assertStringContainsString(
@@ -170,7 +170,7 @@ final class DatasetContextTest extends TestCase
         );
 
         $context->setActivityData([
-            Activity\Entity::TIMESTAMP => mktime(12, 0, 0, 1, 11, 2024),
+            ActivityDetails::TIMESTAMP => mktime(12, 0, 0, 1, 11, 2024),
         ]);
 
         $this->assertStringContainsString(
@@ -220,7 +220,7 @@ final class DatasetContextTest extends TestCase
     public function testEmptyReplacementData(): void
     {
         $context = $this->createContext([
-            Activity\Entity::DISTANCE => 2.0,
+            ActivityDetails::DISTANCE => 2.0,
         ]);
 
         $this->expectException(InvalidArgumentException::class);
@@ -230,7 +230,7 @@ final class DatasetContextTest extends TestCase
     public function testMissingSport(): void
     {
         $context = $this->createContext([
-            Activity\Entity::DISTANCE => 2.0,
+            ActivityDetails::DISTANCE => 2.0,
         ]);
 
         $this->expectException(LogicException::class);
@@ -240,7 +240,7 @@ final class DatasetContextTest extends TestCase
     public function testMissingType(): void
     {
         $context = $this->createContext([
-            Activity\Entity::DISTANCE => 2.0,
+            ActivityDetails::DISTANCE => 2.0,
         ]);
 
         $this->expectException(LogicException::class);
@@ -256,8 +256,8 @@ final class DatasetContextTest extends TestCase
         $metadata->method('sport')->willReturn($sport);
         $metadata->method('type')->willReturn($type);
         $context = new DatasetContext([
-            Activity\Entity::SPORTID => 2,
-            Activity\Entity::TYPEID => 3,
+            ActivityDetails::SPORTID => 2,
+            ActivityDetails::TYPEID => 3,
         ], $translator, $metadata);
 
         $this->assertSame($metadata, $context->metadata());
@@ -271,7 +271,7 @@ final class DatasetContextTest extends TestCase
         $this->assertSame(42, $context->data('additional'));
 
         $context->setActivityData([
-            Activity\Entity::DISTANCE => 2.0,
+            ActivityDetails::DISTANCE => 2.0,
         ]);
 
         $this->assertFalse($context->hasSport());
@@ -282,11 +282,11 @@ final class DatasetContextTest extends TestCase
 
     public function testSettingNewActivityAfterConstructor(): void
     {
-        $Context = $this->createContext(new Activity\Entity([
-            Activity\Entity::TIMESTAMP => mktime(12, 0, 0, 10, 30, 2015),
+        $Context = $this->createContext(new ActivityDetails([
+            ActivityDetails::TIMESTAMP => mktime(12, 0, 0, 10, 30, 2015),
         ], new FakeTranslator()));
         $Context->setActivityData([
-            Activity\Entity::TIMESTAMP => mktime(12, 0, 0, 11, 11, 2015),
+            ActivityDetails::TIMESTAMP => mktime(12, 0, 0, 11, 11, 2015),
         ]);
 
         $this->assertSame('11.11.2015', date('d.m.Y', $Context->activity()->timestamp()));
@@ -318,9 +318,9 @@ final class DatasetContextTest extends TestCase
     }
 
     /**
-     * @param array<string, mixed>|Activity\Entity $data
+     * @param array<string, mixed>|ActivityDetails $data
      */
-    private function createContext(array|Activity\Entity $data, ?RunalyzeConfigurationList $configuration = null): DatasetContext
+    private function createContext(array|ActivityDetails $data, ?RunalyzeConfigurationList $configuration = null): DatasetContext
     {
         return new DatasetContext($data, new FakeTranslator(), $this->createStub(DatasetMetadataProvider::class), configuration: $configuration);
     }

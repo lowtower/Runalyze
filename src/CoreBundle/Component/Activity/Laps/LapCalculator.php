@@ -4,15 +4,18 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Activity\Laps;
 
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\ActivityDetails;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\RouteSeries;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\RouteSeriesLoop;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\SwimSeries;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\SwimSeriesLoop;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeries;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeriesLoop;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ElevationDistanceModifier;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ElevationProfileCalculator;
 use Runalyze\Bundle\CoreBundle\Component\Activity\StrokeType;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Running\DanielsGilbertFormula;
-use Runalyze\Model\Activity;
-use Runalyze\Model\Route;
-use Runalyze\Model\Swimdata;
-use Runalyze\Model\Trackdata;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final class LapCalculator
@@ -27,11 +30,11 @@ final class LapCalculator
      */
     private array $Times = [];
 
-    private Trackdata\Loop $TrackdataLoop;
+    private TrackSeriesLoop $TrackdataLoop;
 
-    private ?Route\Loop $RouteLoop = null;
+    private ?RouteSeriesLoop $RouteLoop = null;
 
-    private ?Swimdata\Loop $SwimdataLoop = null;
+    private ?SwimSeriesLoop $SwimdataLoop = null;
 
     private bool $CalculateAdditionalValues = false;
 
@@ -73,11 +76,11 @@ final class LapCalculator
         $this->Times = $lapTimes;
     }
 
-    public function calculateFrom(Trackdata\Entity $trackdata, ?Route\Entity $route = null, ?Swimdata\Entity $swimdata = null): void
+    public function calculateFrom(TrackSeries $trackdata, ?RouteSeries $route = null, ?SwimSeries $swimdata = null): void
     {
-        $this->TrackdataLoop = new Trackdata\Loop($trackdata);
-        $this->RouteLoop = $route instanceof Route\Entity ? new Route\Loop($route) : null;
-        $this->SwimdataLoop = $swimdata instanceof Swimdata\Entity ? new Swimdata\Loop($swimdata) : null;
+        $this->TrackdataLoop = new TrackSeriesLoop($trackdata);
+        $this->RouteLoop = $route instanceof RouteSeries ? new RouteSeriesLoop($route) : null;
+        $this->SwimdataLoop = $swimdata instanceof SwimSeries ? new SwimSeriesLoop($swimdata) : null;
 
         if ($this->Distances !== []) {
             $this->readLapsFromDistances();
@@ -162,15 +165,15 @@ final class LapCalculator
     private function readLap(): void
     {
         $Lap = new Lap(
-            $this->TrackdataLoop->difference(Trackdata\Entity::TIME),
-            $this->TrackdataLoop->difference(Trackdata\Entity::DISTANCE),
+            $this->TrackdataLoop->difference(TrackSeries::TIME),
+            $this->TrackdataLoop->difference(TrackSeries::DISTANCE),
             translator: $this->translator,
             settings: $this->Laps->viewSettings()
         );
 
         $Lap->setTrackDuration($this->TrackdataLoop->time());
         $Lap->setTrackDistance($this->TrackdataLoop->distance());
-        $Lap->setHR($this->TrackdataLoop->average(Trackdata\Entity::HEARTRATE), $this->TrackdataLoop->max(Trackdata\Entity::HEARTRATE));
+        $Lap->setHR($this->TrackdataLoop->average(TrackSeries::HEARTRATE), $this->TrackdataLoop->max(TrackSeries::HEARTRATE));
         $this->addElevationFor($Lap);
         $this->calculateAdditionalValuesFor($Lap);
 
@@ -179,7 +182,7 @@ final class LapCalculator
 
     private function addElevationFor(Lap $Lap): void
     {
-        if (! $this->RouteLoop instanceof Route\Loop) {
+        if (! $this->RouteLoop instanceof RouteSeriesLoop) {
             return;
         }
 
@@ -201,13 +204,13 @@ final class LapCalculator
         }
 
         $AdditionalData = [];
-        /** @var Trackdata\Entity $SlicedTrackdata */
+        /** @var TrackSeries $SlicedTrackdata */
         $SlicedTrackdata = $this->TrackdataLoop->sliceObject();
         $this->addTrackdataAveragesToDataFrom($SlicedTrackdata, $AdditionalData);
 
-        if ($this->SwimdataLoop instanceof Swimdata\Loop) {
+        if ($this->SwimdataLoop instanceof SwimSeriesLoop) {
             $SlicedSwimdata = $this->SwimdataLoop->sliceObject();
-            /** @var Swimdata\Entity $SlicedSwimdata */
+            /** @var SwimSeries $SlicedSwimdata */
             $this->addSwimmdataAveragesToDataFrom($SlicedSwimdata, $AdditionalData);
         }
 
@@ -219,19 +222,19 @@ final class LapCalculator
     /**
      * @param array<string, mixed> $AdditionalData
      */
-    private function addTrackdataAveragesToDataFrom(Trackdata\Entity $Object, array &$AdditionalData): void
+    private function addTrackdataAveragesToDataFrom(TrackSeries $Object, array &$AdditionalData): void
     {
         $KeysToAverage = [
-            Activity\Entity::CADENCE => Trackdata\Entity::CADENCE,
-            Activity\Entity::STRIDE_LENGTH => Trackdata\Entity::STRIDE_LENGTH,
-            Activity\Entity::GROUNDCONTACT => Trackdata\Entity::GROUNDCONTACT,
-            Activity\Entity::GROUNDCONTACT_BALANCE => Trackdata\Entity::GROUNDCONTACT_BALANCE,
-            Activity\Entity::VERTICAL_OSCILLATION => Trackdata\Entity::VERTICAL_OSCILLATION,
-            Activity\Entity::VERTICAL_RATIO => Trackdata\Entity::VERTICAL_RATIO,
-            Activity\Entity::POWER => Trackdata\Entity::POWER,
+            ActivityDetails::CADENCE => TrackSeries::CADENCE,
+            ActivityDetails::STRIDE_LENGTH => TrackSeries::STRIDE_LENGTH,
+            ActivityDetails::GROUNDCONTACT => TrackSeries::GROUNDCONTACT,
+            ActivityDetails::GROUNDCONTACT_BALANCE => TrackSeries::GROUNDCONTACT_BALANCE,
+            ActivityDetails::VERTICAL_OSCILLATION => TrackSeries::VERTICAL_OSCILLATION,
+            ActivityDetails::VERTICAL_RATIO => TrackSeries::VERTICAL_RATIO,
+            ActivityDetails::POWER => TrackSeries::POWER,
         ];
 
-        $NewLoop = new Trackdata\Loop($Object);
+        $NewLoop = new TrackSeriesLoop($Object);
         $NewLoop->goToEnd();
 
         foreach ($KeysToAverage as $objectKey => $trackdataKey) {
@@ -245,22 +248,22 @@ final class LapCalculator
      * #TSC add swim-data for the laps-popup.
      * @param array<string, mixed> $AdditionalData
      */
-    private function addSwimmdataAveragesToDataFrom(Swimdata\Entity $Object, array &$AdditionalData): void
+    private function addSwimmdataAveragesToDataFrom(SwimSeries $Object, array &$AdditionalData): void
     {
         $KeysToAverage = [
-            Swimdata\Entity::STROKE => Swimdata\Entity::STROKE,
-            Swimdata\Entity::SWOLF => Swimdata\Entity::SWOLF,
-            Swimdata\Entity::SWOLFCYCLES => Swimdata\Entity::SWOLFCYCLES,
+            SwimSeries::STROKE => SwimSeries::STROKE,
+            SwimSeries::SWOLF => SwimSeries::SWOLF,
+            SwimSeries::SWOLFCYCLES => SwimSeries::SWOLFCYCLES,
         ];
 
-        $NewLoop = new Swimdata\Loop($Object);
+        $NewLoop = new SwimSeriesLoop($Object);
 
         // have we stroke-type and therefore rest lanes?
-        if ($Object->has(Swimdata\Entity::STROKETYPE)) {
+        if ($Object->has(SwimSeries::STROKETYPE)) {
             // first determine the lanes
             $st = 0;
             while (! $NewLoop->isAtEnd()) {
-                if ($NewLoop->current(Swimdata\Entity::STROKETYPE) != StrokeType::Break->value) {
+                if ($NewLoop->current(SwimSeries::STROKETYPE) != StrokeType::Break->value) {
                     // number of lanes of a lap
                     $st++;
                 }
@@ -268,7 +271,7 @@ final class LapCalculator
                 $NewLoop->nextStep();
             }
 
-            if ($NewLoop->current(Swimdata\Entity::STROKETYPE) != StrokeType::Break->value) {
+            if ($NewLoop->current(SwimSeries::STROKETYPE) != StrokeType::Break->value) {
                 $st++;
             }
 
@@ -290,8 +293,8 @@ final class LapCalculator
             $NewLoop->goToEnd();
 
             // first determine the lanes
-            if ($Object->has(Swimdata\Entity::STROKE)) {
-                # $AdditionalData['lanes'] = $NewLoop->num(Swimdata\Entity::STROKE);
+            if ($Object->has(SwimSeries::STROKE)) {
+                # $AdditionalData['lanes'] = $NewLoop->num(SwimSeries::STROKE);
                 $AdditionalData['lanes'] = $NewLoop->num();
             }
 
@@ -303,8 +306,8 @@ final class LapCalculator
             }
         }
 
-        if ($Object->has(Swimdata\Entity::STROKE)) {
-            $AdditionalData[Activity\Entity::TOTAL_STROKES] = $NewLoop->sum(Swimdata\Entity::STROKE);
+        if ($Object->has(SwimSeries::STROKE)) {
+            $AdditionalData[ActivityDetails::TOTAL_STROKES] = $NewLoop->sum(SwimSeries::STROKE);
         }
     }
 
@@ -335,7 +338,7 @@ final class LapCalculator
         $vo2max = round(new DanielsGilbertFormula()->estimateFromHeartRate($distance, (int) $Lap->duration()->seconds(), $heartRate / 100), 2);
 
         if ($vo2max > 0.0) {
-            $AdditionalData[Activity\Entity::VO2MAX] = $vo2max;
+            $AdditionalData[ActivityDetails::VO2MAX] = $vo2max;
         }
     }
 
@@ -343,11 +346,11 @@ final class LapCalculator
     {
         $this->TrackdataLoop->moveToDistance($kilometer);
 
-        if ($this->RouteLoop instanceof Route\Loop) {
+        if ($this->RouteLoop instanceof RouteSeriesLoop) {
             $this->RouteLoop->goToIndex($this->TrackdataLoop->index());
         }
 
-        if ($this->SwimdataLoop instanceof Swimdata\Loop) {
+        if ($this->SwimdataLoop instanceof SwimSeriesLoop) {
             $this->SwimdataLoop->goToIndex($this->TrackdataLoop->index());
         }
     }
@@ -356,11 +359,11 @@ final class LapCalculator
     {
         $this->TrackdataLoop->moveToTime($seconds);
 
-        if ($this->RouteLoop instanceof Route\Loop) {
+        if ($this->RouteLoop instanceof RouteSeriesLoop) {
             $this->RouteLoop->goToIndex($this->TrackdataLoop->index());
         }
 
-        if ($this->SwimdataLoop instanceof Swimdata\Loop) {
+        if ($this->SwimdataLoop instanceof SwimSeriesLoop) {
             $this->SwimdataLoop->goToIndex($this->TrackdataLoop->index());
         }
     }
@@ -369,11 +372,11 @@ final class LapCalculator
     {
         $this->TrackdataLoop->goToEnd();
 
-        if ($this->RouteLoop instanceof Route\Loop) {
+        if ($this->RouteLoop instanceof RouteSeriesLoop) {
             $this->RouteLoop->goToEnd();
         }
 
-        if ($this->SwimdataLoop instanceof Swimdata\Loop) {
+        if ($this->SwimdataLoop instanceof SwimSeriesLoop) {
             $this->SwimdataLoop->goToEnd();
         }
     }

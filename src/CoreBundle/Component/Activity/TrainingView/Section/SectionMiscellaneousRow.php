@@ -6,6 +6,8 @@ use DateTime;
 use Runalyze\AgeGrade\Lookup;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Cadence;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\ActivityDetails;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeries;
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
 use Runalyze\Bundle\CoreBundle\Component\Activity\RaceResultDataview;
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Box;
@@ -23,8 +25,6 @@ use Runalyze\Bundle\CoreBundle\Component\Html\IconRenderer;
 use Runalyze\Bundle\CoreBundle\Component\Search\SearchLink;
 use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
 use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
-use Runalyze\Model\Activity\Entity as ActivityEntity;
-use Runalyze\Model\Trackdata;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -56,13 +56,13 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
 
         $this->addRightContent('fitdetails', $this->translator->trans('FIT details'), $this->fitDetailsTemplateData());
 
-        if ($this->showCadence && $this->Context->trackdata()->has(Trackdata\Entity::CADENCE)) {
+        if ($this->showCadence && $this->Context->trackdata()->has(TrackSeries::CADENCE)) {
             $activity = $this->Context->activity();
             $cadence = $activity->sportid() === $this->Context->viewSettings()->runningSport() ? new Cadence\Running(translator: $this->translator) : new Cadence\General(translator: $this->translator);
 
             $this->addRightContent('cadence', $this->translator->trans('Cadence plot'), new TrackMetricChartFactory($this->translator)->createCadence(
                 $activity->id(),
-                new DataCollector($this->Context->trackdata(), Trackdata\Entity::CADENCE, activityView: $this->Context->activityPlotSettings()),
+                new DataCollector($this->Context->trackdata(), TrackSeries::CADENCE, activityView: $this->Context->activityPlotSettings()),
                 $cadence,
                 $activity->cadence(),
                 $this->Context->viewSettings()->distanceUnitSystem(),
@@ -70,7 +70,7 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
             ));
         }
 
-        if ($this->Context->trackdata()->has(Trackdata\Entity::POWER)) {
+        if ($this->Context->trackdata()->has(TrackSeries::POWER)) {
             $this->addRightContent('power', $this->translator->trans('Power plot'), new PowerChartFactory($this->translator)->create(
                 $this->Context,
                 $this->Context->viewSettings()->distanceUnitSystem(),
@@ -78,11 +78,11 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
             ));
         }
 
-        if ($this->Context->trackdata()->has(Trackdata\Entity::TEMPERATURE)) {
+        if ($this->Context->trackdata()->has(TrackSeries::TEMPERATURE)) {
             $this->addRightContent('temperature', $this->translator->trans('Temperature plot'), $this->temperatureChart());
         }
 
-        if ($this->Context->trackdata()->has(Trackdata\Entity::PERFORMANCE_CONDITION)) {
+        if ($this->Context->trackdata()->has(TrackSeries::PERFORMANCE_CONDITION)) {
             $this->addRightContent('performancecondition', $this->translator->trans('Performance condition'), new SensorChartFactory($this->translator)->createPerformanceCondition(
                 $this->Context,
                 $this->Context->viewSettings()->distanceUnitSystem(),
@@ -91,10 +91,10 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
         }
 
         $trackdata = $this->Context->trackdata();
-        if ($trackdata->has(Trackdata\Entity::SMO2_0)
-            || $trackdata->has(Trackdata\Entity::SMO2_1)
-            || $trackdata->has(Trackdata\Entity::THB_0)
-            || $trackdata->has(Trackdata\Entity::THB_1)) {
+        if ($trackdata->has(TrackSeries::SMO2_0)
+            || $trackdata->has(TrackSeries::SMO2_1)
+            || $trackdata->has(TrackSeries::THB_0)
+            || $trackdata->has(TrackSeries::THB_1)) {
             $this->addRightContent('smo2AndThb', $this->translator->trans('SmO2') . ' / ' . $this->translator->trans('THb'), new SensorChartFactory($this->translator)->createMuscleOxygenation(
                 $this->Context,
                 $this->Context->viewSettings()->distanceUnitSystem(),
@@ -103,7 +103,7 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
         }
 
         // #TSC pauses
-        if ($this->Context->trackdata()->has(Trackdata\Entity::PAUSES)) {
+        if ($this->Context->trackdata()->has(TrackSeries::PAUSES)) {
             $Table = new TablePauses($this->Context, $this->translator);
             $this->addRightContent('pauses', $this->translator->trans('Pausen'), $Table->templateData());
         }
@@ -116,7 +116,7 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
 
         return new TemperatureChartFactory($this->translator)->create(
             $this->Context->activity()->id(),
-            new DataCollector($trackdata, Trackdata\Entity::TEMPERATURE, activityView: $this->Context->activityPlotSettings()),
+            new DataCollector($trackdata, TrackSeries::TEMPERATURE, activityView: $this->Context->activityPlotSettings()),
             $this->Context->viewSettings()->temperatureUnit(),
             $this->Context->viewSettings()->distanceUnitSystem(),
             $this->Context->activityPlotSettings()->shouldSmoothCurves(),
@@ -341,25 +341,25 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
             return;
         }
 
-        if ($this->Context->trackdata()->has(Trackdata\Entity::SMO2_0)) {
+        if ($this->Context->trackdata()->has(TrackSeries::SMO2_0)) {
             $Smo2_0 = new Box\Smo2($this->Context, $this->translator);
             $Smo2_0->defineAsFloatingBlock('w50');
             $this->BoxedValues[] = $Smo2_0;
         }
 
-        if ($this->Context->trackdata()->has(Trackdata\Entity::SMO2_1)) {
+        if ($this->Context->trackdata()->has(TrackSeries::SMO2_1)) {
             $Smo2_1 = new Box\Smo2($this->Context, $this->translator, 1);
             $Smo2_1->defineAsFloatingBlock('w50');
             $this->BoxedValues[] = $Smo2_1;
         }
 
-        if ($this->Context->trackdata()->has(Trackdata\Entity::THB_0)) {
+        if ($this->Context->trackdata()->has(TrackSeries::THB_0)) {
             $Thb_0 = new Box\Thb($this->Context, $this->translator);
             $Thb_0->defineAsFloatingBlock('w50');
             $this->BoxedValues[] = $Thb_0;
         }
 
-        if ($this->Context->trackdata()->has(Trackdata\Entity::THB_1)) {
+        if ($this->Context->trackdata()->has(TrackSeries::THB_1)) {
             $Thb_1 = new Box\Thb($this->Context, $this->translator, 1);
             $Thb_1->defineAsFloatingBlock('w50');
             $this->BoxedValues[] = $Thb_1;
@@ -492,9 +492,9 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
         }
 
         $created = $this->Context->activity()
-            ->get(ActivityEntity::TIMESTAMP_CREATED);
+            ->get(ActivityDetails::TIMESTAMP_CREATED);
         $edited = $this->Context->activity()
-            ->get(ActivityEntity::TIMESTAMP_EDITED);
+            ->get(ActivityDetails::TIMESTAMP_EDITED);
 
         if ($created == 0 && $edited == 0) {
             return [

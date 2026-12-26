@@ -5,14 +5,14 @@ namespace Runalyze\Tests\Fake;
 use DateTimeZone;
 use Runalyze\Bundle\CoreBundle\Component\Activity\AccountActivityViewSettings;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\ActivityDetails;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\HrvSeries;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\RouteSeries;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\SwimSeries;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeries;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Component\Sport\SportDetails;
 use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
-use Runalyze\Model\Activity;
-use Runalyze\Model\HRV;
-use Runalyze\Model\Route;
-use Runalyze\Model\Swimdata;
-use Runalyze\Model\Trackdata;
 
 /**
  * Fake activity context
@@ -23,11 +23,11 @@ use Runalyze\Model\Trackdata;
 final class FakeContext extends ActivityPresentationContext
 {
     public function __construct(
-        Activity\Entity $activity,
-        Trackdata\Entity $trackdata,
-        Swimdata\Entity $swimdata,
-        Route\Entity $route,
-        HRV\Entity $hrv,
+        ActivityDetails $activity,
+        TrackSeries $trackdata,
+        SwimSeries $swimdata,
+        RouteSeries $route,
+        HrvSeries $hrv,
         SportDetails $sport,
         DateTimeZone $accountTimezone = new DateTimeZone('UTC')
     ) {
@@ -46,38 +46,38 @@ final class FakeContext extends ActivityPresentationContext
         $this->Route = $route;
     }
 
-    public static function onlyWithActivity(Activity\Entity $activity): self
+    public static function onlyWithActivity(ActivityDetails $activity): self
     {
         return new self(
             $activity,
-            new Trackdata\Entity([]),
-            new Swimdata\Entity([]),
-            new Route\Entity([]),
-            new HRV\Entity([]),
+            new TrackSeries([]),
+            new SwimSeries([]),
+            new RouteSeries([]),
+            new HrvSeries([]),
             new SportDetails()
         );
     }
 
     public static function withDefaultSport(
-        Activity\Entity $activity,
-        ?Trackdata\Entity $trackdata = null,
-        ?Route\Entity $route = null,
+        ActivityDetails $activity,
+        ?TrackSeries $trackdata = null,
+        ?RouteSeries $route = null,
         DateTimeZone $accountTimezone = new DateTimeZone('UTC')
     ): self {
-        if (! $trackdata instanceof Trackdata\Entity) {
-            $trackdata = new Trackdata\Entity([]);
+        if (! $trackdata instanceof TrackSeries) {
+            $trackdata = new TrackSeries([]);
         }
 
-        if (! $route instanceof Route\Entity) {
-            $route = new Route\Entity([]);
+        if (! $route instanceof RouteSeries) {
+            $route = new RouteSeries([]);
         }
 
         return new self(
             $activity,
             $trackdata,
-            new Swimdata\Entity([]),
+            new SwimSeries([]),
             $route,
-            new HRV\Entity([]),
+            new HrvSeries([]),
             new SportDetails(name: 'Sport', paceUnit: PaceUnit::SecondsPerKilometer, hasDistances: true, isOutside: true),
             $accountTimezone
         );
@@ -98,11 +98,11 @@ final class FakeContext extends ActivityPresentationContext
     public static function emptyContext(): self
     {
         return new self(
-            new Activity\Entity([], new FakeTranslator()),
-            new Trackdata\Entity([]),
-            new Swimdata\Entity([]),
-            new Route\Entity([]),
-            new HRV\Entity([]),
+            new ActivityDetails([], new FakeTranslator()),
+            new TrackSeries([]),
+            new SwimSeries([]),
+            new RouteSeries([]),
+            new HrvSeries([]),
             new SportDetails()
         );
     }
@@ -110,23 +110,23 @@ final class FakeContext extends ActivityPresentationContext
     public static function indoorContext(): self
     {
         return new self(
-            new Activity\Entity([
-                Activity\Entity::TIMESTAMP => time(),
-                Activity\Entity::TIMESTAMP_CREATED => time(),
-                Activity\Entity::TIME_IN_SECONDS => 600,
-                Activity\Entity::ENERGY => 120,
-                Activity\Entity::ELAPSED_TIME => 650,
-                Activity\Entity::HR_AVG => 140,
-                Activity\Entity::HR_MAX => 160,
-                Activity\Entity::TRIMP => 50,
+            new ActivityDetails([
+                ActivityDetails::TIMESTAMP => time(),
+                ActivityDetails::TIMESTAMP_CREATED => time(),
+                ActivityDetails::TIME_IN_SECONDS => 600,
+                ActivityDetails::ENERGY => 120,
+                ActivityDetails::ELAPSED_TIME => 650,
+                ActivityDetails::HR_AVG => 140,
+                ActivityDetails::HR_MAX => 160,
+                ActivityDetails::TRIMP => 50,
             ], new FakeTranslator()),
-            new Trackdata\Entity([
-                Trackdata\Entity::TIME => [100, 200, 300, 400, 500, 600],
-                Trackdata\Entity::HEARTRATE => [120, 130, 140, 140, 150, 160],
+            new TrackSeries([
+                TrackSeries::TIME => [100, 200, 300, 400, 500, 600],
+                TrackSeries::HEARTRATE => [120, 130, 140, 140, 150, 160],
             ]),
-            new Swimdata\Entity([]),
-            new Route\Entity([]),
-            new HRV\Entity([]),
+            new SwimSeries([]),
+            new RouteSeries([]),
+            new HrvSeries([]),
             new SportDetails(name: 'Sport', paceUnit: PaceUnit::SecondsPerKilometer, hasDistances: false, isOutside: false)
         );
     }
@@ -134,35 +134,35 @@ final class FakeContext extends ActivityPresentationContext
     public static function outdoorContext(): self
     {
         return new self(
-            new Activity\Entity([
-                Activity\Entity::TIMESTAMP => time(),
-                Activity\Entity::TIMESTAMP_CREATED => time(),
-                Activity\Entity::TIME_IN_SECONDS => 600,
-                Activity\Entity::DISTANCE => 2.0,
-                Activity\Entity::ENERGY => 120,
-                Activity\Entity::ELAPSED_TIME => 650,
-                Activity\Entity::HR_AVG => 140,
-                Activity\Entity::HR_MAX => 160,
-                Activity\Entity::TRIMP => 50,
-                Activity\Entity::CADENCE => 90,
+            new ActivityDetails([
+                ActivityDetails::TIMESTAMP => time(),
+                ActivityDetails::TIMESTAMP_CREATED => time(),
+                ActivityDetails::TIME_IN_SECONDS => 600,
+                ActivityDetails::DISTANCE => 2.0,
+                ActivityDetails::ENERGY => 120,
+                ActivityDetails::ELAPSED_TIME => 650,
+                ActivityDetails::HR_AVG => 140,
+                ActivityDetails::HR_MAX => 160,
+                ActivityDetails::TRIMP => 50,
+                ActivityDetails::CADENCE => 90,
             ], new FakeTranslator()),
-            new Trackdata\Entity([
-                Trackdata\Entity::TIME => [100, 200, 300, 400, 500, 600],
-                Trackdata\Entity::HEARTRATE => [120, 130, 140, 140, 150, 160],
-                Trackdata\Entity::DISTANCE => [0.3, 0.6, 0.9, 1.25, 1.6, 2.0],
-                Trackdata\Entity::CADENCE => [90, 90, 90, 90, 90, 90],
+            new TrackSeries([
+                TrackSeries::TIME => [100, 200, 300, 400, 500, 600],
+                TrackSeries::HEARTRATE => [120, 130, 140, 140, 150, 160],
+                TrackSeries::DISTANCE => [0.3, 0.6, 0.9, 1.25, 1.6, 2.0],
+                TrackSeries::CADENCE => [90, 90, 90, 90, 90, 90],
             ]),
-            new Swimdata\Entity([]),
-            new Route\Entity([
-                Route\Entity::NAME => 'Some route',
-                Route\Entity::DISTANCE => 2.0,
-                Route\Entity::ELEVATION => 20,
-                Route\Entity::ELEVATION_UP => 20,
-                Route\Entity::ELEVATION_DOWN => 20,
-                Route\Entity::ELEVATIONS_ORIGINAL => [100, 105, 110, 120, 115, 100],
-                Route\Entity::GEOHASHES => ['u0v90mey4wr9', 'u0v90rp9092c', 'u0v90xh7kdtg', 'u0v90ze0s5qq', 'u0v92b708c70', 'u0v92chhefmz'],
+            new SwimSeries([]),
+            new RouteSeries([
+                RouteSeries::NAME => 'Some route',
+                RouteSeries::DISTANCE => 2.0,
+                RouteSeries::ELEVATION => 20,
+                RouteSeries::ELEVATION_UP => 20,
+                RouteSeries::ELEVATION_DOWN => 20,
+                RouteSeries::ELEVATIONS_ORIGINAL => [100, 105, 110, 120, 115, 100],
+                RouteSeries::GEOHASHES => ['u0v90mey4wr9', 'u0v90rp9092c', 'u0v90xh7kdtg', 'u0v90ze0s5qq', 'u0v92b708c70', 'u0v92chhefmz'],
             ]),
-            new HRV\Entity([]),
+            new HrvSeries([]),
             new SportDetails(name: 'Sport', paceUnit: PaceUnit::SecondsPerKilometer, hasDistances: true, isOutside: true)
         );
     }

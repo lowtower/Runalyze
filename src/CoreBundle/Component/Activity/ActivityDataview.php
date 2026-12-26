@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Component\Activity;
 
 use InvalidArgumentException;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\ActivityDetails;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\AnaerobicTrainingEffect;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Distance;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Duration;
@@ -27,7 +28,6 @@ use Runalyze\Bundle\CoreBundle\Component\Html\StressColor;
 use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
 use Runalyze\Bundle\CoreBundle\Component\Search\SearchLink;
 use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
-use Runalyze\Model\Activity;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 class ActivityDataview
@@ -53,7 +53,7 @@ class ActivityDataview
     protected ?HeatIndex $HeatIndex = null;
 
     public function __construct(
-        protected Activity\Entity $Activity,
+        protected ActivityDetails $Activity,
         private readonly TranslatorInterface $translator,
         private readonly ActivityViewSettings $settings
     ) {}

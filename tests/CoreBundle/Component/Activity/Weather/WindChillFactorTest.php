@@ -10,12 +10,12 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Activity\AccountActivityViewSettings;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityDataview;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\ActivityDetails;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Temperature as ActivityTemperature;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WindChillFactor;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WindSpeed;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\TemperatureUnit;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
-use Runalyze\Model\Activity\Entity;
 use Runalyze\Tests\Fake\FakeTranslator;
 
 #[Group('default')]
@@ -38,11 +38,11 @@ final class WindChillFactorTest extends TestCase
     public function testActivityWindChillUsesTheRoundedSpeed(?float $distance, float $windSpeed, float $expectedTemperature): void
     {
         $translator = new FakeTranslator();
-        $activity = new Entity([
-            Entity::TIME_IN_SECONDS => 1014,
-            Entity::DISTANCE => $distance,
-            Entity::TEMPERATURE => -5.0,
-            Entity::WINDSPEED => $windSpeed,
+        $activity = new ActivityDetails([
+            ActivityDetails::TIME_IN_SECONDS => 1014,
+            ActivityDetails::DISTANCE => $distance,
+            ActivityDetails::TEMPERATURE => -5.0,
+            ActivityDetails::WINDSPEED => $windSpeed,
         ], $translator);
 
         $view = new ActivityDataview($activity, $translator, new AccountActivityViewSettings(new RunalyzeConfigurationList($translator)));

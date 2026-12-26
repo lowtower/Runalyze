@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Services\Import\Data;
 
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeries;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Pause\PauseCollection;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Round\RoundCollection;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Tool\TrackdataAverages;
-use Runalyze\Model\Trackdata;
 
 final class ActivityData
 {
@@ -223,20 +223,20 @@ final class ActivityData
             $averages = new TrackdataAverages(
                 $data->toTrackdata(),
                 [
-                    Trackdata\Entity::POWER,
-                    Trackdata\Entity::HEARTRATE,
-                    Trackdata\Entity::CADENCE,
-                    Trackdata\Entity::GROUNDCONTACT,
-                    Trackdata\Entity::VERTICAL_OSCILLATION,
-                    Trackdata\Entity::GROUNDCONTACT_BALANCE,
-                    Trackdata\Entity::IMPACT_GS_LEFT,
-                    Trackdata\Entity::IMPACT_GS_RIGHT,
-                    Trackdata\Entity::BRAKING_GS_LEFT,
-                    Trackdata\Entity::BRAKING_GS_RIGHT,
-                    Trackdata\Entity::FOOTSTRIKE_TYPE_LEFT,
-                    Trackdata\Entity::FOOTSTRIKE_TYPE_RIGHT,
-                    Trackdata\Entity::PRONATION_EXCURSION_LEFT,
-                    Trackdata\Entity::PRONATION_EXCURSION_RIGHT,
+                    TrackSeries::POWER,
+                    TrackSeries::HEARTRATE,
+                    TrackSeries::CADENCE,
+                    TrackSeries::GROUNDCONTACT,
+                    TrackSeries::VERTICAL_OSCILLATION,
+                    TrackSeries::GROUNDCONTACT_BALANCE,
+                    TrackSeries::IMPACT_GS_LEFT,
+                    TrackSeries::IMPACT_GS_RIGHT,
+                    TrackSeries::BRAKING_GS_LEFT,
+                    TrackSeries::BRAKING_GS_RIGHT,
+                    TrackSeries::FOOTSTRIKE_TYPE_LEFT,
+                    TrackSeries::FOOTSTRIKE_TYPE_RIGHT,
+                    TrackSeries::PRONATION_EXCURSION_LEFT,
+                    TrackSeries::PRONATION_EXCURSION_RIGHT,
                 ]
             );
         } catch (\InvalidArgumentException) {
@@ -256,39 +256,39 @@ final class ActivityData
 
     private function completeStandardAverageValuesFromAverages(TrackdataAverages $averages): void
     {
-        $this->AvgPower ??= $averages->average(Trackdata\Entity::POWER);
+        $this->AvgPower ??= $averages->average(TrackSeries::POWER);
 
-        $this->AvgHeartRate ??= $averages->average(Trackdata\Entity::HEARTRATE);
+        $this->AvgHeartRate ??= $averages->average(TrackSeries::HEARTRATE);
 
-        $this->AvgCadence ??= $averages->average(Trackdata\Entity::CADENCE);
+        $this->AvgCadence ??= $averages->average(TrackSeries::CADENCE);
     }
 
     private function completeRunningDynamicsAverageValuesFromAverages(TrackdataAverages $averages): void
     {
-        $this->AvgGroundContactTime ??= $averages->average(Trackdata\Entity::GROUNDCONTACT);
+        $this->AvgGroundContactTime ??= $averages->average(TrackSeries::GROUNDCONTACT);
 
-        $this->AvgVerticalOscillation ??= $averages->average(Trackdata\Entity::VERTICAL_OSCILLATION);
+        $this->AvgVerticalOscillation ??= $averages->average(TrackSeries::VERTICAL_OSCILLATION);
 
-        $this->AvgGroundContactBalance ??= $averages->average(Trackdata\Entity::GROUNDCONTACT_BALANCE);
+        $this->AvgGroundContactBalance ??= $averages->average(TrackSeries::GROUNDCONTACT_BALANCE);
     }
 
     private function completeRunScribeDataAverageValuesFromAverages(TrackdataAverages $averages): void
     {
-        $this->AvgImpactGsLeft ??= $averages->average(Trackdata\Entity::IMPACT_GS_LEFT);
+        $this->AvgImpactGsLeft ??= $averages->average(TrackSeries::IMPACT_GS_LEFT);
 
-        $this->AvgImpactGsRight ??= $averages->average(Trackdata\Entity::IMPACT_GS_RIGHT);
+        $this->AvgImpactGsRight ??= $averages->average(TrackSeries::IMPACT_GS_RIGHT);
 
-        $this->AvgBrakingGsLeft ??= $averages->average(Trackdata\Entity::BRAKING_GS_LEFT);
+        $this->AvgBrakingGsLeft ??= $averages->average(TrackSeries::BRAKING_GS_LEFT);
 
-        $this->AvgBrakingGsRight ??= $averages->average(Trackdata\Entity::BRAKING_GS_RIGHT);
+        $this->AvgBrakingGsRight ??= $averages->average(TrackSeries::BRAKING_GS_RIGHT);
 
-        $this->AvgFootstrikeTypeLeft ??= $averages->average(Trackdata\Entity::FOOTSTRIKE_TYPE_LEFT);
+        $this->AvgFootstrikeTypeLeft ??= $averages->average(TrackSeries::FOOTSTRIKE_TYPE_LEFT);
 
-        $this->AvgFootstrikeTypeRight ??= $averages->average(Trackdata\Entity::FOOTSTRIKE_TYPE_RIGHT);
+        $this->AvgFootstrikeTypeRight ??= $averages->average(TrackSeries::FOOTSTRIKE_TYPE_RIGHT);
 
-        $this->AvgPronationExcursionLeft ??= $averages->average(Trackdata\Entity::PRONATION_EXCURSION_LEFT);
+        $this->AvgPronationExcursionLeft ??= $averages->average(TrackSeries::PRONATION_EXCURSION_LEFT);
 
-        $this->AvgPronationExcursionRight ??= $averages->average(Trackdata\Entity::PRONATION_EXCURSION_RIGHT);
+        $this->AvgPronationExcursionRight ??= $averages->average(TrackSeries::PRONATION_EXCURSION_RIGHT);
     }
 
     public function completeFromPauses(PauseCollection $pauses): void

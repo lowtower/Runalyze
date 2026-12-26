@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Activity\Export\File;
 
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeries;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Pause\Pause;
-use Runalyze\Model\Trackdata;
 
 /**
  * Track data contains the active time of every point. Exported files need the elapsed time including pauses.
@@ -21,9 +21,9 @@ final readonly class ElapsedTimeline
         private array $pauses
     ) {}
 
-    public static function fromTrackdata(Trackdata\Entity $trackdata): self
+    public static function fromTrackdata(TrackSeries $trackdata): self
     {
-        $times = $trackdata->has(Trackdata\Entity::TIME) ? array_values($trackdata->time()) : [];
+        $times = $trackdata->has(TrackSeries::TIME) ? array_values($trackdata->time()) : [];
         $pending = array_filter($trackdata->pauses()->getElements(), static fn (Pause $pause): bool => $pause->getDuration() > 0);
         usort($pending, static fn (Pause $a, Pause $b): int => $a->getTimeIndex() <=> $b->getTimeIndex());
 

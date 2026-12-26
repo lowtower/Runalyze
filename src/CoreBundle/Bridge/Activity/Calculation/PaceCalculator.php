@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation;
 
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeries;
 use Runalyze\Bundle\CoreBundle\Entity\Trackdata;
-use Runalyze\Model\Trackdata\Entity;
 
 class PaceCalculator
 {
@@ -19,9 +19,9 @@ class PaceCalculator
         $pace = null;
 
         if ($trackData->hasTime() && $trackData->hasDistance()) {
-            $legacyTrackData = new Entity([
-                Entity::TIME => $trackData->getTime(),
-                Entity::DISTANCE => $trackData->getDistance(),
+            $legacyTrackData = new TrackSeries([
+                TrackSeries::TIME => $trackData->getTime(),
+                TrackSeries::DISTANCE => $trackData->getDistance(),
             ]);
             $pace = self::calculateSeries($legacyTrackData);
         }
@@ -32,9 +32,9 @@ class PaceCalculator
     /**
      * @return list<float> [s/km], 0 for points without a distance
      */
-    public static function calculateSeries(Entity $trackData): array
+    public static function calculateSeries(TrackSeries $trackData): array
     {
-        if (! $trackData->has(Entity::TIME) || ! $trackData->has(Entity::DISTANCE)) {
+        if (! $trackData->has(TrackSeries::TIME) || ! $trackData->has(TrackSeries::DISTANCE)) {
             return [];
         }
 
@@ -64,9 +64,9 @@ class PaceCalculator
      * @param int<1, max> $size number of consecutive points that get their average pace
      * @return list<float> [s/km], 0 for points without a distance
      */
-    public static function calculateSeriesInSections(Entity $trackData, int $size): array
+    public static function calculateSeriesInSections(TrackSeries $trackData, int $size): array
     {
-        if (! $trackData->has(Entity::TIME) || ! $trackData->has(Entity::DISTANCE)) {
+        if (! $trackData->has(TrackSeries::TIME) || ! $trackData->has(TrackSeries::DISTANCE)) {
             return [];
         }
 
