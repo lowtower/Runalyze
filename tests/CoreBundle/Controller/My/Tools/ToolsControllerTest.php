@@ -703,6 +703,7 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
         $rows = $page->filter('#vo2maxAnalysisTable tbody tr');
         $this->assertCount(1, $rows);
         $this->assertSame('Own race', $rows->filter('td')->eq(1)->text());
+        $this->assertSame("10,000\u{A0}km", $rows->filter('td')->eq(2)->text());
         $this->assertSame('160', $rows->filter('td')->eq(5)->text());
     }
 

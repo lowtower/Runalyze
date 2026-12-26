@@ -9,11 +9,12 @@ use PHPUnit\Framework\TestCase;
 use Runalyze\Plugins\Panels\Prognose\PrognoseCalculatorResultTableRenderer;
 use Twig\Environment;
 use Twig\Loader\FilesystemLoader;
+use Twig\TwigFunction;
 
 #[Group('plugin')]
 final class PrognoseCalculatorResultTableRendererTest extends TestCase
 {
-    public function testRendersPredictionAndTrustedPersonalBestActivityLink(): void
+    public function testRendersPredictionAndPersonalBestActivityLink(): void
     {
         $html = $this->renderer()->render([[
             'distance' => '5.72 km',
@@ -25,14 +26,15 @@ final class PrognoseCalculatorResultTableRendererTest extends TestCase
             'pb' => '0:34:00',
             'pb-pace' => '5:57 min/km',
             'pb-vo2max' => '42',
-            'pb-date' => '<a href="/activity/51">14.11.2023</a>',
+            'pb-date' => '<14.11.2023>',
+            'pb-activity-id' => 51,
         ]], true);
 
         $this->assertStringContainsString('class="fullwidth zebra-style"', $html);
         $this->assertStringContainsString('5.72 km', $html);
         $this->assertStringContainsString('0:34:00', $html);
         $this->assertStringContainsString('class="small plus"', $html);
-        $this->assertStringContainsString('<a href="/activity/51">14.11.2023</a>', $html);
+        $this->assertStringContainsString('<a class="training" href="/activity/51" rel="51" data-runalyze-close-overlay>&lt;14.11.2023&gt;</a>', $html);
         $this->assertStringNotContainsString('Your input is invalid', $html);
     }
 
@@ -48,7 +50,8 @@ final class PrognoseCalculatorResultTableRendererTest extends TestCase
             'pb' => '-',
             'pb-pace' => '-',
             'pb-vo2max' => '-',
-            'pb-date' => '-',
+            'pb-date' => null,
+            'pb-activity-id' => null,
         ]], true);
 
         $this->assertStringNotContainsString('<script>', $html);
@@ -68,7 +71,8 @@ final class PrognoseCalculatorResultTableRendererTest extends TestCase
             'pb' => '-',
             'pb-pace' => '-',
             'pb-vo2max' => '-',
-            'pb-date' => '-',
+            'pb-date' => null,
+            'pb-activity-id' => null,
         ]], true);
 
         $this->assertStringContainsString("5,000\u{00A0}km", $html);
@@ -90,6 +94,9 @@ final class PrognoseCalculatorResultTableRendererTest extends TestCase
         $loader = new FilesystemLoader();
         $loader->addPath(dirname(__DIR__, 5) . '/plugins/Panels/Prognose/templates', 'Prognose');
 
-        return new PrognoseCalculatorResultTableRenderer(new Environment($loader), new \Runalyze\Tests\Fake\FakeTranslator());
+        $twig = new Environment($loader);
+        $twig->addFunction(new TwigFunction('path', static fn (string $name, array $parameters): string => '/activity/' . $parameters['id']));
+
+        return new PrognoseCalculatorResultTableRenderer($twig, new \Runalyze\Tests\Fake\FakeTranslator());
     }
 }

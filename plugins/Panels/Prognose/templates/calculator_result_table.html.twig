@@ -24,7 +24,7 @@
                     <td class="b">{{ prognosis.pb }}</td>
                     <td class="small">{{ prognosis['pb-pace'] }}</td>
                     <td class="small">{{ prognosis['pb-vo2max'] }}</td>
-                    <td class="small">{{ prognosis['pb-date']|raw }}</td>
+                    <td class="small">{% if prognosis['pb-activity-id'] is null %}-{% else %}<a class="training" href="{{ path('ActivityShow', {id: prognosis['pb-activity-id']}) }}" rel="{{ prognosis['pb-activity-id'] }}" data-runalyze-close-overlay>{{ prognosis['pb-date'] }}</a>{% endif %}</td>
                 </tr>
             {% endfor %}
         {% else %}
