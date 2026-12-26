@@ -78,7 +78,7 @@ class TableLapsComputed extends TableLapsAbstract
 
         $rows = [];
         $distanceUnit = $this->Context->viewSettings()->distanceUnitSystem();
-        $paceFormatter = new PaceFormatter($this->Context->sport()->getSpeedUnit());
+        $paceFormatter = new PaceFormatter($this->Context->sport()->paceUnit);
         foreach ($this->Laps->objects() as $Lap) {
             $pace = $Lap->paceInSecondsPerKilometer();
             $paceValue = $pace === null ? '' : $paceFormatter->value($pace);

@@ -22,7 +22,7 @@ class TotalCadence extends AbstractBox
         $TotalCadence = $Context->dataview()
             ->cadence();
         $value = round($TotalCadence->value() * ($Context->activity()->duration() / 60));
-        if ($Context->sport()->getInternalProfileEnum() === InternalSport::Running) {
+        if ($Context->sport()->internalSport === InternalSport::Running) {
             $label = $translator->trans('Number of steps');
         } else {
             $label = $translator->trans('Total cadence');

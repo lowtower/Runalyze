@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Dataset\Column;
 
+use Runalyze\Bundle\CoreBundle\Component\Activity\Round\RoundCollection;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\AbstractDatasetColumn;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
 use Runalyze\Bundle\CoreBundle\Component\Html\IconRenderer;
-use Runalyze\Model\Activity\Splits\Entity;
 
 final class Splits extends AbstractDatasetColumn
 {
@@ -37,8 +37,8 @@ final class Splits extends AbstractDatasetColumn
             if (
                 $context->activity()
                     ->splits()
-                    ->hasActiveAndInactiveLaps()
-                || round($context->activity()->splits()->totalDistance()) !== round($context->activity()->distance() ?? 0.0)
+                    ->hasActiveAndInactiveRounds()
+                || round($context->activity()->splits()->getTotalDistance()) !== round($context->activity()->distance() ?? 0.0)
             ) {
                 $icon = IconRenderer::render('far fa-clock', $this->stringForActiveLaps($context->activity()->splits()));
 
@@ -53,14 +53,14 @@ final class Splits extends AbstractDatasetColumn
         return '';
     }
 
-    private function stringForActiveLaps(Entity $Splits): string
+    private function stringForActiveLaps(RoundCollection $Splits): string
     {
         $laps = [];
-        $onlyActiveSplits = $Splits->hasActiveAndInactiveLaps();
+        $onlyActiveSplits = $Splits->hasActiveAndInactiveRounds();
 
-        foreach ($Splits->asArray() as $Split) {
+        foreach ($Splits as $Split) {
             if (! $onlyActiveSplits || $Split->isActive()) {
-                $laps[] = Duration::format($Split->time());
+                $laps[] = Duration::format($Split->getDuration());
             }
         }
 

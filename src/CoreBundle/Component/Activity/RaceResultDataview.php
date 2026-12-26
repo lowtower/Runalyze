@@ -6,7 +6,6 @@ namespace Runalyze\Bundle\CoreBundle\Component\Activity;
 
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
-use Runalyze\Model\RaceResult\Entity as RaceResult;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -17,13 +16,13 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 final readonly class RaceResultDataview
 {
     public function __construct(
-        private RaceResult $RaceResult,
+        private RaceResultDetails $RaceResult,
         private TranslatorInterface $translator
     ) {}
 
     public function officialTime(): Duration
     {
-        return new Duration($this->RaceResult->officialTime());
+        return new Duration($this->RaceResult->officialTime);
     }
 
     /**
@@ -33,8 +32,8 @@ final readonly class RaceResultDataview
     {
         return self::placementWithTooltip(
             $this->translator,
-            (int) $this->RaceResult->placeTotal(),
-            (int) $this->RaceResult->participantsTotal(),
+            (int) $this->RaceResult->placeTotal,
+            (int) $this->RaceResult->participantsTotal,
             $this->translator->trans('of %u overall')
         );
     }
@@ -46,8 +45,8 @@ final readonly class RaceResultDataview
     {
         return self::placementWithTooltip(
             $this->translator,
-            (int) $this->RaceResult->placeAgeclass(),
-            (int) $this->RaceResult->participantsAgeclass(),
+            (int) $this->RaceResult->placeAgeclass,
+            (int) $this->RaceResult->participantsAgeclass,
             $this->translator->trans('of %u in your age group')
         );
     }
@@ -59,8 +58,8 @@ final readonly class RaceResultDataview
     {
         return self::placementWithTooltip(
             $this->translator,
-            (int) $this->RaceResult->placeGender(),
-            (int) $this->RaceResult->participantsGender(),
+            (int) $this->RaceResult->placeGender,
+            (int) $this->RaceResult->participantsGender,
             $this->translator->trans('of %u men/women')
         );
     }
@@ -71,8 +70,8 @@ final readonly class RaceResultDataview
     public function placementTotalWithParticipants(): string
     {
         return $this->placementWithParticipants(
-            (int) $this->RaceResult->placeTotal(),
-            (int) $this->RaceResult->participantsTotal()
+            (int) $this->RaceResult->placeTotal,
+            (int) $this->RaceResult->participantsTotal
         );
     }
 
@@ -82,8 +81,8 @@ final readonly class RaceResultDataview
     public function placementAgeClassWithParticipants(): string
     {
         return $this->placementWithParticipants(
-            (int) $this->RaceResult->placeAgeclass(),
-            (int) $this->RaceResult->participantsAgeclass()
+            (int) $this->RaceResult->placeAgeclass,
+            (int) $this->RaceResult->participantsAgeclass
         );
     }
 
@@ -93,8 +92,8 @@ final readonly class RaceResultDataview
     public function placementGenderWithParticipants(): string
     {
         return $this->placementWithParticipants(
-            (int) $this->RaceResult->placeGender(),
-            (int) $this->RaceResult->participantsGender()
+            (int) $this->RaceResult->placeGender,
+            (int) $this->RaceResult->participantsGender
         );
     }
 

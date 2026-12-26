@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Component\Dataset\Column;
 
 use Runalyze\Bundle\CoreBundle\Component\Activity\RaceResultDataview;
+use Runalyze\Bundle\CoreBundle\Component\Activity\RaceResultDetails;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\AbstractDatasetColumn;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
 use Runalyze\Bundle\CoreBundle\Component\Html\IconRenderer;
-use Runalyze\Model\RaceResult\Entity as RaceResultEntity;
 
 final class RaceResult extends AbstractDatasetColumn
 {
@@ -42,51 +42,48 @@ final class RaceResult extends AbstractDatasetColumn
             return '';
         }
 
-        $icon = $this->icon($context, new RaceResultEntity([
-            RaceResultEntity::NAME => $context->data('race_name'),
-            RaceResultEntity::OFFICIAL_TIME => $context->data('official_time'),
-            RaceResultEntity::OFFICIAL_DISTANCE => $context->data('official_distance'),
-            RaceResultEntity::PLACE_TOTAL => $context->data('place_total', true),
-            RaceResultEntity::PLACE_GENDER => $context->data('place_gender', true),
-            RaceResultEntity::PLACE_AGECLASS => $context->data('place_ageclass', true),
-            RaceResultEntity::PARTICIPANTS_TOTAL => $context->data('participants_total', true),
-            RaceResultEntity::PARTICIPANTS_GENDER => $context->data('participants_gender', true),
-            RaceResultEntity::PARTICIPANTS_AGECLASS => $context->data('participants_ageclass', true),
-        ]));
+        $icon = $this->icon($context, new RaceResultDetails(
+            (string) $context->data('race_name'),
+            (float) $context->data('official_distance'),
+            (float) $context->data('official_time'),
+            $this->nullableInt($context, 'place_total'),
+            $this->nullableInt($context, 'place_gender'),
+            $this->nullableInt($context, 'place_ageclass'),
+            $this->nullableInt($context, 'participants_total'),
+            $this->nullableInt($context, 'participants_gender'),
+            $this->nullableInt($context, 'participants_ageclass')
+        ));
 
         return $context->isShared() ? $icon : '<a class="window" href="my/raceresult/' . $context->activity()->id() . '">' . $icon . '</a>';
     }
 
     public function stringForExample(DatasetContext $context): string
     {
-        return $this->icon($context, new RaceResultEntity([
-            RaceResultEntity::NAME => $this->translator->trans('Race name'),
-            RaceResultEntity::OFFICIAL_TIME => 2400,
-            RaceResultEntity::OFFICIAL_DISTANCE => 10.00,
-            RaceResultEntity::PLACE_TOTAL => 4,
-            RaceResultEntity::PLACE_GENDER => 5,
-            RaceResultEntity::PLACE_AGECLASS => 2,
-            RaceResultEntity::PARTICIPANTS_TOTAL => 2000,
-            RaceResultEntity::PARTICIPANTS_GENDER => 300,
-            RaceResultEntity::PARTICIPANTS_AGECLASS => 100,
-        ]));
+        return $this->icon($context, new RaceResultDetails($this->translator->trans('Race name'), 10.0, 2400.0, 4, 5, 2, 2000, 300, 100));
     }
 
-    private function icon(DatasetContext $context, RaceResultEntity $raceResult): string
+    private function nullableInt(DatasetContext $context, string $key): ?int
+    {
+        $value = $context->data($key, true);
+
+        return $value === null ? null : (int) $value;
+    }
+
+    private function icon(DatasetContext $context, RaceResultDetails $raceResult): string
     {
         $view = new RaceResultDataview($raceResult, $this->translator);
-        $lines = $raceResult->name() === '' ? [] : [$raceResult->name()];
-        $lines[] = $this->translator->trans('Official distance') . ': ' . $context->dataview()->formatDistance($raceResult->officialDistance());
+        $lines = $raceResult->name === '' ? [] : [$raceResult->name];
+        $lines[] = $this->translator->trans('Official distance') . ': ' . $context->dataview()->formatDistance($raceResult->officialDistance);
         $lines[] = $this->translator->trans('Official time') . ': ' . $view->officialTime()->competitionString();
-        if ($raceResult->placeTotal() !== null) {
+        if ($raceResult->placeTotal !== null) {
             $lines[] = $this->translator->trans('Total') . ': ' . $view->placementTotalWithParticipants();
         }
 
-        if ($raceResult->placeAgeclass() !== null) {
+        if ($raceResult->placeAgeclass !== null) {
             $lines[] = $this->translator->trans('Age group') . ': ' . $view->placementAgeClassWithParticipants();
         }
 
-        if ($raceResult->placeGender() !== null) {
+        if ($raceResult->placeGender !== null) {
             $lines[] = $this->translator->trans('Gender') . ': ' . $view->placementGenderWithParticipants();
         }
 

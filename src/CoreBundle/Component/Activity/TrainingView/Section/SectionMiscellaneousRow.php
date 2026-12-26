@@ -287,20 +287,18 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
         $Equipment = $this->Context->equipment();
 
         foreach ($Equipment as $Object) {
-            $name = htmlspecialchars($Object->name());
-            $Link = $this->Context->isShared() ? $name : SearchLink::to('equipmentid', $Object->id(), $name);
+            $name = htmlspecialchars($Object->name);
+            $Link = $this->Context->isShared() ? $name : SearchLink::to('equipmentid', $Object->id, $name);
 
-            if (isset($Types[$Object->typeid()])) {
-                $Types[$Object->typeid()][] = $Link;
+            if (isset($Types[$Object->typeId])) {
+                $Types[$Object->typeId][] = $Link;
             } else {
-                $Types[$Object->typeid()] = [$Link];
+                $Types[$Object->typeId] = [$Link];
             }
         }
 
         foreach ($Types as $typeid => $links) {
-            $Type = $this->Context->equipmentType($typeid);
-
-            $Value = new BoxedValue(implode(', ', $links), '', htmlspecialchars($Type->name()));
+            $Value = new BoxedValue(implode(', ', $links), '', htmlspecialchars($this->Context->equipmentTypeName($typeid)));
             $Value->defineAsFloatingBlock('w100 flexible-height');
 
             $this->BoxedValues[] = $Value;
@@ -313,8 +311,8 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
         $SelectedTags = $this->Context->tags();
 
         foreach ($SelectedTags as $Object) {
-            $tag = '#' . htmlspecialchars($Object->tag());
-            $Links[] = $this->Context->isShared() ? $tag : SearchLink::to('tagid', $Object->id(), $tag);
+            $tag = '#' . htmlspecialchars($Object->name);
+            $Links[] = $this->Context->isShared() ? $tag : SearchLink::to('tagid', $Object->id, $tag);
         }
 
         if ($Links !== []) {
@@ -327,7 +325,7 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
 
     protected function addTrainingPartner(): void
     {
-        if (! $this->Context->activity()->partner()->isEmpty()) {
+        if ($this->Context->activity()->partners() !== []) {
             $dataview = $this->Context->dataview();
             $partner = $this->Context->isShared() ? $dataview->partner() : $dataview->partnerAsLinks();
             $TrainingPartner = new BoxedValue($partner, '', $this->translator->trans('Training partner'));
@@ -405,14 +403,14 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
         $raceResult = $this->Context->raceResult();
         $lookup = $this->Context->ageGradeLookup();
         $ageGradeItem = null;
-        $officialDistance = $raceResult->officialDistance();
+        $officialDistance = $raceResult->officialDistance;
 
         if ($lookup instanceof Lookup
-            && $this->Context->sport()->getInternalProfileEnum() === InternalSport::Running
+            && $this->Context->sport()->internalSport === InternalSport::Running
             && $officialDistance >= $lookup->getMinimalDistance()
-            && $raceResult->officialTime() >= 1
+            && $raceResult->officialTime >= 1
         ) {
-            $ageGrade = $lookup->getAgeGrade($officialDistance, (int) $raceResult->officialTime(), $this->Context->ageGradeYearsAgo());
+            $ageGrade = $lookup->getAgeGrade($officialDistance, (int) $raceResult->officialTime, $this->Context->ageGradeYearsAgo());
             $standards = '';
             $ageStandard = $ageGrade->getAgeStandard();
             $openStandard = $ageGrade->getOpenStandard();
@@ -434,14 +432,14 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
 
         $items = [];
 
-        if ($raceResult->officialDistance()) {
+        if ($raceResult->officialDistance) {
             $items[] = [
                 'label' => $this->translator->trans('Official distance'),
-                'content' => $this->Context->dataview()->formatDistance($raceResult->officialDistance()),
+                'content' => $this->Context->dataview()->formatDistance($raceResult->officialDistance),
             ];
         }
 
-        if ($raceResult->officialTime()) {
+        if ($raceResult->officialTime) {
             $items[] = [
                 'label' => $this->translator->trans('Official time'),
                 'content' => $RaceResultView->officialTime()->competitionString(),
@@ -452,21 +450,21 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
             $items[] = $ageGradeItem;
         }
 
-        if ($raceResult->placeTotal()) {
+        if ($raceResult->placeTotal) {
             $items[] = [
                 'label' => $this->translator->trans('Place overall'),
                 'content' => $RaceResultView->placementTotalWithParticipants(),
             ];
         }
 
-        if ($raceResult->placeAgeclass()) {
+        if ($raceResult->placeAgeclass) {
             $items[] = [
                 'label' => $this->translator->trans('Place age group'),
                 'content' => $RaceResultView->placementAgeClassWithParticipants(),
             ];
         }
 
-        if ($raceResult->placeGender()) {
+        if ($raceResult->placeGender) {
             $items[] = [
                 'label' => $this->translator->trans('Place gender'),
                 'content' => $RaceResultView->placementGenderWithParticipants(),
@@ -544,7 +542,7 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
         $thresholdPace = null;
         if ($thresholdSpeed !== null && $thresholdSpeed > 0.0) {
             $secondsPerKilometer = round(PaceUnit::MeterPerSecond->toBaseUnit($thresholdSpeed));
-            $thresholdPace = html_entity_decode(new PaceFormatter($this->Context->sport()->getSpeedUnit())->format($secondsPerKilometer));
+            $thresholdPace = html_entity_decode(new PaceFormatter($this->Context->sport()->paceUnit)->format($secondsPerKilometer));
         }
 
         $lt = $thresholdHeartRate === null && $thresholdPace === null

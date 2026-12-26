@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Activity;
 
+use Runalyze\Bundle\CoreBundle\Component\Sport\SportDetails;
 use Runalyze\Model;
 
 interface ActivityPresentationDataProvider
@@ -23,21 +24,21 @@ interface ActivityPresentationDataProvider
 
     public function hrv(int $activityId): Model\HRV\Entity;
 
-    public function raceResult(int $activityId): Model\RaceResult\Entity;
+    public function raceResult(int $activityId): ?RaceResultDetails;
 
-    public function sport(int $sportId): Model\Sport\Entity;
+    public function sport(int $sportId): SportDetails;
 
-    public function type(int $typeId): Model\Type\Entity;
+    public function type(int $typeId): ActivityTypeDetails;
 
     /**
-     * @return list<Model\Equipment\Entity>
+     * @return list<EquipmentDetails>
      */
     public function equipmentForActivity(int $activityId): array;
 
-    public function equipmentType(int $equipmentTypeId): Model\EquipmentType\Entity;
+    public function equipmentTypeName(int $equipmentTypeId): string;
 
     /**
-     * @return list<Model\Tag\Entity>
+     * @return list<TagDetails>
      */
     public function tagForActivity(int $activityId): array;
 }

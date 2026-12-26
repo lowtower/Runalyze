@@ -19,7 +19,7 @@ class Pace extends AbstractBox
         ActivityPresentationContext $Context,
         TranslatorInterface $translator
     ) {
-        $formatter = new PaceFormatter($Context->sport()->getSpeedUnit());
+        $formatter = new PaceFormatter($Context->sport()->paceUnit);
 
         parent::__construct(
             $formatter->value($Context->dataview()->paceInSecondsPerKilometer()),

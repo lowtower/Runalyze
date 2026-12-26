@@ -76,7 +76,7 @@ final readonly class PaceChartFactory
             return null;
         }
 
-        $unit = $context->sport()->getSpeedUnit();
+        $unit = $context->sport()->paceUnit;
         $collector = new DataCollector($trackdata, Trackdata::PACE, activityView: $context->activityPlotSettings());
         $axisType = $collector->xAxis();
         $points = $this->points($collector, $unit);
@@ -112,7 +112,7 @@ final readonly class PaceChartFactory
             ];
         }
 
-        if ($context->sport()->getInternalProfileEnum() === InternalSport::Running) {
+        if ($context->sport()->internalSport === InternalSport::Running) {
             $gradient = $this->trackData->gradientValues($context);
             if ($gradient !== []) {
                 $algorithm = new Minetti();

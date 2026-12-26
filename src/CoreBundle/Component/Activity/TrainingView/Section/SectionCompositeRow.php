@@ -155,7 +155,7 @@ class SectionCompositeRow extends TrainingViewSectionRowTabbedPlot
         if ($this->Context->activity()->distance() > 0 && $this->Context->activity()->duration() > 0) {
             $this->BoxedValues[] = new Box\Pace($this->Context, $this->translator);
 
-            if (! $this->Context->sport()->getSpeedUnit()->isTimeFormat()) {
+            if (! $this->Context->sport()->paceUnit->isTimeFormat()) {
                 $this->BoxedValues[] = new Box\PaceAlternative($this->Context, $this->translator);
             } else {
                 $this->BoxedValues[] = new Box\Speed($this->Context, $this->translator);

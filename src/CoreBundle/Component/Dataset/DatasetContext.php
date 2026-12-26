@@ -9,14 +9,14 @@ use LogicException;
 use Runalyze\Bundle\CoreBundle\Component\Activity\AccountActivityViewSettings;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityDataview;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityLinker;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityTypeDetails;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityViewSettings;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Weather;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
+use Runalyze\Bundle\CoreBundle\Component\Sport\SportDetails;
 use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
 use Runalyze\Model\Activity\Entity as ActivityEntity;
-use Runalyze\Model\Sport\Entity as SportEntity;
-use Runalyze\Model\Type\Entity as TypeEntity;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 class DatasetContext
@@ -28,9 +28,9 @@ class DatasetContext
      */
     protected array $ActivityData = [];
 
-    protected ?SportEntity $Sport = null;
+    protected ?SportDetails $Sport = null;
 
-    protected ?TypeEntity $Type = null;
+    protected ?ActivityTypeDetails $Type = null;
 
     protected ActivityDataview $Dataview;
 
@@ -50,7 +50,7 @@ class DatasetContext
         array|ActivityEntity $dataOrObject,
         private readonly TranslatorInterface $translator,
         private readonly DatasetMetadataProvider $metadata,
-        private readonly ?SportEntity $summarySport = null,
+        private readonly ?SportDetails $summarySport = null,
         private readonly ?SharedActivityUrlGenerator $sharedActivityUrls = null,
         private readonly bool $isShared = false,
         ?RunalyzeConfigurationList $configuration = null,
@@ -76,7 +76,7 @@ class DatasetContext
         $this->Sport = $this->summarySport ?? ($object->sportid() > 0 ? $this->metadata()->sport($object->sportid()) : null);
         $this->Type = $object->typeid() > 0 ? $this->metadata()->type($object->typeid()) : null;
         $this->ActivityData = $object->completeData();
-        $this->IsRunning = $this->Sport?->getInternalProfileEnum() === InternalSport::Running;
+        $this->IsRunning = $this->Sport?->internalSport === InternalSport::Running;
     }
 
     /**
@@ -137,15 +137,15 @@ class DatasetContext
 
     public function hasSport(): bool
     {
-        return $this->Sport instanceof SportEntity;
+        return $this->Sport instanceof SportDetails;
     }
 
     /**
      * @throws LogicException
      */
-    public function sport(): SportEntity
+    public function sport(): SportDetails
     {
-        if (! $this->Sport instanceof SportEntity) {
+        if (! $this->Sport instanceof SportDetails) {
             throw new LogicException('No sport is available in the dataset context.');
         }
 
@@ -159,15 +159,15 @@ class DatasetContext
 
     public function hasType(): bool
     {
-        return $this->Type instanceof TypeEntity;
+        return $this->Type instanceof ActivityTypeDetails;
     }
 
     /**
      * @throws LogicException
      */
-    public function type(): TypeEntity
+    public function type(): ActivityTypeDetails
     {
-        if (! $this->Type instanceof TypeEntity) {
+        if (! $this->Type instanceof ActivityTypeDetails) {
             throw new LogicException('No activity type is available in the dataset context.');
         }
 

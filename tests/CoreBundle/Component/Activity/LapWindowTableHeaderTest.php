@@ -12,11 +12,11 @@ use ReflectionProperty;
 use Runalyze\Bundle\CoreBundle\Component\Activity\AccountActivityViewSettings;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Laps\Laps;
 use Runalyze\Bundle\CoreBundle\Component\Activity\LapWindowTable;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Round\RoundCollection;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
 use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
-use Runalyze\Model\Activity\Splits\Entity as Splits;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Symfony\Component\DomCrawler\Crawler;
 
@@ -31,7 +31,7 @@ final class LapWindowTableHeaderTest extends TestCase
     {
         $translator = new FakeTranslator();
         $laps = new Laps($translator, new AccountActivityViewSettings(new RunalyzeConfigurationList($translator)));
-        $laps->readFrom(new Splits($splits));
+        $laps->readFrom(RoundCollection::fromString($splits));
 
         return new LapWindowTable($laps, new Duration(0), 0.0, $paceUnit, $sportProfileEnum, translator: $translator);
     }

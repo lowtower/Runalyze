@@ -7,17 +7,17 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Component\Dataset\Column;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityTypeDetails;
+use Runalyze\Bundle\CoreBundle\Component\Activity\EquipmentDetails;
+use Runalyze\Bundle\CoreBundle\Component\Activity\TagDetails;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\Column\AbstractEquipment;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\Column\Route;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\Column\Tags;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetKey;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetMetadataProvider;
+use Runalyze\Bundle\CoreBundle\Component\Sport\SportDetails;
 use Runalyze\Model\Activity\Entity as ActivityEntity;
-use Runalyze\Model\Equipment\Entity as EquipmentEntity;
-use Runalyze\Model\Sport\Entity as SportEntity;
-use Runalyze\Model\Tag\Entity as TagEntity;
-use Runalyze\Model\Type\Entity as TypeEntity;
 use Runalyze\Tests\Fake\FakeTranslator;
 
 #[Group('default')]
@@ -56,23 +56,10 @@ final class UserTextEscapingTest extends TestCase
     private function context(bool $isShared): DatasetContext
     {
         $metadata = $this->createStub(DatasetMetadataProvider::class);
-        $metadata->method('sport')->willReturn(new SportEntity([
-            'id' => 1,
-            SportEntity::MAIN_EQUIPMENTTYPEID => 3,
-        ]));
-        $metadata->method('type')->willReturn(new TypeEntity([
-            'id' => 2,
-            TypeEntity::ABBREVIATION => self::TEXT,
-        ]));
-        $metadata->method('equipment')->willReturn(new EquipmentEntity([
-            'id' => 4,
-            EquipmentEntity::NAME => self::TEXT,
-            EquipmentEntity::TYPEID => 3,
-        ]));
-        $metadata->method('tag')->willReturn(new TagEntity([
-            'id' => 5,
-            TagEntity::TAG => self::TEXT,
-        ]));
+        $metadata->method('sport')->willReturn(new SportDetails(id: 1, mainEquipmentTypeId: 3));
+        $metadata->method('type')->willReturn(new ActivityTypeDetails(id: 2, abbreviation: self::TEXT));
+        $metadata->method('equipment')->willReturn(new EquipmentDetails(id: 4, name: self::TEXT, typeId: 3));
+        $metadata->method('tag')->willReturn(new TagDetails(id: 5, name: self::TEXT));
 
         return new DatasetContext([
             'id' => 9,

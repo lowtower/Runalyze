@@ -38,7 +38,7 @@ final class HeatIndex extends AbstractDatasetColumn
         if (
             ! $weather->temperature()->isEmpty()
             && ! $weather->humidity()->isUnknown()
-            && (! $context->hasSport() || $context->sport()->isOutside())
+            && (! $context->hasSport() || $context->sport()->isOutside)
         ) {
             return $context->dataview()
                 ->heatIndex()

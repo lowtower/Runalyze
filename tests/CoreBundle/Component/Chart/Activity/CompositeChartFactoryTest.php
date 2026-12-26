@@ -15,10 +15,10 @@ use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\HeartRateUnit;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\PaceAxisType;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
+use Runalyze\Bundle\CoreBundle\Component\Sport\SportDetails;
 use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 use Runalyze\Model\Activity\Entity as Activity;
 use Runalyze\Model\Route\Entity as Route;
-use Runalyze\Model\Sport\Entity as Sport;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Runalyze\Tests\Fake\FakeTranslator;
 
@@ -231,10 +231,7 @@ final class CompositeChartFactoryTest extends TestCase
         ]);
         $context->method('configuration')->willReturn($configuration);
         $context->method('activityPlotSettings')->willReturn($configuration->getActivityView());
-        $context->method('sport')->willReturn(new Sport([
-            Sport::PACE_UNIT => (string) PaceUnit::SecondsPerKilometer->value,
-            Sport::INTERNAL_SPORT_ID => InternalSport::Running->value,
-        ]));
+        $context->method('sport')->willReturn(new SportDetails(paceUnit: PaceUnit::SecondsPerKilometer, internalSport: InternalSport::Running));
         $context->method('trackdata')->willReturn($trackdata);
         $context->method('hasTrackdata')->willReturn(! $trackdata->isEmpty());
         $context->method('hasRoute')->willReturn($route instanceof Route);

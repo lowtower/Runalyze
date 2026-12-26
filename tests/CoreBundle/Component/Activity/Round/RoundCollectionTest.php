@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Activity\Round;
 
+use Runalyze\Bundle\CoreBundle\Component\Activity\Laps\LapIntensity;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Round\Round;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Round\RoundCollection;
 
@@ -105,5 +106,65 @@ final class RoundCollectionTest extends \PHPUnit\Framework\TestCase
 
         $this->assertTrue($this->Collection->isEmpty());
         $this->assertCount(0, $this->Collection);
+    }
+
+    public function testStoredRoundsPreserveDistancesDurationsAndIntensities(): void
+    {
+        $stored = '1.200|5:20-R0.400|1:20-W1.000|3:17';
+        $rounds = RoundCollection::fromString($stored);
+
+        $this->assertSame($stored, $rounds->toString());
+        $this->assertCount(3, $rounds);
+        $this->assertEqualsWithDelta(2.6, $rounds->getTotalDistance(), 0.000001);
+        $this->assertEqualsWithDelta(597.0, $rounds->getTotalDuration(), 0.000001);
+        $this->assertTrue($rounds[0]->isActive());
+        $this->assertFalse($rounds[1]->isActive());
+        $this->assertSame(LapIntensity::Warmup, $rounds[2]->getIntensity());
+    }
+
+    #[\PHPUnit\Framework\Attributes\TestWith([''])]
+    #[\PHPUnit\Framework\Attributes\TestWith([' '])]
+    public function testBlankStringResultsInAnEmptyCollection(string $stored): void
+    {
+        $this->assertTrue(RoundCollection::fromString($stored)->isEmpty());
+        $this->assertSame('', new RoundCollection()->toString());
+    }
+
+    public function testClonedRoundsCanBeModifiedIndependently(): void
+    {
+        $original = RoundCollection::fromString('1.000|5:00-R0.500|2:00');
+        $copy = clone $original;
+        $copy[0]->setDistance(2.0);
+        $copy[1]->setActive();
+
+        $this->assertSame('1.000|5:00-R0.500|2:00', $original->toString());
+        $this->assertSame('2.000|5:00-0.500|2:00', $copy->toString());
+    }
+
+    public function testRoundsWithoutDistanceAndDurationAreRemoved(): void
+    {
+        $rounds = new RoundCollection([new Round(0.0, 0.0), new Round(1.0, 300.0), new Round(0.0, 60.0), new Round(0.5, 0.0)]);
+
+        $this->assertSame('1.000|5:00-0.000|1:00-0.500|0:00', $rounds->withoutEmptyRounds()->toString());
+        $this->assertCount(4, $rounds);
+    }
+
+    public function testActiveAndInactiveRounds(): void
+    {
+        $rounds = new RoundCollection([new Round(1.0, 300.0, false), new Round(1.0, 300.0, false)]);
+
+        $this->assertFalse($rounds->hasActiveRounds());
+        $this->assertFalse($rounds->hasActiveAndInactiveRounds());
+
+        $rounds[0]->setActive();
+
+        $this->assertTrue($rounds->hasActiveRounds());
+        $this->assertTrue($rounds->hasActiveAndInactiveRounds());
+        $this->assertFalse($rounds->hasActiveRounds(2));
+
+        $rounds[1]->setActive();
+
+        $this->assertTrue($rounds->hasActiveRounds(2));
+        $this->assertFalse($rounds->hasActiveAndInactiveRounds());
     }
 }

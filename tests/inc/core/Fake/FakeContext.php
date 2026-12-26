@@ -6,11 +6,11 @@ use DateTimeZone;
 use Runalyze\Bundle\CoreBundle\Component\Activity\AccountActivityViewSettings;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
+use Runalyze\Bundle\CoreBundle\Component\Sport\SportDetails;
 use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 use Runalyze\Model\Activity;
 use Runalyze\Model\HRV;
 use Runalyze\Model\Route;
-use Runalyze\Model\Sport;
 use Runalyze\Model\Swimdata;
 use Runalyze\Model\Trackdata;
 
@@ -28,7 +28,7 @@ final class FakeContext extends ActivityPresentationContext
         Swimdata\Entity $swimdata,
         Route\Entity $route,
         HRV\Entity $hrv,
-        Sport\Entity $sport,
+        SportDetails $sport,
         DateTimeZone $accountTimezone = new DateTimeZone('UTC')
     ) {
         $translator = new FakeTranslator();
@@ -54,7 +54,7 @@ final class FakeContext extends ActivityPresentationContext
             new Swimdata\Entity([]),
             new Route\Entity([]),
             new HRV\Entity([]),
-            new Sport\Entity([])
+            new SportDetails()
         );
     }
 
@@ -78,12 +78,7 @@ final class FakeContext extends ActivityPresentationContext
             new Swimdata\Entity([]),
             $route,
             new HRV\Entity([]),
-            new Sport\Entity([
-                Sport\Entity::NAME => 'Sport',
-                Sport\Entity::PACE_UNIT => PaceUnit::SecondsPerKilometer->value,
-                Sport\Entity::HAS_DISTANCES => true,
-                Sport\Entity::IS_OUTSIDE => true,
-            ]),
+            new SportDetails(name: 'Sport', paceUnit: PaceUnit::SecondsPerKilometer, hasDistances: true, isOutside: true),
             $accountTimezone
         );
     }
@@ -108,7 +103,7 @@ final class FakeContext extends ActivityPresentationContext
             new Swimdata\Entity([]),
             new Route\Entity([]),
             new HRV\Entity([]),
-            new Sport\Entity([])
+            new SportDetails()
         );
     }
 
@@ -132,12 +127,7 @@ final class FakeContext extends ActivityPresentationContext
             new Swimdata\Entity([]),
             new Route\Entity([]),
             new HRV\Entity([]),
-            new Sport\Entity([
-                Sport\Entity::NAME => 'Sport',
-                Sport\Entity::PACE_UNIT => PaceUnit::SecondsPerKilometer->value,
-                Sport\Entity::HAS_DISTANCES => false,
-                Sport\Entity::IS_OUTSIDE => false,
-            ])
+            new SportDetails(name: 'Sport', paceUnit: PaceUnit::SecondsPerKilometer, hasDistances: false, isOutside: false)
         );
     }
 
@@ -173,12 +163,7 @@ final class FakeContext extends ActivityPresentationContext
                 Route\Entity::GEOHASHES => ['u0v90mey4wr9', 'u0v90rp9092c', 'u0v90xh7kdtg', 'u0v90ze0s5qq', 'u0v92b708c70', 'u0v92chhefmz'],
             ]),
             new HRV\Entity([]),
-            new Sport\Entity([
-                Sport\Entity::NAME => 'Sport',
-                Sport\Entity::PACE_UNIT => PaceUnit::SecondsPerKilometer->value,
-                Sport\Entity::HAS_DISTANCES => true,
-                Sport\Entity::IS_OUTSIDE => true,
-            ])
+            new SportDetails(name: 'Sport', paceUnit: PaceUnit::SecondsPerKilometer, hasDistances: true, isOutside: true)
         );
     }
 }

@@ -8,6 +8,7 @@ use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DbalDatasetMetadata;
+use Runalyze\Bundle\CoreBundle\Component\Sport\SportDetails;
 use Runalyze\Model;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -71,23 +72,25 @@ final readonly class DbalActivityPresentationDataProvider implements ActivityPre
         return Model\HRV\Entity::fromDatabase($this->row('hrv', $activityId));
     }
 
-    public function raceResult(int $activityId): Model\RaceResult\Entity
+    public function raceResult(int $activityId): ?RaceResultDetails
     {
-        return new Model\RaceResult\Entity($this->row('raceresult', $activityId));
+        $row = $this->row('raceresult', $activityId);
+
+        return $row === [] ? null : RaceResultDetails::fromRow($row);
     }
 
-    public function sport(int $sportId): Model\Sport\Entity
+    public function sport(int $sportId): SportDetails
     {
         return $this->metadata->sport($sportId);
     }
 
-    public function type(int $typeId): Model\Type\Entity
+    public function type(int $typeId): ActivityTypeDetails
     {
         return $this->metadata->type($typeId);
     }
 
     /**
-     * @return list<Model\Equipment\Entity>
+     * @return list<EquipmentDetails>
      */
     public function equipmentForActivity(int $activityId): array
     {
@@ -101,16 +104,16 @@ final readonly class DbalActivityPresentationDataProvider implements ActivityPre
             [ParameterType::INTEGER, ParameterType::INTEGER]
         );
 
-        return array_map(static fn (array $row): Model\Equipment\Entity => new Model\Equipment\Entity($row), $rows);
+        return array_map(EquipmentDetails::fromRow(...), $rows);
     }
 
-    public function equipmentType(int $equipmentTypeId): Model\EquipmentType\Entity
+    public function equipmentTypeName(int $equipmentTypeId): string
     {
-        return new Model\EquipmentType\Entity($this->row('equipment_type', $equipmentTypeId));
+        return (string) ($this->row('equipment_type', $equipmentTypeId)['name'] ?? '');
     }
 
     /**
-     * @return list<Model\Tag\Entity>
+     * @return list<TagDetails>
      */
     public function tagForActivity(int $activityId): array
     {
@@ -123,7 +126,7 @@ final readonly class DbalActivityPresentationDataProvider implements ActivityPre
             [ParameterType::INTEGER, ParameterType::INTEGER]
         );
 
-        return array_map(static fn (array $row): Model\Tag\Entity => new Model\Tag\Entity($row), $rows);
+        return array_map(TagDetails::fromRow(...), $rows);
     }
 
     /**
