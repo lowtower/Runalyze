@@ -12,6 +12,7 @@ use Runalyze\Bundle\CoreBundle\Doctrine\Hydrator\ColumnHydrator;
 use Runalyze\Bundle\CoreBundle\Doctrine\Types\CastedDecimalScale1Type;
 use Runalyze\Bundle\CoreBundle\Doctrine\Types\CastedDecimalScale2Type;
 use Runalyze\Bundle\CoreBundle\Doctrine\Types\GeohashArray;
+use Runalyze\Bundle\CoreBundle\Doctrine\Types\JsonArrayType;
 use Runalyze\Bundle\CoreBundle\Doctrine\Types\PipeDelimitedArray;
 use Runalyze\Bundle\CoreBundle\Doctrine\Types\PipeDelimitedArrayString;
 use Runalyze\Bundle\CoreBundle\Doctrine\Types\RunalyzePauseArray;
@@ -48,6 +49,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
                 'casted_decimal_1' => CastedDecimalScale1Type::class,
                 'casted_decimal_2' => CastedDecimalScale2Type::class,
                 'tinyint' => TinyIntType::class,
+                'json_array' => JsonArrayType::class,
                 'pipe_array' => PipeDelimitedArray::class,
                 'pipe_array_str' => PipeDelimitedArrayString::class,
                 'geohash_array' => GeohashArray::class,
@@ -97,18 +99,16 @@ return static function (ContainerConfigurator $containerConfigurator): void {
         ],
     ]);
 
-    $containerConfigurator->extension('framework', [
-        'cache' => [
-            'pools' => [
-                'doctrine.metadata_cache_pool' => [
-                    'adapter' => 'cache.system',
-                ],
-                'doctrine.result_cache_pool' => [
-                    'adapter' => 'cache.app',
-                ],
-                'doctrine.system_cache_pool' => [
-                    'adapter' => 'cache.system',
-                ],
+    $containerConfigurator->extension('cache', [
+        'pools' => [
+            'doctrine.metadata_cache_pool' => [
+                'adapter' => 'cache.system',
+            ],
+            'doctrine.result_cache_pool' => [
+                'adapter' => 'cache.app',
+            ],
+            'doctrine.system_cache_pool' => [
+                'adapter' => 'cache.system',
             ],
         ],
     ]);
@@ -146,15 +146,13 @@ return static function (ContainerConfigurator $containerConfigurator): void {
                 ],
             ],
         ]);
-        $containerConfigurator->extension('framework', [
-            'cache' => [
-                'pools' => [
-                    'doctrine.result_cache_pool' => [
-                        'adapter' => 'cache.app',
-                    ],
-                    'doctrine.system_cache_pool' => [
-                        'adapter' => 'cache.system',
-                    ],
+        $containerConfigurator->extension('cache', [
+            'pools' => [
+                'doctrine.result_cache_pool' => [
+                    'adapter' => 'cache.app',
+                ],
+                'doctrine.system_cache_pool' => [
+                    'adapter' => 'cache.system',
                 ],
             ],
         ]);

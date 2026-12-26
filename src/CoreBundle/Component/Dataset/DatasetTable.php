@@ -1,40 +1,28 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Runalyze\Bundle\CoreBundle\Component\Dataset;
 
-use HTML;
-use Icon;
 use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
-use Runalyze\Dataset\Keys;
-use Runalyze\Model\Sport;
+use Runalyze\Bundle\CoreBundle\Component\Sport\SportDetails;
 use Symfony\Contracts\Translation\TranslatorInterface;
+use Twig\Markup;
 
 /**
- * Dataset table
- *
  * @author Hannes Christiansen
  */
 class DatasetTable
 {
     /**
-     * @var int[]
+     * @var list<DatasetKey>
      */
     protected array $ActiveKeys;
 
     /**
-     * Boolean flag to automatically set distance comparison
-     */
-    protected bool $AutomaticDistanceComparison = false;
-
-    /**
-     * @var float [km]
-     */
-    protected float $LastDistance = 0.0;
-
-    /**
      * @var array<int, AbstractDatasetColumn>
      */
-    private array $keys = [];
+    private array $columns = [];
 
     public function __construct(
         protected DatasetConfiguration $Configuration,
@@ -43,92 +31,68 @@ class DatasetTable
         $this->ActiveKeys = $this->Configuration->activeKeys();
     }
 
-    /**
-     * This does only work, if <code>codeForColumns()</code> is called in
-     * respective order.
-     */
-    public function activateAutomaticDistanceComparison(): void
-    {
-        $this->AutomaticDistanceComparison = true;
-    }
-
     public function numColumns(): int
     {
         return count($this->ActiveKeys);
     }
 
     /**
-     * @param string $icon optional icon instead of text
+     * @return list<array{label: string, short_label: Markup}> labels can contain HTML
      */
-    public function codeForColumnLabels(string $icon = ''): string
+    public function columnLabels(): array
     {
-        $Code = '';
-        foreach ($this->ActiveKeys as $keyid) {
-            $Key = $this->keys[$keyid] ??= Keys::get($keyid, $this->translator);
-            $Header = $icon ?: $Key->shortLabel();
+        return array_map(function (DatasetKey $key): array {
+            $column = $this->column($key);
 
-            $Header = TooltipRenderer::wrap($Header, $Key->label(), doubleEncode: false, renderEmpty: true);
-
-            $Code .= '<td>' . $Header . '</td>';
-        }
-
-        return $Code;
+            return [
+                'label' => $column->label(),
+                'short_label' => new Markup($column->shortLabel(), 'UTF-8'),
+            ];
+        }, $this->ActiveKeys);
     }
 
     /**
-     * @param int[] $hiddenKeys
+     * Data for templates/dataset/cells.html.twig
+     *
+     * @param list<DatasetKey> $hiddenKeys
+     * @return list<array{class: string, style: string, content: string|Markup|CellTemplate}>
      */
-    public function codeForColumns(DatasetContext $context, array $hiddenKeys = []): string
+    public function cells(DatasetContext $context, array $hiddenKeys = []): array
     {
-        $Code = '';
-
-        if ($this->AutomaticDistanceComparison) {
-            $context->setData(Keys\Distance::KEY_DISTANCE_COMPARISON, $this->LastDistance);
-            $this->LastDistance = $context->activity()
-                ->distance() ?? 0.0;
-        }
-
-        foreach ($this->ActiveKeys as $keyid) {
-            if (in_array($keyid, $hiddenKeys)) {
-                $Code .= '<td></td>';
-            } else {
-                $Key = $this->keys[$keyid] ??= Keys::get($keyid, $this->translator);
-
-                // css style via class
-                $class = ($Key->cssClass() != '') ? $Key->cssClass() : '';
-                // css style from the configuration
-                $style = $this->Configuration->getStyle($keyid);
-                // css class&style depending on values
-                $valueClassStyle = $Key->valueDependendCssStyle($context);
-                if ($valueClassStyle !== null) {
-                    $class = $class . ' ' . $valueClassStyle['class'];
-                    $style .= $valueClassStyle['style'];
-                }
-
-                $class = ($class !== '') ? ' class="' . $class . '"' : '';
-                $style = ($style !== '') ? ' style="' . $style . '"' : '';
-
-                $Code .= '<td' . $class . $style . '>' . $Key->stringFor($context) . '</td>';
-            }
-        }
-
-        return $Code;
+        return array_map(
+            fn (DatasetKey $key): array => in_array($key, $hiddenKeys, true) ? [
+                'class' => '',
+                'style' => '',
+                'content' => '',
+            ] : $this->cell($key, $context),
+            $this->ActiveKeys
+        );
     }
 
-    public function codeForPublicIcon(DatasetContext $context): string
+    /**
+     * @return array{class: string, style: string, content: string|Markup|CellTemplate}
+     */
+    private function cell(DatasetKey $key, DatasetContext $context): array
     {
-        if ($context->activity()->isPublic()) {
-            return HTML::td(Icon::$ADD_SMALL_GREEN, 'link');
-        }
+        $column = $this->column($key);
+        $valueStyle = $column->valueDependendCssStyle($context);
 
-        return '<td></td>';
+        return [
+            'class' => trim($column->cssClass() . ' ' . ($valueStyle['class'] ?? '')),
+            'style' => $this->Configuration->getStyle($key) . ($valueStyle['style'] ?? ''),
+            'content' => $column->contentFor($context),
+        ];
     }
 
-    public function codeForShortLink(DatasetContext $context): string
+    private function column(DatasetKey $key): AbstractDatasetColumn
     {
-        $sport = $context->hasSport() ? $context->sport() : new Sport\Entity([]);
+        return $this->columns[$key->value] ??= $key->column($this->translator);
+    }
 
-        return $context->linker()
-            ->codeWithSportIcon($sport, TooltipRenderer::POSITION_RIGHT);
+    public function shortLinkIcon(DatasetContext $context): Markup
+    {
+        $sport = $context->hasSport() ? $context->sport() : new SportDetails();
+
+        return new Markup($context->linker()->codeWithSportIcon($sport, TooltipRenderer::POSITION_RIGHT), 'UTF-8');
     }
 }

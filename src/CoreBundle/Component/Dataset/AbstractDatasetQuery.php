@@ -5,10 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Component\Dataset;
 
 use InvalidArgumentException;
-use Runalyze\Dataset\Keys;
-use Runalyze\Dataset\Keys\Pace;
-use Runalyze\Dataset\SummaryMode;
-use Runalyze\Util\LocalTime;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\Column\Pace;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 abstract class AbstractDatasetQuery extends DatasetProjection
@@ -101,7 +98,7 @@ abstract class AbstractDatasetQuery extends DatasetProjection
     /**
      * @return array<string, mixed>|false
      */
-    public function fetchSummaryForSport(int $sportid, int $timeStart = 0, int|false $timeEnd = false): array|false
+    public function fetchSummaryForSport(int $sportid, int $timeStart, int $timeEnd): array|false
     {
         return $this->fetchSummaryForAllSport($timeStart, $timeEnd, $sportid)[0] ?? false;
     }
@@ -109,7 +106,7 @@ abstract class AbstractDatasetQuery extends DatasetProjection
     /**
      * @return list<array<string, mixed>>
      */
-    public function fetchSummaryForAllSport(int $timeStart = 0, int|false $timeEnd = false, ?int $sportId = null): array
+    public function fetchSummaryForAllSport(int $timeStart, int $timeEnd, ?int $sportId = null): array
     {
         [$where, $parameters] = $this->activityFilter($timeStart, $timeEnd, $sportId);
 
@@ -124,20 +121,19 @@ abstract class AbstractDatasetQuery extends DatasetProjection
      * @return list<array<string, mixed>>
      * @throws InvalidArgumentException if the period is not positive
      */
-    public function fetchSummaryForTimerange(int $sportid, int $timerange = 604800, int $timeStart = 0, int|false $timeEnd = false): array
+    public function fetchSummaryForTimerange(int $sportid, int $timerange, int $timeStart, int $timeEnd): array
     {
         if ($timerange <= 0) {
             throw new InvalidArgumentException('Dataset summary period must be positive.');
         }
 
-        $timeEnd = $timeEnd ?: LocalTime::now();
         [$where, $parameters] = $this->activityFilter($timeStart, $timeEnd, $sportid > 0 ? $sportid : null);
 
         if ($timerange === self::YEAR_TIMERANGE) {
-            $bucket = (int) LocalTime::date('Y', $timeEnd) . ' - YEAR(FROM_UNIXTIME(`t`.`time`))';
+            $bucket = (int) gmdate('Y', $timeEnd) . ' - YEAR(FROM_UNIXTIME(`t`.`time`))';
         } elseif ($timerange === self::MONTH_TIMERANGE) {
-            $bucket = (int) LocalTime::date('m', $timeEnd) . ' - MONTH(FROM_UNIXTIME(`t`.`time`)) + 12*('
-                . (int) LocalTime::date('Y', $timeEnd) . ' - YEAR(FROM_UNIXTIME(`t`.`time`)))';
+            $bucket = (int) gmdate('m', $timeEnd) . ' - MONTH(FROM_UNIXTIME(`t`.`time`)) + 12*('
+                . (int) gmdate('Y', $timeEnd) . ' - YEAR(FROM_UNIXTIME(`t`.`time`)))';
         } else {
             $bucket = 'FLOOR((:bucketEnd - `t`.`time`) / :period)';
             $parameters['bucketEnd'] = $timeEnd;
@@ -188,21 +184,8 @@ abstract class AbstractDatasetQuery extends DatasetProjection
     private function summaryColumns(): string
     {
         $columns = [];
-        foreach ($this->Configuration->activeKeys() as $keyId) {
-            $key = Keys::get($keyId, $this->translator);
-            if (! $key->isInDatabase() || ! $key->isShownInSummary()) {
-                continue;
-            }
-
-            $mode = $key->summaryMode();
-            $elevationCorrection = $mode === SummaryMode::VO2MAX && $this->usesElevationCorrection();
-            $fields = $mode === SummaryMode::VO2MAX
-                ? [$elevationCorrection ? 'vo2max_with_elevation' : 'vo2max']
-                : (array) $key->column();
-
-            foreach ($fields as $field) {
-                $columns[$field] = SummaryMode::query($mode, $field, $elevationCorrection);
-            }
+        foreach ($this->Configuration->activeKeys() as $key) {
+            $columns = [...$columns, ...$key->column($this->translator)->summaryQueries($this->usesElevationCorrection())];
         }
 
         return 'SUM(IF(`distance` > 0, `s`, 0)) AS `' . Pace::DURATION_SUM_WITH_DISTANCE_KEY . '`, SUM(1) AS `num`, '
@@ -212,13 +195,13 @@ abstract class AbstractDatasetQuery extends DatasetProjection
     /**
      * @return array{string, array<string, int>}
      */
-    private function activityFilter(int $timeStart, int|false $timeEnd, ?int $sportId): array
+    private function activityFilter(int $timeStart, int $timeEnd, ?int $sportId): array
     {
         $where = '`t`.`accountid` = :accountId AND `t`.`time` BETWEEN :timeStart AND :timeEnd';
         $parameters = [
             'accountId' => $this->accountId,
             'timeStart' => $timeStart,
-            'timeEnd' => $timeEnd ?: LocalTime::now(),
+            'timeEnd' => $timeEnd,
         ];
         if ($sportId !== null) {
             $where .= ' AND `t`.`sportid` = :sportId';

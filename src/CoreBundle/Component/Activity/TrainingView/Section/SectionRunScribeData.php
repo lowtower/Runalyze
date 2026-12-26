@@ -8,7 +8,8 @@ class SectionRunScribeData extends TrainingViewSectionTabbedPlot
 {
     protected function setHeaderAndRows(): void
     {
-        $this->Header = 'RunScribe <a target="_blank" href="https://runscribe.com/metrics/"><i class="fa far fa-question-circle"></i></a>';
+        $this->Header = 'RunScribe';
+        $this->HelpUrl = 'https://runscribe.com/metrics/';
 
         $this->appendRowTabbedPlot(new SectionRunScribeDataRow($this->Context, $this->translator));
     }

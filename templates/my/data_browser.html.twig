@@ -1,17 +1,13 @@
 {#
-    Data browser for the activity table, replaces inc/tpl/tpl.DataBrowser.php.
-
     Content-only template: it is embedded in the dashboard (dashboard/base.html.twig via
     DefaultController), included from the shared athlete page and delivered
-    bare for XHR requests or wrapped in the page shell for direct requests,
-    see LegacyOutputCaptureTrait::wrapLegacyContent().
+    bare for XHR requests or wrapped in the page shell for direct requests.
 #}
 <div class="panel-heading">
     <div class="panel-menu">
-        {% if shared_browser|default(false) %}
-            {% for link in icon_links %}
-                {{ link|raw }}
-            {% endfor %}
+        {% if is_shared %}
+            <a class="window" href="{{ athlete_url }}?type=month"><span rel="tooltip" title="{{ 'Activity per month'|trans }}"><i class="fa far fa-fw fa-chart-bar"></i></span></a>
+            <a class="window" href="{{ athlete_url }}?type=week"><span rel="tooltip" title="{{ 'Activity per week'|trans }}"><i class="fa far fa-fw fa-chart-bar"></i></span></a>
         {% else %}
             <ul>
                 <li>
@@ -21,24 +17,43 @@
                         <a href="{{ path('settings-privacy') }}" class="window" rel="tooltip" title="{{ 'You can activate your public athlete page at <em>Configuration->Privacy</em>'|trans }}"><i class="fa far fa-fw fa-address-card"></i></a>
                     {% endif %}
                 </li>
-                {% for link in icon_links %}
-                    <li>{{ link|raw }}</li>
-                {% endfor %}
+                <li><a class="window" href="call/window.plotSumData.php?type=month" rel="tooltip" title="{{ 'Activity per month'|trans }}"><i class="fa far fa-fw fa-chart-bar"></i></a></li>
+                <li><a class="window" href="call/window.plotSumData.php?type=week" rel="tooltip" title="{{ 'Activity per week'|trans }}"><i class="fa far fa-fw fa-chart-bar"></i></a></li>
+                <li><a data-size="small" class="window" href="activity/add"><i class="fa far fa-fw fa-plus"></i> {{ 'Add workout'|trans }}</a></li>
             </ul>
         {% endif %}
     </div>
-    <div class="icons-left">{{ navigation_links|raw }}</div>
-    <h1>{{ title|raw }}</h1>
-    <div class="hover-icons">{{ hover_links|raw }}</div>
+    <div class="icons-left">
+        {%- set navigation_icon_style = 'width: 25px; text-align: center; display: inline-block;' -%}
+        <span class="fa-lg" style="{{ navigation_icon_style }}">
+            {%- if not is_shared %}<span id="calendar-link" class="link" title="{{ 'Calendar'|trans }}"><i class="fa far fa-fw fa-calendar"></i></span>{% endif -%}
+        </span>
+        {%- for item in [
+            {link: navigation.previous, title: 'back'|trans, icon: 'far fa-fw fa-chevron-left'},
+            {link: navigation.next, title: 'next'|trans, icon: 'far fa-fw fa-chevron-right'},
+            {link: navigation.today, title: 'today'|trans, icon: 'fa-lg fa-fw fa-circle'},
+        ] -%}
+            <span class="fa-lg" style="{{ navigation_icon_style }}"><a {{ include('my/data_browser/link_attributes.html.twig', item.link, with_context=false) }} title="{{ item.title }}"><i class="fa {{ item.icon }}"></i></a></span>
+        {%- endfor -%}
+    </div>
+    <h1>
+        {%- for item in title_links -%}
+            <a {{ include('my/data_browser/link_attributes.html.twig', item.link, with_context=false) }}>{{ item.label }}</a>{{ loop.last ? '' : ', ' }}
+        {%- endfor -%}
+    </h1>
+    <div class="hover-icons">
+        {%- if not is_shared %}<a class="window tab" href="settings/dataset"><i class="fa far fa-fw fa-cog"></i></a>{% endif -%}
+        <a id="refreshDataBrowser" rel="tooltip" title="{{ 'Reload current datasheet'|trans }}" {{ include('my/data_browser/link_attributes.html.twig', navigation.refresh, with_context=false) }}><i class="fa far fa-fw fa-redo"></i></a>
+    </div>
     {# #TSC shows the sport icons for the timerange #}
     <div style="max-width: 148px; display: inline-block; white-space: nowrap;">
-        {% for sport_link in sport_links %}
-            {{ sport_link|raw }}
+        {% for sport in sport_links %}
+            <a {{ include('my/data_browser/link_attributes.html.twig', sport.link, with_context=false) }} title="{{ sport.name }}"><i class="fa{% if not sport.is_selected %} fa-lg{% endif %} fa-fw {{ sport.icon }}" style="padding-left: 2px; padding-right: 2px;{% if sport.is_selected %} color: black; font-weight:bolder; font-size: 16px; vertical-align: -2px;{% endif %}"></i></a>
         {% endfor %}
     </div>
 </div>
 <div class="panel-content">
-    <div id="{{ calendar_id }}">
+    <div id="data-browser-calendar">
         <table>
             <tr>
                 <td>
@@ -50,7 +65,7 @@
                             {% for row in year_links|batch(4) %}
                                 <tr>
                                     {% for year in row %}
-                                        <td{% if year.selected %} style="background-color: #ff6"{% endif %}>{{ year.link_html|raw }}</td>
+                                        <td{% if year.is_selected %} style="background-color: #ff6"{% endif %}><a {{ include('my/data_browser/link_attributes.html.twig', year.link, with_context=false) }}>{{ year.year }}</a></td>
                                     {% endfor %}
                                 </tr>
                             {% endfor %}
@@ -80,39 +95,64 @@
                 <thead class="data-browser-labels">
                     <tr class="small">
                         <td colspan="{{ additional_columns }}"></td>
-                        {{ column_labels_html|raw }}
+                        {% for column in column_labels %}
+                            <td><span rel="tooltip" title="{{ column.label }}">{{ column.short_label }}</span></td>
+                        {% endfor %}
                     </tr>
                 </thead>
             {% endif %}
             <tbody class="top-and-bottom-border">
-                {% for day in days %}
-                    <tr class="r{{ day.tr_class }}{{ day.row_class }}"{{ day.row_attributes|raw }}>
-                        {% if day.show_date_cells %}
-                            <td class="l" style="width:24px;">{{ day.short_links_html|raw }}</td>
-                            <td class="l as-small-as-possible">{{ day.date_html|raw }}</td>
+                {% for row in rows %}
+                    <tr class="r{% if row.separator %} {{ row.separator }}{% endif %}{% if row.activity %} training{% if row.activity.is_race %} wk{% endif %}{% endif %}"
+                        {%- if row.activity.is_linked ?? false %} id="training_{{ row.activity.id }}"{{ _self.activity_attributes(row.activity) }}{% endif %}>
+                        {% if row.date %}
+                            <td class="l" style="width:24px;">
+                                {%- for short in row.short_links -%}
+                                    {%- if short.is_linked -%}
+                                        <span class="link"{{ _self.activity_attributes(short) }}>{{ short.icon }}</span>
+                                    {%- else -%}
+                                        {{ short.icon }}
+                                    {%- endif -%}
+                                {%- endfor -%}
+                            </td>
+                            <td class="l as-small-as-possible">
+                                {{ row.date.date[:6] }}
+                                {% if show_create_links %}
+                                    {% if row.date.is_future %}
+                                        <span style="opacity:.25;"><i class="fa far fa-fw fa-plus fa-grey"></i></span>
+                                    {% else %}
+                                        <a data-size="small" class="window" href="activity/new?date={{ row.date.date }}"><i class="fa far fa-fw fa-plus fa-grey"></i></a>
+                                    {% endif %}
+                                {% endif %}
+                                {% if row.date.is_today %}<strong>{{ row.date.weekday }}</strong>{% else %}{{ row.date.weekday }}{% endif %}
+                            </td>
                         {% else %}
                             <td colspan="2"></td>
                         {% endif %}
-                        {{ day.additional_columns_html|raw }}
-                        {% if day.is_empty %}
-                            <td colspan="{{ day.empty_colspan }}"></td>
+                        {% if row.activity %}
+                            {% if is_shared %}
+                                <td{% if row.activity.is_public %} class="link"{% endif %}>{% if row.activity.is_public %}<i class="fa far fa-fw fa-plus fa-green"></i>{% endif %}</td>
+                            {% endif %}
+                            {{ include('dataset/cells.html.twig', {cells: row.cells}, with_context=false) }}
                         {% else %}
-                            {{ day.cells_html|raw }}
+                            <td colspan="{{ number_of_columns + additional_columns - 2 }}"></td>
                         {% endif %}
                     </tr>
                 {% endfor %}
                 {% if all_days_empty and show_active_days_only %}
-                    <tr><td colspan="{{ message_colspan }}"><em>{% trans %}There are no activities for this time range.{% endtrans %}</em></td></tr>
+                    <tr><td colspan="{{ number_of_columns + additional_columns }}"><em>{% trans %}There are no activities for this time range.{% endtrans %}</em></td></tr>
                 {% endif %}
             </tbody>
             <tbody>
                 {% for summary in summary_rows %}
                     <tr class="r no-zebra">
-                        <td colspan="{{ additional_columns }}">{{ summary.label_html|raw }}</td>
-                        {{ summary.cells_html|raw }}
+                        <td colspan="{{ additional_columns }}"><small>{{ summary.number }}x</small> {{ summary.sport }}</td>
+                        {{ include('dataset/cells.html.twig', {cells: summary.cells}, with_context=false) }}
                     </tr>
                 {% endfor %}
             </tbody>
         </table>
     </div>
 </div>
+
+{% macro activity_attributes(activity) %} data-runalyze-training-id="{{ activity.id }}"{% if activity.url %} data-runalyze-training-url="{{ activity.url }}"{% endif %}{% endmacro %}

@@ -4,13 +4,12 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Table;
 
+use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\PaceCalculator;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeries;
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Tool\TrackdataDistribution;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\HeartRate;
-use Runalyze\Calculation\Activity\PaceSmoother;
-use Runalyze\Calculation\Distribution\TimeSeriesForTrackdata;
-use Runalyze\Metrics\Velocity\Unit\AbstractPaceInTimeFormatUnit;
-use Runalyze\Metrics\Velocity\Unit\AbstractPaceUnit;
-use Runalyze\Model\Trackdata;
+use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 
 /**
  * Display pace zones
@@ -24,19 +23,19 @@ class TableZonesPace extends TableZonesAbstract
      */
     public const int STEP_SIZE = 10;
 
-    protected AbstractPaceUnit $paceUnit;
+    protected PaceUnit $paceUnit;
 
     /**
      * Get title for average
      */
     public function titleForAverage(): string
     {
-        return $this->translator->trans('avg.') . '&nbsp;' . $this->translator->trans('HR');
+        return $this->translator->trans('avg.') . "\u{A0}" . $this->translator->trans('HR');
     }
 
     protected function initData(): void
     {
-        $this->paceUnit = $this->Context->sport()->getSpeedUnit();
+        $this->paceUnit = $this->Context->sport()->paceUnit;
 
         $Zones = $this->computeZones();
         $paceFormatter = new PaceFormatter($this->paceUnit);
@@ -49,7 +48,7 @@ class TableZonesPace extends TableZonesAbstract
                 $HR->setBPM($Info['time'] > 0 ? $Info['hr'] / $Info['time'] : 0);
 
                 $this->Data[] = [
-                    'zone' => $paceInSeconds == 0 ? $this->translator->trans('faster') : '&gt; ' . $paceFormatter->format($paceInSeconds),
+                    'zone' => $paceInSeconds == 0 ? $this->translator->trans('faster') : '> ' . $paceFormatter->format($paceInSeconds),
                     'time' => $Info['time'],
                     'distance' => $Info['distance'],
                     'average' => $HR->inBPM() > 0 ? $HR->string() : '-',
@@ -68,16 +67,15 @@ class TableZonesPace extends TableZonesAbstract
         // - make zones configurable
         $Zones = [];
         $SmoothTrackdata = clone $this->Context->trackdata();
-        $Smoother = new PaceSmoother($SmoothTrackdata, true);
-        $SmoothTrackdata->set(Trackdata\Entity::PACE, $Smoother->smooth(self::STEP_SIZE, PaceSmoother::MODE_STEP));
+        $SmoothTrackdata->set(TrackSeries::PACE, PaceCalculator::calculateSeriesInSections($SmoothTrackdata, self::STEP_SIZE));
         $hasHR = $this->Context->trackdata()
-            ->has(Trackdata\Entity::HEARTRATE);
+            ->has(TrackSeries::HEARTRATE);
 
-        $Distribution = new TimeSeriesForTrackdata(
+        $Distribution = new TrackdataDistribution(
             $SmoothTrackdata,
-            Trackdata\Entity::PACE,
-            [Trackdata\Entity::DISTANCE],
-            $hasHR ? [Trackdata\Entity::HEARTRATE] : []
+            TrackSeries::PACE,
+            [TrackSeries::DISTANCE],
+            $hasHR ? [TrackSeries::HEARTRATE] : []
         );
         $Data = $Distribution->data();
 
@@ -87,13 +85,13 @@ class TableZonesPace extends TableZonesAbstract
             if (! isset($Zones[$pace])) {
                 $Zones[$pace] = [
                     'time' => $seconds,
-                    'distance' => $Data[$paceInSeconds][Trackdata\Entity::DISTANCE],
-                    'hr' => $hasHR ? $Data[$paceInSeconds][Trackdata\Entity::HEARTRATE] * $seconds : 0,
+                    'distance' => $Data[$paceInSeconds][TrackSeries::DISTANCE],
+                    'hr' => $hasHR ? $Data[$paceInSeconds][TrackSeries::HEARTRATE] * $seconds : 0,
                 ];
             } else {
                 $Zones[$pace]['time'] += $seconds;
-                $Zones[$pace]['distance'] += $Data[$paceInSeconds][Trackdata\Entity::DISTANCE];
-                $Zones[$pace]['hr'] += $hasHR ? $Data[$paceInSeconds][Trackdata\Entity::HEARTRATE] * $seconds : 0;
+                $Zones[$pace]['distance'] += $Data[$paceInSeconds][TrackSeries::DISTANCE];
+                $Zones[$pace]['hr'] += $hasHR ? $Data[$paceInSeconds][TrackSeries::HEARTRATE] * $seconds : 0;
             }
         }
 
@@ -109,7 +107,7 @@ class TableZonesPace extends TableZonesAbstract
         }
 
         $value = $this->paceUnit->fromBaseUnit($paceInSeconds);
-        if ($this->paceUnit instanceof AbstractPaceInTimeFormatUnit) {
+        if ($this->paceUnit->isTimeFormat()) {
             return (int) round($this->paceUnit->toBaseUnit(30 * floor($value / 30)));
         }
 

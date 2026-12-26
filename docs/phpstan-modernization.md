@@ -4,15 +4,14 @@ Tracking issues: [#517](https://github.com/lowtower/Runalyze/issues/517) up to l
 
 ## Required analysis
 
-The consolidated setup uses three configurations. All share `phpstan-common.neon`. All three run at level 8. Production and tests do not load a baseline; only the legacy `inc/` scope retains the existing narrowly scoped baseline of one intentional trait-contract guard.
+The consolidated setup uses two configurations. Both share `phpstan-common.neon`, run at level 8 and do not load a baseline. The third configuration for the legacy scope `inc/` was removed together with its last PHP class.
 
 | Configuration | Level | Paths | Container | Baseline |
 | --- | --- | --- | --- | --- |
 | `phpstan.dist.neon` | 8 | `bin/`, `bin/console`, `config/`, `lib/`, `migrations/`, `plugins/`, `public/`, `src/` | dev | No |
-| `phpstan-inc.neon` | 8 | `inc/` | dev | Existing legacy baseline |
-| `phpstan-tests.neon` | 7 | `tests/`, `.github/scripts/` | test | No |
+| `phpstan-tests.neon` | 8 | `tests/`, `.github/scripts/` | test | No |
 
-Run all three required checks in the Docker development environment after installing Composer dependencies:
+Run both required checks in the Docker development environment after installing Composer dependencies:
 
 ```sh
 docker compose exec -T app composer analyse
@@ -22,11 +21,10 @@ Run individual checks as needed:
 
 ```sh
 docker compose exec -T app composer analyse:production
-docker compose exec -T app composer analyse:inc
 docker compose exec -T app composer analyse:tests
 ```
 
-Each individual script warms the appropriate Symfony container. `composer qa` includes all three analyses, in addition to Rector, ECS and TwigCS. The separate test configuration resolves test-only services such as `test.client`. Do not execute `tests/bootstrap.php` as a PHPStan bootstrap: it initializes the kernel, writes to the test database and clears caches.
+Each individual script warms the appropriate Symfony container. `composer qa` includes both analyses, in addition to Rector, ECS and TwigCS. The separate test configuration resolves test-only services such as `test.client`. Do not execute `tests/bootstrap.php` as a PHPStan bootstrap: it initializes the kernel, writes to the test database and clears caches.
 
 For machine-readable output, warm the containers separately so that the reports contain only PHPStan JSON:
 
@@ -34,11 +32,10 @@ For machine-readable output, warm the containers separately so that the reports 
 docker compose exec -T app composer cache:dev:warmup
 docker compose exec -T app composer cache:test:warmup
 docker compose exec -T app vendor/bin/phpstan analyse --configuration=phpstan.dist.neon --error-format=json --no-progress > phpstan-production.json
-docker compose exec -T app vendor/bin/phpstan analyse --configuration=phpstan-inc.neon --error-format=json --no-progress > phpstan-inc.json
 docker compose exec -T app vendor/bin/phpstan analyse --configuration=phpstan-tests.neon --error-format=json --no-progress > phpstan-tests.json
 ```
 
-CI runs all three checks as required steps and preserves PHPStan exit codes with `pipefail`. Once the containers have been warmed successfully, the checks run independently of one another, even if an earlier PHPStan scope fails. JSON reports are uploaded on success or failure as `phpstan-production-inventory`, `phpstan-inc-inventory` and `phpstan-test-inventory`.
+CI runs both checks as required steps and preserves PHPStan exit codes with `pipefail`. Once the containers have been warmed successfully, the checks run independently of one another, even if an earlier PHPStan scope fails. JSON reports are uploaded on success or failure as `phpstan-production-inventory` and `phpstan-test-inventory`.
 
 ## Historical milestones
 

@@ -1,0 +1,6 @@
+{% set icon %}<i class="fa far fa-fw fa-external-link-alt" style="font-weight: 900;"></i>{% endset %}
+{% if activity_id is null %}
+    <span class="link">{{ icon }}</span>
+{% else %}
+    <a href="/dashboard?id={{ activity_id }}#statistics-scrolltag" target="_blank" data-runalyze-stop-propagation>{{ icon }}</a>
+{% endif %}

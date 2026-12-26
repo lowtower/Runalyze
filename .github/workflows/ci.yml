@@ -477,22 +477,6 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
-      - name: PHPStan inc (level 8)
-        if: ${{ matrix.check == 'qa' && !cancelled() && steps.phpstan-warmup.outcome == 'success' }}
-        id: phpstan-inc
-        run: |
-          set -o pipefail
-          vendor/bin/phpstan analyse --configuration=phpstan-inc.neon --error-format=json --no-progress | tee "$RUNNER_TEMP/phpstan-inc.json"
-
-      - name: Upload PHPStan inc inventory
-        if: ${{ matrix.check == 'qa' && (!cancelled() && (steps.phpstan-inc.outcome == 'success' || steps.phpstan-inc.outcome == 'failure')) }}
-        uses: actions/upload-artifact@v7
-        with:
-          name: phpstan-inc-inventory
-          path: ${{ runner.temp }}/phpstan-inc.json
-          if-no-files-found: warn
-          retention-days: 7
-
       - name: PHPStan tests (level 8)
         if: ${{ matrix.check == 'qa' && !cancelled() && steps.phpstan-warmup.outcome == 'success' }}
         id: phpstan-tests
@@ -516,7 +500,6 @@ jobs:
           cat >> "$GITHUB_ENV" <<'EOF'
           TZ=Europe/Berlin
           TEST_TIMEZONE=Europe/Berlin
-          DATABASE_PREFIX=runalyze_
           DB_TEST_HOST=127.0.0.1
           DB_TEST_PORT=3306
           DB_TEST_USER=root
@@ -614,6 +597,9 @@ jobs:
           matrix.check == 'phpunit' &&
           github.event_name == 'pull_request' &&
           (steps.coverage-scope.outputs.changed == 'true' || steps.baseline-cache.outputs.cache-hit != 'true')
+        env:
+          # Older base revisions use different prefixes in .env.test and .env.test_empty.
+          DATABASE_PREFIX: runalyze_
         run: bash tests/shell/run-ci-phpunit.sh runalyze-ci-phpunit:dev coverage-baseline
 
       - name: Compare code coverage

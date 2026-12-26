@@ -14,6 +14,11 @@ final class Version20260904094314 extends AbstractMigration
         return 'Create messenger_messages table for Symfony Messenger';
     }
 
+    public function isTransactional(): bool
+    {
+        return false;
+    }
+
     public function up(Schema $schema): void
     {
         $this->addSql(

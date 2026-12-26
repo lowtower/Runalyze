@@ -3,17 +3,17 @@
 namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Section;
 
 use DateTime;
-use Helper;
-use Runalyze\Activity as runActivity;
-use Runalyze\Activity\Duration;
 use Runalyze\AgeGrade\Lookup;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Cadence;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\ActivityDetails;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeries;
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
 use Runalyze\Bundle\CoreBundle\Component\Activity\RaceResultDataview;
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Box;
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Box\BoxedValue;
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Table\TablePauses;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\ActivityChart;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector\DataCollector;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\PowerChartFactory;
@@ -21,13 +21,12 @@ use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\SensorChartFactory;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TemperatureChartFactory;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TrackChartData;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TrackMetricChartFactory;
+use Runalyze\Bundle\CoreBundle\Component\Html\IconRenderer;
 use Runalyze\Bundle\CoreBundle\Component\Search\SearchLink;
-use Runalyze\Metrics\Velocity\Unit\MeterPerSecond;
-use Runalyze\Model\Activity\Entity as ActivityEntity;
-use Runalyze\Model\Trackdata;
-use Runalyze\Profile\Sport\SportProfile;
-use Runalyze\View;
+use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
+use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 use Symfony\Contracts\Translation\TranslatorInterface;
+use Twig\Markup;
 
 /**
  * Row: Miscellaneous
@@ -58,13 +57,13 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
 
         $this->addRightContent('fitdetails', $this->translator->trans('FIT details'), $this->fitDetailsTemplateData());
 
-        if ($this->showCadence && $this->Context->trackdata()->has(Trackdata\Entity::CADENCE)) {
+        if ($this->showCadence && $this->Context->trackdata()->has(TrackSeries::CADENCE)) {
             $activity = $this->Context->activity();
             $cadence = $activity->sportid() === $this->Context->viewSettings()->runningSport() ? new Cadence\Running(translator: $this->translator) : new Cadence\General(translator: $this->translator);
 
             $this->addRightContent('cadence', $this->translator->trans('Cadence plot'), new TrackMetricChartFactory($this->translator)->createCadence(
                 $activity->id(),
-                new DataCollector($this->Context->trackdata(), Trackdata\Entity::CADENCE, activityView: $this->Context->activityPlotSettings()),
+                new DataCollector($this->Context->trackdata(), TrackSeries::CADENCE, activityView: $this->Context->activityPlotSettings()),
                 $cadence,
                 $activity->cadence(),
                 $this->Context->viewSettings()->distanceUnitSystem(),
@@ -72,7 +71,7 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
             ));
         }
 
-        if ($this->Context->trackdata()->has(Trackdata\Entity::POWER)) {
+        if ($this->Context->trackdata()->has(TrackSeries::POWER)) {
             $this->addRightContent('power', $this->translator->trans('Power plot'), new PowerChartFactory($this->translator)->create(
                 $this->Context,
                 $this->Context->viewSettings()->distanceUnitSystem(),
@@ -80,11 +79,11 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
             ));
         }
 
-        if ($this->Context->trackdata()->has(Trackdata\Entity::TEMPERATURE)) {
+        if ($this->Context->trackdata()->has(TrackSeries::TEMPERATURE)) {
             $this->addRightContent('temperature', $this->translator->trans('Temperature plot'), $this->temperatureChart());
         }
 
-        if ($this->Context->trackdata()->has(Trackdata\Entity::PERFORMANCE_CONDITION)) {
+        if ($this->Context->trackdata()->has(TrackSeries::PERFORMANCE_CONDITION)) {
             $this->addRightContent('performancecondition', $this->translator->trans('Performance condition'), new SensorChartFactory($this->translator)->createPerformanceCondition(
                 $this->Context,
                 $this->Context->viewSettings()->distanceUnitSystem(),
@@ -93,10 +92,10 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
         }
 
         $trackdata = $this->Context->trackdata();
-        if ($trackdata->has(Trackdata\Entity::SMO2_0)
-            || $trackdata->has(Trackdata\Entity::SMO2_1)
-            || $trackdata->has(Trackdata\Entity::THB_0)
-            || $trackdata->has(Trackdata\Entity::THB_1)) {
+        if ($trackdata->has(TrackSeries::SMO2_0)
+            || $trackdata->has(TrackSeries::SMO2_1)
+            || $trackdata->has(TrackSeries::THB_0)
+            || $trackdata->has(TrackSeries::THB_1)) {
             $this->addRightContent('smo2AndThb', $this->translator->trans('SmO2') . ' / ' . $this->translator->trans('THb'), new SensorChartFactory($this->translator)->createMuscleOxygenation(
                 $this->Context,
                 $this->Context->viewSettings()->distanceUnitSystem(),
@@ -105,7 +104,7 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
         }
 
         // #TSC pauses
-        if ($this->Context->trackdata()->has(Trackdata\Entity::PAUSES)) {
+        if ($this->Context->trackdata()->has(TrackSeries::PAUSES)) {
             $Table = new TablePauses($this->Context, $this->translator);
             $this->addRightContent('pauses', $this->translator->trans('Pausen'), $Table->templateData());
         }
@@ -118,7 +117,7 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
 
         return new TemperatureChartFactory($this->translator)->create(
             $this->Context->activity()->id(),
-            new DataCollector($trackdata, Trackdata\Entity::TEMPERATURE, activityView: $this->Context->activityPlotSettings()),
+            new DataCollector($trackdata, TrackSeries::TEMPERATURE, activityView: $this->Context->activityPlotSettings()),
             $this->Context->viewSettings()->temperatureUnit(),
             $this->Context->viewSettings()->distanceUnitSystem(),
             $this->Context->activityPlotSettings()->shouldSmoothCurves(),
@@ -160,7 +159,7 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
     protected function addCadenceAndPower(): void
     {
         if ($this->showCadence && $this->Context->activity()->cadence() > 0) {
-            $Cadence = new BoxedValue(Helper::Unknown($this->Context->dataview()->cadence()->value(), '-'), $this->Context->dataview()->cadence()->unitAsString(), $this->Context->dataview()->cadence()->label());
+            $Cadence = new BoxedValue(BoxedValue::valueOrDash($this->Context->dataview()->cadence()->value()), $this->Context->dataview()->cadence()->unitAsString(), $this->Context->dataview()->cadence()->label());
             $Cadence->defineAsFloatingBlock('w50');
 
             $TotalCadence = new Box\TotalCadence($this->Context, $this->translator);
@@ -179,8 +178,8 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
 
         if ($this->Context->activity()->power() > 0) {
             $icon = $this->Context->activity()
-                ->isPowerCalculated() ? '<i rel="tooltip" class="unimportant fa fa-fw fa-bolt atRight" title="' . $this->translator->trans('This value has been calculated.') . '"></i>' : '';
-            $Power = new BoxedValue((string) $this->Context->activity()->power(), 'W', '&#216; ' . $this->translator->trans('Power'), $icon);
+                ->isPowerCalculated() ? IconRenderer::render('fa-bolt unimportant atRight', $this->translator->trans('This value has been calculated.')) : '';
+            $Power = new BoxedValue((string) $this->Context->activity()->power(), 'W', 'Ø ' . $this->translator->trans('Power'), $icon);
             $Power->defineAsFloatingBlock('w50');
 
             $this->BoxedValues[] = $Power;
@@ -216,10 +215,10 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
     protected function addRunningDynamics(): void
     {
         if ($this->Context->activity()->groundcontact() > 0 || $this->Context->activity()->verticalOscillation() > 0) {
-            $Contact = new BoxedValue(Helper::Unknown($this->Context->activity()->groundcontact(), '-'), 'ms', $this->translator->trans('Ground contact'));
+            $Contact = new BoxedValue(BoxedValue::valueOrDash($this->Context->activity()->groundcontact()), 'ms', $this->translator->trans('Ground contact'));
             $Contact->defineAsFloatingBlock('w50');
 
-            $Oscillation = new BoxedValue(Helper::Unknown(round($this->Context->activity()->verticalOscillation() / 10, 1), '-'), 'cm', $this->translator->trans('Vertical oscillation'));
+            $Oscillation = new BoxedValue(BoxedValue::valueOrDash(round($this->Context->activity()->verticalOscillation() / 10, 1)), 'cm', $this->translator->trans('Vertical oscillation'));
             $Oscillation->defineAsFloatingBlock('w50');
 
             $this->BoxedValues[] = $Contact;
@@ -232,15 +231,8 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
         $WeatherObject = $this->Context->dataview()->weather();
 
         if (! $WeatherObject->isEmpty()) {
-            $WeatherIcon = $WeatherObject->condition()
-                ->icon();
-
-            if ($this->Context->activity()->isNight()) {
-                $WeatherIcon->setAsNight();
-            }
-
             $Temperature = $WeatherObject->temperature();
-            $Weather = new BoxedValue($WeatherObject->condition()->string(), '', $this->translator->trans('Weather condition'), $WeatherIcon->code());
+            $Weather = new BoxedValue($WeatherObject->condition()->trans($this->translator), '', $this->translator->trans('Weather condition'), $WeatherObject->condition()->icon($this->Context->activity()->isNight()));
             $Weather->defineAsFloatingBlock('w50');
 
             $Temp = new BoxedValue($Temperature->string(false, false), $Temperature->unit(), $this->translator->trans('Temperature'));
@@ -283,7 +275,7 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
                 $heatIndexObject = $this->Context->dataview()
                     ->heatIndex();
                 $heatIndexValue = $heatIndexObject->value();
-                $HeatIndex = new BoxedValue($heatIndexValue === null ? '-' : Helper::Unknown(round($heatIndexValue, 1), '-'), $heatIndexObject->unit(), $heatIndexObject->label(), $heatIndexObject->getIcon());
+                $HeatIndex = new BoxedValue($heatIndexValue === null ? '-' : (string) round($heatIndexValue, 1), $heatIndexObject->unit(), $heatIndexObject->label(), $heatIndexObject->getIcon());
                 $HeatIndex->defineAsFloatingBlock('w50');
                 $this->BoxedValues[] = $HeatIndex;
             }
@@ -296,20 +288,11 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
         $Equipment = $this->Context->equipment();
 
         foreach ($Equipment as $Object) {
-            $name = htmlspecialchars($Object->name());
-            $Link = $this->Context->isShared() ? $name : SearchLink::to('equipmentid', $Object->id(), $name);
-
-            if (isset($Types[$Object->typeid()])) {
-                $Types[$Object->typeid()][] = $Link;
-            } else {
-                $Types[$Object->typeid()] = [$Link];
-            }
+            $Types[$Object->typeId][] = $this->searchLink($Object->name, 'equipmentid', $Object->id);
         }
 
         foreach ($Types as $typeid => $links) {
-            $Type = $this->Context->equipmentType($typeid);
-
-            $Value = new BoxedValue(implode(', ', $links), '', htmlspecialchars($Type->name()));
+            $Value = new BoxedValue($links, '', $this->Context->equipmentTypeName($typeid));
             $Value->defineAsFloatingBlock('w100 flexible-height');
 
             $this->BoxedValues[] = $Value;
@@ -322,12 +305,11 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
         $SelectedTags = $this->Context->tags();
 
         foreach ($SelectedTags as $Object) {
-            $tag = '#' . htmlspecialchars($Object->tag());
-            $Links[] = $this->Context->isShared() ? $tag : SearchLink::to('tagid', $Object->id(), $tag);
+            $Links[] = $this->searchLink('#' . $Object->name, 'tagid', $Object->id);
         }
 
         if ($Links !== []) {
-            $Value = new BoxedValue(implode(', ', $Links), '', $this->translator->trans('Tags'));
+            $Value = new BoxedValue($Links, '', $this->translator->trans('Tags'));
             $Value->defineAsFloatingBlock('w100 flexible-height');
 
             $this->BoxedValues[] = $Value;
@@ -336,10 +318,12 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
 
     protected function addTrainingPartner(): void
     {
-        if (! $this->Context->activity()->partner()->isEmpty()) {
-            $dataview = $this->Context->dataview();
-            $partner = $this->Context->isShared() ? $dataview->partner() : $dataview->partnerAsLinks();
-            $TrainingPartner = new BoxedValue($partner, '', $this->translator->trans('Training partner'));
+        if ($this->Context->activity()->partners() !== []) {
+            $partners = array_map(
+                fn (string $partner): array => $this->searchLink($partner, 'partner', $partner, 'like'),
+                array_values($this->Context->activity()->partners())
+            );
+            $TrainingPartner = new BoxedValue($partners, '', $this->translator->trans('Training partner'));
             $TrainingPartner->defineAsFloatingBlock('w100 flexible-height');
 
             $this->BoxedValues[] = $TrainingPartner;
@@ -348,25 +332,29 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
 
     protected function addSmo2AndThb(): void
     {
-        if ($this->Context->trackdata()->has(Trackdata\Entity::SMO2_0)) {
+        if ($this->Context->trackdata()->totalTime() <= 0) {
+            return;
+        }
+
+        if ($this->Context->trackdata()->has(TrackSeries::SMO2_0)) {
             $Smo2_0 = new Box\Smo2($this->Context, $this->translator);
             $Smo2_0->defineAsFloatingBlock('w50');
             $this->BoxedValues[] = $Smo2_0;
         }
 
-        if ($this->Context->trackdata()->has(Trackdata\Entity::SMO2_1)) {
+        if ($this->Context->trackdata()->has(TrackSeries::SMO2_1)) {
             $Smo2_1 = new Box\Smo2($this->Context, $this->translator, 1);
             $Smo2_1->defineAsFloatingBlock('w50');
             $this->BoxedValues[] = $Smo2_1;
         }
 
-        if ($this->Context->trackdata()->has(Trackdata\Entity::THB_0)) {
+        if ($this->Context->trackdata()->has(TrackSeries::THB_0)) {
             $Thb_0 = new Box\Thb($this->Context, $this->translator);
             $Thb_0->defineAsFloatingBlock('w50');
             $this->BoxedValues[] = $Thb_0;
         }
 
-        if ($this->Context->trackdata()->has(Trackdata\Entity::THB_1)) {
+        if ($this->Context->trackdata()->has(TrackSeries::THB_1)) {
             $Thb_1 = new Box\Thb($this->Context, $this->translator, 1);
             $Thb_1->defineAsFloatingBlock('w50');
             $this->BoxedValues[] = $Thb_1;
@@ -387,9 +375,9 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
             'template' => 'activity/training_view/notes.html.twig',
             'race_result' => $this->raceResultTemplateData(),
             'notes_label' => $this->translator->trans('Notes') . ':',
-            'notes' => $this->Context->activity()->notes() != '' ? $this->Context->dataview()->notes() : null,
+            'notes' => $this->Context->activity()->notes(),
             'weather_source' => $weather->sourceIsKnown()
-                ? sprintf($this->translator->trans('Source of weather data: %s'), $weather->sourceAsString())
+                ? new Markup(sprintf($this->translator->trans('Source of weather data: %s'), $weather->sourceAsString()), 'UTF-8')
                 : null,
             'created' => $creationAndModification['created'],
             'modified' => $creationAndModification['modified'],
@@ -410,29 +398,28 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
         $raceResult = $this->Context->raceResult();
         $lookup = $this->Context->ageGradeLookup();
         $ageGradeItem = null;
-        $officialDistance = $raceResult->officialDistance();
+        $officialDistance = $raceResult->officialDistance;
 
         if ($lookup instanceof Lookup
-            && $this->Context->sport()->getInternalProfileEnum() === SportProfile::RUNNING
+            && $this->Context->sport()->internalSport === InternalSport::Running
             && $officialDistance >= $lookup->getMinimalDistance()
-            && $raceResult->officialTime() >= 1
+            && $raceResult->officialTime >= 1
         ) {
-            $ageGrade = $lookup->getAgeGrade($officialDistance, (int) $raceResult->officialTime(), $this->Context->ageGradeYearsAgo());
-            $ageGradeIcon = new View\Icon('fa-info-circle');
+            $ageGrade = $lookup->getAgeGrade($officialDistance, (int) $raceResult->officialTime, $this->Context->ageGradeYearsAgo());
+            $standards = '';
             $ageStandard = $ageGrade->getAgeStandard();
             $openStandard = $ageGrade->getOpenStandard();
 
             if ($ageStandard !== null && $openStandard !== null) {
-                $ageGradeIcon->setTooltip(
-                    $this->translator->trans('Age standard') . ': ' . Duration::format($ageStandard) . ', '
+                $standards
+                    = $this->translator->trans('Age standard') . ': ' . Duration::format($ageStandard) . ', '
                     . $this->translator->trans('Open standard') . ': ' . Duration::format($openStandard) . '<br>'
-                    . '<small><em>' . sprintf($this->translator->trans('via tables by %s'), 'Alan Jones / WMA / USATF') . '</em></small>'
-                );
+                    . '<small><em>' . sprintf($this->translator->trans('via tables by %s'), 'Alan Jones / WMA / USATF') . '</em></small>';
             }
 
             $ageGradeItem = [
                 'label' => $this->translator->trans('Age grade'),
-                'content' => number_format(100 * $ageGrade->getPerformance(), 2) . ' &#37; ' . $ageGradeIcon->code(),
+                'content' => new Markup(number_format(100 * $ageGrade->getPerformance(), 2) . ' % ' . IconRenderer::render('fa-info-circle', $standards), 'UTF-8'),
             ];
         }
 
@@ -440,17 +427,17 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
 
         $items = [];
 
-        if ($raceResult->officialDistance()) {
+        if ($raceResult->officialDistance) {
             $items[] = [
                 'label' => $this->translator->trans('Official distance'),
-                'content' => $this->Context->dataview()->formatDistance($raceResult->officialDistance()),
+                'content' => new Markup($this->Context->dataview()->formatDistance($raceResult->officialDistance), 'UTF-8'),
             ];
         }
 
-        if ($raceResult->officialTime()) {
+        if ($raceResult->officialTime) {
             $items[] = [
                 'label' => $this->translator->trans('Official time'),
-                'content' => $RaceResultView->officialTime()->string(Duration::FORMAT_COMPETITION),
+                'content' => $RaceResultView->officialTime()->competitionString(),
             ];
         }
 
@@ -458,21 +445,21 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
             $items[] = $ageGradeItem;
         }
 
-        if ($raceResult->placeTotal()) {
+        if ($raceResult->placeTotal) {
             $items[] = [
                 'label' => $this->translator->trans('Place overall'),
                 'content' => $RaceResultView->placementTotalWithParticipants(),
             ];
         }
 
-        if ($raceResult->placeAgeclass()) {
+        if ($raceResult->placeAgeclass) {
             $items[] = [
                 'label' => $this->translator->trans('Place age group'),
                 'content' => $RaceResultView->placementAgeClassWithParticipants(),
             ];
         }
 
-        if ($raceResult->placeGender()) {
+        if ($raceResult->placeGender) {
             $items[] = [
                 'label' => $this->translator->trans('Place gender'),
                 'content' => $RaceResultView->placementGenderWithParticipants(),
@@ -488,7 +475,7 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
     /**
      * Creation and modification times for the notes tab
      *
-     * @return array{created: ?string, modified: ?string}
+     * @return array{created: ?Markup, modified: ?Markup}
      */
     protected function creationAndModificationTemplateData(): array
     {
@@ -500,9 +487,9 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
         }
 
         $created = $this->Context->activity()
-            ->get(ActivityEntity::TIMESTAMP_CREATED);
+            ->get(ActivityDetails::TIMESTAMP_CREATED);
         $edited = $this->Context->activity()
-            ->get(ActivityEntity::TIMESTAMP_EDITED);
+            ->get(ActivityDetails::TIMESTAMP_EDITED);
 
         if ($created == 0 && $edited == 0) {
             return [
@@ -512,22 +499,22 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
         }
 
         $createdDate = new DateTime();
-        $createdDate->setTimestamp($created);
+        $createdDate->setTimestamp((int) $created);
 
-        $createdText = ($created == 0) ? null : sprintf(
+        $createdText = ($created == 0) ? null : new Markup(sprintf(
             $this->translator->trans('You created this training on <strong>%s</strong> at <strong>%s</strong>.'),
             $createdDate->format('d.m.Y'),
             $createdDate->format('H:i')
-        );
+        ), 'UTF-8');
 
         $editedDate = new DateTime();
-        $editedDate->setTimestamp($edited);
+        $editedDate->setTimestamp((int) $edited);
 
-        $editedText = ($edited == 0) ? null : sprintf(
+        $editedText = ($edited == 0) ? null : new Markup(sprintf(
             $this->translator->trans('Last modification on <strong>%s</strong> at <strong>%s</strong>.'),
             $editedDate->format('d.m.Y'),
             $editedDate->format('H:i')
-        );
+        ), 'UTF-8');
 
         return [
             'created' => $createdText,
@@ -549,8 +536,8 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
         $thresholdSpeed = $activity->fitLactateThresholdPace();
         $thresholdPace = null;
         if ($thresholdSpeed !== null && $thresholdSpeed > 0.0) {
-            $secondsPerKilometer = round(new MeterPerSecond()->toBaseUnit($thresholdSpeed));
-            $thresholdPace = html_entity_decode(new PaceFormatter($this->Context->sport()->getSpeedUnit())->format($secondsPerKilometer));
+            $secondsPerKilometer = round(PaceUnit::MeterPerSecond->toBaseUnit($thresholdSpeed));
+            $thresholdPace = new PaceFormatter($this->Context->sport()->paceUnit)->format($secondsPerKilometer);
         }
 
         $lt = $thresholdHeartRate === null && $thresholdPace === null
@@ -570,7 +557,8 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
                     'value' => $activity->fitTotalDescent() != null ? $activity->fitTotalDescent() : '-',
                 ],
                 [
-                    'desc' => $this->getGlossaryLink('VO2MAX avg:', 'vo2max'),
+                    'desc' => 'VO2MAX avg:',
+                    'glossary' => 'vo2max',
                     'value' => $activity->fitVO2maxEstimate() != null ? $activity->fitVO2maxEstimate() : '-',
                 ],
                 [
@@ -582,15 +570,18 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
                     'value' => $lt,
                 ],
                 [
-                    'desc' => $this->getGlossaryLink('HVR Heart-Rate Variability:', 'hrv'),
+                    'desc' => 'HVR Heart-Rate Variability:',
+                    'glossary' => 'hrv',
                     'value' => $activity->fitHRVscore() != null ? $activity->fitHRVscore() : '-',
                 ],
                 [
-                    'desc' => $this->getGlossaryLink('Performance condition start:', 'performance-condition'),
+                    'desc' => 'Performance condition start:',
+                    'glossary' => 'performance-condition',
                     'value' => $activity->fitPerformanceCondition() != null ? sprintf('%+d', $activity->fitPerformanceCondition() - 100) : '-',
                 ],
                 [
-                    'desc' => $this->getGlossaryLink('Performance cond. end:', 'performance-condition'),
+                    'desc' => 'Performance cond. end:',
+                    'glossary' => 'performance-condition',
                     'value' => $activity->fitPerformanceConditionEnd() != null ? sprintf('%+d', $activity->fitPerformanceConditionEnd() - 100) : '-',
                 ],
                 [
@@ -598,15 +589,18 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
                     'value' => $activity->maxHrUser() != null ? $activity->maxHrUser() : '-',
                 ],
                 [
-                    'desc' => $this->getGlossaryLink($this->translator->trans('Training Effect') . ' benefit:', 'training-effect'),
-                    'value' => $activity->fitTrainingEffectBenefit() != null ? runActivity\FitTrainingEffectBenefit::descriptionFromNum($activity->fitTrainingEffectBenefit()) : '-',
+                    'desc' => $this->translator->trans('Training Effect') . ' benefit:',
+                    'glossary' => 'training-effect',
+                    'value' => $this->Context->dataview()->fitTrainingEffectBenefit() ?: '-',
                 ],
                 [
-                    'desc' => $this->getGlossaryLink('Aerob training effect:', 'training-effect'),
+                    'desc' => 'Aerob training effect:',
+                    'glossary' => 'training-effect',
                     'value' => $activity->fitTrainingEffect() != null ? $activity->fitTrainingEffect() : '-',
                 ],
                 [
-                    'desc' => $this->getGlossaryLink('Anaerob training effect:', 'training-effect'),
+                    'desc' => 'Anaerob training effect:',
+                    'glossary' => 'training-effect',
                     'value' => $activity->fitAnaerobicTrainingEffect() != null ? $activity->fitAnaerobicTrainingEffect() : '-',
                 ],
                 [
@@ -623,27 +617,33 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
                                         ? $activity->avgRespirationRate() . ' / ' . $activity->maxRespirationRate() : '- / -',
                 ],
                 [
-                    'desc' => $this->getGlossaryLink('Anstrengung (1-10):', 'self-evaluation'),
+                    'desc' => 'Anstrengung (1-10):',
+                    'glossary' => 'self-evaluation',
                     'value' => $activity->fitSelfEvaluationPerceivedEffort() != null ? $activity->fitSelfEvaluationPerceivedEffort() : '-',
                 ],
                 [
-                    'desc' => $this->getGlossaryLink('Gefühl (1-5):', 'self-evaluation'),
-                    'value' => $activity->fitSelfEvaluationFeeling() != null ? runActivity\SelfEvaluationFeeling::descriptionFromNum($activity->fitSelfEvaluationFeeling()) : '-',
+                    'desc' => 'Gefühl (1-5):',
+                    'glossary' => 'self-evaluation',
+                    'value' => $this->Context->dataview()->selfEvaluationFeeling() ?: '-',
                 ],
                 [
-                    'desc' => $this->getGlossaryLink('Trainingsbelastung:', 'training_load_peak'),
+                    'desc' => 'Trainingsbelastung:',
+                    'glossary' => 'training_load_peak',
                     'value' => $activity->fitLoadPeak() != null ? $activity->fitLoadPeak() : '-',
                 ],
                 [
-                    'desc' => $this->getGlossaryLink('Laufzeit:', 'detection_run_walk'),
+                    'desc' => 'Laufzeit:',
+                    'glossary' => 'detection_run_walk',
                     'value' => $this->getFormattedSeconds($activity->fitRunTime()),
                 ],
                 [
-                    'desc' => $this->getGlossaryLink('Gehzeit:', 'detection_run_walk'),
+                    'desc' => 'Gehzeit:',
+                    'glossary' => 'detection_run_walk',
                     'value' => $this->getFormattedSeconds($activity->fitWalkTime()),
                 ],
                 [
-                    'desc' => $this->getGlossaryLink('Zeit Inaktivität:', 'detection_run_walk'),
+                    'desc' => 'Zeit Inaktivität:',
+                    'glossary' => 'detection_run_walk',
                     'value' => $this->getFormattedSeconds($activity->fitStandTime()),
                 ],
                 [
@@ -658,9 +658,15 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
         ];
     }
 
-    protected function getGlossaryLink(string $text, string $glossary): string
+    /**
+     * @return array{text: string, url: string|null} without a link for visitors of a shared activity
+     */
+    private function searchLink(string $text, string $key, int|string|null $value, string $sign = ''): array
     {
-        return '<a class="window left" href="glossary/' . $glossary . '"><i class="fa far fa-question-circle"></i></a>&nbsp;' . $text;
+        return [
+            'text' => $text,
+            'url' => $this->Context->isShared() ? null : SearchLink::urlFor($key, $value, $sign),
+        ];
     }
 
     protected function getFormattedSeconds(?int $seconds): string

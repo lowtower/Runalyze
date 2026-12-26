@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Services\Import;
 
 use Closure;
+use Generator;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityEquipmentMap;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityImportReport;
@@ -38,17 +39,15 @@ class ActivityBulkImporter
         $report = new ActivityImportReport($progress);
 
         $equipment = new ActivityEquipmentMap($user, $report);
-        $importResult = $this->fileImporter->importFiles($files);
-        $importResult->completeAndFilterResults($this->activityDataContainerFilter);
 
-        $defaultLocation = $this->configurationManager
+        $configuration = $this->configurationManager
             ->getList($user)
-            ->getActivityForm()
-            ->getDefaultLocationForWeatherForecast();
+            ->getActivityForm();
+        $defaultLocation = $configuration->getDefaultLocationForWeatherForecast();
 
         $maxZoneHR = new MaxZoneHR($user, $this->confRepository);
 
-        foreach ($importResult as $result) {
+        foreach ($this->results($files, $configuration->isAutomaticPauseDetectionActivated()) as $result) {
             $status = $result->getNumberOfActivities() > 0 ? ActivityImportStatus::Imported : ActivityImportStatus::Failed;
 
             foreach ($result->getContainers() as $container) {
@@ -76,6 +75,7 @@ class ActivityBulkImporter
                 $this->trainingRepository->save($activity);
                 $report->log('<fg=green> ... successfully imported</>');
                 $maxZoneHR->collect($activity, $container);
+                $this->trainingRepository->detach($activity);
             }
 
             // A ZIP may produce several results. A later success cannot undo a failure or duplicate.
@@ -87,5 +87,45 @@ class ActivityBulkImporter
         $maxZoneHR->storeIfChanged($user, $this->userRepository, $report);
 
         return $report;
+    }
+
+    /**
+     * Files are parsed one after the other, because the content of many activities does not fit into memory.
+     *
+     * @param list<string> $files
+     * @return Generator<int, FileImportResult>
+     */
+    private function results(array $files, bool $detectPauses): Generator
+    {
+        foreach ($this->groupRelatedFiles($files) as $relatedFiles) {
+            $results = $this->fileImporter->importFiles($relatedFiles, $detectPauses);
+            $results->completeAndFilterResults($this->activityDataContainerFilter);
+
+            foreach ($results as $result) {
+                yield $result;
+            }
+
+            // Activities and their data series refer to each other. PHP would keep them for hundreds of files.
+            unset($results, $result);
+            gc_collect_cycles();
+        }
+    }
+
+    /**
+     * HRM and GPX files with the same name belong to one activity and have to be imported together.
+     *
+     * @param list<string> $files
+     * @return array<string, non-empty-list<string>>
+     */
+    private function groupRelatedFiles(array $files): array
+    {
+        $groups = [];
+
+        foreach ($files as $file) {
+            $name = str_ends_with($file, '.hrm') || str_ends_with($file, '.gpx') ? substr($file, 0, -4) : $file;
+            $groups[$name][] = $file;
+        }
+
+        return $groups;
     }
 }

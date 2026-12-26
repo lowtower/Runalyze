@@ -95,7 +95,6 @@ final class BackupGenerationMessageHandlerTest extends KernelTestCase
     {
         $this->accountRepositoryMock->method('find')->willReturn(new Account(1_700_000_000));
         $connection = $this->createMock(Connection::class);
-        $connection->expects($this->never())->method('getNativeConnection');
         $connection->expects($this->once())->method('executeQuery')->willThrowException(new PDOException('Backup query failed'));
 
         $notificationRepository = $this->createMock(NotificationRepository::class);

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter;
 
-use Runalyze\Parameter\Select;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -26,10 +25,8 @@ class ActivityCreationMode extends Select
     public function __construct(TranslatorInterface $translator)
     {
         parent::__construct(self::UPLOAD, [
-            'options' => [
-                self::UPLOAD => $translator->trans('Upload form'),
-                self::FORM => $translator->trans('Standard form'),
-            ],
+            self::UPLOAD => $translator->trans('Upload form'),
+            self::FORM => $translator->trans('Standard form'),
         ]);
     }
 

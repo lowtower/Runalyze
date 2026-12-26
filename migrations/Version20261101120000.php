@@ -25,6 +25,11 @@ final class Version20261101120000 extends AbstractMigration
         return 'Widen account.password (64 -> 255) so migrated argon2id/bcrypt hashes fit.';
     }
 
+    public function isTransactional(): bool
+    {
+        return false;
+    }
+
     public function up(Schema $schema): void
     {
         $this->addSql("ALTER TABLE `" . $this->DatabasePrefix . "account` MODIFY `password` VARCHAR(255) NOT NULL DEFAULT ''");

@@ -6,17 +6,12 @@ use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigura
 
 return static function (ContainerConfigurator $containerConfigurator): void {
     $containerConfigurator->extension('framework', [
-        'form' => [
-            'csrf_protection' => [
-                'token_id' => 'submit',
-            ],
-        ],
         'csrf_protection' => [
             'enabled' => true,
             'stateless_token_ids' => [
-                'submit',
                 'authenticate',
                 'logout',
+                'switch_user',
             ],
         ],
     ]);

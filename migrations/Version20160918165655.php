@@ -24,6 +24,11 @@ class Version20160918165655 extends AbstractMigration
         return 'Rectify sport column main_equipmenttypeid.';
     }
 
+    public function isTransactional(): bool
+    {
+        return false;
+    }
+
     public function up(Schema $schema): void
     {
         $this->addSql('ALTER TABLE `' . $this->DatabasePrefix . 'sport` CHANGE `main_equipmenttypeid` `main_equipmenttypeid` int(10) unsigned DEFAULT NULL, CHANGE `accountid` `accountid` int(11) unsigned NOT NULL');

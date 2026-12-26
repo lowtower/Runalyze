@@ -11,6 +11,8 @@ use Doctrine\Persistence\ObjectManager;
 use Liip\TestFixturesBundle\Services\DatabaseToolCollection;
 use LogicException;
 use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
+use Runalyze\Bundle\CoreBundle\Component\Account\UserRole;
+use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Common\IdentifiableEntityInterface;
 use Runalyze\Bundle\CoreBundle\Entity\EquipmentType;
@@ -18,7 +20,6 @@ use Runalyze\Bundle\CoreBundle\Entity\Plugin;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\ORM\LoadAccountData;
-use Runalyze\Model\Account\UserRole;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\BrowserKit\Cookie;
@@ -131,21 +132,9 @@ abstract class AbstractFixturesAwareWebTestCase extends WebTestCase
     protected function switchUser(KernelBrowser $client, string $username): void
     {
         $client->request('GET', '/dashboard');
-        $request = $client->getRequest();
-        $container = $client->getContainer()
-            ->get('test.service_container');
-        $requestStack = $container->get('request_stack');
-        $requestStack->push($request);
-        $token = $container->get('security.csrf.token_manager')
-            ->getToken('switch_user')
-            ->getValue();
-        $request->getSession()
-            ->save();
-        $requestStack->pop();
-
         $client->request('POST', '/switch-user', [
             '_switch_user' => $username,
-            '_csrf_token' => $token,
+            '_csrf_token' => 'csrf-token',
             '_target_path' => '/dashboard',
         ]);
     }
@@ -311,15 +300,15 @@ abstract class AbstractFixturesAwareWebTestCase extends WebTestCase
     /**
      * @throws LogicException if the account has no such sport
      */
-    protected function findSportOf(Account $account, int $internalSportId): Sport
+    protected function findSportOf(Account $account, InternalSport $internalSport): Sport
     {
         return $this->getEntityManager()
             ->getRepository(Sport::class)
-            ->findInternalIdFor($internalSportId, $account)
+            ->findInternalIdFor($internalSport, $account)
             ?? throw new LogicException(sprintf(
                 'Account "%s" has no sport with internal id %d.',
                 $account->getUsername(),
-                $internalSportId
+                $internalSport->value
             ));
     }
 
@@ -359,7 +348,7 @@ abstract class AbstractFixturesAwareWebTestCase extends WebTestCase
 
     protected function registerUniqueAccount(
         string $password = 'irrelevant-for-this-test',
-        int $role = UserRole::ROLE_USER,
+        UserRole $role = UserRole::User,
         bool $requiresActivation = false
     ): Account {
         $username = 'test_' . uniqid('', true);

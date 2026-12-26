@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Controller\Internal\Service;
 
+use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WeatherCondition;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WeatherSource;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Weathercache;
+use Runalyze\Bundle\CoreBundle\Services\WeatherForecast\Strategy\OpenWeatherMap;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
-use Runalyze\Profile\Weather\Source\WeatherSourceProfile;
-use Runalyze\Profile\Weather\WeatherConditionProfile;
-use Runalyze\Service\WeatherForecast\Strategy\OpenWeatherMap;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
 
@@ -165,8 +165,8 @@ final class WeatherControllerTest extends AbstractFixturesAwareWebTestCase
             ->setWindDeg(302)
             ->setHumidity(86)
             ->setPressure(1033)
-            ->setWeatherid(WeatherConditionProfile::CLOUDY)
-            ->setWeatherSource(WeatherSourceProfile::OPEN_WEATHER_MAP);
+            ->setWeatherid(WeatherCondition::Cloudy->value)
+            ->setWeatherSource(WeatherSource::OpenWeatherMap->value);
 
         $this->getEntityManager()->persist($cache);
         $this->getEntityManager()->flush();
@@ -178,8 +178,8 @@ final class WeatherControllerTest extends AbstractFixturesAwareWebTestCase
         ]);
 
         $this->assertFalse($data['empty']);
-        $this->assertSame(WeatherSourceProfile::OPEN_WEATHER_MAP, $data['source']['id']);
-        $this->assertSame(WeatherConditionProfile::CLOUDY, $data['weatherid']);
+        $this->assertSame(WeatherSource::OpenWeatherMap->value, $data['source']['id']);
+        $this->assertSame(WeatherCondition::Cloudy->value, $data['weatherid']);
         $this->assertSame(10, $data['temperature']);
         $this->assertSame(25, $data['wind_speed']);
         $this->assertSame(302, $data['wind_deg']);

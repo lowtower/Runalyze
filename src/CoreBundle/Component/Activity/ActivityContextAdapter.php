@@ -6,16 +6,15 @@ use DateTime;
 use DateTimeZone;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WeatherData;
+use Runalyze\Bundle\CoreBundle\Component\Date\LocalTime;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Route;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Import\WeatherDataToActivityConverter;
 use Runalyze\Bundle\CoreBundle\Services\Import\WeatherForecast;
 use Runalyze\Bundle\CoreBundle\Services\RouteNameEvaluation\RouteNameEval;
-use Runalyze\Parameter\Application\Timezone;
-use Runalyze\Parser\Activity\Common\Data\WeatherData;
-use Runalyze\Service\WeatherForecast\Location;
-use Runalyze\Util\LocalTime;
+use Runalyze\Bundle\CoreBundle\Services\WeatherForecast\Location;
 
 class ActivityContextAdapter
 {
@@ -47,9 +46,9 @@ class ActivityContextAdapter
         $location = new Location();
         $location->setLocationName($defaultLocationName);
 
-        $timezone = Timezone::getFullNameByEnum($account->getTimezone());
-        $location->setTimezone($timezone);
-        $location->setDateTime($this->getMidpointOfActivity(new DateTimeZone($timezone)));
+        $timezone = $account->getDateTimeZone();
+        $location->setTimezone($timezone->getName());
+        $location->setDateTime($this->getMidpointOfActivity($timezone));
 
         $route = $this->Context->getRoute();
 

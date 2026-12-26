@@ -36,7 +36,7 @@ final class TwigConfigurationSmokeTest extends KernelTestCase
             $this->assertInstanceOf(TwigFunction::class, $twig->getFunction($name), $name);
         }
 
-        foreach (['info', 'error', 'warning', 'okay', 'nbsp', 'nonbsp', 'duration', 'filesize', 'md5'] as $name) {
+        foreach (['nbsp', 'duration', 'filesize', 'md5'] as $name) {
             $this->assertInstanceOf(TwigFilter::class, $twig->getFilter($name), $name);
         }
 

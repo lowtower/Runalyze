@@ -3,9 +3,10 @@
 namespace Runalyze\Bundle\CoreBundle\Services\Import;
 
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityContext;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WeatherData;
+use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Hrv;
-use Runalyze\Bundle\CoreBundle\Entity\Raceresult;
 use Runalyze\Bundle\CoreBundle\Entity\Route;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Entity\Swimdata;
@@ -16,13 +17,10 @@ use Runalyze\Bundle\CoreBundle\Repository\EquipmentRepository;
 use Runalyze\Bundle\CoreBundle\Repository\SportRepository;
 use Runalyze\Bundle\CoreBundle\Repository\TypeRepository;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
-use Runalyze\Parser\Activity\Common\Data\ActivityData;
-use Runalyze\Parser\Activity\Common\Data\ActivityDataContainer;
-use Runalyze\Parser\Activity\Common\Data\FitDetails;
-use Runalyze\Parser\Activity\Common\Data\Metadata;
-use Runalyze\Parser\Activity\Common\Data\WeatherData;
-use Runalyze\Profile\Sport\Mapping\EnglishLanguageMapping;
-use Runalyze\Profile\Sport\SportProfile;
+use Runalyze\Bundle\CoreBundle\Services\Import\Data\ActivityData;
+use Runalyze\Bundle\CoreBundle\Services\Import\Data\ActivityDataContainer;
+use Runalyze\Bundle\CoreBundle\Services\Import\Data\FitDetails;
+use Runalyze\Bundle\CoreBundle\Services\Import\Data\Metadata;
 use RuntimeException;
 use Symfony\Component\Clock\ClockInterface;
 
@@ -57,7 +55,6 @@ class ActivityDataContainerToActivityContextConverter
         $this->setSwimdataFor($activity, $container);
         $this->setRouteFor($activity, $container);
         $this->setHrvFor($activity, $container);
-        $this->setRaceResultFor($activity, $container);
 
         return $activity;
     }
@@ -91,7 +88,6 @@ class ActivityDataContainerToActivityContextConverter
     {
         $activity->setTime($metadata->getTimestamp() ?? $this->clock->now()->getTimestamp());
         $activity->setTimezoneOffset($metadata->getTimezoneOffset());
-        $activity->setActivityId($metadata->getActivityId());
         $activity->setCreator($metadata->getCreator());
         $activity->setCreatorDetails($metadata->getCreatorDetails());
 
@@ -116,10 +112,10 @@ class ActivityDataContainerToActivityContextConverter
     protected function tryToSetSportFor(Training $activity, Metadata $metadata): void
     {
         $sport = null;
-        $internalId = $this->getInternalSportIdFrom($metadata);
+        $internalSport = $this->getInternalSportFrom($metadata);
 
-        if ($internalId !== null) {
-            $sport = $this->SportRepository->findInternalIdFor($internalId, $activity->getAccount());
+        if ($internalSport instanceof InternalSport) {
+            $sport = $this->SportRepository->findInternalIdFor($internalSport, $activity->getAccount());
         }
 
         $sport ??= $this->SportRepository->findThisOrAny(
@@ -144,17 +140,17 @@ class ActivityDataContainerToActivityContextConverter
         }
     }
 
-    protected function getInternalSportIdFrom(Metadata $metadata): ?int
+    protected function getInternalSportFrom(Metadata $metadata): ?InternalSport
     {
-        if ($metadata->getInternalSportId() !== null) {
-            return $metadata->getInternalSportId();
+        if ($metadata->getInternalSport() instanceof InternalSport) {
+            return $metadata->getInternalSport();
         }
 
         if ($metadata->getSportName() !== '') {
-            $internalId = new EnglishLanguageMapping()->toInternal($metadata->getSportName());
+            $internalSport = InternalSport::fromEnglishName($metadata->getSportName());
 
-            if ($internalId !== SportProfile::GENERIC) {
-                return $internalId;
+            if ($internalSport !== InternalSport::Generic) {
+                return $internalSport;
             }
         }
 
@@ -415,20 +411,5 @@ class ActivityDataContainerToActivityContextConverter
         $hrv->setData($container->RRIntervals);
 
         return $hrv;
-    }
-
-    protected function setRaceResultFor(Training $activity, ActivityDataContainer $container): void
-    {
-        $raceResult = $this->getRaceResultFor($container);
-
-        if ($raceResult instanceof Raceresult) {
-            $raceResult->fillFromActivity($activity);
-            $activity->setRaceresult($raceResult);
-        }
-    }
-
-    protected function getRaceResultFor(ActivityDataContainer $container): ?Raceresult
-    {
-        return null;
     }
 }

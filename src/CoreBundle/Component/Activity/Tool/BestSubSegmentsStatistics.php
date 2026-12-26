@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Component\Activity\Tool;
 
 use InvalidArgumentException;
-use Runalyze\Calculation\Math\SubSegmentMaximization;
-use Runalyze\Model\Trackdata;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeries;
+use Runalyze\Bundle\CoreBundle\Component\Math\SubSegmentMaximization;
 
 class BestSubSegmentsStatistics
 {
-    protected Trackdata\Entity $Trackdata;
+    protected TrackSeries $Trackdata;
 
     protected ?SubSegmentMaximization $DistanceSegments = null;
 
@@ -29,9 +29,9 @@ class BestSubSegmentsStatistics
     /**
      * @throws InvalidArgumentException
      */
-    public function __construct(Trackdata\Entity $trackdata)
+    public function __construct(TrackSeries $trackdata)
     {
-        if (! $trackdata->has(Trackdata\Entity::TIME) || ! $trackdata->has(Trackdata\Entity::DISTANCE)) {
+        if (! $trackdata->has(TrackSeries::TIME) || ! $trackdata->has(TrackSeries::DISTANCE)) {
             throw new InvalidArgumentException('Provided trackdata object must have time and distance array.');
         }
 

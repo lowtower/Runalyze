@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Panels\Sports;
 
+use Runalyze\Bundle\CoreBundle\Component\Account\AccountLocalDate;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Plugin;
 use Runalyze\Bundle\CoreBundle\Model\Sport\SportStatistics;
 use Runalyze\Bundle\CoreBundle\Plugin\Panel\PanelInterface;
 use Runalyze\Bundle\CoreBundle\Repository\SportRepository;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
-use Runalyze\Util\LocalTime;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -58,17 +58,13 @@ final readonly class SportsPanelPresenter implements PanelInterface
      */
     public function present(Account $account, Plugin $installation): array
     {
-        $today = new LocalTime($this->clock->now()->getTimestamp());
-        $today->setTime(0, 0, 0);
+        $today = AccountLocalDate::fromInstant($account, $this->clock->now());
 
         $weekStartDay = (int) $this->configurationManager->getList($account)->get('general.WEEK_START');
         $daysSinceWeekStart = ((int) $today->format('w') - $weekStartDay + 7) % 7;
-        $weekStart = clone $today;
-        $weekStart->modify(sprintf('-%d days', $daysSinceWeekStart));
-        $monthStart = clone $today;
-        $monthStart->modify('first day of this month');
-        $yearStart = clone $today;
-        $yearStart->modify('first day of January this year');
+        $weekStart = $today->modify(sprintf('-%d days', $daysSinceWeekStart));
+        $monthStart = $today->modify('first day of this month');
+        $yearStart = $today->modify('first day of January this year');
 
         $weekStatistics = $this->sportRepository->getSportStatisticsSince($weekStart->getTimestamp(), $account);
         $monthStatistics = $this->sportRepository->getSportStatisticsSince($monthStart->getTimestamp(), $account);

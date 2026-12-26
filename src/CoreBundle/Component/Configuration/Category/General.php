@@ -7,13 +7,14 @@ namespace Runalyze\Bundle\CoreBundle\Component\Configuration\Category;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\EnergyUnit;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\HeartRateUnit;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\Select;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\TemperatureUnit;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\WeekStart;
-use Runalyze\Configuration\Category\General as LegacyGeneral;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\WeightUnit;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\SettingsField;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\SettingsFieldset;
+use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
 
-/**
- * @extends AbstractFormCategory<LegacyGeneral>
- */
 class General extends AbstractFormCategory
 {
     /**
@@ -83,8 +84,64 @@ class General extends AbstractFormCategory
         return (int) $this->Variables['MAINSPORT'];
     }
 
-    protected function getLegacyCategoryName(): string
+    /**
+     * @param array<int, string> $sportOptions
+     */
+    public function createSettingsFieldset(array $sportOptions): SettingsFieldset
     {
-        return LegacyGeneral::class;
+        $weightUnit = new WeightUnit($this->translator);
+        $weightUnit->set($this->Variables['WEIGHT_UNIT']);
+
+        $mainSport = new Select((string) $this->Variables['MAINSPORT'], $sportOptions);
+
+        return new SettingsFieldset(
+            'general',
+            $this->translator->trans('General settings'),
+            [
+                new SettingsField(
+                    'WEEK_START',
+                    $this->getWeekStart(),
+                    $this->translator->trans('Beginning of the week'),
+                    reloadFlag: ReloadFlag::PAGE
+                ),
+                new SettingsField(
+                    'DISTANCE_UNIT_SYSTEM',
+                    $this->getDistanceUnitSystem(),
+                    $this->translator->trans('Unit system for distances'),
+                    $this->translator->trans('Changing the unit system for distances does not change pace units. You have to adjust them in sports configuration.'),
+                    ReloadFlag::ALL
+                ),
+                new SettingsField(
+                    'WEIGHT_UNIT',
+                    $weightUnit,
+                    $this->translator->trans('Weight unit'),
+                    reloadFlag: ReloadFlag::PLUGINS
+                ),
+                new SettingsField(
+                    'ENERGY_UNIT',
+                    $this->getEnergyUnit(),
+                    $this->translator->trans('Energy unit'),
+                    reloadFlag: ReloadFlag::ALL
+                ),
+                new SettingsField(
+                    'TEMPERATURE_UNIT',
+                    $this->getTemperatureUnit(),
+                    $this->translator->trans('Temperature unit'),
+                    reloadFlag: ReloadFlag::DATA_BROWSER
+                ),
+                new SettingsField(
+                    'HEART_RATE_UNIT',
+                    $this->getHeartRateUnit(),
+                    $this->translator->trans('Heart rate unit'),
+                    reloadFlag: ReloadFlag::DATA_BROWSER
+                ),
+                new SettingsField(
+                    'MAINSPORT',
+                    $mainSport,
+                    $this->translator->trans('Main sport'),
+                    reloadFlag: ReloadFlag::PAGE
+                ),
+            ]
+        );
     }
 }

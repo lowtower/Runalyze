@@ -56,7 +56,7 @@ final class EnergyTest extends TestCase
     public function testStaticMethod(): void
     {
         $this->assertSame('123', Energy::format(123, false));
-        $this->assertSame('101&nbsp;kcal', Energy::format(100.9));
+        $this->assertSame("101\u{A0}kcal", Energy::format(100.9));
         $this->assertSame('150000', Energy::format(150000, false));
     }
 
@@ -93,14 +93,14 @@ final class EnergyTest extends TestCase
     {
         $Energy = new Energy(new FakeTranslator(), 100, new EnergyUnit(new FakeTranslator(), EnergyUnit::KCAL));
 
-        $this->assertSame('100&nbsp;kcal', $Energy->stringKcal());
+        $this->assertSame("100\u{A0}kcal", $Energy->stringKcal());
     }
 
     public function testStringKJWithUnit(): void
     {
         $Energy = new Energy(new FakeTranslator(), 100, new EnergyUnit(new FakeTranslator(), EnergyUnit::KCAL));
 
-        $this->assertSame('419&nbsp;kJ', $Energy->stringKJ());
+        $this->assertSame("419\u{A0}kJ", $Energy->stringKJ());
     }
 
     public function testStringKcalDoesNotGroupThousands(): void
@@ -142,6 +142,6 @@ final class EnergyTest extends TestCase
         $energy = new Energy(new FakeTranslator(), null);
 
         $this->assertSame(0, $energy->value());
-        $this->assertSame('0&nbsp;kcal', $energy->string());
+        $this->assertSame("0\u{A0}kcal", $energy->string());
     }
 }

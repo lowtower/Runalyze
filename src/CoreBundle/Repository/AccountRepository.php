@@ -8,6 +8,7 @@ use Doctrine\ORM\NonUniqueResultException;
 use Doctrine\ORM\NoResultException;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
+use Runalyze\Bundle\CoreBundle\Component\Account\UserRole;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\AccountAccessEvent;
 use Symfony\Bridge\Doctrine\Security\User\UserLoaderInterface;
@@ -38,9 +39,9 @@ class AccountRepository extends ServiceEntityRepository implements UserLoaderInt
     }
 
     /**
-     * @return list<array{id: int, username: string, role: int, registerdate: ?int, lastaction: ?int, suspended: bool, activated: bool}>
+     * @return list<array{id: int, username: string, role: ?UserRole, registerdate: ?int, lastaction: ?int, suspended: bool, activated: bool}>
      */
-    public function findAdministrationRows(string $search, ?int $role, string $status, int $offset, int $limit): array
+    public function findAdministrationRows(string $search, ?UserRole $role, string $status, int $offset, int $limit): array
     {
         $query = $this->administrationQuery()
             ->orderBy('u.username', \SortDirection::Ascending)
@@ -58,8 +59,8 @@ class AccountRepository extends ServiceEntityRepository implements UserLoaderInt
                 ->setParameter('search', '%' . $search . '%');
         }
 
-        if ($role !== null) {
-            $query->andWhere('u.role = :role')->setParameter('role', $role);
+        if ($role instanceof UserRole) {
+            $query->andWhere('u.role = :role')->setParameter('role', $role->value);
         }
 
         if ($status === 'active') {
@@ -76,7 +77,7 @@ class AccountRepository extends ServiceEntityRepository implements UserLoaderInt
             static fn (array $row): array => [
                 'id' => (int) $row['id'],
                 'username' => (string) $row['username'],
-                'role' => (int) $row['role'],
+                'role' => UserRole::tryFrom((int) $row['role']),
                 'registerdate' => $row['registerdate'] === null ? null : (int) $row['registerdate'],
                 'lastaction' => $row['lastaction'] === null ? null : (int) $row['lastaction'],
                 'suspended' => (bool) $row['suspended'],
@@ -91,12 +92,21 @@ class AccountRepository extends ServiceEntityRepository implements UserLoaderInt
      */
     public function findAdministrationDetails(int $id): ?array
     {
-        return $this->administrationQuery()
+        $details = $this->administrationQuery()
             ->addSelect('u.mail', 'u.allowSupport')
             ->where('u.id = :id')
             ->setParameter('id', $id)
             ->getQuery()
             ->getOneOrNullResult(AbstractQuery::HYDRATE_ARRAY);
+
+        if ($details === null) {
+            return null;
+        }
+
+        return [
+            ...$details,
+            'role' => UserRole::tryFrom((int) $details['role']),
+        ];
     }
 
     /**

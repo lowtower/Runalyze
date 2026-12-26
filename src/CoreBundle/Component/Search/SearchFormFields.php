@@ -2,13 +2,13 @@
 
 namespace Runalyze\Bundle\CoreBundle\Component\Search;
 
-use Runalyze\Activity\Duration;
-use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\Condition;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\Humidity;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\Pressure;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WeatherCondition;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetKey;
 use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
-use Runalyze\Dataset\Keys;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -37,7 +37,7 @@ class SearchFormFields
         return [$this->sportField(), $this->timeRangeField(), $this->sortField(), $this->chosenField('typeid', $this->options['type'], $this->translator->trans('Type'), $this->translator->trans('Choose activity type(s)')), $this->weatherField(), $this->chosenField('equipmentid', $this->options['equipment'], $this->translator->trans('Equipment'), $this->translator->trans('Choose equipment')), $this->chosenField('tagid', $this->options['tag'], $this->translator->trans('Tag'), $this->translator->trans('Choose tag')), $this->notesField(), $this->numericConditionField('distance', $this->translator->trans('Distance'), $this->configuration->getGeneral()->getDistanceUnitSystem()->distanceUnit()), $this->numericConditionField('elevation', $this->translator->trans('Elevation'), $this->configuration->getGeneral()->getDistanceUnitSystem()->elevationUnit()), $this->stringConditionField('route', $this->translator->trans('Route')), $this->durationConditionField('s', $this->translator->trans('Duration')), $this->numericConditionField('gradient', $this->translator->trans('Gradient'), '%'), $this->stringConditionField('title', $this->translator->trans('Title')), $this->numericConditionField('pace', $this->translator->trans('Pace'), '/km'), $this->numericConditionField('cadence', $this->translator->trans('Cadence'), 'spm'), $this->stringConditionField('partner', $this->translator->trans('Partner')), $this->numericConditionField('pulse_avg', $this->translator->trans('avg. HR'), 'bpm'), $this->numericConditionField('stride_length', $this->translator->trans('Stride length'), $this->configuration->getGeneral()->getDistanceUnitSystem()->strideLengthUnit()), $this->booleanField('is_public', $this->translator->trans('Is public')), $this->numericConditionField('pulse_max', $this->translator->trans('max. HR'), 'bpm'), $this->numericConditionField('power', $this->translator->trans('Power'), 'W'), $this->booleanField('is_race', $this->translator->trans('Is race')), $this->numericConditionField('pulse_avg_active', $this->translator->trans('avg. HR') . ' active', 'bpm'), $this->numericConditionField(
             $this->configuration->getVO2max()->useCorrectionForElevation() ? 'vo2max_with_elevation' : 'vo2max',
             'VO2max'
-        ), $this->numericConditionField('vertical_oscillation', $this->translator->trans('Vertical oscillation'), 'cm'), $this->booleanField('use_vo2max', $this->translator->trans('Uses VO2max')), $this->numericConditionField('trimp', $this->translator->trans('TRIMP')), $this->numericConditionField('vertical_ratio', $this->translator->trans('Vertical ratio'), '%'), $this->booleanField('is_track', $this->translator->trans('Track')), $this->numericConditionField('rpe', $this->translator->trans('RPE')), $this->numericConditionField('groundcontact', $this->translator->trans('Ground contact'), 'ms'), $this->numericConditionField('temperature', $this->translator->trans('Temperature'), $this->configuration->getGeneral()->getTemperatureUnit()->unit()), $this->numericConditionField('kcal', $this->translator->trans('Energy'), $this->configuration->getGeneral()->getEnergyUnit()->unit()), $this->numericConditionField('groundcontact_balance', $this->translator->trans('Ground Contact Balance'), 'L%'), $this->numericConditionField('wind_speed', $this->translator->trans('Wind Speed'), $this->configuration->getUnitSystem()->getWindSpeedUnit()->getAppendix()), $this->numericConditionField('fit_performance_condition', $this->translator->trans('Performance condition')), $this->numericConditionField('fit_training_effect', $this->translator->trans('(Aerob) Training Effect')), $this->numericConditionField('humidity', $this->translator->trans('Humidity'), new Humidity(translator: $this->translator)->unit()), $this->numericConditionField('fit_vo2max_estimate', 'VO2max (laut Datei)'), $this->numericConditionField('fit_recovery_time', Keys::get(Keys::FIT_RECOVERY_TIME, $this->translator)->label(), 'h'), $this->numericConditionField('pressure', $this->translator->trans('Pressure'), new Pressure(translator: $this->translator)->unit()), $this->numericConditionField('climb_score', $this->translator->trans('Climb Score')), $this->numericConditionField('percentage_hilly', $this->translator->trans('Percentage Hilly'), '%'), $this->numericConditionField('avg_respiration_rate', 'Respiration rate', 'brpm'), $this->multiEditorField(), $this->resultsPerPageField(), $this->submitField()];
+        ), $this->numericConditionField('vertical_oscillation', $this->translator->trans('Vertical oscillation'), 'cm'), $this->booleanField('use_vo2max', $this->translator->trans('Uses VO2max')), $this->numericConditionField('trimp', $this->translator->trans('TRIMP')), $this->numericConditionField('vertical_ratio', $this->translator->trans('Vertical ratio'), '%'), $this->booleanField('is_track', $this->translator->trans('Track')), $this->numericConditionField('rpe', $this->translator->trans('RPE')), $this->numericConditionField('groundcontact', $this->translator->trans('Ground contact'), 'ms'), $this->numericConditionField('temperature', $this->translator->trans('Temperature'), $this->configuration->getGeneral()->getTemperatureUnit()->unit()), $this->numericConditionField('kcal', $this->translator->trans('Energy'), $this->configuration->getGeneral()->getEnergyUnit()->unit()), $this->numericConditionField('groundcontact_balance', $this->translator->trans('Ground Contact Balance'), 'L%'), $this->numericConditionField('wind_speed', $this->translator->trans('Wind Speed'), $this->configuration->getUnitSystem()->getWindSpeedUnit()->getAppendix()), $this->numericConditionField('fit_performance_condition', $this->translator->trans('Performance condition')), $this->numericConditionField('fit_training_effect', $this->translator->trans('(Aerob) Training Effect')), $this->numericConditionField('humidity', $this->translator->trans('Humidity'), new Humidity(translator: $this->translator)->unit()), $this->numericConditionField('fit_vo2max_estimate', 'VO2max (laut Datei)'), $this->numericConditionField('fit_recovery_time', DatasetKey::FitRecoveryTime->column($this->translator)->label(), 'h'), $this->numericConditionField('pressure', $this->translator->trans('Pressure'), new Pressure(translator: $this->translator)->unit()), $this->numericConditionField('climb_score', $this->translator->trans('Climb Score')), $this->numericConditionField('percentage_hilly', $this->translator->trans('Percentage Hilly'), '%'), $this->numericConditionField('avg_respiration_rate', 'Respiration rate', 'brpm'), $this->multiEditorField(), $this->resultsPerPageField(), $this->submitField()];
     }
 
     /**
@@ -73,12 +73,9 @@ class SearchFormFields
     private function weatherField(): array
     {
         $options = [];
-        $condition = new Condition(0, $this->translator);
 
-        foreach (Condition::completeList() as $id) {
-            $condition->set($id);
-
-            $options[(string) $id] = $condition->string();
+        foreach (WeatherCondition::cases() as $condition) {
+            $options[$condition->value] = $condition->trans($this->translator);
         }
 
         return [
@@ -149,15 +146,13 @@ class SearchFormFields
     {
         $options = [];
 
-        foreach ($this->sortByOptionIds() as $keyIdOrArray) {
-            if (is_array($keyIdOrArray)) {
-                $options[$keyIdOrArray[0]] = $keyIdOrArray[1];
+        foreach ($this->sortByOptionIds() as $option) {
+            if (is_array($option)) {
+                $options[$option[0]] = $option[1];
             } else {
-                $key = Keys::get($keyIdOrArray, $this->translator);
-                $column = $key->column();
-
-                if (! is_array($column)) {
-                    $options[$column] = $key->label();
+                $column = $option->column($this->translator);
+                foreach ($column->fields() as $field) {
+                    $options[$field] = $column->label();
                 }
             }
         }
@@ -166,33 +161,33 @@ class SearchFormFields
     }
 
     /**
-     * @return list<array{0: string, 1: string}|int>
+     * @return list<array{0: string, 1: string}|DatasetKey>
      */
     private function sortByOptionIds(): array
     {
         return [
             ['time', $this->translator->trans('Date')],
-            Keys::DISTANCE,
-            Keys::DURATION,
+            DatasetKey::Distance,
+            DatasetKey::Duration,
             ['pace', $this->translator->trans('Pace')],
-            Keys::ELAPSED_TIME,
-            Keys::ELEVATION,
+            DatasetKey::ElapsedTime,
+            DatasetKey::Elevation,
             ['gradient', $this->translator->trans('Gradient')],
-            Keys::CLIMB_SCORE,
-            Keys::PERCENTAGE_HILLY,
-            Keys::HEARTRATE_AVG,
-            Keys::HEARTRATE_MAX,
-            Keys::TRIMP,
-            Keys::RPE,
-            Keys::ENERGY,
-            ['vo2max', Keys::get(Keys::VO2MAX_VALUE, $this->translator)->label()],
-            Keys::POWER,
-            Keys::CADENCE,
-            Keys::STRIDE_LENGTH,
-            Keys::GROUNDCONTACT,
-            Keys::GROUNDCONTACT_BALANCE,
-            Keys::VERTICAL_OSCILLATION,
-            Keys::VERTICAL_RATIO,
+            DatasetKey::ClimbScore,
+            DatasetKey::PercentageHilly,
+            DatasetKey::HeartrateAverage,
+            DatasetKey::HeartrateMaximum,
+            DatasetKey::Trimp,
+            DatasetKey::RPE,
+            DatasetKey::Energy,
+            ['vo2max', DatasetKey::VO2maxValue->column($this->translator)->label()],
+            DatasetKey::Power,
+            DatasetKey::Cadence,
+            DatasetKey::StrideLength,
+            DatasetKey::Groundcontact,
+            DatasetKey::GroundcontactBalance,
+            DatasetKey::VerticalOscillation,
+            DatasetKey::VerticalRatio,
             ['flight_time', $this->translator->trans('Flight time')],
             ['flight_ratio', $this->translator->trans('Flight ratio')],
             ['avg_impact_gs_left', $this->translator->trans('Impact Gs') . ' (' . $this->translator->trans('left') . ')'],
@@ -203,19 +198,19 @@ class SearchFormFields
             ['avg_footstrike_type_right', $this->translator->trans('Footstrike type') . ' (' . $this->translator->trans('right') . ')'],
             ['avg_pronation_excursion_left', $this->translator->trans('Pronation excursion') . ' (' . $this->translator->trans('left') . ')'],
             ['avg_pronation_excursion_right', $this->translator->trans('Pronation excursion') . ' (' . $this->translator->trans('right') . ')'],
-            Keys::TOTAL_STROKES,
-            Keys::SWOLF,
-            Keys::FIT_VO2MAX_ESTIMATE,
-            Keys::FIT_RECOVERY_TIME,
-            Keys::FIT_HRV_ANALYSIS,
-            Keys::FIT_TRAINING_EFFECT,
-            Keys::FIT_PERFORMANCE_CONDITION_START,
-            Keys::FIT_PERFORMANCE_CONDITION_END,
-            Keys::TEMPERATURE,
+            DatasetKey::TotalStrokes,
+            DatasetKey::Swolf,
+            DatasetKey::FitVO2maxEstimate,
+            DatasetKey::FitRecoveryTime,
+            DatasetKey::FitHrvAnalysis,
+            DatasetKey::FitTrainingEffect,
+            DatasetKey::FitPerformanceConditionStart,
+            DatasetKey::FitPerformanceConditionEnd,
+            DatasetKey::Temperature,
             ['wind_speed', $this->translator->trans('Wind speed')],
             ['wind_deg', $this->translator->trans('Wind direction')],
-            Keys::HUMIDITY,
-            Keys::AIR_PRESSURE,
+            DatasetKey::Humidity,
+            DatasetKey::AirPressure,
         ];
     }
 

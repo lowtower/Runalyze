@@ -80,7 +80,7 @@ final readonly class PrognosePanelPresenter implements PanelInterface, PanelConf
 
         return [
             'distances' => implode(', ', array_map(
-                static fn (float $km): string => (string) round((float) $distanceUnit->fromBaseUnit($km), 2),
+                static fn (float $km): string => (string) round($distanceUnit->fromBaseUnit($km), 2),
                 $distancesInKm
             )),
             'distance_unit' => $distanceUnit->getAppendix(),
@@ -118,7 +118,7 @@ final readonly class PrognosePanelPresenter implements PanelInterface, PanelConf
             )) {
                 $unit = $this->configurationManager->getList($account)->getUnitSystem()->getDistanceUnit();
                 $settings['distances'] = implode(',', array_map(
-                    static fn (string $value): string => (string) round((float) $unit->toBaseUnit((float) $value), 2),
+                    static fn (string $value): string => (string) round($unit->toBaseUnit((float) $value), 2),
                     $values
                 ));
             }

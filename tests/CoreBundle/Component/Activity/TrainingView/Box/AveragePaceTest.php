@@ -10,13 +10,13 @@ use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Activity\AccountActivityViewSettings;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityDataview;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\ActivityDetails;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeries;
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Section\SectionPaceRow;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
-use Runalyze\Metrics\Velocity\Unit\PaceEnum;
-use Runalyze\Model\Activity\Entity as Activity;
-use Runalyze\Model\Sport\Entity as Sport;
-use Runalyze\Model\Trackdata\Entity as Trackdata;
+use Runalyze\Bundle\CoreBundle\Component\Sport\SportDetails;
+use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 use Runalyze\Tests\Fake\FakeTranslator;
 
 #[Group('default')]
@@ -32,9 +32,9 @@ final class AveragePaceTest extends TestCase
         $configuration = new RunalyzeConfigurationList($translator, [
             'general.DISTANCE_UNIT_SYSTEM' => $system,
         ]);
-        $activity = new Activity([
-            Activity::DISTANCE => 5.0,
-            Activity::TIME_IN_SECONDS => 1500,
+        $activity = new ActivityDetails([
+            ActivityDetails::DISTANCE => 5.0,
+            ActivityDetails::TIME_IN_SECONDS => 1500,
         ], $translator);
         $settings = new AccountActivityViewSettings($configuration);
         $context = $this->createStub(ActivityPresentationContext::class);
@@ -42,10 +42,10 @@ final class AveragePaceTest extends TestCase
         $context->method('viewSettings')->willReturn($settings);
         $context->method('activityPlotSettings')->willReturn($settings->plotSettings());
         $context->method('dataview')->willReturn(new ActivityDataview($activity, $translator, $settings));
-        $context->method('sport')->willReturn(new Sport([
-            Sport::PACE_UNIT => $sportUnit,
+        $context->method('sport')->willReturn(SportDetails::fromRow([
+            'speed' => $sportUnit,
         ]));
-        $context->method('trackdata')->willReturn(new Trackdata([]));
+        $context->method('trackdata')->willReturn(new TrackSeries([]));
 
         $boxes = new SectionPaceRow($context, $translator)->templateData()['info']['boxed_values'];
 
@@ -60,20 +60,20 @@ final class AveragePaceTest extends TestCase
      */
     public static function units(): iterable
     {
-        yield 'metric speed complement' => [DistanceUnitSystem::METRIC, PaceEnum::SECONDS_PER_KILOMETER, [
+        yield 'metric speed complement' => [DistanceUnitSystem::METRIC, PaceUnit::SecondsPerKilometer->value, [
             ['5:00', '/km'],
-            ['12,0', '&nbsp;km/h'],
+            ['12,0', "\u{A0}km/h"],
         ]];
-        yield 'imperial speed complement' => [DistanceUnitSystem::IMPERIAL, PaceEnum::SECONDS_PER_MILE, [
+        yield 'imperial speed complement' => [DistanceUnitSystem::IMPERIAL, PaceUnit::SecondsPerMile->value, [
             ['8:03', '/mi'],
-            ['7,5', '&nbsp;mph'],
+            ['7,5', "\u{A0}mph"],
         ]];
-        yield 'metric pace complement' => [DistanceUnitSystem::METRIC, PaceEnum::KILOMETER_PER_HOUR, [
-            ['12,0', '&nbsp;km/h'],
+        yield 'metric pace complement' => [DistanceUnitSystem::METRIC, PaceUnit::KilometerPerHour->value, [
+            ['12,0', "\u{A0}km/h"],
             ['5:00', '/km'],
         ]];
-        yield 'imperial pace complement' => [DistanceUnitSystem::IMPERIAL, PaceEnum::MILES_PER_HOUR, [
-            ['7,5', '&nbsp;mph'],
+        yield 'imperial pace complement' => [DistanceUnitSystem::IMPERIAL, PaceUnit::MilesPerHour->value, [
+            ['7,5', "\u{A0}mph"],
             ['8:03', '/mi'],
         ]];
     }

@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Runalyze\Plugins\Panels\Prognose;
 
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Category\BasicEndurance;
-use Runalyze\Sports\Running\MarathonShape;
-use Runalyze\Sports\Running\Prognosis\VO2max;
+use Runalyze\Bundle\CoreBundle\Component\Running\MarathonShape;
+use Runalyze\Bundle\CoreBundle\Model\Prognosis\VO2max;
 
 /**
  * Calculates the historical prognosis and marathon-shape series from
@@ -51,7 +51,6 @@ final readonly class PrognoseTrendSeriesCalculator
         $kmDays = $configuration->getDaysToConsiderForWeeklyMileage(0);
         $longJogDays = $configuration->getDaysToConsiderForLongJogs();
         $minimalLongJogKm = $configuration->getMinimalDistanceForLongJog();
-        $shape = new MarathonShape(0.0, $configuration);
 
         if ($history[count($history) - 1]['date_age'] < 0) {
             $history[] = [
@@ -62,8 +61,6 @@ final readonly class PrognoseTrendSeriesCalculator
                 'vo2max_sum_time' => 0.0,
             ];
         }
-
-        $model = new VO2max();
 
         foreach ($history as $index => $current) {
             while ($firstVO2max < $index && $vo2maxDays <= $current['date_age'] - $history[$firstVO2max]['date_age']) {
@@ -96,14 +93,11 @@ final readonly class PrognoseTrendSeriesCalculator
                     * max(0, $history[$i]['distance'] - $minimalLongJogKm) ** 2;
             }
 
-            $shape->setEffectiveVO2max($effectiveVO2max);
+            $shape = new MarathonShape($effectiveVO2max, $configuration);
             $longJogPoints /= ($shape->getTargetForLongJogEachWeek() - $minimalLongJogKm) ** 2;
             $marathonShape = $shape->getShapeFor($kmSum, $longJogPoints, 0);
 
-            $model->setEffectiveVO2max($effectiveVO2max);
-            $model->setMarathonShape($marathonShape);
-            $model->adjustForMarathonShape(true);
-            $secondsWithEndurance = $model->getSeconds($distance);
+            $secondsWithEndurance = new VO2max($effectiveVO2max, $marathonShape)->getSeconds($distance);
 
             if ($secondsWithEndurance !== null && $secondsWithEndurance > 0) {
                 $timestamp = strtotime($current['date'] . ' 12:00');
@@ -114,8 +108,7 @@ final readonly class PrognoseTrendSeriesCalculator
                 $plotIndex = $timestamp * 1000;
                 $withEndurance[$plotIndex] = $secondsWithEndurance * 1000;
 
-                $model->adjustForMarathonShape(false);
-                $seconds = $model->getSeconds($distance);
+                $seconds = new VO2max($effectiveVO2max)->getSeconds($distance);
                 if ($seconds !== null) {
                     $prognosis[$plotIndex] = $seconds * 1000;
                 }

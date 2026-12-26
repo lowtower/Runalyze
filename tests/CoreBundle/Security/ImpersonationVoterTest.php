@@ -7,10 +7,10 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Security;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Account\UserRole;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Security\AdministrationVoter;
 use Runalyze\Bundle\CoreBundle\Security\ImpersonationVoter;
-use Runalyze\Model\Account\UserRole;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Authorization\AccessDecision;
 use Symfony\Component\Security\Core\Authorization\AccessDecisionManagerInterface;
@@ -85,7 +85,7 @@ final class ImpersonationVoterTest extends TestCase
     {
         yield 'suspended' => [self::createSupportedAccount()->setSuspended(true), 'The account is not active.'];
         yield 'not activated' => [self::createSupportedAccount()->setActivationHash('hash'), 'The account is not active.'];
-        yield 'administrator' => [self::createSupportedAccount()->setRole(UserRole::ROLE_ADMIN), 'Administrators cannot be impersonated.'];
+        yield 'administrator' => [self::createSupportedAccount()->setRole(UserRole::Admin), 'Administrators cannot be impersonated.'];
         yield 'without consent' => [self::createSupportedAccount()->setAllowSupport(false), 'The account does not allow support access.'];
     }
 

@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Tests\Services\Dashboard;
 
 use DateTimeImmutable;
+use DateTimeZone;
 use Doctrine\DBAL\Connection;
-use Icon;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
@@ -15,13 +15,11 @@ use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\WeekStart;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DataBrowserView;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetConfigurationLoader;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetKey;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\Dashboard\DataBrowserFactory;
-use Runalyze\Dataset\Keys;
-use Runalyze\Parameter\Application\Timezone;
-use Runalyze\Profile\View\DatasetPrivacyProfile;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\Clock\MockClock;
@@ -58,10 +56,10 @@ final class DataBrowserFactoryTest extends TestCase
     {
         $connection = $this->createStub(Connection::class);
         $connection->method('fetchAllAssociative')->willReturnCallback(static fn (string $sql): array => str_contains($sql, 'FROM `custom_dataset`') ? [[
-            'keyid' => Keys::SPORT,
+            'keyid' => DatasetKey::Sport->value,
             'active' => 1,
             'style' => '',
-            'privacy' => DatasetPrivacyProfile::PUBLIC_KEY,
+            'privacy' => true,
         ]] : []);
         $factory = $this->factory($connection, [
             'data-browser.DB_SHOW_DATASET_LABELS' => 'false',
@@ -80,13 +78,12 @@ final class DataBrowserFactoryTest extends TestCase
         $this->assertFalse($data['show_labels']);
         $this->assertTrue($data['all_days_empty']);
         $this->assertSame(2, $data['additional_columns']);
-        $this->assertCount(3, $data['days']);
-        $this->assertStringStartsWith('14.01.', (string) $data['days'][0]['date_html']);
-        $this->assertStringStartsWith('12.01.', (string) $data['days'][2]['date_html']);
-        $this->assertStringContainsString('activity/new?date=14.01.2020', (string) $data['days'][0]['date_html']);
-        $this->assertStringContainsString('start=' . new DateTimeImmutable('2020-01-12 00:00 UTC')->getTimestamp() . '&amp;end=' . new DateTimeImmutable('2020-01-18 23:59:59 UTC')->getTimestamp(), (string) $data['title']);
-        $this->assertStringContainsString('id="calendar-link"', (string) $data['navigation_links']);
-        $this->assertCount(3, $data['icon_links']);
+        $this->assertCount(3, $data['rows']);
+        $this->assertSame('14.01.2020', $data['rows'][0]['date']['date']);
+        $this->assertSame('12.01.2020', $data['rows'][2]['date']['date']);
+        $this->assertTrue($data['show_create_links']);
+        $this->assertStringContainsString('start=' . new DateTimeImmutable('2020-01-12 00:00 UTC')->getTimestamp() . '&end=' . new DateTimeImmutable('2020-01-18 23:59:59 UTC')->getTimestamp(), (string) $data['title_links'][2]['link']['href']);
+        $this->assertFalse($data['is_shared']);
     }
 
     public function testSharedBrowserRendersPublicLinksAndReadOnlyPrivateRows(): void
@@ -118,16 +115,16 @@ final class DataBrowserFactoryTest extends TestCase
             return match (true) {
                 str_contains($sql, 'FROM `custom_dataset`') => [
                     [
-                        'keyid' => Keys::SPORT,
+                        'keyid' => DatasetKey::Sport->value,
                         'active' => 1,
                         'style' => '',
-                        'privacy' => DatasetPrivacyProfile::PUBLIC_KEY,
+                        'privacy' => true,
                     ],
                     [
-                        'keyid' => Keys::TITLE,
+                        'keyid' => DatasetKey::Title->value,
                         'active' => 1,
                         'style' => '',
-                        'privacy' => DatasetPrivacyProfile::PRIVATE_KEY,
+                        'privacy' => false,
                     ],
                 ],
                 str_contains($sql, 'SELECT id, name, img'), str_contains($sql, 'SELECT * FROM `custom_sport`') => [$sport],
@@ -162,28 +159,26 @@ final class DataBrowserFactoryTest extends TestCase
         $this->assertSame(3, $data['additional_columns']);
         $this->assertTrue($data['show_active_days_only']);
         $this->assertFalse($data['all_days_empty']);
-        $this->assertCount(1, $data['days']);
-        $this->assertStringContainsString('https://example.test/runalyze/shared/' . base_convert('42', 10, 35), (string) $data['days'][0]['row_attributes']);
-        $this->assertSame('<td class="link">' . Icon::$ADD_SMALL_GREEN . '</td>', $data['days'][0]['additional_columns_html']);
-        $this->assertStringNotContainsString('activity/new', (string) $data['days'][0]['date_html']);
-        $this->assertSame('<small>1x</small> Running', $data['summary_rows'][0]['label_html']);
-        $this->assertStringNotContainsString('Title', (string) $data['column_labels_html']);
-        $this->assertStringNotContainsString('id="calendar-link"', (string) $data['navigation_links']);
-        $this->assertCount(2, $data['icon_links']);
-        $this->assertStringContainsString($athleteUrl . '?type=week', (string) $data['icon_links'][1]);
+        $this->assertCount(1, $data['rows']);
+        $this->assertStringContainsString('https://example.test/runalyze/shared/' . base_convert('42', 10, 35), (string) $data['rows'][0]['activity']['url']);
+        $this->assertTrue($data['rows'][0]['activity']['is_public']);
+        $this->assertFalse($data['show_create_links']);
+        $this->assertSame([1, 'Running'], [$data['summary_rows'][0]['number'], $data['summary_rows'][0]['sport']]);
+        $this->assertSame(['Sport'], array_column($data['column_labels'], 'label'));
+        $this->assertTrue($data['is_shared']);
+        $this->assertSame($athleteUrl, $data['athlete_url']);
 
         $all = $factory->create($account, $query, $athleteUrl, true)->templateData($urls);
 
-        $this->assertCount(2, $all['days']);
-        $this->assertStringStartsWith('13.01.', (string) $all['days'][0]['date_html']);
-        $this->assertSame('', $all['days'][0]['row_attributes']);
-        $this->assertSame('<td></td>', $all['days'][0]['additional_columns_html']);
-        $this->assertStringContainsString('data-runalyze-training-id="42"', (string) $all['days'][1]['row_attributes']);
-        $this->assertSame('<small>2x</small> Running', $all['summary_rows'][0]['label_html']);
+        $this->assertSame(['13.01.2020', '12.01.2020'], array_column(array_column($all['rows'], 'date'), 'date'));
+        $this->assertSame([43, 42], array_column(array_column($all['rows'], 'activity'), 'id'));
+        $this->assertSame([false, true], array_column(array_column($all['rows'], 'activity'), 'is_linked'));
+        $this->assertSame([false, true], array_column(array_column($all['rows'], 'activity'), 'is_public'));
+        $this->assertSame(2, $all['summary_rows'][0]['number']);
     }
 
     #[DataProvider('ownerCalendarDates')]
-    public function testSharedBrowserUsesTheOwnersCalendarAtNewYear(int $timezone, string $start, string $end, string $today, string $otherDay, string $year): void
+    public function testSharedBrowserUsesTheOwnersCalendarAtNewYear(string $timezone, string $start, string $end, string $today, string $otherDay, string $year): void
     {
         $connection = $this->createStub(Connection::class);
         $connection->method('fetchAllAssociative')->willReturn([]);
@@ -193,23 +188,25 @@ final class DataBrowserFactoryTest extends TestCase
 
         $this->assertSame(strtotime($start . ' UTC'), $browser->getTimestampStart());
         $this->assertSame(strtotime($end . ' UTC'), $browser->getTimestampEnd());
-        $this->assertStringContainsString('<strong>', $browser->dateString(new DateTimeImmutable($today . ' UTC')->getTimestamp()));
-        $this->assertStringNotContainsString('<strong>', $browser->dateString(new DateTimeImmutable($otherDay . ' UTC')->getTimestamp()));
-        $this->assertStringContainsString('>' . $year . '</a>', $browser->yearLinksData()[0]['link_html']);
+        $this->assertSame($year, $browser->templateData()['year_links'][0]['year']);
+
+        $dates = $this->datesAround($factory, $account, $today, '/athlete/owner');
+        $this->assertTrue($dates[$today]);
+        $this->assertFalse($dates[$otherDay]);
     }
 
     /**
-     * @return iterable<string, array{int, string, string, string, string, string}>
+     * @return iterable<string, array{string, string, string, string, string, string}>
      */
     public static function ownerCalendarDates(): iterable
     {
-        yield 'Berlin already in January' => [Timezone::BERLIN, '2027-01-01', '2027-01-31 23:59:59', '2027-01-01', '2026-12-31', '2027'];
-        yield 'New York still in December' => [Timezone::NEW_YORK, '2026-12-01', '2026-12-31 23:59:59', '2026-12-31', '2027-01-01', '2026'];
-        yield 'invalid timezone falls back to UTC' => [-1, '2026-12-01', '2026-12-31 23:59:59', '2026-12-31', '2027-01-01', '2026'];
+        yield 'Berlin already in January' => ['Europe/Berlin', '2027-01-01', '2027-01-31 23:59:59', '2027-01-01', '2026-12-31', '2027'];
+        yield 'New York still in December' => ['America/New_York', '2026-12-01', '2026-12-31 23:59:59', '2026-12-31', '2027-01-01', '2026'];
+        yield 'unavailable timezone falls back to UTC' => ['Europe/Nowhere', '2026-12-01', '2026-12-31 23:59:59', '2026-12-31', '2027-01-01', '2026'];
     }
 
     #[DataProvider('ownerCalendarDates')]
-    public function testPrivateMonthUsesTheAccountsCalendarAtNewYear(int $timezone, string $start, string $end, string $today, string $otherDay, string $year): void
+    public function testPrivateMonthUsesTheAccountsCalendarAtNewYear(string $timezone, string $start, string $end, string $today, string $otherDay, string $year): void
     {
         $connection = $this->createStub(Connection::class);
         $connection->method('fetchAllAssociative')->willReturn([]);
@@ -221,18 +218,20 @@ final class DataBrowserFactoryTest extends TestCase
 
         $this->assertSame(strtotime($start . ' UTC'), $browser->getTimestampStart());
         $this->assertSame(strtotime($end . ' UTC'), $browser->getTimestampEnd());
+        $this->assertSame($year, $browser->templateData()['year_links'][0]['year']);
+
         $todayTimestamp = (int) strtotime($today . ' UTC');
-        $this->assertStringContainsString('<strong>', $browser->dateString($todayTimestamp));
-        $this->assertStringNotContainsString('<strong>', $browser->dateString((int) strtotime($otherDay . ' UTC')));
-        $this->assertStringContainsString('activity/new?date=' . gmdate('d.m.Y', $todayTimestamp), $browser->dateString($todayTimestamp));
-        $this->assertStringContainsString('activity/new?date=' . gmdate('d.m.Y', $todayTimestamp - 86400), $browser->dateString($todayTimestamp - 86400));
-        $this->assertStringNotContainsString('activity/new', $browser->dateString($todayTimestamp + 86400));
-        $this->assertStringContainsString('opacity:.25;', $browser->dateString($todayTimestamp + 86400));
-        $this->assertStringContainsString('>' . $year . '</a>', $browser->yearLinksData()[0]['link_html']);
+        $data = $factory->create($this->account($timezone), [
+            'start' => $todayTimestamp - 86400,
+            'end' => $todayTimestamp + 2 * 86400 - 1,
+        ])->templateData();
+        $this->assertTrue($data['show_create_links']);
+        $this->assertSame([false, true, false], array_column(array_column($data['rows'], 'date'), 'is_today'));
+        $this->assertSame([false, false, true], array_column(array_column($data['rows'], 'date'), 'is_future'));
     }
 
     #[DataProvider('weekBoundaryDates')]
-    public function testPrivateWeekUsesTheAccountLocalDateAndConfiguredWeekStart(int $timezone, int $weekStart, string $start, string $end, int $week): void
+    public function testPrivateWeekUsesTheAccountLocalDateAndConfiguredWeekStart(string $timezone, int $weekStart, string $start, string $end, int $week): void
     {
         $connection = $this->createStub(Connection::class);
         $connection->method('fetchAllAssociative')->willReturn([]);
@@ -246,8 +245,9 @@ final class DataBrowserFactoryTest extends TestCase
         $expectedEnd = (int) strtotime($end . ' UTC');
         $this->assertSame($expectedStart, $browser->getTimestampStart());
         $this->assertSame($expectedEnd, $browser->getTimestampEnd());
-        $this->assertStringContainsString($week . '. week', $browser->title());
-        $this->assertStringContainsString('start=' . $expectedStart . '&amp;end=' . $expectedEnd, $browser->title());
+        $weekLink = $browser->templateData()['title_links'][2];
+        $this->assertSame($week . '. week', $weekLink['label']);
+        $this->assertStringContainsString('start=' . $expectedStart . '&end=' . $expectedEnd, (string) $weekLink['link']['href']);
 
         $incompleteRange = $factory->create($account, [
             'start' => 1,
@@ -257,14 +257,14 @@ final class DataBrowserFactoryTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{int, int, string, string, int}>
+     * @return iterable<string, array{string, int, string, string, int}>
      */
     public static function weekBoundaryDates(): iterable
     {
-        yield 'Auckland Monday' => [Timezone::AUCKLAND, WeekStart::MONDAY, '2024-01-01', '2024-01-07 23:59:59', 1];
-        yield 'Los Angeles Monday' => [Timezone::LOS_ANGELES, WeekStart::MONDAY, '2023-12-25', '2023-12-31 23:59:59', 52];
-        yield 'Auckland Sunday' => [Timezone::AUCKLAND, WeekStart::SUNDAY, '2023-12-31', '2024-01-06 23:59:59', 1];
-        yield 'Los Angeles Sunday' => [Timezone::LOS_ANGELES, WeekStart::SUNDAY, '2023-12-31', '2024-01-06 23:59:59', 1];
+        yield 'Auckland Monday' => ['Pacific/Auckland', WeekStart::MONDAY, '2024-01-01', '2024-01-07 23:59:59', 1];
+        yield 'Los Angeles Monday' => ['America/Los_Angeles', WeekStart::MONDAY, '2023-12-25', '2023-12-31 23:59:59', 52];
+        yield 'Auckland Sunday' => ['Pacific/Auckland', WeekStart::SUNDAY, '2023-12-31', '2024-01-06 23:59:59', 1];
+        yield 'Los Angeles Sunday' => ['America/Los_Angeles', WeekStart::SUNDAY, '2023-12-31', '2024-01-06 23:59:59', 1];
     }
 
     #[DataProvider('invalidTimeRanges')]
@@ -328,11 +328,73 @@ final class DataBrowserFactoryTest extends TestCase
         yield 'start of the unix epoch' => ['1970-01-01 00:00:00', '1970-01-02 23:59:59', '1970-01-02 08:00:00', 2];
     }
 
-    private function account(int $timezone = Timezone::UTC): Account
+    /**
+     * @param array<string, string> $expected
+     */
+    #[DataProvider('separators')]
+    public function testWeeksAndMonthsAreSeparated(string $start, string $end, array $expected): void
+    {
+        $connection = $this->createStub(Connection::class);
+        $connection->method('fetchAllAssociative')->willReturn([]);
+        $rows = $this->factory($connection, [])->create($this->account(), [
+            'start' => strtotime($start . ' UTC'),
+            'end' => strtotime($end . ' 23:59:59 UTC'),
+        ])->templateData()['rows'];
+
+        $separators = [];
+        foreach ($rows as $row) {
+            if ($row['separator'] !== '') {
+                $separators[$row['date']['date']] = $row['separator'];
+            }
+        }
+
+        $this->assertSame($expected, array_slice($separators, 0, count($expected)));
+    }
+
+    /**
+     * @return iterable<string, array{string, string, array<string, string>}>
+     */
+    public static function separators(): iterable
+    {
+        yield 'short range' => ['2020-04-25', '2020-05-04', [
+            '27.04.2020' => 'top-separated',
+            '01.05.2020' => 'top-separated-light',
+            '04.05.2020' => 'top-separated',
+        ]];
+        yield 'long range' => ['2020-04-25', '2020-06-01', [
+            '27.04.2020' => 'top-separated-light',
+            '01.05.2020' => 'top-separated',
+            '04.05.2020' => 'top-separated-light',
+        ]];
+        yield 'new week and new month' => ['2020-05-31', '2020-06-01', [
+            '01.06.2020' => 'top-separated',
+        ]];
+    }
+
+    /**
+     * @return array<string, bool> true for today, by date
+     */
+    private function datesAround(DataBrowserFactory $factory, Account $account, string $date, ?string $athleteUrl): array
+    {
+        $timestamp = (int) strtotime($date . ' UTC');
+        $rows = $factory->create($account, [
+            'start' => $timestamp - 86400,
+            'end' => $timestamp + 2 * 86400 - 1,
+        ], $athleteUrl)->templateData()['rows'];
+
+        $dates = [];
+        foreach ($rows as $row) {
+            $dates[gmdate('Y-m-d', (int) strtotime($row['date']['date'] . ' UTC'))] = $row['date']['is_today'];
+        }
+
+        return $dates;
+    }
+
+    private function account(string $timezone = 'UTC'): Account
     {
         $account = $this->createStub(Account::class);
         $account->method('getId')->willReturn(1);
-        $account->method('getTimezone')->willReturn($timezone);
+        $account->method('getDateTimeZone')->willReturnCallback(static fn (): DateTimeZone => new DateTimeZone($timezone));
 
         return $account;
     }

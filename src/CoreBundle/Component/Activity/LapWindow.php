@@ -2,11 +2,11 @@
 
 namespace Runalyze\Bundle\CoreBundle\Component\Activity;
 
-use Runalyze\Activity\Duration;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Laps\LapCalculator;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Laps\Laps;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
-use Runalyze\Data\Laps\Calculator;
-use Runalyze\Data\Laps\Laps;
-use Runalyze\Metrics\Velocity\Unit\SecondsPerKilometer;
+use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -45,12 +45,12 @@ class LapWindow
     protected float $demandedSecondsPerKilometer = 0.0;
 
     /**
-     * @var array<int, int|float|string>
+     * @var list<int|float>
      */
     protected array $ManualDistances = [];
 
     /**
-     * @var array<int, int|float>
+     * @var list<int|float>
      */
     protected array $ManualTimes = [];
 
@@ -95,37 +95,37 @@ class LapWindow
         }
 
         if ($this->options->demandedTime !== '') {
-            $this->DemandedTime->fromString($this->options->demandedTime);
+            $this->DemandedTime = new Duration($this->options->demandedTime);
 
             if ($this->LapDistance > 0) {
                 $this->demandedSecondsPerKilometer = $this->DemandedTime->seconds() / $this->LapDistance;
             }
         } elseif ($this->LapDistance > 0) {
-            $this->DemandedTime->fromSeconds($this->Context->trackdata()->totalTime() / $this->Context->trackdata()->totalDistance() * $this->LapDistance);
+            $this->DemandedTime = new Duration($this->Context->trackdata()->totalTime() / $this->Context->trackdata()->totalDistance() * $this->LapDistance);
             $this->demandedSecondsPerKilometer = $this->DemandedTime->seconds() / $this->LapDistance;
         }
 
         if ($this->options->demandedPace !== '') {
             $this->demandedSecondsPerKilometer = new Duration($this->options->demandedPace)->seconds();
-            $this->DemandedTime->fromSeconds($this->LapDistance * round($this->demandedSecondsPerKilometer));
+            $this->DemandedTime = new Duration($this->LapDistance * round($this->demandedSecondsPerKilometer));
         } elseif (round($this->demandedSecondsPerKilometer) === 0.0) {
             $activity = $this->Context->activity();
             $this->demandedSecondsPerKilometer = $activity->distance() > 0.0 ? $activity->duration() / $activity->distance() : 0.0;
         }
 
         if ($this->options->manualDistances !== '') {
-            $this->ManualDistances = Calculator::getDistancesFromString($this->options->manualDistances);
+            $this->ManualDistances = LapCalculator::getDistancesFromString($this->options->manualDistances);
 
             if ($this->distanceUnit()->isImperial()) {
                 $this->ManualDistances = array_map(
-                    fn (float|int|string $distance): float => $this->distanceToKm((float) $distance),
+                    $this->distanceToKm(...),
                     $this->ManualDistances
                 );
             }
         }
 
         if ($this->options->manualTimes !== '') {
-            $this->ManualTimes = Calculator::getTimesFromString($this->options->manualTimes);
+            $this->ManualTimes = LapCalculator::getTimesFromString($this->options->manualTimes);
         }
     }
 
@@ -140,12 +140,12 @@ class LapWindow
 
     protected function handmadeLapsTimeDiffers(): bool
     {
-        return abs($this->Context->trackdata()->totalTime() - $this->Context->activity()->splits()->totalTime()) > self::HANDMADE_LIMIT_TIME;
+        return abs($this->Context->trackdata()->totalTime() - $this->Context->activity()->splits()->getTotalDuration()) > self::HANDMADE_LIMIT_TIME;
     }
 
     protected function handmadeLapsDistanceDiffers(): bool
     {
-        return abs($this->Context->trackdata()->totalDistance() - $this->Context->activity()->splits()->totalDistance()) > self::HANDMADE_LIMIT_DISTANCE;
+        return abs($this->Context->trackdata()->totalDistance() - $this->Context->activity()->splits()->getTotalDistance()) > self::HANDMADE_LIMIT_DISTANCE;
     }
 
     /**
@@ -187,7 +187,7 @@ class LapWindow
 
         $num = $this->Laps->num();
 
-        foreach ($this->Context->activity()->splits()->asArray() as $i => $split) {
+        foreach ($this->Context->activity()->splits() as $i => $split) {
             if ($i < $num) {
                 $this->Laps->at($i)
                     ->setMode($split->getIntensity());
@@ -203,9 +203,9 @@ class LapWindow
         $Distances = [];
         $sum = 0;
 
-        foreach ($this->Context->activity()->splits()->asArray() as $split) {
-            $Distances[] = $split->distance() + $sum;
-            $sum += $split->distance();
+        foreach ($this->Context->activity()->splits() as $split) {
+            $Distances[] = $split->getDistance() + $sum;
+            $sum += $split->getDistance();
         }
 
         $this->Laps->calculateFrom($Distances, $this->Context->trackdata(), $this->Context->hasRoute() ? $this->Context->route() : null);
@@ -219,9 +219,9 @@ class LapWindow
         $Times = [];
         $sum = 0;
 
-        foreach ($this->Context->activity()->splits()->asArray() as $split) {
-            $Times[] = $split->time() + $sum;
-            $sum += $split->time();
+        foreach ($this->Context->activity()->splits() as $split) {
+            $Times[] = $split->getDuration() + $sum;
+            $sum += $split->getDuration();
         }
 
         $this->Laps->calculateFromTimes($Times, $this->Context->trackdata(), $this->Context->hasRoute() ? $this->Context->route() : null, $this->Context->swimdata());
@@ -292,10 +292,10 @@ class LapWindow
             'options' => $this->options,
             'distance' => $this->options->distance ?? ($hasHandmadeSplits ? '' : '1'),
             'distance_unit' => $this->distanceUnit()->distanceUnit(),
-            'pace_unit' => new SecondsPerKilometer()->getAppendix(),
+            'pace_unit' => PaceUnit::SecondsPerKilometer->getAppendix(),
             'has_handmade_splits' => $hasHandmadeSplits,
             'handmade_laps_differ' => $hasHandmadeSplits && $this->handmadeLapsDiffer(),
-            'table_html' => $this->createTable()->html(),
+            'table' => $this->createTable()->templateData(),
         ];
     }
 
@@ -305,9 +305,9 @@ class LapWindow
             $this->Laps,
             $this->DemandedTime,
             $this->demandedSecondsPerKilometer,
-            $this->Context->sport()->getSpeedUnit(),
+            $this->Context->sport()->paceUnit,
             $this->Context->sport()
-                ->getInternalProfileEnum(),
+                ->internalSport,
             $this->translator,
             $this->Context->activity()
                 ->splitsAdditional()

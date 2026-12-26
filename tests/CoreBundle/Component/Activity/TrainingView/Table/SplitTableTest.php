@@ -6,35 +6,35 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Component\Activity\TrainingView\Table
 
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Round\Round;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Round\RoundCollection;
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Table\SplitTable;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\SignedDifference;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
-use Runalyze\Metrics\Velocity\Unit\AbstractPaceUnit;
-use Runalyze\Metrics\Velocity\Unit\KilometerPerHour;
-use Runalyze\Metrics\Velocity\Unit\SecondsPerKilometer;
-use Runalyze\Model\Activity\Splits\Entity;
-use Runalyze\Model\Activity\Splits\Split;
+use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
+use Runalyze\Bundle\CoreBundle\Tests\Component\Activity\RendersTemplatesTrait;
 use Runalyze\Tests\Fake\FakeTranslator;
-use Twig\Environment;
-use Twig\Loader\FilesystemLoader;
 
 #[Group('default')]
 final class SplitTableTest extends TestCase
 {
+    use RendersTemplatesTrait;
+
     public function testTypedSpeedPreservesValuesInTemplateDataAndRenderedTwig(): void
     {
-        $splits = new Entity([
-            new Split(1.0, 280, true),
-            new Split(0.25, 60, false),
-            new Split(1.0, 330, true),
+        $splits = new RoundCollection([
+            new Round(1.0, 280, true),
+            new Round(0.25, 60, false),
+            new Round(1.0, 330, true),
         ]);
-        $table = $this->createTable($splits, new KilometerPerHour());
+        $table = $this->createTable($splits, PaceUnit::KilometerPerHour);
         $table->setDemandedPace(300.0);
 
         $data = $table->templateData();
-        $this->assertSame('12,9<small>&nbsp;km/h</small>', $data['bodies'][0]['rows'][0]['cells'][3]['content']);
-        $this->assertSame('<span class="plus">+0,9&nbsp;km/h</span>', $data['bodies'][0]['rows'][0]['cells'][4]['content']);
-        $this->assertSame('12,0&nbsp;km/h', $data['bodies'][1]['rows'][0]['cells'][1]['content']);
-        $this->assertStringContainsString('<td>12,9<small>&nbsp;km/h</small></td>', $this->renderTable($table));
+        $this->assertSame('12,9', $data['bodies'][0]['rows'][0]['cells'][3]['content']);
+        $this->assertEquals(new SignedDifference(true, "+0,9\u{A0}km/h"), $data['bodies'][0]['rows'][0]['cells'][4]['content']);
+        $this->assertSame("12,0\u{A0}km/h", $data['bodies'][1]['rows'][0]['cells'][1]['content']);
+        $this->assertStringContainsString("<td>12,9<small>\u{A0}km/h</small></td>", $this->renderTable($table));
     }
 
     public function testExplicitDistanceUnitsApplyToSplitsAndCompetitionHalves(): void
@@ -43,11 +43,11 @@ final class SplitTableTest extends TestCase
         $metric = new DistanceUnitSystem($translator, DistanceUnitSystem::METRIC);
         $imperial = new DistanceUnitSystem($translator, DistanceUnitSystem::IMPERIAL);
 
-        $splits = new Entity([
-            new Split(1.0, 300, true),
+        $splits = new RoundCollection([
+            new Round(1.0, 300, true),
         ]);
-        $metricTable = new SplitTable($splits, new SecondsPerKilometer(), $translator, $metric);
-        $imperialTable = new SplitTable($splits, new SecondsPerKilometer(), $translator, $imperial);
+        $metricTable = new SplitTable($splits, PaceUnit::SecondsPerKilometer, $translator, $metric);
+        $imperialTable = new SplitTable($splits, PaceUnit::SecondsPerKilometer, $translator, $imperial);
         $halves = [
             [
                 's' => 150.0,
@@ -63,22 +63,21 @@ final class SplitTableTest extends TestCase
         $metricData = $metricTable->templateData();
         $imperialData = $imperialTable->templateData();
 
-        $this->assertStringEndsWith('&nbsp;km', $metricData['bodies'][0]['rows'][0]['cells'][1]['content']);
-        $this->assertSame('0.62&nbsp;mi', $imperialData['bodies'][0]['rows'][0]['cells'][1]['content']);
-        $this->assertSame('0.31&nbsp;mi', $imperialData['bodies'][1]['rows'][3]['cells'][1]['content']);
+        $this->assertStringEndsWith("\u{A0}km", $metricData['bodies'][0]['rows'][0]['cells'][1]['content']);
+        $this->assertSame("0.62\u{A0}mi", $imperialData['bodies'][0]['rows'][0]['cells'][1]['content']);
+        $this->assertSame("0.31\u{A0}mi", $imperialData['bodies'][1]['rows'][3]['cells'][1]['content']);
         $html = $this->renderTable($imperialTable);
-        $this->assertStringContainsString('<td>0.62&nbsp;mi</td>', $html);
-        $this->assertStringContainsString('<td>0.31&nbsp;mi</td>', $html);
-        $this->assertSame($metricData, $metricTable->templateData());
+        $this->assertStringContainsString("<td>0.62\u{A0}mi</td>", $html);
+        $this->assertStringContainsString("<td>0.31\u{A0}mi</td>", $html);
+        $this->assertEquals($metricData, $metricTable->templateData());
     }
 
     public function testThatEmptySplitsResultInAnEmptyTable(): void
     {
-        $data = $this->createTable(new Entity())->templateData();
+        $data = $this->createTable(new RoundCollection())->templateData();
 
         $this->assertSame('fullwidth zebra-style', $data['class']);
         $this->assertSame('', $data['wrapper_style']);
-        $this->assertSame('', $data['warning']);
 
         $this->assertCount(5, $data['header']);
         $this->assertSame('', $data['header'][0]['content']);
@@ -91,10 +90,10 @@ final class SplitTableTest extends TestCase
 
     public function testThatRestingSplitsAreSeparatedFromActiveSplits(): void
     {
-        $splits = new Entity([
-            new Split(1.0, 300, true),
-            new Split(0.5, 60, false),
-            new Split(1.0, 330, true),
+        $splits = new RoundCollection([
+            new Round(1.0, 300, true),
+            new Round(0.5, 60, false),
+            new Round(1.0, 330, true),
         ]);
 
         $data = $this->createTable($splits)->templateData();
@@ -116,8 +115,8 @@ final class SplitTableTest extends TestCase
 
     public function testThatDemandedPaceAndAverageAreAppendedAsSummaryRows(): void
     {
-        $table = $this->createTable(new Entity([
-            new Split(1.0, 300, true),
+        $table = $this->createTable(new RoundCollection([
+            new Round(1.0, 300, true),
         ]));
         $table->setDemandedPace(300.0);
 
@@ -140,8 +139,8 @@ final class SplitTableTest extends TestCase
 
     public function testThatHalfsOfCompetitionAreAppendedAsSummaryRows(): void
     {
-        $table = $this->createTable(new Entity([
-            new Split(2.0, 630, true),
+        $table = $this->createTable(new RoundCollection([
+            new Round(2.0, 630, true),
         ]));
         $table->setHalfsOfCompetition([
             [
@@ -162,7 +161,7 @@ final class SplitTableTest extends TestCase
         $this->assertSame('small r no-zebra', $rows[0]['class']);
 
         $this->assertSame('no-zebra', $rows[1]['class']);
-        $this->assertSame('&nbsp;', $rows[1]['cells'][0]['content']);
+        $this->assertSame("\u{A0}", $rows[1]['cells'][0]['content']);
 
         $this->assertSame('b bottom-spacer no-zebra', $rows[2]['class']);
         $this->assertSame(5, $rows[2]['cells'][0]['colspan']);
@@ -176,8 +175,8 @@ final class SplitTableTest extends TestCase
 
     public function testTimeOnlySplitsHaveNoDistanceOrPaceAndProduceBalancedHtml(): void
     {
-        $table = $this->createTable(new Entity([
-            new Split(0.0, 60, true),
+        $table = $this->createTable(new RoundCollection([
+            new Round(0.0, 60, true),
         ]));
 
         $data = $table->templateData();
@@ -198,31 +197,26 @@ final class SplitTableTest extends TestCase
     public function testTableUsesTheProvidedSettings(): void
     {
         $translator = new FakeTranslator();
-        $splits = new Entity([
-            new Split(1.0, 300, true),
-            new Split(1.0, 360, true),
+        $splits = new RoundCollection([
+            new Round(1.0, 300, true),
+            new Round(1.0, 360, true),
         ]);
-        $table = new SplitTable($splits, new SecondsPerKilometer(), $translator, new DistanceUnitSystem($translator, DistanceUnitSystem::IMPERIAL));
+        $table = new SplitTable($splits, PaceUnit::SecondsPerKilometer, $translator, new DistanceUnitSystem($translator, DistanceUnitSystem::IMPERIAL));
 
         $data = $table->templateData();
-        $this->assertSame('0.62&nbsp;mi', $data['bodies'][0]['rows'][0]['cells'][1]['content']);
-        $this->assertSame('<span class="plus">+0:30/km</span>', $data['bodies'][0]['rows'][0]['cells'][4]['content']);
-        $this->assertSame('<span class="minus">-0:30/km</span>', $data['bodies'][0]['rows'][1]['cells'][4]['content']);
+        $this->assertSame("0.62\u{A0}mi", $data['bodies'][0]['rows'][0]['cells'][1]['content']);
+        $this->assertEquals(new SignedDifference(true, '+0:30/km'), $data['bodies'][0]['rows'][0]['cells'][4]['content']);
+        $this->assertEquals(new SignedDifference(false, '-0:30/km'), $data['bodies'][0]['rows'][1]['cells'][4]['content']);
         $this->assertSame('5:30/km', $data['bodies'][1]['rows'][0]['cells'][1]['content']);
-        $this->assertStringContainsString('<td>0.62&nbsp;mi</td>', $this->renderTable($table));
+        $this->assertStringContainsString("<td>0.62\u{A0}mi</td>", $this->renderTable($table));
     }
 
     private function renderTable(SplitTable $table): string
     {
-        $twig = new Environment(new FilesystemLoader(dirname(__DIR__, 6) . '/templates'), [
-            'autoescape' => 'html',
-            'strict_variables' => true,
-        ]);
-
-        return $twig->render('activity/training_view/table.html.twig', $table->templateData());
+        return $this->renderTemplate('activity/training_view/table.html.twig', $table->templateData());
     }
 
-    private function createTable(Entity $splits, AbstractPaceUnit $paceUnit = new SecondsPerKilometer()): SplitTable
+    private function createTable(RoundCollection $splits, PaceUnit $paceUnit = PaceUnit::SecondsPerKilometer): SplitTable
     {
         $translator = new FakeTranslator();
 

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Twig;
 
-use Runalyze\Metrics\Common\UnitInterface;
+use Runalyze\Bundle\CoreBundle\Component\Unit\UnitInterface;
 
 class DisplayableValueInPercent extends DisplayableValue
 {

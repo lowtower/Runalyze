@@ -13,24 +13,26 @@ class OsmCsvData
     public const string SEPERATOR = '|';
 
     // internal categories
-    public static string $CAT_PEAK = 'peak';
+    public const string CAT_PEAK = 'peak';
 
-    public static string $CAT_PLACE = 'place';
+    public const string CAT_PLACE = 'place';
 
-    public static string $CAT_HUT = 'hut';
+    public const string CAT_HUT = 'hut';
 
-    public static string $CAT_WAY = 'way';
+    public const string CAT_WAY = 'way';
 
-    public static string $CAT_INFO = 'info';
+    public const string CAT_INFO = 'info';
 
-    protected static int $fieldCount = 12;
+    protected const int FIELD_COUNT = 12;
+
+    private const int PLACE_ORDER_LAST = 9;
 
     /**
-     * Lower numbers take priority. Unknown places use rank 9.
+     * Lower numbers take priority.
      *
      * @var array<string, int>
      */
-    protected static array $placeOrder = [
+    protected const array PLACE_ORDER = [
         'city' => 1,
         'borough' => 2,
         'suburb' => 3,
@@ -123,7 +125,7 @@ class OsmCsvData
     public function __construct(string $csvLine)
     {
         $arr = explode(self::SEPERATOR, $csvLine);
-        if (count($arr) !== self::$fieldCount) {
+        if (count($arr) !== self::FIELD_COUNT) {
             throw new \InvalidArgumentException('Invalid attributes in Overpass result line ' . $csvLine);
         }
 
@@ -191,16 +193,16 @@ class OsmCsvData
     protected function setCategory(): void
     {
         if (! empty($this->natural) && ($this->natural === 'peak' || $this->natural === 'saddle')) {
-            $this->category = self::$CAT_PEAK;
+            $this->category = self::CAT_PEAK;
         } elseif (! empty($this->place) || ! empty($this->trafficSign)
             || ! empty($this->landuse) || $this->natural === 'wood' || $this->natural === 'water') {
-            $this->category = self::$CAT_PLACE;
+            $this->category = self::CAT_PLACE;
         } elseif ($this->tourism === 'alpine_hut' || $this->tourism === 'wilderness_hut' || $this->amenity === 'restaurant') {
-            $this->category = self::$CAT_HUT;
+            $this->category = self::CAT_HUT;
         } elseif ($this->type === 'way' || ! empty($this->hiking) || ! empty($this->sacScale)) {
-            $this->category = self::$CAT_WAY;
+            $this->category = self::CAT_WAY;
         } elseif ($this->tourism === 'information') {
-            $this->category = self::$CAT_INFO;
+            $this->category = self::CAT_INFO;
         } else {
             throw new \InvalidArgumentException('No recognized category tag found for Overpass result line (name=' . $this->name . ').');
         }
@@ -211,7 +213,7 @@ class OsmCsvData
         $o = '';
 
         // peak/saddle
-        if ($this->category === self::$CAT_PEAK) {
+        if ($this->category === self::CAT_PEAK) {
             // high must be substract, so if it higher it is upper in the sort
             $ele = ! empty($this->elevation) ? 9999 - (float) $this->elevation : 9999;
             $o .= sprintf('pk1.hi%04d.', $ele);
@@ -224,7 +226,7 @@ class OsmCsvData
         $o .= ! empty($this->trafficSign) ? 'si1.' : 'si9.';
 
         // (alpine) huts
-        $o .= $this->category === self::$CAT_HUT ? 'ht1.' : 'ht9.';
+        $o .= $this->category === self::CAT_HUT ? 'ht1.' : 'ht9.';
 
         // sea,lake,water
         $o .= $this->natural === 'water' ? 'w1.' : 'w9.';
@@ -233,22 +235,13 @@ class OsmCsvData
         $o .= ! empty($this->landuse) || $this->natural === 'wood' ? 'fo1.' : 'fo9.';
 
         // any (other) information
-        $o .= $this->category === self::$CAT_INFO ? 'in1' : 'in9';
+        $o .= $this->category === self::CAT_INFO ? 'in1' : 'in9';
 
         $this->order = $o;
     }
 
     protected function getPlaceOrder(): int
     {
-        if (empty($this->place) || ! array_key_exists($this->place, self::$placeOrder)) {
-            return 9; // always at the end when sorting
-        }
-
-        $num = self::$placeOrder[$this->place];
-        if (empty($num)) {
-            return 9; // always at the end when sorting
-        } else {
-            return $num;
-        }
+        return self::PLACE_ORDER[$this->place ?? ''] ?? self::PLACE_ORDER_LAST;
     }
 }

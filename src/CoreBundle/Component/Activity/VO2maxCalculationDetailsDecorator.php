@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Component\Activity;
 
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
-use Runalyze\Sports\Running\VO2max\EffectiveVO2max;
+use Runalyze\Bundle\CoreBundle\Component\Running\DanielsGilbertFormula;
 
 class VO2maxCalculationDetailsDecorator
 {
@@ -19,7 +19,7 @@ class VO2maxCalculationDetailsDecorator
      */
     public function getPercentVO2maxVelocityByHeartRate(): int
     {
-        return (int) round(100.0 * EffectiveVO2max::percentageAt(
+        return (int) round(100.0 * DanielsGilbertFormula::relativeVelocityAt(
             $this->Context->getActivity()
                 ->getPulseAvg() / $this->ConfigurationList->getMaximalHeartRate()
         ));

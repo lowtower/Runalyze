@@ -7,6 +7,9 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Component\Chart\Activity;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\ActivityDetails;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\RouteSeries;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeries;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\ActivityChart;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\CompositeChartFactory;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\PaceChartFactory;
@@ -14,12 +17,9 @@ use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSys
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\HeartRateUnit;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\PaceAxisType;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
-use Runalyze\Metrics\Velocity\Unit\PaceEnum;
-use Runalyze\Model\Activity\Entity as Activity;
-use Runalyze\Model\Route\Entity as Route;
-use Runalyze\Model\Sport\Entity as Sport;
-use Runalyze\Model\Trackdata\Entity as Trackdata;
-use Runalyze\Profile\Sport\SportProfile;
+use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
+use Runalyze\Bundle\CoreBundle\Component\Sport\SportDetails;
+use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 use Runalyze\Tests\Fake\FakeTranslator;
 
 #[Group('default')]
@@ -107,9 +107,9 @@ final class CompositeChartFactoryTest extends TestCase
 
     public function testMissingHeartRateDoesNotAllocateAnUnusedAxis(): void
     {
-        $trackdata = new Trackdata([
-            Trackdata::TIME => [0, 10, 20, 30],
-            Trackdata::DISTANCE => [0, 0.1, 0.2, 0.3],
+        $trackdata = new TrackSeries([
+            TrackSeries::TIME => [0, 10, 20, 30],
+            TrackSeries::DISTANCE => [0, 0.1, 0.2, 0.3],
         ]);
         $spec = $this->specification($this->chart($this->context($trackdata, $this->route()), true));
 
@@ -121,9 +121,9 @@ final class CompositeChartFactoryTest extends TestCase
 
     public function testHeartRateOnlyChartDoesNotRequirePaceOrTerrain(): void
     {
-        $trackdata = new Trackdata([
-            Trackdata::TIME => [0, 10, 20],
-            Trackdata::HEARTRATE => [120, 130, 140],
+        $trackdata = new TrackSeries([
+            TrackSeries::TIME => [0, 10, 20],
+            TrackSeries::HEARTRATE => [120, 130, 140],
         ]);
         $spec = $this->specification($this->chart($this->context($trackdata), false));
 
@@ -144,7 +144,7 @@ final class CompositeChartFactoryTest extends TestCase
 
     public function testEmptyActivityDoesNotProduceAChart(): void
     {
-        $chart = $this->chart($this->context(new Trackdata([])), true);
+        $chart = $this->chart($this->context(new TrackSeries([])), true);
 
         $this->assertNull($chart->templateData()['chart']);
     }
@@ -183,7 +183,7 @@ final class CompositeChartFactoryTest extends TestCase
     private function chart(ActivityPresentationContext $context, bool $withElevation): ActivityChart
     {
         $unit = new HeartRateUnit($this->translator);
-        $unit->setFromString(HeartRateUnit::BPM);
+        $unit->set(HeartRateUnit::BPM);
 
         return $this->factory->create(
             $context,
@@ -200,28 +200,28 @@ final class CompositeChartFactoryTest extends TestCase
         );
     }
 
-    private function trackdata(): Trackdata
+    private function trackdata(): TrackSeries
     {
-        return new Trackdata([
-            Trackdata::TIME => [0, 10, 20, 30],
-            Trackdata::DISTANCE => [0, 0.1, 0.2, 0.3],
-            Trackdata::HEARTRATE => [120, 130, 140, 150],
+        return new TrackSeries([
+            TrackSeries::TIME => [0, 10, 20, 30],
+            TrackSeries::DISTANCE => [0, 0.1, 0.2, 0.3],
+            TrackSeries::HEARTRATE => [120, 130, 140, 150],
         ]);
     }
 
-    private function route(): Route
+    private function route(): RouteSeries
     {
-        return new Route([
-            Route::GEOHASHES => ['u1xjhxf507s1', 'u1xjhxf6b7s9', 'u1xjhxfd8jyw', 'u1xjhxfdx0cw'],
-            Route::ELEVATIONS_ORIGINAL => [10, 20, 30, 40],
-            Route::ELEVATIONS_CORRECTED => [100, 120, 140, 160],
+        return new RouteSeries([
+            RouteSeries::GEOHASHES => ['u1xjhxf507s1', 'u1xjhxf6b7s9', 'u1xjhxfd8jyw', 'u1xjhxfdx0cw'],
+            RouteSeries::ELEVATIONS_ORIGINAL => [10, 20, 30, 40],
+            RouteSeries::ELEVATIONS_CORRECTED => [100, 120, 140, 160],
         ]);
     }
 
-    private function context(Trackdata $trackdata, ?Route $route = null, bool $hideMap = false, ?RunalyzeConfigurationList $configuration = null): ActivityPresentationContext
+    private function context(TrackSeries $trackdata, ?RouteSeries $route = null, bool $hideMap = false, ?RunalyzeConfigurationList $configuration = null): ActivityPresentationContext
     {
         $context = $this->createStub(ActivityPresentationContext::class);
-        $context->method('activity')->willReturn(new Activity([
+        $context->method('activity')->willReturn(new ActivityDetails([
             'id' => 42,
         ], $this->translator));
 
@@ -231,16 +231,13 @@ final class CompositeChartFactoryTest extends TestCase
         ]);
         $context->method('configuration')->willReturn($configuration);
         $context->method('activityPlotSettings')->willReturn($configuration->getActivityView());
-        $context->method('sport')->willReturn(new Sport([
-            Sport::PACE_UNIT => (string) PaceEnum::SECONDS_PER_KILOMETER,
-            Sport::INTERNAL_SPORT_ID => SportProfile::RUNNING,
-        ]));
+        $context->method('sport')->willReturn(new SportDetails(paceUnit: PaceUnit::SecondsPerKilometer, internalSport: InternalSport::Running));
         $context->method('trackdata')->willReturn($trackdata);
         $context->method('hasTrackdata')->willReturn(! $trackdata->isEmpty());
-        $context->method('hasRoute')->willReturn($route instanceof Route);
+        $context->method('hasRoute')->willReturn($route instanceof RouteSeries);
         $context->method('hideMap')->willReturn($hideMap);
 
-        if ($route instanceof Route) {
+        if ($route instanceof RouteSeries) {
             $context->method('route')->willReturn($route);
         }
 

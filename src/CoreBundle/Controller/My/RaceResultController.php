@@ -2,7 +2,7 @@
 
 namespace Runalyze\Bundle\CoreBundle\Controller\My;
 
-use InvalidArgumentException;
+use Runalyze\Bundle\CoreBundle\Component\Running\DanielsGilbertFormula;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Raceresult;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
@@ -12,8 +12,6 @@ use Runalyze\Bundle\CoreBundle\Repository\SportRepository;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Activity\AgeGradeLookup;
 use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
-use Runalyze\Metrics\Velocity\Unit\KilometerPerHour;
-use Runalyze\Sports\Running\VO2max\Estimation\DanielsGilbertFormula;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -75,17 +73,11 @@ class RaceResultController extends AbstractController
                 ->clearRaceResultCache($raceResult);
         }
 
-        try {
-            $paceUnit = $activity->getSport()->getSpeedUnit();
-        } catch (InvalidArgumentException) {
-            $paceUnit = new KilometerPerHour();
-        }
-
         return $this->render('my/raceresult/form.html.twig', [
             'form' => $form->createView(),
             'isNew' => $isNew,
             'activity' => $activity,
-            'paceUnit' => $paceUnit,
+            'paceUnit' => $activity->getSport()->getSpeedUnit(),
         ]);
     }
 

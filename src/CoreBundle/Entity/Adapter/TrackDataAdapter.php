@@ -4,10 +4,9 @@ namespace Runalyze\Bundle\CoreBundle\Entity\Adapter;
 
 use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\GradientCalculator;
 use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\PaceCalculator;
+use Runalyze\Bundle\CoreBundle\Component\Running\Minetti;
 use Runalyze\Bundle\CoreBundle\Entity\Route;
 use Runalyze\Bundle\CoreBundle\Entity\Trackdata;
-use Runalyze\Calculation\Math\MovingAverage\Kernel\Uniform;
-use Runalyze\Sports\Running\GradeAdjustedPace\Algorithm\Minetti;
 
 class TrackDataAdapter
 {
@@ -27,7 +26,7 @@ class TrackDataAdapter
 
         if ($route instanceof Route) {
             $calculator = new GradientCalculator();
-            $calculator->calculateFor($this->TrackData, $route, new Uniform(20));
+            $calculator->calculateFor($this->TrackData, $route);
         } else {
             $this->TrackData->setGradient();
         }

@@ -4,9 +4,9 @@ namespace Runalyze\Bundle\CoreBundle\Repository;
 
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
+use Runalyze\Bundle\CoreBundle\Component\Notifications\MessageType;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Notification;
-use Runalyze\Profile\Notifications\MessageTypeProfile;
 use Symfony\Component\Clock\ClockInterface;
 
 /**
@@ -18,8 +18,8 @@ class NotificationRepository extends ServiceEntityRepository
      * Types that are not caused by the account itself.
      */
     private const array GLOBAL_TYPES = [
-        MessageTypeProfile::TEMPLATE_BASED_MESSAGE,
-        MessageTypeProfile::ANNOUNCEMENT_MESSAGE,
+        MessageType::TemplateBased,
+        MessageType::Announcement,
     ];
 
     public function __construct(
@@ -183,7 +183,8 @@ class NotificationRepository extends ServiceEntityRepository
             $entityManager->getClassMetadata(Account::class)->getTableName()
         );
         $parameters = [
-            $notification->getMessageType(),
+            $notification->getMessageType()
+                ->value,
             $notification->getCreatedAt(),
             $notification->getExpirationAt(),
             $notification->getData(),

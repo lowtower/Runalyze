@@ -14,7 +14,7 @@ class VerticalRatio implements ValueInterface
     public static function format(int $permille, bool $withUnit = true): string
     {
         if ($permille > 0) {
-            return number_format($permille / 10, 1, '.', '') . ($withUnit ? '&nbsp;%' : '');
+            return number_format($permille / 10, 1, '.', '') . ($withUnit ? "\u{A0}%" : '');
         }
 
         return '';

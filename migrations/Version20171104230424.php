@@ -4,17 +4,17 @@ declare(strict_types=1);
 
 namespace Runalyze\Migrations;
 
-use Runalyze\Parser\Common\NumericStringConverter;
+use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Schema\Schema;
 use Doctrine\Migrations\AbstractMigration;
+use Psr\Log\LoggerInterface;
+use Runalyze\Bundle\CoreBundle\Component\Math\NumericStringConverter;
 use Runalyze\Bundle\CoreBundle\Entity\Route;
 use Runalyze\Bundle\CoreBundle\Entity\Trackdata;
-use Runalyze\Parser\Activity\Common\Data\ActivityDataContainer;
-use Runalyze\Parser\Activity\Common\Exception\InvalidDataException;
-use Runalyze\Parser\Activity\Common\Filter\NegativeDistanceStepFilter;
-use Runalyze\Parser\Activity\Common\Filter\NegativeTimeStepFilter;
-use Doctrine\DBAL\Connection;
-use Psr\Log\LoggerInterface;
+use Runalyze\Bundle\CoreBundle\Services\Import\Data\ActivityDataContainer;
+use Runalyze\Bundle\CoreBundle\Services\Import\Exception\InvalidDataException;
+use Runalyze\Bundle\CoreBundle\Services\Import\Filter\NegativeDistanceStepFilter;
+use Runalyze\Bundle\CoreBundle\Services\Import\Filter\NegativeTimeStepFilter;
 
 class Version20171104230424 extends AbstractMigration
 {
@@ -153,7 +153,7 @@ class Version20171104230424 extends AbstractMigration
 
                 try {
                     $this->NegativeTimeStepFilter->filter($dataContainer, true);
-                } catch (InvalidDataException $e) {
+                } catch (InvalidDataException) {
                     $this->logMessage(sprintf('#%u: time array removed (negative time step).', $activityId));
                     $trackData->setTime();
                 }
@@ -190,7 +190,7 @@ class Version20171104230424 extends AbstractMigration
                     $trackData->setDistance($filteredDistance);
                     $this->logMessage(sprintf('#%u: distance array fixed (negative distance step).', $activityId));
                 }
-            } catch (InvalidDataException $e) {
+            } catch (InvalidDataException) {
                 $this->logMessage(sprintf('#%u: distance array removed (negative distance step).', $activityId));
                 $trackData->setDistance();
             }
@@ -262,7 +262,5 @@ class Version20171104230424 extends AbstractMigration
         }
     }
 
-    public function down(Schema $schema): void
-    {
-    }
+    public function down(Schema $schema): void {}
 }

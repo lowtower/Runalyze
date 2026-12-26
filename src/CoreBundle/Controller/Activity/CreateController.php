@@ -8,6 +8,7 @@ use LogicException;
 use Runalyze\Bundle\CoreBundle\Component\Account\AccountLocalDate;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPreview;
+use Runalyze\Bundle\CoreBundle\Component\Date\LocalTime;
 use Runalyze\Bundle\CoreBundle\Component\Tool\UploadFilename;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Raceresult;
@@ -18,6 +19,7 @@ use Runalyze\Bundle\CoreBundle\Form\ActivityType;
 use Runalyze\Bundle\CoreBundle\Form\MultiImporterType;
 use Runalyze\Bundle\CoreBundle\Repository\SportRepository;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
+use Runalyze\Bundle\CoreBundle\Services\Activity\HeartRateEnergyModelFactory;
 use Runalyze\Bundle\CoreBundle\Services\AutomaticReloadFlagSetter;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\Import\ActivityCache;
@@ -25,14 +27,13 @@ use Runalyze\Bundle\CoreBundle\Services\Import\ActivityContextAdapterFactory;
 use Runalyze\Bundle\CoreBundle\Services\Import\ActivityDataContainerFilter;
 use Runalyze\Bundle\CoreBundle\Services\Import\ActivityDataContainerToActivityContextConverter;
 use Runalyze\Bundle\CoreBundle\Services\Import\ActivityUploadDirectory;
+use Runalyze\Bundle\CoreBundle\Services\Import\Data\ActivityDataContainer;
 use Runalyze\Bundle\CoreBundle\Services\Import\FileImporter;
 use Runalyze\Bundle\CoreBundle\Services\Import\FileImportResultCollection;
-use Runalyze\Parser\Activity\Common\Data\ActivityDataContainer;
-use Runalyze\Util\LocalTime;
-use Runalyze\Util\ServerParams;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\Form\FormInterface;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -58,7 +59,8 @@ class CreateController extends AbstractController
         private readonly ActivityContextAdapterFactory $activityContextAdapterFactory,
         private readonly AutomaticReloadFlagSetter $automaticReloadFlagSetter,
         private readonly ActivityUploadDirectory $uploadDirectory,
-        private readonly ClockInterface $clock
+        private readonly ClockInterface $clock,
+        private readonly HeartRateEnergyModelFactory $heartRateEnergyModelFactory
     ) {}
 
     #[Route(path: '/activity/add', name: 'activity-add', methods: ['GET'])]
@@ -87,9 +89,14 @@ class CreateController extends AbstractController
             throw new BadRequestHttpException('Ambiguous activity upload.');
         }
 
+        $detectPauses = $this->configurationManager
+            ->getList($account)
+            ->getActivityForm()
+            ->isAutomaticPauseDetectionActivated();
+
         if ($request->query->has('file')) {
             $path = $this->getImportFilePath($account, $request->query->getString('file'));
-            $results = $this->fileImporter->importSingleFile($path);
+            $results = $this->fileImporter->importSingleFile($path, $detectPauses);
         } elseif ($request->query->has('files')) {
             $names = explode(';', $request->query->getString('files'));
             $paths = array_map(fn (string $name): string => $this->getImportFilePath($account, $name), $names);
@@ -97,7 +104,7 @@ class CreateController extends AbstractController
                 throw new BadRequestHttpException('Duplicate activity upload.');
             }
 
-            $results = $this->fileImporter->importFiles($paths);
+            $results = $this->fileImporter->importFiles($paths, $detectPauses);
         } else {
             return $this->getUploadFormResponse();
         }
@@ -167,8 +174,7 @@ class CreateController extends AbstractController
 
     protected function getUploadFormResponse(): Response
     {
-        $serverParams = new ServerParams();
-        $maxFileSize = min($serverParams->getPostMaxSizeInBytes(), $serverParams->getUploadMaxFilesize());
+        $maxFileSize = UploadedFile::getMaxFilesize();
 
         return $this->render('activity/import_upload.html.twig', [
             'maxFileSize' => $maxFileSize < PHP_INT_MAX ? $maxFileSize : false,
@@ -337,6 +343,7 @@ class CreateController extends AbstractController
             'isNew' => true,
             'isDuplicate' => $this->trainingRepository->isPossibleDuplicate($activity),
             'isPowerLocked' => $activity->isPowerCalculated() !== null,
+            'heartRateEnergyModel' => $this->heartRateEnergyModelFactory->createFor($activity),
             'prev_activity_id' => null,
             'next_activity_id' => null,
             'activity_id' => null,

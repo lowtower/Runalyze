@@ -39,17 +39,17 @@
                         {% set position = 1 %}
 
                         {% for dataset in form.datasets %}
-                            {% set key_object = dataset_keys[dataset.vars.value.keyid] %}
-                            {# @var key_object \Runalyze\Dataset\Keys\AbstractKey #}
+                            {% set key_id = dataset.vars.value.keyid %}
+                            {% set column = columns[key_id] %}
                             <tr class="r" id="{{ position }}_tr">
                                 <td class="c">
-                                    {% if key_object.description() %}
-                                        <i class="fa fa-fw fa-info-circle atRight" rel="tooltip" data-original-title="{{ key_object.description() }}"></i>
+                                    {% if column.description() %}
+                                        <i class="fa fa-fw fa-info-circle atRight" rel="tooltip" title="{{ column.description() }}"></i>
                                     {% endif %}
                                 </td>
                                 <td class="l b">
-                                    {{ key_object.label()|raw }}
-                                    {% if missing_keys[dataset.vars.value.keyid] is defined and number_of_existing_keys > 0 %}<sup class="colored-green">{% trans %}new{% endtrans %}</sup>{% endif %}
+                                    {{ column.label()|raw }}
+                                    {% if missing_keys[key_id] is defined and number_of_existing_keys > 0 %}<sup class="colored-green">{% trans %}new{% endtrans %}</sup>{% endif %}
 
                                     {{ form_widget(dataset.keyId) }}
                                 </td>
@@ -57,13 +57,13 @@
                                     {% if number_of_existing_keys > 0 %}
                                         {{ form_widget(dataset.active) }}
                                     {% else %}
-                                        {{ form_widget(dataset.active, {'checked': default_configuration[key_object.id].active}) }}
+                                        {{ form_widget(dataset.active, {'checked': default_configuration[key_id].active}) }}
                                     {% endif %}
                                 </td>
                                 <td class="c">
-                                    {% if default_configuration[key_object.id].privacyOption is defined %}
-                                        {% if missing_keys[dataset.vars.value.keyid] is defined and number_of_existing_keys > 0 %}
-                                            {{ form_widget(dataset.privacy, {'checked': default_configuration[key_object.id].privacy}) }}
+                                    {% if default_configuration[key_id].privacyOption is defined %}
+                                        {% if missing_keys[key_id] is defined and number_of_existing_keys > 0 %}
+                                            {{ form_widget(dataset.privacy, {'checked': default_configuration[key_id].privacy}) }}
                                         {% else %}
                                             {{ form_widget(dataset.privacy) }}
                                         {% endif %}
@@ -78,10 +78,10 @@
                                     {% if number_of_existing_keys > 0 %}
                                         {{ form_widget(dataset.style) }}
                                     {% else %}
-                                        {{ form_widget(dataset.style, {'value': default_configuration[key_object.id].style}) }}
+                                        {{ form_widget(dataset.style, {'value': default_configuration[key_id].style}) }}
                                     {% endif %}                    </td>
-                                <td class="{{ key_object.cssClass()|raw }}" style="{{ dataset.style.vars.data }}">
-                                    {{ key_object.stringForExample(context)|raw }}
+                                <td class="{{ column.cssClass()|raw }}" style="{{ dataset.style.vars.data }}">
+                                    {{ include('dataset/cell_content.html.twig', {content: column.exampleFor(context)}, with_context=false) }}
                                 </td>
                             </tr>
 

@@ -4,28 +4,29 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Configuration\Category;
 
-use Runalyze\Configuration\Category as LegacyCategory;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\Boolean;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\FloatingPoint;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\Parameter;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\SettingsField;
+use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
 
-/**
- * @template-covariant TLegacy of LegacyCategory
- */
 abstract class AbstractFormCategory extends AbstractCategory
 {
-    /**
-     * @return class-string<TLegacy>
-     */
-    abstract protected function getLegacyCategoryName(): string;
-
-    /**
-     * @return TLegacy
-     */
-    public function getLegacyCategory(): LegacyCategory
+    protected function createCheckbox(string $key, string $label, string $tooltip = '', int $reloadFlag = ReloadFlag::NONE): SettingsField
     {
-        $className = $this->getLegacyCategoryName();
+        return new SettingsField($key, new Boolean($this->Variables[$key] === 'true'), $label, $tooltip, $reloadFlag);
+    }
 
-        $category = new $className($this->translator);
-        $category->setValues($this->Variables);
+    protected function createIntegerField(string $key, string $label, string $tooltip = '', int $reloadFlag = ReloadFlag::NONE, string $unit = ''): SettingsField
+    {
+        return new SettingsField($key, new Parameter((int) $this->Variables[$key]), $label, $tooltip, $reloadFlag, $unit);
+    }
 
-        return $category;
+    protected function createDecimalField(string $key, string $label, string $tooltip = '', int $reloadFlag = ReloadFlag::NONE, ?float $min = null, ?float $max = null, bool $nullable = false): SettingsField
+    {
+        $parameter = new FloatingPoint(null, $min, $max, $nullable);
+        $parameter->setFromString((string) $this->Variables[$key]);
+
+        return new SettingsField($key, $parameter, $label, $tooltip, $reloadFlag);
     }
 }

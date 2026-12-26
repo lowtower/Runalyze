@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Activity\Export\File;
 
-use Runalyze\Model\Route;
-use Runalyze\Model\Trackdata;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\RouteSeries;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\RouteSeriesLoop;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeries;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeriesLoop;
 use SimpleXMLElement;
 
 /**
@@ -54,32 +56,40 @@ class Gpx extends AbstractFileExporter
 
     protected function setTrack(): void
     {
-        $Trackdata = new Trackdata\Loop($this->Context->trackdata());
-        $Route = new Route\Loop($this->Context->route());
+        $timeline = ElapsedTimeline::fromTrackdata($this->Context->trackdata());
+        $Trackdata = new TrackSeriesLoop($this->Context->trackdata());
+        $Route = new RouteSeriesLoop($this->Context->route());
 
         $hasElevation = $this->Context->route()
             ->hasOriginalElevations();
         $hasHeartrate = $this->Context->trackdata()
-            ->has(Trackdata\Entity::HEARTRATE);
+            ->has(TrackSeries::HEARTRATE);
 
         do {
+            if ($Trackdata->index() > 0 && $timeline->hasPauseBefore($Trackdata->index())) {
+                $this->Track = $this->XML->trk->addChild('trkseg');
+            }
+
             $coordinate = $Route->coordinate();
             $Trackpoint = $this->Track->addChild('trkpt');
-            $Trackpoint->addChild('time', $this->timeToString($Trackdata->time()));
-
             if (abs((float) $coordinate->getLatitude()) > 1e-5 || abs((float) $coordinate->getLongitude()) > 1e-5) {
                 $Trackpoint->addAttribute('lat', (string) $coordinate->getLatitude());
                 $Trackpoint->addAttribute('lon', (string) $coordinate->getLongitude());
             }
 
-            if ($hasElevation) {
-                $Trackpoint->addChild('ele', (string) $Route->current(Route\Entity::ELEVATIONS_ORIGINAL));
+            $elevation = $Route->current(RouteSeries::ELEVATIONS_ORIGINAL);
+
+            if ($hasElevation && is_numeric($elevation)) {
+                $Trackpoint->addChild('ele', (string) $elevation);
             }
 
-            if ($hasHeartrate) {
+            $Trackpoint->addChild('time', $this->timeToString($timeline->elapsedTimeAt($Trackdata->index())));
+            $heartRate = $Trackdata->current(TrackSeries::HEARTRATE);
+
+            if ($hasHeartrate && is_numeric($heartRate)) {
                 $ext = $Trackpoint->addChild('extensions');
                 $tpe = $ext->addChild('gpxtpx:TrackPointExtension', '', 'http://www.garmin.com/xmlschemas/TrackPointExtension/v1');
-                $tpe->addChild('gpxtpx:hr', (string) $Trackdata->current(Trackdata\Entity::HEARTRATE));
+                $tpe->addChild('gpxtpx:hr', (string) $heartRate);
             }
         } while ($Trackdata->nextStep() && $Route->nextStep());
     }

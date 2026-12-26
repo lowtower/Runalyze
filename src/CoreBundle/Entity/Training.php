@@ -5,13 +5,14 @@ namespace Runalyze\Bundle\CoreBundle\Entity;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Round\RoundCollection;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WeatherCondition;
+use Runalyze\Bundle\CoreBundle\Component\Date\LocalTime;
 use Runalyze\Bundle\CoreBundle\Entity\Adapter\ActivityAdapter;
 use Runalyze\Bundle\CoreBundle\Entity\Common\AccountRelatedEntityInterface;
 use Runalyze\Bundle\CoreBundle\Entity\Common\IdentifiableEntityInterface;
 use Runalyze\Bundle\CoreBundle\Entity\Common\RequiredIdTrait;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
-use Runalyze\Parser\Activity\Common\Data\Round\RoundCollection;
-use Runalyze\Util\LocalTime;
 use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Table(name: 'training')]
@@ -569,7 +570,7 @@ class Training implements IdentifiableEntityInterface, AccountRelatedEntityInter
     private ?bool $isNight = null;
 
     /**
-     * @var int enum, see \Runalyze\Profile\Weather\WeatherConditionProfile
+     * @var int enum, see WeatherCondition
      */
     #[ORM\Column(name: 'weatherid', type: \Doctrine\DBAL\Types\Types::SMALLINT, nullable: false, options: [
         'unsigned' => true,
@@ -595,7 +596,7 @@ class Training implements IdentifiableEntityInterface, AccountRelatedEntityInter
     /**
      * @var array{keys: list<string>, data: list<array<string, mixed>|object>}|null
      */
-    #[ORM\Column(name: 'splits_additional', type: \Doctrine\DBAL\Types\Types::JSON, length: 2147483647, nullable: true)]
+    #[ORM\Column(name: 'splits_additional', type: 'json_array', length: 2147483647, nullable: true)]
     private ?array $splitsAdditional = null;
 
     #[ORM\Column(name: 'title', type: \Doctrine\DBAL\Types\Types::TEXT, length: 65535, nullable: true)]
@@ -607,7 +608,7 @@ class Training implements IdentifiableEntityInterface, AccountRelatedEntityInter
     /**
      * @var array<int, array{t_s: int|float, dist_m: int|float, pp_t_s: int|float, pp_dist_m: int|float}>|null
      */
-    #[ORM\Column(name: 'pace_goal', type: \Doctrine\DBAL\Types\Types::JSON, length: 2147483647, nullable: true)]
+    #[ORM\Column(name: 'pace_goal', type: 'json_array', length: 2147483647, nullable: true)]
     private ?array $paceGoal = null;
 
     #[ORM\Column(name: 'notes', type: \Doctrine\DBAL\Types\Types::TEXT, length: 65535, nullable: true)]
@@ -1909,7 +1910,7 @@ class Training implements IdentifiableEntityInterface, AccountRelatedEntityInter
     }
 
     /**
-     * @param int $weatherid enum, see \Runalyze\Profile\Weather\WeatherConditionProfile
+     * @param int $weatherid enum, see WeatherCondition
      */
     public function setWeatherid(int $weatherid): self
     {
@@ -1919,7 +1920,7 @@ class Training implements IdentifiableEntityInterface, AccountRelatedEntityInter
     }
 
     /**
-     * @return int enum, see \Runalyze\Profile\Weather\WeatherConditionProfile
+     * @return int enum, see WeatherCondition
      */
     public function getWeatherid(): int
     {

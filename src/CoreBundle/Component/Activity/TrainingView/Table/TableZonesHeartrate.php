@@ -2,12 +2,10 @@
 
 namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Table;
 
-use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeries;
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
-use Runalyze\Calculation\Activity\HrZonesCalculator;
-use Runalyze\Calculation\Distribution\TimeSeriesForTrackdata;
-use Runalyze\Model\Trackdata;
-use Symfony\Contracts\Translation\TranslatorInterface;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Tool\HeartRateZones;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Tool\TrackdataDistribution;
 
 /**
  * Display heartrate zones
@@ -25,23 +23,12 @@ class TableZonesHeartrate extends TableZonesAbstract
 
     private string $footerHint = '';
 
-    protected HrZonesCalculator $Calculator;
-
-    public function __construct(
-        ActivityPresentationContext $context,
-        TranslatorInterface $translator
-    ) {
-        $this->Calculator = new HrZonesCalculator($context->activity()->hrZoneBounds(), $context->sport()->hrZoneBounds());
-
-        parent::__construct($context, $translator);
-    }
-
     /**
      * Get title for average
      */
     public function titleForAverage(): string
     {
-        return $this->translator->trans('avg.') . '&nbsp;' . $this->translator->trans('Pace');
+        return $this->translator->trans('avg.') . "\u{A0}" . $this->translator->trans('Pace');
     }
 
     /**
@@ -55,14 +42,14 @@ class TableZonesHeartrate extends TableZonesAbstract
     protected function initData(): void
     {
         $Zones = $this->computeZones();
-        $paceFormatter = new PaceFormatter($this->Context->sport()->getSpeedUnit());
+        $paceFormatter = new PaceFormatter($this->Context->sport()->paceUnit);
 
         foreach ($Zones as $Info) {
             if ($Info['time'] > parent::MINIMUM_TIME_IN_ZONE || $Info['#start'] > self::MINIMUM_TIME_IN_ZONE_MIN_HR) {
                 $pace = PaceFormatter::secondsPerKilometer($Info['time'], $Info['distance']);
 
                 // #TSC add more info in the zone column: the range of the % and numbers incl. a text if available
-                $perRange = $this->threeNumbers($Info['%start']) . ' -' . $this->threeNumbers($Info['%end']) . ' &#37;';
+                $perRange = $this->threeNumbers($Info['%start']) . ' -' . $this->threeNumbers($Info['%end']) . ' %';
                 $bpmRange = $this->threeNumbers($Info['#start']) . ' -' . $this->threeNumbers($Info['#end']) . ' bpm';
 
                 $this->Data[] = [
@@ -81,7 +68,7 @@ class TableZonesHeartrate extends TableZonesAbstract
      */
     private function threeNumbers(int $num): string
     {
-        return ($num <= 99 ? '&nbsp;&nbsp;' : '') . $num;
+        return ($num <= 99 ? "\u{A0}\u{A0}" : '') . $num;
     }
 
     /**
@@ -97,7 +84,7 @@ class TableZonesHeartrate extends TableZonesAbstract
                 $hrMax
             );
         } else {
-            $hrMax = $this->Context->viewSettings()->athlete()->maximalHR() ?? 0;
+            $hrMax = $this->Context->viewSettings()->athlete()->maximalHR ?? 0;
             $footerHintMaxHr = sprintf(
                 'with a maximum user heart rate of %d from the user body data.',
                 $hrMax
@@ -115,12 +102,12 @@ class TableZonesHeartrate extends TableZonesAbstract
         $zones = [];
 
         $hasDistance = $this->Context->trackdata()
-            ->has(Trackdata\Entity::DISTANCE);
+            ->has(TrackSeries::DISTANCE);
 
-        $distribution = new TimeSeriesForTrackdata(
+        $distribution = new TrackdataDistribution(
             $this->Context->trackdata(),
-            Trackdata\Entity::HEARTRATE,
-            $hasDistance ? [Trackdata\Entity::DISTANCE] : []
+            TrackSeries::HEARTRATE,
+            $hasDistance ? [TrackSeries::DISTANCE] : []
         );
 
         $data = $distribution->data();
@@ -133,8 +120,6 @@ class TableZonesHeartrate extends TableZonesAbstract
 
             return [];
         }
-
-        ksort($histogram);
 
         $minHr = array_key_first($histogram);
         $maxHr = array_key_last($histogram);
@@ -195,7 +180,7 @@ class TableZonesHeartrate extends TableZonesAbstract
 
             $zones[$zoneIndex]['time'] += $seconds;
             $zones[$zoneIndex]['distance'] += $hasDistance
-                ? ($data[$bpm][Trackdata\Entity::DISTANCE] ?? 0.0)
+                ? ($data[$bpm][TrackSeries::DISTANCE] ?? 0.0)
                 : 0.0;
         }
 
@@ -223,8 +208,9 @@ class TableZonesHeartrate extends TableZonesAbstract
      */
     private function getZones(int $minHr, int $maxHr, int $hrMaxUser, string $footerHintMaxHr): array
     {
-        $z = $this->Calculator->getZones($minHr, $maxHr, $hrMaxUser);
-        $this->footerHint = 'Shows the ' . $this->Calculator->getSourceHint() . ' ' . $footerHintMaxHr;
-        return $z;
+        $zones = new HeartRateZones($this->Context->activity()->hrZoneBounds(), $this->Context->sport()->hrZoneBounds, $hrMaxUser);
+        $this->footerHint = 'Shows the ' . $zones->source . ' ' . $footerHintMaxHr;
+
+        return $zones->between($minHr, $maxHr);
     }
 }

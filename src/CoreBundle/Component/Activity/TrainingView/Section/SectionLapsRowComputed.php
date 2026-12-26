@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Section;
 
-use HTML;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityLinker;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Table\TableLapsComputed;
@@ -53,10 +52,11 @@ class SectionLapsRowComputed extends TrainingViewSectionRow
     protected function addInfoLink(): void
     {
         if (! $this->Context->isShared()) {
-            $Linker = new ActivityLinker($this->Context->activity());
-            $InfoLink = '<a data-size="big" class="window" href="' . $Linker->urlToRoundsInfo() . '">' . $this->translator->trans('More details about your laps') . '</a>';
-
-            $this->Header = HTML::info($InfoLink);
+            $this->HeaderMessages[] = RowMessage::info(
+                $this->translator->trans('More details about your laps'),
+                new ActivityLinker($this->Context->activity())->urlToRoundsInfo(),
+                'big'
+            );
         }
     }
 }

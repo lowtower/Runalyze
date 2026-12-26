@@ -4,16 +4,19 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Panels\Prognose;
 
+use Runalyze\Bundle\CoreBundle\Component\Account\AccountLocalDate;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
+use Symfony\Component\Clock\ClockInterface;
 
 final readonly class PrognoseTrendDataProvider
 {
     public function __construct(
         private TrainingRepository $trainingRepository,
         private ConfigurationManager $configurationManager,
-        private PrognoseTrendSeriesCalculator $calculator
+        private PrognoseTrendSeriesCalculator $calculator,
+        private ClockInterface $clock
     ) {}
 
     /**
@@ -49,7 +52,7 @@ final readonly class PrognoseTrendDataProvider
             $settings,
             $configuration->getVO2maxCorrectionFactor(),
             $configuration->getVO2max()->getNumberOfDaysToConsider(),
-            date('Y-m-d')
+            AccountLocalDate::fromInstant($account, $this->clock->now())->format('Y-m-d')
         );
 
         return [

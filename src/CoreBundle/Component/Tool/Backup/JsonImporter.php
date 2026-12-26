@@ -9,12 +9,27 @@ use InvalidArgumentException;
 use LogicException;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
-use Runalyze\Util\File\GZipReader;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Throwable;
 
 class JsonImporter
 {
+    private const array NAME_COLUMNS = [
+        'runalyze_sport' => 'name',
+        'runalyze_type' => 'name',
+        'runalyze_plugin' => 'key',
+        'runalyze_equipment' => 'name',
+        'runalyze_equipment_type' => 'name',
+        'runalyze_tag' => 'tag',
+    ];
+
+    private const array UPDATE_COLUMNS = [
+        'runalyze_conf' => ['key', 'value'],
+        'runalyze_dataset' => ['active', 'style', 'position', 'keyid'],
+        'runalyze_plugin' => ['active', 'order', 'key'],
+        'runalyze_plugin_conf' => ['pluginid', 'config', 'value'],
+    ];
+
     protected GZipReader $Reader;
 
     /**
@@ -173,26 +188,18 @@ class JsonImporter
 
     private function readExistingData(): void
     {
-        $Tables = [
-            'sport' => 'name',
-            'type' => 'name',
-            'plugin' => 'key',
-            'equipment' => 'name',
-            'equipment_type' => 'name',
-            'tag' => 'tag',
-        ];
-
-        foreach ($Tables as $Table => $Column) {
-            $this->ExistingData['runalyze_' . $Table] = [];
-            if ($Table === 'sport') {
-                $statement = $this->DB->executeQuery('SELECT `id`, `internal_sport_id`, `' . $Column . '` FROM `' . $this->DatabasePrefix . $Table . '` WHERE `accountid`=?', [$this->AccountID]);
+        foreach (self::NAME_COLUMNS as $Table => $Column) {
+            $this->ExistingData[$Table] = [];
+            $prefixedTable = str_replace('runalyze_', $this->DatabasePrefix, $Table);
+            if ($Table === 'runalyze_sport') {
+                $statement = $this->DB->executeQuery('SELECT `id`, `internal_sport_id`, `' . $Column . '` FROM `' . $prefixedTable . '` WHERE `accountid`=?', [$this->AccountID]);
             } else {
-                $statement = $this->DB->executeQuery('SELECT `id`,`' . $Column . '` FROM `' . $this->DatabasePrefix . $Table . '` WHERE `accountid`=?', [$this->AccountID]);
+                $statement = $this->DB->executeQuery('SELECT `id`,`' . $Column . '` FROM `' . $prefixedTable . '` WHERE `accountid`=?', [$this->AccountID]);
             }
 
             while ($row = $statement->fetchAssociative()) {
-                $this->ExistingData['runalyze_' . $Table][$row[$Column]] = (int) $row['id'];
-                if ($Table === 'sport' && ! empty($row['internal_sport_id'])) {
+                $this->ExistingData[$Table][$row[$Column]] = (int) $row['id'];
+                if ($Table === 'runalyze_sport' && ! empty($row['internal_sport_id'])) {
                     $this->InternalSportIds[$row['internal_sport_id']] = (int) $row['id'];
                 }
             }
@@ -210,8 +217,8 @@ class JsonImporter
 
     private function readFile(): void
     {
-        while (! $this->Reader->eof()) {
-            $line = trim((string) $this->Reader->readLine());
+        while (($line = $this->Reader->readLine()) !== false) {
+            $line = trim($line);
 
             if (str_starts_with($line, '{"TABLE"')) {
                 $tableName = substr($line, 10, -2);
@@ -297,9 +304,14 @@ class JsonImporter
 
     /**
      * @param array<string, mixed> $row
+     * @throws InvalidArgumentException if a column is missing
      */
     private function runPreparedStatement(string $tableName, Statement $statement, int $id, array $row): void
     {
+        if (array_diff(self::UPDATE_COLUMNS[$tableName] ?? [], array_keys($row)) !== []) {
+            throw new InvalidArgumentException('Backup row does not contain all required columns.');
+        }
+
         switch ($tableName) {
             case 'runalyze_conf':
                 if (in_array($row['key'], ['MAINSPORT', 'RUNNINGSPORT'], true)) {
@@ -314,15 +326,15 @@ class JsonImporter
                 break;
 
             case 'runalyze_plugin':
-                if (isset($this->ExistingData['runalyze_plugin'][$row['key']])) {
-                    $this->ExistingData['runalyze_plugin'][$id] = $this->ExistingData['runalyze_plugin'][$row['key']];
+                if (isset($this->ExistingData['runalyze_plugin'][(string) $row['key']])) {
+                    $this->ExistingData['runalyze_plugin'][$id] = $this->ExistingData['runalyze_plugin'][(string) $row['key']];
                 }
 
                 $values = [$row['active'], $row['order'], $this->AccountID, $row['key']];
                 break;
 
             case 'runalyze_plugin_conf':
-                $pluginId = $this->ExistingData['runalyze_plugin'][$row['pluginid']] ?? null;
+                $pluginId = $this->ExistingData['runalyze_plugin'][$this->reference($row, 'pluginid')] ?? null;
                 if ($pluginId === null) {
                     return;
                 }
@@ -362,8 +374,6 @@ class JsonImporter
             }
 
             $row = array_replace(array_fill_keys($columns, null), $row);
-            $values = array_values($row);
-            $columnIds = array_flip($columns);
             if (in_array(
                 $tableName,
                 [
@@ -377,8 +387,8 @@ class JsonImporter
                 ],
                 true
             )) {
-                if ($tableName === 'runalyze_sport' && isset($columnIds['internal_sport_id'])) {
-                    $internalId = $values[$columnIds['internal_sport_id']] ?? '';
+                if ($tableName === 'runalyze_sport' && isset($row['internal_sport_id'])) {
+                    $internalId = (string) $row['internal_sport_id'];
 
                     if (isset($this->InternalSportIds[$internalId])) {
                         $this->ReplaceIDs[$tableName][$id] = (int) $this->InternalSportIds[$internalId];
@@ -388,8 +398,10 @@ class JsonImporter
                     }
                 }
 
-                if (isset($this->ExistingData[$tableName][$values[0]])) {
-                    $this->ReplaceIDs[$tableName][$id] = (int) $this->ExistingData[$tableName][$values[0]];
+                $name = isset(self::NAME_COLUMNS[$tableName]) ? (string) ($row[self::NAME_COLUMNS[$tableName]] ?? '') : '';
+
+                if (isset($this->ExistingData[$tableName][$name])) {
+                    $this->ReplaceIDs[$tableName][$id] = (int) $this->ExistingData[$tableName][$name];
                 } else {
                     $originalRow = $row;
                     $this->correctValues($tableName, $row);
@@ -410,12 +422,12 @@ class JsonImporter
                 }
             } elseif (
                 $tableName === 'runalyze_equipment_sport'
-                && $this->equipmentSportRelationDoesExist($row['sportid'], $row['equipment_typeid'])
+                && $this->equipmentSportRelationDoesExist($this->reference($row, 'sportid'), $this->reference($row, 'equipment_typeid'))
             ) {
                 // Hint: Don't insert this relation, it does exist already!
             } elseif (
                 $tableName === 'runalyze_equipment_to_sport'
-                && $this->equipmentToSportRelationDoesExist($row['sportid'], $row['equipment_id'])
+                && $this->equipmentToSportRelationDoesExist($this->reference($row, 'sportid'), $this->reference($row, 'equipment_id'))
             ) {
                 // Hint: Don't insert this relation, it does exist already!
             } else {
@@ -472,6 +484,21 @@ class JsonImporter
 
     /**
      * @param array<string, mixed> $row
+     * @throws InvalidArgumentException if the column is missing or does not contain an ID
+     */
+    private function reference(array $row, string $column): int
+    {
+        $id = $row[$column] ?? null;
+
+        if ((! is_int($id) && ! is_string($id)) || ($id = filter_var($id, FILTER_VALIDATE_INT)) === false) {
+            throw new InvalidArgumentException('Backup row contains an invalid reference.');
+        }
+
+        return $id;
+    }
+
+    /**
+     * @param array<string, mixed> $row
      */
     private function correctValues(string $tableName, array &$row): void
     {
@@ -486,31 +513,29 @@ class JsonImporter
                 $row['main_equipmenttypeid'] = null;
             }
         } elseif ($tableName === 'runalyze_type') {
-            $row['sportid'] = $this->correctID('runalyze_sport', $row['sportid']);
-        } elseif ($tableName === 'runalyze_plugin_conf') {
-            $row['pluginid'] = $this->correctID('runalyze_plugin', $row['pluginid']);
+            $row['sportid'] = $this->correctID('runalyze_sport', $this->reference($row, 'sportid'));
         } elseif ($tableName === 'runalyze_trackdata') {
-            $row['activityid'] = $this->correctID('runalyze_training', $row['activityid']);
+            $row['activityid'] = $this->correctID('runalyze_training', $this->reference($row, 'activityid'));
         } elseif ($tableName === 'runalyze_swimdata') {
-            $row['activityid'] = $this->correctID('runalyze_training', $row['activityid']);
+            $row['activityid'] = $this->correctID('runalyze_training', $this->reference($row, 'activityid'));
         } elseif ($tableName === 'runalyze_hrv') {
-            $row['activityid'] = $this->correctID('runalyze_training', $row['activityid']);
+            $row['activityid'] = $this->correctID('runalyze_training', $this->reference($row, 'activityid'));
         } elseif ($tableName === 'runalyze_equipment') {
-            $row['typeid'] = $this->correctID('runalyze_equipment_type', $row['typeid']);
+            $row['typeid'] = $this->correctID('runalyze_equipment_type', $this->reference($row, 'typeid'));
         } elseif ($tableName === 'runalyze_equipment_sport') {
-            $row['sportid'] = $this->correctID('runalyze_sport', $row['sportid']);
-            $row['equipment_typeid'] = $this->correctID('runalyze_equipment_type', $row['equipment_typeid']);
+            $row['sportid'] = $this->correctID('runalyze_sport', $this->reference($row, 'sportid'));
+            $row['equipment_typeid'] = $this->correctID('runalyze_equipment_type', $this->reference($row, 'equipment_typeid'));
         } elseif ($tableName === 'runalyze_equipment_to_sport') {
-            $row['sportid'] = $this->correctID('runalyze_sport', $row['sportid']);
-            $row['equipment_id'] = $this->correctID('runalyze_equipment', $row['equipment_id']);
+            $row['sportid'] = $this->correctID('runalyze_sport', $this->reference($row, 'sportid'));
+            $row['equipment_id'] = $this->correctID('runalyze_equipment', $this->reference($row, 'equipment_id'));
         } elseif ($tableName === 'runalyze_activity_equipment') {
-            $row['activityid'] = $this->correctID('runalyze_training', $row['activityid']);
-            $row['equipmentid'] = $this->correctID('runalyze_equipment', $row['equipmentid']);
+            $row['activityid'] = $this->correctID('runalyze_training', $this->reference($row, 'activityid'));
+            $row['equipmentid'] = $this->correctID('runalyze_equipment', $this->reference($row, 'equipmentid'));
         } elseif ($tableName === 'runalyze_activity_tag') {
-            $row['activityid'] = $this->correctID('runalyze_training', $row['activityid']);
-            $row['tagid'] = $this->correctID('runalyze_tag', $row['tagid']);
+            $row['activityid'] = $this->correctID('runalyze_training', $this->reference($row, 'activityid'));
+            $row['tagid'] = $this->correctID('runalyze_tag', $this->reference($row, 'tagid'));
         } elseif ($tableName === 'runalyze_raceresult') {
-            $row['activity_id'] = $this->correctID('runalyze_training', $row['activity_id']);
+            $row['activity_id'] = $this->correctID('runalyze_training', $this->reference($row, 'activity_id'));
         }
     }
 
@@ -520,15 +545,15 @@ class JsonImporter
     private function correctActivity(array &$activity): void
     {
         if (isset($activity['sportid'])) {
-            $activity['sportid'] = $this->correctID('runalyze_sport', $activity['sportid']);
+            $activity['sportid'] = $this->correctID('runalyze_sport', $this->reference($activity, 'sportid'));
         }
 
         if (isset($activity['typeid'])) {
-            $activity['typeid'] = $this->correctID('runalyze_type', $activity['typeid']);
+            $activity['typeid'] = $this->correctID('runalyze_type', $this->reference($activity, 'typeid'));
         }
 
         if (isset($activity['routeid'])) {
-            $activity['routeid'] = $this->correctID('runalyze_route', $activity['routeid']);
+            $activity['routeid'] = $this->correctID('runalyze_route', $this->reference($activity, 'routeid'));
         }
     }
 

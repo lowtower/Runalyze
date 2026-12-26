@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\HeartRateUnit;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
+use Runalyze\Bundle\CoreBundle\Component\Date\CalendarNames;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Plugin;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
@@ -21,7 +22,6 @@ use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Repository\TypeRepository;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\DoctrinePluginConfigurationStorage;
-use Runalyze\Util\Time;
 use Symfony\Component\HttpFoundation\InputBag;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -186,7 +186,7 @@ final readonly class AnalysisStatisticsPresenter implements StatisticsInterface,
         $month = new DateTimeImmutable('@' . ($from - (int) ($year === 6 || $year === 12)));
         $periods = [];
         for ($index = 0; $index < 12; ++$index) {
-            $periods[(int) $month->format('Ym')] = Time::month($this->translator, $month->format('n'), true);
+            $periods[(int) $month->format('Ym')] = CalendarNames::shortMonth($this->translator, (int) $month->format('n'));
             $month = $month->modify('+1 month');
         }
 
@@ -367,7 +367,7 @@ final readonly class AnalysisStatisticsPresenter implements StatisticsInterface,
                 default => $paceFormatter->value($group + $step) . ' ' . $this->translator->trans('to') . ' ' . $paceFormatter->format($group),
             };
             $labels[$group] = [
-                'text' => html_entity_decode($text, ENT_QUOTES, 'UTF-8'),
+                'text' => $text,
             ];
         }
 

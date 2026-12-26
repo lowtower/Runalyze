@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter;
 
-use Runalyze\Parameter\Select;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -31,11 +30,9 @@ class ActivityPlotMode extends Select
     public function __construct(TranslatorInterface $translator)
     {
         parent::__construct(self::SEPERATED, [
-            'options' => [
-                self::SEPERATED => $translator->trans('all separated'),
-                self::PACE_HR => $translator->trans('Pace / Heart rate'),
-                self::PACE_HR_ELEVATION => $translator->trans('Pace / Heart rate / Elevation'),
-            ],
+            self::SEPERATED => $translator->trans('all separated'),
+            self::PACE_HR => $translator->trans('Pace / Heart rate'),
+            self::PACE_HR_ELEVATION => $translator->trans('Pace / Heart rate / Elevation'),
         ]);
     }
 

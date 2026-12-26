@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector;
 
-use Runalyze\Model\HRV\Entity;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\HrvSeries;
 
 final readonly class PoincareCollector
 {
     public function __construct(
-        private Entity $hrv,
+        private HrvSeries $hrv,
         private int $filter = 200
     ) {}
 

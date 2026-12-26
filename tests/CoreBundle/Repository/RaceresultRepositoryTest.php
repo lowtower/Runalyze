@@ -6,13 +6,13 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Repository;
 
 use DateTimeImmutable;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Runalyze\Bundle\CoreBundle\Component\Date\LocalTime;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Raceresult;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Repository\RaceresultRepository;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Recalculation\Task\VO2maxCorrectionFactorCalculation;
-use Runalyze\Util\LocalTime;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresDoctrine')]
 final class RaceresultRepositoryTest extends AbstractRepositoryTestCase
@@ -84,6 +84,18 @@ final class RaceresultRepositoryTest extends AbstractRepositoryTestCase
                 'seconds' => 2300.0,
             ],
         ], $personalBests);
+    }
+
+    public function testStatisticsCanBeLimitedToPublicActivities(): void
+    {
+        $sport = $this->getDefaultAccountsRunningSport();
+        $this->insertRace('Private race', $this->getActivityForDefaultAccount(1700000200, 1200, 5.0, $sport)->setPublic(false));
+        $this->insertRace('Public race', $this->getActivityForDefaultAccount(1700000100, 1300, 5.0, $sport)->setPublic(true));
+
+        $names = fn (bool $onlyPublic): array => array_column($this->RaceresultRepository->findForStatistics($this->Account, $this->idOf($sport), $onlyPublic), 'name');
+
+        $this->assertSame(['Private race', 'Public race'], $names(false));
+        $this->assertSame(['Public race'], $names(true));
     }
 
     public function testFindPersonalBestDetailsForCustomDistances(): void

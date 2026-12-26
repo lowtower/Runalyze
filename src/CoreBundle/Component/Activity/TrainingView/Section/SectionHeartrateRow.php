@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Section;
 
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeries;
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Box;
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Box\BoxedValue;
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Table\TableZonesHeartrate;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\HeartRateChartFactory;
-use Runalyze\Model\Trackdata;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -35,21 +35,21 @@ class SectionHeartrateRow extends TrainingViewSectionRowTabbedPlot
         $this->addRightContent('plot', $this->translator->trans('Heartrate plot'), new HeartRateChartFactory($this->translator)->create(
             $this->Context,
             $this->Context->viewSettings()->heartRateUnit(),
-            $athlete->maximalHR(),
-            $athlete->restingHR(),
+            $athlete->maximalHR,
+            $athlete->restingHR,
             $this->Context->viewSettings()->distanceUnitSystem(),
             $this->Context->activityPlotSettings()->shouldSmoothCurves()
         ));
 
         if (
             $this->Context->trackdata()
-                ->has(Trackdata\Entity::HEARTRATE)
+                ->has(TrackSeries::HEARTRATE)
             && $this->Context->trackdata()
-                ->has(Trackdata\Entity::TIME)
+                ->has(TrackSeries::TIME)
         ) {
             $Table = new TableZonesHeartrate($this->Context, $this->translator);
 
-            $this->addRightContent('zones', $this->translator->trans('Heartrate zones'), $Table->templateData() ?? '');
+            $this->addRightContent('zones', $this->translator->trans('Heartrate zones'), $Table->templateData());
         }
     }
 
@@ -76,7 +76,7 @@ class SectionHeartrateRow extends TrainingViewSectionRowTabbedPlot
             $this->BoxedValues[] = new BoxedValue((string) $this->Context->dataview()->hrAvg()->inBPM(), 'bpm', $this->translator->trans('avg.') . ' ' . $this->translator->trans('Heart rate'));
 
             if ($this->Context->dataview()->hrMax()->canShowInHRmax()) {
-                $this->BoxedValues[] = new BoxedValue((string) $this->Context->dataview()->hrAvg()->inPercent(), '&#37;', $this->translator->trans('avg.') . ' ' . $this->translator->trans('Heart rate'));
+                $this->BoxedValues[] = new BoxedValue((string) $this->Context->dataview()->hrAvg()->inPercent(), '%', $this->translator->trans('avg.') . ' ' . $this->translator->trans('Heart rate'));
             }
         }
     }
@@ -103,7 +103,7 @@ class SectionHeartrateRow extends TrainingViewSectionRowTabbedPlot
         $hr = $this->Context->activity()
             ->hrAvgActive();
         if ($hr > 0 && $hr != $this->Context->activity()->hrAvg()) {
-            $this->BoxedValues[] = new BoxedValue((string) $this->Context->dataview()->hrAvgActive()->inBPM(), 'bpm', '&#216; ' . $this->translator->trans('Heart rate') . ' active');
+            $this->BoxedValues[] = new BoxedValue((string) $this->Context->dataview()->hrAvgActive()->inBPM(), 'bpm', 'Ø ' . $this->translator->trans('Heart rate') . ' active');
         }
     }
 

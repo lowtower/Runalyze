@@ -51,6 +51,6 @@
     <p>&nbsp;</p>
     <fieldset id="rounds">
         <legend data-runalyze-fieldset-toggle=""><button type="button" aria-expanded="true" aria-controls="rounds">{{ 'Laps'|trans }}</button></legend>
-        {{ table_html|raw }}
+        {{ include('activity/tool/laps_table.html.twig', table, with_context=false) }}
     </fieldset>
 </div>

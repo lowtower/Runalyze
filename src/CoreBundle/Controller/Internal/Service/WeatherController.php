@@ -3,19 +3,17 @@
 namespace Runalyze\Bundle\CoreBundle\Controller\Internal\Service;
 
 use DateTime;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WeatherData;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WeatherSource;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\Import\WeatherForecast;
-use Runalyze\Parameter\Application\Timezone;
-use Runalyze\Parser\Activity\Common\Data\WeatherData;
-use Runalyze\Profile\Weather\Source\SourceInterface;
-use Runalyze\Profile\Weather\Source\WeatherSourceProfile;
-use Runalyze\Service\WeatherForecast\Exception\TooOldForCurrentConditionsException;
-use Runalyze\Service\WeatherForecast\Location;
-use Runalyze\Service\WeatherForecast\Strategy\DatabaseCache;
-use Runalyze\Service\WeatherForecast\Strategy\MeteostatNet;
-use Runalyze\Service\WeatherForecast\Strategy\OpenMeteo;
-use Runalyze\Service\WeatherForecast\Strategy\OpenWeatherMap;
+use Runalyze\Bundle\CoreBundle\Services\WeatherForecast\Exception\TooOldForCurrentConditionsException;
+use Runalyze\Bundle\CoreBundle\Services\WeatherForecast\Location;
+use Runalyze\Bundle\CoreBundle\Services\WeatherForecast\Strategy\DatabaseCache;
+use Runalyze\Bundle\CoreBundle\Services\WeatherForecast\Strategy\MeteostatNet;
+use Runalyze\Bundle\CoreBundle\Services\WeatherForecast\Strategy\OpenMeteo;
+use Runalyze\Bundle\CoreBundle\Services\WeatherForecast\Strategy\OpenWeatherMap;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;
@@ -82,9 +80,6 @@ class WeatherController extends AbstractController
 
         $weather = $this->weatherForecast->loadForecast($location) ?: new WeatherData();
 
-        /** @var ?SourceInterface $source */
-        $source = $weather->Source ? WeatherSourceProfile::get($weather->Source) : null;
-
         $response = [
             'empty' => $weather->isEmpty(),
             'location' => [
@@ -95,7 +90,7 @@ class WeatherController extends AbstractController
             ],
             'source' => [
                 'id' => $weather->Source,
-                'name' => $source?->getAttribution($this->translator) ?? '',
+                'name' => WeatherSource::tryFrom((int) $weather->Source)?->getAttribution($this->translator) ?? '',
             ],
             'weatherid' => $weather->InternalConditionId,
             'temperature' => $weather->Temperature,
@@ -201,9 +196,7 @@ class WeatherController extends AbstractController
         }
 
         // #TSC set also the timezone for fetch historical time based data
-        $timezone = $account->getTimezone();
-        $timezoneName = Timezone::getFullNameByEnum($timezone);
-        $location->setTimezone($timezoneName);
+        $location->setTimezone($account->getDateTimeZone()->getName());
 
         return $location;
     }

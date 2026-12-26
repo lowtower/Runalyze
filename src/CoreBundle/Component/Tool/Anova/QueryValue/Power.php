@@ -1,9 +1,11 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Runalyze\Bundle\CoreBundle\Component\Tool\Anova\QueryValue;
 
 use Runalyze\Bundle\CoreBundle\Component\Configuration\UnitSystem;
-use Runalyze\Metrics\Power\Unit\Watts;
+use Runalyze\Bundle\CoreBundle\Component\Unit\LinearUnit;
 
 class Power extends AbstractOneColumnValue
 {
@@ -12,8 +14,8 @@ class Power extends AbstractOneColumnValue
         return 'power';
     }
 
-    public function getValueUnit(UnitSystem $unitSystem): Watts
+    public function getValueUnit(UnitSystem $unitSystem): LinearUnit
     {
-        return new Watts();
+        return new LinearUnit('W');
     }
 }

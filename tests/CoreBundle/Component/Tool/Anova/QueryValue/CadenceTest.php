@@ -7,7 +7,7 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Component\Tool\Anova\QueryValue;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\UnitSystem;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Anova\QueryValue\Cadence;
-use Runalyze\Metrics\Cadence\Unit\RoundsPerMinute;
+use Runalyze\Bundle\CoreBundle\Component\Unit\LinearUnit;
 
 final class CadenceTest extends TestCase
 {
@@ -23,7 +23,7 @@ final class CadenceTest extends TestCase
 
     public function testGetValueUnitDelegatesToUnitSystemsCadenceUnit(): void
     {
-        $expectedUnit = new RoundsPerMinute();
+        $expectedUnit = new LinearUnit('rpm');
 
         $unitSystem = $this->createMock(UnitSystem::class);
         $unitSystem->expects($this->once())

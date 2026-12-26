@@ -29,7 +29,7 @@
         <tr class="highlight bottom-spacer">
             <td class="b">{{ currentVo2max|round }}</td>
             {% for percentage in percentages %}
-                <td>{{ pace(vo2maxVelocity.pace(currentVo2max|round, percentage), paceUnit).value }}</td>
+                <td>{{ pace(formula.paceFor(currentVo2max|round, percentage), paceUnit).value }}</td>
             {% endfor %}
         </tr>
         </tbody>
@@ -38,7 +38,7 @@
                 <tr>
                     <td class="b">{{ vo2max }}</td>
                     {% for percentage in percentages %}
-                        <td>{{ pace(vo2maxVelocity.pace(vo2max, percentage), paceUnit).value }}</td>
+                        <td>{{ pace(formula.paceFor(vo2max, percentage), paceUnit).value }}</td>
                     {% endfor %}
                 </tr>
             {% endfor %}

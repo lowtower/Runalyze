@@ -1,9 +1,11 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Table;
 
-use Runalyze\Activity\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\HeartRate;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -58,9 +60,9 @@ class TablePauses
                 if ($difference === 0) {
                     $differenceText = '-';
                 } elseif (! $unit->isBPM() && $start !== null && $end !== null) {
-                    $differenceText = ($end - $start) . '&nbsp;%';
+                    $differenceText = ($end - $start) . "\u{A0}%";
                 } else {
-                    $differenceText = $difference . '&nbsp;bpm';
+                    $differenceText = $difference . "\u{A0}bpm";
                 }
 
                 $cells[] = $this->cell($differenceText);
@@ -85,7 +87,6 @@ class TablePauses
         return [
             'class' => 'fullwidth zebra-style',
             'wrapper_style' => '',
-            'warning' => '',
             'header' => $this->headerTemplateData(),
             'bodies' => [
                 [

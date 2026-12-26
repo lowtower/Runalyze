@@ -2,18 +2,19 @@
 
 namespace Runalyze\Bundle\CoreBundle\Component\Tool\DatabaseCleanup;
 
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception;
 use Doctrine\DBAL\ParameterType;
-use Doctrine\DBAL\Result;
 use Doctrine\DBAL\Statement;
-use Runalyze\Athlete;
+use Runalyze\Bundle\CoreBundle\Component\Account\Athlete;
+use Runalyze\Bundle\CoreBundle\Component\Account\Gender;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityCalculator;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\ActivityDetails;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\RouteSeries;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeries;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
-use Runalyze\Model\Activity;
-use Runalyze\Model\Route;
-use Runalyze\Model\Trackdata;
 use RuntimeException;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -26,6 +27,11 @@ class JobLoop extends Job
     public const string VO2MAX = 'activityVO2max';
 
     public const string TRIMP = 'activityTrimp';
+
+    /**
+     * Track data of all activities of a large account do not fit into memory.
+     */
+    public const int BATCH_SIZE = 100;
 
     /**
      * @var array<int, array{int, int, int}>
@@ -43,7 +49,7 @@ class JobLoop extends Job
         TranslatorInterface $translator,
         private readonly LegacyCache $legacyCache,
         private readonly RunalyzeConfigurationList $configuration,
-        private readonly ?int $gender
+        private readonly Gender $gender
     ) {
         parent::__construct($RequestData, $AccountId, $translator);
     }
@@ -89,12 +95,10 @@ class JobLoop extends Job
             $this->configuration->getRestingHeartRate()
         );
 
-        $Query = $this->getQuery();
+        $Update = $this->prepareUpdate();
 
-        try {
-            $Update = $this->prepareUpdate();
-
-            while (($Data = $Query->fetchAssociative()) !== false) {
+        foreach (array_chunk($this->activityIds(), self::BATCH_SIZE) as $activityIds) {
+            foreach ($this->activities($activityIds) as $Data) {
                 try {
                     if ($this->isRequested(self::ELEVATION) && $this->isRequested(self::ELEVATION_OVERWRITE)) {
                         $elevation = $this->elevationsFor($Data)[0];
@@ -124,11 +128,9 @@ class JobLoop extends Job
                     $Update->executeStatement();
                     $i++;
                 } catch (Exception|RuntimeException $exception) {
-                    $this->addMessage(sprintf($this->translator->trans('There was a problem with activity %d.<br>Error message: %s'), $Data['id'], $exception->getMessage()));
+                    $this->addMessage(sprintf($this->translator->trans('There was a problem with activity %d.<br>Error message: %s'), $Data['id'], htmlspecialchars($exception->getMessage(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')));
                 }
             }
-        } finally {
-            $Query->free();
         }
 
         $this->addMessage(sprintf($this->translator->trans('%d activities have been updated.'), $i));
@@ -142,15 +144,15 @@ class JobLoop extends Job
         $elevations = $this->elevationsFor($data);
 
         return new ActivityCalculator(
-            new Activity\Entity($data, $this->translator),
-            new Trackdata\Entity([
-                Trackdata\Entity::TIME => $data['trackdata_time'],
-                Trackdata\Entity::HEARTRATE => $data['trackdata_heartrate'],
+            new ActivityDetails($data, $this->translator),
+            new TrackSeries([
+                TrackSeries::TIME => $data['trackdata_time'],
+                TrackSeries::HEARTRATE => $data['trackdata_heartrate'],
             ]),
-            new Route\Entity([
-                Route\Entity::ELEVATION => $elevations[0],
-                Route\Entity::ELEVATION_UP => $elevations[1],
-                Route\Entity::ELEVATION_DOWN => $elevations[2],
+            new RouteSeries([
+                RouteSeries::ELEVATION => $elevations[0],
+                RouteSeries::ELEVATION_UP => $elevations[1],
+                RouteSeries::ELEVATION_DOWN => $elevations[2],
             ])
         );
     }
@@ -213,9 +215,29 @@ class JobLoop extends Job
         return $Set;
     }
 
-    protected function getQuery(): Result
+    /**
+     * @return list<int|string>
+     */
+    private function activityIds(): array
     {
-        return $this->connection->executeQuery(
+        return $this->connection->fetchFirstColumn(
+            'SELECT `id` FROM `' . $this->DatabasePrefix . 'training` WHERE `accountid`=:accountId ORDER BY `id`',
+            [
+                'accountId' => $this->AccountId,
+            ],
+            [
+                'accountId' => ParameterType::INTEGER,
+            ]
+        );
+    }
+
+    /**
+     * @param list<int|string> $activityIds
+     * @return list<array<string, mixed>>
+     */
+    private function activities(array $activityIds): array
+    {
+        return $this->connection->fetchAllAssociative(
             'SELECT
                 t.id, t.routeid, t.sportid, t.typeid, t.distance, t.s, t.pulse_avg,
                 t.elevation AS training_elevation,
@@ -227,12 +249,15 @@ class JobLoop extends Job
             LEFT JOIN `' . $this->DatabasePrefix . 'route` AS r ON r.id = t.routeid AND r.accountid = t.accountid
             LEFT JOIN `' . $this->DatabasePrefix . 'type` AS ty ON ty.id = t.typeid AND ty.accountid = t.accountid
             LEFT JOIN `' . $this->DatabasePrefix . 'sport` AS s ON s.id = t.sportid AND s.accountid = t.accountid
-            WHERE t.accountid = :accountId',
+            WHERE t.accountid = :accountId AND t.id IN (:activityIds)
+            ORDER BY t.id',
             [
                 'accountId' => $this->AccountId,
+                'activityIds' => $activityIds,
             ],
             [
                 'accountId' => ParameterType::INTEGER,
+                'activityIds' => ArrayParameterType::INTEGER,
             ]
         );
     }

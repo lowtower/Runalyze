@@ -12,8 +12,7 @@
         <testsuite name="Unit">
             <file>tests/Fixture/MariaDbAccountFixtureTest.php</file>
             <file>tests/Fixture/TestBootstrapTest.php</file>
-            <directory suffix="Test.php">tests/inc/core/Mathematics</directory>
-            <file>tests/inc/core/Data/RPETest.php</file>
+            <directory suffix="Test.php">tests/CoreBundle/Component/Math</directory>
             <file>tests/inc/core/Fake/FakeTranslatorTest.php</file>
             <file>tests/CoreBundle/Component/Activity/Export/File/AbstractFileExporterTest.php</file>
             <file>tests/CoreBundle/Component/Activity/Export/File/TypesTest.php</file>
@@ -31,8 +30,8 @@
             <file>tests/CoreBundle/Component/Activity/Export/Share/TypesTest.php</file>
             <file>tests/CoreBundle/Component/Configuration/RunalyzeConfigurationListTest.php</file>
             <file>tests/CoreBundle/Component/Configuration/Category/BasicEnduranceTest.php</file>
-            <file>tests/inc/core/Sports/Running/MarathonShapeTest.php</file>
-            <file>tests/inc/core/Calculation/JD/EffectiveVO2maxCorrectorTest.php</file>
+            <file>tests/CoreBundle/Component/Running/MarathonShapeTest.php</file>
+            <file>tests/CoreBundle/Component/Running/DanielsGilbertFormulaTest.php</file>
             <file>tests/Plugins/Panels/Rechenspiele/Tests/RechenspieleMarathonShapeSeriesCalculatorTest.php</file>
             <file>tests/Plugins/Panels/Prognose/Tests/PrognoseTrendSeriesCalculatorTest.php</file>
             <file>tests/Plugins/Panels/Prognose/Tests/PrognoseTrendDataProviderTest.php</file>
@@ -51,8 +50,8 @@
             <file>tests/CoreBundle/Component/Chart/Activity/LapChartFactoryTest.php</file>
             <file>tests/CoreBundle/Component/Chart/Activity/HrvChartFactoryTest.php</file>
             <file>tests/CoreBundle/Component/Chart/Activity/PaceChartAxisTest.php</file>
-            <file>tests/inc/core/View/Leaflet/ActivityDistanceMarkerTest.php</file>
-            <file>tests/inc/core/View/Leaflet/ActivityTest.php</file>
+            <file>tests/CoreBundle/Component/Map/ActivityRouteDistanceMarkerTest.php</file>
+            <file>tests/CoreBundle/Component/Map/ActivityRouteTest.php</file>
             <file>tests/CoreBundle/Component/Map/MapTest.php</file>
             <file>tests/CoreBundle/Component/Map/RouteTest.php</file>
             <file>tests/CoreBundle/Component/Activity/ActivityLinkRendererTest.php</file>
@@ -66,30 +65,32 @@
             <file>tests/CoreBundle/Component/Dataset/DatasetContextTest.php</file>
             <file>tests/CoreBundle/Bridge/Activity/Calculation/PaceCalculatorTest.php</file>
             <file>tests/CoreBundle/Component/Configuration/UnitSystemTest.php</file>
-            <file>tests/inc/core/TimezoneTest.php</file>
-            <file>tests/inc/core/Dataset/KeysTest.php</file>
-            <file>tests/inc/core/Dataset/SummaryModeTest.php</file>
+            <file>tests/CoreBundle/Component/Configuration/TimezoneChoicesTest.php</file>
+            <file>tests/CoreBundle/Component/Dataset/DatasetKeyTest.php</file>
+            <file>tests/CoreBundle/Component/Dataset/SummaryModeTest.php</file>
             <file>tests/CoreBundle/Component/Dataset/DatasetConfigurationTest.php</file>
-            <file>tests/inc/core/Dataset/PaceKeyTest.php</file>
-            <file>tests/inc/core/Data/Laps/CalculatorTest.php</file>
-            <file>tests/inc/core/Data/Laps/SplitsReaderTest.php</file>
-            <file>tests/inc/core/Data/Laps/LapsSplitsOnlyRegressionTest.php</file>
+            <file>tests/CoreBundle/Component/Dataset/Column/PaceTest.php</file>
+            <file>tests/CoreBundle/Component/Dataset/Column/RaceResultTest.php</file>
+            <file>tests/CoreBundle/Component/Dataset/Column/HeartrateAverageTest.php</file>
+            <file>tests/CoreBundle/Component/Dataset/Column/SplitsTest.php</file>
+            <file>tests/CoreBundle/Component/Dataset/Column/UserTextEscapingTest.php</file>
+            <directory suffix="Test.php">tests/CoreBundle/Component/Activity/Laps</directory>
             <file>tests/CoreBundle/Component/Activity/TrainingView/Box/AveragePaceTest.php</file>
             <file>tests/CoreBundle/Component/Activity/TrainingView/Box/GradeAdjustedPaceTest.php</file>
             <file>tests/CoreBundle/Component/Activity/TrainingView/Box/BoxedValueTest.php</file>
-            <file>tests/inc/core/ConfigurationTest.php</file>
-            <file>tests/inc/core/View/Icon/EffectiveVO2maxIconTest.php</file>
+            <file>tests/CoreBundle/Component/Activity/VO2maxTrendTest.php</file>
             <file>tests/CoreBundle/Component/Activity/LapWindowFormTest.php</file>
-            <file>tests/CoreBundle/Component/Activity/LapWindowTableHeaderTest.php</file>
+            <file>tests/CoreBundle/Component/Activity/LapWindowTableTest.php</file>
             <file>tests/CoreBundle/Component/Activity/LapWindowPaceTest.php</file>
             <file>tests/CoreBundle/Component/Activity/TrainingView/Table/PaceTablesTest.php</file>
             <file>tests/CoreBundle/Component/Activity/TrainingView/Table/SplitTableTest.php</file>
             <file>tests/CoreBundle/Component/Activity/TrainingView/TrainingPaceTablesTest.php</file>
-            <file>tests/inc/core/Configuration/CategoryTest.php</file>
-            <file>tests/inc/core/Configuration/HandleTest.php</file>
-            <file>tests/CoreBundle/Component/Configuration/SettingsFieldViewTest.php</file>
-            <file>tests/inc/core/Parameter/SelectRowTest.php</file>
-            <file>tests/inc/core/Parameter/SelectFileTest.php</file>
+            <file>tests/CoreBundle/Component/Configuration/GeneralSettingsFormTest.php</file>
+            <file>tests/CoreBundle/Component/Configuration/SettingsFieldTest.php</file>
+            <file>tests/CoreBundle/Component/Configuration/Parameter/BooleanTest.php</file>
+            <file>tests/CoreBundle/Component/Configuration/Parameter/FloatingPointTest.php</file>
+            <file>tests/CoreBundle/Component/Configuration/Parameter/ParameterTest.php</file>
+            <file>tests/CoreBundle/Component/Configuration/Parameter/SelectTest.php</file>
             <file>tests/CoreBundle/Component/Configuration/Parameter/ActivityCreationModeTest.php</file>
             <file>tests/CoreBundle/Component/Configuration/Parameter/ActivityPlotModeTest.php</file>
             <file>tests/CoreBundle/Component/Configuration/Parameter/ActivityPlotPrecisionTest.php</file>
@@ -108,11 +109,10 @@
             <file>tests/CoreBundle/Component/Configuration/Parameter/TemperatureUnitTest.php</file>
             <file>tests/CoreBundle/Component/Configuration/Parameter/WeekStartTest.php</file>
             <file>tests/CoreBundle/Component/Configuration/Parameter/WeightUnitTest.php</file>
-            <file>tests/inc/HelperTest.php</file>
             <directory suffix="Test.php">tests/CoreBundle/Component/Activity/Cadence</directory>
             <directory suffix="Test.php">tests/CoreBundle/Component/Activity/Weather</directory>
-            <file>tests/CoreBundle/Component/Activity/StroketypeTest.php</file>
-            <file>tests/inc/core/Service/WeatherForecast/LocationTest.php</file>
+            <file>tests/CoreBundle/Component/Activity/StrokeTypeTest.php</file>
+            <file>tests/CoreBundle/Services/WeatherForecast/LocationTest.php</file>
             <file>tests/CoreBundle/Services/Configuration/ConfigurationManagerTest.php</file>
             <file>tests/CoreBundle/Twig/ValueExtensionTest.php</file>
             <file>tests/CoreBundle/Form/Type/AbstractUnitBasedTypeTest.php</file>
@@ -146,13 +146,12 @@
             <file>tests/CoreBundle/Services/Import/ActivityCacheTest.php</file>
             <file>tests/CoreBundle/Services/Import/ActivityContextAdapterFactoryTest.php</file>
             <directory suffix="Test.php">tests/CoreBundle/Services/RouteNameEvaluation</directory>
-            <file>tests/inc/core/Util/TimeTest.php</file>
-            <file>tests/inc/core/Util/LocalTimeTest.php</file>
-            <file>tests/inc/core/Model/Trackdata/LoopTest.php</file>
-            <file>tests/inc/core/Model/LoopTest.php</file>
-            <directory suffix="Test.php">tests/inc/core/Model/Activity/Splits</directory>
-            <file>tests/inc/core/Model/Route/LoopTest.php</file>
-            <file>tests/inc/core/Model/Swimdata/LoopTest.php</file>
+            <file>tests/CoreBundle/Component/Date/CalendarNamesTest.php</file>
+            <file>tests/CoreBundle/Component/Date/LocalTimeTest.php</file>
+            <file>tests/CoreBundle/Component/Activity/Data/TrackSeriesLoopTest.php</file>
+            <file>tests/CoreBundle/Component/Activity/Data/AbstractSeriesLoopTest.php</file>
+            <file>tests/CoreBundle/Component/Activity/Data/RouteSeriesLoopTest.php</file>
+            <file>tests/CoreBundle/Component/Activity/Data/SwimSeriesLoopTest.php</file>
             <directory suffix="Test.php">tests/CoreBundle/Component/Activity/Elevation/Strategy</directory>
             <file>tests/CoreBundle/Component/Activity/ElevationDistanceModifierTest.php</file>
             <file>tests/CoreBundle/Component/Activity/ElevationProfileCalculatorTest.php</file>
@@ -164,21 +163,15 @@
             <file>tests/CoreBundle/Services/Dashboard/DataBrowserFactoryTest.php</file>
             <file>tests/CoreBundle/Services/SumPlotFactoryTest.php</file>
             <file>tests/CoreBundle/Services/PrivacyGuardTest.php</file>
-            <directory suffix="Test.php">tests/inc/core/Calculation/Math</directory>
-            <directory suffix="Test.php">tests/inc/core/Metrics/Common/Unit</directory>
-            <directory suffix="Test.php">tests/inc/core/Metrics/Distance/Unit</directory>
-            <directory suffix="Test.php">tests/inc/core/Metrics/Temperature/Unit</directory>
-            <directory suffix="Test.php">tests/inc/core/Metrics/Time/Unit</directory>
-            <directory suffix="Test.php">tests/inc/core/Metrics/Weight/Unit</directory>
+            <directory suffix="Test.php">tests/CoreBundle/Component/Unit</directory>
         </testsuite>
     </testsuites>
 
     <source>
         <include>
-            <directory suffix=".php">inc/core/Mathematics</directory>
-            <file>inc/core/Data/RPE.php</file>
-            <file>inc/core/Sports/Running/MarathonShape.php</file>
-            <file>inc/core/Sports/Running/VO2max/EffectiveVO2maxCorrector.php</file>
+            <directory suffix=".php">src/CoreBundle/Component/Math</directory>
+            <file>src/CoreBundle/Component/Running/MarathonShape.php</file>
+            <file>src/CoreBundle/Component/Running/DanielsGilbertFormula.php</file>
             <file>plugins/Panels/Rechenspiele/RechenspieleMarathonShapeSeriesCalculator.php</file>
             <file>plugins/Panels/Prognose/PrognoseTrendSeriesCalculator.php</file>
             <file>plugins/Panels/Prognose/PrognoseTrendDataProvider.php</file>
@@ -199,7 +192,6 @@
             <file>src/CoreBundle/Component/Activity/Export/Share/Twitter.php</file>
             <file>src/CoreBundle/Component/Activity/Export/Share/Types.php</file>
             <directory suffix=".php">src/CoreBundle/Component/Configuration</directory>
-            <file>inc/core/Parameter/SelectFile.php</file>
             <file>src/CoreBundle/Component/Configuration/Parameter/ActivityCreationMode.php</file>
             <file>src/CoreBundle/Component/Configuration/Parameter/ActivityPlotMode.php</file>
             <file>src/CoreBundle/Component/Configuration/Parameter/ActivityPlotPrecision.php</file>
@@ -223,12 +215,11 @@
             <file>src/CoreBundle/Twig/DisplayableValue.php</file>
             <file>src/CoreBundle/Form/Type/AbstractUnitBasedType.php</file>
             <file>src/CoreBundle/Form/Type/WeightType.php</file>
-            <file>inc/class.Helper.php</file>
             <directory suffix=".php">src/CoreBundle/Component/Activity/Cadence</directory>
             <directory suffix=".php">src/CoreBundle/Component/Activity/Weather</directory>
             <file>src/CoreBundle/Component/Activity/Weather.php</file>
-            <file>src/CoreBundle/Component/Activity/Stroketype.php</file>
-            <file>inc/core/Service/WeatherForecast/Location.php</file>
+            <file>src/CoreBundle/Component/Activity/StrokeType.php</file>
+            <file>src/CoreBundle/Services/WeatherForecast/Location.php</file>
             <directory suffix=".php">src/CoreBundle/Component/Sport/Profile</directory>
             <file>src/CoreBundle/Component/Activity/Value/AnaerobicTrainingEffect.php</file>
             <file>src/CoreBundle/Component/Activity/Value/Distance.php</file>
@@ -282,7 +273,7 @@
             <file>src/CoreBundle/Component/Tool/Backup/JsonBackupAnalyzer.php</file>
             <file>src/CoreBundle/Component/Tool/Backup/JsonBackupRow.php</file>
             <file>src/CoreBundle/Message/BackupGenerationMessage.php</file>
-            <file>inc/core/Util/File/GZipReader.php</file>
+            <file>src/CoreBundle/Component/Tool/Backup/GZipReader.php</file>
             <file>src/CoreBundle/Services/Dashboard/DataBrowserFactory.php</file>
             <file>src/CoreBundle/Services/SumPlotFactory.php</file>
             <file>src/CoreBundle/Services/PrivacyGuard.php</file>
@@ -306,12 +297,7 @@
             <file>src/CoreBundle/Component/Chart/Activity/ActivityChart.php</file>
             <file>src/CoreBundle/Component/Chart/ChartDefinition.php</file>
             <directory suffix=".php">src/CoreBundle/Component/Chart/Sum</directory>
-            <directory suffix=".php">inc/core/Calculation/Math</directory>
-            <directory suffix=".php">inc/core/Metrics/Common/Unit</directory>
-            <directory suffix=".php">inc/core/Metrics/Distance/Unit</directory>
-            <directory suffix=".php">inc/core/Metrics/Temperature/Unit</directory>
-            <directory suffix=".php">inc/core/Metrics/Time/Unit</directory>
-            <directory suffix=".php">inc/core/Metrics/Weight/Unit</directory>
+            <directory suffix=".php">src/CoreBundle/Component/Unit</directory>
         </include>
     </source>
 </phpunit>

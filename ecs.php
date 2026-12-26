@@ -5,7 +5,6 @@ declare(strict_types=1);
 use PhpCsFixer\Fixer\Import\NoUnusedImportsFixer;
 use PhpCsFixer\Fixer\Phpdoc\GeneralPhpdocAnnotationRemoveFixer;
 use PhpCsFixer\Fixer\Phpdoc\PhpdocNoPackageFixer;
-use Symplify\CodingStandard\Fixer\Commenting\RemoveDeadVarThisFixer;
 use Symplify\EasyCodingStandard\Config\ECSConfig;
 use Symplify\EasyCodingStandard\ValueObject\Set\SetList;
 
@@ -13,7 +12,6 @@ return ECSConfig::configure()
     ->withPaths([
         __DIR__ . '/bin',
         __DIR__ . '/config',
-        __DIR__ . '/inc',
         __DIR__ . '/lib',
         __DIR__ . '/plugins',
         __DIR__ . '/public',
@@ -43,8 +41,5 @@ return ECSConfig::configure()
     ->withSkip([
         GeneralPhpdocAnnotationRemoveFixer::class,
         PhpdocNoPackageFixer::class,
-        RemoveDeadVarThisFixer::class => [
-            __DIR__ . '/inc/tpl/*.php',
-        ],
     ])
 ;

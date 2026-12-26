@@ -10,6 +10,7 @@ use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Poster\FileHandler;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
+use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
@@ -30,7 +31,7 @@ final class FileHandlerTest extends TestCase
         $this->dataDirectory = sys_get_temp_dir() . '/file-handler-test-' . bin2hex(random_bytes(8));
         $this->filesystem->mkdir($this->dataDirectory);
 
-        $this->fileHandler = new FileHandler($this->dataDirectory);
+        $this->fileHandler = new FileHandler($this->dataDirectory, new MockClock('2026-07-01 12:34:56 UTC'));
     }
 
     protected function tearDown(): void
@@ -182,7 +183,7 @@ final class FileHandlerTest extends TestCase
             4000
         );
 
-        $this->assertMatchesRegularExpression('/^7-Running-2024-heatmap-4000-\d{8}-\d{4}\.png$/', $fileName);
+        $this->assertSame('7-Running-2024-heatmap-4000-20260701-1234.png', $fileName);
     }
 
     public function testBuildFinalFileNameAcceptsYearAndSizeAsStrings(): void
@@ -195,7 +196,7 @@ final class FileHandlerTest extends TestCase
             '4000'
         );
 
-        $this->assertMatchesRegularExpression('/^7-Running-2024-circular-4000-\d{8}-\d{4}\.png$/', $fileName);
+        $this->assertSame('7-Running-2024-circular-4000-20260701-1234.png', $fileName);
     }
 
     #[DataProvider('sportNames')]

@@ -4,17 +4,15 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Activity;
 
-use InvalidArgumentException;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Temperature;
-use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\Condition;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\Humidity;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\Pressure;
-use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\Sources;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WeatherCondition;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WeatherSource;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WindDegree;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WindSpeed;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\TemperatureUnit;
-use Runalyze\Profile\Weather\WeatherConditionProfile;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -22,11 +20,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 class Weather
 {
-    /**
-     * Enum for weather source
-     * @see \Runalyze\Bundle\CoreBundle\Component\Activity\Weather\Sources
-     */
-    protected ?int $SourceId = null;
+    protected ?WeatherSource $source = null;
 
     public function __construct(
         /**
@@ -36,7 +30,7 @@ class Weather
         /**
          * Condition
          */
-        protected Condition $Condition,
+        protected WeatherCondition $Condition,
         /**
          * WindSpeed
          */
@@ -62,7 +56,6 @@ class Weather
     public function __clone()
     {
         $this->Temperature = clone $this->Temperature;
-        $this->Condition = clone $this->Condition;
         $this->WindSpeed = clone $this->WindSpeed;
         $this->WindDegree = clone $this->WindDegree;
         $this->Humidity = clone $this->Humidity;
@@ -78,16 +71,9 @@ class Weather
         return $weather;
     }
 
-    /**
-     * @throws InvalidArgumentException
-     */
-    public function setSource(?int $sourceId): void
+    public function setSource(?WeatherSource $source): void
     {
-        if ($sourceId !== null && ! Sources::isValidValue($sourceId)) {
-            throw new InvalidArgumentException('Provided source must be null or defined in sources enum.');
-        }
-
-        $this->SourceId = $sourceId;
+        $this->source = $source;
     }
 
     public function temperature(): Temperature
@@ -95,7 +81,7 @@ class Weather
         return $this->Temperature;
     }
 
-    public function condition(): Condition
+    public function condition(): WeatherCondition
     {
         return $this->Condition;
     }
@@ -120,26 +106,23 @@ class Weather
         return $this->Pressure;
     }
 
-    /**
-     * @see \Runalyze\Bundle\CoreBundle\Component\Activity\Weather\Sources
-     */
-    public function source(): ?int
+    public function source(): ?WeatherSource
     {
         if ($this->isEmpty()) {
-            $this->SourceId = null;
+            $this->source = null;
         }
 
-        return $this->SourceId;
+        return $this->source;
     }
 
     public function sourceAsString(): string
     {
-        return $this->SourceId === null ? '' : Sources::stringFor($this->SourceId, $this->translator);
+        return $this->source?->getAttribution($this->translator) ?? '';
     }
 
     public function sourceIsKnown(): bool
     {
-        return $this->SourceId !== null;
+        return $this->source instanceof WeatherSource;
     }
 
     /**
@@ -147,13 +130,7 @@ class Weather
      */
     public function fullString(bool $isNight = false): string
     {
-        $icon = $this->Condition->icon();
-
-        if ($isNight) {
-            $icon->setAsNight();
-        }
-
-        return $icon->code() . ' ' . $this->Condition->string() . ' ' . $this->translator->trans('at') . ' ' . $this->Temperature->string();
+        return $this->Condition->icon($isNight) . ' ' . $this->Condition->trans($this->translator) . ' ' . $this->translator->trans('at') . ' ' . $this->Temperature->string();
     }
 
     /**
@@ -163,7 +140,7 @@ class Weather
     {
         return
             $this->Temperature->isEmpty()
-            && $this->Condition->isUnknown()
+            && $this->Condition === WeatherCondition::Unknown
             && $this->WindSpeed->isUnknown()
             && $this->WindDegree->isUnknown()
             && $this->Humidity->isUnknown()
@@ -177,7 +154,7 @@ class Weather
     public function clear(): void
     {
         $this->Temperature->set(null);
-        $this->Condition->set(WeatherConditionProfile::UNKNOWN);
+        $this->Condition = WeatherCondition::Unknown;
         $this->WindSpeed->set(null);
         $this->WindDegree->set(null);
         $this->Humidity->set(null);

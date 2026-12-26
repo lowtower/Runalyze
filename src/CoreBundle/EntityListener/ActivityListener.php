@@ -6,16 +6,18 @@ use Doctrine\Bundle\DoctrineBundle\Attribute\AsEntityListener;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Event\PreUpdateEventArgs;
 use LogicException;
+use Runalyze\Bundle\CoreBundle\Component\Account\AccountLocalDate;
+use Runalyze\Bundle\CoreBundle\Component\Date\LocalTime;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Entity\Type;
 use Runalyze\Bundle\CoreBundle\Repository\EquipmentRepository;
 use Runalyze\Bundle\CoreBundle\Repository\SportRepository;
+use Runalyze\Bundle\CoreBundle\Services\Activity\HeartRateEnergyModelFactory;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\Import\TimezoneLookup;
 use Runalyze\Bundle\CoreBundle\Services\Recalculation\RecalculationManager;
-use Runalyze\Util\LocalTime;
 use Symfony\Component\Clock\ClockInterface;
 
 #[AsEntityListener(event: 'prePersist', lazy: true, entity: Training::class)]
@@ -30,7 +32,8 @@ class ActivityListener
         protected SportRepository $SportRepository,
         protected EquipmentRepository $EquipmentRepository,
         protected TimezoneLookup $TimezoneLookup,
-        private readonly ClockInterface $clock
+        private readonly ClockInterface $clock,
+        private readonly HeartRateEnergyModelFactory $heartRateEnergyModelFactory
     ) {
         $this->TimezoneLookup->silentExceptions();
     }
@@ -163,8 +166,12 @@ class ActivityListener
 
     protected function calculateEnergyConsumptionIfEmpty(Training $activity): void
     {
-        $activity->getAdapter()
-            ->calculateEnergyConsumptionIfEmpty();
+        $adapter = $activity->getAdapter();
+        $requiresModel = $adapter->isEnergyConsumptionEmpty() && $activity->getPulseAvg() > 0;
+
+        $adapter->calculateEnergyConsumptionIfEmpty(
+            $requiresModel ? $this->heartRateEnergyModelFactory->createFor($activity) : null
+        );
     }
 
     protected function calculateTrimp(Training $activity): void
@@ -277,10 +284,10 @@ class ActivityListener
             ) && (
                 $activity->getAdapter()
                     ->isNotOlderThanXDays($days)
-                || $this->timestampEnteredOrLeftPeriodOfLastXDays($days, $args)
+                || $this->timestampEnteredOrLeftPeriodOfLastXDays($activity, $days, $args)
             )
         ) || (
-            $this->timestampEnteredOrLeftPeriodOfLastXDays($days, $args) && (
+            $this->timestampEnteredOrLeftPeriodOfLastXDays($activity, $days, $args) && (
                 $activity->getUseVO2max()
                 && $activity->getVO2max() > 0.0
             )
@@ -295,7 +302,7 @@ class ActivityListener
             $activity->getAdapter()
                 ->isRunning() && (
                     $args->hasChangedField('distance')
-                || $this->timestampEnteredOrLeftPeriodOfLastXDays($daysToConsider, $args)
+                || $this->timestampEnteredOrLeftPeriodOfLastXDays($activity, $daysToConsider, $args)
                 )
         ) || (
             $args->hasChangedField('sport')
@@ -343,13 +350,13 @@ class ActivityListener
         );
     }
 
-    protected function timestampEnteredOrLeftPeriodOfLastXDays(int $numberOfDays, PreUpdateEventArgs $args): bool
+    protected function timestampEnteredOrLeftPeriodOfLastXDays(Training $activity, int $numberOfDays, PreUpdateEventArgs $args): bool
     {
         if (! $args->hasChangedField('time')) {
             return false;
         }
 
-        $now = new LocalTime();
+        $now = AccountLocalDate::localTimeFromInstant($activity->getAccount(), $this->clock->now());
         $ageOfOldDate = new LocalTime($args->getOldValue('time'))->diff($now, true)
             ->days;
         $ageOfNewDate = new LocalTime($args->getNewValue('time'))->diff($now, true)

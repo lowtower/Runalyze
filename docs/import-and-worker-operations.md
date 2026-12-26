@@ -81,6 +81,11 @@ production credentials and external provider calls.
   after serialization. Peak deltas describe PHP allocations within each
   workload. They exclude memory in other processes and database servers.
 
+Backups, recalculations and bulk imports must not hold the data of a whole
+account in memory. Backup rows are streamed, recalculations read 100 activities
+or routes at a time, and bulk imports parse and release one file after the other.
+Only the contents of a single ZIP archive are parsed together.
+
 Compare repeated runs on the same image, dataset and host. The fixtures do not
 establish production throughput. Keep row iteration and per-account task
 coalescing. No parallel HTTP, cross-account Messenger batching or new streaming

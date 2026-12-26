@@ -6,10 +6,9 @@ namespace Runalyze\Plugins\Panels\Rechenspiele;
 
 use DateTimeImmutable;
 use DateTimeZone;
+use Runalyze\Bundle\CoreBundle\Component\Performance\Monotony;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
-use Runalyze\Parameter\Application\Timezone as TimezoneEnum;
-use Runalyze\Sports\Performance\Monotony;
 use Symfony\Component\Clock\ClockInterface;
 
 final readonly class RechenspieleTrimpDataProvider
@@ -57,7 +56,7 @@ final readonly class RechenspieleTrimpDataProvider
 
     private function todayFor(Account $account): DateTimeImmutable
     {
-        $timezone = new DateTimeZone(TimezoneEnum::getFullNameByEnum($account->getTimezone()));
+        $timezone = $account->getDateTimeZone();
         $date = $this->clock->now()->setTimezone($timezone)->format('Y-m-d');
 
         return new DateTimeImmutable($date, new DateTimeZone('UTC'));

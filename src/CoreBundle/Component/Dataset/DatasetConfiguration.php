@@ -5,8 +5,6 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Component\Dataset;
 
 use InvalidArgumentException;
-use Runalyze\Dataset\Keys;
-use Runalyze\Profile\View\DatasetPrivacyProfile;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 class DatasetConfiguration
@@ -33,7 +31,10 @@ class DatasetConfiguration
 
         $data = [];
         foreach ($rows as $row) {
-            $data[(int) $row['keyid']] = $row;
+            $key = DatasetKey::tryFrom((int) $row['keyid']);
+            if ($key !== null) {
+                $data[$key->value] = $row;
+            }
         }
 
         return new self($data, $isShared);
@@ -45,82 +46,82 @@ class DatasetConfiguration
     private static function defaultData(TranslatorInterface $translator): array
     {
         $keys = [
-            Keys::SETTING => true,
-            Keys::DAYTIME => false,
-            Keys::SHARED_LINK => false,
-            Keys::WEATHER => true,
-            Keys::TEMPERATURE => true,
-            Keys::HEAT_INDEX => false,
-            Keys::WIND_CHILL => false,
-            Keys::WIND => false,
-            Keys::HUMIDITY => false,
-            Keys::AIR_PRESSURE => false,
-            Keys::TYPE => true,
-            Keys::SPORT => true,
-            Keys::DISTANCE => true,
-            Keys::DURATION => true,
-            Keys::ELAPSED_TIME => false,
-            Keys::PACE => true,
-            Keys::HEARTRATE_AVG => true,
-            Keys::HEARTRATE_MAX => false,
-            Keys::HEARTRATE_AVG_ACTIVE => false,
-            Keys::ELEVATION => true,
-            Keys::CLIMB_SCORE => true,
-            Keys::PERCENTAGE_HILLY => false,
-            Keys::GRADIENT => false,
-            Keys::ENERGY => true,
-            Keys::SPLITS => true,
-            Keys::TITLE => true,
-            Keys::TRIMP => true,
-            Keys::VO2MAX_ICON => true,
-            Keys::VO2MAX_VALUE => false,
-            Keys::TRAININGPARTNER => false,
-            Keys::ROUTE => false,
-            Keys::POWER => false,
-            Keys::CADENCE => false,
-            Keys::STRIDE_LENGTH => false,
-            Keys::TOTAL_STROKES => false,
-            Keys::TOTAL_CYCLES => false,
-            Keys::GROUNDCONTACT => true,
-            Keys::GROUNDCONTACT_BALANCE => true,
-            Keys::VERTICAL_OSCILLATION => true,
-            Keys::VERTICAL_RATIO => false,
-            Keys::FLIGHT_TIME => false,
-            Keys::FLIGHT_RATIO => false,
-            Keys::AVG_IMPACT_GS => false,
-            Keys::AVG_BRAKING_GS => false,
-            Keys::AVG_FOOTSTRIKE_TYPE => false,
-            Keys::AVG_PRONATION_EXCURSION => false,
-            Keys::FIT_VO2MAX_ESTIMATE => false,
-            Keys::FIT_PERFORMANCE_CONDITION => false,
-            Keys::FIT_PERFORMANCE_CONDITION_START => false,
-            Keys::FIT_PERFORMANCE_CONDITION_END => false,
-            Keys::FIT_RECOVERY_TIME => false,
-            Keys::FIT_HRV_ANALYSIS => false,
-            Keys::FIT_TRAINING_EFFECT => false,
-            Keys::FIT_ANAEROBIC_TRAINING_EFFECT => false,
-            Keys::SWOLF => false,
-            Keys::TAGS => false,
-            Keys::COMPLETE_EQUIPMENT => false,
-            Keys::MAIN_EQUIPMENT => false,
-            Keys::RPE => false,
-            Keys::RACE_RESULT => false,
-            Keys::TOOLS => false,
-            Keys::AVG_RESPIRATION_RATE => false,
-            Keys::FIT_LOAD_PEAK => false,
-            Keys::OPEN_TAB => false,
-            Keys::FIT_TRAINING_EFFECT_BENEFIT => false,
-            Keys::WITH_GOAL => false,
+            DatasetKey::Setting->value => true,
+            DatasetKey::Daytime->value => false,
+            DatasetKey::SharedLink->value => false,
+            DatasetKey::Weather->value => true,
+            DatasetKey::Temperature->value => true,
+            DatasetKey::HeatIndex->value => false,
+            DatasetKey::WindChill->value => false,
+            DatasetKey::Wind->value => false,
+            DatasetKey::Humidity->value => false,
+            DatasetKey::AirPressure->value => false,
+            DatasetKey::Type->value => true,
+            DatasetKey::Sport->value => true,
+            DatasetKey::Distance->value => true,
+            DatasetKey::Duration->value => true,
+            DatasetKey::ElapsedTime->value => false,
+            DatasetKey::Pace->value => true,
+            DatasetKey::HeartrateAverage->value => true,
+            DatasetKey::HeartrateMaximum->value => false,
+            DatasetKey::HeartrateAverageActive->value => false,
+            DatasetKey::Elevation->value => true,
+            DatasetKey::ClimbScore->value => true,
+            DatasetKey::PercentageHilly->value => false,
+            DatasetKey::Gradient->value => false,
+            DatasetKey::Energy->value => true,
+            DatasetKey::Splits->value => true,
+            DatasetKey::Title->value => true,
+            DatasetKey::Trimp->value => true,
+            DatasetKey::VO2maxIcon->value => true,
+            DatasetKey::VO2maxValue->value => false,
+            DatasetKey::TrainingPartner->value => false,
+            DatasetKey::Route->value => false,
+            DatasetKey::Power->value => false,
+            DatasetKey::Cadence->value => false,
+            DatasetKey::StrideLength->value => false,
+            DatasetKey::TotalStrokes->value => false,
+            DatasetKey::TotalCycles->value => false,
+            DatasetKey::Groundcontact->value => true,
+            DatasetKey::GroundcontactBalance->value => true,
+            DatasetKey::VerticalOscillation->value => true,
+            DatasetKey::VerticalRatio->value => false,
+            DatasetKey::FlightTime->value => false,
+            DatasetKey::FlightRatio->value => false,
+            DatasetKey::AverageImpactGs->value => false,
+            DatasetKey::AverageBrakingGs->value => false,
+            DatasetKey::AverageFootstrikeType->value => false,
+            DatasetKey::AveragePronationExcursion->value => false,
+            DatasetKey::FitVO2maxEstimate->value => false,
+            DatasetKey::FitPerformanceCondition->value => false,
+            DatasetKey::FitPerformanceConditionStart->value => false,
+            DatasetKey::FitPerformanceConditionEnd->value => false,
+            DatasetKey::FitRecoveryTime->value => false,
+            DatasetKey::FitHrvAnalysis->value => false,
+            DatasetKey::FitTrainingEffect->value => false,
+            DatasetKey::FitAnaerobicTrainingEffect->value => false,
+            DatasetKey::Swolf->value => false,
+            DatasetKey::Tags->value => false,
+            DatasetKey::CompleteEquipment->value => false,
+            DatasetKey::MainEquipment->value => false,
+            DatasetKey::RPE->value => false,
+            DatasetKey::RaceResult->value => false,
+            DatasetKey::Tools->value => false,
+            DatasetKey::AverageRespirationRate->value => false,
+            DatasetKey::FitLoadPeak->value => false,
+            DatasetKey::OpenTab->value => false,
+            DatasetKey::FitTrainingEffectBenefit->value => false,
+            DatasetKey::WithGoal->value => false,
         ];
 
         $data = [];
         foreach ($keys as $keyId => $active) {
-            $key = Keys::get($keyId, $translator);
+            $column = DatasetKey::from($keyId)->column($translator);
             $data[$keyId] = [
                 'active' => $active,
-                'style' => $key->defaultCssStyle(),
-                'privacy' => $key->defaultPrivacy(),
-                'privacyOption' => $key->hasPrivacyOption(),
+                'style' => $column->defaultCssStyle(),
+                'privacy' => $column->isPublicByDefault(),
+                'privacyOption' => $column->hasPrivacyOption(),
             ];
         }
 
@@ -156,7 +157,7 @@ class DatasetConfiguration
     }
 
     /**
-     * @return list<int>
+     * @return list<DatasetKey>
      */
     public function activeKeys(): array
     {
@@ -166,8 +167,8 @@ class DatasetConfiguration
 
         $activeKeys = [];
         foreach ($this->Data as $keyId => $keyData) {
-            if (($keyData['privacy'] != DatasetPrivacyProfile::PRIVATE_KEY || ! $this->isShared) && $keyData['active'] == 1) {
-                $activeKeys[] = $keyId;
+            if (((bool) $keyData['privacy'] || ! $this->isShared) && $keyData['active'] == 1) {
+                $activeKeys[] = DatasetKey::from($keyId);
             }
         }
 
@@ -175,52 +176,44 @@ class DatasetConfiguration
     }
 
     /**
-     * @return list<int>
+     * @return list<DatasetKey>
      */
     public function allKeys(): array
     {
-        return array_keys($this->Data);
+        return array_map(DatasetKey::from(...), array_keys($this->Data));
     }
 
-    public function exists(int|string $keyId): bool
+    public function exists(DatasetKey $key): bool
     {
-        return isset($this->Data[$keyId]);
-    }
-
-    /**
-     * @throws InvalidArgumentException
-     */
-    public function isActive(int|string $keyId): bool
-    {
-        return $this->keyData($keyId)['active'] == 1 || $this->showAllKeys;
+        return isset($this->Data[$key->value]);
     }
 
     /**
      * @throws InvalidArgumentException
      */
-    public function getStyle(int|string $keyId): string
+    public function isActive(DatasetKey $key): bool
     {
-        return (string) $this->keyData($keyId)['style'];
+        return $this->keyData($key)['active'] == 1 || $this->showAllKeys;
     }
 
     /**
      * @throws InvalidArgumentException
      */
-    public function getPrivacy(int|string $keyId): int
+    public function getStyle(DatasetKey $key): string
     {
-        return (int) $this->keyData($keyId)['privacy'];
+        return (string) $this->keyData($key)['style'];
     }
 
     /**
      * @return array<string, mixed>
      * @throws InvalidArgumentException
      */
-    private function keyData(int|string $keyId): array
+    private function keyData(DatasetKey $key): array
     {
-        if (! isset($this->Data[$keyId])) {
-            throw new InvalidArgumentException('Unknown dataset key "' . $keyId . '".');
+        if (! isset($this->Data[$key->value])) {
+            throw new InvalidArgumentException('The configuration has no column "' . $key->name . '".');
         }
 
-        return $this->Data[$keyId];
+        return $this->Data[$key->value];
     }
 }
