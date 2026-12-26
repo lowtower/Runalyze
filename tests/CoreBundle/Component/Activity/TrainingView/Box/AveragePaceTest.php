@@ -62,18 +62,18 @@ final class AveragePaceTest extends TestCase
     {
         yield 'metric speed complement' => [DistanceUnitSystem::METRIC, PaceUnit::SecondsPerKilometer->value, [
             ['5:00', '/km'],
-            ['12,0', '&nbsp;km/h'],
+            ['12,0', "\u{A0}km/h"],
         ]];
         yield 'imperial speed complement' => [DistanceUnitSystem::IMPERIAL, PaceUnit::SecondsPerMile->value, [
             ['8:03', '/mi'],
-            ['7,5', '&nbsp;mph'],
+            ['7,5', "\u{A0}mph"],
         ]];
         yield 'metric pace complement' => [DistanceUnitSystem::METRIC, PaceUnit::KilometerPerHour->value, [
-            ['12,0', '&nbsp;km/h'],
+            ['12,0', "\u{A0}km/h"],
             ['5:00', '/km'],
         ]];
         yield 'imperial pace complement' => [DistanceUnitSystem::IMPERIAL, PaceUnit::MilesPerHour->value, [
-            ['7,5', '&nbsp;mph'],
+            ['7,5', "\u{A0}mph"],
             ['8:03', '/mi'],
         ]];
     }

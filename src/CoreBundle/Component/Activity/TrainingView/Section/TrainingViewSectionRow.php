@@ -23,17 +23,21 @@ abstract class TrainingViewSectionRow extends TrainingViewSectionRowAbstract
      */
     protected array $BoxedValues = [];
 
-    protected string $Code = '';
-
     /**
      * Additional table (template data)
      * @var array<string, mixed>|null
      */
     protected ?array $TableData = null;
 
-    protected string $Header = '';
+    /**
+     * @var list<RowMessage>
+     */
+    protected array $HeaderMessages = [];
 
-    protected string $Footer = '';
+    /**
+     * @var list<RowMessage>
+     */
+    protected array $FooterMessages = [];
 
     protected bool $withShadow = false;
 
@@ -78,10 +82,9 @@ abstract class TrainingViewSectionRow extends TrainingViewSectionRowAbstract
         return [
             'class' => $this->big ? 'fullheight' : ($this->withShadow ? 'with-shadow' : ''),
             'boxed_values' => $this->boxedValuesTemplateData(),
-            'header' => $this->Header,
+            'header_messages' => $this->HeaderMessages,
             'table' => $this->TableData,
-            'code' => $this->Code,
-            'footer' => $this->Footer,
+            'footer_messages' => $this->FooterMessages,
         ];
     }
 

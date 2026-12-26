@@ -93,10 +93,10 @@ final class SearchLink
     /**
      * @param scalar|null|array<array-key, scalar|null> $value
      */
-    public static function urlFor(string $key, array|string|int|float|bool|null $value): string
+    public static function urlFor(string $key, array|string|int|float|bool|null $value, string $sign = ''): string
     {
         $link = new self();
-        $link->addParam($key, $value);
+        $link->addParam($key, $value, $sign);
 
         return $link->url();
     }

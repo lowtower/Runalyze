@@ -58,12 +58,12 @@ final class PaceTest extends TestCase
             'class' => 'bar gray',
             'style' => '--perc: 62%;',
         ]];
-        yield 'summary uses duration with distance' => [5.0, 1800, 1500, PaceUnit::KilometerPerHour->value, '12,0&nbsp;km/h', [
+        yield 'summary uses duration with distance' => [5.0, 1800, 1500, PaceUnit::KilometerPerHour->value, "12,0\u{A0}km/h", [
             'class' => 'bar blue',
             'style' => '--perc: 54%;',
         ]];
-        yield 'mixed-sport summary falls back to km/h' => [5.0, 1800, 1500, null, '12,0&nbsp;km/h', null];
-        yield 'unknown sport unit falls back to km/h' => [5.0, 1800, 1500, 999, '12,0&nbsp;km/h', [
+        yield 'mixed-sport summary falls back to km/h' => [5.0, 1800, 1500, null, "12,0\u{A0}km/h", null];
+        yield 'unknown sport unit falls back to km/h' => [5.0, 1800, 1500, 999, "12,0\u{A0}km/h", [
             'class' => 'bar blue',
             'style' => '--perc: 54%;',
         ]];

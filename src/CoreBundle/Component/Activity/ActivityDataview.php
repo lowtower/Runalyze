@@ -26,7 +26,6 @@ use Runalyze\Bundle\CoreBundle\Component\Date\CalendarNames;
 use Runalyze\Bundle\CoreBundle\Component\Date\LocalTime;
 use Runalyze\Bundle\CoreBundle\Component\Html\StressColor;
 use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
-use Runalyze\Bundle\CoreBundle\Component\Search\SearchLink;
 use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -394,13 +393,21 @@ class ActivityDataview
     /**
      * @return string gradient in percent with percent sign
      */
+    /**
+     * @return float|null average gradient [%]
+     */
+    public function gradient(): ?float
+    {
+        $distance = $this->Activity->distance();
+
+        return $distance > 0.0 ? round($this->Activity->elevation() / $distance / 10, 2) : null;
+    }
+
     public function gradientInPercent(): string
     {
-        if ($this->Activity->distance() == 0) {
-            return '-';
-        }
+        $gradient = $this->gradient();
 
-        return round($this->Activity->elevation() / $this->Activity->distance() / 10, 2) . '&nbsp;&#37;';
+        return $gradient === null ? '-' : $gradient . '&nbsp;&#37;';
     }
 
     public function weather(): Weather
@@ -433,27 +440,6 @@ class ActivityDataview
             $this->temperature(),
             $this->weather()->humidity()
         );
-    }
-
-    public function partner(): string
-    {
-        return htmlspecialchars(implode(', ', $this->Activity->partners()));
-    }
-
-    public function partnerAsLinks(): string
-    {
-        $links = [];
-
-        foreach ($this->Activity->partners() as $partner) {
-            $links[] = SearchLink::to('partner', $partner, htmlspecialchars($partner), 'like');
-        }
-
-        return implode(', ', $links);
-    }
-
-    public function notes(): string
-    {
-        return nl2br(htmlspecialchars($this->Activity->notes() ?? ''));
     }
 
     /**

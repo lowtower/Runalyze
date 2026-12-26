@@ -47,7 +47,7 @@ final readonly class PaceFormatter
 
     public function appendix(): string
     {
-        return ($this->isTimeFormat() ? '' : '&nbsp;') . $this->unit->getAppendix();
+        return ($this->isTimeFormat() ? '' : "\u{A0}") . $this->unit->getAppendix();
     }
 
     public function compare(int $pace, int $reference): string

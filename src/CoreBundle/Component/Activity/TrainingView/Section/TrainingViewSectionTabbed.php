@@ -46,30 +46,11 @@ abstract class TrainingViewSectionTabbed extends TrainingViewSection
         return [
             'is_first' => $this->isFirst,
             'header' => $this->Header,
-            'change_menu' => $this->changeMenuLinks(),
+            'help_url' => $this->HelpUrl,
+            'change_menu' => $this->changeMenu($this->cssId(), $this->RowsTabbedTitle, false),
             'container_id' => 'training-view-tabbed-' . $this->cssId(),
             'rows' => $this->tabbedRowsTemplateData(),
         ];
-    }
-
-    /**
-     * @return string[]
-     */
-    private function changeMenuLinks(): array
-    {
-        if (count($this->RowsTabbedTitle) <= 1) {
-            return [];
-        }
-
-        $links = [];
-        $target = 'training-view-tabbed-' . $this->cssId();
-
-        foreach ($this->RowsTabbedTitle as $i => $Title) {
-            $links[] = '<a class="change" target="' . htmlspecialchars($target, ENT_QUOTES)
-                . '" href="#' . htmlspecialchars($target . '-' . $i, ENT_QUOTES) . '">' . $Title . '</a>';
-        }
-
-        return $links;
     }
 
     /**

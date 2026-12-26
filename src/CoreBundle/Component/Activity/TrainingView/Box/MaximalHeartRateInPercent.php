@@ -38,7 +38,7 @@ class MaximalHeartRateInPercent extends MaximalHeartRate
 
     protected function unit(): string
     {
-        return '&#37;';
+        return '%';
     }
 
     public function addWarningIfMaximalHeartRateIsExceeded(HeartRate $heartRate): void

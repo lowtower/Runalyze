@@ -1,20 +1,29 @@
 {#
-    Section shell of the training view, replaces the display methods of
-    inc/training/view/class.TrainingViewSection.php and its tabbed variants.
+    Section of the training view, see TrainingViewSection::templateData() and its
+    tabbed variants.
 
-    Variables (see TrainingViewSection::templateData()):
-    - is_first, header, change_menu, container_id, rows
-    - rows entries have tab_id/hidden/data, where data is the template data
-      of a TrainingViewSectionRow (see row.html.twig). tab_id is only set
-      for rows of a tabbed section (TrainingViewSectionTabbed).
+    Variables:
+    - is_first, header, container_id
+    - help_url: glossary entry or external page, can be empty
+    - change_menu: null or the tabs that can be selected (target, titles, show_all)
+    - rows: tab_id, hidden and data (see row.html.twig). tab_id is only set for
+      rows of a tabbed section (TrainingViewSectionTabbed).
 #}
 <div class="panel-heading{% if not is_first %} panel-inner-heading{% endif %}">
     {% if change_menu %}
         <div class="change-menu">
-            {% for item in change_menu %}{{ item|raw }}{% endfor %}
+            {%- for key, title in change_menu.titles -%}
+                <a class="change" target="{{ change_menu.target }}" href="#{{ change_menu.target }}-{{ key }}">{{ title }}</a>
+            {%- endfor -%}
+            {%- if change_menu.show_all -%}
+                <a class="change" target="{{ change_menu.target }}" href="#{{ change_menu.target }}"><i class="fa fa-fw fa-bars"></i> {{ 'All'|trans }}</a>
+            {%- endif -%}
         </div>
     {% endif %}
-    <h2>{{ header|raw }}</h2>
+    <h2>
+        {{- header -}}
+        {%- if help_url %} <a {% if help_url starts with 'https://' %}target="_blank"{% else %}class="window"{% endif %} href="{{ help_url }}"><i class="fa far fa-question-circle"></i></a>{% endif -%}
+    </h2>
 </div>
 <div{% if container_id %} id="{{ container_id }}"{% endif %}>
     {% for row in rows %}

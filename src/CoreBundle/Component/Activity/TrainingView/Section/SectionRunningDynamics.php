@@ -15,7 +15,8 @@ class SectionRunningDynamics extends TrainingViewSectionTabbedPlot
 {
     protected function setHeaderAndRows(): void
     {
-        $this->Header = $this->translator->trans('Running Dynamics') . ' <a class="window" href="glossary/run-dynamics"><i class="fa far fa-question-circle"></i></a>';
+        $this->Header = $this->translator->trans('Running Dynamics');
+        $this->HelpUrl = 'glossary/run-dynamics';
 
         $this->appendRowTabbedPlot(new SectionRunningDynamicsRow($this->Context, $this->translator));
     }

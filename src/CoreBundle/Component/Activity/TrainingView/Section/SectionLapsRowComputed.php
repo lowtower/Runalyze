@@ -8,7 +8,6 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityLinker;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Table\TableLapsComputed;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\LapChartFactory;
-use Runalyze\Bundle\CoreBundle\Component\Html\MessageRenderer;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -53,10 +52,11 @@ class SectionLapsRowComputed extends TrainingViewSectionRow
     protected function addInfoLink(): void
     {
         if (! $this->Context->isShared()) {
-            $Linker = new ActivityLinker($this->Context->activity());
-            $InfoLink = '<a data-size="big" class="window" href="' . $Linker->urlToRoundsInfo() . '">' . $this->translator->trans('More details about your laps') . '</a>';
-
-            $this->Header = MessageRenderer::info($InfoLink);
+            $this->HeaderMessages[] = RowMessage::info(
+                $this->translator->trans('More details about your laps'),
+                new ActivityLinker($this->Context->activity())->urlToRoundsInfo(),
+                'big'
+            );
         }
     }
 }

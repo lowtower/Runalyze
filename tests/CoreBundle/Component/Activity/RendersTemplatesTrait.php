@@ -5,8 +5,11 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Activity;
 
 use Runalyze\Bundle\CoreBundle\Component\Dataset\CellTemplate;
+use Runalyze\Bundle\CoreBundle\Twig\HtmlExtension;
 use Twig\Environment;
+use Twig\Extension\AttributeExtension;
 use Twig\Loader\FilesystemLoader;
+use Twig\RuntimeLoader\FactoryRuntimeLoader;
 use Twig\TwigFilter;
 
 trait RendersTemplatesTrait
@@ -20,6 +23,10 @@ trait RendersTemplatesTrait
             'strict_variables' => true,
             'autoescape' => 'html',
         ]);
+        $twig->addExtension(new AttributeExtension(HtmlExtension::class));
+        $twig->addRuntimeLoader(new FactoryRuntimeLoader([
+            HtmlExtension::class => static fn (): HtmlExtension => new HtmlExtension(),
+        ]));
         $twig->addFilter(new TwigFilter('trans', static fn (string $label): string => $label));
 
         return $twig->render($template, $data);
