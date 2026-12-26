@@ -21,6 +21,7 @@ use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\Dashboard\DataBrowserFactory;
+use Runalyze\Bundle\CoreBundle\Tests\Component\Activity\RendersTemplatesTrait;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\MockClock;
@@ -39,6 +40,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 #[\PHPUnit\Framework\Attributes\Group('requiresDoctrine')]
 final class DataBrowserSharedTest extends KernelTestCase
 {
+    use RendersTemplatesTrait;
+
     private const int ACCOUNT_ID = 123456;
 
     private const int OWNER_ACCOUNT_ID = 123457;
@@ -334,18 +337,18 @@ final class DataBrowserSharedTest extends KernelTestCase
         $translator = new FakeTranslator();
         $viewer = $this->metadataContext(self::ACCOUNT_ID, 'Viewer', false);
 
-        $this->assertSame('#Viewer tag ', DatasetKey::Tags->column($translator)->stringFor($viewer));
-        $this->assertStringContainsString('Viewer shoes', DatasetKey::CompleteEquipment->column($translator)->stringFor($viewer));
+        $this->assertSame('#Viewer tag ', DatasetKey::Tags->column($translator)->contentFor($viewer));
+        $this->assertStringContainsString('Viewer shoes', $this->renderCell(DatasetKey::CompleteEquipment->column($translator)->contentFor($viewer)));
 
         $this->insertAccount(self::OWNER_ACCOUNT_ID, 'databrowser_shared_owner');
         $owner = $this->metadataContext(self::OWNER_ACCOUNT_ID, 'Owner', true);
         $translator = new FakeTranslator();
         $table = new DatasetTable(DatasetConfiguration::fromRows([], $translator), $translator);
-        $this->assertSame('#Owner tag ', DatasetKey::Tags->column($translator)->stringFor($owner));
-        $this->assertSame('Owner shoes', DatasetKey::MainEquipment->column($translator)->stringFor($owner));
-        $this->assertStringContainsString('Owner shoes', DatasetKey::CompleteEquipment->column($translator)->stringFor($owner));
+        $this->assertSame('#Owner tag ', DatasetKey::Tags->column($translator)->contentFor($owner));
+        $this->assertSame('Owner shoes', DatasetKey::MainEquipment->column($translator)->contentFor($owner));
+        $this->assertStringContainsString('Owner shoes', $this->renderCell(DatasetKey::CompleteEquipment->column($translator)->contentFor($owner)));
         $this->assertStringContainsString('Owner sport', (string) $table->shortLinkIcon($owner));
-        $this->assertSame('#Viewer tag ', DatasetKey::Tags->column($translator)->stringFor($viewer));
+        $this->assertSame('#Viewer tag ', DatasetKey::Tags->column($translator)->contentFor($viewer));
     }
 
     /**
@@ -361,7 +364,7 @@ final class DataBrowserSharedTest extends KernelTestCase
      */
     private function cells(array $data): string
     {
-        return implode('', array_column(array_merge(...array_column($data['rows'], 'cells')), 'content'));
+        return implode('', array_map($this->renderCell(...), array_column(array_merge(...array_column($data['rows'], 'cells')), 'content')));
     }
 
     private function metadataContext(int $accountId, string $prefix, bool $isShared): DatasetContext

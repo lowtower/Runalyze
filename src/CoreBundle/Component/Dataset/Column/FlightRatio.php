@@ -19,7 +19,7 @@ final class FlightRatio extends AbstractDatasetColumn
         return $this->translator->trans('Flight ratio');
     }
 
-    public function stringFor(DatasetContext $context): string
+    public function contentFor(DatasetContext $context): string
     {
         return $context->dataview()
             ->flightRatio();

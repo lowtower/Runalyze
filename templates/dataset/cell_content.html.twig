@@ -1,0 +1,2 @@
+{# A string from a dataset column is already escaped HTML. #}
+{% if content.name is defined %}{{ include(content.name, content.data, with_context=false) }}{% else %}{{ content|raw }}{% endif %}

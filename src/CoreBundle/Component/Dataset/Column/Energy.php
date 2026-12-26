@@ -25,7 +25,7 @@ final class Energy extends AbstractDatasetColumn
         return $this->translator->trans('Energy values are taken from your device or calculated by a simple formula.');
     }
 
-    public function stringFor(DatasetContext $context): string
+    public function contentFor(DatasetContext $context): string
     {
         if ($context->activity()->energy() > 0) {
             return $context->dataview()

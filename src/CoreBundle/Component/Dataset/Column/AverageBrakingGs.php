@@ -20,7 +20,7 @@ final class AverageBrakingGs extends AbstractDatasetColumn
         return $this->translator->trans('Braking Gs');
     }
 
-    public function stringFor(DatasetContext $context): string
+    public function contentFor(DatasetContext $context): string
     {
         return $context->dataview()
             ->brakingGs();

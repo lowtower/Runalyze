@@ -31,7 +31,7 @@ final class HeartrateAverage extends AbstractDatasetColumn
         return $this->translator->trans('avg.') . ' ' . $this->translator->trans('HR');
     }
 
-    public function stringFor(DatasetContext $context): string
+    public function contentFor(DatasetContext $context): string
     {
         if ($context->activity()->hrAvg() > 0) {
             return $context->dataview()

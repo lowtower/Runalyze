@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Component\Dataset\Column;
 
 use Runalyze\Bundle\CoreBundle\Component\Dataset\AbstractDatasetColumn;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\CellTemplate;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\SummaryMode;
 
@@ -33,15 +34,15 @@ final class VO2maxValue extends AbstractDatasetColumn
         );
     }
 
-    public function stringFor(DatasetContext $context): string
+    public function contentFor(DatasetContext $context): string|CellTemplate
     {
         if ($context->isRunning() && $context->dataview()->usedVO2maxValue() > 0) {
             if (! $context->isShared() && $context->activity()->id() > 0) {
-                if (! $context->activity()->usesVO2max()) {
-                    return '<a class="window unimportant" href="activity/' . $context->activity()->id() . '/vo2max-info">' . $context->dataview()->vo2max() . '</a>';
-                }
-
-                return '<a class="window" href="activity/' . $context->activity()->id() . '/vo2max-info">' . $context->dataview()->vo2max() . '</a>';
+                return CellTemplate::windowLink(
+                    'activity/' . $context->activity()->id() . '/vo2max-info',
+                    $context->dataview()->vo2max(),
+                    $context->activity()->usesVO2max() ? '' : 'unimportant'
+                );
             }
 
             return $context->dataview()

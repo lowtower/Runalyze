@@ -34,7 +34,7 @@ final class Daytime extends AbstractDatasetColumn
         return $this->translator->trans('Exact daytime of the activity. (the date itself is always shown)');
     }
 
-    public function stringFor(DatasetContext $context): string
+    public function contentFor(DatasetContext $context): string
     {
         return $context->dataview()
             ->daytime();

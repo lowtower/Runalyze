@@ -29,7 +29,7 @@ final class Sport extends AbstractDatasetColumn
         return $this->translator->trans('The sports icon is shown.');
     }
 
-    public function stringFor(DatasetContext $context): string
+    public function contentFor(DatasetContext $context): string
     {
         if ($context->hasSport()) {
             return $context->sport()

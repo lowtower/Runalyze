@@ -19,7 +19,7 @@ final class FlightTime extends AbstractDatasetColumn
         return $this->translator->trans('Flight time');
     }
 
-    public function stringFor(DatasetContext $context): string
+    public function contentFor(DatasetContext $context): string
     {
         return $context->dataview()
             ->flightTime();

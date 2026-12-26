@@ -143,7 +143,7 @@ final readonly class SummaryTableProvider
                     $cells[] = [
                         'class' => trim($key->cssClass() . ' ' . ($extra['class'] ?? '')),
                         'style' => $style . ($extra['style'] ?? ''),
-                        'html' => $key->stringFor($context),
+                        'content' => $key->contentFor($context),
                     ];
                 }
 

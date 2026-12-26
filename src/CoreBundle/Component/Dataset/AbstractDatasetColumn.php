@@ -14,7 +14,10 @@ abstract class AbstractDatasetColumn
 
     abstract public function label(): string;
 
-    abstract public function stringFor(DatasetContext $context): string;
+    /**
+     * @return string|CellTemplate a string is HTML, texts of users must be escaped
+     */
+    abstract public function contentFor(DatasetContext $context): string|CellTemplate;
 
     /**
      * @return list<string> fields of the activity table that the column needs
@@ -73,9 +76,9 @@ abstract class AbstractDatasetColumn
         return $queries;
     }
 
-    public function stringForExample(DatasetContext $context): string
+    public function exampleFor(DatasetContext $context): string|CellTemplate
     {
-        return $this->stringFor($context);
+        return $this->contentFor($context);
     }
 
     public function shortLabel(): string

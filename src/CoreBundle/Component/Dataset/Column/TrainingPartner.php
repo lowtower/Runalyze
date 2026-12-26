@@ -35,7 +35,7 @@ final class TrainingPartner extends AbstractDatasetColumn
         );
     }
 
-    public function stringFor(DatasetContext $context): string
+    public function contentFor(DatasetContext $context): string
     {
         return TooltipRenderer::shorten(
             implode(', ', $context->activity()->partners()),

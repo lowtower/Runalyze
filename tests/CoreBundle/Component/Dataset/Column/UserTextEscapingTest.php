@@ -18,17 +18,20 @@ use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetKey;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetMetadataProvider;
 use Runalyze\Bundle\CoreBundle\Component\Sport\SportDetails;
+use Runalyze\Bundle\CoreBundle\Tests\Component\Activity\RendersTemplatesTrait;
 use Runalyze\Tests\Fake\FakeTranslator;
 
 #[Group('default')]
 final class UserTextEscapingTest extends TestCase
 {
+    use RendersTemplatesTrait;
+
     private const string TEXT = '<img src=x>';
 
     #[DataProvider('columnsWithUserText')]
     public function testColumnEscapesUserText(DatasetKey $key, bool $isShared): void
     {
-        $html = $key->column(new FakeTranslator())->stringFor($this->context($isShared));
+        $html = $this->renderCell($key->column(new FakeTranslator())->contentFor($this->context($isShared)));
 
         $this->assertStringContainsString('&lt;img src=x&gt;', $html);
         $this->assertStringNotContainsString('<img', $html);

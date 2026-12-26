@@ -20,7 +20,7 @@ final class Duration extends AbstractDatasetColumn
         return $this->translator->trans('Duration');
     }
 
-    public function stringFor(DatasetContext $context): string
+    public function contentFor(DatasetContext $context): string
     {
         return $context->dataview()
             ->duration()

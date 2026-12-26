@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Component\Dataset\Column;
 
 use Runalyze\Bundle\CoreBundle\Component\Dataset\AbstractDatasetColumn;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\CellTemplate;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
 
 final class PercentageHilly extends AbstractDatasetColumn
@@ -24,13 +25,13 @@ final class PercentageHilly extends AbstractDatasetColumn
         return $this->translator->trans('Hilly');
     }
 
-    public function stringFor(DatasetContext $context): string
+    public function contentFor(DatasetContext $context): string|CellTemplate
     {
         if (! $context->activity()->isPublic() && $context->isShared() || $context->activity()->id() <= 0) {
             return $context->dataview()
                 ->percentageHilly();
         }
 
-        return '<a class="window" href="activity/' . $context->activity()->id() . '/climb-score">' . $context->dataview()->percentageHilly() . '</a>';
+        return CellTemplate::windowLink('activity/' . $context->activity()->id() . '/climb-score', $context->dataview()->percentageHilly());
     }
 }

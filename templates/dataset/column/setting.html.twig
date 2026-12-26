@@ -1,0 +1,30 @@
+{% set edit_label %}<i class="fa far fa-fw fa-pencil-alt"></i> {{ 'Edit'|trans }}{% endset %}
+{% set privacy_label %}<i class="fa fa-fw {{ is_public ? 'fa-lock' : 'fa-unlock' }}"></i> {{ is_public ? 'Make private'|trans : 'Make public'|trans }}{% endset %}
+{% set delete_label %}<i class="fa fa-fw fa-trash"></i> {{ 'Delete activity'|trans }}{% endset %}
+{% set public_link_label %}<i class="fa far fa-fw fa-link"></i> {{ 'Public link'|trans }}{% endset %}
+<div class="inline-menu">
+    <ul>
+        <li class="with-submenu">
+            <span class="link"><i class="fa fa-fw fa-wrench"></i></span>
+            <ul class="submenu">
+                {% if activity_id is null %}
+                    <li><span class="link">{{ edit_label }}</span></li>
+                    <li><span class="link">{{ privacy_label }}</span></li>
+                    <li><span class="link">{{ delete_label }}</span></li>
+                    {% if is_public %}
+                        <li><span class="link">{{ public_link_label }}</span></li>
+                    {% endif %}
+                {% else %}
+                    <li><a data-size="small" class="window" href="activity/{{ activity_id }}/edit">{{ edit_label }}</a></li>
+                    <li><span class="link" data-action="privacy" data-activityid="{{ activity_id }}">{{ privacy_label }}</span></li>
+                    <li><span class="link" data-action="delete" data-activityid="{{ activity_id }}" data-confirm="{{ 'Do you really want to delete this activity?'|trans }}">{{ delete_label }}</span></li>
+                    {% if public_url is not null %}
+                        <li><a href="{{ public_url }}" target="_blank" data-runalyze-stop-propagation>{{ public_link_label }}</a></li>
+                    {% endif %}
+                    <li class="separator"></li>
+                {% endif %}
+                {{ include('dataset/column/tools_entries.html.twig', tools, with_context=false) }}
+            </ul>
+        </li>
+    </ul>
+</div>

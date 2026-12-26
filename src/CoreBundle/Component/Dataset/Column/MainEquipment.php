@@ -25,7 +25,7 @@ final class MainEquipment extends AbstractEquipment
                 . 'Equipment objects of this type will be shown with their names.');
     }
 
-    public function stringFor(DatasetContext $context): string
+    public function contentFor(DatasetContext $context): string
     {
         if ($context->hasData(self::CONCAT_EQUIPMENT_KEY) && $context->data(self::CONCAT_EQUIPMENT_KEY) != '') {
             $ids = explode(',', $context->data(self::CONCAT_EQUIPMENT_KEY));
