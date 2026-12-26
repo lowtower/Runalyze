@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Statistics\Trainingspartner;
 
-use Runalyze\Bundle\CoreBundle\Entity\Account;
-use Runalyze\Bundle\CoreBundle\Entity\Plugin;
-use Runalyze\Bundle\CoreBundle\Plugin\Statistics\StatisticsFilterFactory;
-use Runalyze\Bundle\CoreBundle\Plugin\Statistics\StatisticsInterface;
-use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
+use App\Entity\Account;
+use App\Entity\Plugin;
+use App\Plugin\Statistics\StatisticsFilterFactory;
+use App\Plugin\Statistics\StatisticsInterface;
+use App\Repository\TrainingRepository;
 use Symfony\Component\HttpFoundation\InputBag;
 use Symfony\Contracts\Translation\TranslatorInterface;
 

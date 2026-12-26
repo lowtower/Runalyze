@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Panels\Rechenspiele\Controller;
 
+use App\Entity\Account;
+use App\Entity\Plugin as PluginInstallation;
+use App\Repository\PluginRepository;
+use App\Services\Configuration\ConfigurationManager;
 use DateTimeImmutable;
-use Runalyze\Bundle\CoreBundle\Entity\Account;
-use Runalyze\Bundle\CoreBundle\Entity\Plugin as PluginInstallation;
-use Runalyze\Bundle\CoreBundle\Repository\PluginRepository;
-use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Plugins\Panels\Rechenspiele\RechenspieleExplanationWindowProvider;
 use Runalyze\Plugins\Panels\Rechenspiele\RechenspielePlotSelection;
 use Runalyze\Plugins\Panels\Rechenspiele\RechenspieleShapePlotDataProvider;

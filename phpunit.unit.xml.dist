@@ -12,290 +12,290 @@
         <testsuite name="Unit">
             <file>tests/Fixture/MariaDbAccountFixtureTest.php</file>
             <file>tests/Fixture/TestBootstrapTest.php</file>
-            <directory suffix="Test.php">tests/CoreBundle/Component/Math</directory>
+            <directory suffix="Test.php">tests/Component/Math</directory>
             <file>tests/Fake/FakeTranslatorTest.php</file>
-            <file>tests/CoreBundle/Component/Activity/Export/File/AbstractFileExporterTest.php</file>
-            <file>tests/CoreBundle/Component/Activity/Export/File/TypesTest.php</file>
-            <file>tests/CoreBundle/Component/Activity/Export/File/FitlogTest.php</file>
-            <file>tests/CoreBundle/Component/Activity/Export/File/GpxTest.php</file>
-            <file>tests/CoreBundle/Component/Activity/Export/File/KmlTest.php</file>
-            <file>tests/CoreBundle/Component/Activity/Export/File/TcxTest.php</file>
-            <file>tests/CoreBundle/Component/Activity/Export/Share/HtmlTest.php</file>
-            <file>tests/CoreBundle/Component/Activity/Export/Share/IFrameTest.php</file>
-            <file>tests/CoreBundle/Component/Activity/Export/Share/AbstractSharerTest.php</file>
-            <file>tests/CoreBundle/Component/Activity/Export/Share/AbstractSnippetSharerTest.php</file>
-            <file>tests/CoreBundle/Component/Activity/Export/Share/FacebookTest.php</file>
-            <file>tests/CoreBundle/Component/Activity/Export/Share/GooglePlusTest.php</file>
-            <file>tests/CoreBundle/Component/Activity/Export/Share/TwitterTest.php</file>
-            <file>tests/CoreBundle/Component/Activity/Export/Share/TypesTest.php</file>
-            <file>tests/CoreBundle/Component/Configuration/RunalyzeConfigurationListTest.php</file>
-            <file>tests/CoreBundle/Component/Configuration/Category/BasicEnduranceTest.php</file>
-            <file>tests/CoreBundle/Component/Running/MarathonShapeTest.php</file>
-            <file>tests/CoreBundle/Component/Running/DanielsGilbertFormulaTest.php</file>
+            <file>tests/Component/Activity/Export/File/AbstractFileExporterTest.php</file>
+            <file>tests/Component/Activity/Export/File/TypesTest.php</file>
+            <file>tests/Component/Activity/Export/File/FitlogTest.php</file>
+            <file>tests/Component/Activity/Export/File/GpxTest.php</file>
+            <file>tests/Component/Activity/Export/File/KmlTest.php</file>
+            <file>tests/Component/Activity/Export/File/TcxTest.php</file>
+            <file>tests/Component/Activity/Export/Share/HtmlTest.php</file>
+            <file>tests/Component/Activity/Export/Share/IFrameTest.php</file>
+            <file>tests/Component/Activity/Export/Share/AbstractSharerTest.php</file>
+            <file>tests/Component/Activity/Export/Share/AbstractSnippetSharerTest.php</file>
+            <file>tests/Component/Activity/Export/Share/FacebookTest.php</file>
+            <file>tests/Component/Activity/Export/Share/GooglePlusTest.php</file>
+            <file>tests/Component/Activity/Export/Share/TwitterTest.php</file>
+            <file>tests/Component/Activity/Export/Share/TypesTest.php</file>
+            <file>tests/Component/Configuration/RunalyzeConfigurationListTest.php</file>
+            <file>tests/Component/Configuration/Category/BasicEnduranceTest.php</file>
+            <file>tests/Component/Running/MarathonShapeTest.php</file>
+            <file>tests/Component/Running/DanielsGilbertFormulaTest.php</file>
             <file>tests/Plugins/Panels/Rechenspiele/Tests/RechenspieleMarathonShapeSeriesCalculatorTest.php</file>
             <file>tests/Plugins/Panels/Prognose/Tests/PrognoseTrendSeriesCalculatorTest.php</file>
             <file>tests/Plugins/Panels/Prognose/Tests/PrognoseTrendDataProviderTest.php</file>
-            <file>tests/CoreBundle/Component/Activity/ActivityCalculatorTest.php</file>
-            <file>tests/CoreBundle/Component/Activity/ActivityDataviewTest.php</file>
-            <file>tests/CoreBundle/Component/Activity/RaceResultDataviewTest.php</file>
-            <file>tests/CoreBundle/Component/Chart/Activity/Collector/DataCollectorTest.php</file>
-            <file>tests/CoreBundle/Component/Chart/Activity/Collector/PoincareCollectorTest.php</file>
-            <file>tests/CoreBundle/Component/Chart/Activity/TemperatureChartFactoryTest.php</file>
-            <file>tests/CoreBundle/Component/Chart/Activity/HeartRateChartFactoryTest.php</file>
-            <file>tests/CoreBundle/Component/Chart/Activity/SensorChartFactoryTest.php</file>
-            <file>tests/CoreBundle/Component/Chart/Activity/CompositeChartFactoryTest.php</file>
-            <file>tests/CoreBundle/Component/Chart/Activity/PaceChartFactoryTest.php</file>
-            <file>tests/CoreBundle/Component/Chart/Activity/PowerChartFactoryTest.php</file>
-            <file>tests/CoreBundle/Component/Chart/Activity/TrackMetricChartFactoryTest.php</file>
-            <file>tests/CoreBundle/Component/Chart/Activity/LapChartFactoryTest.php</file>
-            <file>tests/CoreBundle/Component/Chart/Activity/HrvChartFactoryTest.php</file>
-            <file>tests/CoreBundle/Component/Chart/Activity/PaceChartAxisTest.php</file>
-            <file>tests/CoreBundle/Component/Map/ActivityRouteDistanceMarkerTest.php</file>
-            <file>tests/CoreBundle/Component/Map/ActivityRouteTest.php</file>
-            <file>tests/CoreBundle/Component/Map/MapTest.php</file>
-            <file>tests/CoreBundle/Component/Map/RouteTest.php</file>
-            <file>tests/CoreBundle/Component/Activity/ActivityLinkRendererTest.php</file>
-            <file>tests/CoreBundle/Component/Activity/DataBrowserLinkerTest.php</file>
-            <file>tests/CoreBundle/Component/Activity/ActivityLinkerTest.php</file>
-            <file>tests/CoreBundle/Component/Activity/DbalActivityPresentationDataProviderTest.php</file>
-            <file>tests/CoreBundle/Component/Search/SearchFormFieldsTest.php</file>
-            <file>tests/CoreBundle/Component/Search/SearchLinkTest.php</file>
-            <file>tests/CoreBundle/Component/Dataset/DatasetConfigurationLoaderTest.php</file>
-            <file>tests/CoreBundle/Component/Dataset/DatasetProjectionTest.php</file>
-            <file>tests/CoreBundle/Component/Dataset/DatasetContextTest.php</file>
-            <file>tests/CoreBundle/Bridge/Activity/Calculation/PaceCalculatorTest.php</file>
-            <file>tests/CoreBundle/Component/Configuration/UnitSystemTest.php</file>
-            <file>tests/CoreBundle/Component/Configuration/TimezoneChoicesTest.php</file>
-            <file>tests/CoreBundle/Component/Dataset/DatasetKeyTest.php</file>
-            <file>tests/CoreBundle/Component/Dataset/SummaryModeTest.php</file>
-            <file>tests/CoreBundle/Component/Dataset/DatasetConfigurationTest.php</file>
-            <file>tests/CoreBundle/Component/Dataset/Column/PaceTest.php</file>
-            <file>tests/CoreBundle/Component/Dataset/Column/RaceResultTest.php</file>
-            <file>tests/CoreBundle/Component/Dataset/Column/HeartrateAverageTest.php</file>
-            <file>tests/CoreBundle/Component/Dataset/Column/SplitsTest.php</file>
-            <file>tests/CoreBundle/Component/Dataset/Column/UserTextEscapingTest.php</file>
-            <directory suffix="Test.php">tests/CoreBundle/Component/Activity/Laps</directory>
-            <file>tests/CoreBundle/Component/Activity/TrainingView/Box/AveragePaceTest.php</file>
-            <file>tests/CoreBundle/Component/Activity/TrainingView/Box/GradeAdjustedPaceTest.php</file>
-            <file>tests/CoreBundle/Component/Activity/TrainingView/Box/BoxedValueTest.php</file>
-            <file>tests/CoreBundle/Component/Activity/VO2maxTrendTest.php</file>
-            <file>tests/CoreBundle/Component/Activity/LapWindowFormTest.php</file>
-            <file>tests/CoreBundle/Component/Activity/LapWindowTableTest.php</file>
-            <file>tests/CoreBundle/Component/Activity/LapWindowPaceTest.php</file>
-            <file>tests/CoreBundle/Component/Activity/TrainingView/Table/PaceTablesTest.php</file>
-            <file>tests/CoreBundle/Component/Activity/TrainingView/Table/SplitTableTest.php</file>
-            <file>tests/CoreBundle/Component/Activity/TrainingView/TrainingPaceTablesTest.php</file>
-            <file>tests/CoreBundle/Component/Configuration/GeneralSettingsFormTest.php</file>
-            <file>tests/CoreBundle/Component/Configuration/SettingsFieldTest.php</file>
-            <file>tests/CoreBundle/Component/Configuration/Parameter/BooleanTest.php</file>
-            <file>tests/CoreBundle/Component/Configuration/Parameter/FloatingPointTest.php</file>
-            <file>tests/CoreBundle/Component/Configuration/Parameter/ParameterTest.php</file>
-            <file>tests/CoreBundle/Component/Configuration/Parameter/SelectTest.php</file>
-            <file>tests/CoreBundle/Component/Configuration/Parameter/ActivityCreationModeTest.php</file>
-            <file>tests/CoreBundle/Component/Configuration/Parameter/ActivityPlotModeTest.php</file>
-            <file>tests/CoreBundle/Component/Configuration/Parameter/ActivityPlotPrecisionTest.php</file>
-            <file>tests/CoreBundle/Component/Configuration/Parameter/ActivityRouteBreakTest.php</file>
-            <file>tests/CoreBundle/Component/Configuration/Parameter/ActivityRoutePrecisionTest.php</file>
-            <file>tests/CoreBundle/Component/Configuration/Parameter/ActivityRoutePrivacyTest.php</file>
-            <file>tests/CoreBundle/Component/Configuration/Parameter/DataBrowserModeTest.php</file>
-            <file>tests/CoreBundle/Component/Configuration/Parameter/DatabaseOrderTest.php</file>
-            <file>tests/CoreBundle/Component/Configuration/Parameter/DistanceUnitSystemTest.php</file>
-            <file>tests/CoreBundle/Component/Configuration/Parameter/ElevationMethodTest.php</file>
-            <file>tests/CoreBundle/Component/Configuration/Parameter/EnergyUnitTest.php</file>
-            <file>tests/CoreBundle/Component/Configuration/Parameter/HeartRateUnitTest.php</file>
-            <file>tests/CoreBundle/Component/Configuration/Parameter/PaceAxisMaximumTest.php</file>
-            <file>tests/CoreBundle/Component/Configuration/Parameter/PaceAxisMinimumTest.php</file>
-            <file>tests/CoreBundle/Component/Configuration/Parameter/PaceAxisTypeTest.php</file>
-            <file>tests/CoreBundle/Component/Configuration/Parameter/TemperatureUnitTest.php</file>
-            <file>tests/CoreBundle/Component/Configuration/Parameter/WeekStartTest.php</file>
-            <file>tests/CoreBundle/Component/Configuration/Parameter/WeightUnitTest.php</file>
-            <directory suffix="Test.php">tests/CoreBundle/Component/Activity/Cadence</directory>
-            <directory suffix="Test.php">tests/CoreBundle/Component/Activity/Weather</directory>
-            <file>tests/CoreBundle/Component/Activity/StrokeTypeTest.php</file>
-            <file>tests/CoreBundle/Services/WeatherForecast/LocationTest.php</file>
-            <file>tests/CoreBundle/Services/Configuration/ConfigurationManagerTest.php</file>
-            <file>tests/CoreBundle/Twig/ValueExtensionTest.php</file>
-            <file>tests/CoreBundle/Form/Type/AbstractUnitBasedTypeTest.php</file>
-            <file>tests/CoreBundle/Component/Activity/Value/AnaerobicTrainingEffectTest.php</file>
-            <file>tests/CoreBundle/Component/Activity/Value/DistanceTest.php</file>
-            <file>tests/CoreBundle/Component/Activity/Value/DistanceImperialTest.php</file>
-            <file>tests/CoreBundle/Component/Activity/Value/ElevationTest.php</file>
-            <file>tests/CoreBundle/Component/Activity/Value/EnergyTest.php</file>
-            <file>tests/CoreBundle/Component/Activity/Value/GroundcontactBalanceTest.php</file>
-            <file>tests/CoreBundle/Component/Activity/Value/HeartRateTest.php</file>
-            <file>tests/CoreBundle/Component/Activity/Value/PerformanceConditionTest.php</file>
-            <file>tests/CoreBundle/Component/Activity/Value/PoolLengthTest.php</file>
-            <file>tests/CoreBundle/Component/Activity/Value/StrideLengthTest.php</file>
-            <file>tests/CoreBundle/Component/Activity/Value/TemperatureTest.php</file>
-            <file>tests/CoreBundle/Component/Activity/Value/TrainingEffectTest.php</file>
-            <file>tests/CoreBundle/Component/Activity/Value/TrainingEffectLevelTest.php</file>
-            <file>tests/CoreBundle/Component/Activity/Value/VerticalRatioTest.php</file>
-            <file>tests/CoreBundle/Entity/SportTest.php</file>
-            <file>tests/CoreBundle/Entity/NotificationTest.php</file>
-            <file>tests/CoreBundle/Entity/AccountTest.php</file>
-            <file>tests/CoreBundle/Services/AccountMailerTest.php</file>
-            <file>tests/CoreBundle/EventListener/AccountLastActionListenerTest.php</file>
-            <file>tests/CoreBundle/EventListener/RecalculationTasksPerformerListenerTest.php</file>
-            <file>tests/CoreBundle/Services/Recalculation/RecalculationManagerTest.php</file>
-            <file>tests/CoreBundle/Command/CleanupRegistrationsCommandTest.php</file>
-            <file>tests/CoreBundle/Command/DeleteExpiredNotificationsCommandTest.php</file>
-            <file>tests/CoreBundle/MessageHandler/PosterGenerationMessageHandlerTest.php</file>
-            <file>tests/CoreBundle/Component/Tool/Poster/GenerateJsonDataTest.php</file>
-            <file>tests/CoreBundle/Component/Tool/Poster/GeneratePosterTest.php</file>
-            <file>tests/CoreBundle/Services/Import/ActivityCacheTest.php</file>
-            <file>tests/CoreBundle/Services/Import/ActivityContextAdapterFactoryTest.php</file>
-            <directory suffix="Test.php">tests/CoreBundle/Services/RouteNameEvaluation</directory>
-            <file>tests/CoreBundle/Component/Date/CalendarNamesTest.php</file>
-            <file>tests/CoreBundle/Component/Date/LocalTimeTest.php</file>
-            <file>tests/CoreBundle/Component/Activity/Data/TrackSeriesLoopTest.php</file>
-            <file>tests/CoreBundle/Component/Activity/Data/AbstractSeriesLoopTest.php</file>
-            <file>tests/CoreBundle/Component/Activity/Data/RouteSeriesLoopTest.php</file>
-            <file>tests/CoreBundle/Component/Activity/Data/SwimSeriesLoopTest.php</file>
-            <directory suffix="Test.php">tests/CoreBundle/Component/Activity/Elevation/Strategy</directory>
-            <file>tests/CoreBundle/Component/Activity/ElevationDistanceModifierTest.php</file>
-            <file>tests/CoreBundle/Component/Activity/ElevationProfileCalculatorTest.php</file>
-            <file>tests/CoreBundle/Component/Dataset/DbalDatasetMetadataTest.php</file>
-            <file>tests/CoreBundle/Component/Tool/Backup/BulkInserterTest.php</file>
-            <file>tests/CoreBundle/Component/Tool/Backup/FilenameHandlerTest.php</file>
-            <file>tests/CoreBundle/Component/Tool/Backup/JsonBackupAnalyzerTest.php</file>
-            <file>tests/CoreBundle/Message/BackupGenerationMessageTest.php</file>
-            <file>tests/CoreBundle/Services/Dashboard/DataBrowserFactoryTest.php</file>
-            <file>tests/CoreBundle/Services/SumPlotFactoryTest.php</file>
-            <file>tests/CoreBundle/Services/PrivacyGuardTest.php</file>
-            <directory suffix="Test.php">tests/CoreBundle/Component/Unit</directory>
+            <file>tests/Component/Activity/ActivityCalculatorTest.php</file>
+            <file>tests/Component/Activity/ActivityDataviewTest.php</file>
+            <file>tests/Component/Activity/RaceResultDataviewTest.php</file>
+            <file>tests/Component/Chart/Activity/Collector/DataCollectorTest.php</file>
+            <file>tests/Component/Chart/Activity/Collector/PoincareCollectorTest.php</file>
+            <file>tests/Component/Chart/Activity/TemperatureChartFactoryTest.php</file>
+            <file>tests/Component/Chart/Activity/HeartRateChartFactoryTest.php</file>
+            <file>tests/Component/Chart/Activity/SensorChartFactoryTest.php</file>
+            <file>tests/Component/Chart/Activity/CompositeChartFactoryTest.php</file>
+            <file>tests/Component/Chart/Activity/PaceChartFactoryTest.php</file>
+            <file>tests/Component/Chart/Activity/PowerChartFactoryTest.php</file>
+            <file>tests/Component/Chart/Activity/TrackMetricChartFactoryTest.php</file>
+            <file>tests/Component/Chart/Activity/LapChartFactoryTest.php</file>
+            <file>tests/Component/Chart/Activity/HrvChartFactoryTest.php</file>
+            <file>tests/Component/Chart/Activity/PaceChartAxisTest.php</file>
+            <file>tests/Component/Map/ActivityRouteDistanceMarkerTest.php</file>
+            <file>tests/Component/Map/ActivityRouteTest.php</file>
+            <file>tests/Component/Map/MapTest.php</file>
+            <file>tests/Component/Map/RouteTest.php</file>
+            <file>tests/Component/Activity/ActivityLinkRendererTest.php</file>
+            <file>tests/Component/Activity/DataBrowserLinkerTest.php</file>
+            <file>tests/Component/Activity/ActivityLinkerTest.php</file>
+            <file>tests/Component/Activity/DbalActivityPresentationDataProviderTest.php</file>
+            <file>tests/Component/Search/SearchFormFieldsTest.php</file>
+            <file>tests/Component/Search/SearchLinkTest.php</file>
+            <file>tests/Component/Dataset/DatasetConfigurationLoaderTest.php</file>
+            <file>tests/Component/Dataset/DatasetProjectionTest.php</file>
+            <file>tests/Component/Dataset/DatasetContextTest.php</file>
+            <file>tests/Bridge/Activity/Calculation/PaceCalculatorTest.php</file>
+            <file>tests/Component/Configuration/UnitSystemTest.php</file>
+            <file>tests/Component/Configuration/TimezoneChoicesTest.php</file>
+            <file>tests/Component/Dataset/DatasetKeyTest.php</file>
+            <file>tests/Component/Dataset/SummaryModeTest.php</file>
+            <file>tests/Component/Dataset/DatasetConfigurationTest.php</file>
+            <file>tests/Component/Dataset/Column/PaceTest.php</file>
+            <file>tests/Component/Dataset/Column/RaceResultTest.php</file>
+            <file>tests/Component/Dataset/Column/HeartrateAverageTest.php</file>
+            <file>tests/Component/Dataset/Column/SplitsTest.php</file>
+            <file>tests/Component/Dataset/Column/UserTextEscapingTest.php</file>
+            <directory suffix="Test.php">tests/Component/Activity/Laps</directory>
+            <file>tests/Component/Activity/TrainingView/Box/AveragePaceTest.php</file>
+            <file>tests/Component/Activity/TrainingView/Box/GradeAdjustedPaceTest.php</file>
+            <file>tests/Component/Activity/TrainingView/Box/BoxedValueTest.php</file>
+            <file>tests/Component/Activity/VO2maxTrendTest.php</file>
+            <file>tests/Component/Activity/LapWindowFormTest.php</file>
+            <file>tests/Component/Activity/LapWindowTableTest.php</file>
+            <file>tests/Component/Activity/LapWindowPaceTest.php</file>
+            <file>tests/Component/Activity/TrainingView/Table/PaceTablesTest.php</file>
+            <file>tests/Component/Activity/TrainingView/Table/SplitTableTest.php</file>
+            <file>tests/Component/Activity/TrainingView/TrainingPaceTablesTest.php</file>
+            <file>tests/Component/Configuration/GeneralSettingsFormTest.php</file>
+            <file>tests/Component/Configuration/SettingsFieldTest.php</file>
+            <file>tests/Component/Configuration/Parameter/BooleanTest.php</file>
+            <file>tests/Component/Configuration/Parameter/FloatingPointTest.php</file>
+            <file>tests/Component/Configuration/Parameter/ParameterTest.php</file>
+            <file>tests/Component/Configuration/Parameter/SelectTest.php</file>
+            <file>tests/Component/Configuration/Parameter/ActivityCreationModeTest.php</file>
+            <file>tests/Component/Configuration/Parameter/ActivityPlotModeTest.php</file>
+            <file>tests/Component/Configuration/Parameter/ActivityPlotPrecisionTest.php</file>
+            <file>tests/Component/Configuration/Parameter/ActivityRouteBreakTest.php</file>
+            <file>tests/Component/Configuration/Parameter/ActivityRoutePrecisionTest.php</file>
+            <file>tests/Component/Configuration/Parameter/ActivityRoutePrivacyTest.php</file>
+            <file>tests/Component/Configuration/Parameter/DataBrowserModeTest.php</file>
+            <file>tests/Component/Configuration/Parameter/DatabaseOrderTest.php</file>
+            <file>tests/Component/Configuration/Parameter/DistanceUnitSystemTest.php</file>
+            <file>tests/Component/Configuration/Parameter/ElevationMethodTest.php</file>
+            <file>tests/Component/Configuration/Parameter/EnergyUnitTest.php</file>
+            <file>tests/Component/Configuration/Parameter/HeartRateUnitTest.php</file>
+            <file>tests/Component/Configuration/Parameter/PaceAxisMaximumTest.php</file>
+            <file>tests/Component/Configuration/Parameter/PaceAxisMinimumTest.php</file>
+            <file>tests/Component/Configuration/Parameter/PaceAxisTypeTest.php</file>
+            <file>tests/Component/Configuration/Parameter/TemperatureUnitTest.php</file>
+            <file>tests/Component/Configuration/Parameter/WeekStartTest.php</file>
+            <file>tests/Component/Configuration/Parameter/WeightUnitTest.php</file>
+            <directory suffix="Test.php">tests/Component/Activity/Cadence</directory>
+            <directory suffix="Test.php">tests/Component/Activity/Weather</directory>
+            <file>tests/Component/Activity/StrokeTypeTest.php</file>
+            <file>tests/Services/WeatherForecast/LocationTest.php</file>
+            <file>tests/Services/Configuration/ConfigurationManagerTest.php</file>
+            <file>tests/Twig/ValueExtensionTest.php</file>
+            <file>tests/Form/Type/AbstractUnitBasedTypeTest.php</file>
+            <file>tests/Component/Activity/Value/AnaerobicTrainingEffectTest.php</file>
+            <file>tests/Component/Activity/Value/DistanceTest.php</file>
+            <file>tests/Component/Activity/Value/DistanceImperialTest.php</file>
+            <file>tests/Component/Activity/Value/ElevationTest.php</file>
+            <file>tests/Component/Activity/Value/EnergyTest.php</file>
+            <file>tests/Component/Activity/Value/GroundcontactBalanceTest.php</file>
+            <file>tests/Component/Activity/Value/HeartRateTest.php</file>
+            <file>tests/Component/Activity/Value/PerformanceConditionTest.php</file>
+            <file>tests/Component/Activity/Value/PoolLengthTest.php</file>
+            <file>tests/Component/Activity/Value/StrideLengthTest.php</file>
+            <file>tests/Component/Activity/Value/TemperatureTest.php</file>
+            <file>tests/Component/Activity/Value/TrainingEffectTest.php</file>
+            <file>tests/Component/Activity/Value/TrainingEffectLevelTest.php</file>
+            <file>tests/Component/Activity/Value/VerticalRatioTest.php</file>
+            <file>tests/Entity/SportTest.php</file>
+            <file>tests/Entity/NotificationTest.php</file>
+            <file>tests/Entity/AccountTest.php</file>
+            <file>tests/Services/AccountMailerTest.php</file>
+            <file>tests/EventListener/AccountLastActionListenerTest.php</file>
+            <file>tests/EventListener/RecalculationTasksPerformerListenerTest.php</file>
+            <file>tests/Services/Recalculation/RecalculationManagerTest.php</file>
+            <file>tests/Command/CleanupRegistrationsCommandTest.php</file>
+            <file>tests/Command/DeleteExpiredNotificationsCommandTest.php</file>
+            <file>tests/MessageHandler/PosterGenerationMessageHandlerTest.php</file>
+            <file>tests/Component/Tool/Poster/GenerateJsonDataTest.php</file>
+            <file>tests/Component/Tool/Poster/GeneratePosterTest.php</file>
+            <file>tests/Services/Import/ActivityCacheTest.php</file>
+            <file>tests/Services/Import/ActivityContextAdapterFactoryTest.php</file>
+            <directory suffix="Test.php">tests/Services/RouteNameEvaluation</directory>
+            <file>tests/Component/Date/CalendarNamesTest.php</file>
+            <file>tests/Component/Date/LocalTimeTest.php</file>
+            <file>tests/Component/Activity/Data/TrackSeriesLoopTest.php</file>
+            <file>tests/Component/Activity/Data/AbstractSeriesLoopTest.php</file>
+            <file>tests/Component/Activity/Data/RouteSeriesLoopTest.php</file>
+            <file>tests/Component/Activity/Data/SwimSeriesLoopTest.php</file>
+            <directory suffix="Test.php">tests/Component/Activity/Elevation/Strategy</directory>
+            <file>tests/Component/Activity/ElevationDistanceModifierTest.php</file>
+            <file>tests/Component/Activity/ElevationProfileCalculatorTest.php</file>
+            <file>tests/Component/Dataset/DbalDatasetMetadataTest.php</file>
+            <file>tests/Component/Tool/Backup/BulkInserterTest.php</file>
+            <file>tests/Component/Tool/Backup/FilenameHandlerTest.php</file>
+            <file>tests/Component/Tool/Backup/JsonBackupAnalyzerTest.php</file>
+            <file>tests/Message/BackupGenerationMessageTest.php</file>
+            <file>tests/Services/Dashboard/DataBrowserFactoryTest.php</file>
+            <file>tests/Services/SumPlotFactoryTest.php</file>
+            <file>tests/Services/PrivacyGuardTest.php</file>
+            <directory suffix="Test.php">tests/Component/Unit</directory>
         </testsuite>
     </testsuites>
 
     <source>
         <include>
-            <directory suffix=".php">src/CoreBundle/Component/Math</directory>
-            <file>src/CoreBundle/Component/Running/MarathonShape.php</file>
-            <file>src/CoreBundle/Component/Running/DanielsGilbertFormula.php</file>
+            <directory suffix=".php">src/Component/Math</directory>
+            <file>src/Component/Running/MarathonShape.php</file>
+            <file>src/Component/Running/DanielsGilbertFormula.php</file>
             <file>plugins/Panels/Rechenspiele/RechenspieleMarathonShapeSeriesCalculator.php</file>
             <file>plugins/Panels/Prognose/PrognoseTrendSeriesCalculator.php</file>
             <file>plugins/Panels/Prognose/PrognoseTrendDataProvider.php</file>
-            <file>src/CoreBundle/Component/Activity/Export/AbstractExporter.php</file>
-            <file>src/CoreBundle/Component/Activity/Export/File/AbstractFileExporter.php</file>
-            <file>src/CoreBundle/Component/Activity/Export/File/Types.php</file>
-            <file>src/CoreBundle/Component/Activity/Export/File/Fitlog.php</file>
-            <file>src/CoreBundle/Component/Activity/Export/File/Gpx.php</file>
-            <file>src/CoreBundle/Component/Activity/Export/File/Kml.php</file>
-            <file>src/CoreBundle/Component/Activity/Export/File/Tcx.php</file>
-            <file>src/CoreBundle/Component/Activity/Export/Share/Html.php</file>
-            <file>src/CoreBundle/Component/Activity/Export/Share/IFrame.php</file>
-            <file>src/CoreBundle/Component/Activity/Export/Share/AbstractSharer.php</file>
-            <file>src/CoreBundle/Component/Activity/Export/Share/AbstractSnippetSharer.php</file>
-            <file>src/CoreBundle/Component/Activity/Export/Share/AbstractSocialSharer.php</file>
-            <file>src/CoreBundle/Component/Activity/Export/Share/Facebook.php</file>
-            <file>src/CoreBundle/Component/Activity/Export/Share/GooglePlus.php</file>
-            <file>src/CoreBundle/Component/Activity/Export/Share/Twitter.php</file>
-            <file>src/CoreBundle/Component/Activity/Export/Share/Types.php</file>
-            <directory suffix=".php">src/CoreBundle/Component/Configuration</directory>
-            <file>src/CoreBundle/Component/Configuration/Parameter/ActivityCreationMode.php</file>
-            <file>src/CoreBundle/Component/Configuration/Parameter/ActivityPlotMode.php</file>
-            <file>src/CoreBundle/Component/Configuration/Parameter/ActivityPlotPrecision.php</file>
-            <file>src/CoreBundle/Component/Configuration/Parameter/ActivityRouteBreak.php</file>
-            <file>src/CoreBundle/Component/Configuration/Parameter/ActivityRoutePrecision.php</file>
-            <file>src/CoreBundle/Component/Configuration/Parameter/ActivityRoutePrivacy.php</file>
-            <file>src/CoreBundle/Component/Configuration/Parameter/DataBrowserMode.php</file>
-            <file>src/CoreBundle/Component/Configuration/Parameter/DatabaseOrder.php</file>
-            <file>src/CoreBundle/Component/Configuration/Parameter/DistanceUnitSystem.php</file>
-            <file>src/CoreBundle/Component/Configuration/Parameter/ElevationMethod.php</file>
-            <file>src/CoreBundle/Component/Configuration/Parameter/EnergyUnit.php</file>
-            <file>src/CoreBundle/Component/Configuration/Parameter/HeartRateUnit.php</file>
-            <file>src/CoreBundle/Component/Configuration/Parameter/PaceAxisLimit.php</file>
-            <file>src/CoreBundle/Component/Configuration/Parameter/PaceAxisMaximum.php</file>
-            <file>src/CoreBundle/Component/Configuration/Parameter/PaceAxisMinimum.php</file>
-            <file>src/CoreBundle/Component/Configuration/Parameter/PaceAxisType.php</file>
-            <file>src/CoreBundle/Component/Configuration/Parameter/TemperatureUnit.php</file>
-            <file>src/CoreBundle/Component/Configuration/Parameter/WeekStart.php</file>
-            <file>src/CoreBundle/Component/Configuration/Parameter/WeightUnit.php</file>
-            <file>src/CoreBundle/Twig/ValueExtension.php</file>
-            <file>src/CoreBundle/Twig/DisplayableValue.php</file>
-            <file>src/CoreBundle/Form/Type/AbstractUnitBasedType.php</file>
-            <file>src/CoreBundle/Form/Type/WeightType.php</file>
-            <directory suffix=".php">src/CoreBundle/Component/Activity/Cadence</directory>
-            <directory suffix=".php">src/CoreBundle/Component/Activity/Weather</directory>
-            <file>src/CoreBundle/Component/Activity/Weather.php</file>
-            <file>src/CoreBundle/Component/Activity/StrokeType.php</file>
-            <file>src/CoreBundle/Services/WeatherForecast/Location.php</file>
-            <directory suffix=".php">src/CoreBundle/Component/Sport/Profile</directory>
-            <file>src/CoreBundle/Component/Activity/Value/AnaerobicTrainingEffect.php</file>
-            <file>src/CoreBundle/Component/Activity/Value/Distance.php</file>
-            <file>src/CoreBundle/Component/Activity/Value/Elevation.php</file>
-            <file>src/CoreBundle/Component/Activity/Value/Energy.php</file>
-            <file>src/CoreBundle/Component/Activity/Value/GroundcontactBalance.php</file>
-            <file>src/CoreBundle/Component/Activity/Value/HeartRate.php</file>
-            <file>src/CoreBundle/Component/Activity/Value/PerformanceCondition.php</file>
-            <file>src/CoreBundle/Component/Activity/Value/PoolLength.php</file>
-            <file>src/CoreBundle/Component/Activity/Value/StrideLength.php</file>
-            <file>src/CoreBundle/Component/Activity/Value/Temperature.php</file>
-            <file>src/CoreBundle/Component/Activity/Value/TrainingEffect.php</file>
-            <file>src/CoreBundle/Component/Activity/Value/TrainingEffectLevel.php</file>
-            <file>src/CoreBundle/Component/Activity/Value/VerticalRatio.php</file>
-            <file>src/CoreBundle/Entity/Sport.php</file>
-            <file>src/CoreBundle/Entity/Notification.php</file>
-            <file>src/CoreBundle/Entity/Account.php</file>
-            <file>src/CoreBundle/Services/AccountMailer.php</file>
-            <file>src/CoreBundle/EventListener/AccountLastActionListener.php</file>
-            <file>src/CoreBundle/EventListener/RecalculationTasksPerformerListener.php</file>
-            <file>src/CoreBundle/Component/Account/AccountLocalDate.php</file>
-            <directory suffix=".php">src/CoreBundle/Services/Recalculation</directory>
-            <file>src/CoreBundle/Command/CleanupRegistrationsCommand.php</file>
-            <file>src/CoreBundle/Command/DeleteExpiredNotificationsCommand.php</file>
-            <file>src/CoreBundle/MessageHandler/PosterGenerationMessageHandler.php</file>
-            <file>src/CoreBundle/Component/Tool/Poster/GenerateJsonData.php</file>
-            <file>src/CoreBundle/Component/Tool/Poster/GeneratePoster.php</file>
-            <file>src/CoreBundle/Services/Import/ActivityCache.php</file>
-            <file>src/CoreBundle/Services/Import/ActivityContextAdapterFactory.php</file>
-            <directory suffix=".php">src/CoreBundle/Services/RouteNameEvaluation</directory>
-            <file>src/CoreBundle/Component/Activity/AccountActivityViewSettings.php</file>
-            <file>src/CoreBundle/Component/Activity/ActivityCalculator.php</file>
-            <file>src/CoreBundle/Component/Activity/ElevationDistanceModifier.php</file>
-            <file>src/CoreBundle/Component/Activity/ElevationProfileCalculator.php</file>
-            <directory suffix=".php">src/CoreBundle/Component/Activity/Elevation/Strategy</directory>
-            <file>src/CoreBundle/Component/Activity/ActivityDataview.php</file>
-            <file>src/CoreBundle/Component/Activity/ActivityPresentationContext.php</file>
-            <file>src/CoreBundle/Component/Activity/ActivityLinker.php</file>
-            <file>src/CoreBundle/Component/Activity/ActivityLinkRenderer.php</file>
-            <file>src/CoreBundle/Component/Activity/DataBrowserLinker.php</file>
-            <file>src/CoreBundle/Component/Activity/DbalActivityPresentationDataProvider.php</file>
-            <file>src/CoreBundle/Services/Activity/ActivityPresentationContextFactory.php</file>
-            <file>src/CoreBundle/Component/Search/SearchFormFields.php</file>
-            <file>src/CoreBundle/Component/Search/SearchLink.php</file>
-            <file>src/CoreBundle/Component/Activity/RaceResultDataview.php</file>
-            <file>src/CoreBundle/Component/Activity/TrainingView/Table/SplitTable.php</file>
-            <directory suffix=".php">src/CoreBundle/Component/Dataset</directory>
-            <file>src/CoreBundle/Component/Tool/Backup/BulkInserter.php</file>
-            <file>src/CoreBundle/Component/Tool/Backup/FilenameHandler.php</file>
-            <file>src/CoreBundle/Component/Tool/Backup/JsonBackupAnalyzer.php</file>
-            <file>src/CoreBundle/Component/Tool/Backup/JsonBackupRow.php</file>
-            <file>src/CoreBundle/Message/BackupGenerationMessage.php</file>
-            <file>src/CoreBundle/Component/Tool/Backup/GZipReader.php</file>
-            <file>src/CoreBundle/Services/Dashboard/DataBrowserFactory.php</file>
-            <file>src/CoreBundle/Services/SumPlotFactory.php</file>
-            <file>src/CoreBundle/Services/PrivacyGuard.php</file>
-            <directory suffix=".php">src/CoreBundle/Component/Chart/Activity/Collector</directory>
-            <file>src/CoreBundle/Component/Chart/Activity/TrackChartData.php</file>
-            <file>src/CoreBundle/Component/Chart/Activity/TemperatureChartFactory.php</file>
-            <file>src/CoreBundle/Component/Chart/Activity/HeartRateChartFactory.php</file>
-            <file>src/CoreBundle/Component/Chart/Activity/SensorChartFactory.php</file>
-            <file>src/CoreBundle/Component/Chart/Activity/CompositeChartFactory.php</file>
-            <file>src/CoreBundle/Component/Chart/Activity/PaceChartFactory.php</file>
-            <file>src/CoreBundle/Component/Chart/Activity/PaceChartAxis.php</file>
-            <file>src/CoreBundle/Component/Chart/Activity/TerrainChartFactory.php</file>
-            <file>src/CoreBundle/Component/Chart/Activity/PowerChartFactory.php</file>
-            <file>src/CoreBundle/Component/Chart/Activity/TrackMetricChartFactory.php</file>
-            <file>src/CoreBundle/Component/Map/ActivityMapSettings.php</file>
-            <file>src/CoreBundle/Component/Map/ActivityRoute.php</file>
-            <file>src/CoreBundle/Component/Map/Route.php</file>
-            <file>src/CoreBundle/Component/Map/Map.php</file>
-            <file>src/CoreBundle/Component/Chart/Activity/LapChartFactory.php</file>
-            <file>src/CoreBundle/Component/Chart/Activity/HrvChartFactory.php</file>
-            <file>src/CoreBundle/Component/Chart/Activity/ActivityChart.php</file>
-            <file>src/CoreBundle/Component/Chart/ChartDefinition.php</file>
-            <directory suffix=".php">src/CoreBundle/Component/Chart/Sum</directory>
-            <directory suffix=".php">src/CoreBundle/Component/Unit</directory>
+            <file>src/Component/Activity/Export/AbstractExporter.php</file>
+            <file>src/Component/Activity/Export/File/AbstractFileExporter.php</file>
+            <file>src/Component/Activity/Export/File/Types.php</file>
+            <file>src/Component/Activity/Export/File/Fitlog.php</file>
+            <file>src/Component/Activity/Export/File/Gpx.php</file>
+            <file>src/Component/Activity/Export/File/Kml.php</file>
+            <file>src/Component/Activity/Export/File/Tcx.php</file>
+            <file>src/Component/Activity/Export/Share/Html.php</file>
+            <file>src/Component/Activity/Export/Share/IFrame.php</file>
+            <file>src/Component/Activity/Export/Share/AbstractSharer.php</file>
+            <file>src/Component/Activity/Export/Share/AbstractSnippetSharer.php</file>
+            <file>src/Component/Activity/Export/Share/AbstractSocialSharer.php</file>
+            <file>src/Component/Activity/Export/Share/Facebook.php</file>
+            <file>src/Component/Activity/Export/Share/GooglePlus.php</file>
+            <file>src/Component/Activity/Export/Share/Twitter.php</file>
+            <file>src/Component/Activity/Export/Share/Types.php</file>
+            <directory suffix=".php">src/Component/Configuration</directory>
+            <file>src/Component/Configuration/Parameter/ActivityCreationMode.php</file>
+            <file>src/Component/Configuration/Parameter/ActivityPlotMode.php</file>
+            <file>src/Component/Configuration/Parameter/ActivityPlotPrecision.php</file>
+            <file>src/Component/Configuration/Parameter/ActivityRouteBreak.php</file>
+            <file>src/Component/Configuration/Parameter/ActivityRoutePrecision.php</file>
+            <file>src/Component/Configuration/Parameter/ActivityRoutePrivacy.php</file>
+            <file>src/Component/Configuration/Parameter/DataBrowserMode.php</file>
+            <file>src/Component/Configuration/Parameter/DatabaseOrder.php</file>
+            <file>src/Component/Configuration/Parameter/DistanceUnitSystem.php</file>
+            <file>src/Component/Configuration/Parameter/ElevationMethod.php</file>
+            <file>src/Component/Configuration/Parameter/EnergyUnit.php</file>
+            <file>src/Component/Configuration/Parameter/HeartRateUnit.php</file>
+            <file>src/Component/Configuration/Parameter/PaceAxisLimit.php</file>
+            <file>src/Component/Configuration/Parameter/PaceAxisMaximum.php</file>
+            <file>src/Component/Configuration/Parameter/PaceAxisMinimum.php</file>
+            <file>src/Component/Configuration/Parameter/PaceAxisType.php</file>
+            <file>src/Component/Configuration/Parameter/TemperatureUnit.php</file>
+            <file>src/Component/Configuration/Parameter/WeekStart.php</file>
+            <file>src/Component/Configuration/Parameter/WeightUnit.php</file>
+            <file>src/Twig/ValueExtension.php</file>
+            <file>src/Twig/DisplayableValue.php</file>
+            <file>src/Form/Type/AbstractUnitBasedType.php</file>
+            <file>src/Form/Type/WeightType.php</file>
+            <directory suffix=".php">src/Component/Activity/Cadence</directory>
+            <directory suffix=".php">src/Component/Activity/Weather</directory>
+            <file>src/Component/Activity/Weather.php</file>
+            <file>src/Component/Activity/StrokeType.php</file>
+            <file>src/Services/WeatherForecast/Location.php</file>
+            <directory suffix=".php">src/Component/Sport/Profile</directory>
+            <file>src/Component/Activity/Value/AnaerobicTrainingEffect.php</file>
+            <file>src/Component/Activity/Value/Distance.php</file>
+            <file>src/Component/Activity/Value/Elevation.php</file>
+            <file>src/Component/Activity/Value/Energy.php</file>
+            <file>src/Component/Activity/Value/GroundcontactBalance.php</file>
+            <file>src/Component/Activity/Value/HeartRate.php</file>
+            <file>src/Component/Activity/Value/PerformanceCondition.php</file>
+            <file>src/Component/Activity/Value/PoolLength.php</file>
+            <file>src/Component/Activity/Value/StrideLength.php</file>
+            <file>src/Component/Activity/Value/Temperature.php</file>
+            <file>src/Component/Activity/Value/TrainingEffect.php</file>
+            <file>src/Component/Activity/Value/TrainingEffectLevel.php</file>
+            <file>src/Component/Activity/Value/VerticalRatio.php</file>
+            <file>src/Entity/Sport.php</file>
+            <file>src/Entity/Notification.php</file>
+            <file>src/Entity/Account.php</file>
+            <file>src/Services/AccountMailer.php</file>
+            <file>src/EventListener/AccountLastActionListener.php</file>
+            <file>src/EventListener/RecalculationTasksPerformerListener.php</file>
+            <file>src/Component/Account/AccountLocalDate.php</file>
+            <directory suffix=".php">src/Services/Recalculation</directory>
+            <file>src/Command/CleanupRegistrationsCommand.php</file>
+            <file>src/Command/DeleteExpiredNotificationsCommand.php</file>
+            <file>src/MessageHandler/PosterGenerationMessageHandler.php</file>
+            <file>src/Component/Tool/Poster/GenerateJsonData.php</file>
+            <file>src/Component/Tool/Poster/GeneratePoster.php</file>
+            <file>src/Services/Import/ActivityCache.php</file>
+            <file>src/Services/Import/ActivityContextAdapterFactory.php</file>
+            <directory suffix=".php">src/Services/RouteNameEvaluation</directory>
+            <file>src/Component/Activity/AccountActivityViewSettings.php</file>
+            <file>src/Component/Activity/ActivityCalculator.php</file>
+            <file>src/Component/Activity/ElevationDistanceModifier.php</file>
+            <file>src/Component/Activity/ElevationProfileCalculator.php</file>
+            <directory suffix=".php">src/Component/Activity/Elevation/Strategy</directory>
+            <file>src/Component/Activity/ActivityDataview.php</file>
+            <file>src/Component/Activity/ActivityPresentationContext.php</file>
+            <file>src/Component/Activity/ActivityLinker.php</file>
+            <file>src/Component/Activity/ActivityLinkRenderer.php</file>
+            <file>src/Component/Activity/DataBrowserLinker.php</file>
+            <file>src/Component/Activity/DbalActivityPresentationDataProvider.php</file>
+            <file>src/Services/Activity/ActivityPresentationContextFactory.php</file>
+            <file>src/Component/Search/SearchFormFields.php</file>
+            <file>src/Component/Search/SearchLink.php</file>
+            <file>src/Component/Activity/RaceResultDataview.php</file>
+            <file>src/Component/Activity/TrainingView/Table/SplitTable.php</file>
+            <directory suffix=".php">src/Component/Dataset</directory>
+            <file>src/Component/Tool/Backup/BulkInserter.php</file>
+            <file>src/Component/Tool/Backup/FilenameHandler.php</file>
+            <file>src/Component/Tool/Backup/JsonBackupAnalyzer.php</file>
+            <file>src/Component/Tool/Backup/JsonBackupRow.php</file>
+            <file>src/Message/BackupGenerationMessage.php</file>
+            <file>src/Component/Tool/Backup/GZipReader.php</file>
+            <file>src/Services/Dashboard/DataBrowserFactory.php</file>
+            <file>src/Services/SumPlotFactory.php</file>
+            <file>src/Services/PrivacyGuard.php</file>
+            <directory suffix=".php">src/Component/Chart/Activity/Collector</directory>
+            <file>src/Component/Chart/Activity/TrackChartData.php</file>
+            <file>src/Component/Chart/Activity/TemperatureChartFactory.php</file>
+            <file>src/Component/Chart/Activity/HeartRateChartFactory.php</file>
+            <file>src/Component/Chart/Activity/SensorChartFactory.php</file>
+            <file>src/Component/Chart/Activity/CompositeChartFactory.php</file>
+            <file>src/Component/Chart/Activity/PaceChartFactory.php</file>
+            <file>src/Component/Chart/Activity/PaceChartAxis.php</file>
+            <file>src/Component/Chart/Activity/TerrainChartFactory.php</file>
+            <file>src/Component/Chart/Activity/PowerChartFactory.php</file>
+            <file>src/Component/Chart/Activity/TrackMetricChartFactory.php</file>
+            <file>src/Component/Map/ActivityMapSettings.php</file>
+            <file>src/Component/Map/ActivityRoute.php</file>
+            <file>src/Component/Map/Route.php</file>
+            <file>src/Component/Map/Map.php</file>
+            <file>src/Component/Chart/Activity/LapChartFactory.php</file>
+            <file>src/Component/Chart/Activity/HrvChartFactory.php</file>
+            <file>src/Component/Chart/Activity/ActivityChart.php</file>
+            <file>src/Component/Chart/ChartDefinition.php</file>
+            <directory suffix=".php">src/Component/Chart/Sum</directory>
+            <directory suffix=".php">src/Component/Unit</directory>
         </include>
     </source>
 </phpunit>

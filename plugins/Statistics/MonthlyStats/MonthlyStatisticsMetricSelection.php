@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Statistics\MonthlyStats;
 
-use Runalyze\Bundle\CoreBundle\Services\Selection\Selection;
+use App\Services\Selection\Selection;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final class MonthlyStatisticsMetricSelection extends Selection

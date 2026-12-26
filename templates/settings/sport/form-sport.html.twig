@@ -3,10 +3,10 @@
 {% from '_macro/form.html.twig' import dangerZoneDelete, deleteButton, addOrUpdateButton %}
 
 {% set config_list = config().activityForm %}
-{# @var config_list \Runalyze\Bundle\CoreBundle\Component\Configuration\Category\ActivityForm #}
+{# @var config_list \App\Component\Configuration\Category\ActivityForm #}
 
 {% set general_config = config().general %}
-{# @var config_list \Runalyze\Bundle\CoreBundle\Component\Configuration\Category\General #}
+{# @var config_list \App\Component\Configuration\Category\General #}
 
 {% block content %}
     <div class="panel-heading">
@@ -159,7 +159,7 @@
                 </thead>
                 <tbody class="c">
                     {% for type in types %}
-                        {# @var type \Runalyze\Bundle\CoreBundle\Entity\Type #}
+                        {# @var type \App\Entity\Type #}
                         <tr>
                             <td>
                                 <a class="window" href="{{ url('sport-type-edit', {'id': type.id}) }}"><i class="fa fa-fw fa-pencil-alt"></i></a>

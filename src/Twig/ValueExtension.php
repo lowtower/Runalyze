@@ -1,0 +1,193 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Twig;
+
+use App\Component\Activity\ActivityContext;
+use App\Component\Chart\ChartUnitFormatter;
+use App\Component\Configuration\RunalyzeConfigurationList;
+use App\Component\Configuration\UnitSystem;
+use App\Component\Unit\DistanceUnit;
+use App\Component\Unit\EnergyUnit;
+use App\Component\Unit\HeartRateUnit;
+use App\Component\Unit\PaceUnit;
+use App\Component\Unit\TemperatureUnit;
+use App\Component\Unit\UnitInterface;
+use App\Component\Unit\WeightUnit;
+use App\Entity\Account;
+use App\Services\Configuration\ConfigurationManager;
+
+class ValueExtension
+{
+    protected UnitSystem $UnitSystem;
+
+    public function __construct(ConfigurationManager $configurationManager, ?Account $account = null)
+    {
+        $this->UnitSystem = new UnitSystem($configurationManager->getList($account));
+    }
+
+    #[\Twig\Attribute\AsTwigFunction(name: 'value')]
+    public function value(mixed $value, string|UnitInterface $unit, int $defaultDecimals = 0, string $defaultDecimalPoint = '.', string $defaultThousandsSeparator = ','): DisplayableValue
+    {
+        return new DisplayableValue($value, $unit, $defaultDecimals, $defaultDecimalPoint, $defaultThousandsSeparator);
+    }
+
+    /**
+     * @param ?float $kilometer [km]
+     */
+    #[\Twig\Attribute\AsTwigFunction(name: 'distance')]
+    public function distance(?float $kilometer, ?DistanceUnit $unit = null, int $decimals = 2): DisplayableValue
+    {
+        $unit = $unit ?: $this->UnitSystem->getDistanceUnit();
+
+        return new DisplayableValue($kilometer ?? 0.0, $unit, $decimals);
+    }
+
+    /**
+     * @param float $meter [m]
+     */
+    #[\Twig\Attribute\AsTwigFunction(name: 'elevation')]
+    public function elevation(float $meter, ?DistanceUnit $unit = null): DisplayableValue
+    {
+        $unit = $unit ?: $this->UnitSystem->getElevationUnit();
+
+        return new DisplayableValue($meter / 1000, $unit);
+    }
+
+    /**
+     * @param float $centimeter [cm]
+     */
+    #[\Twig\Attribute\AsTwigFunction(name: 'strideLength')]
+    public function strideLength(float $centimeter, ?DistanceUnit $unit = null, int $decimals = 2): DisplayableValue
+    {
+        $unit = $unit ?: $this->UnitSystem->getStrideLengthUnit();
+
+        return new DisplayableValue($centimeter / 100000, $unit, $decimals);
+    }
+
+    /**
+     * @param float $kcal [kcal]
+     */
+    #[\Twig\Attribute\AsTwigFunction(name: 'energy')]
+    public function energy(float $kcal, ?EnergyUnit $unit = null): DisplayableValue
+    {
+        $unit = $unit ?: $this->UnitSystem->getEnergyUnit();
+
+        return new DisplayableValue($kcal, $unit);
+    }
+
+    /**
+     * @param float $bpm [bpm]
+     */
+    #[\Twig\Attribute\AsTwigFunction(name: 'heartRate')]
+    public function heartRate(float $bpm, ?HeartRateUnit $unit = null): DisplayableValueInPercent|DisplayableValue
+    {
+        $unit = $unit ?: $this->UnitSystem->getHeartRateUnit();
+
+        if ($unit->isPercentage()) {
+            return new DisplayableValueInPercent($bpm, $unit);
+        }
+
+        return new DisplayableValue($bpm, $unit);
+    }
+
+    /**
+     * @param int $bpm [bpm]
+     * @param ?int $bpmMax [bpm]
+     */
+    #[\Twig\Attribute\AsTwigFunction(name: 'heartRatePercentMaximum')]
+    public function heartRatePercentMaximum(int $bpm, ?int $bpmMax = null): DisplayableValueInPercent
+    {
+        return new DisplayableValueInPercent($bpm, $this->UnitSystem->getHeartRateUnitPercentMaximum($bpmMax));
+    }
+
+    /**
+     * @param float $baseValue [bpm]
+     * @param float $comparisonValue [bpm]
+     */
+    #[\Twig\Attribute\AsTwigFunction(name: 'heartRateComparison')]
+    public function heartRateComparison(float $baseValue, float $comparisonValue, ?HeartRateUnit $unit = null): DisplayableValue
+    {
+        $unit = $unit ?: $this->UnitSystem->getHeartRateUnit();
+
+        return $this->heartRate($unit->toBaseUnit($unit->fromBaseUnit($baseValue) - $unit->fromBaseUnit($comparisonValue)), $unit);
+    }
+
+    /**
+     * @param float $secondsPerKilometer [s/km]
+     */
+    #[\Twig\Attribute\AsTwigFunction(name: 'pace')]
+    public function pace(float $secondsPerKilometer, ?PaceUnit $unit = null, int $decimals = 1): DisplayablePace|DisplayableValue
+    {
+        $unit = $unit ?: $this->UnitSystem->getPaceUnit();
+
+        if ($unit->isTimeFormat()) {
+            return new DisplayablePace($secondsPerKilometer, $unit);
+        }
+
+        return new DisplayableValue($secondsPerKilometer, $unit, $decimals);
+    }
+
+    /**
+     * @param float $baseValue [s/km]
+     * @param float $comparisonValue [s/km]
+     */
+    #[\Twig\Attribute\AsTwigFunction(name: 'paceComparison')]
+    public function paceComparison(float $baseValue, float $comparisonValue, ?PaceUnit $unit = null): DisplayableValue
+    {
+        $unit = $unit ?: $this->UnitSystem->getPaceUnit();
+
+        return $this->pace($unit->toBaseUnit($unit->fromBaseUnit($baseValue) - $unit->fromBaseUnit($comparisonValue)), $unit);
+    }
+
+    /**
+     * @param float $celsius [°C]
+     */
+    #[\Twig\Attribute\AsTwigFunction(name: 'temperature')]
+    public function temperature(float $celsius, ?TemperatureUnit $unit = null, int $decimals = 0): DisplayableValue
+    {
+        $unit = $unit ?: $this->UnitSystem->getTemperatureUnit();
+
+        return new DisplayableValue($celsius, $unit, $decimals);
+    }
+
+    /**
+     * @param float $kilogram [kg]
+     */
+    #[\Twig\Attribute\AsTwigFunction(name: 'weight')]
+    public function weight($kilogram, ?WeightUnit $unit = null, int $decimals = 1): DisplayableValue
+    {
+        $unit = $unit ?: $this->UnitSystem->getWeightUnit();
+
+        return new DisplayableValue($kilogram, $unit, $decimals);
+    }
+
+    #[\Twig\Attribute\AsTwigFunction(name: 'vo2max')]
+    public function vo2max(float $uncorrectedValue, RunalyzeConfigurationList $configurationList, bool $valueIsUsedForShape = true): DisplayableVO2max
+    {
+        return new DisplayableVO2max($uncorrectedValue, $configurationList, $valueIsUsedForShape);
+    }
+
+    #[\Twig\Attribute\AsTwigFunction(name: 'vo2maxFor')]
+    public function vo2maxFor(ActivityContext $activityContext, RunalyzeConfigurationList $configurationList): DisplayableVO2max
+    {
+        return $this->vo2max(
+            $activityContext->getDecorator()
+                ->getUncorrectedVO2max($configurationList) ?? 0.0,
+            $configurationList,
+            $activityContext->getActivity()
+                ->getUseVO2max()
+        );
+    }
+
+    /**
+     * @return array{kind: string, unit: string, decimals?: int, conversion: 'factor'|'dividend', multiplier: float}
+     * @throws \InvalidArgumentException
+     */
+    #[\Twig\Attribute\AsTwigFunction(name: 'chart_unit')]
+    public function chartUnit(UnitInterface $unit): array
+    {
+        return ChartUnitFormatter::forBaseValue($unit);
+    }
+}

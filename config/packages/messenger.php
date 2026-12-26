@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-use Runalyze\Bundle\CoreBundle\Message\BackupGenerationMessage;
-use Runalyze\Bundle\CoreBundle\Message\BackupReadyMail;
-use Runalyze\Bundle\CoreBundle\Message\PosterGenerationMessage;
-use Runalyze\Bundle\CoreBundle\Message\PosterReadyMail;
+use App\Message\BackupGenerationMessage;
+use App\Message\BackupReadyMail;
+use App\Message\PosterGenerationMessage;
+use App\Message\PosterReadyMail;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 
 return static function (ContainerConfigurator $containerConfigurator): void {

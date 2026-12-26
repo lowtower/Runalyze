@@ -1,0 +1,238 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Component\Activity\Tool;
+
+use App\Component\Activity\Tool\HeartRateZones;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\TestCase;
+
+#[Group('default')]
+final class HeartRateZonesTest extends TestCase
+{
+    private const array DEVICE_ZONES = [
+        1 => [
+            'hr' => 90,
+            't' => 'B1 Warm up',
+            'c' => '#a6a6a6',
+        ],
+        2 => [
+            'hr' => 100,
+            't' => 'B2 Easy',
+            'c' => '#3b97f3',
+        ],
+        3 => [
+            'hr' => 120,
+            't' => 'B3 Aerob',
+            'c' => '#82c91e',
+        ],
+        4 => [
+            'hr' => 130,
+            't' => 'B4 Intensiv',
+            'c' => '#f98925',
+        ],
+        5 => [
+            'hr' => 135,
+            't' => 'B5 Maximal',
+            'c' => '#d32020',
+        ],
+        6 => [
+            'hr' => 180,
+            't' => 'B6 Override',
+            'c' => '#b80000',
+        ],
+    ];
+
+    private const array DEFAULT_ZONES = [
+        1 => [
+            'hr' => 31,
+        ],
+        2 => [
+            'hr' => 41,
+        ],
+        3 => [
+            'hr' => 51,
+            'c' => '#a6a6a6',
+        ],
+        4 => [
+            'hr' => 61,
+            'c' => '#3b97f3',
+        ],
+        5 => [
+            'hr' => 71,
+            'c' => '#82c91e',
+        ],
+        6 => [
+            'hr' => 81,
+            'c' => '#f98925',
+        ],
+        7 => [
+            'hr' => 91,
+            'c' => '#d32020',
+        ],
+        8 => [
+            'hr' => 101,
+            'c' => '#b80000',
+        ],
+    ];
+
+    private const array SPORT_ZONES = [
+        1 => [
+            'hr' => 70,
+            't' => 't1',
+            'c' => '#000011',
+        ],
+        2 => [
+            'hr' => 100,
+            'c' => '#002200',
+        ],
+        3 => [
+            'hr' => 120,
+            't' => 't3',
+        ],
+    ];
+
+    #[DataProvider('validBounds')]
+    public function testValidBound(string $bound): void
+    {
+        $this->assertTrue(HeartRateZones::isValidBound($bound));
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function validBounds(): iterable
+    {
+        yield 'text, heart rate and color' => ['t1:130:#1A345c'];
+        yield 'text and heart rate' => ['t2:13'];
+        yield 'heart rate and color' => ['165:#ff0000'];
+        yield 'heart rate' => ['130'];
+        yield 'longest text' => [str_repeat('x', 25) . ':130'];
+    }
+
+    #[DataProvider('invalidBounds')]
+    public function testInvalidBound(string $bound): void
+    {
+        $this->assertFalse(HeartRateZones::isValidBound($bound));
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function invalidBounds(): iterable
+    {
+        yield 'empty' => [''];
+        yield 'text' => ['t1'];
+        yield 'color' => ['#000000'];
+        yield 'missing heart rate' => ['t1::#000000'];
+        yield 'wrong separator' => ['t1:130|#000000'];
+        yield 'missing separator' => ['t1:130#000000'];
+        yield 'heart rate too short' => ['t1:1:#000000'];
+        yield 'heart rate too long' => ['t1:1234:#000000'];
+        yield 'color too short' => ['t1:80:#00000'];
+        yield 'color not hexadecimal' => ['123:#G00000'];
+        yield 'color with separator' => ['123:#000:00'];
+        yield 'text with separator' => ['a:b:130'];
+        yield 'text too long' => [str_repeat('x', 26) . ':80'];
+        yield 'trailing line break' => ["130\n"];
+    }
+
+    /**
+     * @param list<string> $expected
+     * @param list<string> $bounds
+     */
+    #[DataProvider('unsortedBounds')]
+    public function testSortsBoundsByHeartRate(array $expected, array $bounds): void
+    {
+        $this->assertSame($expected, HeartRateZones::sortBounds($bounds));
+    }
+
+    /**
+     * @return iterable<string, array{list<string>, list<string>}>
+     */
+    public static function unsortedBounds(): iterable
+    {
+        yield 'different heart rates' => [['1', 't2:13', 't1:130:#000000'], ['t1:130:#000000', 't2:13', '1']];
+        yield 'equal heart rates keep their order' => [
+            ['t2:50', 't1:100:#000000', '100:#111111', 't3:100'],
+            ['t1:100:#000000', '100:#111111', 't2:50', 't3:100'],
+        ];
+        yield 'bounds without heart rate are first' => [
+            ['invalid', '', '1', 't2:13', 't1:130:#000000'],
+            ['t1:130:#000000', 'invalid', 't2:13', '', '1'],
+        ];
+    }
+
+    /**
+     * @param array<int, numeric-string>|null $deviceBounds
+     * @param array<int, string|null>|null $sportBounds
+     * @param array<int, array{hr: int, t?: string, c?: string}> $expected
+     */
+    #[DataProvider('activities')]
+    public function testZonesOfActivity(?array $deviceBounds, ?array $sportBounds, int $minimum, int $maximum, string $source, array $expected): void
+    {
+        $zones = new HeartRateZones($deviceBounds, $sportBounds, 100);
+
+        $this->assertSame($source, $zones->source);
+        $this->assertSame(array_reverse($expected, true), $zones->between($minimum, $maximum));
+    }
+
+    /**
+     * @return iterable<string, array{array<int, numeric-string>|null, array<int, string|null>|null, int, int, string, array<int, array{hr: int, t?: string, c?: string}>}>
+     */
+    public static function activities(): iterable
+    {
+        $deviceBounds = ['90', '100', '120', '130', '135', '180'];
+        $sportBounds = ['t1:70:#000011', '100:#002200', 't3:120'];
+
+        yield 'device zones, activity starts below' => [$deviceBounds, $sportBounds, 25, 130, 'activity stored zones', [
+            0 => [
+                'hr' => 25,
+            ],
+        ] + self::DEVICE_ZONES];
+        yield 'device zones, activity ends above' => [$deviceBounds, null, 95, 190, 'activity stored zones', [
+            0 => [
+                'hr' => 0,
+            ],
+        ] + self::DEVICE_ZONES + [
+            7 => [
+                'hr' => 191,
+            ],
+        ]];
+        yield 'default zones, activity starts below' => [null, null, 5, 80, 'default zones', [
+            0 => [
+                'hr' => 5,
+            ],
+        ] + self::DEFAULT_ZONES];
+        yield 'default zones, activity ends above' => [null, [], 55, 110, 'default zones', [
+            0 => [
+                'hr' => 0,
+            ],
+        ] + self::DEFAULT_ZONES + [
+            9 => [
+                'hr' => 111,
+            ],
+        ]];
+        yield 'default zones instead of invalid sport zones' => [null, [null, 'invalid'], 5, 80, 'default zones', [
+            0 => [
+                'hr' => 5,
+            ],
+        ] + self::DEFAULT_ZONES];
+        yield 'sport zones, activity in between' => [null, $sportBounds, 71, 110, 'sport stored zones', [
+            0 => [
+                'hr' => 0,
+            ],
+        ] + self::SPORT_ZONES];
+        yield 'sport zones instead of incomplete device zones' => [['90'], $sportBounds, 52, 160, 'sport stored zones', [
+            0 => [
+                'hr' => 52,
+            ],
+        ] + self::SPORT_ZONES + [
+            4 => [
+                'hr' => 161,
+            ],
+        ]];
+    }
+}

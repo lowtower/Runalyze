@@ -4,21 +4,21 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Panels\Equipment;
 
+use App\Component\Activity\Value\Distance;
+use App\Component\Activity\Value\Duration;
+use App\Component\Unit\DistanceUnit;
+use App\Entity\Account;
+use App\Entity\Equipment;
+use App\Entity\EquipmentType;
+use App\Entity\Plugin;
+use App\Plugin\Panel\PanelConfigurationInterface;
+use App\Plugin\Panel\PanelInterface;
+use App\Plugin\Panel\PanelRequestHandlerInterface;
+use App\Repository\EquipmentRepository;
+use App\Repository\EquipmentTypeRepository;
+use App\Services\Configuration\ConfigurationManager;
+use App\Services\PluginConfigurationStorageInterface;
 use InvalidArgumentException;
-use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Distance;
-use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Duration;
-use Runalyze\Bundle\CoreBundle\Component\Unit\DistanceUnit;
-use Runalyze\Bundle\CoreBundle\Entity\Account;
-use Runalyze\Bundle\CoreBundle\Entity\Equipment;
-use Runalyze\Bundle\CoreBundle\Entity\EquipmentType;
-use Runalyze\Bundle\CoreBundle\Entity\Plugin;
-use Runalyze\Bundle\CoreBundle\Plugin\Panel\PanelConfigurationInterface;
-use Runalyze\Bundle\CoreBundle\Plugin\Panel\PanelInterface;
-use Runalyze\Bundle\CoreBundle\Plugin\Panel\PanelRequestHandlerInterface;
-use Runalyze\Bundle\CoreBundle\Repository\EquipmentRepository;
-use Runalyze\Bundle\CoreBundle\Repository\EquipmentTypeRepository;
-use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
-use Runalyze\Bundle\CoreBundle\Services\PluginConfigurationStorageInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class EquipmentPanelPresenter implements PanelInterface, PanelRequestHandlerInterface, PanelConfigurationInterface

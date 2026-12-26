@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Panels\Rechenspiele\Tests;
 
+use App\Component\Performance\BanisterModel;
+use App\Component\Performance\TsbModel;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
-use Runalyze\Bundle\CoreBundle\Component\Performance\BanisterModel;
-use Runalyze\Bundle\CoreBundle\Component\Performance\TsbModel;
 use Runalyze\Plugins\Panels\Rechenspiele\RechenspieleShapeSeriesCalculator;
 
 #[Group('plugin')]

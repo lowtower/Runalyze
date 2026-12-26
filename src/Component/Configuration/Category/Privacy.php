@@ -1,0 +1,46 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Component\Configuration\Category;
+
+use App\Component\Configuration\Parameter\ActivityRoutePrivacy;
+
+class Privacy extends AbstractCategory
+{
+    /**
+     * @return array<string, string>
+     */
+    public function getDefaultVariables(): array
+    {
+        return [
+            'TRAINING_LIST_PUBLIC' => 'false',
+            'TRAINING_LIST_ALL' => 'false',
+            'TRAINING_LIST_STATISTICS' => 'false',
+            'TRAINING_MAP_PUBLIC_MODE' => 'always',
+        ];
+    }
+
+    public function getRoutePrivacy(): ActivityRoutePrivacy
+    {
+        $privacy = new ActivityRoutePrivacy($this->translator);
+        $privacy->set($this->Variables['TRAINING_MAP_PUBLIC_MODE']);
+
+        return $privacy;
+    }
+
+    public function isListPublic(): bool
+    {
+        return $this->Variables['TRAINING_LIST_PUBLIC'] == 'true';
+    }
+
+    public function isListShowingAllActivities(): bool
+    {
+        return $this->Variables['TRAINING_LIST_ALL'] == 'true';
+    }
+
+    public function isListWithStatistics(): bool
+    {
+        return $this->Variables['TRAINING_LIST_STATISTICS'] == 'true';
+    }
+}

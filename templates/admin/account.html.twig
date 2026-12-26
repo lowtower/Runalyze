@@ -25,7 +25,7 @@
         <button type="submit" class="button">{% trans %}Resend activation mail{% endtrans %}</button>
         {{ form_end(activationMailForm) }}
     {% endif %}
-    {% if account.activated and account.role == constant('Runalyze\\Bundle\\CoreBundle\\Component\\Account\\UserRole::User') %}
+    {% if account.activated and account.role == constant('App\\Component\\Account\\UserRole::User') %}
         {% if account.suspended %}
             {{ form_start(restoreForm) }}
             <p>{{ 'Restore access for %username%?'|trans({'%username%': account.username}) }}</p>
@@ -39,12 +39,12 @@
         {% endif %}
     {% endif %}
 
-    {% if account.activated and not account.suspended and account.allowSupport and account.role == constant('Runalyze\\Bundle\\CoreBundle\\Component\\Account\\UserRole::User') and account.id != app.user.id %}
+    {% if account.activated and not account.suspended and account.allowSupport and account.role == constant('App\\Component\\Account\\UserRole::User') and account.id != app.user.id %}
         {{ impersonation_button('Switch to this account'|trans, account.username, path('dashboard'), {class: 'button'}) }}
     {% endif %}
 
     {% if account.activated and account.id != app.user.id %}
-        {% if account.role == constant('Runalyze\\Bundle\\CoreBundle\\Component\\Account\\UserRole::Admin') %}
+        {% if account.role == constant('App\\Component\\Account\\UserRole::Admin') %}
             {{ form_start(demoteForm, {attr: {class: 'account-role-form'}}) }}
             <p>{{ 'Revoke the administrator rights of %username%? The account is logged out and keeps its data.'|trans({'%username%': account.username}) }}</p>
             <button type="submit" class="button">{% trans %}Revoke administrator rights{% endtrans %}</button>
@@ -57,7 +57,7 @@
         {% endif %}
     {% endif %}
 
-    {% set manageable = account.activated and account.role == constant('Runalyze\\Bundle\\CoreBundle\\Component\\Account\\UserRole::User') and account.id != app.user.id %}
+    {% set manageable = account.activated and account.role == constant('App\\Component\\Account\\UserRole::User') and account.id != app.user.id %}
     <h2>{% trans %}Two-factor authentication{% endtrans %}</h2>
     {% if twoFactor is null %}
         <p class="account-two-factor">{% trans %}Two-factor authentication is not enabled.{% endtrans %}</p>
@@ -159,7 +159,7 @@
             </tbody>
         </table>
     {% endif %}
-    {% if account.role == constant('Runalyze\\Bundle\\CoreBundle\\Component\\Account\\UserRole::User') and account.id != app.user.id %}
+    {% if account.role == constant('App\\Component\\Account\\UserRole::User') and account.id != app.user.id %}
         <h2>{% trans %}Delete account{% endtrans %}</h2>
         {{ form_start(deleteForm) }}
         <p>{{ 'Delete %username% with all activities, backups and other files? This cannot be undone.'|trans({'%username%': account.username}) }}</p>

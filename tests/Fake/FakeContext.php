@@ -2,17 +2,17 @@
 
 namespace App\Tests\Fake;
 
+use App\Component\Activity\AccountActivityViewSettings;
+use App\Component\Activity\ActivityPresentationContext;
+use App\Component\Activity\Data\ActivityDetails;
+use App\Component\Activity\Data\HrvSeries;
+use App\Component\Activity\Data\RouteSeries;
+use App\Component\Activity\Data\SwimSeries;
+use App\Component\Activity\Data\TrackSeries;
+use App\Component\Configuration\RunalyzeConfigurationList;
+use App\Component\Sport\SportDetails;
+use App\Component\Unit\PaceUnit;
 use DateTimeZone;
-use Runalyze\Bundle\CoreBundle\Component\Activity\AccountActivityViewSettings;
-use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
-use Runalyze\Bundle\CoreBundle\Component\Activity\Data\ActivityDetails;
-use Runalyze\Bundle\CoreBundle\Component\Activity\Data\HrvSeries;
-use Runalyze\Bundle\CoreBundle\Component\Activity\Data\RouteSeries;
-use Runalyze\Bundle\CoreBundle\Component\Activity\Data\SwimSeries;
-use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeries;
-use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
-use Runalyze\Bundle\CoreBundle\Component\Sport\SportDetails;
-use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 
 /**
  * Fake activity context

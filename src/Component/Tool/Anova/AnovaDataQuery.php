@@ -1,0 +1,133 @@
+<?php
+
+namespace App\Component\Tool\Anova;
+
+use App\Component\Configuration\UnitSystem;
+use App\Component\Tool\Anova\QueryGroup\QueryGroupFactory;
+use App\Component\Tool\Anova\QueryGroup\QueryGroupInterface;
+use App\Component\Tool\Anova\QueryValue\QueryValueInterface;
+use App\Component\Tool\Anova\QueryValue\QueryValues;
+use App\Component\Unit\UnitInterface;
+use App\Entity\Account;
+use App\Entity\Sport;
+use App\Entity\Type;
+use App\Form\Tools\Anova\AnovaData;
+use App\Repository\TrainingRepository;
+use Doctrine\ORM\AbstractQuery;
+use Doctrine\ORM\Query;
+use Doctrine\ORM\QueryBuilder;
+use InvalidArgumentException;
+
+class AnovaDataQuery
+{
+    protected QueryGroupInterface $QueryGroup;
+
+    protected QueryValueInterface $QueryValue;
+
+    /**
+     * @var array<int, array{label?: string, data: list<int|float>}>
+     */
+    protected array $Groups = [];
+
+    /**
+     * @throws InvalidArgumentException if a value has not been selected
+     */
+    public function __construct(
+        protected AnovaData $AnovaData,
+        QueryGroupFactory $queryGroups
+    ) {
+        $this->QueryGroup = $queryGroups->create($this->AnovaData->getValueToGroupBy() ?? throw new InvalidArgumentException('No value to group by has been selected.'));
+        $this->QueryValue = QueryValues::get($this->AnovaData->getValueToLookAt() ?? throw new InvalidArgumentException('No value to look at has been selected.'));
+    }
+
+    public function loadAllGroups(Account $account): void
+    {
+        $this->Groups = [];
+        $groups = $this->QueryGroup->loadAllGroups($account, $this->AnovaData);
+
+        foreach ($groups as $id => $label) {
+            $this->Groups[(int) $id] = [
+                'label' => $label,
+                'data' => [],
+            ];
+        }
+    }
+
+    public function getValueUnit(UnitSystem $unitSystem): UnitInterface
+    {
+        $sports = $this->AnovaData->getSport();
+
+        if (count($sports) === 1) {
+            $unitSystem->setPaceUnitFromSport(array_shift($sports));
+        }
+
+        return $this->QueryValue->getValueUnit($unitSystem);
+    }
+
+    /**
+     * @return list<array{label?: string, data: list<int|float>}>
+     */
+    public function getResults(TrainingRepository $trainingRepository, Account $account, UnitSystem $unitSystem): array
+    {
+        $unit = $this->getValueUnit($unitSystem);
+        $iterator = $this->buildQuery($trainingRepository, $account)
+            ->toIterable([], AbstractQuery::HYDRATE_ARRAY);
+
+        foreach ($iterator as $row) {
+            $this->Groups[(int) $row['grouping']]['data'][] = $unit->fromBaseUnit((float) $row['value']);
+        }
+
+        $this->filterEmptyGroups();
+
+        return array_values($this->Groups);
+    }
+
+    /**
+     * @return Query<*, *>
+     */
+    protected function buildQuery(TrainingRepository $trainingRepository, Account $account): Query
+    {
+        $queryBuilder = $trainingRepository->createQueryBuilder('t')
+            ->select('1')
+            ->andWhere('t.account = :account')
+            ->andWhere('t.time BETWEEN :startTime and :endTime')
+            ->join('t.sport', 's')
+            ->setParameter('account', $account->getId())
+            ->setParameter('startTime', $this->AnovaData->getDateFromTimestamp())
+            ->setParameter('endTime', $this->AnovaData->getDateToTimestamp());
+
+        $this->addSportConditionToQuery($queryBuilder);
+        $this->addTypeConditionToQuery($queryBuilder);
+        $this->QueryGroup->addSelectionToQuery($queryBuilder, 't', 'grouping', 's');
+        $this->QueryValue->addSelectionToQuery($queryBuilder, 't', 'value');
+
+        return $queryBuilder->getQuery();
+    }
+
+    protected function addSportConditionToQuery(QueryBuilder $queryBuilder): void
+    {
+        $queryBuilder->andWhere($queryBuilder->expr()->in('t.sport', ':sports'));
+        $queryBuilder->setParameter(':sports', array_map(fn (Sport $sport): ?int => $sport->getId(), $this->AnovaData->getSport()));
+    }
+
+    protected function addTypeConditionToQuery(QueryBuilder $queryBuilder): void
+    {
+        $types = $this->AnovaData->getType();
+
+        if ($types !== []) {
+            $queryBuilder->andWhere($queryBuilder->expr()->in('t.type', ':types'));
+            $queryBuilder->setParameter(':types', array_map(fn (Type $type): ?int => $type->getId(), $types));
+        }
+    }
+
+    protected function filterEmptyGroups(): void
+    {
+        if (! $this->QueryGroup->showEmptyGroups()) {
+            foreach ($this->Groups as $key => $data) {
+                if (empty($data['data'])) {
+                    unset($this->Groups[$key]);
+                }
+            }
+        }
+    }
+}

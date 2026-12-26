@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Panels\Prognose;
 
-use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Duration;
-use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
-use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
+use App\Component\Activity\Value\Duration;
+use App\Component\Configuration\Parameter\DistanceUnitSystem;
+use App\Repository\TrainingRepository;
 
 /**
  * @phpstan-import-type TopResult from TrainingRepository

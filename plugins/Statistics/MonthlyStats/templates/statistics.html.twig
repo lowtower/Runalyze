@@ -45,7 +45,7 @@
             <tr>
                 <td class="b l">{{ year }}</td>
                 {% for month in range(1, 12) %}
-                    {# @var value \Runalyze\Bundle\CoreBundle\Twig\DisplayableValue #}
+                    {# @var value \App\Twig\DisplayableValue #}
                     {% set value = monthlyData.value(year, month) %}
                     <td>
                         {% if not value.zero %}

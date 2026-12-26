@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Panels\Rechenspiele;
 
+use App\Component\Configuration\Category\BasicEndurance;
+use App\Component\Running\MarathonShape;
 use InvalidArgumentException;
-use Runalyze\Bundle\CoreBundle\Component\Configuration\Category\BasicEndurance;
-use Runalyze\Bundle\CoreBundle\Component\Running\MarathonShape;
 
 /**
  * Calculates historical marathon shape percentages from daily running history.

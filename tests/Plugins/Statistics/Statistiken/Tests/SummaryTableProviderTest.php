@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Statistics\Statistiken\Tests;
 
+use App\Component\Dataset\DatasetKey;
+use App\Entity\Account;
+use App\Entity\Dataset;
+use App\Services\Configuration\ConfigurationUpdater;
+use App\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
 use DateTimeImmutable;
 use LogicException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
-use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetKey;
-use Runalyze\Bundle\CoreBundle\Entity\Account;
-use Runalyze\Bundle\CoreBundle\Entity\Dataset;
-use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationUpdater;
-use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
 use Runalyze\Plugins\Statistics\Statistiken\SummaryTableProvider;
 
 #[Group('plugin')]

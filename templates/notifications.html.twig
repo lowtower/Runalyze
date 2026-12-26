@@ -21,7 +21,7 @@
             </p>
             <ul>
                 {% for notification in notifications %}
-                    {# @var message \Runalyze\Bundle\CoreBundle\Component\Notifications\Message\MessageInterface #}
+                    {# @var message \App\Component\Notifications\Message\MessageInterface #}
                     {% set message = notification.message %}
                     <li{% if not notification.wasRead %} class="is-new"{% endif %} data-id="{{ notification.id }}">
                         {% if message.hasLink %}

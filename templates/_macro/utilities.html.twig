@@ -24,7 +24,7 @@
 
 {% macro boxedValueFor(displayableValue, label, width, icon=null) %}
     {% import _self as utils %}
-    {# @var displayableValue \Runalyze\Bundle\CoreBundle\Twig\DisplayableValue #}
+    {# @var displayableValue \App\Twig\DisplayableValue #}
     {{ utils.boxedValue(displayableValue.zero ? '-' : displayableValue.value, displayableValue.unit, label, width, icon) }}
 {% endmacro %}
 

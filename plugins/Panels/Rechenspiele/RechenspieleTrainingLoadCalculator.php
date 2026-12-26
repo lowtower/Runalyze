@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Panels\Rechenspiele;
 
-use Runalyze\Bundle\CoreBundle\Component\Performance\Monotony;
-use Runalyze\Bundle\CoreBundle\Component\Performance\TsbModel;
+use App\Component\Performance\Monotony;
+use App\Component\Performance\TsbModel;
 
 final readonly class RechenspieleTrainingLoadCalculator
 {

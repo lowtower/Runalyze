@@ -2,10 +2,10 @@
 
 namespace App;
 
-use Runalyze\Bundle\CoreBundle\DependencyInjection\Compiler\PublicTranslatorPass;
-use Runalyze\Bundle\CoreBundle\DependencyInjection\Compiler\RestoreMigrationDatabasePrefixBindingPass;
-use Runalyze\Bundle\CoreBundle\DependencyInjection\Compiler\SchemaEditorApiPass;
-use Runalyze\Bundle\CoreBundle\DependencyInjection\Compiler\TranslationCodePathsPass;
+use App\DependencyInjection\Compiler\PublicTranslatorPass;
+use App\DependencyInjection\Compiler\RestoreMigrationDatabasePrefixBindingPass;
+use App\DependencyInjection\Compiler\SchemaEditorApiPass;
+use App\DependencyInjection\Compiler\TranslationCodePathsPass;
 use Symfony\Bundle\FrameworkBundle\Kernel\MicroKernelTrait;
 use Symfony\Component\Config\Loader\LoaderInterface;
 use Symfony\Component\DependencyInjection\Compiler\PassConfig;

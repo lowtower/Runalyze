@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Panels\Rechenspiele;
 
+use App\Component\Chart\ChartDefinition;
 use DateTimeImmutable;
 use DateTimeZone;
 use JsonException;
-use Runalyze\Bundle\CoreBundle\Component\Chart\ChartDefinition;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class RechenspieleShapePlotRenderer

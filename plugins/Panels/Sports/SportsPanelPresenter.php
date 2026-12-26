@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Panels\Sports;
 
-use Runalyze\Bundle\CoreBundle\Component\Account\AccountLocalDate;
-use Runalyze\Bundle\CoreBundle\Entity\Account;
-use Runalyze\Bundle\CoreBundle\Entity\Plugin;
-use Runalyze\Bundle\CoreBundle\Model\Sport\SportStatistics;
-use Runalyze\Bundle\CoreBundle\Plugin\Panel\PanelInterface;
-use Runalyze\Bundle\CoreBundle\Repository\SportRepository;
-use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
+use App\Component\Account\AccountLocalDate;
+use App\Entity\Account;
+use App\Entity\Plugin;
+use App\Model\Sport\SportStatistics;
+use App\Plugin\Panel\PanelInterface;
+use App\Repository\SportRepository;
+use App\Services\Configuration\ConfigurationManager;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 

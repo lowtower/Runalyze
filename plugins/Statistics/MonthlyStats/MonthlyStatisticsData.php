@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Statistics\MonthlyStats;
 
-use Runalyze\Bundle\CoreBundle\Entity\Account;
-use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
-use Runalyze\Bundle\CoreBundle\Services\Selection\Selection;
-use Runalyze\Bundle\CoreBundle\Services\Selection\SportSelectionFactory;
-use Runalyze\Bundle\CoreBundle\Twig\DisplayableTime;
-use Runalyze\Bundle\CoreBundle\Twig\DisplayableValue;
-use Runalyze\Bundle\CoreBundle\Twig\ValueExtension;
+use App\Entity\Account;
+use App\Repository\TrainingRepository;
+use App\Services\Selection\Selection;
+use App\Services\Selection\SportSelectionFactory;
+use App\Twig\DisplayableTime;
+use App\Twig\DisplayableValue;
+use App\Twig\ValueExtension;
 use RuntimeException;
 
 final class MonthlyStatisticsData
@@ -113,7 +113,7 @@ final class MonthlyStatisticsData
      */
     public function getValue(int $year, int $month): DisplayableValue|DisplayableTime
     {
-        if (! $this->valueExtension instanceof \Runalyze\Bundle\CoreBundle\Twig\ValueExtension) {
+        if (! $this->valueExtension instanceof \App\Twig\ValueExtension) {
             throw new RuntimeException('Value extension must be set');
         }
 

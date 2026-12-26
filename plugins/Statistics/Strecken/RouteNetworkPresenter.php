@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Statistics\Strecken;
 
+use App\Component\Configuration\Parameter\ActivityRouteBreak;
+use App\Component\Map\GpsDistance;
+use App\Entity\Account;
+use App\Plugin\Statistics\StatisticsFilterFactory;
+use App\Repository\TrainingRepository;
+use App\Services\Configuration\ConfigurationManager;
 use League\Geotools\Geohash\Geohash;
-use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\ActivityRouteBreak;
-use Runalyze\Bundle\CoreBundle\Component\Map\GpsDistance;
-use Runalyze\Bundle\CoreBundle\Entity\Account;
-use Runalyze\Bundle\CoreBundle\Plugin\Statistics\StatisticsFilterFactory;
-use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
-use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Symfony\Component\HttpFoundation\InputBag;
 
 /**

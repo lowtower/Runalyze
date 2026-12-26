@@ -1,0 +1,55 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Form\Type;
+
+use App\Component\Unit\PaceUnit;
+use App\Form\Type\WindSpeedType;
+
+final class WindSpeedTypeTest extends \PHPUnit\Framework\TestCase
+{
+    public function testTransformWithKilometerPerHour(): void
+    {
+        $type = new WindSpeedType(PaceUnit::KilometerPerHour);
+
+        $this->assertEquals(null, $type->transform(null));
+        $this->assertEquals(0, $type->transform(0));
+        $this->assertEquals(11, $type->transform(11));
+        $this->assertEquals(27, $type->transform(27));
+        $this->assertEquals(81, $type->transform(81));
+    }
+
+    public function testReverseTransformWithKilometerPerHour(): void
+    {
+        $type = new WindSpeedType(PaceUnit::KilometerPerHour);
+
+        $this->assertEquals(null, $type->reverseTransform(''));
+        $this->assertSame(0, $type->reverseTransform('0'));
+        $this->assertSame(11, $type->reverseTransform('11'));
+        $this->assertSame(27, $type->reverseTransform('27'));
+        $this->assertSame(81, $type->reverseTransform('81'));
+    }
+
+    public function testTransformWithMilesPerHour(): void
+    {
+        $type = new WindSpeedType(PaceUnit::MilesPerHour);
+
+        $this->assertEquals(null, $type->transform(null));
+        $this->assertEquals(0, $type->transform(0));
+        $this->assertEquals(7, $type->transform(11));
+        $this->assertEquals(17, $type->transform(27));
+        $this->assertEquals(50, $type->transform(81));
+    }
+
+    public function testReverseTransformWithMilesPerHour(): void
+    {
+        $type = new WindSpeedType(PaceUnit::MilesPerHour);
+
+        $this->assertEquals(null, $type->reverseTransform(''));
+        $this->assertSame(0, $type->reverseTransform('0'));
+        $this->assertSame(18, $type->reverseTransform('11'));
+        $this->assertSame(43, $type->reverseTransform('27'));
+        $this->assertSame(130, $type->reverseTransform('81'));
+    }
+}
