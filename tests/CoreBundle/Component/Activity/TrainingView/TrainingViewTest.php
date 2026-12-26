@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Activity\TrainingView;
 
+use App\Tests\Fake\FakeTranslator;
 use DateTimeZone;
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -35,7 +36,6 @@ use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Services\Activity\AgeGradeLookup;
 use Runalyze\Bundle\CoreBundle\Tests\Component\Activity\RendersTemplatesTrait;
-use Runalyze\Tests\Fake\FakeTranslator;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\DomCrawler\Crawler;

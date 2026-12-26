@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Activity;
 
+use App\Tests\Fake\FakeTranslator;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
@@ -15,7 +16,6 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\Data\RouteSeries;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeries;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Tool\TrimpFormula;
 use Runalyze\Bundle\CoreBundle\Component\Running\DanielsGilbertFormula;
-use Runalyze\Tests\Fake\FakeTranslator;
 
 #[Group('default')]
 final class ActivityCalculatorTest extends TestCase

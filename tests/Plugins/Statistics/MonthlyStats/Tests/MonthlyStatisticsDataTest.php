@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Statistics\MonthlyStats\Tests;
 
+use App\Tests\Fake\FakeTranslator;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
@@ -16,7 +17,6 @@ use Runalyze\Bundle\CoreBundle\Twig\DisplayableValue;
 use Runalyze\Bundle\CoreBundle\Twig\ValueExtension;
 use Runalyze\Plugins\Statistics\MonthlyStats\MonthlyStatisticsData;
 use Runalyze\Plugins\Statistics\MonthlyStats\MonthlyStatisticsMetricSelection;
-use Runalyze\Tests\Fake\FakeTranslator;
 use RuntimeException;
 
 #[\PHPUnit\Framework\Attributes\Group('default')]

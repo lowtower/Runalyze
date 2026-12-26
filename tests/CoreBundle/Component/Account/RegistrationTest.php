@@ -336,7 +336,7 @@ final class RegistrationTest extends KernelTestCase
         $registration = new Registration(
             $entityManager ?? $this->EntityManager,
             $this->getPasswordHasher(),
-            $translator ?? new \Runalyze\Tests\Fake\FakeTranslator(),
+            $translator ?? new \App\Tests\Fake\FakeTranslator(),
             $sports ?? self::getContainer()->get(SportRepository::class),
             $equipmentTypes ?? self::getContainer()->get(EquipmentTypeRepository::class)
         );

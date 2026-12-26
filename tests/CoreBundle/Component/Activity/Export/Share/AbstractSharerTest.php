@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Activity\Export\Share;
 
+use App\Tests\Fake\FakeContext;
+use App\Tests\Fake\FakeTranslator;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Activity\AccountActivityViewSettings;
@@ -14,8 +16,6 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\Export\Share\AbstractSharer;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Component\Sport\SportDetails;
 use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
-use Runalyze\Tests\Fake\FakeContext;
-use Runalyze\Tests\Fake\FakeTranslator;
 
 final class AbstractSharerTestFixture extends AbstractSharer
 {

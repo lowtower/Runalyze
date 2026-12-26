@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Chart\Activity;
 
+use App\Tests\Fake\FakeTranslator;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Data\HrvSeries;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\ActivityChart;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\HrvChartFactory;
-use Runalyze\Tests\Fake\FakeTranslator;
 
 #[Group('default')]
 final class HrvChartFactoryTest extends TestCase

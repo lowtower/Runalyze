@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Configuration\Category;
 
+use App\Tests\Fake\FakeTranslator;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Category\ActivityForm;
-use Runalyze\Tests\Fake\FakeTranslator;
 
 #[\PHPUnit\Framework\Attributes\Group('default')]
 final class ActivityFormTest extends \PHPUnit\Framework\TestCase

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Panels\Rechenspiele\Tests;
 
+use App\Tests\Fake\FakeTranslator;
 use DateTimeImmutable;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
@@ -16,7 +17,6 @@ use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Plugins\Panels\Rechenspiele\RechenspieleExplanationWindowProvider;
 use Runalyze\Plugins\Panels\Rechenspiele\RechenspieleTrimpDataProvider;
-use Runalyze\Tests\Fake\FakeTranslator;
 use Symfony\Component\Clock\ClockInterface;
 
 #[Group('plugin')]

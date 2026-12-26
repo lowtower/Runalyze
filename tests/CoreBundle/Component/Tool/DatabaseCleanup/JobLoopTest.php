@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Tool\DatabaseCleanup;
 
+use App\Tests\Fake\FakeTranslator;
 use App\Tests\Fixture\MariaDbAccountFixture;
 use Doctrine\DBAL\Connection;
 use Override;
@@ -15,7 +16,6 @@ use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\ElevationMethod
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Component\Running\DanielsGilbertFormula;
 use Runalyze\Bundle\CoreBundle\Component\Tool\DatabaseCleanup\JobLoop;
-use Runalyze\Tests\Fake\FakeTranslator;
 use RuntimeException;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Contracts\Translation\TranslatorInterface;

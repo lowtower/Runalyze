@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Activity\Weather;
 
+use App\Tests\Fake\FakeTranslator;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\Humidity;
-use Runalyze\Tests\Fake\FakeTranslator;
 use TypeError;
 
 #[Group('default')]

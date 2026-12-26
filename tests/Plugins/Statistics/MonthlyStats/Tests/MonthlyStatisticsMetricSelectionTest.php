@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Statistics\MonthlyStats\Tests;
 
+use App\Tests\Fake\FakeTranslator;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Plugins\Statistics\MonthlyStats\MonthlyStatisticsMetricSelection;
-use Runalyze\Tests\Fake\FakeTranslator;
 
 #[\PHPUnit\Framework\Attributes\Group('default')]
 final class MonthlyStatisticsMetricSelectionTest extends TestCase

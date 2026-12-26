@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Panels\Rechenspiele\Tests;
 
+use App\Tests\Fake\FakeTranslator;
 use DateTimeImmutable;
 use DateTimeZone;
 use InvalidArgumentException;
@@ -23,7 +24,6 @@ use Runalyze\Plugins\Panels\Rechenspiele\RechenspieleShapePlotDateRange;
 use Runalyze\Plugins\Panels\Rechenspiele\RechenspieleShapePlotSeriesAssembler;
 use Runalyze\Plugins\Panels\Rechenspiele\RechenspieleShapePlotTimestampMapper;
 use Runalyze\Plugins\Panels\Rechenspiele\RechenspieleShapeSeriesCalculator;
-use Runalyze\Tests\Fake\FakeTranslator;
 use Symfony\Component\Clock\ClockInterface;
 
 #[Group('plugin')]

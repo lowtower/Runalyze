@@ -5,9 +5,9 @@ project_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 
-mkdir -p "$tmp/project/docker" "$tmp/project/inc/install" "$tmp/bin"
+mkdir -p "$tmp/project/docker" "$tmp/project/migrations" "$tmp/bin"
 cp "$project_dir/docker/setup-test-db.sh" "$tmp/project/docker/"
-touch "$tmp/project/inc/install/structure.sql"
+touch "$tmp/project/migrations/structure.sql"
 
 cat > "$tmp/bin/mock" <<'MOCK'
 #!/usr/bin/env bash

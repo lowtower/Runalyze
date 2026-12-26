@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Runalyze\Tests\Fake;
+namespace App\Tests\Fake;
 
 use PHPUnit\Framework\TestCase;
 

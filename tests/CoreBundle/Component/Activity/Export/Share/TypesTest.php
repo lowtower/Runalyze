@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Activity\Export\Share;
 
+use App\Tests\Fake\FakeTranslator;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
@@ -14,7 +15,6 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\Export\Share\Html;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Export\Share\IFrame;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Export\Share\Twitter;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Export\Share\Types;
-use Runalyze\Tests\Fake\FakeTranslator;
 
 #[Group('default')]
 final class TypesTest extends TestCase
