@@ -54,7 +54,7 @@ abstract class AbstractSharer extends AbstractExporter
             $Text .= ' - ' . $this->Context->activity()->title();
         }
 
-        return strip_tags(str_replace(['&nbsp;', "\u{A0}"], '', $Text));
+        return strip_tags(str_replace("\u{A0}", '', $Text));
     }
 
     final protected function formattedPace(): string

@@ -3,8 +3,8 @@
 <br><b>{{ 'Date'|trans }}</b>: {{ date }}
 <br><b>{{ 'Duration'|trans }}</b>: {{ duration }}
 {% if distance is not null %}
-    <br><b>{{ 'Distance'|trans }}</b>: {{ distance|replace({'&nbsp;': ' '}) }}
-    <br><b>{{ 'Pace'|trans }}</b>: {{ pace|replace({'&nbsp;': ' '}) }}
+    <br><b>{{ 'Distance'|trans }}</b>: {{ distance }}
+    <br><b>{{ 'Pace'|trans }}</b>: {{ pace }}
 {% endif %}
 {% if notes %}
     <br><b>{{ 'Notes'|trans }}</b>:<br>{{ notes }}

@@ -38,7 +38,7 @@ final class Distance extends AbstractDatasetColumn
     private function distanceComparison(float $currentDistance, float $previousDistance): string
     {
         $Percentage = $this->distanceComparisonPercentage($currentDistance, $previousDistance);
-        $String = ($Percentage !== 0) ? sprintf('%+d', $Percentage) . '&nbsp;&#37;' : '-';
+        $String = ($Percentage !== 0) ? sprintf('%+d', $Percentage) . "\u{A0}%" : '-';
 
         return ' <small style="display:inline-block;width:55px;color:' . StressColor::forValue(100 * $Percentage / 30) . '">' . $String . '</small>';
     }

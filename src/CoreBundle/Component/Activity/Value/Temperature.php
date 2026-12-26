@@ -180,6 +180,6 @@ class Temperature implements ValueInterface
 
         $precision = $decimals === false ? self::DEFAULT_DECIMALS : (int) $decimals;
 
-        return number_format($value, $precision, '.', '') . ($withUnit ? '&nbsp;' . $unit : '');
+        return number_format($value, $precision, '.', '') . ($withUnit ? "\u{A0}" . $unit : '');
     }
 }

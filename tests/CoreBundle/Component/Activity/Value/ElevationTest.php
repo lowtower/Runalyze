@@ -58,8 +58,8 @@ final class ElevationTest extends TestCase
     public function testStaticMethod(): void
     {
         $this->assertSame('123', Elevation::format(123, false));
-        $this->assertSame('5.000&nbsp;m', Elevation::format(5000));
-        $this->assertSame('0&nbsp;m', Elevation::format(null));
+        $this->assertSame("5.000\u{A0}m", Elevation::format(5000));
+        $this->assertSame("0\u{A0}m", Elevation::format(null));
     }
 
     #[DataProvider('provideRoundingCases')]
@@ -133,14 +133,14 @@ final class ElevationTest extends TestCase
     {
         $Elevation = new Elevation(new FakeTranslator(), 5000, new DistanceUnitSystem(new FakeTranslator(), DistanceUnitSystem::METRIC));
 
-        $this->assertSame('5.000&nbsp;m', $Elevation->stringMeter());
+        $this->assertSame("5.000\u{A0}m", $Elevation->stringMeter());
     }
 
     public function testStringFeetFormatsWithThousandsSeparatorAndUnit(): void
     {
         $Elevation = new Elevation(new FakeTranslator(), 1524, new DistanceUnitSystem(new FakeTranslator(), DistanceUnitSystem::IMPERIAL));
 
-        $this->assertSame('5.000&nbsp;ft', $Elevation->stringFeet());
+        $this->assertSame("5.000\u{A0}ft", $Elevation->stringFeet());
     }
 
     public function testStaticFormattingInPreferredUnits(): void
@@ -149,11 +149,11 @@ final class ElevationTest extends TestCase
         $imperial = new DistanceUnitSystem($translator, DistanceUnitSystem::IMPERIAL);
         $metric = new DistanceUnitSystem($translator, DistanceUnitSystem::METRIC);
 
-        $this->assertSame('31&nbsp;m', Elevation::format(30.7, unitSystem: $metric));
-        $this->assertSame('101&nbsp;ft', Elevation::format(30.7, unitSystem: $imperial));
+        $this->assertSame("31\u{A0}m", Elevation::format(30.7, unitSystem: $metric));
+        $this->assertSame("101\u{A0}ft", Elevation::format(30.7, unitSystem: $imperial));
         $this->assertSame('-101', Elevation::format(-30.7, false, $imperial));
-        $this->assertSame('5.000&nbsp;ft', Elevation::format(1524, unitSystem: $imperial));
-        $this->assertSame('0&nbsp;ft', Elevation::format(null, unitSystem: $imperial));
+        $this->assertSame("5.000\u{A0}ft", Elevation::format(1524, unitSystem: $imperial));
+        $this->assertSame("0\u{A0}ft", Elevation::format(null, unitSystem: $imperial));
         $this->assertSame(new Elevation($translator, 30.7, $imperial)->string(), Elevation::format(30.7, unitSystem: $imperial));
     }
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Component\Activity;
 
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Duration;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\SignedDifference;
 use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
 
@@ -50,10 +51,10 @@ final readonly class PaceFormatter
         return ($this->isTimeFormat() ? '' : "\u{A0}") . $this->unit->getAppendix();
     }
 
-    public function compare(int $pace, int $reference): string
+    public function compare(int $pace, int $reference): ?SignedDifference
     {
         if ($pace === 0 || $reference === 0) {
-            return '';
+            return null;
         }
 
         $difference = $reference - $pace;
@@ -61,12 +62,10 @@ final readonly class PaceFormatter
             $difference = $pace * $reference / $difference;
         }
 
-        $class = $difference >= 0 ? 'plus' : 'minus';
-        $sign = $difference >= 0 ? '+' : '-';
         $value = $difference === 0 && $this->isTimeFormat()
             ? '0:00' . $this->unit->getAppendix()
             : $this->format(abs($difference));
 
-        return '<span class="' . $class . '">' . $sign . $value . '</span>';
+        return new SignedDifference($difference >= 0, ($difference >= 0 ? '+' : '-') . $value);
     }
 }

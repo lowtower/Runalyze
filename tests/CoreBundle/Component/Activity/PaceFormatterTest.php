@@ -7,6 +7,7 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Component\Activity;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\SignedDifference;
 use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
 
@@ -60,9 +61,9 @@ final class PaceFormatterTest extends TestCase
         $formatter = new PaceFormatter(PaceUnit::SecondsPer100m);
 
         $this->assertSame('1:00/100m', $formatter->format(PaceFormatter::secondsPerKilometer(30.0, 0.05)));
-        $this->assertSame('<span class="plus">+0:01/100m</span>', $formatter->compare(590, 600));
-        $this->assertSame('<span class="minus">-0:01/100m</span>', $formatter->compare(610, 600));
-        $this->assertSame('<span class="plus">+0:00/100m</span>', $formatter->compare(600, 600));
-        $this->assertSame('', $formatter->compare(0, 600));
+        $this->assertEquals(new SignedDifference(true, '+0:01/100m'), $formatter->compare(590, 600));
+        $this->assertEquals(new SignedDifference(false, '-0:01/100m'), $formatter->compare(610, 600));
+        $this->assertEquals(new SignedDifference(true, '+0:00/100m'), $formatter->compare(600, 600));
+        $this->assertNull($formatter->compare(0, 600));
     }
 }

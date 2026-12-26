@@ -259,7 +259,7 @@ final readonly class RaceStatisticsPresenter implements StatisticsInterface, Sta
                     'kind' => 'duration',
                 ],
             ]], [[
-                'name' => str_replace('&nbsp;', ' ', sprintf($this->translator->trans('Result over %s'), $name)),
+                'name' => str_replace("\u{A0}", ' ', sprintf($this->translator->trans('Result over %s'), $name)),
                 'data' => $points,
                 'showPoints' => true,
             ]])->templateData(),

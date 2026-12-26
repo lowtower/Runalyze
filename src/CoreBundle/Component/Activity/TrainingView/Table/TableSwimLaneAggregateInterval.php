@@ -9,6 +9,7 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Round\RoundCollection;
 use Runalyze\Bundle\CoreBundle\Component\Activity\StrokeType;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Distance;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\SignedDifference;
 use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 
 /**
@@ -108,12 +109,12 @@ class TableSwimLaneAggregateInterval extends TableLapsAbstract
                     $cells[] = [
                         'class' => '',
                         'style' => 'text-align: left; padding-left: 2%;',
-                        'content' => '<span class="bar-chart-value" style="width:' . ($pace / 10) . 'px; top: 0px;"></span>',
+                        'bar_width' => $pace / 10,
                     ];
                     if ($beginLap && $lap === 1) {
                         $cells[] = $this->cell('');
                     } else {
-                        $cells[] = $this->cell('<span style="opacity: ' . ($beginLap ? '0.5' : '1.0') . '">' . $paceFormatter->compare($pace, $prevPace) . '</span>');
+                        $cells[] = $this->differenceCell($paceFormatter->compare($pace, $prevPace), $beginLap);
                     }
 
                     // swolfs
@@ -124,7 +125,7 @@ class TableSwimLaneAggregateInterval extends TableLapsAbstract
                         $cells[] = $this->cell('');
                     } else {
                         $cells[] = $this->cell((string) $sw);
-                        $cells[] = $this->cell($this->difference($prevSwolfs, $sw, $beginLap));
+                        $cells[] = $this->differenceCell($this->difference($prevSwolfs, $sw), $beginLap);
                     }
 
                     // strokes
@@ -133,7 +134,7 @@ class TableSwimLaneAggregateInterval extends TableLapsAbstract
                         $cells[] = $this->cell('');
                     } else {
                         $cells[] = $this->cell((string) $strokes);
-                        $cells[] = $this->cell($this->difference($prevStrokes, $strokes, $beginLap));
+                        $cells[] = $this->differenceCell($this->difference($prevStrokes, $strokes), $beginLap);
                     }
 
                     $primaryStroketypeId = array_keys($stroketypePrimary, max($stroketypePrimary), true)[0];
@@ -178,7 +179,6 @@ class TableSwimLaneAggregateInterval extends TableLapsAbstract
         return [
             'class' => 'fullwidth zebra-style',
             'wrapper_style' => '',
-            'warning' => '',
             'header' => $header,
             'bodies' => [
                 [
@@ -215,19 +215,23 @@ class TableSwimLaneAggregateInterval extends TableLapsAbstract
         return $result;
     }
 
-    // calculates the difference between two values and return the diff with a pretty colored span
-    protected function difference(float $previous, float $new, bool $beginLap): string
+    protected function difference(float $previous, float $new): SignedDifference
     {
         $diff = $previous - $new;
-        if ($diff > 0) {
-            $class = 'plus';
-            $sign = '+';
-        } else {
-            $class = 'minus';
-            $sign = ' ';
-        }
+        return new SignedDifference($diff > 0, ($diff > 0 ? '+' : '') . $diff);
+    }
 
-        return '<span class="' . $class . '" style="opacity: ' . ($beginLap ? '0.5' : '1.0') . '">' . $sign . $diff . '</span>';
+    /**
+     * @return array<string, mixed>
+     */
+    private function differenceCell(?SignedDifference $difference, bool $beginLap): array
+    {
+        return [
+            'class' => '',
+            'style' => '',
+            'content' => $difference,
+            'faded' => $beginLap,
+        ];
     }
 
     /**

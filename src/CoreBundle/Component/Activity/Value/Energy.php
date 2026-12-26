@@ -135,11 +135,11 @@ class Energy implements ValueInterface
 
     private static function formatKcal(int $energy, bool $withUnit): string
     {
-        return number_format($energy, 0, '.', '') . ($withUnit ? '&nbsp;' . EnergyUnit::KCAL : '');
+        return number_format($energy, 0, '.', '') . ($withUnit ? "\u{A0}" . EnergyUnit::KCAL : '');
     }
 
     public function stringKJ(bool $withUnit = true): string
     {
-        return number_format($this->kj(), 0, '.', '') . ($withUnit ? '&nbsp;' . EnergyUnit::KJ : '');
+        return number_format($this->kj(), 0, '.', '') . ($withUnit ? "\u{A0}" . EnergyUnit::KJ : '');
     }
 }
