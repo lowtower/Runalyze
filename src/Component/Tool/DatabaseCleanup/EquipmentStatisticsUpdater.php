@@ -6,11 +6,13 @@ namespace App\Component\Tool\DatabaseCleanup;
 
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 final readonly class EquipmentStatisticsUpdater
 {
     public function __construct(
         private Connection $connection,
+        #[Autowire(param: 'app.database_prefix')]
         private string $databasePrefix
     ) {}
 

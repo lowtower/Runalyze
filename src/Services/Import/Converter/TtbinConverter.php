@@ -6,10 +6,12 @@ namespace App\Services\Import\Converter;
 
 use App\Services\Import\Exception\InstallationSpecificException;
 use App\Services\Import\Exception\UnexpectedContentException;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 class TtbinConverter extends AbstractShellBasedFileTypeConverter
 {
     public function __construct(
+        #[Autowire(param: 'app.ttbin_path')]
         protected string $PathToConverter
     ) {}
 

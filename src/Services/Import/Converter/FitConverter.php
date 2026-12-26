@@ -7,6 +7,7 @@ namespace App\Services\Import\Converter;
 use App\Services\Import\Exception\InstallationSpecificException;
 use App\Services\Import\Exception\ParserException;
 use App\Services\Import\Exception\UnexpectedContentException;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 class FitConverter extends AbstractShellBasedFileTypeConverter
 {
@@ -15,7 +16,9 @@ class FitConverter extends AbstractShellBasedFileTypeConverter
     public const string PERL_GENERAL_MESSAGE_START = 'perl: warning:';
 
     public function __construct(
+        #[Autowire(param: 'app.perl_path')]
         protected string $PathToPerl,
+        #[Autowire('%kernel.project_dir%/call/perl/fittorunalyze.pl')]
         protected string $PathToFitPerlScript
     ) {}
 

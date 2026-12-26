@@ -9,9 +9,12 @@ use App\Services\ElevationCorrection\Exception\NoResponseException;
 use App\Services\ElevationCorrection\Exception\OverQueryLimitException;
 use App\Services\ElevationCorrection\Exception\StrategyException;
 use App\Services\Import\LastExceptionAwareInterface;
+use App\Services\PausingHttpClient;
 use Monolog\Attribute\WithMonologChannel;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
+use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Contracts\HttpClient\Exception\DecodingExceptionInterface;
 use Symfony\Contracts\HttpClient\Exception\ExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
@@ -27,6 +30,9 @@ use Throwable;
  * @see https://www.geonames.org/export/webservice-exception.html
  */
 #[WithMonologChannel('external_services')]
+#[AutoconfigureTag('runalyze.elevation_strategy', [
+    'priority' => 100,
+])]
 class Geonames implements StrategyInterface, LastExceptionAwareInterface
 {
     use GuessUnknownValuesTrait;
@@ -49,7 +55,9 @@ class Geonames implements StrategyInterface, LastExceptionAwareInterface
      * @param int $pointsToGroup number of points that get the same elevation, multiplied for every started 1,000 points of the route
      */
     public function __construct(
+        #[Autowire(param: 'app.geonames_username')]
         private readonly string $username,
+        #[Autowire(service: PausingHttpClient::class)]
         private readonly HttpClientInterface $httpClient,
         private readonly LoggerInterface $logger = new NullLogger(),
         private readonly int $pointsToGroup = 5

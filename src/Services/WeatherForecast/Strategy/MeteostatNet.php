@@ -8,6 +8,7 @@ use App\Component\Activity\Weather\WeatherCondition;
 use App\Component\Activity\Weather\WeatherData;
 use App\Component\Activity\Weather\WeatherSource;
 use App\Services\Import\LastExceptionAwareInterface;
+use App\Services\PausingHttpClient;
 use App\Services\WeatherForecast\Location;
 use App\Services\WeatherForecast\WeatherValues;
 use DateTime;
@@ -18,6 +19,8 @@ use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\Clock\NativeClock;
+use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Contracts\HttpClient\Exception\ExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 use Throwable;
@@ -27,6 +30,9 @@ use Throwable;
  *
  * @see https://dev.meteostat.net/api/point/hourly.html#endpoint
  */
+#[AutoconfigureTag('runalyze.weather_strategy', [
+    'priority' => 0,
+])]
 class MeteostatNet implements StrategyInterface, LastExceptionAwareInterface
 {
     private const string HOST = 'meteostat.p.rapidapi.com';
@@ -38,8 +44,11 @@ class MeteostatNet implements StrategyInterface, LastExceptionAwareInterface
     private ?Throwable $lastException = null;
 
     public function __construct(
+        #[Autowire(param: 'app.meteostatnet_api_key')]
         private readonly string $apiKey,
+        #[Autowire(param: 'app.weather_proxy')]
         private readonly ?string $proxy,
+        #[Autowire(service: PausingHttpClient::class)]
         private readonly HttpClientInterface $httpClient,
         #[WithMonologChannel('external_services')]
         private readonly LoggerInterface $logger = new NullLogger(),

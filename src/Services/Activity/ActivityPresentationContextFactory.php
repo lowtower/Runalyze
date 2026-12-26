@@ -13,6 +13,7 @@ use App\Services\Configuration\ConfigurationManager;
 use Doctrine\DBAL\Connection;
 use InvalidArgumentException;
 use Runalyze\AgeGrade\Lookup;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class ActivityPresentationContextFactory
@@ -21,6 +22,7 @@ final readonly class ActivityPresentationContextFactory
         private Connection $connection,
         private ConfigurationManager $configurationManager,
         private TranslatorInterface $translator,
+        #[Autowire(param: 'app.database_prefix')]
         private string $databasePrefix
     ) {}
 

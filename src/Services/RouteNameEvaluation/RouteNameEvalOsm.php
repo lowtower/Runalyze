@@ -10,6 +10,7 @@ use League\Geotools\Geohash\Geohash;
 use Monolog\Attribute\WithMonologChannel;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
  * Implementation for the OSM route evaluation.
@@ -48,7 +49,9 @@ class RouteNameEvalOsm implements RouteNameEval
     public const float RADIUS_DEFAULT = 20.0;
 
     public function __construct(
+        #[Autowire(param: 'app.osm_overpass_url')]
         protected string $Url,
+        #[Autowire(param: 'app.osm_overpass_proxy')]
         protected string $Proxy,
         private readonly OverpassClient $client,
         #[WithMonologChannel('external_services')]

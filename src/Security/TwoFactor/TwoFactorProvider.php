@@ -10,7 +10,11 @@ use Scheb\TwoFactorBundle\Security\TwoFactor\Provider\AuthenticationMethodProvid
 use Scheb\TwoFactorBundle\Security\TwoFactor\Provider\TwoFactorFormRendererInterface;
 use Scheb\TwoFactorBundle\Security\TwoFactor\Provider\TwoFactorProviderInterface;
 use SensitiveParameter;
+use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
 
+#[AutoconfigureTag('scheb_two_factor.provider', [
+    'alias' => self::NAME,
+])]
 final readonly class TwoFactorProvider implements TwoFactorProviderInterface, AuthenticationMethodProviderInterface
 {
     public const string NAME = 'authenticator';

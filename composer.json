@@ -278,7 +278,7 @@
         "test:setup": "bash docker/setup-test-db.sh",
         "test:unit": "XDEBUG_MODE=off php vendor/bin/phpunit -c phpunit.unit.xml.dist --display-all",
         "test": "XDEBUG_MODE=off php vendor/bin/phpunit -c phpunit.xml.dist --display-warnings",
-        "test:dev": "XDEBUG_MODE=off php vendor/bin/phpunit --colors -c phpunit.xml.dist --exclude-group dependsOnSRTM,dependsOnTimezoneDatabase",
+        "test:dev": "XDEBUG_MODE=off php vendor/bin/phpunit --colors -c phpunit.xml.dist --exclude-group dependsOnSRTM --exclude-group dependsOnTimezoneDatabase",
         "test:import": "XDEBUG_MODE=off php vendor/bin/phpunit --colors -c phpunit.xml.dist --group import",
         "test:plugin": "XDEBUG_MODE=off php vendor/bin/phpunit --colors -c phpunit.xml.dist --group plugin",
         "test:sqlite": [
@@ -289,7 +289,7 @@
         "test:doctrine": "XDEBUG_MODE=off php vendor/bin/phpunit --colors -c phpunit.xml.dist --group requiresDoctrine",
         "test:kernel": "XDEBUG_MODE=off php vendor/bin/phpunit --colors -c phpunit.xml.dist --group requiresKernel",
         "test:client": "XDEBUG_MODE=off php vendor/bin/phpunit --colors -c phpunit.xml.dist --group requiresClient",
-        "test:default": "XDEBUG_MODE=off php vendor/bin/phpunit --colors -c phpunit.xml.dist --group default,dependsOn,requiresSqlite --exclude-group import,plugin,requiresKernel,requiresDoctrine,requiresClient",
+        "test:default": "XDEBUG_MODE=off php vendor/bin/phpunit --colors -c phpunit.xml.dist --group default --group dependsOn --group requiresSqlite --exclude-group import --exclude-group plugin --exclude-group requiresKernel --exclude-group requiresDoctrine --exclude-group requiresClient",
         "test:ci": [
             "@cache:test:clear",
             "@cache:test_empty:clear",

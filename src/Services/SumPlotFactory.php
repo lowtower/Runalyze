@@ -16,6 +16,7 @@ use App\Services\Configuration\ConfigurationManager;
 use Doctrine\DBAL\Connection;
 use InvalidArgumentException;
 use Symfony\Component\Clock\ClockInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\InputBag;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -26,6 +27,7 @@ final readonly class SumPlotFactory
         private TrainingRepository $trainingRepository,
         private Connection $connection,
         private ConfigurationManager $configurationManager,
+        #[Autowire(param: 'app.database_prefix')]
         private string $databasePrefix,
         private ClockInterface $clock
     ) {}

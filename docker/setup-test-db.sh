@@ -68,8 +68,9 @@ log "Clearing the caches of the test environments ..."
 rm -rf var/cache/test var/cache/test_empty \
     || log "WARNING: could not remove var/cache/test and var/cache/test_empty completely." >&2
 
-log "Updating the schema of the SQLite database (environment test) ..."
-php bin/console --env=test doctrine:schema:update --force
+log "Recreating the SQLite database (environment test) ..."
+php bin/console --env=test doctrine:schema:drop --full-database --force
+php bin/console --env=test doctrine:schema:create
 
 log "Importing the legacy schema into ${DB_UNITTEST_NAME} ..."
 mysql "${mysql_args[@]}" "${DB_UNITTEST_NAME}" < migrations/structure.sql

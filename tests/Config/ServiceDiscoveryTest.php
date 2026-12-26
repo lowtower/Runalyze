@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Config;
 
+use App\DataFixtures\AppFixtures;
 use App\EntityListener\ActivityListener;
 use App\EntityListener\EquipmentUpdateSubscriber;
 use App\EntityListener\RaceResultListener;
@@ -34,7 +35,6 @@ use App\Services\Configuration\ConfigurationUpdater;
 use App\Services\Configuration\GeneralSettingsRenderer;
 use App\Services\Configuration\GeneralSettingsUpdater;
 use App\Services\Configuration\SettingsSubmissionValidator;
-use App\Services\ElevationCorrection\Strategy\GeoTiff;
 use App\Services\Import\ActivityBulkImporter;
 use App\Services\Import\ActivityCache;
 use App\Services\Import\ActivityContextAdapterFactory;
@@ -56,7 +56,6 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\PhpFileLoader;
-use Symfony\Component\DependencyInjection\Reference;
 
 #[Group('default')]
 final class ServiceDiscoveryTest extends TestCase
@@ -72,7 +71,7 @@ final class ServiceDiscoveryTest extends TestCase
     }
 
     #[DataProvider('environments')]
-    public function testResourceImportsPreserveTheServiceSet(string $environment): void
+    public function testSourceDirectoryIsRegisteredAsServices(string $environment): void
     {
         $container = new ContainerBuilder();
         $projectDir = dirname(__DIR__, 2);
@@ -121,29 +120,17 @@ final class ServiceDiscoveryTest extends TestCase
             RecalculationManager::class,
         ];
 
-        $prefixes = [
-            'App\\EventListener\\',
-            'App\\EntityListener\\',
-            'App\\MessageHandler\\',
-            'App\\Services\\Configuration\\',
-            'App\\Services\\Import\\',
-            'App\\Services\\Recalculation\\',
-        ];
-        $actual = [];
-
-        foreach ($container->getDefinitions() as $id => $definition) {
-            if ($definition->isAbstract() || ! array_any($prefixes, static fn (string $prefix): bool => str_starts_with($id, $prefix))) {
-                continue;
-            }
-
-            $actual[] = $id;
+        foreach ($expected as $id) {
+            $this->assertTrue($container->hasDefinition($id), $id);
+            $definition = $container->getDefinition($id);
             $this->assertTrue($definition->isAutowired(), $id);
             $this->assertTrue($definition->isAutoconfigured(), $id);
             $this->assertFalse($definition->isPublic(), $id);
             $this->assertTrue($definition->isShared(), $id);
         }
 
-        $this->assertEqualsCanonicalizing($expected, $actual);
+        $this->assertFalse($container->hasDefinition(AppFixtures::class));
+
         $this->assertSame($environment !== 'prod', $container->hasDefinition(LoadAccountData::class));
 
         foreach ([
@@ -163,9 +150,5 @@ final class ServiceDiscoveryTest extends TestCase
         }
 
         $this->assertTrue($container->getDefinition(TimezoneLookup::class)->getArgument('$SilentExceptions'));
-
-        $reader = $container->getDefinition(GeoTiff::class)->getArgument('$reader');
-        $this->assertInstanceOf(Reference::class, $reader);
-        $this->assertSame(GeoTiffReader::class, (string) $reader);
     }
 }
