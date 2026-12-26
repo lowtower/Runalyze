@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Tests\Repository;
 
 use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WeatherCondition;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WeatherData;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WeatherSource;
 use Runalyze\Bundle\CoreBundle\Entity\Weathercache;
 use Runalyze\Bundle\CoreBundle\Repository\WeathercacheRepository;
 use Runalyze\Bundle\CoreBundle\Services\WeatherForecast\Location;
-use Runalyze\Parser\Activity\Common\Data\WeatherData;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresDoctrine')]
 final class WeathercacheRepositoryTest extends AbstractRepositoryTestCase
@@ -57,7 +57,7 @@ final class WeathercacheRepositoryTest extends AbstractRepositoryTestCase
 
         $result = $this->Repository->getCachedWeatherDataFor($this->Location, 1800);
 
-        $this->assertInstanceOf(\Runalyze\Parser\Activity\Common\Data\WeatherData::class, $result);
+        $this->assertInstanceOf(\Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WeatherData::class, $result);
         $this->assertEquals(10, $result->Temperature);
         $this->assertEquals(25, $result->WindSpeed);
         $this->assertSame(302, $result->WindDirection);
@@ -100,11 +100,11 @@ final class WeathercacheRepositoryTest extends AbstractRepositoryTestCase
 
         $this->Location->setDateTime(new \DateTime()->setTimestamp(1234567890 - 1800 + 1));
 
-        $this->assertInstanceOf(\Runalyze\Parser\Activity\Common\Data\WeatherData::class, $this->Repository->getCachedWeatherDataFor($this->Location, 1800));
+        $this->assertInstanceOf(\Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WeatherData::class, $this->Repository->getCachedWeatherDataFor($this->Location, 1800));
 
         $this->Location->setDateTime(new \DateTime()->setTimestamp(1234567890 + 1800 - 1));
 
-        $this->assertInstanceOf(\Runalyze\Parser\Activity\Common\Data\WeatherData::class, $this->Repository->getCachedWeatherDataFor($this->Location, 1800));
+        $this->assertInstanceOf(\Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WeatherData::class, $this->Repository->getCachedWeatherDataFor($this->Location, 1800));
         $this->assertNull($this->Repository->getCachedWeatherDataFor($this->Location, 1700));
     }
 

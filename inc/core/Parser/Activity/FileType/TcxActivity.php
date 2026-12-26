@@ -2,11 +2,11 @@
 
 namespace Runalyze\Parser\Activity\FileType;
 
+use Runalyze\Bundle\CoreBundle\Component\Activity\Pause\Pause;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Round\Round;
+use Runalyze\Bundle\CoreBundle\Services\Import\Data\GpsDistanceCalculator;
 use Runalyze\Bundle\CoreBundle\Services\Import\Exception\UnsupportedFileException;
 use Runalyze\Parser\Activity\Common\AbstractSingleParser;
-use Runalyze\Parser\Activity\Common\Data\GpsDistanceCalculator;
-use Runalyze\Parser\Activity\Common\Data\Pause\Pause;
-use Runalyze\Parser\Activity\Common\Data\Round\Round;
 use Runalyze\Parser\Activity\Common\PauseDetectionCapableParserInterface;
 use Runalyze\Parser\Activity\Common\PauseDetectionCapableTrait;
 use Runalyze\Parser\Activity\Common\StrtotimeWithLocalTimezoneOffsetTrait;

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Tests\Parser\Activity\FileType;
 
-use Runalyze\Parser\Activity\Common\Data\Round\Round;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Round\Round;
 use Runalyze\Parser\Activity\FileType\Csv;
 
 #[\PHPUnit\Framework\Attributes\Group('import')]

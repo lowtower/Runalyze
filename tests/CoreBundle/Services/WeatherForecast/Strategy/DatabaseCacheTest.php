@@ -6,10 +6,10 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Services\WeatherForecast\Strategy;
 
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\MockObject\Stub;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WeatherData;
 use Runalyze\Bundle\CoreBundle\Services\WeatherForecast\DatabaseCacheInterface;
 use Runalyze\Bundle\CoreBundle\Services\WeatherForecast\Location;
 use Runalyze\Bundle\CoreBundle\Services\WeatherForecast\Strategy\DatabaseCache;
-use Runalyze\Parser\Activity\Common\Data\WeatherData;
 
 #[Group('default')]
 final class DatabaseCacheTest extends \PHPUnit\Framework\TestCase

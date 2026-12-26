@@ -8,11 +8,11 @@
 namespace Runalyze\Model\Trackdata;
 
 use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\PaceCalculator;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Pause\Pause as ParserPause;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Pause\PauseCollection;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Tool\RunningDynamics;
 use Runalyze\Model;
 use Runalyze\Model\StoredSeries;
-use Runalyze\Parser\Activity\Common\Data\Pause\Pause as ParserPause;
-use Runalyze\Parser\Activity\Common\Data\Pause\PauseCollection;
 
 /**
  * Trackdata entity.

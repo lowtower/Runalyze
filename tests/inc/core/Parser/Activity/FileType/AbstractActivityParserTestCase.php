@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Runalyze\Tests\Parser\Activity\FileType;
 
+use Runalyze\Bundle\CoreBundle\Services\Import\ActivityDataContainerFilter;
+use Runalyze\Bundle\CoreBundle\Services\Import\Data\ActivityDataContainer;
 use Runalyze\Bundle\CoreBundle\Services\Import\TimezoneLookup;
-use Runalyze\Parser\Activity\Common\Data\ActivityDataContainer;
-use Runalyze\Parser\Activity\Common\Filter\DefaultFilterCollection;
 use Runalyze\Parser\Activity\Common\ParserInterface;
 use Runalyze\Parser\Common\FileContentAwareParserInterface;
 use Runalyze\Parser\Common\FileTypeConverterInterface;
@@ -85,7 +85,7 @@ abstract class AbstractActivityParserTestCase extends \PHPUnit\Framework\TestCas
 
     protected function setContainerFrom(ParserInterface $parser, bool $completeAfterwards = true, bool $runFilter = true): void
     {
-        $filterCollection = new DefaultFilterCollection();
+        $filter = new ActivityDataContainerFilter();
         $this->Containers = [];
 
         for ($i = 0, $numberOfActivities = $parser->getNumberOfActivities(); $i < $numberOfActivities; ++$i) {
@@ -96,7 +96,7 @@ abstract class AbstractActivityParserTestCase extends \PHPUnit\Framework\TestCas
             }
 
             if ($runFilter) {
-                $filterCollection->filter($container);
+                $filter->filter($container);
             }
 
             if ($completeAfterwards) {

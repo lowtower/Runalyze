@@ -63,7 +63,7 @@ final class EntityTest extends \PHPUnit\Framework\TestCase
         $this->assertSame(2, $T->num());
         $this->assertTrue($T->hasPauses());
         $this->assertCount(1, $T->pauses());
-        $this->assertEquals(20, $T->pauses()[0]->getHeartRateDifference());
+        $this->assertSame(20, $T->pauses()[0]->getHeartRateDifference());
 
         $this->assertSame(40, $T->totalTime());
         $this->assertEqualsWithDelta(0.2, $T->totalDistance(), PHP_FLOAT_EPSILON);

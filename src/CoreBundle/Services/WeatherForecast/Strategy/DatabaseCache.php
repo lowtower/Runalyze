@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Services\WeatherForecast\Strategy;
 
+use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WeatherData;
 use Runalyze\Bundle\CoreBundle\Services\WeatherForecast\DatabaseCacheInterface;
 use Runalyze\Bundle\CoreBundle\Services\WeatherForecast\Location;
-use Runalyze\Parser\Activity\Common\Data\WeatherData;
 
 class DatabaseCache implements StrategyInterface
 {

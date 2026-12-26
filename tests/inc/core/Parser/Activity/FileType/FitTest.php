@@ -8,7 +8,7 @@ use DateTimeImmutable;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\SelfEvaluationFeeling;
 use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
-use Runalyze\Parser\Activity\Common\Data\ActivityDataContainer;
+use Runalyze\Bundle\CoreBundle\Services\Import\Data\ActivityDataContainer;
 use Runalyze\Parser\Activity\Converter\FitConverter;
 use Runalyze\Parser\Activity\FileType\Fit;
 
@@ -201,8 +201,8 @@ final class FitTest extends AbstractActivityParserTestCase
         $this->assertEqualsWithDelta(1.95, $this->Container->ActivityData->Distance, PHP_FLOAT_EPSILON);
 
         $this->assertSame('fr910xt', $this->Container->Metadata->getCreator());
-        $this->assertEquals(2500, $this->Container->ActivityData->PoolLength);
-        $this->assertEquals(890, $this->Container->ActivityData->TotalStrokes);
+        $this->assertSame(2500, $this->Container->ActivityData->PoolLength);
+        $this->assertSame(890, $this->Container->ActivityData->TotalStrokes);
         $this->assertEqualsWithDelta(25, $this->Container->ActivityData->AvgCadence, 0.5);
 
         $this->assertNotEmpty($this->Container->ContinuousData->Time);
@@ -226,8 +226,8 @@ final class FitTest extends AbstractActivityParserTestCase
         $this->assertEqualsWithDelta(2.05, $this->Container->ActivityData->Distance, PHP_FLOAT_EPSILON);
 
         $this->assertSame('fenix3', $this->Container->Metadata->getCreator());
-        $this->assertEquals(5000, $this->Container->ActivityData->PoolLength);
-        $this->assertEquals(1750, $this->Container->ActivityData->TotalStrokes);
+        $this->assertSame(5000, $this->Container->ActivityData->PoolLength);
+        $this->assertSame(1750, $this->Container->ActivityData->TotalStrokes);
         $this->assertEqualsWithDelta(32, $this->Container->ActivityData->AvgCadence, 0.5);
 
         $this->assertNotEmpty($this->Container->ContinuousData->Time);
@@ -258,7 +258,7 @@ final class FitTest extends AbstractActivityParserTestCase
 
         $this->assertSame('fr910xt', $this->Container->Metadata->getCreator());
         $this->assertNull($this->Container->ActivityData->PoolLength);
-        $this->assertEquals(424, $this->Container->ActivityData->TotalStrokes);
+        $this->assertSame(424, $this->Container->ActivityData->TotalStrokes);
         $this->assertEqualsWithDelta(25, $this->Container->ActivityData->AvgCadence, 0.5);
 
         $this->assertNotEmpty($this->Container->ContinuousData->Time);
@@ -657,7 +657,7 @@ final class FitTest extends AbstractActivityParserTestCase
 
         $this->assertEquals(83, $this->Container->ActivityData->Duration);
         $this->assertEqualsWithDelta(0.15, $this->Container->ActivityData->Distance, 0.001);
-        $this->assertEquals(2500, $this->Container->ActivityData->PoolLength);
+        $this->assertSame(2500, $this->Container->ActivityData->PoolLength);
     }
 
     public function testDeveloperFieldsInPoolSwimFileFromDaniel(): void
@@ -666,7 +666,7 @@ final class FitTest extends AbstractActivityParserTestCase
 
         $this->assertEquals(2095, $this->Container->ActivityData->Duration);
         $this->assertEqualsWithDelta(1.25, $this->Container->ActivityData->Distance, 0.001);
-        $this->assertEquals(2500, $this->Container->ActivityData->PoolLength);
+        $this->assertSame(2500, $this->Container->ActivityData->PoolLength);
 
         $this->assertNotEmpty($this->Container->ContinuousData->Time);
         $this->assertNotEmpty($this->Container->ContinuousData->Distance);

@@ -8,8 +8,8 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Export\File\ElapsedTimeline;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Pause\Pause;
 use Runalyze\Model\Trackdata;
-use Runalyze\Parser\Activity\Common\Data\Pause\Pause;
 
 #[Group('default')]
 final class ElapsedTimelineTest extends TestCase
