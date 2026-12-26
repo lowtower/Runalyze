@@ -8,10 +8,16 @@
 
 1. Read the [changelog](../../CHANGELOG.md) for required migrations and other steps.
 2. Try the update on a [restored copy](Backup-and-Restore.md#restore) first if the changelog lists a migration.
-3. Follow the [update instructions](../lamp-installation.md#update). They stop the background jobs, close the application during the update and run the migrations.
+3. Follow the [update instructions](../lamp-installation.md#update). They stop the background jobs, close the application during the update, create the backup, run the migrations and install the current cron file.
 4. Sign in, open an activity and request an account backup under **Tools** to check the background jobs.
 
 If a migration fails, keep `MAINTENANCE=true` and [restore the backup](Backup-and-Restore.md#restore) together with the previous revision of the code.
+
+## Updating to the state of 2026-12-25 or later
+
+- Copy the header lines of `deploy/lamp/apache.conf` to your Apache configuration. The application now sends some of these headers itself.
+- The nightly cron job deletes registrations that were not activated within seven days.
+- Set `SYMFONY_TRUSTED_HOSTS` in `.env.local` if it is missing. The administration shows a warning without it.
 
 ## Updating to the state of 2026-12-23 or later
 

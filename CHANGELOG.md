@@ -20,9 +20,40 @@ preceding fork [codeproducer198/Runalyze](https://github.com/codeproducer198/Run
 > irreversible database migrations, see
 > [Back up and restore](docs/wiki/Backup-and-Restore.md).
 
+### 2026-12-26
+
+#### Changed
+
+- The training benefit "Pace" is called "Tempo", as on Garmin devices, and an
+  unknown benefit is shown as "-".
+- Most of the legacy code in `inc/` moved to `src/`, and Twig templates render
+  the data browser, the search results and the activity view.
+
+#### Fixed
+
+- The free text style of a dataset column could run scripts in the browser of
+  visitors of the public athlete page.
+- FIT files with a generic sport and a sub-sport got a wrong sport, for example
+  rowing for an elliptical workout. Activities that are already stored are not
+  changed.
+- FIT files with an unknown lap intensity or self-evaluation can be imported.
+- Strength exercises of the category "hip raise" show their name.
+- Durations just below a full minute and negative durations are shown
+  correctly.
+- TRIMP and the prognosis no longer fail with unusual heart rates or race
+  results.
+
 ### 2026-12-25
 
 #### Added
+
+- `deploy/lamp/backup.sh` saves the database, the files and the revision of the
+  code. The [LAMP guide](docs/lamp-installation.md#restore) describes how to
+  restore them.
+- New activities without calories get an estimate from heart rate, duration,
+  gender, age and weight. Without these values, the calories per hour of the
+  sport are used as before.
+- TCX, GPX and FITLOG exports contain pauses.
 
 - The administration has an overview page and shows the access history of an
   account, including account switches and deleted accounts.
@@ -37,6 +68,22 @@ preceding fork [codeproducer198/Runalyze](https://github.com/codeproducer198/Run
 
 #### Changed
 
+- The nightly cron job also deletes expired notifications and registrations
+  that were not activated within seven days. **Existing servers need the new
+  cron file**: `sudo cp deploy/lamp/crontab /etc/cron.d/runalyze`.
+- The application sends the headers against embedding by other sites itself.
+  Shared activities can still be embedded. Existing servers should take over
+  the header lines of `deploy/lamp/apache.conf`.
+- The administration shows a warning if `SYMFONY_TRUSTED_HOSTS` is not set.
+- The statistics of the public athlete page include private activities only if
+  the owner shows them in the list, so the numbers can be lower than before.
+  Route names are hidden together with the map.
+- "Pace plot: Ignore outliers" replaces single peaks instead of only limiting
+  the axis.
+- Backups, recalculations and bulk imports need much less memory for large
+  accounts.
+- After a failed connection, a weather or elevation service is not requested
+  for 60 seconds.
 - Deleting your own account removes its backups, posters and uploaded files
   immediately.
 - `runalyze:cleanup:registrations` counts from the last activation mail that
@@ -46,9 +93,28 @@ preceding fork [codeproducer198/Runalyze](https://github.com/codeproducer198/Run
   are read completely into memory are limited to 100 MiB per file, and
   converting a FIT or TTBIN file stops after 60 seconds.
 - Backups with columns that do not have the exact expected name are rejected.
+  Damaged or extremely compressed backups are rejected with a message, and
+  nothing is imported or deleted.
 
 #### Fixed
 
+- The activity page of races with distance data failed.
+- Activity pages, statistics and the dashboard no longer fail with incomplete
+  or invalid stored values.
+- A clock change during an activity no longer creates a gap or loses records
+  (FIT, TCX and Suunto XML).
+- Imports distinguish a missing altitude or temperature from the value 0.
+- The second and every further pause of FIT, PWX and FITLOG files is stored at
+  the correct position. Activities that are already stored are not changed.
+- The ascent and descent of new activities without an elevation series are
+  kept.
+- The SQL backup keeps the values `0` and `''` instead of writing `NULL`.
+- The import setting "Detect pauses" has an effect. It applies to TCX files.
+- Invalid responses of weather and elevation services no longer stop an import.
+- Links for password recovery and account deletion become invalid when the
+  password or mail address changes.
+- The sports panel starts the week, month and year in the time zone of the
+  account, and "Show week" opens the correct week.
 - Deleting sports, activity types, equipment and tags, changing plugins, race
   results and mail settings, and uploading files require a protected POST
   request, so links on other sites cannot trigger them.
@@ -248,8 +314,7 @@ existing activities).
 #### Changed
 
 - Wider laps window to show more columns.
-- Dataset "Settings" entry contains the sub-menu items of Tools; revert with
-  `inc/core/Dataset/Keys/Setting.php#INCLUDE_TOOLS = false`.
+- Dataset "Settings" entry contains the sub-menu items of Tools.
 
 ### 2024-05-21
 
@@ -259,9 +324,9 @@ existing activities).
   7 recent sports of the selected time range.
 - Percent bars in the data view background for pace and heart rate cells.
   Heart rate uses the user's rest/max HR (hardcoded fallbacks in
-  `inc/core/Dataset/Keys/HeartrateAverage.php`); pace supports running,
+  `src/CoreBundle/Component/Dataset/Column/HeartrateAverage.php`); pace supports running,
   cycling and swimming with hardcoded ranges in
-  `inc/core/Dataset/Keys/Pace.php` (time-based gray, decimal-based blue).
+  `src/CoreBundle/Component/Dataset/Column/Pace.php` (time-based gray, decimal-based blue).
 
 #### Changed
 
@@ -386,7 +451,7 @@ existing activities).
 
 - Strength training details (weight, repetitions, exercise names) stored in
   the new JSON field `training.splits_additional` (structure:
-  `inc/core/Parser/Activity/FileType/FitSplitsAdditionals.php`), displayed
+  `src/CoreBundle/Services/Import/Parser/FitSplitsAdditionals.php`), displayed
   dynamically in the laps window. Limitation: not updated when the activity
   is edited afterwards (general Runalyze behavior).
 
