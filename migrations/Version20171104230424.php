@@ -8,13 +8,13 @@ use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Schema\Schema;
 use Doctrine\Migrations\AbstractMigration;
 use Psr\Log\LoggerInterface;
+use Runalyze\Bundle\CoreBundle\Component\Math\NumericStringConverter;
 use Runalyze\Bundle\CoreBundle\Entity\Route;
 use Runalyze\Bundle\CoreBundle\Entity\Trackdata;
 use Runalyze\Bundle\CoreBundle\Services\Import\Data\ActivityDataContainer;
 use Runalyze\Bundle\CoreBundle\Services\Import\Exception\InvalidDataException;
 use Runalyze\Bundle\CoreBundle\Services\Import\Filter\NegativeDistanceStepFilter;
 use Runalyze\Bundle\CoreBundle\Services\Import\Filter\NegativeTimeStepFilter;
-use Runalyze\Parser\Common\NumericStringConverter;
 
 class Version20171104230424 extends AbstractMigration
 {

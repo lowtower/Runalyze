@@ -6,10 +6,10 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Component\Activity\Export\File;
 
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Export\File\Tcx;
+use Runalyze\Bundle\CoreBundle\Services\Import\Parser\Tcx as TcxParser;
 use Runalyze\Model\Activity;
 use Runalyze\Model\Route;
 use Runalyze\Model\Trackdata;
-use Runalyze\Parser\Activity\FileType\Tcx as TcxParser;
 use Runalyze\Tests\Fake\FakeContext;
 use Runalyze\Tests\Fake\FakeTranslator;
 use SimpleXMLElement;
