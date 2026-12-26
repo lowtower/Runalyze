@@ -21,14 +21,14 @@
     },
     "runtime-full": {
       "js": [
-        "build/runtime-full-DedrPoa7.js"
+        "build/runtime-full-Goxzt-TF.js"
       ],
       "css": [],
       "preload": [],
       "dynamic": [
-        "build/race-performance-chart-view-BNs2ZiQm.js",
-        "build/climb-score-view-LgoVyeUu.js",
-        "build/renderer-Mh2NkG5-.js"
+        "build/race-performance-chart-view-Dvs3VJ-o.js",
+        "build/climb-score-view-Bagnv5W9.js",
+        "build/renderer-xr7lWfVw.js"
       ]
     }
   }
