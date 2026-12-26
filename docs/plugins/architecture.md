@@ -54,8 +54,8 @@ The directory name and namespace segment are code organization details, not pers
 - Use PascalCase for plugin directory names and PHP class names.
 - Name a dashboard panel presenter `<Feature>PanelPresenter` and a dashboard statistics presenter `<Feature>StatisticsPresenter`. Use the feature name and name supporting classes for their roles, such as `RouteNetworkPresenter` or `TrainingTimeDistribution`.
 - Do not introduce a generic `Plugin` namespace shared by unrelated feature code.
-- Do not place plugin-specific providers, presenters, DTOs, or configuration definitions in `Runalyze\Bundle\CoreBundle\`.
-- Keep reusable application services, shared contracts, repositories, and cross-plugin orchestration in the CoreBundle.
+- Do not place plugin-specific providers, presenters, DTOs, or configuration definitions in `App\`.
+- Keep reusable application services, shared contracts, repositories, and cross-plugin orchestration in `src/` (`App\` namespace).
 
 ### Composer and Symfony integration
 
@@ -140,7 +140,7 @@ legacy `RunalyzePluginPanel_Prognose` class has been removed after migrating
 both window routes to use the account-scoped presenter for their
 configuration. The stable plugin key and legacy window URLs are unchanged.
 
-The interactive calculator reuses `src/CoreBundle/Model/Prognosis/PrognosisModel`
+The interactive calculator reuses `src/Model/Prognosis/PrognosisModel`
 for constructing the four prediction models and uses an account-scoped
 personal-best provider. Legacy form identifiers are mapped at the window
 boundary; one reference result is sufficient for Steffny and Cameron. The calculator uses `PrognoseCalculatorWindowRenderer` as its entry point.
@@ -220,7 +220,7 @@ A plugin's key is application metadata, not its PHP class name or directory name
 
 ### Implemented panel contract
 
-The first implemented type-specific contract is `PanelInterface` in `src/CoreBundle/Plugin/Panel/`. It deliberately models panels only:
+The first implemented type-specific contract is `PanelInterface` in `src/Plugin/Panel/`. It deliberately models panels only:
 
 ```php
 interface PanelInterface

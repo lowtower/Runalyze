@@ -54,9 +54,6 @@
             <directory suffix=".php">plugins</directory>
             <directory suffix=".php">src</directory>
         </include>
-        <exclude>
-            <directory>src/*/Tests</directory>
-        </exclude>
         <deprecationTrigger>
         </deprecationTrigger>
         <issueTriggerResolvers>

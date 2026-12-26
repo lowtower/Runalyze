@@ -1,0 +1,54 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\EntityListener;
+
+use App\Entity\Account;
+use App\Entity\User;
+use App\Services\HeartRateStatisticsUpdater;
+use Doctrine\Bundle\DoctrineBundle\Attribute\AsEntityListener;
+use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\Event\PostPersistEventArgs;
+use Doctrine\ORM\Event\PostRemoveEventArgs;
+use Doctrine\ORM\Event\PostUpdateEventArgs;
+use Doctrine\Persistence\Event\LifecycleEventArgs;
+
+#[AsEntityListener(event: 'postPersist', lazy: true, entity: User::class)]
+#[AsEntityListener(event: 'postUpdate', lazy: true, entity: User::class)]
+#[AsEntityListener(event: 'postRemove', lazy: true, entity: User::class)]
+class UserListener
+{
+    public function __construct(
+        private readonly HeartRateStatisticsUpdater $heartRateStatisticsUpdater
+    ) {}
+
+    public function postPersist(User $user, PostPersistEventArgs $args): void
+    {
+        $this->updateHeartRateStatsInDataConfiguration($args, $user->getAccount());
+    }
+
+    public function postUpdate(User $user, PostUpdateEventArgs $args): void
+    {
+        $this->updateHeartRateStatsInDataConfiguration($args, $user->getAccount());
+    }
+
+    public function postRemove(User $user, PostRemoveEventArgs $args): void
+    {
+        $this->updateHeartRateStatsInDataConfiguration($args, $user->getAccount());
+    }
+
+    /**
+     * @param LifecycleEventArgs<EntityManagerInterface> $args
+     */
+    protected function updateHeartRateStatsInDataConfiguration(LifecycleEventArgs $args, Account $account): void
+    {
+        $em = $args->getObjectManager();
+
+        if ($em->getUnitOfWork()->isScheduledForDelete($account)) {
+            return;
+        }
+
+        $this->heartRateStatisticsUpdater->recalculate($account);
+    }
+}

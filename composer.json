@@ -98,14 +98,12 @@
             "Runalyze\\DEM\\": "vendor/runalyze/dem-reader/src/",
             "Runalyze\\Devices\\": "vendor/runalyze/devices/src/",
             "Runalyze\\Migrations\\": "migrations/",
-            "Runalyze\\Bundle\\": "src/",
             "Runalyze\\Plugins\\": "plugins/"
         }
     },
     "autoload-dev": {
         "psr-4": {
             "App\\Tests\\": "tests/",
-            "Runalyze\\Bundle\\CoreBundle\\Tests\\": "tests/CoreBundle",
             "Runalyze\\Plugins\\": "tests/Plugins/"
         }
     },

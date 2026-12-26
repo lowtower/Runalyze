@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Services\OverpassClient;
 use Psr\Log\NullLogger;
-use Runalyze\Bundle\CoreBundle\Services\OverpassClient;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\HttpClient\HttpClient;
 

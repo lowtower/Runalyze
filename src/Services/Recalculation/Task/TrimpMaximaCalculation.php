@@ -1,0 +1,58 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Recalculation\Task;
+
+use App\Component\Account\AccountLocalDate;
+use App\Component\Performance\TsbModel;
+use App\Entity\Account;
+use App\Repository\TrainingRepository;
+use App\Services\Configuration\ConfigurationManager;
+use App\Services\Configuration\ConfigurationUpdater;
+use App\Services\Recalculation\RecalculationTaskInterface;
+use DateTimeImmutable;
+use Symfony\Component\Clock\ClockInterface;
+
+class TrimpMaximaCalculation implements RecalculationTaskInterface
+{
+    use AccountAwareTaskTrait;
+
+    public function __construct(
+        private readonly TrainingRepository $trainingRepository,
+        private readonly ConfigurationManager $configurationManager,
+        private readonly ConfigurationUpdater $configurationUpdater,
+        private readonly ClockInterface $clock
+    ) {}
+
+    public function run(): void
+    {
+        if (! $this->Account instanceof Account) {
+            return;
+        }
+
+        $configuration = $this->configurationManager->getList($this->Account);
+        $today = AccountLocalDate::fromInstant($this->Account, $this->clock->now());
+        $data = [];
+
+        foreach ($this->trainingRepository->findDailyTrimpForAccount($this->Account) as $row) {
+            $day = new DateTimeImmutable($row['day'], $today->getTimezone());
+            $data[(int) $today->diff($day)->format('%r%a')] = $row['trimp'];
+        }
+
+        $model = new TsbModel(
+            $data,
+            (int) $configuration->get('trimp.CTL_DAYS'),
+            (int) $configuration->get('trimp.ATL_DAYS')
+        );
+
+        $this->configurationUpdater->updateMaximalCtl($this->Account, $model->maxFitness());
+        $this->configurationUpdater->updateMaximalAtl($this->Account, $model->maxFatigue());
+        $this->configurationUpdater->updateMaximalTrimp($this->Account, $data === [] ? 0 : (int) round(max($data)));
+    }
+
+    public function getOrder(): int
+    {
+        return 5;
+    }
+}

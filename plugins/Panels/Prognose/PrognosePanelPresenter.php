@@ -4,18 +4,18 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Panels\Prognose;
 
+use App\Component\Account\AccountLocalDate;
+use App\Component\Configuration\RunalyzeConfigurationList;
+use App\Entity\Account;
+use App\Entity\Plugin;
+use App\Model\Prognosis\PrognosisData;
+use App\Plugin\Panel\PanelConfigurationInterface;
+use App\Plugin\Panel\PanelInterface;
+use App\Repository\RaceresultRepository;
+use App\Repository\TrainingRepository;
+use App\Services\Configuration\ConfigurationManager;
+use App\Services\PluginConfigurationStorageInterface;
 use InvalidArgumentException;
-use Runalyze\Bundle\CoreBundle\Component\Account\AccountLocalDate;
-use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
-use Runalyze\Bundle\CoreBundle\Entity\Account;
-use Runalyze\Bundle\CoreBundle\Entity\Plugin;
-use Runalyze\Bundle\CoreBundle\Model\Prognosis\PrognosisData;
-use Runalyze\Bundle\CoreBundle\Plugin\Panel\PanelConfigurationInterface;
-use Runalyze\Bundle\CoreBundle\Plugin\Panel\PanelInterface;
-use Runalyze\Bundle\CoreBundle\Repository\RaceresultRepository;
-use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
-use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
-use Runalyze\Bundle\CoreBundle\Services\PluginConfigurationStorageInterface;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 

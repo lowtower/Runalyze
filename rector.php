@@ -44,8 +44,8 @@ return RectorConfig::configure()
     ->withRules([])
     ->withSkip([
         CreateStubOverCreateMockArgRector::class => [
-            __DIR__ . '/tests/CoreBundle/Validator/Constraints/ContainsDisposableMailAddressValidatorTest.php',
-            __DIR__ . '/tests/CoreBundle/Validator/Constraints/IsValidTimezoneValidatorTest.php',
+            __DIR__ . '/tests/Validator/Constraints/ContainsDisposableMailAddressValidatorTest.php',
+            __DIR__ . '/tests/Validator/Constraints/IsValidTimezoneValidatorTest.php',
         ],
         RemoveConstructorAutowireServiceRector::class => [
             __DIR__ . '/config/services.php',
@@ -58,7 +58,7 @@ return RectorConfig::configure()
             __DIR__ . '/plugins/Panels/Rechenspiele/config/services.php',
         ],
         ScalarArgumentToExpectedParamTypeRector::class => [
-            __DIR__ . '/tests/CoreBundle/Component/Tool/Anova/QueryGroup/EquipmentTypeQueryGroupTest.php',
+            __DIR__ . '/tests/Component/Tool/Anova/QueryGroup/EquipmentTypeQueryGroupTest.php',
         ],
         ServiceSetStringNameToClassNameRector::class => [
             __DIR__ . '/config/packages/framework.php',
@@ -66,7 +66,7 @@ return RectorConfig::configure()
             __DIR__ . '/config/services.php',
         ],
         EventSubscriberToAttributeRector::class => [
-            __DIR__ . '/src/CoreBundle/EventListener/LocaleListener.php',
+            __DIR__ . '/src/EventListener/LocaleListener.php',
         ],
     ])
     ->withComposerBased(

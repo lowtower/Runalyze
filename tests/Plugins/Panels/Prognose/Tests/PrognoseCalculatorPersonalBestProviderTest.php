@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Panels\Prognose\Tests;
 
+use App\Entity\Account;
+use App\Entity\Training;
+use App\Repository\RaceresultRepository;
+use App\Repository\TrainingRepository;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
-use Runalyze\Bundle\CoreBundle\Entity\Account;
-use Runalyze\Bundle\CoreBundle\Entity\Training;
-use Runalyze\Bundle\CoreBundle\Repository\RaceresultRepository;
-use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Plugins\Panels\Prognose\PrognoseCalculatorPersonalBestProvider;
 
 #[Group('plugin')]

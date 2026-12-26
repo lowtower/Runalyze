@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
+use App\Component\Activity\Data\TrackSeries;
+use App\Component\Chart\Activity\Collector\DataCollector;
+use App\Component\Chart\Activity\TrackChartData;
+use App\Component\Chart\ChartDefinition;
+use App\Component\Configuration\Category\ActivityView;
+use App\Component\Tool\Backup\JsonBackup;
+use App\Component\Tool\Backup\JsonBackupAnalyzer;
+use App\Services\Import\Converter\FitConverter;
+use App\Services\Import\Converter\TtbinConverter;
+use App\Services\Import\FileImporter;
 use App\Tests\Fake\FakeTranslator;
 use Doctrine\DBAL\DriverManager;
-use Runalyze\Bundle\CoreBundle\Component\Activity\Data\TrackSeries;
-use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector\DataCollector;
-use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TrackChartData;
-use Runalyze\Bundle\CoreBundle\Component\Chart\ChartDefinition;
-use Runalyze\Bundle\CoreBundle\Component\Configuration\Category\ActivityView;
-use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\JsonBackup;
-use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\JsonBackupAnalyzer;
-use Runalyze\Bundle\CoreBundle\Services\Import\Converter\FitConverter;
-use Runalyze\Bundle\CoreBundle\Services\Import\Converter\TtbinConverter;
-use Runalyze\Bundle\CoreBundle\Services\Import\FileImporter;
 use Symfony\Component\Filesystem\Filesystem;
 
 require dirname(__DIR__, 2) . '/vendor/autoload.php';

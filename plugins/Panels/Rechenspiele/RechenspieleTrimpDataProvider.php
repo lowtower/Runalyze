@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Panels\Rechenspiele;
 
+use App\Component\Performance\Monotony;
+use App\Entity\Account;
+use App\Repository\TrainingRepository;
 use DateTimeImmutable;
 use DateTimeZone;
-use Runalyze\Bundle\CoreBundle\Component\Performance\Monotony;
-use Runalyze\Bundle\CoreBundle\Entity\Account;
-use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Symfony\Component\Clock\ClockInterface;
 
 final readonly class RechenspieleTrimpDataProvider

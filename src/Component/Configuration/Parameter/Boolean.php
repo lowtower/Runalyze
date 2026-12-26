@@ -1,0 +1,13 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Component\Configuration\Parameter;
+
+class Boolean extends Parameter
+{
+    public function valueAsString(): string
+    {
+        return $this->value() ? 'true' : 'false';
+    }
+}
