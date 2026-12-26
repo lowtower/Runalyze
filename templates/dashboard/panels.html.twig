@@ -1,0 +1,3 @@
+{% for panel in panels %}
+    <div class="panel{% if not panel.reloads_after_training %} dont-reload-for-training{% endif %}" id="panel-{{ panel.id }}">{{ include(panel.template, panel.view, with_context: false) }}</div>
+{% endfor %}

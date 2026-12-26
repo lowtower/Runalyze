@@ -9,7 +9,7 @@
                 <a data-size="small" class="window" href="{{ path('plugin-config', {id: configurable_plugin_id}) }}"><i class="fa fa-fw fa-cog"></i> {{ 'Configuration'|trans }}</a>
             </li></ul>
         {% endif %}
-        {{ reload_command|raw }}
+        {{ reload_command }}
     {% else %}
         <p class="error">{{ 'There was a problem, the plugin could not be installed.'|trans }}</p>
     {% endif %}

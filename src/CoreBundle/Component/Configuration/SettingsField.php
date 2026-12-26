@@ -8,13 +8,14 @@ use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\Boolean;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\Parameter;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\Select;
 use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
+use Twig\Markup;
 
 final readonly class SettingsField
 {
     public function __construct(
         public string $name,
         public Parameter $parameter,
-        public string $label,
+        public string|Markup $label,
         public string $tooltip = '',
         public int $reloadFlag = ReloadFlag::NONE,
         public string $unit = '',

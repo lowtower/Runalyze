@@ -7,6 +7,7 @@ namespace Runalyze\Bundle\CoreBundle\Component\Dataset\Column;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\AbstractDatasetColumn;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\SummaryMode;
+use Twig\Markup;
 
 final class FitVO2maxEstimate extends AbstractDatasetColumn
 {
@@ -17,12 +18,12 @@ final class FitVO2maxEstimate extends AbstractDatasetColumn
 
     public function label(): string
     {
-        return 'VO<sub>2</sub>max ' . $this->translator->trans('(by file)');
+        return 'VO2max ' . $this->translator->trans('(by file)');
     }
 
-    public function shortLabel(): string
+    public function shortLabel(): Markup
     {
-        return 'VO<sub>2</sub>max ' . $this->translator->trans('(file)');
+        return new Markup('VO<sub>2</sub>max ' . $this->translator->trans('(file)'), 'UTF-8');
     }
 
     public function description(): string

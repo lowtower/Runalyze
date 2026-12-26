@@ -9,6 +9,7 @@ use Runalyze\Bundle\CoreBundle\Component\Configuration\SettingsField;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\SettingsFieldset;
 use Runalyze\Bundle\CoreBundle\Component\Unit\DistanceUnit;
 use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
+use Twig\Markup;
 
 class VO2max extends AbstractFormCategory
 {
@@ -79,11 +80,11 @@ class VO2max extends AbstractFormCategory
     {
         return new SettingsFieldset(
             'vo2max',
-            $this->translator->trans('VO<sub>2</sub>max estimation'),
+            new Markup($this->translator->trans('VO<sub>2</sub>max estimation'), 'UTF-8'),
             [
                 $this->createIntegerField(
                     'VO2MAX_DAYS',
-                    $this->translator->trans('Time constant length for VO<sub>2</sub>max'),
+                    new Markup($this->translator->trans('Time constant length for VO<sub>2</sub>max'), 'UTF-8'),
                     $this->translator->trans('Time constant length for VO<sub>2</sub>max rolling average'),
                     ReloadFlag::ALL
                 ),
@@ -100,7 +101,7 @@ class VO2max extends AbstractFormCategory
                 new SettingsField(
                     'VO2MAX_MANUAL_VALUE',
                     new Parameter((string) $this->Variables['VO2MAX_MANUAL_VALUE']),
-                    $this->translator->trans('Use fixed VO<sub>2</sub>max value'),
+                    new Markup($this->translator->trans('Use fixed VO<sub>2</sub>max value'), 'UTF-8'),
                     $this->translator->trans('Fixed VO<sub>2</sub>max value (e.g. 55), if the estimation does not fit. Can be left empty.'),
                     ReloadFlag::PLUGINS
                 ),

@@ -22,6 +22,7 @@ use Runalyze\Bundle\CoreBundle\Services\Activity\AgeGradeLookup;
 use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
 use Runalyze\Bundle\CoreBundle\Services\AjaxLoginResponseFactory;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
+use Runalyze\Bundle\CoreBundle\Services\Dashboard\DashboardStatistics;
 use Runalyze\Bundle\CoreBundle\Services\Dashboard\DashboardStatisticsProvider;
 use Runalyze\Bundle\CoreBundle\Services\Dashboard\DataBrowserFactory;
 use Runalyze\Bundle\CoreBundle\Services\PluginInstallationManager;
@@ -42,6 +43,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\Security\Http\Authentication\AuthenticationUtils;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Throwable;
+use Twig\Markup;
 
 /**
  * @package Runalyze\Bundle\CoreBundle\Controller
@@ -87,16 +89,10 @@ class DefaultController extends AbstractPluginsAwareController
     }
 
     /**
-     * @return array{navigation: string, content: string}
      * @throws NotFoundHttpException if the selected activity does not belong to the account
      */
-    private function getDashboardStatisticsContent(
-        DashboardStatisticsProvider $provider,
-        Request $request,
-        Account $account
-    ): array {
-        $statistics = $provider->getStatistics($request);
-
+    private function renderStatistics(DashboardStatistics $statistics, Request $request, Account $account): ?Markup
+    {
         if ($statistics->activityId !== null) {
             try {
                 $context = $this->activityPresentationContextFactory->create($statistics->activityId, $account, ageGradeLookup: $this->ageGradeLookup->getLookup($account));
@@ -112,29 +108,24 @@ class DefaultController extends AbstractPluginsAwareController
                 $this->trainingRepository->getIdOfPreviousActivityForAccount($account, $statistics->activityId, $time),
                 $this->trainingRepository->getIdOfNextActivityForAccount($account, $statistics->activityId, $time)
             );
-            $content = $this->renderView('activity/training_view.html.twig', $trainingView->templateData());
-        } elseif ($statistics->pluginId !== null) {
+
+            return new Markup($this->renderView('activity/training_view.html.twig', $trainingView->templateData()), 'UTF-8');
+        }
+
+        if ($statistics->pluginId !== null) {
             $fragmentRequest = $request->duplicate();
             $fragmentRequest->headers->set('X-Requested-With', 'XMLHttpRequest');
 
             $this->requestStack->push($fragmentRequest);
 
             try {
-                $response = $this->getResponseFor($statistics->pluginId, $fragmentRequest, $account);
-                $content = $response->getContent() ?: '';
+                return new Markup((string) $this->getResponseFor($statistics->pluginId, $fragmentRequest, $account)->getContent(), 'UTF-8');
             } finally {
                 $this->requestStack->pop();
             }
-        } else {
-            $content = $this->translator->trans('<em>There are no statistics available. Activate a plugin in your configuration.</em>');
         }
 
-        return [
-            'navigation' => $this->renderView('dashboard/statistics_navigation.html.twig', [
-                'navigation' => $statistics->navigation,
-            ]),
-            'content' => $content,
-        ];
+        return null;
     }
 
     /**
@@ -273,17 +264,13 @@ class DefaultController extends AbstractPluginsAwareController
             throw $this->createAccessDeniedException();
         }
 
-        $dataBrowserContent = $this->renderView('my/data_browser.html.twig', $this->dataBrowserFactory->create($account, $request->query->all())->templateData($this->sharedActivityUrls));
-
-        $panelsContent = $this->getResponseForAllEnabledPanels($request, $account)
-            ->getContent();
-        $dashboardStatistics = $this->getDashboardStatisticsContent($dashboardStatisticsProvider, $request, $account);
+        $statistics = $dashboardStatisticsProvider->getStatistics($request);
 
         return $this->render('dashboard/base.html.twig', [
-            'dataBrowserContent' => $dataBrowserContent,
-            'panelsContent' => $panelsContent,
-            'statisticsNavigationContent' => $dashboardStatistics['navigation'],
-            'statisticsContent' => $dashboardStatistics['content'],
+            'data_browser' => $this->dataBrowserFactory->create($account, $request->query->all())->templateData($this->sharedActivityUrls),
+            'panels' => $this->enabledPanels($request, $account),
+            'statistics_navigation' => $statistics->navigation,
+            'statistics_content' => $this->renderStatistics($statistics, $request, $account),
         ]);
     }
 

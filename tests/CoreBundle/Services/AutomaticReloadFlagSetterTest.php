@@ -45,8 +45,8 @@ final class AutomaticReloadFlagSetterTest extends TestCase
         $this->FlagSetter->set($flag);
         $extension = new AutomaticReloadFlagExtension();
 
-        $this->assertSame('<template data-runalyze-command="' . $command . '"></template>', $extension->automaticReloadCommand($this->FlashBag));
-        $this->assertSame('', $extension->automaticReloadCommand($this->FlashBag));
+        $this->assertSame('<template data-runalyze-command="' . $command . '"></template>', (string) $extension->automaticReloadCommand($this->FlashBag));
+        $this->assertSame('', (string) $extension->automaticReloadCommand($this->FlashBag));
     }
 
     /**
@@ -64,10 +64,10 @@ final class AutomaticReloadFlagSetterTest extends TestCase
 
     public function testImmediateReloadCommandsDoNotRetainPluginTargets(): void
     {
-        $this->assertSame('<template data-runalyze-command="reload-plugins" data-runalyze-plugin-id="42"></template>', ReloadCommand::render(ReloadFlag::PLUGINS, 42));
-        $this->assertSame('<template data-runalyze-command="reload-content"></template>', ReloadCommand::render(ReloadFlag::ALL, 42));
-        $this->assertSame('<template data-runalyze-command="reload-plugins"></template>', ReloadCommand::render(ReloadFlag::PLUGINS));
-        $this->assertSame('', ReloadCommand::render(ReloadFlag::NONE));
+        $this->assertSame('<template data-runalyze-command="reload-plugins" data-runalyze-plugin-id="42"></template>', (string) ReloadCommand::render(ReloadFlag::PLUGINS, 42));
+        $this->assertSame('<template data-runalyze-command="reload-content"></template>', (string) ReloadCommand::render(ReloadFlag::ALL, 42));
+        $this->assertSame('<template data-runalyze-command="reload-plugins"></template>', (string) ReloadCommand::render(ReloadFlag::PLUGINS));
+        $this->assertSame('', (string) ReloadCommand::render(ReloadFlag::NONE));
     }
 
     public function testInvalidReloadCommandIsConsumedWithoutMarkup(): void
@@ -75,7 +75,7 @@ final class AutomaticReloadFlagSetterTest extends TestCase
         $this->FlashBag->set(AutomaticReloadFlagSetter::FLASH_BAG_KEY, 'invalid');
         $extension = new AutomaticReloadFlagExtension();
 
-        $this->assertSame('', $extension->automaticReloadCommand($this->FlashBag));
+        $this->assertSame('', (string) $extension->automaticReloadCommand($this->FlashBag));
         $this->assertSame([], $this->FlashBag->peek(AutomaticReloadFlagSetter::FLASH_BAG_KEY));
     }
 
@@ -116,7 +116,7 @@ final class AutomaticReloadFlagSetterTest extends TestCase
         $this->FlagSetter->set(ReloadFlag::PLUGINS);
         $this->assertSame(ReloadFlag::ALL, $this->FlagSetter->set(ReloadFlag::DATA_BROWSER));
 
-        $this->assertSame('<template data-runalyze-command="reload-content"></template>', new AutomaticReloadFlagExtension()->automaticReloadCommand($this->FlashBag));
+        $this->assertSame('<template data-runalyze-command="reload-content"></template>', (string) new AutomaticReloadFlagExtension()->automaticReloadCommand($this->FlashBag));
     }
 
     public function testSettingFlagWithoutSessionThrows(): void

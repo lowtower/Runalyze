@@ -144,6 +144,6 @@
     {% if not app.request.xmlHttpRequest %}
         <br class="clear">
     {% else %}
-        {{ automaticReloadCommand(app.session.flashBag)|raw }}
+        {{ automaticReloadCommand(app.session.flashBag) }}
     {% endif %}
 {% endblock %}

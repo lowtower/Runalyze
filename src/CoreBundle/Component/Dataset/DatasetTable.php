@@ -37,7 +37,7 @@ class DatasetTable
     }
 
     /**
-     * @return list<array{label: string, short_label: Markup}> labels can contain HTML
+     * @return list<array{label: string, short_label: string|Markup}>
      */
     public function columnLabels(): array
     {
@@ -46,7 +46,7 @@ class DatasetTable
 
             return [
                 'label' => $column->label(),
-                'short_label' => new Markup($column->shortLabel(), 'UTF-8'),
+                'short_label' => $column->shortLabel(),
             ];
         }, $this->ActiveKeys);
     }

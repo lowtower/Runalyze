@@ -82,7 +82,7 @@ abstract class AbstractDatasetColumn
         return $this->contentFor($context);
     }
 
-    public function shortLabel(): string
+    public function shortLabel(): string|Markup
     {
         return $this->label();
     }
