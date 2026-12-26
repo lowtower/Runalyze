@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /**
  * This file contains class::Pace
  * @package Runalyze
@@ -9,9 +11,8 @@ namespace Runalyze\Dataset\Keys;
 
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
+use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 use Runalyze\Dataset\SummaryMode;
-use Runalyze\Metrics\Velocity\Unit\AbstractPaceInTimeFormatUnit;
-use Runalyze\Metrics\Velocity\Unit\KilometerPerHour;
 use Runalyze\Profile\Sport\SportProfile;
 
 /**
@@ -82,7 +83,7 @@ class Pace extends AbstractKey
             return '';
         }
 
-        $unit = $context->hasSport() ? $context->sport()->getSpeedUnit() : new KilometerPerHour();
+        $unit = $context->hasSport() ? $context->sport()->getSpeedUnit() : PaceUnit::KilometerPerHour;
 
         return new PaceFormatter($unit)->format($pace);
     }
@@ -137,9 +138,9 @@ class Pace extends AbstractKey
             return null;
         }
 
-        $kmh = new KilometerPerHour()->fromBaseUnit($pace);
+        $kmh = PaceUnit::KilometerPerHour->fromBaseUnit($pace);
         $percentage = round(100 * ($kmh - $minMax['min']) / ($minMax['max'] - $minMax['min']));
-        $timeFormat = $sport->getSpeedUnit() instanceof AbstractPaceInTimeFormatUnit;
+        $timeFormat = $sport->getSpeedUnit()->isTimeFormat();
 
         return [
             'class' => $timeFormat ? 'bar gray' : 'bar blue',

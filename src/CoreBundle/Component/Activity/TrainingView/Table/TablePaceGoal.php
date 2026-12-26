@@ -8,7 +8,7 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Distance;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
 use Runalyze\Bundle\CoreBundle\Component\Html\MessageRenderer;
-use Runalyze\Metrics\Velocity\Unit\SecondsPerKilometer;
+use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -47,7 +47,7 @@ class TablePaceGoal
         $activityTimeS = $this->context->activity()->duration();
         $activityDistanceM = $this->context->activity()->distance() * 1000;
 
-        $paceFormatter = new PaceFormatter(new SecondsPerKilometer());
+        $paceFormatter = new PaceFormatter(PaceUnit::SecondsPerKilometer);
         $sumPpDistM = 0;
         $sumDistM = 0;
         $sumPpTimeS = 0;

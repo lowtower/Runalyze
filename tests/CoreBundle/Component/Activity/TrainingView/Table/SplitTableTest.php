@@ -8,9 +8,7 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Table\SplitTable;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
-use Runalyze\Metrics\Velocity\Unit\AbstractPaceUnit;
-use Runalyze\Metrics\Velocity\Unit\KilometerPerHour;
-use Runalyze\Metrics\Velocity\Unit\SecondsPerKilometer;
+use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 use Runalyze\Model\Activity\Splits\Entity;
 use Runalyze\Model\Activity\Splits\Split;
 use Runalyze\Tests\Fake\FakeTranslator;
@@ -27,7 +25,7 @@ final class SplitTableTest extends TestCase
             new Split(0.25, 60, false),
             new Split(1.0, 330, true),
         ]);
-        $table = $this->createTable($splits, new KilometerPerHour());
+        $table = $this->createTable($splits, PaceUnit::KilometerPerHour);
         $table->setDemandedPace(300.0);
 
         $data = $table->templateData();
@@ -46,8 +44,8 @@ final class SplitTableTest extends TestCase
         $splits = new Entity([
             new Split(1.0, 300, true),
         ]);
-        $metricTable = new SplitTable($splits, new SecondsPerKilometer(), $translator, $metric);
-        $imperialTable = new SplitTable($splits, new SecondsPerKilometer(), $translator, $imperial);
+        $metricTable = new SplitTable($splits, PaceUnit::SecondsPerKilometer, $translator, $metric);
+        $imperialTable = new SplitTable($splits, PaceUnit::SecondsPerKilometer, $translator, $imperial);
         $halves = [
             [
                 's' => 150.0,
@@ -202,7 +200,7 @@ final class SplitTableTest extends TestCase
             new Split(1.0, 300, true),
             new Split(1.0, 360, true),
         ]);
-        $table = new SplitTable($splits, new SecondsPerKilometer(), $translator, new DistanceUnitSystem($translator, DistanceUnitSystem::IMPERIAL));
+        $table = new SplitTable($splits, PaceUnit::SecondsPerKilometer, $translator, new DistanceUnitSystem($translator, DistanceUnitSystem::IMPERIAL));
 
         $data = $table->templateData();
         $this->assertSame('0.62&nbsp;mi', $data['bodies'][0]['rows'][0]['cells'][1]['content']);
@@ -222,7 +220,7 @@ final class SplitTableTest extends TestCase
         return $twig->render('activity/training_view/table.html.twig', $table->templateData());
     }
 
-    private function createTable(Entity $splits, AbstractPaceUnit $paceUnit = new SecondsPerKilometer()): SplitTable
+    private function createTable(Entity $splits, PaceUnit $paceUnit = PaceUnit::SecondsPerKilometer): SplitTable
     {
         $translator = new FakeTranslator();
 

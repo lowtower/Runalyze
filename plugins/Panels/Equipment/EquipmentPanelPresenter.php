@@ -7,6 +7,7 @@ namespace Runalyze\Plugins\Panels\Equipment;
 use InvalidArgumentException;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Distance;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Duration;
+use Runalyze\Bundle\CoreBundle\Component\Unit\DistanceUnit;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Equipment;
 use Runalyze\Bundle\CoreBundle\Entity\EquipmentType;
@@ -18,7 +19,6 @@ use Runalyze\Bundle\CoreBundle\Repository\EquipmentRepository;
 use Runalyze\Bundle\CoreBundle\Repository\EquipmentTypeRepository;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\PluginConfigurationStorageInterface;
-use Runalyze\Metrics\Distance\Unit\AbstractDistanceUnit;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class EquipmentPanelPresenter implements PanelInterface, PanelRequestHandlerInterface, PanelConfigurationInterface
@@ -192,12 +192,12 @@ final readonly class EquipmentPanelPresenter implements PanelInterface, PanelReq
         }
     }
 
-    private function formatDistance(float $distance, AbstractDistanceUnit $unit): string
+    private function formatDistance(float $distance, DistanceUnit $unit): string
     {
         $isImperial = $unit->getAppendix() === 'mi';
 
         return number_format(
-            (float) $unit->fromBaseUnit($distance),
+            $unit->fromBaseUnit($distance),
             Distance::DEFAULT_DECIMALS,
             $isImperial ? '.' : Distance::DECIMAL_SEPARATOR,
             $isImperial ? ',' : Distance::THOUSANDS_SEPARATOR
@@ -220,7 +220,7 @@ final readonly class EquipmentPanelPresenter implements PanelInterface, PanelReq
         $distanceUnit = $equipmentType->hasMaximalDistance()
             ? $this->configurationManager->getList($account)->getUnitSystem()->getDistanceUnit()
             : null;
-        $showDistance = $distanceUnit instanceof AbstractDistanceUnit;
+        $showDistance = $distanceUnit instanceof DistanceUnit;
         $maxDuration = 0;
 
         foreach ($equipment as $item) {
@@ -246,7 +246,7 @@ final readonly class EquipmentPanelPresenter implements PanelInterface, PanelReq
                 'id' => (int) $id,
                 'name' => $item->getName(),
                 'search_url' => 'my/search?get=true&equipmentid=' . (int) $id,
-                'display_value' => $distanceUnit instanceof AbstractDistanceUnit
+                'display_value' => $distanceUnit instanceof DistanceUnit
                     ? $this->formatDistance($item->getTotalDistance(), $distanceUnit)
                     : new Duration($item->getTime())->string(),
                 'usage_width' => (int) round($percentage * self::USAGE_BAR_MAX_WIDTH_PX),

@@ -11,7 +11,6 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Box\BoxedValue;
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Table\TableZonesPace;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\PaceChartFactory;
 use Runalyze\Bundle\CoreBundle\Component\Html\MessageRenderer;
-use Runalyze\Metrics\Velocity\Unit\AbstractPaceInDecimalFormatUnit;
 use Runalyze\Model\Trackdata;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -90,7 +89,7 @@ class SectionPaceRow extends TrainingViewSectionRowTabbedPlot
         if ($this->Context->activity()->distance() > 0 && $this->Context->activity()->duration() > 0) {
             $this->BoxedValues[] = new Box\Pace($this->Context, $this->translator);
 
-            if ($this->Context->sport()->getSpeedUnit() instanceof AbstractPaceInDecimalFormatUnit) {
+            if (! $this->Context->sport()->getSpeedUnit()->isTimeFormat()) {
                 $this->BoxedValues[] = new Box\PaceAlternative($this->Context, $this->translator);
             } else {
                 $this->BoxedValues[] = new Box\Speed($this->Context, $this->translator);

@@ -13,7 +13,7 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Section\SectionPaceRow;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
-use Runalyze\Metrics\Velocity\Unit\PaceEnum;
+use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 use Runalyze\Model\Activity\Entity as Activity;
 use Runalyze\Model\Sport\Entity as Sport;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
@@ -60,19 +60,19 @@ final class AveragePaceTest extends TestCase
      */
     public static function units(): iterable
     {
-        yield 'metric speed complement' => [DistanceUnitSystem::METRIC, PaceEnum::SECONDS_PER_KILOMETER, [
+        yield 'metric speed complement' => [DistanceUnitSystem::METRIC, PaceUnit::SecondsPerKilometer->value, [
             ['5:00', '/km'],
             ['12,0', '&nbsp;km/h'],
         ]];
-        yield 'imperial speed complement' => [DistanceUnitSystem::IMPERIAL, PaceEnum::SECONDS_PER_MILE, [
+        yield 'imperial speed complement' => [DistanceUnitSystem::IMPERIAL, PaceUnit::SecondsPerMile->value, [
             ['8:03', '/mi'],
             ['7,5', '&nbsp;mph'],
         ]];
-        yield 'metric pace complement' => [DistanceUnitSystem::METRIC, PaceEnum::KILOMETER_PER_HOUR, [
+        yield 'metric pace complement' => [DistanceUnitSystem::METRIC, PaceUnit::KilometerPerHour->value, [
             ['12,0', '&nbsp;km/h'],
             ['5:00', '/km'],
         ]];
-        yield 'imperial pace complement' => [DistanceUnitSystem::IMPERIAL, PaceEnum::MILES_PER_HOUR, [
+        yield 'imperial pace complement' => [DistanceUnitSystem::IMPERIAL, PaceUnit::MilesPerHour->value, [
             ['7,5', '&nbsp;mph'],
             ['8:03', '/mi'],
         ]];

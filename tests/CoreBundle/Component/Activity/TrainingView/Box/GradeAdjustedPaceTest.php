@@ -9,7 +9,7 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Box\GradeAdjustedPace;
-use Runalyze\Metrics\Velocity\Unit\PaceEnum;
+use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 use Runalyze\Model\Activity\Entity as Activity;
 use Runalyze\Model\Route\Entity as Route;
 use Runalyze\Model\Sport\Entity as Sport;
@@ -56,7 +56,7 @@ final class GradeAdjustedPaceTest extends TestCase
      */
     public static function units(): iterable
     {
-        yield 'pace' => [PaceEnum::SECONDS_PER_KILOMETER, '5:00', '/km', 'GAP'];
-        yield 'speed' => [PaceEnum::KILOMETER_PER_HOUR, '12,0', '&nbsp;km/h', 'GAP Speed'];
+        yield 'pace' => [PaceUnit::SecondsPerKilometer->value, '5:00', '/km', 'GAP'];
+        yield 'speed' => [PaceUnit::KilometerPerHour->value, '12,0', '&nbsp;km/h', 'GAP Speed'];
     }
 }

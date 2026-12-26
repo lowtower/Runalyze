@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Sport\Profile;
 
-use Runalyze\Metrics\Velocity\Unit\PaceEnum;
+use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 use Runalyze\Profile\Sport\SportProfile;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -50,9 +50,9 @@ class Rowing extends AbstractSport
         return false;
     }
 
-    public function getPaceUnitEnum(): int
+    public function getPaceUnit(): PaceUnit
     {
-        return PaceEnum::SECONDS_PER_500M;
+        return PaceUnit::SecondsPer500m;
     }
 
     public function usesShortDisplay(): bool

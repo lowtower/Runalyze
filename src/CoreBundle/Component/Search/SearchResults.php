@@ -17,8 +17,8 @@ use Runalyze\Bundle\CoreBundle\Component\Dataset\DbalDatasetMetadata;
 use Runalyze\Bundle\CoreBundle\Component\Date\LocalTime;
 use Runalyze\Bundle\CoreBundle\Component\Html\ActionIcon;
 use Runalyze\Bundle\CoreBundle\Component\Html\IconRenderer;
+use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
-use Runalyze\Metrics\Velocity\Unit\KilometerPerHour;
 use Runalyze\Model\Activity\Entity;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -421,12 +421,12 @@ class SearchResults
         $units = $this->configuration->getUnitSystem();
 
         return match ($key) {
-            'distance' => (float) $units->getDistanceUnit()->toBaseUnit($value),
-            'elevation' => (int) round(1000 * (float) $units->getElevationUnit()->toBaseUnit($value)),
-            'stride_length' => (int) round(100000 * (float) $units->getStrideLengthUnit()->toBaseUnit($value)),
-            'temperature' => round((float) $units->getTemperatureUnit()->toBaseUnit($value), 2),
-            'wind_speed' => $value == 0 ? 0.0 : new KilometerPerHour()->fromBaseUnit($units->getWindSpeedUnit()->toBaseUnit($value)),
-            'kcal' => (int) round((float) $units->getEnergyUnit()->toBaseUnit($value)),
+            'distance' => $units->getDistanceUnit()->toBaseUnit($value),
+            'elevation' => (int) round(1000 * $units->getElevationUnit()->toBaseUnit($value)),
+            'stride_length' => (int) round(100000 * $units->getStrideLengthUnit()->toBaseUnit($value)),
+            'temperature' => round($units->getTemperatureUnit()->toBaseUnit($value), 2),
+            'wind_speed' => PaceUnit::KilometerPerHour->fromBaseUnit($units->getWindSpeedUnit()->toBaseUnit($value)),
+            'kcal' => (int) round($units->getEnergyUnit()->toBaseUnit($value)),
             'percentage_hilly' => $value * 0.01,
             'vertical_oscillation', 'vertical_ratio' => $value * 10,
             'groundcontact_balance' => $value * 100,

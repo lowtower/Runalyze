@@ -7,7 +7,7 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Component\Tool\Anova\QueryValue;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\UnitSystem;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Anova\QueryValue\Distance;
-use Runalyze\Metrics\Distance\Unit\Kilometer;
+use Runalyze\Bundle\CoreBundle\Component\Unit\DistanceUnit;
 
 final class DistanceTest extends TestCase
 {
@@ -23,7 +23,7 @@ final class DistanceTest extends TestCase
 
     public function testGetValueUnitDelegatesToUnitSystemsDistanceUnit(): void
     {
-        $expectedUnit = new Kilometer();
+        $expectedUnit = DistanceUnit::Kilometer;
 
         $unitSystem = $this->createMock(UnitSystem::class);
         $unitSystem->expects($this->once())
