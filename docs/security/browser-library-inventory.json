@@ -2,15 +2,6 @@
   "scope": "Legacy third-party JavaScript in lib; version evidence is not upstream integrity or advisory coverage.",
   "components": [
     {
-      "name": "fineuploader",
-      "version": "3.5.0",
-      "path": "lib/fineuploader-3.5.0.min.js",
-      "evidence": "lib/fineuploader-3.5.0.min.js",
-      "versionEvidence": "filename only",
-      "advisoryStatus": "unresolved-identity-or-version",
-      "npmPackage": null
-    },
-    {
       "name": "geohash",
       "version": null,
       "path": "lib/geohash.js",

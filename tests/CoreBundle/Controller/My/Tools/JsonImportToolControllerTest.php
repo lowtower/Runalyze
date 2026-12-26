@@ -122,7 +122,7 @@ final class JsonImportToolControllerTest extends AbstractFixturesAwareWebTestCas
         $client->request('POST', '/my/tools/backup-import/upload', [
             '_token' => (string) $token,
         ], [
-            'qqfile' => $file,
+            'file' => $file,
         ]);
     }
 
@@ -142,7 +142,7 @@ final class JsonImportToolControllerTest extends AbstractFixturesAwareWebTestCas
         try {
             $client = $this->makeAuthenticatedClient();
             $client->request('POST', '/my/tools/backup-import/upload', $parameters, [
-                'qqfile' => new UploadedFile($localPath, 'forged.json.gz', null, null, true),
+                'file' => new UploadedFile($localPath, 'forged.json.gz', null, null, true),
             ]);
 
             $this->assertStatusCode(403, $client);
@@ -164,7 +164,7 @@ final class JsonImportToolControllerTest extends AbstractFixturesAwareWebTestCas
         try {
             $client = $this->makeAuthenticatedClient();
             $client->request('POST', '/my/tools/backup-import/upload', [], [
-                'qqfile' => [
+                'file' => [
                     new UploadedFile($localPath, 'nested.json.gz', null, null, true),
                 ],
             ]);
@@ -195,9 +195,8 @@ final class JsonImportToolControllerTest extends AbstractFixturesAwareWebTestCas
         $this->assertCount(1, $upload);
         $this->assertStringEndsWith('/my/tools/backup-import/upload', (string) $upload->attr('data-upload-endpoint'));
         $this->assertStringEndsWith('/my/tools/backup-import/import', (string) $upload->attr('data-import-url'));
-        $this->assertCount(1, $upload->filter('#file-upload'));
+        $this->assertCount(1, $upload->filter('#file-upload input[type="file"][data-extensions=".gz"]'));
         $this->assertStringContainsString('v' . $this->getRunalyzeVersion(), $page->filter('#backup-import')->text());
-        $this->assertStringNotContainsString('new qq.FineUploaderBasic', (string) $client->getResponse()->getContent());
 
         $fragment = $client->xmlHttpRequest('GET', '/my/tools/backup-import');
 
@@ -828,7 +827,7 @@ final class JsonImportToolControllerTest extends AbstractFixturesAwareWebTestCas
                 $client->request('POST', '/my/tools/backup-import/upload', [
                     '_token' => $uploadForm->filter('[data-runalyze-backup-upload]')->attr('data-csrf-token'),
                 ], [
-                    'qqfile' => new UploadedFile($argv[3], 'cold-backup.json.gz', null, null, true),
+                    'file' => new UploadedFile($argv[3], 'cold-backup.json.gz', null, null, true),
                 ]);
                 Assert::assertSame(200, $client->getResponse()->getStatusCode());
                 Assert::assertJsonStringEqualsJsonString('{"success":true}', (string) $client->getResponse()->getContent());

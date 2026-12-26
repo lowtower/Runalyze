@@ -1258,7 +1258,6 @@ function runtimeDependencies() {
         tablesorterPager: $.fn.tablesorterPager,
         tablesorterAutosort: $.fn.tablesorterAutosort,
         loadDiv: $.fn.loadDiv,
-        FineUploader: window.qq.FineUploader,
         encodeGeohash: window.Geohash.encode,
         decodeGeohash: window.Geohash.decode,
         onEvery: window.ifvisible.onEvery,
@@ -1618,44 +1617,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         equal(time[0].shadowRoot.textContent, '5 minutes ago', 'Relative time rendered');
         time.remove();
 
-        const qq = window.qq;
-        const uploaderConstructor = qq.FineUploaderBasic;
-        equal(typeof uploaderConstructor, 'function', 'FineUploader basic API');
-        equal(qq.supportedFeatures.ajaxUploading, true, 'Modern upload support');
-        equal(qq.parseJson('{"success":true}').success, true, 'JSON response parsed');
-        let rejectedInvalidJson = false;
-        try {
-            qq.parseJson('{success:true}');
-        } catch (error) {
-            rejectedInvalidJson = error instanceof SyntaxError;
-        }
-        equal(rejectedInvalidJson, true, 'Reject non-JSON object literals');
-        const button = $('<div>').appendTo(document.body);
-        const accepted = [];
-        const rejected = [];
-        const uploader = new uploaderConstructor({
-            button: button[0],
-            autoUpload: false,
-            multiple: false,
-            validation: {allowedExtensions: ['fit']},
-            callbacks: {
-                onSubmitted(id, name) { accepted.push({id, name}); },
-                onError(id, name) { rejected.push(name); }
-            }
-        });
-        equal(button.find('input[type=file]').length, 1, 'Real upload input');
-        equal(button.find('input[type=file]').prop('multiple'), false, 'Single file input');
-        uploader.addFiles(new File(['fixture'], 'activity.fit'));
-        uploader.addFiles(new File(['fixture'], 'activity.txt'));
-        equal(accepted.length, 1, 'Accepted file count');
-        equal(accepted[0].name, 'activity.fit', 'Accepted filename');
-        equal(uploader.getSize(accepted[0].id), 7, 'Accepted file size');
-        equal(rejected.join(','), 'activity.txt', 'Rejected extension');
-        equal(uploader.getInProgress(), 0, 'No upload started');
-        uploader.reset();
-        equal(button.find('input[type=file]').length, 1, 'Upload input after reset');
-        button.remove();
-
         const geohash = window.Geohash;
         equal(geohash.encode(52.205, 0.119, 7), 'u120fxw', 'Known geohash');
         const hash = geohash.encode(50, 8, 10);
@@ -1710,8 +1671,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         equal(window.jQuery, $, 'jQuery identity after AJAX');
         equal(runtime.Options, options, 'Options identity after AJAX');
         equal($.fn.loadDiv, loadDiv, 'Transport identity after AJAX');
-        equal(window.qq, qq, 'Uploader identity after AJAX');
-        equal(qq.FineUploaderBasic, uploaderConstructor, 'Uploader constructor identity after AJAX');
         equal(window.Geohash, geohash, 'Geohash identity after AJAX');
         equal(window.ifvisible, ifvisible, 'Visibility identity after AJAX');
         equal(window.L.version, '1.9.4', 'Leaflet version');
