@@ -13,77 +13,63 @@ final readonly class DataBrowserLinker
     ) {}
 
     /**
-     * Get a ajax-link to a specified DataBrowser
-     * @param string $name Name to be displayed as link
-     * @param int $startTimestampInNoTimezone Timestamp for first date in browser
-     * @param int $endTimestampInNoTimezone Timestamp for last date in browser
-     * @param int $sportid sport-id to filter one sport
-     * @param string $title title for the link
-     * @return string HTML-link
+     * @return array{href: string, target: string, rel: string, restarts_pace: bool} data for templates/my/data_browser/link_attributes.html.twig
      */
-    public function link(string $name, $startTimestampInNoTimezone, $endTimestampInNoTimezone, string $title = '', string $rel = '', ?int $sportid = null): string
+    public function range(int $startTimestampInNoTimezone, int $endTimestampInNoTimezone, ?int $sportId = null, string $rel = ''): array
     {
-        $href = ($this->athleteUrl ?? 'call/call.DataBrowser.display.php') . '?start=' . $startTimestampInNoTimezone . '&end=' . $endTimestampInNoTimezone;
-        if ($sportid !== null) {
-            $href .= '&sport=' . $sportid;
-        }
-
         $isPublic = $this->athleteUrl !== null;
-        $target = $isPublic ? 'publicList' : 'data-browser-inner';
-        $markup = '<a class="ajax" href="' . htmlspecialchars($href, ENT_QUOTES) . '" target="' . $target
-            . '" rel="' . htmlspecialchars($isPublic ? '' : $rel, ENT_QUOTES) . '"';
 
-        if ($title !== '') {
-            $markup .= ' title="' . htmlspecialchars($title, ENT_QUOTES) . '"';
-        }
-
-        if (! $isPublic) {
-            $markup .= ' data-runalyze-restart-pace';
-        }
-
-        return $markup . '>' . $name . '</a>';
+        return [
+            'href' => ($this->athleteUrl ?? 'call/call.DataBrowser.display.php') . '?' . http_build_query([
+                'start' => $startTimestampInNoTimezone,
+                'end' => $endTimestampInNoTimezone,
+                'sport' => $sportId,
+            ]),
+            'target' => $isPublic ? 'publicList' : 'data-browser-inner',
+            'rel' => $isPublic ? '' : $rel,
+            'restarts_pace' => ! $isPublic,
+        ];
     }
 
     /**
-     * Get a ajax-link to a specified DataBrowser
-     * @param string $name Name to be displayed as link
-     * @param int $timestampInNoTimezone Timestamp of the week
-     * @param int $sportid sport-id to filter one sport
-     * @return string HTML-link
+     * @return array{href: string, target: string, rel: string, restarts_pace: bool}
      */
-    public function weekLink(string $name, int $timestampInNoTimezone, ?int $sportid = null): string
+    public function week(int $timestampInNoTimezone, ?int $sportId = null): array
     {
         $localTime = new LocalTime($timestampInNoTimezone);
 
-        return $this->link($name, $localTime->startOfWeek($this->weekStart)->getTimestamp(), $localTime->endOfWeek($this->weekStart)->getTimestamp(), '', 'week-link', $sportid);
+        return $this->range($localTime->startOfWeek($this->weekStart)->getTimestamp(), $localTime->endOfWeek($this->weekStart)->getTimestamp(), $sportId, 'week-link');
     }
 
     /**
-     * Get a ajax-link to a specified DataBrowser
-     * @param string $name Name to be displayed as link
-     * @param int $timestampInNoTimezone Timestamp of the month
-     * @param int $sportid sport-id to filter one sport
-     * @return string HTML-link
+     * @return array{href: string, target: string, rel: string, restarts_pace: bool}
      */
-    public function monthLink(string $name, $timestampInNoTimezone, ?int $sportid = null): string
+    public function month(int $timestampInNoTimezone, ?int $sportId = null): array
     {
         $localTime = new LocalTime($timestampInNoTimezone);
 
-        return $this->link($name, $localTime->startOfMonth()->getTimestamp(), $localTime->endOfMonth()->getTimestamp(), '', 'month-link', $sportid);
+        return $this->range($localTime->startOfMonth()->getTimestamp(), $localTime->endOfMonth()->getTimestamp(), $sportId, 'month-link');
     }
 
     /**
-     * Get a ajax-link to a specified DataBrowser
-     * @param string $name Name to be displayed as link
-     * @param int $timestampInNoTimezone Timestamp of the year
-     * @param int $sportid sport-id to filter one sport
-     * @return string HTML-link
+     * @return array{href: string, target: string, rel: string, restarts_pace: bool}
      */
-    public function yearLink(string $name, $timestampInNoTimezone, ?int $sportid = null): string
+    public function year(int $timestampInNoTimezone, ?int $sportId = null): array
     {
         $localTime = new LocalTime($timestampInNoTimezone);
 
-        return $this->link($name, $localTime->startOfYear()->getTimestamp(), $localTime->endOfYear()->getTimestamp(), '', 'year-link', $sportid);
+        return $this->range($localTime->startOfYear()->getTimestamp(), $localTime->endOfYear()->getTimestamp(), $sportId, 'year-link');
+    }
+
+    /**
+     * @param string $name can contain HTML
+     */
+    public function weekLink(string $name, int $timestampInNoTimezone): string
+    {
+        $link = $this->week($timestampInNoTimezone);
+
+        return '<a class="ajax" href="' . htmlspecialchars($link['href']) . '" target="' . $link['target'] . '" rel="' . $link['rel'] . '"'
+            . ($link['restarts_pace'] ? ' data-runalyze-restart-pace' : '') . '>' . $name . '</a>';
     }
 
     /**

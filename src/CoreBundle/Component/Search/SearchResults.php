@@ -5,7 +5,6 @@ namespace Runalyze\Bundle\CoreBundle\Component\Search;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
 use Doctrine\DBAL\Result;
-use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityLinkRenderer;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Data\ActivityDetails;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
@@ -16,11 +15,10 @@ use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetProjection;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetTable;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DbalDatasetMetadata;
 use Runalyze\Bundle\CoreBundle\Component\Date\LocalTime;
-use Runalyze\Bundle\CoreBundle\Component\Html\ActionIcon;
-use Runalyze\Bundle\CoreBundle\Component\Html\IconRenderer;
 use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
 use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
 use Symfony\Contracts\Translation\TranslatorInterface;
+use Twig\Markup;
 
 /**
  * Runs the activity search and prepares the results table data for
@@ -671,16 +669,14 @@ class SearchResults
             'page' => $this->page,
             'showBack' => $this->page !== 1,
             'showNext' => $this->page * $this->resultsPerPage < $this->totalNumberOfTrainings,
-            'backIcon' => ActionIcon::BACK,
-            'nextIcon' => ActionIcon::NEXT,
             'foundText' => sprintf($this->translator->trans('Found %s activities'), $this->totalNumberOfTrainings),
-            'columnLabels' => $table->codeForColumnLabels(IconRenderer::render('fa-info-circle')),
+            'columnLabels' => $table->columnLabels(),
             'rows' => $this->rowsForTemplate($table, $sharedActivityUrls),
         ];
     }
 
     /**
-     * @return list<array{dateLink: string, cells: string}>
+     * @return list<array{activityId: int, date: string, cells: list<array{class: string, style: string, content: string|Markup}>}>
      */
     private function rowsForTemplate(DatasetTable $table, ?SharedActivityUrlGenerator $sharedActivityUrls): array
     {
@@ -692,8 +688,9 @@ class SearchResults
             $context->setActivityData($training);
 
             $rows[] = [
-                'dateLink' => ActivityLinkRenderer::link($training['id'], new LocalTime($training['time'])->format('d.m.Y'), true),
-                'cells' => $table->codeForColumns($context),
+                'activityId' => (int) $training['id'],
+                'date' => new LocalTime($training['time'])->format('d.m.Y'),
+                'cells' => $table->cells($context),
             ];
         }
 

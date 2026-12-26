@@ -32,15 +32,6 @@ final class ActivityLinkRendererTest extends TestCase
         );
     }
 
-    public function testTrainingNavigationAttributesEscapeThePublicUrl(): void
-    {
-        $this->assertSame('data-runalyze-training-id="42"', ActivityLinkRenderer::attributes(42));
-        $this->assertSame(
-            'data-runalyze-training-id="42" data-runalyze-training-url="/shared/42?name=&quot;A &amp; B&quot;"',
-            ActivityLinkRenderer::attributes(42, '/shared/42?name="A & B"')
-        );
-    }
-
     public function testActivityLinkerUsesExplicitWeekStartAndPreservesActivityUrls(): void
     {
         $translator = new FakeTranslator();
