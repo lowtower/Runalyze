@@ -73,37 +73,27 @@ class JsonImporterResults
     }
 
     /**
-     * Get complete string
+     * @return list<array{label: string, deleted: int, updated: int, inserted: int}>
      */
-    public function completeString(): string
+    public function rows(): array
     {
-        $Rows = [];
+        $rows = [];
 
-        foreach ($this->tables() as $tableName => $String) {
+        foreach ($this->tables() as $tableName => $label) {
             if ($this->hasResultsFor($tableName)) {
-                $Rows[] = $this->stringFor($tableName, $String);
+                $rows[] = [
+                    'label' => $label,
+                    'deleted' => $this->get($tableName, 'delete'),
+                    'updated' => $this->get($tableName, 'update'),
+                    'inserted' => $this->get($tableName, 'insert'),
+                ];
             }
         }
 
-        if ($Rows === []) {
-            return 'Nothing changed.';
-        }
-
-        return implode('<br>', $Rows);
+        return $rows;
     }
 
     /**
-     * Get result string
-     */
-    protected function stringFor(string $tableName, string $string): string
-    {
-        $format = '<strong>%s</strong>: %d deleted, %d updated, %d inserted';
-
-        return sprintf($format, $string, $this->Results[$tableName]['delete'], $this->Results[$tableName]['update'], $this->Results[$tableName]['insert']);
-    }
-
-    /**
-     * Tables with string
      * @return array<string, string>
      */
     protected function tables(): array
@@ -127,7 +117,7 @@ class JsonImporterResults
             'runalyze_equipment_to_sport' => $this->translator->trans('Relation: equipment to sports'),
             'runalyze_activity_equipment' => $this->translator->trans('Relation: equipment to activities'),
             'runalyze_tag' => $this->translator->trans('Tags'),
-            'runalyze_activtiy_tag' => $this->translator->trans('Relation: tag to activities'),
+            'runalyze_activity_tag' => $this->translator->trans('Relation: tag to activities'),
             'runalyze_raceresult' => $this->translator->trans('Race results'),
         ];
     }

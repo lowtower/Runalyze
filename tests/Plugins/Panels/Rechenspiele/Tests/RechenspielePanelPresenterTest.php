@@ -173,7 +173,7 @@ final class RechenspielePanelPresenterTest extends TestCase
 
         $this->assertSame('RunalyzePluginPanel_Rechenspiele', $presenter->getKey());
         $this->assertSame('Calculations', $presenter->getName());
-        $this->assertSame('Calculate experimental values as shape and fatigue based on TRIMP, marathon shape and your VO<sub>2</sub>max shape.', $presenter->getDescription());
+        $this->assertSame('Calculate experimental values as shape and fatigue based on TRIMP, marathon shape and your VO2max shape.', $presenter->getDescription());
         $this->assertSame('@Rechenspiele/panel.html.twig', $presenter->getTemplate());
         $this->assertSame('@Rechenspiele/configuration.html.twig', $presenter->getConfigurationTemplate());
         $this->assertTrue($presenter->shouldReloadAfterTraining());

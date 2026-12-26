@@ -4,10 +4,9 @@ declare(strict_types=1);
 
 use Runalyze\Plugins\Panels\Prognose\PrognoseCalculatorFormInput;
 use Runalyze\Plugins\Panels\Prognose\PrognoseCalculatorModelFactory;
-use Runalyze\Plugins\Panels\Prognose\PrognoseCalculatorModelHintRenderer;
+use Runalyze\Plugins\Panels\Prognose\PrognoseCalculatorModelHints;
 use Runalyze\Plugins\Panels\Prognose\PrognoseCalculatorPersonalBestProvider;
 use Runalyze\Plugins\Panels\Prognose\PrognoseCalculatorPredictionRows;
-use Runalyze\Plugins\Panels\Prognose\PrognoseCalculatorResultTableRenderer;
 use Runalyze\Plugins\Panels\Prognose\PrognoseCalculatorWindowRenderer;
 use Runalyze\Plugins\Panels\Prognose\PrognosePanelPresenter;
 use Runalyze\Plugins\Panels\Prognose\PrognoseTrendDataProvider;
@@ -25,10 +24,9 @@ return static function (ContainerConfigurator $containerConfigurator): void {
 
     $services->set(PrognoseCalculatorFormInput::class);
     $services->set(PrognoseCalculatorModelFactory::class);
-    $services->set(PrognoseCalculatorModelHintRenderer::class);
+    $services->set(PrognoseCalculatorModelHints::class);
     $services->set(PrognoseCalculatorPersonalBestProvider::class);
     $services->set(PrognoseCalculatorPredictionRows::class);
-    $services->set(PrognoseCalculatorResultTableRenderer::class);
     $services->set(PrognoseCalculatorWindowRenderer::class);
     $services->set(PrognoseTrendSeriesCalculator::class);
     $services->set(PrognoseTrendDataProvider::class);

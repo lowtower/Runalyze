@@ -216,7 +216,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertInstanceOf(Plugin::class, $installed);
         $this->assertSame(Plugin::TYPE_STAT, $installed->getType());
         $id = $this->idOf($installed);
-        $href = 'call/call.Plugin.config.php?id=' . $id;
+        $href = '/call/call.Plugin.config.php?id=' . $id;
         $link = 'a.window[data-size="small"][href="' . $href . '"]';
         $this->assertCount(1, $confirmation->filter($link));
 
@@ -224,7 +224,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStatusCode(200, $this->Client);
         $this->assertCount(1, $overview->filter('tr[id="' . $id . '_tr"] ' . $link));
 
-        $configuration = $this->Client->request('GET', '/' . $href);
+        $configuration = $this->Client->request('GET', $href);
         $this->assertStatusCode(200, $this->Client);
         $this->assertCount(1, $configuration->filter('input[name="show_extreme_times"]'));
     }

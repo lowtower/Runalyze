@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Services;
 
-use Runalyze\Bundle\CoreBundle\Component\Html\ActionIcon;
 use Runalyze\Bundle\CoreBundle\Entity\Plugin;
 use Runalyze\Bundle\CoreBundle\Plugin\Panel\PanelConfigurationInterface;
 use Runalyze\Bundle\CoreBundle\Plugin\Panel\PanelInterface;
@@ -36,7 +35,7 @@ final readonly class PluginSettingsProvider
     }
 
     /**
-     * @return list<array{id: int, key: string, name: string, description: string, type: string, active: int, order: int, config_link: ?string}>
+     * @return list<array{id: int, key: string, name: string, description: string, type: string, active: int, order: int, is_configurable: bool}>
      */
     public function getInstalledPluginAdminEntries(?string $type = null): array
     {
@@ -60,9 +59,7 @@ final readonly class PluginSettingsProvider
                     'type' => Plugin::TYPE_STAT,
                     'active' => $data['active'],
                     'order' => $data['order'],
-                    'config_link' => $statistic instanceof StatisticsConfigurationInterface
-                        ? $this->configurationLink($data['id'])
-                        : null,
+                    'is_configurable' => $statistic instanceof StatisticsConfigurationInterface,
                 ];
 
                 continue;
@@ -81,9 +78,7 @@ final readonly class PluginSettingsProvider
                     'type' => Plugin::TYPE_PANEL,
                     'active' => $data['active'],
                     'order' => $data['order'],
-                    'config_link' => $panel instanceof PanelConfigurationInterface
-                        ? $this->configurationLink($data['id'])
-                        : null,
+                    'is_configurable' => $panel instanceof PanelConfigurationInterface,
                 ];
             }
         }
@@ -130,10 +125,5 @@ final readonly class PluginSettingsProvider
         }
 
         return $entries;
-    }
-
-    private function configurationLink(int $id): string
-    {
-        return '<a data-size="small" class="window" href="call/call.Plugin.config.php?id=' . $id . '">' . ActionIcon::CONFIGURE . '</a>';
     }
 }

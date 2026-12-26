@@ -33,6 +33,7 @@ use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Contracts\Translation\TranslatorInterface;
+use Throwable;
 
 #[IsGranted('ROLE_USER')]
 class EditController extends AbstractController
@@ -246,8 +247,12 @@ class EditController extends AbstractController
                     $this->addFlash('success', $this->translator->trans('Elevation data has been corrected.'));
                     $success = true;
                 } elseif (! $strategy instanceof StrategyInterface) {
-                    $this->addFlash('error_html', $this->buildElevationCorrectionErrorMessage($this->elevationCorrection, $this->translator));
-                    $specificErrorMessageAlreadyShown = true;
+                    $failures = $this->elevationCorrectionFailures();
+
+                    if ($failures !== []) {
+                        $this->addFlash('elevation_correction_failures', $failures);
+                        $specificErrorMessageAlreadyShown = true;
+                    }
                 }
             }
         }
@@ -264,69 +269,42 @@ class EditController extends AbstractController
         ]);
     }
 
-    private function buildElevationCorrectionErrorMessage(
-        ElevationCorrection $elevationCorrectionService,
-        TranslatorInterface $translator
-    ): string {
-        $reasons = $elevationCorrectionService->getLastAttemptReasons();
-        $exceptions = $elevationCorrectionService->getLastAttemptExceptions();
+    /**
+     * @return list<array{source: string, reason: string}>
+     */
+    private function elevationCorrectionFailures(): array
+    {
+        $exceptions = $this->elevationCorrection->getLastAttemptExceptions();
+        $failures = [];
 
-        $introText = $translator->trans('Elevation data could not be retrieved.');
-
-        if ($reasons === []) {
-            return sprintf('<p>%s</p>', htmlspecialchars($introText, ENT_QUOTES, 'UTF-8'));
+        foreach ($this->elevationCorrection->getLastAttemptReasons() as $strategyClass => $reason) {
+            $failures[] = [
+                'source' => match ($strategyClass) {
+                    GeoTiff::class => $this->translator->trans('Local elevation data') . ' (SRTM)',
+                    Geonames::class => 'Geonames',
+                    default => $strategyClass,
+                },
+                'reason' => $reason === 'not_possible'
+                    ? $this->translator->trans('not configured on this server')
+                    : $this->reasonForMissingElevationData($exceptions[$strategyClass] ?? null),
+            ];
         }
 
-        $strategyLabels = [
-            GeoTiff::class => $translator->trans('Local elevation data') . ' (SRTM)',
-            Geonames::class => 'Geonames',
-        ];
+        return $failures;
+    }
 
-        $exceptionReasonLabels = [
-            OverQueryLimitException::class => $translator->trans('query limit exceeded'),
-            NoResponseException::class => $translator->trans('no response received (network error)'),
-            InvalidResponseException::class => $translator->trans('request was rejected (check API configuration/credentials)'),
-        ];
-
-        $reasonLabels = [
-            'not_possible' => $translator->trans('not configured on this server'),
-            'no_data' => $translator->trans('no data available for this location'),
-        ];
-
-        $listItems = '';
-
-        foreach ($reasons as $strategyClass => $reason) {
-            $label = $strategyLabels[$strategyClass] ?? $strategyClass;
-            $reasonText = $reasonLabels[$reason] ?? $reason;
-
-            if ($reason === 'no_data' && isset($exceptions[$strategyClass])) {
-                $exceptionClass = $exceptions[$strategyClass];
-                $parentClasses = class_parents($exceptionClass);
-                $candidateClasses = array_merge(
-                    [$exceptionClass],
-                    $parentClasses !== false ? array_values($parentClasses) : []
-                );
-
-                foreach ($candidateClasses as $candidateClass) {
-                    if (isset($exceptionReasonLabels[$candidateClass])) {
-                        $reasonText = $exceptionReasonLabels[$candidateClass];
-                        break;
-                    }
-                }
-            }
-
-            $listItems .= sprintf(
-                '<li><strong>%s</strong>: %s</li>',
-                $label,
-                $reasonText
-            );
-        }
-
-        return sprintf(
-            '<p>%s</p><ul>%s</ul>',
-            htmlspecialchars($introText, ENT_QUOTES, 'UTF-8'),
-            $listItems
-        );
+    /**
+     * @param class-string<Throwable>|null $exceptionClass
+     */
+    private function reasonForMissingElevationData(?string $exceptionClass): string
+    {
+        return match (true) {
+            $exceptionClass === null => $this->translator->trans('no data available for this location'),
+            is_a($exceptionClass, OverQueryLimitException::class, true) => $this->translator->trans('query limit exceeded'),
+            is_a($exceptionClass, NoResponseException::class, true) => $this->translator->trans('no response received (network error)'),
+            is_a($exceptionClass, InvalidResponseException::class, true) => $this->translator->trans('request was rejected (check API configuration/credentials)'),
+            default => $this->translator->trans('no data available for this location'),
+        };
     }
 
     protected function adjustAndSaveRouteAndActivityForElevationCorrection(Training $activity, RouteEntity $route): void
