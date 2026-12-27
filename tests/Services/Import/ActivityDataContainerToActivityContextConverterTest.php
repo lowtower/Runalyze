@@ -220,10 +220,12 @@ final class ActivityDataContainerToActivityContextConverterTest extends Abstract
         $this->assertSame([0, 1], $swimdata->getStroketype());
     }
 
-    #[TestWith(['Morning run', 'watch.fit', 'Morning run / watch.fit'])]
-    #[TestWith(['watch.fit', 'watch.fit', 'watch.fit'])]
+    #[TestWith(['Morning run', 'watch.fit', 'Morning run'])]
+    #[TestWith([' FTP Test ', 'watch.tcx', 'FTP Test'])]
+    #[TestWith(['0', 'watch.fit', '0'])]
     #[TestWith(['', 'watch.fit', 'watch.fit'])]
-    public function testThatTitleConsistsOfDescriptionAndFileName(string $description, string $fileName, string $title): void
+    #[TestWith([' ', 'watch.fit', 'watch.fit'])]
+    public function testThatFileNameIsOnlyUsedAsTitleWithoutDescription(string $description, string $fileName, string $title): void
     {
         $this->Container->Metadata->setDescription($description);
         $this->Container->Metadata->setUploadedFilename($fileName);

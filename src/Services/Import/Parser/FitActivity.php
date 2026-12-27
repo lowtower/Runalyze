@@ -1292,6 +1292,7 @@ final class FitActivity extends AbstractSingleParser
 
             $this->Container->Metadata->setNotes($v);
             $this->Container->Metadata->setWorkoutName($n);
+            $this->Container->Metadata->setDescription($n);
         }
     }
 

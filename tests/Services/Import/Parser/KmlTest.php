@@ -7,6 +7,7 @@ namespace App\Tests\Services\Import\Parser;
 use App\Services\Import\Converter\KmzConverter;
 use App\Services\Import\Exception\UnsupportedFileException;
 use App\Services\Import\Parser\Kml;
+use PHPUnit\Framework\Attributes\TestWith;
 
 #[\PHPUnit\Framework\Attributes\Group('import')]
 final class KmlTest extends AbstractActivityParserTestCase
@@ -166,5 +167,26 @@ final class KmlTest extends AbstractActivityParserTestCase
         $this->checkExpectedPauseData([
             [60, 300],
         ]);
+    }
+
+    #[TestWith(['kml/Route-only.kml', 'route-only'])]
+    #[TestWith(['kml/multi-line-without-altitude.kml', '2015-12-25: Langer Lauf'])]
+    #[TestWith(['kml/TomTom.kml', 'Running_10:34:59 AM_08-Sep-2013'])]
+    #[TestWith(['kml/TomTom-without-distance-extension.kml', 'Baechenstock'])]
+    #[TestWith(['kml/Suunto-Spartan-Ultra.kml', ''])]
+    public function testTitleIsTheNameOfTheOutermostElement(string $file, string $title): void
+    {
+        $this->parseFile($this->Parser, $file);
+
+        $this->assertSame($title, $this->Container->Metadata->getDescription());
+    }
+
+    public function testFileWithNamespacePrefix(): void
+    {
+        $this->parseFileContent($this->Parser, '<kml:kml xmlns:kml="http://www.opengis.net/kml/2.2"><kml:Document><kml:name>Morning run</kml:name>'
+            . "<kml:Placemark><kml:LineString><kml:coordinates>7.78,49.77\n7.76,49.78</kml:coordinates></kml:LineString></kml:Placemark></kml:Document></kml:kml>");
+
+        $this->assertSame('Morning run', $this->Container->Metadata->getDescription());
+        $this->assertSame([49.77, 49.78], $this->Container->ContinuousData->Latitude);
     }
 }

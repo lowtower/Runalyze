@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Services\Import\Parser;
 
+use App\Services\Import\Data\ActivityDataContainer;
 use App\Services\Import\Exception\UnsupportedFileException;
 use App\Services\Import\Parser\Gpx;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -241,6 +242,7 @@ final class GpxTest extends AbstractActivityParserTestCase
         // Assume '...Z' is converted to Europe/Berlin
         $this->assertSame('2015-12-01 21:11', gmdate('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
         $this->assertSame(60, $this->Container->Metadata->getTimezoneOffset());
+        $this->assertSame('Nachtlauf', $this->Container->Metadata->getDescription());
 
         $this->assertEqualsWithDelta(87, $this->Container->ActivityData->AvgCadence, 0.5);
     }
@@ -353,5 +355,50 @@ final class GpxTest extends AbstractActivityParserTestCase
             . '</trkseg></trk></gpx>', false);
 
         $this->assertSame([12.8, 13.4], $this->Container->ContinuousData->Altitude);
+    }
+
+    #[DataProvider('titleProvider')]
+    public function testTitleAndNotes(string $metadata, string $track, string $expectedTitle, string $expectedNotes): void
+    {
+        $this->parseFileContent($this->Parser, '<?xml version="1.0"?><gpx version="1.1" creator="test"><metadata>' . $metadata . '</metadata>' . $this->track($track) . '</gpx>', false);
+
+        $this->assertSame($expectedTitle, $this->Container->Metadata->getDescription());
+        $this->assertSame($expectedNotes, $this->Container->Metadata->getNotes());
+    }
+
+    /**
+     * @return iterable<string, array{string, string, string, string}>
+     */
+    public static function titleProvider(): iterable
+    {
+        yield 'no name at all' => ['', '', '', ''];
+        yield 'name of the file' => ['<name>File</name>', '', 'File', ''];
+        yield 'blank name of the track' => ['<name>File</name>', '<name> </name>', 'File', ''];
+        yield 'name of the track is preferred' => ['<name>File</name>', '<name>Track</name>', 'Track', ''];
+        yield 'CDATA' => ['', '<name><![CDATA[Run & Fun <3]]></name>', 'Run & Fun <3', ''];
+        yield 'description without name' => ['', '<desc><![CDATA[<b>Sunny</b>]]></desc>', 'Sunny', ''];
+        yield 'description in addition to the name' => ['', '<name>Track</name><desc>Sunny</desc>', 'Track', 'Sunny'];
+        yield 'description equal to the name' => ['', '<name>Track</name><desc>Track</desc>', 'Track', ''];
+        yield 'descriptions of file and track' => ['<desc>Windy</desc>', '<name>Track</name><desc>Sunny</desc>', 'Track', "Windy\nSunny"];
+        yield 'equal descriptions of file and track' => ['<desc>Sunny</desc>', '<name>Track</name><desc>Sunny</desc>', 'Track', 'Sunny'];
+    }
+
+    public function testEachTrackHasItsOwnTitle(): void
+    {
+        $this->parseFileContent($this->Parser, '<?xml version="1.0"?><gpx version="1.1" creator="test"><metadata><name>File</name></metadata>'
+            . $this->track('<name>Warm-up</name>') . $this->track('<name>Race</name>') . '</gpx>', false);
+
+        $this->assertSame(['Warm-up', 'Race'], array_map(
+            static fn (ActivityDataContainer $container): string => $container->Metadata->getDescription(),
+            $this->Containers
+        ));
+    }
+
+    private function track(string $details): string
+    {
+        return '<trk>' . $details . '<trkseg>'
+            . '<trkpt lat="53.500" lon="8.100"><ele>2</ele><time>2026-06-01T10:00:00Z</time></trkpt>'
+            . '<trkpt lat="53.501" lon="8.100"><ele>3</ele><time>2026-06-01T10:00:30Z</time></trkpt>'
+            . '</trkseg></trk>';
     }
 }
