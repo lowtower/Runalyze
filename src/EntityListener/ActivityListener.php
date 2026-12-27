@@ -63,10 +63,10 @@ class ActivityListener
         $this->calculateTrimp($activity);
         $this->calculateVO2max($activity);
         $this->calculatePower($activity);
-        $this->calculateIfActivityWasAtNight($activity);
         $this->calculateClimbScore($activity);
         $this->calculateValuesForSwimming($activity);
         $this->guessTimezoneBasedOnCoordinates($activity);
+        $this->calculateIfActivityWasAtNight($activity);
     }
 
     public function postPersist(Training $activity): void
@@ -94,7 +94,7 @@ class ActivityListener
             $this->calculateVO2max($activity);
         }
 
-        if ($args->hasChangedField('time') || $args->hasChangedField('s')) {
+        if ($args->hasChangedField('time') || $args->hasChangedField('s') || $args->hasChangedField('timezoneOffset')) {
             $this->calculateIfActivityWasAtNight($activity);
         }
 
