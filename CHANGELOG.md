@@ -20,14 +20,71 @@ preceding fork [codeproducer198/Runalyze](https://github.com/codeproducer198/Run
 > irreversible database migrations, see
 > [Back up and restore](docs/wiki/Backup-and-Restore.md).
 
+### 2026-12-27
+
+#### Added
+
+- The guide [Upgrade from v4.3](docs/wiki/Upgrade-from-v4.3.md) describes how
+  to move an installation of v4.3 to version 5.0.
+
+#### Fixed
+
+- Unknown points in the elevation data counted as 0 m in the recalculation, the
+  laps and the elevation info. Some activities got far too much elevation, and
+  the database cleanup could fail.
+- A lap without a distance can be saved.
+- The tag statistics offer the tags when no tag has been selected yet.
+- Saving the edit form of an activity no longer sets the seconds of the start
+  time to 0. The time field now shows the seconds.
+- Whether an activity took place at night is calculated with the time zone of
+  the activity. Existing activities keep their value until their time, duration
+  or offset changes.
+- The last lap of laps by time no longer contains the whole rest of the
+  activity.
+- Posters no longer draw a line across the gap after a pause in another place.
+- The database update in the browser says that no update is needed if the
+  database is up to date.
+
+#### Removed
+
+- The setting `INKSCAPE_PATH`. Posters are always converted with
+  `rsvg-convert`.
+
 ### 2026-12-26
+
+#### Added
+
+- The button "Find route name" in the edit form looks up the route name of an
+  existing activity. It requires `OSM_OVERPASS_URL` and GPS data.
+- Activities store whether their calories come from the device, are estimated
+  or were entered by hand. Estimated values are marked in the activity view.
+  The source of existing activities is unknown.
+
+**Migration required:** `Version20261226120000`.
 
 #### Changed
 
 - The training benefit "Pace" is called "Tempo", as on Garmin devices, and an
   unknown benefit is shown as "-".
-- Most of the legacy code in `inc/` moved to `src/`, and Twig templates render
-  the data browser, the search results and the activity view.
+- The code moved from `inc/` and `src/CoreBundle/` to the default layout of
+  Symfony, with the namespace `App`. **Let the queued backups and posters
+  finish before the update**, because they cannot be processed afterwards. All
+  users have to sign in again.
+- Browsers only run scripts that RUNALYZE serves itself
+  (Content-Security-Policy). Twig escapes the values in nearly all templates.
+- Date fields and the calendar of the data browser use the date fields of the
+  browser. Week numbers and the overview of three months are gone. Old search
+  links still work.
+- All browser libraries come from npm. Uppy replaces Fine Uploader, Luxon
+  replaces Moment, and Font Awesome is updated to version 7.
+- Race results, the VO2max analysis and the multi editor load much faster for
+  large accounts, and backups are created in less than half the time. The
+  backup files are about 5 % larger.
+- `OSM_OVERPASS_URL` points to `overpass.private.coffee` by default.
+- Weather and elevation services pause for 60 seconds after every server error,
+  and Overpass after a failed route name lookup. Activities that are imported
+  during this pause get no route name.
+- The HTML export of an activity no longer loads a script from runalyze.com.
 
 #### Fixed
 
@@ -42,6 +99,31 @@ preceding fork [codeproducer198/Runalyze](https://github.com/codeproducer198/Run
   correctly.
 - TRIMP and the prognosis no longer fail with unusual heart rates or race
   results.
+- Units of imported files: lactate threshold pace (FIT), lap times (Sigma SLF
+  4), pool length (Suunto), distances in feet (Polar HRM) and temperatures of
+  0 °C (PWX and FITLOG). Activities that are already stored are not changed.
+- The altitude of a FIT file counts as barometric only if the device has a
+  barometer. Files without a list of sensors are treated as before.
+- An average power that was entered by hand for a ride is kept.
+- `runalyze:activity:bulk-import` uses the time zone of the account instead of
+  the server for files without GPS data.
+- The search, ANOVA, trend analysis, age grade and shape use the local date of
+  the account.
+- Failed requests to weather and elevation services no longer write the
+  coordinates of an activity to the log.
+- Backups that contain IDs or accounts in their rows are rejected. An uploaded
+  file could use up the IDs of a table for all accounts.
+- The result of a backup import lists the relations between tags and
+  activities.
+- The RSS feed of an athlete showed `&nbsp;` as text.
+- An unknown export format returns 404 instead of an empty page.
+
+#### Removed
+
+- The option "Clear your personal cache" of the database cleanup. It had no
+  effect.
+- Most SRTM tiles in `data/srtm`, which were only committed for tests. **If you
+  use them for elevation correction, copy them before the update.**
 
 ### 2026-12-25
 
