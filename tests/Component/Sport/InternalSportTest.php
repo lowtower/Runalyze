@@ -97,4 +97,11 @@ final class InternalSportTest extends TestCase
     {
         $this->assertSame($expected, InternalSport::fromEnglishName($name));
     }
+
+    public function testEverySportWithAProfileIsRecognizedByItsEnglishName(): void
+    {
+        foreach (InternalSport::cases() as $sport) {
+            $this->assertSame($sport, InternalSport::fromEnglishName($sport->englishName() ?? ''));
+        }
+    }
 }
