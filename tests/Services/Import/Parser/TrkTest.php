@@ -39,7 +39,7 @@ final class TrkTest extends AbstractActivityParserTestCase
             $this->Container->ContinuousData->Temperature
         );
         $this->assertEquals(
-            [189, 189, 189, 189, 189, 189, 189],
+            [188.6, 188.6, 188.6, 188.6, 188.6, 188.6, 188.6],
             $this->Container->ContinuousData->Altitude
         );
 
@@ -67,7 +67,16 @@ final class TrkTest extends AbstractActivityParserTestCase
 
         $this->parseFileContent($this->Parser, $content, false);
 
-        $this->assertSame([null, 189.0], $this->Container->ContinuousData->Altitude);
+        $this->assertSame([null, 189], $this->Container->ContinuousData->Altitude);
         $this->assertSame([null, null], $this->Container->ContinuousData->Temperature);
+    }
+
+    public function testDecimalsOfAltitudeAreKept(): void
+    {
+        $content = "T A 50.2 8.8 06-APR-15 13:37:38 S 188.8\nT A 50.2 8.8 06-APR-15 13:37:39 S 189.2";
+
+        $this->parseFileContent($this->Parser, $content, false);
+
+        $this->assertSame([188.8, 189.2], $this->Container->ContinuousData->Altitude);
     }
 }

@@ -53,6 +53,7 @@ sed -i \
     .env.local
 
 composer install --no-dev --no-scripts --optimize-autoloader --no-interaction --no-progress
+env GOBIN=/usr/local/bin CGO_ENABLED=0 go install -C tools/fit-decoder -trimpath .
 
 console cache:clear
 console runalyze:install:check | tee /tmp/check
@@ -125,6 +126,7 @@ expect 'the error output of the daily job, without its schedule' '' \
 
 console_steps() {
     composer install --no-dev --no-scripts --optimize-autoloader --no-interaction --no-progress --quiet
+    env GOBIN=/usr/local/bin CGO_ENABLED=0 go install -C tools/fit-decoder -trimpath .
     console cache:clear --quiet
 }
 

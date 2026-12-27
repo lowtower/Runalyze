@@ -344,4 +344,14 @@ final class GpxTest extends AbstractActivityParserTestCase
 
         $this->assertSame([2, 0, 1], $this->Container->ContinuousData->Altitude);
     }
+
+    public function testDecimalsOfAltitudeAreKept(): void
+    {
+        $this->parseFileContent($this->Parser, '<?xml version="1.0"?><gpx version="1.1" creator="test" xmlns:gpxdata="http://www.cluetrust.com/XML/GPXDATA/1/0"><trk><trkseg>'
+            . '<trkpt lat="53.500" lon="8.100"><ele>12.8</ele><time>2026-06-01T10:00:00Z</time></trkpt>'
+            . '<trkpt lat="53.501" lon="8.100"><time>2026-06-01T10:00:30Z</time><extensions><gpxdata:altitude>13.4</gpxdata:altitude></extensions></trkpt>'
+            . '</trkseg></trk></gpx>', false);
+
+        $this->assertSame([12.8, 13.4], $this->Container->ContinuousData->Altitude);
+    }
 }

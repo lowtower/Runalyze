@@ -148,7 +148,7 @@ final class GpxTrack extends AbstractSingleParser
         $this->Container->ContinuousData->Time[] = $newTime;
         $this->Container->ContinuousData->Latitude[] = $lat;
         $this->Container->ContinuousData->Longitude[] = $lon;
-        $this->Container->ContinuousData->Altitude[] = (isset($point->ele)) ? (int) $point->ele : null;
+        $this->Container->ContinuousData->Altitude[] = AltitudeConverter::toMeters((string) $point->ele);
 
         $this->parseExtensionValues($point);
 
@@ -222,7 +222,7 @@ final class GpxTrack extends AbstractSingleParser
                     }
 
                     if (isset($extensionNode->altitude)) {
-                        $altitude = (int) $extensionNode->altitude;
+                        $altitude = AltitudeConverter::toMeters((string) $extensionNode->altitude);
                     }
                 }
             }

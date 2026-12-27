@@ -12,7 +12,7 @@ final class ShellCommandEscapingTest extends TestCase
 {
     public function testFitConverterEscapesFileNameArguments(): void
     {
-        $converter = new class('/usr/bin/perl', '/tmp/fit script.pl') extends FitConverter {
+        $converter = new class('', '', '/tmp/fit decoder') extends FitConverter {
             public function buildCommandForTest(string $inputFile, string $outputFile): string
             {
                 return $this->buildCommand($inputFile, $outputFile);
@@ -24,7 +24,7 @@ final class ShellCommandEscapingTest extends TestCase
 
         $command = $converter->buildCommandForTest($inputFile, $outputFile);
 
-        $this->assertStringContainsString(escapeshellarg('/tmp/fit script.pl'), $command);
+        $this->assertStringContainsString(escapeshellarg('/tmp/fit decoder'), $command);
         $this->assertStringContainsString(escapeshellarg($inputFile), $command);
         $this->assertStringContainsString(escapeshellarg($outputFile), $command);
         $this->assertStringNotContainsString('"' . $inputFile . '"', $command);
