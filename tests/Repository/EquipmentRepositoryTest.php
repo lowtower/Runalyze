@@ -6,14 +6,17 @@ namespace App\Tests\Repository;
 
 use App\Entity\Account;
 use App\Entity\Equipment;
+use App\Entity\Notification;
 use App\Entity\Training;
 use App\EntityListener\EquipmentUpdateSubscriber;
 use App\Repository\EquipmentRepository;
 use App\Repository\TrainingRepository;
+use App\Tests\Fake\FakeTranslator;
 use DateTime;
 use DateTimeImmutable;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Events;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresDoctrine')]
 final class EquipmentRepositoryTest extends AbstractRepositoryTestCase
@@ -159,6 +162,100 @@ final class EquipmentRepositoryTest extends AbstractRepositoryTestCase
             $this->assertSame($equipment === $removed ? 0 : 2400, $equipment->getTime());
             $this->assertSame($equipment === $removed ? 0.0 : 7.5, $equipment->getDistance());
         }
+    }
+
+    /**
+     * @return iterable<string, array{?int, ?int, int, float, int, int}>
+     */
+    public static function equipmentLimits(): iterable
+    {
+        yield 'distance is reached' => [500, null, 495, 5.0, 1800, 1];
+        yield 'distance is not reached' => [500, null, 494, 5.0, 1800, 0];
+        yield 'distance was already exceeded' => [500, null, 500, 5.0, 1800, 0];
+        yield 'duration is reached' => [null, 1800, 0, 5.0, 1800, 1];
+        yield 'duration is not reached' => [null, 1801, 0, 5.0, 1800, 0];
+        yield 'no limit' => [null, null, 1000, 5.0, 1800, 0];
+    }
+
+    #[DataProvider('equipmentLimits')]
+    public function testAnActivityThatReachesTheEquipmentLimitNotifiesTheAccount(
+        ?int $maximalDistance,
+        ?int $maximalDuration,
+        int $previousDistance,
+        float $distance,
+        int $duration,
+        int $expectedNotifications
+    ): void {
+        $equipment = $this->equipmentWithLimit($maximalDistance, $maximalDuration, $previousDistance);
+
+        $this->TrainingRepository->save(
+            $this->getActivityForDefaultAccount(duration: $duration, distance: $distance)->addEquipment($equipment)
+        );
+
+        $notifications = $this->notifications();
+        $this->assertCount($expectedNotifications, $notifications);
+
+        foreach ($notifications as $notification) {
+            $this->assertSame(
+                'Your equipment "' . $equipment->getName() . '" has reached its maximal distance or duration.',
+                $notification->getMessage()->getText(new FakeTranslator())
+            );
+        }
+    }
+
+    public function testTheEquipmentLimitIsReportedOnlyOnceAndAlsoForEditedActivities(): void
+    {
+        $equipment = $this->equipmentWithLimit(500, null, 490);
+        $activity = $this->getActivityForDefaultAccount(duration: 1800, distance: 5.0)->addEquipment($equipment);
+        $this->TrainingRepository->save($activity);
+        $this->assertSame([], $this->notifications());
+
+        $activity->setDistance(10.0);
+        $this->TrainingRepository->save($activity);
+        $this->assertCount(1, $this->notifications());
+
+        $this->TrainingRepository->save(
+            $this->getActivityForDefaultAccount(duration: 1800, distance: 5.0)->addEquipment($equipment)
+        );
+        $this->assertCount(1, $this->notifications());
+    }
+
+    public function testRetiredEquipmentIsNotReported(): void
+    {
+        $equipment = $this->equipmentWithLimit(500, null, 495)->setDateEnd(new DateTimeImmutable('2026-01-01'));
+
+        $this->TrainingRepository->save(
+            $this->getActivityForDefaultAccount(duration: 1800, distance: 5.0)->addEquipment($equipment)
+        );
+
+        $this->assertSame([], $this->notifications());
+    }
+
+    private function equipmentWithLimit(?int $maximalDistance, ?int $maximalDuration, int $previousDistance): Equipment
+    {
+        $type = $this->getDefaultAccountsClothesType()
+            ->setMaxKm($maximalDistance)
+            ->setMaxTime($maximalDuration);
+        $equipment = $this->EquipmentRepository->findForTypeId($this->idOf($type), $this->Account)[0]
+            ->setAdditionalKm($previousDistance);
+        $this->getEntityManager()->flush();
+
+        foreach ($this->notifications() as $notification) {
+            $this->getEntityManager()->remove($notification);
+        }
+        $this->getEntityManager()->flush();
+
+        return $equipment;
+    }
+
+    /**
+     * @return list<Notification>
+     */
+    private function notifications(): array
+    {
+        return $this->getEntityManager()->getRepository(Notification::class)->findBy([
+            'account' => $this->Account,
+        ]);
     }
 
     public function testEquipmentStatistics(): void
