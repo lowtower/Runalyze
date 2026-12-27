@@ -908,7 +908,7 @@ final class FitActivity extends AbstractSingleParser
         return str_starts_with($creator, 'fr630') || $creator === '2156' || $creator === '2310' || $creator === '2311'                             // GARMIN_FORERUNNER_630
             || str_starts_with($creator, 'fr645') || $creator === '2886' || $creator === '3003' || $creator === '2888' || $creator === '3004'       // GARMIN_FORERUNNER_645
             || str_starts_with($creator, 'fr935') || $creator === '2691' || $creator === '2833'                                                   // GARMIN_FORERUNNER_935
-            || $creator === '3113' || $creator === '3441'                                                                                         // GARMIN_FORERUNNER_945
+            || in_array($creator, ['3113', '3441', 'fr945', 'fr945_asia'], true)                                                               // GARMIN_FORERUNNER_945
             || str_starts_with($creator, 'fr735xt') || $creator === '2158' || $creator === '2533' || $creator === '2534' || $creator === '2158'     // GARMIN_FORERUNNER_735_X_T
                 || $creator === '2533' || $creator === '2534'
             || str_starts_with($creator, 'fenix3')                                                                                              // GARMIN_FENIX 3...

@@ -25,8 +25,9 @@ final class FitTest extends AbstractActivityParserTestCase
     {
         $this->Parser = new Fit();
         $this->Converter = new FitConverter(
-            '/usr/bin/perl',
-            dirname(__DIR__, 4) . '/call/perl/fittorunalyze.pl'
+            '',
+            '',
+            $_SERVER['FIT_DECODER_PATH']
         );
     }
 
@@ -498,7 +499,7 @@ final class FitTest extends AbstractActivityParserTestCase
 
         $this->assertSame('2026-08-02 16:39', gmdate('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
         $this->assertSame(120, $this->Container->Metadata->getTimezoneOffset());
-        $this->assertEquals(4257, $this->Container->Metadata->getCreator());
+        $this->assertSame('fr265_large', $this->Container->Metadata->getCreator());
 
         $this->assertEquals(2724, $this->Container->ActivityData->Duration);
         $this->assertEqualsWithDelta(6.753, $this->Container->ActivityData->Distance, 0.001);
@@ -851,6 +852,41 @@ final class FitTest extends AbstractActivityParserTestCase
 
         $this->assertNull($this->Container->ActivityData->AvgPronationExcursionLeft);
         $this->assertNull($this->Container->ActivityData->AvgPronationExcursionRight);
+    }
+
+    #[DataProvider('provideForerunner945Names')]
+    public function testPerformanceConditionFromGarminForerunner945(string $product): void
+    {
+        $path = sys_get_temp_dir() . '/' . bin2hex(random_bytes(8)) . '.fittemp';
+        $this->FilesToClear[] = $path;
+        file_put_contents($path, implode(PHP_EOL, [
+            'SUCCESS',
+            '= TYPE=0 NAME=device_info NUMBER=23',
+            '--- garmin_product=' . $product,
+            '--- device_index=0=0',
+            '==',
+            '= TYPE=1 NAME=event NUMBER=21',
+            '--- event=39=39',
+            '--- data=104=104',
+            '==',
+            '',
+        ]));
+
+        $this->Parser->setFileName($path);
+        $this->Parser->parse();
+
+        $fitDetails = $this->Parser->getActivityDataContainer()->FitDetails;
+        $this->assertSame(104, $fitDetails->PerformanceCondition);
+        $this->assertNull($fitDetails->HrvAnalysis);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function provideForerunner945Names(): iterable
+    {
+        yield 'name from the FIT decoder' => ['3113=fr945'];
+        yield 'number from the Perl script' => ['3113=3113'];
     }
 
     public function testPerformanceConditionFromGarminForerunner735XT(): void

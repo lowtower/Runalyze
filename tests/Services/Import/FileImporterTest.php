@@ -32,7 +32,7 @@ final class FileImporterTest extends \PHPUnit\Framework\TestCase
     private function createImporter(LoggerInterface $logger = new NullLogger()): FileImporter
     {
         $importer = new FileImporter(
-            new FitConverter('/usr/bin/perl', __DIR__ . '/../../../call/perl/fittorunalyze.pl'),
+            new FitConverter('', '', $_SERVER['FIT_DECODER_PATH']),
             new TtbinConverter(''),
             logger: $logger
         );
@@ -73,7 +73,7 @@ final class FileImporterTest extends \PHPUnit\Framework\TestCase
         $filesystem = new Filesystem();
         $directory = sys_get_temp_dir() . '/failed-imports-' . bin2hex(random_bytes(8));
         $importer = new FileImporter(
-            new FitConverter('/usr/bin/perl', __DIR__ . '/../../../call/perl/fittorunalyze.pl'),
+            new FitConverter('', '', $_SERVER['FIT_DECODER_PATH']),
             new TtbinConverter(''),
             $directory . '/failed'
         );
@@ -226,7 +226,7 @@ final class FileImporterTest extends \PHPUnit\Framework\TestCase
         $filesystem->mkdir($directory);
         $path = $directory . '/mixed.zip';
         $importer = new FileImporter(
-            new FitConverter('/usr/bin/perl', __DIR__ . '/../../../call/perl/fittorunalyze.pl'),
+            new FitConverter('', '', $_SERVER['FIT_DECODER_PATH']),
             new TtbinConverter(''),
             $directory . '/failed'
         );
@@ -362,7 +362,7 @@ final class FileImporterTest extends \PHPUnit\Framework\TestCase
     private function importerWith(TestHandler $handler, Filesystem $filesystem, ?string $directoryForFailedImports = null): FileImporter
     {
         return new FileImporter(
-            new FitConverter('/usr/bin/perl', __DIR__ . '/../../../call/perl/fittorunalyze.pl'),
+            new FitConverter('', '', $_SERVER['FIT_DECODER_PATH']),
             new TtbinConverter(''),
             $directoryForFailedImports,
             new Logger('test', [$handler]),
