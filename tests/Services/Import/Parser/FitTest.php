@@ -13,6 +13,7 @@ use App\Services\Import\Exception\UnsupportedFileException;
 use App\Services\Import\Parser\Fit;
 use DateTimeImmutable;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 
 #[\PHPUnit\Framework\Attributes\Group('import')]
 final class FitTest extends AbstractActivityParserTestCase
@@ -25,8 +26,9 @@ final class FitTest extends AbstractActivityParserTestCase
     {
         $this->Parser = new Fit();
         $this->Converter = new FitConverter(
-            '/usr/bin/perl',
-            dirname(__DIR__, 4) . '/call/perl/fittorunalyze.pl'
+            '',
+            '',
+            $_SERVER['FIT_DECODER_PATH']
         );
     }
 
@@ -498,7 +500,7 @@ final class FitTest extends AbstractActivityParserTestCase
 
         $this->assertSame('2026-08-02 16:39', gmdate('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
         $this->assertSame(120, $this->Container->Metadata->getTimezoneOffset());
-        $this->assertEquals(4257, $this->Container->Metadata->getCreator());
+        $this->assertSame('fr265_large', $this->Container->Metadata->getCreator());
 
         $this->assertEquals(2724, $this->Container->ActivityData->Duration);
         $this->assertEqualsWithDelta(6.753, $this->Container->ActivityData->Distance, 0.001);
@@ -853,6 +855,41 @@ final class FitTest extends AbstractActivityParserTestCase
         $this->assertNull($this->Container->ActivityData->AvgPronationExcursionRight);
     }
 
+    #[DataProvider('provideForerunner945Names')]
+    public function testPerformanceConditionFromGarminForerunner945(string $product): void
+    {
+        $path = sys_get_temp_dir() . '/' . bin2hex(random_bytes(8)) . '.fittemp';
+        $this->FilesToClear[] = $path;
+        file_put_contents($path, implode(PHP_EOL, [
+            'SUCCESS',
+            '= TYPE=0 NAME=device_info NUMBER=23',
+            '--- garmin_product=' . $product,
+            '--- device_index=0=0',
+            '==',
+            '= TYPE=1 NAME=event NUMBER=21',
+            '--- event=39=39',
+            '--- data=104=104',
+            '==',
+            '',
+        ]));
+
+        $this->Parser->setFileName($path);
+        $this->Parser->parse();
+
+        $fitDetails = $this->Parser->getActivityDataContainer()->FitDetails;
+        $this->assertSame(104, $fitDetails->PerformanceCondition);
+        $this->assertNull($fitDetails->HrvAnalysis);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function provideForerunner945Names(): iterable
+    {
+        yield 'name from the FIT decoder' => ['3113=fr945'];
+        yield 'number from the Perl script' => ['3113=3113'];
+    }
+
     public function testPerformanceConditionFromGarminForerunner735XT(): void
     {
         $this->convertAndParse('fit/FR735XT-with-performance-condition.fit');
@@ -1026,6 +1063,20 @@ final class FitTest extends AbstractActivityParserTestCase
         yield 'FR265 with barometer' => ['fit/FR265-with-self-evaluation.fit', true];
         yield 'FR630 without barometer' => ['fit/FR630-with-lth.fit', false];
         yield 'Zwift without list of sensors' => ['fit/Zwift-bad-training-effect.fit', false];
+    }
+
+    #[TestWith(['24.0 m', 24.0])]
+    #[TestWith(['24.8 m', 24.8])]
+    #[TestWith(['-2.6 m', -2.6])]
+    #[TestWith(['24 m', 24])]
+    public function testDecimalsOfAltitudeAreKept(string $altitude, float|int $expected): void
+    {
+        $this->parseConvertedFit(
+            "= TYPE=0 NAME=file_id NUMBER=0\n--- time_created=0=2026-06-01T10:00:00Z\n--- type=4=activity\n==\n"
+            . "= TYPE=6 NAME=record NUMBER=20\n--- timestamp=0=2026-06-01T10:00:05Z\n--- enhanced_altitude=1={$altitude}\n==\n"
+        );
+
+        $this->assertSame([$expected], $this->Container->ContinuousData->Altitude);
     }
 
     #[DataProvider('enhancedAltitudeProvider')]

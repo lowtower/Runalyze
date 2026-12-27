@@ -16,7 +16,7 @@ The license of the combined application is unresolved. Read [#648](https://githu
 1. Install the packages:
 
    ```sh
-   sudo apt install apache2 php8.5-fpm mariadb-server composer git unzip perl cron \
+   sudo apt install apache2 php8.5-fpm mariadb-server composer git unzip golang-go cron \
        php8.5-{bcmath,cli,curl,intl,mbstring,mysql,sqlite3,xml,zip} libsqlite3-mod-spatialite
    ```
 
@@ -47,11 +47,14 @@ The license of the combined application is unresolved. Read [#648](https://githu
    sudoedit .env.local
    ```
 
-5. Install the PHP libraries:
+5. Install the PHP libraries and build the program that reads FIT files:
 
    ```sh
    sudo composer install --no-dev --no-scripts --optimize-autoloader
+   sudo env GOBIN=/usr/local/bin CGO_ENABLED=0 go install -C tools/fit-decoder -trimpath .
    ```
+
+   `FIT_DECODER_PATH` in `.env.local` changes the path. If it is empty, RUNALYZE reads FIT files with the older Perl script, which needs the package `perl` but not Go.
 
 6. Set up the database and the first administrator:
 
@@ -204,6 +207,7 @@ All users have to sign in again. Before the next update, return to the branch wi
    ```sh
    sudo git pull --ff-only
    sudo composer install --no-dev --no-scripts --optimize-autoloader
+   sudo env GOBIN=/usr/local/bin CGO_ENABLED=0 go install -C tools/fit-decoder -trimpath .
    sudo -u www-data php bin/console cache:clear
    sudo -u www-data php bin/console doctrine:migrations:migrate
    sudo -u www-data php bin/console messenger:setup-transports
@@ -221,6 +225,8 @@ All users have to sign in again. Before the next update, return to the branch wi
    sudo cp deploy/lamp/crontab /etc/cron.d/runalyze
    sudo rm /root/runalyze.cron
    ```
+
+The first update to a version with `tools/fit-decoder` also needs `sudo apt install golang-go` before step 2.
 
 MariaDB cannot roll back schema changes, and some migrations are irreversible. If one fails, [restore](#restore) the backup from step 1. `--dry-run` is no safe trial, because the data migrations of 2016 and 2017 write to the database even then.
 

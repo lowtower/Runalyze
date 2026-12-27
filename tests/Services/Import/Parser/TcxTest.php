@@ -356,8 +356,15 @@ final class TcxTest extends AbstractActivityParserTestCase
         $this->assertSame([null, 160, 0, 5], $this->Container->ContinuousData->Altitude);
     }
 
+    public function testDecimalsOfAltitudeAreKept(): void
+    {
+        $this->parseFileContent($this->Parser, $this->activityWithPointEveryMinute('2026-06-01T10:00:00Z', '2026-06-01T10:00:00Z', [150, 150.8, 151.2]), false);
+
+        $this->assertSame([150.8, 151.2], $this->Container->ContinuousData->Altitude);
+    }
+
     /**
-     * @param list<int|null> $altitudes
+     * @param list<float|int|null> $altitudes
      */
     private function activityWithPointEveryMinute(string $start, string $firstPoint, array $altitudes = [150, 150, 150, 150, 150]): string
     {
@@ -368,7 +375,7 @@ final class TcxTest extends AbstractActivityParserTestCase
             $points .= sprintf(
                 '<Trackpoint><Time>%s</Time>%s<DistanceMeters>%d</DistanceMeters></Trackpoint>',
                 $time->modify(sprintf('+%d minutes', $i))->format('Y-m-d\TH:i:s\Z'),
-                $altitude === null ? '' : sprintf('<AltitudeMeters>%d</AltitudeMeters>', $altitude),
+                $altitude === null ? '' : sprintf('<AltitudeMeters>%s</AltitudeMeters>', $altitude),
                 200 * $i
             );
         }
