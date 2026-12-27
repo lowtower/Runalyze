@@ -40,7 +40,8 @@ the watch. Auto detection and Pace Goal have priority over name mapping.
 
 **Why are no route names/peaks added to my activities?**
 Route enrichment runs during bulk import only and requires `OSM_OVERPASS_URL`
-to be configured (see [Configuration](Configuration.md)).
+to be configured (see [Configuration](Configuration.md)). For an existing
+activity, use the button "Find route name" in the edit form.
 
 **Why is no weather data imported?**
 Weather loading during bulk import runs for outdoor activities only. Check

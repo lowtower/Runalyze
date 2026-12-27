@@ -13,7 +13,7 @@ You can install RUNALYZE and import local files without provider keys. External 
 | Mapbox | `MAPBOX_API_KEY` | Map access token |
 | HERE | `NOKIA_HERE_APPID` and `NOKIA_HERE_TOKEN` | Legacy map credentials |
 | GeoNames | `GEONAMES_USERNAME` | Username for elevation correction |
-| OpenStreetMap Overpass | `OSM_OVERPASS_URL` | Endpoint for route names, peaks, waters and hiking ways during bulk import |
+| OpenStreetMap Overpass | `OSM_OVERPASS_URL` | Endpoint for route names, peaks, waters and hiking ways during bulk import and in the edit form |
 
 These are [application settings](../../config/services.php). A configured variable alone does not establish that a provider still supports the integration. Dark Sky is excluded from the weather fallback chain. The `GARMIN_API_KEY` entry in [the defaults](../../.env) is currently not used by the application; local FIT import does not need it.
 
