@@ -174,6 +174,16 @@ class EquipmentType implements IdentifiableEntityInterface, AccountRelatedEntity
         return $this->maxTime !== null && $this->maxTime > 0;
     }
 
+    /**
+     * @param float $distance [km]
+     * @param int $time [s]
+     */
+    public function isLimitReached(float $distance, int $time): bool
+    {
+        return ($this->hasMaximalDistance() && $distance >= $this->maxKm)
+            || ($this->hasMaximalDuration() && $time >= $this->maxTime);
+    }
+
     public function setAccount(Account $account): self
     {
         $this->account = $account;

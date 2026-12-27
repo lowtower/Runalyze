@@ -4,6 +4,7 @@ namespace App\Component\Notifications;
 
 use App\Component\Notifications\Message\AnnouncementMessage;
 use App\Component\Notifications\Message\BackupReadyMessage;
+use App\Component\Notifications\Message\EquipmentLimitReachedMessage;
 use App\Component\Notifications\Message\MessageInterface;
 use App\Component\Notifications\Message\PosterGeneratedMessage;
 use App\Component\Notifications\Message\TemplateBasedMessage;
@@ -22,6 +23,7 @@ class MessageFactory
             MessageType::PosterGenerated => new PosterGeneratedMessage($notification->getData()),
             MessageType::BackupReady => new BackupReadyMessage(),
             MessageType::Announcement => AnnouncementMessage::fromData($notification->getData()),
+            MessageType::EquipmentLimitReached => new EquipmentLimitReachedMessage($notification->getData()),
         };
     }
 }
