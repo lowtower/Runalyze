@@ -260,6 +260,7 @@
             <file>src/Component/Activity/ActivityLinkRenderer.php</file>
             <file>src/Component/Activity/DataBrowserLinker.php</file>
             <file>src/Component/Activity/DbalActivityPresentationDataProvider.php</file>
+            <file>src/Services/Activity/ActivityArchive.php</file>
             <file>src/Services/Activity/ActivityPresentationContextFactory.php</file>
             <file>src/Component/Search/SearchFormFields.php</file>
             <file>src/Component/Search/SearchLink.php</file>
