@@ -1009,3 +1009,14 @@ test('race lifecycle aborts a pending renderer after removal and handles import 
     assert.equal(imports.length, 3);
     assert.equal(requests.length, 3);
 });
+
+test('draws steps before or after the change of a value', () => {
+    const stepOf = step => buildChartOptions({
+        xAxis: {}, yAxes: [{}], series: [{ name: 'Days', data: [[1, 3], [2, 1]], step }]
+    }).series[0].step;
+
+    assert.equal(stepOf(true), 'end');
+    assert.equal(stepOf('start'), 'start');
+    assert.equal(stepOf(false), false);
+    assert.equal(stepOf(undefined), false);
+});

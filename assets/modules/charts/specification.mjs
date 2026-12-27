@@ -280,7 +280,7 @@ export function buildChartOptions(specification) {
                 showSymbol: item.showPoints === true || data.length === 1,
                 connectNulls: false,
                 ...(item.smooth === true ? { smooth: 0.3, smoothMonotone: 'x' } : {}),
-                step: item.step === true ? 'end' : false,
+                step: item.step === 'start' ? 'start' : item.step === true && 'end',
                 ...(item.fillOpacity === undefined ? {} : {
                     areaStyle: { opacity: item.fillOpacity },
                     emphasis: {
