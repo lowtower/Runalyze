@@ -36,6 +36,15 @@
             </tbody>
         </table>
 
+        <div id="eddington-charts" style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center;">
+            {% for id, sport in sports %}
+                <div style="width:480px;max-width:100%;">
+                    <p class="c b"><i class="{{ sport.img }}"></i> {{ sport.name }}</p>
+                    {{ include('_include/chart.html.twig', {chart: charts[id]}, with_context=false) }}
+                </div>
+            {% endfor %}
+        </div>
+
         {{ include('@Eddington/period_table.html.twig', {id: 'eddington-years', title: 'Year'|trans, periods: years, labels: {}, sports: sports}, with_context=false) }}
         {% if seasons is not empty %}
             {{ include('@Eddington/period_table.html.twig', {id: 'eddington-seasons', title: 'Season'|trans, periods: seasons, labels: seasonLabels, sports: sports}, with_context=false) }}

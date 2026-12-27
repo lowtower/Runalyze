@@ -512,7 +512,7 @@ class TrainingRepository extends ServiceEntityRepository
 
     /**
      * @param list<int> $sportIds
-     * @return iterable<array{sport: int, dayStart: int, distance: float}> one row per sport and calendar day with a distance
+     * @return iterable<array{sport: int, dayStart: int, distance: float}> one row per sport and calendar day with a distance, in chronological order
      */
     public function findDailyDistancesFor(Account $account, array $sportIds): iterable
     {
@@ -521,6 +521,7 @@ class TrainingRepository extends ServiceEntityRepository
             ->andWhere('t.sport IN (:sports) AND t.distance > 0')
             ->setParameter('sports', $sportIds)
             ->groupBy('t.sport, dayStart')
+            ->orderBy('dayStart', \SortDirection::Ascending)
             ->getQuery()
             ->toIterable();
 
