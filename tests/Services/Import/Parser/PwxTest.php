@@ -108,4 +108,17 @@ final class PwxTest extends AbstractActivityParserTestCase
 
         $this->assertEquals([0, null], $this->Container->ContinuousData->Temperature);
     }
+
+    public function testDecimalsOfAltitudeAreKept(): void
+    {
+        $this->parseFileContent(
+            $this->Parser,
+            '<?xml version="1.0"?><pwx><workout><device id="test"/><time>2026-01-10T10:00:00</time>'
+            . '<sample><timeoffset>1</timeoffset><dist>3</dist><alt>12.8</alt></sample>'
+            . '<sample><timeoffset>2</timeoffset><dist>6</dist><alt>13.2</alt></sample></workout></pwx>',
+            false
+        );
+
+        $this->assertSame([12.8, 13.2], $this->Container->ContinuousData->Altitude);
+    }
 }

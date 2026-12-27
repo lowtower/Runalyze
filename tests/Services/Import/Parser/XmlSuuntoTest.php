@@ -151,6 +151,15 @@ final class XmlSuuntoTest extends AbstractActivityParserTestCase
         $this->assertSame([0], array_values(array_unique(array_filter($this->Container->ContinuousData->Altitude, is_int(...)))));
     }
 
+    public function testDecimalsOfAltitudeAreKept(): void
+    {
+        $content = (string) file_get_contents($this->pathToTestFiles() . 'xml/Suunto-Ambit-reduced.xml');
+
+        $this->parseFileContent($this->Parser, (string) preg_replace('~<Altitude>[^<]*</Altitude>~', '<Altitude>12.8</Altitude>', $content), false);
+
+        $this->assertContains(12.8, $this->Container->ContinuousData->Altitude);
+    }
+
     #[DataProvider('poolLengthProvider')]
     public function testPoolLengthIsStoredInCentimeters(string $poolLength, int $expected): void
     {

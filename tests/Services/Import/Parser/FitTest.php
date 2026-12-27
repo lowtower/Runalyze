@@ -13,6 +13,7 @@ use App\Services\Import\Exception\UnsupportedFileException;
 use App\Services\Import\Parser\Fit;
 use DateTimeImmutable;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 
 #[\PHPUnit\Framework\Attributes\Group('import')]
 final class FitTest extends AbstractActivityParserTestCase
@@ -1062,6 +1063,20 @@ final class FitTest extends AbstractActivityParserTestCase
         yield 'FR265 with barometer' => ['fit/FR265-with-self-evaluation.fit', true];
         yield 'FR630 without barometer' => ['fit/FR630-with-lth.fit', false];
         yield 'Zwift without list of sensors' => ['fit/Zwift-bad-training-effect.fit', false];
+    }
+
+    #[TestWith(['24.0 m', 24.0])]
+    #[TestWith(['24.8 m', 24.8])]
+    #[TestWith(['-2.6 m', -2.6])]
+    #[TestWith(['24 m', 24])]
+    public function testDecimalsOfAltitudeAreKept(string $altitude, float|int $expected): void
+    {
+        $this->parseConvertedFit(
+            "= TYPE=0 NAME=file_id NUMBER=0\n--- time_created=0=2026-06-01T10:00:00Z\n--- type=4=activity\n==\n"
+            . "= TYPE=6 NAME=record NUMBER=20\n--- timestamp=0=2026-06-01T10:00:05Z\n--- enhanced_altitude=1={$altitude}\n==\n"
+        );
+
+        $this->assertSame([$expected], $this->Container->ContinuousData->Altitude);
     }
 
     #[DataProvider('enhancedAltitudeProvider')]

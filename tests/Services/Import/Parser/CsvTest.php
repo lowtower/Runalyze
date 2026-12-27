@@ -77,7 +77,7 @@ final class CsvTest extends AbstractActivityParserTestCase
         $this->assertNotEmpty($this->Container->ContinuousData->Distance);
         $this->assertNotEmpty($this->Container->ContinuousData->Latitude);
         $this->assertNotEmpty($this->Container->ContinuousData->Longitude);
-        $this->assertNotEmpty($this->Container->ContinuousData->Altitude);
+        $this->assertSame(110.1, $this->Container->ContinuousData->Altitude[0]);
         $this->assertNotEmpty($this->Container->ContinuousData->HeartRate);
         $this->assertNotEmpty($this->Container->ContinuousData->Cadence);
         $this->assertNotEmpty($this->Container->ContinuousData->GroundContactTime);

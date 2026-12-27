@@ -607,7 +607,7 @@ final class FitActivity extends AbstractSingleParser
             if (isset($this->Values[$field]) && $this->number($field) !== 0.0) {
                 $this->HasEnhancedAltitude = $this->HasEnhancedAltitude || $field === 'enhanced_altitude';
 
-                return NumericStringConverter::toNumber(substr($this->text($field), 0, -4));
+                return AltitudeConverter::toMeters(rtrim($this->text($field), ' m'));
             }
         }
 
