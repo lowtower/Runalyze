@@ -22,6 +22,8 @@ class BackupExportType extends AbstractType
                 'choices' => [
                     'Portable backup (*.json.gz)' => 'json',
                     'Database backup (*.sql.gz)' => 'sql',
+                    'All activities as TCX files (*.zip)' => 'tcx',
+                    'All activities as GPX files (*.zip)' => 'gpx',
                 ],
             ]);
     }

@@ -40,6 +40,13 @@
                         {% endtrans %}
                     </small>
                 </p>
+                <p class="info">
+                    <strong>{% trans %}All activities{% endtrans %} (*.zip)</strong><br />
+                    <small>
+                        {% trans %}One TCX or GPX file for each activity with recorded data, for other programs.{% endtrans %}<br />
+                        {% trans %}TCX files require recorded times, GPX files require a recorded route. The file activities.csv lists all activities.{% endtrans %}
+                    </small>
+                </p>
             </div>
 
             {{ form_rest(form) }}

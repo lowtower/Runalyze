@@ -15,6 +15,12 @@ class FilenameHandler
 
     public const string SQL_FORMAT = 'sql.gz';
 
+    public const string TCX_FORMAT = 'tcx.zip';
+
+    public const string GPX_FORMAT = 'gpx.zip';
+
+    private const array EXPORT_FORMATS = [self::JSON_FORMAT, self::SQL_FORMAT, self::TCX_FORMAT, self::GPX_FORMAT];
+
     protected string $RunalyzeVersion = 'x';
 
     public function __construct(
@@ -64,7 +70,7 @@ class FilenameHandler
 
     public function isValidExportExtension(string $extension): bool
     {
-        return in_array($extension, [self::JSON_FORMAT, self::SQL_FORMAT], true);
+        return in_array($extension, self::EXPORT_FORMATS, true);
     }
 
     public function validateInternalFilename(string $internalFilename): bool
@@ -87,10 +93,7 @@ class FilenameHandler
 
     public static function validateFileExtension(string $completeFilename): bool
     {
-        return
-            str_ends_with($completeFilename, self::JSON_FORMAT)
-            || str_ends_with($completeFilename, self::SQL_FORMAT)
-        ;
+        return array_any(self::EXPORT_FORMATS, static fn (string $format): bool => str_ends_with($completeFilename, $format));
     }
 
     public static function validateImportFileExtension(string $completeFilename): bool
