@@ -15,7 +15,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 final class RouteNetworkController extends AbstractController
 {
-    #[Route('/plugin/RunalyzePluginStat_Strecken/window.routenet.php', name: 'statistics-route-network', methods: ['GET'])]
+    #[Route('/plugin/routes/network', name: 'statistics-route-network', methods: ['GET'])]
     #[IsGranted('ROLE_USER')]
     public function __invoke(Request $request, #[CurrentUser] Account $account, RouteNetworkPresenter $presenter): Response
     {

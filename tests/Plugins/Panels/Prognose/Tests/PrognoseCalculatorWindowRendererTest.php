@@ -43,7 +43,7 @@ final class PrognoseCalculatorWindowRendererTest extends TestCase
         );
 
         $this->assertStringContainsString('id="prognosis-calculator"', $html);
-        $this->assertStringContainsString('action="/plugin/RunalyzePluginPanel_Prognose/window.php"', $html);
+        $this->assertStringContainsString('action="/plugin/prognosis/calculator"', $html);
         $this->assertStringContainsString('value="5, 10"', $html);
         $this->assertStringContainsString('value="50"', $html);
         $this->assertStringContainsString('name="endurance" value="1" checked', $html);
@@ -156,7 +156,7 @@ final class PrognoseCalculatorWindowRendererTest extends TestCase
         $twig->addFilter(new TwigFilter('trans', static fn (string $value): string => $value));
         $twig->addFunction(new TwigFunction(
             'path',
-            static fn (string $name): string => '/plugin/RunalyzePluginPanel_Prognose/window.php'
+            static fn (string $name): string => '/plugin/prognosis/calculator'
         ));
 
         $raceResults = $this->createStub(RaceresultRepository::class);

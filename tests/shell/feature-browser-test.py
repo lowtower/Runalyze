@@ -563,10 +563,10 @@ try {
     $('#calendar-submit').trigger('click');
     equal(requests.length, beforeCalendar + 1);
     equal(requests.at(-1).target, 'data-browser-inner');
-    equal(requests.at(-1).url, 'call/call.DataBrowser.display.php?start=' + Date.UTC(2026, 11, 1) / 1000 + '&end=' + Date.UTC(2026, 11, 3, 23, 59, 59) / 1000);
+    equal(requests.at(-1).url, 'databrowser?start=' + Date.UTC(2026, 11, 1) / 1000 + '&end=' + Date.UTC(2026, 11, 3, 23, 59, 59) / 1000);
     $('#calendar-start').val('2026-12-05');
     $('#calendar-submit').trigger('click');
-    equal(requests.at(-1).url, 'call/call.DataBrowser.display.php?start=' + Date.UTC(2026, 11, 3) / 1000 + '&end=' + Date.UTC(2026, 11, 5, 23, 59, 59) / 1000);
+    equal(requests.at(-1).url, 'databrowser?start=' + Date.UTC(2026, 11, 3) / 1000 + '&end=' + Date.UTC(2026, 11, 5, 23, 59, 59) / 1000);
     $('#calendar-end').val('');
     $('#calendar-submit').trigger('click');
     equal(requests.length, beforeCalendar + 2);

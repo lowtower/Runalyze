@@ -50,7 +50,7 @@ export function createReloadOrchestrator({ $, runalyze, browser }) {
         dashboardToken = token;
         const isCurrent = () => dashboardToken === token && container[0] === $('#container')[0];
         const e = container.addClass(runalyze.Options.loadingClass());
-        let url = 'index.php?';
+        let url = 'dashboard?';
         const db = runalyze.DataBrowser.currentTimes();
 
         if (runalyze.Statistics.showsTraining()) {
