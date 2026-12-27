@@ -36,7 +36,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
                     'user' => '%env(DATABASE_USER)%',
                     'password' => '%env(DATABASE_PASSWORD)%',
                     'server_version' => '%env(DATABASE_SERVER_VERSION)%',
-                    'charset' => 'UTF8',
+                    'charset' => 'utf8mb4',
                     'mapping_types' => [
                         'enum' => 'string',
                     ],
@@ -125,7 +125,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
                         'user' => '%env(DATABASE_USER)%',
                         'password' => '%env(DATABASE_PASSWORD)%',
                         'server_version' => '%env(DATABASE_SERVER_VERSION)%',
-                        'charset' => 'UTF8',
+                        'charset' => 'utf8mb4',
                         'options' => [
                             1002 => "SET time_zone = '+00:00'",
                         ],
@@ -187,7 +187,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
                         'dbname_suffix' => '%env(default::TEST_TOKEN)%',
                         'user' => '%env(DB_TEST_USER)%',
                         'password' => '%env(DB_TEST_PASSWORD)%',
-                        'charset' => 'UTF8',
+                        'charset' => 'utf8mb4',
                         'options' => [
                             1002 => "SET time_zone = '+00:00'",
                         ],
@@ -226,7 +226,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
                         'dbname_suffix' => '%env(default::TEST_TOKEN)%',
                         'user' => '%env(DB_TEST_USER)%',
                         'password' => '%env(DB_TEST_PASSWORD)%',
-                        'charset' => 'UTF8',
+                        'charset' => 'utf8mb4',
                         'options' => [
                             1002 => "SET time_zone = '+00:00'",
                         ],

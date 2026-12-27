@@ -37,6 +37,7 @@ final class InstalledSchemaTest extends KernelTestCase
         $this->assertMigrationSucceeds();
 
         $this->assertSame($installedSchema, $this->describeSchema());
+        $this->assertSame(['utf8mb4'], $this->characterSets());
     }
 
     /**
@@ -146,6 +147,16 @@ final class InstalledSchemaTest extends KernelTestCase
             'internal_sport_id' => $internalSportId,
             'accountid' => 1,
         ]);
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function characterSets(): array
+    {
+        return $this->connection->fetchFirstColumn(
+            'SELECT DISTINCT CHARACTER_SET_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND CHARACTER_SET_NAME IS NOT NULL'
+        );
     }
 
     /**
