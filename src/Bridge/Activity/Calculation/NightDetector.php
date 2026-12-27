@@ -5,11 +5,14 @@ namespace App\Bridge\Activity\Calculation;
 use App\Component\Date\LocalTime;
 use App\Entity\Route;
 use App\Entity\Training;
+use DateTimeImmutable;
 use League\Geotools\Coordinate\CoordinateInterface;
 use League\Geotools\Geohash\Geohash;
 
 class NightDetector
 {
+    private const int SECONDS_PER_DEGREE = 240;
+
     public function isActivityAtNight(Training $activity): ?bool
     {
         $route = $activity->getRoute();
@@ -23,21 +26,20 @@ class NightDetector
             return null;
         }
 
-        return self::atMidpoint($activity->getTime(), 0.5 * ($activity->getS() ?? 0.0), $startpoint);
-    }
-
-    public static function atMidpoint(int $localTime, float $halfDuration, string $startpoint): bool
-    {
         /** @var Geohash $geohash */
         $geohash = new Geohash()->decode($startpoint);
-        $timestamp = new LocalTime($localTime)->toServerTimestamp();
+        $midpoint = new LocalTime((int) ($activity->getTime() + 0.5 * ($activity->getS() ?? 0.0)))
+            ->toInstant($activity->getTimezoneOffset(), $activity->getAccount()->getDateTimeZone());
 
-        return self::atCoordinate((int) ($timestamp + $halfDuration), $geohash->getCoordinate());
+        return $this->isNight($midpoint->getTimestamp(), $geohash->getCoordinate());
     }
 
-    public static function atCoordinate(int $timestamp, CoordinateInterface $coordinate): bool
+    private function isNight(int $timestamp, CoordinateInterface $coordinate): bool
     {
-        $sunInfo = date_sun_info($timestamp, (float) $coordinate->getLatitude(), (float) $coordinate->getLongitude());
+        $longitude = (float) $coordinate->getLongitude();
+        // date_sun_info() uses the date in the default time zone, but the sun follows the date at the longitude.
+        $solarDate = new DateTimeImmutable(gmdate('Y-m-d 12:00', $timestamp + (int) ($longitude * self::SECONDS_PER_DEGREE)));
+        $sunInfo = date_sun_info($solarDate->getTimestamp(), (float) $coordinate->getLatitude(), $longitude);
 
         return $timestamp > $sunInfo['sunset'] || $timestamp < $sunInfo['sunrise'];
     }

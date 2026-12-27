@@ -10,6 +10,7 @@ use App\Component\Configuration\RunalyzeConfigurationList;
 use App\Component\Date\LocalTime;
 use App\Component\Sport\InternalSport;
 use App\Entity\Account;
+use App\Entity\Route;
 use App\Entity\Sport;
 use App\Entity\Training;
 use App\EntityListener\ActivityListener;
@@ -113,6 +114,48 @@ final class ActivityListenerTest extends TestCase
         $this->assertSame(500, $activity->getKcal());
     }
 
+    public function testNightIsCalculatedWithTheOffsetFoundForTheCoordinates(): void
+    {
+        $timezoneLookup = $this->createStub(TimezoneLookup::class);
+        $timezoneLookup->method('isPossible')->willReturn(true);
+        $timezoneLookup->method('getTimezoneForCoordinate')->willReturn('America/New_York');
+        $activity = $this->newActivityInNewYork('2026-06-15 23:00');
+
+        $this->listener($this->createStub(RecalculationManager::class), timezoneLookup: $timezoneLookup)
+            ->prePersist($activity);
+
+        $this->assertSame(-240, $activity->getTimezoneOffset());
+        $this->assertTrue($activity->isNight());
+    }
+
+    public function testNightIsRecalculatedIfOnlyTheOffsetChanges(): void
+    {
+        $activity = $this->newActivityInNewYork('2026-06-15 23:00')
+            ->setTimezoneOffset(-240)
+            ->setNight(false);
+        $changeSet = [
+            'timezoneOffset' => [120, -240],
+        ];
+
+        $this->listener($this->createStub(RecalculationManager::class))->preUpdate(
+            $activity,
+            new PreUpdateEventArgs($activity, $this->createStub(EntityManagerInterface::class), $changeSet)
+        );
+
+        $this->assertTrue($activity->isNight());
+    }
+
+    private function newActivityInNewYork(string $localTime): Training
+    {
+        $activity = $this->newActivity();
+        $activity->getAccount()
+            ->setTimezone(TimezoneIds::idOf('Europe/Berlin'));
+
+        return $activity
+            ->setTime(LocalTime::fromString($localTime)->getTimestamp())
+            ->setRoute(new Route()->setGeohashes(['dr5regw3pp', 'dr5regw3pq'])->setStartpoint('dr5regw3pp'));
+    }
+
     private function newActivity(): Training
     {
         $account = new Account(1_700_000_000)
@@ -127,7 +170,7 @@ final class ActivityListenerTest extends TestCase
             ->setPulseAvg(150);
     }
 
-    private function listener(RecalculationManager $recalculationManager, ?UserRepository $userRepository = null): ActivityListener
+    private function listener(RecalculationManager $recalculationManager, ?UserRepository $userRepository = null, ?TimezoneLookup $timezoneLookup = null): ActivityListener
     {
         $configurationManager = $this->createStub(ConfigurationManager::class);
         $configurationManager->method('getList')->willReturn(new RunalyzeConfigurationList(new FakeTranslator(), [
@@ -139,7 +182,7 @@ final class ActivityListenerTest extends TestCase
             $configurationManager,
             $this->createStub(SportRepository::class),
             $this->createStub(EquipmentRepository::class),
-            $this->createStub(TimezoneLookup::class),
+            $timezoneLookup ?? $this->createStub(TimezoneLookup::class),
             new MockClock('2026-03-31 12:00:00 UTC'),
             new HeartRateEnergyModelFactory($userRepository ?? $this->createStub(UserRepository::class))
         );
