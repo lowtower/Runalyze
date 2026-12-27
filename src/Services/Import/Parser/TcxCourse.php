@@ -27,6 +27,8 @@ final class TcxCourse extends AbstractSingleParser
 
     public function parse(): void
     {
+        $this->Container->Metadata->setDescription((string) $this->Xml->Name);
+
         foreach ($this->Xml->Track as $track) {
             foreach ($track->Trackpoint as $TP) {
                 $this->parseTrackpoint($TP);
