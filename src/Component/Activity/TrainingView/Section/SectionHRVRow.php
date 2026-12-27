@@ -54,7 +54,7 @@ class SectionHRVRow extends TrainingViewSectionRowTabbedPlot
         // #TSC show respiration-rate, if available; it's not part of the HVR table, but on Fenix its only
         // available/tracked if the HRM sensor run is used
         if ($this->Context->hasTrackdata() && $this->Context->trackdata()->has(TrackSeries::RESPIRATION_RATE)) {
-            $this->addRightContent('respirationrate', $this->translator->trans('Atemfrequenz'), new TrackMetricChartFactory($this->translator)->createRespirationRate(
+            $this->addRightContent('respirationrate', $this->translator->trans('Respiration rate'), new TrackMetricChartFactory($this->translator)->createRespirationRate(
                 $this->Context->activity()->id(),
                 new DataCollector($this->Context->trackdata(), TrackSeries::RESPIRATION_RATE, activityView: $this->Context->activityPlotSettings()),
                 $this->Context->viewSettings()->distanceUnitSystem(),
@@ -86,7 +86,7 @@ class SectionHRVRow extends TrainingViewSectionRowTabbedPlot
 
         // #TSC add respiration rate if available (its not direct a HRV value)
         if ($this->Context->activity()->avgRespirationRate() > 0) {
-            $boxes[] = new Box\RespirationRate($this->Context);
+            $boxes[] = new Box\RespirationRate($this->Context, $this->translator);
         }
 
         foreach ($boxes as $box) {
