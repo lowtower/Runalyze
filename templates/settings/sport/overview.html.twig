@@ -41,7 +41,7 @@
                         <td>{% if sport.main is defined %}<i class="fa fa-check"></i>{% endif %}</td>
                         <td class="small">{{ sport.distances ? sport.speedUnit.label : '' }}</td>
                         <td class="small">{{ sport.defaultPrivacy ? '<i class="fa fa-lock"></i>' : '<i class="fa fa-unlock"></i>' }}</td>
-                        <td>{% if sport.hrZoneBounds is defined %}<i class="fa fa-check"></i>{% endif %}</td>
+                        <td>{% if sport.hrZoneBounds or sport.paceZones %}<i class="fa fa-check"></i>{% endif %}</td>
                         <td>{{ (sport.short ? 'only icon' : 'complete row')|trans }}</td>
                         <td>
                             {% if main_sport == sport.id %}

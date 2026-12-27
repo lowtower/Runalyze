@@ -766,6 +766,7 @@ final class JsonImportToolControllerTest extends AbstractFixturesAwareWebTestCas
                 json_encode([
                     '987654' => [
                         'name' => $sportName,
+                        'pace_zones' => '[{"name":"Tempo","pace":270.0}]',
                     ],
                 ], JSON_THROW_ON_ERROR),
             ],
@@ -817,6 +818,7 @@ final class JsonImportToolControllerTest extends AbstractFixturesAwareWebTestCas
             $sportId = $connection->fetchOne('SELECT id FROM runalyze_sport WHERE accountid = ? AND name = ?', [$accountId, $sportName]);
             $this->assertNotFalse($sportId);
             $this->assertNotSame('987654', (string) $sportId);
+            $this->assertSame('[{"name":"Tempo","pace":270.0}]', $connection->fetchOne('SELECT pace_zones FROM runalyze_sport WHERE id = ?', [$sportId]));
             $select = 'SELECT value FROM runalyze_conf WHERE accountid = ? AND `key` = ?';
             $this->assertSame((string) $sportId, $connection->fetchOne($select, [$accountId, 'MAINSPORT']));
             $this->assertSame((string) $sportId, $connection->fetchOne($select, [$accountId, 'RUNNINGSPORT']));

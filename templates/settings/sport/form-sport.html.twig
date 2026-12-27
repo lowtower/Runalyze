@@ -48,7 +48,7 @@
                 {% trans %}Default privacy setting for all new created activities of this sport type.{% endtrans %}
             </p>
 
-            <div id="hrZoneBounds" class="w100 with50erLabel">
+            <div id="hrZoneBounds" class="zonebounds w100 with50erLabel">
                 {{ form_label(form.hrZoneBounds, 'Heart rate zones', {'help': 'You can create your own heart-rate zones for this sport and override the default zones.'}) }}
 
                 <div class="full-size left">
@@ -77,6 +77,28 @@
             </p>
             {{ form_errors(form.hrZoneBounds) }}
             {% do form.hrZoneBounds.setRendered() %}
+
+            {% if form.paceZones is defined %}
+                <div id="paceZones" class="zonebounds w100 with50erLabel">
+                    {{ form_label(form.paceZones, 'Pace zones') }}
+
+                    <div class="full-size left">
+                        <ol class="bounds">
+                            {% for zone in form.paceZones %}
+                                <li>{{ _self.pace_zone(zone) }}</li>
+                            {% endfor %}
+                        </ol>
+                        <p><span class="link zonebound-add">{% trans %}Add pace zone{% endtrans %}</span></p>
+                        <div class="hide bound-prototype">{{ _self.pace_zone(form.paceZones.vars.prototype) }}</div>
+                    </div>
+                </div>
+                <p class="info margin-bottom">
+                    {% trans %}A zone starts at its pace and ends at the next faster zone. Without own zones, the activity view uses fixed steps.{% endtrans %}
+                    {% trans %}Save a new speed unit before you change the zones.{% endtrans %}
+                </p>
+                {{ form_errors(form.paceZones) }}
+                {% do form.paceZones.setRendered() %}
+            {% endif %}
         </fieldset>
 
         <fieldset>
@@ -200,3 +222,12 @@
     {% endif %}
 
 {% endblock %}
+
+{% macro pace_zone(zone) %}
+    {{ form_widget(zone.name, {'attr': {'placeholder': 'Name'|trans, 'aria-label': 'Name'|trans}}) }}
+    {{ form_widget(zone.pace, {'attr': {'placeholder': 'Pace'|trans, 'aria-label': 'Pace'|trans}}) }}
+    <span class="link zonebound-remove"><i class="fa fa-fw fa-times"></i></span>
+    <span class="link zonebound-copy"><i class="fa fa-fw fa-plus"></i></span>
+    {{ form_errors(zone.name) }}
+    {{ form_errors(zone.pace) }}
+{% endmacro %}

@@ -58,7 +58,10 @@ class SectionPaceRow extends TrainingViewSectionRowTabbedPlot
             $tableData = $Table->templateData() ?? [
                 'template' => 'activity/training_view/messages.html.twig',
             ];
-            $tableData['messages'][] = RowMessage::info($this->translator->trans("You'll be soon able to configure your own zones."));
+
+            if ($this->Context->sport()->paceZones === [] && ! $this->Context->isShared()) {
+                $tableData['messages'][] = RowMessage::info($this->translator->trans('You can create your own pace zones in the settings of the sport.'));
+            }
 
             $this->addRightContent('zones', $this->translator->trans('Pace zones'), $tableData);
         }

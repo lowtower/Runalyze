@@ -10,6 +10,7 @@ use App\Entity\Account;
 use App\Entity\Sport;
 use App\Entity\Type;
 use App\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\DomCrawler\Form;
@@ -496,7 +497,7 @@ final class SportControllerTest extends AbstractFixturesAwareWebTestCase
 
         $formName = $form->getName();
         $values = $form->getPhpValues();
-        unset($values[$formName]['hrZoneBounds']['__name__']);
+        unset($values[$formName]['hrZoneBounds']['__name__'], $values[$formName]['paceZones']['__name__']);
 
         $files = $form->getPhpFiles();
         $this->Client->request('POST', $form->getUri(), $values, $files);
@@ -565,7 +566,7 @@ final class SportControllerTest extends AbstractFixturesAwareWebTestCase
 
         $formName = $form->getName();
         $values = $form->getPhpValues();
-        unset($values[$formName]['hrZoneBounds']['__name__']);
+        unset($values[$formName]['hrZoneBounds']['__name__'], $values[$formName]['paceZones']['__name__']);
 
         $files = $form->getPhpFiles();
         $this->Client->request('POST', $form->getUri(), $values, $files);
@@ -583,6 +584,90 @@ final class SportControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStringContainsString('only icon', $crawler->filter('tr:contains("Updated Sport Name")')->text());
     }
 
+    public function testPaceZonesAreSavedInSecondsPerKilometerAndShownInTheUnitOfTheSport(): void
+    {
+        $sport = $this->persistSportForAccount($this->Account, 'Sport with zones');
+
+        $this->submitPaceZones($sport, [[
+            'name' => '',
+            'pace' => '10',
+        ], [
+            'name' => 'Tempo',
+            'pace' => '14,4',
+        ]]);
+
+        $this->assertStatusCode(302, $this->Client);
+        $this->assertSame(
+            [250.0, 360.0],
+            array_column($this->findFresh(Sport::class, $this->idOf($sport))?->getPaceZones() ?? [], 'pace')
+        );
+
+        $zones = $this->Client->followRedirect()
+            ->filter('#paceZones .bounds input');
+        $this->assertSame(['Tempo', '14.4', null, '10'], $zones->each(static fn (Crawler $input): ?string => $input->attr('value')));
+
+        $this->submitPaceZones($sport, []);
+
+        $this->assertStatusCode(302, $this->Client);
+        $this->assertNull($this->findFresh(Sport::class, $this->idOf($sport))?->getPaceZones());
+    }
+
+    /**
+     * @param list<array{name: string, pace: string}> $zones
+     */
+    #[DataProvider('invalidPaceZones')]
+    public function testInvalidPaceZonesAreNotSaved(array $zones, string $message): void
+    {
+        $sport = $this->persistSportForAccount($this->Account, 'Sport with zones');
+
+        $this->submitPaceZones($sport, $zones);
+
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertStringContainsString($message, $this->Client->getCrawler()->filter('#SportForm')->text());
+        $this->assertNull($this->findFresh(Sport::class, $this->idOf($sport))?->getPaceZones());
+    }
+
+    /**
+     * @return iterable<string, array{list<array{name: string, pace: string}>, string}>
+     */
+    public static function invalidPaceZones(): iterable
+    {
+        yield 'pace for a sport with speed' => [[[
+            'name' => 'Tempo',
+            'pace' => '4:30',
+        ]], 'Please enter a speed such as 12.5.'];
+        yield 'missing pace' => [[[
+            'name' => 'Tempo',
+            'pace' => '',
+        ]], 'This value should not be blank.'];
+        yield 'long name' => [[[
+            'name' => str_repeat('a', 26),
+            'pace' => '10',
+        ]], 'This value is too long.'];
+        yield 'same pace twice' => [[[
+            'name' => 'Tempo',
+            'pace' => '10',
+        ], [
+            'name' => 'Interval',
+            'pace' => '10.0',
+        ]], 'Each pace zone needs a different pace.'];
+    }
+
+    /**
+     * @param list<array{name: string, pace: string}> $zones
+     */
+    private function submitPaceZones(Sport $sport, array $zones): void
+    {
+        $this->loginClient($this->Client, $this->Account, 'default');
+        $form = $this->getFormByName($this->Client->request('GET', '/settings/sport/' . $sport->getId() . '/edit'), 'sport');
+
+        $values = $form->getPhpValues();
+        unset($values['sport']['hrZoneBounds']);
+        $values['sport']['paceZones'] = $zones;
+
+        $this->Client->request('POST', $form->getUri(), $values);
+    }
+
     public function testSubmittingSportFormWithBlankNameShowsValidationErrorInsteadOfCrashing(): void
     {
         $sport = $this->persistSportForAccount($this->Account, 'Original Sport Name');
@@ -595,7 +680,7 @@ final class SportControllerTest extends AbstractFixturesAwareWebTestCase
 
         $formName = $form->getName();
         $values = $form->getPhpValues();
-        unset($values[$formName]['hrZoneBounds']['__name__']);
+        unset($values[$formName]['hrZoneBounds']['__name__'], $values[$formName]['paceZones']['__name__']);
 
         $files = $form->getPhpFiles();
         $this->Client->request('POST', $form->getUri(), $values, $files);
