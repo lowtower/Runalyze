@@ -63,6 +63,42 @@ final class ActivityDataContainerTest extends \PHPUnit\Framework\TestCase
         $this->assertCount(1, $newContainer->Pauses);
     }
 
+    public function testMissingValuesAreTakenFromTheOtherContainer(): void
+    {
+        $this->FirstContainer->Metadata->setNotes('own notes');
+        $this->SecondContainer->Metadata->setNotes('other notes');
+        $this->SecondContainer->Metadata->setSportName('Running');
+        $this->FirstContainer->ActivityData->AvgHeartRate = 140;
+        $this->SecondContainer->ActivityData->AvgHeartRate = 150;
+        $this->SecondContainer->ActivityData->MaxHeartRate = 170;
+        $this->SecondContainer->ActivityData->WithGoal = true;
+        $this->SecondContainer->FitDetails->RecoveryTime = 720;
+        $this->SecondContainer->WeatherData->Temperature = 12;
+
+        $result = $this->FirstContainer->mergedWith($this->SecondContainer);
+
+        $this->assertSame('own notes', $result->Metadata->getNotes());
+        $this->assertSame('Running', $result->Metadata->getSportName());
+        $this->assertSame(140.0, $result->ActivityData->AvgHeartRate);
+        $this->assertSame(170, $result->ActivityData->MaxHeartRate);
+        $this->assertTrue($result->ActivityData->WithGoal);
+        $this->assertSame(720, $result->FitDetails->RecoveryTime);
+        $this->assertSame(12, $result->WeatherData->Temperature);
+    }
+
+    public function testChangesOfTheMergedContainerDoNotAffectTheSources(): void
+    {
+        $this->FirstContainer->Rounds->add(new Round(1.0, 317));
+        $this->SecondContainer->Pauses->add(new Pause(317, 21));
+
+        $result = $this->FirstContainer->mergedWith($this->SecondContainer);
+        $result->Rounds->clear();
+        $result->Pauses->clear();
+
+        $this->assertCount(1, $this->FirstContainer->Rounds);
+        $this->assertCount(1, $this->SecondContainer->Pauses);
+    }
+
     public function testMergingOfRRIntervals(): void
     {
         $this->SecondContainer->RRIntervals = [620, 650, 630, 642];

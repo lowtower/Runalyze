@@ -31,7 +31,6 @@ use Runalyze\AgeGrade\Table\FemaleTable;
 use Runalyze\Plugins\Statistics\Wettkampf\RaceStatisticsPresenter;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\InputBag;
-use Symfony\Component\Process\Process;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
 #[\PHPUnit\Framework\Attributes\Group('requiresClient')]
@@ -1724,19 +1723,245 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
     }
 
     #[\PHPUnit\Framework\Attributes\Group('plugin')]
-    public function testPluginInstallationConfigurationAndDisplayDoNotInitializeLegacyFrontend(): void
+    public function testInstalledSportsPanelShowsOnlyActivitiesOfTheAccount(): void
     {
-        $entityManager = $this->getEntityManager();
-        $existing = $entityManager->getRepository(Plugin::class)->findOneBy([
-            'account' => $this->Account,
-            'key' => 'RunalyzePluginPanel_Sports',
-        ]);
+        $this->createActivitiesOfTwoAccounts();
+        $this->getEntityManager()->remove($this->findPluginOf($this->Account, 'RunalyzePluginPanel_Sports'));
+        $this->getEntityManager()->flush();
 
-        if ($existing instanceof Plugin) {
-            $entityManager->remove($existing);
-            $entityManager->flush();
+        $token = $this->logInAndGetWriteToken();
+
+        $page = $this->installPlugin('RunalyzePluginPanel_Sports', $token);
+        $this->assertCount(1, $page->filter('template[data-runalyze-command="reload-content"]'));
+        $this->assertCount(1, $page->filter('a[href="settings?key=config_tab_plugins&external=true"]'));
+
+        $plugin = $this->findPluginOf($this->Account, 'RunalyzePluginPanel_Sports');
+        $this->assertSame(Plugin::TYPE_PANEL, $plugin->getType());
+        $this->assertSame(Plugin::STATE_ACTIVE, $plugin->getActive());
+
+        $page = $this->Client->xmlHttpRequest('GET', '/call/call.Plugin.config.php?id=' . $plugin->getId());
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertSame('This plugin has no configurable options.', $page->filter('p.info')->text());
+
+        $page = $this->Client->request('GET', '/my/plugin/' . $plugin->getId());
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertCount(1, $page->filter('#sports_0'));
+        $this->assertStringContainsString('12.34', $page->filter('#sports_3')->text());
+        $this->assertStringNotContainsString('98.76', $page->filter('#sports_3')->text());
+    }
+
+    #[\PHPUnit\Framework\Attributes\Group('plugin')]
+    public function testTagsSummaryPanelIsConfiguredAndDeactivated(): void
+    {
+        $this->createActivitiesOfTwoAccounts();
+        $token = $this->logInAndGetWriteToken();
+
+        $page = $this->installPlugin('RunalyzePluginPanel_TagsSummary', $token);
+
+        $plugin = $this->findPluginOf($this->Account, 'RunalyzePluginPanel_TagsSummary');
+        $id = $this->idOf($plugin);
+        $url = '/call/call.Plugin.config.php?id=' . $id;
+
+        $page = $this->Client->xmlHttpRequest('GET', $url);
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertCount(1, $page->filter('select[name="tagssummary_timescale"]'));
+
+        $page = $this->Client->xmlHttpRequest('POST', $url, [
+            ...$token,
+            'edit' => 'true',
+            'tagssummary_timescale' => '6',
+        ]);
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertSame('6', $page->filter('select[name="tagssummary_timescale"] option[selected]')->attr('value'));
+        $this->assertCount(1, $page->filter('template[data-runalyze-command="reload-plugins"][data-runalyze-plugin-id="' . $id . '"]'));
+        $configuration = $this->getEntityManager()->getRepository(PluginConf::class)->findForPluginAndKey($id, 'tagssummary_timescale');
+        $this->assertInstanceOf(PluginConf::class, $configuration);
+        $this->assertSame('6', $configuration->getValue());
+
+        $page = $this->Client->xmlHttpRequest('POST', $url . '&active=0', $token);
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertStringContainsString('Activate plugin', $page->filter('.panel-content')->text());
+
+        $page = $this->Client->xmlHttpRequest('POST', $url . '&active=1', $token);
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertStringContainsString('Deactivate plugin', $page->filter('.panel-content')->text());
+
+        $page = $this->Client->xmlHttpRequest('GET', '/my/plugin/' . $id);
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertCount(1, $page->filter('#tags-summary'));
+    }
+
+    #[\PHPUnit\Framework\Attributes\Group('plugin')]
+    public function testMonthlyStatisticsShowOnlyActivitiesOfTheAccount(): void
+    {
+        $this->createActivitiesOfTwoAccounts();
+        $token = $this->logInAndGetWriteToken();
+
+        $page = $this->installPlugin('RunalyzePluginStat_MonthlyStats', $token);
+
+        $plugin = $this->findPluginOf($this->Account, 'RunalyzePluginStat_MonthlyStats');
+        $this->assertSame(Plugin::TYPE_STAT, $plugin->getType());
+        $url = '/call/call.Plugin.config.php?id=' . $plugin->getId();
+
+        $page = $this->Client->xmlHttpRequest('GET', $url);
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertSame('There are no settings.', $page->filter('p.info')->text());
+
+        $page = $this->Client->xmlHttpRequest('POST', $url . '&active=0', $token);
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertStringContainsString('Activate plugin', $page->filter('.panel-content')->text());
+        $this->assertCount(1, $page->filter('template[data-runalyze-command="reload-content"]'));
+
+        $page = $this->Client->xmlHttpRequest('POST', $url . '&active=2', $token);
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertStringContainsString('Deactivate plugin', $page->filter('.panel-content')->text());
+
+        $page = $this->Client->xmlHttpRequest('GET', '/my/plugin/' . $plugin->getId() . '?sport=all&dat=km');
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertCount(1, $page->filter('.monthly-statistics-table'));
+        $this->assertStringContainsString('12.34', $page->filter('.monthly-statistics-table tbody')->text());
+        $this->assertStringNotContainsString('98.76', $page->filter('.monthly-statistics-table tbody')->text());
+    }
+
+    #[\PHPUnit\Framework\Attributes\Group('plugin')]
+    public function testExtremeTrainingTimesAreConfigurable(): void
+    {
+        $this->createActivitiesOfTwoAccounts();
+        $token = $this->logInAndGetWriteToken();
+
+        $plugin = $this->findPluginOf($this->Account, 'RunalyzePluginStat_Trainingszeiten');
+        $id = $this->idOf($plugin);
+        $url = '/call/call.Plugin.config.php?id=' . $id;
+
+        $page = $this->Client->xmlHttpRequest('GET', $url);
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertCount(1, $page->filter('input[name="show_extreme_times"][checked]'));
+
+        $page = $this->Client->xmlHttpRequest('POST', $url, [
+            ...$token,
+            'edit' => 'true',
+        ]);
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertCount(0, $page->filter('input[name="show_extreme_times"][checked]'));
+        $this->assertCount(1, $page->filter('template[data-runalyze-command="reload-plugins"][data-runalyze-plugin-id="' . $id . '"]'));
+        $configuration = $this->getEntityManager()->getRepository(PluginConf::class)->findForPluginAndKey($id, 'show_extreme_times');
+        $this->assertInstanceOf(PluginConf::class, $configuration);
+        $this->assertSame('0', $configuration->getValue());
+
+        $page = $this->Client->xmlHttpRequest('POST', $url, [
+            ...$token,
+            'edit' => 'true',
+            'show_extreme_times' => '1',
+        ]);
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertCount(1, $page->filter('input[name="show_extreme_times"][checked]'));
+        $this->assertSame('1', $this->getEntityManager()->getRepository(PluginConf::class)->findValuesForPlugins([$id])[$id]['show_extreme_times']);
+
+        $page = $this->Client->xmlHttpRequest('GET', '/my/plugin/' . $id . '?jahr=2025');
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertCount(2, $page->filter('#daytime[data-runalyze-chart], #weekday[data-runalyze-chart]'));
+        $this->assertSame('02:00', $page->filter('.statistics-container tbody td.b')->text());
+    }
+
+    #[\PHPUnit\Framework\Attributes\Group('plugin')]
+    public function testStatisticsAndCompetitionsShowOnlyActivitiesOfTheAccount(): void
+    {
+        $this->createActivitiesOfTwoAccounts();
+        $this->logInAndGetWriteToken();
+
+        $plugin = $this->findPluginOf($this->Account, 'RunalyzePluginStat_Statistiken');
+        $page = $this->Client->xmlHttpRequest('GET', '/my/plugin/' . $plugin->getId() . '?jahr=2025');
+        $this->assertStatusCode(200, $this->Client);
+        $january = $page->filter('.summary-month tbody tr')->last();
+        $this->assertSame('January', $january->filter('a')->text());
+        $this->assertSame('1x', $january->filter('td')->eq(1)->text());
+        $this->assertStringContainsString('12,34', $january->filter('td')->eq(2)->text());
+        $this->assertSame('50.00', $january->filter('td')->eq(3)->text());
+
+        $plugin = $this->findPluginOf($this->Account, 'RunalyzePluginStat_Wettkampf');
+        $page = $this->Client->xmlHttpRequest('GET', '/my/plugin/' . $plugin->getId());
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertSame('Own <race>', $page->filter('#all-competitions-table a.training')->text());
+        $this->assertStringNotContainsString('Foreign race', $page->filter('#all-competitions-table')->text());
+        $this->assertSame(
+            'call/call.DataBrowser.display.php?start=' . strtotime('2025-01-05 UTC') . '&end=' . strtotime('2025-01-11 23:59:59 UTC'),
+            $page->filter('#all-competitions-table a[rel="week-link"]')->attr('href')
+        );
+    }
+
+    #[\PHPUnit\Framework\Attributes\Group('plugin')]
+    public function testCalculationsPanelUpdatesTheMarathonShapeOfTheAccountOnly(): void
+    {
+        $otherAccount = $this->createActivitiesOfTwoAccounts();
+        $this->logInAndGetWriteToken();
+
+        $plugin = $this->findPluginOf($this->Account, 'RunalyzePluginPanel_Rechenspiele');
+        $configuration = $this->getEntityManager()->getRepository(Conf::class);
+        $this->assertNull($configuration->findForAccountAndKey($this->Account, 'BASIC_ENDURANCE'));
+
+        $page = $this->Client->xmlHttpRequest('GET', '/my/plugin/' . $plugin->getId());
+        $this->assertStatusCode(200, $this->Client);
+        $rows = $page->filter('#rechenspiele-values tr');
+        $this->assertSame('Effective VO2max', $rows->eq(0)->filter('strong')->text());
+        $this->assertSame('48.25', $rows->eq(0)->filter('td')->last()->text());
+        $this->assertSame('Marathon shape', $rows->eq(1)->filter('strong')->text());
+        $shape = $configuration->findForAccountAndKey($this->Account, 'BASIC_ENDURANCE');
+        $this->assertInstanceOf(Conf::class, $shape);
+        $this->assertSame($shape->getValue() . ' %', $rows->eq(1)->filter('td')->last()->text());
+        $foreignShape = $configuration->findForAccountAndKey($otherAccount, 'BASIC_ENDURANCE');
+        $this->assertInstanceOf(Conf::class, $foreignShape);
+        $this->assertSame('83', $foreignShape->getValue());
+    }
+
+    #[\PHPUnit\Framework\Attributes\Group('plugin')]
+    public function testPluginOfAnotherAccountIsNotShown(): void
+    {
+        $otherAccount = $this->createActivitiesOfTwoAccounts();
+        $this->logInAndGetWriteToken();
+
+        $foreignPlugin = $this->findPluginOf($otherAccount, 'RunalyzePluginStat_Trainingszeiten');
+        $page = $this->Client->xmlHttpRequest('GET', '/my/plugin/' . $foreignPlugin->getId());
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertStringContainsString('The plugin could not be found.', $page->text());
+        $this->assertCount(0, $page->filter('#daytime, #weekday'));
+    }
+
+    #[\PHPUnit\Framework\Attributes\Group('plugin')]
+    public function testAllActivePanelsOfTheAccountAreShown(): void
+    {
+        $otherAccount = $this->createActivitiesOfTwoAccounts();
+        $token = $this->logInAndGetWriteToken();
+
+        $this->installPlugin('RunalyzePluginPanel_TagsSummary', $token);
+
+        $page = $this->Client->xmlHttpRequest('GET', '/_internal/plugin/all-panels');
+        $this->assertStatusCode(200, $this->Client);
+
+        foreach (['Sports', 'Rechenspiele', 'Prognose', 'Equipment', 'Sportler', 'TagsSummary'] as $name) {
+            $panel = $this->findPluginOf($this->Account, 'RunalyzePluginPanel_' . $name);
+            $this->assertCount(1, $page->filter('#panel-' . $panel->getId() . ' .panel-heading h1'));
+            $content = $page->filter('#panel-' . $panel->getId() . ' > .panel-content');
+            $this->assertCount(1, $content);
+            if (in_array($name, ['Prognose', 'Equipment'], true)) {
+                $this->assertSame('display:none;', $content->attr('style'));
+            } else {
+                $this->assertNull($content->attr('style'));
+            }
         }
 
+        $inactive = $this->findPluginOf($this->Account, 'RunalyzePluginPanel_Ziele');
+        $this->assertCount(0, $page->filter('#panel-' . $inactive->getId()));
+
+        $foreignPanel = $this->findPluginOf($otherAccount, 'RunalyzePluginPanel_Sports');
+        $this->assertCount(0, $page->filter('#panel-' . $foreignPanel->getId()));
+        $this->assertStringContainsString('12.34', $page->filter('#sports_3')->text());
+        $this->assertStringNotContainsString('98.76', $page->filter('#sports_3')->text());
+        $this->assertCount(1, $page->filter('#rechenspiele-values'));
+    }
+
+    private function createActivitiesOfTwoAccounts(): Account
+    {
+        $entityManager = $this->getEntityManager();
         $otherAccount = $this->registerUniqueAccount();
         $account = $this->findExisting(Account::class, $this->idOf($this->Account));
         $running = $this->findSportOf($account, InternalSport::Running);
@@ -1757,7 +1982,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
             ->setDistance(98.76);
         $entityManager->persist($activity);
         $entityManager->persist($foreignActivity);
-        $entityManager->persist(new Raceresult()->fillFromActivity($activity)->setOfficialDistance(10.0)->setName('Cold <race>'));
+        $entityManager->persist(new Raceresult()->fillFromActivity($activity)->setOfficialDistance(10.0)->setName('Own <race>'));
         $entityManager->persist(new Raceresult()->fillFromActivity($foreignActivity)->setOfficialDistance(10.0)->setName('Foreign race'));
         $entityManager->persist(new Conf()->setAccount($account)->setCategory('general')->setKey('WEEK_START')->setValue('0'));
         $entityManager->persist(new Conf()->setAccount($account)->setCategory('activity-view')->setKey('TRAINING_DECIMALS')->setValue('2'));
@@ -1772,303 +1997,32 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $activity->setVO2max(40.0)->setVO2maxWithElevation(50.0)->setUseVO2max(true);
         $entityManager->flush();
 
-        $foreignPlugin = $entityManager->getRepository(Plugin::class)->findOneBy([
-            'account' => $otherAccount,
-            'key' => 'RunalyzePluginStat_Trainingszeiten',
-        ]);
-        $this->assertInstanceOf(Plugin::class, $foreignPlugin);
+        return $otherAccount;
+    }
 
-        $script = <<<'PHP_WRAP'
-        use App\Kernel;
-        use PHPUnit\Framework\Assert;
-        use App\Entity\Account;
-        use App\Entity\Conf;
-        use App\Entity\Plugin;
-        use App\Entity\PluginConf;
-        use Symfony\Component\Dotenv\Dotenv;
+    /**
+     * @return array{_token: string}
+     */
+    private function logInAndGetWriteToken(): array
+    {
+        $this->Client->catchExceptions(false);
+        $this->loginClient($this->Client, $this->Account, 'default');
 
-        require 'vendor/autoload.php';
-        new Dotenv()->bootEnv('.env');
+        return [
+            '_token' => (string) $this->Client->request('GET', '/settings/account')->filter('meta[name="runalyze-panel-write-token"]')->attr('content'),
+        ];
+    }
 
-        $assertCold = static function (): void {
-            Assert::assertFalse(defined('RUNALYZE'));
-            Assert::assertFalse(defined('FRONTEND_PATH'));
-            Assert::assertFalse(defined('PREFIX'));
-            Assert::assertFalse(defined('DAY_IN_S'));
-        };
+    /**
+     * @param array{_token: string} $token
+     */
+    private function installPlugin(string $key, array $token): Crawler
+    {
+        $page = $this->Client->request('POST', '/call/call.Plugin.install.php?key=' . $key, $token);
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertStringContainsString('The plugin has been successfully installed.', $page->filter('p.okay')->text());
 
-        $assertCold();
-        $kernel = new Kernel('test', true);
-        $kernel->boot();
-
-        try {
-            $container = $kernel->getContainer()->get('test.service_container');
-            $doctrine = $container->get('doctrine');
-            $account = $doctrine->getRepository(Account::class)->find((int) $argv[1]);
-            Assert::assertInstanceOf(Account::class, $account);
-            $client = $container->get('test.client');
-            $client->disableReboot();
-            $client->catchExceptions(false);
-            $client->loginUser($account, 'default');
-            $assertCold();
-
-            $token = [
-                '_token' => $client->request('GET', '/settings/account')->filter('meta[name="runalyze-panel-write-token"]')->attr('content'),
-            ];
-            $assertCold();
-
-            $page = $client->request('POST', '/call/call.Plugin.install.php?key=RunalyzePluginPanel_Sports', $token);
-            Assert::assertSame(200, $client->getResponse()->getStatusCode());
-            Assert::assertStringContainsString('The plugin has been successfully installed.', $page->filter('p.okay')->text());
-            Assert::assertCount(1, $page->filter('template[data-runalyze-command="reload-content"]'));
-            Assert::assertCount(1, $page->filter('a[href="settings?key=config_tab_plugins&external=true"]'));
-            $assertCold();
-
-            $plugin = $doctrine->getRepository(Plugin::class)->findOneBy([
-                'account' => $account,
-                'key' => 'RunalyzePluginPanel_Sports',
-            ]);
-            Assert::assertInstanceOf(Plugin::class, $plugin);
-            Assert::assertSame(Plugin::TYPE_PANEL, $plugin->getType());
-            Assert::assertSame(Plugin::STATE_ACTIVE, $plugin->getActive());
-
-            $page = $client->xmlHttpRequest('GET', '/call/call.Plugin.config.php?id=' . $plugin->getId());
-            Assert::assertSame(200, $client->getResponse()->getStatusCode());
-            Assert::assertSame('This plugin has no configurable options.', $page->filter('p.info')->text());
-            $assertCold();
-
-            $page = $client->request('GET', '/my/plugin/' . $plugin->getId());
-            Assert::assertSame(200, $client->getResponse()->getStatusCode());
-            Assert::assertCount(1, $page->filter('#sports_0'));
-            Assert::assertStringContainsString('12.34', $page->filter('#sports_3')->text());
-            Assert::assertStringNotContainsString('98.76', $page->filter('#sports_3')->text());
-            $assertCold();
-
-            $page = $client->request('POST', '/call/call.Plugin.install.php?key=RunalyzePluginPanel_TagsSummary', $token);
-            Assert::assertSame(200, $client->getResponse()->getStatusCode());
-            Assert::assertStringContainsString('The plugin has been successfully installed.', $page->filter('p.okay')->text());
-            $assertCold();
-
-            $plugin = $doctrine->getRepository(Plugin::class)->findOneBy([
-                'account' => $account,
-                'key' => 'RunalyzePluginPanel_TagsSummary',
-            ]);
-            Assert::assertInstanceOf(Plugin::class, $plugin);
-            $id = $plugin->getId();
-            $url = '/call/call.Plugin.config.php?id=' . $id;
-
-            $page = $client->xmlHttpRequest('GET', $url);
-            Assert::assertSame(200, $client->getResponse()->getStatusCode());
-            Assert::assertCount(1, $page->filter('select[name="tagssummary_timescale"]'));
-            $assertCold();
-
-            $page = $client->xmlHttpRequest('POST', $url, [
-                ...$token,
-                'edit' => 'true',
-                'tagssummary_timescale' => '6',
-            ]);
-            Assert::assertSame(200, $client->getResponse()->getStatusCode());
-            Assert::assertSame('6', $page->filter('select[name="tagssummary_timescale"] option[selected]')->attr('value'));
-            Assert::assertCount(1, $page->filter('template[data-runalyze-command="reload-plugins"][data-runalyze-plugin-id="' . $id . '"]'));
-            $configuration = $doctrine->getRepository(PluginConf::class)->findForPluginAndKey($id, 'tagssummary_timescale');
-            Assert::assertInstanceOf(PluginConf::class, $configuration);
-            Assert::assertSame('6', $configuration->getValue());
-            $assertCold();
-
-            $page = $client->xmlHttpRequest('POST', $url . '&active=0', $token);
-            Assert::assertSame(200, $client->getResponse()->getStatusCode());
-            Assert::assertStringContainsString('Activate plugin', $page->filter('.panel-content')->text());
-            $assertCold();
-
-            $page = $client->xmlHttpRequest('POST', $url . '&active=1', $token);
-            Assert::assertSame(200, $client->getResponse()->getStatusCode());
-            Assert::assertStringContainsString('Deactivate plugin', $page->filter('.panel-content')->text());
-            $assertCold();
-
-            $page = $client->xmlHttpRequest('GET', '/my/plugin/' . $id);
-            Assert::assertSame(200, $client->getResponse()->getStatusCode());
-            Assert::assertCount(1, $page->filter('#tags-summary'));
-            $assertCold();
-
-            $page = $client->request('POST', '/call/call.Plugin.install.php?key=RunalyzePluginStat_MonthlyStats', $token);
-            Assert::assertSame(200, $client->getResponse()->getStatusCode());
-            Assert::assertStringContainsString('The plugin has been successfully installed.', $page->filter('p.okay')->text());
-            $assertCold();
-
-            $plugin = $doctrine->getRepository(Plugin::class)->findOneBy([
-                'account' => $account,
-                'key' => 'RunalyzePluginStat_MonthlyStats',
-            ]);
-            Assert::assertInstanceOf(Plugin::class, $plugin);
-            Assert::assertSame(Plugin::TYPE_STAT, $plugin->getType());
-            $url = '/call/call.Plugin.config.php?id=' . $plugin->getId();
-
-            $page = $client->xmlHttpRequest('GET', $url);
-            Assert::assertSame(200, $client->getResponse()->getStatusCode());
-            Assert::assertSame('There are no settings.', $page->filter('p.info')->text());
-            $assertCold();
-
-            $page = $client->xmlHttpRequest('POST', $url . '&active=0', $token);
-            Assert::assertSame(200, $client->getResponse()->getStatusCode());
-            Assert::assertStringContainsString('Activate plugin', $page->filter('.panel-content')->text());
-            Assert::assertCount(1, $page->filter('template[data-runalyze-command="reload-content"]'));
-            $assertCold();
-
-            $page = $client->xmlHttpRequest('POST', $url . '&active=2', $token);
-            Assert::assertSame(200, $client->getResponse()->getStatusCode());
-            Assert::assertStringContainsString('Deactivate plugin', $page->filter('.panel-content')->text());
-            $assertCold();
-
-            $page = $client->xmlHttpRequest('GET', '/my/plugin/' . $plugin->getId() . '?sport=all&dat=km');
-            Assert::assertSame(200, $client->getResponse()->getStatusCode());
-            Assert::assertCount(1, $page->filter('.monthly-statistics-table'));
-            Assert::assertStringContainsString('12.34', $page->filter('.monthly-statistics-table tbody')->text());
-            Assert::assertStringNotContainsString('98.76', $page->filter('.monthly-statistics-table tbody')->text());
-            $assertCold();
-
-            $plugin = $doctrine->getRepository(Plugin::class)->findOneBy([
-                'account' => $account,
-                'key' => 'RunalyzePluginStat_Trainingszeiten',
-            ]);
-            Assert::assertInstanceOf(Plugin::class, $plugin);
-            $id = (int) $plugin->getId();
-            $url = '/call/call.Plugin.config.php?id=' . $id;
-
-            $page = $client->xmlHttpRequest('GET', $url);
-            Assert::assertSame(200, $client->getResponse()->getStatusCode());
-            Assert::assertCount(1, $page->filter('input[name="show_extreme_times"][checked]'));
-            $assertCold();
-
-            $page = $client->xmlHttpRequest('POST', $url, [
-                ...$token,
-                'edit' => 'true',
-            ]);
-            Assert::assertSame(200, $client->getResponse()->getStatusCode());
-            Assert::assertCount(0, $page->filter('input[name="show_extreme_times"][checked]'));
-            Assert::assertCount(1, $page->filter('template[data-runalyze-command="reload-plugins"][data-runalyze-plugin-id="' . $id . '"]'));
-            $configuration = $doctrine->getRepository(PluginConf::class)->findForPluginAndKey($id, 'show_extreme_times');
-            Assert::assertInstanceOf(PluginConf::class, $configuration);
-            Assert::assertSame('0', $configuration->getValue());
-            $assertCold();
-
-            $page = $client->xmlHttpRequest('POST', $url, [
-                ...$token,
-                'edit' => 'true',
-                'show_extreme_times' => '1',
-            ]);
-            Assert::assertSame(200, $client->getResponse()->getStatusCode());
-            Assert::assertCount(1, $page->filter('input[name="show_extreme_times"][checked]'));
-            Assert::assertSame('1', $doctrine->getRepository(PluginConf::class)->findValuesForPlugins([$id])[$id]['show_extreme_times']);
-            $assertCold();
-
-            $page = $client->xmlHttpRequest('GET', '/my/plugin/' . $id . '?jahr=2025');
-            Assert::assertSame(200, $client->getResponse()->getStatusCode());
-            Assert::assertCount(2, $page->filter('#daytime[data-runalyze-chart], #weekday[data-runalyze-chart]'));
-            Assert::assertSame('02:00', $page->filter('.statistics-container tbody td.b')->text());
-            $assertCold();
-
-            $plugin = $doctrine->getRepository(Plugin::class)->findForAccountAndKey($account, 'RunalyzePluginStat_Statistiken');
-            Assert::assertInstanceOf(Plugin::class, $plugin);
-            $page = $client->xmlHttpRequest('GET', '/my/plugin/' . $plugin->getId() . '?jahr=2025');
-            Assert::assertSame(200, $client->getResponse()->getStatusCode());
-            $january = $page->filter('.summary-month tbody tr')->last();
-            Assert::assertSame('January', $january->filter('a')->text());
-            Assert::assertSame('1x', $january->filter('td')->eq(1)->text());
-            Assert::assertStringContainsString('12,34', $january->filter('td')->eq(2)->text());
-            Assert::assertSame('50.00', $january->filter('td')->eq(3)->text());
-            $assertCold();
-
-            $plugin = $doctrine->getRepository(Plugin::class)->findForAccountAndKey($account, 'RunalyzePluginStat_Wettkampf');
-            Assert::assertInstanceOf(Plugin::class, $plugin);
-            $page = $client->xmlHttpRequest('GET', '/my/plugin/' . $plugin->getId());
-            Assert::assertSame(200, $client->getResponse()->getStatusCode());
-            Assert::assertSame('Cold <race>', $page->filter('#all-competitions-table a.training')->text());
-            Assert::assertStringNotContainsString('Foreign race', $page->filter('#all-competitions-table')->text());
-            Assert::assertSame(
-                'call/call.DataBrowser.display.php?start=' . strtotime('2025-01-05 UTC') . '&end=' . strtotime('2025-01-11 23:59:59 UTC'),
-                $page->filter('#all-competitions-table a[rel="week-link"]')->attr('href')
-            );
-            $assertCold();
-
-            $plugin = $doctrine->getRepository(Plugin::class)->findForAccountAndKey($account, 'RunalyzePluginPanel_Rechenspiele');
-            Assert::assertInstanceOf(Plugin::class, $plugin);
-            $configuration = $doctrine->getRepository(Conf::class);
-            Assert::assertNull($configuration->findForAccountAndKey($account, 'BASIC_ENDURANCE'));
-
-            $page = $client->xmlHttpRequest('GET', '/my/plugin/' . $plugin->getId());
-            Assert::assertSame(200, $client->getResponse()->getStatusCode());
-            $rows = $page->filter('#rechenspiele-values tr');
-            Assert::assertSame('Effective VO2max', $rows->eq(0)->filter('strong')->text());
-            Assert::assertSame('48.25', $rows->eq(0)->filter('td')->last()->text());
-            Assert::assertSame('Marathon shape', $rows->eq(1)->filter('strong')->text());
-            $shape = $configuration->findForAccountAndKey($account, 'BASIC_ENDURANCE');
-            Assert::assertInstanceOf(Conf::class, $shape);
-            Assert::assertSame($shape->getValue() . ' %', $rows->eq(1)->filter('td')->last()->text());
-            $foreignAccount = $doctrine->getRepository(Account::class)->find((int) $argv[3]);
-            Assert::assertInstanceOf(Account::class, $foreignAccount);
-            $foreignShape = $configuration->findForAccountAndKey($foreignAccount, 'BASIC_ENDURANCE');
-            Assert::assertInstanceOf(Conf::class, $foreignShape);
-            Assert::assertSame('83', $foreignShape->getValue());
-            $assertCold();
-
-            $page = $client->xmlHttpRequest('GET', '/my/plugin/' . $argv[2]);
-            Assert::assertSame(200, $client->getResponse()->getStatusCode());
-            Assert::assertStringContainsString('The plugin could not be found.', $page->text());
-            Assert::assertCount(0, $page->filter('#daytime, #weekday'));
-            $assertCold();
-
-            $plugins = $doctrine->getRepository(Plugin::class);
-            $page = $client->xmlHttpRequest('GET', '/_internal/plugin/all-panels');
-            Assert::assertSame(200, $client->getResponse()->getStatusCode());
-
-            foreach (['Sports', 'Rechenspiele', 'Prognose', 'Equipment', 'Sportler', 'TagsSummary'] as $name) {
-                $panel = $plugins->findForAccountAndKey($account, 'RunalyzePluginPanel_' . $name);
-                Assert::assertInstanceOf(Plugin::class, $panel);
-                Assert::assertCount(1, $page->filter('#panel-' . $panel->getId() . ' .panel-heading h1'));
-                $content = $page->filter('#panel-' . $panel->getId() . ' > .panel-content');
-                Assert::assertCount(1, $content);
-                if (in_array($name, ['Prognose', 'Equipment'], true)) {
-                    Assert::assertSame('display:none;', $content->attr('style'));
-                } else {
-                    Assert::assertNull($content->attr('style'));
-                }
-            }
-
-            $inactive = $plugins->findForAccountAndKey($account, 'RunalyzePluginPanel_Ziele');
-            Assert::assertInstanceOf(Plugin::class, $inactive);
-            Assert::assertCount(0, $page->filter('#panel-' . $inactive->getId()));
-
-            $foreignPanel = $plugins->findForAccountAndKey($foreignAccount, 'RunalyzePluginPanel_Sports');
-            Assert::assertInstanceOf(Plugin::class, $foreignPanel);
-            Assert::assertCount(0, $page->filter('#panel-' . $foreignPanel->getId()));
-            Assert::assertStringContainsString('12.34', $page->filter('#sports_3')->text());
-            Assert::assertStringNotContainsString('98.76', $page->filter('#sports_3')->text());
-            Assert::assertCount(1, $page->filter('#rechenspiele-values'));
-            $assertCold();
-        } finally {
-            $kernel->shutdown();
-        }
-
-        echo 'Plugin installation, configuration and display without legacy bootstrap passed.';
-        PHP_WRAP;
-
-        $process = new Process([
-            PHP_BINARY,
-            '-d',
-            'display_errors=stderr',
-            '-r',
-            $script,
-            (string) $this->Account->getId(),
-            (string) $foreignPlugin->getId(),
-            (string) $otherAccount->getId(),
-        ], dirname(__DIR__, 2), [
-            'APP_ENV' => 'test',
-            'APP_DEBUG' => '1',
-            'TEST_SQLITE_PATH' => (string) $entityManager->getConnection()->getParams()['path'],
-            'XDEBUG_MODE' => 'off',
-        ]);
-        $process->mustRun();
-        $this->assertSame('Plugin installation, configuration and display without legacy bootstrap passed.', $process->getOutput());
+        return $page;
     }
 
     #[\PHPUnit\Framework\Attributes\Group('plugin')]

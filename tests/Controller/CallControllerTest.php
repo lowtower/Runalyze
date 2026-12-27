@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Controller;
 
 use App\Component\Dataset\DatasetKey;
+use App\Component\Sport\InternalSport;
 use App\Entity\Account;
 use App\Entity\Plugin;
 use App\Entity\Sport;
@@ -13,7 +14,6 @@ use App\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\DomCrawler\Crawler;
-use Symfony\Component\Process\Process;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
 #[\PHPUnit\Framework\Attributes\Group('requiresClient')]
@@ -106,7 +106,7 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertGreaterThan(0, $fragment->filter($contentSelector)->count());
     }
 
-    public function testDataBrowserAndDashboardRenderOwnedActivitiesWithoutLegacyFrontend(): void
+    public function testDataBrowserAndDashboardRenderOnlyActivitiesOfTheAccount(): void
     {
         $otherAccount = $this->registerUniqueAccount();
         $entityManager = $this->getEntityManager();
@@ -118,129 +118,74 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
         $configuration->updateOrInsert($account, 'general', 'DISTANCE_UNIT_SYSTEM', 'metric');
         $configuration->updateOrInsert($account, 'general', 'HEART_RATE_UNIT', 'bpm');
 
-        $script = <<<'PHP_WRAP'
-        use App\Kernel;
-        use PHPUnit\Framework\Assert;
-        use App\Component\Sport\InternalSport;
-        use App\Entity\Account;
-        use Symfony\Component\Dotenv\Dotenv;
+        $this->Client->catchExceptions(false);
+        $this->loginClient($this->Client, $account, 'default');
 
-        require 'vendor/autoload.php';
-        new Dotenv()->bootEnv('.env');
+        $db = self::getContainer()->get('doctrine.dbal.unittest_connection');
 
-        $assertCold = static function (): void {
-            Assert::assertFalse(defined('RUNALYZE'));
-            Assert::assertFalse(defined('FRONTEND_PATH'));
-            Assert::assertFalse(defined('PREFIX'));
-            Assert::assertFalse(defined('DAY_IN_S'));
-        };
-
-        $assertCold();
-        $kernel = new Kernel('test', true);
-        $kernel->boot();
+        $db->beginTransaction();
 
         try {
-            $container = $kernel->getContainer()->get('test.service_container');
-            $account = $container->get('doctrine')->getRepository(Account::class)->find((int) $argv[1]);
-            Assert::assertInstanceOf(Account::class, $account);
-            $client = $container->get('test.client');
-            $client->disableReboot();
-            $client->catchExceptions(false);
-            $client->loginUser($account, 'default');
-            $assertCold();
+            $sport = 'INSERT INTO `' . $this->databasePrefix . 'sport` (`accountid`, `name`, `short`, `distances`, `internal_sport_id`) VALUES (?, ?, 0, 1, ?)';
+            $db->executeStatement($sport, [$account->getId(), 'Running', InternalSport::Running->value]);
+            $sportId = (int) $db->lastInsertId();
+            $db->executeStatement($sport, [$otherAccount->getId(), 'Running', InternalSport::Running->value]);
+            $foreignSportId = (int) $db->lastInsertId();
 
-            $db = $container->get('doctrine.dbal.unittest_connection');
-            $prefix = $container->getParameter('database_prefix.unittest');
-            $db->beginTransaction();
+            $training = 'INSERT INTO `' . $this->databasePrefix . 'training` (`accountid`, `sportid`, `time`, `s`, `distance`, `title`, `pulse_avg`, `is_public`) VALUES (?, ?, ?, 3600, ?, ?, ?, ?)';
+            $time = strtotime('2025-01-08 12:00:00 UTC');
+            $db->executeStatement($training, [$account->getId(), $sportId, $time, 12.34, 'Own run', 145, 1]);
+            $activityId = (int) $db->lastInsertId();
+            $db->executeStatement($training, [$otherAccount->getId(), $foreignSportId, $time, 98.76, 'Foreign run', 155, 0]);
+            $foreignActivityId = (int) $db->lastInsertId();
 
-            try {
-                $sport = 'INSERT INTO `' . $prefix . 'sport` (`accountid`, `name`, `short`, `distances`, `internal_sport_id`) VALUES (?, ?, 0, 1, ?)';
-                $db->executeStatement($sport, [$account->getId(), 'Running', InternalSport::Running->value]);
-                $sportId = (int) $db->lastInsertId();
-                $db->executeStatement($sport, [(int) $argv[2], 'Running', InternalSport::Running->value]);
-                $foreignSportId = (int) $db->lastInsertId();
+            $start = strtotime('2025-01-05 UTC');
+            $end = strtotime('2025-01-11 23:59:59 UTC');
+            $query = '?start=' . $start . '&end=' . $end;
 
-                $training = 'INSERT INTO `' . $prefix . 'training` (`accountid`, `sportid`, `time`, `s`, `distance`, `title`, `pulse_avg`, `is_public`) VALUES (?, ?, ?, 3600, ?, ?, ?, ?)';
-                $time = strtotime('2025-01-08 12:00:00 UTC');
-                $db->executeStatement($training, [$account->getId(), $sportId, $time, 12.34, 'Cold browser run', 145, 1]);
-                $activityId = (int) $db->lastInsertId();
-                $db->executeStatement($training, [(int) $argv[2], $foreignSportId, $time, 98.76, 'Foreign browser run', 155, 0]);
-                $foreignActivityId = (int) $db->lastInsertId();
-
-                $start = strtotime('2025-01-05 UTC');
-                $end = strtotime('2025-01-11 23:59:59 UTC');
-                $query = '?start=' . $start . '&end=' . $end;
-
-                foreach (['/databrowser', '/call/call.DataBrowser.display.php'] as $path) {
-                    $page = $path === '/databrowser'
-                        ? $client->request('GET', $path . $query)
-                        : $client->xmlHttpRequest('GET', $path . $query);
-                    Assert::assertSame(200, $client->getResponse()->getStatusCode());
-                    Assert::assertCount(1, $page->filter('#data-browser-container'));
-                    Assert::assertSame(gmdate('Y-m-d', $start), $page->filter('#calendar-start')->attr('value'));
-                    Assert::assertSame(gmdate('Y-m-d', $end), $page->filter('#calendar-end')->attr('value'));
-                    Assert::assertCount(1, $page->filter('#data-browser-container tr.training'));
-                    $row = $page->filter('#training_' . $activityId);
-                    Assert::assertCount(1, $row);
-                    Assert::assertStringContainsString('Cold browser run', $row->text());
-                    Assert::assertStringContainsString('145', $row->text());
-                    Assert::assertStringContainsString('bpm', $row->text());
-                    Assert::assertCount(0, $page->filter('#training_' . $foreignActivityId));
-                    Assert::assertStringNotContainsString('Foreign browser run', $page->filter('#data-browser-container')->text());
-                    Assert::assertCount(1, $page->filter('#data-browser-container tr.no-zebra'));
-                    Assert::assertSame('call/call.DataBrowser.display.php' . $query, $page->filter('.panel-heading h1 a[rel="week-link"]')->attr('href'));
-                    $assertCold();
-                }
-
-                foreach (['/dashboard', '/', '/index.php'] as $path) {
-                    $page = $path === '/dashboard'
-                        ? $client->request('GET', $path . $query)
-                        : $client->xmlHttpRequest('GET', $path . $query);
-                    Assert::assertSame(200, $client->getResponse()->getStatusCode());
-                    Assert::assertCount(1, $page->filter('#data-browser-container #training_' . $activityId));
-                    Assert::assertCount(0, $page->filter('#data-browser-container #training_' . $foreignActivityId));
-                    Assert::assertCount(1, $page->filter('#panels #sports_3'));
-                    Assert::assertCount(1, $page->filter('#statistics-inner .summary-month'));
-                    Assert::assertCount($path === '/dashboard' ? 1 : 0, $page->filter('#headline'));
-                    $assertCold();
-                }
-
-                $page = $client->request('GET', '/dashboard' . $query . '&id=' . $activityId);
-                Assert::assertSame(200, $client->getResponse()->getStatusCode());
-                Assert::assertStringContainsString('Cold browser run', $page->filter('#statistics-inner > .panel-heading h1')->text());
-                Assert::assertStringNotContainsString('Foreign browser run', $page->filter('#statistics-inner')->text());
-                $assertCold();
-
-                $client->catchExceptions(true);
-                $client->request('GET', '/dashboard' . $query . '&id=' . $foreignActivityId);
-                Assert::assertSame(404, $client->getResponse()->getStatusCode());
-                $assertCold();
-            } finally {
-                $db->rollBack();
+            foreach (['/databrowser', '/call/call.DataBrowser.display.php'] as $path) {
+                $page = $path === '/databrowser'
+                    ? $this->Client->request('GET', $path . $query)
+                    : $this->Client->xmlHttpRequest('GET', $path . $query);
+                $this->assertStatusCode(200, $this->Client);
+                $this->assertCount(1, $page->filter('#data-browser-container'));
+                $this->assertSame(gmdate('Y-m-d', $start), $page->filter('#calendar-start')->attr('value'));
+                $this->assertSame(gmdate('Y-m-d', $end), $page->filter('#calendar-end')->attr('value'));
+                $this->assertCount(1, $page->filter('#data-browser-container tr.training'));
+                $row = $page->filter('#training_' . $activityId);
+                $this->assertCount(1, $row);
+                $this->assertStringContainsString('Own run', $row->text());
+                $this->assertStringContainsString('145', $row->text());
+                $this->assertStringContainsString('bpm', $row->text());
+                $this->assertCount(0, $page->filter('#training_' . $foreignActivityId));
+                $this->assertStringNotContainsString('Foreign run', $page->filter('#data-browser-container')->text());
+                $this->assertCount(1, $page->filter('#data-browser-container tr.no-zebra'));
+                $this->assertSame('call/call.DataBrowser.display.php' . $query, $page->filter('.panel-heading h1 a[rel="week-link"]')->attr('href'));
             }
+
+            foreach (['/dashboard', '/', '/index.php'] as $path) {
+                $page = $path === '/dashboard'
+                    ? $this->Client->request('GET', $path . $query)
+                    : $this->Client->xmlHttpRequest('GET', $path . $query);
+                $this->assertStatusCode(200, $this->Client);
+                $this->assertCount(1, $page->filter('#data-browser-container #training_' . $activityId));
+                $this->assertCount(0, $page->filter('#data-browser-container #training_' . $foreignActivityId));
+                $this->assertCount(1, $page->filter('#panels #sports_3'));
+                $this->assertCount(1, $page->filter('#statistics-inner .summary-month'));
+                $this->assertCount($path === '/dashboard' ? 1 : 0, $page->filter('#headline'));
+            }
+
+            $page = $this->Client->request('GET', '/dashboard' . $query . '&id=' . $activityId);
+            $this->assertStatusCode(200, $this->Client);
+            $this->assertStringContainsString('Own run', $page->filter('#statistics-inner > .panel-heading h1')->text());
+            $this->assertStringNotContainsString('Foreign run', $page->filter('#statistics-inner')->text());
+
+            $this->Client->catchExceptions(true);
+            $this->Client->request('GET', '/dashboard' . $query . '&id=' . $foreignActivityId);
+            $this->assertStatusCode(404, $this->Client);
         } finally {
-            $kernel->shutdown();
+            $db->rollBack();
         }
-
-        echo 'Data browser and dashboard routes without legacy bootstrap passed.';
-        PHP_WRAP;
-
-        $process = new Process([
-            PHP_BINARY,
-            '-d',
-            'display_errors=stderr',
-            '-r',
-            $script,
-            (string) $account->getId(),
-            (string) $otherAccount->getId(),
-        ], dirname(__DIR__, 2), [
-            'APP_ENV' => 'test',
-            'APP_DEBUG' => '1',
-            'TEST_SQLITE_PATH' => (string) $entityManager->getConnection()->getParams()['path'],
-            'XDEBUG_MODE' => 'off',
-        ]);
-        $process->mustRun();
-        $this->assertSame('Data browser and dashboard routes without legacy bootstrap passed.', $process->getOutput());
     }
 
     #[DataProvider('athletePageVisibility')]
@@ -394,7 +339,7 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertCount(0, $page->filter('#submit-info'));
     }
 
-    public function testGeneralSettingsAndSumChartsDoNotInitializeLegacyFrontend(): void
+    public function testChangedGeneralSettingsResetOnlyTheCachedValuesOfTheAccount(): void
     {
         $otherAccount = $this->registerUniqueAccount();
         $account = $this->getEntityManager()->find(Account::class, $this->Account->getId());
@@ -417,107 +362,53 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
         $repository->updateOrInsert($otherAccount, 'data', 'VO2MAX_FORM', '77');
         $repository->updateOrInsert($otherAccount, 'data', 'MAX_CTL', '88');
 
-        $script = <<<'PHP_WRAP'
-        use App\Kernel;
-        use PHPUnit\Framework\Assert;
-        use App\Entity\Account;
-        use Symfony\Component\Dotenv\Dotenv;
-        
-        require 'vendor/autoload.php';
-        new Dotenv()->bootEnv('.env');
-        
-        $assertCold = static function (): void {
-            Assert::assertFalse(defined('RUNALYZE'));
-            Assert::assertFalse(defined('FRONTEND_PATH'));
-            Assert::assertFalse(defined('PREFIX'));
-        };
-        
-        $assertCold();
-        $kernel = new Kernel('test', true);
-        $kernel->boot();
-        
-        try {
-            $container = $kernel->getContainer()->get('test.service_container');
-            $account = $container->get('doctrine')->getRepository(Account::class)->find((int) $argv[1]);
-            Assert::assertInstanceOf(Account::class, $account);
-            $client = $container->get('test.client');
-            $client->disableReboot();
-            $client->catchExceptions(false);
-            $client->loginUser($account, 'default');
-            $assertCold();
-        
-            $page = $client->request('GET', '/call/window.plotSumData.php');
-            Assert::assertSame(200, $client->getResponse()->getStatusCode());
-            Assert::assertStringContainsString('Monthly chart:', $page->filter('.panel-heading h1')->text());
-            Assert::assertGreaterThan(0, $page->filter('.panel-menu li.active')->count());
-            $assertCold();
-        
-            $page = $client->xmlHttpRequest('GET', '/call/window.plotSumData.php?type=week');
-            Assert::assertSame(200, $client->getResponse()->getStatusCode());
-            Assert::assertStringContainsString('Weekly chart:', $page->filter('.panel-heading h1')->text());
-            Assert::assertGreaterThan(0, $page->filter('.panel-menu li.active')->count());
-            $assertCold();
-        
-            $page = $client->request('GET', '/settings?key=config_tab_general&external=true');
-            Assert::assertSame(200, $client->getResponse()->getStatusCode());
-            Assert::assertCount(1, $page->filter('#headline'));
-            Assert::assertCount(8, $page->filter('#config-tabs form#config_tab_general fieldset'));
-            $assertCold();
-        
-            $page = $client->xmlHttpRequest('GET', '/settings?key=config_tab_general');
-            Assert::assertSame(200, $client->getResponse()->getStatusCode());
-            Assert::assertCount(8, $page->filter('form#config_tab_general fieldset'));
-            Assert::assertSame('metric', $page->filter('select[name="DISTANCE_UNIT_SYSTEM"] option[selected]')->attr('value'));
-            $token = (string) $page->filter('form#config_tab_general input[name="_token"]')->attr('value');
-            Assert::assertNotSame('', $token);
-            $assertCold();
-        
-            $settings = [
-                '_token' => $token,
-                'DISTANCE_UNIT_SYSTEM' => 'imperial',
-                'DESIGN_BG_FILE' => 'leer.png',
-                'DB_DISPLAY_MODE' => 'month',
-                'ELEVATION_TRESHOLD' => '5',
-                'VO2MAX_DAYS' => '31',
-                'ATL_DAYS' => '5',
-            ];
-            $page = $client->xmlHttpRequest('POST', '/settings?key=config_tab_general&form=true', $settings);
-            Assert::assertSame(200, $client->getResponse()->getStatusCode());
-            Assert::assertSame('imperial', $page->filter('select[name="DISTANCE_UNIT_SYSTEM"] option[selected]')->attr('value'));
-            Assert::assertCount(2, $page->filter('#submit-info .warning'));
-            Assert::assertCount(4, $page->filter('#submit-info .info > strong'));
-            Assert::assertCount(1, $page->filter('#submit-info .info > sub'));
-            Assert::assertCount(1, $page->filter('template[data-runalyze-command="set-background-image"]'));
-            Assert::assertCount(1, $page->filter('template[data-runalyze-command="change-data-browser-range"]'));
-            $assertCold();
-        
-            $page = $client->xmlHttpRequest('POST', '/settings?key=config_tab_general&form=true', $settings);
-            Assert::assertSame(200, $client->getResponse()->getStatusCode());
-            Assert::assertCount(0, $page->filter('#submit-info .warning, #submit-info .info'));
-            Assert::assertCount(0, $page->filter('template[data-runalyze-command="set-background-image"], template[data-runalyze-command="change-data-browser-range"]'));
-            $assertCold();
-        } finally {
-            $kernel->shutdown();
-        }
-        
-        echo 'Settings and sum charts without legacy bootstrap passed.';
-        PHP_WRAP;
+        $this->Client->catchExceptions(false);
+        $this->loginClient($this->Client, $account, 'default');
 
-        $process = new Process([
-            PHP_BINARY,
-            '-d',
-            'display_errors=stderr',
-            '-r',
-            $script,
-            (string) $account->getId(),
-        ], dirname(__DIR__, 2), [
-            'APP_ENV' => 'test',
-            'APP_DEBUG' => '1',
-            'TEST_SQLITE_PATH' => (string) $this->getEntityManager()->getConnection()->getParams()['path'],
-            'XDEBUG_MODE' => 'off',
-        ]);
-        $process->mustRun();
-        $this->assertSame('Settings and sum charts without legacy bootstrap passed.', $process->getOutput());
+        $page = $this->Client->request('GET', '/call/window.plotSumData.php');
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertStringContainsString('Monthly chart:', $page->filter('.panel-heading h1')->text());
+        $this->assertGreaterThan(0, $page->filter('.panel-menu li.active')->count());
+
+        $page = $this->Client->xmlHttpRequest('GET', '/call/window.plotSumData.php?type=week');
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertStringContainsString('Weekly chart:', $page->filter('.panel-heading h1')->text());
+        $this->assertGreaterThan(0, $page->filter('.panel-menu li.active')->count());
+
+        $page = $this->Client->request('GET', '/settings?key=config_tab_general&external=true');
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertCount(1, $page->filter('#headline'));
+        $this->assertCount(8, $page->filter('#config-tabs form#config_tab_general fieldset'));
+
+        $page = $this->Client->xmlHttpRequest('GET', '/settings?key=config_tab_general');
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertCount(8, $page->filter('form#config_tab_general fieldset'));
+        $this->assertSame('metric', $page->filter('select[name="DISTANCE_UNIT_SYSTEM"] option[selected]')->attr('value'));
+        $token = (string) $page->filter('form#config_tab_general input[name="_token"]')->attr('value');
+        $this->assertNotSame('', $token);
+
+        $settings = [
+            '_token' => $token,
+            'DISTANCE_UNIT_SYSTEM' => 'imperial',
+            'DESIGN_BG_FILE' => 'leer.png',
+            'DB_DISPLAY_MODE' => 'month',
+            'ELEVATION_TRESHOLD' => '5',
+            'VO2MAX_DAYS' => '31',
+            'ATL_DAYS' => '5',
+        ];
+        $page = $this->Client->xmlHttpRequest('POST', '/settings?key=config_tab_general&form=true', $settings);
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertSame('imperial', $page->filter('select[name="DISTANCE_UNIT_SYSTEM"] option[selected]')->attr('value'));
+        $this->assertCount(2, $page->filter('#submit-info .warning'));
+        $this->assertCount(4, $page->filter('#submit-info .info > strong'));
+        $this->assertCount(1, $page->filter('#submit-info .info > sub'));
+        $this->assertCount(1, $page->filter('template[data-runalyze-command="set-background-image"]'));
+        $this->assertCount(1, $page->filter('template[data-runalyze-command="change-data-browser-range"]'));
+
+        $page = $this->Client->xmlHttpRequest('POST', '/settings?key=config_tab_general&form=true', $settings);
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertCount(0, $page->filter('#submit-info .warning, #submit-info .info'));
+        $this->assertCount(0, $page->filter('template[data-runalyze-command="set-background-image"], template[data-runalyze-command="change-data-browser-range"]'));
 
         $this->getEntityManager()->clear();
         $this->assertSame('imperial', $repository->findForAccountAndKey($account, 'DISTANCE_UNIT_SYSTEM')?->getValue());

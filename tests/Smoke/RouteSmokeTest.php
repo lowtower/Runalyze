@@ -7,11 +7,14 @@ namespace App\Tests\Smoke;
 use App\Entity\Account;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DependencyInjection\Container;
 use Symfony\Component\Security\Core\User\UserInterface;
 
+#[Group('requiresKernel')]
+#[Group('requiresClient')]
 #[CoversNothing]
 final class RouteSmokeTest extends WebTestCase
 {
@@ -66,9 +69,6 @@ final class RouteSmokeTest extends WebTestCase
             $statusCode,
             "{$label} ({$method} {$resolvedPath}): expected {$expectedStatus}, got {$statusCode}"
         );
-        if ($statusCode === 202) {
-            $this->assertResponseIsSuccessful();
-        }
     }
 
     #[DataProvider('routesProvider')]

@@ -25,6 +25,7 @@ final class BackupToolControllerTest extends AbstractFixturesAwareWebTestCase
 
         self::getContainer()->get('app.cache.generation')->clear();
         $this->Account = $this->getDefaultAccount();
+        new Filesystem()->mkdir($this->getPathToBackupFiles());
     }
 
     private function getPathToBackupFiles(): string
