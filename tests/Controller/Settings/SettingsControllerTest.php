@@ -680,6 +680,7 @@ final class SettingsControllerTest extends AbstractFixturesAwareWebTestCase
         $email = $this->getMailerMessage();
         $this->assertInstanceOf(Email::class, $email);
         $this->assertEmailHtmlBodyContains($email, '/account/delete/' . $hash);
+        $this->assertEmailHtmlBodyContains($email, '<title>Deletion request of your RUNALYZE account</title>');
     }
 
     /**

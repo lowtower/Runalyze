@@ -19,11 +19,11 @@
         <div class="panel-heading panel-inner-heading">
             {% if hasPublicList %}
                 <a href="{{ url('shared-athlete', {'username': username}) }}" title="{% trans with {'%username%': username} %}Athlete page of %username%{% endtrans %}" style="display:inline-block;float:right;">
-                    <img src="{{ asset('assets/images/runalyze-start.png') }}" height="18px" width="auto">
+                    <img src="{{ asset('assets/images/runalyze-start.png') }}" alt="RUNALYZE" height="18px" width="auto">
                 </a>
             {% else %}
             <a href="{{ url('base_url') }}" style="display:inline-block;float:right;">
-                <img src="{{ asset('assets/images/runalyze-start.png') }}" height="18px" width="auto">
+                <img src="{{ asset('assets/images/runalyze-start.png') }}" alt="RUNALYZE" height="18px" width="auto">
             </a>
             {% endif %}
 

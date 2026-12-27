@@ -124,6 +124,16 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertFalse($this->Client->getResponse()->headers->has('X-Runalyze-Login-Url'));
     }
 
+    #[TestWith(['en'])]
+    #[TestWith(['de'])]
+    public function testPagesDeclareTheirLanguage(string $locale): void
+    {
+        $page = $this->Client->request('GET', '/' . $locale . '/login');
+
+        $this->assertSame($locale, $page->attr('lang'));
+        $this->assertCount(1, $page->filter('img[alt="RUNALYZE"]'));
+    }
+
     public function testLoginActionUsesApplicationAssetsBelowWebRoot(): void
     {
         $page = $this->Client->request('GET', '/runalyze/en/login', server: [
@@ -560,6 +570,8 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertInstanceOf(Email::class, $email);
         $this->assertEmailAddressContains($email, 'To', $account->getMail());
         $this->assertEmailHtmlBodyContains($email, (string) $account->getActivationHash());
+        $this->assertEmailHtmlBodyContains($email, '<html lang="en"');
+        $this->assertEmailHtmlBodyContains($email, 'alt="RUNALYZE"');
     }
 
     #[WithEnvironmentVariable('USER_DISABLE_ACCOUNT_ACTIVATION', 'true')]
