@@ -25,6 +25,7 @@
         "doctrine/orm": "^3.8",
         "egulias/email-validator": "^4.0",
         "league/geotools": "v2.x-dev",
+        "maennchen/zipstream-php": "^3.2",
         "monolog/monolog": "^3.14",
         "psr/cache": "^3.0",
         "runalyze/age-grade": "v2.2.0",
@@ -60,6 +61,7 @@
         "symfony/security-bundle": "8.2.*",
         "symfony/security-core": "8.2.*",
         "symfony/security-http": "8.2.*",
+        "symfony/serializer": "8.2.*",
         "symfony/translation": "8.2.*",
         "symfony/twig-bridge": "8.2.*",
         "symfony/twig-bundle": "8.2.*",
@@ -206,7 +208,7 @@
                 "source": {
                     "url": "https://github.com/lowtower/Runalyze_translations.git",
                     "type": "git",
-                    "reference": "88382fa4598b8ff82386f0448f3bb65aa2a6fef5"
+                    "reference": "da2f2fb1aaf9d004d95aadc36d8e4b3dacefe8e7"
                 }
             }
         }],

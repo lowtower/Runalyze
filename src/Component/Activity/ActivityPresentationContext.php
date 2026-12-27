@@ -217,15 +217,19 @@ class ActivityPresentationContext
         return $this->dataProvider->tagForActivity($id);
     }
 
-    public function titleByTypeOrSport(): string
+    /**
+     * @return string empty if the activity has no type
+     */
+    public function typeName(): string
     {
         $typeId = $this->Activity->typeid();
 
-        if ($typeId === null || $typeId === 0) {
-            return $this->sport()->name;
-        }
+        return $typeId === null || $typeId === 0 ? '' : $this->dataProvider->type($typeId)->name;
+    }
 
-        return $this->dataProvider->type($typeId)->name;
+    public function titleByTypeOrSport(): string
+    {
+        return $this->typeName() ?: $this->sport()->name;
     }
 
     public function titleWithComment(): string

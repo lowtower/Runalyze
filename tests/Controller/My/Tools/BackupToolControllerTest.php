@@ -8,6 +8,7 @@ use App\Component\Tool\Backup\FilenameHandler;
 use App\Entity\Account;
 use App\Message\BackupGenerationMessage;
 use App\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\DomCrawler\Field\FormField;
 use Symfony\Component\DomCrawler\Form;
@@ -179,14 +180,15 @@ final class BackupToolControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertQueuedMessageCount(0, 'backup');
     }
 
-    public function testSubmittingBackupFormDispatchesBackupGenerationMessage(): void
+    #[DataProvider('exportTypes')]
+    public function testSubmittingBackupFormDispatchesBackupGenerationMessage(string $exportType): void
     {
         $this->loginClient($this->Client, $this->Account, 'default');
 
         $crawler = $this->Client->request('GET', '/my/tools/backup');
         $this->assertStatusCode(200, $this->Client);
 
-        $form = $this->findAndFillFileFormatForm($crawler, 'json');
+        $form = $this->findAndFillFileFormatForm($crawler, $exportType);
         $this->Client->submit($form);
 
         $this->assertStatusCode(302, $this->Client);
@@ -195,7 +197,18 @@ final class BackupToolControllerTest extends AbstractFixturesAwareWebTestCase
         $message = $this->getQueuedMessages('backup')[0]->getMessage();
         $this->assertInstanceOf(BackupGenerationMessage::class, $message);
         $this->assertSame($this->Account->getId(), $message->getAccountId());
-        $this->assertSame('json', $message->getExportType());
+        $this->assertSame($exportType, $message->getExportType());
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function exportTypes(): iterable
+    {
+        yield 'portable backup' => ['json'];
+        yield 'database backup' => ['sql'];
+        yield 'all activities as TCX files' => ['tcx'];
+        yield 'all activities as GPX files' => ['gpx'];
     }
 
     public function testBackupRateLimitAppliesPerAccountAndOnlyToValidSubmissions(): void

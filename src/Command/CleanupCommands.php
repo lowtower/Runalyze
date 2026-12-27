@@ -35,7 +35,7 @@ final readonly class CleanupCommands
             $output,
             'backups',
             $this->dataDirectory . '/backup-tool/backup',
-            '*.gz',
+            ['*.gz', '*.zip'],
             $days ?: $this->backupStoragePeriod,
         );
     }
@@ -104,7 +104,10 @@ final readonly class CleanupCommands
         return Command::SUCCESS;
     }
 
-    private function cleanup(OutputInterface $output, string $kind, string $directory, string $pattern, int $days): int
+    /**
+     * @param string|list<string> $pattern
+     */
+    private function cleanup(OutputInterface $output, string $kind, string $directory, string|array $pattern, int $days): int
     {
         $output->writeln(sprintf('<info>Delete all %s older than %d days</info>', $kind, $days));
 
