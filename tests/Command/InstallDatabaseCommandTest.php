@@ -88,6 +88,22 @@ final class InstallDatabaseCommandTest extends KernelTestCase
         new CommandTester($command)->execute([]);
     }
 
+    public function testStatementsWithUmlautsAreRead(): void
+    {
+        $file = (string) tempnam(sys_get_temp_dir(), 'sql');
+        $statements = [
+            "INSERT INTO `test_tag` (`tag`) VALUES ('Köln');",
+            "INSERT INTO `test_tag` (`tag`) VALUES ('Bonn');",
+        ];
+        file_put_contents($file, str_replace('test_', 'runalyze_', implode(PHP_EOL, $statements)));
+
+        try {
+            $this->assertSame($statements, self::getContainer()->get(InstallDatabaseCommand::class)->getSqlFileAsArray($file, 'test_'));
+        } finally {
+            unlink($file);
+        }
+    }
+
     public function testExecute(): void
     {
         $this->assertInstanceOf(KernelInterface::class, self::$kernel);
