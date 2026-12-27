@@ -26,6 +26,7 @@ final class SportDetailsTest extends TestCase
             'is_main' => '1',
             'hr_zone_bounds' => '60|70|80',
             'main_equipmenttypeid' => '3',
+            'pace_zones' => '[{"name":"Tempo","pace":270.0}]',
         ]);
 
         $this->assertSame(7, $sport->id);
@@ -38,6 +39,10 @@ final class SportDetailsTest extends TestCase
         $this->assertTrue($sport->isMain);
         $this->assertSame(['60', '70', '80'], $sport->hrZoneBounds);
         $this->assertSame(3, $sport->mainEquipmentTypeId);
+        $this->assertSame([[
+            'name' => 'Tempo',
+            'pace' => 270.0,
+        ]], $sport->paceZones);
     }
 
     public function testEmptyRowEqualsTheDefaults(): void
