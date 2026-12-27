@@ -97,6 +97,8 @@ return static function (ContainerConfigurator $containerConfigurator): void {
 
     $parameters->set('app.osm_overpass_proxy', '%env(string:OSM_OVERPASS_PROXY)%');
 
+    $parameters->set('app.fit_decoder_path', '%env(string:FIT_DECODER_PATH)%');
+
     $parameters->set('app.perl_path', '%env(string:PERL_PATH)%');
 
     $parameters->set('app.python3_path', '%env(string:PYTHON3_PATH)%');

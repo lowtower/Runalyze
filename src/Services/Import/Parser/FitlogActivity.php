@@ -99,7 +99,7 @@ final class FitlogActivity extends AbstractSingleParser
         }
 
         $this->Container->ContinuousData->Time[] = (int) $point['tm'];
-        $this->Container->ContinuousData->Altitude[] = is_numeric((string) $point['ele']) ? (int) $point['ele'] : null;
+        $this->Container->ContinuousData->Altitude[] = AltitudeConverter::toMeters((string) $point['ele']);
         $this->Container->ContinuousData->HeartRate[] = ! empty($point['hr']) ? (int) $point['hr'] : 0;
     }
 

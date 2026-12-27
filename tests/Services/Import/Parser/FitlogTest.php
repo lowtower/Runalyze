@@ -187,4 +187,15 @@ final class FitlogTest extends AbstractActivityParserTestCase
         return '<?xml version="1.0"?><FitnessWorkbook><AthleteLog><Activity StartTime="2026-06-01T10:00:00Z"><Duration TotalSeconds="20"/><Distance TotalMeters="60"/>'
             . $elements . '</Activity></AthleteLog></FitnessWorkbook>';
     }
+
+    public function testDecimalsOfAltitudeAreKept(): void
+    {
+        $content = '<?xml version="1.0"?><FitnessWorkbook><AthleteLog><Activity StartTime="2026-06-01T10:00:00Z"><Duration TotalSeconds="10"/><Distance TotalMeters="30"/>'
+            . '<Track StartTime="2026-06-01T10:00:00Z"><pt tm="0" lat="49.77" lon="7.78" ele="12.8"/><pt tm="10" lat="49.7701" lon="7.78" ele="13.2"/></Track>'
+            . '</Activity></AthleteLog></FitnessWorkbook>';
+
+        $this->parseFileContent($this->Parser, $content, false);
+
+        $this->assertSame([12.8, 13.2], $this->Container->ContinuousData->Altitude);
+    }
 }

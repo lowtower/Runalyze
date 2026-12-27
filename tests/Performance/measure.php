@@ -73,7 +73,7 @@ try {
     $fit = $directory . '/sessions.fit';
     $filesystem->copy(__DIR__ . '/../testfiles/fit/Multisession.fit', $fit);
     $importer = new FileImporter(
-        new FitConverter('/usr/bin/perl', dirname(__DIR__, 2) . '/call/perl/fittorunalyze.pl'),
+        new FitConverter('', '', getenv('FIT_DECODER_PATH') ?: '/usr/local/bin/fit-decoder'),
         new TtbinConverter('')
     );
     measureRunalyzeWorkload('fit-sessions', static function () use ($fit, $importer): int {

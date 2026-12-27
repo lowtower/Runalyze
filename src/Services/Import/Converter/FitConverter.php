@@ -19,8 +19,26 @@ class FitConverter extends AbstractShellBasedFileTypeConverter
         #[Autowire(param: 'app.perl_path')]
         protected string $PathToPerl,
         #[Autowire('%kernel.project_dir%/call/perl/fittorunalyze.pl')]
-        protected string $PathToFitPerlScript
+        protected string $PathToFitPerlScript,
+        #[Autowire(param: 'app.fit_decoder_path')]
+        private readonly string $pathToFitDecoder
     ) {}
+
+    /**
+     * @throws InstallationSpecificException if the FIT decoder is not installed
+     * @throws ParserException if the file cannot be converted
+     */
+    public function convertFile(string $inputFile): string
+    {
+        if ($this->pathToFitDecoder !== '' && ! is_executable($this->pathToFitDecoder)) {
+            throw new InstallationSpecificException(sprintf(
+                'The FIT decoder "%s" is not installed. See docs/lamp-installation.md, or leave FIT_DECODER_PATH empty to use Perl.',
+                $this->pathToFitDecoder
+            ));
+        }
+
+        return parent::convertFile($inputFile);
+    }
 
     public function getConvertibleFileExtension(): string
     {
@@ -34,6 +52,15 @@ class FitConverter extends AbstractShellBasedFileTypeConverter
 
     protected function buildCommand(string $inputFile, string $outputFile): string
     {
+        if ($this->pathToFitDecoder !== '') {
+            return sprintf(
+                '%s %s 1>%s',
+                escapeshellarg($this->pathToFitDecoder),
+                escapeshellarg($inputFile),
+                escapeshellarg($outputFile)
+            );
+        }
+
         return sprintf(
             '%s %s %s 1>%s',
             escapeshellarg($this->PathToPerl),
