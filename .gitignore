@@ -70,6 +70,7 @@ phpstan.neon
 
 ###> symfony/reprise ###
 /node_modules/
+/test-results/
 ###< symfony/reprise ###
 
 # Python bytecode of the CI scripts
