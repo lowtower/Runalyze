@@ -68,6 +68,7 @@
         "twig/twig": "^3.32"
     },
     "require-dev": {
+        "brianium/paratest": "^7.31",
         "doctrine/doctrine-fixtures-bundle": "^4.3",
         "friendsoftwig/twigcs": "^6.7",
         "liip/test-fixtures-bundle": "^3.9",
@@ -278,6 +279,7 @@
         "test:setup": "bash docker/setup-test-db.sh",
         "test:unit": "XDEBUG_MODE=off php vendor/bin/phpunit -c phpunit.unit.xml.dist --display-all",
         "test": "XDEBUG_MODE=off php vendor/bin/phpunit -c phpunit.xml.dist --display-warnings",
+        "test:parallel": "XDEBUG_MODE=off php vendor/bin/paratest -c phpunit.xml.dist --cache-directory var/cache/paratest",
         "test:dev": "XDEBUG_MODE=off php vendor/bin/phpunit --colors -c phpunit.xml.dist --exclude-group dependsOnSRTM --exclude-group dependsOnTimezoneDatabase",
         "test:import": "XDEBUG_MODE=off php vendor/bin/phpunit --colors -c phpunit.xml.dist --group import",
         "test:plugin": "XDEBUG_MODE=off php vendor/bin/phpunit --colors -c phpunit.xml.dist --group plugin",
@@ -303,7 +305,7 @@
             "XDEBUG_MODE=off php vendor/bin/phpunit -c phpunit.xml.dist --display-all"
         ],
         "test:coverage-html": "XDEBUG_MODE=coverage php vendor/bin/phpunit -c phpunit.xml.dist --coverage-html var/coverage",
-        "test:coverage-clover": "XDEBUG_MODE=coverage php vendor/bin/phpunit -c phpunit.xml.dist --coverage-clover var/coverage/clover.xml",
+        "test:coverage-clover": "XDEBUG_MODE=coverage php vendor/bin/paratest -c phpunit.xml.dist --cache-directory var/cache/paratest --display-all-issues --coverage-clover var/coverage/clover.xml",
         "test:coverage-text": "XDEBUG_MODE=coverage php vendor/bin/phpunit -c phpunit.xml.dist --coverage-text",
         "test:coverage": [
             "@cache:test:clear",
