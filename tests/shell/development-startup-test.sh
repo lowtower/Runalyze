@@ -28,8 +28,12 @@ for _ in {1..60}; do
 done
 
 console=("${compose[@]}" exec -T --user www-data app php bin/console --no-interaction)
-"${console[@]}" runalyze:install:database
+"${console[@]}" runalyze:install:database --prepare-admin
 "${console[@]}" messenger:setup-transports
+
+export RUNALYZE_USERNAME=browser RUNALYZE_PASSWORD=browser-test-password
+"${compose[@]}" exec -T --user www-data app sh -c 'cat > /tmp/password' <<< "$RUNALYZE_PASSWORD"
+"${console[@]}" runalyze:install:admin --username="$RUNALYZE_USERNAME" --email=browser@example.org --password-file=/tmp/password
 
 timeout 240 "${compose[@]}" up -d --wait --wait-timeout 180
 curl --fail --silent --show-error --output /dev/null http://127.0.0.1:8080/en/login
@@ -39,6 +43,8 @@ sleep 10
 worker="$("${compose[@]}" ps -q worker)"
 [[ "$(docker inspect --format '{{.State.Running}} {{.RestartCount}}' "$worker")" == 'true 0' ]]
 "${compose[@]}" exec -T worker sh -c 'tr "\0" " " < /proc/1/cmdline' | grep -Fq 'messenger:consume backup poster'
+
+npx playwright test
 
 "${compose[@]}" exec -T app composer test:setup
 
