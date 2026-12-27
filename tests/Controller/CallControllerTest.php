@@ -106,6 +106,37 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertGreaterThan(0, $fragment->filter($contentSelector)->count());
     }
 
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function panelWindows(): iterable
+    {
+        yield 'prognosis calculator' => ['RunalyzePluginPanel_Prognose', '/plugin/prognosis/calculator'];
+        yield 'prognosis trend' => ['RunalyzePluginPanel_Prognose', '/plugin/prognosis/trend'];
+        yield 'calculations explanation' => ['RunalyzePluginPanel_Rechenspiele', '/plugin/rechenspiele/explanation'];
+        yield 'calculations shape' => ['RunalyzePluginPanel_Rechenspiele', '/plugin/rechenspiele/shape'];
+    }
+
+    #[DataProvider('panelWindows')]
+    public function testWindowOfAPanelIsNotFoundWhenThePanelIsNotInstalled(string $pluginKey, string $url): void
+    {
+        $this->loginClient($this->Client, $this->Account, 'default');
+        $this->Client->request('GET', $url);
+        $this->assertStatusCode(200, $this->Client);
+
+        $entityManager = $this->getEntityManager();
+        $panel = $entityManager->getRepository(Plugin::class)->findOneBy([
+            'account' => $this->Account->getId(),
+            'key' => $pluginKey,
+        ]);
+        $this->assertInstanceOf(Plugin::class, $panel);
+        $entityManager->remove($panel);
+        $entityManager->flush();
+
+        $this->Client->request('GET', $url);
+        $this->assertStatusCode(404, $this->Client);
+    }
+
     public function testDataBrowserAndDashboardRenderOnlyActivitiesOfTheAccount(): void
     {
         $otherAccount = $this->registerUniqueAccount();
