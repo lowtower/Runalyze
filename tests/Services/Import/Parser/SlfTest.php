@@ -83,4 +83,19 @@ final class SlfTest extends AbstractActivityParserTestCase
 
         $this->assertTrue($this->Container->Rounds->isEmpty());
     }
+
+    public function testTitleOfVersion3File(): void
+    {
+        $this->parseFileContent($this->Parser, '<Log revision="210"><GeneralInformation><Name><![CDATA[Morning run]]></Name><StartDate>Sun Apr 29 12:58:44 GMT+0200 2012</StartDate></GeneralInformation>'
+            . '<LogEntries><LogEntry><Time>5</Time><TimeAbsolute>5</TimeAbsolute><DistanceAbsolute>15</DistanceAbsolute><IsPause>false</IsPause></LogEntry></LogEntries></Log>', false);
+
+        $this->assertSame('Morning run', $this->Container->Metadata->getDescription());
+    }
+
+    public function testTitleOfVersion4File(): void
+    {
+        $this->parseFile($this->Parser, 'slf/DatacenterVersion4-HM.slf');
+
+        $this->assertSame('Freiburg HM', $this->Container->Metadata->getDescription());
+    }
 }

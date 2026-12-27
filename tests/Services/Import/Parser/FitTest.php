@@ -501,6 +501,8 @@ final class FitTest extends AbstractActivityParserTestCase
         $this->assertSame('2026-08-02 16:39', gmdate('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
         $this->assertSame(120, $this->Container->Metadata->getTimezoneOffset());
         $this->assertSame('fr265_large', $this->Container->Metadata->getCreator());
+        $this->assertSame('Basis', $this->Container->Metadata->getDescription());
+        $this->assertStringContainsString('Workout name: Basis', $this->Container->Metadata->getNotes());
 
         $this->assertEquals(2724, $this->Container->ActivityData->Duration);
         $this->assertEqualsWithDelta(6.753, $this->Container->ActivityData->Distance, 0.001);

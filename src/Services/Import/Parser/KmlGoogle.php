@@ -8,6 +8,7 @@ use App\Services\Import\Exception\UnsupportedFileException;
 
 final class KmlGoogle extends AbstractSingleParser implements FileContentAwareParserInterface
 {
+    use KmlTitleTrait;
     use XmlParserTrait;
 
     private string $CoordinatesXPath;
@@ -26,12 +27,13 @@ final class KmlGoogle extends AbstractSingleParser implements FileContentAwarePa
 
     public function setNamespace(?string $namespace = 'kml'): void
     {
-        $this->CoordinatesXPath = '//' . ($namespace !== null ? $namespace . ':.' : '') . 'coordinates';
+        $this->CoordinatesXPath = '//' . ($namespace !== null ? $namespace . ':' : '') . 'coordinates';
     }
 
     public function parse(): void
     {
         $this->checkThatThereAreCoordinates();
+        $this->parseTitle();
         $this->parseCoordinates();
     }
 
