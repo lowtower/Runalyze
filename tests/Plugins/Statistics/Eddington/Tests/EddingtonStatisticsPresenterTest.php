@@ -74,33 +74,45 @@ final class EddingtonStatisticsPresenterTest extends AbstractFixturesAwareWebTes
         ], $this->valuesOf($data['overview'], $running));
     }
 
-    public function testDrawsTheNumberOfEachSportUntilToday(): void
+    public function testChartCrossesTheNeededDaysAtTheNumber(): void
     {
         $running = $this->sport(InternalSport::Running);
-        $cycling = $this->sport(InternalSport::Cycling);
-        $this->addActivity($running, '2025-03-05 08:00:00', 5.0);
-        $this->addActivity($cycling, '2025-03-01 08:00:00', 0.5);
-        $this->addActivity($running, '2025-03-01 08:00:00', 5.0);
-        $milliseconds = static fn (string $date): int => new DateTimeImmutable($date . ' UTC')->getTimestamp() * 1000;
-
-        $charts = array_map(
-            static fn (array $chart): array => json_decode($chart['specification'], true, flags: JSON_THROW_ON_ERROR),
-            $this->present()['charts']
-        );
-
-        $this->assertSame([
-            [$milliseconds('2025-03-01'), 1],
-            [$milliseconds('2025-03-05'), 2],
-            [$milliseconds('2025-11-15'), 2],
-        ], $charts[(int) $running->getId()]['series'][0]['data']);
-        $this->assertSame([
-            [$milliseconds('2025-03-01'), 0],
-            [$milliseconds('2025-11-15'), 0],
-        ], $charts[(int) $cycling->getId()]['series'][0]['data']);
-        foreach ($charts as $chart) {
-            $this->assertSame($milliseconds('2025-03-01'), $chart['xAxis']['min']);
-            $this->assertSame($milliseconds('2025-11-15'), $chart['xAxis']['max']);
+        foreach ([1.0, 2.0, 3.0] as $index => $distance) {
+            $this->addActivity($running, sprintf('2025-03-%02d 08:00:00', $index + 1), $distance);
         }
+
+        $chart = $this->chart($running);
+
+        $this->assertSame([[1, 3], [2, 2], [3, 1], [4, 0]], $chart['series'][0]['data']);
+        $this->assertSame([[1, 1], [2, 2], [3, 3], [4, 4]], $chart['series'][1]['data']);
+        $this->assertSame([[
+            'x' => 2,
+            'y' => 2,
+            'text' => '2',
+        ]], $chart['series'][0]['annotations']);
+        $this->assertSame(8, $chart['yAxes'][0]['max']);
+    }
+
+    public function testChartIsLimitedToTheAreaAroundTheNumber(): void
+    {
+        $running = $this->sport(InternalSport::Running);
+        for ($day = 1; $day <= 60; ++$day) {
+            $this->addActivity($running, gmdate('Y-m-d H:i:s', $day * 86400), $day <= 12 ? 12.0 : 1.0);
+        }
+
+        $chart = $this->chart($running);
+
+        $this->assertSame([1, 60], $chart['series'][0]['data'][0]);
+        $this->assertSame(40, $chart['yAxes'][0]['max']);
+        $this->assertSame(10, $chart['yAxes'][0]['interval']);
+    }
+
+    public function testChartMarksNoCrossingWithoutANumber(): void
+    {
+        $running = $this->sport(InternalSport::Running);
+        $this->addActivity($running, '2025-03-01 08:00:00', 0.5);
+
+        $this->assertSame([], $this->chart($running)['series'][0]['annotations']);
     }
 
     public function testKeepsSportsApart(): void
@@ -245,6 +257,14 @@ final class EddingtonStatisticsPresenterTest extends AbstractFixturesAwareWebTes
         $this->getEntityManager()->flush();
 
         return $this->presenter()->present($this->account, $this->installation, new InputBag());
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function chart(Sport $sport): array
+    {
+        return json_decode((string) $this->present()['charts'][$sport->getId()]['specification'], true, flags: JSON_THROW_ON_ERROR);
     }
 
     private function overview(string $period, Sport $sport): ?EddingtonNumber

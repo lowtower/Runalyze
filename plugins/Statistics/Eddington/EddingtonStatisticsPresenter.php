@@ -104,7 +104,7 @@ final readonly class EddingtonStatisticsPresenter implements StatisticsInterface
             // Distances are stored in steps of 10 m, so 10 miles are stored as 16.09 km, which is 9.998 miles.
             $distance = round($day['distance'] * $units->distanceToPreferredUnitFactor(), 2);
 
-            $total[$day['sport']][$day['dayStart']] = $distance;
+            $total[$day['sport']][] = $distance;
             $years[(int) $date->format('Y')][$day['sport']][] = $distance;
             $seasons[$season->firstYear][$day['sport']][] = $distance;
             $seasonLabels[$season->firstYear] = $season->label();
@@ -124,7 +124,7 @@ final readonly class EddingtonStatisticsPresenter implements StatisticsInterface
                     $currentSeason->label() => $this->numbers($seasons[$currentSeason->firstYear] ?? []),
                 ]),
             ],
-            'charts' => $this->charts($total, $today),
+            'charts' => $this->charts($total, $units->distanceUnit()),
             'years' => array_map($this->numbers(...), $years),
             'seasons' => $firstMonth === 1 ? [] : array_map($this->numbers(...), $seasons),
             'seasonLabels' => $seasonLabels,
@@ -132,7 +132,7 @@ final readonly class EddingtonStatisticsPresenter implements StatisticsInterface
     }
 
     /**
-     * @param array<int, array<int, float>> $distancesBySport
+     * @param array<int, list<float>> $distancesBySport
      * @return array<int, EddingtonNumber>
      */
     private function numbers(array $distancesBySport): array
@@ -141,47 +141,62 @@ final readonly class EddingtonStatisticsPresenter implements StatisticsInterface
     }
 
     /**
-     * The sports have own charts, because their numbers differ too much for a common axis.
+     * The curve of the days crosses the diagonal at the Eddington number.
      *
-     * @param array<int, non-empty-array<int, float>> $distancesBySport
+     * @param array<int, list<float>> $distancesBySport
      * @return array<int, array{id: string, width: int, height: int, specification: string}>
      * @throws JsonException
      */
-    private function charts(array $distancesBySport, DateTimeImmutable $today): array
+    private function charts(array $distancesBySport, string $unit): array
     {
-        if ($distancesBySport === []) {
-            return [];
-        }
-
-        $end = max($today->getTimestamp(), ...array_map(array_key_last(...), $distancesBySport));
-        $xAxis = [
-            'type' => 'time',
-            'min' => min(array_map(array_key_first(...), $distancesBySport)) * 1000,
-            'max' => $end * 1000,
-            'axisLine' => true,
-            'splitLine' => true,
-            'minInterval' => 28 * 86400000,
-            'formatter' => [
-                'kind' => 'month-year',
-                'timeZone' => 'UTC',
-            ],
-        ];
-
         $charts = [];
         foreach ($distancesBySport as $sport => $distances) {
-            $history = EddingtonHistory::fromDistances($distances);
-            $history[$end] = array_last($history) ?? 0;
+            $number = new EddingtonNumber($distances)->value;
+            $interval = intdiv($number, 2) + 1;
+            $interval = $interval > 5 ? (int) ceil($interval / 5) * 5 : $interval;
+            $reached = [];
+            $needed = [];
+            foreach (DaysByDistance::count($distances) as $distance => $days) {
+                $reached[] = [$distance, $days];
+                $needed[] = [$distance, $distance];
+            }
 
-            $charts[$sport] = new ChartDefinition('eddington-chart-' . $sport, 480, 190, $xAxis, [[
+            $charts[$sport] = new ChartDefinition('eddington-chart-' . $sport, 480, 260, [
                 'min' => 0,
                 'minInterval' => 1,
                 'axisLine' => true,
                 'splitLine' => true,
-            ]], [[
-                'name' => $this->translator->trans('Eddington number'),
-                'step' => true,
-                'data' => array_map(static fn (int $day, int $number): array => [$day * 1000, $number], array_keys($history), $history),
-            ]])->templateData();
+                'tooltipLabel' => $this->translator->trans('Distance'),
+                'formatter' => [
+                    'decimals' => 0,
+                    'unit' => $unit,
+                ],
+            ], [[
+                'min' => 0,
+                // Short distances can have so many days that the crossing would not be visible.
+                'max' => 4 * $interval,
+                'interval' => $interval,
+                'axisLine' => true,
+                'splitLine' => true,
+            ]], [
+                [
+                    'name' => $this->translator->trans('Days reached'),
+                    'color' => '#C61D17',
+                    // The step down after the number is at the number itself, so it always meets the diagonal there.
+                    'step' => 'start',
+                    'data' => $reached,
+                    'annotations' => $number === 0 ? [] : [[
+                        'x' => $number,
+                        'y' => $number,
+                        'text' => (string) $number,
+                    ]],
+                ],
+                [
+                    'name' => $this->translator->trans('Days needed'),
+                    'color' => '#666666',
+                    'data' => $needed,
+                ],
+            ])->templateData();
         }
 
         return $charts;
