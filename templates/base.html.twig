@@ -1,5 +1,5 @@
 {% if not app.request.xmlHttpRequest %}<!DOCTYPE html>
-<html{% block html_attributes %}{% endblock %}>
+<html lang="{{ app.locale }}"{% block html_attributes %}{% endblock %}>
 {% block html_head %}
     <head>
         {% block html_head_meta %}
