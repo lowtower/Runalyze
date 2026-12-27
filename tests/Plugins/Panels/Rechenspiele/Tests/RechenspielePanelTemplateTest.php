@@ -9,6 +9,7 @@ use PHPUnit\Framework\TestCase;
 use Twig\Environment;
 use Twig\Loader\ArrayLoader;
 use Twig\TwigFilter;
+use Twig\TwigFunction;
 
 #[Group('plugin')]
 final class RechenspielePanelTemplateTest extends TestCase
@@ -31,6 +32,7 @@ final class RechenspielePanelTemplateTest extends TestCase
         $twig->addFilter(new TwigFilter('trans', static fn (string $label): string => $label === 'Easy TRIMP'
             ? 'Entspannter&nbsp;TRIMP'
             : $label));
+        $twig->addFunction(new TwigFunction('path', static fn (string $route): string => '/' . $route));
 
         $output = $twig->render('@Rechenspiele/panel.html.twig', [
             'panel_data' => [

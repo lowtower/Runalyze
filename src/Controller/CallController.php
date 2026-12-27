@@ -9,7 +9,6 @@ use App\Component\Search\SearchFormOptions;
 use App\Entity\Account;
 use App\Entity\Plugin;
 use App\Services\Activity\SharedActivityUrlGenerator;
-use App\Services\AjaxLoginResponseFactory;
 use App\Services\Configuration\ConfigurationManager;
 use App\Services\Configuration\GeneralSettingsRenderer;
 use App\Services\Configuration\SettingsSubmissionValidator;
@@ -38,8 +37,7 @@ class CallController extends AbstractController
     /**
      * @throws Throwable if the data browser throws
      */
-    #[Route(path: '/call/call.DataBrowser.display.php', methods: ['GET'])]
-    #[Route(path: 'databrowser', name: 'databrowser', methods: ['GET'])]
+    #[Route(path: '/databrowser', name: 'databrowser', methods: ['GET'])]
     #[IsGranted('ROLE_USER')]
     public function dataBrowserAction(
         Request $request,
@@ -110,7 +108,7 @@ class CallController extends AbstractController
         return new Response($generalSettingsRenderer->render($account, $tab, $submitted, $showContainer, $generalSettings, $generalToken));
     }
 
-    #[Route(path: '/call/window.plotSumData.php', name: 'app_call_windowsplotsumdata', methods: ['GET'])]
+    #[Route(path: '/my/activity-sum', name: 'activity-sum', methods: ['GET'])]
     #[IsGranted('ROLE_USER')]
     public function windowsPlotSumDataAction(
         Request $request,
@@ -118,14 +116,8 @@ class CallController extends AbstractController
         #[CurrentUser]
         Account $account
     ): Response {
-        $plot = $plotFactory->create($account, $request->query, $this->generateUrl('app_call_windowsplotsumdata'));
+        $plot = $plotFactory->create($account, $request->query, $this->generateUrl('activity-sum'));
 
         return $this->render('my/plot_sum_data_window.html.twig', $plot);
-    }
-
-    #[Route(path: '/call/login.php', methods: ['GET', 'POST'])]
-    public function loginAction(Request $request, AjaxLoginResponseFactory $ajaxLoginResponseFactory): Response
-    {
-        return $ajaxLoginResponseFactory->create($request);
     }
 }

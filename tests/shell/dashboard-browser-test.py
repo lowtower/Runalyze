@@ -28,7 +28,7 @@ FIXTURE = """
     <ul id="statistics-nav"><li id="stat-one"><a href="my/plugin/1">One</a></li><li id="stat-two"><a href="my/plugin/2">Two</a></li></ul>
     <div id="statistics"><div id="statistics-inner"><span id="statistics-refresh" data-runalyze-statistics-reload>Refresh</span><span id="statistics-plugin-refresh" data-runalyze-plugin-reload="2"><i>Reload plugin</i></span><button id="toolbar-privacy" data-runalyze-activity-action="privacy" data-activityid="42">Privacy</button><button id="toolbar-delete" data-runalyze-activity-action="delete" data-activityid="42" data-confirm="Delete?">Delete</button></div></div>
     <div id="data-browser"><div id="data-browser-inner">
-        <a id="refreshDataBrowser" href="call/call.DataBrowser.display.php?start=100&end=200">Refresh</a>
+        <a id="refreshDataBrowser" href="databrowser?start=100&end=200">Refresh</a>
         <table><tbody><tr class="training" id="training_42"><td><a class="training" rel="42" href="activity/42">Run</a>
             <div class="submenu"><span id="delete" class="link" data-action="delete" data-activityid="42" data-confirm="Delete?">Delete</span>
             <span id="privacy" class="link" data-action="privacy" data-activityid="42">Privacy</span></div>
@@ -718,7 +718,7 @@ try {
     $('#container').append('<a id="refreshDataBrowser" href="?start=100&end=200">Refresh</a>');
     Statistics.setUrl('activity/42');
     Runalyze.reloadContent();
-    equal(dashboardRequests.at(-1).settings.url, 'index.php?id=42&start=100&end=200#container > *');
+    equal(dashboardRequests.at(-1).settings.url, 'dashboard?id=42&start=100&end=200#container > *');
     equal($('#container').hasClass(Runalyze.Options.loadingClass()), true);
     window.dashboardScriptExecuted = false;
     const dashboardScript = '<script>window.dashboardScriptExecuted = true;<' + '/script>';
@@ -739,7 +739,7 @@ try {
     const staleDashboard = dashboardRequests.at(-1);
     Statistics.setUrl('my/plugin/2');
     Runalyze.reloadContent();
-    equal(dashboardRequests.at(-1).settings.url, 'index.php?pluginid=2&start=100&end=200#container > *');
+    equal(dashboardRequests.at(-1).settings.url, 'dashboard?pluginid=2&start=100&end=200#container > *');
     dashboardRequests.at(-1).response.reject({status: 503, statusText: '<b>Unavailable</b>'});
     equal($('#container .error').text(), 'There was an error: 503 <b>Unavailable</b>');
     equal($('#container .error b').length, 0);

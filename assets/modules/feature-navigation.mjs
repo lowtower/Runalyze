@@ -112,7 +112,7 @@ export function createFeatureNavigation({ $, runalyze, browser }) {
             }
 
             const start = Math.min(...days), end = Math.max(...days) + 86399;
-            $("#data-browser-inner").loadDiv('call/call.DataBrowser.display.php?start='+start+'&end='+end);
+            $("#data-browser-inner").loadDiv('databrowser?start='+start+'&end='+end);
         });
     }
 
