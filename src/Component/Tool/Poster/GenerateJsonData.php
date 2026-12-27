@@ -65,11 +65,8 @@ class GenerateJsonData
      */
     protected function getSegmentsFor(string $geohashLine, float $distance): array
     {
-        $segments = [];
-        $segments[] = [];
-
         if ($geohashLine === '') {
-            return $segments;
+            return [[]];
         }
 
         $loop = new RouteSeriesLoop(new RouteSeries([
@@ -78,24 +75,27 @@ class GenerateJsonData
         $loop->setStepSize(5);
 
         $pauseLimit = 50 * 5 * $distance / $loop->num();
-        $currentSegment = 0;
+        $segments = [];
+        $segment = [];
 
         while ($loop->nextStep()) {
             if ($loop->geohash() !== '7zzzzzzzzzzz') {
+                if ($segment !== [] && $loop->calculatedStepDistance() > $pauseLimit) {
+                    $segments[] = $segment;
+                    $segment = [];
+                }
+
                 $coordinate = $loop->coordinate();
-                $segments[$currentSegment][] = [
+                $segment[] = [
                     'lat' => (float) $coordinate->getLatitude(),
                     'lng' => (float) $coordinate->getLongitude(),
                 ];
-
-                if ($loop->calculatedStepDistance() > $pauseLimit) {
-                    $segments[] = [];
-                    $currentSegment++;
-                }
             }
         }
 
-        return array_values($segments);
+        $segments[] = $segment;
+
+        return $segments;
     }
 
     protected function listSpecialFiles(Account $account, Sport $sport, int $year): void
