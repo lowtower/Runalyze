@@ -15,6 +15,12 @@ This page is about updates of version 5.0. To move from v4.3 to 5.0, follow [Upg
 
 If a migration fails, keep `MAINTENANCE=true` and [restore the backup](Backup-and-Restore.md#restore) together with the previous revision of the code.
 
+## Updating to the state of 2026-12-26 or later
+
+- Before updating, stop creating backups and posters and let the queued jobs finish. The new version cannot process them.
+- Copy the files in `data/srtm` before updating if you use them for elevation correction. The update deletes most of them.
+- Everyone has to sign in again.
+
 ## Updating to the state of 2026-12-25 or later
 
 - Copy the header lines of `deploy/lamp/apache.conf` to your Apache configuration. The application now sends some of these headers itself.
