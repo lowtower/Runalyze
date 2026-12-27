@@ -60,6 +60,37 @@ final class HistoricalDatabaseUpgradeTest extends KernelTestCase
         $this->assertSame(2, $this->activity(1)->getRpe(), 'An RPE of 8 on the scale from 6 to 20 is a 2 on the scale from 1 to 10.');
     }
 
+    public function testTextsWithEmojisCanBeSavedAfterTheUpgrade(): void
+    {
+        $this->importDatabase(self::VERSION_4_3);
+        $this->assertMigrationSucceeds();
+        $this->activity(1)
+            ->setTitle('Neujahrslauf 🏃')
+            ->setNotes('Schön 🎉');
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+
+        $entityManager->flush();
+        $entityManager->clear();
+
+        $this->assertSame('Neujahrslauf 🏃', $this->activity(1)->getTitle());
+        $this->assertSame('Schön 🎉', $this->activity(1)->getNotes());
+    }
+
+    public function testDifferentEmojisAreDifferentTexts(): void
+    {
+        $this->importDatabase(self::VERSION_4_3);
+        $this->assertMigrationSucceeds();
+
+        $this->connection->update('`' . $this->prefix . 'tag`', [
+            'tag' => '🏃',
+        ], [
+            'id' => 1,
+        ]);
+
+        $this->assertSame(1, $this->rowCount('tag', "`tag` = '🏃'"));
+        $this->assertSame(0, $this->rowCount('tag', "`tag` = '🚴'"));
+    }
+
     public function testDatabaseOfTheModernisedVersion43KeepsItsActivities(): void
     {
         $this->importDatabase(self::VERSION_4_3_MODERNISED, self::VERSION_4_3 . 'data.sql');
