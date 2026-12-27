@@ -43,7 +43,7 @@ docker run --rm --network host --shm-size=512m \
             RUNALYZE_MEASURE=1 php vendor/bin/phpunit -c phpunit.xml.dist --no-coverage --no-logging \
                 --filter ImportActivityControllerTest::testPersistedImportAndBatchedRecalculation
         fi
-        composer test:coverage-clover -- --display-all
+        composer test:coverage-clover
         # Older baseline revisions may not contain the performance benchmark.
         if [[ -f tests/Performance/measure.php ]]; then
             XDEBUG_MODE=off php tests/Performance/measure.php
