@@ -261,12 +261,12 @@ Inspect panel registration with `php bin/console debug:container --tag=runalyze.
 
 `DashboardStatisticsProvider` builds the active tabs and Miscellaneous menu from installed `stat` records and presenter metadata. The dashboard and `/my/plugin/{id}` share the rendering path in `AbstractPluginsAwareController`, which resolves the installation for the authenticated account. Filter links refresh `statistics-inner` over AJAX. `StatisticsFilterFactory` supplies account-scoped sport and date filters for presenters that use them.
 
-- `StatisticsConfigurationInterface` supplies the optional configuration form, its view data, and its update method. `PluginController` handles it through `/call/call.Plugin.config.php`, including configuration of inactive installations.
+- `StatisticsConfigurationInterface` supplies the optional configuration form, its view data, and its update method. `PluginController` handles it through `/settings/plugins/config`, including configuration of inactive installations.
 - `StatisticsRequestHandlerInterface` handles validated query-driven changes before rendering. Tag and weather equipment selections and fun-race markers verify ownership before writing to the installation's configuration. `StatisticsInstallation::requireId()` validates the installation's identity, account, type, and stable key before reading or writing stored settings.
 - Existing installations retain their `RunalyzePluginStat_*` keys, `stat` type, IDs, activation state, order, and saved `plugin_conf` values. The implementation switch requires no database migration.
-- The route-network and temperature windows use Symfony controllers at `/plugin/RunalyzePluginStat_Strecken/window.routenet.php` and `/plugin/RunalyzePluginStat_Wetter/window.php`. Statistiken and Wettkampf also supply the public athlete year summaries through the athlete's sharing settings. Prognose reads the optional Wettkampf `fun_ids` setting as activity IDs through `PluginConfRepository`.
+- The route-network and temperature windows use Symfony controllers at `/plugin/routes/network` and `/plugin/weather/temperatures`. Statistiken and Wettkampf also supply the public athlete year summaries through the athlete's sharing settings. Prognose reads the optional Wettkampf `fun_ids` setting as activity IDs through `PluginConfRepository`.
 
-The legacy statistics classes and plugin-specific PHP includes have been removed. The historical keys below still appear in installation records and in compatibility URLs. [Migration issue #282](https://github.com/lowtower/Runalyze/issues/282)
+The legacy statistics classes and plugin-specific PHP includes have been removed. The historical keys below still appear in installation records. [Migration issue #282](https://github.com/lowtower/Runalyze/issues/282)
 
 | Module under `plugins/Statistics/` | Dashboard presenter | Stable installation key |
 | --- | --- | --- |
@@ -314,7 +314,7 @@ Plugin business logic must not echo output, manipulate output buffers, read `$_G
 
 Controllers or dedicated presenters translate validated HTTP input into an invocation context, execute the plugin, and render the typed result with Twig. Existing routes and AJAX response contracts remain stable during migration. A new plugin type must define its rendering boundary before the first implementation is migrated.
 
-The existing overlay wrapper and AJAX reload commands still serve compatibility URLs such as `/my/plugin/{id}` and `/call/call.Plugin.config.php`.
+The existing overlay wrapper and AJAX reload commands use URLs such as `/my/plugin/{id}` and `/settings/plugins/config`.
 
 ### Configuration
 

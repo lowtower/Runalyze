@@ -133,7 +133,7 @@ final class UserTextEscapingTest extends AbstractFixturesAwareWebTestCase
         }
 
         yield from [$sharedUrl, $sharedUrl . '?mode=iframe', $athleteUrl, $athleteUrl . '/feed'];
-        yield from ['/call/window.plotSumData.php?type=month', '/call/window.plotSumData.php?type=month&group=types&sport=' . $sportId];
+        yield from ['/my/activity-sum?type=month', '/my/activity-sum?type=month&group=types&sport=' . $sportId];
         yield from ['/my/search?get=true', '/my/tools/anova', '/my/tools/trend-analysis', '/my/tools/vo2max-analysis', '/my/tools/poster'];
         yield from ['/my/raceresult/' . $this->activity->getId(), '/my/raceresult/performance-chart'];
 
@@ -147,14 +147,14 @@ final class UserTextEscapingTest extends AbstractFixturesAwareWebTestCase
         yield '/settings/sport/type/' . $this->type->getId() . '/edit';
         yield '/settings/tags/' . $this->tag->getId() . '/edit';
 
-        yield '/plugin/RunalyzePluginStat_Strecken/window.routenet.php';
+        yield '/plugin/routes/network';
 
         foreach ($this->getEntityManager()->getRepository(Plugin::class)->findBy([
             'account' => $this->account,
         ]) as $plugin) {
             yield '/my/plugin/' . $plugin->getId();
             yield '/my/plugin/' . $plugin->getId() . '?sport=' . $sportId . '&jahr=' . date('Y');
-            yield '/call/call.Plugin.config.php?id=' . $plugin->getId();
+            yield '/settings/plugins/config?id=' . $plugin->getId();
         }
     }
 

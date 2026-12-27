@@ -44,7 +44,7 @@ class PluginController extends AbstractPluginsAwareController
      * @throws NotFoundHttpException if "key" does not match an installable plugin
      * @throws Throwable if plugin installation throws
      */
-    #[Route(path: '/call/call.Plugin.install.php', methods: ['POST'])]
+    #[Route(path: '/settings/plugins/install', name: 'plugin-install', methods: ['POST'])]
     public function pluginInstallAction(Request $request, PluginDiscovery $pluginDiscovery): Response
     {
         $this->checkWriteToken($request);
@@ -93,7 +93,7 @@ class PluginController extends AbstractPluginsAwareController
      * @throws BadRequestHttpException if the activation state is invalid
      * @throws Throwable if a plugin configuration handler throws
      */
-    #[Route(path: '/call/call.Plugin.config.php', name: 'plugin-config', methods: ['GET', 'POST'])]
+    #[Route(path: '/settings/plugins/config', name: 'plugin-config', methods: ['GET', 'POST'])]
     public function pluginConfigAction(Request $request, #[CurrentUser] Account $account): Response
     {
         $id = $request->query->get('id');

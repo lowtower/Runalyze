@@ -15,7 +15,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 final class TemperatureWindowController extends AbstractController
 {
-    #[Route('/plugin/RunalyzePluginStat_Wetter/window.php', name: 'statistics-temperature-window', methods: ['GET'])]
+    #[Route('/plugin/weather/temperatures', name: 'statistics-temperature-window', methods: ['GET'])]
     #[IsGranted('ROLE_USER')]
     public function __invoke(Request $request, #[CurrentUser] Account $account, TemperatureWindowPresenter $presenter): Response
     {

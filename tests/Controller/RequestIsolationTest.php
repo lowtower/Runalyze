@@ -74,7 +74,7 @@ final class RequestIsolationTest extends AbstractFixturesAwareWebTestCase
         $this->assertSame($previousGet, $_GET);
         $this->assertSame($previousPost, $_POST);
 
-        $this->request('GET', '/call/window.plotSumData.php');
+        $this->request('GET', '/my/activity-sum');
 
         $this->assertStatusCode(200, $this->Client);
     }

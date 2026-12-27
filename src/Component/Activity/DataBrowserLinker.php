@@ -20,7 +20,7 @@ final readonly class DataBrowserLinker
         $isPublic = $this->athleteUrl !== null;
 
         return [
-            'href' => ($this->athleteUrl ?? 'call/call.DataBrowser.display.php') . '?' . http_build_query([
+            'href' => ($this->athleteUrl ?? 'databrowser') . '?' . http_build_query([
                 'start' => $startTimestampInNoTimezone,
                 'end' => $endTimestampInNoTimezone,
                 'sport' => $sportId,

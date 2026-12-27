@@ -34,7 +34,7 @@ final class RechenspieleWindowController extends AbstractController
     /**
      * @throws \Symfony\Component\HttpKernel\Exception\NotFoundHttpException if the Rechenspiele panel is not installed
      */
-    #[Route(path: '/plugin/RunalyzePluginPanel_Rechenspiele/window.php', name: 'rechenspiele-explanation-window', methods: ['GET', 'POST'], priority: 10)]
+    #[Route(path: '/plugin/rechenspiele/explanation', name: 'rechenspiele-explanation-window', methods: ['GET', 'POST'], priority: 10)]
     public function rechenspieleWindowAction(
         RechenspieleExplanationWindowProvider $explanationWindowProvider,
         #[CurrentUser]
@@ -50,7 +50,7 @@ final class RechenspieleWindowController extends AbstractController
     /**
      * @throws Throwable if the calculations plot throws
      */
-    #[Route(path: '/plugin/RunalyzePluginPanel_Rechenspiele/window.plot.php', name: 'rechenspiele-shape-window', methods: ['GET'], priority: 10)]
+    #[Route(path: '/plugin/rechenspiele/shape', name: 'rechenspiele-shape-window', methods: ['GET'], priority: 10)]
     public function rechenspielePlotWindowAction(
         Request $request,
         ClockInterface $clock,
