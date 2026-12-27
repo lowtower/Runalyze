@@ -24,7 +24,7 @@ by Hawk (codeproducer198), who developed most of the additions listed under
 - **Self-hosting** — [Install RUNALYZE on a LAMP server](docs/wiki/Installation.md) with Apache, PHP-FPM and MariaDB.
 - **Development** — [Clone the repository and start the local stack](docs/wiki/Development.md) with Docker Compose.
 - **Optional integrations** — [API keys, map credentials and proxies](docs/wiki/Configuration.md). No provider key is needed for basic installation.
-- **Maintenance** — [Update](docs/wiki/Updating.md) or [back up and restore](docs/wiki/Backup-and-Restore.md).
+- **Maintenance** — [Update](docs/wiki/Updating.md), [upgrade from v4.3](docs/wiki/Upgrade-from-v4.3.md) or [back up and restore](docs/wiki/Backup-and-Restore.md).
 
 > [!CAUTION]
 > **Create a full backup before every update, and check that you can restore it.**

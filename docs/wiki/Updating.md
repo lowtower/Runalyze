@@ -1,5 +1,7 @@
 # Update RUNALYZE
 
+This page is about updates of version 5.0. To move from v4.3 to 5.0, follow [Upgrade from v4.3](Upgrade-from-v4.3.md).
+
 > [!CAUTION]
 > **Create a full backup before every update, and check that you can restore it.**
 > Database migrations cannot be undone reliably: MariaDB does not roll back schema changes, and some migrations are irreversible. After a failed or completed migration, only the backup brings the previous state back.
