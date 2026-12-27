@@ -41,13 +41,13 @@ CREATE TABLE IF NOT EXISTS `runalyze_account` (
   `birthyear` int(4) unsigned DEFAULT NULL,
   `suspended` tinyint(1) NOT NULL DEFAULT '0',
   `authentication_version` int(10) unsigned NOT NULL DEFAULT '0'
-) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci;
 
 CREATE TABLE IF NOT EXISTS `runalyze_installation` (
   `id` INT NOT NULL,
   `pending` TINYINT(1) NOT NULL,
   PRIMARY KEY (`id`)
-) DEFAULT CHARACTER SET utf8 COLLATE utf8_unicode_ci ENGINE = InnoDB;
+) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_520_ci ENGINE = InnoDB;
 
 CREATE TABLE IF NOT EXISTS `runalyze_account_access_event` (
   `id` INT UNSIGNED AUTO_INCREMENT NOT NULL,
@@ -57,7 +57,7 @@ CREATE TABLE IF NOT EXISTS `runalyze_account_access_event` (
   `created_at` INT UNSIGNED NOT NULL,
   INDEX IDX_account_access_event_account (account_id, created_at),
   PRIMARY KEY (`id`)
-) DEFAULT CHARACTER SET utf8 COLLATE utf8_unicode_ci ENGINE = InnoDB;
+) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_520_ci ENGINE = InnoDB;
 
 CREATE TABLE IF NOT EXISTS `runalyze_account_two_factor` (
   `account_id` INT UNSIGNED NOT NULL,
@@ -66,7 +66,7 @@ CREATE TABLE IF NOT EXISTS `runalyze_account_two_factor` (
   `last_used_timestep` INT UNSIGNED NOT NULL,
   `enabled_at` INT UNSIGNED NOT NULL,
   PRIMARY KEY (`account_id`)
-) DEFAULT CHARACTER SET utf8 COLLATE utf8_unicode_ci ENGINE = InnoDB;
+) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_520_ci ENGINE = InnoDB;
 
 CREATE TABLE IF NOT EXISTS `runalyze_account_api_token` (
   `id` INT UNSIGNED AUTO_INCREMENT NOT NULL,
@@ -78,7 +78,7 @@ CREATE TABLE IF NOT EXISTS `runalyze_account_api_token` (
   UNIQUE INDEX `UNIQ_account_api_token_hash` (`token_hash`),
   INDEX `IDX_account_api_token_account` (`account_id`),
   PRIMARY KEY (`id`)
-) DEFAULT CHARACTER SET utf8 COLLATE utf8_unicode_ci ENGINE = InnoDB;
+) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_520_ci ENGINE = InnoDB;
 
 --
 -- Trigger `runalyze_account`
@@ -107,7 +107,7 @@ DELIMITER ;
 CREATE TABLE IF NOT EXISTS `runalyze_activity_equipment` (
   `activityid` int(10) unsigned NOT NULL,
   `equipmentid` int(10) unsigned NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci;
 
 -- --------------------------------------------------------
 
@@ -121,7 +121,7 @@ CREATE TABLE IF NOT EXISTS `runalyze_conf` (
   `key` varchar(100) NOT NULL,
   `value` varchar(255) NOT NULL,
   `accountid` int(10) unsigned NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci;
 
 -- --------------------------------------------------------
 
@@ -136,7 +136,7 @@ CREATE TABLE IF NOT EXISTS `runalyze_dataset` (
   `position` tinyint(3) unsigned NOT NULL DEFAULT '0',
   `privacy` tinyint(1) unsigned NOT NULL DEFAULT '1',
   `accountid` int(10) unsigned NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci;
 
 -- --------------------------------------------------------
 
@@ -155,7 +155,7 @@ CREATE TABLE IF NOT EXISTS `runalyze_equipment` (
   `date_start` date DEFAULT NULL,
   `date_end` date DEFAULT NULL,
   `accountid` int(10) unsigned NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci;
 
 -- --------------------------------------------------------
 
@@ -166,7 +166,7 @@ CREATE TABLE IF NOT EXISTS `runalyze_equipment` (
 CREATE TABLE IF NOT EXISTS `runalyze_equipment_sport` (
   `sportid` int(10) unsigned NOT NULL,
   `equipment_typeid` int(10) unsigned NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci;
 
 -- --------------------------------------------------------
 --
@@ -176,7 +176,7 @@ CREATE TABLE IF NOT EXISTS `runalyze_equipment_sport` (
 CREATE TABLE IF NOT EXISTS `runalyze_equipment_to_sport` (
   `sportid` int(10) unsigned NOT NULL,
   `equipment_id` int(10) unsigned NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci;
 
 -- --------------------------------------------------------
 
@@ -191,7 +191,7 @@ CREATE TABLE IF NOT EXISTS `runalyze_equipment_type` (
   `max_km` mediumint unsigned DEFAULT NULL,
   `max_time` mediumint unsigned DEFAULT NULL,
   `accountid` int(10) unsigned NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci;
 
 -- --------------------------------------------------------
 
@@ -203,7 +203,7 @@ CREATE TABLE IF NOT EXISTS `runalyze_tag` (
   `id` int(10) unsigned NOT NULL,
   `tag` varchar(50) NOT NULL,
   `accountid` int(10) unsigned NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci;
 
 
 -- --------------------------------------------------------
@@ -215,7 +215,7 @@ CREATE TABLE IF NOT EXISTS `runalyze_tag` (
 CREATE TABLE IF NOT EXISTS `runalyze_activity_tag` (
   `activityid` int(10) unsigned NOT NULL,
   `tagid` int(10) unsigned NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci;
 
 
 -- --------------------------------------------------------
@@ -228,7 +228,7 @@ CREATE TABLE IF NOT EXISTS `runalyze_hrv` (
   `accountid` int(10) unsigned NOT NULL,
   `activityid` int(10) unsigned NOT NULL,
   `data` longtext
-) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci;
 
 -- --------------------------------------------------------
 
@@ -243,7 +243,7 @@ CREATE TABLE IF NOT EXISTS `runalyze_plugin` (
   `active` tinyint(1) unsigned NOT NULL DEFAULT '1',
   `order` tinyint unsigned NOT NULL DEFAULT '0',
   `accountid` int(10) unsigned NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci;
 
 -- --------------------------------------------------------
 
@@ -256,7 +256,7 @@ CREATE TABLE IF NOT EXISTS `runalyze_plugin_conf` (
   `pluginid` int(10) unsigned NOT NULL,
   `config` varchar(100) NOT NULL,
   `value` varchar(255) NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci;
 
 -- --------------------------------------------------------
 
@@ -284,7 +284,7 @@ CREATE TABLE IF NOT EXISTS `runalyze_route` (
   `max` char(10) DEFAULT NULL,
   `in_routenet` tinyint(1) unsigned NOT NULL DEFAULT '0',
   `lock` tinyint(1) unsigned NOT NULL DEFAULT '0'
-) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci;
 
 -- --------------------------------------------------------
 
@@ -311,7 +311,7 @@ CREATE TABLE IF NOT EXISTS `runalyze_sport` (
   `is_main` tinyint(1) unsigned NOT NULL DEFAULT '0',
   `internal_sport_id` tinyint(4) DEFAULT NULL,
   `accountid` int(10) unsigned NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci;
 
 -- --------------------------------------------------------
 
@@ -325,7 +325,7 @@ CREATE TABLE IF NOT EXISTS `runalyze_swimdata` (
   `stroke` longtext,
   `stroketype` longtext,
   `pool_length` smallint(5) unsigned NOT NULL DEFAULT '0'
-) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci;
 
 -- --------------------------------------------------------
 
@@ -361,7 +361,7 @@ CREATE TABLE IF NOT EXISTS `runalyze_trackdata` (
   `respiration_rate` longtext,
   `pauses` text,
   `lock` tinyint(1) unsigned NOT NULL DEFAULT '0'
-) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci;
 
 -- --------------------------------------------------------
 
@@ -462,7 +462,7 @@ CREATE TABLE IF NOT EXISTS `runalyze_training` (
   `creator_details` tinytext,
   `activity_id` int(10) unsigned DEFAULT NULL,
   `lock` tinyint(1) unsigned NOT NULL DEFAULT '0'
-) ENGINE=InnoDB DEFAULT CHARSET=utf8 PACK_KEYS=0;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci PACK_KEYS=0;
 
 -- --------------------------------------------------------
 
@@ -479,7 +479,7 @@ CREATE TABLE IF NOT EXISTS `runalyze_type` (
   `hr_avg` tinyint(3) unsigned NOT NULL DEFAULT '100',
   `quality_session` tinyint(1) unsigned NOT NULL DEFAULT '0',
   `accountid` int(10) unsigned NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci;
 
 -- --------------------------------------------------------
 
@@ -499,7 +499,7 @@ CREATE TABLE IF NOT EXISTS `runalyze_user` (
   `sleep_duration` smallint(3) unsigned DEFAULT NULl,
   `notes` text,
   `accountid` int(10) unsigned NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci;
 
 -- --------------------------------------------------------
 
@@ -517,7 +517,7 @@ CREATE TABLE IF NOT EXISTS `runalyze_weathercache` (
   `pressure` smallint(4) unsigned DEFAULT NULL,
   `weatherid` smallint(6) NOT NULL DEFAULT '1',
   `weather_source` tinyint(2) unsigned DEFAULT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci;
 
 -- --------------------------------------------------------
 
@@ -538,7 +538,7 @@ CREATE TABLE IF NOT EXISTS `runalyze_raceresult` (
   `participants_ageclass` mediumint(8) unsigned DEFAULT NULL,
   `activity_id` int(10) unsigned NOT NULL,
   `accountid` int(10) unsigned NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci;
 
 -- --------------------------------------------------------
 
@@ -557,7 +557,7 @@ CREATE TABLE IF NOT EXISTS `messenger_messages` (
   INDEX IDX_75EA56E0FB7336F0 (queue_name),
   INDEX IDX_75EA56E0E3BD61CE (available_at),
   INDEX IDX_75EA56E016BA31DB (delivered_at),
-  PRIMARY KEY(id)) DEFAULT CHARACTER SET utf8 COLLATE utf8_unicode_ci ENGINE = InnoDB;
+  PRIMARY KEY(id)) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_520_ci ENGINE = InnoDB;
 
 -- --------------------------------------------------------
 
@@ -573,7 +573,7 @@ CREATE TABLE IF NOT EXISTS `runalyze_notification` (
   `wasRead` tinyint(1) unsigned NOT NULL DEFAULT 0,
   `account_id` INT UNSIGNED NOT NULL,
   INDEX IDX_F99B51889B6B5FBA (account_id),
-  PRIMARY KEY(id)) DEFAULT CHARACTER SET utf8 COLLATE utf8_unicode_ci ENGINE = InnoDB;
+  PRIMARY KEY(id)) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_520_ci ENGINE = InnoDB;
 
 -- --------------------------------------------------------
 
@@ -586,7 +586,7 @@ CREATE TABLE IF NOT EXISTS `runalyze_migration_versions` (
   `executed_at` datetime DEFAULT NULL,
   `execution_time` int(11) DEFAULT NULL,
   PRIMARY KEY (`version`)
-) DEFAULT CHARACTER SET utf8 COLLATE utf8_unicode_ci ENGINE = InnoDB;
+) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_520_ci ENGINE = InnoDB;
 
 --
 -- Indizes der exportierten Tabellen
