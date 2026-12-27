@@ -6,7 +6,6 @@ use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigura
 
 return static function (ContainerConfigurator $containerConfigurator): void {
     $containerConfigurator->extension('translation', [
-        'default_path' => '%kernel.project_dir%/translations',
         'fallbacks' => ['en', '%app.locale%'],
         'paths' => [
             '%kernel.project_dir%/vendor/runalyze/translations/xlf',

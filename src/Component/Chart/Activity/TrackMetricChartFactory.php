@@ -373,7 +373,7 @@ final readonly class TrackMetricChartFactory
             $distanceUnit,
             $routeDistance,
             $this->trackData->points($collector),
-            $this->translator->trans('Atemfrequenz'),
+            $this->translator->trans('Respiration rate'),
             'brpm',
             1,
             10,

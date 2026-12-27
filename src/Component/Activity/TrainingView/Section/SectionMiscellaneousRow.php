@@ -549,105 +549,105 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
             'header' => $this->translator->trans('FIT data from the file') . ':',
             'rows' => [
                 [
-                    'desc' => 'Total ascent (m):',
+                    'desc' => $this->translator->trans('Total ascent') . ' (m):',
                     'value' => $activity->fitTotalAscent() != null ? $activity->fitTotalAscent() : '-',
                 ],
                 [
-                    'desc' => 'Total desent (m):',
+                    'desc' => $this->translator->trans('Total descent') . ' (m):',
                     'value' => $activity->fitTotalDescent() != null ? $activity->fitTotalDescent() : '-',
                 ],
                 [
-                    'desc' => 'VO2MAX avg:',
+                    'desc' => $this->translator->trans('VO2max') . ':',
                     'glossary' => 'vo2max',
                     'value' => $activity->fitVO2maxEstimate() != null ? $activity->fitVO2maxEstimate() : '-',
                 ],
                 [
-                    'desc' => 'Recovery time (h):',
+                    'desc' => $this->translator->trans('Recovery time') . ' (h):',
                     'value' => $activity->fitRecoveryTime() != null ? round($activity->fitRecoveryTime() / 60, 1) : '-',
                 ],
                 [
-                    'desc' => 'New lactate treshhold (bpm | pace):',
+                    'desc' => $this->translator->trans('New lactate threshold (bpm | pace)') . ':',
                     'value' => $lt,
                 ],
                 [
-                    'desc' => 'HVR Heart-Rate Variability:',
+                    'desc' => $this->translator->trans('Heart rate variability') . ':',
                     'glossary' => 'hrv',
                     'value' => $activity->fitHRVscore() != null ? $activity->fitHRVscore() : '-',
                 ],
                 [
-                    'desc' => 'Performance condition start:',
+                    'desc' => $this->translator->trans('Performance condition (start)') . ':',
                     'glossary' => 'performance-condition',
                     'value' => $activity->fitPerformanceCondition() != null ? sprintf('%+d', $activity->fitPerformanceCondition() - 100) : '-',
                 ],
                 [
-                    'desc' => 'Performance cond. end:',
+                    'desc' => $this->translator->trans('Performance condition (end)') . ':',
                     'glossary' => 'performance-condition',
                     'value' => $activity->fitPerformanceConditionEnd() != null ? sprintf('%+d', $activity->fitPerformanceConditionEnd() - 100) : '-',
                 ],
                 [
-                    'desc' => 'Max HR (bpm):',
+                    'desc' => $this->translator->trans('Maximum heart rate') . ' (bpm):',
                     'value' => $activity->maxHrUser() != null ? $activity->maxHrUser() : '-',
                 ],
                 [
-                    'desc' => $this->translator->trans('Training Effect') . ' benefit:',
+                    'desc' => $this->translator->trans('Training effect benefit') . ':',
                     'glossary' => 'training-effect',
-                    'value' => $this->Context->dataview()->fitTrainingEffectBenefit() ?: '-',
+                    'value' => new Markup($this->Context->dataview()->fitTrainingEffectBenefit() ?: '-', 'UTF-8'),
                 ],
                 [
-                    'desc' => 'Aerob training effect:',
+                    'desc' => $this->translator->trans('(Aerob) Training Effect') . ':',
                     'glossary' => 'training-effect',
                     'value' => $activity->fitTrainingEffect() != null ? $activity->fitTrainingEffect() : '-',
                 ],
                 [
-                    'desc' => 'Anaerob training effect:',
+                    'desc' => $this->translator->trans('Anaerob Training Effect') . ':',
                     'glossary' => 'training-effect',
                     'value' => $activity->fitAnaerobicTrainingEffect() != null ? $activity->fitAnaerobicTrainingEffect() : '-',
                 ],
                 [
-                    'desc' => 'Creator:',
+                    'desc' => $this->translator->trans('Recorded with') . ':',
                     'value' => $activity->creator() != null ? $activity->creator() : '-',
                 ],
                 [
-                    'desc' => 'Creator details:',
+                    'desc' => $this->translator->trans('Recording details') . ':',
                     'value' => $activity->creatorDetails() != null ? $activity->creatorDetails() : '-',
                 ],
                 [
-                    'desc' => 'Avg / max respiration rate (brpm):',
+                    'desc' => $this->translator->trans('Avg / max respiration rate') . ' (brpm):',
                     'value' => $activity->avgRespirationRate() != null
                                         ? $activity->avgRespirationRate() . ' / ' . $activity->maxRespirationRate() : '- / -',
                 ],
                 [
-                    'desc' => 'Anstrengung (1-10):',
+                    'desc' => $this->translator->trans('Perceived effort') . ' (1-10):',
                     'glossary' => 'self-evaluation',
                     'value' => $activity->fitSelfEvaluationPerceivedEffort() != null ? $activity->fitSelfEvaluationPerceivedEffort() : '-',
                 ],
                 [
-                    'desc' => 'Gefühl (1-5):',
+                    'desc' => $this->translator->trans('Feeling') . ' (1-5):',
                     'glossary' => 'self-evaluation',
                     'value' => $this->Context->dataview()->selfEvaluationFeeling() ?: '-',
                 ],
                 [
-                    'desc' => 'Trainingsbelastung:',
+                    'desc' => $this->translator->trans('Training load') . ':',
                     'glossary' => 'training_load_peak',
                     'value' => $activity->fitLoadPeak() != null ? $activity->fitLoadPeak() : '-',
                 ],
                 [
-                    'desc' => 'Laufzeit:',
+                    'desc' => $this->translator->trans('Running time') . ':',
                     'glossary' => 'detection_run_walk',
                     'value' => $this->getFormattedSeconds($activity->fitRunTime()),
                 ],
                 [
-                    'desc' => 'Gehzeit:',
+                    'desc' => $this->translator->trans('Walking time') . ':',
                     'glossary' => 'detection_run_walk',
                     'value' => $this->getFormattedSeconds($activity->fitWalkTime()),
                 ],
                 [
-                    'desc' => 'Zeit Inaktivität:',
+                    'desc' => $this->translator->trans('Idle time') . ':',
                     'glossary' => 'detection_run_walk',
                     'value' => $this->getFormattedSeconds($activity->fitStandTime()),
                 ],
                 [
-                    'desc' => 'Sweat loss (ml):',
+                    'desc' => $this->translator->trans('Sweat loss') . ' (ml):',
                     'value' => $activity->fitSweatLoss() != null ? $activity->fitSweatLoss() : '-',
                 ],
                 [
