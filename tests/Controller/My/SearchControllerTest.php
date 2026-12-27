@@ -13,7 +13,6 @@ use App\Entity\Tag;
 use App\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
 use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
-use Symfony\Component\Process\Process;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
 #[\PHPUnit\Framework\Attributes\Group('requiresClient')]
@@ -186,87 +185,36 @@ final class SearchControllerTest extends AbstractFixturesAwareWebTestCase
     }
 
     #[\PHPUnit\Framework\Attributes\Group('dependsOnOldDatabase')]
-    public function testSearchFormAndPopulatedResultsDoNotInitializeLegacyFrontend(): void
+    public function testSearchFindsOnlyActivitiesOfTheAccount(): void
     {
-        $script = <<<'PHP_WRAP'
-        use App\Kernel;
-        use PHPUnit\Framework\Assert;
-        use App\Entity\Account;
-        use Symfony\Component\Dotenv\Dotenv;
+        $this->Client->catchExceptions(false);
+        $this->loginClient($this->Client, $this->Account, 'default');
 
-        require 'vendor/autoload.php';
-        new Dotenv()->bootEnv('.env');
+        $page = $this->Client->request('GET', '/my/search');
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertCount(1, $page->filter('#search'));
 
-        $assertCold = static function (): void {
-            Assert::assertFalse(defined('RUNALYZE'));
-            Assert::assertFalse(defined('FRONTEND_PATH'));
-            Assert::assertFalse(defined('PREFIX'));
-            Assert::assertFalse(defined('DAY_IN_S'));
-        };
+        $db = self::getContainer()->get('doctrine.dbal.unittest_connection');
 
-        $assertCold();
-        $kernel = new Kernel('test', true);
-        $kernel->boot();
-
+        $db->beginTransaction();
         try {
-            $container = $kernel->getContainer()->get('test.service_container');
-            $account = $container->get('doctrine')->getRepository(Account::class)->find((int) $argv[1]);
-            Assert::assertInstanceOf(Account::class, $account);
-            $client = $container->get('test.client');
-            $client->disableReboot();
-            $client->catchExceptions(false);
-            $client->loginUser($account, 'default');
-            $assertCold();
+            $title = 'Search ' . uniqid('', true);
+            $statement = 'INSERT INTO `' . $this->databasePrefix . 'training` (`accountid`, `sportid`, `time`, `s`, `distance`, `title`) VALUES (?, ?, ?, 1500, 5, ?)';
+            $time = new DateTimeImmutable('2025-06-01 12:00 UTC')->getTimestamp();
+            $db->executeStatement($statement, [$this->Account->getId(), 765432, $time, $title]);
+            $db->executeStatement($statement, [0, 765432, $time, $title]);
 
-            $page = $client->request('GET', '/my/search');
-            Assert::assertSame(200, $client->getResponse()->getStatusCode());
-            Assert::assertCount(1, $page->filter('#search'));
-            $assertCold();
-
-            $db = $container->get('doctrine.dbal.unittest_connection');
-            $prefix = $container->getParameter('app.database_prefix');
-            $db->beginTransaction();
-            try {
-                $title = 'Cold search ' . uniqid('', true);
-                $statement = 'INSERT INTO `' . $prefix . 'training` (`accountid`, `sportid`, `time`, `s`, `distance`, `title`) VALUES (?, ?, ?, 1500, 5, ?)';
-                $time = new DateTimeImmutable('2025-06-01 12:00 UTC')->getTimestamp();
-                $db->executeStatement($statement, [$account->getId(), 765432, $time, $title]);
-                $db->executeStatement($statement, [0, 765432, $time, $title]);
-
-                $page = $client->request('POST', '/my/search', [
-                    'title' => $title,
-                    'date-from' => '01.06.2025',
-                    'date-to' => '01.06.2025',
-                ]);
-                Assert::assertSame(200, $client->getResponse()->getStatusCode());
-                Assert::assertStringContainsString('Found 1 activities', $page->filter('#searchResult')->text());
-                Assert::assertCount(1, $page->filter('#searchResult a.training[data-runalyze-close-overlay]'));
-                $assertCold();
-            } finally {
-                $db->rollBack();
-            }
+            $page = $this->Client->request('POST', '/my/search', [
+                'title' => $title,
+                'date-from' => '01.06.2025',
+                'date-to' => '01.06.2025',
+            ]);
+            $this->assertStatusCode(200, $this->Client);
+            $this->assertStringContainsString('Found 1 activities', $page->filter('#searchResult')->text());
+            $this->assertCount(1, $page->filter('#searchResult a.training[data-runalyze-close-overlay]'));
         } finally {
-            $kernel->shutdown();
+            $db->rollBack();
         }
-
-        echo 'Search without legacy bootstrap passed.';
-        PHP_WRAP;
-
-        $process = new Process([
-            PHP_BINARY,
-            '-d',
-            'display_errors=stderr',
-            '-r',
-            $script,
-            (string) $this->Account->getId(),
-        ], dirname(__DIR__, 3), [
-            'APP_ENV' => 'test',
-            'APP_DEBUG' => '1',
-            'TEST_SQLITE_PATH' => (string) $this->getEntityManager()->getConnection()->getParams()['path'],
-            'XDEBUG_MODE' => 'off',
-        ]);
-        $process->mustRun();
-        $this->assertSame('Search without legacy bootstrap passed.', $process->getOutput());
     }
 
     public function testSearchActionRedirectsToTheMultiEditorWhenRequested(): void

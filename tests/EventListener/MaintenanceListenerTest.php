@@ -99,6 +99,7 @@ final class MaintenanceListenerTest extends TestCase
      */
     public static function webUpdateRoutes(): iterable
     {
+        yield 'update enabled' => ['update', true];
         yield 'system enabled' => ['admin_system', true];
         yield 'login enabled' => ['login', true];
         yield 'login check enabled' => ['login_check', true];

@@ -48,11 +48,15 @@ final class ImpersonationVoterTest extends TestCase
 
     public function testOtherUsersMayNotSwitch(): void
     {
+        $vote = new Vote();
+
         $this->assertSame(VoterInterface::ACCESS_DENIED, $this->createVoter(false)->vote(
             $this->createStub(TokenInterface::class),
             self::createSupportedAccount(),
-            [ImpersonationVoter::IMPERSONATE]
+            [ImpersonationVoter::IMPERSONATE],
+            $vote
         ));
+        $this->assertNull($vote->reAuthenticationAttribute);
     }
 
     public function testAdministratorWithOlderLoginIsAskedForThePassword(): void
