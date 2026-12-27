@@ -15,6 +15,7 @@ use App\Entity\Type;
 use App\Form\Type\EnergyKcalType;
 use App\Form\Type\HeartRateType;
 use App\Form\Type\HrZoneBoundType;
+use App\Form\Type\PaceZoneType;
 use App\Repository\EquipmentTypeRepository;
 use App\Repository\SportRepository;
 use App\Repository\TypeRepository;
@@ -29,6 +30,7 @@ use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Validator\Constraints\NotBlank;
+use Symfony\Component\Validator\Constraints\Unique;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -194,6 +196,20 @@ class SportType extends AbstractType
             ]);
 
         if ($sport->getId() !== null) {
+            $builder->add('paceZones', CollectionType::class, [
+                'required' => false,
+                'entry_type' => PaceZoneType::class,
+                'entry_options' => [
+                    // The zones keep the unit of the page, even if the unit of the sport is changed at the same time.
+                    'unit' => $sport->getSpeedUnit(),
+                    'label' => false,
+                ],
+                'allow_add' => true,
+                'allow_delete' => true,
+                'by_reference' => false,
+                'error_bubbling' => false,
+                'constraints' => [new Unique(message: $this->translator->trans('Each pace zone needs a different pace.'), fields: ['pace'])],
+            ]);
             $builder->add('internalSportId', ChoiceType::class, [
                 'required' => false,
                 'choices' => $this->getFilteredChoicesForInternalSportId($usedInternalSportIds, $sport),
