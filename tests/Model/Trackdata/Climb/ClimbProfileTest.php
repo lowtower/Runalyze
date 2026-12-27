@@ -48,6 +48,14 @@ final class ClimbProfileTest extends \PHPUnit\Framework\TestCase
         $this->assertEquals([[1.0, 0.05], [2.0, 0.04], [1.0, 0.069], [0.2, 0.15]], $profile->getDistancesWithGradients());
     }
 
+    public function testGradientsKeepDecimalsOfElevations(): void
+    {
+        $profile = new ClimbProfile([0.1, 0.2], [5.5, 0.8]);
+
+        $this->assertEqualsWithDelta([0.055, 0.004], $profile->getGradients(), 0.0001);
+        $this->assertEqualsWithDelta([[0.1, 0.055], [0.2, 0.004]], $profile->getDistancesWithGradients(), 0.0001);
+    }
+
     public function testProfileGenerationForInvalidArguments(): void
     {
         $this->expectException(\InvalidArgumentException::class);

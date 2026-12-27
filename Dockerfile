@@ -5,6 +5,11 @@ FROM docker.io/composer/composer:2 AS composer
 
 FROM docker.io/mlocati/php-extension-installer:latest AS php_extension_installer
 
+FROM docker.io/library/golang:1.27-alpine AS fit-decoder
+WORKDIR /src
+COPY tools/fit-decoder/ ./
+RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /fit-decoder .
+
 ###############################################################################
 # PHP runtime without application sources. CI runs PHPUnit in it.
 ###############################################################################
@@ -84,6 +89,7 @@ RUN set -eux; \
 WORKDIR /var/www/html
 
 COPY --from=composer /usr/bin/composer /usr/bin/composer
+COPY --from=fit-decoder /fit-decoder /usr/local/bin/fit-decoder
 
 COPY docker/php/runalyze.ini /usr/local/etc/php/conf.d/98-runalyze.ini
 

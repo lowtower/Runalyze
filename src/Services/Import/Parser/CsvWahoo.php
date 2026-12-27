@@ -163,7 +163,7 @@ final class CsvWahoo extends AbstractSingleParser implements FileContentAwarePar
         $this->Container->ContinuousData->Distance[] = $this->currentValue(['gps_dist', 'manual_dist', 'pwr_accdist', 'spd_accdist', 'fp_accdist']) / 1000;
         $this->Container->ContinuousData->Latitude[] = $this->currentValue(['gps_lat']);
         $this->Container->ContinuousData->Longitude[] = $this->currentValue(['gps_lon']);
-        $this->Container->ContinuousData->Altitude[] = (int) $this->currentValue(['disp_altitude', 'gps_altitude']);
+        $this->Container->ContinuousData->Altitude[] = round($this->currentValue(['disp_altitude', 'gps_altitude']), AltitudeConverter::DECIMALS);
         $this->Container->ContinuousData->HeartRate[] = (int) $this->currentValue(['hr_heartrate']);
         $this->Container->ContinuousData->Power[] = (int) $this->currentValue(['pwr_instpwr']);
         $this->Container->ContinuousData->Cadence[] = (int) ($this->currentValue(['cad_cadence', 'ma_cadence', 'pwr_cadence']) / 2); // stored in [spm]

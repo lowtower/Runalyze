@@ -15,13 +15,13 @@ class ClimbProfile implements \Countable
     protected array $Distances;
 
     /**
-     * @var int[] [m]
+     * @var array<float|int> [m]
      */
     protected array $Elevations;
 
     /**
      * @param float[] $distances [km]
-     * @param int[] $elevations [m]
+     * @param array<float|int> $elevations [m]
      *
      * @throws \InvalidArgumentException
      */
@@ -37,7 +37,7 @@ class ClimbProfile implements \Countable
 
     /**
      * @param float $distance [km]
-     * @param int $elevation [m]
+     * @param float|int $elevation [m]
      *
      * @throws \InvalidArgumentException
      */
@@ -65,7 +65,7 @@ class ClimbProfile implements \Countable
     }
 
     /**
-     * @return int[] [m]
+     * @return array<float|int> [m]
      */
     public function getElevations(): array
     {
@@ -77,7 +77,7 @@ class ClimbProfile implements \Countable
      */
     public function getGradients(): array
     {
-        return array_map(fn (float $distance, int $elevation): float => $elevation / $distance / 1000, $this->Distances, $this->Elevations);
+        return array_map(fn (float $distance, float $elevation): float => $elevation / $distance / 1000, $this->Distances, $this->Elevations);
     }
 
     /**
@@ -85,7 +85,7 @@ class ClimbProfile implements \Countable
      */
     public function getDistancesWithGradients(): array
     {
-        return array_map(fn (float $distance, int $elevation): array => [$distance, $elevation / $distance / 1000], $this->Distances, $this->Elevations);
+        return array_map(fn (float $distance, float $elevation): array => [$distance, $elevation / $distance / 1000], $this->Distances, $this->Elevations);
     }
 
     /**
