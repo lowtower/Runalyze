@@ -2,7 +2,7 @@
 
 These steps move an installation of v4.3 to version 5.0. The database is migrated, so activities, accounts and settings are kept.
 
-The steps were tested with generated data for two versions: the original [v4.3.0](https://github.com/Runalyze/Runalyze/releases/tag/v4.3.0) and the tag `v4.3.0_modernised` of this fork. Both databases ran on MariaDB 11.8. Dumps from MySQL were not tested.
+The steps were tested with generated data for two versions: the original [v4.3.0](https://github.com/Runalyze/Runalyze/releases/tag/v4.3.0) and the tag `v4.3.0_modernised` of this fork. Both databases ran on MariaDB 11.8. All steps were carried out on a new server with Ubuntu 26.04. Dumps from MySQL were not tested.
 
 > [!CAUTION]
 > **Keep the old installation and a full backup until you have checked the new one.** The migrations cannot be undone. Version 4.3 does not work with a migrated database.
@@ -11,16 +11,17 @@ Install version 5.0 in a new directory or on a new server. It needs other versio
 
 ## 1. Finish and back up the old installation
 
-1. Let the queued backups and posters finish. The migration deletes the old queue. In the directory of the old installation, run this command as the user of the web server:
+1. Let the queued backups and posters finish, because version 5.0 does not take over the old queue. In the directory of the old installation, run this command as the user that runs its cron jobs:
 
    ```sh
-   php bin/console runalyze:queue:consume --stop-when-empty
+   php bin/console --env=prod runalyze:queue:consume --stop-when-empty
    ```
 
 2. Stop the old web server and the old cron jobs, so that no data changes any more.
 3. Save the database and the directory of the old installation. Replace the names with those from `data/config.yml`:
 
    ```sh
+   umask 077
    mariadb-dump --single-transaction runalyze_old | gzip > runalyze-v4.3.sql.gz
    tar --create --gzip --file=runalyze-v4.3-files.tar.gz /path/to/old/runalyze
    ```
