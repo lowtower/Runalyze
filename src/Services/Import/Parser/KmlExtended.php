@@ -9,6 +9,7 @@ use SimpleXMLElement;
 
 final class KmlExtended extends AbstractSingleParser implements FileContentAwareParserInterface
 {
+    use KmlTitleTrait;
     use XmlParserTrait;
 
     /**
@@ -35,6 +36,7 @@ final class KmlExtended extends AbstractSingleParser implements FileContentAware
     {
         $startTime = $this->getStartTime();
 
+        $this->parseTitle();
         $this->preparePauses();
         $this->parseCoordinates();
         $this->parseTimeSteps($startTime);

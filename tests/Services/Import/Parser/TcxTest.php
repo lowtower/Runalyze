@@ -183,6 +183,7 @@ final class TcxTest extends AbstractActivityParserTestCase
     {
         $this->parseFile($this->Parser, 'tcx/Route-only.tcx');
 
+        $this->assertSame('route-only', $this->Container->Metadata->getDescription());
         $this->assertEqualsWithDelta(0.4, $this->Container->ActivityData->Distance, 0.05);
 
         $this->assertNotEmpty($this->Container->ContinuousData->Distance);

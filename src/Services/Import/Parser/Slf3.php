@@ -31,6 +31,7 @@ class Slf3 extends AbstractSingleParser implements FileContentAwareParserInterfa
     {
         $this->Container->Metadata->setTimestampAndTimezoneOffsetWithUtcFixFrom((string) $this->Xml->GeneralInformation->StartDate);
         $this->Container->Metadata->setCreator('Sigma', $this->findCreator());
+        $this->Container->Metadata->setDescription((string) $this->Xml->GeneralInformation->Name);
     }
 
     protected function parseLogEntries(): void

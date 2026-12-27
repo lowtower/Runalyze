@@ -20,7 +20,7 @@ Here some fixes/improvements i have done in RUNALYZE (see details in the commits
 * Batch/Bulk-imports can now set/override the sports type
 * Imports from MapJack watch/GPX and Garmin FR45 & Fenix6/FIT results in errors because missing heart-rates and altitutes. Now the NULL will be filled.
 * Sport types hiking and (new) mountain climbing.
-* Imported filename is stored in title attribute.
+* The title of an activity is imported from the name in the file, e.g. the track name of GPX files or the workout name of FIT files. The filename is only used as title if the file has none.
 * Temperature of FIT files are stored in the temp attribute as average value.
 * 2020-09-27: Import Garmin FIT "total_training_effect"-attribute (Aerob Training Effect) already with greater 0.0 (and not even 1.0)
 * 2020-09-27: Garmin FIT "total_anaerobic_training_effect" attribute as "Anaerobic Training Effect" is imported

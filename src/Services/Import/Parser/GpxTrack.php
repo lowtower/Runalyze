@@ -76,9 +76,27 @@ final class GpxTrack extends AbstractSingleParser
         $this->Container->Metadata->setTimestampAndTimezoneOffsetWithUtcFixFrom((string) $this->Xml->trkseg->trkpt[0]->time);
 
         $this->Container->Metadata->setSportName((string) $this->Xml->type);
+        $this->parseNameAndDescription();
+    }
 
-        if (! empty($this->Xml->desc)) {
-            $this->Container->Metadata->setDescription(strip_tags((string) $this->Xml->desc));
+    /**
+     * The name of the track is preferred over the name of the file, because a file can have several tracks.
+     * The description of the track is only used as title if there is no name at all.
+     */
+    private function parseNameAndDescription(): void
+    {
+        $metadata = $this->Container->Metadata;
+        $name = trim((string) $this->Xml->name);
+        $description = trim(strip_tags((string) $this->Xml->desc));
+
+        if ($name !== '') {
+            $metadata->setDescription($name);
+        }
+
+        if (trim($metadata->getDescription()) === '') {
+            $metadata->setDescription($description);
+        } elseif (! in_array($description, ['', $metadata->getDescription(), $metadata->getNotes()], true)) {
+            $metadata->setNotes(ltrim($metadata->getNotes() . "\n" . $description));
         }
     }
 
