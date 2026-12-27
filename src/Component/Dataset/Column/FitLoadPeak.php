@@ -27,7 +27,7 @@ final class FitLoadPeak extends AbstractDatasetColumn
     public function description(): string
     {
         return $this->translator->trans(
-            'Die Belastung eines Trainings ist ein numerischer Wert, der angibt, inwieweit sich das Training auf den Körper auswirkt.'
+            'The training load is a number that shows how much the activity strains the body.'
         );
     }
 

@@ -337,11 +337,11 @@ class DataSeriesRemover
         }
 
         if ($trackData->hasPerformanceCondition()) {
-            $choices['Leistungszustand'] = self::KEY_TRACKDATA_PERFOMANCE_CONDITION;
+            $choices['Performance condition'] = self::KEY_TRACKDATA_PERFOMANCE_CONDITION;
         }
 
         if ($trackData->hasRespirationRate()) {
-            $choices['Atemfrequenz'] = self::KEY_TRACKDATA_RESPIRATION_RATE;
+            $choices['Respiration rate'] = self::KEY_TRACKDATA_RESPIRATION_RATE;
         }
 
         return $choices;
