@@ -27,6 +27,7 @@ use App\Services\RouteNameEvaluation\RouteNameEval;
 use App\Services\RouteNameEvaluation\RouteNameEvalResult;
 use App\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use RuntimeException;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\DomCrawler\Field\ChoiceFormField;
@@ -242,6 +243,26 @@ final class EditControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertInstanceOf(Training::class, $reloadedActivity);
         $this->assertSame('Updated via regression test', $reloadedActivity->getTitle());
         $this->assertSame('Running', $reloadedActivity->getSport()->getName());
+    }
+
+    #[TestWith(['10:20:37', '10:20:37'])]
+    #[TestWith(['10:20', '10:20:00'])]
+    public function testActivityEditActionSavesTheSecondsOfTheStartTime(string $submitted, string $expected): void
+    {
+        $activity = $this->createTrainingForAccount($this->Account, strtotime('2025-06-15 10:20:37 UTC'));
+        $this->loginClient($this->Client, $this->Account, 'default');
+
+        $form = $this->crawlActivityEditForm($this->idOf($activity));
+        $this->assertSame('10:20:37', $form->getValues()['activity[time][time]']);
+        $form['activity[time][time]'] = $submitted;
+        $this->Client->submit($form);
+
+        $this->assertStatusCode(200, $this->Client);
+
+        $this->getEntityManager()->clear();
+        $reloaded = $this->getTrainingRepository()->find($activity->getId());
+        $this->assertInstanceOf(Training::class, $reloaded);
+        $this->assertSame('2025-06-15 ' . $expected, gmdate('Y-m-d H:i:s', $reloaded->getTime()));
     }
 
     public function testActivityEditActionSavesALapWithoutDistance(): void

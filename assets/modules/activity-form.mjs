@@ -495,7 +495,7 @@ export function createActivityForm({ $ = globalThis.jQuery, common = commonModul
 
         var args = [];
 
-        let date = new Date(findId('time_date').val() + 'T' + findId('time_time').val() + ':00');
+        let date = new Date(findId('time_date').val() + 'T' + findId('time_time').val());
         if (Number.isNaN(date.getTime())) {
             date = new Date();
         } else {

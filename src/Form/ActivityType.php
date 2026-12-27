@@ -105,6 +105,7 @@ class ActivityType extends AbstractType
                 'required' => true,
                 'date_widget' => 'single_text',
                 'time_widget' => 'single_text',
+                'with_seconds' => true,
                 'input' => 'timestamp',
                 'model_timezone' => 'UTC',
                 'view_timezone' => 'UTC',
