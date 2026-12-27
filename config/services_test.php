@@ -110,7 +110,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
 
     $parameters->set('app.darksky_api_key', '');
 
-    $parameters->set('app.data_directory', '%kernel.cache_dir%/data');
+    $parameters->set('app.data_directory', '%kernel.cache_dir%/data%env(default::TEST_TOKEN)%');
 
     $parameters->set('test_sqlite_path', '%kernel.cache_dir%/test.db');
 
