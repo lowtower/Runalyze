@@ -5,6 +5,8 @@
 #  - the empty MySQL database for the test_empty environment
 #  - the schema of the SQLite database of the kernel tests
 #
+# Set TEST_PROCESSES to the number of ParaTest processes to prepare databases for each of them as well.
+#
 # The test database lives in RAM (service "db-test"), so run this again after it was restarted.
 set -euo pipefail
 
@@ -17,6 +19,7 @@ DB_ROOT_PASSWORD="${DB_ROOT_PASSWORD:-root}"
 export DB_UNITTEST_NAME="${DB_UNITTEST_NAME:-runalyze_unittest}"
 export DB_TEST_EMPTY_NAME="${DB_TEST_EMPTY_NAME:-runalyze_test_empty}"
 DB_WAIT_TIMEOUT="${DB_WAIT_TIMEOUT:-60}"
+TEST_PROCESSES="${TEST_PROCESSES:-0}"
 
 log() {
     echo "[test-setup] $*"
@@ -56,23 +59,34 @@ done
 
 log "MySQL is ready."
 
-log "Recreating the databases ${DB_UNITTEST_NAME} and ${DB_TEST_EMPTY_NAME} ..."
-mysql "${mysql_args[@]}" -e "
-    DROP DATABASE IF EXISTS \`${DB_UNITTEST_NAME}\`;
-    DROP DATABASE IF EXISTS \`${DB_TEST_EMPTY_NAME}\`;
-    CREATE DATABASE \`${DB_UNITTEST_NAME}\`;
-    CREATE DATABASE \`${DB_TEST_EMPTY_NAME}\`;
-"
-
 log "Clearing the caches of the test environments ..."
 rm -rf var/cache/test var/cache/test_empty \
     || log "WARNING: could not remove var/cache/test and var/cache/test_empty completely." >&2
 
-log "Recreating the SQLite database (environment test) ..."
-php bin/console --env=test doctrine:schema:drop --full-database --force
-php bin/console --env=test doctrine:schema:create
+create_databases() {
+    # ParaTest sets TEST_TOKEN in each process, the application adds it to the names of the databases.
+    local token="$1" unittest_name="${DB_UNITTEST_NAME}$1" empty_name="${DB_TEST_EMPTY_NAME}$1"
 
-log "Importing the legacy schema into ${DB_UNITTEST_NAME} ..."
-mysql "${mysql_args[@]}" "${DB_UNITTEST_NAME}" < migrations/structure.sql
+    log "Recreating the databases ${unittest_name} and ${empty_name} ..."
+    mysql "${mysql_args[@]}" -e "
+        DROP DATABASE IF EXISTS \`${unittest_name}\`;
+        DROP DATABASE IF EXISTS \`${empty_name}\`;
+        CREATE DATABASE \`${unittest_name}\`;
+        CREATE DATABASE \`${empty_name}\`;
+    "
+
+    log "Recreating the SQLite database (environment test) ..."
+    TEST_TOKEN="${token}" php bin/console --env=test doctrine:schema:drop --full-database --force
+    TEST_TOKEN="${token}" php bin/console --env=test doctrine:schema:create
+
+    log "Importing the legacy schema into ${unittest_name} ..."
+    mysql "${mysql_args[@]}" "${unittest_name}" < migrations/structure.sql
+}
+
+create_databases ''
+
+for ((process = 1; process <= TEST_PROCESSES; process++)); do
+    create_databases "${process}"
+done
 
 log "Done."

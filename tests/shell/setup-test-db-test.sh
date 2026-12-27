@@ -14,7 +14,7 @@ cat > "$tmp/bin/mock" <<'MOCK'
 set -euo pipefail
 printf '%s %s\n' "${0##*/}" "$*" >> "$CALL_LOG"
 if [[ "${0##*/}" == php ]]; then
-    printf 'env %s %s %s %s\n' "$DB_TEST_HOST" "$DB_TEST_PORT" "$DB_UNITTEST_NAME" "$DB_TEST_EMPTY_NAME" >> "$CALL_LOG"
+    printf "env %s %s %s %s token '%s'\n" "$DB_TEST_HOST" "$DB_TEST_PORT" "$DB_UNITTEST_NAME" "$DB_TEST_EMPTY_NAME" "${TEST_TOKEN:-}" >> "$CALL_LOG"
 fi
 if [[ "${0##*/}" == mysqladmin ]]; then
     exit "${PING_EXIT:-0}"
@@ -73,5 +73,17 @@ if grep -Fq -- '--env=test_empty' "$tmp/calls"; then
 fi
 [[ "$(grep -Fc 'env 127.0.0.1 3308 custom_unit custom_empty' "$tmp/calls")" -eq 2 ]]
 grep -Fq 'mysql -h127.0.0.1 -P3308 -uroot -proot custom_unit' "$tmp/calls"
+
+if grep -Fq 'custom_unit1' "$tmp/calls"; then
+    echo 'Expected no databases for ParaTest without TEST_PROCESSES.' >&2
+    exit 1
+fi
+
+run_setup TEST_PROCESSES=2 DB_UNITTEST_NAME=custom_unit DB_TEST_EMPTY_NAME=custom_empty
+for token in '' 1 2; do
+    grep -Fq "CREATE DATABASE \`custom_unit${token}\`" "$tmp/calls"
+    grep -Fq "CREATE DATABASE \`custom_empty${token}\`" "$tmp/calls"
+    [[ "$(grep -Fc "token '${token}'" "$tmp/calls")" -eq 2 ]]
+done
 
 echo 'Test database setup regression tests passed.'
