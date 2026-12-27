@@ -28,8 +28,7 @@ class ElevationCalculator
         $elevations = $route->getElevations();
 
         if ($elevations !== null) {
-            $knownElevations = array_values(array_filter($elevations, static fn (int|float|null $elevation): bool => $elevation !== null));
-            $calculator = new ElevationProfileCalculator($knownElevations, $this->ElevationMethod, $this->Threshold);
+            $calculator = new ElevationProfileCalculator($elevations, $this->ElevationMethod, $this->Threshold);
             $calculator->calculate();
 
             $this->setElevationValues($route, $calculator);
