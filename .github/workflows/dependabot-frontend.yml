@@ -1,0 +1,91 @@
+name: Rebuild frontend for Dependabot
+
+# Dependabot updates package-lock.json, but not the committed build in public/build.
+on:
+  pull_request:
+    branches:
+      - develop
+    paths:
+      - package.json
+      - package-lock.json
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dependabot-frontend-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build frontend assets
+    if: >-
+      github.event.pull_request.user.login == 'dependabot[bot]' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      changed: ${{ steps.build.outputs.changed }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+
+      - name: Build
+        id: build
+        env:
+          APP_ENV: dev
+        run: |
+          rm -rf public/build
+          docker compose run --rm --no-deps -T frontend
+          if [ -n "$(git status --porcelain -- public/build)" ]; then
+            echo 'changed=true' >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Upload frontend assets
+        if: steps.build.outputs.changed == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: frontend-assets
+          path: public/build/
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 1
+
+  # The write token stays out of the job that runs code of the updated packages.
+  commit:
+    name: Commit frontend assets
+    needs: build
+    if: needs.build.outputs.changed == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+
+      - name: Remove the outdated assets
+        run: rm -rf public/build
+
+      - name: Download frontend assets
+        uses: actions/download-artifact@v8
+        with:
+          name: frontend-assets
+          path: public/build
+
+      - name: Commit and push
+        env:
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add --all -- public/build
+          # The marker allows Dependabot to replace this commit when it rebases.
+          git commit -m 'Rebuild frontend assets [dependabot skip]'
+          git push origin "HEAD:refs/heads/$HEAD_REF"
+          echo 'The build has been committed. Select "Approve workflows to run" in the pull request to start its checks.' >> "$GITHUB_STEP_SUMMARY"
