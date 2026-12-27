@@ -40,6 +40,7 @@
     "tablesorter": "2.32.0"
   },
   "devDependencies": {
+    "@playwright/test": "1.66.1",
     "@symfony/reprise": "^1.5.1",
     "less": "^4.9.1",
     "vite": "^8.4.4"
