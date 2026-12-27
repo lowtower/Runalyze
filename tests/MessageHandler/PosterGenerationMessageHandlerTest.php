@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace App\Tests\MessageHandler;
 
-use App\Component\Tool\Poster\Converter\InkscapeConverter;
-use App\Component\Tool\Poster\Converter\RsvgConverter;
 use App\Component\Tool\Poster\FileHandler;
 use App\Component\Tool\Poster\GenerateJsonData;
 use App\Component\Tool\Poster\GeneratePoster;
@@ -19,11 +17,9 @@ use App\Repository\AccountRepository;
 use App\Repository\NotificationRepository;
 use App\Repository\SportRepository;
 use InvalidArgumentException;
-use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
-use ReflectionObject;
 use RuntimeException;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Filesystem\Filesystem;
@@ -556,47 +552,5 @@ SH
 
         $handler = $this->createHandler();
         $handler($this->createMessage());
-    }
-
-    public function testGetConverterReturnsInkscapeConverterForCircularType(): void
-    {
-        $handler = $this->createHandler();
-
-        $reflection = new ReflectionObject($handler);
-        $method = $reflection->getMethod('getConverter');
-
-        # $this->assertInstanceOf(InkscapeConverter::class, $method->invoke($handler, 'circular'));
-        $this->assertInstanceOf(RsvgConverter::class, $method->invoke($handler, 'circular'));
-    }
-
-    #[DataProvider('provideNonCircularPosterTypes')]
-    public function testGetConverterReturnsRsvgConverterForAnyOtherType(string $posterType): void
-    {
-        $handler = $this->createHandler();
-
-        $reflection = new ReflectionObject($handler);
-        $method = $reflection->getMethod('getConverter');
-
-        $this->assertInstanceOf(RsvgConverter::class, $method->invoke($handler, $posterType));
-    }
-
-    /**
-     * @return \Iterator<string, array<string>>
-     */
-    public static function provideNonCircularPosterTypes(): \Iterator
-    {
-        yield 'linear' => ['linear'];
-        yield 'unknown/unrecognized type' => ['some-future-type'];
-        yield 'empty string' => [''];
-    }
-
-    public function testExportDirectoryAppendsExpectedSubdirectory(): void
-    {
-        $handler = $this->createHandler();
-
-        $reflection = new ReflectionObject($handler);
-        $method = $reflection->getMethod('exportDirectory');
-
-        $this->assertSame(realpath(sys_get_temp_dir()) . '/poster/', $method->invoke($handler));
     }
 }

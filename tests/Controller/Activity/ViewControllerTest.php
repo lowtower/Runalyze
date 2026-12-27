@@ -9,6 +9,7 @@ use App\Component\Sport\InternalSport;
 use App\Entity\Account;
 use App\Entity\Conf;
 use App\Entity\Route;
+use App\Entity\Trackdata;
 use App\Entity\Training;
 use App\Repository\TrainingRepository;
 use App\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
@@ -1088,5 +1089,31 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
             (string) $this->Client->getResponse()
                 ->getContent()
         );
+    }
+
+    public function testClimbScoreShowsTheRecordedTrackAndElevation(): void
+    {
+        $route = new Route()
+            ->setAccount($this->Account)
+            ->setElevationsCorrected([100, 110, 130]);
+        $activity = $this->createTrainingForAccount($this->Account, route: $route);
+        $activity->setDistance(2.0);
+        $trackdata = new Trackdata()
+            ->setAccount($this->Account)
+            ->setActivity($activity)
+            ->setTime([0, 900, 1800])
+            ->setDistance([0.0, 1.0, 2.0]);
+        $activity->setTrackdata($trackdata);
+        $this->getEntityManager()->persist($trackdata);
+        $this->getEntityManager()->flush();
+        $this->loginClient($this->Client, $this->Account, 'default');
+
+        $page = $this->Client->request('GET', '/activity/' . $activity->getId() . '/climb-score');
+
+        $this->assertStatusCode(200, $this->Client);
+        $data = json_decode((string) $page->filter('[data-runalyze-climb-score]')->attr('data-runalyze-climb-score'), true, flags: JSON_THROW_ON_ERROR);
+        $this->assertEquals([0, 900, 1800], $data['time']);
+        $this->assertEquals([0, 1, 2], $data['distance']);
+        $this->assertEquals([100, 110, 130], $data['elevation']);
     }
 }

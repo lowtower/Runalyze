@@ -103,7 +103,6 @@ return static function (ContainerConfigurator $containerConfigurator): void {
 
     $parameters->set('app.rsvg_path', '%env(string:RSVG_PATH)%');
 
-    $parameters->set('app.inkscape_path', '%env(string:INKSCAPE_PATH)%');
 
     $parameters->set('app.ttbin_path', '%kernel.project_dir%/%env(string:TTBIN_PATH)%');
 
@@ -120,7 +119,6 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $services->load('App\\', __DIR__ . '/../src/')
         ->exclude([
             __DIR__ . '/../src/{DataFixtures,DependencyInjection,Entity,Kernel.php}',
-            __DIR__ . '/../src/EventListener/SecurityExceptionListener.php',
         ]);
 
     $services->load('Runalyze\\Plugins\\', __DIR__ . '/../plugins/{Panels,Statistics}/*/Controller/**/*.php');
