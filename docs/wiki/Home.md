@@ -10,6 +10,7 @@ modernized to PHP 8.5 and Symfony 8.2.
 - [Installation](Installation.md) — LAMP server with Apache, PHP-FPM and MariaDB
 - [Development](Development.md) — clone, initialize and test a local checkout
 - [Updating](Updating.md) — upgrade an existing installation
+- [Upgrade from v4.3](Upgrade-from-v4.3.md) — move an installation of v4.3 to version 5.0
 - [Backup and restore](Backup-and-Restore.md) — save and recover the full system
 - [Configuration](Configuration.md) — configuration reference (API keys, proxies, ...)
 - [Devices](Devices.md) — Garmin FIT import: supported watches, attributes and
