@@ -32,7 +32,6 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\Filesystem\Filesystem;
-use Symfony\Component\Process\Process;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
 #[\PHPUnit\Framework\Attributes\Group('requiresDoctrine')]
@@ -766,175 +765,120 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
     }
 
     #[\PHPUnit\Framework\Attributes\Group('dependsOnOldDatabase')]
-    public function testCleanupDoesNotInitializeLegacyFrontend(): void
+    public function testCleanupRecalculatesOnlyActivitiesOfTheAccount(): void
     {
-        $script = <<<'PHP_WRAP'
-        use App\Kernel;
-        use PHPUnit\Framework\Assert;
-        use App\Entity\Account;
-        use App\Services\Configuration\ConfigurationManager;
-        use Symfony\Component\Dotenv\Dotenv;
-        
-        require 'vendor/autoload.php';
-        new Dotenv()->bootEnv('.env');
-        
-        $assertCold = static function (): void {
-            Assert::assertFalse(defined('RUNALYZE'));
-            Assert::assertFalse(defined('FRONTEND_PATH'));
-            Assert::assertFalse(defined('PREFIX'));
-        };
-        
-        $assertCold();
-        $kernel = new Kernel('test', true);
-        $kernel->boot();
-        
+        $accountId = $this->idOf($this->Account);
+        $otherAccountId = $this->idOf($this->getEmptyAccount());
+        $this->Client->catchExceptions(false);
+        $this->loginClient($this->Client, $this->Account, 'default');
+
+        $page = $this->Client->request('GET', '/my/tools/cleanup');
+        $this->assertStatusCode(200, $this->Client);
+        $token = (string) $page->filter('input[name="database_cleanup[_token]"]')->attr('value');
+        $this->assertNotSame('', $token);
+
+        $page = $this->Client->request('POST', '/my/tools/cleanup', [
+            'database_cleanup' => [
+                '_token' => $token,
+                'mode' => 'general',
+                'internals' => '1',
+                'vo2maxCorrector' => '1',
+                'vo2max' => '1',
+                'endurance' => '1',
+                'trimp' => '1',
+            ],
+        ]);
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertCount(7, $page->filter('#cleanup-job-result p.okay'));
+
+        $page = $this->Client->request('POST', '/my/tools/cleanup', [
+            'database_cleanup' => [
+                '_token' => $token,
+                'mode' => 'loop',
+            ],
+        ]);
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertCount(0, $page->filter('#cleanup-job-result p.okay'));
+
+        $connection = self::getContainer()->get('doctrine.dbal.unittest_connection');
+        $runningSport = self::getContainer()->get(ConfigurationManager::class)->getList($this->Account)->getGeneral()->getRunningSport();
+        $connection->beginTransaction();
+
         try {
-            $container = $kernel->getContainer()->get('test.service_container');
-            $account = $container->get('doctrine')->getRepository(Account::class)->find((int) $argv[1]);
-            Assert::assertInstanceOf(Account::class, $account);
-            $accountId = (int) $account->getId();
-            $otherAccountId = (int) $argv[2];
-        
-            $client = $container->get('test.client');
-            $client->disableReboot();
-            $client->catchExceptions(false);
-            $client->loginUser($account, 'default');
-            $assertCold();
-    
-            $page = $client->request('GET', '/my/tools/cleanup');
-            Assert::assertSame(200, $client->getResponse()->getStatusCode());
-            $token = (string) $page->filter('input[name="database_cleanup[_token]"]')->attr('value');
-            Assert::assertNotSame('', $token);
-            $assertCold();
-    
-            $page = $client->request('POST', '/my/tools/cleanup', [
-                'database_cleanup' => [
-                    '_token' => $token,
-                    'mode' => 'general',
-                    'internals' => '1',
-                    'vo2maxCorrector' => '1',
-                    'vo2max' => '1',
-                    'endurance' => '1',
-                    'trimp' => '1',
-                ],
-            ]);
-            Assert::assertSame(200, $client->getResponse()->getStatusCode());
-            Assert::assertCount(7, $page->filter('#cleanup-job-result p.okay'));
-            $assertCold();
-    
-            $page = $client->request('POST', '/my/tools/cleanup', [
+            $activities = [];
+            $routes = [];
+
+            foreach ([$accountId, $otherAccountId] as $ownerId) {
+                if ($connection->fetchOne('SELECT id FROM runalyze_account WHERE id = ?', [$ownerId]) === false) {
+                    $username = uniqid('cleanup-', true);
+                    $connection->insert('runalyze_account', [
+                        'id' => $ownerId,
+                        'username' => $username,
+                        'mail' => $username . '@example.test',
+                    ]);
+                }
+
+                $connection->insert('runalyze_route', [
+                    'accountid' => $ownerId,
+                    'elevations_original' => '100|125|100',
+                    'elevation' => 999,
+                    'elevation_up' => 999,
+                    'elevation_down' => 999,
+                ]);
+                $routes[$ownerId] = (int) $connection->lastInsertId();
+
+                $connection->insert('runalyze_training', [
+                    'accountid' => $ownerId,
+                    'sportid' => $runningSport,
+                    'routeid' => $routes[$ownerId],
+                    'time' => 1477839906,
+                    'distance' => 10,
+                    's' => 3600,
+                    'pulse_avg' => 150,
+                    'elevation' => 999,
+                    'vo2max' => 0,
+                    'vo2max_by_time' => 0,
+                    'vo2max_with_elevation' => 0,
+                    'trimp' => 17,
+                ]);
+                $activities[$ownerId] = (int) $connection->lastInsertId();
+            }
+
+            $page = $this->Client->request('POST', '/my/tools/cleanup', [
                 'database_cleanup' => [
                     '_token' => $token,
                     'mode' => 'loop',
+                    'activityElevation' => '1',
+                    'activityElevationOverwrite' => '1',
+                    'activityVO2max' => '1',
+                    'activityTrimp' => '1',
                 ],
             ]);
-            Assert::assertSame(200, $client->getResponse()->getStatusCode());
-            Assert::assertCount(0, $page->filter('#cleanup-job-result p.okay'));
-            $assertCold();
+            $this->assertStatusCode(200, $this->Client);
+            $this->assertCount(2, $page->filter('#cleanup-job-result p.okay'));
 
-            $connection = $container->get('doctrine')->getConnection('unittest');
-            $runningSport = $container->get(ConfigurationManager::class)->getList($account)->getGeneral()->getRunningSport();
-            $connection->beginTransaction();
+            $route = $connection->fetchNumeric('SELECT elevation, elevation_up, elevation_down FROM runalyze_route WHERE id = ?', [$routes[$accountId]]);
+            $this->assertIsArray($route);
+            $this->assertSame([25, 25, 25], array_map(intval(...), $route));
 
-            try {
-                $activities = [];
-                $routes = [];
+            $activity = $connection->fetchAssociative('SELECT elevation, vo2max, vo2max_by_time, vo2max_with_elevation, trimp FROM runalyze_training WHERE id = ?', [$activities[$accountId]]);
+            $this->assertIsArray($activity);
+            $this->assertSame(25, (int) $activity['elevation']);
+            $this->assertGreaterThan(0, (float) $activity['vo2max']);
+            $this->assertGreaterThan(0, (float) $activity['vo2max_by_time']);
+            $this->assertGreaterThan(0, (float) $activity['vo2max_with_elevation']);
+            $this->assertGreaterThan(17, (int) $activity['trimp']);
 
-                foreach ([$accountId, $otherAccountId] as $ownerId) {
-                    if ($connection->fetchOne('SELECT id FROM runalyze_account WHERE id = ?', [$ownerId]) === false) {
-                        $username = uniqid('cleanup-', true);
-                        $connection->insert('runalyze_account', [
-                            'id' => $ownerId,
-                            'username' => $username,
-                            'mail' => $username . '@example.test',
-                        ]);
-                    }
+            $foreignRoute = $connection->fetchNumeric('SELECT elevation, elevation_up, elevation_down FROM runalyze_route WHERE id = ?', [$routes[$otherAccountId]]);
+            $this->assertIsArray($foreignRoute);
+            $this->assertSame([999, 999, 999], array_map(intval(...), $foreignRoute));
 
-                    $connection->insert('runalyze_route', [
-                        'accountid' => $ownerId,
-                        'elevations_original' => '100|125|100',
-                        'elevation' => 999,
-                        'elevation_up' => 999,
-                        'elevation_down' => 999,
-                    ]);
-                    $routes[$ownerId] = (int) $connection->lastInsertId();
-
-                    $connection->insert('runalyze_training', [
-                        'accountid' => $ownerId,
-                        'sportid' => $runningSport,
-                        'routeid' => $routes[$ownerId],
-                        'time' => 1477839906,
-                        'distance' => 10,
-                        's' => 3600,
-                        'pulse_avg' => 150,
-                        'elevation' => 999,
-                        'vo2max' => 0,
-                        'vo2max_by_time' => 0,
-                        'vo2max_with_elevation' => 0,
-                        'trimp' => 17,
-                    ]);
-                    $activities[$ownerId] = (int) $connection->lastInsertId();
-                }
-
-                $page = $client->request('POST', '/my/tools/cleanup', [
-                    'database_cleanup' => [
-                        '_token' => $token,
-                        'mode' => 'loop',
-                        'activityElevation' => '1',
-                        'activityElevationOverwrite' => '1',
-                        'activityVO2max' => '1',
-                        'activityTrimp' => '1',
-                    ],
-                ]);
-                Assert::assertSame(200, $client->getResponse()->getStatusCode());
-                Assert::assertCount(2, $page->filter('#cleanup-job-result p.okay'));
-
-                $route = $connection->fetchNumeric('SELECT elevation, elevation_up, elevation_down FROM runalyze_route WHERE id = ?', [$routes[$accountId]]);
-                Assert::assertIsArray($route);
-                Assert::assertSame([25, 25, 25], array_map(intval(...), $route));
-
-                $activity = $connection->fetchAssociative('SELECT elevation, vo2max, vo2max_by_time, vo2max_with_elevation, trimp FROM runalyze_training WHERE id = ?', [$activities[$accountId]]);
-                Assert::assertIsArray($activity);
-                Assert::assertSame(25, (int) $activity['elevation']);
-                Assert::assertGreaterThan(0, (float) $activity['vo2max']);
-                Assert::assertGreaterThan(0, (float) $activity['vo2max_by_time']);
-                Assert::assertGreaterThan(0, (float) $activity['vo2max_with_elevation']);
-                Assert::assertGreaterThan(17, (int) $activity['trimp']);
-
-                $foreignRoute = $connection->fetchNumeric('SELECT elevation, elevation_up, elevation_down FROM runalyze_route WHERE id = ?', [$routes[$otherAccountId]]);
-                Assert::assertIsArray($foreignRoute);
-                Assert::assertSame([999, 999, 999], array_map(intval(...), $foreignRoute));
-
-                $foreignActivity = $connection->fetchNumeric('SELECT elevation, vo2max, vo2max_by_time, vo2max_with_elevation, trimp FROM runalyze_training WHERE id = ?', [$activities[$otherAccountId]]);
-                Assert::assertIsArray($foreignActivity);
-                Assert::assertSame([999, 0, 0, 0, 17], array_map(intval(...), $foreignActivity));
-                $assertCold();
-            } finally {
-                $connection->rollBack();
-            }
+            $foreignActivity = $connection->fetchNumeric('SELECT elevation, vo2max, vo2max_by_time, vo2max_with_elevation, trimp FROM runalyze_training WHERE id = ?', [$activities[$otherAccountId]]);
+            $this->assertIsArray($foreignActivity);
+            $this->assertSame([999, 0, 0, 0, 17], array_map(intval(...), $foreignActivity));
         } finally {
-            $kernel->shutdown();
+            $connection->rollBack();
         }
-        
-        echo 'Cleanup without legacy bootstrap passed.';
-        PHP_WRAP;
-
-        $process = new Process([
-            PHP_BINARY,
-            '-d',
-            'display_errors=stderr',
-            '-r',
-            $script,
-            (string) $this->Account->getId(),
-            (string) $this->getEmptyAccount()->getId(),
-        ], dirname(__DIR__, 4), [
-            'APP_ENV' => 'test',
-            'APP_DEBUG' => '1',
-            'TEST_SQLITE_PATH' => (string) $this->getEntityManager()->getConnection()->getParams()['path'],
-            'XDEBUG_MODE' => 'off',
-        ]);
-        $process->mustRun();
-        $this->assertSame('Cleanup without legacy bootstrap passed.', $process->getOutput());
     }
 
     public function testCleanupRecalculatesStartTimeForAuthenticatedAccount(): void

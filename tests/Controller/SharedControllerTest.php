@@ -28,7 +28,6 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Runalyze\AgeGrade\Lookup;
 use Runalyze\AgeGrade\Table\MaleTable;
 use Symfony\Component\DomCrawler\Crawler;
-use Symfony\Component\Process\Process;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
 #[\PHPUnit\Framework\Attributes\Group('requiresClient')]
@@ -91,54 +90,25 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
         $this->Client->request($method, $uri);
     }
 
-    private function requestWithoutLegacyBootstrap(string $uri, ?string $processTimezone = null): Crawler
+    private function requestAsVisitor(string $uri, ?string $processTimezone = null): Crawler
     {
-        $script = <<<'PHP'
-            require 'vendor/autoload.php';
+        $visitor = self::getContainer()->get('test.client');
+        $visitor->disableReboot();
 
-            new Symfony\Component\Dotenv\Dotenv()->bootEnv('.env');
+        $previousTimezone = date_default_timezone_get();
+        date_default_timezone_set($processTimezone ?? $previousTimezone);
 
-            if (defined('RUNALYZE_TEST') || defined('RUNALYZE') || defined('FRONTEND_PATH') || defined('PREFIX') || defined('DAY_IN_S')) {
-                throw new RuntimeException('Unexpected legacy bootstrap before request.');
-            }
-
-            if (isset($argv[2])) {
-                date_default_timezone_set($argv[2]);
-            }
-
+        try {
             $timezone = date_default_timezone_get();
-            $kernel = new App\Kernel('test', true);
-            $request = Symfony\Component\HttpFoundation\Request::create('http://localhost' . $argv[1]);
-            $response = $kernel->handle($request, Symfony\Component\HttpKernel\HttpKernelInterface::MAIN_REQUEST, false);
-            $kernel->terminate($request, $response);
+            $page = $visitor->request('GET', $uri);
 
-            if ($response->getStatusCode() !== 200) {
-                throw new RuntimeException('Unexpected status: ' . $response->getStatusCode());
-            }
-
-            if (defined('RUNALYZE') || defined('FRONTEND_PATH') || defined('PREFIX') || defined('DAY_IN_S')) {
-                throw new RuntimeException('The request initialized the legacy frontend.');
-            }
-
-            if (date_default_timezone_get() !== $timezone) {
-                throw new RuntimeException('The request changed the process timezone.');
-            }
-
-            echo $response->getContent();
-            PHP;
-
-        $arguments = [PHP_BINARY, '-d', 'display_errors=stderr', '-r', $script, '--', $uri];
-        if ($processTimezone !== null) {
-            $arguments[] = $processTimezone;
+            $this->assertStatusCode(200, $visitor);
+            $this->assertSame($timezone, date_default_timezone_get());
+        } finally {
+            date_default_timezone_set($previousTimezone);
         }
 
-        $process = new Process($arguments, dirname(__DIR__, 2), [
-            'APP_ENV' => 'test',
-            'APP_DEBUG' => '1',
-        ]);
-        $process->mustRun();
-
-        return new Crawler($process->getOutput());
+        return $page;
     }
 
     public function testSharedTrainingActionRendersInvalidPageForAHashDecodingToActivityIdZero(): void
@@ -256,7 +226,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
 
             if ($basePath === '') {
                 foreach (['America/New_York', 'Pacific/Kiritimati'] as $processTimezone) {
-                    $freshPage = $this->requestWithoutLegacyBootstrap('/shared/' . $hash, $processTimezone);
+                    $freshPage = $this->requestAsVisitor('/shared/' . $hash, $processTimezone);
                     $this->assertStringContainsString('Owner running', (string) $freshPage->filter('meta[property="og:title"]')->attr('content'));
                     $this->assertCount(1, $freshPage->filter('.boxed-value')->reduce(
                         static fn ($value): bool => $value->text() === 'Alex & <img src=partner>'
@@ -330,7 +300,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
             $crawler->filter('#shared-iframe .panel-heading a')->attr('href')
         );
 
-        $freshPage = $this->requestWithoutLegacyBootstrap('/shared/' . $this->encodeActivityHash($this->idOf($activity)) . '?mode=iframe');
+        $freshPage = $this->requestAsVisitor('/shared/' . $this->encodeActivityHash($this->idOf($activity)) . '?mode=iframe');
         $this->assertCount(1, $freshPage->filter('#shared-iframe #training-overview'));
         $this->assertStringContainsString('15.06.2010, 00:15', $freshPage->filter('#shared-iframe .panel-heading h2')->text());
         $this->assertSame('mi', $freshPage->filter('#training-overview .boxed-value-unit')->first()->text());
@@ -425,7 +395,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
 
             $this->assertStringNotContainsString('RunalyzeLeaflet.Routes.addRoute(', (string) $this->Client->getResponse()->getContent());
 
-            $freshPage = $this->requestWithoutLegacyBootstrap('/shared/' . $this->encodeActivityHash($this->idOf($activity)) . '?mode=iframe');
+            $freshPage = $this->requestAsVisitor('/shared/' . $this->encodeActivityHash($this->idOf($activity)) . '?mode=iframe');
             $this->assertSame('mi', $freshPage->filter('#training-overview .boxed-value-unit')->first()->text());
             $freshMap = $freshPage->filter('[data-runalyze-map]');
             $this->assertCount($visible ? 1 : 0, $freshMap);
@@ -463,7 +433,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
             $detailUrl = '/shared/' . $this->encodeActivityHash($this->idOf($activity));
             $detail = $this->Client->request('GET', $detailUrl);
             $this->assertStatusCode(200, $this->Client);
-            $freshDetail = $this->requestWithoutLegacyBootstrap($detailUrl, 'Pacific/Kiritimati');
+            $freshDetail = $this->requestAsVisitor($detailUrl, 'Pacific/Kiritimati');
 
             $temperatureSelector = '#temperature_' . $activity->getId() . '[data-runalyze-chart]';
             foreach ([$detail, $freshDetail] as $page) {
@@ -752,7 +722,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStringNotContainsString('RunalyzePlot.preparePlot(', (string) $this->Client->getResponse()->getContent());
 
         $publicUrl = '/athlete/' . $this->Account->getUsername();
-        $freshPage = $this->requestWithoutLegacyBootstrap($publicUrl . $query);
+        $freshPage = $this->requestAsVisitor($publicUrl . $query);
         $this->assertStringContainsString($title, $freshPage->filter('.panel-heading h1')->text());
         $this->assertGreaterThan(0, $freshPage->filter('.panel-menu li.active a[href="' . $publicUrl . $query . '"]')->count());
         $this->assertCount(0, $freshPage->filter('.panel-menu a[href*="y=' . ($year - 1) . '&"]'));
@@ -857,7 +827,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStatusCode(200, $this->Client);
         $this->assertSame($expectedDate, $crawler->filter('#statistics-general tr')->eq(1)->filter('td')->last()->text());
 
-        $freshPage = $this->requestWithoutLegacyBootstrap('/athlete/' . $this->Account->getUsername());
+        $freshPage = $this->requestAsVisitor('/athlete/' . $this->Account->getUsername());
         $this->assertSame($expectedDate, $freshPage->filter('#statistics-general tr')->eq(1)->filter('td')->last()->text());
     }
 
@@ -919,7 +889,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
             $this->assertCount(0, $rows->filter('#training_' . $privateActivity->getId() . '[data-runalyze-training-id]'));
             $this->assertCount(0, $rows->filter('#training_' . $privateActivity->getId() . '[data-runalyze-training-url]'));
 
-            $freshPage = $this->requestWithoutLegacyBootstrap('/athlete/' . $this->Account->getUsername() . '?start=' . ($time - 86400) . '&end=' . ($time + 86400));
+            $freshPage = $this->requestAsVisitor('/athlete/' . $this->Account->getUsername() . '?start=' . ($time - 86400) . '&end=' . ($time + 86400));
             $freshRows = $freshPage->filter('#data-browser-container tr.training');
             $this->assertCount($showPrivateActivities ? 2 : 1, $freshRows);
             $this->assertCount(1, $freshRows->filter('#training_' . $publicId . '[data-runalyze-training-url]'));

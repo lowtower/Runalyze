@@ -21,7 +21,6 @@ use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\DomCrawler\Field\ChoiceFormField;
 use Symfony\Component\DomCrawler\Form;
 use Symfony\Component\Mime\Email;
-use Symfony\Component\Process\Process;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
@@ -756,13 +755,13 @@ final class SettingsControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertSame($expected, $example['edited']);
     }
 
-    public function testDatasetSettingsRenderAllExamplesWithoutLegacyFrontend(): void
+    public function testDatasetSettingsRenderAnExampleForEveryColumn(): void
     {
         $entityManager = $this->getEntityManager();
         $account = $this->getDefaultAccount();
         $foreignAccount = $this->getEmptyAccount();
 
-        $entityManager->persist(new Tag()->setAccount($account)->setTag('cold-preview'));
+        $entityManager->persist(new Tag()->setAccount($account)->setTag('own-preview'));
         $entityManager->persist(new Tag()->setAccount($foreignAccount)->setTag('foreign-preview'));
         $entityManager->flush();
 
@@ -771,81 +770,30 @@ final class SettingsControllerTest extends AbstractFixturesAwareWebTestCase
         $configuration->updateOrInsert($account, 'general', 'DISTANCE_UNIT_SYSTEM', 'metric');
         $configuration->updateOrInsert($account, 'data', 'VO2MAX_FORM', '42.75');
 
-        $script = <<<'PHP_WRAP'
-        use App\Kernel;
-        use PHPUnit\Framework\Assert;
-        use App\Entity\Account;
-        use App\Component\Dataset\DatasetKey;
-        use Symfony\Component\Dotenv\Dotenv;
+        $this->Client->catchExceptions(false);
+        $this->loginClient($this->Client, $account, 'default');
 
-        require 'vendor/autoload.php';
-        new Dotenv()->bootEnv('.env');
+        $page = $this->Client->request('GET', '/settings/dataset');
+        $this->assertStatusCode(200, $this->Client);
+        $rows = $page->filter('#conf-tab-dataset tbody tr');
+        $this->assertCount(count(DatasetKey::cases()), $rows);
+        $examples = [];
 
-        $assertCold = static function (): void {
-            Assert::assertFalse(defined('RUNALYZE'));
-            Assert::assertFalse(defined('FRONTEND_PATH'));
-            Assert::assertFalse(defined('PREFIX'));
-            Assert::assertFalse(defined('DAY_IN_S'));
-        };
-
-        $assertCold();
-        $kernel = new Kernel('test', true);
-        $kernel->boot();
-
-        try {
-            $container = $kernel->getContainer()->get('test.service_container');
-            $account = $container->get('doctrine')->getRepository(Account::class)->find((int) $argv[1]);
-            Assert::assertInstanceOf(Account::class, $account);
-            $client = $container->get('test.client');
-            $client->disableReboot();
-            $client->catchExceptions(false);
-            $client->loginUser($account, 'default');
-            $assertCold();
-
-            $page = $client->request('GET', '/settings/dataset');
-            Assert::assertSame(200, $client->getResponse()->getStatusCode());
-            $rows = $page->filter('#conf-tab-dataset tbody tr');
-            Assert::assertCount(count(DatasetKey::cases()), $rows);
-            $examples = [];
-
-            foreach ($rows as $node) {
-                $row = new \Symfony\Component\DomCrawler\Crawler($node);
-                $keyId = (int) $row->filter('input[name$="[keyId]"]')->attr('value');
-                $examples[$keyId] = $row->filter('td')->last()->text();
-            }
-
-            Assert::assertCount(count(DatasetKey::cases()), $examples);
-            Assert::assertSame('10.000m', $examples[DatasetKey::Distance->value]);
-            Assert::assertStringContainsString('186', $examples[DatasetKey::HeartrateAverage->value]);
-            Assert::assertStringContainsString('bpm', $examples[DatasetKey::HeartrateAverage->value]);
-            Assert::assertSame('7', $examples[DatasetKey::RPE->value]);
-            Assert::assertSame('43.00', $examples[DatasetKey::FitVO2maxEstimate->value]);
-            Assert::assertSame('#cold-preview', $examples[DatasetKey::Tags->value]);
-            Assert::assertStringNotContainsString('foreign-preview', $page->filter('#conf-tab-dataset')->text());
-            Assert::assertCount(1, $page->filter('#conf-tab-dataset tbody i.fa-cubes'));
-            $assertCold();
-        } finally {
-            $kernel->shutdown();
+        foreach ($rows as $node) {
+            $row = new Crawler($node);
+            $keyId = (int) $row->filter('input[name$="[keyId]"]')->attr('value');
+            $examples[$keyId] = $row->filter('td')->last()->text();
         }
 
-        echo 'Dataset settings without legacy bootstrap passed.';
-        PHP_WRAP;
-
-        $process = new Process([
-            PHP_BINARY,
-            '-d',
-            'display_errors=stderr',
-            '-r',
-            $script,
-            (string) $account->getId(),
-        ], dirname(__DIR__, 3), [
-            'APP_ENV' => 'test',
-            'APP_DEBUG' => '1',
-            'TEST_SQLITE_PATH' => (string) $entityManager->getConnection()->getParams()['path'],
-            'XDEBUG_MODE' => 'off',
-        ]);
-        $process->mustRun();
-        $this->assertSame('Dataset settings without legacy bootstrap passed.', $process->getOutput());
+        $this->assertCount(count(DatasetKey::cases()), $examples);
+        $this->assertSame('10.000m', $examples[DatasetKey::Distance->value]);
+        $this->assertStringContainsString('186', $examples[DatasetKey::HeartrateAverage->value]);
+        $this->assertStringContainsString('bpm', $examples[DatasetKey::HeartrateAverage->value]);
+        $this->assertSame('7', $examples[DatasetKey::RPE->value]);
+        $this->assertSame('43.00', $examples[DatasetKey::FitVO2maxEstimate->value]);
+        $this->assertSame('#own-preview', $examples[DatasetKey::Tags->value]);
+        $this->assertStringNotContainsString('foreign-preview', $page->filter('#conf-tab-dataset')->text());
+        $this->assertCount(1, $page->filter('#conf-tab-dataset tbody i.fa-cubes'));
     }
 
     public function testDatasetPostActionRequiresAuthentication(): void

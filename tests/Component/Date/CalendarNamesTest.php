@@ -22,6 +22,11 @@ final class CalendarNamesTest extends TestCase
 
             $this->assertSame($date->format('F'), CalendarNames::month($translator, $month));
             $this->assertSame($date->format('M'), CalendarNames::shortMonth($translator, $month));
+        }
+
+        for ($day = 1; $day <= 7; ++$day) {
+            $date = new DateTimeImmutable()->setDate(2026, 1, $day);
+
             $this->assertSame($date->format('l'), CalendarNames::weekday($translator, (int) $date->format('w')));
             $this->assertSame($date->format('D'), CalendarNames::shortWeekday($translator, (int) $date->format('N')));
         }

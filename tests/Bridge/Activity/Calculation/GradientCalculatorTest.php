@@ -40,6 +40,7 @@ final class GradientCalculatorTest extends TestCase
         yield 'measurement errors are limited' => [[0, 5000, 0], [0.0, 1.0, 2.0], [100.0, 100.0, -100.0]];
         yield 'gap on a flat section' => [[500, null, 500], [0.0, 1.0, 2.0], [0.0, 0.0, 0.0]];
         yield 'gap on a climb with uneven distances' => [[500, null, null, 540], [0.0, 1.0, 3.0, 4.0], [1.0, 1.0, 1.0, 1.0]];
+        yield 'gap after a known section' => [[500, 520, null, 580], [1.0, 2.0, 3.0, 5.0], [2.0, 2.0, 2.0, 2.0]];
         yield 'gap at the start' => [[null, null, 500, 520], [0.0, 1.0, 2.0, 3.0], [0.0, 0.0, 0.0, 2.0]];
         yield 'gap at the end' => [[500, 520, null, null], [0.0, 1.0, 2.0, 3.0], [2.0, 2.0, 0.0, 0.0]];
         yield 'gap while standing still' => [[500, null, 500, 510], [1.0, 1.0, 1.0, 2.0], [0.0, 0.0, 0.0, 1.0]];

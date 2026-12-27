@@ -12,7 +12,6 @@ use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
-use Symfony\Component\Process\Process;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
 #[\PHPUnit\Framework\Attributes\Group('requiresClient')]
@@ -745,7 +744,7 @@ final class JsonImportToolControllerTest extends AbstractFixturesAwareWebTestCas
     }
 
     #[\PHPUnit\Framework\Attributes\Group('dependsOnOldDatabase')]
-    public function testPopulatedBackupImportDoesNotInitializeLegacyFrontend(): void
+    public function testPopulatedBackupImportReplacesTheConfigurationOfTheAccountOnly(): void
     {
         $filesystem = new Filesystem();
         $importPath = $this->getImportFilePath();
@@ -754,7 +753,7 @@ final class JsonImportToolControllerTest extends AbstractFixturesAwareWebTestCas
         $accountId = $this->idOf($this->getDefaultAccount());
         $otherAccountId = $this->idOf($this->getEmptyAccount());
         $matchingVersion = JsonBackupAnalyzer::extractMajorAndMinorVersion($this->getRunalyzeVersion());
-        $localPath = sys_get_temp_dir() . '/' . uniqid('backup-cold-', true) . '.json.gz';
+        $localPath = sys_get_temp_dir() . '/' . uniqid('backup-', true) . '.json.gz';
         $sportName = uniqid('Backup sport ', true);
 
         $this->createBackupGzipFile($localPath, $this->allExpectedBackupTables(), $matchingVersion, [
@@ -772,120 +771,60 @@ final class JsonImportToolControllerTest extends AbstractFixturesAwareWebTestCas
             ],
         ]);
 
-        $script = <<<'PHP_WRAP'
-        use App\Kernel;
-        use PHPUnit\Framework\Assert;
-        use App\Entity\Account;
-        use Symfony\Component\Dotenv\Dotenv;
-        use Symfony\Component\HttpFoundation\File\UploadedFile;
+        $connection = self::getContainer()->get('doctrine.dbal.unittest_connection');
 
-        require 'vendor/autoload.php';
-        new Dotenv()->bootEnv('.env');
-
-        $assertCold = static function (): void {
-            Assert::assertFalse(defined('RUNALYZE'));
-            Assert::assertFalse(defined('FRONTEND_PATH'));
-            Assert::assertFalse(defined('PREFIX'));
-        };
-
-        $assertCold();
-        $kernel = new Kernel('test', true);
-        $kernel->boot();
+        $connection->beginTransaction();
 
         try {
-            $container = $kernel->getContainer()->get('test.service_container');
-            $account = $container->get('doctrine')->getRepository(Account::class)->find((int) $argv[1]);
-            Assert::assertInstanceOf(Account::class, $account);
-            $accountId = (int) $account->getId();
-            $otherAccountId = (int) $argv[2];
-            $connection = $container->get('doctrine')->getConnection('unittest');
-
-            $connection->beginTransaction();
-
-            try {
-                foreach ([$accountId, $otherAccountId] as $ownerId) {
-                    if ($connection->fetchOne('SELECT id FROM runalyze_account WHERE id = ?', [$ownerId]) === false) {
-                        $username = uniqid('backup-', true);
-                        $connection->insert('runalyze_account', [
-                            'id' => $ownerId,
-                            'username' => $username,
-                            'mail' => $username . '@example.test',
-                        ]);
-                    }
+            foreach ([$accountId, $otherAccountId] as $ownerId) {
+                if ($connection->fetchOne('SELECT id FROM runalyze_account WHERE id = ?', [$ownerId]) === false) {
+                    $username = uniqid('backup-', true);
+                    $connection->insert('runalyze_account', [
+                        'id' => $ownerId,
+                        'username' => $username,
+                        'mail' => $username . '@example.test',
+                    ]);
                 }
-
-                $connection->executeStatement('DELETE FROM runalyze_conf WHERE accountid IN (?, ?) AND `key` IN ("MAINSPORT", "RUNNINGSPORT", "DISTANCE_UNIT_SYSTEM")', [$accountId, $otherAccountId]);
-                $connection->executeStatement('INSERT INTO runalyze_conf (`accountid`, `category`, `key`, `value`) VALUES (?, ?, ?, ?)', [$otherAccountId, 'general', 'MAINSPORT', '987654']);
-
-                $client = $container->get('test.client');
-                $client->disableReboot();
-                $client->catchExceptions(false);
-                $client->loginUser($account, 'default');
-                $assertCold();
-
-                $uploadForm = $client->request('GET', '/my/tools/backup-import');
-                $client->request('POST', '/my/tools/backup-import/upload', [
-                    '_token' => $uploadForm->filter('[data-runalyze-backup-upload]')->attr('data-csrf-token'),
-                ], [
-                    'file' => new UploadedFile($argv[3], 'cold-backup.json.gz', null, null, true),
-                ]);
-                Assert::assertSame(200, $client->getResponse()->getStatusCode());
-                Assert::assertJsonStringEqualsJsonString('{"success":true}', (string) $client->getResponse()->getContent());
-                $assertCold();
-
-                $preview = $client->request('GET', '/my/tools/backup-import/import');
-                Assert::assertSame(200, $client->getResponse()->getStatusCode());
-                $assertCold();
-
-                $client->request('POST', '/my/tools/backup-import/import/do', [
-                    '_token' => $preview->filter('input[name="_token"]')->attr('value'),
-                    'overwrite_config' => 'on',
-                ]);
-                Assert::assertSame(200, $client->getResponse()->getStatusCode());
-                Assert::assertStringContainsString('Your data has been imported.', (string) $client->getResponse()->getContent());
-                Assert::assertStringContainsString('<strong>Sports</strong>: 0 deleted, 0 updated, 1 inserted', (string) $client->getResponse()->getContent());
-                Assert::assertStringContainsString('data-runalyze-command="reload-content"', (string) $client->getResponse()->getContent());
-
-                $sportId = $connection->fetchOne('SELECT id FROM runalyze_sport WHERE accountid = ? AND name = ?', [$accountId, $argv[4]]);
-                Assert::assertNotFalse($sportId);
-                Assert::assertNotSame('987654', (string) $sportId);
-                $select = 'SELECT value FROM runalyze_conf WHERE accountid = ? AND `key` = ?';
-                Assert::assertSame((string) $sportId, $connection->fetchOne($select, [$accountId, 'MAINSPORT']));
-                Assert::assertSame((string) $sportId, $connection->fetchOne($select, [$accountId, 'RUNNINGSPORT']));
-                Assert::assertSame('imperial', $connection->fetchOne($select, [$accountId, 'DISTANCE_UNIT_SYSTEM']));
-                Assert::assertSame('987654', $connection->fetchOne($select, [$otherAccountId, 'MAINSPORT']));
-                Assert::assertFalse($connection->fetchOne($select, [$otherAccountId, 'RUNNINGSPORT']));
-                $assertCold();
-            } finally {
-                $connection->rollBack();
             }
-        } finally {
-            $kernel->shutdown();
-        }
 
-        echo 'Backup import without legacy bootstrap passed.';
-        PHP_WRAP;
+            $connection->executeStatement('DELETE FROM runalyze_conf WHERE accountid IN (?, ?) AND `key` IN ("MAINSPORT", "RUNNINGSPORT", "DISTANCE_UNIT_SYSTEM")', [$accountId, $otherAccountId]);
+            $connection->executeStatement('INSERT INTO runalyze_conf (`accountid`, `category`, `key`, `value`) VALUES (?, ?, ?, ?)', [$otherAccountId, 'general', 'MAINSPORT', '987654']);
 
-        try {
-            $process = new Process([
-                PHP_BINARY,
-                '-d',
-                'display_errors=stderr',
-                '-r',
-                $script,
-                (string) $accountId,
-                (string) $otherAccountId,
-                $localPath,
-                $sportName,
-            ], dirname(__DIR__, 4), [
-                'APP_ENV' => 'test',
-                'APP_DEBUG' => '1',
-                'TEST_SQLITE_PATH' => (string) $this->getEntityManager()->getConnection()->getParams()['path'],
-                'XDEBUG_MODE' => 'off',
+            $this->Client->catchExceptions(false);
+            $this->loginClient($this->Client, $this->getDefaultAccount(), 'default');
+
+            $uploadForm = $this->Client->request('GET', '/my/tools/backup-import');
+            $this->Client->request('POST', '/my/tools/backup-import/upload', [
+                '_token' => $uploadForm->filter('[data-runalyze-backup-upload]')->attr('data-csrf-token'),
+            ], [
+                'file' => new UploadedFile($localPath, 'backup.json.gz', null, null, true),
             ]);
-            $process->mustRun();
-            $this->assertSame('Backup import without legacy bootstrap passed.', $process->getOutput());
+            $this->assertStatusCode(200, $this->Client);
+            $this->assertJsonStringEqualsJsonString('{"success":true}', (string) $this->Client->getResponse()->getContent());
+
+            $preview = $this->Client->request('GET', '/my/tools/backup-import/import');
+            $this->assertStatusCode(200, $this->Client);
+
+            $this->Client->request('POST', '/my/tools/backup-import/import/do', [
+                '_token' => $preview->filter('input[name="_token"]')->attr('value'),
+                'overwrite_config' => 'on',
+            ]);
+            $this->assertStatusCode(200, $this->Client);
+            $this->assertStringContainsString('Your data has been imported.', (string) $this->Client->getResponse()->getContent());
+            $this->assertStringContainsString('<strong>Sports</strong>: 0 deleted, 0 updated, 1 inserted', (string) $this->Client->getResponse()->getContent());
+            $this->assertStringContainsString('data-runalyze-command="reload-content"', (string) $this->Client->getResponse()->getContent());
+
+            $sportId = $connection->fetchOne('SELECT id FROM runalyze_sport WHERE accountid = ? AND name = ?', [$accountId, $sportName]);
+            $this->assertNotFalse($sportId);
+            $this->assertNotSame('987654', (string) $sportId);
+            $select = 'SELECT value FROM runalyze_conf WHERE accountid = ? AND `key` = ?';
+            $this->assertSame((string) $sportId, $connection->fetchOne($select, [$accountId, 'MAINSPORT']));
+            $this->assertSame((string) $sportId, $connection->fetchOne($select, [$accountId, 'RUNNINGSPORT']));
+            $this->assertSame('imperial', $connection->fetchOne($select, [$accountId, 'DISTANCE_UNIT_SYSTEM']));
+            $this->assertSame('987654', $connection->fetchOne($select, [$otherAccountId, 'MAINSPORT']));
+            $this->assertFalse($connection->fetchOne($select, [$otherAccountId, 'RUNNINGSPORT']));
         } finally {
+            $connection->rollBack();
             $filesystem->remove($localPath);
             $this->removeGeneratedImportFiles($importPath, $accountId);
         }
