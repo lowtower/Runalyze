@@ -27,8 +27,8 @@ final class AverageRespirationRate extends AbstractDatasetColumn
     public function description(): string
     {
         return $this->translator->trans(
-            'Die Atemfrequenz ist ein Messwert für die Anzahl der Atemzüge pro Minute (brpm) während des Tages. '
-            . 'Ein Atemzug umfasst sowohl das Einatmen als auch das Ausatmen.'
+            'The respiration rate is the number of breaths per minute (brpm). '
+            . 'One breath consists of breathing in and breathing out.'
         );
     }
 

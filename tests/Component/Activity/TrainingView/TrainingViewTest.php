@@ -12,6 +12,7 @@ use App\Component\Activity\Export\File\AbstractFileExporter;
 use App\Component\Activity\TrainingView\Section\SectionMiscellaneousRow;
 use App\Component\Activity\TrainingView\TrainingView;
 use App\Component\Activity\Value\EnergySource;
+use App\Component\Activity\Value\TrainingBenefit;
 use App\Component\Activity\Weather\WeatherSource;
 use App\Component\Configuration\Parameter\ActivityPlotMode;
 use App\Component\Configuration\Parameter\ActivityRoutePrivacy;
@@ -297,7 +298,7 @@ final class TrainingViewTest extends KernelTestCase
 
         $this->assertSame('250 W', $values['Ø Power']);
         $this->assertSame('155 bpm', $values['Ø Heart rate active']);
-        $this->assertSame('30 brpm', $values['∅ Atemfrequenz']);
+        $this->assertSame('30 brpm', $values['Ø Respiration rate']);
         $this->assertSame('77', $values['Cycles']);
         $this->assertSame('46', $values['Strokes']);
         $this->assertSame('Test route', $values['Course']);
@@ -901,6 +902,20 @@ final class TrainingViewTest extends KernelTestCase
         yield 'collection without terrain' => [ActivityPlotMode::PACE_HR_ELEVATION, 'pacehrelevation', 1];
     }
 
+    public function testFitDetailsShowTheTrainingBenefitAsColoredText(): void
+    {
+        $this->connection->update($this->tablePrefix . 'training', [
+            'fit_training_effect_benefit' => TrainingBenefit::Threshold->value,
+        ], [
+            'id' => self::TRAINING_ID,
+        ]);
+
+        $page = $this->renderedSections(new RunalyzeConfigurationList(new FakeTranslator(), []), false);
+
+        $this->assertSame('color:#f27019;', $page->filter('.fitdetail span:contains("Threshold")')->attr('style'));
+        $this->assertStringNotContainsString('<span', $page->filter('.fitdetail')->text());
+    }
+
     #[DataProvider('fitThresholds')]
     public function testFitDetailsDisplayTheLactateThreshold(int $unit, ?int $heartRate, ?float $speed, string $expected): void
     {
@@ -922,7 +937,7 @@ final class TrainingViewTest extends KernelTestCase
                 foreach ($row['data']['plot']['tabs'] ?? [] as $tab) {
                     if ($tab['key'] === 'fitdetails') {
                         $values = array_column($tab['table']['rows'], 'value', 'desc');
-                        $this->assertSame($expected, $values['New lactate treshhold (bpm | pace):']);
+                        $this->assertSame($expected, $values['New lactate threshold (bpm | pace):']);
                         return;
                     }
                 }

@@ -28,7 +28,7 @@ final class FitTrainingEffectBenefit extends AbstractDatasetColumn
     public function description(): string
     {
         return $this->translator->trans(
-            'Nutzen der Aktivität für das Training.'
+            'Benefit of the activity for the training.'
         );
     }
 

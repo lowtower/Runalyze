@@ -28,7 +28,7 @@ final class ClimbScore extends AbstractDatasetColumn
     public function description(): string
     {
         return $this->translator->trans(
-            '' // TODO
+            'The climb score rates the climbs of the activity from 0.0 to 10.0.'
         );
     }
 
