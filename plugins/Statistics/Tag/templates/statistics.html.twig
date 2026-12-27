@@ -8,9 +8,9 @@
 
 {% block panelHeadingMenu %}
     <ul>
-        {% if selectedTagId is not null %}
+        {% if tags is not empty %}
             <li class="with-submenu">
-                <span class="link">{{ tags[selectedTagId] }}</span>
+                <span class="link">{{ selectedTagId is null ? chooseTag : tags[selectedTagId] }}</span>
                 <ul class="submenu">
                     {% for id, name in tags %}
                         <li{% if id == selectedTagId %} class="active"{% endif %}><a class="ajax" target="statistics-inner" href="{{ path('plugin-display', {id: pluginId, sport: filter.sport, jahr: filter.year, dat: id}) }}">{{ name }}</a></li>

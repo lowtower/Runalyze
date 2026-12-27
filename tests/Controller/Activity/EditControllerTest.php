@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Controller\Activity;
 
+use App\Component\Activity\Laps\LapIntensity;
+use App\Component\Activity\Round\RoundCollection;
 use App\Component\Sport\InternalSport;
 use App\Entity\Account;
 use App\Entity\Equipment;
@@ -240,6 +242,30 @@ final class EditControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertInstanceOf(Training::class, $reloadedActivity);
         $this->assertSame('Updated via regression test', $reloadedActivity->getTitle());
         $this->assertSame('Running', $reloadedActivity->getSport()->getName());
+    }
+
+    public function testActivityEditActionSavesALapWithoutDistance(): void
+    {
+        $activity = $this->createTrainingForAccount($this->Account, time());
+        $this->loginClient($this->Client, $this->Account, 'default');
+
+        $form = $this->crawlActivityEditForm($this->idOf($activity));
+        $values = $form->getPhpValues();
+        $values['activity']['splits'] = [[
+            'distance' => '',
+            'duration' => '1:30',
+            'intensity' => LapIntensity::Rest->value,
+        ]];
+        $this->Client->request('POST', $form->getUri(), $values);
+
+        $this->assertStatusCode(200, $this->Client);
+
+        $this->getEntityManager()->clear();
+        $laps = $this->getTrainingRepository()->find($activity->getId())?->getSplits();
+        $this->assertInstanceOf(RoundCollection::class, $laps);
+        $this->assertCount(1, $laps);
+        $this->assertSame(0.0, $laps[0]->getDistance());
+        $this->assertSame(90.0, $laps[0]->getDuration());
     }
 
     public function testActivityEditActionSavesChangesAndRedirectsToNextMultiEditorActivity(): void
