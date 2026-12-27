@@ -194,11 +194,13 @@ final class CleanupBackupCommandTest extends TestCase
         $this->assertStringContainsString('0 deleted backups', $tester->getDisplay());
     }
 
-    public function testExecuteDeletesOnlyGzFilesOlderThanGivenDays(): void
+    public function testExecuteDeletesOnlyBackupsAndArchivesOlderThanGivenDays(): void
     {
         $oldBackup = $this->createBackupFile('old-backup.gz', 40);
+        $oldArchive = $this->createBackupFile('old-activities.tcx.zip', 40);
         $recentBackup = $this->createBackupFile('recent-backup.gz', 5);
-        $oldNonGzFile = $this->createBackupFile('old-notes.txt', 40);
+        $recentArchive = $this->createBackupFile('recent-activities.tcx.zip', 5);
+        $oldNotes = $this->createBackupFile('old-notes.txt', 40);
 
         $tester = new CommandTester($this->createCommand());
         $exitCode = $tester->execute([
@@ -206,11 +208,13 @@ final class CleanupBackupCommandTest extends TestCase
         ]);
 
         $this->assertSame(0, $exitCode);
-        $this->assertStringContainsString('1 deleted backups', $tester->getDisplay());
+        $this->assertStringContainsString('2 deleted backups', $tester->getDisplay());
 
+        $this->assertFileDoesNotExist($oldArchive);
+        $this->assertFileExists($recentArchive);
         $this->assertFileDoesNotExist($oldBackup, 'The old .gz backup should have been deleted.');
         $this->assertFileExists($recentBackup, 'The recent .gz backup must not be deleted.');
-        $this->assertFileExists($oldNonGzFile, 'Non-.gz files must never be touched, regardless of age.');
+        $this->assertFileExists($oldNotes, 'Other files must never be touched, regardless of age.');
     }
 
     public function testExecuteDeletesMultipleMatchingBackupsAndReportsCorrectCount(): void

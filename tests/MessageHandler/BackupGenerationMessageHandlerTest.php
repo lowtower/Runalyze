@@ -7,17 +7,23 @@ namespace App\Tests\MessageHandler;
 use App\Entity\Account;
 use App\Entity\Notification;
 use App\Message\BackupGenerationMessage;
+use App\Message\BackupReadyMail;
 use App\MessageHandler\BackupGenerationMessageHandler;
 use App\Repository\AccountRepository;
 use App\Repository\NotificationRepository;
+use App\Services\Activity\ActivityArchive;
+use App\Services\Activity\ActivityPresentationContextFactory;
+use App\Services\Configuration\ConfigurationManager;
+use App\Tests\Fake\FakeTranslator;
 use App\Tests\Fixture\MariaDbAccountFixture;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Result;
 use Generator;
+use InvalidArgumentException;
 use PDOException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\MockObject\Stub;
-use ReflectionObject;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Filesystem\Filesystem;
@@ -61,7 +67,19 @@ final class BackupGenerationMessageHandlerTest extends KernelTestCase
             $dataDirectory ?? sys_get_temp_dir(),
             'runalyze_',
             '3.x-test',
-            $this->clock
+            $this->clock,
+            new ActivityArchive(
+                $connection ?? $this->connectionMock,
+                new ActivityPresentationContextFactory(
+                    $connection ?? $this->connectionMock,
+                    $this->createStub(ConfigurationManager::class),
+                    new FakeTranslator(),
+                    'runalyze_'
+                ),
+                new FakeTranslator(),
+                'runalyze_',
+                new Filesystem()
+            )
         );
     }
 
@@ -335,6 +353,57 @@ final class BackupGenerationMessageHandlerTest extends KernelTestCase
         }
     }
 
+    #[DataProvider('activityExportTypes')]
+    public function testExportOfAllActivitiesNotifiesTheAccount(string $exportType, string $filenamePattern): void
+    {
+        $this->accountRepositoryMock->method('find')->willReturn(new Account(1_700_000_000));
+        $notificationRepository = $this->createMock(NotificationRepository::class);
+        $notificationRepository->expects($this->once())->method('save');
+        $bus = $this->createMock(MessageBusInterface::class);
+        $bus->expects($this->once())
+            ->method('dispatch')
+            ->with($this->isInstanceOf(BackupReadyMail::class))
+            ->willReturnCallback(static fn (object $message): Envelope => new Envelope($message));
+
+        $filesystem = new Filesystem();
+        $directory = sys_get_temp_dir() . '/runalyze-backup-test-' . bin2hex(random_bytes(8));
+        $filesystem->mkdir($directory . '/backup-tool/backup');
+
+        try {
+            ($this->createHandler(
+                notificationRepository: $notificationRepository,
+                bus: $bus,
+                dataDirectory: $directory
+            ))(new BackupGenerationMessage(1, $exportType));
+
+            $files = glob($directory . '/backup-tool/backup/*') ?: [];
+            $this->assertCount(1, $files);
+            $this->assertMatchesRegularExpression($filenamePattern, basename($files[0]));
+            $this->assertStringStartsWith('PK', (string) file_get_contents($files[0]));
+        } finally {
+            $filesystem->remove($directory);
+        }
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function activityExportTypes(): iterable
+    {
+        yield 'TCX' => ['tcx', '/^1-runalyze-backup-20260615-1200-3\.x-test-[0-9a-f]{8}\.tcx\.zip$/'];
+        yield 'GPX' => ['gpx', '/^1-runalyze-backup-20260615-1200-3\.x-test-[0-9a-f]{8}\.gpx\.zip$/'];
+    }
+
+    public function testUnknownExportTypeIsRejected(): void
+    {
+        $this->accountRepositoryMock->method('find')->willReturn(new Account(1_700_000_000));
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessageIsOrContains('Unknown export type "xml".');
+
+        ($this->createHandler())(new BackupGenerationMessage(1, 'xml'));
+    }
+
     private function readBackup(string $pattern): string
     {
         $files = glob($pattern);
@@ -348,18 +417,5 @@ final class BackupGenerationMessageHandlerTest extends KernelTestCase
         $this->assertIsString($contents);
 
         return $contents;
-    }
-
-    public function testGetPathToBackupFilesAppendsExpectedSubdirectory(): void
-    {
-        $dataDirectory = sys_get_temp_dir();
-        $handler = $this->createHandler();
-
-        $reflection = new ReflectionObject($handler);
-        $method = $reflection->getMethod('getPathToBackupFiles');
-
-        $result = $method->invoke($handler);
-
-        $this->assertSame(realpath($dataDirectory) . '/backup-tool/backup/', $result);
     }
 }
