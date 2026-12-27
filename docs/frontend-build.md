@@ -14,6 +14,8 @@ The default service command installs the locked npm dependencies and builds the 
 
 For dependency changes, update `package.json` and `package-lock.json` together using npm in the frontend container. Do not remove optional peer dependencies from the lockfile manually. The production PHP images consume the committed build outputs and do not install Node.js or npm.
 
+In npm pull requests of Dependabot, the workflow `dependabot-frontend.yml` rebuilds the assets and commits them to the branch if they changed. GitHub does not start checks for commits of a workflow on its own: select "Approve workflows to run" in the pull request afterwards.
+
 CI performs a clean frontend build, checks the generated files against the committed tree, verifies license notices and exercises the browser fixtures. The isolated chart prototype fixture uses Vite without the production configuration and writes only to a temporary directory.
 
 Font Awesome comes from the npm package `@fortawesome/fontawesome-free`. `lib/less/runalyze-style.less` imports its stylesheet and Vite copies the fonts into `public/build`. Icons are drawn in their natural width, add `fa-fw` for a fixed width. The free regular style only contains a few icons.
