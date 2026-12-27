@@ -45,6 +45,8 @@ final class InstalledSchemaTest extends KernelTestCase
     public static function provideHistoricalDatabases(): iterable
     {
         yield 'upgraded since 2016' => [['tests/fixtures/historical/2016-08-09/structure.sql']];
+        yield 'installed with v4.3.0' => [['tests/fixtures/historical/4.3.0/structure.sql', 'tests/fixtures/historical/4.3.0/migration-history.sql']];
+        yield 'installed with v4.3.0_modernised' => [['tests/fixtures/historical/4.3.0-modernised/structure.sql', 'tests/fixtures/historical/4.3.0-modernised/migration-history.sql']];
         yield 'installed in October 2026' => [[self::INSTALLED_2026 . 'structure.sql', self::INSTALLED_2026 . 'migration-history.sql']];
     }
 
