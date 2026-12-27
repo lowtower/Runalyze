@@ -87,7 +87,7 @@ class UpdateController extends AbstractController
         }
 
         $migrationStatus = match (true) {
-            str_contains($content, 'Could not find any migrations to execute.'), str_contains($content, 'No migrations to execute.') => 'uptodate',
+            str_contains($content, 'Already at the latest version') => 'uptodate',
             $result === Command::SUCCESS => 'executed',
             default => false,
         };

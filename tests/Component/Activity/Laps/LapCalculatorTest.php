@@ -7,10 +7,12 @@ namespace App\Tests\Component\Activity\Laps;
 use App\Component\Activity\AccountActivityViewSettings;
 use App\Component\Activity\Data\ActivityDetails;
 use App\Component\Activity\Data\RouteSeries;
+use App\Component\Activity\Data\SwimSeries;
 use App\Component\Activity\Data\TrackSeries;
 use App\Component\Activity\Laps\Lap;
 use App\Component\Activity\Laps\LapCalculator;
 use App\Component\Activity\Laps\Laps;
+use App\Component\Activity\StrokeType;
 use App\Component\Configuration\RunalyzeConfigurationList;
 use App\Tests\Fake\FakeTranslator;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -209,6 +211,98 @@ final class LapCalculatorTest extends TestCase
         $this->assertEquals(68, $this->Laps->at(3)->duration()->seconds());
         $this->assertEquals(62, $this->Laps->at(4)->duration()->seconds());
         $this->assertEquals(280, $this->Laps->at(5)->duration()->seconds());
+    }
+
+    public function testTimeAfterTheLastBoundaryIsASeparateLap(): void
+    {
+        $this->object->setTimes([300, 560]);
+        $this->object->calculateFrom($this->trackdata());
+
+        $this->assertSame([300.0, 260.0, 280.0], $this->lapDurations());
+    }
+
+    /**
+     * @param array<string, list<int>> $series
+     * @param list<array<string, int|float>> $expected
+     */
+    #[DataProvider('swimSeries')]
+    public function testSwimLapsContainLanesAndStrokes(array $series, array $expected): void
+    {
+        $this->object->calculateAdditionalValues();
+        $this->object->setTimes([120, 240]);
+        $this->object->calculateFrom(
+            new TrackSeries([
+                TrackSeries::TIME => [30, 60, 90, 120, 150, 180, 210, 240],
+                TrackSeries::DISTANCE => [0.025, 0.05, 0.075, 0.1, 0.125, 0.15, 0.175, 0.2],
+            ]),
+            swimdata: new SwimSeries($series)
+        );
+
+        $this->assertEquals($expected, array_map(
+            static fn (Lap $lap): array => array_intersect_key($lap->additionalValues(), $expected[0]),
+            $this->Laps->objects()
+        ));
+    }
+
+    /**
+     * @return iterable<string, array{array<string, list<int>>, list<array<string, int|float>>}>
+     */
+    public static function swimSeries(): iterable
+    {
+        $strokes = [10, 12, 14, 0, 16, 18, 0, 20];
+        $swolf = [40, 42, 44, 0, 46, 48, 0, 50];
+        $freestyle = StrokeType::Freestyle->value;
+        $break = StrokeType::Break->value;
+
+        yield 'breaks are no lanes' => [
+            [
+                SwimSeries::STROKE => $strokes,
+                SwimSeries::STROKETYPE => [$freestyle, $freestyle, $freestyle, $break, $freestyle, $freestyle, $break, $freestyle],
+                SwimSeries::SWOLF => $swolf,
+            ],
+            [
+                [
+                    'lanes' => 3,
+                    SwimSeries::STROKE => 12,
+                    SwimSeries::SWOLF => 42,
+                    ActivityDetails::TOTAL_STROKES => 36,
+                ],
+                [
+                    'lanes' => 3,
+                    SwimSeries::STROKE => 18,
+                    SwimSeries::SWOLF => 48,
+                    ActivityDetails::TOTAL_STROKES => 54,
+                ],
+            ],
+        ];
+        yield 'without stroke types every entry is a lane' => [
+            [
+                SwimSeries::STROKE => $strokes,
+                SwimSeries::SWOLF => $swolf,
+            ],
+            [
+                [
+                    'lanes' => 4,
+                    SwimSeries::STROKE => 9,
+                    SwimSeries::SWOLF => 31.5,
+                    ActivityDetails::TOTAL_STROKES => 36,
+                ],
+                [
+                    'lanes' => 4,
+                    SwimSeries::STROKE => 13.5,
+                    SwimSeries::SWOLF => 36,
+                    ActivityDetails::TOTAL_STROKES => 54,
+                ],
+            ],
+        ];
+    }
+
+    /**
+     * @return list<float>
+     */
+    private function lapDurations(): array
+    {
+        return array_values(array_map(static fn (Lap $lap): float => $lap->duration()->seconds(), $this->Laps->objects()));
     }
 
     /**

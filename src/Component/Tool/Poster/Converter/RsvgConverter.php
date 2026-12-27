@@ -5,32 +5,47 @@ namespace App\Component\Tool\Poster\Converter;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Process\Process;
 
-class RsvgConverter extends AbstractSvgToPngConverter
+class RsvgConverter
 {
     /**
-     * @param string $rsvgPath absolut path to rsvg[-convert]
+     * @var list<string>
      */
-    public function __construct(string $rsvgPath)
+    private array $parameters = [];
+
+    /**
+     * @param string $rsvgPath absolute path to rsvg[-convert]
+     */
+    public function __construct(
+        private readonly string $rsvgPath
+    ) {}
+
+    /**
+     * @param int|string $height [px]
+     */
+    public function setHeight(int|string $height): void
     {
-        $this->Command = $rsvgPath;
+        $this->parameters[] = '-h ' . (int) $height;
     }
 
-    public function setHeight($height): void
+    /**
+     * @param int|string $width [px]
+     */
+    public function setWidth(int|string $width): void
     {
-        $this->Parameter[] = '-h ' . (int) $height;
+        $this->parameters[] = '-w ' . (int) $width;
     }
 
-    public function setWidth($width): void
-    {
-        $this->Parameter[] = '-w ' . (int) $width;
-    }
-
-    public function callConverter($source, $target): int
+    /**
+     * @param string $source absolute path to source file
+     * @param string $target absolute path to target file
+     * @return int exit code
+     */
+    public function callConverter(string $source, string $target): int
     {
         if (new Filesystem()->exists($source)) {
             $command = array_merge(
-                [$this->Command, '-f', 'png'],
-                $this->Parameter,
+                [$this->rsvgPath, '-f', 'png'],
+                $this->parameters,
                 [$source, '-o', $target]
             );
             $builder = new Process($command);
