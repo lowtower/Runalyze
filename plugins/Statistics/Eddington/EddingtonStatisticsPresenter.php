@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Statistics\Eddington;
 
+use App\Component\Chart\ChartDefinition;
 use App\Component\Date\CalendarNames;
 use App\Entity\Account;
 use App\Entity\Plugin;
@@ -17,6 +18,7 @@ use App\Repository\TrainingRepository;
 use App\Services\Configuration\ConfigurationManager;
 use App\Services\DoctrinePluginConfigurationStorage;
 use DateTimeImmutable;
+use JsonException;
 use Symfony\Component\HttpFoundation\InputBag;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -102,7 +104,7 @@ final readonly class EddingtonStatisticsPresenter implements StatisticsInterface
             // Distances are stored in steps of 10 m, so 10 miles are stored as 16.09 km, which is 9.998 miles.
             $distance = round($day['distance'] * $units->distanceToPreferredUnitFactor(), 2);
 
-            $total[$day['sport']][] = $distance;
+            $total[$day['sport']][$day['dayStart']] = $distance;
             $years[(int) $date->format('Y')][$day['sport']][] = $distance;
             $seasons[$season->firstYear][$day['sport']][] = $distance;
             $seasonLabels[$season->firstYear] = $season->label();
@@ -122,6 +124,7 @@ final readonly class EddingtonStatisticsPresenter implements StatisticsInterface
                     $currentSeason->label() => $this->numbers($seasons[$currentSeason->firstYear] ?? []),
                 ]),
             ],
+            'charts' => $this->charts($total, $today),
             'years' => array_map($this->numbers(...), $years),
             'seasons' => $firstMonth === 1 ? [] : array_map($this->numbers(...), $seasons),
             'seasonLabels' => $seasonLabels,
@@ -129,12 +132,59 @@ final readonly class EddingtonStatisticsPresenter implements StatisticsInterface
     }
 
     /**
-     * @param array<int, list<float>> $distancesBySport
+     * @param array<int, array<int, float>> $distancesBySport
      * @return array<int, EddingtonNumber>
      */
     private function numbers(array $distancesBySport): array
     {
         return array_map(static fn (array $distances): EddingtonNumber => new EddingtonNumber($distances), $distancesBySport);
+    }
+
+    /**
+     * The sports have own charts, because their numbers differ too much for a common axis.
+     *
+     * @param array<int, non-empty-array<int, float>> $distancesBySport
+     * @return array<int, array{id: string, width: int, height: int, specification: string}>
+     * @throws JsonException
+     */
+    private function charts(array $distancesBySport, DateTimeImmutable $today): array
+    {
+        if ($distancesBySport === []) {
+            return [];
+        }
+
+        $end = max($today->getTimestamp(), ...array_map(array_key_last(...), $distancesBySport));
+        $xAxis = [
+            'type' => 'time',
+            'min' => min(array_map(array_key_first(...), $distancesBySport)) * 1000,
+            'max' => $end * 1000,
+            'axisLine' => true,
+            'splitLine' => true,
+            'minInterval' => 28 * 86400000,
+            'formatter' => [
+                'kind' => 'month-year',
+                'timeZone' => 'UTC',
+            ],
+        ];
+
+        $charts = [];
+        foreach ($distancesBySport as $sport => $distances) {
+            $history = EddingtonHistory::fromDistances($distances);
+            $history[$end] = array_last($history) ?? 0;
+
+            $charts[$sport] = new ChartDefinition('eddington-chart-' . $sport, 480, 190, $xAxis, [[
+                'min' => 0,
+                'minInterval' => 1,
+                'axisLine' => true,
+                'splitLine' => true,
+            ]], [[
+                'name' => $this->translator->trans('Eddington number'),
+                'step' => true,
+                'data' => array_map(static fn (int $day, int $number): array => [$day * 1000, $number], array_keys($history), $history),
+            ]])->templateData();
+        }
+
+        return $charts;
     }
 
     /**

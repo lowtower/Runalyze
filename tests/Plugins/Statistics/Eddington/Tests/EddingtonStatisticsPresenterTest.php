@@ -74,6 +74,35 @@ final class EddingtonStatisticsPresenterTest extends AbstractFixturesAwareWebTes
         ], $this->valuesOf($data['overview'], $running));
     }
 
+    public function testDrawsTheNumberOfEachSportUntilToday(): void
+    {
+        $running = $this->sport(InternalSport::Running);
+        $cycling = $this->sport(InternalSport::Cycling);
+        $this->addActivity($running, '2025-03-05 08:00:00', 5.0);
+        $this->addActivity($cycling, '2025-03-01 08:00:00', 0.5);
+        $this->addActivity($running, '2025-03-01 08:00:00', 5.0);
+        $milliseconds = static fn (string $date): int => new DateTimeImmutable($date . ' UTC')->getTimestamp() * 1000;
+
+        $charts = array_map(
+            static fn (array $chart): array => json_decode($chart['specification'], true, flags: JSON_THROW_ON_ERROR),
+            $this->present()['charts']
+        );
+
+        $this->assertSame([
+            [$milliseconds('2025-03-01'), 1],
+            [$milliseconds('2025-03-05'), 2],
+            [$milliseconds('2025-11-15'), 2],
+        ], $charts[(int) $running->getId()]['series'][0]['data']);
+        $this->assertSame([
+            [$milliseconds('2025-03-01'), 0],
+            [$milliseconds('2025-11-15'), 0],
+        ], $charts[(int) $cycling->getId()]['series'][0]['data']);
+        foreach ($charts as $chart) {
+            $this->assertSame($milliseconds('2025-03-01'), $chart['xAxis']['min']);
+            $this->assertSame($milliseconds('2025-11-15'), $chart['xAxis']['max']);
+        }
+    }
+
     public function testKeepsSportsApart(): void
     {
         $running = $this->sport(InternalSport::Running);
@@ -184,6 +213,7 @@ final class EddingtonStatisticsPresenterTest extends AbstractFixturesAwareWebTes
         $this->assertSame('1 1 more day for 2', $overview->eq(1)->text());
         $this->assertSame('–', $overview->eq(3)->text());
         $this->assertSame(['2025', '1'], $page->filter('#eddington-years tbody td')->each(static fn ($cell): string => $cell->text()));
+        $this->assertCount(1, $page->filter('#eddington-charts [data-runalyze-chart]'));
         $this->assertSame(['2024/25', '1'], $page->filter('#eddington-seasons tbody td')->each(static fn ($cell): string => $cell->text()));
 
         $configuration = $this->Client->request('GET', '/settings/plugins/config?id=' . $this->installation->getId());
