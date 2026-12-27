@@ -92,14 +92,8 @@ class ActivityDataContainerToActivityContextConverter
         $activity->setCreator($metadata->getCreator());
         $activity->setCreatorDetails($metadata->getCreatorDetails());
 
-        // TSC: set the uploaded-file name
-        if (! empty($metadata->getDescription()) && $metadata->getDescription() !== $metadata->getUploadedFilename()) {
-            // description exists and is not the same as the filename, so set existing description and filename as title
-            $activity->setTitle($metadata->getDescription() . ' / ' . $metadata->getUploadedFilename());
-        } else {
-            $activity->setTitle($metadata->getUploadedFilename());
-        }
-
+        $title = trim($metadata->getDescription());
+        $activity->setTitle($title !== '' ? $title : $metadata->getUploadedFilename());
         $activity->setNotes($metadata->getNotes());
 
         $this->tryToSetSportFor($activity, $metadata);

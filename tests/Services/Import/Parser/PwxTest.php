@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Services\Import\Parser;
 
 use App\Services\Import\Parser\Pwx;
+use PHPUnit\Framework\Attributes\TestWith;
 
 #[\PHPUnit\Framework\Attributes\Group('import')]
 final class PwxTest extends AbstractActivityParserTestCase
@@ -120,5 +121,23 @@ final class PwxTest extends AbstractActivityParserTestCase
         );
 
         $this->assertSame([12.8, 13.2], $this->Container->ContinuousData->Altitude);
+    }
+
+    #[TestWith(['<title>Morning run</title><cmt>Sunny</cmt>', 'Morning run', 'Sunny'])]
+    #[TestWith(['<title>Morning run</title>', 'Morning run', ''])]
+    #[TestWith(['<title/><cmt>Sunny</cmt>', 'Sunny', ''])]
+    #[TestWith(['<cmt>Sunny</cmt>', 'Sunny', ''])]
+    #[TestWith(['', '', ''])]
+    public function testCommentIsOnlyUsedAsTitleWithoutTitle(string $details, string $title, string $notes): void
+    {
+        $this->parseFileContent(
+            $this->Parser,
+            '<?xml version="1.0"?><pwx><workout>' . $details . '<device id="test"/><time>2026-01-10T10:00:00</time>'
+            . '<sample><timeoffset>1</timeoffset><dist>3</dist></sample></workout></pwx>',
+            false
+        );
+
+        $this->assertSame($title, $this->Container->Metadata->getDescription());
+        $this->assertSame($notes, $this->Container->Metadata->getNotes());
     }
 }

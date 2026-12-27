@@ -60,8 +60,14 @@ final class PwxWorkout extends AbstractSingleParser
             $this->Container->Metadata->setCreator('', $string . ' (' . ($this->Xml->device['id']) . ')');
         }
 
-        if (! empty($this->Xml->cmt)) {
-            $this->Container->Metadata->setDescription((string) $this->Xml->cmt);
+        $title = trim((string) $this->Xml->title);
+        $comment = (string) $this->Xml->cmt;
+
+        if ($title !== '') {
+            $this->Container->Metadata->setDescription($title);
+            $this->Container->Metadata->setNotes($comment);
+        } else {
+            $this->Container->Metadata->setDescription($comment);
         }
     }
 
