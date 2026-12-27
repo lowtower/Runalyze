@@ -8,6 +8,7 @@ use App\Component\Activity\Data\RouteSeries;
 use App\Component\Activity\Data\RouteSeriesLoop;
 use App\Component\Activity\Data\TrackSeries;
 use App\Component\Activity\Data\TrackSeriesLoop;
+use App\Component\Sport\InternalSport;
 use SimpleXMLElement;
 
 /**
@@ -78,6 +79,7 @@ class Tcx extends AbstractFileExporter
         $this->setInternalIndicators();
         $this->setGeneralInfo();
         $this->setLaps();
+        $this->setNotes();
 
         $this->FileContent = (string) $this->XML->asXML();
 
@@ -121,7 +123,24 @@ class Tcx extends AbstractFileExporter
 
     protected function setGeneralInfo(): void
     {
+        $this->Activity->addAttribute('Sport', match ($this->Context->sport()->internalSport) {
+            InternalSport::Running => 'Running',
+            InternalSport::Cycling, InternalSport::EMtbMountain => 'Biking',
+            default => 'Other',
+        });
         $this->Activity->addChild('Id', $this->timeToString());
+    }
+
+    /**
+     * The format has no title, and the notes must follow the laps.
+     */
+    private function setNotes(): void
+    {
+        $notes = implode(PHP_EOL . PHP_EOL, array_filter([$this->title(), $this->notes()], static fn (string $text): bool => $text !== ''));
+
+        if ($notes !== '') {
+            $this->Activity->Notes = $notes;
+        }
     }
 
     /**
@@ -130,6 +149,7 @@ class Tcx extends AbstractFileExporter
     protected function setLaps(): void
     {
         $Loop = new TrackSeriesLoop($this->Context->trackdata());
+        $exportedEnergy = 0;
 
         while (! $Loop->isAtEnd()) {
             if ($this->TrackdataHas[TrackSeries::DISTANCE]) {
@@ -145,6 +165,10 @@ class Tcx extends AbstractFileExporter
             $Lap->addChild('TotalTimeSeconds', (string) $TimeInSeconds);
             $Lap->addChild('DistanceMeters', (string) (1000 * $Loop->difference(TrackSeries::DISTANCE)));
 
+            $energy = $this->energyUntil($Loop->time());
+            $Lap->addChild('Calories', (string) ($energy - $exportedEnergy));
+            $exportedEnergy = $energy;
+
             if ($this->TrackdataHas[TrackSeries::HEARTRATE]) {
                 $this->addHeartRateTo($Lap, 'AverageHeartRateBpm', $Loop->average(TrackSeries::HEARTRATE));
                 $this->addHeartRateTo($Lap, 'MaximumHeartRateBpm', $Loop->max(TrackSeries::HEARTRATE));
@@ -154,11 +178,21 @@ class Tcx extends AbstractFileExporter
             $Lap->addChild('TriggerMethod', 'Distance');
 
             $this->laps[$Loop->lastIndex()] = $Lap;
-
-            // TODO: Calories?
         }
 
         $this->setTrack();
+    }
+
+    /**
+     * Only the energy of the whole activity is known, so it is distributed evenly over the time.
+     */
+    private function energyUntil(int $time): int
+    {
+        $times = $this->Context->trackdata()
+            ->get(TrackSeries::TIME);
+        $duration = (int) end($times);
+
+        return $duration > 0 ? (int) round((int) $this->Context->activity()->energy() * $time / $duration) : 0;
     }
 
     /**

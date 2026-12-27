@@ -68,6 +68,9 @@ class Fitlog extends AbstractFileExporter
         $this->Activity->Duration->addAttribute('TotalSeconds', (string) $this->Context->activity()->duration());
         $this->Activity->Distance->addAttribute('TotalMeters', (string) (1000 * $this->Context->activity()->distance()));
         $this->Activity->Calories->addAttribute('TotalCal', (string) $this->Context->activity()->energy());
+        $this->Activity->Name = $this->title();
+        $this->Activity->Notes = $this->notes();
+        $this->Activity->Category->addAttribute('Name', $this->sportName());
     }
 
     /**
@@ -148,6 +151,8 @@ class Fitlog extends AbstractFileExporter
    <Duration />
    <Distance />
    <Calories />
+   <Name />
+   <Notes />
    <Category />
    <Location />
   </Activity>
