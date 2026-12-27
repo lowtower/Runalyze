@@ -75,6 +75,8 @@ final class GpxTrack extends AbstractSingleParser
     {
         $this->Container->Metadata->setTimestampAndTimezoneOffsetWithUtcFixFrom((string) $this->Xml->trkseg->trkpt[0]->time);
 
+        $this->Container->Metadata->setSportName((string) $this->Xml->type);
+
         if (! empty($this->Xml->desc)) {
             $this->Container->Metadata->setDescription(strip_tags((string) $this->Xml->desc));
         }
