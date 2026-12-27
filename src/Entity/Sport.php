@@ -3,6 +3,7 @@
 namespace App\Entity;
 
 use App\Component\Activity\Tool\HeartRateZones;
+use App\Component\Activity\Tool\PaceZones;
 use App\Component\Sport\InternalSport;
 use App\Component\Sport\Profile\AbstractSport;
 use App\Component\Sport\Profile\SportProfileFactory;
@@ -16,6 +17,9 @@ use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 
+/**
+ * @phpstan-import-type PaceZone from PaceZones
+ */
 #[ORM\Table(name: 'sport')]
 #[ORM\UniqueConstraint(name: 'unique_internal_id', columns: ['accountid', 'internal_sport_id'])]
 #[ORM\Entity(repositoryClass: SportRepository::class)]
@@ -85,6 +89,12 @@ class Sport implements IdentifiableEntityInterface, NamedEntityInterface, Accoun
      */
     #[ORM\Column(name: 'hr_zone_bounds', type: 'pipe_array_str', nullable: true)]
     private ?array $hrZoneBounds = null;
+
+    /**
+     * @var list<PaceZone>|null
+     */
+    #[ORM\Column(name: 'pace_zones', type: \Doctrine\DBAL\Types\Types::JSON, nullable: true)]
+    private ?array $paceZones = null;
 
     #[ORM\JoinColumn(name: 'main_equipmenttypeid', referencedColumnName: 'id', onDelete: 'SET NULL')]
     #[ORM\ManyToOne(targetEntity: EquipmentType::class)]
@@ -335,6 +345,25 @@ class Sport implements IdentifiableEntityInterface, NamedEntityInterface, Accoun
     public function getHrZoneBounds(): ?array
     {
         return $this->hrZoneBounds;
+    }
+
+    /**
+     * @param array<array-key, PaceZone>|null $paceZones paces in seconds per kilometer
+     */
+    public function setPaceZones(?array $paceZones): self
+    {
+        $this->paceZones = new PaceZones($paceZones ?? [])
+            ->zones ?: null;
+
+        return $this;
+    }
+
+    /**
+     * @return list<PaceZone>|null fastest zone first, paces in seconds per kilometer
+     */
+    public function getPaceZones(): ?array
+    {
+        return $this->paceZones;
     }
 
     public function setMainEquipmenttype(?EquipmentType $mainEquipmenttype = null): self

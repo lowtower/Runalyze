@@ -7,22 +7,29 @@ export function createSport({ $, document }) {
         }
 
         const form = $(root);
-        const zonebounds = form.find('#hrZoneBounds');
-        const prototype = zonebounds.find('.bound-prototype');
-        const input = prototype.find('input');
-        const templateId = input.attr('id');
-        const templateName = input.attr('name');
-        const bounds = zonebounds.find('.bounds');
+        form.find('.zonebounds').each(function () {
+            const zonebounds = $(this);
+            const prototype = zonebounds.find('.bound-prototype');
+            const bounds = zonebounds.find('.bounds');
 
-        if (prototype.length && templateId && templateName && bounds.length) {
+            if (!prototype.length || !bounds.length) {
+                return;
+            }
+
             const template = $('<li>').append(prototype.contents().clone());
+            const templateInputs = template.find('input').toArray();
             prototype.remove();
 
             const reindex = () => {
                 bounds.children('li').each(function (index) {
-                    $(this).find('.zonebound-bpm input')
-                        .attr('id', templateId.replace(/__name__/g, index))
-                        .attr('name', templateName.replace(/__name__/g, index));
+                    $(this).find('input').each(function (position) {
+                        const id = templateInputs[position].id.replace(/__name__/g, index);
+
+                        $(this)
+                            .attr('id', id)
+                            .attr('name', templateInputs[position].name.replace(/__name__/g, index))
+                            .siblings('label').attr('for', id);
+                    });
                 });
             };
 
@@ -39,7 +46,7 @@ export function createSport({ $, document }) {
             });
 
             reindex();
-        }
+        });
 
         const distances = form.find('#sport_distances');
         const updateSpeedVisibility = () => {

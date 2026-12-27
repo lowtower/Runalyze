@@ -84,6 +84,47 @@ final class TrainingPaceTablesTest extends TestCase
         $this->assertSame(substr($zone, strlen('> ')), $heartRateRows[1]['average']);
     }
 
+    /**
+     * @param list<string> $labels
+     */
+    #[DataProvider('ownPaceZones')]
+    public function testPaceTableUsesTheZonesOfTheSport(PaceUnit $unit, array $labels): void
+    {
+        $translator = new FakeTranslator();
+        $trackdata = new TrackSeries([
+            TrackSeries::TIME => range(0, 600, 10),
+            TrackSeries::DISTANCE => [
+                ...array_map(static fn (int $step): float => $step * 0.05, range(0, 20)),
+                ...array_map(static fn (int $step): float => 1 + $step * 0.04, range(1, 20)),
+                ...array_map(static fn (int $step): float => 1.8 + $step * 0.02, range(1, 20)),
+            ],
+        ]);
+        $context = $this->createStub(ActivityPresentationContext::class);
+        $context->method('sport')->willReturn(new SportDetails(paceUnit: $unit, paceZones: [[
+            'name' => 'Interval',
+            'pace' => 200,
+        ], [
+            'pace' => 300,
+        ]]));
+        $context->method('trackdata')->willReturn($trackdata);
+        $context->method('viewSettings')->willReturn(new AccountActivityViewSettings(new RunalyzeConfigurationList($translator)));
+
+        $table = new TableZonesPace($context, $translator)->templateData();
+
+        $this->assertNotNull($table);
+        $this->assertSame($labels, array_column($table['rows'], 'zone'));
+        $this->assertSame(['3:10', '3:20', '3:30'], array_column($table['rows'], 'time'));
+    }
+
+    /**
+     * @return iterable<string, array{PaceUnit, list<string>}>
+     */
+    public static function ownPaceZones(): iterable
+    {
+        yield 'pace' => [PaceUnit::SecondsPerKilometer, ['Interval faster than 3:20/km', '5:00 - 3:20/km', 'slower than 5:00/km']];
+        yield 'speed' => [PaceUnit::KilometerPerHour, ["Interval faster than 18,0\u{A0}km/h", "12,0 - 18,0\u{A0}km/h", "slower than 12,0\u{A0}km/h"]];
+    }
+
     public function testRowUsesContextPlotSettings(): void
     {
         $translator = new FakeTranslator();
