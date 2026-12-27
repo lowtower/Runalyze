@@ -7,9 +7,12 @@
 | `composer test:unit` | Composer dependencies only; no database service |
 | `composer test:setup` | Recreates the dedicated MariaDB schemas and prepares the SQLite schema |
 | `composer test` | Full integration suite, after test setup |
-| `composer test:coverage-clover` | Same full suite with Xdebug and Clover coverage |
+| `composer test:parallel` | Same full suite in several processes, after `TEST_PROCESSES="$(nproc)" composer test:setup` |
+| `composer test:coverage-clover` | Same as `composer test:parallel`, with Xdebug and Clover coverage |
 
 The full PHPUnit configuration initializes the test environment and timezone, but does not boot the Symfony kernel, connect to a database, seed accounts or clear an application cache. The existing timezone extension restores the default test timezone before each test. The standalone configuration continues to use Composer autoloading directly. CI checks the full bootstrap with database services absent and runs the unfiltered full suite with MariaDB and Redis available; the coverage gate and source scope are unchanged.
+
+The parallel commands use [ParaTest](https://github.com/paratestphp/paratest). It sets `TEST_TOKEN` in each process, and the test configuration adds it to the names of the MariaDB databases, the SQLite file, the data directory and the cache pools. Tests must not write to other fixed paths.
 
 ## Dependencies and groups
 
@@ -29,7 +32,7 @@ Cold-process HTTP tests need committed fixture rows visible to the subprocess, o
 
 ## Validation
 
-The CI QA job runs the standalone suite and an explicit full-bootstrap smoke selection without database services. Full integration, installation, cold-process HTTP regressions, Rector, ECS, PHPStan and coverage comparison remain mandatory. The tracked dependency inventory in CI identifies named connections, groups, data providers, cache uses and subprocess consumers. It is a reference inventory, not proof of the absence of dynamically constructed dependencies.
+The CI QA job runs the standalone suite and an explicit full-bootstrap smoke selection without database services. Full integration, installation, cold-process HTTP regressions, Rector, ECS, PHPStan and coverage comparison remain mandatory.
 
 The previous bootstrap-free probe exposed two Phpfastcache vendor deprecations from its Files driver. Validate the removal with the full PHPUnit report rather than suppressing warnings in the bootstrap.
 
