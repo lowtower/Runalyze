@@ -1,0 +1,44 @@
+{% extends 'my/statistics/base.html.twig' %}
+
+{% block pluginTitle %}{{ 'Eddington number'|trans }}{% endblock %}
+
+{% block panelContent %}
+    <p class="text">{{ 'The Eddington number is the largest number E for which you covered at least E %unit% on at least E days. All activities of a sport on one day are added up.'|trans({'%unit%': unit}) }}</p>
+
+    {% if sports is empty %}
+        <p class="text c"><em>{{ 'No activities found.'|trans }}</em></p>
+    {% else %}
+        <table id="eddington-overview" class="fullwidth zebra-style r">
+            <thead>
+                <tr>
+                    <th class="l">{{ 'Sport'|trans }}</th>
+                    {% for label in overview|keys %}
+                        <th class="r">{{ label }}</th>
+                    {% endfor %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for id, sport in sports %}
+                    <tr>
+                        <td class="b l"><i class="{{ sport.img }}"></i> {{ sport.name }}</td>
+                        {% for numbers in overview %}
+                            <td>
+                                {% if numbers[id] is defined %}
+                                    <strong>{{ numbers[id].value }}</strong><br>
+                                    <span class="small">{{ '%count% more day for %next%|%count% more days for %next%'|trans({'%count%': numbers[id].missingDaysForNext, '%next%': numbers[id].value + 1}) }}</span>
+                                {% else %}
+                                    –
+                                {% endif %}
+                            </td>
+                        {% endfor %}
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        {{ include('@Eddington/period_table.html.twig', {id: 'eddington-years', title: 'Year'|trans, periods: years, labels: {}, sports: sports}, with_context=false) }}
+        {% if seasons is not empty %}
+            {{ include('@Eddington/period_table.html.twig', {id: 'eddington-seasons', title: 'Season'|trans, periods: seasons, labels: seasonLabels, sports: sports}, with_context=false) }}
+        {% endif %}
+    {% endif %}
+{% endblock %}

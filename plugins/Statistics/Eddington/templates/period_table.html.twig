@@ -1,0 +1,20 @@
+<table id="{{ id }}" class="fullwidth zebra-style r">
+    <thead>
+        <tr>
+            <th class="l">{{ title }}</th>
+            {% for sport in sports %}
+                <th class="r">{{ sport.name }}</th>
+            {% endfor %}
+        </tr>
+    </thead>
+    <tbody>
+        {% for period, numbers in periods %}
+            <tr>
+                <td class="b l">{{ labels[period] ?? period }}</td>
+                {% for sport_id in sports|keys %}
+                    <td>{{ numbers[sport_id].value ?? '–' }}</td>
+                {% endfor %}
+            </tr>
+        {% endfor %}
+    </tbody>
+</table>
