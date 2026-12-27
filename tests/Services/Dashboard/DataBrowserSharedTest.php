@@ -126,7 +126,7 @@ final class DataBrowserSharedTest extends KernelTestCase
         $privateCells = $this->cells($privateData);
         $this->assertStringContainsString('Private column value', $privateCells);
         $this->assertStringContainsString('data-action="privacy"', $privateCells);
-        $this->assertStringContainsString('href="/dashboard?id=' . self::PUBLIC_TRAINING_ID . '#statistics-scrolltag" target="_blank" data-runalyze-stop-propagation', $privateCells);
+        $this->assertStringContainsString('href="dashboard?id=' . self::PUBLIC_TRAINING_ID . '#statistics-scrolltag" target="_blank" data-runalyze-stop-propagation', $privateCells);
         $this->assertStringContainsString('href="' . $this->expectedPublicActivityUrl() . '" target="_blank" data-runalyze-stop-propagation', $privateCells);
         $this->assertStringNotContainsString('onclick=', $privateCells);
 
@@ -251,10 +251,10 @@ final class DataBrowserSharedTest extends KernelTestCase
         $this->assertSame($start, $data['timestamp_start']);
         $this->assertSame($end, $data['timestamp_end']);
         $page = $this->render($data);
-        $this->assertCount(3, $page->filter('.icons-left a.ajax[href^="call/call.DataBrowser.display.php?start="][data-runalyze-restart-pace]'));
+        $this->assertCount(3, $page->filter('.icons-left a.ajax[href^="databrowser?start="][data-runalyze-restart-pace]'));
         $this->assertCount(1, $page->filter('#calendar-link'));
-        $this->assertCount(1, $page->filter('a.window[href="call/window.plotSumData.php?type=month"]'));
-        $this->assertCount(1, $page->filter('a.window[href="call/window.plotSumData.php?type=week"]'));
+        $this->assertCount(1, $page->filter('a.window[href="/my/activity-sum?type=month"]'));
+        $this->assertCount(1, $page->filter('a.window[href="/my/activity-sum?type=week"]'));
         $this->assertCount(1, $page->filter('a.window[data-size="small"][href="activity/add"]'));
         $this->assertCount(1, $page->filter('a.window.tab[href="settings/dataset"]'));
         $this->assertSame('tooltip', $page->filter('a.ajax#refreshDataBrowser')->attr('rel'));

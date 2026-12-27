@@ -727,6 +727,19 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertSame('There are no statistics available. Activate a plugin in your configuration.', $page->filter('#statistics-inner > em')->text());
     }
 
+    public function testLinksOfTheDashboardStayInTheSubdirectoryOfTheInstallation(): void
+    {
+        $this->loginClient($this->Client, $this->Account, 'default');
+        $page = $this->Client->request('GET', '/runalyze/dashboard', server: [
+            'SCRIPT_NAME' => '/runalyze/index.php',
+            'SCRIPT_FILENAME' => '/var/www/public/index.php',
+        ]);
+
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertCount(1, $page->filter('a[href="/runalyze/plugin/prognosis/calculator"]'));
+        $this->assertSame([], $page->filter('a[href^="/"]:not([href^="/runalyze/"])')->extract(['href']));
+    }
+
     public function testDashboardAndPluginSettingsTolerateRetiredInstallations(): void
     {
         $repository = $this->getEntityManager()->getRepository(PluginEntity::class);
@@ -756,7 +769,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStatusCode(200, $this->Client);
         $this->assertStringContainsString('The plugin could not be found.', (string) $this->Client->getResponse()->getContent());
 
-        $this->Client->request('GET', '/call/call.Plugin.config.php?id=' . $statisticId);
+        $this->Client->request('GET', '/settings/plugins/config?id=' . $statisticId);
         $this->assertStatusCode(200, $this->Client);
         $this->assertStringContainsString('Something went wrong', (string) $this->Client->getResponse()->getContent());
 
@@ -785,7 +798,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         $_POST = [];
 
         try {
-            $this->Client->request('GET', '/plugin/RunalyzePluginPanel_Prognose/window.php');
+            $this->Client->request('GET', '/plugin/prognosis/calculator');
 
             $this->assertStatusCode(200, $this->Client);
             $this->assertStringContainsString('id="prognosis-calculator"', (string) $this->Client->getResponse()->getContent());
@@ -802,7 +815,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
             $this->assertCount(1, $this->Client->getCrawler()->filter('input[name="endurance"][checked]'));
             $this->assertStringContainsString('ajax no-automatic-reload', (string) $this->Client->getResponse()->getContent());
             $this->assertSame(
-                '/plugin/RunalyzePluginPanel_Prognose/window.php',
+                '/plugin/prognosis/calculator',
                 $this->Client->getCrawler()->filter('form#prognosis-calculator')->attr('action')
             );
             $fieldNames = $this->Client->getCrawler()
@@ -842,7 +855,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         ];
 
         try {
-            $this->Client->request('GET', '/plugin/RunalyzePluginPanel_Prognose/window.php');
+            $this->Client->request('GET', '/plugin/prognosis/calculator');
 
             $this->assertStatusCode(200, $this->Client);
             $content = (string) $this->Client->getResponse()->getContent();
@@ -866,7 +879,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         $installationManager = self::getContainer()->get(PluginInstallationManager::class);
         $installationManager->install('RunalyzePluginPanel_Rechenspiele');
 
-        $this->Client->request('GET', '/plugin/RunalyzePluginPanel_Rechenspiele/window.php');
+        $this->Client->request('GET', '/plugin/rechenspiele/explanation');
 
         $this->assertStatusCode(200, $this->Client);
         $this->assertStringContainsString('id="rechenspiele-calculator"', (string) $this->Client->getResponse()->getContent());
@@ -881,7 +894,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         $installationManager = self::getContainer()->get(PluginInstallationManager::class);
         $installationManager->install('RunalyzePluginPanel_Rechenspiele');
 
-        $this->Client->request('GET', '/plugin/RunalyzePluginPanel_Rechenspiele/window.plot.php');
+        $this->Client->request('GET', '/plugin/rechenspiele/shape');
 
         $this->assertStatusCode(200, $this->Client);
         $content = (string) $this->Client->getResponse()->getContent();
@@ -929,7 +942,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         $repository->updateOrInsert($this->Account, 'trimp', 'CTL_DAYS', '42');
         self::getContainer()->get(ConfigurationManager::class)->reloadCurrentList();
 
-        $this->Client->xmlHttpRequest('GET', '/plugin/RunalyzePluginPanel_Rechenspiele/window.plot.php?y=all&m=tsb');
+        $this->Client->xmlHttpRequest('GET', '/plugin/rechenspiele/shape?y=all&m=tsb');
 
         $this->assertStatusCode(200, $this->Client);
         $this->assertStringContainsString('formalltsb', (string) $this->Client->getResponse()->getContent());
@@ -947,14 +960,14 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         $installationManager = self::getContainer()->get(PluginInstallationManager::class);
         $installationManager->install('RunalyzePluginPanel_Rechenspiele');
 
-        $this->Client->xmlHttpRequest('GET', '/plugin/RunalyzePluginPanel_Rechenspiele/window.plot.php?y[]=invalid&m=banister');
+        $this->Client->xmlHttpRequest('GET', '/plugin/rechenspiele/shape?y[]=invalid&m=banister');
 
         $this->assertStatusCode(200, $this->Client);
         $content = (string) $this->Client->getResponse()->getContent();
         $this->assertStringStartsWith('<div class="panel-heading">', trim($content));
         $this->assertStringContainsString('formlasthalfbanister', $content);
         $this->assertStringContainsString('class="submenu"', $content);
-        $this->assertStringContainsString('class="window" href="/plugin/RunalyzePluginPanel_Rechenspiele/window.plot.php?y=all&amp;m=banister"', $content);
+        $this->assertStringContainsString('class="window" href="/plugin/rechenspiele/shape?y=all&amp;m=banister"', $content);
     }
 
     #[\PHPUnit\Framework\Attributes\Group('plugin')]
@@ -976,7 +989,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         ];
 
         try {
-            $this->Client->request('POST', '/plugin/RunalyzePluginPanel_Prognose/window.php', $_POST);
+            $this->Client->request('POST', '/plugin/prognosis/calculator', $_POST);
 
             $this->assertStatusCode(200, $this->Client);
             $content = (string) $this->Client->getResponse()->getContent();
@@ -984,7 +997,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
             $this->assertStringContainsString('5.72', $content);
             $this->assertSame('5.72', $this->Client->getCrawler()->filter('input[name="distances"]')->attr('value'));
             $this->assertSame(
-                '/plugin/RunalyzePluginPanel_Prognose/window.php',
+                '/plugin/prognosis/calculator',
                 $this->Client->getCrawler()->filter('form#prognosis-calculator')->attr('action')
             );
             $this->assertSame('50', $this->Client->getCrawler()->filter('input[name="vo2max"]')->attr('value'));
@@ -1001,7 +1014,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
     {
         $this->loginClient($this->Client, $this->Account, 'default');
 
-        $this->Client->request('POST', '/plugin/RunalyzePluginPanel_Prognose/window.php', [
+        $this->Client->request('POST', '/plugin/prognosis/calculator', [
             'model' => 'vo2max',
             'distances' => '5',
             'vo2max' => '50',
@@ -1020,7 +1033,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
     #[\PHPUnit\Framework\Attributes\Group('plugin')]
     public function testPrognosisPlotWindowRequiresAuthentication(): void
     {
-        $this->Client->request('GET', '/plugin/RunalyzePluginPanel_Prognose/window.plot.php');
+        $this->Client->request('GET', '/plugin/prognosis/trend');
 
         $this->isSuccessful($this->Client->getResponse(), false);
     }
@@ -1034,7 +1047,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         $installationManager = self::getContainer()->get(PluginInstallationManager::class);
         $installationManager->install('RunalyzePluginPanel_Prognose');
 
-        $this->Client->request('GET', '/plugin/RunalyzePluginPanel_Prognose/window.plot.php?distance=10', [], [], [
+        $this->Client->request('GET', '/plugin/prognosis/trend?distance=10', [], [], [
             'HTTP_X-Requested-With' => 'XMLHttpRequest',
         ]);
 
@@ -1056,7 +1069,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         $installationManager = self::getContainer()->get(PluginInstallationManager::class);
         $installationManager->install('RunalyzePluginPanel_Prognose');
 
-        $this->Client->request('GET', '/plugin/RunalyzePluginPanel_Prognose/window.plot.php');
+        $this->Client->request('GET', '/plugin/prognosis/trend');
 
         $this->assertStatusCode(200, $this->Client);
         $this->assertStringContainsString('formverlauf_10', (string) $this->Client->getResponse()->getContent());
@@ -1071,7 +1084,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         $installationManager = self::getContainer()->get(PluginInstallationManager::class);
         $installationManager->install('RunalyzePluginPanel_Prognose');
 
-        $this->Client->request('GET', '/plugin/RunalyzePluginPanel_Prognose/window.plot.php?distance=10');
+        $this->Client->request('GET', '/plugin/prognosis/trend?distance=10');
 
         $this->assertStatusCode(200, $this->Client);
         $this->assertStringContainsString('formverlauf_10', (string) $this->Client->getResponse()->getContent());
@@ -1101,7 +1114,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         $entityManager->flush();
 
         try {
-            $this->Client->request('GET', '/plugin/RunalyzePluginPanel_Prognose/window.plot.php?distance=5.72');
+            $this->Client->request('GET', '/plugin/prognosis/trend?distance=5.72');
 
             $this->assertStatusCode(200, $this->Client);
             $content = (string) $this->Client->getResponse()->getContent();
@@ -1137,7 +1150,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         $entityManager->flush();
 
         try {
-            $this->Client->request('GET', '/plugin/RunalyzePluginPanel_Prognose/window.plot.php');
+            $this->Client->request('GET', '/plugin/prognosis/trend');
 
             $this->assertStatusCode(200, $this->Client);
             $content = (string) $this->Client->getResponse()->getContent();
@@ -1187,7 +1200,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         $entityManager->flush();
 
         $this->loginClient($this->Client, $this->Account, 'default');
-        $url = '/plugin/RunalyzePluginPanel_Prognose/window.plot.php?distance=10';
+        $url = '/plugin/prognosis/trend?distance=10';
         $this->Client->request('GET', $url);
         $this->assertStatusCode(200, $this->Client);
         $content = (string) $this->Client->getResponse()->getContent();
@@ -1231,44 +1244,6 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStringNotContainsString('id="headline"', $content);
         $this->assertStringNotContainsString('/build/application-', $content);
         $this->assertStringNotContainsString('runalyze-style.css', $content);
-    }
-
-    public function testIndexPhpActionRequiresAuthentication(): void
-    {
-        $this->Client->request('GET', '/index.php', [], [], [
-            'HTTP_X-Requested-With' => 'XMLHttpRequest',
-        ]);
-
-        $this->isSuccessful($this->Client->getResponse(), false);
-    }
-
-    public function testIndexPhpActionRedirectsToBaseUrlForANonXhrRequestWhenAuthenticated(): void
-    {
-        $this->loginClient($this->Client, $this->Account, 'default');
-
-        $this->Client->request('GET', '/index.php');
-
-        $this->assertStatusCode(302, $this->Client);
-        $this->assertSame('/', $this->Client->getResponse()->headers->get('Location'));
-    }
-
-    public function testIndexPhpActionRendersTheDashboardForAnXmlHttpRequest(): void
-    {
-        $this->loginClient($this->Client, $this->Account, 'default');
-
-        $this->Client->request('GET', '/index.php', [], [], [
-            'HTTP_X-Requested-With' => 'XMLHttpRequest',
-        ]);
-
-        $this->assertStatusCode(200, $this->Client);
-
-        $content = (string) $this->Client->getResponse()->getContent();
-
-        $this->assertStringContainsString('id="data-browser"', $content);
-        $this->assertStringContainsString('id="statistics"', $content);
-        $this->assertStringNotContainsString('<!DOCTYPE html>', $content);
-        $this->assertStringNotContainsString('data-runalyze-bootstrap', $content);
-        $this->assertStringNotContainsString('id="headline"', $content);
     }
 
     public function testLoginPhpActionRedirectsToDashboard(): void
@@ -1680,7 +1655,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
             $content = (string) $this->Client->getResponse()->getContent();
             $this->assertStringContainsString('class="panel" id="panel-' . $plugin->getId() . '"', $content);
             $this->assertStringContainsString('id="rechenspiele-values"', $content);
-            $this->assertStringContainsString('/plugin/RunalyzePluginPanel_Rechenspiele/window.plot.php', $content);
+            $this->assertStringContainsString('/plugin/rechenspiele/shape', $content);
         } finally {
             if ($created) {
                 $this->getEntityManager()->remove($plugin);

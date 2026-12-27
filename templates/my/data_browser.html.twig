@@ -17,8 +17,8 @@
                         <a href="{{ path('settings-privacy') }}" class="window" rel="tooltip" title="{{ 'You can activate your public athlete page at <em>Configuration->Privacy</em>'|trans }}"><i class="fa fa-fw fa-address-card"></i></a>
                     {% endif %}
                 </li>
-                <li><a class="window" href="call/window.plotSumData.php?type=month" rel="tooltip" title="{{ 'Activity per month'|trans }}"><i class="fa fa-fw fa-chart-bar"></i></a></li>
-                <li><a class="window" href="call/window.plotSumData.php?type=week" rel="tooltip" title="{{ 'Activity per week'|trans }}"><i class="fa fa-fw fa-chart-bar"></i></a></li>
+                <li><a class="window" href="{{ path('activity-sum', {type: 'month'}) }}" rel="tooltip" title="{{ 'Activity per month'|trans }}"><i class="fa fa-fw fa-chart-bar"></i></a></li>
+                <li><a class="window" href="{{ path('activity-sum', {type: 'week'}) }}" rel="tooltip" title="{{ 'Activity per week'|trans }}"><i class="fa fa-fw fa-chart-bar"></i></a></li>
                 <li><a data-size="small" class="window" href="activity/add"><i class="fa fa-fw fa-plus"></i> {{ 'Add workout'|trans }}</a></li>
             </ul>
         {% endif %}

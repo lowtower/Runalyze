@@ -5,7 +5,7 @@
         <h1>{{ 'Explanation: How are these experimental values calculated?'|trans }}</h1>
     </div>
     <div class="panel-content">
-        <form id="rechenspiele-calculator" class="ajax no-automatic-reload" action="/plugin/RunalyzePluginPanel_Rechenspiele/window.php" method="get">
+        <form id="rechenspiele-calculator" class="ajax no-automatic-reload" action="{{ path('rechenspiele-explanation-window') }}" method="get">
             <fieldset>
                 <legend>ATL/CTL/TSB</legend>
                 <p>{{ 'ATL/CTL are based on the TRIMP-concept, which adresses an impulse value to every activity. ATL and CTL are averaged values over a given time range.'|trans }}</p>

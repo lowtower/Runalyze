@@ -281,20 +281,6 @@ class DefaultController extends AbstractPluginsAwareController
         ]);
     }
 
-    /**
-     * @throws Throwable if a dashboard plugin throws
-     */
-    #[Route(path: '/index.php', methods: ['GET'])]
-    #[IsGranted('ROLE_USER')]
-    public function indexPhpAction(Request $request, DashboardStatisticsProvider $dashboardStatisticsProvider, #[CurrentUser] Account $account): Response|RedirectResponse
-    {
-        if ($request->isXmlHttpRequest()) {
-            return $this->renderDashboard($request, $dashboardStatisticsProvider, $account);
-        }
-
-        return $this->redirectToRoute('base_url');
-    }
-
     #[Route(path: '/login.php', methods: ['GET', 'POST'])]
     public function loginPhpAction(): RedirectResponse
     {

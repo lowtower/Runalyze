@@ -37,7 +37,7 @@ final class PrognoseWindowController extends AbstractController
     /**
      * @throws Throwable if prognosis calculator rendering fails
      */
-    #[Route(path: '/plugin/RunalyzePluginPanel_Prognose/window.php', name: 'prognosis-calculator-window', methods: ['GET', 'POST'], priority: 10)]
+    #[Route(path: '/plugin/prognosis/calculator', name: 'prognosis-calculator-window', methods: ['GET', 'POST'], priority: 10)]
     public function prognoseCalculatorWindowAction(
         Request $request,
         PrognosePanelPresenter $prognosePanelPresenter,
@@ -84,7 +84,7 @@ final class PrognoseWindowController extends AbstractController
     /**
      * @throws Throwable if the plot renderer fails
      */
-    #[Route(path: '/plugin/RunalyzePluginPanel_Prognose/window.plot.php', name: 'prognosis-trend-window', methods: ['GET'], priority: 10)]
+    #[Route(path: '/plugin/prognosis/trend', name: 'prognosis-trend-window', methods: ['GET'], priority: 10)]
     public function prognosisPlotWindowAction(
         Request $request,
         PrognosePanelPresenter $prognosePanelPresenter,

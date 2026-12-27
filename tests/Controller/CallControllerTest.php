@@ -36,7 +36,7 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
 
     public function testDataBrowserActionRequiresAuthentication(): void
     {
-        $this->Client->request('GET', '/call/call.DataBrowser.display.php');
+        $this->Client->request('GET', '/databrowser');
 
         $this->isSuccessful($this->Client->getResponse(), false);
     }
@@ -45,7 +45,7 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
     {
         $this->loginClient($this->Client, $this->Account, 'default');
 
-        $this->Client->request('GET', '/call/call.DataBrowser.display.php');
+        $this->Client->request('GET', '/databrowser');
 
         $this->assertStatusCode(200, $this->Client);
         $this->assertStringNotContainsString(
@@ -80,12 +80,12 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
         yield 'data browser' => ['/databrowser', '#data-browser-container'];
         yield 'general settings' => ['/settings?key=config_tab_general', '#config_tab_general'];
         yield 'plugin settings' => ['/settings?key=config_tab_plugins', '#config_tab_plugins'];
-        yield 'sum chart' => ['/call/window.plotSumData.php?type=month', '.panel-content'];
-        yield 'plugin configuration without id' => ['/call/call.Plugin.config.php', 'p.error'];
-        yield 'prognosis calculator' => ['/plugin/RunalyzePluginPanel_Prognose/window.php', '#prognosis-calculator'];
-        yield 'prognosis trend' => ['/plugin/RunalyzePluginPanel_Prognose/window.plot.php', '.panel-content'];
-        yield 'calculations explanation' => ['/plugin/RunalyzePluginPanel_Rechenspiele/window.php', '#rechenspiele-calculator'];
-        yield 'calculations shape' => ['/plugin/RunalyzePluginPanel_Rechenspiele/window.plot.php', '.panel-content'];
+        yield 'sum chart' => ['/my/activity-sum?type=month', '.panel-content'];
+        yield 'plugin configuration without id' => ['/settings/plugins/config', 'p.error'];
+        yield 'prognosis calculator' => ['/plugin/prognosis/calculator', '#prognosis-calculator'];
+        yield 'prognosis trend' => ['/plugin/prognosis/trend', '.panel-content'];
+        yield 'calculations explanation' => ['/plugin/rechenspiele/explanation', '#rechenspiele-calculator'];
+        yield 'calculations shape' => ['/plugin/rechenspiele/shape', '.panel-content'];
     }
 
     #[\PHPUnit\Framework\Attributes\DataProvider('windows')]
@@ -143,10 +143,10 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
             $end = strtotime('2025-01-11 23:59:59 UTC');
             $query = '?start=' . $start . '&end=' . $end;
 
-            foreach (['/databrowser', '/call/call.DataBrowser.display.php'] as $path) {
-                $page = $path === '/databrowser'
-                    ? $this->Client->request('GET', $path . $query)
-                    : $this->Client->xmlHttpRequest('GET', $path . $query);
+            foreach ([false, true] as $isXmlHttpRequest) {
+                $page = $isXmlHttpRequest
+                    ? $this->Client->xmlHttpRequest('GET', '/databrowser' . $query)
+                    : $this->Client->request('GET', '/databrowser' . $query);
                 $this->assertStatusCode(200, $this->Client);
                 $this->assertCount(1, $page->filter('#data-browser-container'));
                 $this->assertSame(gmdate('Y-m-d', $start), $page->filter('#calendar-start')->attr('value'));
@@ -160,10 +160,10 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
                 $this->assertCount(0, $page->filter('#training_' . $foreignActivityId));
                 $this->assertStringNotContainsString('Foreign run', $page->filter('#data-browser-container')->text());
                 $this->assertCount(1, $page->filter('#data-browser-container tr.no-zebra'));
-                $this->assertSame('call/call.DataBrowser.display.php' . $query, $page->filter('.panel-heading h1 a[rel="week-link"]')->attr('href'));
+                $this->assertSame('databrowser' . $query, $page->filter('.panel-heading h1 a[rel="week-link"]')->attr('href'));
             }
 
-            foreach (['/dashboard', '/', '/index.php'] as $path) {
+            foreach (['/dashboard', '/'] as $path) {
                 $page = $path === '/dashboard'
                     ? $this->Client->request('GET', $path . $query)
                     : $this->Client->xmlHttpRequest('GET', $path . $query);
@@ -250,13 +250,12 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
         try {
             $this->loginClient($this->Client, $this->Account, 'default');
             $base = 'https://example.test/runalyze';
-            $frontController = $path === '/index.php' ? 'app.php' : 'index.php';
             $page = $this->Client->request($method, $base . $path . '?start=' . ($time - 86400) . '&end=' . ($time + 86400), [
                 'resultsPerPage' => 10,
                 'page' => 1,
             ], server: [
-                'SCRIPT_NAME' => '/runalyze/' . $frontController,
-                'SCRIPT_FILENAME' => '/var/www/public/' . $frontController,
+                'SCRIPT_NAME' => '/runalyze/index.php',
+                'SCRIPT_FILENAME' => '/var/www/public/index.php',
                 'HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest',
             ]);
 
@@ -285,9 +284,7 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
     public static function datasetPages(): iterable
     {
         yield 'activity browser' => ['GET', '/databrowser'];
-        yield 'legacy activity browser route' => ['GET', '/call/call.DataBrowser.display.php'];
         yield 'dashboard' => ['GET', '/dashboard'];
-        yield 'legacy dashboard fragment' => ['GET', '/index.php'];
         yield 'search results' => ['POST', '/my/search'];
     }
 
@@ -365,12 +362,12 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
         $this->Client->catchExceptions(false);
         $this->loginClient($this->Client, $account, 'default');
 
-        $page = $this->Client->request('GET', '/call/window.plotSumData.php');
+        $page = $this->Client->request('GET', '/my/activity-sum');
         $this->assertStatusCode(200, $this->Client);
         $this->assertStringContainsString('Monthly chart:', $page->filter('.panel-heading h1')->text());
         $this->assertGreaterThan(0, $page->filter('.panel-menu li.active')->count());
 
-        $page = $this->Client->xmlHttpRequest('GET', '/call/window.plotSumData.php?type=week');
+        $page = $this->Client->xmlHttpRequest('GET', '/my/activity-sum?type=week');
         $this->assertStatusCode(200, $this->Client);
         $this->assertStringContainsString('Weekly chart:', $page->filter('.panel-heading h1')->text());
         $this->assertGreaterThan(0, $page->filter('.panel-menu li.active')->count());
@@ -1312,7 +1309,7 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
 
     public function testWindowsPlotSumDataActionRequiresAuthentication(): void
     {
-        $this->Client->request('GET', '/call/window.plotSumData.php');
+        $this->Client->request('GET', '/my/activity-sum');
 
         $this->isSuccessful($this->Client->getResponse(), false);
     }
@@ -1321,39 +1318,15 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
     {
         $this->loginClient($this->Client, $this->Account, 'default');
 
-        $page = $this->Client->request('GET', '/call/window.plotSumData.php');
+        $page = $this->Client->request('GET', '/my/activity-sum');
 
         $this->assertStatusCode(200, $this->Client);
         $this->assertStringContainsString('Monthly chart:', $page->filter('.panel-heading h1')->text());
-        $this->assertGreaterThan(0, $page->filter('.panel-menu li.active a[href^="/call/window.plotSumData.php?type=month&y=last12months"]')->count());
+        $this->assertGreaterThan(0, $page->filter('.panel-menu li.active a[href^="/my/activity-sum?type=month&y=last12months"]')->count());
         $this->assertStringNotContainsString(
             'Failed to start the session',
             (string) $this->Client->getResponse()
                 ->getContent()
         );
-    }
-
-    public function testLoginActionRendersWithoutRequiringAuthentication(): void
-    {
-        $page = $this->Client->request('GET', '/call/login.php');
-
-        $this->assertStatusCode(200, $this->Client);
-        $this->assertSame('/en/login', $this->Client->getResponse()->headers->get('X-Runalyze-Login-Url'));
-        $this->assertCount(1, $page->filter('p.error a[href="/en/login"]'));
-        $this->assertCount(0, $page->filter('script'));
-        $this->assertTrue($this->Client->getResponse()->headers->hasCacheControlDirective('no-store'));
-    }
-
-    public function testLegacyAjaxLoginActionPreservesBasePath(): void
-    {
-        $page = $this->Client->request('POST', '/runalyze/call/login.php', server: [
-            'SCRIPT_NAME' => '/runalyze/index.php',
-            'SCRIPT_FILENAME' => '/var/www/public/index.php',
-            'HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest',
-        ]);
-
-        $this->assertStatusCode(200, $this->Client);
-        $this->assertSame('/runalyze/en/login', $this->Client->getResponse()->headers->get('X-Runalyze-Login-Url'));
-        $this->assertCount(1, $page->filter('p.error a[href="/runalyze/en/login"]'));
     }
 }

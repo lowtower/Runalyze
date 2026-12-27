@@ -139,7 +139,7 @@ final class LinkedColumnsTest extends TestCase
     {
         $this->assertCount(1, $this->cell(DatasetKey::OpenTab, [
             'id' => 9,
-        ])->filter('a[href="/dashboard?id=9#statistics-scrolltag"][target="_blank"][data-runalyze-stop-propagation]'));
+        ])->filter('a[href="dashboard?id=9#statistics-scrolltag"][target="_blank"][data-runalyze-stop-propagation]'));
     }
 
     #[TestWith([DatasetKey::Tools, 5])]
