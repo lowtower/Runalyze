@@ -458,7 +458,10 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $entityManager->persist($tag);
         $entityManager->flush();
 
-        $this->Client->xmlHttpRequest('GET', $display . '?dat=' . $tag->getId());
+        $tagMenu = $this->Client->xmlHttpRequest('GET', $display)->filter('.panel-menu .with-submenu')->first();
+        $this->assertSame('Please choose a tag.', $tagMenu->filter('span')->text());
+
+        $this->Client->xmlHttpRequest('GET', (string) $tagMenu->selectLink('Intervals')->attr('href'));
         $this->assertStatusCode(200, $this->Client);
         $settings = $entityManager->getRepository(PluginConf::class)->findBy([
             'plugin' => $plugin,

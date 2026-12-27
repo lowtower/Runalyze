@@ -870,6 +870,15 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
 
             $db->executeStatement(
                 'UPDATE ' . $this->databasePrefix . 'route SET elevations_original = ?, elevations_corrected = ? WHERE id = ? AND accountid = ?',
+                ['100||140', '', $routeId, $accountId]
+            );
+            $this->request('GET', '/activity/' . $id . '/elevation-info');
+            $this->assertStatusCode(200, $this->Client);
+            $lowestPoint = $this->Client->getCrawler()->filterXPath('//label[text()="Lowest point"]/following-sibling::span');
+            $this->assertStringContainsString('328', $lowestPoint->text());
+
+            $db->executeStatement(
+                'UPDATE ' . $this->databasePrefix . 'route SET elevations_original = ?, elevations_corrected = ? WHERE id = ? AND accountid = ?',
                 ['', '', $routeId, $accountId]
             );
             $this->request('GET', '/activity/' . $id . '/elevation-info');
