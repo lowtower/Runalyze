@@ -62,6 +62,9 @@ final class FitlogActivity extends AbstractSingleParser
             $this->Container->ActivityData->EnergyConsumption = (int) $this->Xml->Calories['TotalCal'];
         }
 
+        $this->Container->Metadata->setDescription((string) $this->Xml->Name);
+        $this->Container->Metadata->setNotes((string) $this->Xml->Notes);
+
         if (! empty($this->Xml->Location['Name'])) {
             $this->Container->Metadata->setRouteDescription((string) $this->Xml->Location['Name']);
         }

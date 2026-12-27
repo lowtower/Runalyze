@@ -68,6 +68,29 @@ enum InternalSport: int
         };
     }
 
+    /**
+     * @return string|null null for sports without a profile
+     */
+    public function englishName(): ?string
+    {
+        return match ($this) {
+            self::Generic => null,
+            self::Running => 'running',
+            self::Cycling => 'cycling',
+            self::Swimming => 'swimming',
+            self::Rowing => 'rowing',
+            self::Hiking => 'hiking',
+            self::Mountaineering => 'mountaineering',
+            self::SnowShoeing => 'snowshoeing',
+            self::CrossCountrySkiing => 'cross-country skiing',
+            self::Bouldering => 'bouldering',
+            self::ClimbingIndoor => 'indoor climbing',
+            self::StrengthTraining => 'strength training',
+            self::EMtbMountain => 'e-mtb',
+            self::HiitCardio => 'cardio',
+        };
+    }
+
     public static function fromEnglishName(string $name): self
     {
         return match (mb_strtolower($name)) {
@@ -76,7 +99,11 @@ enum InternalSport: int
             'swim', 'swimming' => self::Swimming,
             'hiking' => self::Hiking,
             'mountaineering' => self::Mountaineering,
-            'indoorclimbing', 'climbingindoor' => self::ClimbingIndoor,
+            'rowing' => self::Rowing,
+            'snowshoeing' => self::SnowShoeing,
+            'cross-country skiing' => self::CrossCountrySkiing,
+            'strength training' => self::StrengthTraining,
+            'indoor climbing', 'indoorclimbing', 'climbingindoor' => self::ClimbingIndoor,
             'bouldering' => self::Bouldering,
             'e-mtb' => self::EMtbMountain,
             'hiit', 'cardio' => self::HiitCardio,

@@ -47,11 +47,20 @@ class Gpx extends AbstractFileExporter
         $this->XML = new SimpleXMLElement($this->emptyXml());
         $this->Track = $this->XML->trk->trkseg;
 
+        $this->setGeneralInfo();
         $this->setTrack();
 
         $this->FileContent = (string) $this->XML->asXML();
 
         $this->formatFileContentAsXML();
+    }
+
+    private function setGeneralInfo(): void
+    {
+        $this->XML->metadata->name = $this->title();
+        $this->XML->metadata->desc = $this->notes();
+        $this->XML->trk->name = $this->title();
+        $this->XML->trk->type = $this->sportName();
     }
 
     protected function setTrack(): void
@@ -102,10 +111,13 @@ class Gpx extends AbstractFileExporter
   xmlns="http://www.topografix.com/GPX/1/1"
   xmlns:gpxtpx="http://www.garmin.com/xmlschemas/TrackPointExtension/v1"
   xmlns:gpxx="http://www.garmin.com/xmlschemas/GpxExtensions/v3" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
- <metadata />
+ <metadata>
+  <name />
+  <desc />
+ </metadata>
  <trk>
   <name />
-  <cmt />
+  <type />
   <trkseg>
   </trkseg>
  </trk>
