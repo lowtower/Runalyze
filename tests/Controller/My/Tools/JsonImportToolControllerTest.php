@@ -478,7 +478,7 @@ final class JsonImportToolControllerTest extends AbstractFixturesAwareWebTestCas
 
             $this->assertStatusCode(200, $client);
             $this->assertCount(0, $crawler->filter('img.injected'));
-            $this->assertStringContainsString($version, $crawler->filter('p.error')->text());
+            $this->assertStringContainsString('RUNALYZE version v' . $version . ' of your backup file', $crawler->filter('p.error')->text());
         } finally {
             $this->removeGeneratedImportFiles($importPath, $accountId);
         }

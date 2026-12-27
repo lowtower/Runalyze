@@ -11,6 +11,7 @@ use App\Component\Activity\ElevationProfileCalculator;
 use App\Component\Configuration\Parameter\ElevationMethod;
 use App\Tests\Fake\FakeTranslator;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use TypeError;
 
@@ -64,6 +65,31 @@ final class ElevationProfileCalculatorTest extends TestCase
         $this->assertSame(35, $Calc->totalElevation());
         $this->assertSame(0, $Calc->elevationUp());
         $this->assertSame(35, $Calc->elevationDown());
+    }
+
+    #[TestWith([ElevationMethod::NONE])]
+    #[TestWith([ElevationMethod::THRESHOLD])]
+    #[TestWith([ElevationMethod::DOUGLAS_PEUCKER])]
+    #[TestWith([ElevationMethod::REUMANN_WITKAM])]
+    public function testUnknownPointsDoNotCountAsSeaLevel(string $algorithm): void
+    {
+        $method = new ElevationMethod(new FakeTranslator());
+        $method->set($algorithm);
+
+        $calculator = new ElevationProfileCalculator([null, 500, null, null, 510, null, 495, null], $method, 1);
+        $calculator->calculate();
+
+        $this->assertSame(15, $calculator->totalElevation());
+        $this->assertSame(10, $calculator->elevationUp());
+        $this->assertSame(15, $calculator->elevationDown());
+    }
+
+    public function testOnlyUnknownPointsHaveNoElevation(): void
+    {
+        $calculator = new ElevationProfileCalculator([null, null, null], new ElevationMethod(new FakeTranslator()), 3);
+        $calculator->calculate();
+
+        $this->assertSame(0, $calculator->totalElevation());
     }
 
     public function testAlgorithmThreshold(): void
@@ -150,18 +176,6 @@ final class ElevationProfileCalculatorTest extends TestCase
 
         $this->assertSame([100, null, 102.5], $strategy->smoothedData());
         $this->assertSame([0, 1, 2], $strategy->smoothingIndices());
-    }
-
-    public function testNullElevationRetainsPreviousArithmeticSemantics(): void
-    {
-        $method = new ElevationMethod(new FakeTranslator());
-        $method->set(ElevationMethod::NONE);
-
-        $calculator = new ElevationProfileCalculator([10, null, 15], $method, 0);
-        $calculator->calculate();
-
-        $this->assertSame(15, $calculator->elevationUp());
-        $this->assertSame(10, $calculator->elevationDown());
     }
 
     public function testAllSupportedMethodsAcceptNumericStringsFromLegacyProfiles(): void

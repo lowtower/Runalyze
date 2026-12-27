@@ -26,13 +26,20 @@ final class ElevationProfileCalculator
     private int $Down = 0;
 
     /**
-     * @param array<int, int|float|numeric-string|null> $ElevationPoints
+     * @var array<int, int|float|numeric-string|null>
+     */
+    private readonly array $ElevationPoints;
+
+    /**
+     * @param array<int, int|float|numeric-string|null> $elevationPoints Unknown points are null.
      */
     public function __construct(
-        private readonly array $ElevationPoints,
+        array $elevationPoints,
         private ElevationMethod $Method,
         private int $Threshold
-    ) {}
+    ) {
+        $this->ElevationPoints = $this->fillGaps($elevationPoints);
+    }
 
     public function setThreshold(int $threshold): void
     {
@@ -69,6 +76,24 @@ final class ElevationProfileCalculator
             $this->Up = (int) array_sum(array_filter($this->UpDownPoints, static fn (int|float $value): bool => $value > 0));
             $this->Down = (int) (-1 * array_sum(array_filter($this->UpDownPoints, static fn (int|float $value): bool => $value < 0)));
         }
+    }
+
+    /**
+     * Unknown points get the previous known elevation, leading ones the first known elevation.
+     *
+     * @param array<int, int|float|numeric-string|null> $elevationPoints
+     * @return array<int, int|float|numeric-string|null>
+     */
+    private function fillGaps(array $elevationPoints): array
+    {
+        $lastKnown = array_find($elevationPoints, static fn (int|float|string|null $elevation): bool => $elevation !== null);
+
+        foreach ($elevationPoints as $i => $elevation) {
+            $lastKnown = $elevation ?? $lastKnown;
+            $elevationPoints[$i] = $lastKnown;
+        }
+
+        return $elevationPoints;
     }
 
     private function chooseStrategy(): void

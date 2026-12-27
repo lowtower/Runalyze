@@ -67,7 +67,7 @@ class ActivityRoundType extends AbstractType implements DataTransformerInterface
     {
         if (is_array($value) && isset($value['duration']) && array_key_exists('distance', $value)) {
             $r = new Round(
-                $value['distance'],
+                $value['distance'] ?? 0.0,
                 $value['duration']
             );
             $r->setIntensity($value['intensity']);

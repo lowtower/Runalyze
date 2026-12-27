@@ -29,6 +29,7 @@ final readonly class ElevationInfoPresenter
         $threshold = $settings->getElevationCalculationThreshold();
         $linker = new ActivityLinker($activity, $configuration->getGeneral()->getWeekStart());
         $elevations = $route->elevations();
+        $knownElevations = array_filter($elevations, static fn (mixed $elevation): bool => $elevation !== null);
         $ascent = $activity->fitTotalAscent();
         $descent = $activity->fitTotalDescent();
 
@@ -36,8 +37,8 @@ final readonly class ElevationInfoPresenter
             'title' => sprintf($this->translator->trans('Elevation calculation for: %s'), $context->titleWithComment()),
             'manual_value' => $this->format($activity->elevation(), $unit),
             'calculated_value' => $this->format($route->elevation(), $unit),
-            'lowest_point' => $this->format($elevations === [] ? 0 : (int) min($elevations), $unit),
-            'highest_point' => $this->format($elevations === [] ? 0 : (int) max($elevations), $unit),
+            'lowest_point' => $this->format($knownElevations === [] ? 0 : (int) min($knownElevations), $unit),
+            'highest_point' => $this->format($knownElevations === [] ? 0 : (int) max($knownElevations), $unit),
             'gradient' => $context->dataview()->gradientInPercent(),
             'ascent' => $this->format($route->elevationUp(), $unit),
             'descent' => $this->format($route->elevationDown(), $unit),
