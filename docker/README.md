@@ -92,6 +92,15 @@ All five bind address variables default to `127.0.0.1`. To allow access to the a
 
 The image sets `APP_ENV=dev`. Use `test` and `test_empty` for single console and PHPUnit commands in the running container.
 
+## Browser tests
+
+The browser tests in `tests/browser` use the running application with Google Chrome. They import an activity and create a backup, so use an account for tests:
+
+```sh
+npm ci
+RUNALYZE_USERNAME=name RUNALYZE_PASSWORD=password npx playwright test
+```
+
 ## Runtime directory permissions
 
 The development application entrypoint grants shared write permissions to `data/` and `var/` only. It no longer recursively changes ownership, modes or ACLs of the entire web root. The remaining `data/` and `var/` permissions are intentionally retained for compatibility with the legacy file cache, downloads, imports, backups and Symfony runtime files.

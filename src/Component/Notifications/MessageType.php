@@ -10,4 +10,5 @@ enum MessageType: int
     case PosterGenerated = 2;
     case BackupReady = 3;
     case Announcement = 4;
+    case EquipmentLimitReached = 5;
 }

@@ -12,6 +12,8 @@ use Symfony\Component\Console\Output\BufferedOutput;
 
 trait MigratesHistoricalDatabaseTrait
 {
+    private const array LEGACY_TABLES_WITHOUT_PREFIX = ['bernard_messages', 'bernard_queues'];
+
     private Connection $connection;
 
     private string $prefix;
@@ -79,8 +81,8 @@ trait MigratesHistoricalDatabaseTrait
         $this->connection->executeStatement('SET foreign_key_checks = 0');
 
         try {
-            foreach ($tables as $table) {
-                $this->connection->executeStatement('DROP TABLE ' . $this->connection->quoteSingleIdentifier($table));
+            foreach ([...$tables, ...self::LEGACY_TABLES_WITHOUT_PREFIX] as $table) {
+                $this->connection->executeStatement('DROP TABLE IF EXISTS ' . $this->connection->quoteSingleIdentifier($table));
             }
         } finally {
             $this->connection->executeStatement('SET foreign_key_checks = 1');

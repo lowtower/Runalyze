@@ -103,7 +103,7 @@ class SectionHeartrateRow extends TrainingViewSectionRowTabbedPlot
         $hr = $this->Context->activity()
             ->hrAvgActive();
         if ($hr > 0 && $hr != $this->Context->activity()->hrAvg()) {
-            $this->BoxedValues[] = new BoxedValue((string) $this->Context->dataview()->hrAvgActive()->inBPM(), 'bpm', 'Ø ' . $this->translator->trans('Heart rate') . ' active');
+            $this->BoxedValues[] = new BoxedValue((string) $this->Context->dataview()->hrAvgActive()->inBPM(), 'bpm', 'Ø ' . $this->translator->trans('Heart rate active'));
         }
     }
 

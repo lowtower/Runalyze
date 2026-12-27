@@ -171,8 +171,7 @@ class InstallDatabaseCommand extends Command
                     $query .= ' ' . $line;
                 }
 
-                $x = strlen($query) - 1;
-                if (mb_substr($query, $x) === ';') {
+                if (str_ends_with($query, ';')) {
                     $array[] = $query;
                     $query = '';
                 }
