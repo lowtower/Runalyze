@@ -37,6 +37,10 @@ preceding fork [codeproducer198/Runalyze](https://github.com/codeproducer198/Run
   start any more. Servers have to build it, see
   [TomTom files](docs/lamp-installation.md#tomtom-files).
 - The labels of the database cleanup no longer show HTML tags.
+- Activities from FIT, TTBIN and KMZ files without a title get the name of the
+  uploaded file instead of the converted one, for example `run.fit` instead of
+  `run.fittemp`. Activities from ZIP archives no longer get the name of the
+  archive in front. Existing activities are not changed.
 
 ### 2026-12-27
 
