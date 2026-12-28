@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Component\Activity\Tool;
 
 use App\Component\Activity\Tool\HeartRateZones;
+use App\Component\Activity\Tool\HeartRateZoneSource;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
@@ -171,7 +172,7 @@ final class HeartRateZonesTest extends TestCase
      * @param array<int, array{hr: int, t?: string, c?: string}> $expected
      */
     #[DataProvider('activities')]
-    public function testZonesOfActivity(?array $deviceBounds, ?array $sportBounds, int $minimum, int $maximum, string $source, array $expected): void
+    public function testZonesOfActivity(?array $deviceBounds, ?array $sportBounds, int $minimum, int $maximum, HeartRateZoneSource $source, array $expected): void
     {
         $zones = new HeartRateZones($deviceBounds, $sportBounds, 100);
 
@@ -180,19 +181,19 @@ final class HeartRateZonesTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{array<int, numeric-string>|null, array<int, string|null>|null, int, int, string, array<int, array{hr: int, t?: string, c?: string}>}>
+     * @return iterable<string, array{array<int, numeric-string>|null, array<int, string|null>|null, int, int, HeartRateZoneSource, array<int, array{hr: int, t?: string, c?: string}>}>
      */
     public static function activities(): iterable
     {
         $deviceBounds = ['90', '100', '120', '130', '135', '180'];
         $sportBounds = ['t1:70:#000011', '100:#002200', 't3:120'];
 
-        yield 'device zones, activity starts below' => [$deviceBounds, $sportBounds, 25, 130, 'activity stored zones', [
+        yield 'device zones, activity starts below' => [$deviceBounds, $sportBounds, 25, 130, HeartRateZoneSource::Activity, [
             0 => [
                 'hr' => 25,
             ],
         ] + self::DEVICE_ZONES];
-        yield 'device zones, activity ends above' => [$deviceBounds, null, 95, 190, 'activity stored zones', [
+        yield 'device zones, activity ends above' => [$deviceBounds, null, 95, 190, HeartRateZoneSource::Activity, [
             0 => [
                 'hr' => 0,
             ],
@@ -201,12 +202,12 @@ final class HeartRateZonesTest extends TestCase
                 'hr' => 191,
             ],
         ]];
-        yield 'default zones, activity starts below' => [null, null, 5, 80, 'default zones', [
+        yield 'default zones, activity starts below' => [null, null, 5, 80, HeartRateZoneSource::Default, [
             0 => [
                 'hr' => 5,
             ],
         ] + self::DEFAULT_ZONES];
-        yield 'default zones, activity ends above' => [null, [], 55, 110, 'default zones', [
+        yield 'default zones, activity ends above' => [null, [], 55, 110, HeartRateZoneSource::Default, [
             0 => [
                 'hr' => 0,
             ],
@@ -215,17 +216,17 @@ final class HeartRateZonesTest extends TestCase
                 'hr' => 111,
             ],
         ]];
-        yield 'default zones instead of invalid sport zones' => [null, [null, 'invalid'], 5, 80, 'default zones', [
+        yield 'default zones instead of invalid sport zones' => [null, [null, 'invalid'], 5, 80, HeartRateZoneSource::Default, [
             0 => [
                 'hr' => 5,
             ],
         ] + self::DEFAULT_ZONES];
-        yield 'sport zones, activity in between' => [null, $sportBounds, 71, 110, 'sport stored zones', [
+        yield 'sport zones, activity in between' => [null, $sportBounds, 71, 110, HeartRateZoneSource::Sport, [
             0 => [
                 'hr' => 0,
             ],
         ] + self::SPORT_ZONES];
-        yield 'sport zones instead of incomplete device zones' => [['90'], $sportBounds, 52, 160, 'sport stored zones', [
+        yield 'sport zones instead of incomplete device zones' => [['90'], $sportBounds, 52, 160, HeartRateZoneSource::Sport, [
             0 => [
                 'hr' => 52,
             ],

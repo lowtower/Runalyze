@@ -18,6 +18,7 @@ use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 final class InstallController extends AbstractController
 {
@@ -29,6 +30,7 @@ final class InstallController extends AbstractController
         private readonly ConsoleCommandRunner $commandRunner,
         private readonly FirstAdministrator $firstAdministrator,
         private readonly ClockInterface $clock,
+        private readonly TranslatorInterface $translator,
     ) {}
 
     #[Route(path: '/install', name: 'install', methods: ['GET'], condition: "env('UPDATE_DISABLED') == 'no'")]
@@ -67,16 +69,16 @@ final class InstallController extends AbstractController
         if ($form->isValid()) {
             $secret = $form->get('setupSecret')->getData();
             if (! is_string($secret) || ! $this->firstAdministrator->matchesSetupSecret($secret)) {
-                $form->addError(new FormError('The setup key is invalid.'));
+                $form->addError(new FormError($this->translator->trans('The setup key is invalid.')));
             } elseif (! $this->firstAdministrator->acceptsCredentials($account)) {
-                $form->addError(new FormError('The administrator credentials are invalid.'));
+                $form->addError(new FormError($this->translator->trans('The administrator credentials are invalid.')));
             } elseif ($this->prepareInstallation($output) && $this->firstAdministrator->create($account, $request->getLocale())) {
                 $session->set(self::SESSION_SUCCESSFUL, true);
                 $session->set(self::SESSION_OUTPUT, $output->fetch());
 
                 return $this->redirectToRoute('install_finish');
             } else {
-                $form->addError(new FormError('The installation could not be completed.'));
+                $form->addError(new FormError($this->translator->trans('The installation could not be completed.')));
             }
         }
 

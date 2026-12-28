@@ -26,7 +26,7 @@ final readonly class HeartRateZones
      */
     private array $zones;
 
-    public string $source;
+    public HeartRateZoneSource $source;
 
     /**
      * @param array<int, float|int|numeric-string|null>|null $deviceBounds
@@ -38,13 +38,13 @@ final readonly class HeartRateZones
 
         if ($deviceBounds !== null && count($deviceBounds) === count(self::DEVICE_ZONES)) {
             $this->zones = self::deviceZones($deviceBounds);
-            $this->source = 'activity stored zones';
+            $this->source = HeartRateZoneSource::Activity;
         } elseif ($sportZones !== []) {
             $this->zones = $sportZones;
-            $this->source = 'sport stored zones';
+            $this->source = HeartRateZoneSource::Sport;
         } else {
             $this->zones = self::defaultZones($maximalHeartRate);
-            $this->source = 'default zones';
+            $this->source = HeartRateZoneSource::Default;
         }
     }
 

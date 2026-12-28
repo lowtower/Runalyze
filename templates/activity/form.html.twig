@@ -55,8 +55,8 @@
             {{ form_row(form.sport, {'div_class': 'w50'}) }}
             {{ form_row(form.type, {'div_class': 'w50'}) }}
 
-            {{ form_row(form.is_race, {'div_class': 'w50', 'help': 'Race results are treated in a special way to show your personal bests and are independent of the chosen activity type. You can add some details below.'}) }}
-            {{ form_row(form.is_public, {'div_class': 'w50', 'help': 'Public activities will be visible for everybody.'}) }}
+            {{ form_row(form.is_race, {'div_class': 'w50', 'help': 'Race results are treated in a special way to show your personal bests and are independent of the chosen activity type. You can add some details below.'|trans}) }}
+            {{ form_row(form.is_public, {'div_class': 'w50', 'help': 'Public activities will be visible for everybody.'|trans}) }}
         </fieldset>
 
         <fieldset id="fieldset-general"{{ form_config.fieldSetIsCollapsed('GENERAL') ? collapsed : '' }}>
@@ -67,7 +67,7 @@
 
             {{ form_row(form.s, {'div_class': 'w50', 'attr': {'class': 'small-size'}}) }}
             {{ form_row(form.kcalSource) }}
-            {{ form_row(form.kcal, {'div_class': 'w50', 'attr': {'class': 'small-size'}, 'help': 'This value will be calculated automatically from duration and average heart rate, or from duration and sport settings if heart rate, gender, year of birth or weight are unknown. If activated in your configuration, it is updated when you change the duration, the average heart rate or the type of sport.'}) }}
+            {{ form_row(form.kcal, {'div_class': 'w50', 'attr': {'class': 'small-size'}, 'help': 'This value will be calculated automatically from duration and average heart rate, or from duration and sport settings if heart rate, gender, year of birth or weight are unknown. If activated in your configuration, it is updated when you change the duration, the average heart rate or the type of sport.'|trans}) }}
 
             {{ form_row(form.pulseAvg, {'div_class': 'w50', 'attr': {'class': 'small-size'}}) }}
             {{ form_row(form.pulseMax, {'div_class': 'w50', 'attr': {'class': 'small-size'}}) }}
@@ -77,9 +77,9 @@
             <legend data-activity-fieldset-toggle="DISTANCE"><button type="button" aria-expanded="{{ form_config.fieldSetIsCollapsed('DISTANCE') ? 'false' : 'true' }}" aria-controls="fieldset-distance">{% trans %}Distance{% endtrans %}</button></legend>
 
             {{ form_row(form.distance, {'div_class': 'w50', 'attr': {'class': 'small-size'}}) }}
-            {{ form_row(form.is_track, {'div_class': 'w50 only-race', 'help': 'This field is only meant for official track races such that distances can be shown correctly, e.g. as 10.000m. Use tags for all other purposes.'}) }}
+            {{ form_row(form.is_track, {'div_class': 'w50 only-race', 'help': 'This field is only meant for official track races such that distances can be shown correctly, e.g. as 10.000m. Use tags for all other purposes.'|trans}) }}
 
-            {{ form_row(form.elevation, {'div_class': 'w50 only-outside', 'attr': {'class': 'small-size'}, 'help': 'Will be calculated afterwards from the activity\'s elevation profile.'}) }}
+            {{ form_row(form.elevation, {'div_class': 'w50 only-outside', 'attr': {'class': 'small-size'}, 'help': 'Will be calculated afterwards from the activity\'s elevation profile.'|trans}) }}
             {{ form_row(form.pace, {'div_class': 'w50', 'attr': {'class': 'small-size', 'disabled': 'disabled'}}) }}
 
             {{ form_row(form.cadence, {'div_class': 'w50', 'attr': {'class': 'small-size'}}) }}
@@ -94,7 +94,7 @@
         <fieldset id="fieldset-splits" class="{{ form.splits|length > 0 ? '' : 'only-distances' }}{{ form_config.fieldSetIsCollapsed('SPLITS') ? ' collapsed' : '' }}">
 
             <div class="w100 with50erLabel">
-                {{ form_label(form.splits, null, {'help': 'Defining some laps as \'resting\' will hide them in the respective plot.'}) }}
+                {{ form_label(form.splits, null, {'help': 'Defining some laps as \'resting\' will hide them in the respective plot.'|trans}) }}
 
                 <div class="full-size left">
                     <ol class="splits">
@@ -138,7 +138,7 @@
 
             {{ form_row(form.use_vo2max, {'div_class': 'w100 with50erLabel only-running'}) }}
 
-            {{ form_row(form.rpe, {'div_class': 'w100 with50erLabel', 'help': 'Rating of Perceived Exertion or Borg scale, a scale devised to show perceived exertion during exercise'}) }}
+            {{ form_row(form.rpe, {'div_class': 'w100 with50erLabel', 'help': 'Rating of Perceived Exertion or Borg scale, a scale devised to show perceived exertion during exercise'|trans}) }}
 
             {{ form_row(form.title, {'div_class': 'w100 with50erLabel', 'attr': {'class': 'full-size'}}) }}
 
