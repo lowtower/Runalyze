@@ -40,4 +40,4 @@ The previous bootstrap-free probe exposed two Phpfastcache vendor deprecations f
 
 ## SRTM test tiles
 
-`GeoTiffTest` reads five SRTM4 tiles. Their archives are committed in `data/srtm/`, `composer download:tif-testfiles` extracts them. The tests are skipped without the extracted files.
+`GeoTiffTest` reads five SRTM4 tiles from CGIAR. Their license does not allow redistribution, so they must not be committed. `composer download:tif-testfiles` downloads them to `data/srtm/` (about 130 MB, 360 MB extracted). The CI does the same and caches them. The tests are skipped without the tiles.
