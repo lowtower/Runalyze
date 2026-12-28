@@ -5,24 +5,22 @@ declare(strict_types=1);
 namespace Runalyze\Plugins\Statistics\Eddington;
 
 use App\Component\Chart\ChartDefinition;
-use App\Component\Date\CalendarNames;
+use App\Component\Date\Season;
 use App\Entity\Account;
 use App\Entity\Plugin;
 use App\Entity\Sport;
-use App\Plugin\Statistics\StatisticsConfigurationInterface;
 use App\Plugin\Statistics\StatisticsFilterFactory;
 use App\Plugin\Statistics\StatisticsInstallation;
 use App\Plugin\Statistics\StatisticsInterface;
 use App\Repository\SportRepository;
 use App\Repository\TrainingRepository;
 use App\Services\Configuration\ConfigurationManager;
-use App\Services\DoctrinePluginConfigurationStorage;
 use DateTimeImmutable;
 use JsonException;
 use Symfony\Component\HttpFoundation\InputBag;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
-final readonly class EddingtonStatisticsPresenter implements StatisticsInterface, StatisticsConfigurationInterface
+final readonly class EddingtonStatisticsPresenter implements StatisticsInterface
 {
     public const string KEY = 'RunalyzePluginStat_Eddington';
 
@@ -31,7 +29,6 @@ final readonly class EddingtonStatisticsPresenter implements StatisticsInterface
         private SportRepository $sportRepository,
         private TrainingRepository $trainingRepository,
         private ConfigurationManager $configurationManager,
-        private DoctrinePluginConfigurationStorage $configurationStorage,
         private TranslatorInterface $translator
     ) {}
 
@@ -55,78 +52,61 @@ final readonly class EddingtonStatisticsPresenter implements StatisticsInterface
         return '@Eddington/statistics.html.twig';
     }
 
-    public function getConfigurationTemplate(): string
-    {
-        return '@Eddington/configuration.html.twig';
-    }
-
-    public function getConfigurationData(Account $account, Plugin $installation): array
-    {
-        $months = [];
-        for ($month = 1; $month <= 12; ++$month) {
-            $months[$month] = CalendarNames::month($this->translator, $month);
-        }
-
-        return [
-            'seasonStart' => $this->firstMonthOfSeason($account, $installation),
-            'months' => $months,
-        ];
-    }
-
-    public function updateConfiguration(Account $account, Plugin $installation, array $data): void
-    {
-        StatisticsInstallation::requireId($account, $installation, self::KEY);
-        $month = $this->validMonth($data['season_start'] ?? null);
-
-        if ($month !== null) {
-            $this->configurationStorage->saveValue($installation, 'season_start', (string) $month);
-        }
-    }
-
     public function present(Account $account, Plugin $installation, InputBag $query): array
     {
-        $firstMonth = $this->firstMonthOfSeason($account, $installation);
+        $installationId = StatisticsInstallation::requireId($account, $installation, self::KEY);
         $units = $this->configurationManager->getList($account)->getGeneral()->getDistanceUnitSystem();
         $today = $this->filterFactory->todayFor($account);
         $currentYear = (int) $today->format('Y');
-        $currentSeason = Season::containing($today, $firstMonth);
 
         $sports = $this->standardDistanceSports($account);
         $total = [];
         $years = [];
         $seasons = [];
-        $seasonLabels = [
-            $currentSeason->firstYear => $currentSeason->label(),
-        ];
+        $seasonLabels = [];
         foreach ($this->trainingRepository->findDailyDistancesFor($account, array_keys($sports)) as $day) {
             $date = new DateTimeImmutable('@' . $day['dayStart']);
-            $season = Season::containing($date, $firstMonth);
             // Distances are stored in steps of 10 m, so 10 miles are stored as 16.09 km, which is 9.998 miles.
             $distance = round($day['distance'] * $units->distanceToPreferredUnitFactor(), 2);
 
             $total[$day['sport']][] = $distance;
             $years[(int) $date->format('Y')][$day['sport']][] = $distance;
-            $seasons[$season->firstYear][$day['sport']][] = $distance;
-            $seasonLabels[$season->firstYear] = $season->label();
+
+            if ($sports[$day['sport']]->hasOwnSeason()) {
+                $season = Season::containing($date, $sports[$day['sport']]->getSeasonStart());
+                $seasons[$season->firstYear][$day['sport']][] = $distance;
+                $seasonLabels[$season->firstYear] = $season->label();
+            }
         }
 
         krsort($years);
         krsort($seasons);
+        $sports = array_intersect_key($sports, $total);
+        $sportsWithSeason = array_filter($sports, static fn (Sport $sport): bool => $sport->hasOwnSeason());
+        $currentSeasons = array_map(static fn (Sport $sport): Season => Season::containing($today, $sport->getSeasonStart()), $sportsWithSeason);
+        $seasonNumbers = array_map($this->numbers(...), $seasons);
+        $yearNumbers = array_map($this->numbers(...), $years);
+        $currentSeasonNumbers = [];
+        foreach ($currentSeasons as $id => $season) {
+            $currentSeasonNumbers[$id] = $seasonNumbers[$season->firstYear][$id] ?? null;
+        }
 
         return [
-            'pluginId' => $installation->getId(),
+            'pluginId' => $installationId,
             'unit' => $units->distanceUnit(),
-            'sports' => array_intersect_key($sports, $total),
+            'sports' => $sports,
+            'sportsWithSeason' => $sportsWithSeason,
             'overview' => [
                 $this->translator->trans('Total') => $this->numbers($total),
-                (string) $currentYear => $this->numbers($years[$currentYear] ?? []),
-                ...($firstMonth === 1 ? [] : [
-                    $currentSeason->label() => $this->numbers($seasons[$currentSeason->firstYear] ?? []),
+                (string) $currentYear => $yearNumbers[$currentYear] ?? [],
+                ...($sportsWithSeason === [] ? [] : [
+                    $this->translator->trans('Season') => array_filter($currentSeasonNumbers),
                 ]),
             ],
+            'currentSeasonLabels' => array_map(static fn (Season $season): string => $season->label(), $currentSeasons),
             'charts' => $this->charts($total, $units->distanceUnit()),
-            'years' => array_map($this->numbers(...), $years),
-            'seasons' => $firstMonth === 1 ? [] : array_map($this->numbers(...), $seasons),
+            'years' => $yearNumbers,
+            'seasons' => $seasonNumbers,
             'seasonLabels' => $seasonLabels,
         ];
     }
@@ -215,24 +195,5 @@ final readonly class EddingtonStatisticsPresenter implements StatisticsInterface
         }
 
         return $sports;
-    }
-
-    private function firstMonthOfSeason(Account $account, Plugin $installation): int
-    {
-        $id = StatisticsInstallation::requireId($account, $installation, self::KEY);
-        $values = $this->configurationStorage->loadForPlugins([$id])[$id] ?? [];
-
-        return $this->validMonth($values['season_start'] ?? null) ?? Season::DEFAULT_FIRST_MONTH;
-    }
-
-    private function validMonth(mixed $month): ?int
-    {
-        return filter_var($month, FILTER_VALIDATE_INT, [
-            'options' => [
-                'min_range' => 1,
-                'max_range' => 12,
-            ],
-            'flags' => FILTER_NULL_ON_FAILURE,
-        ]);
     }
 }

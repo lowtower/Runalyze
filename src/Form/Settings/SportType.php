@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Form\Settings;
 
+use App\Component\Date\CalendarNames;
 use App\Component\Sport\CalendarView;
 use App\Component\Sport\InternalSport;
 use App\Component\Sport\Profile\SportProfileFactory;
@@ -184,6 +185,12 @@ class SportType extends AbstractType
                 ],
                 'choice_translation_domain' => false,
                 'label' => 'Sport relevance',
+            ])
+            ->add('seasonStart', ChoiceType::class, [
+                'choices' => range(1, 12),
+                'choice_label' => fn (int $month): string => CalendarNames::month($this->translator, $month),
+                'choice_translation_domain' => false,
+                'label' => 'First month of the season',
             ])
             ->add('hrZoneBounds', CollectionType::class, [
                 'required' => true,

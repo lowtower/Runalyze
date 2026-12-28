@@ -73,6 +73,8 @@ Bulk import means `runalyze:activity:bulk-import` and the
   added after a new sport has been saved. Changes also apply to older
   activities. Heart rate zones in a FIT file have priority over those of the
   sport.
+- Each sport can have its own first month of the season. Statistics per season
+  use it. With January, the season is the calendar year.
 
 ## Equipment
 
