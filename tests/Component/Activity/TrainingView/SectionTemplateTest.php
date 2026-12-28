@@ -96,6 +96,36 @@ final class SectionTemplateTest extends KernelTestCase
         $this->assertCount(count($expected), $tables->filter('thead'));
     }
 
+    /**
+     * @param array<string, string> $expected
+     */
+    #[TestWith([-40, 'text-error', [
+        'x' => '30%',
+        'width' => '20%',
+    ]])]
+    #[TestWith([100, 'text-success', [
+        'x' => '50%',
+        'width' => '50%',
+    ]])]
+    public function testDeviationIsABarFromTheMiddle(int $deviation, string $color, array $expected): void
+    {
+        $bar = $this->deviation($deviation)->filter('td > svg.' . $color . ' > rect');
+
+        $this->assertSame($expected, [
+            'x' => $bar->attr('x'),
+            'width' => $bar->attr('width'),
+        ]);
+    }
+
+    public function testMissingDeviationHasNoBar(): void
+    {
+        $table = $this->deviation(null);
+
+        $this->assertCount(1, $table->filter('tbody td'));
+        $this->assertCount(0, $table->filter('svg'));
+        $this->assertSame(['slower', 'faster'], $table->filter('thead [class*="sr-only"]')->each(static fn (Crawler $label): string => $label->text()));
+    }
+
     public function testMessagesAreEscapedAndCanOpenAWindow(): void
     {
         $messages = new Crawler('<body>' . $this->renderTemplate('activity/training_view/messages.html.twig', [
@@ -146,6 +176,23 @@ final class SectionTemplateTest extends KernelTestCase
 
         $this->assertSame(['glossary/vo2max'], $details->filter('dt > a.window')->extract(['href']));
         $this->assertCount(0, $details->filter('b'));
+    }
+
+    private function deviation(?int $percentage): Crawler
+    {
+        return new Crawler($this->renderTemplate('activity/training_view/table.html.twig', [
+            'header' => [[
+                'content' => '',
+                'range' => ['slower', 'faster'],
+            ]],
+            'bodies' => [[
+                'rows' => [[
+                    'cells' => [[
+                        'deviation' => $percentage,
+                    ]],
+                ]],
+            ]],
+        ]));
     }
 
     /**

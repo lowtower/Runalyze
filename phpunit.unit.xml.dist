@@ -47,7 +47,6 @@
             <file>tests/Component/Chart/Activity/PaceChartFactoryTest.php</file>
             <file>tests/Component/Chart/Activity/PowerChartFactoryTest.php</file>
             <file>tests/Component/Chart/Activity/TrackMetricChartFactoryTest.php</file>
-            <file>tests/Component/Chart/Activity/LapChartFactoryTest.php</file>
             <file>tests/Component/Chart/Activity/HrvChartFactoryTest.php</file>
             <file>tests/Component/Chart/Activity/PaceChartAxisTest.php</file>
             <file>tests/Component/Map/ActivityRouteDistanceMarkerTest.php</file>
@@ -81,6 +80,7 @@
             <file>tests/Component/Activity/LapWindowFormTest.php</file>
             <file>tests/Component/Activity/LapWindowTableTest.php</file>
             <file>tests/Component/Activity/LapWindowPaceTest.php</file>
+            <file>tests/Component/Activity/TrainingView/Table/PaceDeviationsTest.php</file>
             <file>tests/Component/Activity/TrainingView/TrainingPaceTablesTest.php</file>
             <file>tests/Component/Configuration/GeneralSettingsFormTest.php</file>
             <file>tests/Component/Configuration/SettingsFieldTest.php</file>
@@ -262,6 +262,7 @@
             <file>src/Component/Search/SearchFormFields.php</file>
             <file>src/Component/Search/SearchLink.php</file>
             <file>src/Component/Activity/RaceResultDataview.php</file>
+            <file>src/Component/Activity/TrainingView/Table/PaceDeviations.php</file>
             <file>src/Component/Activity/TrainingView/Table/SplitTable.php</file>
             <directory suffix=".php">src/Component/Dataset</directory>
             <file>src/Component/Tool/Backup/BulkInserter.php</file>
@@ -288,7 +289,6 @@
             <file>src/Component/Map/ActivityRoute.php</file>
             <file>src/Component/Map/Route.php</file>
             <file>src/Component/Map/Map.php</file>
-            <file>src/Component/Chart/Activity/LapChartFactory.php</file>
             <file>src/Component/Chart/Activity/HrvChartFactory.php</file>
             <file>src/Component/Chart/Activity/ActivityChart.php</file>
             <file>src/Component/Chart/ChartDefinition.php</file>

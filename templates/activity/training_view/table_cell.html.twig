@@ -1,10 +1,16 @@
 {#-
     A cell has content (see value.html.twig) and optional italic, unit (small text
-    after the content), hint (tooltip of an info icon) and bar_width [px] (bar
-    instead of the content).
+    after the content) and hint (tooltip of an info icon). Instead of the content it
+    can have a bar_width [px] or a deviation [%], a bar from the middle to the left
+    (-100) or to the right (100), null for none.
 -#}
 {%- if cell.bar_width is defined -%}
     <svg width="{{ cell.bar_width }}" height="8" class="block text-primary" aria-hidden="true"><rect width="100%" height="100%" rx="4" fill="currentColor" /></svg>
+{%- elseif cell.deviation is defined -%}
+    {%- if cell.deviation is not null -%}
+        {%- set length = cell.deviation|abs / 2 -%}
+        <svg class="block h-2 w-full min-w-9 {{ cell.deviation < 0 ? 'text-error' : 'text-success' }}" aria-hidden="true"><rect x="{{ cell.deviation < 0 ? 50 - length : 50 }}%" width="{{ length }}%" height="100%" fill="currentColor" /><line x1="50%" x2="50%" y2="100%" class="stroke-outline" /></svg>
+    {%- endif -%}
 {%- else -%}
     {%- if cell.italic ?? false %}<i>{% endif -%}
     {{- include('activity/value.html.twig', {value: cell.content}, with_context=false) -}}
