@@ -27,7 +27,8 @@ preceding fork [codeproducer198/Runalyze](https://github.com/codeproducer198/Run
 - Failed imports show a short translated reason instead of the English message
   of the parser. The technical details are in `var/log/activity_uploads.log`.
   Other hard-coded English texts of forms, mails, the activity feed and the race
-  performance chart are translatable as well.
+  performance chart are translatable as well, and so are the texts of the
+  JavaScript modules.
 - The elevation correction uses the
   [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) on AWS instead of
   SRTM files from CGIAR. The server downloads missing tiles and keeps them in

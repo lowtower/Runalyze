@@ -672,7 +672,7 @@ try {
     equal(requests.length, beforeRetry + 1);
     equal(errors().length, 0);
 
-    const backupMarkup = '<div id="upload-container" data-runalyze-backup-upload data-upload-endpoint="/fixture/backup/upload" data-csrf-token="backup-token" data-import-url="/fixture/backup/import"><label id="file-upload">Backup<input type="file" data-extensions=".gz"></label></div>';
+    const backupMarkup = '<div id="upload-container" data-runalyze-backup-upload data-upload-endpoint="/fixture/backup/upload" data-csrf-token="backup-token" data-import-url="/fixture/backup/import" data-upload-error="Unbekannter Fehler."><label id="file-upload">Backup<input type="file" data-extensions=".gz"></label></div>';
     if (!$('#ajax-outer').length) {
         $('#ajax').wrap('<div id="ajax-outer"></div>');
         $('<div id="overlay"></div>').prependTo('body');
@@ -703,7 +703,7 @@ try {
     equal(input.disabled, false);
     await chooseFiles('backup.json.gz');
     await respond(200, {});
-    equal(errors().join(), 'backup.json.gz: An unknown error occurred.');
+    equal(errors().join(), 'backup.json.gz: Unbekannter Fehler.');
     equal(requests.length, beforeBackup);
 
     await chooseFiles('old.json.gz');
