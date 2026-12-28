@@ -20,7 +20,7 @@ final class ActivityLinkerTest extends \PHPUnit\Framework\TestCase
         $start = gmmktime(0, 0, 0, 9, 14, 2015);
         $end = gmmktime(23, 59, 59, 9, 20, 2015);
 
-        $this->assertStringContainsString('href="databrowser?start=' . $start . '&amp;end=' . $end . '"', $linker->weekLink('Week 38'));
+        $this->assertStringContainsString('href="calendar?start=' . $start . '&amp;end=' . $end . '"', $linker->weekLink('Week 38'));
     }
 
     public function testLinkRendersActivityNavigation(): void

@@ -7,7 +7,7 @@
             </p>
             {% for activity in day.activities %}
                 {% set sketch = route_sketch(activity.geohashes) %}
-                <a class="training flex min-h-11 grow flex-col items-center justify-end rounded-selector text-base-content no-underline hover:bg-base-200 sm:items-start" rel="{{ activity.id }}" href="{{ path('ActivityShow', {id: activity.id}) }}">
+                <a class="training flex min-h-7 flex-col items-center sm:pointer-coarse:min-h-11 rounded-selector text-base-content no-underline hover:bg-base-200 sm:items-start" rel="{{ activity.id }}" href="{{ path('ActivityShow', {id: activity.id}) }}">
                     <span class="sr-only">{{ activity.title }}:</span>
                     {% if sketch %}
                         <svg viewBox="-6 -6 112 112" class="my-1 h-8 w-full text-info sm:h-10" aria-hidden="true"><path d="{{ sketch }}" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" /></svg>
@@ -22,7 +22,7 @@
                     {% if activity.pace %}<span class="text-xs text-muted tabular-nums max-sm:hidden">{{ pace(activity.pace, activity.paceUnit) }}</span>{% endif %}
                 </a>
             {% else %}
-                <p class="mt-auto text-xs max-sm:sr-only">{% if not day.isFuture and not day.isToday %}{{ 'Rest day'|trans }}{% endif %}</p>
+                <p class="text-xs max-sm:sr-only">{% if not day.isFuture and not day.isToday %}{{ 'Rest day'|trans }}{% endif %}</p>
             {% endfor %}
         </li>
     {% endfor %}

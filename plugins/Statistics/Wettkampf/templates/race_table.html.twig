@@ -42,7 +42,7 @@
                 <td>
                     <a class="window" href="{{ path('raceresult-form', {activityId: row.id}) }}"><i class="fa fa-fw fa-pencil-alt" rel="tooltip" title="{{ 'Edit the race result details'|trans }}"></i></a>
                 </td>
-                <td class="c small"><a {{ include('my/data_browser/link_attributes.html.twig', row.weekLink, with_context=false) }}>{{ row.date }}</a></td>
+                <td class="c small"><a rel="week-link" href="{{ path('calendar', {start: row.weekStart, end: row.weekEnd}) }}">{{ row.date }}</a></td>
                 <td>
                     <a class="window" data-size="small" href="{{ path('activity-edit', {id: row.id}) }}"><i class="{{ sport.img }}" rel="tooltip" title="{{ 'Edit the activity'|trans }}"></i></a>
                 </td>

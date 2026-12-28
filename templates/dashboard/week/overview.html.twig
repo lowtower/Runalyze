@@ -1,6 +1,6 @@
 {% set range = {start: week.start.timestamp, end: week.end.timestamp} %}
 <div class="ui mb-3 px-2 sm:px-3 flex flex-col gap-3 text-[0.8125rem] leading-snug">
-    <header class="flex flex-wrap items-center gap-x-1 gap-y-1">
+    <header class="flex flex-wrap items-center gap-x-1 gap-y-1 xl:-mb-3 xl:min-h-16">
         <div class="me-2 min-w-0">
             <h1 class="font-display text-xl leading-tight">{{ week.current ? 'This week'|trans : 'Week'|trans ~ ' ' ~ week.number }}</h1>
             <p class="text-muted">{{ '%s to %s'|trans|format(week.start|local_date('MMMd'), week.end|local_date('yMMMd')) }}</p>
@@ -16,6 +16,7 @@
 
     {{ include('dashboard/week/summary.html.twig', {week: week}, with_context: false) }}
     {{ include('dashboard/week/days.html.twig', {days: week.days}, with_context: false) }}
+    {{ include('dashboard/week/month.html.twig', {month: month}, with_context: false) }}
     {{ include('dashboard/week/latest_activities.html.twig', {activities: latest_activities}, with_context: false) }}
 </div>
 

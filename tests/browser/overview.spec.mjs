@@ -104,5 +104,22 @@ test('the week fits on a small phone', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 700 });
 
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
-    await expect(page.locator('#data-browser ol > li')).toHaveCount(7);
+    await expect(page.getByRole('list', { name: 'Days of the week' }).getByRole('listitem')).toHaveCount(7);
+});
+
+test('a month opens its calendar', async ({ page }) => {
+    await page.getByRole('list', { name: 'Distance per month' }).getByRole('link').first().click();
+
+    await expect(page).toHaveURL(/\/calendar\?start=\d+&end=\d+$/);
+});
+
+test('the panels are beside the week on wide screens and below it on small ones', async ({ page }) => {
+    const top = (selector) => page.locator(selector).first().evaluate((element) => element.getBoundingClientRect().top);
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    expect(await top('#main')).toBe(await top('#headline'));
+    expect(await top('#panels')).toBe(await top('#main section'));
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    expect(await top('#panels')).toBeGreaterThan(await top('#main'));
 });
