@@ -24,126 +24,30 @@
 {% endblock %}
 
 {% block body %}
-    {% if not app.request.xmlHttpRequest %}
+    {% if app.request.xmlHttpRequest %}
+        {{ block('content') }}
+        {{ automaticReloadCommand(app.session.flashBag) }}
+    {% else %}
         {{ include('_include/js_init.html.twig', {'sharedView': false}) }}
 
-        <div id="headline">
-            {% block headline %}
-                <span id="menu-link" data-runalyze-toggle-target="#headline" data-runalyze-toggle-class="menu-expanded"><i class="fa fa-fw fa-bars"></i></span>
-                <a class="tab logo" href="{{ url('base_url') }}" title="Runalyze">Runalyze</a>
+        <div class="flex">
+            {% if is_granted('ROLE_USER') %}
+                {{ include('_include/navigation.html.twig') }}
+            {% endif %}
 
-                {% if is_granted('ROLE_USER') %}
-                    <div class="headline-menu right">
-                        <div class="submenu-label">
-                            {{ app.user.username }}&nbsp;<i class="fa fa-fw fa-lg fa-user"></i>
-                        </div>
-                        <ul class="submenu right-oriented">
-                            <li>
-                                {% if 'true' == configVar('privacy.TRAINING_LIST_PUBLIC') %}
-                                <a target="_blank" href="{{ url('shared-athlete', {'username': app.user.username}) }}"><i class="fa fa-fw fa-address-card"></i>&nbsp;{{ 'Public athlete page'|trans }}</a>
-                                {% else %}
-                                <span class="no-link cursor-not-allowed unimportant" title="{{ 'Your public athlete page is deactivated'|trans }}"><i class="fa fa-fw fa-address-card"></i>&nbsp;{{ 'Public athlete page'|trans }}</span>
-                                {% endif %}
-                            </li>
-                            <li class="separator"></li>
-                            <li><a class="window" href="{{ url('settings-account') }}"><i class="fa fa-fw fa-cogs"></i>&nbsp;{% trans %}Account settings{% endtrans %}</a></li>
-                            <li><a class="window" href="{{ url('settings-privacy') }}"><i class="fa fa-fw fa-unlock-alt"></i>&nbsp;{% trans %}Privacy settings{% endtrans %}</a></li>
-                            {% if is_granted('ROLE_ADMIN') and not is_granted('IS_IMPERSONATOR') %}
-                                <li><a href="{{ path('admin_overview') }}"><i class="fa fa-fw fa-user-cog" aria-hidden="true"></i>&nbsp;{% trans %}Administration{% endtrans %}</a></li>
-                            {% endif %}
-                            <li><a class="window" href="{{ url('logout') }}"><i class="fa fa-fw fa-sign-out-alt"></i>&nbsp;{% trans %}Logout{% endtrans %}</a></li>
-                            <li class="separator"></li>
-                            <li style="text-align: center;">v{{ RUNALYZE_VERSION }}#{{ RUNALYZE_DATE }}</li>
-                        </ul>
-                    </div>
+            <div class="min-w-0 grow max-xl:pb-20">
+                {{ include('_include/header.html.twig') }}
 
-                    <div class="headline-menu right">
-                        <div class="submenu-label only-icon">
-                            <i class="fa fa-fw fa-lg fa-book"></i>
-                        </div>
-                        <ul class="submenu right-oriented">
-                            <li><a class="window" href="{{ url('glossary-index') }}"><i class="fa fa-fw fa-book"></i>&nbsp;{% trans %}Glossary{% endtrans %}</a></li>
-                            <li><a href="https://help.runalyze.com"><i class="fa fa-fw fa-book"></i>&nbsp;{% trans %}Documentation{% endtrans %}</a></li>
-                            <li class="separator"></li>
-                            {% if feedback_mail is not empty %}
-                            <li><a class="window" href="{{ url('feedback') }}"><i class="fa fa-fw fa-cogs"></i>&nbsp;{% trans %}Feedback{% endtrans %}</a></li>
-                            {% endif %}
-                            <li><a href="https://forum.runalyze.com"><i class="fa fa-fw fa-comments"></i>&nbsp;{% trans %}Forum{% endtrans %}</a></li>
-                            <li><a href="https://blog.runalyze.com"><i class="fa fa-fw fa-rss"></i>&nbsp;{% trans %}Blog{% endtrans %}</a></li>
-                            <li class="separator"></li>
-                            <li><a class="window" href="{{ url('help') }}"><i class="fa fa-fw fa-building"></i>&nbsp;{% trans %}About us{% endtrans %}</a></li>
-                        </ul>
-                    </div>
-
-                    <div id="new-notifications-menu" class="headline-menu right" data-notifications-since="1" data-notifications-icon="{{ asset('favicon.ico') }}">
-                        <div class="submenu-label only-icon">
-                            <i class="fa fa-fw fa-envelope"><span class="hide new-notifications-indicator"></span></i><i class="fa fa-fw fa-caret-down"></i>
-                        </div>
-                        <ul class="submenu right-oriented">
-                            <li class="separator"></li>
-                            <li class="no-notifications-messages"><em class="no-link">{% trans %}No new notifications{% endtrans %}</em></li>
-                            <li><a class="window" data-size="small" href="{{ url('notifications-list') }}"><i class="fa fa-fw fa-chevron-right small"></i>&nbsp;{% trans %}Show all notifications{% endtrans %}</a></li>
-                            <li class="hide"><button type="button" data-notifications-permission>{% trans %}Enable desktop notifications{% endtrans %}</button></li>
-                            <li id="tpl-notification-message-with-internal-link" class="hide notification-message is-new"><a class="internal" href=""><i class="fa fa-fw fa-chevron-right small"></i>&nbsp;<span></span></a></li>
-                            <li id="tpl-notification-message-with-external-link" class="hide notification-message is-new"><a href="" target="_blank"><i class="fa fa-fw fa-chevron-right small"></i>&nbsp;<span></span></a></li>
-                            <li id="tpl-notification-message-without-link" class="hide notification-message is-new"><span class="no-link"><i class="fa fa-fw fa-chevron-right small"></i>&nbsp;<span></span></span></li>
-                        </ul>
-                    </div>
-
-                    <div class="headline-menu right">
-                        <div class="submenu-label only-icon">
-                            <i class="fa fa-fw fa-plus"></i><i class="fa fa-fw fa-caret-down"></i>
-                        </div>
-                        <ul class="submenu right-oriented">
-                            <li><a class="window" href="{{ url('activity-upload') }}" data-size="small"><i class="fa fa-fw fa-chevron-right small"></i>&nbsp;{% trans %}Activity upload{% endtrans %}</a></li>
-                            <li><a class="window" href="{{ url('activity-new') }}" data-size="small"><i class="fa fa-fw fa-chevron-right small"></i>&nbsp;{% trans %}Manual activity{% endtrans %}</a></li>
-                            <li><a class="window" href="{{ url('equipment-overview') }}?key=config_tab_equipment"><i class="fa fa-fw fa-chevron-right small"></i>&nbsp;{% trans %}New equipment{% endtrans %}</a></li>
-                            <li><a class="window" href="{{ url('body-values-add') }}"><i class="fa fa-fw fa-chevron-right small"></i>&nbsp;{% trans %}New body values{% endtrans %}</a></li>
-                        </ul>
-                    </div>
-
-                    <div class="headline-menu left">
-                        <div class="submenu-label b">
-                            <i class="fa fa-fw fa-lg fa-cog"></i>&nbsp;{% trans %}Configuration{% endtrans %}
-                        </div>
-                        <ul class="submenu">
-                            <li><a class="window" href="{{ url('settings') }}?key=config_tab_general"><i class="fa fa-fw fa-chevron-right small"></i>&nbsp;{% trans %}General settings{% endtrans %}</a></li>
-                            <li><a class="window" href="{{ url('settings') }}?key=config_tab_plugins"><i class="fa fa-fw fa-chevron-right small"></i>&nbsp;{% trans %}Plugins{% endtrans %}</a></li>
-                            <li><a class="window" href="{{ url('settings-dataset') }}"><i class="fa fa-fw fa-chevron-right small"></i>&nbsp;{% trans %}Dataset{% endtrans %}</a></li>
-                            <li><a class="window" href="{{ url('settings-sports') }}"><i class="fa fa-fw fa-chevron-right small"></i>&nbsp;{% trans %}Sport types{% endtrans %}</a></li>
-                            <li><a class="window" href="{{ url('equipment-overview') }}"><i class="fa fa-fw fa-chevron-right small"></i>&nbsp;{% trans %}Equipment{% endtrans %}</a></li>
-                            <li><a class="window" data-size="small" href="{{ url('settings-tags') }}"><i class="fa fa-fw fa-chevron-right small"></i>&nbsp;{% trans %}Activity tags{% endtrans %}</a></li>
-                        </ul>
-                    </div>
-
-                    <div class="headline-menu left">
-                        <div class="submenu-label b">
-                            <a class="window" href="{{ url('tools') }}"><i class="fa fa-fw fa-lg fa-tachometer-alt"></i>&nbsp;{% trans %}Tools{% endtrans %}</a>
-                        </div>
-                        <ul class="submenu">
-                            <li><a class="window" href="{{ url('tools-trend-analysis') }}"><i class="fa fa-fw fa-chevron-right small"></i>&nbsp;{% trans %}Trend analysis{% endtrans %}</a></li>
-                            <li><a class="window" href="{{ url('tools-anova') }}"><i class="fa fa-fw fa-chevron-right small"></i>&nbsp;{% trans %}ANOVA{% endtrans %}</a></li>
-                            <li><a class="window" href="{{ url('tools-vo2max-analysis') }}"><i class="fa fa-fw fa-chevron-right small"></i>&nbsp;{% trans %}Analyze your VO2max{% endtrans %}</a></li>
-                            <li><a class="window" href="{{ url('tools-tables') }}"><i class="fa fa-fw fa-chevron-right small"></i>&nbsp;{% trans %}Running tables{% endtrans %}</a></li>
-                            <li><a class="window" href="{{ url('poster') }}"><i class="fa fa-fw fa-chevron-right small"></i>&nbsp;{% trans %}Poster generator{% endtrans %}</a></li>
-                            <li class="separator"></li>
-                            <li><a class="window" href="{{ url('tools') }}"><i class="fa fa-fw fa-chevron-right small"></i>&nbsp;{% trans %}More{% endtrans %}</a></li>
-                        </ul>
-                    </div>
-
-                    <a class="window tab left b" data-size="big" href="{{ url('my-search') }}"><i class="fa fa-fw fa-lg fa-search"></i>&nbsp;{% trans %}Search{% endtrans %}</a>
-                    <a class="window tab left b" href="{{ url('help') }}"><i class="fa fa-fw fa-lg fa-question-circle"></i>&nbsp;{% trans %}Help{% endtrans %}</a>
-                {% endif %}
-            {% endblock %}
+                <main id="page">
+                    {% block content %}
+                    {% endblock %}
+                    <br class="clear">
+                </main>
+            </div>
         </div>
-    {% endif %}
 
-    {% block content %}
-    {% endblock %}
-
-    {% if not app.request.xmlHttpRequest %}
-        <br class="clear">
-    {% else %}
-        {{ automaticReloadCommand(app.session.flashBag) }}
+        {% if is_granted('ROLE_USER') %}
+            {{ include('_include/bottom_navigation.html.twig') }}
+        {% endif %}
     {% endif %}
 {% endblock %}

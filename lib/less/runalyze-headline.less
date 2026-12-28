@@ -9,17 +9,12 @@
 @headline-tab-color-hover:				#eee;
 @headline-tab-margin:					4px 18px;
 @headline-tab-padding:					2px;
-@headline-notification:					#67b957;
 
 
 
 
-body {
+body:not(#home) {
 	padding-top: 41px;
-}
-
-@keyframes blinker {
-	50% { opacity: 0; }
 }
 
 #headline {
@@ -49,8 +44,7 @@ body {
 	}
 }
 
-#headline .tab,
-.headline-menu .submenu li {
+#headline .tab {
 	padding: @headline-tab-padding;
 	margin: @headline-tab-margin;
 	color: @headline-tab-color;
@@ -61,10 +55,6 @@ body {
 		margin: 0;
 		padding: 6px 12px;
 		color: @headline-tab-color;
-
-		&.only-icon {
-			padding: 6px 8px;
-		}
 	}
 
 	.submenu-label a:link,
@@ -79,36 +69,6 @@ body {
 		color: @headline-tab-color-hover;
 	}
 
-	.submenu {
-		z-index: @z-index-headline;
-		top: 100%;
-		border-left: @headline-border-width solid @headline-border-color;
-		border-right: @headline-border-width solid @headline-border-color;
-		border-bottom: @headline-border-width solid @headline-border-color;
-
-		li {
-			background: @headline-background;
-
-			&.separator {
-				height: 2px;
-				font-size: 0;
-				background: #333;
-			}
-
-			a {
-				color: @headline-tab-color-hover;
-			}
-		}
-
-		a:hover {
-			background: #444;
-		}
-
-		&.right-oriented {
-			right: 0;
-			border-right: 0;
-		}
-	}
 }
 
 #headline .logo {
@@ -117,50 +77,4 @@ body {
 	background: url(../../public/assets/images/runalyze-header-swoosh.png) no-repeat center center;
 	width: 184px;
 	height: 20px;
-}
-
-#menu-link {
-	display: none;
-}
-
-#new-notifications-menu {
-	.no-notifications-messages {
-		text-align: center;
-	}
-
-	.submenu-label .fa {
-		position: relative;
-	}
-
-	.new-notifications-indicator {
-		position: absolute;
-		top: -6px;
-		right: -6px;
-		z-index: (@z-index-headline + 1);
-		width: 8px;
-		height: 8px;
-		background-color: @headline-notification;
-		background-image: linear-gradient(@headline-notification, #3f9235);
-		background-clip: padding-box;
-		border: 2px solid @headline-background;
-		border-radius: 50%;
-		animation: blinker 4s linear infinite;
-	}
-
-	.submenu {
-		width: 250px;
-	}
-
-	.notification-message {
-		color: @headline-tab-color !important;
-		white-space: normal;
-
-		&.is-new {
-			color: @headline-tab-color-hover !important;
-		}
-
-		a {
-			color: inherit !important;
-		}
-	}
 }

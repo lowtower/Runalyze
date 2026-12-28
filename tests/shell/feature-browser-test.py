@@ -14,8 +14,6 @@ ROOT = Path(__file__).resolve().parents[2]
 FIXTURE = """
 <!doctype html><meta charset="utf-8">
 <div id="container">
-    <div id="headline"><span id="menu-link" data-runalyze-toggle-target="#headline"
-        data-runalyze-toggle-class="menu-expanded">Menu</span></div>
     <a class="toggle" rel="toggle-target" href="#">Toggle</a><div id="toggle-target">Content</div>
     <div id="toolbar"><div><span class="toolbar-opener">Toolbar</span></div></div>
     <div id="statistics-inner"></div>
@@ -396,10 +394,6 @@ try {
         equal($('#' + prefix + '_dateTo').val(), '31.12.2026');
     }
 
-    $('#menu-link').trigger('click');
-    equal($('#headline').hasClass('menu-expanded'), true);
-    $('#menu-link').trigger('click');
-    equal($('#headline').hasClass('menu-expanded'), false);
     $('.toggle').trigger('click');
     equal(visible('#toggle-target'), false);
     Runalyze.Feature.initToggle();
