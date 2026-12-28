@@ -1,0 +1,5 @@
+{# Frame of a panel plugin. The scripts find it by its class "panel" and its id. #}
+{% props id %}
+<div id="panel-{{ id }}" {{ attributes.defaults({class: 'panel ui mb-2 rounded-box border border-base-300 bg-base-100 px-3 py-1 text-[0.8125rem] leading-snug'}) }}>
+    {%- block content %}{% endblock -%}
+</div>

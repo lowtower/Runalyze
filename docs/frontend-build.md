@@ -33,7 +33,7 @@ Tailwind CSS 4 needs Chrome 111, Safari 16.4 or Firefox 128, see its [compatibil
 
 ### Components
 
-The building blocks are anonymous [Twig components](https://symfony.com/bundles/ux-twig-component/current/index.html) in `templates/components`: `Alert`, `Button`, `Card`, `Menu`, `Metric`, `Navigation`, `Progress`, `Table` and `Tabs`.
+The building blocks are anonymous [Twig components](https://symfony.com/bundles/ux-twig-component/current/index.html) in `templates/components`: `Alert`, `Button`, `Card`, `Menu`, `Metric`, `Navigation`, `Panel`, `Progress`, `Switcher`, `Table` and `Tabs`.
 
 ```twig
 <twig:Card title="{{ 'Goals'|trans }}">
@@ -41,7 +41,7 @@ The building blocks are anonymous [Twig components](https://symfony.com/bundles/
 </twig:Card>
 ```
 
-They need a parent with the class `ui`, on converted pages the `body` element. In `base_logged_in.twig`, only the navigation and the header have this class, because the content still uses the legacy styles. Add every converted template to the `@source` list in `assets/styles/app.css`. The legacy styles do not apply inside of it, except for Font Awesome.
+They need a parent with the class `ui`, on converted pages the `body` element. In `base_logged_in.twig`, only the navigation, the header and the panels of the overview have this class, because the other content still uses the legacy styles. Add every converted template to the `@source` list in `assets/styles/app.css`. The legacy styles do not apply inside of it, except for the icon fonts and the charts.
 
 Forms of converted pages use `{% form_theme form 'form/ui.html.twig' %}`. The theme `form/fields.html.twig` stays the default for all other forms.
 

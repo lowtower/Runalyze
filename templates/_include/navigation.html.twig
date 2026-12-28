@@ -6,7 +6,7 @@
         </button>
     </div>
 
-    <nav aria-label="{{ 'Main navigation'|trans }}" class="flex grow flex-col gap-1">
+    <nav aria-label="{{ 'Main navigation'|trans }}" class="flex grow flex-col gap-1 pointer-fine:text-sm">
         <twig:Navigation:Item href="{{ path('dashboard') }}" icon="house" :active="app.current_route in ['dashboard', 'base_url']">{{ 'Overview'|trans }}</twig:Navigation:Item>
         <twig:Navigation:Item href="{{ path('calendar') }}" icon="calendar" :active="app.current_route == 'calendar'">{{ 'Calendar'|trans }}</twig:Navigation:Item>
         <twig:Navigation:Item href="{{ path('activities') }}" icon="list" :active="app.current_route == 'activities'">{{ 'Activities'|trans }}</twig:Navigation:Item>

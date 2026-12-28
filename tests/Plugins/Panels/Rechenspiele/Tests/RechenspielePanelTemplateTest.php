@@ -5,50 +5,46 @@ declare(strict_types=1);
 namespace Runalyze\Plugins\Panels\Rechenspiele\Tests;
 
 use PHPUnit\Framework\Attributes\Group;
-use PHPUnit\Framework\TestCase;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 use Twig\Environment;
-use Twig\Loader\ArrayLoader;
-use Twig\TwigFilter;
-use Twig\TwigFunction;
 
 #[Group('plugin')]
-final class RechenspielePanelTemplateTest extends TestCase
+#[Group('requiresKernel')]
+final class RechenspielePanelTemplateTest extends KernelTestCase
 {
     public function testEscapedNonBreakingSpaceInTranslatedLabelRendersAsWhitespace(): void
     {
-        $template = file_get_contents(
-            dirname(__DIR__, 5) . '/plugins/Panels/Rechenspiele/templates/panel.html.twig'
-        );
-
-        $this->assertIsString($template);
-
-        $twig = new Environment(new ArrayLoader([
-            'my/panels/base.html.twig' => '{% block panelContent %}{% endblock %}',
-            '@Rechenspiele/panel.html.twig' => $template,
-        ]), [
-            'autoescape' => 'html',
-        ]);
-
-        $twig->addFilter(new TwigFilter('trans', static fn (string $label): string => $label));
-        $twig->addFunction(new TwigFunction('path', static fn (string $route): string => '/' . $route));
-
-        $output = $twig->render('@Rechenspiele/panel.html.twig', [
+        $output = self::getContainer()->get(Environment::class)->render('@Rechenspiele/panel.html.twig', [
+            'plugin_id' => 5,
             'panel_data' => [
-                'rows' => [[
-                    'label' => 'Entspannter&nbsp;TRIMP',
-                    'abbreviation' => '',
-                    'value' => '4',
-                    'percent' => 4,
-                    'tone' => 'blue',
-                    'glossary' => null,
-                ]],
+                'rows' => [
+                    [
+                        'label' => 'Entspannter&nbsp;TRIMP',
+                        'abbreviation' => '',
+                        'value' => '4',
+                        'percent' => 4,
+                        'tone' => 'blue',
+                        'glossary' => null,
+                    ],
+                    [
+                        'label' => 'Stress Balance',
+                        'abbreviation' => 'TSB',
+                        'value' => '-14',
+                        'percent' => 14,
+                        'tone' => 'red',
+                        'glossary' => 'tsb',
+                    ],
+                ],
                 'missing_vo2max' => false,
                 'insufficient_activities' => false,
             ],
         ]);
 
-        $this->assertStringContainsString('Entspannter TRIMP', $output);
-        $this->assertStringNotContainsString('&amp;nbsp;', $output);
-        $this->assertStringNotContainsString('&nbsp;', $output);
+        $this->assertStringNotContainsString('nbsp;', (string) $output);
+        $table = new Crawler($output)->filter('#rechenspiele-values');
+        $this->assertSame(['Entspannter TRIMP', 'Stress Balance (TSB)'], $table->filter('th')->each(static fn (Crawler $cell): string => $cell->text()));
+        $this->assertSame('glossary/tsb', $table->selectLink('Stress Balance (TSB)')->attr('href'));
+        $this->assertSame('14', $table->filter('progress.d-progress-error')->attr('value'));
     }
 }

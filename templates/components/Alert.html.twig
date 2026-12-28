@@ -7,7 +7,7 @@
 } %}
 <div {{ attributes.defaults({
     role: type == 'error' ? 'alert' : 'status',
-    class: 'd-alert d-alert-soft text-base ' ~ types[type].class,
+    class: 'd-alert d-alert-soft text-[1em] ' ~ types[type].class,
 }) }}>
     <i class="fa fa-{{ types[type].icon }}" aria-hidden="true"></i>
     <div class="min-w-0">{% block content %}{% endblock %}</div>

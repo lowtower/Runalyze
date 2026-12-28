@@ -1,16 +1,8 @@
 {% props label, value, max = 100, text = null, color = 'primary' %}
-{% set colors = {
-    primary: 'd-progress-primary',
-    secondary: 'd-progress-secondary',
-    accent: 'd-progress-accent',
-    success: 'd-progress-success',
-    warning: 'd-progress-warning',
-    error: 'd-progress-error',
-} %}
-<label {{ attributes.defaults({class: 'flex flex-col gap-2'}) }}>
+<label {{ attributes.defaults({class: 'flex flex-col gap-1'}) }}>
     <span class="flex flex-wrap justify-between gap-x-4">
         <span class="font-semibold">{{ label }}</span>
         {% if text %}<span class="text-muted tabular-nums">{{ text }}</span>{% endif %}
     </span>
-    <progress class="d-progress {{ colors[color] }}" value="{{ min(value, max) }}" max="{{ max }}"></progress>
+    <twig:Progress:Bar :value :max :color />
 </label>

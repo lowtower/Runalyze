@@ -10,6 +10,8 @@
 @source "../../templates/ui";
 @source "../../templates/base_logged_in.twig";
 @source "../../templates/_include/{add_menu_items,bottom_navigation,header,logo,navigation}.html.twig";
+@source "../../templates/my/panels";
+@source "../../plugins/Panels/*/templates/panel.html.twig";
 
 @plugin "daisyui" {
     themes: false;
@@ -112,10 +114,10 @@
 
 /*
  * Converted pages and components are inside of an element with the class "ui". The legacy styles do not apply there,
- * the reset corresponds to Preflight. Font Awesome is part of the legacy layer and keeps its styles.
+ * the reset corresponds to Preflight. Icon fonts and charts are part of the legacy layer and keep their styles.
  */
 @layer base {
-    :where(.ui, .ui *):where(:not(svg, svg *, img, [class*="fa-"])) {
+    :where(.ui, .ui *):where(:not(svg, svg *, img, [class*="fa-"], [class*="icons8"], [class*="runalyze-chart"])) {
         all: revert;
         box-sizing: border-box;
         margin: 0;
@@ -123,8 +125,13 @@
         border: 0 solid;
     }
 
-    :where(.ui *):where(:not([class*="fa-"]))::before,
-    :where(.ui *):where(:not([class*="fa-"]))::after {
+    /* Chrome treats the attribute as a style of the author, which "all: revert" removes. */
+    :where(.ui) [hidden] {
+        display: none !important;
+    }
+
+    :where(.ui *):where(:not([class*="fa-"], [class*="icons8"]))::before,
+    :where(.ui *):where(:not([class*="fa-"], [class*="icons8"]))::after {
         all: revert;
         box-sizing: border-box;
     }
@@ -169,6 +176,10 @@
 }
 
 @layer components {
+    .ui.loading {
+        opacity: 0.5;
+    }
+
     /* Bootstrap adds this element behind the open navigation. */
     .offcanvas-backdrop {
         position: fixed;
