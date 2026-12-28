@@ -438,7 +438,10 @@ final class FitActivity extends AbstractSingleParser
         $line = substr($line, 4);
         $values = explode('=', $line);
 
-        if (count($values) === 3) {
+        if (count($values) > 2 && str_starts_with($values[1], '"')) {
+            // Strings only have one value, but can contain equals signs.
+            $this->Values[$values[0]] = [implode('=', array_slice($values, 1))];
+        } elseif (count($values) === 3) {
             $this->Values[$values[0]] = [$values[1], $values[2]];
         } elseif (count($values) >= 2) {
             $this->Values[$values[0]] = [$values[1]];
@@ -617,6 +620,7 @@ final class FitActivity extends AbstractSingleParser
     private function readSession(): void
     {
         $this->mapDeveloperFieldsToNativeFieldsFor($this->DeveloperFieldMappingForSession);
+        $this->readTitleFromDeveloperFields();
 
         // #TSC swiming or STRENGTH_TRAINING have a "special" belastungs-time
         if (($this->IsSwimming
@@ -728,6 +732,29 @@ final class FitActivity extends AbstractSingleParser
         if (isset($this->Values['sweat_loss']) && $this->Values['sweat_loss'][0] != 0) {
             $this->Container->FitDetails->SweatLoss = $this->integer('sweat_loss');
         }
+    }
+
+    /**
+     * The FIT profile has no field for the title of an activity, but some apps add their own one to the session.
+     */
+    private function readTitleFromDeveloperFields(): void
+    {
+        $field = array_find_key($this->Values, static fn (array $value, string $name): bool => preg_match('/^\d+_\d+_title$/i', $name) === 1);
+
+        if ($field === null) {
+            return;
+        }
+
+        $title = trim($this->withoutQuotes($this->text($field, 0)));
+
+        if ($title !== '') {
+            $this->Container->Metadata->setDescription($title);
+        }
+    }
+
+    private function withoutQuotes(string $text): string
+    {
+        return (string) preg_replace('/^"(.*)"$/s', '$1', $text);
     }
 
     private function readSport(): void
@@ -1292,7 +1319,10 @@ final class FitActivity extends AbstractSingleParser
 
             $this->Container->Metadata->setNotes($v);
             $this->Container->Metadata->setWorkoutName($n);
-            $this->Container->Metadata->setDescription($n);
+
+            if ($this->Container->Metadata->getDescription() === '') {
+                $this->Container->Metadata->setDescription($n);
+            }
         }
     }
 
