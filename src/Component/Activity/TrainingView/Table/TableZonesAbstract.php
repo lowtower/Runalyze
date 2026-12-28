@@ -150,8 +150,10 @@ abstract class TableZonesAbstract
         foreach ($this->Data as $Info) {
             $rows[] = [
                 'zone' => $Info['zone'],
+                'percentage_range' => $Info['percentage_range'] ?? '',
+                'range' => $Info['range'] ?? '',
                 'percentage' => $Info['percentage'],
-                'color' => $Info['color'] ?? null, // #TSC support of colors for the percent bar
+                'color' => $Info['color'] ?? null,
                 'time' => $Info['time'],
                 'distance' => $Info['distance'],
                 'average' => $Info['average'],

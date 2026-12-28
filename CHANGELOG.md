@@ -23,7 +23,8 @@ preceding fork [codeproducer198/Runalyze](https://github.com/codeproducer198/Run
 ### 2026-12-28
 
 **Migrations required:** `Version20261228180000` deletes the stored setting for
-the background image, `Version20261228220000` the one for scrolling tables.
+the background image, `Version20261228220000` the one for scrolling tables,
+`Version20261228230000` the one for the axis of the laps chart.
 
 #### Added
 
@@ -50,6 +51,9 @@ the background image, `Version20261228220000` the one for scrolling tables.
   columns, on smaller ones.
 - The panels of the overview are cards of the new design. The menu of a panel
   contains its functions, its configuration and the buttons for the order.
+- The tables of laps have a bar for each lap instead of a separate chart. It shows how
+  much faster or slower the lap was than the goal or the average. The setting for the
+  axis of the chart is obsolete. The tables of zones fit on phones.
 - Maps draw routes in the color of the theme. A tap on the route shows distance and
   time. On touchscreens, one finger scrolls the page and two fingers move the map;
   in fullscreen, one finger moves it.

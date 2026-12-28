@@ -2,18 +2,18 @@
     Variables (see the table classes' templateData()):
     - caption: optional, describes the table
     - messages: optional list of RowMessage shown after the table
-    - header: cells
+    - header: cells, a cell with a range (titles of the left and the right end) belongs to deviations
     - bodies: row groups; each row has cells and optional is_heading, is_muted and is_separated
 
     See table_cell.html.twig for the cells.
 -#}
 <twig:Table :caption="caption ?? ''" compact>
-    <thead><tr>{% for cell in header %}{% if cell.content == '' %}<td></td>{% else %}<th scope="col" class="text-end whitespace-nowrap first:text-start">{{ include('activity/training_view/table_cell.html.twig', {cell: cell}, with_context=false) }}</th>{% endif %}{% endfor %}</tr></thead>
+    <thead><tr>{% for cell in header %}{% if cell.range is defined %}<td class="w-full @max-[21rem]:hidden"><span class="flex justify-between gap-2 text-xs text-muted">{% for label in cell.range %}<span><span class="@md:hidden" aria-hidden="true">{{ loop.first ? '−' : '+' }}</span><span class="@max-md:sr-only">{{ label }}</span></span>{% endfor %}</span></td>{% elseif cell.content == '' %}<td></td>{% else %}<th scope="col" class="text-end whitespace-normal @md:whitespace-nowrap first:text-start">{{ include('activity/training_view/table_cell.html.twig', {cell: cell}, with_context=false) }}</th>{% endif %}{% endfor %}</tr></thead>
     {% for body in bodies|filter(body => body.rows is not empty) %}
         <tbody>
             {% for row in body.rows %}
                 <tr class="{{ (row.is_heading ?? false) ? 'font-semibold ' }}{{ (row.is_muted ?? false) ? 'text-muted ' }}{{ (row.is_separated ?? false) or (loop.first and not loop.parent.loop.first) ? 'border-t-2 border-base-300' }}">
-                    {%- for cell in row.cells %}<td{% if cell.colspan ?? false %} colspan="{{ cell.colspan }}"{% endif %} class="text-end whitespace-nowrap first:text-start">{{ include('activity/training_view/table_cell.html.twig', {cell: cell}, with_context=false) }}</td>{% endfor -%}
+                    {%- for cell in row.cells %}<td{% if cell.colspan ?? false %} colspan="{{ cell.colspan }}"{% endif %} class="text-end whitespace-nowrap first:text-start{{ cell.deviation is defined ? ' @max-[21rem]:hidden' }}">{{ include('activity/training_view/table_cell.html.twig', {cell: cell}, with_context=false) }}</td>{% endfor -%}
                 </tr>
             {% endfor %}
         </tbody>

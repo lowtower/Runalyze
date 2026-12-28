@@ -44,8 +44,6 @@ abstract class TrainingViewSectionRowTabbedPlot extends TrainingViewSectionRow
         $this->cssID = $cssID;
     }
 
-    final protected function setPlot(): void {}
-
     abstract protected function setRightContent(): void;
 
     /**
