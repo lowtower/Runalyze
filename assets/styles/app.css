@@ -1,3 +1,92 @@
-body {
-    background-color: skyblue;
+@layer legacy, theme, base, components, utilities;
+
+/* Preflight stays out as long as lib/less exists, because it would reset the legacy pages. */
+@import "tailwindcss/theme.css" layer(theme);
+/* Legacy templates use class names such as "block" and "table", so list the converted templates with @source. */
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+@import "@fontsource-variable/archivo";
+
+@plugin "daisyui" {
+    themes: false;
+    prefix: "d-";
+    /* These parts style the document itself and would change the legacy pages. */
+    exclude: rootcolor, rootscrollgutter, rootscrolllock, scrollbar, reset, svg;
+    logs: false;
+}
+
+@plugin "daisyui/theme" {
+    name: "runalyze";
+    default: true;
+    color-scheme: light;
+    --color-base-100: #ffffff;
+    --color-base-200: #f3f6fd;
+    --color-base-300: #d3dcef;
+    --color-base-content: #0b1538;
+    --color-muted: #4c5877;
+    --color-primary: #1734aa;
+    --color-primary-content: #ffffff;
+    --color-secondary: #ff7a59;
+    --color-secondary-content: #06102f;
+    --color-accent: #06717a;
+    --color-accent-content: #ffffff;
+    --color-neutral: #10277f;
+    --color-neutral-content: #c2d4fd;
+    --color-info: #2247d1;
+    --color-info-content: #ffffff;
+    --color-success: #057743;
+    --color-success-content: #ffffff;
+    --color-warning: #865900;
+    --color-warning-content: #ffffff;
+    --color-error: #b3123a;
+    --color-error-content: #ffffff;
+    --radius-selector: 0.5rem;
+    --radius-field: 0.75rem;
+    --radius-box: 1rem;
+    --size-selector: 0.25rem;
+    --size-field: 0.25rem;
+    --border: 1px;
+    --depth: 0;
+    --noise: 0;
+}
+
+@plugin "daisyui/theme" {
+    name: "runalyze-dark";
+    color-scheme: dark;
+    --color-base-100: #0f1a42;
+    --color-base-200: #080f2a;
+    --color-base-300: #26366f;
+    --color-base-content: #eef3ff;
+    --color-muted: #aebbdf;
+    --color-primary: #99b8fd;
+    --color-primary-content: #06102f;
+    --color-secondary: #ff8a6c;
+    --color-secondary-content: #06102f;
+    --color-accent: #3bcddc;
+    --color-accent-content: #06102f;
+    --color-neutral: #0b1538;
+    --color-neutral-content: #c2d4fd;
+    --color-info: #6e96fb;
+    --color-info-content: #06102f;
+    --color-success: #41d686;
+    --color-success-content: #06102f;
+    --color-warning: #ffbd59;
+    --color-warning-content: #06102f;
+    --color-error: #ff8f9e;
+    --color-error-content: #06102f;
+    --radius-selector: 0.5rem;
+    --radius-field: 0.75rem;
+    --radius-box: 1rem;
+    --size-selector: 0.25rem;
+    --size-field: 0.25rem;
+    --border: 1px;
+    --depth: 0;
+    --noise: 0;
+}
+
+@theme inline reference {
+    --color-muted: var(--color-muted);
+}
+
+@theme {
+    --font-sans: "Archivo Variable", "Helvetica Neue", Arial, sans-serif;
 }
