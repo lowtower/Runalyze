@@ -1,5 +1,5 @@
-export function renderLoadError($, target, xhr) {
-    target.html($('<p>').addClass('error').text('There was an error: ' + xhr.status + ' ' + xhr.statusText));
+export function renderLoadError($, target, xhr, message) {
+    target.html($('<p>').addClass('error').text(message + ': ' + xhr.status + ' ' + xhr.statusText));
 }
 
 export function installLoadDiv({ $, runalyze }) {
@@ -27,7 +27,7 @@ export function installLoadDiv({ $, runalyze }) {
             const isCurrent = () => loadTokens.get(target[0]) === token;
             const complete = function (status, xhr) {
                 if (status === 'error') {
-                    renderLoadError($, target, xhr);
+                    renderLoadError($, target, xhr, runalyze.Options.text('loadError'));
                 }
 
                 runalyze.reinit();

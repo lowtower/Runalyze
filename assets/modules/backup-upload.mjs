@@ -10,7 +10,7 @@ export function initializeBackupUploads({ $, runalyze, browser }) {
 
         const input = root.querySelector('input[type="file"]');
         const target = root.closest('#ajax');
-        const { uploadEndpoint, importUrl, csrfToken } = root.dataset;
+        const { uploadEndpoint, importUrl, csrfToken, uploadError } = root.dataset;
         if (!input || !target || !uploadEndpoint || !importUrl) {
             return;
         }
@@ -19,7 +19,7 @@ export function initializeBackupUploads({ $, runalyze, browser }) {
         const clearErrors = () => $(root).find('.appended-by-uploader').remove();
         const appendError = (name, reason) => {
             $('<p>').addClass('error appended-by-uploader')
-                .text(name + ': ' + (reason || 'An unknown error occurred.'))
+                .text(name + ': ' + (reason || uploadError))
                 .appendTo(root);
         };
 

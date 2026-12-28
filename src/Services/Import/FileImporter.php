@@ -10,6 +10,7 @@ use App\Services\Import\Converter\TtbinConverter;
 use App\Services\Import\Converter\ZipConverter;
 use App\Services\Import\Data\ActivityDataContainer;
 use App\Services\Import\Exception\DamagedFileException;
+use App\Services\Import\Exception\FileTooLargeException;
 use App\Services\Import\Exception\ParserException;
 use App\Services\Import\Exception\UnsupportedFileException;
 use App\Services\Import\Parser\FileContentAwareParserInterface;
@@ -309,7 +310,7 @@ class FileImporter
             $parser->setFileName($fileName);
         } elseif ($parser instanceof FileContentAwareParserInterface) {
             if (is_file($fileName) && filesize($fileName) > self::MAX_CONTENT_SIZE) {
-                throw new UnsupportedFileException('The file is too large.');
+                throw new FileTooLargeException('The file is too large.');
             }
 
             if (file_exists($fileName) && $content = file_get_contents($fileName)) {

@@ -715,7 +715,8 @@ function checkRacePerformance() {
             race(5, 1300, '2024-01-01T12:00:00Z'), race(10, 2500, '2024-01-01T12:00:00Z')
         ], { sportId: 1, mainDistances: [0.4, 5, 10], mainDistanceTicks: [0.4, 5, 10],
             ageStandardTimes: [60, 1200, 2500], ageStandardVO2max: [null, 50, 48],
-            ageStandardLabel: 'Age standard', noDataMessage: 'No races', errorMessage: 'Error' });
+            ageStandardLabel: 'Age standard', labels: { ageGrade: 'Age grade', bestResult: 'Best result', date: 'Date', pace: 'Pace', result: 'Result' },
+            noDataMessage: 'No races', errorMessage: 'Error' });
         const plot = element.querySelector('[data-runalyze-race-plot]');
         assert(plot.querySelector('svg'), 'Missing race SVG');
         equal(plot.querySelectorAll('.race circle').length, 4);

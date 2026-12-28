@@ -7,6 +7,13 @@ export function createOptions() {
     const nokiaAuth = { app: 'YOUR-APP-ID', token: 'YOUR-APP-TOKEN' };
     let thunderforestApiKey = '';
     let mapboxApiKey = '';
+    const texts = {
+        addTag: 'Add a tag',
+        fullscreen: 'Fullscreen',
+        loadError: 'There was an error',
+        noResults: 'No results match',
+        selectOptions: 'Select some options'
+    };
 
     const self = {
         setNokiaLayerAuth(appId, token) {
@@ -30,6 +37,11 @@ export function createOptions() {
             return self;
         },
         isSharedView: () => sharedView,
+        setTexts(translations) {
+            Object.assign(texts, translations);
+            return self;
+        },
+        text: key => texts[key],
         fadeSpeed: () => 200,
         loadingClass: () => 'loading'
     };
@@ -44,6 +56,9 @@ export function initializeOptions(options, document) {
     }
 
     options.setSharedView(data.sharedView === 'true');
+    if (data.texts) {
+        options.setTexts(JSON.parse(data.texts));
+    }
     if (data.nokiaAppId && data.nokiaToken) {
         options.setNokiaLayerAuth(data.nokiaAppId, data.nokiaToken);
     }

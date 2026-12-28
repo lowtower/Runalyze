@@ -18,13 +18,14 @@ export function initializeActivityForm({ $, activityForm }) {
         return;
     }
 
-    const { activityFormIsNew, activityFormCalculateCalories, activityFormHeartRateEnergyModel, activityFormLoadWeather, activityFormMultiId, activityFormContinueLabel } = form[0].dataset;
+    const { activityFormIsNew, activityFormCalculateCalories, activityFormHeartRateEnergyModel, activityFormLoadWeather, activityFormWeatherReasons, activityFormMultiId, activityFormContinueLabel } = form[0].dataset;
 
     activityForm.init(form, {
         isNew: activityFormIsNew === 'true',
         calculateCalories: activityFormCalculateCalories === 'true',
         heartRateEnergyModel: activityFormHeartRateEnergyModel ? JSON.parse(activityFormHeartRateEnergyModel) : null,
-        loadWeather: activityFormLoadWeather === 'true'
+        loadWeather: activityFormLoadWeather === 'true',
+        weatherReasons: activityFormWeatherReasons ? JSON.parse(activityFormWeatherReasons) : {}
     });
 
     if (activityFormMultiId) {

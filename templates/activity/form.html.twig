@@ -5,7 +5,7 @@
     <div class="panel-menu panel-menu-floated">
         <ul>
             <li><a class="window" data-size="small" href="{{ url('activity-upload') }}">{% trans %}Upload{% endtrans %}</a></li>{#-
-            -#}<li class="triggered"><a class="window" data-size="small" href="{{ url('activity-new') }}">Form</a></li>
+            -#}<li class="triggered"><a class="window" data-size="small" href="{{ url('activity-new') }}">{% trans %}Form{% endtrans %}</a></li>
         </ul>
     </div>
     {% endif %}
@@ -40,6 +40,14 @@
             'data-activity-form-calculate-calories': form_config.isComputingEnergyActivated() ? 'true' : 'false',
             'data-activity-form-heart-rate-energy-model': heartRateEnergyModel ? heartRateEnergyModel|json_encode : '',
             'data-activity-form-load-weather': form_config.isAutomaticWeatherForecastActivated() ? 'true' : 'false',
+            'data-activity-form-weather-reasons': {
+                not_possible: 'not configured on this server'|trans,
+                no_data: 'no data available for this location/time'|trans,
+                auth_failed: 'request was rejected (check API configuration/credentials)'|trans,
+                rate_limited: 'query limit exceeded'|trans,
+                request_failed: 'no response received (network error)'|trans,
+                too_old: 'only provides current conditions; this activity is too old for that'|trans
+            }|json_encode,
             'data-activity-form-multi-id': isMulti ? activity_id : '',
             'data-activity-form-visibility-url': path('settings-activity-form-field-visibility'),
             'data-activity-form-visibility-token': csrf_token('activity-form-field-visibility'),

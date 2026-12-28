@@ -354,6 +354,16 @@ final class RaceResultControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertStatusCode(200, $client);
         $this->assertCount(1, $crawler->filter('[data-runalyze-race-performance]'));
+        $this->assertSame(
+            [
+                'ageGrade' => 'Age grade',
+                'bestResult' => 'Best result',
+                'date' => 'Date',
+                'pace' => 'Pace',
+                'result' => 'Result',
+            ],
+            json_decode((string) $crawler->filter('[data-runalyze-race-performance]')->attr('data-runalyze-race-performance'), true, flags: JSON_THROW_ON_ERROR)['labels']
+        );
         $this->assertCount(1, $crawler->filter('[data-runalyze-race-plot]'));
         $this->assertCount(1, $crawler->filter('[data-runalyze-race-pb]'));
         $this->assertCount(1, $crawler->filter('[data-runalyze-race-standard]'));

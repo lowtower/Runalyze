@@ -608,6 +608,16 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStatusCode(200, $this->Client);
         $this->assertCount(1, $crawler->filter('[data-runalyze-options][data-runalyze-bootstrap]'));
         $this->assertSame('false', $crawler->filter('[data-runalyze-options]')->attr('data-shared-view'));
+        $this->assertSame(
+            [
+                'addTag' => 'Add a tag',
+                'fullscreen' => 'Fullscreen',
+                'loadError' => 'There was an error',
+                'noResults' => 'No results match',
+                'selectOptions' => 'Select some options',
+            ],
+            json_decode((string) $crawler->filter('[data-runalyze-options]')->attr('data-texts'), true, flags: JSON_THROW_ON_ERROR)
+        );
         $this->assertApplicationAssets($crawler);
 
         $content = (string) $this->Client->getResponse()->getContent();

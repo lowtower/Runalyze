@@ -48,6 +48,7 @@ use Symfony\Component\Form\FormInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * @extends AbstractType<Training>
@@ -56,7 +57,8 @@ class ActivityType extends AbstractType
 {
     public function __construct(
         protected TokenStorageInterface $TokenStorageInterface,
-        protected TagRepository $TagRepository
+        protected TagRepository $TagRepository,
+        private readonly TranslatorInterface $translator
     ) {}
 
     /**
@@ -86,7 +88,7 @@ class ActivityType extends AbstractType
             'label' => 'Assigned tags',
             'attr' => [
                 'class' => 'chosen-select-create full-size',
-                'data-placeholder' => 'Choose tag(s)',
+                'data-placeholder' => $this->translator->trans('Choose tag(s)'),
             ],
             'multiple' => true,
             'expanded' => false,

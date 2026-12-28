@@ -153,6 +153,7 @@ try {
         equal(first.scrollWheelZoom.enabled(), true);
         equal(firstMap.find('.leaflet-control-zoom-full').length, 1);
         equal(firstMap.find('.leaflet-control-zoom-full').attr('href'), '#');
+        equal(firstMap.find('.leaflet-control-zoom-full').attr('title'), 'Fullscreen');
         firstMap.find('.leaflet-control-zoom-full').trigger('click');
         equal(firstMap.hasClass('fullscreen'), true);
         equal(first.getSize().x, firstMap[0].clientWidth);
@@ -1571,6 +1572,7 @@ def run_vite_runtime(browser, prefix):
             '<!doctype html><meta charset="utf-8">'
             + tags
             + '<div hidden data-runalyze-options data-shared-view="true" '
+            + 'data-texts="{&quot;loadError&quot;:&quot;Fehler &amp;lt;1&amp;gt;&quot;}" '
             + 'data-nokia-app-id="test-app" data-nokia-token="a&amp;b"></div>'
             + '<div id="target">Initial content</div>'
             + """
@@ -1601,6 +1603,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         equal(runtime.isReady(), false, 'No automatic bootstrap on unmarked page');
         equal(runtime.Options.isSharedView(), true, 'Declarative shared view');
         equal(runtime.Options.nokiaAuth().token, 'a&b', 'Declarative option decoding');
+        equal(runtime.Options.text('loadError'), 'Fehler &lt;1&gt;', 'Declarative text');
+        equal(runtime.Options.text('fullscreen'), 'Fullscreen', 'Default text');
         equal(runtime.Common.stringToSeconds('1:02:03'), 3723, 'Common duration');
         equal(runtime.Formatter.formatPace(300, 0, false), '5:00', 'Formatter pace');
         equal(typeof runtime.Config.setLeafletLayer, 'function', 'Configuration API');

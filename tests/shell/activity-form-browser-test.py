@@ -12,6 +12,7 @@ FIXTURE = """
 <!doctype html><meta charset="utf-8">
 <form id="activity" data-activity-form="true" data-activity-form-is-new="true"
  data-activity-form-calculate-calories="true" data-activity-form-load-weather="false"
+ data-activity-form-weather-reasons='{"no_data": "keine Daten verfügbar", "rate_limited": "Abfragelimit überschritten"}'
  data-activity-form-save-label="Save"
  data-activity-form-visibility-url="/settings/activity-form/field-visibility"
  data-activity-form-visibility-token="fixture-csrf-token">
@@ -150,7 +151,7 @@ try {
     for (const name of ['elements', 'min', 'i', 'tt']) {
         equal(Object.prototype.hasOwnProperty.call(window, name), globalsBeforeWeather[name]);
     }
-    equal($('.weatherdata-diagnostics li').text(), 'Dark Sky: no data available for this location/time');
+    equal($('.weatherdata-diagnostics li').text(), 'Dark Sky: keine Daten verfügbar');
     const noWeatherMessage = $('.weatherdata-none-text p em')[0];
     const checkPlaceholder = () => {
         equal($('.weatherdata-none-text p em')[0] === noWeatherMessage, true);
@@ -160,7 +161,7 @@ try {
     response = {empty: true, sources: [{source: 'openweathermap', reason: 'rate_limited'}]};
     $('.weatherdata-button-load').trigger('click');
     equal($('.weatherdata-diagnostics li').length, 1);
-    equal($('.weatherdata-diagnostics li').text(), 'OpenWeatherMap: query limit exceeded');
+    equal($('.weatherdata-diagnostics li').text(), 'OpenWeatherMap: Abfragelimit überschritten');
     checkPlaceholder();
 
     for (const emptyResponse of [{empty: true}, {empty: true, sources: []}]) {

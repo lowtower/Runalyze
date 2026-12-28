@@ -3,9 +3,10 @@ import { initializeSportIconPickers } from './sport-icon-picker.mjs';
 
 export function createFeatureForms({ $, runalyze, browser }) {
     function initFormularElements() {
+        const placeholder = {placeholder_text_multiple: runalyze.Options.text('selectOptions')};
         const config = {
-            '.chosen-select-create': {width: "auto", create_option: true, skip_no_results: true, create_option_text:"Add a tag"},
-            '.chosen-select': {width: "auto", no_results_text: "No results match"}
+            '.chosen-select-create': {...placeholder, width: "auto", create_option: true, skip_no_results: true, create_option_text: runalyze.Options.text('addTag')},
+            '.chosen-select': {...placeholder, width: "auto", no_results_text: runalyze.Options.text('noResults')}
         };
 
         for (const selector in config) {

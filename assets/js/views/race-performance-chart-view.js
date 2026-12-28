@@ -58,11 +58,11 @@ export function renderRacePerformance(root, raceData, options) {
         plot.xAxis.tickFormat(distanceToString);
         plot.yAxisLabelsGroup = plot.svg().append("g").attr("class", "y-axis-labels y-axis-agegrade").attr("transform", "translate(-55,0)");
         plot.yAxisLabels = plot.yAxisLabelsGroup.append("text").attr("y", 0).attr("x", -plot.height() / 2).attr("transform", "rotate(270)");
-        plot.yAxisLabels.append("tspan").text("Age grade").attr("class", "y-axis-label-agegrade");
+        plot.yAxisLabels.append("tspan").text(options.labels.ageGrade).attr("class", "y-axis-label-agegrade");
         plot.yAxisLabels.append("tspan").attr("class", "separator").text("//").attr("dx", "8");
         plot.yAxisLabels.append("tspan").text("VO2max").attr("class", "y-axis-label-vo2max").attr("dx", "10");
         plot.yAxisLabels.append("tspan").attr("class", "separator").text("//").attr("dx", "8");
-        plot.yAxisLabels.append("tspan").text("Pace").attr("class", "y-axis-label-pace").attr("dx", "10");
+        plot.yAxisLabels.append("tspan").text(options.labels.pace).attr("class", "y-axis-label-pace").attr("dx", "10");
         plot.yAxisLabelsBox = plot.yAxisLabelsGroup.append("rect").attr("transform", "rotate(270)");
 
         var bbox = plot.yAxisLabels.node().getBBox();
@@ -156,7 +156,7 @@ export function renderRacePerformance(root, raceData, options) {
                         x: plot.xMap(bestResult),
                         y: plot.yMap(bestResult),
                         width: plot.width(),
-                        title: "Best result: " + (isAgeGrade ? (100 * bestValue).toFixed(1) + "%" : bestValue.toFixed(1)),
+                        title: options.labels.bestResult + ": " + (isAgeGrade ? (100 * bestValue).toFixed(1) + "%" : bestValue.toFixed(1)),
                         label: distanceToString(bestResult.distance) + ": " + secondsToString(bestResult.duration)
                     });
 
@@ -185,13 +185,13 @@ export function renderRacePerformance(root, raceData, options) {
             plot.tooltip.box.append("rect").attr("x", 0).attr("y", 20).attr("width", 150).attr("height", 90);
             plot.tooltip.infoName = plot.tooltip.box.append("text").attr("class", "crossbar-info-event").attr("x", 10).attr("y", 36).append("tspan").attr("class", "title");
             plot.tooltip.infoDate = plot.tooltip.box.append("text").attr("class", "crossbar-info-date").attr("x", 10).attr("y", 52);
-            plot.tooltip.infoDate.append("tspan").attr("class", "label").text("Date: ");
+            plot.tooltip.infoDate.append("tspan").attr("class", "label").text(options.labels.date + ": ");
             plot.tooltip.infoDateValue = plot.tooltip.infoDate.append("tspan").attr("class", "value");
             plot.tooltip.infoResult = plot.tooltip.box.append("text").attr("class", "crossbar-info-result").attr("x", 10).attr("y", 68);
-            plot.tooltip.infoResult.append("tspan").attr("class", "label").text("Result: ");
+            plot.tooltip.infoResult.append("tspan").attr("class", "label").text(options.labels.result + ": ");
             plot.tooltip.infoResultValue = plot.tooltip.infoResult.append("tspan").attr("class", "value");
             plot.tooltip.infoAG = plot.tooltip.box.append("text").attr("class", "crossbar-info-result").attr("x", 10).attr("y", 84);
-            plot.tooltip.infoAG.append("tspan").attr("class", "label").text("Age grade: ");
+            plot.tooltip.infoAG.append("tspan").attr("class", "label").text(options.labels.ageGrade + ": ");
             plot.tooltip.infoAGValue = plot.tooltip.infoAG.append("tspan").attr("class", "value");
             plot.tooltip.infoVO2max = plot.tooltip.box.append("text").attr("class", "crossbar-info-result").attr("x", 10).attr("y", 100);
             plot.tooltip.infoVO2max.append("tspan").attr("class", "label").text("VO2max: ");

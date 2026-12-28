@@ -1,6 +1,13 @@
 {% if not app.request.xmlHttpRequest %}
 <div hidden data-runalyze-bootstrap data-runalyze-options
      data-shared-view="{{ sharedView|default(false) ? 'true' : 'false' }}"
+     data-texts="{{ {
+         addTag: 'Add a tag'|trans,
+         fullscreen: 'Fullscreen'|trans,
+         loadError: 'There was an error'|trans,
+         noResults: 'No results match'|trans,
+         selectOptions: 'Select some options'|trans
+     }|json_encode }}"
      {% if nokia_here_appid and nokia_here_token %}
      data-nokia-app-id="{{ nokia_here_appid }}" data-nokia-token="{{ nokia_here_token }}"
      {% endif %}
