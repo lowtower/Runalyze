@@ -41,7 +41,7 @@ The building blocks are anonymous [Twig components](https://symfony.com/bundles/
 </twig:Card>
 ```
 
-They need a parent with the class `ui`, on converted pages the `body` element. In `base_logged_in.twig`, only the navigation, the header and the panels of the overview have this class, because the other content still uses the legacy styles. Add every converted template to the `@source` list in `assets/styles/app.css`. The legacy styles do not apply inside of it, except for the icon fonts and the charts.
+They need a parent with the class `ui`, on converted pages the `body` element. In `base_logged_in.twig`, only the navigation, the header, the activity and the panels of the overview have this class, because the other content still uses the legacy styles. Add every converted template to the `@source` list in `assets/styles/app.css`. The legacy styles do not apply inside of it, except for the icon fonts, the charts and the maps.
 
 Forms of converted pages use `{% form_theme form 'form/ui.html.twig' %}`. The theme `form/fields.html.twig` stays the default for all other forms.
 

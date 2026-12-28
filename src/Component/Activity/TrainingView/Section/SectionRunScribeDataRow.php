@@ -32,10 +32,6 @@ class SectionRunScribeDataRow extends TrainingViewSectionRowTabbedPlot
 
         $this->BoxedValues[] = new BoxedValue($this->formatNumber($this->Context->activity()->pronationExcursionLeft(), 1), '°', $this->translator->trans('Pronation excursion') . ' (' . $this->translator->trans('left') . ')');
         $this->BoxedValues[] = new BoxedValue($this->formatNumber($this->Context->activity()->pronationExcursionRight(), 1), '°', $this->translator->trans('Pronation excursion') . ' (' . $this->translator->trans('right') . ')');
-
-        foreach ($this->BoxedValues as $boxedValue) {
-            $boxedValue->defineAsFloatingBlock('w50');
-        }
     }
 
     protected function formatNumber(?float $value, int $precision = 0, string $unknown = '-'): string

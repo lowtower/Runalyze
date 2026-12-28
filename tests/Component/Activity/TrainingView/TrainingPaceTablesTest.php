@@ -137,19 +137,17 @@ final class TrainingPaceTablesTest extends TestCase
         $row = new class($context) extends TrainingViewSectionRow {
             protected function setContent(): void
             {
-                $this->withShadow = true;
+                $this->hasLongTable = true;
             }
 
             protected function setPlot(): void {}
         };
 
-        $this->assertSame('with-shadow', $row->templateData()['info']['class']);
-        $this->assertTrue($row->templateData()['with_shadow']);
+        $this->assertTrue($row->templateData()['info']['scrolls']);
 
         $configuration->set('activity-view.SHOW_SECTIONS_FULLHEIGHT', 'true');
 
-        $this->assertSame('fullheight', $row->templateData()['info']['class']);
-        $this->assertFalse($row->templateData()['with_shadow']);
+        $this->assertFalse($row->templateData()['info']['scrolls']);
     }
 
     public function testZoneTablesUseExplicitAccountSettingsAndPreserveRecordedMaximum(): void
@@ -356,12 +354,7 @@ final class TrainingPaceTablesTest extends TestCase
         $context->method('hasRoute')->willReturn(true);
         $context->method('hideMap')->willReturn(true);
 
-        $data = new SectionRouteOnlyMap($context, $translator)->templateData();
-
-        $this->assertSame('Course', $data['header']);
-        $this->assertCount(1, $data['rows']);
-        $this->assertSame('training-map', $data['rows'][0]['data']['id']);
-        $this->assertNull($data['rows'][0]['data']['map']);
+        $this->assertSame([], new SectionRouteOnlyMap($context, $translator)->templateData());
         $this->assertSame([], new SectionRouteOnlyElevation($context, $translator)->templateData());
     }
 
@@ -566,17 +559,17 @@ final class TrainingPaceTablesTest extends TestCase
 
         $rows = new TableLaps($context, $translator)->templateData()['bodies'][1]['rows'];
 
-        $this->assertCount(5, $rows);
-        $this->assertSame('1st/2nd Half', $rows[2]['cells'][0]['content']);
-        $this->assertSame(5, $rows[2]['cells'][0]['colspan']);
-        $this->assertStringEndsWith("\u{A0}km", $rows[3]['cells'][1]['content']);
-        $this->assertSame($rows[3]['cells'][1]['content'], $rows[4]['cells'][1]['content']);
-        $this->assertSame('5:00', $rows[3]['cells'][2]['content']);
-        $this->assertSame('5:20', $rows[4]['cells'][2]['content']);
-        $this->assertSame('5:00/km', $rows[3]['cells'][3]['content']);
-        $this->assertSame('5:20/km', $rows[4]['cells'][3]['content']);
-        $this->assertEquals(new SignedDifference(true, '+0:10/km'), $rows[3]['cells'][4]['content']);
-        $this->assertEquals(new SignedDifference(false, '-0:10/km'), $rows[4]['cells'][4]['content']);
+        $this->assertCount(4, $rows);
+        $this->assertSame('1st/2nd Half', $rows[1]['cells'][0]['content']);
+        $this->assertSame(5, $rows[1]['cells'][0]['colspan']);
+        $this->assertStringEndsWith("\u{A0}km", $rows[2]['cells'][1]['content']);
+        $this->assertSame($rows[2]['cells'][1]['content'], $rows[3]['cells'][1]['content']);
+        $this->assertSame('5:00', $rows[2]['cells'][2]['content']);
+        $this->assertSame('5:20', $rows[3]['cells'][2]['content']);
+        $this->assertSame('5:00/km', $rows[2]['cells'][3]['content']);
+        $this->assertSame('5:20/km', $rows[3]['cells'][3]['content']);
+        $this->assertEquals(new SignedDifference(true, '+0:10/km'), $rows[2]['cells'][4]['content']);
+        $this->assertEquals(new SignedDifference(false, '-0:10/km'), $rows[3]['cells'][4]['content']);
     }
 
     #[DataProvider('lapVisibility')]

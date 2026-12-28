@@ -84,7 +84,7 @@ for (const [path, name] of [['/calendar', 'Calendar'], ['/activities', 'Activiti
 
         await page.locator('#data-browser tr.training').first().locator('a.training, td').first().click();
 
-        await expect(page.locator('#statistics-inner svg').first()).toBeVisible();
+        await expect(page.locator('#statistics-inner h1')).toBeVisible();
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(phone.width);
     });
 }

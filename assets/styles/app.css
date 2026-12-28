@@ -10,8 +10,10 @@
 @source "../../templates/ui";
 @source "../../templates/base_logged_in.twig";
 @source "../../templates/_include/{add_menu_items,bottom_navigation,header,logo,navigation}.html.twig";
-@source "../../templates/dashboard/base.html.twig";
+@source "../../templates/dashboard/{base,statistics}.html.twig";
 @source "../../templates/dashboard/week";
+@source "../../templates/activity/{training_view,training_view_window,value}.html.twig";
+@source "../../templates/activity/training_view";
 @source "../../templates/my/panels";
 @source "../../plugins/Panels/*/templates/panel.html.twig";
 
@@ -119,7 +121,7 @@
  * the reset corresponds to Preflight. Icon fonts and charts are part of the legacy layer and keep their styles.
  */
 @layer base {
-    :where(.ui, .ui *):where(:not(svg, svg *, img, [class*="fa-"], [class*="icons8"], [class*="runalyze-chart"])) {
+    :where(.ui, .ui *):where(:not(svg, svg *, img, [class*="fa-"], [class*="icons8"], [class*="runalyze-chart"], .runalyze-chart-frame *, [data-runalyze-map], .leaflet-container, .leaflet-container *)) {
         all: revert;
         box-sizing: border-box;
         margin: 0;
@@ -132,8 +134,8 @@
         display: none !important;
     }
 
-    :where(.ui *):where(:not([class*="fa-"], [class*="icons8"]))::before,
-    :where(.ui *):where(:not([class*="fa-"], [class*="icons8"]))::after {
+    :where(.ui *):where(:not([class*="fa-"], [class*="icons8"], .leaflet-container *))::before,
+    :where(.ui *):where(:not([class*="fa-"], [class*="icons8"], .leaflet-container *))::after {
         all: revert;
         box-sizing: border-box;
     }

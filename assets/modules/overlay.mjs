@@ -27,7 +27,7 @@ export function createOverlay({ $, runalyze, browser }) {
     let closing = false;
 
     function hasPageContent() {
-        return browser.document.querySelector(`#container, #data-browser, #statistics-inner, ${adminPage}`) !== null;
+        return browser.document.querySelector(`#container, #data-browser, #statistics-inner, [data-runalyze-activity-page], ${adminPage}`) !== null;
     }
 
     function openOnDashboard(url, size) {

@@ -72,10 +72,6 @@ class SectionPaceRow extends TrainingViewSectionRowTabbedPlot
         $this->addAveragePace();
         $this->addCalculations();
 
-        foreach ($this->BoxedValues as &$Value) {
-            $Value->defineAsFloatingBlock('w50');
-        }
-
         if ($this->Context->dataview()->vo2max() > 0) {
             $this->addInfoLink();
         }

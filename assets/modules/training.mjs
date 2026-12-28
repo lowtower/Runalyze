@@ -28,6 +28,10 @@ export function createTraining({ $, runalyze, browser }) {
         return { url, data: { _token: token } };
     }
 
+    function activityPage() {
+        return browser.document.querySelector('[data-runalyze-activity-page]');
+    }
+
     self.initLinks = function () {
         $("a.training").off("click").on('click', function (e){
             e.preventDefault();
@@ -57,7 +61,7 @@ export function createTraining({ $, runalyze, browser }) {
             } else if (element.data('runalyze-activity-action') === 'privacy') {
                 self.changePrivacyOfActivity(id, {
                     success: function () {
-                        runalyze.Statistics.reload();
+                        self.reload();
                         runalyze.DataBrowser.reload();
                     }
                 });
@@ -80,6 +84,11 @@ export function createTraining({ $, runalyze, browser }) {
             }, 1000);
         }
 
+        if (activityPage()) {
+            browser.location.assign(new URL(self.url(id), browser.document.baseURI).href);
+            return;
+        }
+
         runalyze.Statistics.load( sharedUrl || self.url(id) );
 
         self.removeHighlighting();
@@ -87,8 +96,11 @@ export function createTraining({ $, runalyze, browser }) {
     };
 
     self.reload = function () {
-        if (runalyze.Statistics.showsTraining())
+        if (activityPage()) {
+            browser.location.reload();
+        } else if (runalyze.Statistics.showsTraining()) {
             runalyze.Statistics.reload();
+        }
     };
 
     self.isUrl = function (urlToCheck) {

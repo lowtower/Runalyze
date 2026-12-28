@@ -205,17 +205,17 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
             $page = $this->Client->request('GET', '/activity/' . $id);
 
             $this->assertStatusCode(200, $this->Client);
-            $this->assertSame('Owner intervals: Morning run', $page->filter('.panel-heading h1')->text());
-            $equipment = $page->filter('.boxed-value')->reduce(static fn ($value): bool => $value->text() === 'Road <2026>');
+            $this->assertSame('Owner intervals: Morning run', $page->filter('article h1')->text());
+            $equipment = $page->filter('dl dd')->reduce(static fn ($value): bool => $value->text() === 'Road <2026>');
             $this->assertCount(1, $equipment);
-            $this->assertSame('<Shoes>', $equipment->nextAll()->first()->text());
-            $this->assertCount(1, $page->filter('.boxed-value')->reduce(static fn ($value): bool => $value->text() === '#Run & walk'));
-            $this->assertCount(0, $page->filter('.boxed-value a[href*="equipmentid"], .boxed-value a[href*="tagid"]'));
+            $this->assertSame('<Shoes>', $equipment->previousAll()->first()->text());
+            $this->assertCount(1, $page->filter('dl dd')->reduce(static fn ($value): bool => $value->text() === '#Run & walk'));
+            $this->assertCount(0, $page->filter('dl dd a[href*="equipmentid"], dl dd a[href*="tagid"]'));
             $this->assertCount(0, $page->filter('a[href*="/export/"], a[href*="/edit"], a[href*="/elevation-info"], a[href*="/vo2max-info"]'));
-            $this->assertCount(1, $page->filter('.panel-menu a[href$="/shared/' . base_convert((string) $id, 10, 35) . '"]'));
-            $this->assertCount(1, $page->filter('.panel-heading a[href="activity/' . $previous->getId() . '"] .fa-chevron-left'));
-            $this->assertCount(1, $page->filter('.panel-heading a[href="activity/' . $next->getId() . '"] .fa-chevron-right'));
-            $this->assertCount(0, $page->filter('.panel-heading a[href="activity/' . $ownersPrivateActivity->getId() . '"]'));
+            $this->assertCount(1, $page->filter('article header a[href$="/shared/' . base_convert((string) $id, 10, 35) . '"]'));
+            $this->assertCount(1, $page->filter('article nav a[href="activity/' . $previous->getId() . '"] .fa-chevron-left'));
+            $this->assertCount(1, $page->filter('article nav a[href="activity/' . $next->getId() . '"] .fa-chevron-right'));
+            $this->assertCount(0, $page->filter('article nav a[href="activity/' . $ownersPrivateActivity->getId() . '"]'));
 
             $year = (int) date('Y');
             $grade = new Lookup(new FemaleTable(), $year - 1980)
@@ -226,13 +226,13 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
             $sharedPage = $this->Client->request('GET', '/shared/' . base_convert((string) $id, 10, 35));
             $this->assertStatusCode(200, $this->Client);
             $this->assertStringContainsString($expectedGrade, $sharedPage->filter('#training-view-tabbed-misc-notes')->text());
-            $this->assertCount(1, $sharedPage->filter('.boxed-value')->reduce(
+            $this->assertCount(1, $sharedPage->filter('dl dd')->reduce(
                 static fn ($value): bool => $value->text() === 'Road <2026>'
             ));
-            $this->assertCount(1, $sharedPage->filter('.boxed-value')->reduce(
+            $this->assertCount(1, $sharedPage->filter('dl dd')->reduce(
                 static fn ($value): bool => $value->text() === '#Run & walk'
             ));
-            $this->assertCount(0, $sharedPage->filter('.boxed-value a[href*="equipmentid"], .boxed-value a[href*="tagid"]'));
+            $this->assertCount(0, $sharedPage->filter('dl dd a[href*="equipmentid"], dl dd a[href*="tagid"]'));
 
             $this->loginClient($this->Client, $owner, 'default');
             $dashboard = $this->Client->request('GET', '/dashboard?id=' . $id);
@@ -323,19 +323,19 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
             ]);
             $this->assertStatusCode(200, $this->Client);
 
-            $this->assertCount(1, $page->filter('.panel-heading a[href="activity/' . $next->getId() . '"] .fa-chevron-right'));
-            $this->assertSame('Alex & Sam', $page->filter('.boxed-value a[href*="partner"]')->text());
+            $this->assertCount(1, $page->filter('article nav a[href="activity/' . $next->getId() . '"] .fa-chevron-right'));
+            $this->assertSame('Alex & Sam', $page->filter('dl dd a[href*="partner"]')->text());
 
             $sharedUrl = $base . '/shared/' . base_convert((string) $id, 10, 35);
-            $this->assertCount($isPublic ? 1 : 0, $page->filter('.panel-menu a[href="' . $sharedUrl . '"]'));
-            $twitter = $page->filter('.panel-menu a[href^="https://twitter.com/intent/tweet?"]');
+            $this->assertCount($isPublic ? 1 : 0, $page->filter('article header a[href="' . $sharedUrl . '"]'));
+            $twitter = $page->filter('article header a[href^="https://twitter.com/intent/tweet?"]');
             parse_str((string) parse_url((string) $twitter->attr('href'), PHP_URL_QUERY), $tweet);
             $tweetText = $tweet['text'] ?? null;
             $this->assertIsString($tweetText);
             $this->assertStringContainsString('Tempo & hills', $tweetText);
 
-            $facebook = $page->filter('.panel-menu a[href^="https://www.facebook.com/dialog/feed?"]');
-            $googlePlus = $page->filter('.panel-menu a[href^="https://plus.google.com/share?"]');
+            $facebook = $page->filter('article header a[href^="https://www.facebook.com/dialog/feed?"]');
+            $googlePlus = $page->filter('article header a[href^="https://plus.google.com/share?"]');
             if ($isPublic && $host !== 'localhost') {
                 $this->assertSame($sharedUrl . '?utm_medium=referral&utm_source=twitter', $tweet['url']);
                 parse_str((string) parse_url((string) $facebook->attr('href'), PHP_URL_QUERY), $facebookParameters);

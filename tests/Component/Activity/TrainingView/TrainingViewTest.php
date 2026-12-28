@@ -27,7 +27,7 @@ use App\Component\Sport\InternalSport;
 use App\Component\Unit\PaceUnit;
 use App\Entity\Account;
 use App\Services\Activity\AgeGradeLookup;
-use App\Tests\Component\Activity\RendersTemplatesTrait;
+use App\Tests\Component\Activity\RendersApplicationTemplatesTrait;
 use App\Tests\Fake\FakeTranslator;
 use DateTimeZone;
 use Doctrine\DBAL\Connection;
@@ -49,7 +49,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 #[Group('dependsOnOldDatabase')]
 final class TrainingViewTest extends KernelTestCase
 {
-    use RendersTemplatesTrait;
+    use RendersApplicationTemplatesTrait;
 
     private const int ACCOUNT_ID = 234567;
 
@@ -138,7 +138,7 @@ final class TrainingViewTest extends KernelTestCase
         $this->assertNull($data['previous_activity_id']);
         $this->assertSame(self::NEXT_TRAINING_ID, $data['next_activity_id']);
 
-        $this->assertThatSectionsProvideTheOverviewRow($data);
+        $this->assertThatTheOverviewAndSectionsAreProvided($data);
         $this->assertArrayNotHasKey('plots_js', $data);
     }
 
@@ -171,8 +171,9 @@ final class TrainingViewTest extends KernelTestCase
 
         $this->assertNull($data['toolbar']);
         $this->assertFalse($data['show_navigation']);
+        $this->assertNull($data['week_url']);
 
-        $this->assertThatSectionsProvideTheOverviewRow($data);
+        $this->assertThatTheOverviewAndSectionsAreProvided($data);
     }
 
     public function testThatASharedActivityKeepsTheNavigationOfASignedInViewer(): void
@@ -187,6 +188,29 @@ final class TrainingViewTest extends KernelTestCase
         $this->assertTrue($data['show_navigation']);
         $this->assertNull($data['previous_activity_id']);
         $this->assertSame(self::NEXT_TRAINING_ID, $data['next_activity_id']);
+    }
+
+    public function testTheOverviewStartsWithTheDistanceAndOmitsMissingValues(): void
+    {
+        $overview = $this->trainingViewFor(self::TRAINING_ID)->templateData()['overview'];
+
+        $this->assertSame('Distance', $overview[0]['info']);
+        $this->assertNotContains('-', array_column($overview, 'value'));
+        $this->assertNotContains('Elapsed time', array_column($overview, 'info'));
+    }
+
+    public function testTheOverviewOfAnActivityWithoutDistanceStartsWithTheTime(): void
+    {
+        $this->connection->update($this->tablePrefix . 'training', [
+            'distance' => 0,
+        ], [
+            'id' => self::TRAINING_ID,
+        ]);
+
+        $labels = array_column($this->trainingViewFor(self::TRAINING_ID)->templateData()['overview'], 'info');
+
+        $this->assertSame('Time', $labels[0]);
+        $this->assertNotContains('avg. Pace', $labels);
     }
 
     public function testAnActivityWithoutRecordedDataOffersNoTools(): void
@@ -292,8 +316,8 @@ final class TrainingViewTest extends KernelTestCase
             'data.HF_REST' => '60',
         ]), $isShared);
         $values = [];
-        $page->filter('.boxed-value-container')->each(static function (Crawler $box) use (&$values): void {
-            $values[str_replace("\u{A0}", ' ', $box->filter('.boxed-value-info')->text())] = $box->filter('.boxed-value')->text();
+        $page->filter('dl > div:has(> dt)')->each(static function (Crawler $box) use (&$values): void {
+            $values[$box->filter('dt > span')->text('')] = $box->filter('dd')->text();
         });
 
         $this->assertSame('250 W', $values['Ø Power']);
@@ -303,13 +327,13 @@ final class TrainingViewTest extends KernelTestCase
         $this->assertSame('46', $values['Strokes']);
         $this->assertSame('Test route', $values['Course']);
         $this->assertArrayHasKey('VO2max', $values);
-        $this->assertCount(1, $page->filter('.boxed-value-container.with-icon > .fa-bolt[title="This value has been calculated."]'));
+        $this->assertCount(1, $page->filter('dd .fa-bolt[title="This value has been calculated."]'));
         $this->assertCount(1, $page->filter('#training-map script, #training-map [id^="map-"]')->first());
         $this->assertStringContainsString('Elevation data were corrected.', $page->text());
         $this->assertCount($isShared ? 0 : 1, $page->filter('.fa-exclamation-circle.minus'));
         $this->assertSame(
             $isShared ? [] : ['activity/' . self::TRAINING_ID . '/vo2max-info', 'activity/' . self::TRAINING_ID . '/elevation-info'],
-            $page->filter('.panel-content > p.info > a.window:not([data-size="big"])')->extract(['href'])
+            $page->filter('ul > li > a.window:not([data-size="big"])')->extract(['href'])
         );
     }
 
@@ -392,12 +416,11 @@ final class TrainingViewTest extends KernelTestCase
 
         $data = new TrainingView($private, $translator)->templateData();
 
-        $this->assertStringContainsString('start=' . gmmktime(0, 0, 0, 1, 12, 2020), (string) $data['toolbar']['week_link']);
-        $this->assertStringContainsString('fullheight', json_encode($data['sections'], JSON_THROW_ON_ERROR));
+        $this->assertStringContainsString('start=' . gmmktime(0, 0, 0, 1, 12, 2020), (string) $data['week_url']);
         $this->assertTrue($sharedOwner->hideMap());
     }
 
-    public function testToolbarWeekLinkUsesPresentationSettingsWithoutConfigurationList(): void
+    public function testWeekLinkUsesPresentationSettingsWithoutConfigurationList(): void
     {
         $translator = new FakeTranslator();
         $configuration = new RunalyzeConfigurationList($translator, [
@@ -416,8 +439,8 @@ final class TrainingViewTest extends KernelTestCase
         $configuration->set('general.WEEK_START', (string) WeekStart::MONDAY);
         $monday = new TrainingView($context, $translator)->templateData();
 
-        $this->assertStringContainsString('start=' . gmmktime(0, 0, 0, 1, 12, 2020), (string) $sunday['toolbar']['week_link']);
-        $this->assertStringContainsString('start=' . gmmktime(0, 0, 0, 1, 13, 2020), (string) $monday['toolbar']['week_link']);
+        $this->assertStringContainsString('start=' . gmmktime(0, 0, 0, 1, 12, 2020), (string) $sunday['week_url']);
+        $this->assertStringContainsString('start=' . gmmktime(0, 0, 0, 1, 13, 2020), (string) $monday['week_url']);
     }
 
     public function testWeatherUsesPresentationSettingsWithoutConfigurationList(): void
@@ -795,7 +818,7 @@ final class TrainingViewTest extends KernelTestCase
                 $plot = $row['data']['plot']['plot'] ?? null;
                 if (in_array($plot['key'] ?? null, ['laps_manual', 'laps_computed'], true)) {
                     $charts[$plot['key']] = json_decode($plot['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
-                    $this->assertSame('fullheight', $row['data']['info']['class']);
+                    $this->assertFalse($row['data']['info']['scrolls']);
                 }
             }
         }
@@ -912,8 +935,8 @@ final class TrainingViewTest extends KernelTestCase
 
         $page = $this->renderedSections(new RunalyzeConfigurationList(new FakeTranslator(), []), false);
 
-        $this->assertSame('color:#f27019;', $page->filter('.fitdetail span:contains("Threshold")')->attr('style'));
-        $this->assertStringNotContainsString('<span', $page->filter('.fitdetail')->text());
+        $this->assertSame('color:#f27019;', $page->filter('dd span:contains("Threshold")')->attr('style'));
+        $this->assertStringNotContainsString('<span', $page->filter('dl')->last()->text());
     }
 
     #[DataProvider('fitThresholds')]
@@ -962,11 +985,11 @@ final class TrainingViewTest extends KernelTestCase
     /**
      * @param array<string, mixed> $data
      */
-    private function assertThatSectionsProvideTheOverviewRow(array $data): void
+    private function assertThatTheOverviewAndSectionsAreProvided(array $data): void
     {
+        $this->assertNotEmpty($data['overview']);
         $this->assertNotEmpty($data['sections']);
 
-        $overviewRow = null;
         $tabbedPlotRows = 0;
         $rowsWithBoxedValues = 0;
 
@@ -975,10 +998,6 @@ final class TrainingViewTest extends KernelTestCase
             $this->assertNotEmpty($section['rows']);
 
             foreach ($section['rows'] as $row) {
-                if (($row['data']['id'] ?? '') === 'training-overview') {
-                    $overviewRow = $row['data'];
-                }
-
                 if (($row['data']['plot']['kind'] ?? '') === 'tabbed_plot') {
                     ++$tabbedPlotRows;
 
@@ -1018,15 +1037,6 @@ final class TrainingViewTest extends KernelTestCase
                     }
                 }
             }
-        }
-
-        $this->assertNotNull($overviewRow, 'The overview row must be part of the sections.');
-        $this->assertSame('fullwidth', $overviewRow['kind']);
-        $this->assertNotEmpty($overviewRow['boxed_values']);
-
-        foreach ($overviewRow['boxed_values'] as $boxedValue) {
-            $this->assertTrue($boxedValue['floating']);
-            $this->assertSame('10%', $boxedValue['floating_width']);
         }
 
         $this->assertGreaterThan(0, $tabbedPlotRows, 'At least one tabbed plot row must be part of the sections.');
@@ -1131,7 +1141,7 @@ final class TrainingViewTest extends KernelTestCase
 
         $data = $this->trainingViewFor(self::TRAINING_ID)->templateData();
 
-        $this->assertThatSectionsProvideTheOverviewRow($data);
+        $this->assertThatTheOverviewAndSectionsAreProvided($data);
         $this->assertStringNotContainsString('INF', json_encode($data, JSON_THROW_ON_ERROR));
     }
 
@@ -1272,6 +1282,6 @@ final class TrainingViewTest extends KernelTestCase
 
         $page = $this->renderedSections(new RunalyzeConfigurationList(new FakeTranslator(), []), false);
 
-        $this->assertSame($isMarked, $page->filter('.boxed-value-container.with-icon > .fa-calculator[title="This value has been estimated."]')->count() > 0);
+        $this->assertSame($isMarked, $page->filter('dd .fa-calculator[title="This value has been estimated."]')->count() > 0);
     }
 }

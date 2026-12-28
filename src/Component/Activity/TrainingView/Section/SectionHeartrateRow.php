@@ -61,10 +61,6 @@ class SectionHeartrateRow extends TrainingViewSectionRowTabbedPlot
         $this->addCaloriesAndTrimp();
         $this->addFitTrainingEffect();
         $this->addFitAnaerobicTrainingEffect(); // #TSC: add Anaerobic to statistic-page to the heart-rate table
-
-        foreach ($this->BoxedValues as &$Value) {
-            $Value->defineAsFloatingBlock('w50');
-        }
     }
 
     /**

@@ -10,15 +10,16 @@ use App\Component\Activity\TrainingView\Table\SplitTable;
 use App\Component\Activity\Value\SignedDifference;
 use App\Component\Configuration\Parameter\DistanceUnitSystem;
 use App\Component\Unit\PaceUnit;
-use App\Tests\Component\Activity\RendersTemplatesTrait;
+use App\Tests\Component\Activity\RendersApplicationTemplatesTrait;
 use App\Tests\Fake\FakeTranslator;
 use PHPUnit\Framework\Attributes\Group;
-use PHPUnit\Framework\TestCase;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 
-#[Group('default')]
-final class SplitTableTest extends TestCase
+#[Group('requiresKernel')]
+final class SplitTableTest extends KernelTestCase
 {
-    use RendersTemplatesTrait;
+    use RendersApplicationTemplatesTrait;
 
     public function testTypedSpeedPreservesValuesInTemplateDataAndRenderedTwig(): void
     {
@@ -34,7 +35,7 @@ final class SplitTableTest extends TestCase
         $this->assertSame('12,9', $data['bodies'][0]['rows'][0]['cells'][3]['content']);
         $this->assertEquals(new SignedDifference(true, "+0,9\u{A0}km/h"), $data['bodies'][0]['rows'][0]['cells'][4]['content']);
         $this->assertSame("12,0\u{A0}km/h", $data['bodies'][1]['rows'][0]['cells'][1]['content']);
-        $this->assertStringContainsString("<td>12,9<small>\u{A0}km/h</small></td>", $this->renderTable($table));
+        $this->assertContains("12,9\u{A0}km/h", $this->cellTexts($this->renderTable($table)));
     }
 
     public function testExplicitDistanceUnitsApplyToSplitsAndCompetitionHalves(): void
@@ -65,10 +66,10 @@ final class SplitTableTest extends TestCase
 
         $this->assertStringEndsWith("\u{A0}km", $metricData['bodies'][0]['rows'][0]['cells'][1]['content']);
         $this->assertSame("0.62\u{A0}mi", $imperialData['bodies'][0]['rows'][0]['cells'][1]['content']);
-        $this->assertSame("0.31\u{A0}mi", $imperialData['bodies'][1]['rows'][3]['cells'][1]['content']);
+        $this->assertSame("0.31\u{A0}mi", $imperialData['bodies'][1]['rows'][2]['cells'][1]['content']);
         $html = $this->renderTable($imperialTable);
-        $this->assertStringContainsString("<td>0.62\u{A0}mi</td>", $html);
-        $this->assertStringContainsString("<td>0.31\u{A0}mi</td>", $html);
+        $this->assertContains("0.62\u{A0}mi", $this->cellTexts($html));
+        $this->assertContains("0.31\u{A0}mi", $this->cellTexts($html));
         $this->assertEquals($metricData, $metricTable->templateData());
     }
 
@@ -76,15 +77,10 @@ final class SplitTableTest extends TestCase
     {
         $data = $this->createTable(new RoundCollection())->templateData();
 
-        $this->assertSame('fullwidth zebra-style', $data['class']);
-        $this->assertSame('', $data['wrapper_style']);
-
         $this->assertCount(5, $data['header']);
         $this->assertSame('', $data['header'][0]['content']);
-        $this->assertSame('', $data['header'][0]['style']);
 
         $this->assertSame([], $data['bodies'][0]['rows']);
-        $this->assertSame('top-spacer', $data['bodies'][1]['class']);
         $this->assertSame([], $data['bodies'][1]['rows']);
     }
 
@@ -99,18 +95,8 @@ final class SplitTableTest extends TestCase
         $data = $this->createTable($splits)->templateData();
 
         $rows = $data['bodies'][0]['rows'];
-        $this->assertCount(4, $rows);
-
-        $this->assertSame('r', $rows[0]['class']);
-        $this->assertSame('c', $rows[0]['cells'][0]['class']);
-        $this->assertSame('1.', $rows[0]['cells'][0]['content']);
-        $this->assertCount(5, $rows[0]['cells']);
-
-        $this->assertSame('space-line', $rows[1]['class']);
-        $this->assertSame(5, $rows[1]['cells'][0]['colspan']);
-        $this->assertSame('space-line zebra-corrector', $rows[2]['class']);
-
-        $this->assertSame('2.', $rows[3]['cells'][0]['content']);
+        $this->assertSame(['1.', '2.'], array_map(static fn (array $row): string => $row['cells'][0]['content'], $rows));
+        $this->assertSame([false, true], array_column($rows, 'is_separated'));
     }
 
     public function testThatDemandedPaceAndAverageAreAppendedAsSummaryRows(): void
@@ -125,13 +111,11 @@ final class SplitTableTest extends TestCase
         $rows = $data['bodies'][1]['rows'];
         $this->assertCount(2, $rows);
 
-        $this->assertSame('small r no-zebra', $rows[0]['class']);
         $this->assertSame(3, $rows[0]['cells'][0]['colspan']);
         $this->assertStringEndsWith(': ', (string) $rows[0]['cells'][0]['content']);
         $this->assertNotSame('', $rows[0]['cells'][1]['content']);
         $this->assertSame('', $rows[0]['cells'][2]['content']);
 
-        $this->assertSame('small r no-zebra', $rows[1]['class']);
         $this->assertSame(3, $rows[1]['cells'][0]['colspan']);
         $this->assertNotSame('', $rows[1]['cells'][1]['content']);
         $this->assertSame('', $rows[1]['cells'][2]['content']);
@@ -156,21 +140,11 @@ final class SplitTableTest extends TestCase
         $data = $table->templateData();
 
         $rows = $data['bodies'][1]['rows'];
-        $this->assertCount(5, $rows);
+        $this->assertCount(4, $rows);
 
-        $this->assertSame('small r no-zebra', $rows[0]['class']);
-
-        $this->assertSame('no-zebra', $rows[1]['class']);
-        $this->assertSame("\u{A0}", $rows[1]['cells'][0]['content']);
-
-        $this->assertSame('b bottom-spacer no-zebra', $rows[2]['class']);
-        $this->assertSame(5, $rows[2]['cells'][0]['colspan']);
-
-        $this->assertSame('r', $rows[3]['class']);
-        $this->assertCount(5, $rows[3]['cells']);
-        $this->assertNotSame('', $rows[3]['cells'][3]['content']);
-
-        $this->assertSame('r', $rows[4]['class']);
+        $this->assertTrue($rows[1]['is_heading']);
+        $this->assertSame(5, $rows[1]['cells'][0]['colspan']);
+        $this->assertSame(['5:00', '5:30'], [$rows[2]['cells'][2]['content'], $rows[3]['cells'][2]['content']]);
     }
 
     public function testTimeOnlySplitsHaveNoDistanceOrPaceAndProduceBalancedHtml(): void
@@ -189,9 +163,8 @@ final class SplitTableTest extends TestCase
         $this->assertSame('', $cells[4]['content']);
         $this->assertSame([], $data['bodies'][1]['rows']);
         $html = $this->renderTable($table);
-        $this->assertStringStartsWith('<table class="fullwidth zebra-style"><thead>', $html);
         $this->assertStringNotContainsString('</small>', $html);
-        $this->assertStringContainsString('<td>1:00</td><td></td><td></td>', $html);
+        $this->assertSame(['1.', '', '1:00', '', ''], $this->cellTexts($html));
     }
 
     public function testTableUsesTheProvidedSettings(): void
@@ -208,7 +181,15 @@ final class SplitTableTest extends TestCase
         $this->assertEquals(new SignedDifference(true, '+0:30/km'), $data['bodies'][0]['rows'][0]['cells'][4]['content']);
         $this->assertEquals(new SignedDifference(false, '-0:30/km'), $data['bodies'][0]['rows'][1]['cells'][4]['content']);
         $this->assertSame('5:30/km', $data['bodies'][1]['rows'][0]['cells'][1]['content']);
-        $this->assertStringContainsString("<td>0.62\u{A0}mi</td>", $this->renderTable($table));
+        $this->assertContains("0.62\u{A0}mi", $this->cellTexts($this->renderTable($table)));
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function cellTexts(string $html): array
+    {
+        return new Crawler($html)->filter('tbody td')->each(static fn (Crawler $cell): string => $cell->text(normalizeWhitespace: false));
     }
 
     private function renderTable(SplitTable $table): string
