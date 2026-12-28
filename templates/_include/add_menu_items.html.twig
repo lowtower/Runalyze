@@ -1,0 +1,6 @@
+{% if with_upload %}
+    <twig:Menu:Item href="{{ path('activity-upload') }}" icon="upload" class="window" data-size="small">{{ 'Activity upload'|trans }}</twig:Menu:Item>
+{% endif %}
+<twig:Menu:Item href="{{ path('activity-new') }}" icon="pencil" class="window" data-size="small">{{ 'Manual activity'|trans }}</twig:Menu:Item>
+<twig:Menu:Item href="{{ path('equipment-overview', {key: 'config_tab_equipment'}) }}" icon="shoe-prints" class="window">{{ 'New equipment'|trans }}</twig:Menu:Item>
+<twig:Menu:Item href="{{ path('body-values-add') }}" icon="weight-scale" class="window">{{ 'New body values'|trans }}</twig:Menu:Item>

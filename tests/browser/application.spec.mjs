@@ -14,7 +14,6 @@ test('rejects a wrong password', async ({ page }) => {
 
 test('imports an activity file', async ({ page }) => {
     await signIn(page);
-    await page.locator('#headline .fa-plus').hover();
     await page.locator('#headline a[href$="/activity/upload"]').click();
     await page.locator('input[type=file]').setInputFiles(activityFile);
 

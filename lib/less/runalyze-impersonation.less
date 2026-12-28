@@ -50,6 +50,14 @@
 body:has(.impersonation-bar) {
     padding-top: (@impersonation-bar-top + @impersonation-bar-height + 3px);
 
+    &#home {
+        padding-top: @impersonation-bar-height;
+
+        .impersonation-bar {
+            top: 0;
+        }
+    }
+
     #ajax:not(.fullscreen) {
         margin-top: (@impersonation-bar-top + @impersonation-bar-height + 12px) !important;
     }

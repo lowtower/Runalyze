@@ -1,7 +1,7 @@
 {% extends "base_logged_in.twig" %}
 
 {% block content %}
-    <main class="admin-area" data-runalyze-dashboard-url="{{ dashboardAvailable ? path('dashboard') : '' }}">
+    <div class="admin-area" data-runalyze-dashboard-url="{{ dashboardAvailable ? path('dashboard') : '' }}">
         {% include 'flashmessages.html.twig' %}
 
         <div class="panel">
@@ -17,5 +17,5 @@
                 {% block admin_content %}{% endblock %}
             </div>
         </div>
-    </main>
+    </div>
 {% endblock %}
