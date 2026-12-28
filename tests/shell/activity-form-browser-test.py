@@ -25,11 +25,16 @@ FIXTURE = """
 <input name="distance-to-km-factor" value="1">
 <input id="activity_s" value="50:00">
 <input id="activity_kcal" name="activity[kcal]" value="">
+<input id="activity_kcalSource" name="activity[kcalSource]" value="">
 <input id="activity_pulseAvg" value="">
 <input id="activity_pace"><span id="pace-unit"></span>
 <input id="activity_is_race" type="checkbox">
 <div class="only-race">Race</div>
 <fieldset id="fieldset-equipment"><legend data-activity-fieldset-toggle=""><button type="button" aria-expanded="true" aria-controls="fieldset-equipment">Equipment</button></legend></fieldset>
+<input id="activity_routename" value="Old name">
+<textarea id="activity_notes">My note</textarea>
+<button type="button" class="route-name-load" data-url="/activity/1/route-name" data-csrf-token="route-token"
+ data-loading-text="Searching" data-error-text="Failed">Find</button><small class="route-name-status"></small>
 <fieldset id="fieldset-weather"><legend data-activity-fieldset-toggle="WEATHER"><button type="button" aria-expanded="true" aria-controls="fieldset-weather"><span>Weather</span></button></legend>
 <select id="activity_weatherid"><option value="1">Unknown</option></select>
 <input id="activity_weatherSource" name="activity[weatherSource]">
@@ -84,9 +89,13 @@ try {
     equal($('#activity_pace').val(), '5:00');
     equal($('#pace-unit').text(), '/km');
     equal($('#activity_kcal').val(), '500');
+    equal($('#activity_kcalSource').val(), 'estimated');
+    $('#activity_kcal').val('510').trigger('change');
+    equal($('#activity_kcalSource').val(), 'manual');
     $('#activity_s').val('1:00:00').trigger('change');
     equal($('#activity_pace').val(), '6:00');
     equal($('#activity_kcal').val(), '600');
+    equal($('#activity_kcalSource').val(), 'estimated');
     $('#activity_pulseAvg').val('150').trigger('change');
     equal($('#activity_kcal').val(), '600');
     activityForm.setOptions({heartRateEnergyModel: {offset: -500, slope: 9}});
@@ -205,6 +214,7 @@ try {
     ]) {
         checkMidpoint('2025-02-13', '10:00', duration, '2025-2-13T' + expected);
     }
+    checkMidpoint('2025-02-13', '10:00:45', '30', '2025-2-13T10:1');
     checkMidpoint('2025-02-13', '23:50', '30:00', '2025-2-14T0:5');
     checkMidpoint('2025-02-13', '10:00', '2d 02:00:00', '2025-2-14T11:0');
 
@@ -280,6 +290,34 @@ try {
     equal($('.weatherdata-button-edit').hasClass('hide'), false);
     equal($('.weatherdata-diagnostics').length, 0);
     checkPlaceholder();
+    const originalPost = $.post;
+    let routeNameRequest;
+    $.post = (url, data) => {
+        routeNameRequest = $.Deferred();
+        equal(url, '/activity/1/route-name');
+        equal(data._token, 'route-token');
+        equal(data.notes, 'My note');
+        return routeNameRequest.promise();
+    };
+    const checkRouteName = (name, notes, status) => {
+        equal($('#activity_routename').val(), name);
+        equal($('#activity_notes').val(), notes);
+        equal($('.route-name-status').text(), status);
+        equal($('.route-name-load').prop('disabled'), status === 'Searching');
+        equal($('#activity_notes').prop('readonly'), status === 'Searching');
+    };
+    $('.route-name-load').trigger('click');
+    checkRouteName('Old name', 'My note', 'Searching');
+    routeNameRequest.reject();
+    checkRouteName('Old name', 'My note', 'Failed');
+    $('.route-name-load').trigger('click');
+    routeNameRequest.resolve({message: 'Not found'});
+    checkRouteName('Old name', 'My note', 'Not found');
+    $('.route-name-load').trigger('click');
+    routeNameRequest.resolve({routeName: '<b>New</b> name', notes: 'My note and hut', message: 'Filled in'});
+    checkRouteName('<b>New</b> name', 'My note and hut', 'Filled in');
+    $.post = originalPost;
+
     const pending = [];
     $.get = (url, callback) => {
         const entry = {resolve: callback};
@@ -451,6 +489,9 @@ def main():
     )
     module = (ROOT / "assets/modules/activity-form.mjs").as_uri()
     initializer = (ROOT / "assets/modules/activity-form-initializer.mjs").as_uri()
+    # The source modules under test import Luxon by its package name.
+    luxon = (ROOT / "node_modules/luxon/build/es6/luxon.mjs").as_uri()
+    tags = f'<script type="importmap">{{"imports": {{"luxon": "{luxon}"}}}}</script>' + tags
     for timezone in ("UTC", "Europe/Berlin", "America/New_York"):
         for mode in ("global-api", "module"):
             run(browser, tags, module, initializer, mode, timezone)

@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Statistics\Trainingszeiten\Tests;
 
+use App\Repository\TrainingRepository;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
-use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Plugins\Statistics\Trainingszeiten\TrainingTimeDistribution;
 
 /**

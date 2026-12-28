@@ -4,23 +4,23 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Panels\Prognose\Tests;
 
+use App\Component\Configuration\RunalyzeConfigurationList;
+use App\Component\Configuration\UnitSystem;
+use App\Component\Unit\DistanceUnit;
+use App\Entity\Account;
+use App\Entity\Plugin;
+use App\Repository\RaceresultRepository;
+use App\Repository\TrainingRepository;
+use App\Services\Configuration\ConfigurationManager;
+use App\Services\PluginConfigurationStorageInterface;
+use App\Tests\Fake\FakeTranslator;
 use DateTimeZone;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
-use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
-use Runalyze\Bundle\CoreBundle\Component\Configuration\UnitSystem;
-use Runalyze\Bundle\CoreBundle\Component\Unit\DistanceUnit;
-use Runalyze\Bundle\CoreBundle\Entity\Account;
-use Runalyze\Bundle\CoreBundle\Entity\Plugin;
-use Runalyze\Bundle\CoreBundle\Repository\RaceresultRepository;
-use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
-use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
-use Runalyze\Bundle\CoreBundle\Services\PluginConfigurationStorageInterface;
 use Runalyze\Plugins\Panels\Prognose\PrognosePanelPresenter;
-use Runalyze\Tests\Fake\FakeTranslator;
 use Symfony\Component\Clock\MockClock;
 
 #[Group('plugin')]
@@ -281,7 +281,7 @@ final class PrognosePanelPresenterTest extends TestCase
         $configurationManager = $this->createStub(ConfigurationManager::class);
         $configurationManager->method('getList')->willReturn($list);
 
-        return new PrognosePanelPresenter($this->createStub(TrainingRepository::class), $this->createStub(RaceresultRepository::class), $configurationManager, $storage, new \Runalyze\Tests\Fake\FakeTranslator(), new MockClock('2026-11-22 12:00:00 UTC'));
+        return new PrognosePanelPresenter($this->createStub(TrainingRepository::class), $this->createStub(RaceresultRepository::class), $configurationManager, $storage, new \App\Tests\Fake\FakeTranslator(), new MockClock('2026-11-22 12:00:00 UTC'));
     }
 
     private function account(int $id, string $timezone = 'UTC'): Account

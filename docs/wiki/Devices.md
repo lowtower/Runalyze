@@ -1,13 +1,16 @@
 # Devices
 
 Notes on device support, focused on the Garmin FIT import that this fork was
-built around. Other GPS devices (GPX files, ApeMap, OruxMaps) work through
-the regular importers.
+built around. For other devices, see the [supported formats](Features.md#imports).
+`*.ttbin` files of TomTom watches need an
+[additional program](../lamp-installation.md#tomtom-files) on a server.
 
 ## Garmin watches
 
-Tested devices: Forerunner 45S, Fenix 6 (this list grew over time; older
-entries also cover Forerunner 640/645/935/945/735 and Fenix 3/5).
+The preceding fork was used with a Forerunner 45S and a Fenix 6. The automatic
+tests import files of the Forerunner 70, 265, 630, 735XT and 920XT and the
+Fenix 2 and 3. FIT files of other devices should work too, because the format is
+the same.
 
 ## Imported FIT attributes
 
@@ -16,8 +19,7 @@ The fork imports a wide range of FIT attributes beyond the base release:
 - Training effects: total aerobic, total anaerobic, training effect benefit
   (1=Recovery … 7=Sprint)
 - Respiration rate (average, maximum) and continuous respiration rate
-- Performance condition (continuous value in `runalyze_trackdata`,
-  start/end value in the activity purpose column)
+- Performance condition (continuous value, and values at the start and the end)
 - Temperature: session average, battery recordings average, or average of
   stored track/continuous-data temperatures (in this priority)
 - Lactate threshold heart rate and lactate threshold pace
@@ -25,8 +27,8 @@ The fork imports a wide range of FIT attributes beyond the base release:
 - Recovery time, VO2max, performance conditions, HRV
 - Sweat loss (ml), calories in rest
 - Training load peak
-- Heart-rate zones: `max_hr_user`, `hr_zone_bounds`,
-  `fit_seconds_hr_zones` (stored, not yet displayed)
+- Heart rate zones, which have priority over the zones of the sport. The time in
+  each zone that the device has calculated is stored, but not displayed
 - Self-evaluation: feeling and perceived effort (Fenix firmware 19.20+,
   self-evaluation must be enabled on the watch)
 - Swim data: strokes, SWOLF, rest laps, lanes
@@ -37,21 +39,21 @@ The fork imports a wide range of FIT attributes beyond the base release:
 Missing heart rates or altitudes in FIT/GPX files no longer fail the import:
 `NULL` values are filled instead.
 
-## Self-evaluation based auto detection
+## Detection of activity types
 
-Auto detection of training types works in **batch/bulk import only** and
-requires training types with these shortcuts configured for your sport:
+The import recognizes these activity types if your sport has a type with the
+shortcut:
 
 | Shortcut | Type | Trigger (perceived effort / feel) |
 | --- | --- | --- |
-| `IT` | Interval training | at least 3 interval laps with 2 recovery laps |
+| `IT` | Interval training | at least 3 interval laps with 2 recovery laps, also in files that are not FIT files |
 | `RG` | Regeneration run | effort = 1 (very light), feel = 5 (very strong) |
 | `TR` | Tempo run | effort = 10 (maximum), feel = 1 (very weak) |
 | `GA` | Basic endurance | effort = 1, feel = 4 (strong) |
 | `PG` | Pace Goal | Garmin PacePro plan present |
 
-FIT workout names are auto-mapped to training types with the same name; auto
-detection and Pace Goal have priority over name mapping.
+If none of them applies, the name of a FIT workout selects the activity type with
+the same name.
 
 ## Swimming
 
@@ -67,9 +69,7 @@ detection and Pace Goal have priority over name mapping.
 ## Strength training
 
 Sets (active and rest) are stored as laps with duration; weight, repetitions
-and exercise names are stored in `training.splits_additional` and shown
-dynamically in the laps window. Cycles, types and weights on set level are
-not imported yet.
+and exercise names are shown in the laps window.
 
 ## Bouldering / climbing
 

@@ -6,6 +6,6 @@
     {% if reloadActivityOverlay|default(false) %}
         <template data-runalyze-command="refresh-activity-overlay"
                   data-runalyze-edit-url="{{ url('activity-edit', {'id': activityId}) }}"
-                  data-runalyze-elevation-url="{{ url('runalyze_core_activity_view_elevationinfo', {'id': activityId}) }}"></template>
+                  data-runalyze-elevation-url="{{ url('app_activity_view_elevationinfo', {'id': activityId}) }}"></template>
     {% endif %}
 {% endblock %}

@@ -44,7 +44,10 @@ by Hawk (codeproducer198), who developed most of the additions listed under
   via [MeteostatNet](https://meteostat.net)
 - REST endpoint `POST /api/import/activity` for bulk activity upload, with
   revocable API tokens
+- Export of all activities as TCX or GPX files in one ZIP archive
 - Optional [two-factor authentication](docs/wiki/Two-Factor-Authentication.md)
+- Administration area for accounts, failed background jobs and the state of the
+  system
 - Auto detection of training types (interval, regeneration, tempo, basic
   endurance) from Garmin self-evaluation data
 
@@ -54,9 +57,9 @@ required database migrations.
 ## Documentation
 
 - [LAMP installation](docs/lamp-installation.md)
-- [Development setup with Docker and branch/release workflow](docker/README.md)
+- [Development setup with Docker and branch/release workflow](deploy/docker/README.md)
 - [docs/](docs/) — administration interface, frontend build, plugin
-  architecture, security inventory and modernization notes
+  architecture, tests, translations and modernization notes
 - [Wiki](docs/wiki/Home.md) — user guide,
   configuration reference, device notes and database snippets
 - [Licensing](LICENSING.md) — AGPL-3.0-only for independent work by lowtower,
@@ -66,19 +69,21 @@ required database migrations.
 
 - Branch model: `develop` (integration) → `main` (stable release). Feature and
   fix branches start from `develop`, pull requests target `develop`; see the
-  [branch and release workflow](docker/README.md#branch-and-release-workflow)
-- QA: PHPUnit with xdebug coverage, Rector, EasyCodingStandard (PSR-12),
-  PHPStan level 8
-- Tests are grouped (`default`, `dependsOn`, `dependsOnOldDatabase`, `import`,
-  `plugin`, `requiresDoctrine`, `requiresSqlite`, `requiresKernel`,
-  `requiresClient`)
-- CI: PHPUnit job against the exact base revision with a coverage gate,
-  CodeQL, static analysis, dependency audits, a LAMP installation and
-  a start of the development setup
+  [branch and release workflow](deploy/docker/README.md#branch-and-release-workflow)
+- QA: PHPUnit, Rector, EasyCodingStandard (PSR-12), TwigCS and PHPStan level 8.
+  `composer qa` runs all of them except PHPUnit
+- [Tests](docs/phpunit-test-infrastructure.md): `composer test:setup` prepares
+  the databases, `composer test:parallel` runs the whole suite
+- CI: PHPUnit with a coverage gate against the base revision, static analysis,
+  CodeQL, dependency audits, a LAMP installation, and browser tests in the
+  development setup
 
 ## Status and support
 
 This is a single-maintainer fork, run for personal use. It is provided as-is,
 without warranty or responsibility for third-party installations — use it at
-your own risk. New features are currently German-language only (translations
-are not yet available).
+your own risk. Version 5.0.0 is in development and has not been released yet.
+
+The interface is available in eight languages. English and German are maintained;
+the other languages show English texts where a translation is missing,
+especially for the additions of this fork.

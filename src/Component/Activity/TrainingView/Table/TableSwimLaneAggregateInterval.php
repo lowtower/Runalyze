@@ -1,0 +1,248 @@
+<?php
+
+namespace App\Component\Activity\TrainingView\Table;
+
+use App\Component\Activity\Data\SwimSeriesLoop;
+use App\Component\Activity\Data\TrackSeries;
+use App\Component\Activity\Data\TrackSeriesLoop;
+use App\Component\Activity\PaceFormatter;
+use App\Component\Activity\Round\RoundCollection;
+use App\Component\Activity\StrokeType;
+use App\Component\Activity\Value\Distance;
+use App\Component\Activity\Value\SignedDifference;
+use App\Component\Unit\PaceUnit;
+
+/**
+ * Display swim lanes in details of 100m intervals.
+ * #TSC
+ *
+ * @author Hannes Christiansen & Michael Pohl
+ */
+class TableSwimLaneAggregateInterval extends TableLapsAbstract
+{
+    /**
+     * Data for the twig template `activity/training_view/table.html.twig`
+     *
+     * @return array<string, mixed>
+     */
+    public function templateData(): array
+    {
+        $header = [];
+        foreach ([
+            $this->translator->trans('Laps'),
+            $this->translator->trans('Distance'),
+            '',
+            $this->translator->trans('Pace'),
+            '',
+            $this->translator->trans('Pace') . ' ' . $this->translator->trans('diff'),
+            $this->translator->trans('Swolf'),
+            $this->translator->trans('Swolf') . ' ' . $this->translator->trans('diff'),
+            $this->translator->trans('Strokes'),
+            $this->translator->trans('Strokes') . ' ' . $this->translator->trans('diff'),
+            $this->translator->trans('Type'),
+        ] as $content) {
+            $header[] = $this->cell($content);
+        }
+
+        $rows = [];
+
+        // needed data
+        $Loop = new SwimSeriesLoop($this->Context->swimdata());
+        $poollength = $this->Context->swimdata()
+            ->poollength() / 100000; // in KM
+        $distanceUnit = $this->Context->viewSettings()->distanceUnitSystem();
+        $distance = new Distance($this->translator, 0, $distanceUnit); // whole distance
+        $distance100 = new Distance($this->translator, 0, $distanceUnit); // distance for every 100m interval
+        $duration = 0.0; // [s] duration for every 100m interval
+
+        $TrackLoop = new TrackSeriesLoop($this->Context->trackdata());
+        // creates an array with indexes of the TrackLoop lap-changes
+        $lapTrackloopIdx = $this->getTrackloopLapIdx($this->Context->activity()->splits(), $TrackLoop);
+
+        $max = $Loop->num();
+
+        // aggregated values and the previous value for diff
+        $swolfs = 0;
+        $prevSwolfs = 0;
+
+        $strokes = 0;
+        $prevStrokes = 0;
+
+        $paceFormatter = new PaceFormatter(PaceUnit::SecondsPer100m);
+        $prevPace = 0;
+
+        $stroketypePrimary = [];
+
+        for ($i = 1, $lap = 1, $beginLap = true; $i <= $max; ++$i) {
+            $strokeType = StrokeType::tryFrom($Loop->stroketype()) ?? StrokeType::Freestyle;
+            $distance->set($TrackLoop->distance());
+            $distance100->add(new Distance($this->translator, $TrackLoop->difference(TrackSeries::DISTANCE), $distanceUnit)); // in KM
+
+            // if no break aggregate and write 100m interval row
+            if ($strokeType !== StrokeType::Break) {
+                $duration += $TrackLoop->difference(TrackSeries::TIME);
+
+                // aggregate values (pace is diff by the TrackLoop)
+                $swolfs += empty($Loop->swolf()) ? 0 : $Loop->swolf();
+                $strokes += empty($Loop->stroke()) ? 0 : $Loop->stroke();
+
+                // calc a array where the type is the id; later the id with the highest value can be used for primary type
+                $stroketypePrimary[$strokeType->value] = ($stroketypePrimary[$strokeType->value] ?? 0) + 1;
+
+                $lapFinished = in_array($TrackLoop->index(), $lapTrackloopIdx);
+
+                // if 100m exceeded or the lap is finished write the table row
+                if ($distance100->stringMeter(false) === '100' || $lapFinished) {
+                    $cells = [];
+
+                    // round/lap
+                    $cells[] = $this->cell((string) $lap);
+
+                    // distance cumulated and per 100meter
+                    $cells[] = $this->cell($distance->stringMeter());
+                    $cells[] = $this->cell($distance100->stringMeter());
+
+                    // pace
+                    $pace = PaceFormatter::secondsPerKilometer($duration, $distance100->value());
+                    $cells[] = $this->cell($paceFormatter->format($pace));
+                    // make it very easy: the pace seconds define the bar-width
+                    $cells[] = [
+                        'class' => '',
+                        'style' => 'text-align: left; padding-left: 2%;',
+                        'bar_width' => $pace / 10,
+                    ];
+                    if ($beginLap && $lap === 1) {
+                        $cells[] = $this->cell('');
+                    } else {
+                        $cells[] = $this->differenceCell($paceFormatter->compare($pace, $prevPace), $beginLap);
+                    }
+
+                    // swolfs
+                    $lanes = $poollength > 0 ? $distance100->value() / $poollength : 0;
+                    $sw = $lanes > 0 ? round($swolfs / $lanes) : 0.0;
+                    if ($beginLap && $lap === 1) {
+                        $cells[] = $this->cell('');
+                        $cells[] = $this->cell('');
+                    } else {
+                        $cells[] = $this->cell((string) $sw);
+                        $cells[] = $this->differenceCell($this->difference($prevSwolfs, $sw), $beginLap);
+                    }
+
+                    // strokes
+                    if ($beginLap && $lap === 1) {
+                        $cells[] = $this->cell('');
+                        $cells[] = $this->cell('');
+                    } else {
+                        $cells[] = $this->cell((string) $strokes);
+                        $cells[] = $this->differenceCell($this->difference($prevStrokes, $strokes), $beginLap);
+                    }
+
+                    $primaryStroketypeId = array_keys($stroketypePrimary, max($stroketypePrimary), true)[0];
+                    $cells[] = [
+                        'class' => '',
+                        'style' => 'padding-right: 20px;',
+                        'content' => StrokeType::from($primaryStroketypeId)->shortName($this->translator),
+                    ];
+
+                    $rows[] = [
+                        'class' => 'r',
+                        'style' => $beginLap ? 'border-color: #666; border-style: dashed dashed dashed dashed; border-width: 1px 0px 1px 0px;' : '',
+                        'cells' => $cells,
+                    ];
+
+                    // store "previous" values for diff
+                    $prevPace = $pace;
+                    $prevSwolfs = $sw;
+                    $prevStrokes = $strokes;
+
+                    // reset values
+                    $swolfs = 0;
+                    $strokes = 0;
+                    $duration = 0.0;
+                    $distance100->set(0);
+                    $stroketypePrimary = [];
+
+                    // increase lap counter
+                    if ($lapFinished) {
+                        ++$lap;
+                        $beginLap = true;
+                    } else {
+                        $beginLap = false;
+                    }
+                }
+            }
+
+            $TrackLoop->nextStep();
+            $Loop->nextStep();
+        }
+
+        return [
+            'class' => 'fullwidth zebra-style',
+            'wrapper_style' => '',
+            'header' => $header,
+            'bodies' => [
+                [
+                    'rows' => $rows,
+                ],
+            ],
+        ];
+    }
+
+    // create a array with trackloop-indexes where the laps/rounds changing
+    /**
+     * @return list<int>
+     */
+    protected function getTrackloopLapIdx(RoundCollection $splits, TrackSeriesLoop $trackLoop): array
+    {
+        $result = [];
+
+        if (! $this->Context->trackdata()->has(TrackSeries::TIME)) {
+            return $result;
+        }
+
+        $time = 0;
+        foreach ($splits as $Split) {
+            $time += $Split->getDuration();
+            if ($Split->isActive()) {
+                $trackLoop->moveToTime((int) $time);
+                $result[] = $trackLoop->index();
+            }
+        }
+
+        // reset further use
+        $trackLoop->reset();
+
+        return $result;
+    }
+
+    protected function difference(float $previous, float $new): SignedDifference
+    {
+        $diff = $previous - $new;
+        return new SignedDifference($diff > 0, ($diff > 0 ? '+' : '') . $diff);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function differenceCell(?SignedDifference $difference, bool $beginLap): array
+    {
+        return [
+            'class' => '',
+            'style' => '',
+            'content' => $difference,
+            'faded' => $beginLap,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function cell(string $content): array
+    {
+        return [
+            'class' => '',
+            'style' => '',
+            'content' => $content,
+        ];
+    }
+}

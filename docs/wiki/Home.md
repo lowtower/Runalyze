@@ -15,11 +15,11 @@ modernized to PHP 8.5 and Symfony 8.2.
 - [Configuration](Configuration.md) — configuration reference (API keys, proxies, ...)
 - [Devices](Devices.md) — Garmin FIT import: supported watches, attributes and
   self-evaluation shortcuts
-- [Features](Features.md) — feature guide by area (swimming, strength training,
-  routes, weather, imports)
+- [Features](Features.md) — feature guide by area (imports, exports, routes,
+  weather, equipment, evaluation)
 - [Two-factor authentication and API tokens](Two-Factor-Authentication.md) —
   protect an account and connect upload scripts
-- [Database](Database.md) — migration instructions and repair snippets
+- [Database](Database.md) — irreversible migrations and repair snippets
 - [FAQ](FAQ.md) — known issues, troubleshooting and backup hints
 - [Licensing](Licensing.md) — current licensing status
 
@@ -27,11 +27,12 @@ modernized to PHP 8.5 and Symfony 8.2.
 
 - [README](https://github.com/lowtower/Runalyze#readme)
 - [CHANGELOG](https://github.com/lowtower/Runalyze/blob/develop/CHANGELOG.md)
-- [Development setup with Docker](https://github.com/lowtower/Runalyze/blob/develop/docker/README.md)
+- [Development setup with Docker](https://github.com/lowtower/Runalyze/blob/develop/deploy/docker/README.md)
 - [Upstream project](https://github.com/Runalyze/Runalyze)
 - Preceding fork by Hawk: [codeproducer198/Runalyze](https://github.com/codeproducer198/Runalyze)
 
 ## Status
 
 This fork is maintained by a single maintainer for personal use and provided
-as-is, without warranty. New features are currently German-language only.
+as-is, without warranty. Version 5.0.0 is in development and has not been
+released yet.

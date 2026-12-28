@@ -1,0 +1,62 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Component\Activity\TrainingView\Section;
+
+use App\Component\Activity\ActivityLinker;
+use App\Component\Activity\ActivityPresentationContext;
+use App\Component\Activity\TrainingView\Table\TableLapsComputed;
+use App\Component\Chart\Activity\LapChartFactory;
+use Symfony\Contracts\Translation\TranslatorInterface;
+
+/**
+ * Row: Laps (computed)
+ *
+ * @author Hannes Christiansen
+ */
+class SectionLapsRowComputed extends TrainingViewSectionRow
+{
+    public function __construct(
+        ActivityPresentationContext $Context,
+        protected readonly TranslatorInterface $translator
+    ) {
+        parent::__construct($Context);
+    }
+
+    protected function setPlot(): void
+    {
+        $this->Plot = new LapChartFactory($this->translator)->createComputed(
+            $this->Context,
+            $this->Context->viewSettings()->distanceUnitSystem(),
+            $this->Context->activityPlotSettings()->startSplitsAtZero()
+        );
+    }
+
+    protected function setContent(): void
+    {
+        $this->withShadow = true;
+        $this->addInfoLink();
+        $this->addTable();
+    }
+
+    /**
+     * Add: table
+     */
+    protected function addTable(): void
+    {
+        $Table = new TableLapsComputed($this->Context, $this->translator);
+        $this->TableData = $Table->templateData();
+    }
+
+    protected function addInfoLink(): void
+    {
+        if (! $this->Context->isShared()) {
+            $this->HeaderMessages[] = RowMessage::info(
+                $this->translator->trans('More details about your laps'),
+                new ActivityLinker($this->Context->activity())->urlToRoundsInfo(),
+                'big'
+            );
+        }
+    }
+}

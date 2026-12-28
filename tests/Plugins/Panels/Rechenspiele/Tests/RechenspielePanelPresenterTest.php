@@ -4,23 +4,23 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Panels\Rechenspiele\Tests;
 
+use App\Component\Configuration\RunalyzeConfigurationList;
+use App\Entity\Account;
+use App\Entity\Plugin;
+use App\Repository\TrainingRepository;
+use App\Services\Configuration\ConfigurationManager;
+use App\Services\Configuration\ConfigurationUpdater;
+use App\Services\PluginConfigurationStorageInterface;
+use App\Tests\Fake\FakeTranslator;
 use DateTimeImmutable;
 use DateTimeZone;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
-use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
-use Runalyze\Bundle\CoreBundle\Entity\Account;
-use Runalyze\Bundle\CoreBundle\Entity\Plugin;
-use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
-use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
-use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationUpdater;
-use Runalyze\Bundle\CoreBundle\Services\PluginConfigurationStorageInterface;
 use Runalyze\Plugins\Panels\Rechenspiele\RechenspielePanelPresenter;
 use Runalyze\Plugins\Panels\Rechenspiele\RechenspieleTrainingLoadCalculator;
 use Runalyze\Plugins\Panels\Rechenspiele\RechenspieleTrimpDataProvider;
-use Runalyze\Tests\Fake\FakeTranslator;
 use Symfony\Component\Clock\ClockInterface;
 
 #[Group('plugin')]
@@ -173,7 +173,7 @@ final class RechenspielePanelPresenterTest extends TestCase
 
         $this->assertSame('RunalyzePluginPanel_Rechenspiele', $presenter->getKey());
         $this->assertSame('Calculations', $presenter->getName());
-        $this->assertSame('Calculate experimental values as shape and fatigue based on TRIMP, marathon shape and your VO<sub>2</sub>max shape.', $presenter->getDescription());
+        $this->assertSame('Calculate experimental values as shape and fatigue based on TRIMP, marathon shape and your VO2max shape.', $presenter->getDescription());
         $this->assertSame('@Rechenspiele/panel.html.twig', $presenter->getTemplate());
         $this->assertSame('@Rechenspiele/configuration.html.twig', $presenter->getConfigurationTemplate());
         $this->assertTrue($presenter->shouldReloadAfterTraining());
@@ -189,7 +189,6 @@ final class RechenspielePanelPresenterTest extends TestCase
         $this->assertTrue($result['show_trimpvalues_extra']);
         $this->assertTrue($result['show_vo2max']);
         $this->assertTrue($result['show_basicendurance']);
-        $this->assertSame(Plugin::STATE_ACTIVE, $result['active']);
     }
 
     public function testExposesConfiguredBooleanValuesAndActiveState(): void
@@ -208,7 +207,6 @@ final class RechenspielePanelPresenterTest extends TestCase
         $this->assertTrue($result['show_trimpvalues_extra']);
         $this->assertFalse($result['show_vo2max']);
         $this->assertFalse($result['show_basicendurance']);
-        $this->assertSame(Plugin::STATE_INACTIVE, $result['active']);
     }
 
     public function testConfigurationDataRejectsAnotherAccountsInstallation(): void

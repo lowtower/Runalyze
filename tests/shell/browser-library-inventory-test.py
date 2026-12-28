@@ -11,11 +11,7 @@ def main():
     paths = [entry["path"] for entry in components]
     if len(paths) != len(set(paths)):
         raise SystemExit("Duplicate browser inventory path")
-    expected = {
-        str(path.relative_to(ROOT))
-        for path in (ROOT / "public/vendor").iterdir()
-        if path.is_dir()
-    }
+    expected = set()
     expected.update(
         str(path.relative_to(ROOT))
         for path in (ROOT / "lib").glob("*.js")

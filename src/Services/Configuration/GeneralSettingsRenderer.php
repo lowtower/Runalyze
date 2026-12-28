@@ -1,0 +1,50 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Configuration;
+
+use App\Component\Configuration\GeneralSettingsForm;
+use App\Entity\Account;
+use App\Services\ReloadCommand;
+use App\Services\ReloadFlag;
+use Throwable;
+use Twig\Environment;
+
+final readonly class GeneralSettingsRenderer
+{
+    public function __construct(
+        private Environment $twig,
+        private GeneralSettingsUpdater $settingsUpdater
+    ) {}
+
+    /**
+     * @param array<string, bool|int|float|string|null> $settings
+     *
+     * @throws Throwable
+     */
+    public function render(Account $account, ?GeneralSettingsForm $tab, bool $submitted, bool $showContainer, array $settings, ?string $csrfToken): string
+    {
+        $submitted = $submitted && $tab instanceof GeneralSettingsForm;
+        $result = $submitted && $tab instanceof GeneralSettingsForm
+            ? $this->settingsUpdater->apply($account, $tab, $settings)
+            : [
+                'reload_flag' => ReloadFlag::NONE,
+                'background' => null,
+                'calendar_range' => null,
+                'messages' => [],
+            ];
+
+        return $this->twig->render('settings/general/tab.html.twig', [
+            'has_tab' => $tab instanceof GeneralSettingsForm,
+            'submitted' => $submitted,
+            'show_container' => $showContainer,
+            'csrf_token' => $csrfToken,
+            'background' => $result['background'],
+            'calendar_range' => $result['calendar_range'],
+            'messages' => $result['messages'],
+            'reload_command' => ReloadCommand::render($result['reload_flag']),
+            'fieldsets' => $tab->fieldsets ?? [],
+        ]);
+    }
+}

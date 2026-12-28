@@ -16,7 +16,7 @@ FIXTURE = """
     <div id="SportForm">
         <input type="checkbox" id="sport_distances">
         <div><select id="sport_speed"><option>pace</option></select></div>
-        <div id="hrZoneBounds">
+        <div id="hrZoneBounds" class="zonebounds">
             <ol class="bounds">
                 <li><div class="zonebound-bpm"><input id="sport_hrZoneBounds_0" name="sport[hrZoneBounds][0]" value="150"></div>
                 <span class="zonebound-copy">copy</span><span class="zonebound-remove">remove</span></li>
@@ -200,7 +200,6 @@ try {
     equal($.fn.tablesorterPager, pager);
     equal(Runalyze.Sport, sport);
     equal(Runalyze.Tablesorter, tablesorter);
-    equal(typeof window.qq.FineUploaderBasic, 'function');
     equal(window.L.version, '1.9.4');
     equal(typeof window.RunalyzeLeaflet.Routes.addRoute, 'function');
     document.getElementById('result').textContent = 'passed';

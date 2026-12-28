@@ -4,16 +4,16 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Panels\TagsSummary;
 
+use App\Entity\Account;
+use App\Entity\Plugin;
+use App\Plugin\Panel\PanelConfigurationInterface;
+use App\Plugin\Panel\PanelInterface;
+use App\Plugin\Panel\PanelRequestHandlerInterface;
+use App\Repository\SportRepository;
+use App\Repository\TagRepository;
+use App\Services\Configuration\ConfigurationManager;
+use App\Services\PluginConfigurationStorageInterface;
 use InvalidArgumentException;
-use Runalyze\Bundle\CoreBundle\Entity\Account;
-use Runalyze\Bundle\CoreBundle\Entity\Plugin;
-use Runalyze\Bundle\CoreBundle\Plugin\Panel\PanelConfigurationInterface;
-use Runalyze\Bundle\CoreBundle\Plugin\Panel\PanelInterface;
-use Runalyze\Bundle\CoreBundle\Plugin\Panel\PanelRequestHandlerInterface;
-use Runalyze\Bundle\CoreBundle\Repository\SportRepository;
-use Runalyze\Bundle\CoreBundle\Repository\TagRepository;
-use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
-use Runalyze\Bundle\CoreBundle\Services\PluginConfigurationStorageInterface;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -54,7 +54,7 @@ final readonly class TagsSummaryPanelPresenter implements PanelInterface, PanelR
     }
 
     /**
-     * @return array{sports: list<array{id: int, name: string}>, selected_sport_id: ?int, timescales: list<int>, selected_timescale: int, active: int}
+     * @return array{sports: list<array{id: int, name: string}>, selected_sport_id: ?int, timescales: list<int>, selected_timescale: int}
      *
      * @throws InvalidArgumentException if the installation does not belong to the account
      */
@@ -92,7 +92,6 @@ final readonly class TagsSummaryPanelPresenter implements PanelInterface, PanelR
             'selected_sport_id' => $selectedSportId,
             'timescales' => self::TIMESCALES,
             'selected_timescale' => in_array($selectedTimescale, self::TIMESCALES, true) ? $selectedTimescale : 1,
-            'active' => $installation->getActive(),
         ];
     }
 

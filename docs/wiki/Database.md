@@ -1,7 +1,7 @@
 # Database
 
-This page collects database migration instructions and repair snippets
-mentioned throughout the fork history.
+This page lists irreversible migrations and repair snippets from the history of
+the fork.
 
 ## Migrations
 
@@ -11,9 +11,11 @@ mentioned throughout the fork history.
 >
 > `--dry-run` is not a substitute: the data migrations of 2016 and 2017 write to the database even then.
 
-Irreversible migrations: `Version20260924120000`, `Version20261101120000` and `Version20261222120000`.
+Irreversible migrations: `Version20260924120000`, `Version20261101120000`, `Version20261222120000` and `Version20261227180000`.
 
 `Version20261222120000` stops before changing anything if an account has several sports with the same internal sport, or if additional splits are not valid JSON. It names the affected entries. Correct them and run the migration again.
+
+`Version20261227180000` converts all tables to `utf8mb4`, so that texts can contain emojis. Texts that were already stored as `????` cannot be repaired.
 
 For an installation follow [Updating](Updating.md). For local schema checks and migrations see [Development](Development.md).
 

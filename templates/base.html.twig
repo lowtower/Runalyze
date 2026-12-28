@@ -1,5 +1,5 @@
 {% if not app.request.xmlHttpRequest %}<!DOCTYPE html>
-<html{% block html_attributes %}{% endblock %}>
+<html lang="{{ app.locale }}"{% block html_attributes %}{% endblock %}>
 {% block html_head %}
     <head>
         {% block html_head_meta %}
@@ -8,8 +8,6 @@
         {% endblock %}
 
         <base href="{{ url('base_url') }}">
-
-        <script data-pace-options='{"ajax": {"ignoreURLs": ["_internal/notifications", "_wdt/"]}, "document": true }' src="{{ asset('vendor/pace/pace.min.js') }}"></script>
 
         {% block html_head_links %}
             {% block html_head_styles %}

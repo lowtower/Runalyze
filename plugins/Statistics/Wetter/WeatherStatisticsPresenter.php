@@ -4,23 +4,24 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Statistics\Wetter;
 
+use App\Component\Activity\Weather\WeatherCondition;
+use App\Component\Activity\Weather\WindSpeed;
+use App\Component\Date\CalendarNames;
+use App\Entity\Account;
+use App\Entity\Plugin;
+use App\Plugin\Statistics\StatisticsConfigurationInterface;
+use App\Plugin\Statistics\StatisticsFilterFactory;
+use App\Plugin\Statistics\StatisticsInstallation;
+use App\Plugin\Statistics\StatisticsInterface;
+use App\Plugin\Statistics\StatisticsRequestHandlerInterface;
+use App\Repository\EquipmentTypeRepository;
+use App\Repository\TrainingRepository;
+use App\Services\Configuration\ConfigurationManager;
+use App\Services\DoctrinePluginConfigurationStorage;
 use DateTimeImmutable;
-use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WeatherCondition;
-use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WindSpeed;
-use Runalyze\Bundle\CoreBundle\Component\Date\CalendarNames;
-use Runalyze\Bundle\CoreBundle\Entity\Account;
-use Runalyze\Bundle\CoreBundle\Entity\Plugin;
-use Runalyze\Bundle\CoreBundle\Plugin\Statistics\StatisticsConfigurationInterface;
-use Runalyze\Bundle\CoreBundle\Plugin\Statistics\StatisticsFilterFactory;
-use Runalyze\Bundle\CoreBundle\Plugin\Statistics\StatisticsInstallation;
-use Runalyze\Bundle\CoreBundle\Plugin\Statistics\StatisticsInterface;
-use Runalyze\Bundle\CoreBundle\Plugin\Statistics\StatisticsRequestHandlerInterface;
-use Runalyze\Bundle\CoreBundle\Repository\EquipmentTypeRepository;
-use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
-use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
-use Runalyze\Bundle\CoreBundle\Services\DoctrinePluginConfigurationStorage;
 use Symfony\Component\HttpFoundation\InputBag;
 use Symfony\Contracts\Translation\TranslatorInterface;
+use Twig\Markup;
 
 final readonly class WeatherStatisticsPresenter implements StatisticsInterface, StatisticsConfigurationInterface, StatisticsRequestHandlerInterface
 {
@@ -149,7 +150,7 @@ final readonly class WeatherStatisticsPresenter implements StatisticsInterface, 
     }
 
     /**
-     * @return array{array<int, float>, list<array{icon: string, counts: array<int, int>}>}
+     * @return array{array<int, float>, list<array{icon: Markup, counts: array<int, int>}>}
      */
     private function monthlyWeather(Account $account, ?int $sport, ?int $from, ?int $until): array
     {
@@ -174,7 +175,7 @@ final readonly class WeatherStatisticsPresenter implements StatisticsInterface, 
         foreach (WeatherCondition::cases() as $condition) {
             if ($condition !== WeatherCondition::Unknown) {
                 $conditions[] = [
-                    'icon' => $condition->icon(),
+                    'icon' => new Markup($condition->icon(), 'UTF-8'),
                     'counts' => $counts[$condition->value] ?? [],
                 ];
             }

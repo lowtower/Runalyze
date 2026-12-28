@@ -6,24 +6,24 @@
 {% from '_macro/utilities.html.twig' import boxedValue, boxedValueFor %}
 
 {% block content %}
-    {# @var activity \Runalyze\Bundle\CoreBundle\Entity\Training #}
+    {# @var activity \App\Entity\Training #}
     {% set activity = context.activity %}
-    {# @var config_list \Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList #}
+    {# @var config_list \App\Component\Configuration\RunalyzeConfigurationList #}
     {% set config_list = config(context.account) %}
-    {# @var units \Runalyze\Bundle\CoreBundle\Component\Configuration\UnitSystem #}
+    {# @var units \App\Component\Configuration\UnitSystem #}
     {% set units = config_list.unitSystem %}
-    {# @var vo2max_object \Runalyze\Bundle\CoreBundle\Twig\DisplayableVO2max #}
+    {# @var vo2max_object \App\Twig\DisplayableVO2max #}
     {% set vo2max_object = vo2maxFor(context, config_list) %}
 
     <div id="statistics-inner" class="panel" style="width:97%;margin:0 auto;">
         <div class="panel-heading panel-inner-heading">
             {% if hasPublicList %}
                 <a href="{{ url('shared-athlete', {'username': username}) }}" title="{% trans with {'%username%': username} %}Athlete page of %username%{% endtrans %}" style="display:inline-block;float:right;">
-                    <img src="{{ asset('assets/images/runalyze-start.png') }}" height="18px" width="auto">
+                    <img src="{{ asset('assets/images/runalyze-start.png') }}" alt="RUNALYZE" height="18px" width="auto">
                 </a>
             {% else %}
             <a href="{{ url('base_url') }}" style="display:inline-block;float:right;">
-                <img src="{{ asset('assets/images/runalyze-start.png') }}" height="18px" width="auto">
+                <img src="{{ asset('assets/images/runalyze-start.png') }}" alt="RUNALYZE" height="18px" width="auto">
             </a>
             {% endif %}
 

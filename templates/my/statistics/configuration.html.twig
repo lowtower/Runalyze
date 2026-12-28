@@ -1,10 +1,8 @@
-<div class="panel-heading">
-    <div class="panel-menu">
-        <ul><li><a class="window" href="settings?key=config_tab_plugins&amp;external=true">{{ 'back to overview'|trans }}</a></li></ul>
-    </div>
-    <h1>{{ 'Plugin configuration'|trans }}: {{ name }}</h1>
-</div>
-<div class="panel-content">
+{% extends 'my/plugin_configuration.html.twig' %}
+
+{% block pluginTitle %}{{ name }}{% endblock %}
+
+{% block configurationContent %}
     <fieldset>
         <legend>{{ 'Description'|trans }}</legend>
         <p>{{ description }}</p>
@@ -18,5 +16,4 @@
             <p class="info">{{ 'There are no settings.'|trans }}</p>
         </fieldset>
     {% endblock %}
-    {{ include('my/_plugin_activation.html.twig') }}
-</div>
+{% endblock %}

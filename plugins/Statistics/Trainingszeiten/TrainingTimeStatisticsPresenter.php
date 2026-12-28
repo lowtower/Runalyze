@@ -4,21 +4,21 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Statistics\Trainingszeiten;
 
+use App\Component\Activity\Value\Distance;
+use App\Component\Activity\Value\Duration;
+use App\Component\Chart\ChartDefinition;
+use App\Component\Configuration\Parameter\DistanceUnitSystem;
+use App\Component\Date\CalendarNames;
+use App\Entity\Account;
+use App\Entity\Plugin;
+use App\Plugin\Statistics\StatisticsConfigurationInterface;
+use App\Plugin\Statistics\StatisticsFilterFactory;
+use App\Plugin\Statistics\StatisticsInstallation;
+use App\Plugin\Statistics\StatisticsInterface;
+use App\Repository\TrainingRepository;
+use App\Services\Configuration\ConfigurationManager;
+use App\Services\DoctrinePluginConfigurationStorage;
 use DateTimeImmutable;
-use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Distance;
-use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Duration;
-use Runalyze\Bundle\CoreBundle\Component\Chart\ChartDefinition;
-use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
-use Runalyze\Bundle\CoreBundle\Component\Date\CalendarNames;
-use Runalyze\Bundle\CoreBundle\Entity\Account;
-use Runalyze\Bundle\CoreBundle\Entity\Plugin;
-use Runalyze\Bundle\CoreBundle\Plugin\Statistics\StatisticsConfigurationInterface;
-use Runalyze\Bundle\CoreBundle\Plugin\Statistics\StatisticsFilterFactory;
-use Runalyze\Bundle\CoreBundle\Plugin\Statistics\StatisticsInstallation;
-use Runalyze\Bundle\CoreBundle\Plugin\Statistics\StatisticsInterface;
-use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
-use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
-use Runalyze\Bundle\CoreBundle\Services\DoctrinePluginConfigurationStorage;
 use Symfony\Component\HttpFoundation\InputBag;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -117,8 +117,6 @@ final readonly class TrainingTimeStatisticsPresenter implements StatisticsInterf
             'daytime' => $this->plot('daytime', $data['daytime'], $sports, range(0, 23)),
             'weekday' => $this->plot('weekday', $data['weekday'], $sports, $ticks),
             'nightTitle' => $this->translator->trans('Nightly activities'),
-            'nightDescription' => $this->translator->trans('2 a.m. is considered as <em>most extreme</em> time for a training. ')
-                . $this->translator->trans('The 20 trainings being nearest to that time are listed.'),
             'nights' => array_map(
                 fn (array $row): array => $this->nightRow($row, $sports[$row['sportId']], $units, $decimals, $mondayStart),
                 $data['nights']

@@ -10,7 +10,7 @@
             <table class="multi-edit-table fullwidth zebra-style">
                 <tbody>
                 {% for preview in previews %}
-                    {# @var preview \Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPreview #}
+                    {# @var preview \App\Component\Activity\ActivityPreview #}
                     <tr data-activity="{{ preview.activityId }}" data-edit-url="{{ path('activity-edit', {'id': preview.activityId}) }}" class="link{{ loop.index0 == 0 ? ' highlight' : '' }} show-on-hover-parent">
                         <td class="multi-edit-sport-icon c">
                             <span class="link show-on-hover multi-edit-remove-link"><i class="fa fa-fw fa-times"></i></span>
@@ -23,7 +23,7 @@
                         </td>
                         <td class="multi-edit-icon">{% if preview.hasHeartRate %}<i class="fa fa-fw fa-heart"></i>{% endif %}</td>
                         <td class="multi-edit-icon">{% if preview.hasRoute %}<i class="fa fa-fw fa-location-arrow"></i>{% endif %}</td>
-                        <td class="multi-edit-icon">{% if preview.hasRounds %}<i class="fa far fa-fw fa-clock"></i>{% endif %}</td>
+                        <td class="multi-edit-icon">{% if preview.hasRounds %}<i class="fa fa-fw fa-clock"></i>{% endif %}</td>
                     </tr>
                 {% endfor %}
                 </tbody>

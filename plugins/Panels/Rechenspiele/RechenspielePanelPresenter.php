@@ -4,16 +4,16 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Panels\Rechenspiele;
 
+use App\Component\Account\AccountLocalDate;
+use App\Entity\Account;
+use App\Entity\Plugin;
+use App\Plugin\Panel\PanelConfigurationInterface;
+use App\Plugin\Panel\PanelInterface;
+use App\Repository\TrainingRepository;
+use App\Services\Configuration\ConfigurationManager;
+use App\Services\Configuration\ConfigurationUpdater;
+use App\Services\PluginConfigurationStorageInterface;
 use InvalidArgumentException;
-use Runalyze\Bundle\CoreBundle\Component\Account\AccountLocalDate;
-use Runalyze\Bundle\CoreBundle\Entity\Account;
-use Runalyze\Bundle\CoreBundle\Entity\Plugin;
-use Runalyze\Bundle\CoreBundle\Plugin\Panel\PanelConfigurationInterface;
-use Runalyze\Bundle\CoreBundle\Plugin\Panel\PanelInterface;
-use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
-use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
-use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationUpdater;
-use Runalyze\Bundle\CoreBundle\Services\PluginConfigurationStorageInterface;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -51,7 +51,7 @@ final readonly class RechenspielePanelPresenter implements PanelInterface, Panel
 
     public function getDescription(): string
     {
-        return $this->translator->trans('Calculate experimental values as shape and fatigue based on TRIMP, marathon shape and your VO<sub>2</sub>max shape.');
+        return $this->translator->trans('Calculate experimental values as shape and fatigue based on TRIMP, marathon shape and your VO2max shape.');
     }
 
     public function getTemplate(): string
@@ -88,9 +88,7 @@ final readonly class RechenspielePanelPresenter implements PanelInterface, Panel
             $settings[$key] = ($stored[$key] ?? '1') === '1';
         }
 
-        return $settings + [
-            'active' => $installation->getActive(),
-        ];
+        return $settings;
     }
 
     /**
@@ -182,7 +180,7 @@ final readonly class RechenspielePanelPresenter implements PanelInterface, Panel
         $rows = [];
 
         if ($showVO2max) {
-            $rows[] = $this->row('Effective VO2max', '', number_format($vo2max, 2), (int) (2 * round($vo2max - 30)), 'blue', 'vo2max');
+            $rows[] = $this->row($this->translator->trans('Effective VO2max'), '', number_format($vo2max, 2), (int) (2 * round($vo2max - 30)), 'blue', 'vo2max');
         }
 
         if ($showEndurance) {
@@ -199,18 +197,18 @@ final readonly class RechenspielePanelPresenter implements PanelInterface, Panel
                 $this->configurationUpdater->updateMarathonShape($account, $endurance);
             }
 
-            $rows[] = $this->row('Marathon shape', '', $endurance . ' %', $endurance, 'blue', 'marathon-shape');
+            $rows[] = $this->row($this->translator->trans('Marathon shape'), '', $endurance . ' %', $endurance, 'blue', 'marathon-shape');
         }
 
         if ($showLoad) {
-            $rows[] = $this->row('Fatigue', 'ATL', (string) ($loadPercent ? $load['atl_percent'] . ' %' : $load['atl']), $load['atl_percent'], 'blue', 'atl');
-            $rows[] = $this->row('Fitness level', 'CTL', (string) ($loadPercent ? $load['ctl_percent'] . ' %' : $load['ctl']), $load['ctl_percent'], 'blue', 'ctl');
-            $rows[] = $this->row('Stress Balance', 'TSB', sprintf('%+d', $balancePercent ? $load['tsb_percent'] : $load['tsb']) . ($balancePercent ? ' %' : ''), (int) (abs($load['tsb_percent']) / 2), $positiveBalance ? 'green' : 'red', 'tsb');
+            $rows[] = $this->row($this->translator->trans('Fatigue'), 'ATL', (string) ($loadPercent ? $load['atl_percent'] . ' %' : $load['atl']), $load['atl_percent'], 'blue', 'atl');
+            $rows[] = $this->row($this->translator->trans('Fitness level'), 'CTL', (string) ($loadPercent ? $load['ctl_percent'] . ' %' : $load['ctl']), $load['ctl_percent'], 'blue', 'ctl');
+            $rows[] = $this->row($this->translator->trans('Stress Balance'), 'TSB', sprintf('%+d', $balancePercent ? $load['tsb_percent'] : $load['tsb']) . ($balancePercent ? ' %' : ''), (int) (abs($load['tsb_percent']) / 2), $positiveBalance ? 'green' : 'red', 'tsb');
 
             if ($positiveBalance) {
-                $rows[] = $this->row('Easy TRIMP', '', (string) $load['easy_trimp'], (int) ($load['easy_trimp'] / 10), 'blue', 'easy-trimp');
+                $rows[] = $this->row($this->translator->trans('Easy TRIMP'), '', (string) $load['easy_trimp'], (int) ($load['easy_trimp'] / 10), 'blue', 'easy-trimp');
             } else {
-                $rows[] = $this->row('Rest days', '', (string) $load['rest_days'], (int) (100 * $load['rest_days'] / 7), 'blue', null);
+                $rows[] = $this->row($this->translator->trans('Rest days'), '', (string) $load['rest_days'], (int) (100 * $load['rest_days'] / 7), 'blue', null);
             }
         }
 
@@ -218,8 +216,8 @@ final readonly class RechenspielePanelPresenter implements PanelInterface, Panel
             $monotonyTone = $load['monotony'] > 2.0 ? 'red' : ($load['monotony'] > 1.5 ? 'orange' : 'green');
             $strainTone = $load['training_strain_percent'] >= 75 ? 'red' : ($load['training_strain_percent'] >= 50 ? 'orange' : 'green');
 
-            $rows[] = $this->row('Monotony', '', number_format($load['monotony'], 2), (int) $load['monotony_percent'], $monotonyTone, 'monotony');
-            $rows[] = $this->row('Training strain', '', (string) $load['training_strain'], (int) $load['training_strain_percent'], $strainTone, 'training-strain');
+            $rows[] = $this->row($this->translator->trans('Monotony'), '', number_format($load['monotony'], 2), (int) $load['monotony_percent'], $monotonyTone, 'monotony');
+            $rows[] = $this->row($this->translator->trans('Training strain'), '', (string) $load['training_strain'], (int) $load['training_strain_percent'], $strainTone, 'training-strain');
         }
 
         $startTime = $data->getStartTime();

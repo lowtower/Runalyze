@@ -2,22 +2,24 @@
 
 declare(strict_types=1);
 
+use App\Component\Account\Registration;
+use App\Component\Dataset\DatasetConfigurationLoader;
+use App\Component\Tool\DatabaseCleanup\EquipmentStatisticsUpdater;
+use App\Controller\AccountController;
+use App\Controller\My\BodyValuesController;
+use App\Controller\My\EquipmentController;
+use App\Controller\My\SearchController;
+use App\Controller\My\Tools\JsonImportToolController;
+use App\Controller\My\Tools\ToolsController;
+use App\Controller\Settings\SettingsController;
+use App\EntityListener\ActivityListener;
+use App\Form\Settings\AccountType;
+use App\Security\TwoFactor\TotpAuthenticator;
+use App\Services\Activity\ActivityPresentationContextFactory;
+use App\Services\Dashboard\DataBrowserFactory;
+use App\Services\Import\GeoTiffReader;
+use App\Services\Import\TimezoneLookup;
 use Doctrine\DBAL\Driver\AbstractSQLiteDriver\Middleware\EnableForeignKeys;
-use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
-use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetConfigurationLoader;
-use Runalyze\Bundle\CoreBundle\Component\Tool\DatabaseCleanup\EquipmentStatisticsUpdater;
-use Runalyze\Bundle\CoreBundle\Controller\AccountController;
-use Runalyze\Bundle\CoreBundle\Controller\My\BodyValuesController;
-use Runalyze\Bundle\CoreBundle\Controller\My\EquipmentController;
-use Runalyze\Bundle\CoreBundle\Controller\My\SearchController;
-use Runalyze\Bundle\CoreBundle\Controller\My\Tools\JsonImportToolController;
-use Runalyze\Bundle\CoreBundle\Controller\My\Tools\ToolsController;
-use Runalyze\Bundle\CoreBundle\Controller\Settings\SettingsController;
-use Runalyze\Bundle\CoreBundle\EntityListener\ActivityListener;
-use Runalyze\Bundle\CoreBundle\Form\Settings\AccountType;
-use Runalyze\Bundle\CoreBundle\Security\TwoFactor\TotpAuthenticator;
-use Runalyze\Bundle\CoreBundle\Services\Activity\ActivityPresentationContextFactory;
-use Runalyze\Bundle\CoreBundle\Services\Dashboard\DataBrowserFactory;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Clock\NativeClock;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
@@ -80,6 +82,11 @@ return static function (ContainerConfigurator $containerConfigurator): void {
         ->arg('$connection', service('doctrine.dbal.unittest_connection'))
         ->arg('$databasePrefix', '%database_prefix.unittest%');
 
+    $services->get(GeoTiffReader::class)
+        ->arg(0, '%kernel.project_dir%/data/srtm');
+    $services->get(TimezoneLookup::class)
+        ->arg(0, '%kernel.project_dir%/data/timezone.sqlite');
+
     $parameters = $containerConfigurator->parameters();
 
     // PHPUnit and CLI subprocesses may load different PHP-Parser copies through Rector.
@@ -103,10 +110,9 @@ return static function (ContainerConfigurator $containerConfigurator): void {
 
     $parameters->set('app.darksky_api_key', '');
 
-    $parameters->set('test_sqlite_path', '%kernel.cache_dir%/test.db');
+    $parameters->set('app.data_directory', '%kernel.cache_dir%/data%env(default::TEST_TOKEN)%');
 
-    $parameters->set('app.test_legacy_cache_directory', '%kernel.cache_dir%/legacy');
-    $parameters->set('app.legacy_cache_directory', '%env(default:app.test_legacy_cache_directory:RUNALYZE_TEST_LEGACY_CACHE_DIRECTORY)%');
+    $parameters->set('test_sqlite_path', '%kernel.cache_dir%/test.db');
 
     $parameters->set('database_prefix', 'runalyze_test_');
 
