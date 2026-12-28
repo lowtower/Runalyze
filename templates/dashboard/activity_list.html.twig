@@ -1,0 +1,19 @@
+{% macro page_link(page, icon, label) %}
+    <a class="ajax" href="{{ path('activities-list', {page: page}) }}" target="data-browser-inner" title="{{ label }}"><i class="fa fa-fw {{ icon }}" aria-hidden="true"></i><span class="sr-only">{{ label }}</span></a>
+{% endmacro %}
+<div class="panel-heading">
+    <h1>{{ 'Activities'|trans }}</h1>
+    <div class="hover-icons">
+        <a id="refreshDataBrowser" class="ajax" href="{{ path('activities-list', {page: results.page}) }}" target="data-browser-inner" rel="tooltip" title="{{ 'Reload current datasheet'|trans }}"><i class="fa fa-fw fa-redo"></i></a>
+    </div>
+</div>
+<div class="panel-content">
+    <p class="c">
+        {% if results.showBack %}{{ _self.page_link(results.page - 1, 'fa-chevron-left', 'back'|trans) }}{% endif %}
+        {{ results.foundText }}
+        {% if results.showNext %}{{ _self.page_link(results.page + 1, 'fa-chevron-right', 'next'|trans) }}{% endif %}
+    </p>
+    <div id="data-browser-container">
+        {{ include('my/search_results_table.html.twig', {results: results, highlightable: true}, with_context: false) }}
+    </div>
+</div>

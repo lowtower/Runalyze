@@ -50,16 +50,24 @@ export function createReloadOrchestrator({ $, runalyze, browser }) {
         dashboardToken = token;
         const isCurrent = () => dashboardToken === token && container[0] === $('#container')[0];
         const e = container.addClass(runalyze.Options.loadingClass());
-        let url = 'dashboard?';
+        let url = (container.data('runalyze-content-url') || 'dashboard') + '?';
         const db = runalyze.DataBrowser.currentTimes();
 
         if (runalyze.Statistics.showsTraining()) {
             url = url + 'id=' + runalyze.Statistics.currentId();
-        } else {
+        } else if (runalyze.Statistics.currentId()) {
             url = url + 'pluginid=' + runalyze.Statistics.currentId();
         }
 
-        url = url + '&start=' + db.start + '&end=' + db.end + '#container > *';
+        if (db.start && db.end) {
+            url = url + '&start=' + db.start + '&end=' + db.end;
+        }
+
+        if (db.page) {
+            url = url + '&page=' + db.page;
+        }
+
+        url = url + '#container > *';
 
         $.ajax({
             url: url

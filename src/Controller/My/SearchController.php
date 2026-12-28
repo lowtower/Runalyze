@@ -7,15 +7,13 @@ namespace App\Controller\My;
 use App\Component\Account\AccountLocalDate;
 use App\Component\Search\SearchFormFields;
 use App\Component\Search\SearchFormOptions;
-use App\Component\Search\SearchResults;
+use App\Component\Search\SearchResultsFactory;
 use App\Entity\Account;
 use App\Repository\TrainingRepository;
 use App\Services\Activity\SharedActivityUrlGenerator;
 use App\Services\Configuration\ConfigurationManager;
-use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Clock\ClockInterface;
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -28,9 +26,7 @@ class SearchController extends AbstractController
 {
     public function __construct(
         private readonly ConfigurationManager $configurationManager,
-        private readonly Connection $searchConnection,
-        #[Autowire(param: 'app.database_prefix')]
-        private readonly string $databasePrefix,
+        private readonly SearchResultsFactory $searchResultsFactory,
         private readonly TranslatorInterface $translator,
         private readonly ClockInterface $clock
     ) {}
@@ -59,8 +55,7 @@ class SearchController extends AbstractController
 
         $showResults = $filters !== [];
         $page = $showResults ? (int) ($request->query->get('page') ?? $request->request->get('page') ?? 0) : 0;
-        $now = $this->clock->now()->getTimestamp();
-        $searchResults = new SearchResults($this->searchConnection, $configuration, $accountId, $this->databasePrefix, $filters, $this->translator, $now, $page, $showResults);
+        $searchResults = $this->searchResultsFactory->create($account, $filters, $page, $showResults);
 
         if ($showResults && $searchResults->multiEditorRequested()) {
             return $this->redirectToRoute('multi-editor', [

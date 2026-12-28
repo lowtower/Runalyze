@@ -1,0 +1,5 @@
+{% extends 'base_logged_in.twig' %}
+
+{% block content %}
+    {{ include('dashboard/activity_list.html.twig', {results: results}, with_context: false) }}
+{% endblock %}
