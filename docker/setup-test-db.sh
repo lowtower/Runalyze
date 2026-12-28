@@ -5,7 +5,8 @@
 #  - the empty MySQL database for the test_empty environment
 #  - the schema of the SQLite database of the kernel tests
 #
-# Set TEST_PROCESSES to the number of ParaTest processes to prepare databases for each of them as well.
+# Each ParaTest process ("composer test:parallel") gets its own databases. ParaTest starts one process
+# for each processor. Set TEST_PROCESSES to prepare databases for another number of processes.
 #
 # The test database lives in RAM (service "db-test"), so run this again after it was restarted.
 set -euo pipefail
@@ -18,8 +19,9 @@ DB_ROOT_USER="${DB_ROOT_USER:-root}"
 DB_ROOT_PASSWORD="${DB_ROOT_PASSWORD:-root}"
 export DB_UNITTEST_NAME="${DB_UNITTEST_NAME:-runalyze_unittest}"
 export DB_TEST_EMPTY_NAME="${DB_TEST_EMPTY_NAME:-runalyze_test_empty}"
+DB_TEST_USER="${DB_TEST_USER:-runalyze_test}"
 DB_WAIT_TIMEOUT="${DB_WAIT_TIMEOUT:-60}"
-TEST_PROCESSES="${TEST_PROCESSES:-0}"
+TEST_PROCESSES="${TEST_PROCESSES:-$(nproc)}"
 
 log() {
     echo "[test-setup] $*"
@@ -74,6 +76,14 @@ create_databases() {
         CREATE DATABASE \`${unittest_name}\`;
         CREATE DATABASE \`${empty_name}\`;
     "
+
+    # The root user has access to all databases already.
+    if [[ "${DB_TEST_USER}" != "${DB_ROOT_USER}" ]]; then
+        mysql "${mysql_args[@]}" -e "
+            GRANT ALL PRIVILEGES ON \`${unittest_name}\`.* TO '${DB_TEST_USER}'@'%';
+            GRANT ALL PRIVILEGES ON \`${empty_name}\`.* TO '${DB_TEST_USER}'@'%';
+        "
+    fi
 
     log "Recreating the SQLite database (environment test) ..."
     TEST_TOKEN="${token}" php bin/console --env=test doctrine:schema:drop --full-database --force
