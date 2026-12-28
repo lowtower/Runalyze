@@ -1,157 +1,51 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Controller;
 
-use App\Component\Account\AccountLocalDate;
 use App\Component\Account\ClientIpRateLimitKey;
 use App\Component\Account\FirstAdministrator;
 use App\Component\Account\Registration;
-use App\Component\Activity\ActivityPresentationNotFoundException;
-use App\Component\Activity\TrainingView\TrainingView;
 use App\Component\Activity\Value\Distance;
 use App\Entity\Account;
 use App\Form\FeedbackType;
 use App\Form\RegistrationType;
-use App\Plugin\Panel\PanelRegistry;
-use App\Plugin\Statistics\StatisticsRegistry;
 use App\Repository\AccountRepository;
 use App\Repository\TrainingRepository;
 use App\Services\AccountMailer;
-use App\Services\Activity\ActivityPresentationContextFactory;
-use App\Services\Activity\ActivityShareMenu;
-use App\Services\Activity\AgeGradeLookup;
-use App\Services\Activity\SharedActivityUrlGenerator;
 use App\Services\AjaxLoginResponseFactory;
 use App\Services\Configuration\ConfigurationManager;
-use App\Services\Dashboard\DashboardStatistics;
-use App\Services\Dashboard\DashboardStatisticsProvider;
-use App\Services\Dashboard\DataBrowserFactory;
-use App\Services\PluginInstallationManager;
-use App\Services\PluginSettingsProvider;
 use App\Services\UnsubscribeHashGenerator;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\RateLimit;
-use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\Security\Http\Authentication\AuthenticationUtils;
 use Symfony\Contracts\Translation\TranslatorInterface;
-use Throwable;
-use Twig\Markup;
 
 /**
  * @package App\Controller
  */
-class DefaultController extends AbstractPluginsAwareController
+class DefaultController extends AbstractController
 {
     public function __construct(
         private readonly AccountRepository $accountRepository,
         private readonly TrainingRepository $trainingRepository,
-        PluginInstallationManager $pluginInstallationManager,
-        PluginSettingsProvider $pluginSettingsProvider,
-        PanelRegistry $panelRegistry,
         private readonly AuthorizationCheckerInterface $authorizationChecker,
         private readonly AuthenticationUtils $authenticationUtils,
         private readonly AccountMailer $accountMailer,
         private readonly ConfigurationManager $configurationManager,
-        StatisticsRegistry $statisticsRegistry,
-        private readonly RequestStack $requestStack,
-        private readonly ActivityShareMenu $shareMenu,
-        private readonly SharedActivityUrlGenerator $sharedActivityUrls,
-        private readonly AgeGradeLookup $ageGradeLookup,
         private readonly ClockInterface $clock,
-        private readonly DataBrowserFactory $dataBrowserFactory,
-        private readonly ActivityPresentationContextFactory $activityPresentationContextFactory,
-        TranslatorInterface $translator
-    ) {
-        parent::__construct(
-            $pluginInstallationManager,
-            $pluginSettingsProvider,
-            $panelRegistry,
-            $statisticsRegistry,
-            $translator
-        );
-    }
-
-    /**
-     * @throws Throwable if a dashboard plugin throws
-     */
-    #[Route(path: '/dashboard', name: 'dashboard', methods: ['GET'])]
-    #[IsGranted('ROLE_USER')]
-    public function dashboardAction(Request $request, DashboardStatisticsProvider $dashboardStatisticsProvider, #[CurrentUser] Account $account): Response
-    {
-        return $this->renderDashboard($request, $dashboardStatisticsProvider, $account);
-    }
-
-    /**
-     * @throws NotFoundHttpException if the selected activity does not belong to the account
-     */
-    private function renderStatistics(DashboardStatistics $statistics, Request $request, Account $account): ?Markup
-    {
-        if ($statistics->activityId !== null) {
-            try {
-                $referenceYear = (int) AccountLocalDate::fromInstant($account, $this->clock->now())->format('Y');
-                $context = $this->activityPresentationContextFactory->create(
-                    $statistics->activityId,
-                    $account,
-                    ageGradeLookup: $this->ageGradeLookup->getLookup($account, $referenceYear),
-                    ageGradeReferenceYear: $referenceYear
-                );
-            } catch (ActivityPresentationNotFoundException $activityPresentationNotFoundException) {
-                throw $this->createNotFoundException('Activity not found.', $activityPresentationNotFoundException);
-            }
-
-            $time = $context->activity()->timestamp();
-            $trainingView = new TrainingView(
-                $context,
-                $this->translator,
-                $this->shareMenu->templateData($context, $request),
-                $this->trainingRepository->getIdOfPreviousActivityForAccount($account, $statistics->activityId, $time),
-                $this->trainingRepository->getIdOfNextActivityForAccount($account, $statistics->activityId, $time)
-            );
-
-            return new Markup($this->renderView('activity/training_view.html.twig', $trainingView->templateData()), 'UTF-8');
-        }
-
-        if ($statistics->pluginId !== null) {
-            $fragmentRequest = $request->duplicate();
-            $fragmentRequest->headers->set('X-Requested-With', 'XMLHttpRequest');
-
-            $this->requestStack->push($fragmentRequest);
-
-            try {
-                return new Markup((string) $this->getResponseFor($statistics->pluginId, $fragmentRequest, $account)->getContent(), 'UTF-8');
-            } finally {
-                $this->requestStack->pop();
-            }
-        }
-
-        return null;
-    }
-
-    /**
-     * @throws Throwable if a dashboard plugin throws
-     */
-    #[Route(path: '/', name: 'base_url', methods: ['GET'])]
-    public function indexAction(Request $request, DashboardStatisticsProvider $dashboardStatisticsProvider, #[CurrentUser] ?Account $account = null): Response
-    {
-        if ($this->authorizationChecker->isGranted('IS_AUTHENTICATED_FULLY') || $this->authorizationChecker->isGranted('IS_AUTHENTICATED_REMEMBERED')) {
-            if ($request->isXmlHttpRequest()) {
-                return $this->renderDashboard($request, $dashboardStatisticsProvider, $account);
-            }
-
-            return $this->redirectToRoute('dashboard');
-        }
-
-        return $this->redirectToRoute('login');
-    }
+        private readonly TranslatorInterface $translator
+    ) {}
 
     #[Route(path: '/{_locale}/register', name: 'register', methods: ['GET', 'POST'])]
     #[RateLimit(
@@ -260,25 +154,6 @@ class DefaultController extends AbstractPluginsAwareController
             'user' => $numUser,
             'distance' => new Distance($this->translator, $numDistance, $this->configurationManager->getList()->getGeneral()->getDistanceUnitSystem())->string(),
         ];
-    }
-
-    /**
-     * @throws Throwable if a dashboard plugin throws
-     */
-    private function renderDashboard(Request $request, DashboardStatisticsProvider $dashboardStatisticsProvider, ?Account $account): Response
-    {
-        if (! $account instanceof Account || $account->getId() === null) {
-            throw $this->createAccessDeniedException();
-        }
-
-        $statistics = $dashboardStatisticsProvider->getStatistics($request);
-
-        return $this->render('dashboard/base.html.twig', [
-            'data_browser' => $this->dataBrowserFactory->create($account, $request->query->all())->templateData($this->sharedActivityUrls),
-            'panels' => $this->enabledPanels($request, $account),
-            'statistics_navigation' => $statistics->navigation,
-            'statistics_content' => $this->renderStatistics($statistics, $request, $account),
-        ]);
     }
 
     #[Route(path: '/login.php', methods: ['GET', 'POST'])]

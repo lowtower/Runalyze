@@ -39,6 +39,9 @@ the background image.
 - Signed-in pages have a new frame: a sidebar with all menu entries on wide
   screens, a bar at the bottom and a menu on small ones. The upload is always
   one or two clicks away. The content of the pages looks the same as before.
+- The calendar, the list of all activities and the analysis have their own pages
+  in the navigation. An activity opens below the calendar or the list. The
+  overview still contains the calendar and the statistics.
 - Failed imports show a short translated reason instead of the English message
   of the parser. The technical details are in `var/log/activity_uploads.log`.
   Other hard-coded English texts of forms, mails, the activity feed and the race

@@ -1,0 +1,10 @@
+{% props icon, active = false %}
+{% set tag = attributes.has('href') ? 'a' : 'button' %}
+<{{ tag }} {{ attributes.defaults({
+    type: tag == 'button' ? 'button' : null,
+    'aria-current': active ? 'page' : null,
+    class: 'flex min-h-14 min-w-0 flex-1 cursor-pointer flex-col items-center justify-center gap-1 text-[0.6875rem] text-neutral-content no-underline aria-[current]:font-bold aria-[current]:text-white sm:text-[0.8125rem]',
+}) }}>
+    <i class="fa fa-{{ icon }} text-xl" aria-hidden="true"></i>
+    <span class="max-w-full truncate">{% block content %}{% endblock %}</span>
+</{{ tag }}>

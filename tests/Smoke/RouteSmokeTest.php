@@ -131,6 +131,10 @@ final class RouteSmokeTest extends WebTestCase
         yield ['my-search', '/my/search', 'GET', 302, true];
         yield ['my-search_post', '/my/search', 'POST', 302, true];
         yield ['activity-sum', '/my/activity-sum', 'GET', 302, false];
+        yield ['activities', '/activities', 'GET', 302, false];
+        yield ['activities-list', '/activities/list', 'GET', 302, false];
+        yield ['analysis', '/analysis', 'GET', 302, false];
+        yield ['calendar', '/calendar', 'GET', 302, false];
         yield ['dashboard', '/dashboard', 'GET', 302, false];
         yield ['base_url', '/', 'GET', 302, false];
         yield ['register', '/{_locale}/register', 'GET', 200, false];
