@@ -1,7 +1,7 @@
 {% extends 'base_logged_in.twig' %}
 
 {% block content %}
-    <div id="container" class="without-panels" data-runalyze-content-url="{{ path('analysis') }}">
+    <div id="container" data-runalyze-content-url="{{ path('analysis') }}">
         <div id="main">
             {{ include('dashboard/statistics.html.twig', {
                 navigation: statistics_navigation,

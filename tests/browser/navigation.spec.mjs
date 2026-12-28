@@ -97,3 +97,11 @@ test('the analysis switches between the statistics', async ({ page }) => {
     await expect(page.locator('#statistics-inner')).toContainText(/Race Results/i);
     await expect(page.locator('#data-browser')).toHaveCount(0);
 });
+
+test('a week of the analysis opens the calendar', async ({ page }) => {
+    await page.goto('/analysis');
+    await page.locator('#statistics-inner a[rel="week-link"]').first().click();
+
+    await expect(page).toHaveURL(/\/calendar\?/);
+    await expect(page.locator('#data-browser-container')).toBeVisible();
+});

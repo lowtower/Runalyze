@@ -51,12 +51,12 @@ final class DashboardWeekTest extends AbstractFixturesAwareWebTestCase
         return $this->idOf($activity);
     }
 
-    private function setWeeklyGoal(string $goal, int $state = Plugin::STATE_ACTIVE): void
+    private function setGoal(string $key, string $goal, int $state = Plugin::STATE_ACTIVE): void
     {
         $panel = $this->findPluginOf($this->account, 'RunalyzePluginPanel_Ziele')
             ->setActive($state);
         $this->getEntityManager()
-            ->persist(new PluginConf()->setPlugin($panel)->setConfig('ziel_woche')->setValue($goal));
+            ->persist(new PluginConf()->setPlugin($panel)->setConfig($key)->setValue($goal));
         $this->getEntityManager()
             ->flush();
     }
@@ -72,7 +72,7 @@ final class DashboardWeekTest extends AbstractFixturesAwareWebTestCase
 
     public function testTheWeekShowsTheProgressTowardsTheGoal(): void
     {
-        $this->setWeeklyGoal('40');
+        $this->setGoal('ziel_woche', '40');
         $this->addActivity($this->running, '2020-03-01', 'Sunday before', 9.0);
         $first = $this->addActivity($this->running, '2020-03-02', 'Monday run', 10.0);
         $last = $this->addActivity($this->running, '2020-03-08', 'Sunday run', 12.0);
@@ -84,7 +84,7 @@ final class DashboardWeekTest extends AbstractFixturesAwareWebTestCase
         $this->assertStringContainsString('55% of your weekly goal of 40', $week->text());
         $this->assertSame('55% of the weekly goal', $week->filter('svg[role="img"]')->attr('aria-label'));
         $this->assertSame([(string) $first, (string) $last], $week->filter('ol a.training')->extract(['rel']));
-        $this->assertCount(7, $week->filter('ol > li'));
+        $this->assertCount(7, $week->filter('ol')->first()->filter('li'));
         $this->assertStringNotContainsString('Foreign run', $week->text());
         $this->assertSame(
             '/dashboard/week?start=' . strtotime('2020-03-02 UTC') . '&end=' . strtotime('2020-03-08 23:59:59 UTC'),
@@ -94,7 +94,7 @@ final class DashboardWeekTest extends AbstractFixturesAwareWebTestCase
 
     public function testAReachedGoalIsNamed(): void
     {
-        $this->setWeeklyGoal('40');
+        $this->setGoal('ziel_woche', '40');
         $this->addActivity($this->running, '2020-03-02', 'Ultra', 50.0);
 
         $this->assertStringContainsString('reached (125%)', $this->requestWeek('2020-03-05')->text());
@@ -102,7 +102,7 @@ final class DashboardWeekTest extends AbstractFixturesAwareWebTestCase
 
     public function testOtherSportsDoNotCountTowardsTheGoal(): void
     {
-        $this->setWeeklyGoal('40');
+        $this->setGoal('ziel_woche', '40');
         $this->addActivity($this->running, '2020-03-02', 'Run', 10.0);
         $this->addActivity($this->findSportOf($this->account, InternalSport::Cycling), '2020-03-03', 'Ride', 60.0);
 
@@ -119,7 +119,7 @@ final class DashboardWeekTest extends AbstractFixturesAwareWebTestCase
     {
         $cycling = $this->findSportOf($this->account, InternalSport::Cycling);
         self::getContainer()->get(ConfRepository::class)->updateOrInsert($this->account, 'general', 'MAINSPORT', (string) $this->idOf($cycling));
-        $this->setWeeklyGoal($goal, $state);
+        $this->setGoal('ziel_woche', $goal, $state);
         $this->addActivity($cycling, '2020-03-02', 'Ride', 60.0);
 
         $summary = $this->requestWeek('2020-03-05')->filter('section')->first();
@@ -178,5 +178,51 @@ final class DashboardWeekTest extends AbstractFixturesAwareWebTestCase
         $this->Client->request('GET', '/dashboard/week?start=' . $start);
 
         $this->assertStatusCode(200, $this->Client);
+    }
+
+    public function testTheMonthsAreComparedWithTheGoal(): void
+    {
+        $this->setGoal('ziel_mon', '100');
+        $this->addActivity($this->running, '2019-03-31', 'Before the first month', 50.0);
+        $this->addActivity($this->running, '2020-02-29', 'Leap day', 60.0);
+        $this->addActivity($this->running, '2020-02-01', 'First of February', 50.0);
+        $this->addActivity($this->running, '2020-03-31', 'Last of March', 30.0);
+        $this->addActivity($this->findSportOf($this->account, InternalSport::Cycling), '2020-03-10', 'Ride', 70.0);
+        $this->addActivity($this->getDefaultAccountsRunningSport(), '2020-03-10', 'Foreign run', 70.0);
+
+        $month = $this->requestWeek('2020-03-05')->filter('section')->eq(1);
+
+        $this->assertSame('March 2020', $month->filter('h2')->text());
+        $this->assertStringContainsString("30.0\u{00a0}km of 100\u{00a0}km", $month->text());
+        $this->assertCount(12, $month->filter('li a'));
+        $this->assertStringContainsString('April 2019: 0', $month->filter('li a')->first()->text());
+        $this->assertStringContainsString('February 2020: 110', $month->filter('li a')->eq(10)->text());
+        $this->assertStringContainsString('March 2020: 30', $month->filter('li a')->last()->text());
+        $this->assertSame(
+            '/calendar?start=' . strtotime('2020-02-01 UTC') . '&end=' . strtotime('2020-02-29 23:59:59 UTC'),
+            $month->filter('li a')->eq(10)->attr('href')
+        );
+        $this->assertStringNotContainsString('per day', $month->text());
+    }
+
+    public function testTheMonthsShowTheMainSportWithoutAGoal(): void
+    {
+        $cycling = $this->findSportOf($this->account, InternalSport::Cycling);
+        self::getContainer()->get(ConfRepository::class)->updateOrInsert($this->account, 'general', 'MAINSPORT', (string) $this->idOf($cycling));
+        $this->addActivity($cycling, '2020-03-10', 'Ride', 70.0);
+
+        $month = $this->requestWeek('2020-03-05')->filter('section')->eq(1);
+
+        $this->assertStringContainsString($cycling->getName() . ', 70.0', $month->text());
+        $this->assertCount(0, $month->filter('line'));
+    }
+
+    public function testTheOverviewHasNoStatistics(): void
+    {
+        $this->loginClient($this->Client, $this->account, 'default');
+        $overview = $this->Client->request('GET', '/dashboard');
+
+        $this->assertCount(0, $overview->filter('#statistics-nav'));
+        $this->assertCount(1, $overview->filter('#statistics-inner > em'));
     }
 }

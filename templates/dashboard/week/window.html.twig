@@ -1,5 +1,5 @@
 {% extends 'base_logged_in.twig' %}
 
 {% block content %}
-    {{ include('dashboard/week/overview.html.twig', {week: week, latest_activities: latest_activities}, with_context: false) }}
+    {{ include('dashboard/week/overview.html.twig', {week: week, month: month, latest_activities: latest_activities}, with_context: false) }}
 {% endblock %}

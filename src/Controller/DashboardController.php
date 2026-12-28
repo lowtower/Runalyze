@@ -21,6 +21,8 @@ use App\Services\Activity\SharedActivityUrlGenerator;
 use App\Services\Dashboard\DashboardStatistics;
 use App\Services\Dashboard\DashboardStatisticsProvider;
 use App\Services\Dashboard\DataBrowserFactory;
+use App\Services\Dashboard\MonthOverview;
+use App\Services\Dashboard\MonthOverviewFactory;
 use App\Services\Dashboard\WeekOverview;
 use App\Services\Dashboard\WeekOverviewFactory;
 use App\Services\PluginInstallationManager;
@@ -58,7 +60,8 @@ class DashboardController extends AbstractPluginsAwareController
         private readonly ActivityPresentationContextFactory $activityPresentationContextFactory,
         private readonly DashboardStatisticsProvider $statisticsProvider,
         private readonly SearchResultsFactory $searchResultsFactory,
-        private readonly WeekOverviewFactory $weekOverviewFactory
+        private readonly WeekOverviewFactory $weekOverviewFactory,
+        private readonly MonthOverviewFactory $monthOverviewFactory
     ) {
         parent::__construct(
             $pluginInstallationManager,
@@ -93,13 +96,10 @@ class DashboardController extends AbstractPluginsAwareController
     #[IsGranted('ROLE_USER')]
     public function dashboardAction(Request $request, #[CurrentUser] Account $account): Response
     {
-        $statistics = $this->statisticsProvider->getStatistics($request);
-
         return $this->render('dashboard/base.html.twig', [
             ...$this->weekOverview($request, $account),
             'panels' => $this->enabledPanels($request, $account),
-            'statistics_navigation' => $statistics->navigation,
-            'statistics_content' => $this->renderStatistics($statistics, $request, $account),
+            'statistics_content' => $this->renderRequestedActivity($request, $account),
         ]);
     }
 
@@ -171,14 +171,17 @@ class DashboardController extends AbstractPluginsAwareController
     }
 
     /**
-     * @return array{week: WeekOverview, latest_activities: list<ActivitySummary>}
+     * @return array{week: WeekOverview, month: MonthOverview, latest_activities: list<ActivitySummary>}
      *
      * @throws DateInvalidTimeZoneException if the timezone of the account is unavailable
      */
     private function weekOverview(Request $request, Account $account): array
     {
+        $week = $this->weekOverviewFactory->create($account, $request->query->has('start') ? $request->query->getInt('start') : null);
+
         return [
-            'week' => $this->weekOverviewFactory->create($account, $request->query->has('start') ? $request->query->getInt('start') : null),
+            'week' => $week,
+            'month' => $this->monthOverviewFactory->createForWeek($account, $week),
             'latest_activities' => $this->trainingRepository->findLatestSummaries($account, self::LATEST_ACTIVITIES),
         ];
     }

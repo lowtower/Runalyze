@@ -19,7 +19,7 @@
             </thead>
             <tbody>
                 {% for activity in activities %}
-                    <tr id="training_{{ activity.id }}" class="training [&.highlight]:bg-base-200">
+                    <tr id="training_{{ activity.id }}" class="training [&.highlight]:bg-info/20">
                         <td class="whitespace-nowrap">{{ activity.time|local_date('EEEMMMd') }}</td>
                         <td class="min-w-32"><a class="training font-semibold wrap-anywhere" rel="{{ activity.id }}" href="{{ path('ActivityShow', {id: activity.id}) }}">{{ activity.title }}</a><span class="block text-xs text-muted">{{ activity.sportName }}</span></td>
                         <td class="text-end whitespace-nowrap">{% if activity.hasDistance %}{{ distance(activity.distance, decimals: 1) }}{% endif %}</td>

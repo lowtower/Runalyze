@@ -10,6 +10,7 @@
 @source "../../templates/ui";
 @source "../../templates/base_logged_in.twig";
 @source "../../templates/_include/{add_menu_items,bottom_navigation,header,logo,navigation}.html.twig";
+@source "../../templates/dashboard/base.html.twig";
 @source "../../templates/dashboard/week";
 @source "../../templates/my/panels";
 @source "../../plugins/Panels/*/templates/panel.html.twig";

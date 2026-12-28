@@ -168,7 +168,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStatusCode(200, $this->Client);
         $this->assertStringContainsString('Deactivate plugin', (string) $this->Client->getResponse()->getContent());
 
-        $this->request('GET', '/dashboard?pluginid=' . $id);
+        $this->request('GET', '/analysis?pluginid=' . $id);
         $this->assertStatusCode(200, $this->Client);
         $html = (string) $this->Client->getResponse()->getContent();
         $this->assertStringContainsString('Miscellaneous', $html);
@@ -292,7 +292,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $id = $this->idOf($plugin);
         $runningId = $this->idOf($running);
         $this->loginClient($this->Client, $account, 'default');
-        $this->request('GET', '/dashboard?pluginid=' . $id);
+        $this->request('GET', '/analysis?pluginid=' . $id);
         $this->assertStatusCode(200, $this->Client);
         $html = (string) $this->Client->getResponse()->getContent();
         $this->assertStringContainsString('Training partner: ' . $year, $html);
@@ -381,7 +381,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $settings = $entityManager->getRepository(PluginConf::class);
         $savedTag = static fn (): string => $settings->findValuesForPlugins([$id])[$id]['tag'];
         $this->loginClient($this->Client, $account, 'default');
-        $dashboard = $this->Client->request('GET', '/dashboard?pluginid=' . $id);
+        $dashboard = $this->Client->request('GET', '/analysis?pluginid=' . $id);
         $this->assertStatusCode(200, $this->Client);
         $this->assertStringContainsString('Tag analysis: ' . $running->getName(), (string) $this->Client->getResponse()->getContent());
         $rows = $dashboard->filter('.statistics-container tbody tr');
@@ -519,7 +519,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->loginClient($this->Client, $account, 'default');
         $id = $this->idOf($plugin);
         $display = '/my/plugin/' . $id;
-        $page = $this->Client->request('GET', '/dashboard?pluginid=' . $id);
+        $page = $this->Client->request('GET', '/analysis?pluginid=' . $id);
         $this->assertStatusCode(200, $this->Client);
         $this->assertStringContainsString('Elevation: ' . $running->getName() . ', All years', (string) $this->Client->getResponse()->getContent());
 
@@ -541,8 +541,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStringContainsString("15\u{00a0}%", $steepestRow->filter('td')->eq(3)->text());
         $weekLink = $steepestRow->filter('a[rel=week-link]');
         $this->assertSame('05.01.2025', $weekLink->text());
-        $this->assertSame('data-browser-inner', $weekLink->attr('target'));
-        $this->assertCount(1, $steepestRow->filter('a[rel=week-link][data-runalyze-restart-pace]'));
+        $this->assertSame('/calendar', parse_url((string) $weekLink->attr('href'), PHP_URL_PATH));
         $this->assertNull($weekLink->attr('onclick'));
         parse_str((string) parse_url((string) $weekLink->attr('href'), PHP_URL_QUERY), $week);
         $this->assertSame((string) strtotime('2024-12-30 UTC'), $week['start']);
@@ -630,7 +629,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->loginClient($this->Client, $account, 'default');
         $id = $this->idOf($plugin);
-        $view = $this->Client->request('GET', '/dashboard?pluginid=' . $id);
+        $view = $this->Client->request('GET', '/analysis?pluginid=' . $id);
         $this->assertStatusCode(200, $this->Client);
         $this->assertSame('Records: ' . $year, $view->filter('#statistics-inner .panel-heading h1')->text());
         $tables = $view->filter('.statistics-container table');
@@ -710,8 +709,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $week = $allYears->filter('.statistics-container a[rel=week-link]')->first();
         $this->assertSame("21,000\u{00a0}km", $week->text());
         $this->assertSame('Week 1 2025', $week->closest('span')?->attr('title'));
-        $this->assertSame('data-browser-inner', $week->attr('target'));
-        $this->assertCount(1, $week->filter('a[data-runalyze-restart-pace]'));
+        $this->assertSame('/calendar', parse_url((string) $week->attr('href'), PHP_URL_PATH));
         $this->assertNull($week->attr('onclick'));
         parse_str((string) parse_url((string) $week->attr('href'), PHP_URL_QUERY), $weekBounds);
         $this->assertSame((string) strtotime('2024-12-29 UTC'), $weekBounds['start']);
@@ -754,7 +752,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $entityManager->flush();
         $id = $this->idOf($plugin);
         $this->loginClient($this->Client, $account, 'default');
-        $dashboard = $this->Client->request('GET', '/dashboard?pluginid=' . $id . '&jahr=2025');
+        $dashboard = $this->Client->request('GET', '/analysis?pluginid=' . $id . '&jahr=2025');
         $this->assertStatusCode(200, $this->Client);
         $this->assertSame('Training times: 2025', $dashboard->filter('#statistics-inner .panel-heading h1')->text());
         $this->assertCount(2, $dashboard->filter('#daytime, #weekday'));
@@ -770,8 +768,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertCount(1, $dashboard->filter('.statistics-container tbody tr'));
         $this->assertSame('most extreme', $dashboard->filter('.statistics-container p.text em')->text());
         $weekLink = $dashboard->filter('.statistics-container a[rel=week-link]')->first();
-        $this->assertSame('data-browser-inner', $weekLink->attr('target'));
-        $this->assertCount(1, $weekLink->filter('a[data-runalyze-restart-pace]'));
+        $this->assertSame('/calendar', parse_url((string) $weekLink->attr('href'), PHP_URL_PATH));
         $this->assertNull($weekLink->attr('onclick'));
 
         $display = '/my/plugin/' . $id . '?jahr=2025&sport=' . $cycling->getId();
@@ -855,7 +852,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
 
         $id = $this->idOf($plugin);
         $this->loginClient($this->Client, $account, 'default');
-        $dashboard = $this->Client->request('GET', '/dashboard?pluginid=' . $id . '&jahr=2025');
+        $dashboard = $this->Client->request('GET', '/analysis?pluginid=' . $id . '&jahr=2025');
         $this->assertStatusCode(200, $this->Client);
         $this->assertSame($running->getName() . ' 2025', $dashboard->filter('#statistics-inner h1')->text());
         $tables = $dashboard->filter('.analysis-table');
@@ -1000,7 +997,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
 
         $id = $this->idOf($plugin);
         $this->loginClient($this->Client, $account, 'default');
-        $dashboard = $this->Client->request('GET', '/dashboard?pluginid=' . $id . '&jahr=2025&sport=' . $running->getId());
+        $dashboard = $this->Client->request('GET', '/analysis?pluginid=' . $id . '&jahr=2025&sport=' . $running->getId());
         $this->assertStatusCode(200, $this->Client);
         $tables = $dashboard->filter('#statistics-inner .statistics-container table');
         $this->assertCount(3, $tables);
@@ -1197,7 +1194,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
 
         $id = $this->idOf($plugin);
         $this->loginClient($this->Client, $account, 'default');
-        $dashboard = $this->Client->request('GET', '/dashboard?pluginid=' . $id . '&jahr=2025&sport=' . $running->getId());
+        $dashboard = $this->Client->request('GET', '/analysis?pluginid=' . $id . '&jahr=2025&sport=' . $running->getId());
         $this->assertStatusCode(200, $this->Client);
         $monthly = $dashboard->filter('#statistics-inner .statistics-weather-monthly');
         $this->assertSame(['°C', "5\u{00a0}°C", "-5\u{00a0}°C"], $monthly->filter('tbody tr')->first()->filter('td')->slice(0, 3)->each(static fn ($cell): string => $cell->text()));
@@ -1321,14 +1318,13 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $entityManager->flush();
         $id = $this->idOf($plugin);
         $this->loginClient($this->Client, $account, 'default');
-        $dashboard = $this->Client->request('GET', '/dashboard?pluginid=' . $id . '&jahr=2025');
+        $dashboard = $this->Client->request('GET', '/analysis?pluginid=' . $id . '&jahr=2025');
         $this->assertStatusCode(200, $this->Client);
         $monthly = $dashboard->filter('#statistics-inner .summary-month');
         $this->assertCount(12, $monthly->filter('tbody tr'));
         $this->assertCount(0, $dashboard->filter('#statistics-inner .summary-week'));
         $january = $monthly->filter('tbody tr')->last();
         $this->assertSame('January', $january->filter('a')->text());
-        $this->assertCount(1, $january->filter('a[data-runalyze-restart-pace]'));
         $this->assertNull($january->filter('a')->attr('onclick'));
         $this->assertSame('2x', $january->filter('td')->eq(1)->text());
         $this->assertStringContainsString('30,0', $january->filter('td[style="font-weight:bold;"]')->text());
@@ -1503,11 +1499,11 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->loginClient($this->Client, $account, 'default');
         $url = '/my/plugin/' . $id;
-        $dashboard = $this->Client->request('GET', '/dashboard?pluginid=' . $id);
+        $dashboard = $this->Client->request('GET', '/analysis?pluginid=' . $id);
         $this->assertStatusCode(200, $this->Client);
         $this->assertSame('Spring <race>', $dashboard->filter('#pb-table a.training')->text());
         $this->assertSame(
-            'databrowser?start=' . strtotime('2025-02-09 UTC') . '&end=' . strtotime('2025-02-15 23:59:59 UTC'),
+            '/calendar?start=' . strtotime('2025-02-09 UTC') . '&end=' . strtotime('2025-02-15 23:59:59 UTC'),
             $dashboard->filter('#pb-table a[rel="week-link"]')->attr('href')
         );
         $this->assertSame('09.02.2025', $dashboard->filter('#pb-table a[rel="week-link"]')->text());
@@ -1521,10 +1517,8 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $presenter = self::getContainer()->get(RaceStatisticsPresenter::class);
         $foreignData = $presenter->present($other, $foreignPlugin, new InputBag());
         $this->assertSame([$otherResult], array_keys($foreignData['races']));
-        $this->assertSame(
-            'databrowser?start=' . strtotime('2025-02-10 UTC') . '&end=' . strtotime('2025-02-16 23:59:59 UTC'),
-            $foreignData['races'][$otherResult]['weekLink']['href']
-        );
+        $this->assertSame(strtotime('2025-02-10 UTC'), $foreignData['races'][$otherResult]['weekStart']);
+        $this->assertSame(strtotime('2025-02-16 23:59:59 UTC'), $foreignData['races'][$otherResult]['weekEnd']);
         $this->assertCount(3, $dashboard->filter('#all-competitions-table a.training'));
         $this->assertSame(
             ['false', 'false', 'false', 'false', 'false', 'germandate', 'distance', 'resulttime', 'temperature', 'false'],
@@ -1887,7 +1881,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertSame('Own <race>', $page->filter('#all-competitions-table a.training')->text());
         $this->assertStringNotContainsString('Foreign race', $page->filter('#all-competitions-table')->text());
         $this->assertSame(
-            'databrowser?start=' . strtotime('2025-01-05 UTC') . '&end=' . strtotime('2025-01-11 23:59:59 UTC'),
+            '/calendar?start=' . strtotime('2025-01-05 UTC') . '&end=' . strtotime('2025-01-11 23:59:59 UTC'),
             $page->filter('#all-competitions-table a[rel="week-link"]')->attr('href')
         );
     }
