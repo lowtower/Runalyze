@@ -333,7 +333,7 @@ class EditController extends AbstractController
         foreach ($this->elevationCorrection->getLastAttemptReasons() as $strategyClass => $reason) {
             $failures[] = [
                 'source' => match ($strategyClass) {
-                    TerrainTiles::class => 'Terrain Tiles',
+                    TerrainTiles::class => $this->translator->trans('Terrain Tiles'),
                     Geonames::class => 'Geonames',
                     default => $strategyClass,
                 },
