@@ -13,7 +13,7 @@
     {% if panel_data.selected_type is null %}
         <twig:Alert type="warning">{{ 'Please choose an equipment type in the plugin configuration.'|trans }}</twig:Alert>
     {% else %}
-        <twig:Menu label="{{ panel_data.selected_type.name }}">
+        <twig:Menu small label="{{ panel_data.selected_type.name }}">
             {% for equipment_type in panel_data.equipment_types %}
                 <twig:Menu:Item class="ajax" target="panel-{{ plugin_id }}" href="{{ path('plugin-display', {id: plugin_id, type: equipment_type.id}) }}" aria-current="{{ equipment_type.id == panel_data.selected_type.id ? 'true' : 'false' }}">{{ equipment_type.name }}</twig:Menu:Item>
             {% endfor %}
@@ -35,7 +35,7 @@
             {% endif %}
             {% if unused is not empty %}
                 <details>
-                    <summary class="cursor-pointer py-2.5 font-semibold text-primary">{{ 'Show/Hide unused equipment'|trans }}</summary>
+                    <summary class="cursor-pointer py-1 font-semibold text-primary">{{ 'Show/Hide unused equipment'|trans }}</summary>
                     <ul>
                         {% for equipment in unused %}
                             <twig:Progress:Item class="window" data-size="big" href="{{ equipment.search_url }}" :label="equipment.name" :text="equipment.display_value" :value="equipment.usage_percent" />

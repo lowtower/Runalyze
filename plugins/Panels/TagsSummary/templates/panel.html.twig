@@ -5,12 +5,12 @@
 {% block panelContent %}
     {% set selected_sport = panel_data.sports|filter(sport => sport.id == panel_data.selected_sport_id)|first %}
     <div class="flex flex-wrap gap-2">
-        <twig:Menu label="{{ selected_sport ? selected_sport.name : 'Sport'|trans }}">
+        <twig:Menu small label="{{ selected_sport ? selected_sport.name : 'Sport'|trans }}">
             {% for sport in panel_data.sports %}
                 <twig:Menu:Item class="ajax" target="panel-{{ plugin_id }}" href="{{ path('plugin-display', {id: plugin_id, sport: sport.id}) }}" aria-current="{{ sport.id == panel_data.selected_sport_id ? 'true' : 'false' }}">{{ sport.name }}</twig:Menu:Item>
             {% endfor %}
         </twig:Menu>
-        <twig:Menu label="{{ panel_data.selected_timescale }} {{ panel_data.selected_timescale == 1 ? 'month'|trans : 'months'|trans }}">
+        <twig:Menu small label="{{ panel_data.selected_timescale }} {{ panel_data.selected_timescale == 1 ? 'month'|trans : 'months'|trans }}">
             {% for timescale in panel_data.timescales %}
                 <twig:Menu:Item class="ajax" target="panel-{{ plugin_id }}" href="{{ path('plugin-display', {id: plugin_id, tagssummary_timescale: timescale}) }}" aria-current="{{ timescale == panel_data.selected_timescale ? 'true' : 'false' }}">{{ timescale }} {{ timescale == 1 ? 'month'|trans : 'months'|trans }}</twig:Menu:Item>
             {% endfor %}

@@ -12,6 +12,7 @@ const expectNoAccessibilityProblems = async (page, selector) => {
 
 test.beforeEach(async ({ page }) => {
     await signIn(page);
+    await page.waitForURL('**/dashboard');
 });
 
 test('the sidebar opens a window beside the dashboard', async ({ page }) => {

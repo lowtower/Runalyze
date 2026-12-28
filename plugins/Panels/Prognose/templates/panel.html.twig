@@ -11,16 +11,16 @@
 {% block panelContent %}
     <ul class="divide-y divide-base-300 tabular-nums">
         {% for row in panel_data.prognosis_data.rows %}
-            <li class="flex items-center justify-between gap-4 py-2">
-                <span class="flex min-w-0 flex-col">
+            <li class="flex items-baseline justify-between gap-4 py-1">
+                <span class="min-w-0">
                     <span class="font-semibold">{{ distance(row.distance) }}</span>
                     {% if row.pbActivityId is not null %}
-                        <span class="text-sm text-muted">{{ 'Best time'|trans }} <a class="training py-1" href="{{ url('ActivityShow', {id: row.pbActivityId}) }}" rel="{{ row.pbActivityId }}" data-runalyze-close-overlay>{{ row.pbSeconds|duration }}</a></span>
+                        <span class="text-xs whitespace-nowrap text-muted">{{ 'Best time'|trans }} <a class="training" href="{{ url('ActivityShow', {id: row.pbActivityId}) }}" rel="{{ row.pbActivityId }}" data-runalyze-close-overlay>{{ row.pbSeconds|duration }}</a></span>
                     {% endif %}
                 </span>
-                <span class="flex flex-col text-end">
-                    <strong class="text-xl">{{ row.prognosisSeconds > 0 ? row.prognosisSeconds|duration : '-' }}</strong>
-                    {% if row.prognosisSeconds > 0 %}<span class="text-sm text-muted">{{ pace(row.prognosisSeconds / row.distance) }}</span>{% endif %}
+                <span class="whitespace-nowrap">
+                    {% if row.prognosisSeconds > 0 %}<span class="text-xs text-muted">{{ pace(row.prognosisSeconds / row.distance) }}</span>{% endif %}
+                    <strong class="ms-1 inline-block min-w-14 text-end text-sm">{{ row.prognosisSeconds > 0 ? row.prognosisSeconds|duration : '-' }}</strong>
                 </span>
             </li>
         {% endfor %}

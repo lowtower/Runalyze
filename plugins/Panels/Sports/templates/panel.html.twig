@@ -3,7 +3,7 @@
 {% block pluginTitle %}{{ 'Sports'|trans }}{% endblock %}
 
 {% block panelContent %}
-    <div id="sports" class="flex flex-col gap-4" data-runalyze-chart-group>
+    <div id="sports" class="flex flex-col gap-2" data-runalyze-chart-group>
         <twig:Switcher label="{{ 'Time range'|trans }}" :options="{
             sports_0: 'Week'|trans,
             sports_1: 'Month'|trans,
@@ -15,7 +15,7 @@
             {# @var stats \App\Model\Sport\SportStatistics #}
             <div id="sports_{{ loop.index0 }}" data-runalyze-chart-panel="sports_{{ loop.index0 }}"{% if loop.index0 != 1 %} hidden{% endif %}>
                 {% if stats.count > 0 %}
-                    <dl class="grid grid-cols-2 gap-4">
+                    <dl class="grid grid-cols-3 gap-x-3 gap-y-2">
                         {% for stat in stats.statistics %}
                             {# @var stat \App\Model\Sport\SportStatistic #}
                             {% if stat.sport.distances and stat.areMostActivitiesWithDistance %}

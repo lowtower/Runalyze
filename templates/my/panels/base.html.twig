@@ -1,13 +1,13 @@
 {% set title %}{% block pluginTitle %}{% endblock %}{% endset %}
 {% set panel_menu %}{% block panelMenu %}{% endblock %}{% endset %}
 <div class="panel-heading flex items-center justify-between gap-2">
-    <h2 class="min-w-0 grow font-display text-xl">
-        <button type="button" class="flex min-h-11 w-full cursor-pointer items-center gap-2 text-start [&[aria-expanded=false]>.fa]:-rotate-90" data-runalyze-panel-action="toggle" aria-expanded="{{ is_hidden|default(false) ? 'false' : 'true' }}" aria-controls="panel-content-{{ plugin_id }}">
+    <h2 class="min-w-0 grow font-display text-[0.9375rem]">
+        <button type="button" class="flex min-h-9 w-full pointer-coarse:min-h-11 cursor-pointer items-center gap-2 text-start [&[aria-expanded=false]>.fa]:-rotate-90" data-runalyze-panel-action="toggle" aria-expanded="{{ is_hidden|default(false) ? 'false' : 'true' }}" aria-controls="panel-content-{{ plugin_id }}">
             <span class="min-w-0 truncate">{{ title|trim }}</span>
-            <i class="fa fa-chevron-down text-sm text-muted" aria-hidden="true"></i>
+            <i class="fa fa-chevron-down text-xs text-muted" aria-hidden="true"></i>
         </button>
     </h2>
-    <twig:Menu label="{{ 'Menu'|trans }}: {{ title|trim }}" icon="ellipsis" variant="ghost" iconOnly>
+    <twig:Menu label="{{ 'Menu'|trans }}: {{ title|trim }}" icon="ellipsis" variant="ghost" iconOnly small>
         {{ panel_menu }}
         <twig:Menu:Item class="window" href="{{ path('plugin-config', {id: plugin_id}) }}" data-size="small" icon="cog">{{ 'Configuration'|trans }}</twig:Menu:Item>
         <twig:Menu:Item data-runalyze-panel-action="move-up" icon="arrow-up">{{ 'Move up'|trans }}</twig:Menu:Item>
@@ -17,7 +17,7 @@
 </div>
 
 <div class="panel-content" id="panel-content-{{ plugin_id }}"{% if is_hidden|default(false) %} hidden{% endif %}>
-    <div class="flex flex-col gap-4 pt-2 pb-2">
+    <div class="flex flex-col gap-2 pb-2">
         {% block panelContent %}{% endblock %}
     </div>
 </div>

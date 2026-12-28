@@ -8,7 +8,7 @@ const answerOf = (page, address) => page.waitForResponse((response) => response.
 
 test.beforeEach(async ({ page }) => {
     await signIn(page);
-    await page.locator('#panels > .panel').first().waitFor();
+    await page.waitForURL('**/dashboard');
 });
 
 test('the panels are accessible', async ({ page }) => {
