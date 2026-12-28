@@ -1,0 +1,93 @@
+# Configuration
+
+## Optional services and API keys
+
+You can install RUNALYZE and import local files without provider keys. External requests can disclose coordinates and activity times. Choose providers and review their usage limits before enabling them.
+
+| Service | Application variable | Purpose |
+| --- | --- | --- |
+| OpenWeatherMap | `OPENWEATHERMAP_API_KEY` | Current weather for recent activities |
+| Meteostat | `METEOSTAT_API_KEY` | Historical weather observations |
+| Open-Meteo | `OPEN_METEO_ENABLED` | Historical weather without a key, set to `true` to enable; free for non-commercial use only |
+| Thunderforest | `THUNDERFOREST_API_KEY` | Map tiles |
+| Mapbox | `MAPBOX_API_KEY` | Map access token |
+| HERE | `NOKIA_HERE_APPID` and `NOKIA_HERE_TOKEN` | Map credentials of the old HERE interface |
+| GeoNames | `GEONAMES_USERNAME` | Username for elevation correction |
+| OpenStreetMap Overpass | `OSM_OVERPASS_URL` | Address for route names, peaks, waters and hiking ways during bulk import and in the edit form. `overpass.private.coffee` by default |
+
+These are [application settings](../../config/services.php). A configured variable alone does not establish that a provider still supports the integration. Weather sources are tried in the order OpenWeatherMap, Meteostat, Open-Meteo until one has data. The `GARMIN_API_KEY` entry in [the defaults](../../.env) is currently not used by the application; local FIT import does not need it.
+
+Add only the entries you need to the untracked `.env.local` of your installation or development checkout. Replace the empty values with credentials issued by the respective provider. Never commit secrets or share configuration dumps.
+
+```dotenv
+OPENWEATHERMAP_API_KEY=
+METEOSTAT_API_KEY=
+THUNDERFOREST_API_KEY=
+MAPBOX_API_KEY=
+GEONAMES_USERNAME=
+```
+
+In the development setup, restart the worker after changes with `docker compose restart worker`. On a LAMP server, clear the cache with `sudo -u www-data php bin/console cache:clear`.
+
+- Weather is only requested for sports that take place outside.
+- Set `WEATHER_PROXY` and `OSM_OVERPASS_PROXY` if outbound requests require a proxy.
+- An empty `OSM_OVERPASS_URL` disables the lookup of route names.
+- After a server error or a failed connection, a service is not requested for 60 seconds. Activities that are imported in the meantime get no weather or route name.
+
+## Programs
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `FIT_DECODER_PATH` | `/usr/local/bin/fit-decoder` | Reads FIT files. If it is empty, a Perl script reads them |
+| `PERL_PATH` | `/usr/bin/perl` | Runs this Perl script |
+| `TTBIN_PATH` | `/usr/local/bin/ttbincnv` | Converts `*.ttbin` files of TomTom watches |
+| `PYTHON3_PATH`, `RSVG_PATH` | `/opt/venv/bin/python3`, `/usr/bin/rsvg-convert` | Create posters |
+
+The development image contains all of them. The [installation guide](../lamp-installation.md) describes how to install them on a server.
+
+## Application secret
+
+`APP_SECRET` signs remember-me cookies and queued messages, and it encrypts the secrets of [two-factor authentication](Two-Factor-Authentication.md#for-operators). Keep it with your backups, but not in the same place. After changing it, codes of authenticator apps no longer work and queued messages are rejected.
+
+## Activity import
+
+- "Import max heart-rate" (configuration > activity form): creates a new
+  entry of the body values when the maximal heart rate in imported FIT files
+  changes. Disabled by default; bulk import only; main sport only; the highest
+  value of a bulk import wins.
+
+Bulk import means `runalyze:activity:bulk-import` and the
+[import API](Features.md#imports).
+
+## Sports and training types
+
+- Activity types with these shortcuts are detected in imported files:
+  - `IT` — interval training (laps that alternate in time and distance)
+  - `RG` — regeneration run (perceived effort = 1, feel = 5)
+  - `TR` — tempo run (perceived effort = 10, feel = 1)
+  - `GA` — basic endurance (perceived effort = 1, feel = 4)
+  - `PG` — Pace Goal (Garmin PacePro plan)
+- Otherwise, the name of a FIT workout selects the activity type with the same
+  name.
+- Each sport can have its own heart rate zones and pace zones. Pace zones can be
+  added after a new sport has been saved. Changes also apply to older
+  activities. Heart rate zones in a FIT file have priority over those of the
+  sport.
+
+## Equipment
+
+- Assign sports to equipment categories **and** to each piece of equipment. The
+  sports of a piece of equipment control the automatic assignment during bulk
+  import: equipment without a sport is never assigned.
+- Only categories with single choice are considered. If several pieces of a
+  category match the sport and the date, none of them is assigned.
+- Removing a sport from a category does not remove it from its equipment.
+- A category can have a maximal distance or duration. You get a notification
+  when a piece of equipment reaches it.
+
+## Dataset
+
+- The dataset configuration controls which columns are visible. Fork-specific
+  keys include the anaerobic training effect, training effect benefit, lactate
+  threshold pace, `with_goal` and "open activity in a new tab".
+- The dataset "Settings" entry contains the Tools sub-menu items.

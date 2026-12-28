@@ -18,7 +18,7 @@ class FitConverter extends AbstractShellBasedFileTypeConverter
     public function __construct(
         #[Autowire(param: 'app.perl_path')]
         protected string $PathToPerl,
-        #[Autowire('%kernel.project_dir%/call/perl/fittorunalyze.pl')]
+        #[Autowire('%kernel.project_dir%/tools/perl/fittorunalyze.pl')]
         protected string $PathToFitPerlScript,
         #[Autowire(param: 'app.fit_decoder_path')]
         private readonly string $pathToFitDecoder

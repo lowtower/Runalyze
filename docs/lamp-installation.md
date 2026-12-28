@@ -2,7 +2,7 @@
 
 RUNALYZE runs in production on Apache, PHP-FPM and MariaDB without Docker, Redis or a permanent worker process. A cron job creates backups and posters. CI installs RUNALYZE on Ubuntu 26.04 with the files from [`deploy/lamp`](../deploy/lamp) and the steps below (`tests/shell/lamp-installation-test.sh`).
 
-The license of the combined application is unresolved. Read [#648](https://github.com/lowtower/Runalyze/pull/648) before you distribute it or run it for other people.
+The license of the combined application is unresolved. Read [LICENSING.md](../LICENSING.md#distributing-or-hosting-the-application) before you distribute it or run it for other people.
 
 ## Requirements
 
@@ -40,7 +40,7 @@ The license of the combined application is unresolved. Read [#648](https://githu
    sudo chown -R www-data:www-data data var
    ```
 
-4. Create the configuration and fill in the empty values. `.env` lists all other settings, such as keys for weather and map services:
+4. Create the configuration, fill in the empty values and replace `runalyze.example.org` with your host name, also in `SYMFONY_TRUSTED_HOSTS`. `.env` lists all other settings, such as keys for weather and map services:
 
    ```sh
    sudo install -m 640 -g www-data .env.dist .env.local
@@ -96,7 +96,7 @@ Do not install `libapache2-mod-php8.5`. It runs PHP inside the web server, which
 
 ## Reverse proxy
 
-If another server terminates HTTPS, add these lines to `.env.local` and use the address from which the proxy connects:
+If another server terminates HTTPS, it has to pass on the original host name and to connect to port 443 of this server, because port 80 only redirects to HTTPS. Add these lines to `.env.local` and use the address from which the proxy connects:
 
 ```dotenv
 SYMFONY_TRUSTED_PROXIES=192.0.2.10
@@ -110,10 +110,21 @@ The poster tool stays hidden until its programs are installed:
 ```sh
 sudo apt install python3-venv librsvg2-bin
 sudo python3 -m venv /opt/venv
-sudo /opt/venv/bin/pip install --no-deps -r docker/python/poster.lock vendor/runalyze/gpxtrackposter/.
+sudo /opt/venv/bin/pip install --no-deps -r deploy/docker/python/poster.lock vendor/runalyze/gpxtrackposter/.
 ```
 
 `PYTHON3_PATH` and `RSVG_PATH` in `.env.local` change the paths.
+
+## TomTom files
+
+The import of `*.ttbin` files from TomTom watches needs the program `ttbincnv`:
+
+```sh
+sudo apt install gcc libc6-dev libcurl4-openssl-dev libprotobuf-c-dev libusb-1.0-0-dev
+sudo tools/ttbincnv/build.sh /usr/local/bin/ttbincnv
+```
+
+`TTBIN_PATH` in `.env.local` changes the path. Build the program again after an upgrade of the operating system, or when `tools/ttbincnv/build.sh` has changed. Other files can be imported without it.
 
 ## Background jobs
 
@@ -226,7 +237,16 @@ All users have to sign in again. Before the next update, return to the branch wi
    sudo rm /root/runalyze.cron
    ```
 
+If `deploy/lamp/backup.sh` does not exist, because the installation is older than 2026-12-25, get it before step 1:
+
+```sh
+sudo git fetch
+sudo git checkout origin/develop -- deploy/lamp/backup.sh
+```
+
 The first update to a version with `tools/fit-decoder` also needs `sudo apt install golang-go` before step 2.
+
+`ttbincnv` is no longer part of the repository. To keep importing `*.ttbin` files, build it as described under [TomTom files](#tomtom-files) and remove an old `TTBIN_PATH` from `.env.local`.
 
 MariaDB cannot roll back schema changes, and some migrations are irreversible. If one fails, [restore](#restore) the backup from step 1. `--dry-run` is no safe trial, because the data migrations of 2016 and 2017 write to the database even then.
 

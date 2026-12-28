@@ -94,6 +94,6 @@ final class FitConverterTest extends TestCase
 
     private function createConverter(string $pathToFitDecoder): FitConverter
     {
-        return new FitConverter('/usr/bin/perl', self::PROJECT_DIRECTORY . '/call/perl/fittorunalyze.pl', $pathToFitDecoder);
+        return new FitConverter('/usr/bin/perl', self::PROJECT_DIRECTORY . '/tools/perl/fittorunalyze.pl', $pathToFitDecoder);
     }
 }

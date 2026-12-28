@@ -6,7 +6,7 @@ tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 
 mkdir -p "$tmp/project/bin" "$tmp/project/data/email" "$tmp/bin"
-cp "$project_dir/bin/"download-{data-common,timezone-sqlite,disposable-email-domains}.sh "$tmp/project/bin/"
+cp "$project_dir/bin/"download-{data-common,timezone-sqlite,disposable-email-domains,tif-testfiles}.sh "$tmp/project/bin/"
 
 sqlite3 "$tmp/valid.sqlite" \
     'CREATE TABLE tz_world (tzid TEXT, geometry BLOB); INSERT INTO tz_world VALUES ("Europe/Berlin", X'"'"'01'"'"');'
@@ -65,6 +65,27 @@ for fixture in "$tmp/html.txt" "$tmp/domains.txt"; do
     [[ "$(wc -l < "$tmp/calls")" -eq 3 ]]
     cmp "$tmp/domains.txt" data/email/disposable-domains.txt
 done
+
+tiles=(srtm_22_04 srtm_36_02 srtm_38_03 srtm_40_17 srtm_67_19)
+for tile in "${tiles[@]}"; do printf '%s' "$tile" > "$tmp/$tile.tif"; done
+(cd "$tmp" && zip -q tiles.zip srtm_*.tif)
+
+if run_download download-tif-testfiles.sh "$tmp/html.txt"; then
+    echo 'Expected invalid SRTM archives to be rejected.' >&2
+    exit 1
+fi
+[[ ! -e data/srtm ]]
+
+: > "$tmp/calls"
+run_download download-tif-testfiles.sh "$tmp/tiles.zip"
+[[ "$(wc -l < "$tmp/calls")" -eq "${#tiles[@]}" ]]
+for tile in "${tiles[@]}"; do cmp "$tmp/$tile.tif" "data/srtm/$tile.tif"; done
+
+rm data/srtm/srtm_38_03.tif
+: > "$tmp/calls"
+run_download download-tif-testfiles.sh "$tmp/tiles.zip"
+[[ "$(wc -l < "$tmp/calls")" -eq 1 ]]
+[[ "$(find data/srtm -type f | wc -l)" -eq "${#tiles[@]}" ]]
 
 if find data -name '*.download.*' -print -quit | grep -q .; then
     echo 'Temporary download files were not cleaned up.' >&2

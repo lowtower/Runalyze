@@ -8,7 +8,7 @@ trap 'rm -rf "$tmp"' EXIT
 mkdir -p "$tmp/project" "$tmp/bin"
 sed -e "s|/var/www/html|$tmp/project|g" \
     -e "s|/tmp/composer-cache|$tmp/composer-cache|g" \
-    "$project_dir/docker/runalyze-entrypoint.sh" > "$tmp/runalyze-entrypoint.sh"
+    "$project_dir/deploy/docker/runalyze-entrypoint.sh" > "$tmp/runalyze-entrypoint.sh"
 
 cat > "$tmp/bin/mock" <<'MOCK'
 #!/usr/bin/env bash
