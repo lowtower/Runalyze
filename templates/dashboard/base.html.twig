@@ -9,21 +9,11 @@
                 </div>
             </div>
 
-            <div id="statistics" class="panel">
-                <!-- #TSC: needed to scroll to statistics
-                     same as runalyze.lib.training.js#load() of "scrollTop" -->
-                <div id="statistics-scrolltag" style="position: relative; top: -43px;"></div>
-                <ul id="statistics-nav">
-                    {{ include('dashboard/statistics_navigation.html.twig', {navigation: statistics_navigation}, with_context: false) }}
-                </ul>
-                <div id="statistics-inner">
-                    {% if statistics_content is null %}
-                        <em>{{ 'There are no statistics available. Activate a plugin in your configuration.'|trans }}</em>
-                    {% else %}
-                        {{ statistics_content }}
-                    {% endif %}
-                </div>
-            </div>
+            {{ include('dashboard/statistics.html.twig', {
+                navigation: statistics_navigation,
+                content: statistics_content,
+                placeholder: 'There are no statistics available. Activate a plugin in your configuration.'|trans,
+            }, with_context: false) }}
         </div>
 
         <div id="panels">

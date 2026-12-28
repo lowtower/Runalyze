@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Component\Account\Registration;
 use App\Component\Dataset\DatasetConfigurationLoader;
+use App\Component\Search\SearchResultsFactory;
 use App\Component\Tool\DatabaseCleanup\EquipmentStatisticsUpdater;
 use App\Controller\AccountController;
 use App\Controller\My\BodyValuesController;
@@ -61,8 +62,10 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $services->get(AccountType::class)
         ->arg('$clock', service('test.ui_clock'));
     $services->get(SearchController::class)
+        ->arg('$clock', service('test.ui_clock'));
+    $services->get(SearchResultsFactory::class)
         ->arg('$clock', service('test.ui_clock'))
-        ->arg('$searchConnection', service('doctrine.dbal.unittest_connection'));
+        ->arg('$connection', service('doctrine.dbal.unittest_connection'));
     $services->get(JsonImportToolController::class)
         ->arg('$connection', service('doctrine.dbal.unittest_connection'));
     $services->get(ToolsController::class)
