@@ -1421,7 +1421,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
 
             $content = (string) $this->Client->getResponse()->getContent();
 
-            $this->assertStringContainsString('class="panel dont-reload-for-training" id="panel-' . $plugin->getId() . '"', $content);
+            $this->assertCount(1, $this->Client->getCrawler()->filter('#panel-' . $plugin->getId() . '.panel.dont-reload-for-training'));
             $this->assertStringContainsString('Body values', $content);
             $reload = $this->Client->getCrawler()->filter('#panel-' . $plugin->getId() . ' [data-runalyze-plugin-reload="' . $plugin->getId() . '"]');
             $this->assertCount(1, $reload);
@@ -1483,7 +1483,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
 
             $content = (string) $this->Client->getResponse()->getContent();
 
-            $this->assertStringContainsString('class="panel" id="panel-' . $plugin->getId() . '"', $content);
+            $this->assertCount(1, $this->Client->getCrawler()->filter('#panel-' . $plugin->getId() . '.panel:not(.dont-reload-for-training)'));
             $this->assertStringContainsString('id="sports_0"', $content);
             $this->assertStringContainsString('id="sports_3"', $content);
         } finally {
@@ -1571,7 +1571,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
 
             $content = (string) $this->Client->getResponse()->getContent();
 
-            $this->assertStringContainsString('class="panel" id="panel-' . $plugin->getId() . '"', $content);
+            $this->assertCount(1, $this->Client->getCrawler()->filter('#panel-' . $plugin->getId() . '.panel:not(.dont-reload-for-training)'));
             $this->assertStringContainsString('Trail shoes', $content);
             $this->assertStringContainsString('Show/Hide unused equipment', $content);
             $this->assertStringContainsString('Old shoes', $content);
@@ -1663,7 +1663,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
             $this->assertStatusCode(200, $this->Client);
 
             $content = (string) $this->Client->getResponse()->getContent();
-            $this->assertStringContainsString('class="panel" id="panel-' . $plugin->getId() . '"', $content);
+            $this->assertCount(1, $this->Client->getCrawler()->filter('#panel-' . $plugin->getId() . '.panel:not(.dont-reload-for-training)'));
             $this->assertStringContainsString('id="rechenspiele-values"', $content);
             $this->assertStringContainsString('/plugin/rechenspiele/shape', $content);
         } finally {
@@ -1710,7 +1710,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
             $this->assertStatusCode(200, $this->Client);
 
             $content = (string) $this->Client->getResponse()->getContent();
-            $this->assertStringContainsString('class="panel" id="panel-' . $plugin->getId() . '"', $content);
+            $this->assertCount(1, $this->Client->getCrawler()->filter('#panel-' . $plugin->getId() . '.panel:not(.dont-reload-for-training)'));
             $this->assertStringContainsString('id="tags-summary"', $content);
             $this->assertStringContainsString('tagssummary_timescale', $content);
         } finally {
@@ -1758,9 +1758,9 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
 
             $content = (string) $this->Client->getResponse()->getContent();
 
-            $this->assertStringContainsString('class="panel" id="panel-' . $plugin->getId() . '"', $content);
+            $this->assertCount(1, $this->Client->getCrawler()->filter('#panel-' . $plugin->getId() . '.panel:not(.dont-reload-for-training)'));
             $this->assertStringContainsString('Prognosis', $content);
-            $this->assertStringContainsString('title="Prognosis calculator"', $content);
+            $this->assertCount(1, $this->Client->getCrawler()->selectLink('Prognosis calculator'));
         } finally {
             if ($created) {
                 $this->getEntityManager()->remove($plugin);

@@ -1,41 +1,35 @@
 {% extends 'my/panels/base.html.twig' %}
 
-{% block pluginTitle %}
-    {{ 'Prognosis'|trans }}
-{% endblock %}
+{% block pluginTitle %}{{ 'Prognosis'|trans }}{% endblock %}
 
-{% block panelHeadingMenu %}
-    <ul>
-        <li><a class="atLeft window" rel="tooltip" title="{{ 'Race results'|trans }}: {{ 'Performance chart'|trans }}" href="{{ url('race-results-performance-chart') }}"><i class="fa fa-fw fa-tachometer-alt"></i></a></li>
-        <li><a class="atLeft window" rel="tooltip" title="{{ 'Show prognosis trend'|trans }}" href="{{ path('prognosis-trend-window') }}"><i class="fa fa-fw fa-chart-line"></i></a></li>
-        <li><a class="atLeft window" rel="tooltip" title="{{ 'Prognosis calculator'|trans }}" href="{{ path('prognosis-calculator-window') }}"><i class="fa fa-fw fa-calculator"></i></a></li>
-    </ul>
+{% block panelMenu %}
+    <twig:Menu:Item class="window" href="{{ url('race-results-performance-chart') }}" icon="tachometer-alt">{{ 'Race results'|trans }}: {{ 'Performance chart'|trans }}</twig:Menu:Item>
+    <twig:Menu:Item class="window" href="{{ path('prognosis-trend-window') }}" icon="chart-line">{{ 'Show prognosis trend'|trans }}</twig:Menu:Item>
+    <twig:Menu:Item class="window" href="{{ path('prognosis-calculator-window') }}" icon="calculator">{{ 'Prognosis calculator'|trans }}</twig:Menu:Item>
 {% endblock %}
 
 {% block panelContent %}
-    {% for row in panel_data.prognosis_data.rows %}
-        {% set pb_string %}
-            {%- if row.pbActivityId is not null -%}
-                <a class="training" href="{{ url('ActivityShow', {id: row.pbActivityId}) }}" rel="{{ row.pbActivityId }}" data-runalyze-close-overlay>{{ row.pbSeconds|duration }}</a>
-            {%- else -%}
-                -
-            {%- endif -%}
-        {% endset %}
-        {% set prognosis_string = row.prognosisSeconds > 0 ? row.prognosisSeconds|duration : '-' %}
-        <p>
-            <span class="right">
-                {{ ('<small>from</small> %s <small>to</small> <strong>%s</strong>'|trans)|format(pb_string, prognosis_string)|raw }}
-                <small>({{ pace((row.prognosisSeconds ?? 0) / row.distance) }})</small>
-            </span>
-            <strong>{{ distance(row.distance) }}</strong>
-        </p>
-    {% endfor %}
+    <ul class="divide-y divide-base-300 tabular-nums">
+        {% for row in panel_data.prognosis_data.rows %}
+            <li class="flex items-center justify-between gap-4 py-2">
+                <span class="flex min-w-0 flex-col">
+                    <span class="font-semibold">{{ distance(row.distance) }}</span>
+                    {% if row.pbActivityId is not null %}
+                        <span class="text-sm text-muted">{{ 'Best time'|trans }} <a class="training py-1" href="{{ url('ActivityShow', {id: row.pbActivityId}) }}" rel="{{ row.pbActivityId }}" data-runalyze-close-overlay>{{ row.pbSeconds|duration }}</a></span>
+                    {% endif %}
+                </span>
+                <span class="flex flex-col text-end">
+                    <strong class="text-xl">{{ row.prognosisSeconds > 0 ? row.prognosisSeconds|duration : '-' }}</strong>
+                    {% if row.prognosisSeconds > 0 %}<span class="text-sm text-muted">{{ pace(row.prognosisSeconds / row.distance) }}</span>{% endif %}
+                </span>
+            </li>
+        {% endfor %}
+    </ul>
 
     {% if not panel_data.prognosis_data.hasValidPrognosis %}
-        <p class="warning">{{ "Prognoses can't be calculated."|trans }}</p>
+        <twig:Alert type="warning">{{ "Prognoses can't be calculated."|trans }}</twig:Alert>
     {% endif %}
-
     {% if panel_data.prognosis_data.numberOfPersonalBests == 0 %}
-        <p class="info">{{ 'There are not enough results for good predictions.'|trans }}</p>
+        <twig:Alert>{{ 'There are not enough results for good predictions.'|trans }}</twig:Alert>
     {% endif %}
 {% endblock %}

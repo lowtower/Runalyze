@@ -17,7 +17,7 @@ Inject repositories and other services in the constructor. Use the `Account` and
 
 Start with the [Sports panel presenter](../../plugins/Panels/Sports/SportsPanelPresenter.php) and its [panel template](../../plugins/Panels/Sports/templates/panel.html.twig), or the [Monthly Stats presenter](../../plugins/Statistics/MonthlyStats/MonthlyStatisticsPresenter.php) and its [statistics template](../../plugins/Statistics/MonthlyStats/templates/statistics.html.twig).
 
-Extend `my/panels/base.html.twig` for a panel and read the presenter data from `panel_data`. The controller also supplies `plugin_id` and `is_hidden`. For statistics, extend `my/statistics/base.html.twig` and read the keys returned from `present()` directly in the template.
+Extend `my/panels/base.html.twig` for a panel and read the presenter data from `panel_data`. The controller also supplies `plugin_id` and `is_hidden`. The panel uses the [components of the new design](../frontend-build.md#components). Its content belongs into the block `panelContent`, the block `panelMenu` takes additional `Menu:Item` components. For statistics, extend `my/statistics/base.html.twig` and read the keys returned from `present()` directly in the template.
 
 ## Register the service and template
 

@@ -42,6 +42,8 @@ the background image.
 - The calendar, the list of all activities and the analysis have their own pages
   in the navigation. An activity opens below the calendar or the list. The
   overview still contains the calendar and the statistics.
+- The panels of the overview are cards of the new design. The menu of a panel
+  contains its functions, its configuration and the buttons for the order.
 - Failed imports show a short translated reason instead of the English message
   of the parser. The technical details are in `var/log/activity_uploads.log`.
   Other hard-coded English texts of forms, mails, the activity feed and the race

@@ -131,7 +131,7 @@ final readonly class TagsSummaryPanelPresenter implements PanelInterface, PanelR
      *     selected_sport_id: ?int,
      *     timescales: list<int>,
      *     selected_timescale: int,
-     *     tags: list<array{id: int, name: string, count: int, usage_width: int}>
+     *     tags: list<array{id: int, name: string, count: int, usage_percent: int}>
      * }
      *
      * @throws InvalidArgumentException if the installation is not available for the account
@@ -175,7 +175,7 @@ final readonly class TagsSummaryPanelPresenter implements PanelInterface, PanelR
                     'id' => $row['id'],
                     'name' => $row['tag'],
                     'count' => $row['usage_count'],
-                    'usage_width' => $maxCount > 0 ? (int) round(330 * $row['usage_count'] / $maxCount) : 0,
+                    'usage_percent' => $maxCount > 0 ? (int) round(100 * $row['usage_count'] / $maxCount) : 0,
                 ];
             }
         }
