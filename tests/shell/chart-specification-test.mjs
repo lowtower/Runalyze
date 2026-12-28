@@ -11,6 +11,7 @@ import { prepareClimbProfile, climbDuration, climbProfileSegments } from '../../
 import { createClimbUnitSystem, convertClimbUnit, createClimbScoreInitializer, registerClimbScoreLifecycle } from '../../assets/modules/charts/climb-score-lifecycle.mjs';
 import { prepareRaceResults, prepareAgeStandards, filterRaceResults, bestRacePerDistance, closestRaceDistance } from '../../assets/modules/charts/race-performance-data.mjs';
 import { createRacePerformanceInitializer, registerRacePerformanceLifecycle } from '../../assets/modules/charts/race-performance-lifecycle.mjs';
+import { themeColor } from '../../assets/modules/charts/theme.mjs';
 import { createChartRegistry } from '../../assets/modules/charts/registry.mjs';
 import { summarizeChartRange, distanceAtTime } from '../../assets/modules/charts/activity-data.mjs';
 
@@ -61,9 +62,35 @@ test('uses a single-row top legend and the Runalyze palette without overriding e
     assert.equal(options.legend.orient, 'horizontal');
     assert.equal(options.legend.top, 0);
     assert.equal(options.legend.left, 8);
-    assert.equal(options.legend.inactiveColor, '#777');
     assert.equal(options.legend.selected.Pace, false);
     assert.equal(options.grid.top, 26);
+});
+
+test('replaces the names of theme colors by their values', () => {
+    const element = {
+        ownerDocument: { defaultView: { getComputedStyle: () => ({ getPropertyValue: name => name === '--color-zone-5' ? ' #10277f' : '' }) } }
+    };
+    const options = buildChartOptions({
+        xAxis: {}, yAxes: [{}],
+        series: [
+            { name: 'Zone', color: 'zone-5', data: [[0, 10]],
+                markings: [{ axis: 'y', from: 5, to: 10, color: 'zone-5', opacity: 0.2 }] },
+            { name: 'Other', color: 'rgb(1,2,3)', data: [[0, 20]] }
+        ]
+    }, color => themeColor(element, color));
+
+    assert.equal(options.series[0].itemStyle.color, '#10277f');
+    assert.deepEqual(options.series[0].markArea.data[0][0].itemStyle, { color: '#10277f', opacity: 0.2 });
+    assert.equal(options.series[1].itemStyle.color, 'rgb(1,2,3)');
+});
+
+test('activity axes end with the last measurement', () => {
+    const { xAxis } = buildChartOptions({
+        xAxis: { endsWithData: true }, yAxes: [{}], series: [{ name: 'Pace', data: [[0, 10], [25.6, 12]] }]
+    });
+
+    assert.equal(xAxis.max, 'dataMax');
+    assert.equal(xAxis.axisLabel.hideOverlap, true);
 });
 
 test('formats localized activity tooltips from raw samples including hidden pace series', () => {

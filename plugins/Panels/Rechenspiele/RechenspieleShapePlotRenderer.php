@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Panels\Rechenspiele;
 
+use App\Component\Chart\ChartColor;
 use App\Component\Chart\ChartDefinition;
 use DateTimeImmutable;
 use DateTimeZone;
@@ -57,36 +58,36 @@ final readonly class RechenspieleShapePlotRenderer
 
         $series = [[
             'name' => $this->translator->trans('Fitness (CTL)'),
-            'color' => '#008800',
+            'color' => ChartColor::Blue,
             'data' => $this->points($ctl),
-            'fillOpacity' => 0.7,
+            'fillOpacity' => 0.3,
         ]];
 
         if ($model === 'banister') {
             $series[] = [
                 'name' => 'TSB',
-                'color' => '#BBBB00',
+                'color' => ChartColor::Aqua,
                 'data' => $this->points($tsb),
-                'fillOpacity' => 0.4,
+                'fillOpacity' => 0.2,
             ];
         }
 
         $series[] = [
             'name' => $this->translator->trans('Fatigue (ATL)'),
-            'color' => '#CC2222',
+            'color' => ChartColor::Orange,
             'data' => $this->points($atl),
-            'fillOpacity' => $model === 'banister' ? 0.3 : 0.4,
+            'fillOpacity' => $model === 'banister' ? 0.2 : 0.3,
         ];
         $series[] = [
             'name' => $this->translator->trans('avg.') . ' VO2max',
-            'color' => '#000000',
+            'color' => ChartColor::Text,
             'data' => $this->points($vo2max),
             'axis' => 1,
         ];
         $series[] = [
             'name' => 'TRIMP',
             'type' => 'bar',
-            'color' => '#5555FF',
+            'color' => ChartColor::Outline,
             'data' => $this->points($trimp),
             'axis' => 2,
             'barWidth' => 2,
@@ -95,7 +96,7 @@ final readonly class RechenspieleShapePlotRenderer
         $series[] = [
             'name' => 'VO2max',
             'type' => 'scatter',
-            'color' => '#444444',
+            'color' => ChartColor::Muted,
             'data' => $this->points($dailyVo2max),
             'axis' => 1,
             'symbolSize' => 4,
@@ -103,7 +104,7 @@ final readonly class RechenspieleShapePlotRenderer
         ];
         $series[] = [
             'name' => $this->translator->trans('Marathon shape'),
-            'color' => '#CC9322',
+            'color' => ChartColor::Purple,
             'data' => $this->points($marathonShape),
             'axis' => 3,
         ];

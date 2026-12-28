@@ -11,6 +11,7 @@ import {
     TooltipComponent
 } from 'echarts/components';
 import { CanvasRenderer } from 'echarts/renderers';
+import { chartTheme } from './theme.mjs';
 
 use([
     BarChart, BoxplotChart, LineChart, ScatterChart, BrushComponent, DataZoomComponent, GridComponent,
@@ -19,7 +20,7 @@ use([
 ]);
 
 export function createChart(element, options) {
-    const chart = init(element, null, { renderer: 'canvas' });
+    const chart = init(element, chartTheme(element), { renderer: 'canvas' });
 
     try {
         chart.setOption(options);

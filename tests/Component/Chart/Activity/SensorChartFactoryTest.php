@@ -34,8 +34,6 @@ final class SensorChartFactoryTest extends TestCase
         string $right,
         string $label,
         string $unit,
-        string $leftColor,
-        string $rightColor,
         float $interval
     ): void {
         $trackdata = new TrackSeries([
@@ -49,7 +47,7 @@ final class SensorChartFactoryTest extends TestCase
         $this->assertSame($key . '_42', $chart->templateData()['css_id']);
         $this->assertSame([$label . ' (left)', $label . ' (right)'], array_column($spec['series'], 'name'));
         $this->assertSame([0, 0], array_column($spec['series'], 'axis'));
-        $this->assertSame([$leftColor, $rightColor], array_column($spec['series'], 'color'));
+        $this->assertSame(['chart-1', 'chart-2'], array_column($spec['series'], 'color'));
         $this->assertSame([[1000, 6.0], [4000, 12.0]], $spec['series'][0]['data']);
         $this->assertSame([[2000, 8.0], [3000, 10.0]], $spec['series'][1]['data']);
         $this->assertCount(1, $spec['yAxes']);
@@ -62,14 +60,14 @@ final class SensorChartFactoryTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{string, string, string, string, string, string, string, float}>
+     * @return iterable<string, array{string, string, string, string, string, float}>
      */
     public static function runScribeMetrics(): iterable
     {
-        yield 'impact' => ['impact_gs', TrackSeries::IMPACT_GS_LEFT, TrackSeries::IMPACT_GS_RIGHT, 'Impact Gs', 'G', 'rgb(98,182,0)', 'rgb(47,131,0)', 0.2];
-        yield 'braking' => ['braking_gs', TrackSeries::BRAKING_GS_LEFT, TrackSeries::BRAKING_GS_RIGHT, 'Braking Gs', 'G', 'rgb(241,64,41)', 'rgb(190,13,0)', 0.2];
-        yield 'footstrike' => ['footstrike_type', TrackSeries::FOOTSTRIKE_TYPE_LEFT, TrackSeries::FOOTSTRIKE_TYPE_RIGHT, 'Footstrike', '', 'rgb(124,181,236)', 'rgb(73,130,185)', 1.0];
-        yield 'pronation' => ['pronation_excursion', TrackSeries::PRONATION_EXCURSION_LEFT, TrackSeries::PRONATION_EXCURSION_RIGHT, 'Pronation excursion', '°', 'rgb(234,46,195)', 'rgb(183,0,144)', 1.0];
+        yield 'impact' => ['impact_gs', TrackSeries::IMPACT_GS_LEFT, TrackSeries::IMPACT_GS_RIGHT, 'Impact Gs', 'G', 0.2];
+        yield 'braking' => ['braking_gs', TrackSeries::BRAKING_GS_LEFT, TrackSeries::BRAKING_GS_RIGHT, 'Braking Gs', 'G', 0.2];
+        yield 'footstrike' => ['footstrike_type', TrackSeries::FOOTSTRIKE_TYPE_LEFT, TrackSeries::FOOTSTRIKE_TYPE_RIGHT, 'Footstrike', '', 1.0];
+        yield 'pronation' => ['pronation_excursion', TrackSeries::PRONATION_EXCURSION_LEFT, TrackSeries::PRONATION_EXCURSION_RIGHT, 'Pronation excursion', '°', 1.0];
     }
 
     public function testRightOnlyFootstrikeRetainsClassificationBands(): void

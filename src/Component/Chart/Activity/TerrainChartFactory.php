@@ -8,6 +8,7 @@ use App\Component\Activity\ActivityPresentationContext;
 use App\Component\Activity\Data\TrackSeries;
 use App\Component\Activity\ElevationProfileCalculator;
 use App\Component\Chart\Activity\Collector\DataCollector;
+use App\Component\Chart\ChartColor;
 use App\Component\Chart\ChartDefinition;
 use App\Component\Configuration\Parameter\DistanceUnitSystem;
 use App\Component\Configuration\Parameter\ElevationMethod;
@@ -89,16 +90,16 @@ final readonly class TerrainChartFactory
                 $series[] = [
                     ...$original['series'],
                     'name' => $this->translator->trans('Original data'),
-                    'color' => '#ccc',
+                    'color' => ChartColor::Outline,
                     'fillOpacity' => 0.0,
                 ];
             }
         }
 
         foreach ([
-            ElevationMethod::THRESHOLD => [$this->translator->trans('Threshold'), '#008'],
-            ElevationMethod::DOUGLAS_PEUCKER => [$this->translator->trans('Douglas-Peucker'), '#800'],
-            ElevationMethod::REUMANN_WITKAM => [$this->translator->trans('Reumann-Witkam'), '#080'],
+            ElevationMethod::THRESHOLD => [$this->translator->trans('Threshold'), ChartColor::Blue],
+            ElevationMethod::DOUGLAS_PEUCKER => [$this->translator->trans('Douglas-Peucker'), ChartColor::Orange],
+            ElevationMethod::REUMANN_WITKAM => [$this->translator->trans('Reumann-Witkam'), ChartColor::Aqua],
         ] as $method => [$name, $color]) {
             $parameter = new ElevationMethod($this->translator);
             $parameter->set($method);
@@ -157,7 +158,7 @@ final readonly class TerrainChartFactory
     }
 
     /**
-     * @return array{axisType: int, axis: array<string, mixed>, series: array{name: string, color: string, fillOpacity: float, smooth: bool, data: list<array{int|float, float|null}>}}|null
+     * @return array{axisType: int, axis: array<string, mixed>, series: array{name: string, color: ChartColor, fillOpacity: float, smooth: bool, data: list<array{int|float, float|null}>}}|null
      */
     public function elevation(ActivityPresentationContext $context, DistanceUnitSystem $distanceUnit, bool $smooth, bool $forceOriginal = false): ?array
     {
@@ -192,8 +193,8 @@ final readonly class TerrainChartFactory
             ],
             'series' => [
                 'name' => $this->translator->trans('Elevation'),
-                'color' => 'rgb(227,217,187)',
-                'fillOpacity' => 0.7,
+                'color' => ChartColor::Outline,
+                'fillOpacity' => 0.25,
                 'smooth' => $smooth,
                 'data' => $points,
             ],
@@ -201,7 +202,7 @@ final readonly class TerrainChartFactory
     }
 
     /**
-     * @return array{axisType: int, axis: array<string, mixed>, series: array{name: string, color: string, smooth: bool, data: list<array{int|float, float|null}>}}|null
+     * @return array{axisType: int, axis: array<string, mixed>, series: array{name: string, color: ChartColor, smooth: bool, data: list<array{int|float, float|null}>}}|null
      */
     public function gradient(ActivityPresentationContext $context, bool $smooth = false): ?array
     {
@@ -221,7 +222,7 @@ final readonly class TerrainChartFactory
             ],
             'series' => [
                 'name' => $this->translator->trans('Gradient'),
-                'color' => 'rgb(127,127,127)',
+                'color' => ChartColor::Purple,
                 'smooth' => $smooth,
                 'data' => $this->trackData->points($collector),
             ],

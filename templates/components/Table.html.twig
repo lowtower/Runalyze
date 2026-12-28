@@ -1,5 +1,5 @@
-{% props caption, compact = false, scrolls = false %}
-<div role="region" aria-label="{{ caption }}" tabindex="0" class="{{ scrolls ? 'max-h-56 overflow-auto [&_thead]:sticky [&_thead]:top-0 [&_thead]:bg-base-100' : 'overflow-x-auto' }}">
+{% props caption, compact = false %}
+<div role="region" aria-label="{{ caption }}" tabindex="0" class="overflow-x-auto">
     <table {{ attributes.defaults({class: 'd-table d-table-zebra tabular-nums [&_th]:text-muted ' ~ (compact ? 'text-[0.8125rem] [&_:is(th,td)]:px-2 [&_:is(th,td)]:py-0.5 pointer-coarse:[&_:is(th,td)]:py-1.5 [&_th]:text-xs' : 'text-base')}) }}>
         <caption class="sr-only">{{ caption }}</caption>
         {% block content %}{% endblock %}

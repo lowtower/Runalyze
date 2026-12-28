@@ -393,7 +393,6 @@ final class TrainingViewTest extends KernelTestCase
             'general.DISTANCE_UNIT_SYSTEM' => 'imperial',
             'general.WEEK_START' => '0',
             'activity-view.TRAINING_DECIMALS' => '2',
-            'activity-view.SHOW_SECTIONS_FULLHEIGHT' => 'true',
             'privacy.TRAINING_MAP_PUBLIC_MODE' => ActivityRoutePrivacy::NEVER,
         ]);
         $viewer = new RunalyzeConfigurationList($translator, [
@@ -808,7 +807,6 @@ final class TrainingViewTest extends KernelTestCase
         $configuration = new RunalyzeConfigurationList($translator, [
             'general.DISTANCE_UNIT_SYSTEM' => 'imperial',
             'activity-view.TRAINING_PLOT_SPLITS_ZERO' => 'false',
-            'activity-view.SHOW_SECTIONS_FULLHEIGHT' => 'true',
         ]);
         $context = $this->presentationContext(self::TRAINING_ID, translator: $translator, configuration: $configuration);
         $data = new TrainingView($context, $translator)->templateData();
@@ -818,7 +816,6 @@ final class TrainingViewTest extends KernelTestCase
                 $plot = $row['data']['plot']['plot'] ?? null;
                 if (in_array($plot['key'] ?? null, ['laps_manual', 'laps_computed'], true)) {
                     $charts[$plot['key']] = json_decode($plot['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
-                    $this->assertFalse($row['data']['info']['scrolls']);
                 }
             }
         }

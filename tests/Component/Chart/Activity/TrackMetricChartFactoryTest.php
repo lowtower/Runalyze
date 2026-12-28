@@ -163,8 +163,8 @@ final class TrackMetricChartFactoryTest extends TestCase
 
         $this->assertSame([[4, null], [5, null]], array_slice($spec['series'][0]['data'], 4));
         $this->assertSame([10.1, 8.6, 7.4, 6.1], array_column($spec['series'][0]['pointColorThresholds'], 'above'));
-        $this->assertSame(['#E74C3C', '#E67E22', '#27AE60', '#2980B9'], array_column($spec['series'][0]['pointColorThresholds'], 'color'));
-        $this->assertSame('#8E44AD', $spec['series'][0]['pointColorFallback']);
+        $this->assertSame(['error', 'warning', 'success', 'chart-1'], array_column($spec['series'][0]['pointColorThresholds'], 'color'));
+        $this->assertSame('chart-4', $spec['series'][0]['pointColorFallback']);
         $this->assertEqualsWithDelta(8.0, $spec['series'][0]['markings'][0]['from'], PHP_FLOAT_EPSILON);
     }
 
@@ -182,7 +182,7 @@ final class TrackMetricChartFactoryTest extends TestCase
         $this->assertEqualsWithDelta(8.3, $spec['series'][0]['data'][1][1], 0.000001);
         $this->assertSame([[2, null], [3, 0.0]], array_slice($spec['series'][0]['data'], 2));
         $this->assertSame([11.8, 10.0, 8.3, 6.7], array_column($spec['series'][0]['pointColorThresholds'], 'above'));
-        $this->assertSame('#8E44AD', $spec['series'][0]['pointColorFallback']);
+        $this->assertSame('chart-4', $spec['series'][0]['pointColorFallback']);
         $this->assertEqualsWithDelta(9.0, $spec['series'][0]['markings'][0]['from'], PHP_FLOAT_EPSILON);
     }
 
@@ -202,7 +202,7 @@ final class TrackMetricChartFactoryTest extends TestCase
         $this->assertSame([[1000, 208.0], [2000, null], [3000, 305.0]], $spec['series'][0]['data']);
         $this->assertSame('ms', $spec['yAxes'][0]['formatter']['unit']);
         $this->assertSame([305, 272, 240, 208], array_column($spec['series'][0]['pointColorThresholds'], 'above'));
-        $this->assertSame('#8E44AD', $spec['series'][0]['pointColorFallback']);
+        $this->assertSame('chart-4', $spec['series'][0]['pointColorFallback']);
         $this->assertEqualsWithDelta(257.0, $spec['series'][0]['markings'][0]['from'], PHP_FLOAT_EPSILON);
     }
 
@@ -223,8 +223,8 @@ final class TrackMetricChartFactoryTest extends TestCase
 
         $this->assertSame([[4, null], [5, null]], array_slice($spec['series'][0]['data'], 4));
         $this->assertSame([52.2, 50.7, 49.2, 47.7], array_column($spec['series'][0]['pointColorThresholds'], 'above'));
-        $this->assertSame(['#E74C3C', '#E67E22', '#27AE60', '#E67E22'], array_column($spec['series'][0]['pointColorThresholds'], 'color'));
-        $this->assertSame('#E74C3C', $spec['series'][0]['pointColorFallback']);
+        $this->assertSame(['error', 'warning', 'success', 'warning'], array_column($spec['series'][0]['pointColorThresholds'], 'color'));
+        $this->assertSame('error', $spec['series'][0]['pointColorFallback']);
         $this->assertEqualsWithDelta(50.3, $spec['series'][0]['markings'][0]['from'], PHP_FLOAT_EPSILON);
     }
 

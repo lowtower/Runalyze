@@ -39,7 +39,6 @@ class ActivityView extends AbstractFormCategory implements ActivityPlotSettings
             'PACE_Y_AXIS_TYPE' => 'AS_SPEED',
             'PACE_HIDE_OUTLIERS' => 'false',
             'TRAINING_DECIMALS' => '1',
-            'SHOW_SECTIONS_FULLHEIGHT' => 'false',
             'ELEVATION_METHOD' => 'treshold',
             'ELEVATION_TRESHOLD' => '3',
         ];
@@ -115,11 +114,6 @@ class ActivityView extends AbstractFormCategory implements ActivityPlotSettings
         return $this->Variables['TRAINING_PLOT_SPLITS_ZERO'] === 'true';
     }
 
-    public function showSectionsFullheight(): bool
-    {
-        return $this->Variables['SHOW_SECTIONS_FULLHEIGHT'] === 'true';
-    }
-
     public function getDecimals(): int
     {
         return (int) $this->Variables['TRAINING_DECIMALS'];
@@ -177,12 +171,6 @@ class ActivityView extends AbstractFormCategory implements ActivityPlotSettings
                     'TRAINING_DECIMALS',
                     $decimals,
                     $this->translator->trans('Number of decimals')
-                ),
-                $this->createCheckbox(
-                    'SHOW_SECTIONS_FULLHEIGHT',
-                    $this->translator->trans('Activity view: show rows in full height'),
-                    $this->translator->trans('By default e.g. lap data will be scrollable and not shown completely.'),
-                    ReloadFlag::TRAINING
                 ),
                 new SettingsField(
                     'GMAP_PATH_BREAK',

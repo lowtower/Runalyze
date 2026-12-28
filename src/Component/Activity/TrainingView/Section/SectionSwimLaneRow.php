@@ -44,7 +44,6 @@ class SectionSwimLaneRow extends TrainingViewSectionRowTabbedPlot
 
     protected function setContent(): void
     {
-        $this->hasLongTable = true;
         $this->addTable();
     }
 

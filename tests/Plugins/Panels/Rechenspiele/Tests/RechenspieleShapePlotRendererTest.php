@@ -38,8 +38,8 @@ final class RechenspieleShapePlotRendererTest extends TestCase
         $this->assertSame(3, $specification['series'][5]['axis']);
         $this->assertSame(100, $specification['yAxes'][0]['max']);
         $this->assertEqualsWithDelta(100.0, $specification['yAxes'][2]['max'], PHP_FLOAT_EPSILON);
-        $this->assertEqualsWithDelta(0.7, $specification['series'][0]['fillOpacity'], PHP_FLOAT_EPSILON);
-        $this->assertEqualsWithDelta(0.4, $specification['series'][1]['fillOpacity'], PHP_FLOAT_EPSILON);
+        $this->assertEqualsWithDelta(0.3, $specification['series'][0]['fillOpacity'], PHP_FLOAT_EPSILON);
+        $this->assertEqualsWithDelta(0.3, $specification['series'][1]['fillOpacity'], PHP_FLOAT_EPSILON);
     }
 
     public function testBanisterPlotAddsTsbSeries(): void
@@ -53,7 +53,7 @@ final class RechenspieleShapePlotRendererTest extends TestCase
         $this->assertSame('TSB', $specification['series'][1]['name']);
         $this->assertSame([[1760000000000, -6.0]], $specification['series'][1]['data']);
         $this->assertSame('bar', $specification['series'][4]['type']);
-        $this->assertEqualsWithDelta(0.3, $specification['series'][2]['fillOpacity'], PHP_FLOAT_EPSILON);
+        $this->assertEqualsWithDelta(0.2, $specification['series'][2]['fillOpacity'], PHP_FLOAT_EPSILON);
     }
 
     public function testMissingHistoryProducesPlotErrorWithoutThrowing(): void

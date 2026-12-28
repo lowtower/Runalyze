@@ -86,7 +86,6 @@ final class RunalyzeConfigurationListTest extends \PHPUnit\Framework\TestCase
             'activity-view.PACE_Y_AXIS_TYPE' => PaceAxisType::REVERSE,
             'activity-view.PACE_HIDE_OUTLIERS' => 'true',
             'activity-view.TRAINING_PLOT_SPLITS_ZERO' => 'false',
-            'activity-view.SHOW_SECTIONS_FULLHEIGHT' => 'true',
             'activity-view.ELEVATION_TRESHOLD' => '7',
             'activity-form.TRAINING_DO_ELEVATION' => 'false',
             'vo2max.VO2MAX_USE_CORRECTION_FOR_ELEVATION' => 'true',
@@ -103,7 +102,6 @@ final class RunalyzeConfigurationListTest extends \PHPUnit\Framework\TestCase
         $this->assertSame(PaceAxisType::REVERSE, $owner->plotSettings()->getPaceAxisType()->valueAsString());
         $this->assertTrue($owner->plotSettings()->ignorePaceOutliers());
         $this->assertFalse($owner->plotSettings()->startSplitsAtZero());
-        $this->assertTrue($owner->plotSettings()->showSectionsFullheight());
         $this->assertFalse($owner->isAutomaticElevationCorrectionActivated());
         $this->assertSame(7, $owner->elevationCalculationThreshold());
         $this->assertTrue($owner->elevationCalculationMethod()->usesThreshold());

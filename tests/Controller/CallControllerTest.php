@@ -462,7 +462,7 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
 
         $form = $page->filter('form#config_tab_general');
         $this->assertCount(1, $form);
-        $this->assertCount(54, $form->filter('select, input:not([type="hidden"]):not([type="submit"])'));
+        $this->assertCount(53, $form->filter('select, input:not([type="hidden"]):not([type="submit"])'));
         $this->assertCount(19, $form->filter('input[type="checkbox"]'));
         $this->assertCount(19, $form->filter('input[type="hidden"][name$="_sent"]'));
         $this->assertCount(0, $form->filter('[name="RUNNINGSPORT"]'));
