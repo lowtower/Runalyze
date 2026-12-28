@@ -62,14 +62,19 @@ final readonly class DataBrowserLinker
     }
 
     /**
+     * Link to the page with the calendar.
+     *
      * @param string $name can contain HTML
      */
     public function weekLink(string $name, int $timestampInNoTimezone): string
     {
-        $link = $this->week($timestampInNoTimezone);
+        $localTime = new LocalTime($timestampInNoTimezone);
+        $query = http_build_query([
+            'start' => $localTime->startOfWeek($this->weekStart)->getTimestamp(),
+            'end' => $localTime->endOfWeek($this->weekStart)->getTimestamp(),
+        ]);
 
-        return '<a class="ajax" href="' . htmlspecialchars($link['href']) . '" target="' . $link['target'] . '" rel="' . $link['rel'] . '"'
-            . ($link['restarts_pace'] ? ' data-runalyze-restart-pace' : '') . '>' . $name . '</a>';
+        return '<a href="calendar?' . htmlspecialchars($query) . '" rel="week-link">' . $name . '</a>';
     }
 
     /**

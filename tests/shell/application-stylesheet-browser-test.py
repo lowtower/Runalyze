@@ -113,8 +113,7 @@ const common = {
     body: ['margin', 'padding', 'minWidth', 'fontFamily', 'fontSize', 'lineHeight', 'color', 'backgroundSize']
 };
 const dashboard = {
-    '#container': ['position', 'minWidth', 'paddingRight'],
-    '#panels': ['position', 'width', 'maxWidth', 'margin'],
+    '#container': ['position', 'minWidth'],
     '.panel': ['position', 'backgroundColor', 'margin', 'border'],
     '.panel-heading': ['padding', 'borderBottom', 'lineHeight'],
     '.panel-heading h1': ['display', 'fontSize', 'textTransform', 'color'],
@@ -222,14 +221,12 @@ async function snapshot(prefix, scenario, width) {
         if (scenario === 'dashboard') {
             equal(computed('body').fontSize, '11px', 'Dashboard font size changed');
             equal(computed('body').paddingTop, '0px', 'Header spacing changed');
-            equal(computed('#container').paddingRight, width <= 1024 ? '0px' : '344px', 'Dashboard spacing changed');
             equal(computed('.panel').position, 'relative', 'Panel positioning changed');
             equal(computed('#activities').borderCollapse, 'collapse', 'Table borders changed');
             equal(computed('#overlay').display, 'block', 'Overlay visibility changed');
             equal(computed('#ajax').position, width <= 800 ? 'fixed' : 'absolute', 'Overlay positioning changed');
             equal(computed('.chosen-container').display, 'inline-block', 'Chosen display changed');
             equal(computed('.chosen-drop').position, 'absolute', 'Chosen dropdown positioning changed');
-            equal(computed('#panels').position, width <= 1024 ? 'static' : 'absolute', 'Panel layout changed');
             equal(computed('#collapsed-fields').display, 'none', 'Collapsed fieldset changed');
             assert(computed('#sport-icon-choice').display !== 'none', 'Native sport icon select is hidden');
             equal(computed('.sport-icon-picker-choices').display, 'grid', 'Sport icon choices layout changed');

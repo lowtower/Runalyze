@@ -57,7 +57,7 @@ final class DataBrowserLinkerTest extends TestCase
         $range = 'start=' . LocalTime::fromString('2024-01-01 00:00:00')->getTimestamp() . '&amp;end=' . LocalTime::fromString('2024-01-07 23:59:59')->getTimestamp();
 
         $this->assertSame(
-            '<a class="ajax" href="databrowser?' . $range . '" target="data-browser-inner" rel="week-link" data-runalyze-restart-pace><i></i></a>',
+            '<a href="calendar?' . $range . '" rel="week-link"><i></i></a>',
             new DataBrowserLinker(weekStart: new WeekStart(new FakeTranslator(), WeekStart::MONDAY))->weekLink('<i></i>', $time)
         );
     }

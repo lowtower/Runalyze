@@ -647,7 +647,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
 
         try {
             $this->loginClient($this->Client, $this->Account, 'default');
-            $this->Client->request('GET', '/dashboard?pluginid=' . $pluginId . '&sport=all');
+            $this->Client->request('GET', '/analysis?pluginid=' . $pluginId . '&sport=all');
 
             $this->assertStatusCode(200, $this->Client);
 
@@ -701,7 +701,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
 
         try {
             $this->loginClient($this->Client, $this->Account, 'default');
-            $this->Client->request('GET', '/dashboard?pluginid=' . $pluginId . '&sport=all');
+            $this->Client->request('GET', '/analysis?pluginid=' . $pluginId . '&sport=all');
 
             $this->assertStatusCode(200, $this->Client);
 
@@ -718,7 +718,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
     }
 
     #[\PHPUnit\Framework\Attributes\Group('plugin')]
-    public function testDashboardWithoutActiveStatisticsShowsAHint(): void
+    public function testAnalysisWithoutActiveStatisticsShowsAHint(): void
     {
         foreach ($this->getEntityManager()->getRepository(PluginEntity::class)->findBy([
             'account' => $this->Account,
@@ -730,7 +730,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         $this->getEntityManager()->flush();
         $this->loginClient($this->Client, $this->Account, 'default');
 
-        $page = $this->Client->request('GET', '/dashboard');
+        $page = $this->Client->request('GET', '/analysis');
 
         $this->assertStatusCode(200, $this->Client);
         $this->assertCount(0, $page->filter('#statistics-nav li'));
@@ -773,7 +773,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         $page = $this->Client->request('GET', '/dashboard');
         $this->assertStatusCode(200, $this->Client);
         $this->assertStringNotContainsString('RetiredPlugin_', (string) $this->Client->getResponse()->getContent());
-        $this->assertCount(1, $page->filter('#statistics-inner .summary-month'));
+        $this->assertCount(1, $page->filter('#panels'));
 
         $this->Client->xmlHttpRequest('GET', '/my/plugin/' . $statisticId);
         $this->assertStatusCode(200, $this->Client);

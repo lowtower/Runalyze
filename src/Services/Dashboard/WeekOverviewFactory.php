@@ -7,7 +7,6 @@ namespace App\Services\Dashboard;
 use App\Component\Account\AccountLocalDate;
 use App\Component\Date\LocalTime;
 use App\Entity\Account;
-use App\Repository\SportRepository;
 use App\Repository\TrainingRepository;
 use App\Services\Configuration\ConfigurationManager;
 use DateInvalidTimeZoneException;
@@ -17,7 +16,6 @@ final readonly class WeekOverviewFactory
 {
     public function __construct(
         private TrainingRepository $trainingRepository,
-        private SportRepository $sportRepository,
         private ConfigurationManager $configurationManager,
         private DistanceGoals $goals,
         private ClockInterface $clock
@@ -36,20 +34,15 @@ final readonly class WeekOverviewFactory
         $start = $day->startOfWeek($general->getWeekStart());
         $end = $day->endOfWeek($general->getWeekStart());
         $goal = $this->goals->weekly($account);
-        $sportId = $goal === null ? $general->getMainSport() : $general->getRunningSport();
-        $sport = $this->sportRepository->findOneBy([
-            'id' => $sportId,
-            'account' => $account,
-        ]);
 
         return new WeekOverview(
             $start,
             $end,
             $today,
             $this->trainingRepository->findSummariesBetween($account, $start->getTimestamp(), $end->getTimestamp() + 1),
-            $sportId,
-            $sport?->getName() ?? '',
-            $goal
+            $goal->sportId,
+            $goal->sportName,
+            $goal->distance
         );
     }
 }
