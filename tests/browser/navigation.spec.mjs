@@ -73,3 +73,26 @@ test('an activity can be uploaded on a small screen', async ({ page }) => {
     await expect(page.locator('#ajax input[type=file]')).toBeAttached();
     await expect(page.getByRole('link', { name: 'Activity upload' })).toBeHidden();
 });
+
+for (const [path, name] of [['/calendar', 'Calendar'], ['/activities', 'Activities']]) {
+    test(`${name} opens an activity below the list on a small screen`, async ({ page }) => {
+        await page.setViewportSize(phone);
+        await page.getByRole('navigation', { name: 'Quick navigation' }).getByRole('link', { name }).click();
+        await expect(page).toHaveURL(new RegExp(`${path}$`));
+        await expect(page.getByText('Select an activity to see its details.')).toBeAttached();
+
+        await page.locator('#data-browser tr.training').first().locator('a.training, td').first().click();
+
+        await expect(page.locator('#statistics-inner svg').first()).toBeVisible();
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(phone.width);
+    });
+}
+
+test('the analysis switches between the statistics', async ({ page }) => {
+    await navigation(page).getByRole('link', { name: 'Analysis', exact: true }).click();
+    await page.locator('#statistics-nav').getByRole('link', { name: 'Race Results' }).click();
+
+    await expect(page.locator('#statistics-nav .active')).toHaveText(/Race Results/i);
+    await expect(page.locator('#statistics-inner')).toContainText(/Race Results/i);
+    await expect(page.locator('#data-browser')).toHaveCount(0);
+});

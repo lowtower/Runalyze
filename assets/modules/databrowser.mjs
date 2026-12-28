@@ -58,6 +58,7 @@ export function createDataBrowser({ $, runalyze }) {
         var params;
         var start;
         var end;
+        var page;
 
         if (!href || !href.includes('?')) {
             return {start, end};
@@ -73,12 +74,15 @@ export function createDataBrowser({ $, runalyze }) {
                 start = val[1];
             } else if (val[0] == 'end') {
                 end = val[1];
+            } else if (val[0] == 'page') {
+                page = val[1];
             }
         }
 
         return {
             start: start,
-            end: end
+            end: end,
+            page: page
         };
     };
 

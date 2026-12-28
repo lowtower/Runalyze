@@ -1,0 +1,17 @@
+<div id="statistics" class="panel">
+    <!-- #TSC: needed to scroll to statistics
+         same as runalyze.lib.training.js#load() of "scrollTop" -->
+    <div id="statistics-scrolltag" style="position: relative; top: -43px;"></div>
+    {% if navigation %}
+        <ul id="statistics-nav">
+            {{ include('dashboard/statistics_navigation.html.twig', {navigation: navigation}, with_context: false) }}
+        </ul>
+    {% endif %}
+    <div id="statistics-inner">
+        {% if content is null %}
+            <em>{{ placeholder }}</em>
+        {% else %}
+            {{ content }}
+        {% endif %}
+    </div>
+</div>

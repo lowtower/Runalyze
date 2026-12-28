@@ -174,7 +174,8 @@ class SearchResults
         private readonly TranslatorInterface $translator,
         private readonly int $currentTimestamp,
         private int $page = 0,
-        private readonly bool $withResults = true
+        private readonly bool $withResults = true,
+        private readonly bool $withAllColumns = true
     ) {
         $this->resultsPerPage = isset($this->filters['resultsPerPage']) && is_numeric($this->filters['resultsPerPage']) ? max(1, (int) $this->filters['resultsPerPage']) : 20;
 
@@ -189,7 +190,9 @@ class SearchResults
         $this->datasetConfig = new DatasetConfigurationLoader($this->db, $this->translator, $this->tablePrefix)->load($this->accountId);
         $this->datasetProjection = new DatasetProjection($this->datasetConfig, $this->translator, $this->tablePrefix);
 
-        $this->datasetConfig->activateAllKeys();
+        if ($this->withAllColumns) {
+            $this->datasetConfig->activateAllKeys();
+        }
     }
 
     private function searchTrainings(): void

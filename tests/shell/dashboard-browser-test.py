@@ -741,6 +741,12 @@ try {
     Statistics.setUrl('my/plugin/2');
     Runalyze.reloadContent();
     equal(dashboardRequests.at(-1).settings.url, 'dashboard?pluginid=2&start=100&end=200#container > *');
+    $('#container').data('runalyze-content-url', '/activities');
+    $('#refreshDataBrowser').attr('href', '/activities/list?page=3');
+    Runalyze.reloadContent();
+    equal(dashboardRequests.at(-1).settings.url, '/activities?pluginid=2&page=3#container > *');
+    $('#container').removeData('runalyze-content-url');
+    $('#refreshDataBrowser').attr('href', 'databrowser?start=100&end=200');
     dashboardRequests.at(-1).response.reject({status: 503, statusText: '<b>Unavailable</b>'});
     equal($('#container .error').text(), 'There was an error: 503 <b>Unavailable</b>');
     equal($('#container .error b').length, 0);

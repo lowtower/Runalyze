@@ -63,7 +63,7 @@ final class NavigationTest extends AbstractFixturesAwareWebTestCase
     {
         $links = $this->linksIn('#navigation');
 
-        $this->assertSame([], array_diff([...self::WINDOWS, '/dashboard', '/logout'], $links), implode("\n", $links));
+        $this->assertSame([], array_diff([...self::WINDOWS, '/dashboard', '/calendar', '/activities', '/analysis', '/logout'], $links), implode("\n", $links));
         $this->assertNotContains('/admin', $links);
     }
 
@@ -76,9 +76,11 @@ final class NavigationTest extends AbstractFixturesAwareWebTestCase
 
     public function testTheCurrentPageIsMarked(): void
     {
-        $page = $this->Client->request('GET', '/dashboard');
+        foreach (['/dashboard', '/calendar', '/activities', '/analysis'] as $path) {
+            $page = $this->Client->request('GET', $path);
 
-        $this->assertSame('/dashboard', $page->filter('#navigation [aria-current="page"]')->attr('href'));
+            $this->assertSame([$path], $page->filter('#navigation [aria-current="page"]')->extract(['href']));
+        }
 
         $page = $this->Client->request('GET', '/my/search');
 

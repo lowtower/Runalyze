@@ -1,0 +1,13 @@
+{% extends 'base_logged_in.twig' %}
+
+{% block content %}
+    <div id="container" class="without-panels" data-runalyze-content-url="{{ path('analysis') }}">
+        <div id="main">
+            {{ include('dashboard/statistics.html.twig', {
+                navigation: statistics_navigation,
+                content: statistics_content,
+                placeholder: 'There are no statistics available. Activate a plugin in your configuration.'|trans,
+            }, with_context: false) }}
+        </div>
+    </div>
+{% endblock %}

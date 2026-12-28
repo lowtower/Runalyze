@@ -1,0 +1,19 @@
+{% extends 'base_logged_in.twig' %}
+
+{% block content %}
+    <div id="container" class="without-panels" data-runalyze-content-url="{{ path('activities') }}">
+        <div id="main">
+            <div id="data-browser" class="panel">
+                <div id="data-browser-inner">
+                    {{ include('dashboard/activity_list.html.twig', {results: results}, with_context: false) }}
+                </div>
+            </div>
+
+            {{ include('dashboard/statistics.html.twig', {
+                navigation: [],
+                content: statistics_content,
+                placeholder: 'Select an activity to see its details.'|trans,
+            }, with_context: false) }}
+        </div>
+    </div>
+{% endblock %}
