@@ -2,9 +2,6 @@
 
 {% block content %}
     {% if submitted %}
-        {% if background is not null %}
-            <template data-runalyze-command="set-background-image" data-runalyze-background="{{ background }}"></template>
-        {% endif %}
         {% if calendar_range is not null %}
             <template data-runalyze-command="change-data-browser-range" data-runalyze-range="{{ calendar_range }}"></template>
         {% endif %}

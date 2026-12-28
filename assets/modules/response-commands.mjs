@@ -6,7 +6,7 @@ export function executeResponseCommands({ runalyze, document }) {
             continue;
         }
 
-        const { runalyzeCommand, runalyzePluginId, runalyzeEditUrl, runalyzeElevationUrl, runalyzeRange, runalyzeBackground } = element.dataset;
+        const { runalyzeCommand, runalyzePluginId, runalyzeEditUrl, runalyzeElevationUrl, runalyzeRange } = element.dataset;
         const source = element.parentElement;
         // Consume before executing: a synchronous reload/reinit must not repeat it.
         element.remove();
@@ -42,16 +42,6 @@ export function executeResponseCommands({ runalyze, document }) {
                     rangeChanges.push(runalyzeRange);
                 }
                 break;
-            case 'set-background-image': {
-                const prefix = 'assets/v2.x/img/backgrounds/';
-                if (runalyzeBackground?.startsWith(prefix)) {
-                    const filename = runalyzeBackground.slice(prefix.length);
-                    if (filename && filename !== '.' && filename !== '..' && !/[\/\\\\]/.test(filename)) {
-                        document.body.style.backgroundImage = 'url("' + prefix + encodeURIComponent(filename) + '")';
-                    }
-                }
-                break;
-            }
             case 'set-overlay-big-size':
                 if (source?.closest('#ajax')) {
                     runalyze.Overlay.setBigSize();

@@ -22,6 +22,9 @@ preceding fork [codeproducer198/Runalyze](https://github.com/codeproducer198/Run
 
 ### 2026-12-28
 
+**Migration required:** `Version20261228180000`. It deletes the stored setting for
+the background image.
+
 #### Added
 
 - Tailwind CSS, daisyUI, the font Archivo and the colors of the new design are
@@ -65,6 +68,8 @@ preceding fork [codeproducer198/Runalyze](https://github.com/codeproducer198/Run
 
 - The SRTM tiles in `data/srtm` and the support for them. CGIAR does not allow
   their redistribution.
+- The setting for the background image and the images themselves. The new design
+  has a plain background.
 
 ### 2026-12-27
 

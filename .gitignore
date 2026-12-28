@@ -24,7 +24,6 @@ vendor/
 
 #assets
 node_modules/
-#public/assets/v2.x/img/backgrounds/My-*
 #public/assets/css/*.css
 #public/assets/js/*.js
 #public/assets/js/*.map

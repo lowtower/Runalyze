@@ -67,7 +67,6 @@ class RunalyzeConfigurationList extends ConfigurationList
             'basic-endurance' => Category\BasicEndurance::class,
             'data' => Category\Data::class,
             'data-browser' => Category\DataBrowser::class,
-            'design' => Category\Design::class,
             'general' => Category\General::class,
             'privacy' => Category\Privacy::class,
             'trimp' => Category\Trimp::class,
@@ -190,17 +189,6 @@ class RunalyzeConfigurationList extends ConfigurationList
     {
         /** @var Category\DataBrowser $category */
         $category = $this->getCategory('data-browser');
-
-        return $category;
-    }
-
-    /**
-     * @return Category\Design This category is not persistent, it's created on each call.
-     */
-    public function getDesign(): Category\Design
-    {
-        /** @var Category\Design $category */
-        $category = $this->getCategory('design');
 
         return $category;
     }

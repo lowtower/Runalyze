@@ -210,7 +210,6 @@ async function snapshot(prefix, scenario, width) {
         resources.add(stylesheet);
         const computed = (selector, pseudo) => browser.getComputedStyle(page.querySelector(selector), pseudo);
         const images = [
-            ['body', 'public/assets/v2.x/img/backgrounds/runalyze.jpg'],
             ['#headline .logo', 'public/assets/images/runalyze-header-swoosh.png']
         ];
         if (scenario === 'dashboard') {
@@ -660,7 +659,7 @@ def run(browser):
         report, responses = run_browser_fixture(browser, directory, "Application stylesheet (Vite)")
 
     resources = set(report["resources"])
-    assert len(resources) == 24, resources
+    assert len(resources) == 22, resources
     assert all((resource, 200) in responses for resource in resources), (resources, responses)
     markers = report["markerResources"]
     assert len(markers) == 6, markers
