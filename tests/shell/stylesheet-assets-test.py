@@ -1,4 +1,4 @@
-"""Verify local resources referenced by generated application and installer CSS."""
+"""Verify local resources referenced by the generated CSS."""
 
 import json
 import re
@@ -23,6 +23,7 @@ FONT_AWESOME_FONTS = tuple(
     f"node_modules/@fortawesome/fontawesome-free/webfonts/{name}.woff2"
     for name in ("fa-brands-400", "fa-regular-400", "fa-solid-900", "fa-v4compatibility")
 )
+ARCHIVO_FONTS = ROOT / "node_modules/@fontsource-variable/archivo/files"
 CSS_URL = re.compile(
     r"""url\(\s*(?:"([^"]*)"|'([^']*)'|([^)]*))\s*\)""",
     re.IGNORECASE,
@@ -128,6 +129,15 @@ def check_vite_application(entries, manifest):
     print("Vite application CSS-only entry references all expected original resource bytes and URL fragments")
 
 
+def check_vite_ui(entries):
+    resources = check_css_entry(entries, "ui")
+    expected = {path.read_bytes() for path in ARCHIVO_FONTS.glob("archivo-*-wght-normal.woff2")}
+    assert expected and {resource.read_bytes() for resource in resources} == expected, (
+        "Vite UI stylesheet does not reference the Archivo fonts"
+    )
+    print("Vite UI CSS-only entry and fonts verified")
+
+
 def main():
     for name in ("runalyze-installer.css", "runalyze-style.css"):
         retired = PUBLIC / "assets/css" / name
@@ -137,6 +147,7 @@ def main():
     assert entries["isProd"] is True, "Expected production entrypoints"
     check_vite_installer(entries)
     check_vite_application(entries, manifest)
+    check_vite_ui(entries)
 
 
 if __name__ == "__main__":

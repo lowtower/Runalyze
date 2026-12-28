@@ -473,6 +473,9 @@ jobs:
               ['d3-time-format', 'LICENSE'],
               ['internmap', 'LICENSE'],
               ['leaflet', 'LICENSE'],
+              ['tailwindcss', 'LICENSE'],
+              ['daisyui', 'LICENSE'],
+              ['@fontsource-variable/archivo', 'LICENSE'],
               ['mime-match', 'README.md'],
               ['wildcard', 'README.md']
           ]) {
@@ -596,7 +599,9 @@ jobs:
         run: docker compose build app
 
       - name: Install the browser test runner
-        run: npm ci --ignore-scripts --no-audit --no-fund
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npx playwright install --with-deps firefox webkit
 
       - name: Start the development setup and test it in the browser
         run: bash tests/shell/development-startup-test.sh

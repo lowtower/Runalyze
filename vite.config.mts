@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve, sep } from 'node:path';
 import { defineConfig } from 'vite';
+import tailwindcss from '@tailwindcss/vite';
 import Symfony from '@symfony/reprise/vite';
 
 export default defineConfig({
@@ -8,6 +9,7 @@ export default defineConfig({
         'runtime-full': './assets/runtime-full.js',
         installer: './assets/css/runalyze-installer.less',
         application: './lib/less/runalyze-style.less',
+        ui: './assets/styles/app.css',
     },
     resolve: {
         alias: [
@@ -39,6 +41,7 @@ export default defineConfig({
         },
     },
     plugins: [
+        tailwindcss(),
         {
             name: 'runalyze:dependency-notices',
             apply: 'build',
@@ -50,6 +53,10 @@ export default defineConfig({
                     ['d3-time-format', 'LICENSE'],
                     ['internmap', 'LICENSE'],
                     ['leaflet', 'LICENSE'],
+                    // Only their styles and fonts are in the build.
+                    ['tailwindcss', 'LICENSE'],
+                    ['daisyui', 'LICENSE'],
+                    ['@fontsource-variable/archivo', 'LICENSE'],
                     // These Uppy dependencies state their license in the readme only.
                     ['mime-match', 'README.md'],
                     ['wildcard', 'README.md'],

@@ -18,6 +18,7 @@
     "test": "./vendor/bin/phpunit --bootstrap ./tests/bootstrap.php"
   },
   "dependencies": {
+    "@fontsource-variable/archivo": "6.0.1",
     "@fortawesome/fontawesome-free": "7.3.1",
     "@github/relative-time-element": "5.5.0",
     "@popperjs/core": "2.11.8",
@@ -42,7 +43,10 @@
   "devDependencies": {
     "@playwright/test": "1.66.1",
     "@symfony/reprise": "^1.6.0",
+    "@tailwindcss/vite": "4.3.5",
+    "daisyui": "5.8.3",
     "less": "^4.9.1",
+    "tailwindcss": "4.3.5",
     "vite": "^8.4.6"
   },
   "overrides": {
