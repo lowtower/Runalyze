@@ -51,4 +51,16 @@ final class ActivityDataContainerFilterTest extends TestCase
 
         new ActivityDataContainerFilter()->filter($container);
     }
+
+    public function testLogsTheTechnicalReasonOfAFailureWithoutThePath(): void
+    {
+        $handler = new TestHandler();
+        $exception = new InvalidDataException('Negative time step #1 of -5s detected.');
+
+        new ActivityDataContainerFilter(new Logger('test', [$handler]))->logFailure('/var/import/run.fit', $exception);
+
+        $this->assertCount(1, $handler->getRecords());
+        $this->assertSame('Activity data of run.fit cannot be used.', $handler->getRecords()[0]->message);
+        $this->assertSame($exception, $handler->getRecords()[0]->context['exception']);
+    }
 }

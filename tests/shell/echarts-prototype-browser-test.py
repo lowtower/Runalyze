@@ -176,7 +176,8 @@ try {
         url: 'races.json', sportId: 1,
         mainDistances: [0.4, 5, 10], mainDistanceTicks: [0.4, 5, 10],
         ageStandardTimes: [60, 1200, 2500], ageStandardVO2max: [null, 50, 48],
-        ageStandardLabel: 'Age standard', noDataMessage: 'No races', errorMessage: 'Error'
+        ageStandardLabel: 'Age standard', labels: { ageGrade: 'Age grade', bestResult: 'Best result', date: 'Date', pace: 'Pace', result: 'Result' },
+        noDataMessage: 'No races', errorMessage: 'Error'
     }));
     document.body.append(race);
     Runalyze.reinit();

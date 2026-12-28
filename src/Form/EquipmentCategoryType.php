@@ -18,6 +18,7 @@ use Symfony\Component\Form\FormEvents;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * @extends AbstractType<EntityEquipmentType>
@@ -26,7 +27,8 @@ class EquipmentCategoryType extends AbstractType
 {
     public function __construct(
         protected SportRepository $SportRepository,
-        protected TokenStorageInterface $TokenStorage
+        protected TokenStorageInterface $TokenStorage,
+        private readonly TranslatorInterface $translator
     ) {}
 
     /**
@@ -87,7 +89,7 @@ class EquipmentCategoryType extends AbstractType
                 'label' => 'Assigned sports',
                 'attr' => [
                     'class' => 'chosen-select full-size',
-                    'data-placeholder' => 'Choose sport(s)',
+                    'data-placeholder' => $this->translator->trans('Choose sport(s)'),
                 ],
                 'multiple' => true,
                 'required' => true,

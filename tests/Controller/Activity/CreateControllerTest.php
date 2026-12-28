@@ -496,6 +496,11 @@ final class CreateControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStringContainsString('data-activity-fieldset-toggle="WEATHER"', $this->responseContent());
         $this->assertStringContainsString('data-activity-fieldset-toggle=""', $this->responseContent());
         $this->assertStringNotContainsString('Runalyze.toggleFieldset(', $this->responseContent());
+        $this->assertSame(
+            ['not_possible', 'no_data', 'auth_failed', 'rate_limited', 'request_failed', 'too_old'],
+            array_keys(json_decode((string) $this->Client->getCrawler()->filter('#activity')->attr('data-activity-form-weather-reasons'), true, flags: JSON_THROW_ON_ERROR))
+        );
+        $this->assertSame('Choose tag(s)', $this->Client->getCrawler()->filter('#activity_tag')->attr('data-placeholder'));
     }
 
     public function testNewActionAcceptsAnExplicitDateQueryParameter(): void
@@ -630,7 +635,7 @@ final class CreateControllerTest extends AbstractFixturesAwareWebTestCase
         $this->Client->request('GET', '/activity/upload?file=' . $fileName);
 
         $this->assertStatusCode(200, $this->Client);
-        $this->assertStringContainsString($fileName, $this->responseContent());
+        $this->assertStringContainsString($fileName . ': The file format is not supported, or the file contains no activity data.', $this->responseContent());
         $this->assertStringNotContainsString('id="activity"', $this->responseContent());
         $this->assertSame(0, $this->activityCount());
     }

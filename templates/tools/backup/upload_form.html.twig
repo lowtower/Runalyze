@@ -11,6 +11,7 @@
                          data-runalyze-backup-upload
                          data-upload-endpoint="{{ url('tools-backup-json-upload') }}"
                          data-csrf-token="{{ csrf_token('backup-upload') }}"
+                         data-upload-error="{{ 'An unknown error occurred.'|trans }}"
                          data-import-url="{{ url('tools-backup-json-import') }}">
                         <label class="c button upload-button" id="file-upload">
                             {% trans %}Upload file{% endtrans %}
