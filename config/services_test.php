@@ -17,7 +17,6 @@ use App\Form\Settings\AccountType;
 use App\Security\TwoFactor\TotpAuthenticator;
 use App\Services\Activity\ActivityPresentationContextFactory;
 use App\Services\Dashboard\DataBrowserFactory;
-use App\Services\Import\GeoTiffReader;
 use App\Services\Import\TimezoneLookup;
 use Doctrine\DBAL\Driver\AbstractSQLiteDriver\Middleware\EnableForeignKeys;
 use Symfony\Component\Clock\MockClock;
@@ -82,8 +81,6 @@ return static function (ContainerConfigurator $containerConfigurator): void {
         ->arg('$connection', service('doctrine.dbal.unittest_connection'))
         ->arg('$databasePrefix', '%database_prefix.unittest%');
 
-    $services->get(GeoTiffReader::class)
-        ->arg(0, '%kernel.project_dir%/data/srtm');
     $services->get(TimezoneLookup::class)
         ->arg(0, '%kernel.project_dir%/data/timezone.sqlite');
 

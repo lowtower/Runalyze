@@ -13,6 +13,7 @@ data/config.yml
 data/cache*/
 data/sessions/
 data/srtm/
+data/terrain-tiles/
 data/timezone.sqlite
 *.mo
 /.htaccess

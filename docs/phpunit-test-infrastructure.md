@@ -37,7 +37,3 @@ Cold-process HTTP tests need committed fixture rows visible to the subprocess, o
 The CI QA job runs the standalone suite and an explicit full-bootstrap smoke selection without database services. Full integration, installation, cold-process HTTP regressions, Rector, ECS, PHPStan and coverage comparison remain mandatory.
 
 The previous bootstrap-free probe exposed two Phpfastcache vendor deprecations from its Files driver. Validate the removal with the full PHPUnit report rather than suppressing warnings in the bootstrap.
-
-## SRTM test tiles
-
-`GeoTiffTest` reads five SRTM4 tiles from CGIAR. Their license does not allow redistribution, so they must not be committed. `composer download:tif-testfiles` downloads them to `data/srtm/` (about 130 MB, 360 MB extracted). The CI does the same and caches them. The tests are skipped without the tiles.

@@ -858,7 +858,7 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
             $this->assertStringContainsString('131', $crawler->filter('#elevation-algorithm-table td.highlight')->text());
             $this->assertStringContainsString('ft', $crawler->filter('#elevation-algorithm-table td.highlight')->text());
             $this->assertSame(
-                ['strategy=GeoTIFF', 'strategy=Geonames', 'strategy=none'],
+                ['strategy=TerrainTiles', 'strategy=Geonames', 'strategy=none'],
                 $crawler->filter('button[data-target="gps-results"][data-csrf-token]')->each(
                     static fn (Crawler $button): ?string => parse_url((string) $button->attr('data-runalyze-post-url'), PHP_URL_QUERY) ?: null
                 )
