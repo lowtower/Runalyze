@@ -93,6 +93,10 @@ return static function (ContainerConfigurator $containerConfigurator): void {
 
     $parameters->set('app.geonames_username', '%env(string:GEONAMES_USERNAME)%');
 
+    $parameters->set('app.terrain_tiles_download', '%env(bool:TERRAIN_TILES_DOWNLOAD)%');
+
+    $parameters->set('app.terrain_tiles_url', '%env(string:TERRAIN_TILES_URL)%');
+
     $parameters->set('app.osm_overpass_url', '%env(string:OSM_OVERPASS_URL)%');
 
     $parameters->set('app.osm_overpass_proxy', '%env(string:OSM_OVERPASS_PROXY)%');

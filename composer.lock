@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "0143750eb1b1deb1fba95a212d7ebef7",
+    "content-hash": "bb2ff46fc58ed757ece75b59cce81388",
     "packages": [
         {
             "name": "bacon/bacon-qr-code",
@@ -2180,16 +2180,6 @@
                 "type": "git",
                 "url": "https://github.com/lowtower/Runalyze_common.git",
                 "reference": "9db21ecd5efe45def4669b2149a7fe058a954da5"
-            },
-            "type": "library"
-        },
-        {
-            "name": "runalyze/dem-reader",
-            "version": "v2.0.0",
-            "source": {
-                "type": "git",
-                "url": "https://github.com/lowtower/Runalyze_dem-reader.git",
-                "reference": "50cd2229c89579549d89832cc062b4306c3cbe2f"
             },
             "type": "library"
         },
@@ -7958,6 +7948,56 @@
                 }
             ],
             "time": "2026-12-16T07:52:44+00:00"
+        },
+        {
+            "name": "tito10047/hgtreader",
+            "version": "2.0.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/tito10047/hgtreader.git",
+                "reference": "34cd83c0c05c187ddef1bf186c4cfbebec7e7a4a"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/tito10047/hgtreader/zipball/34cd83c0c05c187ddef1bf186c4cfbebec7e7a4a",
+                "reference": "34cd83c0c05c187ddef1bf186c4cfbebec7e7a4a",
+                "shasum": ""
+            },
+            "require": {
+                "php": ">=8.2"
+            },
+            "require-dev": {
+                "phpunit/phpunit": "^11.0"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "Tito10047\\HgtReader\\": "src/"
+                },
+                "classmap": [
+                    "HgtReader.php"
+                ]
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "Apache-2.0"
+            ],
+            "authors": [
+                {
+                    "name": "Jozef Môstka",
+                    "email": "jozef@mostka.com",
+                    "homepage": "https://github.com/tito10047/hgt-reader"
+                }
+            ],
+            "description": "World elevations reader",
+            "keywords": [
+                "hgt"
+            ],
+            "support": {
+                "issues": "https://github.com/tito10047/hgtreader/issues",
+                "source": "https://github.com/tito10047/hgtreader/tree/2.0.0"
+            },
+            "time": "2026-09-24T13:14:26+00:00"
         },
         {
             "name": "twig/twig",

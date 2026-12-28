@@ -7,7 +7,7 @@ namespace App\Tests\Services\Import;
 use App\Component\Activity\Weather\WeatherData;
 use App\Repository\WeathercacheRepository;
 use App\Services\ElevationCorrection\Strategy\Geonames;
-use App\Services\ElevationCorrection\Strategy\GeoTiff;
+use App\Services\ElevationCorrection\Strategy\TerrainTiles;
 use App\Services\Import\ElevationCorrection;
 use App\Services\Import\WeatherForecast;
 use App\Services\WeatherForecast\Location;
@@ -55,10 +55,10 @@ final class ImportStrategyTest extends KernelTestCase
     {
         self::bootKernel();
         $container = self::getContainer();
-        $local = $this->createStub(GeoTiff::class);
+        $local = $this->createStub(TerrainTiles::class);
         $local->method('isPossible')->willReturn(true);
         $local->method('loadAltitudeData')->willReturn(null);
-        $container->set(GeoTiff::class, $local);
+        $container->set(TerrainTiles::class, $local);
         $geonames = $this->createMock(Geonames::class);
         $geonames->method('isPossible')->willReturn(true);
         $geonames->expects($this->exactly(2))->method('loadAltitudeData')->willReturn([70], null);
@@ -83,7 +83,7 @@ final class ImportStrategyTest extends KernelTestCase
             $geonames::class => RuntimeException::class,
         ], $correction->getLastAttemptExceptions());
 
-        $manual = $this->createStub(GeoTiff::class);
+        $manual = $this->createStub(TerrainTiles::class);
         $manual->method('loadAltitudeData')->willReturn([42]);
         $this->assertSame([42], $correction->loadAltitudeData([49.0], [8.0], $manual));
         $this->assertSame($manual, $correction->getLastSuccessfulStrategy());

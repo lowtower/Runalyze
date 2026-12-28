@@ -24,6 +24,11 @@ preceding fork [codeproducer198/Runalyze](https://github.com/codeproducer198/Run
 
 #### Changed
 
+- The elevation correction uses the
+  [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) on AWS instead of
+  SRTM files from CGIAR. The server downloads missing tiles and keeps them in
+  `data/terrain-tiles`. **Set `TERRAIN_TILES_DOWNLOAD=false` to disable the
+  download.**
 - The remaining English texts of the interface have a German translation,
   including validation messages.
 - The Docker files moved from `docker/` to `deploy/docker/`. **Adjust Compose
@@ -44,9 +49,8 @@ preceding fork [codeproducer198/Runalyze](https://github.com/codeproducer198/Run
 
 #### Removed
 
-- The last five SRTM tiles in `data/srtm`. CGIAR does not allow their
-  redistribution. The tests download them instead. **If you use the tiles for
-  elevation correction, copy them before the update.**
+- The SRTM tiles in `data/srtm` and the support for them. CGIAR does not allow
+  their redistribution.
 
 ### 2026-12-27
 
@@ -184,8 +188,7 @@ last one converts all tables to `utf8mb4` and is irreversible.
 
 - The option "Clear your personal cache" of the database cleanup. It had no
   effect.
-- Most SRTM tiles in `data/srtm`, which were only committed for tests. **If you
-  use them for elevation correction, copy them before the update.**
+- Most SRTM tiles in `data/srtm`, which were only committed for tests.
 
 ### 2026-12-25
 

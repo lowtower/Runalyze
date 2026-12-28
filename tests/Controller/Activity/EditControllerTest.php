@@ -21,7 +21,7 @@ use App\Services\ElevationCorrection\Exception\InvalidResponseException;
 use App\Services\ElevationCorrection\Exception\NoResponseException;
 use App\Services\ElevationCorrection\Exception\OverQueryLimitException;
 use App\Services\ElevationCorrection\Strategy\Geonames;
-use App\Services\ElevationCorrection\Strategy\GeoTiff;
+use App\Services\ElevationCorrection\Strategy\TerrainTiles;
 use App\Services\Import\ElevationCorrection;
 use App\Services\RouteNameEvaluation\RouteNameEval;
 use App\Services\RouteNameEvaluation\RouteNameEvalResult;
@@ -586,7 +586,7 @@ final class EditControllerTest extends AbstractFixturesAwareWebTestCase
     }
 
     /**
-     * @param class-string<GeoTiff|Geonames> $strategyClass
+     * @param class-string<TerrainTiles|Geonames> $strategyClass
      */
     #[DataProvider('elevationSources')]
     public function testElevationIsCorrectedWithTheSelectedSource(string $name, string $strategyClass): void
@@ -609,11 +609,11 @@ final class EditControllerTest extends AbstractFixturesAwareWebTestCase
     }
 
     /**
-     * @return iterable<string, array{string, class-string<GeoTiff|Geonames>}>
+     * @return iterable<string, array{string, class-string<TerrainTiles|Geonames>}>
      */
     public static function elevationSources(): iterable
     {
-        yield 'local files' => ['GeoTIFF', GeoTiff::class];
+        yield 'Terrain Tiles' => ['TerrainTiles', TerrainTiles::class];
         yield 'Geonames' => ['Geonames', Geonames::class];
     }
 
@@ -625,7 +625,7 @@ final class EditControllerTest extends AbstractFixturesAwareWebTestCase
     {
         $correction = $this->createStub(ElevationCorrection::class);
         $correction->method('getLastAttemptReasons')->willReturn([
-            GeoTiff::class => 'not_possible',
+            TerrainTiles::class => 'no_data',
             Geonames::class => 'no_data',
         ]);
         $correction->method('getLastAttemptExceptions')->willReturn($exceptionClass === null ? [] : [
@@ -641,7 +641,7 @@ final class EditControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertStatusCode(200, $this->Client);
         $this->assertSame([
-            'Local elevation data (SRTM): not configured on this server',
+            'Terrain Tiles: no data available for this location',
             'Geonames: ' . $expectedReason,
         ], $page->filter('.flash-messages li')->each(static fn (Crawler $reason): string => $reason->text()));
         $this->assertFalse($this->findFresh(Training::class, $this->idOf($activity))?->getRoute()?->hasCorrectedElevations());

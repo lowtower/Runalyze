@@ -20,8 +20,8 @@ use App\Services\ElevationCorrection\Exception\InvalidResponseException;
 use App\Services\ElevationCorrection\Exception\NoResponseException;
 use App\Services\ElevationCorrection\Exception\OverQueryLimitException;
 use App\Services\ElevationCorrection\Strategy\Geonames;
-use App\Services\ElevationCorrection\Strategy\GeoTiff;
 use App\Services\ElevationCorrection\Strategy\StrategyInterface;
+use App\Services\ElevationCorrection\Strategy\TerrainTiles;
 use App\Services\Import\ElevationCorrection;
 use App\Services\RouteNameEvaluation\RouteNameEval;
 use App\Services\RouteNameEvaluation\RouteNameEvalResult;
@@ -50,7 +50,7 @@ class EditController extends AbstractController
         private readonly ActivityContextFactory $activityContextFactory,
         private readonly ElevationCorrection $elevationCorrection,
         private readonly ConfigurationManager $configurationManager,
-        private readonly GeoTiff $elevationCorrectionGeoTiff,
+        private readonly TerrainTiles $elevationCorrectionTerrainTiles,
         private readonly Geonames $elevationCorrectionGeonames,
         private readonly TranslatorInterface $translator,
         private readonly HeartRateEnergyModelFactory $heartRateEnergyModelFactory,
@@ -333,7 +333,7 @@ class EditController extends AbstractController
         foreach ($this->elevationCorrection->getLastAttemptReasons() as $strategyClass => $reason) {
             $failures[] = [
                 'source' => match ($strategyClass) {
-                    GeoTiff::class => $this->translator->trans('Local elevation data') . ' (SRTM)',
+                    TerrainTiles::class => 'Terrain Tiles',
                     Geonames::class => 'Geonames',
                     default => $strategyClass,
                 },
@@ -385,8 +385,8 @@ class EditController extends AbstractController
 
     protected function getElevationCorrectionStrategyFromRequest(?string $string): ?StrategyInterface
     {
-        if ($string === 'GeoTIFF') {
-            return $this->elevationCorrectionGeoTiff;
+        if ($string === 'TerrainTiles') {
+            return $this->elevationCorrectionTerrainTiles;
         }
 
         if ($string === 'Geonames') {

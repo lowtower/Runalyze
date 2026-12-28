@@ -18,6 +18,7 @@ excluded=(
     data/import/marker
     data/poster/marker
     data/srtm/marker
+    data/terrain-tiles/marker
     data/views/marker
     data/timezone.sqlite.download.fixture
     data/email/disposable-domains.txt.download.fixture
