@@ -29,12 +29,13 @@
                 {% trans %}To correctly estimate its lifetime you can specify a previous distance which is added to its calculated distance, e.g. if you used your running shoes for 200 km before tracking them.{% endtrans %}
             </p>
 
-            {{ form_row(form.dateStart, {'div_class': 'w100 block with50erLabel', 'input_unit': '<i class="fa fa-fw fa-calendar"></i>'}) }}
-            {{ form_row(form.dateEnd, {'div_class': 'w100 block with50erLabel', 'input_unit': '<i class="fa fa-fw fa-calendar"></i>'}) }}
+            {% set calendar_icon %}<i class="fa fa-fw fa-calendar"></i>{% endset %}
+            {{ form_row(form.dateStart, {'div_class': 'w100 block with50erLabel', 'input_unit': calendar_icon}) }}
+            {{ form_row(form.dateEnd, {'div_class': 'w100 block with50erLabel', 'input_unit': calendar_icon}) }}
             <p class="info margin-bottom">
                 {% trans %}Objects will be displayed as inactive as soon as they have reached their end date.{% endtrans %}
                 <br/>
-                Ausrüstungen, die zum Zeitpunkt einer Bulk-importierten Aktivität nicht gültig sind, werden nich automatisch zugeordnet.
+                {% trans %}The bulk import only assigns equipment that was in use at the date of the activity.{% endtrans %}
             </p>
 
             {{ form_row(form.notes, {'div_class': 'w100 block with50erLabel'}) }}
@@ -43,10 +44,7 @@
 
             {{ form_row(form.sport, {'div_class': 'w100 block with50erLabel'}) }}
             <p class="info margin-bottom">
-                Wenn im Bulk-Import diese konkrete Ausrüstung automatisch einer Aktivität zugeordnet werden soll,
-                musst du ein oder mehrere Sportarten (nur die Arten, die der Kategorie zugewiesen wurden, sind verfügbar) zuordnen.
-                Somit können für eine Ausrüstungskategorie mehrere gleichzeitig Ausrüstungen, aber zu verschiedenen Sportarten, automatisch zugeordnet werden;
-                oder die Ausrüstung wird beim Import ignoriert.
+                {% trans %}The bulk import assigns this equipment to activities of the sports selected here. Only sports of the category are available. Without a sport, the bulk import ignores the equipment.{% endtrans %}
             </p>
 
             {{ form_rest(form) }}

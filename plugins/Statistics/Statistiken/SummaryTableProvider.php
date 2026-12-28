@@ -4,23 +4,23 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Statistics\Statistiken;
 
+use App\Component\Dataset\AbstractDatasetColumn;
+use App\Component\Dataset\Column\Distance;
+use App\Component\Dataset\DatasetConfiguration;
+use App\Component\Dataset\DatasetContext;
+use App\Component\Dataset\DbalDatasetMetadata;
+use App\Component\Date\CalendarNames;
+use App\Component\Sport\SportDetails;
+use App\Entity\Account;
+use App\Entity\Sport;
+use App\Plugin\Statistics\StatisticsFilterFactory;
+use App\Repository\DatasetRepository;
+use App\Repository\SportRepository;
+use App\Repository\TrainingRepository;
+use App\Services\Configuration\ConfigurationManager;
 use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use LogicException;
-use Runalyze\Bundle\CoreBundle\Component\Dataset\AbstractDatasetColumn;
-use Runalyze\Bundle\CoreBundle\Component\Dataset\Column\Distance;
-use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetConfiguration;
-use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
-use Runalyze\Bundle\CoreBundle\Component\Dataset\DbalDatasetMetadata;
-use Runalyze\Bundle\CoreBundle\Component\Date\CalendarNames;
-use Runalyze\Bundle\CoreBundle\Component\Sport\SportDetails;
-use Runalyze\Bundle\CoreBundle\Entity\Account;
-use Runalyze\Bundle\CoreBundle\Entity\Sport;
-use Runalyze\Bundle\CoreBundle\Plugin\Statistics\StatisticsFilterFactory;
-use Runalyze\Bundle\CoreBundle\Repository\DatasetRepository;
-use Runalyze\Bundle\CoreBundle\Repository\SportRepository;
-use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
-use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Contracts\Translation\TranslatorInterface;
 

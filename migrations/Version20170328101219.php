@@ -8,7 +8,7 @@ use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Schema\Schema;
 use Doctrine\Migrations\AbstractMigration;
 use Psr\Log\LoggerInterface;
-use Runalyze\Bundle\CoreBundle\Component\Sport\InternalSport;
+use App\Component\Sport\InternalSport;
 
 class Version20170328101219 extends AbstractMigration
 {

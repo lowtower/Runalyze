@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Panels\Prognose\Tests;
 
+use App\Model\Prognosis\Bock;
+use App\Model\Prognosis\Cameron;
+use App\Model\Prognosis\Steffny;
+use App\Model\Prognosis\VO2max;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
-use Runalyze\Bundle\CoreBundle\Model\Prognosis\Bock;
-use Runalyze\Bundle\CoreBundle\Model\Prognosis\Cameron;
-use Runalyze\Bundle\CoreBundle\Model\Prognosis\Steffny;
-use Runalyze\Bundle\CoreBundle\Model\Prognosis\VO2max;
 use Runalyze\Plugins\Panels\Prognose\PrognoseCalculatorModelFactory;
 
 #[Group('plugin')]

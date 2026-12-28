@@ -105,9 +105,11 @@ export function createActivityForm({ $ = globalThis.jQuery, common = commonModul
         initChangeRaceHandler();
         initChangeDistanceOrDurationHandler();
         initChangeHeartRateHandler();
+        initChangeCaloriesHandler();
         initSplitsHandlers();
         initSingleSplitHandlers();
         initWeatherHandlers();
+        initRouteNameHandler();
     }
 
     function initChangeSportHandler() {
@@ -268,6 +270,36 @@ export function createActivityForm({ $ = globalThis.jQuery, common = commonModul
         });
     }
 
+    function initRouteNameHandler() {
+        form.find('.route-name-load').click(function(){
+            const button = $(this);
+            const status = form.find('.route-name-status');
+            const routeName = findId('routename');
+            const notes = findId('notes');
+
+            button.prop('disabled', true);
+            notes.prop('readonly', true);
+            status.text(button.data('loading-text'));
+
+            $.post(button.data('url'), { _token: button.data('csrf-token'), notes: notes.val() }).done(function(data) {
+                if (data.routeName) {
+                    routeName.val(data.routeName);
+                }
+
+                if (data.notes) {
+                    notes.val(data.notes);
+                }
+
+                status.text(data.message);
+            }).fail(function() {
+                status.text(button.data('error-text'));
+            }).always(function() {
+                button.prop('disabled', false);
+                notes.prop('readonly', false);
+            });
+        });
+    }
+
     function updateVisibilitiesAndDefaultValuesForSport(elem, initial) {
         var sportId = elem.val(),
             elemType = findId('type'),
@@ -367,7 +399,14 @@ export function createActivityForm({ $ = globalThis.jQuery, common = commonModul
         });
     }
 
+    function initChangeCaloriesHandler() {
+        findId('kcal').change(function() {
+            findId('kcalSource').val('manual');
+        });
+    }
+
     function updateCalories() {
+        findId('kcalSource').val('estimated');
         findId('kcal').val(estimateCaloriesFromHeartRate() || Math.round(Number(caloriesPerHour) * getTimeInHours()));
     }
 
@@ -456,7 +495,7 @@ export function createActivityForm({ $ = globalThis.jQuery, common = commonModul
 
         var args = [];
 
-        let date = new Date(findId('time_date').val() + 'T' + findId('time_time').val() + ':00');
+        let date = new Date(findId('time_date').val() + 'T' + findId('time_time').val());
         if (Number.isNaN(date.getTime())) {
             date = new Date();
         } else {

@@ -32,7 +32,7 @@
             <p class="info margin-bottom">
                 {% trans %}You can limit equipment categories to specific sports.{% endtrans %}
                 <br/>
-                Falls du hier eine Sportart entfernst die auch einer konkreten Ausrüstung zugeordnet ist, bitte auch bei der Ausrüstung entfernen.
+                {% trans %}If you remove a sport here that is also assigned to a piece of equipment, please remove it there as well.{% endtrans %}
             </p>
 
             {{ form_row(form.maxKm, {'div_class': 'w100 block with50erLabel'}) }}
@@ -78,9 +78,9 @@
                     </thead>
                     <tbody class="c">
                         {% for entry in equipment %}
-                            {# @var entry \Runalyze\Bundle\CoreBundle\Entity\Equipment #}
+                            {# @var entry \App\Entity\Equipment #}
                             <tr>
-                                <td><a class="window" href="{{ url('equipment-edit', {'id': entry.id}) }}"><i class="fa far fa-fw fa-pencil-alt"></i></a></td>
+                                <td><a class="window" href="{{ url('equipment-edit', {'id': entry.id}) }}"><i class="fa fa-fw fa-pencil-alt"></i></a></td>
                                 <td>{{ entry.name }}</td>
                                 <td>{{ entry.additionalKm > 0 ? distance(entry.additionalKm, unitSystem.distanceUnit, 0) : '-' }}</td>
                                 <td>{{ entry.dateStart ? entry.dateStart|date('d.m.Y') : '-' }}</td>

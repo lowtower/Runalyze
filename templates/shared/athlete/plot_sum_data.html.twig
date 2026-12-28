@@ -1,10 +1,27 @@
 {# Weekly/monthly activity totals, shared by the authenticated window and public athlete page. #}
-<div class="panel-heading"><div class="panel-menu">{{ navigation_menu|raw }}</div><h1>{{ title }}</h1></div>
+<div class="panel-heading">
+    <div class="panel-menu">
+        <ul>
+            {% for menu in navigation_menus %}
+                <li class="with-submenu"><span class="link">{{ menu.title }}</span>
+                    <ul class="submenu">
+                        {% for link in menu.links %}
+                            <li{% if link.active %} class="active"{% endif %}><a class="window" href="{{ link.url }}">{{ link.label }}</a></li>
+                        {% endfor %}
+                    </ul>
+                </li>
+            {% endfor %}
+        </ul>
+    </div>
+    <h1>{{ title }}</h1>
+</div>
 <div class="panel-content">
     {% if chart is not null %}
         {% include '_include/chart.html.twig' with {chart: chart} only %}
     {% else %}
         <p class="info">{{ error }}</p>
     {% endif %}
-    {{ info|raw }}
+    {% if shows_target %}
+        <p class="info">{{ 'Target is based on current marathon shape calculations.'|trans }}</p>
+    {% endif %}
 </div>

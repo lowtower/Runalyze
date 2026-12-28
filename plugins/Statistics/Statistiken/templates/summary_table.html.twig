@@ -24,8 +24,8 @@
                     {% if table.hasRunningAverages %}
                         <td class="small">
                             {% if row.averages.weekly > 0 %}
-                                {{ distance(row.averages.weekly, table.distanceUnit, 0).getWithUnit|raw }}{{ '/week'|trans }}<br>
-                                {{ distance(row.averages.monthly, table.distanceUnit, 0).getWithUnit|raw }}{{ '/month'|trans }}
+                                {{ distance(row.averages.weekly, table.distanceUnit, 0).getWithUnit }}{{ '/week'|trans }}<br>
+                                {{ distance(row.averages.monthly, table.distanceUnit, 0).getWithUnit }}{{ '/month'|trans }}
                             {% endif %}
                         </td>
                     {% endif %}

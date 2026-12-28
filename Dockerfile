@@ -5,6 +5,25 @@ FROM docker.io/composer/composer:2 AS composer
 
 FROM docker.io/mlocati/php-extension-installer:latest AS php_extension_installer
 
+FROM docker.io/library/golang:1.27-alpine AS fit-decoder
+WORKDIR /src
+COPY tools/fit-decoder/ ./
+RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /fit-decoder .
+
+# The same base as the runtime, so that the libraries match.
+FROM docker.io/php:$PHP_VERSION-apache AS ttbincnv
+RUN set -eux; \
+    apt-get update; \
+    apt-get install -y --no-install-recommends \
+      git \
+      libcurl4-openssl-dev \
+      libprotobuf-c-dev \
+      libusb-1.0-0-dev \
+    ; \
+    rm -rf /var/lib/apt/lists/*
+COPY tools/ttbincnv/build.sh /tmp/
+RUN bash /tmp/build.sh /ttbincnv
+
 ###############################################################################
 # PHP runtime without application sources. CI runs PHPUnit in it.
 ###############################################################################
@@ -43,6 +62,7 @@ RUN set -eux; \
       spatialite-bin \
       python3 \
       librsvg2-bin \
+      libprotobuf-c1 \
       acl \
       nano \
       vim-tiny \
@@ -84,8 +104,10 @@ RUN set -eux; \
 WORKDIR /var/www/html
 
 COPY --from=composer /usr/bin/composer /usr/bin/composer
+COPY --from=fit-decoder /fit-decoder /usr/local/bin/fit-decoder
+COPY --from=ttbincnv /ttbincnv /usr/local/bin/ttbincnv
 
-COPY docker/php/runalyze.ini /usr/local/etc/php/conf.d/98-runalyze.ini
+COPY deploy/docker/php/runalyze.ini /usr/local/etc/php/conf.d/98-runalyze.ini
 
 ###############################################################################
 # Development image for the web server and the worker. ENTRYPOINT_ROLE and the
@@ -101,7 +123,7 @@ RUN set -eux; \
     composer install --no-interaction --no-progress --prefer-dist --no-scripts --no-autoloader
 
 # Poster tools
-COPY docker/python/poster.lock /tmp/runalyze-poster.lock
+COPY deploy/docker/python/poster.lock /tmp/runalyze-poster.lock
 RUN set -eux; \
     apt-get update; \
     apt-get install -y --no-install-recommends python3-venv; \
@@ -113,8 +135,8 @@ RUN set -eux; \
     /opt/venv/bin/python3 -c "import gpxtrackposter.cli"
 ENV PATH="/opt/venv/bin:$PATH"
 
-COPY docker/apache/runalyze.conf /etc/apache2/sites-available/000-default.conf
-COPY --chmod=755 docker/runalyze-entrypoint.sh /usr/local/bin/
+COPY deploy/docker/apache/runalyze.conf /etc/apache2/sites-available/000-default.conf
+COPY --chmod=755 deploy/docker/runalyze-entrypoint.sh /usr/local/bin/
 
 # The class map of the autoloader needs the sources.
 COPY . ./

@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Panels\Equipment;
 
+use App\Entity\Account;
+use App\Entity\Plugin;
+use App\Repository\EquipmentTypeRepository;
+use App\Services\PluginConfigurationStorageInterface;
 use InvalidArgumentException;
-use Runalyze\Bundle\CoreBundle\Entity\Account;
-use Runalyze\Bundle\CoreBundle\Entity\Plugin;
-use Runalyze\Bundle\CoreBundle\Repository\EquipmentTypeRepository;
-use Runalyze\Bundle\CoreBundle\Services\PluginConfigurationStorageInterface;
 
 final readonly class EquipmentPanelSelectionHandler
 {

@@ -9,7 +9,7 @@ use Doctrine\DBAL\Schema\Schema;
 use Doctrine\Migrations\AbstractMigration;
 use Doctrine\Migrations\Exception\IrreversibleMigration;
 use Psr\Log\LoggerInterface;
-use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
+use App\Component\Unit\PaceUnit;
 
 final class Version20261222120000 extends AbstractMigration
 {

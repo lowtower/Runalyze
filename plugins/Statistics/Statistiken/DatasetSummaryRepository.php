@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Statistics\Statistiken;
 
+use App\Component\Dataset\AbstractDatasetColumn;
+use App\Component\Dataset\Column\Pace;
+use App\Component\Dataset\SummaryMode;
+use App\Entity\Account;
+use App\Entity\Training;
 use Doctrine\DBAL\ParameterType;
 use Doctrine\ORM\EntityManagerInterface;
-use Runalyze\Bundle\CoreBundle\Component\Dataset\AbstractDatasetColumn;
-use Runalyze\Bundle\CoreBundle\Component\Dataset\Column\Pace;
-use Runalyze\Bundle\CoreBundle\Component\Dataset\SummaryMode;
-use Runalyze\Bundle\CoreBundle\Entity\Account;
-use Runalyze\Bundle\CoreBundle\Entity\Training;
 
 final readonly class DatasetSummaryRepository
 {

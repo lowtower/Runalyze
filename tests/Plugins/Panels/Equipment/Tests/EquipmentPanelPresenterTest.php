@@ -4,21 +4,21 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Panels\Equipment\Tests;
 
+use App\Component\Configuration\RunalyzeConfigurationList;
+use App\Component\Configuration\UnitSystem;
+use App\Component\Unit\DistanceUnit;
+use App\Entity\Account;
+use App\Entity\Equipment;
+use App\Entity\EquipmentType;
+use App\Entity\Plugin;
+use App\Repository\EquipmentRepository;
+use App\Repository\EquipmentTypeRepository;
+use App\Services\Configuration\ConfigurationManager;
+use App\Services\PluginConfigurationStorageInterface;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
-use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
-use Runalyze\Bundle\CoreBundle\Component\Configuration\UnitSystem;
-use Runalyze\Bundle\CoreBundle\Component\Unit\DistanceUnit;
-use Runalyze\Bundle\CoreBundle\Entity\Account;
-use Runalyze\Bundle\CoreBundle\Entity\Equipment;
-use Runalyze\Bundle\CoreBundle\Entity\EquipmentType;
-use Runalyze\Bundle\CoreBundle\Entity\Plugin;
-use Runalyze\Bundle\CoreBundle\Repository\EquipmentRepository;
-use Runalyze\Bundle\CoreBundle\Repository\EquipmentTypeRepository;
-use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
-use Runalyze\Bundle\CoreBundle\Services\PluginConfigurationStorageInterface;
 use Runalyze\Plugins\Panels\Equipment\EquipmentPanelPresenter;
 use Runalyze\Plugins\Panels\Equipment\EquipmentPanelSelectionHandler;
 
@@ -54,7 +54,7 @@ final class EquipmentPanelPresenterTest extends TestCase
             ->with(3, $account)
             ->willReturn([$equipment]);
 
-        $presenter = new EquipmentPanelPresenter($equipmentRepository, $equipmentTypeRepository, $configurationStorage, new EquipmentPanelSelectionHandler($equipmentTypeRepository, $configurationStorage), $this->createConfigurationManager(DistanceUnit::Kilometer), new \Runalyze\Tests\Fake\FakeTranslator());
+        $presenter = new EquipmentPanelPresenter($equipmentRepository, $equipmentTypeRepository, $configurationStorage, new EquipmentPanelSelectionHandler($equipmentTypeRepository, $configurationStorage), $this->createConfigurationManager(DistanceUnit::Kilometer), new \App\Tests\Fake\FakeTranslator());
 
         $data = $presenter->present($account, $installation);
 
@@ -303,7 +303,7 @@ final class EquipmentPanelPresenterTest extends TestCase
         $typeRepository = $this->createStub(EquipmentTypeRepository::class);
         $typeRepository->method('findAllForPanel')->willReturn([$type]);
 
-        $presenter = new EquipmentPanelPresenter($this->createStub(EquipmentRepository::class), $typeRepository, $storage, new EquipmentPanelSelectionHandler($typeRepository, $storage), $this->createConfigurationManager(DistanceUnit::Kilometer), new \Runalyze\Tests\Fake\FakeTranslator());
+        $presenter = new EquipmentPanelPresenter($this->createStub(EquipmentRepository::class), $typeRepository, $storage, new EquipmentPanelSelectionHandler($typeRepository, $storage), $this->createConfigurationManager(DistanceUnit::Kilometer), new \App\Tests\Fake\FakeTranslator());
 
         $presenter->updateConfiguration($account, $installation, [
             'type' => '3',
@@ -322,7 +322,7 @@ final class EquipmentPanelPresenterTest extends TestCase
         $typeRepository = $this->createMock(EquipmentTypeRepository::class);
         $typeRepository->expects($this->never())->method('findAllForPanel');
 
-        $presenter = new EquipmentPanelPresenter($this->createStub(EquipmentRepository::class), $typeRepository, $storage, new EquipmentPanelSelectionHandler($typeRepository, $storage), $this->createConfigurationManager(DistanceUnit::Kilometer), new \Runalyze\Tests\Fake\FakeTranslator());
+        $presenter = new EquipmentPanelPresenter($this->createStub(EquipmentRepository::class), $typeRepository, $storage, new EquipmentPanelSelectionHandler($typeRepository, $storage), $this->createConfigurationManager(DistanceUnit::Kilometer), new \App\Tests\Fake\FakeTranslator());
 
         $this->expectException(InvalidArgumentException::class);
         $presenter->updateConfiguration(
@@ -363,7 +363,7 @@ final class EquipmentPanelPresenterTest extends TestCase
         $equipmentRepository = $this->createStub(EquipmentRepository::class);
         $equipmentRepository->method('findForPanel')->willReturn($equipment);
 
-        return new EquipmentPanelPresenter($equipmentRepository, $typeRepository, $storage, new EquipmentPanelSelectionHandler($typeRepository, $storage), $this->createConfigurationManager($distanceUnit ?? DistanceUnit::Kilometer), new \Runalyze\Tests\Fake\FakeTranslator());
+        return new EquipmentPanelPresenter($equipmentRepository, $typeRepository, $storage, new EquipmentPanelSelectionHandler($typeRepository, $storage), $this->createConfigurationManager($distanceUnit ?? DistanceUnit::Kilometer), new \App\Tests\Fake\FakeTranslator());
     }
 
     private function createConfigurationManager(DistanceUnit $distanceUnit): ConfigurationManager

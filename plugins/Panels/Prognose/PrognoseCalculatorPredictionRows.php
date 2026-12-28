@@ -4,16 +4,15 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Panels\Prognose;
 
-use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityLinkRenderer;
-use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
-use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Distance;
-use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Duration;
-use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
-use Runalyze\Bundle\CoreBundle\Component\Date\LocalTime;
-use Runalyze\Bundle\CoreBundle\Component\Running\DanielsGilbertFormula;
-use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
-use Runalyze\Bundle\CoreBundle\Entity\Account;
-use Runalyze\Bundle\CoreBundle\Model\Prognosis\PrognosisInterface;
+use App\Component\Activity\PaceFormatter;
+use App\Component\Activity\Value\Distance;
+use App\Component\Activity\Value\Duration;
+use App\Component\Configuration\Parameter\DistanceUnitSystem;
+use App\Component\Date\LocalTime;
+use App\Component\Running\DanielsGilbertFormula;
+use App\Component\Unit\PaceUnit;
+use App\Entity\Account;
+use App\Model\Prognosis\PrognosisInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class PrognoseCalculatorPredictionRows
@@ -26,7 +25,7 @@ final readonly class PrognoseCalculatorPredictionRows
     /**
      * @param list<float|string> $distances Distances in kilometers
      *
-     * @return list<array<string, string>>
+     * @return list<array<string, int|string|null>>
      */
     public function calculate(
         Account $account,
@@ -51,20 +50,7 @@ final readonly class PrognoseCalculatorPredictionRows
             $personalBest = $personalBests[sprintf('%.2f', $distance)] ?? null;
             $personalBestSeconds = $personalBest['seconds'] ?? 0.0;
 
-
-            $personalBestDate = $personalBest !== null
-                ? ActivityLinkRenderer::link(
-                    $personalBest['activity_id'],
-                    new LocalTime($personalBest['timestamp'])->format('d.m.Y'),
-                    true
-                )
-                : '-';
-
-            $formattedDistance = str_replace(
-                '&nbsp;',
-                "\u{00A0}",
-                new Distance($this->translator, $distance, $distanceUnitSystem)->stringAuto()
-            );
+            $formattedDistance = new Distance($this->translator, $distance, $distanceUnitSystem)->stringAuto();
 
             if (str_ends_with($formattedDistance, 'm') && ! str_ends_with($formattedDistance, 'km')) {
                 $formattedDistance = substr($formattedDistance, 0, -1) . "\u{00A0}m";
@@ -85,7 +71,8 @@ final readonly class PrognoseCalculatorPredictionRows
                     ? $formatter->format(PaceFormatter::secondsPerKilometer($personalBestSeconds, $distance))
                     : '-',
                 'pb-vo2max' => $personalBestSeconds > 0 ? number_format($formula->estimateFromRaceResult($distance, $personalBestSeconds), 2) : '-',
-                'pb-date' => $personalBestDate,
+                'pb-date' => $personalBest === null ? null : new LocalTime($personalBest['timestamp'])->format('d.m.Y'),
+                'pb-activity-id' => $personalBest['activity_id'] ?? null,
             ];
         }
 

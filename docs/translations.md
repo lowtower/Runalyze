@@ -9,8 +9,8 @@ as `runalyze/translations`. Keep the package source reference in `composer.json`
 and the resolved revision in `composer.lock` synchronized.
 
 The translator reads the installed catalogs from `vendor/runalyze/translations/xlf`.
-The application translation directory is configured separately. Do not edit
-installed vendor files or introduce a second authoritative set of catalogs.
+The application has no catalogs of its own. Do not edit installed vendor files or
+introduce a second authoritative set of catalogs.
 Runtime translation must work without access to any online translation service.
 
 The supported UI locales are defined in `config/locales.php`; catalog files for
@@ -20,11 +20,8 @@ Missing messages fall back to English first and then to the configured default
 locale (`LOCALE`). Message IDs are the English source strings, so a missing
 target displays the English source text.
 
-The application translation directory `translations/` is reserved for app-owned
-catalogs that are not part of the shared package. Units there must not duplicate
-entries of the installed shared catalogs: installed catalogs are loaded after
-the application directory, so a duplicate entry in the installed catalog
-silently overrides the application unit.
+Do not add catalogs to the application. New texts belong to the translation
+repository.
 
 ## Discover message IDs
 

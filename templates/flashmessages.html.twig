@@ -14,9 +14,14 @@
            {{ flash_message }}
         </p>
     {% endfor %}
-    {% for flash_message in app.session.flashBag.get('error_html') %}
+    {% for flash_message in app.session.flashBag.get('elevation_correction_failures') %}
         <div class="error">
-           {{ flash_message|raw }}
+            <p>{% trans %}Elevation data could not be retrieved.{% endtrans %}</p>
+            <ul>
+                {% for failure in flash_message %}
+                    <li><strong>{{ failure.source }}</strong>: {{ failure.reason }}</li>
+                {% endfor %}
+            </ul>
         </div>
     {% endfor %}
     {% for flash_message in app.session.flashBag.get('warning') %}

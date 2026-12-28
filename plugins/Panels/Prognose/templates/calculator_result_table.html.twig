@@ -1,15 +1,15 @@
 <table class="fullwidth zebra-style">
     <thead>
         <tr>
-            <th>{{ headings.distance }}</th>
-            <th>{{ headings.prognosis }}</th>
-            <th class="small">{{ headings.pace }}</th>
+            <th>{{ 'Distance'|trans }}</th>
+            <th>{{ 'Prognosis'|trans }}</th>
+            <th class="small">{{ 'Pace'|trans }}</th>
             <th class="small">VO2max</th>
-            <th>{{ headings.difference }}</th>
-            <th>{{ headings.personal_best }}</th>
-            <th class="small">{{ headings.pace }}</th>
+            <th>{{ 'Difference'|trans }}</th>
+            <th>{{ 'Personal best'|trans }}</th>
+            <th class="small">{{ 'Pace'|trans }}</th>
             <th class="small">VO2max</th>
-            <th class="small">{{ headings.date }}</th>
+            <th class="small">{{ 'Date'|trans }}</th>
         </tr>
     </thead>
     <tbody>
@@ -24,12 +24,12 @@
                     <td class="b">{{ prognosis.pb }}</td>
                     <td class="small">{{ prognosis['pb-pace'] }}</td>
                     <td class="small">{{ prognosis['pb-vo2max'] }}</td>
-                    <td class="small">{{ prognosis['pb-date']|raw }}</td>
+                    <td class="small">{% if prognosis['pb-activity-id'] is null %}-{% else %}<a class="training" href="{{ path('ActivityShow', {id: prognosis['pb-activity-id']}) }}" rel="{{ prognosis['pb-activity-id'] }}" data-runalyze-close-overlay>{{ prognosis['pb-date'] }}</a>{% endif %}</td>
                 </tr>
             {% endfor %}
         {% else %}
             <tr class="c">
-                <td colspan="9"><em>{{ headings.invalid_input }}</em></td>
+                <td colspan="9"><em>{{ 'Your input is invalid'|trans }}</em></td>
             </tr>
         {% endif %}
     </tbody>

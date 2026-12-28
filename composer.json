@@ -25,6 +25,7 @@
         "doctrine/orm": "^3.8",
         "egulias/email-validator": "^4.0",
         "league/geotools": "v2.x-dev",
+        "maennchen/zipstream-php": "^3.2",
         "monolog/monolog": "^3.14",
         "psr/cache": "^3.0",
         "runalyze/age-grade": "v2.2.0",
@@ -60,6 +61,7 @@
         "symfony/security-bundle": "8.2.*",
         "symfony/security-core": "8.2.*",
         "symfony/security-http": "8.2.*",
+        "symfony/serializer": "8.2.*",
         "symfony/translation": "8.2.*",
         "symfony/twig-bridge": "8.2.*",
         "symfony/twig-bundle": "8.2.*",
@@ -68,6 +70,7 @@
         "twig/twig": "^3.32"
     },
     "require-dev": {
+        "brianium/paratest": "^7.31",
         "doctrine/doctrine-fixtures-bundle": "^4.3",
         "friendsoftwig/twigcs": "^6.7",
         "liip/test-fixtures-bundle": "^3.9",
@@ -84,10 +87,7 @@
         "symfony/phpunit-bridge": "8.2.*",
         "symfony/stopwatch": "8.2.*",
         "symfony/web-profiler-bundle": "8.2.*",
-        "symplify/config-transformer": "^12.5",
-        "symplify/easy-coding-standard": "^13.3",
-        "tomasvotruba/type-coverage": "^2.5",
-        "vincentlanglet/twig-cs-fixer": "^4.2"
+        "symplify/easy-coding-standard": "^13.3"
     },
     "suggest": {
         "ext-zip": "Imports activities from ZIP archives"
@@ -95,22 +95,18 @@
     "autoload": {
         "psr-4": {
             "App\\": "src/",
-            "DoctrineExtensions\\": "vendor/beberlei/DoctrineExtensions/src/",
             "Runalyze\\Bundle\\GlossaryBundle\\": "vendor/runalyze/glossary/",
             "Runalyze\\AgeGrade\\": "vendor/runalyze/age-grade/src/",
             "Runalyze\\Common\\": "vendor/runalyze/common/src/",
             "Runalyze\\DEM\\": "vendor/runalyze/dem-reader/src/",
             "Runalyze\\Devices\\": "vendor/runalyze/devices/src/",
             "Runalyze\\Migrations\\": "migrations/",
-            "Runalyze\\Bundle\\": "src/",
             "Runalyze\\Plugins\\": "plugins/"
         }
     },
     "autoload-dev": {
         "psr-4": {
             "App\\Tests\\": "tests/",
-            "Runalyze\\Tests\\": "tests/inc/core/",
-            "Runalyze\\Bundle\\CoreBundle\\Tests\\": "tests/CoreBundle",
             "Runalyze\\Plugins\\": "tests/Plugins/"
         }
     },
@@ -188,7 +184,7 @@
                 "source": {
                     "url": "https://github.com/lowtower/Runalyze_glossary.git",
                     "type": "git",
-                    "reference": "9acee0720510462d7ad93ea6a2099143ceea025d"
+                    "reference": "9e7bd966405ef630e12d7368ef9ff07d41c6587d"
                 }
             }
         },
@@ -212,7 +208,7 @@
                 "source": {
                     "url": "https://github.com/lowtower/Runalyze_translations.git",
                     "type": "git",
-                    "reference": "3df80995e661eda82eb053f29f6f5a648018f10a"
+                    "reference": "aa8d80d753eb84eac24e014373dffeb176d5dca5"
                 }
             }
         }],
@@ -282,10 +278,11 @@
             "@cache:test:warmup",
             "@cache:test_empty:warmup"
         ],
-        "test:setup": "bash docker/setup-test-db.sh",
+        "test:setup": "bash deploy/docker/setup-test-db.sh",
         "test:unit": "XDEBUG_MODE=off php vendor/bin/phpunit -c phpunit.unit.xml.dist --display-all",
         "test": "XDEBUG_MODE=off php vendor/bin/phpunit -c phpunit.xml.dist --display-warnings",
-        "test:dev": "XDEBUG_MODE=off php vendor/bin/phpunit --colors -c phpunit.xml.dist --exclude-group dependsOnSRTM,dependsOnTimezoneDatabase",
+        "test:parallel": "XDEBUG_MODE=off php vendor/bin/paratest -c phpunit.xml.dist --cache-directory var/cache/paratest",
+        "test:dev": "XDEBUG_MODE=off php vendor/bin/phpunit --colors -c phpunit.xml.dist --exclude-group dependsOnSRTM --exclude-group dependsOnTimezoneDatabase",
         "test:import": "XDEBUG_MODE=off php vendor/bin/phpunit --colors -c phpunit.xml.dist --group import",
         "test:plugin": "XDEBUG_MODE=off php vendor/bin/phpunit --colors -c phpunit.xml.dist --group plugin",
         "test:sqlite": [
@@ -296,7 +293,7 @@
         "test:doctrine": "XDEBUG_MODE=off php vendor/bin/phpunit --colors -c phpunit.xml.dist --group requiresDoctrine",
         "test:kernel": "XDEBUG_MODE=off php vendor/bin/phpunit --colors -c phpunit.xml.dist --group requiresKernel",
         "test:client": "XDEBUG_MODE=off php vendor/bin/phpunit --colors -c phpunit.xml.dist --group requiresClient",
-        "test:default": "XDEBUG_MODE=off php vendor/bin/phpunit --colors -c phpunit.xml.dist --group default,dependsOn,requiresSqlite --exclude-group import,plugin,requiresKernel,requiresDoctrine,requiresClient",
+        "test:default": "XDEBUG_MODE=off php vendor/bin/phpunit --colors -c phpunit.xml.dist --group default --group dependsOn --group requiresSqlite --exclude-group import --exclude-group plugin --exclude-group requiresKernel --exclude-group requiresDoctrine --exclude-group requiresClient",
         "test:ci": [
             "@cache:test:clear",
             "@cache:test_empty:clear",
@@ -310,7 +307,7 @@
             "XDEBUG_MODE=off php vendor/bin/phpunit -c phpunit.xml.dist --display-all"
         ],
         "test:coverage-html": "XDEBUG_MODE=coverage php vendor/bin/phpunit -c phpunit.xml.dist --coverage-html var/coverage",
-        "test:coverage-clover": "XDEBUG_MODE=coverage php vendor/bin/phpunit -c phpunit.xml.dist --coverage-clover var/coverage/clover.xml",
+        "test:coverage-clover": "XDEBUG_MODE=coverage php vendor/bin/paratest -c phpunit.xml.dist --cache-directory var/cache/paratest --display-all-issues --coverage-clover var/coverage/clover.xml",
         "test:coverage-text": "XDEBUG_MODE=coverage php vendor/bin/phpunit -c phpunit.xml.dist --coverage-text",
         "test:coverage": [
             "@cache:test:clear",
@@ -347,11 +344,6 @@
         "symfony": {
             "allow-contrib": false,
             "require": "8.2.*"
-        },
-        "phpstan/extension-installer": {
-            "ignore": [
-                "tomasvotruba/type-coverage"
-            ]
         }
     }
 }

@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Panels\Rechenspiele;
 
+use App\Entity\Account;
+use App\Services\Configuration\ConfigurationManager;
 use DateTimeImmutable;
 use InvalidArgumentException;
-use Runalyze\Bundle\CoreBundle\Entity\Account;
-use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Symfony\Component\Clock\ClockInterface;
 
 /**

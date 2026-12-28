@@ -11,9 +11,20 @@ This page is about updates of version 5.0. To move from v4.3 to 5.0, follow [Upg
 1. Read the [changelog](../../CHANGELOG.md) for required migrations and other steps.
 2. Try the update on a [restored copy](Backup-and-Restore.md#restore) first if the changelog lists a migration.
 3. Follow the [update instructions](../lamp-installation.md#update). They stop the background jobs, close the application during the update, create the backup, run the migrations and install the current cron file.
-4. Sign in, open an activity and request an account backup under **Tools** to check the background jobs.
+4. Sign in, open an activity, import a file and request an account backup under **Tools** to check the background jobs.
 
 If a migration fails, keep `MAINTENANCE=true` and [restore the backup](Backup-and-Restore.md#restore) together with the previous revision of the code.
+
+## Updating to the state of 2026-12-28 or later
+
+- Build the program `ttbincnv` if you import `*.ttbin` files from [TomTom watches](../lamp-installation.md#tomtom-files), and remove `TTBIN_PATH` from `.env.local`. It is no longer part of the repository.
+- In a development setup, rebuild the image with `docker compose build app`. Compose overrides of your own have to use `deploy/docker/` instead of `docker/`.
+
+## Updating to the state of 2026-12-27 or later
+
+- Install Go with `sudo apt install golang-go` before the update. The update instructions build the program that reads FIT files. Without it, set `FIT_DECODER_PATH=` in `.env.local` to keep using the older Perl script.
+- `Version20261227180000` converts all tables to `utf8mb4`, so that texts can contain emojis. It is irreversible.
+- Reload pages that were open during the update.
 
 ## Updating to the state of 2026-12-26 or later
 

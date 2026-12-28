@@ -4,16 +4,15 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Panels\Prognose\Controller;
 
-use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
-use Runalyze\Bundle\CoreBundle\Entity\Account;
-use Runalyze\Bundle\CoreBundle\Entity\Plugin as PluginInstallation;
-use Runalyze\Bundle\CoreBundle\Repository\PluginConfRepository;
-use Runalyze\Bundle\CoreBundle\Repository\PluginRepository;
-use Runalyze\Bundle\CoreBundle\Repository\RaceresultRepository;
-use Runalyze\Bundle\CoreBundle\Repository\SportRepository;
-use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
-use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
-use Runalyze\Bundle\CoreBundle\Services\LegacyContentResponseFactory;
+use App\Component\Unit\PaceUnit;
+use App\Entity\Account;
+use App\Entity\Plugin as PluginInstallation;
+use App\Repository\PluginConfRepository;
+use App\Repository\PluginRepository;
+use App\Repository\RaceresultRepository;
+use App\Repository\SportRepository;
+use App\Repository\TrainingRepository;
+use App\Services\Configuration\ConfigurationManager;
 use Runalyze\Plugins\Panels\Prognose\PrognoseCalculatorWindowRenderer;
 use Runalyze\Plugins\Panels\Prognose\PrognosePanelPresenter;
 use Runalyze\Plugins\Panels\Prognose\PrognoseTrendDataProvider;
@@ -32,14 +31,13 @@ final class PrognoseWindowController extends AbstractController
     public function __construct(
         private readonly PluginRepository $pluginRepository,
         private readonly ConfigurationManager $configurationManager,
-        private readonly LegacyContentResponseFactory $legacyContentResponseFactory,
         private readonly SportRepository $sportRepository
     ) {}
 
     /**
      * @throws Throwable if prognosis calculator rendering fails
      */
-    #[Route(path: '/plugin/RunalyzePluginPanel_Prognose/window.php', name: 'prognosis-calculator-window', methods: ['GET', 'POST'], priority: 10)]
+    #[Route(path: '/plugin/prognosis/calculator', name: 'prognosis-calculator-window', methods: ['GET', 'POST'], priority: 10)]
     public function prognoseCalculatorWindowAction(
         Request $request,
         PrognosePanelPresenter $prognosePanelPresenter,
@@ -68,7 +66,7 @@ final class PrognoseWindowController extends AbstractController
         ]);
         $paceUnit = $sport?->getSpeedUnit() ?? PaceUnit::SecondsPerKilometer;
 
-        return $this->legacyContentResponseFactory->create(
+        return new Response(
             $windowRenderer->render(
                 $account,
                 $runningSportId,
@@ -79,15 +77,14 @@ final class PrognoseWindowController extends AbstractController
                 $prognosePanelPresenter->getMarathonShape($account, $configuration),
                 $configuration->getGeneral()->getDistanceUnitSystem(),
                 $paceUnit
-            ),
-            $request
+            )
         );
     }
 
     /**
      * @throws Throwable if the plot renderer fails
      */
-    #[Route(path: '/plugin/RunalyzePluginPanel_Prognose/window.plot.php', name: 'prognosis-trend-window', methods: ['GET'], priority: 10)]
+    #[Route(path: '/plugin/prognosis/trend', name: 'prognosis-trend-window', methods: ['GET'], priority: 10)]
     public function prognosisPlotWindowAction(
         Request $request,
         PrognosePanelPresenter $prognosePanelPresenter,
@@ -127,14 +124,12 @@ final class PrognoseWindowController extends AbstractController
             static fn (int $id): bool => isset($funRaceIds[$id])
         );
 
-        $content = $this->renderView('@Prognose/trend_window.html.twig', [
+        return $this->render('@Prognose/trend_window.html.twig', [
             'distances' => $distances,
             'distance_unit' => $configuration->getUnitSystem()->getDistanceUnit(),
             'selected_distance' => $distance,
             'plot_id' => $plot['plot_id'],
             'chart' => $plot['chart'],
         ]);
-
-        return $this->legacyContentResponseFactory->create($content, $request);
     }
 }

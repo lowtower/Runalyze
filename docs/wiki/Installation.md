@@ -1,6 +1,6 @@
 # Install RUNALYZE
 
-RUNALYZE runs on a LAMP server with Apache, PHP-FPM and MariaDB. Two cron jobs create backups and posters and clean up old files. You need neither Docker nor Redis.
+RUNALYZE runs on a LAMP server with Apache, PHP-FPM and MariaDB. One cron job creates backups and posters, another one cleans up old files every night. You need neither Docker nor Redis.
 
 1. Prepare a server with root access, a host name and an HTTPS certificate. Continuous integration tests the installation on Ubuntu 26.04 with PHP 8.5 and MariaDB 11.8.
 2. Follow the [installation guide](../lamp-installation.md). It creates the database and the first administrator.

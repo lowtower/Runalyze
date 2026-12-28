@@ -3,10 +3,10 @@
 {% from '_macro/form.html.twig' import dangerZoneDelete, deleteButton, addOrUpdateButton %}
 
 {% set config_list = config().activityForm %}
-{# @var config_list \Runalyze\Bundle\CoreBundle\Component\Configuration\Category\ActivityForm #}
+{# @var config_list \App\Component\Configuration\Category\ActivityForm #}
 
 {% set general_config = config().general %}
-{# @var config_list \Runalyze\Bundle\CoreBundle\Component\Configuration\Category\General #}
+{# @var config_list \App\Component\Configuration\Category\General #}
 
 {% block content %}
     <div class="panel-heading">
@@ -48,8 +48,8 @@
                 {% trans %}Default privacy setting for all new created activities of this sport type.{% endtrans %}
             </p>
 
-            <div id="hrZoneBounds" class="w100 with50erLabel">
-                {{ form_label(form.hrZoneBounds, 'Heart rate zones', {'help': 'You can create your own heart-rate zones for this sport and override the default zones.'}) }}
+            <div id="hrZoneBounds" class="zonebounds w100 with50erLabel">
+                {{ form_label(form.hrZoneBounds, 'Heart rate zones', {'help': 'You can create your own heart-rate zones for this sport and override the default zones.'|trans}) }}
 
                 <div class="full-size left">
                     <ol class="bounds">
@@ -61,7 +61,7 @@
                             </li>
                         {% endfor %}
                     </ol>
-                    <p><span class="link zonebound-add">add new zone</span></p>
+                    <p><span class="link zonebound-add">{% trans %}add new zone{% endtrans %}</span></p>
                     <div class="hide bound-prototype">
                         <div class="inline zonebound-bpm">{{ form_widget(form.hrZoneBounds.vars.prototype, {'attr': {'class': 'full-size'}}) }}</div>
                         <span class="link zonebound-remove"><i class="fa fa-fw fa-times"></i></span>
@@ -70,13 +70,35 @@
                 </div>
             </div>
             <p class="info margin-bottom">
-                A zone has the format [text:]bpm[:color]. <i>bpm</i> is the mandatory heart-rate (in bpm's) of the lower bound for this zone.
-                Optional <i>text</i> is limited to 25 chars. If no optional <i>color</i> is set, the default is used.
-                You must not create the lowest bound <i>0</i> or a highest like <i>190</i>.<br />
-                Examples are: <i>165</i> or <i>165:#ff0000</i> or <i>Anarob:165:#ff0000</i> or <i>Anarob:165</i>.
+                {{ 'A zone has the format [text:]bpm[:color]. <i>bpm</i> is the mandatory heart rate of the lower bound for this zone.'|trans|raw }}
+                {{ 'The optional <i>text</i> is limited to 25 characters. Without the optional <i>color</i> the default color is used.'|trans|raw }}
+                {{ 'You must not create the lowest bound <i>0</i> or a highest one like <i>190</i>.'|trans|raw }}<br />
+                {{ 'Examples: %examples%'|trans({'%examples%': '<i>165</i>, <i>165:#ff0000</i>, <i>Anarob:165:#ff0000</i>, <i>Anarob:165</i>'})|raw }}
             </p>
             {{ form_errors(form.hrZoneBounds) }}
             {% do form.hrZoneBounds.setRendered() %}
+
+            {% if form.paceZones is defined %}
+                <div id="paceZones" class="zonebounds w100 with50erLabel">
+                    {{ form_label(form.paceZones, 'Pace zones') }}
+
+                    <div class="full-size left">
+                        <ol class="bounds">
+                            {% for zone in form.paceZones %}
+                                <li>{{ _self.pace_zone(zone) }}</li>
+                            {% endfor %}
+                        </ol>
+                        <p><span class="link zonebound-add">{% trans %}Add pace zone{% endtrans %}</span></p>
+                        <div class="hide bound-prototype">{{ _self.pace_zone(form.paceZones.vars.prototype) }}</div>
+                    </div>
+                </div>
+                <p class="info margin-bottom">
+                    {% trans %}A zone starts at its pace and ends at the next faster zone. Without own zones, the activity view uses fixed steps.{% endtrans %}
+                    {% trans %}Save a new speed unit before you change the zones.{% endtrans %}
+                </p>
+                {{ form_errors(form.paceZones) }}
+                {% do form.paceZones.setRendered() %}
+            {% endif %}
         </fieldset>
 
         <fieldset>
@@ -89,7 +111,7 @@
                 </p>
             {% endif %}
 
-            {{ form_row(form.kcal, {'div_class': 'w100 block with50erLabel', 'help': 'Average energy turnover in kilocalories per hour'}) }}
+            {{ form_row(form.kcal, {'div_class': 'w100 block with50erLabel', 'help': 'Average energy turnover in kilocalories per hour'|trans}) }}
             {% if config_list.computingEnergyActivated %}
             <p class="info margin-bottom">
                 {% trans %}Energy turnover will be calculated based on this value when changing sport or duration.{% endtrans %}
@@ -105,8 +127,8 @@
                 {% trans %}Average heart rate will be used as fallback for calculations like TRIMP if no heart rate data is available.{% endtrans %}
             </p>
 
-            {{ form_row(form.power, {'div_class': 'w100 block checkbox-first', 'help': 'Power is recorded or calculated.'}) }}
-            {{ form_row(form.outside, {'div_class': 'w100 block checkbox-first', 'help': 'Sport is performed outdoor: activate route, weather, ...'}) }}
+            {{ form_row(form.power, {'div_class': 'w100 block checkbox-first', 'help': 'Power is recorded or calculated.'|trans}) }}
+            {{ form_row(form.outside, {'div_class': 'w100 block checkbox-first', 'help': 'Sport is performed outdoor: activate route, weather, ...'|trans}) }}
             {{ form_row(form.distances, {'div_class': 'w100 block checkbox-first margin-bottom'}) }}
         </fieldset>
 
@@ -115,10 +137,10 @@
 
             {{ form_row(form.speed, {'div_class': 'w100 block with50erLabel' ~ (form.vars.data.distances ? '' : ' hide')}) }}
 
-            {{ form_row(form.short, {'div_class': 'w100 block with50erLabel', 'help': 'Mode for displaying activities in calendar'}) }}
+            {{ form_row(form.short, {'div_class': 'w100 block with50erLabel', 'help': 'Mode for displaying activities in calendar'|trans}) }}
 
             {% if form.mainEquipmenttype is defined %}
-                {{ form_row(form.mainEquipmenttype, {'div_class': 'w100 block with50erLabel', 'help': 'Objects of main equipment type can be shown in the activity overview.'}) }}
+                {{ form_row(form.mainEquipmenttype, {'div_class': 'w100 block with50erLabel', 'help': 'Objects of main equipment type can be shown in the activity overview.'|trans}) }}
             {% endif %}
         </fieldset>
 
@@ -159,10 +181,10 @@
                 </thead>
                 <tbody class="c">
                     {% for type in types %}
-                        {# @var type \Runalyze\Bundle\CoreBundle\Entity\Type #}
+                        {# @var type \App\Entity\Type #}
                         <tr>
                             <td>
-                                <a class="window" href="{{ url('sport-type-edit', {'id': type.id}) }}"><i class="fa far fa-fw fa-pencil-alt"></i></a>
+                                <a class="window" href="{{ url('sport-type-edit', {'id': type.id}) }}"><i class="fa fa-fw fa-pencil-alt"></i></a>
                                 <a class="window" href="{{ url('my-search') }}?get=true&amp;typeid={{ type.id }}" data-size="big"><i class="fa fa-fw fa-search" title="{% trans %}Search activities{% endtrans %}"></i></a>
                             </td>
                             <td>{{ type.name }}</td>
@@ -200,3 +222,12 @@
     {% endif %}
 
 {% endblock %}
+
+{% macro pace_zone(zone) %}
+    {{ form_widget(zone.name, {'attr': {'placeholder': 'Name'|trans, 'aria-label': 'Name'|trans}}) }}
+    {{ form_widget(zone.pace, {'attr': {'placeholder': 'Pace'|trans, 'aria-label': 'Pace'|trans}}) }}
+    <span class="link zonebound-remove"><i class="fa fa-fw fa-times"></i></span>
+    <span class="link zonebound-copy"><i class="fa fa-fw fa-plus"></i></span>
+    {{ form_errors(zone.name) }}
+    {{ form_errors(zone.pace) }}
+{% endmacro %}

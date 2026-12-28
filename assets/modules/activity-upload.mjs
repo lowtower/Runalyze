@@ -1,6 +1,6 @@
-const initialized = Symbol.for('runalyze.activityUpload');
+import { uploadFiles } from './upload.mjs';
 
-const allowedExtensions = ['csv', 'fit', 'fitlog', 'gpx', 'hrm', 'kml', 'kmz', 'logbook', 'logbook3', 'pwx', 'slf', 'sml', 'tcx', 'trk', 'ttbin', 'xml', 'zip'];
+const initialized = Symbol.for('runalyze.activityUpload');
 
 export function initializeActivityUploads({ $, browser }) {
     browser.document.querySelectorAll('[data-runalyze-activity-upload]').forEach(root => {
@@ -8,24 +8,13 @@ export function initializeActivityUploads({ $, browser }) {
             return;
         }
 
-        const button = root.querySelector('#file-upload');
+        const input = root.querySelector('input[type="file"]');
         const target = root.closest('#ajax');
         const { uploadEndpoint, importUrl, csrfToken, uploadError } = root.dataset;
-        if (!button || !target || !uploadEndpoint || !importUrl) {
+        if (!input || !target || !uploadEndpoint || !importUrl) {
             return;
         }
 
-        const qq = browser.qq;
-        const unsupported = root.querySelector('[data-upload-unsupported]');
-        if (unsupported) {
-            unsupported.hidden = Boolean(qq?.supportedFeatures?.ajaxUploading);
-        }
-        if (typeof qq?.FineUploaderBasic !== 'function') {
-            return;
-        }
-
-        const files = new Map();
-        let navigating = false;
         const isCurrent = () => root.isConnected && root.closest('#ajax') === target;
         const appendError = message => {
             if (isCurrent()) {
@@ -33,62 +22,37 @@ export function initializeActivityUploads({ $, browser }) {
             }
         };
 
-        function settle(id, success) {
-            const file = files.get(id);
-            if (!file || file.complete) {
+        root[initialized] = true;
+        input.addEventListener('change', async () => {
+            const files = [...input.files];
+            input.value = '';
+            if (files.length === 0 || !isCurrent()) {
                 return;
             }
 
-            file.complete = true;
-            file.success = success;
-            if ([...files.values()].some(entry => !entry.complete)) {
-                return;
-            }
-
-            const batch = [...files.values()];
-            files.clear();
+            input.disabled = true;
+            $(root).addClass('loading');
+            const results = await uploadFiles(files, {
+                endpoint: uploadEndpoint,
+                csrfToken,
+                allowedFileTypes: input.dataset.extensions.split(','),
+                onRejected: (name, reason) => appendError(name + ': ' + reason),
+            });
             $(root).removeClass('loading');
-            if (!isCurrent() || !batch.every(entry => entry.success)) {
+
+            results.filter(result => !result.success).forEach(result => {
+                appendError(result.name + ': ' + result.error);
+                appendError(uploadError);
+            });
+            if (!isCurrent() || results.length === 0 || !results.every(result => result.success)) {
+                input.disabled = false;
                 return;
             }
 
             $(root).find('.appended-by-uploader').remove();
-            const parameter = batch.length === 1 ? 'file' : 'files';
-            const names = batch.map(entry => entry.name).join(';');
-            navigating = true;
+            const parameter = results.length === 1 ? 'file' : 'files';
+            const names = results.map(result => result.name.replace(/;/g, '_-_')).join(';');
             $(target).loadDiv(importUrl + '?' + parameter + '=' + encodeURIComponent(names), null, {latestOnly: true});
-        }
-
-        root[initialized] = new qq.FineUploaderBasic({
-            button,
-            request: { endpoint: uploadEndpoint, params: { _token: csrfToken } },
-            validation: { allowedExtensions },
-            callbacks: {
-                onError(id, name, reason) {
-                    appendError(name ? name + ': ' + reason : reason);
-                },
-                onSubmit(id, name) {
-                    if (!isCurrent() || navigating) {
-                        return false;
-                    }
-
-                    files.set(id, {name: name.replace(/;/g, '_-_'), complete: false, success: false});
-                    $(root).addClass('loading');
-                },
-                onComplete(id, name, response) {
-                    if (!files.has(id) || files.get(id).complete) {
-                        return;
-                    }
-
-                    if (!response?.success) {
-                        appendError(uploadError);
-                    }
-                    settle(id, Boolean(response?.success));
-                },
-                onCancel(id) {
-                    settle(id, false);
-                }
-            }
         });
     });
 }

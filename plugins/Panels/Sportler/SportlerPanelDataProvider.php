@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Panels\Sportler;
 
+use App\Entity\Account;
+use App\Entity\Plugin as PluginInstallation;
+use App\Entity\User;
+use App\Repository\UserRepository;
+use App\Services\PluginConfigurationStorageInterface;
 use InvalidArgumentException;
-use Runalyze\Bundle\CoreBundle\Entity\Account;
-use Runalyze\Bundle\CoreBundle\Entity\Plugin as PluginInstallation;
-use Runalyze\Bundle\CoreBundle\Entity\User;
-use Runalyze\Bundle\CoreBundle\Repository\UserRepository;
-use Runalyze\Bundle\CoreBundle\Services\PluginConfigurationStorageInterface;
 use Symfony\Component\Clock\ClockInterface;
 
 final readonly class SportlerPanelDataProvider
@@ -29,8 +29,7 @@ final readonly class SportlerPanelDataProvider
 
     /**
      * @return array{
-     *     configuration: array{desiredWeight: int, plotPoints: int, plotTimerange: int},
-     *     active: int
+     *     configuration: array{desiredWeight: int, plotPoints: int, plotTimerange: int}
      * }
      *
      * @throws InvalidArgumentException if the installation is not available for the account
@@ -50,7 +49,6 @@ final readonly class SportlerPanelDataProvider
                 'plotPoints' => (int) ($stored['plot_points'] ?? 20),
                 'plotTimerange' => min((int) ($stored['plot_timerange'] ?? 0), self::MAXIMAL_PLOT_DAYS),
             ],
-            'active' => $installation->getActive(),
         ];
     }
 

@@ -26,7 +26,6 @@ export function createFeature(dependencies) {
             initializeActivityUploads(dependencies);
             initializeBackupUploads(dependencies);
             forms.initFormularSubmit();
-            widgets.initRelativeTimes();
             widgets.initDeclarativeControls();
         },
 

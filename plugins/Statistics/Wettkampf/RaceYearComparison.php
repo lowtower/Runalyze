@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Statistics\Wettkampf;
 
-use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Distance;
-use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Duration;
-use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
+use App\Component\Activity\Value\Distance;
+use App\Component\Activity\Value\Duration;
+use App\Component\Configuration\Parameter\DistanceUnitSystem;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final class RaceYearComparison

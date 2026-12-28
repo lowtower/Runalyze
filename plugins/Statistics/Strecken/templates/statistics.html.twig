@@ -23,7 +23,7 @@
                     <td class="l">
                         <a class="window" data-size="big" href="{{ path('my-search', {get: 'true', route: route.name}) }}" title="{{ route.name }}">{{ route.name|length >= 100 ? route.name|slice(0, 97) ~ '...' : route.name }}</a>
                     </td>
-                    <td>{{ distance(route.distance).getWithUnit|raw }}</td>
+                    <td>{{ distance(route.distance).getWithUnit }}</td>
                 </tr>
             {% else %}
                 <tr><td colspan="3" class="c"><em>{{ 'There are no routes.'|trans }}</em></td></tr>

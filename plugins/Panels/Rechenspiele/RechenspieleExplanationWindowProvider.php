@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Panels\Rechenspiele;
 
+use App\Component\Performance\TsbModel;
+use App\Component\Running\MarathonShape;
+use App\Entity\Account;
+use App\Model\Prognosis\VO2max as Vo2maxPrognosis;
+use App\Repository\TrainingRepository;
+use App\Services\Configuration\ConfigurationManager;
 use DateTimeImmutable;
 use DateTimeZone;
-use Runalyze\Bundle\CoreBundle\Component\Performance\TsbModel;
-use Runalyze\Bundle\CoreBundle\Component\Running\MarathonShape;
-use Runalyze\Bundle\CoreBundle\Entity\Account;
-use Runalyze\Bundle\CoreBundle\Model\Prognosis\VO2max as Vo2maxPrognosis;
-use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
-use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Symfony\Component\Clock\ClockInterface;
 
 /**

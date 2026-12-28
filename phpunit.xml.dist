@@ -51,13 +51,9 @@
 
     <source baseline="phpunit-baseline.xml"  ignoreSuppressionOfDeprecations="true" restrictNotices="true" restrictWarnings="true">
         <include>
-            <directory suffix=".php">inc</directory>
             <directory suffix=".php">plugins</directory>
             <directory suffix=".php">src</directory>
         </include>
-        <exclude>
-            <directory>src/*/Tests</directory>
-        </exclude>
         <deprecationTrigger>
         </deprecationTrigger>
         <issueTriggerResolvers>

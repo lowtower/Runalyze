@@ -1,25 +1,29 @@
-<div class="panel-heading">
-    <div class="panel-menu">
-        <ul>
-            <li class="with-submenu">
-                <span class="link">{{ distance(selected_distance, distance_unit) }}</span>
-                <ul class="submenu">
-                    {% for km in distances %}
-                        <li{% if km == selected_distance %} class="active"{% endif %}>
-                            <a class="window" href="{{ path('prognosis-trend-window', {distance: km}) }}">{{ distance(km, distance_unit) }}</a>
-                        </li>
-                    {% endfor %}
-                </ul>
-            </li>
-        </ul>
-    </div>
-    <h1>{{ 'Prognosis calculator: form trend'|trans }}</h1>
-</div>
+{% extends 'base_logged_in.twig' %}
 
-<div class="panel-content">
-    {% if chart is not null %}
-        {{ include('_include/chart.html.twig', {chart: chart}, with_context=false) }}
-    {% else %}
-        <p id="{{ plot_id }}" class="text c">{{ 'No data available.'|trans }}</p>
-    {% endif %}
-</div>
+{% block content %}
+    <div class="panel-heading">
+        <div class="panel-menu">
+            <ul>
+                <li class="with-submenu">
+                    <span class="link">{{ distance(selected_distance, distance_unit) }}</span>
+                    <ul class="submenu">
+                        {% for km in distances %}
+                            <li{% if km == selected_distance %} class="active"{% endif %}>
+                                <a class="window" href="{{ path('prognosis-trend-window', {distance: km}) }}">{{ distance(km, distance_unit) }}</a>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                </li>
+            </ul>
+        </div>
+        <h1>{{ 'Prognosis calculator: form trend'|trans }}</h1>
+    </div>
+
+    <div class="panel-content">
+        {% if chart is not null %}
+            {{ include('_include/chart.html.twig', {chart: chart}, with_context=false) }}
+        {% else %}
+            <p id="{{ plot_id }}" class="text c">{{ 'No data available.'|trans }}</p>
+        {% endif %}
+    </div>
+{% endblock %}
