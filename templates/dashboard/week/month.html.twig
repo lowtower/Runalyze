@@ -19,17 +19,17 @@
                 <line x1="0" x2="100%" y1="{{ goal_position }}" y2="{{ goal_position }}" stroke="currentColor" stroke-dasharray="4 3" />
             </svg>
         {% endif %}
-        <ol aria-label="{{ 'Distance per month'|trans }}" class="grid grid-cols-10 gap-0.5 sm:gap-2">
+        <ol aria-label="{{ 'Distance per month'|trans }}" class="grid grid-cols-12 gap-0.5 sm:gap-1.5">
             {% for item in month.months %}
                 {% set height = 100 * item.distance / scale %}
                 <li>
                     <a href="{{ path('calendar', {start: item.start.timestamp, end: item.end.timestamp}) }}" class="group flex flex-col items-center text-base-content no-underline"{% if loop.last %} aria-current="date"{% endif %}>
                         <span class="sr-only">{{ item.start|local_date('yMMMM') }}:</span>
                         <span class="h-5 text-xs tabular-nums{{ loop.last ? ' font-semibold' : ' text-muted' }}">{{ distance(item.distance, decimals: 0).value }}<span class="sr-only"> {{ distance(0).unit }}</span></span>
-                        <svg class="h-20 w-full max-w-10 group-hover:opacity-80 {{ loop.last ? 'text-secondary' : (month.goal.distance is null or month.reachesGoal(item) ? 'text-info' : 'text-info/40') }}" aria-hidden="true">
+                        <svg class="h-20 w-full group-hover:opacity-80 {{ loop.last ? 'text-secondary' : (month.goal.distance is null or month.reachesGoal(item) ? 'text-info' : 'text-info/40') }}" aria-hidden="true">
                             <rect width="100%" y="{{ (100 - height)|round(2) }}%" height="{{ height|round(2) }}%" rx="3" fill="currentColor" />
                         </svg>
-                        <span class="text-xs{{ loop.last ? ' font-semibold' : ' text-muted' }}" aria-hidden="true">{{ item.start|local_date('LLL') }}</span>
+                        <span class="text-xs{{ loop.last ? ' font-semibold' : ' text-muted' }}" aria-hidden="true"><span class="sm:hidden">{{ item.start|local_date('LLLLL') }}</span><span class="max-sm:hidden">{{ item.start|local_date('LLL') }}</span></span>
                     </a>
                 </li>
             {% endfor %}

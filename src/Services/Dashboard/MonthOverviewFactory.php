@@ -10,7 +10,7 @@ use App\Repository\TrainingRepository;
 
 final readonly class MonthOverviewFactory
 {
-    private const int NUMBER_OF_MONTHS = 10;
+    private const int NUMBER_OF_MONTHS = 12;
 
     public function __construct(
         private TrainingRepository $trainingRepository,

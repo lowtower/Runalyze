@@ -114,10 +114,11 @@ test('a month opens its calendar', async ({ page }) => {
 });
 
 test('the panels are beside the week on wide screens and below it on small ones', async ({ page }) => {
-    const top = (selector) => page.locator(selector).evaluate((element) => element.getBoundingClientRect().top);
+    const top = (selector) => page.locator(selector).first().evaluate((element) => element.getBoundingClientRect().top);
 
     await page.setViewportSize({ width: 1440, height: 900 });
-    expect(await top('#panels')).toBe(await top('#main'));
+    expect(await top('#main')).toBe(await top('#headline'));
+    expect(await top('#panels')).toBe(await top('#main section'));
 
     await page.setViewportSize({ width: 390, height: 844 });
     expect(await top('#panels')).toBeGreaterThan(await top('#main'));
