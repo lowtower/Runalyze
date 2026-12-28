@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Panels\Prognose;
 
+use App\Component\Chart\ChartColor;
 use App\Component\Chart\ChartDefinition;
 use App\Component\Date\LocalTime;
 use JsonException;
@@ -57,18 +58,18 @@ final readonly class PrognoseTrendPlotRenderer
             ], [
                 [
                     'name' => $this->translator->trans('Prognosis'),
-                    'color' => '#880000',
+                    'color' => ChartColor::Orange,
                     'data' => $this->points($prognosis),
                 ],
                 [
                     'name' => $this->translator->trans('Prognosis with marathon shape'),
-                    'color' => '#000088',
+                    'color' => ChartColor::Blue,
                     'data' => $this->points($prognosisWithEndurance),
                 ],
                 [
                     'name' => $this->translator->trans('Result'),
                     'type' => 'scatter',
-                    'color' => '#000000',
+                    'color' => ChartColor::Text,
                     'data' => $this->points($results),
                     'symbolSize' => 4,
                 ],

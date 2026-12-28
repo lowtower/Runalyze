@@ -1,5 +1,6 @@
 .runalyze-chart-frame {
     margin: 0 auto;
+    font-family: var(--font-sans);
 
     &:fullscreen {
         display: flex;
@@ -7,7 +8,7 @@
         width: 100% !important;
         height: 100% !important;
         max-width: none !important;
-        background: #fff;
+        background: var(--color-base-100);
 
         .runalyze-chart {
             flex: 1 1 0;
@@ -16,6 +17,11 @@
             height: auto !important;
         }
     }
+}
+
+// Swiping sideways moves the crosshair, swiping up and down scrolls the page.
+.runalyze-chart {
+    touch-action: pan-y;
 }
 
 .runalyze-chart-toolbar {
@@ -34,13 +40,31 @@
 
     button {
         cursor: pointer;
+        position: relative;
+        min-width: 28px;
+        min-height: 24px;
         padding: 2px 4px;
-        background: #fff;
-        color: #333;
-        border: 1px solid #ccc;
+        background: transparent;
+        color: var(--color-muted);
+        border: 0;
+        border-radius: 6px;
 
-        &[aria-pressed="false"] {
-            color: #888;
+        &:hover,
+        &[aria-pressed="true"] {
+            color: var(--color-primary);
+            background: var(--color-base-200);
+        }
+
+        @media (pointer: coarse) {
+            min-width: 44px;
+            min-height: 32px;
+
+            // The touch target is higher than the visible button.
+            &::after {
+                content: "";
+                position: absolute;
+                inset: -6px 0;
+            }
         }
 
         &:disabled {
@@ -55,9 +79,11 @@
 }
 
 .runalyze-chart-summary {
-    font-size: 11px;
+    font-size: 12px;
     padding: 4px 8px;
-    background: #f4f4f4;
+    border-radius: 6px;
+    background: var(--color-base-200);
+    color: var(--color-base-content);
 
     strong {
         display: block;

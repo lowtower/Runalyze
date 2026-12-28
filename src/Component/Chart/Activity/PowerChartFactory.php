@@ -7,6 +7,7 @@ namespace App\Component\Chart\Activity;
 use App\Component\Activity\ActivityPresentationContext;
 use App\Component\Activity\Data\TrackSeries;
 use App\Component\Chart\Activity\Collector\DataCollector;
+use App\Component\Chart\ChartColor;
 use App\Component\Chart\ChartDefinition;
 use App\Component\Configuration\Parameter\DistanceUnitSystem;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -73,7 +74,7 @@ final readonly class PowerChartFactory
         $series[] = [
             'name' => $this->translator->trans('Power'),
             'axis' => count($axes),
-            'color' => 'rgb(0,136,0)',
+            'color' => ChartColor::Aqua,
             'smooth' => $smooth,
             'data' => $points,
         ];
@@ -100,7 +101,6 @@ final readonly class PowerChartFactory
             $series[] = [
                 'name' => $isTime ? $this->translator->trans('Time') : $this->translator->trans('Distance'),
                 'axis' => count($axes),
-                'color' => 'rgba(255,255,255,0)',
                 'auxiliary' => true,
                 'data' => $this->trackData->points($collector),
             ];

@@ -35,7 +35,6 @@ class SectionLapsRowManual extends TrainingViewSectionRow
 
     protected function setContent(): void
     {
-        $this->hasLongTable = true;
         $this->addInfoLink();
         $this->addTable();
     }
