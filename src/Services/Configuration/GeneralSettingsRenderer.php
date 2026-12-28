@@ -30,7 +30,6 @@ final readonly class GeneralSettingsRenderer
             ? $this->settingsUpdater->apply($account, $tab, $settings)
             : [
                 'reload_flag' => ReloadFlag::NONE,
-                'background' => null,
                 'calendar_range' => null,
                 'messages' => [],
             ];
@@ -40,7 +39,6 @@ final readonly class GeneralSettingsRenderer
             'submitted' => $submitted,
             'show_container' => $showContainer,
             'csrf_token' => $csrfToken,
-            'background' => $result['background'],
             'calendar_range' => $result['calendar_range'],
             'messages' => $result['messages'],
             'reload_command' => ReloadCommand::render($result['reload_flag']),
