@@ -125,10 +125,10 @@ class FileImporter
     {
         $results = new FileImportResultCollection();
         $this->extractionLimit->reset();
-        $convertedFileNames = $this->tryToConvertFileNameIfRequired($fileName);
+        $uploadedNames = $this->tryToConvertFileNameIfRequired($fileName);
 
-        foreach ($convertedFileNames as $convertedFileName) {
-            $results->add($this->getFileImportResultFor($convertedFileName, $fileName, $detectPauses));
+        foreach ($uploadedNames as $convertedFileName => $uploadedName) {
+            $results->add($this->getFileImportResultFor((string) $convertedFileName, $fileName, $uploadedName, $detectPauses));
         }
 
         return $results;
@@ -188,11 +188,11 @@ class FileImporter
         $results->reindex();
     }
 
-    protected function getFileImportResultFor(string $fileName, string $originalFileName, bool $detectPauses): FileImportResult
+    protected function getFileImportResultFor(string $fileName, string $originalFileName, string $uploadedName, bool $detectPauses): FileImportResult
     {
         try {
             return new FileImportResult(
-                $this->parseSingleFile($fileName, $detectPauses),
+                $this->parseSingleFile($fileName, $uploadedName, $detectPauses),
                 $fileName,
                 $originalFileName
             );
@@ -204,7 +204,7 @@ class FileImporter
     }
 
     /**
-     * @return string[] converted file names
+     * @return array<string> name of the uploaded file or archive entry for each converted file
      */
     protected function tryToConvertFileNameIfRequired(string $fileName): array
     {
@@ -214,41 +214,45 @@ class FileImporter
             $this->ConverterExceptions[$fileName] = $parserException;
         }
 
-        return [$fileName];
+        return [
+            $fileName => basename($fileName),
+        ];
     }
 
     /**
-     * @return string[] converted file names
+     * @return array<string> name of the uploaded file or archive entry for each converted file
      */
     protected function convertFileNameIfRequired(string $fileName): array
     {
         $extension = mb_strtolower(pathinfo($fileName, PATHINFO_EXTENSION));
 
         if ($extension === 'zip') {
-            $allConvertedFileNames = [];
+            $uploadedNames = [];
             $zipFiles = $this->ZipConverter->convertFile($fileName);
 
             foreach ($zipFiles as $zipFile) {
                 $convertedFiles = $this->tryToConvertFileNameIfRequired($zipFile);
-                $allConvertedFileNames = array_merge($allConvertedFileNames, $convertedFiles);
+                // The converter puts the path of the archive in front of the name of each entry.
+                $entryName = substr($zipFile, strlen($fileName . '.'));
+                $uploadedNames += array_fill_keys(array_keys($convertedFiles), $entryName);
 
-                if ($convertedFiles != [$zipFile]) {
+                if (! isset($convertedFiles[$zipFile])) {
                     $this->remove($zipFile);
                 }
             }
 
-            return $allConvertedFileNames;
+            return $uploadedNames;
         }
 
         foreach ($this->Converter as $converter) {
             if ($converter->getConvertibleFileExtension() == $extension) {
-                $result = $converter->convertFile($fileName);
-
-                return is_array($result) ? $result : [$result];
+                return array_fill_keys((array) $converter->convertFile($fileName), basename($fileName));
             }
         }
 
-        return [$fileName];
+        return [
+            $fileName => basename($fileName),
+        ];
     }
 
     /**
@@ -257,14 +261,13 @@ class FileImporter
      * @throws UnsupportedFileException
      * @throws ParserException
      */
-    protected function parseSingleFile(string $fileName, bool $detectPauses): array
+    protected function parseSingleFile(string $fileName, string $uploadedName, bool $detectPauses): array
     {
         if (isset($this->ConverterExceptions[$fileName])) {
             throw $this->ConverterExceptions[$fileName];
         }
 
         $extension = pathinfo($fileName, PATHINFO_EXTENSION);
-        $fileBasename = pathinfo($fileName, PATHINFO_BASENAME);
         $parserClass = $this->ParserMapping->getParserClassFor($extension);
 
         if ($parserClass === null) {
@@ -285,8 +288,7 @@ class FileImporter
 
         for ($i = 0; $i < $numContainer; ++$i) {
             $actDataCont = $parser->getActivityDataContainer($i);
-            // TSC: store filename for futher use
-            $actDataCont->Metadata->setUploadedFilename($fileBasename);
+            $actDataCont->Metadata->setUploadedFilename($uploadedName);
 
             $container[] = $actDataCont;
         }
