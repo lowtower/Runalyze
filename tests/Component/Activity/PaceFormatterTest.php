@@ -64,6 +64,7 @@ final class PaceFormatterTest extends TestCase
         $this->assertEquals(new SignedDifference(true, '+0:01/100m'), $formatter->compare(590, 600));
         $this->assertEquals(new SignedDifference(false, '-0:01/100m'), $formatter->compare(610, 600));
         $this->assertEquals(new SignedDifference(true, '+0:00/100m'), $formatter->compare(600, 600));
+        $this->assertEquals(new SignedDifference(true, '+0:01'), $formatter->compare(590, 600, false));
         $this->assertNull($formatter->compare(0, 600));
     }
 }

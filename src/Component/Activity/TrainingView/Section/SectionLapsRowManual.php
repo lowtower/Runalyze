@@ -7,7 +7,6 @@ namespace App\Component\Activity\TrainingView\Section;
 use App\Component\Activity\ActivityLinker;
 use App\Component\Activity\ActivityPresentationContext;
 use App\Component\Activity\TrainingView\Table\TableLaps;
-use App\Component\Chart\Activity\LapChartFactory;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -22,15 +21,6 @@ class SectionLapsRowManual extends TrainingViewSectionRow
         private readonly TranslatorInterface $translator
     ) {
         parent::__construct($Context);
-    }
-
-    protected function setPlot(): void
-    {
-        $this->Plot = new LapChartFactory($this->translator)->createManual(
-            $this->Context,
-            $this->Context->viewSettings()->distanceUnitSystem(),
-            $this->Context->activityPlotSettings()->startSplitsAtZero()
-        );
     }
 
     protected function setContent(): void
