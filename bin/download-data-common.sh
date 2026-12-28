@@ -50,3 +50,7 @@ validate_domain_list() {
         END { exit !(found && !invalid) }
     ' "$1"
 }
+
+validate_zip_archive() {
+    unzip -tqq "$1"
+}
