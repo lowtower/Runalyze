@@ -4,7 +4,7 @@ set -euo pipefail
 
 password=lamp-fixture-password
 url=https://runalyze.example.org
-fixtures=/source/tests/testfiles/fit
+fixtures=/source/tests/testfiles
 api_status() {
     curl --silent --show-error --insecure --output /tmp/api --write-out '%{http_code}' \
         --user "admin:$1" --form "file1=@$fixtures/$2" "$url/api/import/activity"
@@ -106,9 +106,15 @@ page --output /dev/null --dump-header /tmp/admin-headers "$url/admin/system" > /
 expect 'the stricter referrer policy of the administration' 'referrer-policy: no-referrer' \
     "$(tr -d '\r' < /tmp/admin-headers | grep -i '^referrer-policy')"
 
-expect 'an import with a wrong password' 401 "$(api_status wrong Fenix-2.fit)"
-expect 'an import' 200 "$(api_status "$password" Fenix-2.fit)"
+expect 'an import with a wrong password' 401 "$(api_status wrong fit/Fenix-2.fit)"
+expect 'an import' 200 "$(api_status "$password" fit/Fenix-2.fit)"
 expect 'the number of activities' 1 "$(activities)"
+
+apt-get update --quiet=2
+apt-get install --quiet=2 --no-install-recommends gcc libc6-dev libcurl4-openssl-dev libprotobuf-c-dev libusb-1.0-0-dev > /dev/null
+tools/ttbincnv/build.sh /usr/local/bin/ttbincnv
+expect 'an import of a TomTom file' 200 "$(api_status "$password" ttbin/Running.ttbin)"
+expect 'the number of activities with the TomTom file' 2 "$(activities)"
 
 service cron start
 expect 'the backup request' 200 "$(page --location --output /dev/null \
@@ -157,8 +163,8 @@ sed -i '/^MAINTENANCE=true$/d' .env.local
 mv /root/runalyze.cron /etc/cron.d/runalyze
 service apache2 start
 console doctrine:migrations:up-to-date
-expect 'the number of restored activities' 1 "$(activities)"
+expect 'the number of restored activities' 2 "$(activities)"
 expect 'the owner of the restored files' www-data "$(stat --format=%U "$backup")"
 expect 'the access rights of the restored configuration' '640 root www-data' "$(stat --format='%a %U %G' .env.local)"
-expect 'an import into the restored installation' 200 "$(api_status "$password" FR630-with-lth.fit)"
-expect 'the number of activities after the import' 2 "$(activities)"
+expect 'an import into the restored installation' 200 "$(api_status "$password" fit/FR630-with-lth.fit)"
+expect 'the number of activities after the import' 3 "$(activities)"

@@ -14,6 +14,7 @@ use Monolog\Handler\TestHandler;
 use Monolog\Logger;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\TestWith;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 use Symfony\Component\Filesystem\Exception\IOException;
@@ -33,7 +34,7 @@ final class FileImporterTest extends \PHPUnit\Framework\TestCase
     {
         $importer = new FileImporter(
             new FitConverter('', '', $_SERVER['FIT_DECODER_PATH']),
-            new TtbinConverter(''),
+            new TtbinConverter($_SERVER['TTBIN_PATH']),
             logger: $logger
         );
         $importer->disableFileDeletion();
@@ -244,6 +245,35 @@ final class FileImporterTest extends \PHPUnit\Framework\TestCase
             $this->assertTrue($results[1]->isFailed());
             $this->assertCount(1, glob($directory . '/failed/*/mixed.zip') ?: []);
             $this->assertSame([], glob($path . '*'));
+        } finally {
+            $filesystem->remove($directory);
+        }
+    }
+
+    #[Group('import')]
+    #[TestWith(['fit/Fenix-2.fit', 'Fenix-2.fit'])]
+    #[TestWith(['ttbin/Running.ttbin', 'Running.ttbin'])]
+    #[TestWith(['kmz/Baechenstock.kmz', 'Baechenstock.kmz'])]
+    #[TestWith(['gpx/standard.gpx', 'standard.gpx'])]
+    public function testActivityKeepsTheNameOfTheUploadedFile(string $fixture, string $uploadedName): void
+    {
+        $filesystem = new Filesystem();
+        $directory = sys_get_temp_dir() . '/uploaded-name-' . bin2hex(random_bytes(8));
+        $archivePath = $directory . '/activities.zip';
+        $filesystem->copy(__DIR__ . '/../../testfiles/' . $fixture, $directory . '/' . $uploadedName);
+
+        try {
+            $archive = new ZipArchive();
+            $this->assertTrue($archive->open($archivePath, ZipArchive::CREATE | ZipArchive::EXCL));
+            $this->assertTrue($archive->addFile($directory . '/' . $uploadedName, $uploadedName));
+            $this->assertTrue($archive->close());
+
+            foreach ([$directory . '/' . $uploadedName, $archivePath] as $path) {
+                $results = $this->Importer->importSingleFile($path);
+
+                $this->assertNull($results[0]->getException());
+                $this->assertSame($uploadedName, $results[0]->getContainer(0)->Metadata->getUploadedFilename());
+            }
         } finally {
             $filesystem->remove($directory);
         }

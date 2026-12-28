@@ -1,6 +1,6 @@
 # Development with Docker Compose
 
-Docker is only for development and tests. For production, install RUNALYZE on a [LAMP server](../docs/lamp-installation.md).
+Docker is only for development and tests. For production, install RUNALYZE on a [LAMP server](../../docs/lamp-installation.md).
 
 ## Services
 
@@ -88,7 +88,7 @@ All five bind address variables default to `127.0.0.1`. To allow access to the a
 
 ## PHP configuration
 
-`docker/php/runalyze.ini` holds the settings. PHP shows errors and OPcache checks the timestamps, so source edits are visible at once. Rebuild the image after changing the file. The settings for a LAMP server are in `deploy/lamp/runalyze.ini`.
+`deploy/docker/php/runalyze.ini` holds the settings. PHP shows errors and OPcache checks the timestamps, so source edits are visible at once. Rebuild the image after changing the file. The settings for a LAMP server are in `deploy/lamp/runalyze.ini`.
 
 The image sets `APP_ENV=dev`. Use `test` and `test_empty` for single console and PHPUnit commands in the running container.
 
@@ -121,7 +121,7 @@ docker compose exec app runuser -u www-data -- test ! -w /var/www/html/public/in
 
 All commands should succeed (exit status zero). If the last two checks fail, inspect existing source-file permissions and ACLs before proceeding. The frontend build and developer CLI commands may still write generated assets using their own user identity.
 
-See the [frontend build documentation](../docs/frontend-build.md) for rebuilding committed Vite assets and restoring tracked vendor files.
+See the [frontend build documentation](../../docs/frontend-build.md) for rebuilding committed Vite assets and restoring tracked vendor files.
 
 ## Startup
 
@@ -156,7 +156,7 @@ Keep new local runtime paths and secret files covered by the ignore rules. Do no
 
 ## Symfony configuration
 
-The committed `.env` contains development defaults. `.env.dist` is the template for an [installation on a LAMP server](../docs/lamp-installation.md). Supply a unique application secret and database password for production; do not copy development credentials.
+The committed `.env` contains development defaults. `.env.dist` is the template for an [installation on a LAMP server](../../docs/lamp-installation.md). Supply a unique application secret and database password for production; do not copy development credentials.
 
 Symfony reads Dotenv files directly from the mounted checkout. Compose no longer injects the entire `.env.local` as real environment variables. A local file is not required for startup.
 
@@ -189,7 +189,7 @@ The existing sliding windows have the following defaults. Set positive integers 
 | `BACKUP_GENERATION_ACCOUNT_LIMIT` | 3 | 1 hour | Account |
 | `POSTER_GENERATION_ACCOUNT_LIMIT` | 10 | 15 minutes | Account |
 
-Registration and recovery count POSTs across all locales. Symfony resolves the client address using the [trusted proxy configuration](../docs/lamp-installation.md#reverse-proxy). Each IPv4 address and each IPv6 /64 has a separate quota. Exceeding the recovery account quota still returns the generic confirmation without sending another email. Other exhausted quotas return HTTP 429 with `Retry-After`. Backup and poster quotas apply only to eligible submissions.
+Registration and recovery count POSTs across all locales. Symfony resolves the client address using the [trusted proxy configuration](../../docs/lamp-installation.md#reverse-proxy). Each IPv4 address and each IPv6 /64 has a separate quota. Exceeding the recovery account quota still returns the generic confirmation without sending another email. Other exhausted quotas return HTTP 429 with `Retry-After`. Backup and poster quotas apply only to eligible submissions.
 
 Symfony Lock serializes the updates of each counter with lock files in `var`. Clearing the limiter pools resets the quotas. The switch from Redis to files starts fresh windows. Keep independent rate limiting at the reverse proxy for traffic spikes.
 

@@ -34,7 +34,6 @@ docker run --rm --network host --shm-size=512m \
         composer install --no-interaction --prefer-dist --no-progress --no-scripts
         composer download:timezone-database
         composer download:disposable-domains-list
-        composer download:tif-testfiles || true
         # ParaTest starts one process for each processor.
         TEST_PROCESSES="$(nproc)" composer test:setup
         mkdir -p var/log var/coverage

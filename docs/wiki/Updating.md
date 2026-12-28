@@ -1,0 +1,48 @@
+# Update RUNALYZE
+
+This page is about updates of version 5.0. To move from v4.3 to 5.0, follow [Upgrade from v4.3](Upgrade-from-v4.3.md).
+
+> [!CAUTION]
+> **Create a full backup before every update, and check that you can restore it.**
+> Database migrations cannot be undone reliably: MariaDB does not roll back schema changes, and some migrations are irreversible. After a failed or completed migration, only the backup brings the previous state back.
+>
+> The backup tool inside the application only exports the data of one account and is not enough.
+
+1. Read the [changelog](../../CHANGELOG.md) for required migrations and other steps.
+2. Try the update on a [restored copy](Backup-and-Restore.md#restore) first if the changelog lists a migration.
+3. Follow the [update instructions](../lamp-installation.md#update). They stop the background jobs, close the application during the update, create the backup, run the migrations and install the current cron file.
+4. Sign in, open an activity, import a file and request an account backup under **Tools** to check the background jobs.
+
+If a migration fails, keep `MAINTENANCE=true` and [restore the backup](Backup-and-Restore.md#restore) together with the previous revision of the code.
+
+## Updating to the state of 2026-12-28 or later
+
+- Copy the files in `data/srtm` before updating if you use them for elevation correction. The update deletes the last five tiles of the repository.
+- Build the program `ttbincnv` if you import `*.ttbin` files from [TomTom watches](../lamp-installation.md#tomtom-files), and remove `TTBIN_PATH` from `.env.local`. It is no longer part of the repository.
+- In a development setup, rebuild the image with `docker compose build app`. Compose overrides of your own have to use `deploy/docker/` instead of `docker/`.
+
+## Updating to the state of 2026-12-27 or later
+
+- Install Go with `sudo apt install golang-go` before the update. The update instructions build the program that reads FIT files. Without it, set `FIT_DECODER_PATH=` in `.env.local` to keep using the older Perl script.
+- `Version20261227180000` converts all tables to `utf8mb4`, so that texts can contain emojis. It is irreversible.
+- Reload pages that were open during the update.
+
+## Updating to the state of 2026-12-26 or later
+
+- Before updating, stop creating backups and posters and let the queued jobs finish. The new version cannot process them.
+- Copy the files in `data/srtm` before updating if you use them for elevation correction. The update deletes most of them.
+- Everyone has to sign in again.
+
+## Updating to the state of 2026-12-25 or later
+
+- Copy the header lines of `deploy/lamp/apache.conf` to your Apache configuration. The application now sends some of these headers itself.
+- The nightly cron job deletes registrations that were not activated within seven days.
+- Set `SYMFONY_TRUSTED_HOSTS` in `.env.local` if it is missing. The administration shows a warning without it.
+
+## Updating to the state of 2026-12-23 or later
+
+Queued messages are signed from this state on, and messages without a signature are rejected. Before updating, stop creating backups and posters and let the queued jobs finish. See [import and worker operations](../import-and-worker-operations.md).
+
+## Update the database in the browser
+
+If web updates are enabled with `UPDATE_DISABLED=no`, sign in as an administrator and open **Administration → System → Database update**. Create a backup first. Set the value back to `yes` afterwards.

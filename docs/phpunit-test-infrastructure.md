@@ -10,7 +10,7 @@
 | `composer test:parallel` | Same full suite in one process per processor, after test setup |
 | `composer test:coverage-clover` | Same as `composer test:parallel`, with Xdebug and Clover coverage |
 
-The full PHPUnit configuration initializes the test environment and timezone, but does not boot the Symfony kernel, connect to a database, seed accounts or clear an application cache. The existing timezone extension restores the default test timezone before each test. The standalone configuration continues to use Composer autoloading directly. CI checks the full bootstrap with database services absent and runs the unfiltered full suite with MariaDB and Redis available; the coverage gate and source scope are unchanged.
+The full PHPUnit configuration initializes the test environment and timezone, but does not boot the Symfony kernel, connect to a database, seed accounts or clear an application cache. The existing timezone extension restores the default test timezone before each test. The standalone configuration continues to use Composer autoloading directly. CI checks the full bootstrap with database services absent and runs the unfiltered full suite with MariaDB available; the coverage gate and source scope are unchanged.
 
 The parallel commands use [ParaTest](https://github.com/paratestphp/paratest). It sets `TEST_TOKEN` in each process, and the test configuration adds it to the names of the MariaDB databases, the SQLite file, the data directory and the cache pools. Tests must not write to other fixed paths.
 
@@ -40,4 +40,4 @@ The previous bootstrap-free probe exposed two Phpfastcache vendor deprecations f
 
 ## SRTM test tiles
 
-`GeoTiffTest` reads five SRTM4 tiles. Their archives are committed in `data/srtm/`, `composer download:tif-testfiles` extracts them. The tests are skipped without the extracted files.
+`GeoTiffTest` reads five SRTM4 tiles from CGIAR. Their license does not allow redistribution, so they must not be committed. `composer download:tif-testfiles` downloads them to `data/srtm/` (about 130 MB, 360 MB extracted). The CI does the same and caches them. The tests are skipped without the tiles.
