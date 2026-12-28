@@ -30,11 +30,6 @@ export function createFeatureWidgets({ $, browser }) {
     }
 
     function initDeclarativeControls() {
-        $('[data-runalyze-toggle-class][data-runalyze-toggle-target]')
-            .off('click.runalyzeFeature').on('click.runalyzeFeature', function () {
-                $(this.dataset.runalyzeToggleTarget).toggleClass(this.dataset.runalyzeToggleClass);
-            });
-
         $('input[type=checkbox][data-runalyze-visibility-target], input[type=checkbox][data-runalyze-disabled-target]')
             .off('change.runalyzeFeature').on('change.runalyzeFeature', function () {
                 updateCheckboxTargets(this);

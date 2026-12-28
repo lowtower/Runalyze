@@ -1,0 +1,75 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, signIn, test } from './support.mjs';
+
+const phone = { width: 320, height: 640 };
+const navigation = (page) => page.locator('#navigation');
+
+const expectNoAccessibilityProblems = async (page, selector) => {
+    const { violations } = await new AxeBuilder({ page }).include(selector).analyze();
+
+    expect(violations).toEqual([]);
+};
+
+test.beforeEach(async ({ page }) => {
+    await signIn(page);
+});
+
+test('the sidebar opens a window beside the dashboard', async ({ page }) => {
+    await navigation(page).getByText('Configuration').click();
+    await expectNoAccessibilityProblems(page, '#navigation');
+    await expectNoAccessibilityProblems(page, '#headline');
+    await navigation(page).getByRole('link', { name: 'Sport types' }).click();
+    await expect(page.locator('#ajax')).toContainText('Your sports');
+
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#ajax')).toBeHidden();
+    await expect(page.locator('#data-browser')).toBeVisible();
+});
+
+test('the sidebar works with the keyboard', async ({ page }) => {
+    await navigation(page).locator('summary', { hasText: 'Tools' }).press('Enter');
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('link', { name: 'Trend analysis' })).toBeFocused();
+    await page.keyboard.press('Enter');
+
+    await expect(page.locator('#ajax')).toBeVisible();
+});
+
+test('a window opened directly keeps the navigation', async ({ page }) => {
+    await page.goto('/settings/sport');
+
+    await expect(page.locator('#page')).toContainText('Your sports');
+    await expect(navigation(page)).toBeVisible();
+
+    await navigation(page).getByRole('link', { name: 'Search' }).click();
+    await expect(page.locator('#page')).toContainText('Search for activities');
+});
+
+test('the menu opens and closes on a small screen', async ({ page }) => {
+    await page.setViewportSize(phone);
+    const button = page.getByRole('button', { name: 'Menu', exact: true });
+    await expect(navigation(page)).toBeHidden();
+    await expectNoAccessibilityProblems(page, 'nav.fixed');
+
+    await button.press('Enter');
+    await expect(navigation(page)).toBeVisible();
+    await expect(navigation(page)).toHaveAttribute('role', 'dialog');
+    await page.keyboard.press('Escape');
+    await expect(navigation(page)).toBeHidden();
+    await expect(button).toBeFocused();
+
+    await button.click();
+    await navigation(page).getByRole('link', { name: 'Search' }).click();
+    await expect(navigation(page)).toBeHidden();
+    await expect(page.locator('#ajax')).toContainText('Search for activities');
+});
+
+test('an activity can be uploaded on a small screen', async ({ page }) => {
+    await page.setViewportSize(phone);
+    await page.getByRole('button', { name: 'Add' }).click();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(phone.width);
+    await page.getByRole('link', { name: 'Activity upload' }).click();
+
+    await expect(page.locator('#ajax input[type=file]')).toBeAttached();
+    await expect(page.getByRole('link', { name: 'Activity upload' })).toBeHidden();
+});

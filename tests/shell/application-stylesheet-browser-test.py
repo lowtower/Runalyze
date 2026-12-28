@@ -12,11 +12,6 @@ ROOT = Path(__file__).resolve().parents[2]
 PUBLIC = ROOT / "public"
 
 DASHBOARD = """
-<header id="headline" class="clearfix">
-    <a class="tab logo" href="#home">RUNALYZE</a>
-    <a class="tab" id="desktop-tab" href="#settings">Settings</a>
-    <span id="menu-link">Menu</span>
-</header>
 <div id="main">
     <div id="container">
         <div id="data-browser" class="panel">
@@ -115,13 +110,9 @@ const equal = (actual, expected, message) => {
     }
 };
 const common = {
-    body: ['margin', 'padding', 'minWidth', 'fontFamily', 'fontSize', 'lineHeight', 'color', 'backgroundSize'],
-    '#headline': ['position', 'zIndex', 'backgroundColor', 'borderBottom', 'lineHeight'],
-    '#headline .logo': ['display', 'width', 'height', 'margin', 'backgroundPosition', 'backgroundRepeat']
+    body: ['margin', 'padding', 'minWidth', 'fontFamily', 'fontSize', 'lineHeight', 'color', 'backgroundSize']
 };
 const dashboard = {
-    '#desktop-tab': ['display', 'float', 'padding', 'color'],
-    '#menu-link': ['display', 'position'],
     '#container': ['position', 'minWidth', 'paddingRight'],
     '#panels': ['position', 'width', 'maxWidth', 'margin'],
     '.panel': ['position', 'backgroundColor', 'margin', 'border'],
@@ -167,6 +158,8 @@ const dashboard = {
     '.sport-icon-picker button[aria-pressed="true"]': ['borderColor', 'backgroundColor']
 };
 const login = {
+    '#headline': ['position', 'zIndex', 'backgroundColor', 'borderBottom', 'lineHeight'],
+    '#headline .logo': ['display', 'width', 'height', 'margin', 'backgroundPosition', 'backgroundRepeat'],
     '#login-window': ['margin', 'backgroundColor', 'border'],
     '.installer-window-container': ['padding', 'position'],
     '#login-panel': ['position', 'width', 'borderLeft', 'borderTop', 'margin'],
@@ -209,12 +202,9 @@ async function snapshot(prefix, scenario, width) {
         equal(new URL(link.href).pathname, stylesheet, 'Incorrect stylesheet URL');
         resources.add(stylesheet);
         const computed = (selector, pseudo) => browser.getComputedStyle(page.querySelector(selector), pseudo);
-        const images = [
-            ['#headline .logo', 'public/assets/images/runalyze-header-swoosh.png']
-        ];
-        if (scenario === 'dashboard') {
-            images.push(['#loading', 'public/assets/v2.x/img/wait.gif']);
-        }
+        const images = scenario === 'dashboard'
+            ? [['#loading', 'public/assets/v2.x/img/wait.gif']]
+            : [['#headline .logo', 'public/assets/images/runalyze-header-swoosh.png']];
         for (const [selector, source] of images) {
             const background = /^url\("([^"]+)"\)$/.exec(computed(selector).backgroundImage);
             assert(background, 'Missing background: ' + selector);
@@ -231,8 +221,7 @@ async function snapshot(prefix, scenario, width) {
         const result = {};
         if (scenario === 'dashboard') {
             equal(computed('body').fontSize, '11px', 'Dashboard font size changed');
-            equal(computed('body').paddingTop, '41px', 'Header spacing changed');
-            equal(computed('#headline').position, 'fixed', 'Header position changed');
+            equal(computed('body').paddingTop, '0px', 'Header spacing changed');
             equal(computed('#container').paddingRight, width <= 1024 ? '0px' : '344px', 'Dashboard spacing changed');
             equal(computed('.panel').position, 'relative', 'Panel positioning changed');
             equal(computed('#activities').borderCollapse, 'collapse', 'Table borders changed');
@@ -241,7 +230,6 @@ async function snapshot(prefix, scenario, width) {
             equal(computed('.chosen-container').display, 'inline-block', 'Chosen display changed');
             equal(computed('.chosen-drop').position, 'absolute', 'Chosen dropdown positioning changed');
             equal(computed('#panels').position, width <= 1024 ? 'static' : 'absolute', 'Panel layout changed');
-            equal(computed('#menu-link').display, width <= 800 ? 'block' : 'none', 'Mobile menu changed');
             equal(computed('#collapsed-fields').display, 'none', 'Collapsed fieldset changed');
             assert(computed('#sport-icon-choice').display !== 'none', 'Native sport icon select is hidden');
             equal(computed('.sport-icon-picker-choices').display, 'grid', 'Sport icon choices layout changed');
@@ -268,6 +256,8 @@ async function snapshot(prefix, scenario, width) {
             }
         } else {
             equal(computed('body').fontSize, '12px', 'Login font size changed');
+            equal(computed('body').paddingTop, '41px', 'Header spacing changed');
+            equal(computed('#headline').position, 'fixed', 'Header position changed');
             equal(computed('#login-panel').position, width <= 800 ? 'static' : 'absolute', 'Login panel layout changed');
         }
 

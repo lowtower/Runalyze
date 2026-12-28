@@ -1,0 +1,58 @@
+<aside id="navigation" tabindex="-1" aria-label="{{ 'Menu'|trans }}" class="ui offcanvas-xl z-[1100] flex w-60 shrink-0 flex-col gap-6 overflow-y-auto bg-neutral px-3 py-6 text-neutral-content max-xl:not-[.show,.showing]:hidden max-xl:fixed max-xl:inset-y-0 max-xl:start-0 xl:sticky xl:top-0 xl:h-dvh">
+    <div class="flex items-center justify-between ps-4">
+        {{ include('_include/logo.html.twig', {class: 'text-white'}, with_context: false) }}
+        <button type="button" data-bs-dismiss="offcanvas" class="grid size-11 cursor-pointer place-items-center rounded-field hover:bg-white/10 xl:hidden">
+            <i class="fa fa-times" aria-hidden="true"></i><span class="sr-only">{{ 'Close menu'|trans }}</span>
+        </button>
+    </div>
+
+    <nav aria-label="{{ 'Main navigation'|trans }}" class="flex grow flex-col gap-1">
+        <twig:Navigation:Item href="{{ path('dashboard') }}" icon="house" :active="app.current_route in ['dashboard', 'base_url']">{{ 'Overview'|trans }}</twig:Navigation:Item>
+        <twig:Navigation:Item href="{{ path('my-search') }}" icon="search" class="window" data-size="big">{{ 'Search'|trans }}</twig:Navigation:Item>
+
+        <twig:Navigation:Group label="{{ 'Tools'|trans }}" icon="tachometer-alt">
+            <twig:Navigation:Item href="{{ path('tools-trend-analysis') }}" icon="chart-line" class="window">{{ 'Trend analysis'|trans }}</twig:Navigation:Item>
+            <twig:Navigation:Item href="{{ path('tools-anova') }}" icon="chart-column" class="window">{{ 'ANOVA'|trans }}</twig:Navigation:Item>
+            <twig:Navigation:Item href="{{ path('tools-vo2max-analysis') }}" icon="heart-pulse" class="window">{{ 'Analyze your VO2max'|trans }}</twig:Navigation:Item>
+            <twig:Navigation:Item href="{{ path('tools-tables') }}" icon="table" class="window">{{ 'Running tables'|trans }}</twig:Navigation:Item>
+            <twig:Navigation:Item href="{{ path('poster') }}" icon="image" class="window">{{ 'Poster generator'|trans }}</twig:Navigation:Item>
+            <twig:Navigation:Item href="{{ path('tools') }}" icon="ellipsis" class="window">{{ 'More'|trans }}</twig:Navigation:Item>
+        </twig:Navigation:Group>
+
+        <twig:Navigation:Group label="{{ 'Configuration'|trans }}" icon="cog">
+            <twig:Navigation:Item href="{{ path('settings', {key: 'config_tab_general'}) }}" icon="sliders" class="window">{{ 'General settings'|trans }}</twig:Navigation:Item>
+            <twig:Navigation:Item href="{{ path('settings', {key: 'config_tab_plugins'}) }}" icon="puzzle-piece" class="window">{{ 'Plugins'|trans }}</twig:Navigation:Item>
+            <twig:Navigation:Item href="{{ path('settings-dataset') }}" icon="list-check" class="window">{{ 'Dataset'|trans }}</twig:Navigation:Item>
+            <twig:Navigation:Item href="{{ path('settings-sports') }}" icon="person-running" class="window">{{ 'Sport types'|trans }}</twig:Navigation:Item>
+            <twig:Navigation:Item href="{{ path('equipment-overview') }}" icon="shoe-prints" class="window">{{ 'Equipment'|trans }}</twig:Navigation:Item>
+            <twig:Navigation:Item href="{{ path('settings-tags') }}" icon="tags" class="window" data-size="small">{{ 'Activity tags'|trans }}</twig:Navigation:Item>
+        </twig:Navigation:Group>
+
+        <twig:Navigation:Group label="{{ 'Help'|trans }}" icon="question-circle">
+            <twig:Navigation:Item href="{{ path('glossary-index') }}" icon="book" class="window">{{ 'Glossary'|trans }}</twig:Navigation:Item>
+            <twig:Navigation:Item href="https://help.runalyze.com" icon="book-open">{{ 'Documentation'|trans }}</twig:Navigation:Item>
+            {% if feedback_mail is not empty %}
+                <twig:Navigation:Item href="{{ path('feedback') }}" icon="envelope" class="window">{{ 'Feedback'|trans }}</twig:Navigation:Item>
+            {% endif %}
+            <twig:Navigation:Item href="https://forum.runalyze.com" icon="comments">{{ 'Forum'|trans }}</twig:Navigation:Item>
+            <twig:Navigation:Item href="https://blog.runalyze.com" icon="rss">{{ 'Blog'|trans }}</twig:Navigation:Item>
+            <twig:Navigation:Item href="{{ path('help') }}" icon="circle-info" class="window">{{ 'About us'|trans }}</twig:Navigation:Item>
+        </twig:Navigation:Group>
+
+        <twig:Navigation:Group label="{{ app.user.username }}" icon="user" class="mt-auto">
+            {% if 'true' == configVar('privacy.TRAINING_LIST_PUBLIC') %}
+                <twig:Navigation:Item href="{{ path('shared-athlete', {username: app.user.username}) }}" icon="address-card" target="_blank">{{ 'Public athlete page'|trans }}</twig:Navigation:Item>
+            {% else %}
+                <p class="px-4 py-2">{{ 'Your public athlete page is deactivated'|trans }}</p>
+            {% endif %}
+            <twig:Navigation:Item href="{{ path('settings-account') }}" icon="user-cog" class="window">{{ 'Account settings'|trans }}</twig:Navigation:Item>
+            <twig:Navigation:Item href="{{ path('settings-privacy') }}" icon="unlock-alt" class="window">{{ 'Privacy settings'|trans }}</twig:Navigation:Item>
+            {% if is_granted('ROLE_ADMIN') and not is_granted('IS_IMPERSONATOR') %}
+                <twig:Navigation:Item href="{{ path('admin_overview') }}" icon="screwdriver-wrench">{{ 'Administration'|trans }}</twig:Navigation:Item>
+            {% endif %}
+        </twig:Navigation:Group>
+        <twig:Navigation:Item href="{{ path('logout') }}" icon="sign-out-alt">{{ 'Logout'|trans }}</twig:Navigation:Item>
+    </nav>
+
+    <p class="ps-4 text-xs">v{{ RUNALYZE_VERSION }}#{{ RUNALYZE_DATE }}</p>
+</aside>
