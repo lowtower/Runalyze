@@ -27,7 +27,7 @@ final class MapTest extends TestCase
         $id = 'map-"42';
         $layer = 'Layer "</script><script>alert(1)</script>';
         $error = '<Map unavailable> & "retry"';
-        $map = new Map($id, $layer, true, $error, 200, 300);
+        $map = new Map($id, $layer, true, $error);
         $first = new Route('route-42');
         $first->addSegment([[50.0, 8.0], [50.5, 8.5]]);
         $first->addMarker(50.0, 8.0, $first->startIcon(), '<strong>Start & finish</strong>');
@@ -52,7 +52,6 @@ final class MapTest extends TestCase
         $this->assertCount(1, $element);
         $this->assertCount(0, $crawler->filter('script'));
         $this->assertSame($id, $element->attr('id'));
-        $this->assertSame('height:200px;width:300px;', $element->attr('style'));
         $this->assertSame($error, $element->attr('data-map-error'));
 
         $configuration = json_decode((string) $element->attr('data-runalyze-map'), true, flags: JSON_THROW_ON_ERROR);
@@ -65,7 +64,7 @@ final class MapTest extends TestCase
         $this->assertArrayNotHasKey('boundsBeforeRoutes', $configuration);
     }
 
-    public function testDefaultMapHasNoInlineDimensionsOrBounds(): void
+    public function testDefaultMapHasNoInlineStyleOrBounds(): void
     {
         $map = new Map('map-42', 'OpenStreetMap', false, 'Map unavailable');
         $route = new Route('42');
