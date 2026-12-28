@@ -8,9 +8,11 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Asset\Packages;
+use Symfony\Component\DependencyInjection\Config\ContainerParametersResource;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Session\SessionFactoryInterface;
+use Symfony\Component\Routing\RouterInterface;
 
 #[Group('requiresKernel')]
 final class FrameworkConfigurationTest extends KernelTestCase
@@ -69,5 +71,19 @@ final class FrameworkConfigurationTest extends KernelTestCase
         $token = self::getContainer()->get('security.csrf.token_manager')->getToken($tokenId);
 
         $this->assertSame('csrf-token', $token->getValue());
+    }
+
+    public function testCachedRoutesDoNotContainTheSettingForWebUpdates(): void
+    {
+        $router = self::getContainer()->get(RouterInterface::class);
+
+        $parametersInRoutes = [];
+        foreach ($router->getRouteCollection()->getResources() as $resource) {
+            if ($resource instanceof ContainerParametersResource) {
+                $parametersInRoutes += $resource->getParameters();
+            }
+        }
+
+        $this->assertArrayNotHasKey('app.update_disabled', $parametersInRoutes);
     }
 }
