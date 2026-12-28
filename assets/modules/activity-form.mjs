@@ -24,7 +24,8 @@ export function createActivityForm({ $ = globalThis.jQuery, common = commonModul
         calculateCalories: true,
         heartRateEnergyModel: null,
         canLoadWeather: true,
-        loadWeather: true
+        loadWeather: true,
+        weatherReasons: {}
     };
 
     var weatherSourceLabels = {
@@ -32,14 +33,6 @@ export function createActivityForm({ $ = globalThis.jQuery, common = commonModul
         openweathermap: 'OpenWeatherMap',
         meteostatnet: 'meteostat.net',
         openmeteo: 'open-meteo.com'
-    };
-    var weatherReasonLabels = {
-        not_possible: 'not configured on this server',
-        no_data: 'no data available for this location/time',
-        auth_failed: 'request rejected (check API configuration/credentials)',
-        rate_limited: 'query limit exceeded',
-        request_failed: 'no response received (network error)',
-        too_old: 'only provides current conditions; this activity is too old for that'
     };
 
     // Private Methods
@@ -474,7 +467,7 @@ export function createActivityForm({ $ = globalThis.jQuery, common = commonModul
         const list = $('<ul>').addClass('weatherdata-diagnostics');
         sources.forEach(function(entry) {
             var sourceLabel = weatherSourceLabels[entry.source] || entry.source;
-            var reasonLabel = weatherReasonLabels[entry.reason] || entry.reason;
+            var reasonLabel = options.weatherReasons[entry.reason] || entry.reason;
 
             $('<li>').append($('<strong>').text(sourceLabel), document.createTextNode(': ' + reasonLabel)).appendTo(list);
         });

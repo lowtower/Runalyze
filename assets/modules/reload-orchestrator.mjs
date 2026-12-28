@@ -84,7 +84,7 @@ export function createReloadOrchestrator({ $, runalyze, browser }) {
             }
         }).fail(function (xhr) {
             if (isCurrent()) {
-                renderLoadError($, container, xhr);
+                renderLoadError($, container, xhr, runalyze.Options.text('loadError'));
                 container.removeClass(runalyze.Options.loadingClass());
             }
         });

@@ -496,6 +496,11 @@ final class CreateControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStringContainsString('data-activity-fieldset-toggle="WEATHER"', $this->responseContent());
         $this->assertStringContainsString('data-activity-fieldset-toggle=""', $this->responseContent());
         $this->assertStringNotContainsString('Runalyze.toggleFieldset(', $this->responseContent());
+        $this->assertSame(
+            ['not_possible', 'no_data', 'auth_failed', 'rate_limited', 'request_failed', 'too_old'],
+            array_keys(json_decode((string) $this->Client->getCrawler()->filter('#activity')->attr('data-activity-form-weather-reasons'), true, flags: JSON_THROW_ON_ERROR))
+        );
+        $this->assertSame('Choose tag(s)', $this->Client->getCrawler()->filter('#activity_tag')->attr('data-placeholder'));
     }
 
     public function testNewActionAcceptsAnExplicitDateQueryParameter(): void

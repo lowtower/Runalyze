@@ -18,7 +18,8 @@ export function createLeaflet({ $, leaflet, runalyze }) {
         leaflet.control.layers(self.Layers).addTo(object);
         leaflet.control.scale({imperial: false}).addTo(object);
 
-        $('<a class="leaflet-control-zoom-full" href="#" title="Fullscreen"><i class="fa fa-expand"></i></a>')
+        $('<a class="leaflet-control-zoom-full" href="#"><i class="fa fa-expand"></i></a>')
+            .attr('title', runalyze.Options.text('fullscreen'))
             .on('click', event => {
                 event.preventDefault();
                 self.toggleFullscreen();
