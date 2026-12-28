@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Import\Converter;
 
+use App\Services\Import\Exception\FileTooLargeException;
 use App\Services\Import\Exception\ParserException;
 use App\Services\Import\Exception\UnsupportedFileException;
 use Exception;
@@ -33,7 +34,7 @@ abstract class AbstractShellBasedFileTypeConverter implements FileTypeConverterI
     }
 
     /**
-     * @throws UnsupportedFileException if the conversion takes too long
+     * @throws FileTooLargeException if the conversion takes too long
      */
     private function execute(string $command, string $outputFile): void
     {
@@ -47,7 +48,7 @@ abstract class AbstractShellBasedFileTypeConverter implements FileTypeConverterI
                 unlink($outputFile);
             }
 
-            throw new UnsupportedFileException('The conversion of the file took too long.', previous: $exception);
+            throw new FileTooLargeException('The conversion of the file took too long.', previous: $exception);
         }
     }
 

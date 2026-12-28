@@ -559,6 +559,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->isSuccessful($this->Client->getResponse(), true);
         $this->assertSame('text/xml; charset=UTF-8', $this->Client->getResponse()->headers->get('content-type'));
+        $this->assertStringContainsString('<title>RUNALYZE athlete ' . $this->Account->getUsername() . '</title>', (string) $this->Client->getResponse()->getContent());
     }
 
     public function testPublicFeedContainsOnlyTheOwnersPublicActivitiesWhenPrivateActivitiesAreExcluded(): void

@@ -30,7 +30,6 @@ final readonly class ActivityFeedRenderer
         }
 
         return $this->twig->render('shared/athlete/feed.xml.twig', [
-            'title' => 'RUNALYZE athlete ' . $username,
             'author' => $username,
             'feed_url' => $feedUrl,
             'site_url' => $siteUrl,

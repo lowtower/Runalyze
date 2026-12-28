@@ -27,6 +27,7 @@ use App\Services\Import\ActivityUploadDirectory;
 use App\Services\Import\Data\ActivityDataContainer;
 use App\Services\Import\FileImporter;
 use App\Services\Import\FileImportResultCollection;
+use App\Services\Import\ImportFailureDescriber;
 use DateMalformedStringException;
 use Exception;
 use LogicException;
@@ -60,7 +61,8 @@ class CreateController extends AbstractController
         private readonly AutomaticReloadFlagSetter $automaticReloadFlagSetter,
         private readonly ActivityUploadDirectory $uploadDirectory,
         private readonly ClockInterface $clock,
-        private readonly HeartRateEnergyModelFactory $heartRateEnergyModelFactory
+        private readonly HeartRateEnergyModelFactory $heartRateEnergyModelFactory,
+        private readonly ImportFailureDescriber $importFailureDescriber
     ) {}
 
     #[Route(path: '/activity/add', name: 'activity-add', methods: ['GET'])]
@@ -138,7 +140,7 @@ class CreateController extends AbstractController
             $exception = $result->getException();
 
             if ($exception instanceof Exception) {
-                $this->addFlash('error', sprintf('%s: %s', pathinfo($result->getOriginalFileName(), PATHINFO_BASENAME), $exception->getMessage()));
+                $this->addFlash('error', $this->importFailureDescriber->describe($result->getOriginalFileName(), $exception));
             }
         }
 
@@ -196,7 +198,7 @@ class CreateController extends AbstractController
             $exception = $result->getException();
 
             if ($exception instanceof Exception) {
-                $errors[] = sprintf('%s: %s', basename($result->getOriginalFileName()), $exception->getMessage());
+                $errors[] = $this->importFailureDescriber->describe($result->getOriginalFileName(), $exception);
             } else {
                 foreach ($result->getContainers() as $container) {
                     $activity = $this->containerToActivity($container, $account);
