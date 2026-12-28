@@ -1,6 +1,6 @@
 // Command fit-decoder prints the messages of a FIT file as text for the FIT parser of RUNALYZE.
 //
-// The output has the format of call/perl/fittorunalyze.pl, so both decoders can be used:
+// The output has the format of tools/perl/fittorunalyze.pl, so both decoders can be used:
 //
 //	SUCCESS
 //	= TYPE=0 NAME=record NUMBER=20
