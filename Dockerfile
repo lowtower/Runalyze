@@ -10,6 +10,20 @@ WORKDIR /src
 COPY tools/fit-decoder/ ./
 RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /fit-decoder .
 
+# The same base as the runtime, so that the libraries match.
+FROM docker.io/php:$PHP_VERSION-apache AS ttbincnv
+RUN set -eux; \
+    apt-get update; \
+    apt-get install -y --no-install-recommends \
+      git \
+      libcurl4-openssl-dev \
+      libprotobuf-c-dev \
+      libusb-1.0-0-dev \
+    ; \
+    rm -rf /var/lib/apt/lists/*
+COPY tools/ttbincnv/build.sh /tmp/
+RUN bash /tmp/build.sh /ttbincnv
+
 ###############################################################################
 # PHP runtime without application sources. CI runs PHPUnit in it.
 ###############################################################################
@@ -48,6 +62,7 @@ RUN set -eux; \
       spatialite-bin \
       python3 \
       librsvg2-bin \
+      libprotobuf-c1 \
       acl \
       nano \
       vim-tiny \
@@ -90,6 +105,7 @@ WORKDIR /var/www/html
 
 COPY --from=composer /usr/bin/composer /usr/bin/composer
 COPY --from=fit-decoder /fit-decoder /usr/local/bin/fit-decoder
+COPY --from=ttbincnv /ttbincnv /usr/local/bin/ttbincnv
 
 COPY deploy/docker/php/runalyze.ini /usr/local/etc/php/conf.d/98-runalyze.ini
 

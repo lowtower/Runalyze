@@ -115,6 +115,17 @@ sudo /opt/venv/bin/pip install --no-deps -r deploy/docker/python/poster.lock ven
 
 `PYTHON3_PATH` and `RSVG_PATH` in `.env.local` change the paths.
 
+## TomTom files
+
+The import of `*.ttbin` files from TomTom watches needs the program `ttbincnv`:
+
+```sh
+sudo apt install gcc libc6-dev libcurl4-openssl-dev libprotobuf-c-dev libusb-1.0-0-dev
+sudo tools/ttbincnv/build.sh /usr/local/bin/ttbincnv
+```
+
+`TTBIN_PATH` in `.env.local` changes the path. Build the program again after an upgrade of the operating system, or when `tools/ttbincnv/build.sh` has changed. Other files can be imported without it.
+
 ## Background jobs
 
 The first cron job handles the `backup` and `poster` queues every minute. Check them with:
@@ -227,6 +238,8 @@ All users have to sign in again. Before the next update, return to the branch wi
    ```
 
 The first update to a version with `tools/fit-decoder` also needs `sudo apt install golang-go` before step 2.
+
+`ttbincnv` is no longer part of the repository. To keep importing `*.ttbin` files, build it as described under [TomTom files](#tomtom-files) and remove an old `TTBIN_PATH` from `.env.local`.
 
 MariaDB cannot roll back schema changes, and some migrations are irreversible. If one fails, [restore](#restore) the backup from step 1. `--dry-run` is no safe trial, because the data migrations of 2016 and 2017 write to the database even then.
 

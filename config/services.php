@@ -105,8 +105,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
 
     $parameters->set('app.rsvg_path', '%env(string:RSVG_PATH)%');
 
-
-    $parameters->set('app.ttbin_path', '%kernel.project_dir%/%env(string:TTBIN_PATH)%');
+    $parameters->set('app.ttbin_path', '%env(string:TTBIN_PATH)%');
 
     $parameters->set('app.sqlite_mod_spatialite', '%env(string:SQLITE_MOD_SPATIALITE)%');
 

@@ -62,6 +62,7 @@ jobs:
         run: |
           bash -n deploy/docker/setup-test-db.sh
           bash -n deploy/docker/runalyze-entrypoint.sh
+          bash -n tools/ttbincnv/build.sh
           bash tests/shell/setup-test-db-test.sh
 
       - name: Test entrypoint restart behavior and permission scope
