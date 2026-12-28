@@ -126,10 +126,6 @@ jobs:
       - name: Download disposable domains list
         run: composer download:disposable-domains-list
 
-      - name: Download TIF test files (optional)
-        run: composer download:tif-testfiles
-        continue-on-error: true
-
       - name: Prepare test databases
         run: composer test:setup
 

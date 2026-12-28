@@ -45,7 +45,6 @@ use App\Services\Import\Converter\FitConverter;
 use App\Services\Import\Converter\TtbinConverter;
 use App\Services\Import\ElevationCorrection;
 use App\Services\Import\FileImporter;
-use App\Services\Import\GeoTiffReader;
 use App\Services\Import\TimezoneLookup;
 use App\Services\Import\WeatherForecast;
 use App\Services\Recalculation\RecalculationManager;
@@ -113,7 +112,6 @@ final class ServiceDiscoveryTest extends TestCase
             ElevationCorrection::class,
             FileImporter::class,
             FitConverter::class,
-            GeoTiffReader::class,
             TimezoneLookup::class,
             TtbinConverter::class,
             WeatherForecast::class,

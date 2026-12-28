@@ -17,7 +17,8 @@ If a migration fails, keep `MAINTENANCE=true` and [restore the backup](Backup-an
 
 ## Updating to the state of 2026-12-28 or later
 
-- Copy the files in `data/srtm` before updating if you use them for elevation correction. The update deletes the last five tiles of the repository.
+- The server now downloads elevation data from AWS and keeps it in `data/terrain-tiles`. Set `TERRAIN_TILES_DOWNLOAD=false` in `.env.local` if you do not want this. See [Configuration](Configuration.md).
+- Files in `data/srtm` are no longer used. You can delete them.
 - Build the program `ttbincnv` if you import `*.ttbin` files from [TomTom watches](../lamp-installation.md#tomtom-files), and remove `TTBIN_PATH` from `.env.local`. It is no longer part of the repository.
 - In a development setup, rebuild the image with `docker compose build app`. Compose overrides of your own have to use `deploy/docker/` instead of `docker/`.
 
@@ -30,7 +31,6 @@ If a migration fails, keep `MAINTENANCE=true` and [restore the backup](Backup-an
 ## Updating to the state of 2026-12-26 or later
 
 - Before updating, stop creating backups and posters and let the queued jobs finish. The new version cannot process them.
-- Copy the files in `data/srtm` before updating if you use them for elevation correction. The update deletes most of them.
 - Everyone has to sign in again.
 
 ## Updating to the state of 2026-12-25 or later
