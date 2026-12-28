@@ -21,7 +21,7 @@
                 <div class="panel-menu">
                     <ul>
                         <li class="with-submenu">
-                            <span class="link">Language</span>
+                            <span class="link">{% trans %}Language{% endtrans %}</span>
                             <ul class="submenu">
                                 {% for key, locale in locales %}
                                     <li{% if key == app.request.locale %} class="triggered"{% endif %}>
@@ -38,7 +38,7 @@
 
             <div class="panel-content">
                 <p class="c text">
-                    <img src="{{ asset('assets/images/runalyze-start.png') }}">
+                    <img src="{{ asset('assets/images/runalyze-start.png') }}" alt="RUNALYZE">
                 </p>
             </div>
 
@@ -54,7 +54,7 @@
                         {% if app.request.attributes.get('_route') == 'login' or app.request.attributes.get('_route') == 'base_url' %}
                         <a href="{{ path('register') }}"><i class="fa fa-fw fa-lg fa-user"></i> {% trans %}Sign up now{% endtrans %}</a>
                         {% else %}
-                        <a href="{{ path('login') }}"><i class="fa far fa-fw fa-lg fa-sign-in-alt"></i> {% trans %}Login{% endtrans %}</a>
+                        <a href="{{ path('login') }}"><i class="fa fa-fw fa-lg fa-sign-in-alt"></i> {% trans %}Login{% endtrans %}</a>
                         {% endif %}
                     </div>
                     {% endblock %}

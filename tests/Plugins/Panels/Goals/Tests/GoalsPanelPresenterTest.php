@@ -4,17 +4,17 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Panels\Goals\Tests;
 
+use App\Component\Configuration\Category\General;
+use App\Component\Configuration\RunalyzeConfigurationList;
+use App\Entity\Account;
+use App\Entity\Plugin;
+use App\Repository\TrainingRepository;
+use App\Services\Configuration\ConfigurationManager;
+use App\Services\PluginConfigurationStorageInterface;
 use DateTimeZone;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
-use Runalyze\Bundle\CoreBundle\Component\Configuration\Category\General;
-use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
-use Runalyze\Bundle\CoreBundle\Entity\Account;
-use Runalyze\Bundle\CoreBundle\Entity\Plugin;
-use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
-use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
-use Runalyze\Bundle\CoreBundle\Services\PluginConfigurationStorageInterface;
 use Runalyze\Plugins\Panels\Goals\GoalsPanelPresenter;
 use Runalyze\Plugins\Panels\Goals\GoalsProgressCalculator;
 use Runalyze\Plugins\Panels\Goals\GoalsTimeRangeProvider;
@@ -197,7 +197,6 @@ final class GoalsPanelPresenterTest extends TestCase
         $this->assertFalse($configuration['ranges'][1]['show']);
         $this->assertSame(0, $configuration['ranges'][1]['goal']);
         $this->assertFalse($configuration['show_details']);
-        $this->assertSame(0, $configuration['active']);
     }
 
     public function testConfigurationRejectsAnotherAccountsInstallation(): void
@@ -298,7 +297,7 @@ final class GoalsPanelPresenterTest extends TestCase
         ?ClockInterface $clock = null
     ): GoalsPanelPresenter {
         $repository ??= $this->createStub(TrainingRepository::class);
-        if (! $storage instanceof \Runalyze\Bundle\CoreBundle\Services\PluginConfigurationStorageInterface) {
+        if (! $storage instanceof \App\Services\PluginConfigurationStorageInterface) {
             $storage = $this->createStub(PluginConfigurationStorageInterface::class);
             $storage->method('loadForPlugins')->willReturn([
                 5 => $settings,
@@ -317,7 +316,7 @@ final class GoalsPanelPresenterTest extends TestCase
 
         $clock ??= new MockClock('2026-11-22 12:00:00 UTC');
 
-        return new GoalsPanelPresenter(new GoalsTimeRangeProvider(new \Runalyze\Tests\Fake\FakeTranslator()), new GoalsTrainingDataProvider($repository), new GoalsProgressCalculator(new \Runalyze\Tests\Fake\FakeTranslator()), $configuration, $storage, $clock, new \Runalyze\Tests\Fake\FakeTranslator());
+        return new GoalsPanelPresenter(new GoalsTimeRangeProvider(new \App\Tests\Fake\FakeTranslator()), new GoalsTrainingDataProvider($repository), new GoalsProgressCalculator(new \App\Tests\Fake\FakeTranslator()), $configuration, $storage, $clock, new \App\Tests\Fake\FakeTranslator());
     }
 
     private function account(int $id, string $timezone = 'UTC'): Account

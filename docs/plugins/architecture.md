@@ -1,6 +1,6 @@
 # Plugin architecture
 
-Runalyze discovers and renders all built-in plugins through separate Symfony registries for panels and statistics. See the [plugin development guide](development.md) for registration and testing examples and the [panel migration record](remaining-panel-migration.md) for the final panel cutovers.
+Runalyze discovers and renders all built-in plugins through separate Symfony registries for panels and statistics. See the [plugin development guide](development.md) for registration and testing examples.
 
 ## Goals
 
@@ -54,8 +54,8 @@ The directory name and namespace segment are code organization details, not pers
 - Use PascalCase for plugin directory names and PHP class names.
 - Name a dashboard panel presenter `<Feature>PanelPresenter` and a dashboard statistics presenter `<Feature>StatisticsPresenter`. Use the feature name and name supporting classes for their roles, such as `RouteNetworkPresenter` or `TrainingTimeDistribution`.
 - Do not introduce a generic `Plugin` namespace shared by unrelated feature code.
-- Do not place plugin-specific providers, presenters, DTOs, or configuration definitions in `Runalyze\Bundle\CoreBundle\`.
-- Keep reusable application services, shared contracts, repositories, and cross-plugin orchestration in the CoreBundle.
+- Do not place plugin-specific providers, presenters, DTOs, or configuration definitions in `App\`.
+- Keep reusable application services, shared contracts, repositories, and cross-plugin orchestration in `src/` (`App\` namespace).
 
 ### Composer and Symfony integration
 
@@ -140,7 +140,7 @@ legacy `RunalyzePluginPanel_Prognose` class has been removed after migrating
 both window routes to use the account-scoped presenter for their
 configuration. The stable plugin key and legacy window URLs are unchanged.
 
-The interactive calculator reuses `src/CoreBundle/Model/Prognosis/PrognosisModel`
+The interactive calculator reuses `src/Model/Prognosis/PrognosisModel`
 for constructing the four prediction models and uses an account-scoped
 personal-best provider. Legacy form identifiers are mapped at the window
 boundary; one reference result is sufficient for Steffny and Cameron. The calculator uses `PrognoseCalculatorWindowRenderer` as its entry point.
@@ -153,14 +153,13 @@ to the renderer. The renderer prepares GET defaults and POST values through
 `PrognoseCalculatorModelFactory`, and delegates row calculations to
 `PrognoseCalculatorPredictionRows`. The account-scoped
 `PrognoseCalculatorPersonalBestProvider` supplies activity details.
-`PrognoseCalculatorResultTableRenderer` renders the results, and
-`PrognoseCalculatorModelHintRenderer` preserves the model-specific notices.
+`PrognoseCalculatorModelHints` supplies the model-specific notices.
 
 The calculator uses `@Prognose/calculator_form.html.twig` and
 `@Prognose/calculator_result_table.html.twig`. These retain the original
 AJAX/no-automatic-reload behavior, submitted field names, model visibility
-JavaScript, column layout classes, and unit wrappers. Only trusted, generated
-activity links are inserted as raw HTML in the result table. The window renderer
+JavaScript, column layout classes, and unit wrappers. The templates
+escape all values. The window renderer
 also formats reference-result summaries from explicit units rather than reading
 global distance settings. The legacy output response factory remains in the
 controller to preserve the HTTP/AJAX response contract until that cross-cutting
@@ -221,7 +220,7 @@ A plugin's key is application metadata, not its PHP class name or directory name
 
 ### Implemented panel contract
 
-The first implemented type-specific contract is `PanelInterface` in `src/CoreBundle/Plugin/Panel/`. It deliberately models panels only:
+The first implemented type-specific contract is `PanelInterface` in `src/Plugin/Panel/`. It deliberately models panels only:
 
 ```php
 interface PanelInterface
@@ -262,12 +261,12 @@ Inspect panel registration with `php bin/console debug:container --tag=runalyze.
 
 `DashboardStatisticsProvider` builds the active tabs and Miscellaneous menu from installed `stat` records and presenter metadata. The dashboard and `/my/plugin/{id}` share the rendering path in `AbstractPluginsAwareController`, which resolves the installation for the authenticated account. Filter links refresh `statistics-inner` over AJAX. `StatisticsFilterFactory` supplies account-scoped sport and date filters for presenters that use them.
 
-- `StatisticsConfigurationInterface` supplies the optional configuration form, its view data, and its update method. `PluginController` handles it through `/call/call.Plugin.config.php`, including configuration of inactive installations.
+- `StatisticsConfigurationInterface` supplies the optional configuration form, its view data, and its update method. `PluginController` handles it through `/settings/plugins/config`, including configuration of inactive installations.
 - `StatisticsRequestHandlerInterface` handles validated query-driven changes before rendering. Tag and weather equipment selections and fun-race markers verify ownership before writing to the installation's configuration. `StatisticsInstallation::requireId()` validates the installation's identity, account, type, and stable key before reading or writing stored settings.
 - Existing installations retain their `RunalyzePluginStat_*` keys, `stat` type, IDs, activation state, order, and saved `plugin_conf` values. The implementation switch requires no database migration.
-- The route-network and temperature windows use Symfony controllers at `/plugin/RunalyzePluginStat_Strecken/window.routenet.php` and `/plugin/RunalyzePluginStat_Wetter/window.php`. Statistiken and Wettkampf also supply the public athlete year summaries through the athlete's sharing settings. Prognose reads the optional Wettkampf `fun_ids` setting as activity IDs through `PluginConfRepository`.
+- The route-network and temperature windows use Symfony controllers at `/plugin/routes/network` and `/plugin/weather/temperatures`. Statistiken and Wettkampf also supply the public athlete year summaries through the athlete's sharing settings. Prognose reads the optional Wettkampf `fun_ids` setting as activity IDs through `PluginConfRepository`.
 
-The legacy statistics classes and plugin-specific PHP includes have been removed. The historical keys below still appear in installation records and in compatibility URLs. [Migration issue #282](https://github.com/lowtower/Runalyze/issues/282)
+The legacy statistics classes and plugin-specific PHP includes have been removed. The historical keys below still appear in installation records. [Migration issue #282](https://github.com/lowtower/Runalyze/issues/282)
 
 | Module under `plugins/Statistics/` | Dashboard presenter | Stable installation key |
 | --- | --- | --- |
@@ -315,7 +314,7 @@ Plugin business logic must not echo output, manipulate output buffers, read `$_G
 
 Controllers or dedicated presenters translate validated HTTP input into an invocation context, execute the plugin, and render the typed result with Twig. Existing routes and AJAX response contracts remain stable during migration. A new plugin type must define its rendering boundary before the first implementation is migrated.
 
-The existing overlay wrapper and AJAX reload commands still serve compatibility URLs such as `/my/plugin/{id}` and `/call/call.Plugin.config.php`.
+The existing overlay wrapper and AJAX reload commands use URLs such as `/my/plugin/{id}` and `/settings/plugins/config`.
 
 ### Configuration
 

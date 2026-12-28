@@ -40,8 +40,11 @@ Use `.env.local` for [optional application settings](Configuration.md). For Comp
 
 ```sh
 docker compose exec app php bin/console about
-docker compose exec app php vendor/bin/phpunit -c phpunit.xml.dist --filter TestBootstrapTest
+docker compose exec app composer test:setup
+docker compose exec app composer test:parallel
 docker compose stop
 ```
 
-Resume with `docker compose up -d --no-build`. See [Docker configuration](../../docker/README.md) for the services, ports and test databases and [frontend builds](../frontend-build.md) for asset changes. Create feature branches from `develop` and target it in pull requests.
+`composer test:setup` recreates the test databases. They are separate from the development database. See [test infrastructure](../phpunit-test-infrastructure.md) for single tests and other commands.
+
+Resume with `docker compose up -d --no-build`. See [Docker configuration](../../deploy/docker/README.md) for the services, ports and browser tests, [frontend builds](../frontend-build.md) for asset changes and [translations](../translations.md) for new texts of the interface. Create feature branches from `develop` and target it in pull requests.

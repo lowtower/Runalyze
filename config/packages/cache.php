@@ -33,4 +33,10 @@ return static function (ContainerConfigurator $containerConfigurator): void {
             ],
         ],
     ]);
+
+    if ($containerConfigurator->env() === 'test') {
+        $containerConfigurator->extension('cache', [
+            'directory' => '%kernel.cache_dir%/pools/app%env(default::TEST_TOKEN)%',
+        ]);
+    }
 };

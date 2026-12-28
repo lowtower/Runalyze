@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Statistics\Wetter;
 
-use Runalyze\Bundle\CoreBundle\Component\Chart\ChartDefinition;
-use Runalyze\Bundle\CoreBundle\Component\Date\CalendarNames;
-use Runalyze\Bundle\CoreBundle\Component\Unit\TemperatureUnit;
-use Runalyze\Bundle\CoreBundle\Entity\Account;
-use Runalyze\Bundle\CoreBundle\Plugin\Statistics\StatisticsFilterFactory;
-use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
-use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
+use App\Component\Chart\ChartDefinition;
+use App\Component\Date\CalendarNames;
+use App\Component\Unit\TemperatureUnit;
+use App\Entity\Account;
+use App\Plugin\Statistics\StatisticsFilterFactory;
+use App\Repository\TrainingRepository;
+use App\Services\Configuration\ConfigurationManager;
 use Symfony\Component\HttpFoundation\InputBag;
 use Symfony\Contracts\Translation\TranslatorInterface;
 

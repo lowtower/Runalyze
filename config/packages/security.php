@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-use Runalyze\Bundle\CoreBundle\Entity\Account;
-use Runalyze\Bundle\CoreBundle\Security\Api\ApiAuthenticator;
-use Runalyze\Bundle\CoreBundle\Security\ImpersonationVoter;
-use Runalyze\Bundle\CoreBundle\Services\AccountChecker;
-use Runalyze\Bundle\CoreBundle\Services\Sha256SaltedEncoder;
+use App\Entity\Account;
+use App\Security\Api\ApiAuthenticator;
+use App\Security\ImpersonationVoter;
+use App\Services\AccountChecker;
+use App\Services\Sha256SaltedEncoder;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 
 return static function (ContainerConfigurator $containerConfigurator): void {

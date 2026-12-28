@@ -4,17 +4,17 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Panels\Prognose\Tests;
 
+use App\Component\Account\TimezoneIds;
+use App\Component\Configuration\RunalyzeConfigurationList;
+use App\Entity\Account;
+use App\Model\Prognosis\VO2max;
+use App\Repository\TrainingRepository;
+use App\Services\Configuration\ConfigurationManager;
+use App\Tests\Fake\FakeTranslator;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
-use Runalyze\Bundle\CoreBundle\Component\Account\TimezoneIds;
-use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
-use Runalyze\Bundle\CoreBundle\Entity\Account;
-use Runalyze\Bundle\CoreBundle\Model\Prognosis\VO2max;
-use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
-use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Plugins\Panels\Prognose\PrognoseTrendDataProvider;
 use Runalyze\Plugins\Panels\Prognose\PrognoseTrendSeriesCalculator;
-use Runalyze\Tests\Fake\FakeTranslator;
 use Symfony\Component\Clock\MockClock;
 
 #[Group('plugin')]

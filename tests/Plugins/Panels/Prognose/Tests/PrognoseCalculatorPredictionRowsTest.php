@@ -4,18 +4,18 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Panels\Prognose\Tests;
 
+use App\Component\Configuration\Parameter\DistanceUnitSystem;
+use App\Component\Unit\PaceUnit;
+use App\Entity\Account;
+use App\Entity\Training;
+use App\Model\Prognosis\PrognosisInterface;
+use App\Repository\RaceresultRepository;
+use App\Repository\TrainingRepository;
+use App\Tests\Fake\FakeTranslator;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
-use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
-use Runalyze\Bundle\CoreBundle\Component\Unit\PaceUnit;
-use Runalyze\Bundle\CoreBundle\Entity\Account;
-use Runalyze\Bundle\CoreBundle\Entity\Training;
-use Runalyze\Bundle\CoreBundle\Model\Prognosis\PrognosisInterface;
-use Runalyze\Bundle\CoreBundle\Repository\RaceresultRepository;
-use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Plugins\Panels\Prognose\PrognoseCalculatorPersonalBestProvider;
 use Runalyze\Plugins\Panels\Prognose\PrognoseCalculatorPredictionRows;
-use Runalyze\Tests\Fake\FakeTranslator;
 
 #[Group('plugin')]
 final class PrognoseCalculatorPredictionRowsTest extends TestCase
@@ -62,8 +62,8 @@ final class PrognoseCalculatorPredictionRowsTest extends TestCase
         $this->assertSame('minus', $rows[0]['diff-class']);
         $this->assertSame('6:07/km', $rows[0]['prognosis-pace']);
         $this->assertSame('6:01/km', $rows[0]['pb-pace']);
-        $this->assertStringContainsString('<a class="training " href="activity/51" rel="51" data-runalyze-close-overlay>', $rows[0]['pb-date']);
-        $this->assertStringNotContainsString('onclick', $rows[0]['pb-date']);
+        $this->assertSame('14.11.2023', $rows[0]['pb-date']);
+        $this->assertSame(51, $rows[0]['pb-activity-id']);
     }
 
     public function testRendersPredictionsWithoutPersonalBests(): void
@@ -88,7 +88,8 @@ final class PrognoseCalculatorPredictionRowsTest extends TestCase
         $this->assertSame('-', $rows[0]['pb']);
         $this->assertSame('-', $rows[0]['pb-pace']);
         $this->assertSame('-', $rows[0]['pb-vo2max']);
-        $this->assertSame('-', $rows[0]['pb-date']);
+        $this->assertNull($rows[0]['pb-date']);
+        $this->assertNull($rows[0]['pb-activity-id']);
         $this->assertSame('-', $rows[0]['diff']);
         $this->assertSame("5.530\u{00A0}mi", $rows[0]['distance']);
         $this->assertStringNotContainsString('&nbsp;', $rows[0]['distance']);
@@ -186,6 +187,6 @@ final class PrognoseCalculatorPredictionRowsTest extends TestCase
         RaceresultRepository $raceResults,
         TrainingRepository $trainings
     ): PrognoseCalculatorPredictionRows {
-        return new PrognoseCalculatorPredictionRows(new PrognoseCalculatorPersonalBestProvider($raceResults, $trainings), new \Runalyze\Tests\Fake\FakeTranslator());
+        return new PrognoseCalculatorPredictionRows(new PrognoseCalculatorPersonalBestProvider($raceResults, $trainings), new \App\Tests\Fake\FakeTranslator());
     }
 }

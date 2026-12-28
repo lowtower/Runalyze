@@ -70,7 +70,7 @@ php vendor/bin/phpunit -c phpunit.xml.dist \
 composer test:plugin
 ```
 
-Use the existing [dashboard](../../tests/CoreBundle/Controller/DefaultControllerTest.php) and [plugin controller](../../tests/CoreBundle/Controller/PluginControllerTest.php) tests as examples for exercising registered services through the HTTP entry points. With the application configured, check service discovery for both plugin types and validate the container.
+Use the existing [dashboard](../../tests/Controller/DefaultControllerTest.php) and [plugin controller](../../tests/Controller/PluginControllerTest.php) tests as examples for exercising registered services through the HTTP entry points. With the application configured, check service discovery for both plugin types and validate the container.
 
 ```bash
 php bin/console debug:container --tag=runalyze.panel

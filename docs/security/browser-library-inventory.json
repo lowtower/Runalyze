@@ -1,88 +1,6 @@
 {
-  "scope": "Committed public/vendor directories and legacy third-party JavaScript in lib; version evidence is not upstream integrity or advisory coverage.",
+  "scope": "Legacy third-party JavaScript in lib; version evidence is not upstream integrity or advisory coverage.",
   "components": [
-    {
-      "name": "font-awesome",
-      "version": "5.15.4",
-      "path": "public/vendor/font-awesome",
-      "evidence": "public/vendor/font-awesome/css/all.css",
-      "versionEvidence": "local metadata or source",
-      "advisoryStatus": "query-planned",
-      "npmPackage": "@fortawesome/fontawesome-free"
-    },
-    {
-      "name": "ifvisible.js",
-      "version": "1.0.6",
-      "path": "public/vendor/ifvisible.js",
-      "evidence": "public/vendor/ifvisible.js/package.json",
-      "versionEvidence": "local metadata or source",
-      "advisoryStatus": "query-planned",
-      "npmPackage": "ifvisible.js"
-    },
-    {
-      "name": "timeago",
-      "version": "1.6.7",
-      "path": "public/vendor/jquery-timeago",
-      "evidence": "public/vendor/jquery-timeago/package.json",
-      "versionEvidence": "local metadata or source",
-      "advisoryStatus": "query-planned",
-      "npmPackage": "timeago"
-    },
-    {
-      "name": "moment-duration-format",
-      "version": "2.3.2",
-      "path": "public/vendor/moment-duration-format",
-      "evidence": "public/vendor/moment-duration-format/package.json",
-      "versionEvidence": "local metadata or source",
-      "advisoryStatus": "query-planned",
-      "npmPackage": "moment-duration-format",
-      "advisoryNote": "Package metadata declares 2.3.2; the loaded lib/moment-duration-format.js header declares 2.2.2. Retained distribution identity requires separate upstream verification before a version or advisory conclusion."
-    },
-    {
-      "name": "moment-timezone",
-      "version": "0.6.6",
-      "path": "public/vendor/moment-timezone",
-      "evidence": "public/vendor/moment-timezone/builds/moment-timezone-with-data-1970-2030.min.js",
-      "versionEvidence": "local metadata or source",
-      "advisoryStatus": "query-planned",
-      "npmPackage": "moment-timezone"
-    },
-    {
-      "name": "moment",
-      "version": "2.31.0",
-      "path": "public/vendor/moment",
-      "evidence": "public/vendor/moment/moment.js",
-      "versionEvidence": "local metadata or source",
-      "advisoryStatus": "query-planned",
-      "npmPackage": "moment"
-    },
-    {
-      "name": "pace-js",
-      "version": "1.2.4",
-      "path": "public/vendor/pace",
-      "evidence": "public/vendor/pace/package.json",
-      "versionEvidence": "local metadata or source",
-      "advisoryStatus": "query-planned",
-      "npmPackage": "pace-js"
-    },
-    {
-      "name": "regression",
-      "version": "1.4.0",
-      "path": "public/vendor/regression-js",
-      "evidence": "public/vendor/regression-js/package.json",
-      "versionEvidence": "local metadata or source",
-      "advisoryStatus": "query-planned",
-      "npmPackage": "regression"
-    },
-    {
-      "name": "fineuploader",
-      "version": "3.5.0",
-      "path": "lib/fineuploader-3.5.0.min.js",
-      "evidence": "lib/fineuploader-3.5.0.min.js",
-      "versionEvidence": "filename only",
-      "advisoryStatus": "unresolved-identity-or-version",
-      "npmPackage": null
-    },
     {
       "name": "geohash",
       "version": null,
@@ -97,15 +15,6 @@
       "version": null,
       "path": "lib/jquery.chosen.min.js",
       "evidence": "lib/jquery.chosen.min.js",
-      "versionEvidence": "unresolved",
-      "advisoryStatus": "unresolved-identity-or-version",
-      "npmPackage": null
-    },
-    {
-      "name": "datepicker",
-      "version": null,
-      "path": "lib/jquery.datepicker.js",
-      "evidence": "lib/jquery.datepicker.js",
       "versionEvidence": "unresolved",
       "advisoryStatus": "unresolved-identity-or-version",
       "npmPackage": null

@@ -4,7 +4,7 @@ set -euo pipefail
 
 password=lamp-fixture-password
 url=https://runalyze.example.org
-fixtures=/source/tests/testfiles/fit
+fixtures=/source/tests/testfiles
 api_status() {
     curl --silent --show-error --insecure --output /tmp/api --write-out '%{http_code}' \
         --user "admin:$1" --form "file1=@$fixtures/$2" "$url/api/import/activity"
@@ -53,6 +53,7 @@ sed -i \
     .env.local
 
 composer install --no-dev --no-scripts --optimize-autoloader --no-interaction --no-progress
+env GOBIN=/usr/local/bin CGO_ENABLED=0 go install -C tools/fit-decoder -trimpath .
 
 console cache:clear
 console runalyze:install:check | tee /tmp/check
@@ -91,10 +92,10 @@ headers() {
 }
 headers en/login > /tmp/headers
 for line in 'strict-transport-security: max-age=31536000' 'x-content-type-options: nosniff' \
-    'referrer-policy: strict-origin-when-cross-origin' "content-security-policy: frame-ancestors 'self'" 'HTTP version: 2'; do
+    'referrer-policy: strict-origin-when-cross-origin' "content-security-policy: script-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'" 'HTTP version: 2'; do
     expect "$line" "$line" "$(grep -iFx "$line" /tmp/headers)"
 done
-expect 'no limit for embedding shared activities' 0 "$(headers shared/unknown | grep -ic content-security-policy || true)"
+expect 'no limit for embedding shared activities' 0 "$(headers shared/unknown | grep -ic frame-ancestors || true)"
 
 page --output /tmp/login "$url/en/login" > /dev/null
 token="$(sed -nE 's/.*name="_csrf_token"[^>]*value="([^"]*)".*/\1/p' /tmp/login)"
@@ -105,9 +106,15 @@ page --output /dev/null --dump-header /tmp/admin-headers "$url/admin/system" > /
 expect 'the stricter referrer policy of the administration' 'referrer-policy: no-referrer' \
     "$(tr -d '\r' < /tmp/admin-headers | grep -i '^referrer-policy')"
 
-expect 'an import with a wrong password' 401 "$(api_status wrong Fenix-2.fit)"
-expect 'an import' 200 "$(api_status "$password" Fenix-2.fit)"
+expect 'an import with a wrong password' 401 "$(api_status wrong fit/Fenix-2.fit)"
+expect 'an import' 200 "$(api_status "$password" fit/Fenix-2.fit)"
 expect 'the number of activities' 1 "$(activities)"
+
+apt-get update --quiet=2
+apt-get install --quiet=2 --no-install-recommends gcc libc6-dev libcurl4-openssl-dev libprotobuf-c-dev libusb-1.0-0-dev > /dev/null
+tools/ttbincnv/build.sh /usr/local/bin/ttbincnv
+expect 'an import of a TomTom file' 200 "$(api_status "$password" ttbin/Running.ttbin)"
+expect 'the number of activities with the TomTom file' 2 "$(activities)"
 
 service cron start
 expect 'the backup request' 200 "$(page --location --output /dev/null \
@@ -125,6 +132,7 @@ expect 'the error output of the daily job, without its schedule' '' \
 
 console_steps() {
     composer install --no-dev --no-scripts --optimize-autoloader --no-interaction --no-progress --quiet
+    env GOBIN=/usr/local/bin CGO_ENABLED=0 go install -C tools/fit-decoder -trimpath .
     console cache:clear --quiet
 }
 
@@ -155,8 +163,8 @@ sed -i '/^MAINTENANCE=true$/d' .env.local
 mv /root/runalyze.cron /etc/cron.d/runalyze
 service apache2 start
 console doctrine:migrations:up-to-date
-expect 'the number of restored activities' 1 "$(activities)"
+expect 'the number of restored activities' 2 "$(activities)"
 expect 'the owner of the restored files' www-data "$(stat --format=%U "$backup")"
 expect 'the access rights of the restored configuration' '640 root www-data' "$(stat --format='%a %U %G' .env.local)"
-expect 'an import into the restored installation' 200 "$(api_status "$password" FR630-with-lth.fit)"
-expect 'the number of activities after the import' 2 "$(activities)"
+expect 'an import into the restored installation' 200 "$(api_status "$password" fit/FR630-with-lth.fit)"
+expect 'the number of activities after the import' 3 "$(activities)"

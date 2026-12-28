@@ -6,10 +6,10 @@ Self-hosted operators need to find accounts, review sign-in status, suspend or r
 
 ## Repository constraints
 
-- The default web firewall authenticates `Account` through the existing form login. `ROLE_ADMIN` inherits `ROLE_USER`. The external activity import uses a separate, stateless HTTP Basic firewall. Both firewalls use `AccountChecker`. [Security configuration](../config/packages/security.php) · [Account checker](../src/CoreBundle/Services/AccountChecker.php)
-- `Account::isEnabled()` currently recognizes both a null and an empty activation hash as activated. Registration cleanup has its own query for old rows with a non-null activation hash. A suspension therefore needs an independent persisted state and a regression test covering that cleanup. [Account entity](../src/CoreBundle/Entity/Account.php) · [Account repository](../src/CoreBundle/Repository/AccountRepository.php)
-- The existing support switch requires the target account's `allow_support` setting. An impersonated token must be denied access to the administration area even when the target account has an admin role. Switching and returning are only possible through `POST /switch-user` with a CSRF token. [Impersonation voter](../src/CoreBundle/Security/ImpersonationVoter.php)
-- The maintenance listener uses an exact route-name allowlist that includes the name `admin`. Give the new routes distinct names such as `admin_overview` so they follow the existing maintenance response. [Maintenance listener](../src/CoreBundle/EventListener/MaintenanceListener.php)
+- The default web firewall authenticates `Account` through the existing form login. `ROLE_ADMIN` inherits `ROLE_USER`. The external activity import uses a separate, stateless HTTP Basic firewall. Both firewalls use `AccountChecker`. [Security configuration](../config/packages/security.php) · [Account checker](../src/Services/AccountChecker.php)
+- `Account::isEnabled()` currently recognizes both a null and an empty activation hash as activated. Registration cleanup has its own query for old rows with a non-null activation hash. A suspension therefore needs an independent persisted state and a regression test covering that cleanup. [Account entity](../src/Entity/Account.php) · [Account repository](../src/Repository/AccountRepository.php)
+- The existing support switch requires the target account's `allow_support` setting. An impersonated token must be denied access to the administration area even when the target account has an admin role. Switching and returning are only possible through `POST /switch-user` with a CSRF token. [Impersonation voter](../src/Security/ImpersonationVoter.php)
+- The maintenance listener uses an exact route-name allowlist that includes the name `admin`. Give the new routes distinct names such as `admin_overview` so they follow the existing maintenance response. [Maintenance listener](../src/EventListener/MaintenanceListener.php)
 
 ## 1. Protected account directory
 
@@ -21,13 +21,13 @@ Use a thin Symfony controller with attribute routes under `/admin`, Twig templat
 | `GET /admin/accounts` | Paginated list with username or email search and role and status filters. |
 | `GET /admin/accounts/{id}` | Account details with the available actions and current status. |
 
-List the username, role, status, registration date, and last access. Show email on the detail page. Label the existing `lastaction` value as last access since it is updated during authenticated requests. Select the view fields explicitly and keep responses private. The account views are limited to operational metadata. [Last access listener](../src/CoreBundle/EventListener/AccountLastActionListener.php)
+List the username, role, status, registration date, and last access. Show email on the detail page. Label the existing `lastaction` value as last access since it is updated during authenticated requests. Select the view fields explicitly and keep responses private. The account views are limited to operational metadata. [Last access listener](../src/EventListener/AccountLastActionListener.php)
 
 ### Create the first administrator during installation
 
-The browser installer currently checks prerequisites, prepares the database and filesystem, then directs the operator to public registration. A LAMP installation uses console commands instead. Public registration is disabled by default in production. [Browser installer](../src/CoreBundle/Controller/InstallController.php) · [Installation finish page](../templates/system/install.html.twig) · [LAMP installation](lamp-installation.md)
+The browser installer currently checks prerequisites, prepares the database and filesystem, then directs the operator to public registration. A LAMP installation uses console commands instead. Public registration is disabled by default in production. [Browser installer](../src/Controller/InstallController.php) · [Installation finish page](../templates/system/install.html.twig) · [LAMP installation](lamp-installation.md)
 
-Use one application service for both installation entry points. Run it after schema and runtime preparation. It validates the operator-selected username, email, and password and creates an active account with `ROLE_ADMIN`. Reuse Symfony password hashing and the existing account initialization for default settings, sports, and equipment. The operator can sign in through the normal login as soon as setup succeeds, even when public registration and mail delivery are disabled. [Account initialization](../src/CoreBundle/Component/Account/Registration.php)
+Use one application service for both installation entry points. Run it after schema and runtime preparation. It validates the operator-selected username, email, and password and creates an active account with `ROLE_ADMIN`. Reuse Symfony password hashing and the existing account initialization for default settings, sports, and equipment. The operator can sign in through the normal login as soon as setup succeeds, even when public registration and mail delivery are disabled. [Account initialization](../src/Component/Account/Registration.php)
 
 | Installation entry point | Proposed flow |
 | --- | --- |
@@ -62,4 +62,4 @@ Use `GET /admin/system` for application version, whether registration is enabled
 - Exercise suspension with an active session, a remember-me cookie, and an API import request. Restore the account and verify that old browser authentication stays invalid. Cover rejected CSRF tokens, ineligible targets, concurrent submissions, audit rollback, and registration cleanup.
 - Simulate an unavailable status provider and verify that the system page reports degraded checks with no sensitive response details.
 
-Use the repository's PHPUnit and QA commands for the implementation changes. Develop against `develop` using the existing branch and CI workflow. [HTTP test fixtures](../tests/CoreBundle/DataFixtures/AbstractFixturesAwareWebTestCase.php) · [Development and release workflow](../docker/README.md#branch-and-release-workflow)
+Use the repository's PHPUnit and QA commands for the implementation changes. Develop against `develop` using the existing branch and CI workflow. [HTTP test fixtures](../tests/DataFixtures/AbstractFixturesAwareWebTestCase.php) · [Development and release workflow](../docker/README.md#branch-and-release-workflow)

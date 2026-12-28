@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Panels\Goals;
 
+use App\Component\Account\AccountLocalDate;
+use App\Entity\Account;
+use App\Entity\Plugin;
+use App\Plugin\Panel\PanelConfigurationInterface;
+use App\Plugin\Panel\PanelInterface;
+use App\Services\Configuration\ConfigurationManager;
+use App\Services\PluginConfigurationStorageInterface;
 use InvalidArgumentException;
-use Runalyze\Bundle\CoreBundle\Component\Account\AccountLocalDate;
-use Runalyze\Bundle\CoreBundle\Entity\Account;
-use Runalyze\Bundle\CoreBundle\Entity\Plugin;
-use Runalyze\Bundle\CoreBundle\Plugin\Panel\PanelConfigurationInterface;
-use Runalyze\Bundle\CoreBundle\Plugin\Panel\PanelInterface;
-use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
-use Runalyze\Bundle\CoreBundle\Services\PluginConfigurationStorageInterface;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -53,8 +53,7 @@ final readonly class GoalsPanelPresenter implements PanelInterface, PanelConfigu
     /**
      * @return array{
      *     ranges: list<array{key: string, name: string, start: string, end: string, note: ?string, show: bool, goal: int}>,
-     *     show_details: bool,
-     *     active: int
+     *     show_details: bool
      * }
      *
      * @throws InvalidArgumentException if the installation is not available for the account
@@ -88,7 +87,6 @@ final readonly class GoalsPanelPresenter implements PanelInterface, PanelConfigu
         return [
             'ranges' => $ranges,
             'show_details' => ($stored['details'] ?? '1') === '1',
-            'active' => $installation->getActive(),
         ];
     }
 

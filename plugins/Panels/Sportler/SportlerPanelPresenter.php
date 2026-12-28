@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Panels\Sportler;
 
-use Runalyze\Bundle\CoreBundle\Component\Chart\ChartDefinition;
-use Runalyze\Bundle\CoreBundle\Entity\Account;
-use Runalyze\Bundle\CoreBundle\Entity\Plugin;
-use Runalyze\Bundle\CoreBundle\Plugin\Panel\PanelConfigurationInterface;
-use Runalyze\Bundle\CoreBundle\Plugin\Panel\PanelInterface;
-use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
+use App\Component\Chart\ChartDefinition;
+use App\Entity\Account;
+use App\Entity\Plugin;
+use App\Plugin\Panel\PanelConfigurationInterface;
+use App\Plugin\Panel\PanelInterface;
+use App\Services\Configuration\ConfigurationManager;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 

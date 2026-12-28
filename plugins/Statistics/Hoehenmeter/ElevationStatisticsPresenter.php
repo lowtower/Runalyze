@@ -4,17 +4,17 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Statistics\Hoehenmeter;
 
+use App\Component\Activity\Value\Distance;
+use App\Component\Activity\Value\Elevation;
+use App\Component\Configuration\Parameter\DistanceUnitSystem;
+use App\Entity\Account;
+use App\Entity\Plugin;
+use App\Plugin\Statistics\StatisticsFilterFactory;
+use App\Plugin\Statistics\StatisticsInterface;
+use App\Repository\TrainingRepository;
+use App\Services\Configuration\ConfigurationManager;
 use DateTimeImmutable;
 use DateTimeZone;
-use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Distance;
-use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Elevation;
-use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
-use Runalyze\Bundle\CoreBundle\Entity\Account;
-use Runalyze\Bundle\CoreBundle\Entity\Plugin;
-use Runalyze\Bundle\CoreBundle\Plugin\Statistics\StatisticsFilterFactory;
-use Runalyze\Bundle\CoreBundle\Plugin\Statistics\StatisticsInterface;
-use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
-use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Symfony\Component\HttpFoundation\InputBag;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -94,8 +94,8 @@ final readonly class ElevationStatisticsPresenter implements StatisticsInterface
             foreach ($elevations as $month => $meters) {
                 $firstDay = new DateTimeImmutable(sprintf('%04d-%02d-01', $year, $month), new DateTimeZone('UTC'));
                 $months[$month] = [
-                    'from' => $firstDay->format('d.m.Y'),
-                    'until' => $firstDay->modify('last day of this month')->format('d.m.Y'),
+                    'from' => $firstDay->format('Y-m-d'),
+                    'until' => $firstDay->modify('last day of this month')->format('Y-m-d'),
                     'value' => Elevation::format($meters, true, $units),
                 ];
             }

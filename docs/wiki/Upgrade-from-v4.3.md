@@ -40,7 +40,8 @@ The settings from `data/config.yml` now belong in `.env.local`. Most names are t
 | `smtp_host`, `smtp_port`, `smtp_security`, `smtp_username`, `smtp_password` | `MAILER_DSN`, for example `smtp://user:password@mail.example.org:587` |
 | `meteostatnet_api_key` | `METEOSTAT_API_KEY` |
 | `router.request_context.*` | `MAIL_LOCALDOMAIN`, the address of the installation, for example `https://runalyze.example.org` |
-| `darksky_api_key`, `inkscape_path` | no longer used |
+| `perl_path`, `python3_path`, `ttbin_path` | leave them out, because the installation guide installs other programs |
+| `garmin_api_key`, `darksky_api_key`, `inkscape_path` | no longer used |
 
 Set `DATABASE_PREFIX` if the old installation did not use `runalyze_`. See [Configuration](Configuration.md) for the other settings.
 
@@ -95,6 +96,7 @@ Version 4.3 counted gaps in the elevation data as 0 m, so some activities show f
 ## What changes
 
 - The original v4.3.0 stored the perceived exertion (RPE) on the Borg scale from 6 to 20. The migration converts it to the scale from 1 to 10.
+- Texts can contain emojis. The migration converts all tables to `utf8mb4`.
 - Existing links to shared activities still work.
 - VO2max and TRIMP are calculated as before. A recalculation in both versions gave the same results, apart from rounding.
 

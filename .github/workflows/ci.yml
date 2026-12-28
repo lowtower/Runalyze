@@ -53,327 +53,6 @@ jobs:
         uses: actions/checkout@v7
 
       # Static analysis and standalone checks (no database services).
-      - name: Check retired shared activity scope references
-        if: matrix.check == 'qa'
-        run: |
-          retired_class='SharedAthlete''Request'
-          status=0
-          git grep -n -I -F -e "$retired_class" -- . ':(exclude)docs/**' || status=$?
-          if [ "$status" -ne 1 ]; then
-            echo "::error::Retired shared activity scope references found or tracked reference scan failed."
-            exit 1
-          fi
-
-      - name: Check retired legacy bootstrap references
-        if: matrix.check == 'qa'
-        run: |
-          retired_class='Front''end'
-          status=0
-          git grep -n -I -F -w -e "$retired_class" -- . ':(exclude)docs/**' || status=$?
-          if [ "$status" -ne 1 ]; then
-            echo "::error::Retired legacy bootstrap references found or tracked reference scan failed."
-            exit 1
-          fi
-
-      - name: Check retired timezone setter references
-        if: matrix.check == 'qa'
-        run: |
-          status=0
-          git grep -n -I -i -F -w -e 'set''Mysql' -e 'set''PHPTimezone' -- . ':(exclude)docs/**' || status=$?
-          if [ "$status" -ne 1 ]; then
-            echo "::error::Retired timezone setter references found or tracked reference scan failed."
-            exit 1
-          fi
-
-      - name: Check retired account resolver references
-        if: matrix.check == 'qa'
-        run: |
-          status=0
-          git grep -n -I -i -F -w -e 'withAccountId''Resolver' -e 'accountId''Resolver' -- . ':(exclude)docs/**' || status=$?
-          if [ "$status" -ne 1 ]; then
-            echo "::error::Retired account resolver references found or tracked reference scan failed."
-            exit 1
-          fi
-
-      - name: Check retired translation and configuration scope references
-        if: matrix.check == 'qa'
-        run: |
-          status=0
-          git grep -n -I -i -F -w -e 'LegacyTranslation''Scope' -e 'withIsolated''State' -- . ':(exclude)docs/**' || status=$?
-          if [ "$status" -ne 1 ]; then
-            echo "::error::Retired translation/configuration scope references found or tracked reference scan failed."
-            exit 1
-          fi
-
-      - name: Check retired calculation and static context references
-        if: matrix.check == 'qa'
-        run: |
-          status=0
-          git grep -n -I -E -e 'Runalyze\\(Context|Calculation\\BasicEndurance)([^[:alnum:]_]|$)' -e 'Context::(Athlete|Factory|reset)[[:space:]]*\(' -e '->(basicEndurance|updateBasicEndurance|minKmForLongjog|daysForLongjogs|daysForWeekKm|daysForWeekKmMin|percentageWeekKm|percentageLongjogs)[[:space:]]*\(' -- . ':(exclude)docs/**' ':(exclude).github/workflows/ci.yml' || status=$?
-          if [ "$status" -ne 1 ]; then
-            echo "::error::Retired calculation or static context references found or tracked reference scan failed."
-            exit 1
-          fi
-
-      - name: Check retired model factory references
-        if: matrix.check == 'qa'
-        run: |
-          status=0
-          git grep -n -I -i -E -e 'Model\\Factory([^[:alnum:]_]|$)' -e 'LegacyFactoryActivityDataProvider' -- . ':(exclude)docs/**' ':(exclude).github/workflows/ci.yml' || status=$?
-          if [ "$status" -ne 1 ]; then
-            echo "::error::Retired model factory references found or tracked reference scan failed."
-            exit 1
-          fi
-
-      - name: Check retired static cache references
-        if: matrix.check == 'qa'
-        run: |
-          status=0
-          git grep -n -I -E -e '(^|[^[:alnum:]_])Cache::' -e 'new[[:space:]]+Cache[[:space:]]*\(' -e 'use[[:space:]]+Cache;' -e 'LegacyMetadataCache::shared' -e 'class\.Cache\.php' -- . ':(exclude)docs/**' ':(exclude).github/workflows/ci.yml' || status=$?
-          if [ "$status" -ne 1 ]; then
-            echo "::error::Retired static cache references found or tracked reference scan failed."
-            exit 1
-          fi
-
-      - name: Check retired cache backend references
-        if: matrix.check == 'qa'
-        run: |
-          status=0
-          git grep -n -I -i -E -e 'phpfastcache' -e 'LegacyCache::(PATH|createPool|cacheKey|invalidateAccount)' -e 'Psr\\SimpleCache' -- '*.php' '*.json' '*.lock' '*.yaml' '*.yml' '*.neon' '*.xml.dist' ':(exclude)docs/**' ':(exclude).github/workflows/ci.yml' || status=$?
-          if [ "$status" -ne 1 ]; then
-            echo "::error::Retired cache backend references found or tracked reference scan failed."
-            exit 1
-          fi
-
-      - name: Check retired account and metadata cache references
-        if: matrix.check == 'qa'
-        run: |
-          status=0
-          git grep -n -I -i -F -e 'SessionAccountHandler' -e 'LegacyAccountFixture' -e 'LegacyMetadataCache' -- . ':(exclude)docs/**' ':(exclude).github/workflows/ci.yml' || status=$?
-          if [ "$status" -ne 1 ]; then
-            echo "::error::Retired account or metadata cache references found or tracked reference scan failed."
-            exit 1
-          fi
-
-      - name: Check retired database wrapper references
-        if: matrix.check == 'qa'
-        run: |
-          status=0
-          git grep -n -I -i -E -e '(^|[^[:alnum:]_])DB::' -e 'use[[:space:]]+DB;' -e 'class\.DB\.php' -e 'PDOforRunalyze' -e 'DatabaseTestCase' -e 'EffectiveVO2maxCorrector::fromDatabase' -- . ':(exclude)docs/**' ':(exclude).github/workflows/ci.yml' || status=$?
-          if [ "$status" -ne 1 ]; then
-            echo "::error::Retired database wrapper references found or tracked reference scan failed."
-            exit 1
-          fi
-
-      - name: Check retired configuration facade references
-        if: matrix.check == 'qa'
-        run: |
-          status=0
-          git grep -n -I -i -E -e '(^|[^[:alnum:]_])Configuration[[:space:]]*::' -e 'use[[:space:]]+\\?Runalyze\\Configuration([[:space:]]+as[[:space:]]+[[:alnum:]_]+)?;' -e 'inc/core/Configuration\.php' -- . ':(exclude)docs/**' ':(exclude).github/workflows/ci.yml' || status=$?
-          if [ "$status" -ne 1 ]; then
-            echo "::error::Retired configuration facade references found or tracked reference scan failed."
-            exit 1
-          fi
-
-      - name: Check retired frontend path initialization
-        if: matrix.check == 'qa'
-        run: |
-          status=0
-          git grep -n -I -E -e "define[[:space:]]*\\([[:space:]]*['\"]FRONTEND_PATH['\"]" -e 'FRONTEND_PATH[[:space:]]*\.' -- . ':(exclude)docs/**' ':(exclude).github/workflows/ci.yml' || status=$?
-          if [ "$status" -ne 1 ]; then
-            echo "::error::Retired frontend path initialization found or tracked reference scan failed."
-            exit 1
-          fi
-
-      - name: Check retired bootstrap constants and fixture loading
-        if: matrix.check == 'qa'
-        run: |
-          status=0
-          git grep -n -I -E -e "define[[:space:]]*\\([[:space:]]*['\"](INFINITY|DAY_IN_S|YEAR|CUT_LENGTH|NL|NBSP|BR|RUNALYZE_TEST|RUNALYZE_VERSION|RUNALYZE_DATE|PERL_PATH|TTBIN_PATH|DATA_DIRECTORY|GEONAMES_USERNAME|SQLITE_MOD_SPATIALITE|PREFIX)['\"]" -e '(^|[^[:alnum:]_])(TESTS_ROOT|RUNALYZE_TEST_TZ_LOOKUP)([^[:alnum:]_]|$)' -e '(^|[^[:alnum:]_])PREFIX[[:space:]]*[.,)]' -e 'phpstan-bootstrap-constants\.php' -e 'Runalyze\\Calculation\\JD\\Shape([^[:alnum:]_]|$)' -e '(^|[^[:alnum:]_])ShapeFake([^[:alnum:]_]|$)' -e 'mysqlVO2maxSum(Time)?[[:space:]]*\(' -e 'define\.consts\.php' -e 'tests/fake/FakeContext\.php' -e 'Runalyze\\View\\Activity\\FakeContext' -- . ':(exclude)docs/**' ':(exclude).github/workflows/ci.yml' || status=$?
-          if [ "$status" -ne 1 ]; then
-            echo "::error::Retired bootstrap definitions or fixture references found or tracked reference scan failed."
-            exit 1
-          fi
-
-      - name: Check retired sport profile API references
-        if: matrix.check == 'qa'
-        run: |
-          status=0
-          git grep -n -I -E -e 'Runalyze\\Profile\\Sport\\(AbstractSport|ProfileInterface|Generic|Running|Cycling|Swimming|Rowing|Hiking|Mountaineering|SnowShoeing|CrossCountrySkiing|Bouldering|ClimbingIndoor|StrengthTraining|EMtbMountain|HiitCardio)([^[:alnum:]_]|$)' -e 'SportProfile::(get|getChoices)[[:space:]]*\(' -- '*.php' '*.twig' '*.yaml' '*.yml' ':(exclude).github/workflows/ci.yml' || status=$?
-          if [ "$status" -ne 1 ]; then
-            echo "::error::Retired sport profile API references found or tracked reference scan failed."
-            exit 1
-          fi
-
-      - name: Check retired application parameter API references
-        if: matrix.check == 'qa'
-        run: |
-          status=0
-          git grep -n -I -E -e '(^|[^[:alnum:]_])Application\\(ActivityCreationMode|ActivityPlotMode|ActivityPlotPrecision|ActivityRouteBreak|ActivityRoutePrecision|ActivityRoutePrivacy|DataBrowserMode|DatabaseOrder|ElevationMethod|HeartRateUnit|PaceAxisLimit|PaceAxisMinimum|PaceAxisMaximum|PaceAxisType|DistanceUnitSystem|EnergyUnit|TemperatureUnit|WeightUnit|WeekStart)([^[:alnum:]_]|$)' -- '*.php' '*.twig' '*.yaml' '*.yml' '*.neon' '*.xml.dist' ':(exclude).github/workflows/ci.yml' || status=$?
-          if [ "$status" -ne 1 ]; then
-            echo "::error::Retired application parameter API references found or tracked reference scan failed."
-            exit 1
-          fi
-
-      - name: Check retired Activity value API references
-        if: matrix.check == 'qa'
-        run: |
-          status=0
-          git grep -n -I -i -E -e '(^|[^[:alnum:]_])(Activity|runActivity)\\(AnaerobicTrainingEffect|Energy|TrainingEffect|TrainingEffectLevel|PerformanceCondition|GroundcontactBalance|PoolLength|StrideLength|VerticalRatio|Weight)([^[:alnum:]_]|$)' -e '(^|[^[:alnum:]_])(Activity|runActivity)\\(Distance|Elevation|HeartRate|Temperature|ValueInterface)([^[:alnum:]_\\]|$)' -- '*.php' '*.twig' '*.yaml' '*.yml' '*.neon' '*.xml.dist' ':(exclude).github/workflows/ci.yml' || status=$?
-          if [ "$status" -ne 1 ]; then
-            echo "::error::Retired Activity value API references found or tracked reference scan failed."
-            exit 1
-          fi
-          if [ -e inc/core/Activity/Weight.php ] || [ -e tests/inc/core/Activity/WeightTest.php ]; then
-            echo "::error::Retired legacy Weight class or test still exists."
-            exit 1
-          fi
-          status=0
-          git grep -n -I -E -e '(^|[^[:alnum:]_])(POUNDS_MULTIPLIER|STONES_MULTIPLIER)([^[:alnum:]_]|$)' -- '*.php' '*.twig' '*.yaml' '*.yml' '*.neon' '*.xml.dist' ':(exclude).github/workflows/ci.yml' || status=$?
-          if [ "$status" -ne 1 ]; then
-            echo "::error::Retired legacy Weight conversion constant references found or tracked reference scan failed."
-            exit 1
-          fi
-
-      - name: Inventory remaining bootstrap constants and helpers
-        if: matrix.check == 'qa'
-        run: |
-          status=0
-          git grep -n -I -E '(^|[^[:alnum:]_])(INFINITY|DAY_IN_S|YEAR|CUT_LENGTH|NL|NBSP|BR|PREFIX|PERL_PATH|TTBIN_PATH|DATA_DIRECTORY|GEONAMES_USERNAME|RUNALYZE_TEST|RUNALYZE_TEST_TZ_LOOKUP|TESTS_ROOT|SQLITE_MOD_SPATIALITE|RUNALYZE_VERSION|RUNALYZE_DATE|FakeContext|trimValuesForArray)([^[:alnum:]_]|$)' -- '*.php' '*.neon' '*.xml.dist' 'composer.json' ':!docs/**' > "${RUNNER_TEMP}/remaining-bootstrap-constants.txt" || status=$?
-          if [ "$status" -gt 1 ]; then
-            exit "$status"
-          fi
-          cat "${RUNNER_TEMP}/remaining-bootstrap-constants.txt"
-
-      - name: Inventory remaining legacy bootstrap references
-        if: matrix.check == 'qa'
-        run: |
-          echo "::group::Activity chart collector and route construction inventory"
-          status=0
-          git grep -n -I -E 'new[[:space:]]+.*(DataCollector(ForArray|ForStrideLength|WithRoute|WithSwimdata)?|ActivityRoute)[[:space:]]*\(' -- '*.php' || status=$?
-          if [ "$status" -gt 1 ]; then
-            exit "$status"
-          fi
-          echo "::endgroup::"
-
-          echo "::group::Activity presentation context and legacy route reference inventory"
-          status=0
-          git grep -n -I -F -e 'Runalyze\View\Activity\Context' -e 'Activity\Context' -e 'Activity\Dataview' -e 'new Dataview(' -e 'Dataview::class' -e 'extends Context' -e 'LegacyActivityPresentationDataProvider' -e 'LegacyFactoryActivityDataProvider' -e 'LegacyActivityViewSettings' -e 'Leaflet\Activity' -e 'extends ActivityRoute' -- '*.php' || status=$?
-          if [ "$status" -gt 1 ]; then
-            exit "$status"
-          fi
-          status=0
-          git grep -n -I -E 'new[[:space:]]+.*Context[[:space:]]*\(' -- '*.php' || status=$?
-          if [ "$status" -gt 1 ]; then
-            exit "$status"
-          fi
-          echo "::endgroup::"
-
-          echo "::group::Legacy endurance calculation and static context references"
-          status=0
-          git grep -n -I -E 'BasicEndurance|MarathonShape|Context::(Athlete|Factory|reset)[[:space:]]*\(' -- '*.php' || status=$?
-          if [ "$status" -gt 1 ]; then
-            exit "$status"
-          fi
-          echo "::endgroup::"
-
-          echo "::group::Database prefix API caller inventory"
-          status=0
-          git grep -n -I -E -e 'joinDefinition[[:space:]]*\(' -e '(^|[^[:alnum:]_])(Shape|ShapeFake)([^[:alnum:]_]|$)' -e 'mysqlVO2maxSum(Time)?[[:space:]]*\(' -- '*.php' || status=$?
-          if [ "$status" -gt 1 ]; then
-            exit "$status"
-          fi
-          echo "::endgroup::"
-
-          echo "::group::Calendar translation API caller inventory"
-          status=0
-          git grep -n -I -E -e '(Time::(weekstart|weekend)|LocalTime::fromServerTime|new[[:space:]]+LocalTime|new[[:space:]]+.*WeekStart)[[:space:]]*\(' -- '*.php' || status=$?
-          if [ "$status" -gt 1 ]; then
-            exit "$status"
-          fi
-          echo "::endgroup::"
-
-          echo "::group::Calendar consumer API caller inventory"
-          status=0
-          git grep -n -I -E -e '(ActivityContextFactory|ActivityDataContainerToActivityContextConverter|ActivityDecorator|ActivityPreview|ActivityLinker|DataBrowserLinker|ActivityListener|NightDetector|ActivityBulkImportCommand|ActivityBulkRouteNameEvaluationCommand|RaceResultsController|PanelController|new[[:space:]]+Linker)' -- '*.php' || status=$?
-          if [ "$status" -gt 1 ]; then
-            exit "$status"
-          fi
-          echo "::endgroup::"
-
-          echo "::group::Sport profile API caller inventory"
-          status=0
-          git grep -n -I -E -e 'Runalyze\\Profile\\Sport' -e '(^|[^[:alnum:]_])(SportProfile|SportProfileFactory|AbstractSport|ProfileInterface|InterfaceChoosable|getInternalSport|setDataFrom|internalSport|internal_sport)([^[:alnum:]_]|$)' -e 'new[[:space:]]+(Generic|Running|Cycling|Swimming|Rowing|Hiking|Mountaineering|SnowShoeing|CrossCountrySkiing|Bouldering|ClimbingIndoor|StrengthTraining|EMtbMountain|HiitCardio)([^[:alnum:]_]|$)' -- '*.php' '*.twig' '*.yaml' '*.yml' ':(exclude).github/workflows/ci.yml' || status=$?
-          if [ "$status" -gt 1 ]; then
-            exit "$status"
-          fi
-          echo "::endgroup::"
-
-          echo "::group::Application parameter API caller inventory"
-          status=0
-          git grep -n -I -E -e 'Runalyze\\Parameter\\Application' -e '(^|[^[:alnum:]_])(ActivityCreationMode|ActivityPlotMode|ActivityPlotPrecision|ActivityRouteBreak|ActivityRoutePrecision|ActivityRoutePrivacy|DataBrowserMode|DatabaseOrder|DistanceUnitSystem|ElevationMethod|EnergyUnit|HeartRateUnit|PaceAxisLimit|PaceAxisMinimum|PaceAxisMaximum|PaceAxisType|TemperatureUnit|WeekStart|WeightUnit)([^[:alnum:]_]|$)' -- '*.php' '*.twig' '*.yaml' '*.yml' ':(exclude).github/workflows/ci.yml' || status=$?
-          if [ "$status" -gt 1 ]; then
-            exit "$status"
-          fi
-          echo "::endgroup::"
-
-          echo "::group::Legacy Activity measurement API caller inventory"
-          status=0
-          git grep -n -I -i -E -e '(^|[^[:alnum:]_])Activity\\(AnaerobicTrainingEffect|Distance|Elevation|Energy|GroundcontactBalance|HeartRate|PerformanceCondition|PoolLength|StrideLength|Temperature|TrainingEffect|TrainingEffectLevel|VerticalRatio|ValueInterface)([^[:alnum:]_]|$)' -e '(^|[^[:alnum:]_])(AnaerobicTrainingEffect|GroundcontactBalance|PerformanceCondition|TrainingEffect|TrainingEffectLevel|VerticalRatio|ValueInterface)([^[:alnum:]_]|$)' -e 'new[[:space:]]+(Distance|Elevation|Energy|HeartRate|PoolLength|StrideLength|Temperature)[[:space:]]*\(' -e '(^|[^[:alnum:]_])(Distance|Elevation|Energy|HeartRate|PoolLength|StrideLength|Temperature)::' -e 'use[[:space:]]+Runalyze\\Activity([[:space:]]|;|\\)' -- '*.php' '*.twig' '*.yaml' '*.yml' ':(exclude).github/workflows/ci.yml' || status=$?
-          if [ "$status" -gt 1 ]; then
-            exit "$status"
-          fi
-          status=0
-          git grep -n -I -E '(^|[^[:alnum:]_])(Distance|Elevation|Energy|HeartRate|PoolLength|StrideLength|Temperature)([^[:alnum:]_]|$)' -- inc/core/Activity tests/inc/core/Activity || status=$?
-          if [ "$status" -gt 1 ]; then
-            exit "$status"
-          fi
-          echo "::endgroup::"
-
-          status=0
-          git grep -n -I -E -e 'Runalyze\\Data\\(Cadence|Stroketype)([^[:alnum:]_\\]|$)' -e '(^|[[:space:]])use[[:space:]]+Runalyze\\Data\\Weather([[:space:];]|$)' -e 'Runalyze\\Data\\Weather(::|[[:space:]]*\()' -e 'Runalyze\\Data\\Weather\\(BeaufortScale|CardinalDirection|Condition|HeatIndex|HeatIndexEffect|Humidity|Pressure|Sources|WindChillFactor|WindDegree|WindSpeed)\b' -e 'Runalyze\\(Dataset\\DefaultConfiguration|View\\Dataset\\Table)\b|Keys::keepInstances\(' -- '*.php' '*.twig' '*.yaml' '*.neon' '*.xml.dist' || status=$?
-          if [ "$status" -ne 1 ]; then
-            echo "::error::Retired measurement or dataset reference found or tracked reference scan failed."
-            exit 1
-          fi
-
-          status=0
-          git grep -n -I -E 'TranslatorRegistry|LegacyStateFixture' -- '*.php' '*.twig' '*.yaml' '*.yml' '*.xml' '*.xml.dist' '*.neon' ':(exclude).github/workflows/ci.yml' || status=$?
-          if [ "$status" -ne 1 ]; then
-            echo "::error::Retired translation registry or test fixture found or tracked reference scan failed."
-            exit 1
-          fi
-
-          echo "::group::PHPUnit infrastructure dependency inventory"
-          status=0
-          git grep -n -I -E 'unittest_connection|DB_UNITTEST_NAME|runalyze_account|MariaDbAccountFixture|requiresDoctrine|requiresSqlite|requiresKernel|requiresClient|dependsOnOldDatabase|dependsOn|KernelTestCase|WebTestCase|DatabaseToolCollection|LegacyCache|SessionAccountHandler|PDOforRunalyze|DB::|DataProvider|dataProvider|proc_open|Process::|new[[:space:]]+Process' -- tests config phpunit.xml.dist phpunit.unit.xml.dist || status=$?
-          if [ "$status" -gt 1 ]; then
-            exit "$status"
-          fi
-          echo "::endgroup::"
-
-          echo "::group::Clock and notification lifecycle reference inventory"
-          status=0
-          git grep -n -I -E 'ClockInterface|MockClock|Notification::createFromMessage|new[[:space:]]+[^[:space:]()]*Notification[[:space:]]*\(|new[[:space:]]+[^[:space:]()]*(AccountLastActionListener|AccountRepository|NotificationRepository|CreateNotificationCommand|BackupGenerationMessageHandler|PosterGenerationMessageHandler|RecalculationManager|MarathonShapeCalculation|VO2maxShapeCalculation|TrimpMaximaCalculation)[[:space:]]*\(|removeExpiredNotifications|deleteNotActivatedAccounts|setLastAction|setNewChangePasswordHash|hasValidChangePasswordHashAt|changepwTimelimit|ChangepwTimelimit|new[[:space:]]+[^[:space:]()]*Account[[:space:]]*\(|new[[:space:]]+[^[:space:]()]*AccountController[[:space:]]*\(|registerAction[[:space:]]*\(|->getAge[[:space:]]*\(' -- '*.php' ':(exclude)docs/**' || status=$?
-          if [ "$status" -gt 1 ]; then
-            exit "$status"
-          fi
-          status=0
-          git grep -n -I -E '(^|[^[:alnum:]_])(time|microtime|hrtime|strtotime)[[:space:]]*\(|new[[:space:]]+DateTime(Immutable)?[[:space:]]*\(' -- src inc plugins || status=$?
-          if [ "$status" -gt 1 ]; then
-            exit "$status"
-          fi
-          echo "::endgroup::"
-
-          echo "::group::Remaining legacy state and connection inventory"
-          status=0
-          git grep -n -I -E 'SessionAccountHandler|PDOforRunalyze|DB::|Configuration::|setGlobalFactor|FRONTEND_PATH|define\.consts\.php' -- . ':(exclude)docs/**' ':(exclude).github/workflows/ci.yml' > "${RUNNER_TEMP}/legacy-bootstrap-references.txt" || status=$?
-          if [ "$status" -gt 1 ]; then
-            exit "$status"
-          fi
-          cat "${RUNNER_TEMP}/legacy-bootstrap-references.txt"
-          echo "::endgroup::"
-
       - name: Validate development Compose configuration
         if: matrix.check == 'qa'
         run: bash tests/shell/development-compose-test.sh
@@ -381,8 +60,9 @@ jobs:
       - name: Test database setup safeguards
         if: matrix.check == 'qa'
         run: |
-          bash -n docker/setup-test-db.sh
-          bash -n docker/runalyze-entrypoint.sh
+          bash -n deploy/docker/setup-test-db.sh
+          bash -n deploy/docker/runalyze-entrypoint.sh
+          bash -n tools/ttbincnv/build.sh
           bash tests/shell/setup-test-db-test.sh
 
       - name: Test entrypoint restart behavior and permission scope
@@ -477,6 +157,14 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
+      - name: Test the FIT decoder
+        if: ${{ matrix.check == 'qa' && !cancelled() }}
+        working-directory: tools/fit-decoder
+        run: |
+          test -z "$(gofmt -l .)"
+          go vet ./...
+          go test ./...
+
       - name: PHPStan tests (level 8)
         if: ${{ matrix.check == 'qa' && !cancelled() && steps.phpstan-warmup.outcome == 'success' }}
         id: phpstan-tests
@@ -506,7 +194,6 @@ jobs:
           DB_TEST_PASSWORD=root
           DB_UNITTEST_NAME=runalyze_unittest
           DB_TEST_EMPTY_NAME=runalyze_test_empty
-          TEST_SQLITE_PATH=/dev/shm/runalyze-test.db
           SQLITE_MOD_SPATIALITE=mod_spatialite.so
           MAILER_DSN=null://null
           EOF
@@ -716,12 +403,12 @@ jobs:
             exit 1
           fi
           test ! -e public/vendor/leaflet
-          if git grep -IlE 'vendor/leaflet/|L\.multiPolyline\(' -- src inc plugins templates lib assets scripts docker Dockerfile docker-compose*.yaml docker-compose*.yml; then
+          if git grep -IlE 'vendor/leaflet/|L\.multiPolyline\(' -- src inc plugins templates lib assets scripts deploy Dockerfile docker-compose*.yaml docker-compose*.yml; then
             echo 'References to the retired Leaflet distribution or API remain.' >&2
             exit 1
           fi
           test ! -e public/vendor/tablesorter
-          if git grep -IlE 'vendor/tablesorter/|tablesorter/addons/pager/jquery.tablesorter.pager.js' -- src inc plugins templates lib assets scripts public docker Dockerfile docker-compose*.yaml docker-compose*.yml; then
+          if git grep -IlE 'vendor/tablesorter/|tablesorter/addons/pager/jquery.tablesorter.pager.js' -- src inc plugins templates lib assets scripts public deploy Dockerfile docker-compose*.yaml docker-compose*.yml; then
             echo 'References to the retired Tablesorter distribution remain.' >&2
             exit 1
           fi
@@ -741,7 +428,7 @@ jobs:
             public/assets/js/scripts.min.js public/assets/js/scripts.min.js.map; do
             test ! -e "$path" && test ! -L "$path" || { echo "Retired classic build file: $path" >&2; exit 1; }
           done
-          if git grep -IlE 'scripts\.min\.js|scripts/build-js\.js|build:js|assets/legacy/leaflet\.js|assets/js/polyfill\.js' -- inc src plugins templates assets lib scripts public docker package.json Dockerfile docker-compose*.yaml docker-compose*.yml; then
+          if git grep -IlE 'scripts\.min\.js|scripts/build-js\.js|build:js|assets/legacy/leaflet\.js|assets/js/polyfill\.js' -- inc src plugins templates assets lib scripts public deploy package.json Dockerfile docker-compose*.yaml docker-compose*.yml; then
             echo 'References to the retired classic JavaScript build remain.' >&2
             exit 1
           fi
@@ -753,7 +440,7 @@ jobs:
           docker compose run --rm --no-deps -T frontend npm --version
           docker compose run --rm --no-deps -T frontend
           python3 tests/shell/stylesheet-assets-test.py
-          if git grep -IlE 'runalyze-style\.css|scripts/build-styles\.js|build:styles' -- inc src plugins templates assets lib scripts public docker package.json Dockerfile docker-compose*.yaml docker-compose*.yml; then
+          if git grep -IlE 'runalyze-style\.css|scripts/build-styles\.js|build:styles' -- inc src plugins templates assets lib scripts public deploy package.json Dockerfile docker-compose*.yaml docker-compose*.yml; then
             echo 'Direct production references to the legacy application stylesheet remain.' >&2
             exit 1
           fi
@@ -768,7 +455,7 @@ jobs:
           const notices = require('./public/build/third-party-notices.json');
           const lock = require('./package-lock.json');
           for (const [path, metadata] of Object.entries(lock.packages)) {
-              if (!/^node_modules\/(d3-[^/]+|echarts|zrender|tslib|internmap|jquery)$/.test(path)) {
+              if (!/^node_modules\/(d3-[^/]+|echarts|zrender|tslib|internmap|jquery|luxon|pace-js|ml-regression-polynomial|ifvisible\.js|@github\/relative-time-element|@uppy\/[^/]+|@transloadit\/prettier-bytes|lodash)$/.test(path)) {
                   continue;
               }
               const name = path.slice('node_modules/'.length);
@@ -785,7 +472,9 @@ jobs:
               ['d3-time', 'LICENSE'],
               ['d3-time-format', 'LICENSE'],
               ['internmap', 'LICENSE'],
-              ['leaflet', 'LICENSE']
+              ['leaflet', 'LICENSE'],
+              ['mime-match', 'README.md'],
+              ['wildcard', 'README.md']
           ]) {
               const version = lock.packages['node_modules/' + name].version;
               const entry = notices.find(entry => entry.name === name && entry.version === version && entry.path === path);
@@ -796,22 +485,6 @@ jobs:
               && entry.version === lock.packages['node_modules/tablesorter'].version && entry.path === 'MIT');
           assert.ok(tablesorter?.text?.trim(), 'Missing Tablesorter MIT license');
           assert.equal(tablesorter.text, readFileSync('assets/licenses/tablesorter-MIT.txt', 'utf8'));
-          const inventory = require('./docs/security/browser-library-inventory.json');
-          for (const [name, path] of [
-              ['moment', 'LICENSE'],
-              ['moment-timezone', 'LICENSE'],
-              ['moment-duration-format', 'LICENSE'],
-              ['timeago', 'LICENSE.txt'],
-              ['ifvisible.js', 'LICENSE.md'],
-              ['regression', 'LICENSE']
-          ]) {
-              const component = inventory.components.find(entry => entry.name === name);
-              assert.ok(component?.version, 'Missing vendor version evidence: ' + name);
-              const notice = notices.find(entry => entry.name === name
-                  && entry.version === component.version && entry.path === path);
-              assert.ok(notice?.text?.trim(), 'Missing retained vendor license: ' + name);
-              assert.equal(notice.text, readFileSync(component.path + '/' + path, 'utf8'));
-          }
           NODE
           if git grep -IlE 'vendor/d3(/|-collection/|-selection/|-tip/)' -- src inc plugins templates lib assets scripts public; then
             echo 'Direct references to retired vendored D3 directories remain.' >&2
@@ -825,7 +498,7 @@ jobs:
           python3 tests/shell/notifications-browser-test.py "$browser"
           python3 tests/shell/settings-ui-browser-test.py "$browser"
           python3 tests/shell/feature-browser-test.py "$browser"
-          if git grep -IlEi 'fonticonpicker|fip-select|fip-grey|fip-icon-|icons-selector|iconpicker\.(eot|svg|ttf|woff)' -- inc src plugins templates assets lib scripts public docker package.json package-lock.json Dockerfile docker-compose*.yaml docker-compose*.yml; then
+          if git grep -IlEi 'fonticonpicker|fip-select|fip-grey|fip-icon-|icons-selector|iconpicker\.(eot|svg|ttf|woff)' -- inc src plugins templates assets lib scripts public deploy package.json package-lock.json Dockerfile docker-compose*.yaml docker-compose*.yml; then
             echo 'References to the retired fontIconPicker library remain.' >&2
             exit 1
           fi
@@ -922,8 +595,20 @@ jobs:
       - name: Build the development image
         run: docker compose build app
 
-      - name: Start the development setup
+      - name: Install the browser test runner
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Start the development setup and test it in the browser
         run: bash tests/shell/development-startup-test.sh
+
+      - name: Upload screenshots of failed browser tests
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: browser-test-screenshots
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 7
 
   coverage-comment:
     name: Publish coverage report

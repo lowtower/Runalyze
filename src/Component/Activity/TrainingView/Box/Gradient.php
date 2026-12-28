@@ -1,0 +1,27 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Component\Activity\TrainingView\Box;
+
+use App\Component\Activity\ActivityPresentationContext;
+use Symfony\Contracts\Translation\TranslatorInterface;
+
+/**
+ * Boxed value for gradient
+ *
+ * @author Hannes Christiansen
+ */
+class Gradient extends AbstractBox
+{
+    public function __construct(
+        ActivityPresentationContext $Context,
+        TranslatorInterface $translator
+    ) {
+        parent::__construct(
+            self::valueOrDash($Context->dataview()->gradient()),
+            '%',
+            $translator->trans('avg.') . ' ' . $translator->trans('Gradient')
+        );
+    }
+}

@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Panels\Prognose;
 
-use Runalyze\Bundle\CoreBundle\Component\Configuration\Category\BasicEndurance;
-use Runalyze\Bundle\CoreBundle\Component\Running\MarathonShape;
-use Runalyze\Bundle\CoreBundle\Model\Prognosis\VO2max;
+use App\Component\Configuration\Category\BasicEndurance;
+use App\Component\Running\MarathonShape;
+use App\Model\Prognosis\VO2max;
 
 /**
  * Calculates the historical prognosis and marathon-shape series from

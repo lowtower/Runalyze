@@ -177,9 +177,9 @@ const login = {
 };
 const pseudoProperties = ['content', 'fontFamily', 'fontWeight', 'fontSize', 'color', 'display', 'lineHeight'];
 const icons = [
-    ['#solid-icon', '::before', 'Font Awesome 5 Free', '900', 'public/vendor/font-awesome/webfonts/fa-solid-900.woff2'],
-    ['#regular-icon', '::before', 'Font Awesome 5 Free', '400', 'public/vendor/font-awesome/webfonts/fa-regular-400.woff2'],
-    ['#brand-icon', '::before', 'Font Awesome 5 Brands', '400', 'public/vendor/font-awesome/webfonts/fa-brands-400.woff2'],
+    ['#solid-icon', '::before', 'Font Awesome 7 Free', '900', 'node_modules/@fortawesome/fontawesome-free/webfonts/fa-solid-900.woff2'],
+    ['#regular-icon', '::before', 'Font Awesome 7 Free', '400', 'node_modules/@fortawesome/fontawesome-free/webfonts/fa-regular-400.woff2'],
+    ['#brand-icon', '::before', 'Font Awesome 7 Brands', '400', 'node_modules/@fortawesome/fontawesome-free/webfonts/fa-brands-400.woff2'],
     ['#sport-icon', '::before', 'Runalyze-sports', '400', 'public/assets/v2.x/vendor/icons8/Runalyze-sports_af360bca4f539e045596eeaa6580f7c2.woff2'],
     ['#weather-icon', '::after', 'iconvault', '700', 'public/assets/v2.x/vendor/iconvault-forecast/iconvault_forecastfont.woff'],
     ['.sport-icon-picker summary i', '::before', 'Runalyze-sports', '400', 'public/assets/v2.x/vendor/icons8/Runalyze-sports_af360bca4f539e045596eeaa6580f7c2.woff2']

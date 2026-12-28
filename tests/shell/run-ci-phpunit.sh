@@ -17,7 +17,7 @@ docker run --rm --network host --shm-size=512m \
     --env TZ --env TEST_TIMEZONE --env DATABASE_PREFIX \
     --env DB_TEST_HOST --env DB_TEST_PORT --env DB_TEST_USER --env DB_TEST_PASSWORD \
     --env DB_UNITTEST_NAME --env DB_TEST_EMPTY_NAME \
-    --env TEST_SQLITE_PATH --env MAILER_DSN \
+    --env MAILER_DSN \
     --mount "type=bind,source=$checkout,target=/var/www/html" \
     --workdir /var/www/html --entrypoint bash "$image" -euo pipefail -c '
         # The development image sets APP_ENV=dev; use the checked-out Dotenv
@@ -35,14 +35,15 @@ docker run --rm --network host --shm-size=512m \
         composer download:timezone-database
         composer download:disposable-domains-list
         composer download:tif-testfiles || true
-        composer test:setup
+        # ParaTest starts one process for each processor.
+        TEST_PROCESSES="$(nproc)" composer test:setup
         mkdir -p var/log var/coverage
         if [[ -f tests/Performance/overpass.py ]]; then
             python3 tests/Performance/overpass.py
             RUNALYZE_MEASURE=1 php vendor/bin/phpunit -c phpunit.xml.dist --no-coverage --no-logging \
-                --filter testPersistedImportAndBatchedRecalculation tests/CoreBundle/Controller/ExternalRestApi/ImportActivityControllerTest.php
+                --filter ImportActivityControllerTest::testPersistedImportAndBatchedRecalculation
         fi
-        composer test:coverage-clover -- --display-all
+        composer test:coverage-clover
         # Older baseline revisions may not contain the performance benchmark.
         if [[ -f tests/Performance/measure.php ]]; then
             XDEBUG_MODE=off php tests/Performance/measure.php

@@ -3,7 +3,7 @@ set -euo pipefail
 
 project_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 
-PHP_INI_SCAN_DIR='' php -c "$project_dir/docker/php/runalyze.ini" -r '
+PHP_INI_SCAN_DIR='' php -c "$project_dir/deploy/docker/php/runalyze.ini" -r '
     $expected = [
         "display_errors" => "1",
         "display_startup_errors" => "1",

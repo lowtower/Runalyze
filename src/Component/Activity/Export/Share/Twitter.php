@@ -1,0 +1,40 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Component\Activity\Export\Share;
+
+/**
+ * Exporter for: Twitter
+ *
+ * @author Hannes Christiansen
+ * @author Michael Pohl
+ */
+class Twitter extends AbstractSocialSharer
+{
+    public function iconClass(): string
+    {
+        return 'fab fa-twitter color-twitter';
+    }
+
+    public function isPossible(): bool
+    {
+        return true;
+    }
+
+    public function url(): string
+    {
+        if ($this->publicActivityUrl !== null) {
+            $urlPart = 'url=' . urlencode($this->publicActivityUrl . '?utm_medium=referral&utm_source=twitter') . '&';
+        } else {
+            $urlPart = '';
+        }
+
+        return 'https://twitter.com/intent/tweet?' . $urlPart . 'text=' . urlencode($this->text()) . '&via=RunalyzeDE';
+    }
+
+    public function name(): string
+    {
+        return $this->translator->trans('Twitter');
+    }
+}

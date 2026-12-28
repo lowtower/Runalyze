@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Statistics\Tag;
 
-use Runalyze\Bundle\CoreBundle\Entity\Account;
-use Runalyze\Bundle\CoreBundle\Entity\Plugin;
-use Runalyze\Bundle\CoreBundle\Entity\Tag;
-use Runalyze\Bundle\CoreBundle\Plugin\Statistics\StatisticsInstallation;
-use Runalyze\Bundle\CoreBundle\Repository\TagRepository;
-use Runalyze\Bundle\CoreBundle\Services\DoctrinePluginConfigurationStorage;
+use App\Entity\Account;
+use App\Entity\Plugin;
+use App\Entity\Tag;
+use App\Plugin\Statistics\StatisticsInstallation;
+use App\Repository\TagRepository;
+use App\Services\DoctrinePluginConfigurationStorage;
 
 final readonly class TagSelectionHandler
 {

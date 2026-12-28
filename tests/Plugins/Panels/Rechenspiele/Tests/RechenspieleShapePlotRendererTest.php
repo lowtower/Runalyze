@@ -58,7 +58,7 @@ final class RechenspieleShapePlotRendererTest extends TestCase
 
     public function testMissingHistoryProducesPlotErrorWithoutThrowing(): void
     {
-        $plot = new RechenspieleShapePlotRenderer(new \Runalyze\Tests\Fake\FakeTranslator())->render(
+        $plot = new RechenspieleShapePlotRenderer(new \App\Tests\Fake\FakeTranslator())->render(
             'lastyear',
             'tsb',
             [],
@@ -83,7 +83,7 @@ final class RechenspieleShapePlotRendererTest extends TestCase
      */
     private function render(string $model): array
     {
-        return new RechenspieleShapePlotRenderer(new \Runalyze\Tests\Fake\FakeTranslator())->render(
+        return new RechenspieleShapePlotRenderer(new \App\Tests\Fake\FakeTranslator())->render(
             'lasthalf',
             $model,
             [
