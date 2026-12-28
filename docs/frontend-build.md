@@ -31,6 +31,22 @@ daisyUI classes have the prefix `d-`, for example `d-btn`, because names such as
 
 Tailwind CSS 4 needs Chrome 111, Safari 16.4 or Firefox 128, see its [compatibility page](https://tailwindcss.com/docs/compatibility). `tests/browser/appearance.spec.mjs` runs in Chrome, Firefox and WebKit.
 
+### Components
+
+The building blocks are anonymous [Twig components](https://symfony.com/bundles/ux-twig-component/current/index.html) in `templates/components`: `Alert`, `Button`, `Card`, `Menu`, `Metric`, `Progress`, `Table` and `Tabs`.
+
+```twig
+<twig:Card title="{{ 'Goals'|trans }}">
+    <twig:Progress label="{{ goal.name }}" :value="goal.distance" :max="goal.target" />
+</twig:Card>
+```
+
+They need a parent with the class `ui`, on converted pages the `body` element. The legacy styles do not apply inside of it, except for Font Awesome.
+
+Forms of converted pages use `{% form_theme form 'form/ui.html.twig' %}`. The theme `form/fields.html.twig` stays the default for all other forms.
+
+The page `/_ui` shows all components and the form theme, `/_ui?theme=dark` in the dark theme. It only exists in the environments `dev` and `test`. Add new components there, the browser tests check the page for accessibility problems with axe.
+
 ## Browser libraries
 
 Browser libraries are npm packages, `npm ci` installs the versions of the lockfile. The only exceptions are the third-party sources committed under `lib`.

@@ -27,6 +27,9 @@ preceding fork [codeproducer198/Runalyze](https://github.com/codeproducer198/Run
 - Tailwind CSS, daisyUI, the font Archivo and the colors of the new design are
   part of the frontend build. The pages do not use them yet and look the same as
   before. Runalyze now needs at least Chrome 111, Safari 16.4 or Firefox 128.
+- Cards, tables, forms and other components of the new design exist as Twig
+  components. A sample page shows them at `/_ui`, only in the development
+  environment. The existing pages do not use them yet.
 
 #### Changed
 

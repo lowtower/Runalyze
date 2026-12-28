@@ -1,0 +1,7 @@
+{% props caption %}
+<div role="region" aria-label="{{ caption }}" tabindex="0" class="overflow-x-auto">
+    <table {{ attributes.defaults({class: 'd-table text-base tabular-nums [&_th]:text-muted'}) }}>
+        <caption class="sr-only">{{ caption }}</caption>
+        {% block content %}{% endblock %}
+    </table>
+</div>

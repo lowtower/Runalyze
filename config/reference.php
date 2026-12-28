@@ -1300,6 +1300,17 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         html_to_text_converter?: scalar|Param|null, // A service implementing the "Symfony\Component\Mime\HtmlToTextConverter\HtmlToTextConverterInterface". // Resolved at compile time // Default: null
  *     },
  * }
+ * @psalm-type TwigComponentConfig = array{
+ *     defaults?: array<Param|string|array{ // Default: []
+ *         template_directory?: scalar|Param|null, // Default: "components"
+ *         name_prefix?: scalar|Param|null, // Default: ""
+ *     }>,
+ *     anonymous_template_directory?: scalar|Param|null, // Defaults to `components`
+ *     profiler?: bool|array{ // Enables the profiler for Twig Component
+ *         enabled?: bool|Param, // Default: "%kernel.debug%"
+ *         collect_components?: bool|Param, // Collect components instances // Default: true
+ *     },
+ * }
  * @psalm-type WebProfilerConfig = array{
  *     toolbar?: bool|array{ // Profiler toolbar configuration
  *         enabled?: bool|Param, // Resolved at compile time // Default: false
@@ -1810,6 +1821,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *     scheb_two_factor?: SchebTwoFactorConfig,
  *     monolog?: MonologConfig,
  *     twig?: TwigConfig,
+ *     twig_component?: TwigComponentConfig,
  *     security?: SecurityConfig,
  *     "when@dev"?: array{
  *         imports?: ImportsConfig,
@@ -1837,6 +1849,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         scheb_two_factor?: SchebTwoFactorConfig,
  *         monolog?: MonologConfig,
  *         twig?: TwigConfig,
+ *         twig_component?: TwigComponentConfig,
  *         web_profiler?: WebProfilerConfig,
  *         security?: SecurityConfig,
  *         debug?: DebugConfig,
@@ -1866,6 +1879,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         scheb_two_factor?: SchebTwoFactorConfig,
  *         monolog?: MonologConfig,
  *         twig?: TwigConfig,
+ *         twig_component?: TwigComponentConfig,
  *         security?: SecurityConfig,
  *     },
  *     "when@test"?: array{
@@ -1894,6 +1908,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         scheb_two_factor?: SchebTwoFactorConfig,
  *         monolog?: MonologConfig,
  *         twig?: TwigConfig,
+ *         twig_component?: TwigComponentConfig,
  *         web_profiler?: WebProfilerConfig,
  *         security?: SecurityConfig,
  *     },
@@ -1923,6 +1938,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         scheb_two_factor?: SchebTwoFactorConfig,
  *         monolog?: MonologConfig,
  *         twig?: TwigConfig,
+ *         twig_component?: TwigComponentConfig,
  *         security?: SecurityConfig,
  *     },
  *     ...<string, ExtensionType|array{ // extra keys must follow the when@%env% pattern or match an extension alias
