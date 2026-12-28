@@ -42,6 +42,12 @@ preceding fork [codeproducer198/Runalyze](https://github.com/codeproducer198/Run
   `run.fittemp`. Activities from ZIP archives no longer get the name of the
   archive in front. Existing activities are not changed.
 
+#### Removed
+
+- The last five SRTM tiles in `data/srtm`. CGIAR does not allow their
+  redistribution. The tests download them instead. **If you use the tiles for
+  elevation correction, copy them before the update.**
+
 ### 2026-12-27
 
 #### Added

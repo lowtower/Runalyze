@@ -224,6 +224,32 @@ jobs:
           echo "fingerprint=$fingerprint" >> "$GITHUB_OUTPUT"
           echo "Coverage runtime fingerprint: $fingerprint"
 
+      # Not committed because their license does not allow redistribution.
+      - name: Restore SRTM test tiles
+        if: matrix.check == 'phpunit'
+        id: srtm-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: data/srtm/*.tif
+          key: srtm-tiles-${{ hashFiles('bin/download-tif-testfiles.sh') }}
+
+      - name: Download SRTM test tiles
+        if: ${{ matrix.check == 'phpunit' && steps.srtm-cache.outputs.cache-hit != 'true' }}
+        id: srtm-download
+        continue-on-error: true
+        run: |
+          bash bin/download-tif-testfiles.sh || {
+            echo '::warning::SRTM tiles could not be downloaded; the tests that need them are skipped.'
+            exit 1
+          }
+
+      - name: Store SRTM test tiles
+        if: ${{ matrix.check == 'phpunit' && steps.srtm-download.outcome == 'success' }}
+        uses: actions/cache/save@v6
+        with:
+          path: data/srtm/*.tif
+          key: srtm-tiles-${{ hashFiles('bin/download-tif-testfiles.sh') }}
+
       - name: Run PHPUnit with coverage
         if: matrix.check == 'phpunit'
         run: bash tests/shell/run-ci-phpunit.sh runalyze-ci-phpunit:dev .
@@ -287,7 +313,10 @@ jobs:
         env:
           # Older base revisions use different prefixes in .env.test and .env.test_empty.
           DATABASE_PREFIX: runalyze_
-        run: bash tests/shell/run-ci-phpunit.sh runalyze-ci-phpunit:dev coverage-baseline
+        run: |
+          # Same tiles in both runs, so that the coverage stays comparable.
+          find data/srtm -name '*.tif' -exec cp -n -t coverage-baseline/data/srtm {} +
+          bash tests/shell/run-ci-phpunit.sh runalyze-ci-phpunit:dev coverage-baseline
 
       - name: Compare code coverage
         if: ${{ matrix.check == 'phpunit' && (github.event_name == 'pull_request') }}
