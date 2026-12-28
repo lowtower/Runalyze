@@ -50,6 +50,9 @@ the background image, `Version20261228220000` the one for scrolling tables.
   columns, on smaller ones.
 - The panels of the overview are cards of the new design. The menu of a panel
   contains its functions, its configuration and the buttons for the order.
+- Maps draw routes in the color of the theme. A tap on the route shows distance and
+  time. On touchscreens, one finger scrolls the page and two fingers move the map;
+  in fullscreen, one finger moves it.
 - Failed imports show a short translated reason instead of the English message
   of the parser. The technical details are in `var/log/activity_uploads.log`.
   Other hard-coded English texts of forms, mails, the activity feed and the race

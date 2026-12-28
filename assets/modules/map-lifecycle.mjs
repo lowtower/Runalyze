@@ -49,6 +49,7 @@ export function prepareRoute(data, leaflet, routes) {
         segmentsInfoFunctions: (data.segmentsInfoFormatters || []).map(formatterFor),
         markertopush: (data.markers || []).map(marker => leaflet.marker(marker.position, {
             icon: iconFor(marker.icon, routes),
+            keyboard: false,
             tooltip: marker.tooltip
         }))
     };

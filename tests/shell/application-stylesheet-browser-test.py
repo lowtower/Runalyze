@@ -413,20 +413,18 @@ async function checkActivityMap(prefix) {
 
         const leaflet = browser.L;
         const routes = runtime.Routes;
-        const originalEvent = {clientX: 100, clientY: 100};
-        const hover = {latlng: leaflet.latLng(positions[0]), originalEvent};
-        const polylines = [];
-        map.eachLayer(layer => { if (layer instanceof leaflet.Polyline) polylines.push(layer); });
-        equal(polylines.length, 1, 'Expected one route');
-        map.fire('mouseover', hover);
-        polylines[0].fire('mouseover', hover);
-        equal(container.querySelector('#polyline-info .tooltip-inner').textContent, 'Course', 'Route hover tooltip');
-        map.fire('mousemove', hover);
-        equal(container.querySelector('#polyline-info .tooltip-inner').textContent, 'Course', 'Route move tooltip');
-        polylines[0].fire('mouseout', hover);
-        equal(container.querySelector('#polyline-info').classList.contains('in'), false, 'Route tooltip not hidden');
-        map.fire('mouseout', hover);
-        assert(!Object.hasOwn(browser, 'txt'), 'Route tooltip leaked a global variable');
+        const position = {latlng: leaflet.latLng(positions[0])};
+        let touchline;
+        map.eachLayer(layer => { if (layer instanceof leaflet.Polyline && layer.options.interactive) touchline = layer; });
+        for (const event of ['mouseover', 'click']) {
+            touchline.fire(event, position);
+            equal(container.querySelector('.leaflet-tooltip').textContent, 'Course', 'Route tooltip after ' + event);
+            touchline.fire('mouseout', position);
+            assert(!touchline.isTooltipOpen(), 'Route tooltip not closed after ' + event);
+        }
+        const line = container.querySelector('path.route-line');
+        page.documentElement.style.setProperty('--color-chart-1', 'rgb(1, 2, 3)');
+        equal(browser.getComputedStyle(line).stroke, 'rgb(1, 2, 3)', 'Route ignores the theme');
 
         assert(map.dragging.enabled() && map.doubleClickZoom.enabled() && map.keyboard.enabled(),
             'Native map interaction disabled');
@@ -552,7 +550,7 @@ async function checkActivityMap(prefix) {
         const networkMap = runtime.map();
         assert(networkMap.getContainer() === network, 'Route network did not initialize');
         let routeCount = 0;
-        networkMap.eachLayer(layer => { if (layer instanceof leaflet.Polyline) routeCount++; });
+        networkMap.eachLayer(layer => { if (layer.options.className === 'route-line') routeCount++; });
         equal(routeCount, 2, 'Expected two network routes');
         const networkSize = networkMap.getSize();
         for (const position of networkPositions.flat()) {
