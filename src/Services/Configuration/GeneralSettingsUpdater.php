@@ -23,7 +23,7 @@ final readonly class GeneralSettingsUpdater
 
     /**
      * @param array<string, bool|int|float|string|null> $settings
-     * @return array{reload_flag: int, background: ?string, calendar_range: ?string, messages: list<array{type: 'sports'|'cleanup'}|array{type: 'recalculated', label: string|Markup, new_value: string, old_value: string}>}
+     * @return array{reload_flag: int, calendar_range: ?string, messages: list<array{type: 'sports'|'cleanup'}|array{type: 'recalculated', label: string|Markup, new_value: string, old_value: string}>}
      */
     public function apply(Account $account, GeneralSettingsForm $tab, array $settings): array
     {
@@ -39,9 +39,6 @@ final readonly class GeneralSettingsUpdater
                 static fn (int $flag, SettingsField $field): int => ReloadFlag::combine($flag, $field->reloadFlag),
                 ReloadFlag::NONE
             ),
-            'background' => in_array('DESIGN_BG_FILE', $changed, true)
-                ? $configuration->getDesign()->getBackgroundImage()
-                : null,
             'calendar_range' => in_array('DB_DISPLAY_MODE', $changed, true)
                 ? ($configuration->getDataBrowser()->showMonth() ? 'month' : 'week')
                 : null,
