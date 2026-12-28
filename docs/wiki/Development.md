@@ -32,7 +32,7 @@ docker compose exec app php bin/console doctrine:migrations:status
 docker compose exec app php bin/console doctrine:migrations:migrate --dry-run
 ```
 
-After reviewing, repeat the migration command without `--dry-run`. Open [RUNALYZE](http://localhost:8080), register and follow the activation link in [Mailpit](http://localhost:8025).
+After reviewing, repeat the migration command without `--dry-run`. The worker restarts until the database is initialized. Open [RUNALYZE](http://localhost:8080), register and follow the activation link in [Mailpit](http://localhost:8025).
 
 ## Configure and test
 
