@@ -1,56 +1,46 @@
 {% if share_menu is not null %}
-    <li class="with-submenu">
-        <span class="link"><i class="fa fa-fw fa-share-alt"></i> {{ 'Share'|trans }}</span>
-        <ul class="submenu">
-            {% if share_menu.publicUrl is not null %}
-                <li><a href="{{ share_menu.publicUrl }}" target="_blank"><i class="fa fa-fw fa-link"></i> {{ 'Public link'|trans }}</a></li>
-            {% endif %}
-            {% for exporter in share_menu.exporters %}
-                <li><a{% if not exporter.isExternalLink %} class="window"{% endif %} href="{{ exporter.url }}"{% if exporter.isExternalLink %} target="_blank"{% endif %}><i class="fa fa-fw {{ exporter.iconClass }}"></i> {{ exporter.name }}</a></li>
-            {% endfor %}
-        </ul>
-    </li>
-{% endif %}
-<li class="with-submenu">
-    <span class="link"><i class="fa fa-fw fa-download"></i> {{ 'Export'|trans }}</span>
-    <ul class="submenu">
-        {% for exporter in exporters %}
-            <li><a href="{{ exporter.url }}"><i class="fa fa-fw {{ exporter.iconClass }}"></i> {{ 'as %s'|trans|format(exporter.extension|upper) }}</a></li>
+    <twig:Menu label="{{ 'Share'|trans }}" icon="share-alt" variant="ghost" small buttonClass="px-2 gap-1" labelClass="@max-4xl:sr-only">
+        {% if share_menu.publicUrl is not null %}
+            <twig:Menu:Item href="{{ share_menu.publicUrl }}" target="_blank" icon="link">{{ 'Public link'|trans }}</twig:Menu:Item>
+        {% endif %}
+        {% for exporter in share_menu.exporters %}
+            <twig:Menu:Item href="{{ exporter.url }}" :target="exporter.isExternalLink ? '_blank' : null" class="{{ exporter.isExternalLink ? '' : 'window' }}"><i class="fa fa-fw {{ exporter.iconClass }}" aria-hidden="true"></i> {{ exporter.name }}</twig:Menu:Item>
         {% endfor %}
-    </ul>
-</li>
-{% if tools is not empty %}
-    <li class="with-submenu">
-        <span class="link"><i class="fa fa-fw fa-magic"></i> {{ 'Tools'|trans }}</span>
-        <ul class="submenu">
-            {% if 'splits' in tools %}
-                <li><a class="window link" data-size="big" href="activity/{{ activity_id }}/splits-info"><i class="fa fa-fw fa-chart-bar"></i> {{ 'Analyze splits'|trans }}</a></li>
-            {% endif %}
-            {% if 'vo2max' in tools %}
-                <li><a class="window link" data-size="small" href="activity/{{ activity_id }}/vo2max-info"><i class="fa fa-fw fa-calculator"></i> {{ 'Show VO<sub>2</sub>max calculation'|trans|raw }}</a></li>
-            {% endif %}
-            {% if 'elevation' in tools %}
-                <li><a class="window link" data-size="normal" href="activity/{{ activity_id }}/elevation-info"><i class="fa fa-fw fa-chart-area"></i> {{ 'More about elevation'|trans }}</a></li>
-            {% endif %}
-            {% if 'climb_score' in tools %}
-                <li><a class="window link" data-size="normal" href="activity/{{ activity_id }}/climb-score"><i class="fa fa-fw fa-chart-area"></i> {{ 'Climb score'|trans }}</a></li>
-            {% endif %}
-            {% if 'time_series' in tools %}
-                <li><a class="window link" data-size="big" href="activity/{{ activity_id }}/time-series-info"><i class="fa fa-fw fa-chart-line"></i> {{ 'Analyze time series'|trans }}</a></li>
-            {% endif %}
-            {% if 'sub_segments' in tools %}
-                <li><a class="window link" data-size="big" href="activity/{{ activity_id }}/sub-segments-info"><i class="fa fa-fw fa-chart-bar"></i> {{ 'Find best sub segments'|trans }}</a></li>
-            {% endif %}
-        </ul>
-    </li>
+    </twig:Menu>
 {% endif %}
-<li class="with-submenu">
-    <span class="link"><i class="fa fa-fw fa-wrench"></i></span>
-    <ul class="submenu">
-        <li><a data-size="small" class="window link" href="activity/{{ activity_id }}/edit"><i class="fa fa-fw fa-pencil-alt"></i> {{ 'Edit activity'|trans }}</a></li>
-        <li><a class="window link" href="my/raceresult/{{ activity_id }}"><i class="fa fa-fw fa-trophy"></i> {{ has_race_result ? 'Edit race result'|trans : 'Add race result'|trans }}</a></li>
-        <li><button type="button" class="link" data-runalyze-activity-action="privacy" data-activityid="{{ activity_id }}"><i class="fa fa-fw {{ is_public ? 'fa-lock' : 'fa-unlock' }}"></i> {{ is_public ? 'Make private'|trans : 'Make public'|trans }}</button></li>
-        <li><button type="button" class="link" data-runalyze-activity-action="delete" data-activityid="{{ activity_id }}" data-confirm="{{ 'Do you really want to delete this activity?'|trans }}"><i class="fa fa-fw fa-trash"></i> {{ 'Delete activity'|trans }}</button></li>
-    </ul>
-</li>
-<li><span rel="tooltip" title="{{ '<em>' ~ 'Show week'|trans ~ '</em><br>' ~ date }}">{{ week_link }}</span></li>
+{% if exporters is not empty %}
+    <twig:Menu label="{{ 'Export'|trans }}" icon="download" variant="ghost" small buttonClass="px-2 gap-1" labelClass="@max-4xl:sr-only">
+        {% for exporter in exporters %}
+            <twig:Menu:Item href="{{ exporter.url }}"><i class="fa fa-fw {{ exporter.iconClass }}" aria-hidden="true"></i> {{ 'as %s'|trans|format(exporter.extension|upper) }}</twig:Menu:Item>
+        {% endfor %}
+    </twig:Menu>
+{% endif %}
+{% if tools is not empty %}
+    <twig:Menu label="{{ 'Tools'|trans }}" icon="magic" variant="ghost" small buttonClass="px-2 gap-1" labelClass="@max-4xl:sr-only">
+        {% if 'splits' in tools %}
+            <twig:Menu:Item href="{{ 'activity/' ~ activity_id ~ '/splits-info' }}" icon="chart-bar" class="window" data-size="big">{{ 'Analyze splits'|trans }}</twig:Menu:Item>
+        {% endif %}
+        {% if 'vo2max' in tools %}
+            <twig:Menu:Item href="{{ 'activity/' ~ activity_id ~ '/vo2max-info' }}" icon="calculator" class="window" data-size="small"><span>{{ 'Show VO<sub>2</sub>max calculation'|trans|raw }}</span></twig:Menu:Item>
+        {% endif %}
+        {% if 'elevation' in tools %}
+            <twig:Menu:Item href="{{ 'activity/' ~ activity_id ~ '/elevation-info' }}" icon="chart-area" class="window" data-size="normal">{{ 'More about elevation'|trans }}</twig:Menu:Item>
+        {% endif %}
+        {% if 'climb_score' in tools %}
+            <twig:Menu:Item href="{{ 'activity/' ~ activity_id ~ '/climb-score' }}" icon="chart-area" class="window" data-size="normal">{{ 'Climb score'|trans }}</twig:Menu:Item>
+        {% endif %}
+        {% if 'time_series' in tools %}
+            <twig:Menu:Item href="{{ 'activity/' ~ activity_id ~ '/time-series-info' }}" icon="chart-line" class="window" data-size="big">{{ 'Analyze time series'|trans }}</twig:Menu:Item>
+        {% endif %}
+        {% if 'sub_segments' in tools %}
+            <twig:Menu:Item href="{{ 'activity/' ~ activity_id ~ '/sub-segments-info' }}" icon="chart-bar" class="window" data-size="big">{{ 'Find best sub segments'|trans }}</twig:Menu:Item>
+        {% endif %}
+    </twig:Menu>
+{% endif %}
+<twig:Menu label="{{ 'Edit'|trans }}" icon="wrench" variant="ghost" small buttonClass="px-2 gap-1" labelClass="@max-4xl:sr-only">
+    <twig:Menu:Item href="{{ 'activity/' ~ activity_id ~ '/edit' }}" icon="pencil-alt" class="window" data-size="small">{{ 'Edit activity'|trans }}</twig:Menu:Item>
+    <twig:Menu:Item href="{{ 'my/raceresult/' ~ activity_id }}" icon="trophy" class="window">{{ has_race_result ? 'Edit race result'|trans : 'Add race result'|trans }}</twig:Menu:Item>
+    <twig:Menu:Item icon="{{ is_public ? 'lock' : 'unlock' }}" data-runalyze-activity-action="privacy" data-activityid="{{ activity_id }}">{{ is_public ? 'Make private'|trans : 'Make public'|trans }}</twig:Menu:Item>
+    <twig:Menu:Item icon="redo" data-runalyze-statistics-reload>{{ 'Refresh view'|trans }}</twig:Menu:Item>
+    <twig:Menu:Item icon="trash" data-runalyze-activity-action="delete" data-activityid="{{ activity_id }}" data-confirm="{{ 'Do you really want to delete this activity?'|trans }}">{{ 'Delete activity'|trans }}</twig:Menu:Item>
+</twig:Menu>

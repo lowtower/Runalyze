@@ -86,7 +86,7 @@ final class LapWindowPaceTest extends TestCase
         $this->assertStringNotContainsString('data-runalyze-tablesorter-selector', $html);
         $this->assertStringNotContainsString('<script', $html);
         $this->assertStringContainsString('<td>' . $lap . '</td>', $html);
-        $this->assertStringContainsString('<td><span class="plus">+' . $difference . '</span></td>', $html);
+        $this->assertStringContainsString('<td><span class="plus text-success">+' . $difference . '</span></td>', $html);
         $this->assertStringContainsString('<td>' . $target . '</td>', $html);
         $this->assertStringContainsString('<td class="c">' . $average . '</td>', $html);
         $this->assertSame('1', $data['distance']);

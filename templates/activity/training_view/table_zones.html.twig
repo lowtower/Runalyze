@@ -1,8 +1,28 @@
 {#-
     Variables (see TableZonesAbstract::templateData()):
-    - header: cells with content and optional style
+    - caption: describes the table
+    - header: titles of the columns
     - show_average: whether the average column is shown
     - rows: each row has zone, percentage, optional color, time, distance and average
     - messages: list of RowMessage shown after the table
 -#}
-<table class="fullwidth bar-chart-table"><thead><tr>{% for cell in header %}<th{% if cell.style %} style="{{ cell.style }}"{% endif %}>{{ cell.content }}</th>{% endfor %}</tr></thead><tbody>{% for row in rows %}<tr><td class="bar-chart-label">{{ row.zone }}</td><td class="bar-chart-value-cell"><span class="bar-chart-value" style="width:{{ row.percentage }}%;{% if row.color %}background:{{ row.color }};{% endif %}"></span> <span class="bar-chart-text">{{ row.percentage }} &#37;</span></td><td>{{ row.time }}</td><td>{{ row.distance }}</td>{% if show_average %}<td>{{ row.average }}</td>{% endif %}</tr>{% endfor %}</tbody></table>{{ include('activity/training_view/messages.html.twig', {messages: messages}, with_context=false) }}
+<twig:Table :caption="caption" compact>
+    <thead><tr>{% for title in header %}<th scope="col" class="whitespace-nowrap {{ loop.index > 2 ? 'text-end' : 'text-start' }}">{{ title }}</th>{% endfor %}</tr></thead>
+    <tbody>
+        {% for row in rows %}
+            <tr>
+                <th scope="row" class="text-start font-semibold whitespace-nowrap">{{ row.zone }}</th>
+                <td class="w-full min-w-28">
+                    <span class="flex items-center gap-2">
+                        <svg class="h-2 grow text-primary" aria-hidden="true"><rect width="{{ row.percentage }}%" height="100%" rx="4" fill="{{ row.color ?: 'currentColor' }}" /></svg>
+                        <span class="w-14 text-end">{{ row.percentage }} %</span>
+                    </span>
+                </td>
+                <td class="text-end">{{ row.time }}</td>
+                <td class="text-end whitespace-nowrap">{{ row.distance }}</td>
+                {% if show_average %}<td class="text-end whitespace-nowrap">{{ row.average }}</td>{% endif %}
+            </tr>
+        {% endfor %}
+    </tbody>
+</twig:Table>
+{{ include('activity/training_view/messages.html.twig', {messages: messages}, with_context=false) }}

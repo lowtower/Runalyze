@@ -5,42 +5,36 @@ declare(strict_types=1);
 namespace App\Tests\Component\Activity\TrainingView\Box;
 
 use App\Component\Activity\TrainingView\Box\BoxedValue;
-use App\Tests\Component\Activity\RendersTemplatesTrait;
+use App\Tests\Component\Activity\RendersApplicationTemplatesTrait;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\TestWith;
-use PHPUnit\Framework\TestCase;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Twig\Markup;
 
-#[Group('default')]
-final class BoxedValueTest extends TestCase
+#[Group('requiresKernel')]
+final class BoxedValueTest extends KernelTestCase
 {
-    use RendersTemplatesTrait;
+    use RendersApplicationTemplatesTrait;
 
-    public function testEmptyValueHasNoIconUnitOrInfo(): void
-    {
-        $box = $this->render(new BoxedValue());
-
-        $this->assertCount(1, $box->filter('body > .boxed-value-container > .boxed-value'));
-        $this->assertCount(0, $box->filter('.boxed-value-outer, .with-icon, .boxed-value-unit, .boxed-value-info'));
-        $this->assertSame('', $box->text());
-    }
-
-    public function testUnitAndInfoWithGlossaryLinkAreShown(): void
+    public function testValueHasUnitLabelAndGlossaryLink(): void
     {
         $box = $this->render(new BoxedValue('42', 'km', 'Total distance', '', 'distance-glossary'));
 
-        $this->assertSame('42 <div class="boxed-value-unit">km</div>', $box->filter('.boxed-value')->html());
-        $this->assertSame("Total\u{A0}distance", $box->filter('.boxed-value-info')->text());
-        $this->assertCount(1, $box->filter('.boxed-value-info > a.window.left[href="glossary/distance-glossary"]'));
+        $this->assertSame('Total distance', $box->filter('dt > span')->text());
+        $this->assertSame('42 km', $box->filter('dd')->text());
+        $this->assertSame('Glossary: Total distance', $box->filter('dt > a.window[href="glossary/distance-glossary"]')->text());
     }
 
-    public function testIconIsShownInFrontOfTheValue(): void
+    public function testValueWithoutGlossaryHasNoLink(): void
     {
-        $box = $this->render(new BoxedValue('10', '', '', '<i class="my-icon"></i>'));
+        $this->assertCount(0, $this->render(new BoxedValue('42', 'km', 'Total distance'))->filter('a'));
+    }
 
-        $this->assertCount(1, $box->filter('.boxed-value-container.with-icon > i.my-icon + .boxed-value'));
+    public function testIconBelongsToTheValue(): void
+    {
+        $this->assertCount(1, $this->render(new BoxedValue('10', '', '', '<i class="my-icon"></i>'))->filter('dd i.my-icon'));
     }
 
     public function testTextsAreEscapedUnlessTheyAreMarkup(): void
@@ -48,9 +42,9 @@ final class BoxedValueTest extends TestCase
         $box = $this->render(new BoxedValue('<b>value</b>', '<b>unit</b>', '<b>info</b>'));
 
         $this->assertCount(0, $box->filter('b'));
-        $this->assertStringContainsString('<b>value</b>', $box->filter('.boxed-value')->text());
-        $this->assertSame('<b>info</b>', $box->filter('.boxed-value-info')->text());
-        $this->assertCount(1, $this->render(new BoxedValue('45', '', new Markup('VO<sub>2</sub>max', 'UTF-8')))->filter('.boxed-value-info > sub'));
+        $this->assertStringContainsString('<b>value</b>', $box->filter('dd')->text());
+        $this->assertSame('<b>info</b>', $box->filter('dt')->text());
+        $this->assertCount(1, $this->render(new BoxedValue('45', '', new Markup('VO<sub>2</sub>max', 'UTF-8')))->filter('dt sub'));
     }
 
     public function testListOfTextsCanHaveLinks(): void
@@ -65,29 +59,34 @@ final class BoxedValueTest extends TestCase
                 'url' => null,
             ],
         ]));
-        $links = $box->filter('.boxed-value a.window[data-size="big"]');
+        $links = $box->filter('dd a.window[data-size="big"]');
 
-        $this->assertSame('Shoes & <b>socks</b>, Watch', $box->filter('.boxed-value')->text());
+        $this->assertSame('Shoes & <b>socks</b>, Watch', $box->filter('dd')->text());
         $this->assertSame(['my/search?get=true&equipmentid=1'], $links->extract(['href']));
         $this->assertSame('Shoes & <b>socks</b>', $links->text());
     }
 
-    public function testFloatingBlockHasAWidthClass(): void
+    public function testLongTextsUseTheFullWidth(): void
     {
-        $value = new BoxedValue('5');
-        $value->defineAsFloatingBlock('w100 flexible-height');
+        $value = new BoxedValue('Road shoes');
 
-        $this->assertCount(1, $this->render($value)->filter('.boxed-value-outer.w100.flexible-height:not([style]) > .boxed-value-container'));
+        $this->assertCount(0, $this->render($value)->filter('div.col-span-full'));
+
+        $value->useFullWidth();
+
+        $this->assertCount(1, $this->render($value)->filter('div.col-span-full'));
     }
 
-    #[TestWith([2, 'width:50%;'])]
-    #[TestWith([3, 'width:33.33%;'])]
-    public function testFloatingBlocksCanShareTheWidth(int $numberOfBlocks, string $style): void
+    /**
+     * @param string|list<array{text: string, url: string|null}> $value
+     */
+    #[TestWith(['', true])]
+    #[TestWith(['-', true])]
+    #[TestWith([[], true])]
+    #[TestWith(['0:30', false])]
+    public function testMissingValuesAreEmpty(string|array $value, bool $isEmpty): void
     {
-        $value = new BoxedValue('5');
-        $value->defineAsFloatingBlockWithFixedWidth($numberOfBlocks);
-
-        $this->assertSame($style, $this->render($value)->filter('.boxed-value-outer')->attr('style'));
+        $this->assertSame($isEmpty, new BoxedValue($value)->isEmpty());
     }
 
     private function render(BoxedValue $value): Crawler

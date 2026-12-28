@@ -28,9 +28,10 @@ test('imports an activity file', async ({ page }) => {
 test('shows and edits the activity', async ({ page }) => {
     await signIn(page);
     await page.locator('#data-browser tr.training').getByText('Imported run').click();
-    await expect(page.locator('#statistics-inner svg').first()).toBeVisible();
+    await expect(page.locator('#statistics-inner h1')).toBeVisible();
+    await expect(page.locator('#statistics-inner .runalyze-chart-frame canvas').first()).toBeVisible();
 
-    await page.locator('#statistics-inner .fa-wrench').hover();
+    await page.locator('#statistics-inner').getByRole('button', { name: 'Edit', exact: true }).click();
     await page.getByRole('link', { name: 'Edit activity' }).click();
     await page.getByLabel('Title').fill('Edited run');
     await page.getByRole('button', { name: 'Save', exact: true }).click();

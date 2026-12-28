@@ -120,36 +120,19 @@ abstract class TableZonesAbstract
     }
 
     /**
-     * Get header cells
-     *
-     * @return array<int, array<string, string>>
+     * @return list<string> titles of the columns
      */
     private function headerTemplateData(): array
     {
         $header = [
-            [
-                'content' => $this->translator->trans('Zone'),
-                'style' => '',
-            ],
-            [
-                'content' => '% ' . $this->translator->trans($this->TitlePercent),
-                'style' => 'text-align: left;',
-            ], // #TSC set the table column title
-            [
-                'content' => $this->translator->trans('Time'),
-                'style' => '',
-            ],
-            [
-                'content' => $this->translator->trans('Distance'),
-                'style' => '',
-            ],
+            $this->translator->trans('Zone'),
+            '% ' . $this->translator->trans($this->TitlePercent),
+            $this->translator->trans('Time'),
+            $this->translator->trans('Distance'),
         ];
 
         if ($this->showAverage()) {
-            $header[] = [
-                'content' => $this->titleForAverage(),
-                'style' => '',
-            ];
+            $header[] = $this->titleForAverage();
         }
 
         return $header;

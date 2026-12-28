@@ -66,11 +66,10 @@ class TablePauses
                 }
 
                 $cells[] = $this->cell($differenceText);
-                $cells[] = $this->cell($hr->inBPM() > 0 ? $hr->string() : '-', 'padding-right: 20px;');
+                $cells[] = $this->cell($hr->inBPM() > 0 ? $hr->string() : '-');
             } else {
                 $cells[] = [
                     'content' => '',
-                    'style' => '',
                     'colspan' => 3,
                     'italic' => false,
                 ];
@@ -79,14 +78,11 @@ class TablePauses
             $allPause += $pause->getDuration();
 
             $rows[] = [
-                'style' => '',
                 'cells' => $cells,
             ];
         }
 
         return [
-            'class' => 'fullwidth zebra-style',
-            'wrapper_style' => '',
             'header' => $this->headerTemplateData(),
             'bodies' => [
                 [
@@ -110,7 +106,7 @@ class TablePauses
             $this->cell($this->translator->trans('Duration')),
             $this->cell($this->translator->trans('Heart rate') . ' (' . $this->translator->trans('Start') . ')'),
             $this->cell($this->translator->trans('Difference')),
-            $this->cell($this->translator->trans('Heart rate') . ' (' . $this->translator->trans('End') . ')', 'padding-right: 20px;'),
+            $this->cell($this->translator->trans('Heart rate') . ' (' . $this->translator->trans('End') . ')'),
         ];
     }
 
@@ -125,23 +121,20 @@ class TablePauses
     {
         $rows = [
             [
-                'style' => 'border-top: 1px solid #666;',
+                'is_separated' => true,
                 'cells' => [
                     [
                         'content' => '',
-                        'style' => '',
                         'colspan' => 2,
                         'italic' => false,
                     ],
                     [
                         'content' => Duration::format($allPause),
-                        'style' => '',
                         'colspan' => 0,
                         'italic' => false,
                     ],
                     [
                         'content' => '',
-                        'style' => 'padding-right: 20px;',
                         'colspan' => 3,
                         'italic' => false,
                     ],
@@ -152,11 +145,9 @@ class TablePauses
         // fullTime must be set, but go to secure side ;-)
         if ($fullTime > 0) {
             $rows[] = [
-                'style' => '',
                 'cells' => [
                     [
                         'content' => '',
-                        'style' => '',
                         'colspan' => 2,
                         'italic' => false,
                     ],
@@ -165,13 +156,11 @@ class TablePauses
                             '%percent%' => round(100 / $fullTime * $allPause),
                             '%duration%' => Duration::format($fullTime),
                         ]),
-                        'style' => '',
                         'colspan' => 0,
                         'italic' => false,
                     ],
                     [
                         'content' => '',
-                        'style' => 'padding-right: 20px;',
                         'colspan' => 3,
                         'italic' => false,
                     ],
@@ -185,11 +174,10 @@ class TablePauses
     /**
      * @return array<string, mixed>
      */
-    private function cell(string $content, string $style = ''): array
+    private function cell(string $content): array
     {
         return [
             'content' => $content,
-            'style' => $style,
             'colspan' => 0,
             'italic' => false,
         ];

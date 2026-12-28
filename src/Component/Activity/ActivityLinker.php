@@ -78,6 +78,11 @@ class ActivityLinker
         return $this->navigationLinker->weekLink($name, $this->Activity->timestamp());
     }
 
+    public function weekUrl(): string
+    {
+        return $this->navigationLinker->weekUrl($this->Activity->timestamp());
+    }
+
     public function urlToElevationCorrection(): string
     {
         return 'activity/' . $this->Activity->id() . '/elevation-correction';

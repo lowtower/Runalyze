@@ -66,7 +66,6 @@ class TablePaceGoal
             $paceRun = PaceFormatter::secondsPerKilometer((int) $split['t_s'], (int) $split['dist_m'] / 1000);
 
             $rows[] = [
-                'style' => '',
                 'cells' => [
                     $this->cell((string) $count++),
                     $this->goalCell($this->formatDistance($split['pp_dist_m'])),
@@ -77,7 +76,7 @@ class TablePaceGoal
                     $this->cell($durationGoal->compareTo($durationRun)),
                     $this->goalCell($paceFormatter->format($paceGoal)),
                     $this->cell($paceFormatter->format($paceRun)),
-                    $this->cell($paceFormatter->compare($paceRun, $paceGoal), 'padding-right: 20px;'),
+                    $this->cell($paceFormatter->compare($paceRun, $paceGoal)),
                 ],
             ];
         }
@@ -88,7 +87,7 @@ class TablePaceGoal
         $paceRun = PaceFormatter::secondsPerKilometer((int) $sumTimeS, (int) $sumDistM / 1000);
 
         $summaryRow = [
-            'style' => 'border-top: 1px solid #666;',
+            'is_separated' => true,
             'cells' => [
                 $this->cell(''),
                 $this->goalCell($this->formatDistance($sumPpDistM)),
@@ -99,14 +98,11 @@ class TablePaceGoal
                 $this->cell($durationGoal->compareTo($durationRun)),
                 $this->goalCell($paceFormatter->format($paceGoal)),
                 $this->cell($paceFormatter->format($paceRun)),
-                $this->cell($paceFormatter->compare($paceRun, $paceGoal), 'padding-right: 20px;'),
+                $this->cell($paceFormatter->compare($paceRun, $paceGoal)),
             ],
         ];
 
         return [
-            'class' => 'fullwidth zebra-style',
-            // set height, so that the layout not change why change the tab
-            'wrapper_style' => 'height: 200px; overflow: scroll;',
             'messages' => $this->messagesFor($activityTimeS, $activityDistanceM, $sumTimeS, $sumDistM),
             'header' => $this->headerTemplateData(),
             'bodies' => [
@@ -167,7 +163,7 @@ class TablePaceGoal
             $this->differenceHeaderCell($this->translator->trans('Time')),
             $this->goalCell($this->translator->trans('Pace') . ' ' . $this->translator->trans('Goal')),
             $this->cell($this->translator->trans('Pace')),
-            $this->differenceHeaderCell($this->translator->trans('Pace'), 'padding-right: 20px;'),
+            $this->differenceHeaderCell($this->translator->trans('Pace')),
         ];
     }
 
@@ -180,11 +176,10 @@ class TablePaceGoal
     /**
      * @return array<string, mixed>
      */
-    private function cell(string|SignedDifference|null $content, string $style = ''): array
+    private function cell(string|SignedDifference|null $content): array
     {
         return [
             'content' => $content,
-            'style' => $style,
             'colspan' => 0,
             'italic' => false,
         ];
@@ -193,10 +188,10 @@ class TablePaceGoal
     /**
      * @return array<string, mixed>
      */
-    private function differenceHeaderCell(string $label, string $style = ''): array
+    private function differenceHeaderCell(string $label): array
     {
         return [
-            ...$this->cell($label . ' Δ', $style),
+            ...$this->cell($label . ' Δ'),
             'hint' => $this->translator->trans('Plus/green means you are faster/better than<br/>your goal. Minus/red you are slower/worse.'),
         ];
     }
@@ -204,11 +199,10 @@ class TablePaceGoal
     /**
      * @return array<string, mixed>
      */
-    private function goalCell(string $content, string $style = ''): array
+    private function goalCell(string $content): array
     {
         return [
             'content' => $content,
-            'style' => $style,
             'colspan' => 0,
             'italic' => true,
         ];

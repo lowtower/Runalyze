@@ -211,7 +211,7 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
 
             $page = $this->Client->request('GET', '/dashboard' . $query . '&id=' . $activityId);
             $this->assertStatusCode(200, $this->Client);
-            $this->assertStringContainsString('Own run', $page->filter('#statistics-inner > .panel-heading h1')->text());
+            $this->assertStringContainsString('Own run', $page->filter('#statistics-inner h1')->text());
             $this->assertStringNotContainsString('Foreign run', $page->filter('#statistics-inner')->text());
 
             $this->Client->catchExceptions(true);

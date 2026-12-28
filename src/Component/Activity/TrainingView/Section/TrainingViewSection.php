@@ -29,11 +29,6 @@ abstract class TrainingViewSection
      */
     protected array $Rows = [];
 
-    /**
-     * Is first?
-     */
-    protected bool $isFirst = false;
-
     public function __construct(
         protected ActivityPresentationContext $Context
     ) {
@@ -52,11 +47,6 @@ abstract class TrainingViewSection
     final protected function appendRow(TrainingViewSectionRowAbstract $Row): void
     {
         $this->Rows[] = $Row;
-    }
-
-    final public function setAsFirst(): void
-    {
-        $this->isFirst = true;
     }
 
     /**
@@ -79,7 +69,6 @@ abstract class TrainingViewSection
         }
 
         return [
-            'is_first' => $this->isFirst,
             'header' => $this->Header,
             'help_url' => $this->HelpUrl,
             'change_menu' => null,
@@ -114,6 +103,7 @@ abstract class TrainingViewSection
         foreach ($rows as $Row) {
             $data[] = [
                 'tab_id' => '',
+                'title' => '',
                 'hidden' => false,
                 'data' => $Row->templateData(),
             ];

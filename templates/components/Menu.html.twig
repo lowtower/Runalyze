@@ -1,8 +1,8 @@
 {# The dropdown of Bootstrap opens the menu. It needs the classes dropdown-menu, dropdown-item and show. #}
-{% props label, icon = null, variant = 'outline', iconOnly = false, small = false, buttonClass = '' %}
+{% props label, icon = null, variant = 'outline', iconOnly = false, small = false, buttonClass = '', labelClass = '' %}
 <div {{ attributes.defaults({class: 'relative inline-block'}) }}>
     <twig:Button :variant :icon :small data-bs-toggle="dropdown" aria-expanded="false" class="{{ (iconOnly ? 'd-btn-square ' : '') ~ buttonClass }}">
-        {%- if iconOnly %}<span class="sr-only">{{ label }}</span>{% else %}{{ label }} <i class="fa fa-chevron-down" aria-hidden="true"></i>{% endif -%}
+        {%- if iconOnly %}<span class="sr-only">{{ label }}</span>{% else %}<span{% if labelClass %} class="{{ labelClass }}"{% endif %}>{{ label }}</span> <i class="fa fa-chevron-down" aria-hidden="true"></i>{% endif -%}
     </twig:Button>
     {% block badge %}{% endblock %}
     <ul class="dropdown-menu d-menu z-10 w-max min-w-48 max-w-[calc(100vw-2rem)] rounded-box border border-base-300 bg-base-100 {{ small ? 'text-sm' : 'text-base' }} shadow-lg not-[.show]:hidden">

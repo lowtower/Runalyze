@@ -26,6 +26,5 @@ class RPE extends AbstractBox
             '',
             'rpe'
         );
-        $this->defineAsFloatingBlock('w50');
     }
 }

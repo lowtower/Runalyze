@@ -2,29 +2,30 @@
     Row of the training view, see the templateData() methods of the row classes.
 
     Variables:
+    - caption: describes the row
     - kind: fullwidth | row
-    - fullwidth: id, map (optional Markup), boxed_values (see boxed_value.html.twig)
-    - row: with_shadow, info (class, boxed_values, header_messages, table, footer_messages), plot
+    - fullwidth: id, map (Markup)
+    - row: info (scrolls, boxed_values, header_messages, table, footer_messages), plot
 #}
 {% if kind == 'fullwidth' %}
-    <div class="training-row fullwidth" id="{{ id }}">
-        {% if boxed_values %}{{ _self.boxed_values(boxed_values) }}{% else %}{{ map }}{% endif %}
-    </div>
+    {% if map %}<div id="{{ id }}" class="overflow-hidden rounded-lg">{{ map }}</div>{% endif %}
 {% else %}
-    <div class="training-row">
-        {% if with_shadow %}<div class="training-row-info-shadow"></div>{% endif %}
-        <div class="training-row-info {{ info.class }}">
-            {% if info.boxed_values %}{{ _self.boxed_values(info.boxed_values) }}{% endif %}
-            {% if info.header_messages %}<div class="panel-content">{{ include('activity/training_view/messages.html.twig', {messages: info.header_messages}, with_context=false) }}</div>{% endif %}
-            {% if info.table %}<div>{% include info.table.template|default('activity/training_view/table.html.twig') with info.table %}</div>{% endif %}
-            {% if info.footer_messages %}<div class="panel-content">{{ include('activity/training_view/messages.html.twig', {messages: info.footer_messages}, with_context=false) }}</div>{% endif %}
-        </div>
-        {% include 'activity/training_view/row_plot.html.twig' with plot %}
+    {% set has_info = info.boxed_values or info.header_messages or info.table or info.footer_messages %}
+    <div class="grid grid-cols-1 items-start gap-x-4 gap-y-2{{ has_info ? (info.table ? ' @3xl:grid-cols-[21rem_minmax(0,1fr)]' : ' @3xl:grid-cols-[17rem_minmax(0,1fr)]') }}">
+        {% if has_info %}
+            <div class="flex min-w-0 flex-col gap-2">
+                {% if info.boxed_values %}
+                    <dl class="grid grid-cols-[repeat(auto-fill,minmax(6.25rem,1fr))] gap-x-3 gap-y-2">
+                        {% for value in info.boxed_values %}{{ include('activity/training_view/boxed_value.html.twig', value, with_context=false) }}{% endfor %}
+                    </dl>
+                {% endif %}
+                {{ include('activity/training_view/messages.html.twig', {messages: info.header_messages}, with_context=false) }}
+                {% if info.table %}
+                    {{ include(info.table.template|default('activity/training_view/table.html.twig'), info.table|merge({caption: caption, scrolls: info.scrolls}), with_context=false) }}
+                {% endif %}
+                {{ include('activity/training_view/messages.html.twig', {messages: info.footer_messages}, with_context=false) }}
+            </div>
+        {% endif %}
+        {{ include('activity/training_view/row_plot.html.twig', plot|merge({caption: caption}), with_context=false) }}
     </div>
 {% endif %}
-
-{% macro boxed_values(values) %}
-    <div class="boxed-values">
-        {% for value in values %}{{ include('activity/training_view/boxed_value.html.twig', value, with_context=false) }}{% endfor %}
-    </div>
-{% endmacro %}

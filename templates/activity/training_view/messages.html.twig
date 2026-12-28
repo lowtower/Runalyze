@@ -1,10 +1,14 @@
 {# messages: list of RowMessage #}
-{%- for message in messages ?? [] -%}
-    <p class="{{ message.type }}">
-        {%- if message.url -%}
-            <a{% if message.windowSize %} data-size="{{ message.windowSize }}"{% endif %} class="window" href="{{ message.url }}">{{ message.text }}</a>
-        {%- else -%}
-            {{ message.text }}
-        {%- endif -%}
-    </p>
-{%- endfor -%}
+{% if messages ?? [] %}
+    <ul class="flex flex-wrap gap-x-4 text-xs">
+        {% for message in messages %}
+            <li class="{{ message.type == 'warning' ? 'text-warning' : 'text-muted' }}">
+                {%- if message.url -%}
+                    <a{% if message.windowSize %} data-size="{{ message.windowSize }}"{% endif %} class="window inline-flex min-h-6 items-center pointer-coarse:min-h-11" href="{{ message.url }}">{{ message.text }}</a>
+                {%- else -%}
+                    <span class="inline-flex min-h-6 items-center gap-1"><i class="fa fa-{{ message.type == 'warning' ? 'triangle-exclamation' : 'circle-info' }}" aria-hidden="true"></i> <span>{{ message.text }}</span></span>
+                {%- endif -%}
+            </li>
+        {% endfor %}
+    </ul>
+{% endif %}

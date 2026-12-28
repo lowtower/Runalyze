@@ -90,7 +90,6 @@ class SectionHRVRow extends TrainingViewSectionRowTabbedPlot
         }
 
         foreach ($boxes as $box) {
-            $box->defineAsFloatingBlock('w50');
             $this->BoxedValues[] = $box;
         }
     }
