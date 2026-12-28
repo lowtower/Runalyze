@@ -64,6 +64,7 @@
         "symfony/translation": "8.2.*",
         "symfony/twig-bridge": "8.2.*",
         "symfony/twig-bundle": "8.2.*",
+        "symfony/ux-twig-component": "^3.9",
         "symfony/validator": "8.2.*",
         "symfony/yaml": "8.2.*",
         "tito10047/hgtreader": "^2.0",
