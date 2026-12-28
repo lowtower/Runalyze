@@ -12,7 +12,7 @@ docker compose run --rm frontend
 
 The default service command installs the locked npm dependencies and builds the frontend. With dependencies already installed, `docker compose run --rm frontend npm run build` rebuilds the assets. Review `git status --short` and commit all changed files under `public/build`, including removed hashed assets, manifests and license notices, together with the corresponding source changes.
 
-For dependency changes, update `package.json` and `package-lock.json` together using npm in the frontend container. Do not remove optional peer dependencies from the lockfile manually. The production PHP images consume the committed build outputs and do not install Node.js or npm.
+For dependency changes, update `package.json` and `package-lock.json` together using npm in the frontend container. Do not remove optional peer dependencies from the lockfile manually. Production installations use the committed build outputs and do not need Node.js or npm.
 
 In npm pull requests of Dependabot, the workflow `dependabot-frontend.yml` rebuilds the assets and commits them to the branch if they changed. GitHub does not start checks for commits of a workflow on its own: select "Approve workflows to run" in the pull request afterwards.
 
