@@ -13,7 +13,7 @@
 
 
 
-body:not(#home) {
+body:not(#home, #shared, #shared-iframe) {
 	padding-top: 41px;
 }
 
@@ -48,27 +48,6 @@ body:not(#home) {
 	padding: @headline-tab-padding;
 	margin: @headline-tab-margin;
 	color: @headline-tab-color;
-}
-
-.headline-menu {
-	.submenu-label {
-		margin: 0;
-		padding: 6px 12px;
-		color: @headline-tab-color;
-	}
-
-	.submenu-label a:link,
-	.submenu-label a:visited {
-		color: @headline-tab-color;
-	}
-
-	&:hover .submenu-label,
-	&:hover .submenu-label a:link,
-	&:hover .submenu-label a:visited,
-	&:hover .submenu-label a:hover {
-		color: @headline-tab-color-hover;
-	}
-
 }
 
 #headline .logo {

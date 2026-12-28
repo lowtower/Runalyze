@@ -362,69 +362,6 @@ test('map lifecycle preserves bounds ordering and initializes each replacement o
     assert.deepEqual([...observer.observed], [second]);
 });
 
-test('iframe map resizes the active route and removes its resize listener after replacement', () => {
-    const calls = [];
-    let nodes = [];
-    const listeners = new Map();
-    const observer = resizeObserverFixture();
-    const browser = {
-        document: { querySelectorAll: () => nodes },
-        ResizeObserver: observer.ResizeObserver,
-        addEventListener: (name, listener) => {
-            assert.equal(listeners.has(name), false);
-            listeners.set(name, listener);
-        },
-        removeEventListener: (name, listener) => {
-            assert.equal(listeners.get(name), listener);
-            listeners.delete(name);
-        }
-    };
-    let height = 180;
-    let viewport = 600;
-    let container = null;
-    const iframe = {
-        id: 'iframe-map',
-        clientWidth: 300,
-        clientHeight: 180,
-        isConnected: true,
-        getAttribute: () => JSON.stringify({
-            layer: 'OpenStreetMap', scroll: false, resizeIframe: true,
-            routes: [{ id: 0, segments: [[[50, 8], [51, 9]]] }], activeRoute: 0
-        })
-    };
-    const $ = value => {
-        if (value === browser) return { innerHeight: () => viewport };
-        if (value === 'body') return { outerHeight: () => 400 + height };
-        assert.equal(value, iframe);
-        return { height: value => value === undefined ? height : (height = value) };
-    };
-    const map = {
-        getContainer: () => container,
-        invalidateSize: () => calls.push('invalidate')
-    };
-    const runtime = {
-        Routes: { addRoute: () => {}, fitTo: id => calls.push(['fit', id]) },
-        setDefaultLayer: () => {},
-        init: () => { container = nodes[0]; },
-        map: () => map
-    };
-    const initialize = createMapLifecycle({ $, browser, runtime, leaflet: {} });
-    nodes = [iframe];
-    initialize();
-    initialize();
-    assert.equal(height, 180);
-    assert.deepEqual(calls, ['invalidate', ['fit', 0]]);
-    viewport = 700;
-    listeners.get('resize')();
-    assert.equal(height, 280);
-    assert.deepEqual(calls, ['invalidate', ['fit', 0], 'invalidate', ['fit', 0]]);
-    iframe.isConnected = false;
-    nodes = [];
-    initialize();
-    assert.equal(listeners.size, 0);
-    assert.equal(observer.observed.size, 0);
-});
-
 test('AJAX login redirect accepts a localized same-origin path exactly once', () => {
     const calls = [];
     let complete;

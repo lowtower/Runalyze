@@ -8,8 +8,7 @@
         bounds_before_routes: true,
         bounds_padding: [0, 0],
         routes: [],
-        active_route: null,
-        resize_iframe: false
+        active_route: null
     }|merge(options|default([])) %}
 
     {% set bounds = options.bounds|length == 4 ? [[options.bounds[0], options.bounds[1]], [options.bounds[2], options.bounds[3]]] : [] %}
@@ -20,8 +19,7 @@
         boundsBeforeRoutes: options.bounds_before_routes,
         boundsPadding: options.bounds_padding,
         routes: options.routes,
-        activeRoute: options.active_route,
-        resizeIframe: options.resize_iframe
+        activeRoute: options.active_route
     } %}
 
     <div id="{{ id }}" class="map"{% if options.width or options.height %} style="{% if options.width %}width: {{ options.width }};{% endif %}{% if options.height %}height: {{ options.height }};{% endif %}"{% endif %}

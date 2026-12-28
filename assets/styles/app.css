@@ -14,6 +14,7 @@
 @source "../../templates/dashboard/week";
 @source "../../templates/activity/{training_view,training_view_window,value}.html.twig";
 @source "../../templates/activity/training_view";
+@source "../../templates/shared/{base,activity/base,widget/iframe/base}.html.twig";
 @source "../../templates/my/panels";
 @source "../../plugins/Panels/*/templates/panel.html.twig";
 

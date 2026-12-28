@@ -53,10 +53,9 @@ final class LeafletMacroTest extends TestCase
         $this->assertTrue($data['boundsBeforeRoutes']);
         $this->assertSame([0, 0], $data['boundsPadding']);
         $this->assertNull($data['activeRoute']);
-        $this->assertFalse($data['resizeIframe']);
     }
 
-    public function testMapSupportsOrderedRoutesBoundsAndIframeResize(): void
+    public function testMapSupportsOrderedRoutesAndBounds(): void
     {
         $routes = [
             [
@@ -73,7 +72,6 @@ final class LeafletMacroTest extends TestCase
             'bounds_padding' => [16, 16],
             'routes' => $routes,
             'active_route' => 0,
-            'resize_iframe' => true,
         ]);
         $map = $crawler->filter('#map');
         $data = json_decode((string) $map->attr('data-runalyze-map'), true, flags: JSON_THROW_ON_ERROR);
@@ -83,7 +81,6 @@ final class LeafletMacroTest extends TestCase
         $this->assertSame([16, 16], $data['boundsPadding']);
         $this->assertSame($routes, $data['routes']);
         $this->assertSame(0, $data['activeRoute']);
-        $this->assertTrue($data['resizeIframe']);
         $this->assertSame('width: 100%;height: 200px;', $map->attr('style'));
     }
 

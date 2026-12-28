@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Twig;
 
-use App\Component\Activity\ActivityContext;
 use App\Component\Chart\ChartUnitFormatter;
 use App\Component\Configuration\RunalyzeConfigurationList;
 use App\Component\Configuration\UnitSystem;
@@ -167,18 +166,6 @@ class ValueExtension
     public function vo2max(float $uncorrectedValue, RunalyzeConfigurationList $configurationList, bool $valueIsUsedForShape = true): DisplayableVO2max
     {
         return new DisplayableVO2max($uncorrectedValue, $configurationList, $valueIsUsedForShape);
-    }
-
-    #[\Twig\Attribute\AsTwigFunction(name: 'vo2maxFor')]
-    public function vo2maxFor(ActivityContext $activityContext, RunalyzeConfigurationList $configurationList): DisplayableVO2max
-    {
-        return $this->vo2max(
-            $activityContext->getDecorator()
-                ->getUncorrectedVO2max($configurationList) ?? 0.0,
-            $configurationList,
-            $activityContext->getActivity()
-                ->getUseVO2max()
-        );
     }
 
     /**
