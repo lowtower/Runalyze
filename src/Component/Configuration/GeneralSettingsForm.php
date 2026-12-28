@@ -24,7 +24,6 @@ final readonly class GeneralSettingsForm
             $configuration->getGeneral()->createSettingsFieldset($sportOptions),
             $configuration->getActivityView()->createSettingsFieldset(),
             $configuration->getActivityForm()->createSettingsFieldset(),
-            $configuration->getDesign()->createSettingsFieldset(),
             $configuration->getDataBrowser()->createSettingsFieldset(),
             $configuration->getVO2max()->createSettingsFieldset(),
             $configuration->getTrimp()->createSettingsFieldset(),

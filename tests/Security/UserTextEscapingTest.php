@@ -38,7 +38,7 @@ final class UserTextEscapingTest extends AbstractFixturesAwareWebTestCase
     private const string ESCAPED_MARKUP = '&lt;zz&quot;&gt;';
 
     private const array DISPLAYED_TEXTS = [
-        'account', 'background', 'city', 'creator', 'details', 'equipment', 'equipmentNotes', 'equipmentType',
+        'account', 'city', 'creator', 'details', 'equipment', 'equipmentNotes', 'equipmentType',
         'notes', 'partner', 'race', 'sport', 'style', 'tag', 'title', 'type',
     ];
 
@@ -275,7 +275,6 @@ final class UserTextEscapingTest extends AbstractFixturesAwareWebTestCase
         $repository = $this->getEntityManager()
             ->getRepository(Conf::class);
         $this->assertInstanceOf(ConfRepository::class, $repository);
-        $repository->updateOrInsert($this->account, 'design', 'DESIGN_BG_FILE', self::MARKUP . 'background');
         $repository->updateOrInsert($this->account, 'privacy', 'TRAINING_LIST_PUBLIC', 'true');
     }
 

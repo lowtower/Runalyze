@@ -357,10 +357,10 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertCount(1, $form->filter('input[name="configTabKey"][value="config_tab_general"]'));
         $this->assertCount(1, $form->filter('input[name="_token"]'));
         $this->assertCount(1, $form->filter('input[name="submit"][type="submit"]'));
-        $this->assertCount(8, $form->filter('legend[data-runalyze-fieldset-exclusive]'));
-        $this->assertCount(7, $form->filter('fieldset.collapsed'));
+        $this->assertCount(7, $form->filter('legend[data-runalyze-fieldset-exclusive]'));
+        $this->assertCount(6, $form->filter('fieldset.collapsed'));
         $this->assertCount(1, $form->filter('legend button[aria-expanded="true"]'));
-        $this->assertSame(array_map(static fn (int $index): string => '_legend_' . $index, range(0, 7)), $form->filter('fieldset')->each(
+        $this->assertSame(array_map(static fn (int $index): string => '_legend_' . $index, range(0, 6)), $form->filter('fieldset')->each(
             static fn (Crawler $fieldset): ?string => $fieldset->attr('id')
         ));
         $this->assertCount(1, $form->filter('input[name="TRAINING_MAP_SHOW_FIRST_sent"][value="true"]'));
@@ -376,7 +376,6 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
 
         $repository = self::getContainer()->get(ConfRepository::class);
         $repository->updateOrInsert($account, 'general', 'DISTANCE_UNIT_SYSTEM', 'metric');
-        $repository->updateOrInsert($account, 'design', 'DESIGN_BG_FILE', 'runalyze.jpg');
         $repository->updateOrInsert($account, 'data-browser', 'DB_DISPLAY_MODE', 'week');
         $repository->updateOrInsert($account, 'activity-view', 'ELEVATION_TRESHOLD', '3');
         $repository->updateOrInsert($account, 'vo2max', 'VO2MAX_DAYS', '30');
@@ -406,11 +405,11 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
         $page = $this->Client->request('GET', '/settings?key=config_tab_general&external=true');
         $this->assertStatusCode(200, $this->Client);
         $this->assertCount(1, $page->filter('#headline'));
-        $this->assertCount(8, $page->filter('#config-tabs form#config_tab_general fieldset'));
+        $this->assertCount(7, $page->filter('#config-tabs form#config_tab_general fieldset'));
 
         $page = $this->Client->xmlHttpRequest('GET', '/settings?key=config_tab_general');
         $this->assertStatusCode(200, $this->Client);
-        $this->assertCount(8, $page->filter('form#config_tab_general fieldset'));
+        $this->assertCount(7, $page->filter('form#config_tab_general fieldset'));
         $this->assertSame('metric', $page->filter('select[name="DISTANCE_UNIT_SYSTEM"] option[selected]')->attr('value'));
         $token = (string) $page->filter('form#config_tab_general input[name="_token"]')->attr('value');
         $this->assertNotSame('', $token);
@@ -418,7 +417,6 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
         $settings = [
             '_token' => $token,
             'DISTANCE_UNIT_SYSTEM' => 'imperial',
-            'DESIGN_BG_FILE' => 'leer.png',
             'DB_DISPLAY_MODE' => 'month',
             'ELEVATION_TRESHOLD' => '5',
             'VO2MAX_DAYS' => '31',
@@ -430,17 +428,15 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertCount(2, $page->filter('#submit-info .warning'));
         $this->assertCount(4, $page->filter('#submit-info .info > strong'));
         $this->assertCount(1, $page->filter('#submit-info .info > sub'));
-        $this->assertCount(1, $page->filter('template[data-runalyze-command="set-background-image"]'));
         $this->assertCount(1, $page->filter('template[data-runalyze-command="change-data-browser-range"]'));
 
         $page = $this->Client->xmlHttpRequest('POST', '/settings?key=config_tab_general&form=true', $settings);
         $this->assertStatusCode(200, $this->Client);
         $this->assertCount(0, $page->filter('#submit-info .warning, #submit-info .info'));
-        $this->assertCount(0, $page->filter('template[data-runalyze-command="set-background-image"], template[data-runalyze-command="change-data-browser-range"]'));
+        $this->assertCount(0, $page->filter('template[data-runalyze-command="change-data-browser-range"]'));
 
         $this->getEntityManager()->clear();
         $this->assertSame('imperial', $repository->findForAccountAndKey($account, 'DISTANCE_UNIT_SYSTEM')?->getValue());
-        $this->assertSame('leer.png', $repository->findForAccountAndKey($account, 'DESIGN_BG_FILE')?->getValue());
         $this->assertSame('month', $repository->findForAccountAndKey($account, 'DB_DISPLAY_MODE')?->getValue());
         $this->assertSame('5', $repository->findForAccountAndKey($account, 'ELEVATION_TRESHOLD')?->getValue());
         $this->assertSame('31', $repository->findForAccountAndKey($account, 'VO2MAX_DAYS')?->getValue());
@@ -463,11 +459,11 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
 
         $form = $page->filter('form#config_tab_general');
         $this->assertCount(1, $form);
-        $this->assertCount(55, $form->filter('select, input:not([type="hidden"]):not([type="submit"])'));
+        $this->assertCount(54, $form->filter('select, input:not([type="hidden"]):not([type="submit"])'));
         $this->assertCount(19, $form->filter('input[type="checkbox"]'));
         $this->assertCount(19, $form->filter('input[type="hidden"][name$="_sent"]'));
         $this->assertCount(0, $form->filter('[name="RUNNINGSPORT"]'));
-        $this->assertCount(22, $form->filter('select'));
+        $this->assertCount(21, $form->filter('select'));
         $this->assertCount(1, $form->filter('div.w100.block input.middle-size[name="PLZ"]'));
         $this->assertCount(1, $form->filter('label[for="PLZ"] span[rel="tooltip"]'));
         $this->assertCount(1, $form->filter('.input-with-unit label.input-unit[for="VO2MAX_CORRECTION_POSITIVE_ELEVATION"]'));
@@ -479,7 +475,7 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertStatusCode(200, $this->Client);
         $this->assertCount(1, $page->filter('#submit-info'));
-        $this->assertCount(8, $page->filter('form#config_tab_general fieldset'));
+        $this->assertCount(7, $page->filter('form#config_tab_general fieldset'));
         $this->assertSame('Berlin, de', $page->filter('input[name="PLZ"]')->attr('value'));
 
         $this->getEntityManager()->clear();
@@ -944,8 +940,6 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
             'TRAINING_LEAFLET_LAYER' => 'other',
             'GARMIN_IGNORE_IDS' => 'other',
             'UNKNOWN_SETTING' => '1',
-            'DESIGN_BG_FILE' => 'nonexistent.jpg',
-            'DESIGN_BG_FILE_sent' => 'true',
             'TRAINING_MAP_SHOW_FIRST' => 'false',
             'PLZ' => str_repeat('x', 256),
         ];
@@ -974,37 +968,30 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
         $this->Account = $account;
 
         $repository = self::getContainer()->get(ConfRepository::class);
-        $repository->updateOrInsert($this->Account, 'design', 'DESIGN_BG_FILE', 'runalyze.jpg');
         $repository->updateOrInsert($this->Account, 'data-browser', 'DB_DISPLAY_MODE', 'week');
         $repository->updateOrInsert($this->Account, 'activity-view', 'ELEVATION_TRESHOLD', '3');
-        $repository->updateOrInsert($otherAccount, 'design', 'DESIGN_BG_FILE', 'runalyze.jpg');
         $repository->updateOrInsert($otherAccount, 'data-browser', 'DB_DISPLAY_MODE', 'week');
 
         $this->loginClient($this->Client, $this->Account, 'default');
         $settings = [
             '_token' => $this->generalSettingsToken(),
-            'DESIGN_BG_FILE' => 'leer.png',
             'DB_DISPLAY_MODE' => 'month',
             'ELEVATION_TRESHOLD' => '5',
         ];
 
         $page = $this->Client->xmlHttpRequest('POST', '/settings?key=config_tab_general&form=true', $settings);
         $this->assertStatusCode(200, $this->Client);
-        $this->assertCount(1, $page->filter('template[data-runalyze-command="set-background-image"][data-runalyze-background="assets/v2.x/img/backgrounds/leer.png"]'));
         $this->assertCount(1, $page->filter('template[data-runalyze-command="change-data-browser-range"][data-runalyze-range="month"]'));
         $this->assertStringContainsString('Database cleanup', $page->filter('#submit-info')->text());
         $this->assertSame('Database cleanup', $page->filter('#submit-info .warning em')->text());
 
         $this->getEntityManager()->clear();
         $repository = self::getContainer()->get(ConfRepository::class);
-        $this->assertSame('leer.png', $repository->findForAccountAndKey($this->Account, 'DESIGN_BG_FILE')?->getValue());
         $this->assertSame('month', $repository->findForAccountAndKey($this->Account, 'DB_DISPLAY_MODE')?->getValue());
-        $this->assertSame('runalyze.jpg', $repository->findForAccountAndKey($otherAccount, 'DESIGN_BG_FILE')?->getValue());
         $this->assertSame('week', $repository->findForAccountAndKey($otherAccount, 'DB_DISPLAY_MODE')?->getValue());
 
         $page = $this->Client->xmlHttpRequest('POST', '/settings?key=config_tab_general&form=true', $settings);
         $this->assertStatusCode(200, $this->Client);
-        $this->assertCount(0, $page->filter('template[data-runalyze-command="set-background-image"]'));
         $this->assertCount(0, $page->filter('template[data-runalyze-command="change-data-browser-range"]'));
         $this->assertStringNotContainsString('Database cleanup', $page->filter('#submit-info')->text());
         $this->assertCount(0, $page->filter('#submit-info .warning'));
@@ -1013,34 +1000,28 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
         $page = $this->Client->xmlHttpRequest('POST', '/settings?key=config_tab_general&form=true', $settings);
         $this->assertStatusCode(200, $this->Client);
         $this->assertCount(1, $page->filter('template[data-runalyze-command="change-data-browser-range"][data-runalyze-range="week"]'));
-        $this->assertCount(0, $page->filter('template[data-runalyze-command="set-background-image"]'));
     }
 
-    public function testGeneralSettingsPreserveCheckboxPresenceAndBackgroundSelection(): void
+    public function testGeneralSettingsPreserveCheckboxPresence(): void
     {
         $this->loginClient($this->Client, $this->Account, 'default');
         $repository = self::getContainer()->get(ConfRepository::class);
         $repository->updateOrInsert($this->Account, 'activity-view', 'TRAINING_MAP_SHOW_FIRST', 'false');
         $repository->updateOrInsert($this->Account, 'activity-view', 'TRAINING_MAP_ZOOM_ON_SCROLL', 'true');
-        $repository->updateOrInsert($this->Account, 'design', 'DESIGN_BG_FILE', 'runalyze.jpg');
 
         $token = $this->generalSettingsToken();
 
-        $page = $this->Client->xmlHttpRequest('POST', '/settings?key=config_tab_general&form=true', [
+        $this->Client->xmlHttpRequest('POST', '/settings?key=config_tab_general&form=true', [
             '_token' => $token,
             'TRAINING_MAP_SHOW_FIRST' => 'on',
             'TRAINING_MAP_SHOW_FIRST_sent' => 'true',
-            'DESIGN_BG_FILE' => 'leer.png',
             'PLZ' => 'Berlin, de',
         ]);
         $this->assertStatusCode(200, $this->Client);
-        $this->assertSame('leer.png', $page->filter('select[name="DESIGN_BG_FILE"] option[selected]')->attr('value'));
-        $this->assertCount(1, $page->filter('template[data-runalyze-command="set-background-image"][data-runalyze-background="assets/v2.x/img/backgrounds/leer.png"]'));
 
         $this->getEntityManager()->clear();
         $this->assertSame('true', $repository->findForAccountAndKey($this->Account, 'TRAINING_MAP_SHOW_FIRST')?->getValue());
         $this->assertSame('true', $repository->findForAccountAndKey($this->Account, 'TRAINING_MAP_ZOOM_ON_SCROLL')?->getValue());
-        $this->assertSame('leer.png', $repository->findForAccountAndKey($this->Account, 'DESIGN_BG_FILE')?->getValue());
         $this->assertSame('Berlin, de', $repository->findForAccountAndKey($this->Account, 'PLZ')?->getValue());
 
         $this->Client->xmlHttpRequest('POST', '/settings?key=config_tab_general&form=true', [
@@ -1053,7 +1034,6 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
         $this->getEntityManager()->clear();
         $this->assertSame('false', $repository->findForAccountAndKey($this->Account, 'TRAINING_MAP_SHOW_FIRST')?->getValue());
         $this->assertSame('true', $repository->findForAccountAndKey($this->Account, 'TRAINING_MAP_ZOOM_ON_SCROLL')?->getValue());
-        $this->assertSame('leer.png', $repository->findForAccountAndKey($this->Account, 'DESIGN_BG_FILE')?->getValue());
         $this->assertSame('', $repository->findForAccountAndKey($this->Account, 'PLZ')?->getValue());
     }
 

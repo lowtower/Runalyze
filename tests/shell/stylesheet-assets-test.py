@@ -9,7 +9,6 @@ ROOT = Path(__file__).resolve().parents[2]
 PUBLIC = ROOT / "public"
 APPLICATION_IMAGES = (
     "public/assets/images/runalyze-header-swoosh.png",
-    "public/assets/v2.x/img/backgrounds/runalyze.jpg",
     "public/assets/v2.x/img/wait.gif",
 )
 LEAFLET_CSS_IMAGES = ("layers.png", "layers-2x.png", "marker-icon.png")

@@ -31,7 +31,7 @@ final class RunalyzeConfigurationListTest extends \PHPUnit\Framework\TestCase
 
         $defaults = $config->getDefaultVariablesByCategory();
 
-        $this->assertCount(10, $defaults);
+        $this->assertCount(9, $defaults);
         $this->assertSame('metric', $defaults['general']['DISTANCE_UNIT_SYSTEM']);
         $this->assertSame('200', $defaults['data']['HF_MAX']);
         $this->assertSame('1', $defaults['general']['RUNNINGSPORT']);
@@ -278,15 +278,6 @@ final class RunalyzeConfigurationListTest extends \PHPUnit\Framework\TestCase
         $this->assertSame('15', $settings->getRouteBreak()->valueAsString());
     }
 
-    public function testDesignPathUsesOnlyTheConfiguredFilename(): void
-    {
-        $configuration = new RunalyzeConfigurationList(new FakeTranslator(), [
-            'design.DESIGN_BG_FILE' => 'public/assets/v2.x/img/backgrounds/example.jpg',
-        ]);
-
-        $this->assertSame('assets/v2.x/img/backgrounds/example.jpg', $configuration->getDesign()->getBackgroundImage());
-    }
-
     public function testBrowserPreferencesAndWeekStartUseTheAccountConfiguration(): void
     {
         $translator = new FakeTranslator();
@@ -349,7 +340,6 @@ final class RunalyzeConfigurationListTest extends \PHPUnit\Framework\TestCase
         $this->assertIsObject($config->getBasicEndurance());
         $this->assertIsObject($config->getData());
         $this->assertIsObject($config->getDataBrowser());
-        $this->assertIsObject($config->getDesign());
         $this->assertIsObject($config->getGeneral());
         $this->assertIsObject($config->getPrivacy());
         $this->assertIsObject($config->getTrimp());
