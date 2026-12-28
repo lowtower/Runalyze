@@ -1,19 +1,23 @@
-<div class="panel-heading">
-    <div class="panel-menu">
-    {% block panelHeadingMenu %}
-    {% endblock %}
-    </div>
-
-    <h1 class="link clap" rel="{{ plugin_id }}">{% block pluginTitle %}{% endblock %}</h1>
-
-    <div class="hover-icons">
-    {% block panelHeadingIcons -%}
-        <a data-size="small" class="window" href="{{ url('plugin-config', {'id': plugin_id}) }}"><i class="fa fa-fw fa-cog"></i></a><span class="link up" rel="{{ plugin_id }}"><i class="fa fa-fw fa-arrow-up"></i></span><span class="link down" rel="{{ plugin_id }}"><i class="fa fa-fw fa-arrow-down"></i></span><span class="link" data-runalyze-plugin-reload="{{ plugin_id }}"><i class="fa fa-fw fa-redo"></i></span>
-    {%- endblock %}
-    </div>
+{% set title %}{% block pluginTitle %}{% endblock %}{% endset %}
+{% set panel_menu %}{% block panelMenu %}{% endblock %}{% endset %}
+<div class="panel-heading flex items-center justify-between gap-2">
+    <h2 class="min-w-0 grow font-display text-[0.9375rem]">
+        <button type="button" class="flex min-h-9 w-full pointer-coarse:min-h-11 cursor-pointer items-center gap-2 text-start [&[aria-expanded=false]>.fa]:-rotate-90" data-runalyze-panel-action="toggle" aria-expanded="{{ is_hidden|default(false) ? 'false' : 'true' }}" aria-controls="panel-content-{{ plugin_id }}">
+            <span class="min-w-0 truncate">{{ title|trim }}</span>
+            <i class="fa fa-chevron-down text-xs text-muted" aria-hidden="true"></i>
+        </button>
+    </h2>
+    <twig:Menu label="{{ 'Menu'|trans }}: {{ title|trim }}" icon="ellipsis" variant="ghost" iconOnly small>
+        {{ panel_menu }}
+        <twig:Menu:Item class="window" href="{{ path('plugin-config', {id: plugin_id}) }}" data-size="small" icon="cog">{{ 'Configuration'|trans }}</twig:Menu:Item>
+        <twig:Menu:Item data-runalyze-panel-action="move-up" icon="arrow-up">{{ 'Move up'|trans }}</twig:Menu:Item>
+        <twig:Menu:Item data-runalyze-panel-action="move-down" icon="arrow-down">{{ 'Move down'|trans }}</twig:Menu:Item>
+        <twig:Menu:Item data-runalyze-plugin-reload="{{ plugin_id }}" icon="redo">{{ 'Update'|trans }}</twig:Menu:Item>
+    </twig:Menu>
 </div>
 
-<div class="panel-content{% if panel_content_no_padding|default(false) %} nopadding{% endif %}"{% if is_hidden|default(false) %} style="display:none;"{% endif %}>
-    {% block panelContent %}
-    {% endblock %}
+<div class="panel-content" id="panel-content-{{ plugin_id }}"{% if is_hidden|default(false) %} hidden{% endif %}>
+    <div class="flex flex-col gap-2 pb-2">
+        {% block panelContent %}{% endblock %}
+    </div>
 </div>

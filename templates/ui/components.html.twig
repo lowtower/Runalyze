@@ -38,6 +38,14 @@
         <twig:Card title="Goals">
             <twig:Progress label="Distance in December" value="142" max="200" text="142 of 200 km" />
             <twig:Progress label="Activities" value="14" max="12" text="14 of 12" color="success" />
+            <div class="flex flex-col gap-4" data-runalyze-chart-group>
+                <twig:Switcher label="Period" :options="{month: 'Month', year: 'Year'}" selected="month" />
+                <dl data-runalyze-chart-panel="month"><twig:Metric compact label="Running" icon="icons8-Running" value="142" unit="km" /></dl>
+                <dl data-runalyze-chart-panel="year" hidden><twig:Metric compact label="Running" icon="icons8-Running" value="1,511" unit="km" /></dl>
+            </div>
+            <ul>
+                <twig:Progress:Item href="{{ path('ui_components') }}#activities" label="Trail shoes" text="620 km" value="62" />
+            </ul>
         </twig:Card>
     </div>
 

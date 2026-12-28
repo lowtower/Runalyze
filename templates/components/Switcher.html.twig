@@ -1,0 +1,7 @@
+{# Shows one of the elements with the attribute data-runalyze-chart-panel, a parent needs the attribute data-runalyze-chart-group. #}
+{% props label, options, selected %}
+<div role="group" aria-label="{{ label }}" {{ attributes.defaults({class: 'flex flex-wrap gap-0.5'}) }}>
+    {% for key, option in options %}
+        <button type="button" data-runalyze-chart-tab="{{ key }}" aria-pressed="{{ key == selected ? 'true' : 'false' }}" class="min-h-7 cursor-pointer rounded-full px-2.5 text-xs pointer-coarse:min-h-11 font-semibold hover:bg-base-200 aria-pressed:bg-primary aria-pressed:text-primary-content">{{ option }}</button>
+    {% endfor %}
+</div>

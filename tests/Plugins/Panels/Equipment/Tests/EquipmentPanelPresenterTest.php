@@ -63,7 +63,7 @@ final class EquipmentPanelPresenterTest extends TestCase
         $this->assertSame(9, $data['equipment_rows'][0]['id']);
         $this->assertSame('Running shoes', $data['equipment_rows'][0]['name']);
         $this->assertSame('my/search?get=true&equipmentid=9', $data['equipment_rows'][0]['search_url']);
-        $this->assertSame(165, $data['equipment_rows'][0]['usage_width']);
+        $this->assertSame(50, $data['equipment_rows'][0]['usage_percent']);
         $this->assertTrue($data['equipment_rows'][0]['is_active']);
         $this->assertSame('250,000 km', $data['equipment_rows'][0]['display_value']);
     }
@@ -87,7 +87,7 @@ final class EquipmentPanelPresenterTest extends TestCase
             ]
         )->present($account, $this->createInstallation($account));
 
-        $this->assertSame([330, 0], array_column($data['equipment_rows'], 'usage_width'));
+        $this->assertSame([100, 0], array_column($data['equipment_rows'], 'usage_percent'));
     }
 
     public function testFormatsDistanceUsingTheAccountImperialUnitSystem(): void
@@ -132,7 +132,7 @@ final class EquipmentPanelPresenterTest extends TestCase
 
         $data = $presenter->present($account, $installation);
 
-        $this->assertSame(165, $data['equipment_rows'][0]['usage_width']);
+        $this->assertSame(50, $data['equipment_rows'][0]['usage_percent']);
     }
 
     public function testUsesTheFirstNonZeroEquipmentDurationAsFallbackUsageLimit(): void
@@ -158,7 +158,7 @@ final class EquipmentPanelPresenterTest extends TestCase
 
         $data = $presenter->present($account, $installation);
 
-        $this->assertSame([0, 330, 165], array_column($data['equipment_rows'], 'usage_width'));
+        $this->assertSame([0, 100, 50], array_column($data['equipment_rows'], 'usage_percent'));
     }
 
     public function testPersistsAValidTypeSelectedFromThePanelMenu(): void

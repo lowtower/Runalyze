@@ -1,55 +1,34 @@
 {% extends 'my/panels/base.html.twig' %}
-{% from '_macro/utilities.html.twig' import boxedValue, boxedValueFor %}
-{% set panel_content_no_padding = true %}
 
-{% block pluginTitle %}
-    {{ 'Body values'|trans }}
-{% endblock %}
+{% block pluginTitle %}{{ 'Body values'|trans }}{% endblock %}
 
-{% block panelHeadingMenu %}
-    <ul>
-        <li><a class="atLeft window" href="my/body-values/add" title="{{ 'Add data'|trans }}"><i class="fa fa-fw fa-plus"></i></a></li>
-        <li><a class="atLeft window" href="my/body-values/table" title="{{ 'Show table'|trans }}"><i class="fa fa-fw fa-table"></i></a></li>
-    </ul>
+{% block panelMenu %}
+    <twig:Menu:Item class="window" href="my/body-values/add" icon="plus">{{ 'Add data'|trans }}</twig:Menu:Item>
+    <twig:Menu:Item class="window" href="my/body-values/table" icon="table">{{ 'Show table'|trans }}</twig:Menu:Item>
 {% endblock %}
 
 {% block panelContent %}
     {% set latest = panel_data.latest %}
-    <div class="boxed-values at-bottom">
-        {{ boxedValueFor(weight(latest.weight ?? 0), 'Weight'|trans, '33%', '') }}
-        {{ boxedValue(latest.pulseRest ?: '-', 'bpm', 'Resting HR'|trans, '33%', '') }}
-        {{ boxedValue(latest.pulseMax ?: '-', 'bpm', 'Maximal HR'|trans, '33%', '') }}
-        {% if latest.fat %}
-            {{ boxedValue(latest.fat, '%', 'Fat'|trans, '33%', '') }}
-        {% endif %}
-        {% if latest.water %}
-            {{ boxedValue(latest.water, '%', 'Water'|trans, '33%', '') }}
-        {% endif %}
-        {% if latest.muscles %}
-            {{ boxedValue(latest.muscles, '%', 'Muscles'|trans, '33%', '') }}
-        {% endif %}
-    </div>
+    {% set weight_value = weight(latest.weight ?? 0) %}
+    <dl class="grid grid-cols-3 gap-x-3 gap-y-2">
+        <twig:Metric compact label="{{ 'Weight'|trans }}" value="{{ weight_value.zero ? '-' : weight_value.value }}" :unit="weight_value.unit" />
+        <twig:Metric compact label="{{ 'Resting HR'|trans }}" value="{{ latest.pulseRest ?: '-' }}" unit="bpm" />
+        <twig:Metric compact label="{{ 'Maximal HR'|trans }}" value="{{ latest.pulseMax ?: '-' }}" unit="bpm" />
+        {% for label, value in {('Fat'|trans): latest.fat, ('Water'|trans): latest.water, ('Muscles'|trans): latest.muscles}|filter(value => value) %}
+            <twig:Metric compact :label="label" :value="value" unit="%" />
+        {% endfor %}
+    </dl>
 
-    <div data-runalyze-chart-group>
-        <div class="runalyze-chart-tabs">
-            <button type="button" class="link" data-runalyze-chart-tab="weight" aria-pressed="true">{{ 'Weight'|trans }}</button>
-            <button type="button" class="link unimportant" data-runalyze-chart-tab="composition" aria-pressed="false">{{ 'Other values'|trans }}</button>
-        </div>
-        <div class="clear" style="width:320px;max-width:100%;margin:0 auto;">
-            <div data-runalyze-chart-panel="weight">
-                {% if panel_data.weight_chart is not null %}
-                    {{ include('_include/chart.html.twig', {chart: panel_data.weight_chart, full_width: true, show_toolbar: false}, with_context=false) }}
+    <div class="flex flex-col gap-1" data-runalyze-chart-group>
+        <twig:Switcher label="{{ 'Plot'|trans }}" :options="{weight: 'Weight'|trans, composition: 'Other values'|trans}" selected="weight" />
+        {% for key, chart in {weight: panel_data.weight_chart, composition: panel_data.composition_chart} %}
+            <div data-runalyze-chart-panel="{{ key }}"{% if not loop.first %} hidden{% endif %}>
+                {% if chart is not null %}
+                    {{ include('_include/chart.html.twig', {chart: chart, full_width: true, show_toolbar: false}, with_context: false) }}
                 {% else %}
-                    <p class="text c">{{ 'No data available.'|trans }}</p>
+                    <p class="text-muted">{{ 'No data available.'|trans }}</p>
                 {% endif %}
             </div>
-            <div data-runalyze-chart-panel="composition" hidden>
-                {% if panel_data.composition_chart is not null %}
-                    {{ include('_include/chart.html.twig', {chart: panel_data.composition_chart, full_width: true, show_toolbar: false}, with_context=false) }}
-                {% else %}
-                    <p class="text c">{{ 'No data available.'|trans }}</p>
-                {% endif %}
-            </div>
-        </div>
+        {% endfor %}
     </div>
 {% endblock %}

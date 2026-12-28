@@ -1,4 +1,4 @@
-{% props variant = 'primary', icon = null %}
+{% props variant = 'primary', icon = null, small = false %}
 {% set tag = attributes.has('href') ? 'a' : 'button' %}
 {% set variants = {
     primary: 'd-btn-primary',
@@ -9,7 +9,7 @@
 } %}
 <{{ tag }} {{ attributes.defaults({
     type: tag == 'button' ? 'button' : null,
-    class: 'd-btn no-underline rounded-full text-base ' ~ variants[variant],
+    class: 'd-btn no-underline rounded-full ' ~ (small ? 'd-btn-sm text-sm pointer-coarse:min-h-11 pointer-coarse:min-w-11 ' : 'text-base ') ~ variants[variant],
 }) }}>
     {%- if icon %}<i class="fa fa-{{ icon }}" aria-hidden="true"></i> {% endif -%}
     {%- block content %}{% endblock -%}

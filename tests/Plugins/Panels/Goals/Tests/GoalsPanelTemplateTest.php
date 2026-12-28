@@ -5,20 +5,21 @@ declare(strict_types=1);
 namespace Runalyze\Plugins\Panels\Goals\Tests;
 
 use PHPUnit\Framework\Attributes\Group;
-use PHPUnit\Framework\TestCase;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\RequestStack;
+use Symfony\Component\HttpFoundation\Session\Session;
+use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 use Twig\Environment;
-use Twig\Loader\ArrayLoader;
-use Twig\Loader\ChainLoader;
-use Twig\Loader\FilesystemLoader;
-use Twig\TwigFilter;
-use Twig\TwigFunction;
 
 #[Group('plugin')]
-final class GoalsPanelTemplateTest extends TestCase
+#[Group('requiresKernel')]
+final class GoalsPanelTemplateTest extends KernelTestCase
 {
-    public function testRendersRangeNavigationAndHidesInactiveRanges(): void
+    public function testOnlyTheSelectedRangeIsVisible(): void
     {
-        $html = $this->twig()->render('@Goals/panel.html.twig', [
+        $page = $this->render('@Goals/panel.html.twig', [
             'plugin_id' => 5,
             'panel_data' => [
                 'ranges' => [
@@ -31,6 +32,7 @@ final class GoalsPanelTemplateTest extends TestCase
                         'rows' => [
                             [
                                 'name' => 'Current',
+                                'type' => 'line',
                                 'lvl' => 1,
                                 'sep' => false,
                                 'km' => 10.0,
@@ -41,18 +43,14 @@ final class GoalsPanelTemplateTest extends TestCase
                                 'type' => 'bar',
                                 'val' => 50.0,
                                 'max' => 100.0,
-                                'color' => '#9f9',
-                                'add' => null,
-                                'addcolor' => null,
+                                'color' => 'success',
                             ],
                             [
                                 'name' => 'Pace&nbsp;Bunny',
                                 'type' => 'bar',
                                 'val' => 30.0,
                                 'max' => 100.0,
-                                'color' => '#ccf',
-                                'add' => 20.0,
-                                'addcolor' => '#ddf',
+                                'color' => 'info',
                             ],
                         ],
                     ],
@@ -68,32 +66,33 @@ final class GoalsPanelTemplateTest extends TestCase
             ],
         ]);
 
-        $this->assertStringContainsString('target="bunny" href="#bunny_woche"', $html);
-        $this->assertStringContainsString('target="bunny" href="#bunny_mon"', $html);
-        $this->assertStringContainsString('id="bunny_woche" class="change"', $html);
-        $this->assertStringContainsString('id="bunny_mon" class="change" style="display:none;"', $html);
-        $this->assertStringContainsString('10.0 km', $html);
-        $this->assertStringContainsString('width:50%', $html);
-        $this->assertStringContainsString('width:20%', $html);
-        $this->assertStringContainsString('16.11.2026 to 22.11.2026 (7 days)', $html);
+        $this->assertSame(['woche', 'mon'], $page->filter('[data-runalyze-chart-tab]')->extract(['data-runalyze-chart-tab']));
+        $this->assertSame('Week', $page->filter('[aria-pressed="true"]')->text());
+        $this->assertCount(1, $page->filter('[data-runalyze-chart-panel="mon"][hidden]'));
+        $week = $page->filter('[data-runalyze-chart-panel="woche"]:not([hidden])');
+        $this->assertSame('Current', $week->filter('dt')->text());
+        $this->assertStringContainsString("(2x) 10.0\u{A0}km", $week->filter('dd')->text());
+        $this->assertSame(['Me 50 %', 'Pace Bunny 30 %'], $week->filter('label')->each(static fn (Crawler $label): string => $label->text()));
+        $this->assertSame(['50', '30'], $week->filter('progress')->extract(['value']));
+        $this->assertStringContainsString('16.11.2026 to 22.11.2026 (7 days)', $week->text());
     }
 
     public function testRendersAnEmptyPanelWithoutRangeNavigation(): void
     {
-        $html = $this->twig()->render('@Goals/panel.html.twig', [
+        $page = $this->render('@Goals/panel.html.twig', [
             'plugin_id' => 5,
             'panel_data' => [
                 'ranges' => [],
             ],
         ]);
 
-        $this->assertStringContainsString('id="bunny"', $html);
-        $this->assertStringNotContainsString('target="bunny"', $html);
+        $this->assertSame('Goals', $page->filter('h2')->text());
+        $this->assertCount(0, $page->filter('[data-runalyze-chart-tab]'));
     }
 
     public function testConfigurationFormPreservesLegacySettingNames(): void
     {
-        $html = $this->twig()->render('@Goals/configuration.html.twig', [
+        $page = $this->render('@Goals/configuration.html.twig', [
             'plugin_id' => 5,
             'inactive' => false,
             'reload_command' => '',
@@ -122,37 +121,25 @@ final class GoalsPanelTemplateTest extends TestCase
             ],
         ]);
 
-        $this->assertStringContainsString('name="ziel_show_woche" value="1" checked', $html);
-        $this->assertStringContainsString('name="ziel_woche" min="0" step="1" value="120"', $html);
-        $this->assertStringContainsString('name="ziel_show_mon" value="1"', $html);
-        $this->assertStringNotContainsString('name="ziel_show_mon" value="1" checked', $html);
-        $this->assertStringContainsString('name="details" value="1"', $html);
-        $this->assertStringNotContainsString('name="details" value="1" checked', $html);
-        $this->assertStringContainsString('name="edit" value="true"', $html);
-        $this->assertStringContainsString('name="_token" value="token-panel-write"', $html);
-        $this->assertStringContainsString('Deactivate plugin', $html);
+        $this->assertNotNull($page->filter('[name="ziel_show_woche"]')->attr('checked'));
+        $this->assertSame('120', $page->filter('[name="ziel_woche"][min="0"][step="1"]')->attr('value'));
+        $this->assertNull($page->filter('[name="ziel_show_mon"]')->attr('checked'));
+        $this->assertNull($page->filter('[name="details"]')->attr('checked'));
+        $this->assertSame('true', $page->filter('[name="edit"]')->attr('value'));
+        $this->assertNotEmpty($page->filter('[name="_token"]')->attr('value'));
+        $this->assertStringContainsString('Deactivate plugin', $page->text());
     }
 
-    private function twig(): Environment
+    /**
+     * @param array<string, mixed> $context
+     */
+    private function render(string $template, array $context): Crawler
     {
-        $projectDirectory = dirname(__DIR__, 5);
-        $loader = new FilesystemLoader($projectDirectory . '/templates');
-        $loader->addPath($projectDirectory . '/plugins/Panels/Goals/templates', 'Goals');
+        $container = self::getContainer();
+        $request = Request::create('/');
+        $request->setSession(new Session(new MockArraySessionStorage()));
+        $container->get(RequestStack::class)->push($request);
 
-        $twig = new Environment(new ChainLoader([
-            new ArrayLoader([
-                'base_logged_in.twig' => '{% block content %}{% endblock %}',
-            ]),
-            $loader,
-        ]), [
-            'strict_variables' => true,
-        ]);
-        $twig->addFilter(new TwigFilter('trans', static fn (string $message): string => $message));
-        $twig->addFunction(new TwigFunction('path', static fn (string $route, array $parameters = []): string => '/plugin/config?id=' . ($parameters['id'] ?? 0)));
-        $twig->addFunction(new TwigFunction('url', static fn (string $route, array $parameters = []): string => '/plugin/config?id=' . ($parameters['id'] ?? 0)));
-        $twig->addFunction(new TwigFunction('csrf_token', static fn (string $id): string => 'token-' . $id));
-        $twig->addFunction(new TwigFunction('distance', static fn (float $km, mixed $unit = null, int $decimals = 2): string => number_format($km, $decimals) . ' km'));
-
-        return $twig;
+        return new Crawler($container->get(Environment::class)->render($template, $context));
     }
 }

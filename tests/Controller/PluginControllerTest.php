@@ -1905,9 +1905,9 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $page = $this->Client->xmlHttpRequest('GET', '/my/plugin/' . $plugin->getId());
         $this->assertStatusCode(200, $this->Client);
         $rows = $page->filter('#rechenspiele-values tr');
-        $this->assertSame('Effective VO2max', $rows->eq(0)->filter('strong')->text());
+        $this->assertSame('Effective VO2max', $rows->eq(0)->filter('th')->text());
         $this->assertSame('48.25', $rows->eq(0)->filter('td')->last()->text());
-        $this->assertSame('Marathon shape', $rows->eq(1)->filter('strong')->text());
+        $this->assertSame('Marathon shape', $rows->eq(1)->filter('th')->text());
         $shape = $configuration->findForAccountAndKey($this->Account, 'BASIC_ENDURANCE');
         $this->assertInstanceOf(Conf::class, $shape);
         $this->assertSame($shape->getValue() . ' %', $rows->eq(1)->filter('td')->last()->text());
@@ -1942,13 +1942,13 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
 
         foreach (['Sports', 'Rechenspiele', 'Prognose', 'Equipment', 'Sportler', 'TagsSummary'] as $name) {
             $panel = $this->findPluginOf($this->Account, 'RunalyzePluginPanel_' . $name);
-            $this->assertCount(1, $page->filter('#panel-' . $panel->getId() . ' .panel-heading h1'));
+            $this->assertCount(1, $page->filter('#panel-' . $panel->getId() . ' .panel-heading h2'));
             $content = $page->filter('#panel-' . $panel->getId() . ' > .panel-content');
             $this->assertCount(1, $content);
             if (in_array($name, ['Prognose', 'Equipment'], true)) {
-                $this->assertSame('display:none;', $content->attr('style'));
+                $this->assertNotNull($content->attr('hidden'));
             } else {
-                $this->assertNull($content->attr('style'));
+                $this->assertNull($content->attr('hidden'));
             }
         }
 
@@ -2341,10 +2341,10 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->request('GET', '/my/plugin/' . $pluginId);
         $this->assertStatusCode(200, $this->Client);
-        $html = (string) $this->Client->getResponse()->getContent();
-        $this->assertStringContainsString('id="bunny_woche"', $html);
-        $this->assertStringNotContainsString('id="bunny_mon"', $html);
-        $this->assertStringContainsString('Pace', $html);
+        $panel = $this->Client->getCrawler()->filter('#panel-' . $pluginId);
+        $this->assertCount(1, $panel->filter('[data-runalyze-chart-panel="woche"]'));
+        $this->assertCount(0, $panel->filter('[data-runalyze-chart-panel="mon"]'));
+        $this->assertStringContainsString('Pace Bunny', $panel->text());
     }
 
     #[\PHPUnit\Framework\Attributes\Group('plugin')]
