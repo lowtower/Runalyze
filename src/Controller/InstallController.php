@@ -31,7 +31,7 @@ final class InstallController extends AbstractController
         private readonly ClockInterface $clock,
     ) {}
 
-    #[Route(path: '/install', name: 'install', methods: ['GET'], condition: "'%app.update_disabled%' == 'no'")]
+    #[Route(path: '/install', name: 'install', methods: ['GET'], condition: "env('UPDATE_DISABLED') == 'no'")]
     public function installAction(Request $request): Response
     {
         if ($request->getSession()->has(self::SESSION_SUCCESSFUL)) {
@@ -47,7 +47,7 @@ final class InstallController extends AbstractController
 
     #[Route(path: '/install/start', name: 'install_start', defaults: [
         '_runalyze_profile' => false,
-    ], methods: ['POST'], condition: "'%app.update_disabled%' == 'no'")]
+    ], methods: ['POST'], condition: "env('UPDATE_DISABLED') == 'no'")]
     public function startAction(Request $request): Response
     {
         $session = $request->getSession();
@@ -86,7 +86,7 @@ final class InstallController extends AbstractController
         ]);
     }
 
-    #[Route(path: '/install/finish', name: 'install_finish', methods: ['GET'], condition: "'%app.update_disabled%' == 'no'")]
+    #[Route(path: '/install/finish', name: 'install_finish', methods: ['GET'], condition: "env('UPDATE_DISABLED') == 'no'")]
     public function finishAction(Request $request): Response
     {
         if (! $request->getSession()->has(self::SESSION_SUCCESSFUL)) {
