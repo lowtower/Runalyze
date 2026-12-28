@@ -33,7 +33,6 @@ class ActivityView extends AbstractFormCategory implements ActivityPlotSettings
             'TRAINING_PLOT_XAXIS_TIME' => 'false',
             'TRAINING_PLOT_MODE' => 'all',
             'TRAINING_PLOT_PRECISION' => '200points',
-            'TRAINING_PLOT_SPLITS_ZERO' => 'true',
             'PACE_Y_LIMIT_MIN' => '0',
             'PACE_Y_LIMIT_MAX' => '0',
             'PACE_Y_AXIS_TYPE' => 'AS_SPEED',
@@ -107,11 +106,6 @@ class ActivityView extends AbstractFormCategory implements ActivityPlotSettings
     public function ignorePaceOutliers(): bool
     {
         return $this->Variables['PACE_HIDE_OUTLIERS'] === 'true';
-    }
-
-    public function startSplitsAtZero(): bool
-    {
-        return $this->Variables['TRAINING_PLOT_SPLITS_ZERO'] === 'true';
     }
 
     public function getDecimals(): int
@@ -248,11 +242,6 @@ class ActivityView extends AbstractFormCategory implements ActivityPlotSettings
                     $this->translator->trans('Pace plot: Ignore outliers'),
                     $this->translator->trans('Try to ignore outliers in the pace plot.'),
                     ReloadFlag::TRAINING
-                ),
-                $this->createCheckbox(
-                    'TRAINING_PLOT_SPLITS_ZERO',
-                    $this->translator->trans('Splits plot: use zero as axis minimum'),
-                    reloadFlag: ReloadFlag::TRAINING
                 ),
                 new SettingsField(
                     'ELEVATION_METHOD',

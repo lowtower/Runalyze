@@ -33,9 +33,9 @@ final class SplitTableTest extends KernelTestCase
 
         $data = $table->templateData();
         $this->assertSame('12,9', $data['bodies'][0]['rows'][0]['cells'][3]['content']);
-        $this->assertEquals(new SignedDifference(true, "+0,9\u{A0}km/h"), $data['bodies'][0]['rows'][0]['cells'][4]['content']);
-        $this->assertSame("12,0\u{A0}km/h", $data['bodies'][1]['rows'][0]['cells'][1]['content']);
-        $this->assertContains("12,9\u{A0}km/h", $this->cellTexts($this->renderTable($table)));
+        $this->assertEquals(new SignedDifference(true, '+0,9'), $data['bodies'][0]['rows'][0]['cells'][4]['content']);
+        $this->assertSame('12,0', $data['bodies'][1]['rows'][0]['cells'][1]['content']);
+        $this->assertContains('12,9', $this->cellTexts($this->renderTable($table)));
     }
 
     public function testExplicitDistanceUnitsApplyToSplitsAndCompetitionHalves(): void
@@ -162,9 +162,8 @@ final class SplitTableTest extends KernelTestCase
         $this->assertSame('', $cells[3]['content']);
         $this->assertSame('', $cells[4]['content']);
         $this->assertSame([], $data['bodies'][1]['rows']);
-        $html = $this->renderTable($table);
-        $this->assertStringNotContainsString('</small>', $html);
-        $this->assertSame(['1.', '', '1:00', '', ''], $this->cellTexts($html));
+        $this->assertCount(5, $data['header']);
+        $this->assertSame(['1.', '', '1:00', '', ''], $this->cellTexts($this->renderTable($table)));
     }
 
     public function testTableUsesTheProvidedSettings(): void
@@ -178,9 +177,9 @@ final class SplitTableTest extends KernelTestCase
 
         $data = $table->templateData();
         $this->assertSame("0.62\u{A0}mi", $data['bodies'][0]['rows'][0]['cells'][1]['content']);
-        $this->assertEquals(new SignedDifference(true, '+0:30/km'), $data['bodies'][0]['rows'][0]['cells'][4]['content']);
-        $this->assertEquals(new SignedDifference(false, '-0:30/km'), $data['bodies'][0]['rows'][1]['cells'][4]['content']);
-        $this->assertSame('5:30/km', $data['bodies'][1]['rows'][0]['cells'][1]['content']);
+        $this->assertEquals(new SignedDifference(true, '+0:30'), $data['bodies'][0]['rows'][0]['cells'][4]['content']);
+        $this->assertEquals(new SignedDifference(false, '-0:30'), $data['bodies'][0]['rows'][1]['cells'][4]['content']);
+        $this->assertSame('5:30', $data['bodies'][1]['rows'][0]['cells'][1]['content']);
         $this->assertContains("0.62\u{A0}mi", $this->cellTexts($this->renderTable($table)));
     }
 

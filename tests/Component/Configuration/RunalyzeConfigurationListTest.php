@@ -85,7 +85,6 @@ final class RunalyzeConfigurationListTest extends \PHPUnit\Framework\TestCase
             'activity-view.PACE_Y_LIMIT_MAX' => '480',
             'activity-view.PACE_Y_AXIS_TYPE' => PaceAxisType::REVERSE,
             'activity-view.PACE_HIDE_OUTLIERS' => 'true',
-            'activity-view.TRAINING_PLOT_SPLITS_ZERO' => 'false',
             'activity-view.ELEVATION_TRESHOLD' => '7',
             'activity-form.TRAINING_DO_ELEVATION' => 'false',
             'vo2max.VO2MAX_USE_CORRECTION_FOR_ELEVATION' => 'true',
@@ -101,7 +100,6 @@ final class RunalyzeConfigurationListTest extends \PHPUnit\Framework\TestCase
         $this->assertSame('480', $owner->plotSettings()->getPaceAxisMaximum()->valueAsString());
         $this->assertSame(PaceAxisType::REVERSE, $owner->plotSettings()->getPaceAxisType()->valueAsString());
         $this->assertTrue($owner->plotSettings()->ignorePaceOutliers());
-        $this->assertFalse($owner->plotSettings()->startSplitsAtZero());
         $this->assertFalse($owner->isAutomaticElevationCorrectionActivated());
         $this->assertSame(7, $owner->elevationCalculationThreshold());
         $this->assertTrue($owner->elevationCalculationMethod()->usesThreshold());
@@ -112,7 +110,6 @@ final class RunalyzeConfigurationListTest extends \PHPUnit\Framework\TestCase
         $this->assertFalse($viewer->plotSettings()->showMapFirst());
         $this->assertTrue($viewer->plotSettings()->getPlotMode()->showSeperated());
         $this->assertFalse($viewer->plotSettings()->shouldSmoothCurves());
-        $this->assertTrue($viewer->plotSettings()->startSplitsAtZero());
         $this->assertTrue($viewer->isAutomaticElevationCorrectionActivated());
         $this->assertSame(3, $viewer->elevationCalculationThreshold());
         $this->assertFalse($viewer->useElevationCorrection());

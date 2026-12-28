@@ -761,71 +761,30 @@ final class TrainingViewTest extends KernelTestCase
         }
     }
 
-    public function testTrainingViewUsesDeclarativeManualAndComputedLapBars(): void
+    public function testManualAndComputedLapsAreComparedWithGoalAndAverage(): void
     {
         $this->connection->executeStatement('UPDATE `' . $this->tablePrefix . 'sport` SET `speed` = ? WHERE `id` = ?', [PaceUnit::SecondsPerKilometer->value, self::SPORT_ID]);
-        $this->connection->executeStatement('UPDATE `' . $this->tablePrefix . 'training` SET `distance` = ?, `s` = ?, `splits` = ?, `title` = ? WHERE `id` = ?', [2, 620, '1|5:00-1|5:20', 'Run in 5:10', self::TRAINING_ID]);
+        $this->connection->executeStatement('UPDATE `' . $this->tablePrefix . 'training` SET `distance` = ?, `s` = ?, `splits` = ?, `title` = ? WHERE `id` = ?', [2, 620, '1|5:00-1|5:20', 'Run in 5:00', self::TRAINING_ID]);
         $this->connection->executeStatement('INSERT INTO `' . $this->tablePrefix . 'trackdata` (`activityid`, `accountid`, `time`, `distance`) VALUES (?, ?, ?, ?)', [self::TRAINING_ID, self::ACCOUNT_ID, '0|300|620', '0|1|2']);
 
-        $data = $this->trainingViewFor(self::TRAINING_ID)->templateData();
-        $charts = [];
-        $lapMenu = [];
-
-        foreach ($data['sections'] as $section) {
-            if ($section['container_id'] === 'training-view-tabbed-laps') {
-                $lapMenu = $section['change_menu'];
-            }
-
-            foreach ($section['rows'] as $row) {
-                $plot = $row['data']['plot']['plot'] ?? null;
-                if (in_array($plot['key'] ?? null, ['laps_manual', 'laps_computed'], true)) {
-                    $charts[$plot['key']] = $plot;
-                }
-            }
-        }
+        $sections = array_column($this->trainingViewFor(self::TRAINING_ID)->templateData()['sections'], null, 'container_id');
+        $laps = $sections['training-view-tabbed-laps'];
 
         $this->assertSame([
             'target' => 'training-view-tabbed-laps',
             'titles' => ['Manual Laps', 'Computed Laps'],
             'show_all' => false,
-        ], $lapMenu);
+        ], $laps['change_menu']);
 
-        foreach ([
-            'laps_manual' => ['1 km', '1 km'],
-            'laps_computed' => ['1', '2'],
-        ] as $key => $labels) {
-            $this->assertArrayHasKey($key, $charts);
-            $this->assertArrayNotHasKey('js', $charts[$key]);
-            $spec = json_decode($charts[$key]['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
-            $this->assertSame($labels, $spec['xAxis']['categories']);
-            $this->assertSame('bar', $spec['series'][0]['type']);
-            $this->assertSame([[0, 300000.0], [1, 320000.0]], $spec['series'][0]['data']);
-            $this->assertSame('avg: 5:10', $spec['series'][0]['annotations'][0]['text']);
-        }
-
-        $translator = new FakeTranslator();
-        $configuration = new RunalyzeConfigurationList($translator, [
-            'general.DISTANCE_UNIT_SYSTEM' => 'imperial',
-            'activity-view.TRAINING_PLOT_SPLITS_ZERO' => 'false',
-        ]);
-        $context = $this->presentationContext(self::TRAINING_ID, translator: $translator, configuration: $configuration);
-        $data = new TrainingView($context, $translator)->templateData();
-        $charts = [];
-        foreach ($data['sections'] as $section) {
-            foreach ($section['rows'] as $row) {
-                $plot = $row['data']['plot']['plot'] ?? null;
-                if (in_array($plot['key'] ?? null, ['laps_manual', 'laps_computed'], true)) {
-                    $charts[$plot['key']] = json_decode($plot['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
-                }
-            }
-        }
-
-        $this->assertArrayHasKey('laps_manual', $charts);
-        $this->assertArrayHasKey('laps_computed', $charts);
-        $this->assertSame(['0.62 mi', '0.62 mi'], $charts['laps_manual']['xAxis']['categories']);
-        $this->assertCount(1, $charts['laps_computed']['xAxis']['categories']);
-        $this->assertGreaterThan(0, $charts['laps_manual']['yAxes'][0]['min']);
-        $this->assertGreaterThan(0, $charts['laps_computed']['yAxes'][0]['min']);
+        $rows = array_column($laps['rows'], 'data');
+        $this->assertSame([null, null], array_column(array_column($rows, 'plot'), 'plot'));
+        $this->assertSame(
+            [[0, -67], [32, -32]],
+            array_map(
+                static fn (array $row): array => array_map(static fn (array $lap): ?int => array_last($lap['cells'])['deviation'], $row['info']['table']['bodies'][0]['rows']),
+                $rows
+            )
+        );
     }
 
     public function testTrainingViewUsesDeclarativeHeartRateChartWithDatabaseMeasurements(): void

@@ -20,6 +20,7 @@ If a migration fails, keep `MAINTENANCE=true` and [restore the backup](Backup-an
 - The server now downloads elevation data from AWS and keeps it in `data/terrain-tiles`. Set `TERRAIN_TILES_DOWNLOAD=false` in `.env.local` if you do not want this. See [Configuration](Configuration.md).
 - Files in `data/srtm` are no longer used. You can delete them.
 - Build the program `ttbincnv` if you import `*.ttbin` files from [TomTom watches](../lamp-installation.md#tomtom-files), and remove `TTBIN_PATH` from `.env.local`. It is no longer part of the repository.
+- `Version20261228230000` deletes the setting *Splits plot: use zero as axis minimum*. The laps have bars in the table instead of a chart.
 - `Version20261228220000` deletes the setting *Activity view: show rows in full height*. The tables of an activity are always shown completely now.
 - `Version20261228180000` deletes the setting for the background image. Save your own images from `public/assets/v2.x/img/backgrounds` if you still need them, Runalyze no longer uses this directory.
 - In a development setup, rebuild the image with `docker compose build app`. Compose overrides of your own have to use `deploy/docker/` instead of `docker/`.

@@ -17,32 +17,32 @@ final class HeartRateZonesTest extends TestCase
         1 => [
             'hr' => 90,
             't' => 'B1 Warm up',
-            'c' => '#a6a6a6',
+            'c' => 'var(--color-zone-1)',
         ],
         2 => [
             'hr' => 100,
             't' => 'B2 Easy',
-            'c' => '#3b97f3',
+            'c' => 'var(--color-zone-2)',
         ],
         3 => [
             'hr' => 120,
             't' => 'B3 Aerob',
-            'c' => '#82c91e',
+            'c' => 'var(--color-zone-3)',
         ],
         4 => [
             'hr' => 130,
             't' => 'B4 Intensiv',
-            'c' => '#f98925',
+            'c' => 'var(--color-zone-4)',
         ],
         5 => [
             'hr' => 135,
             't' => 'B5 Maximal',
-            'c' => '#d32020',
+            'c' => 'var(--color-zone-5)',
         ],
         6 => [
             'hr' => 180,
             't' => 'B6 Override',
-            'c' => '#b80000',
+            'c' => 'var(--color-zone-5)',
         ],
     ];
 
@@ -55,27 +55,27 @@ final class HeartRateZonesTest extends TestCase
         ],
         3 => [
             'hr' => 51,
-            'c' => '#a6a6a6',
+            'c' => 'var(--color-zone-1)',
         ],
         4 => [
             'hr' => 61,
-            'c' => '#3b97f3',
+            'c' => 'var(--color-zone-2)',
         ],
         5 => [
             'hr' => 71,
-            'c' => '#82c91e',
+            'c' => 'var(--color-zone-3)',
         ],
         6 => [
             'hr' => 81,
-            'c' => '#f98925',
+            'c' => 'var(--color-zone-4)',
         ],
         7 => [
             'hr' => 91,
-            'c' => '#d32020',
+            'c' => 'var(--color-zone-5)',
         ],
         8 => [
             'hr' => 101,
-            'c' => '#b80000',
+            'c' => 'var(--color-zone-5)',
         ],
     ];
 

@@ -15,7 +15,7 @@ use App\Component\Chart\Activity\ActivityChart;
  */
 abstract class TrainingViewSectionRow extends TrainingViewSectionRowAbstract
 {
-    protected ActivityChart $Plot;
+    protected ?ActivityChart $Plot = null;
 
     /**
      * Boxed values
@@ -46,7 +46,7 @@ abstract class TrainingViewSectionRow extends TrainingViewSectionRowAbstract
         $this->setPlot();
     }
 
-    abstract protected function setPlot(): void;
+    protected function setPlot(): void {}
 
     /**
      * Data for the twig template `activity/training_view/row.html.twig`
@@ -86,7 +86,7 @@ abstract class TrainingViewSectionRow extends TrainingViewSectionRowAbstract
     {
         return [
             'kind' => 'plot',
-            'plot' => $this->Plot->templateData(),
+            'plot' => $this->Plot?->templateData(),
         ];
     }
 

@@ -3,23 +3,23 @@
     - caption: describes the table
     - header: titles of the columns
     - show_average: whether the average column is shown
-    - rows: each row has zone, percentage, optional color, time, distance and average
+    - rows: each row has zone, percentage_range and range (details of the zone, can be empty), percentage, optional color, time, distance and average
     - messages: list of RowMessage shown after the table
 -#}
 <twig:Table :caption="caption" compact>
-    <thead><tr>{% for title in header %}<th scope="col" class="whitespace-nowrap {{ loop.index > 2 ? 'text-end' : 'text-start' }}">{{ title }}</th>{% endfor %}</tr></thead>
+    <thead><tr>{% for title in header %}<th scope="col" class="{{ loop.index > 2 ? 'text-end' : 'text-start' }}{{ loop.index == 4 ? ' @max-md:hidden' }}">{{ title }}</th>{% endfor %}</tr></thead>
     <tbody>
         {% for row in rows %}
             <tr>
-                <th scope="row" class="text-start font-semibold whitespace-nowrap">{{ row.zone }}</th>
-                <td class="w-full min-w-28">
-                    <span class="flex items-center gap-2">
-                        <svg class="h-2 grow text-primary" aria-hidden="true"><rect width="{{ row.percentage }}%" height="100%" rx="4" fill="{{ row.color ?: 'currentColor' }}" /></svg>
-                        <span class="w-14 text-end">{{ row.percentage }} %</span>
+                <th scope="row" class="text-start font-semibold"><span class="whitespace-nowrap">{{ row.zone }}</span>{% if row.range %} <span class="inline-block font-normal whitespace-nowrap">{% if row.percentage_range %}<span class="@max-md:hidden">{{ row.percentage_range }} / </span>{% endif %}{{ row.range }}</span>{% endif %}</th>
+                <td class="w-full">
+                    <span class="flex flex-col-reverse gap-x-2 gap-y-1 @md:flex-row @md:items-center">
+                        <svg class="h-2 w-full shrink-0 text-primary @md:w-0 @md:grow" aria-hidden="true"><rect width="{{ row.percentage }}%" height="100%" rx="4" fill="{{ row.color ?: 'currentColor' }}" /></svg>
+                        <span class="whitespace-nowrap @md:w-12 @md:text-end">{{ row.percentage }} %</span>
                     </span>
                 </td>
-                <td class="text-end">{{ row.time }}</td>
-                <td class="text-end whitespace-nowrap">{{ row.distance }}</td>
+                <td class="text-end">{{ row.time }}<span class="block text-xs whitespace-nowrap text-muted @md:hidden">{{ row.distance }}</span></td>
+                <td class="text-end whitespace-nowrap @max-md:hidden">{{ row.distance }}</td>
                 {% if show_average %}<td class="text-end whitespace-nowrap">{{ row.average }}</td>{% endif %}
             </tr>
         {% endfor %}

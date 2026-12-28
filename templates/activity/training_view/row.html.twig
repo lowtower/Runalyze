@@ -14,7 +14,8 @@
     {% set rows = info.table.template is defined ? [] : info.table.bodies|default([])|first.rows|default([]) %}
     {% set half = rows|length > 14 ? ((rows|length + 1) / 2)|round(0, 'floor') : 0 %}
     {% set has_info = info.boxed_values or info.header_messages or info.table or info.footer_messages %}
-    <div class="grid grid-cols-1 items-start gap-x-4 gap-y-2{{ has_info ? (info.table ? ' @3xl:grid-cols-[21rem_minmax(0,1fr)] @3xl:[&>*:last-child]:sticky @3xl:[&>*:last-child]:top-2' ~ (half ? ' @5xl:grid-cols-[42rem_minmax(0,1fr)]') : ' @3xl:grid-cols-[17rem_minmax(0,1fr)]') }}">
+    {% set has_plot = plot.kind != 'plot' or plot.plot %}
+    <div class="grid grid-cols-1 items-start gap-x-4 gap-y-2{{ has_info and has_plot ? (info.table ? ' @3xl:grid-cols-[21rem_minmax(0,1fr)] @3xl:[&>*:last-child]:sticky @3xl:[&>*:last-child]:top-2' ~ (half ? ' @5xl:grid-cols-[42rem_minmax(0,1fr)]') : ' @3xl:grid-cols-[17rem_minmax(0,1fr)]') }}">
         {% if has_info %}
             <div class="flex min-w-0 flex-col gap-2">
                 {% if info.boxed_values %}
@@ -24,7 +25,7 @@
                 {% endif %}
                 {{ include('activity/training_view/messages.html.twig', {messages: info.header_messages}, with_context=false) }}
                 {% if half %}
-                    <div class="grid items-start gap-x-4 @5xl:grid-cols-2">
+                    <div class="grid items-start gap-x-4 {{ has_plot ? '@5xl:grid-cols-2' : '@3xl:grid-cols-2' }}">
                         {{ include('activity/training_view/table.html.twig', info.table|merge({caption: caption, messages: [], bodies: [{rows: rows|slice(0, half)}]}), with_context=false) }}
                         {{ include('activity/training_view/table.html.twig', info.table|merge({caption: caption, bodies: [{rows: rows|slice(half)}]|merge(info.table.bodies|slice(1))}), with_context=false) }}
                     </div>
