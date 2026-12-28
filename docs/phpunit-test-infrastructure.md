@@ -5,14 +5,16 @@
 | Command | Infrastructure |
 | --- | --- |
 | `composer test:unit` | Composer dependencies only; no database service |
-| `composer test:setup` | Recreates the dedicated MariaDB schemas and prepares the SQLite schema |
+| `composer test:setup` | Recreates the dedicated MariaDB schemas and prepares the SQLite schema, also for each process of the parallel commands |
 | `composer test` | Full integration suite, after test setup |
-| `composer test:parallel` | Same full suite in several processes, after `TEST_PROCESSES="$(nproc)" composer test:setup` |
+| `composer test:parallel` | Same full suite in one process per processor, after test setup |
 | `composer test:coverage-clover` | Same as `composer test:parallel`, with Xdebug and Clover coverage |
 
 The full PHPUnit configuration initializes the test environment and timezone, but does not boot the Symfony kernel, connect to a database, seed accounts or clear an application cache. The existing timezone extension restores the default test timezone before each test. The standalone configuration continues to use Composer autoloading directly. CI checks the full bootstrap with database services absent and runs the unfiltered full suite with MariaDB and Redis available; the coverage gate and source scope are unchanged.
 
 The parallel commands use [ParaTest](https://github.com/paratestphp/paratest). It sets `TEST_TOKEN` in each process, and the test configuration adds it to the names of the MariaDB databases, the SQLite file, the data directory and the cache pools. Tests must not write to other fixed paths.
+
+`composer test:setup` prepares databases for one process per processor, like ParaTest starts them, and grants the test user access to them. For another number, use the same value for both: `TEST_PROCESSES=12 composer test:setup` and `composer test:parallel -- --processes=12`.
 
 ## Dependencies and groups
 

@@ -31,7 +31,7 @@ class UpdateController extends AbstractController
         private readonly string $environment,
     ) {}
 
-    #[Route(path: '/update', name: 'update', methods: ['GET'], condition: "'%app.update_disabled%' == 'no'")]
+    #[Route(path: '/update', name: 'update', methods: ['GET'], condition: "env('UPDATE_DISABLED') == 'no'")]
     public function updateAction(string $entity_manager = 'default'): Response
     {
         $output = new BufferedOutput();
@@ -53,7 +53,7 @@ class UpdateController extends AbstractController
         ]);
     }
 
-    #[Route(path: '/update/start', name: 'update_start', methods: ['POST'], condition: "'%app.update_disabled%' == 'no'")]
+    #[Route(path: '/update/start', name: 'update_start', methods: ['POST'], condition: "env('UPDATE_DISABLED') == 'no'")]
     public function updateStartAction(Request $request, LockFactory $lockFactory): Response
     {
         if (! $this->isCsrfTokenValid('database-update', $request->request->getString('_token'))) {
