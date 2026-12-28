@@ -6,7 +6,7 @@
     "application": {
       "js": [],
       "css": [
-        "build/application-CGyCLbPs.css"
+        "build/application-K6nimkmj.css"
       ],
       "preload": [],
       "dynamic": []
@@ -30,6 +30,14 @@
         "build/climb-score-view-CKIJE67I.js",
         "build/renderer-CFawhkn0.js"
       ]
+    },
+    "ui": {
+      "js": [],
+      "css": [
+        "build/ui-Tj7LXpto.css"
+      ],
+      "preload": [],
+      "dynamic": []
     }
   }
 }

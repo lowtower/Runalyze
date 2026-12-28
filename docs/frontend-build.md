@@ -1,6 +1,6 @@
 # Frontend build and committed assets
 
-Vite is the only production frontend build pipeline. Symfony Reprise integrates the generated assets into Twig. The three production entrypoints are `runtime-full` (JavaScript), `application` (CSS) and `installer` (CSS). Keep chart renderers lazily loaded.
+Vite is the only production frontend build pipeline. Symfony Reprise integrates the generated assets into Twig. The four production entrypoints are `runtime-full` (JavaScript), `application` (legacy CSS), `ui` (CSS of the new design) and `installer` (CSS). Keep chart renderers lazily loaded.
 
 ## Build and validate
 
@@ -19,6 +19,17 @@ In npm pull requests of Dependabot, the workflow `dependabot-frontend.yml` rebui
 CI performs a clean frontend build, checks the generated files against the committed tree, verifies license notices and exercises the browser fixtures. The isolated chart prototype fixture uses Vite without the production configuration and writes only to a temporary directory.
 
 Font Awesome comes from the npm package `@fortawesome/fontawesome-free`. `lib/less/runalyze-style.less` imports its stylesheet and Vite copies the fonts into `public/build`. Icons are drawn in their natural width, add `fa-fw` for a fixed width. The free regular style only contains a few icons.
+
+## Styles of the new design
+
+The interface moves step by step from the LESS files in `lib/less` to Tailwind CSS and daisyUI ([issue 706](https://github.com/lowtower/Runalyze/issues/706)). Both stylesheets are loaded on every page:
+
+- `lib/less/runalyze-style.less` puts the legacy styles into the cascade layer `legacy`. It has the lowest priority, so utilities such as `p-4` win against rules like `* { padding: 0 }`. Declarations with `!important` are the exception: in a lower layer they win.
+- `assets/styles/app.css` contains Tailwind CSS, daisyUI and the themes `runalyze` and `runalyze-dark`. The attribute `data-theme` of the `html` element selects a theme, `runalyze` is the default.
+
+daisyUI classes have the prefix `d-`, for example `d-btn`, because names such as `tab` and `label` already exist. Tailwind only scans templates that are listed with `@source`. Preflight, the reset of Tailwind CSS, stays off until the LESS files are gone.
+
+Tailwind CSS 4 needs Chrome 111, Safari 16.4 or Firefox 128, see its [compatibility page](https://tailwindcss.com/docs/compatibility). `tests/browser/appearance.spec.mjs` runs in Chrome, Firefox and WebKit.
 
 ## Browser libraries
 
