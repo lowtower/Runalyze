@@ -25,8 +25,6 @@ class TablePaceGoal
     // Tolerance in % between stored running values and run-values from the plan; if the diff is higher than the tolerance, a warning is shown
     protected float $TolerancePercent = 3.5;
 
-    private const string DIFFERENCE_HINT = 'Plus/green means you are faster/better than<br/>your goal. Minus/red you are slower/worse.';
-
     public function __construct(
         protected ActivityPresentationContext $context,
         private readonly TranslatorInterface $translator
@@ -132,16 +130,23 @@ class TablePaceGoal
     private function messagesFor(int $activityTimeS, float $activityDistanceM, int|float $sumTimeS, int|float $sumDistM): array
     {
         if ($sumTimeS <= 0 || $sumDistM <= 0) {
-            return [RowMessage::warning('Pace-Goal values do not contain a valid recorded distance and duration.')];
+            return [RowMessage::warning($this->translator->trans('Pace-Goal values do not contain a valid recorded distance and duration.'))];
         }
 
         $diffTime = round(abs(100 / $sumTimeS * $activityTimeS - 100), 1);
         $diffDist = round(abs(100 / $sumDistM * $activityDistanceM - 100), 1);
 
         if ($diffTime >= $this->TolerancePercent || $diffDist >= $this->TolerancePercent) {
-            return [RowMessage::warning('Your activity distance (' . $this->formatDistance((int) $activityDistanceM) . ', ' . $diffDist . '%) and/or '
-                . 'duration (' . Duration::format($activityTimeS) . ', ' . $diffTime . '%) differ more than ' . $this->TolerancePercent . '% from your goal values. '
-                . 'Maybe you have changed your activity data after the import and the Pace-Goal values are out-dated.')];
+            return [RowMessage::warning($this->translator->trans(
+                'Your activity distance (%distance%, %distanceDifference%%) and/or duration (%duration%, %durationDifference%%) differ more than %tolerance%% from your goal values. Maybe you have changed your activity data after the import and the Pace-Goal values are out-dated.',
+                [
+                    '%distance%' => $this->formatDistance((int) $activityDistanceM),
+                    '%distanceDifference%' => $diffDist,
+                    '%duration%' => Duration::format($activityTimeS),
+                    '%durationDifference%' => $diffTime,
+                    '%tolerance%' => $this->TolerancePercent,
+                ]
+            ))];
         }
 
         return [];
@@ -192,7 +197,7 @@ class TablePaceGoal
     {
         return [
             ...$this->cell($label . ' Δ', $style),
-            'hint' => self::DIFFERENCE_HINT,
+            'hint' => $this->translator->trans('Plus/green means you are faster/better than<br/>your goal. Minus/red you are slower/worse.'),
         ];
     }
 

@@ -21,7 +21,7 @@
                 <div class="panel-menu">
                     <ul>
                         <li class="with-submenu">
-                            <span class="link">Language</span>
+                            <span class="link">{% trans %}Language{% endtrans %}</span>
                             <ul class="submenu">
                                 {% for key, locale in locales %}
                                     <li{% if key == app.request.locale %} class="triggered"{% endif %}>

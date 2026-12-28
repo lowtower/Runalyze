@@ -16,7 +16,7 @@ final class TotalCycles extends AbstractDatasetColumn
 
     public function label(): string
     {
-        return 'Total cycles';
+        return $this->translator->trans('Total cycles');
     }
 
     public function shortLabel(): string

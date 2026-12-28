@@ -208,7 +208,7 @@ class EditController extends AbstractController
             return $this->render('activity/activity_has_been_removed.html.twig');
         }
 
-        $this->addFlash('success', 'Activity has been deleted.');
+        $this->addFlash('success', $this->translator->trans('Activity has been deleted.'));
 
         return $this->redirectToRoute('dashboard');
     }
