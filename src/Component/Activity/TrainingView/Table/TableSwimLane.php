@@ -74,8 +74,7 @@ class TableSwimLane extends TableLapsAbstract
 
                 // TSC: pause/rest handling: if pause, show the pause lane
                 $rows[] = [
-                    'class' => 'r unimportant',
-                    'style' => '',
+                    'is_muted' => true,
                     'cells' => [
                         $this->cell(''),
                         $this->cell(''),
@@ -113,8 +112,6 @@ class TableSwimLane extends TableLapsAbstract
                 $cells[] = $this->cell($strokeType->shortName($this->translator));
 
                 $rows[] = [
-                    'class' => 'r',
-                    'style' => '',
                     'cells' => $cells,
                 ];
             }
@@ -129,8 +126,6 @@ class TableSwimLane extends TableLapsAbstract
         }
 
         return [
-            'class' => 'fullwidth zebra-style',
-            'wrapper_style' => '',
             'header' => $header,
             'bodies' => [
                 [
@@ -178,8 +173,7 @@ class TableSwimLane extends TableLapsAbstract
         $distance = new Distance($this->translator, $Poollength * $intervalLanes, $this->Context->viewSettings()->distanceUnitSystem());
 
         return [
-            'class' => 'r unimportant',
-            'style' => '',
+            'is_muted' => true,
             'cells' => [
                 $this->cell($interval . './' . $intervalLanes),
                 $this->cell($distance->stringMeter()),
@@ -197,8 +191,6 @@ class TableSwimLane extends TableLapsAbstract
     private function cell(string $content): array
     {
         return [
-            'class' => '',
-            'style' => '',
             'content' => $content,
         ];
     }

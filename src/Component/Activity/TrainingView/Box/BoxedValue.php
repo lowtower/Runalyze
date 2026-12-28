@@ -13,14 +13,7 @@ use Twig\Markup;
  */
 class BoxedValue
 {
-    private bool $AsFloatingBlock = false;
-
-    /**
-     * e.g. "w10", "w25", "w33", "w50"
-     */
-    private string $AsFloatingBlockClass = '';
-
-    private string $AsFloatingBlockWidth = '';
+    private bool $usesFullWidth = false;
 
     /**
      * @param string|list<array{text: string, url: string|null}> $Value a text or a list of texts with optional links
@@ -51,20 +44,16 @@ class BoxedValue
     }
 
     /**
-     * Multiple classes can be set, e.g. "w100 flexible-height".
-     *
-     * @param string $widthClass e.g. "w25", "w33", "w50"
+     * For long texts, other values share a row
      */
-    public function defineAsFloatingBlock(string $widthClass): void
+    public function useFullWidth(): void
     {
-        $this->AsFloatingBlock = true;
-        $this->AsFloatingBlockClass = $widthClass;
+        $this->usesFullWidth = true;
     }
 
-    public function defineAsFloatingBlockWithFixedWidth(int $numberOfBlocks): void
+    public function isEmpty(): bool
     {
-        $this->AsFloatingBlock = true;
-        $this->AsFloatingBlockWidth = round(100 / $numberOfBlocks, 2) . '%';
+        return in_array($this->Value, ['', '-', []], true);
     }
 
     /**
@@ -75,9 +64,7 @@ class BoxedValue
     public function templateData(): array
     {
         return [
-            'floating' => $this->AsFloatingBlock,
-            'floating_class' => $this->AsFloatingBlockClass,
-            'floating_width' => $this->AsFloatingBlockWidth,
+            'full_width' => $this->usesFullWidth,
             'icon' => $this->Icon === '' ? null : new Markup($this->Icon, 'UTF-8'),
             'value' => $this->Value,
             'unit' => $this->Unit,

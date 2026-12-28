@@ -62,19 +62,26 @@ final readonly class DataBrowserLinker
     }
 
     /**
+     * Address of the calendar
+     */
+    public function weekUrl(int $timestampInNoTimezone): string
+    {
+        $localTime = new LocalTime($timestampInNoTimezone);
+
+        return 'calendar?' . http_build_query([
+            'start' => $localTime->startOfWeek($this->weekStart)->getTimestamp(),
+            'end' => $localTime->endOfWeek($this->weekStart)->getTimestamp(),
+        ]);
+    }
+
+    /**
      * Link to the page with the calendar.
      *
      * @param string $name can contain HTML
      */
     public function weekLink(string $name, int $timestampInNoTimezone): string
     {
-        $localTime = new LocalTime($timestampInNoTimezone);
-        $query = http_build_query([
-            'start' => $localTime->startOfWeek($this->weekStart)->getTimestamp(),
-            'end' => $localTime->endOfWeek($this->weekStart)->getTimestamp(),
-        ]);
-
-        return '<a href="calendar?' . htmlspecialchars($query) . '" rel="week-link">' . $name . '</a>';
+        return '<a href="' . htmlspecialchars($this->weekUrl($timestampInNoTimezone)) . '" rel="week-link">' . $name . '</a>';
     }
 
     /**

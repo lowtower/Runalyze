@@ -118,10 +118,8 @@ class SectionRunningDynamicsRow extends TrainingViewSectionRowTabbedPlot
     {
         if ($this->Context->activity()->cadence() > 0 || $this->Context->activity()->strideLength() > 0) {
             $Cadence = new BoxedValue(BoxedValue::valueOrDash($this->Context->dataview()->cadence()->value()), $this->Context->dataview()->cadence()->unitAsString(), $this->Context->dataview()->cadence()->label());
-            $Cadence->defineAsFloatingBlock('w50');
 
             $StrideLength = new Box\StrideLength($this->Context);
-            $StrideLength->defineAsFloatingBlock('w50');
 
             $this->BoxedValues[] = $Cadence;
             $this->BoxedValues[] = $StrideLength;
@@ -132,16 +130,12 @@ class SectionRunningDynamicsRow extends TrainingViewSectionRowTabbedPlot
     {
         if ($this->Context->activity()->groundcontact() > 0 || $this->Context->activity()->verticalOscillation() > 0) {
             $Oscillation = new BoxedValue(BoxedValue::valueOrDash(number_format($this->Context->activity()->verticalOscillation() / 10, 1)), 'cm', $this->translator->trans('Vertical oscillation'));
-            $Oscillation->defineAsFloatingBlock('w50');
 
             $VerticalRatio = new Box\VerticalRatio($this->Context, $this->translator);
-            $VerticalRatio->defineAsFloatingBlock('w50');
 
             $Contact = new BoxedValue(BoxedValue::valueOrDash($this->Context->activity()->groundcontact()), 'ms', $this->translator->trans('Ground contact'));
-            $Contact->defineAsFloatingBlock('w50');
 
             $GroundContactBalance = new Box\GroundContactBalance($this->Context, $this->translator);
-            $GroundContactBalance->defineAsFloatingBlock('w50');
 
             $this->BoxedValues[] = $Oscillation;
             $this->BoxedValues[] = $VerticalRatio;
@@ -150,10 +144,8 @@ class SectionRunningDynamicsRow extends TrainingViewSectionRowTabbedPlot
 
             if ($this->Context->activity()->groundcontact() > 0 && $this->Context->activity()->cadence() > 0) {
                 $FlightTime = new Box\FlightTime($this->Context, $this->translator);
-                $FlightTime->defineAsFloatingBlock('w50');
 
                 $FlightRatio = new Box\FlightRatio($this->Context, $this->translator);
-                $FlightRatio->defineAsFloatingBlock('w50');
 
                 $this->BoxedValues[] = $FlightTime;
                 $this->BoxedValues[] = $FlightRatio;
@@ -165,7 +157,6 @@ class SectionRunningDynamicsRow extends TrainingViewSectionRowTabbedPlot
     {
         if ($this->Context->activity()->cadence() > 0 || $this->Context->activity()->strideLength() > 0) {
             $TotalCadence = new Box\TotalCadence($this->Context, $this->translator);
-            $TotalCadence->defineAsFloatingBlock('w50');
 
             $this->BoxedValues[] = $TotalCadence;
         }

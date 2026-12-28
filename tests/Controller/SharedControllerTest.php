@@ -210,25 +210,25 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
             $this->assertCount(1, $crawler->filter('link[rel="stylesheet"][href^="' . $basePath . '/build/application-"][href$=".css"]'));
             $this->assertCount(0, $crawler->filter('link[href*="runalyze-style.css"]'));
             $athleteUrl = $basePath . '/athlete/' . $this->Account->getUsername();
-            $this->assertCount(1, $crawler->filter('.panel-menu a[href="' . $activityUrl . '"][target="_blank"] .fa-link'));
-            $this->assertCount(1, $crawler->filter('.panel-menu a[href="' . $athleteUrl . '"][target="_blank"] .fa-table'));
-            $this->assertCount(1, $crawler->filter('.boxed-value')->reduce(
+            $this->assertCount(1, $crawler->filter('article header a[href="' . $activityUrl . '"][target="_blank"] .fa-link'));
+            $this->assertCount(1, $crawler->filter('article header a[href="' . $athleteUrl . '"][target="_blank"] .fa-table'));
+            $this->assertCount(1, $crawler->filter('dl dd')->reduce(
                 static fn ($value): bool => $value->text() === 'Alex & <img src=partner>'
             ));
-            $this->assertCount(0, $crawler->filter('.boxed-value a[href*="partner"]'));
+            $this->assertCount(0, $crawler->filter('dl dd a[href*="partner"]'));
             $this->assertCount(0, $crawler->filter('img[src="partner"], img[src="notes"], img[src="title"], img[src="creator"], img[src="details"]'));
-            $fitDetails = $crawler->filter('table.fitdetail')->text();
+            $fitDetails = $crawler->filter('#training-view-tabbed-misc-fitdetails')->text();
             $this->assertStringContainsString('<img src=creator>', $fitDetails);
             $this->assertStringContainsString('<img src=details>', $fitDetails);
             $this->assertStringContainsString('Owner running: <img src=title>', $crawler->filter('h1')->text());
-            $this->assertStringContainsString('<img src=notes>', $crawler->filter('p.file')->text());
+            $this->assertStringContainsString('<img src=notes>', $crawler->filter('#training-view-tabbed-misc-notes')->text());
             $this->assertStringContainsString($expectedAgeGrade, $crawler->text());
 
             if ($basePath === '') {
                 foreach (['America/New_York', 'Pacific/Kiritimati'] as $processTimezone) {
                     $freshPage = $this->requestAsVisitor('/shared/' . $hash, $processTimezone);
                     $this->assertStringContainsString('Owner running', (string) $freshPage->filter('meta[property="og:title"]')->attr('content'));
-                    $this->assertCount(1, $freshPage->filter('.boxed-value')->reduce(
+                    $this->assertCount(1, $freshPage->filter('dl dd')->reduce(
                         static fn ($value): bool => $value->text() === 'Alex & <img src=partner>'
                     ));
                     $this->assertCount(0, $freshPage->filter('meta[name="runalyze-panel-write-token"]'));
@@ -459,7 +459,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
 
                 $this->assertSame($visible, isset($chart['route']));
                 $this->assertStringContainsString('sunny', $page->text());
-                $this->assertCount(1, $page->filter('.boxed-value')->reduce(
+                $this->assertCount(1, $page->filter('dl dd')->reduce(
                     static fn ($value): bool => $value->text() === '50 °F'
                 ));
                 $pauses = $page->filter('#training-view-tabbed-misc-pauses table tbody')->first();

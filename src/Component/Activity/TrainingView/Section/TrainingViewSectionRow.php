@@ -39,9 +39,10 @@ abstract class TrainingViewSectionRow extends TrainingViewSectionRowAbstract
      */
     protected array $FooterMessages = [];
 
-    protected bool $withShadow = false;
-
-    protected bool $big = false;
+    /**
+     * Long tables scroll next to the plot, unless the user wants to see complete sections.
+     */
+    protected bool $hasLongTable = false;
 
     public function __construct(ActivityPresentationContext $Context)
     {
@@ -59,14 +60,8 @@ abstract class TrainingViewSectionRow extends TrainingViewSectionRowAbstract
      */
     final public function templateData(): array
     {
-        if ($this->Context->activityPlotSettings()->showSectionsFullheight()) {
-            $this->big = true;
-            $this->withShadow = false;
-        }
-
         return [
             'kind' => 'row',
-            'with_shadow' => $this->withShadow,
             'info' => $this->infoTemplateData(),
             'plot' => $this->plotTemplateData(),
         ];
@@ -80,7 +75,7 @@ abstract class TrainingViewSectionRow extends TrainingViewSectionRowAbstract
     protected function infoTemplateData(): array
     {
         return [
-            'class' => $this->big ? 'fullheight' : ($this->withShadow ? 'with-shadow' : ''),
+            'scrolls' => $this->hasLongTable && ! $this->Context->activityPlotSettings()->showSectionsFullheight(),
             'boxed_values' => $this->boxedValuesTemplateData(),
             'header_messages' => $this->HeaderMessages,
             'table' => $this->TableData,
