@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import { expect, signIn, test } from './support.mjs';
 
 const luminance = (hex) => {
@@ -72,4 +73,46 @@ test('delivers the font of the new design', async ({ page }) => {
         .map((face) => face.status));
 
     expect(faces).toContain('loaded');
+});
+
+for (const theme of ['light', 'dark']) {
+    test(`the components are accessible in the ${theme} theme`, async ({ page }) => {
+        await page.goto(`/_ui?theme=${theme}`);
+        await page.getByRole('button', { name: 'Theme' }).click();
+        await expect(page.getByRole('link', { name: 'Dark' })).toBeVisible();
+
+        const { violations } = await new AxeBuilder({ page }).include('main').analyze();
+
+        expect(violations).toEqual([]);
+    });
+}
+
+test('the components fit on a small screen', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto('/_ui');
+
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('the legacy styles do not apply to the components', async ({ page }) => {
+    await page.goto('/_ui');
+
+    await expect(page.locator('body')).toHaveCSS('font-size', '16px');
+    await expect(page.locator('body')).toHaveCSS('padding-top', '0px');
+    expect(await page.locator('legend').evaluate((legend) => getComputedStyle(legend, '::before').content)).toBe('none');
+});
+
+test('the menu works with the keyboard', async ({ page }) => {
+    await page.goto('/_ui');
+    const button = page.getByRole('button', { name: 'Theme' });
+
+    await button.press('Enter');
+    await page.keyboard.press('ArrowDown');
+    await expect(page.getByRole('link', { name: 'Light' })).toBeFocused();
+    await page.keyboard.press('ArrowDown');
+    await expect(page.getByRole('link', { name: 'Dark' })).toBeFocused();
+
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('link', { name: 'Dark' })).toBeHidden();
+    await expect(button).toBeFocused();
 });

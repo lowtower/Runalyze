@@ -41,6 +41,7 @@
     "tablesorter": "2.32.0"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@playwright/test": "1.66.1",
     "@symfony/reprise": "^1.6.0",
     "@tailwindcss/vite": "4.3.5",
