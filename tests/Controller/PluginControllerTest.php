@@ -1117,7 +1117,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertEqualsWithDelta(13.3018, $east, 0.000001);
         foreach ($map['routes'] as $mapRoute) {
             $this->assertFalse($mapRoute['routeOptions']['autofit']);
-            $this->assertSame('#FF5500', $mapRoute['routeOptions']['options']['color']);
+            $this->assertArrayNotHasKey('options', $mapRoute['routeOptions']);
             $this->assertStringContainsString('Hill &lt;trail&gt;', (string) $mapRoute['routeOptions']['tooltip']);
             $this->assertStringNotContainsString('<trail>', (string) $mapRoute['routeOptions']['tooltip']);
             $this->assertCount(1, $mapRoute['segments']);

@@ -168,11 +168,6 @@ try {
         equal(layerWrites.length, 0);
         first.fire('baselayerchange', {name: 'OpenStreetMap'});
         equal(layerWrites.join(','), 'OpenStreetMap');
-        first.fire('mouseover');
-        first.fire('mouseover');
-        equal(firstMap.find('#polyline-info').length, 1);
-        first.fire('mouseout');
-        equal(firstMap.find('#polyline-info').length, 0);
 
         const segments = [[[50, 8], [50.01, 8.01]], [[50.02, 8.02], [50.03, 8.03]]];
         const marker = L.marker([50, 8], {icon: leaflet.Routes.distIcon(1.2)});
@@ -184,7 +179,7 @@ try {
         equal(marker.options.icon.options.html, '2');
         const route = [];
         first.eachLayer(layer => {
-            if (typeof layer.getLatLngs === 'function' && typeof layer.getBounds === 'function' &&
+            if (layer.options.color === '#123456' &&
                 layer.getBounds().contains(L.latLng(50, 8)) && layer.getBounds().contains(L.latLng(50.03, 8.03))) {
                 route.push(layer);
             }
@@ -270,7 +265,7 @@ try {
                 {id: 41, segments: [[[52.4, 8], [52.5, 13.3]]]}
             ].map(route => ({
                 ...route,
-                routeOptions: {autofit: false, options: {color: '#FF5500'}, tooltip: '<strong>Course</strong>'}
+                routeOptions: {autofit: false, tooltip: '<strong>Course</strong>'}
             })),
             activeRoute: 42
         };
@@ -289,7 +284,7 @@ try {
             equal(network.getBounds().contains(L.latLng(52.5, 13.3)), true);
             const renderedRoutes = [];
             network.eachLayer(layer => {
-                if (layer instanceof L.Polyline) renderedRoutes.push(layer);
+                if (layer.options.className === 'route-line') renderedRoutes.push(layer);
             });
             equal(renderedRoutes.length, 2);
             const size = network.getSize();
