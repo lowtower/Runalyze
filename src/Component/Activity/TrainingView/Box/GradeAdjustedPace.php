@@ -32,7 +32,7 @@ class GradeAdjustedPace extends AbstractBox
         parent::__construct(
             $formatter->value($pace),
             $formatter->appendix(),
-            $translator->trans('avg.') . ' ' . ($formatter->isTimeFormat() ? 'GAP' : 'GAP Speed')
+            $translator->trans('avg.') . ' ' . ($formatter->isTimeFormat() ? 'GAP' : $translator->trans('GAP Speed'))
         );
     }
 
