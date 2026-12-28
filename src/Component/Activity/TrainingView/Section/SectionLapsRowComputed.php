@@ -35,7 +35,7 @@ class SectionLapsRowComputed extends TrainingViewSectionRow
 
     protected function setContent(): void
     {
-        $this->withShadow = true;
+        $this->hasLongTable = true;
         $this->addInfoLink();
         $this->addTable();
     }

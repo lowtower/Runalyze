@@ -94,22 +94,16 @@ class TableLapsComputed extends TableLapsAbstract
 
             if ($showCellForElevation) {
                 $cells[] = [
-                    'class' => 'c',
-                    'style' => '',
                     'content' => '+' . Elevation::format($Lap->elevationUp(), false, $distanceUnit) . '/-' . Elevation::format($Lap->elevationDown(), false, $distanceUnit),
                 ];
             }
 
             $rows[] = [
-                'class' => 'r',
-                'style' => '',
                 'cells' => $cells,
             ];
         }
 
         return [
-            'class' => 'fullwidth zebra-style',
-            'wrapper_style' => '',
             'header' => $header,
             'bodies' => [
                 [
@@ -125,8 +119,6 @@ class TableLapsComputed extends TableLapsAbstract
     private function cell(string $content, string $unit = ''): array
     {
         return [
-            'class' => '',
-            'style' => '',
             'content' => $content,
             'unit' => $unit,
         ];

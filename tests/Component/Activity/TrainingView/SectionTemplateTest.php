@@ -5,17 +5,17 @@ declare(strict_types=1);
 namespace App\Tests\Component\Activity\TrainingView;
 
 use App\Component\Activity\TrainingView\Section\RowMessage;
-use App\Tests\Component\Activity\RendersTemplatesTrait;
+use App\Tests\Component\Activity\RendersApplicationTemplatesTrait;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\TestWith;
-use PHPUnit\Framework\TestCase;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Twig\Markup;
 
-#[Group('default')]
-final class SectionTemplateTest extends TestCase
+#[Group('requiresKernel')]
+final class SectionTemplateTest extends KernelTestCase
 {
-    use RendersTemplatesTrait;
+    use RendersApplicationTemplatesTrait;
 
     /**
      * @param list<string> $urls
@@ -34,7 +34,7 @@ final class SectionTemplateTest extends TestCase
                 ],
                 'show_all' => $showAll,
             ],
-        ])->filter('.change-menu > a.change[target="tabs"]');
+        ])->filter('nav > a.change[target="tabs"]');
 
         $this->assertSame($urls, $links->extract(['href']));
         $this->assertSame($titles, $links->each(static fn (Crawler $link): string => $link->text()));
@@ -48,9 +48,9 @@ final class SectionTemplateTest extends TestCase
             'help_url' => $url,
         ])->filter('h2');
 
-        $this->assertSame('Header & more', $header->text());
+        $this->assertSame('Header & more Help', $header->text());
         $this->assertSame([$url], $header->filter($selector)->extract(['href']));
-        $this->assertCount(0, $this->section([])->filter('h2 a, .change-menu'));
+        $this->assertCount(0, $this->section([])->filter('h2 a, nav'));
     }
 
     public function testMessagesAreEscapedAndCanOpenAWindow(): void
@@ -63,9 +63,9 @@ final class SectionTemplateTest extends TestCase
             ],
         ]) . '</body>');
 
-        $this->assertSame('More & <b>more</b>', $messages->filter('p.info > a.window[data-size="big"][href="activity/1/splits-info"]')->text());
-        $this->assertCount(1, $messages->filter('p.info > a.window:not([data-size])[href="activity/1/vo2max-info"] > sub'));
-        $this->assertSame('Not corrected', $messages->filter('p.warning')->html());
+        $this->assertSame('More & <b>more</b>', $messages->filter('li > a.window[data-size="big"][href="activity/1/splits-info"]')->text());
+        $this->assertCount(1, $messages->filter('li > a.window:not([data-size])[href="activity/1/vo2max-info"] > sub'));
+        $this->assertSame('Not corrected', $messages->filter('li.text-warning')->text());
     }
 
     public function testNotesAreEscapedAndKeepLineBreaks(): void
@@ -81,7 +81,7 @@ final class SectionTemplateTest extends TestCase
 
         $this->assertCount(0, $notes->filter('script'));
         $this->assertStringContainsString("<script>alert('x')</script>", $notes->text());
-        $this->assertCount(2, $notes->filter('p.file > br'));
+        $this->assertSame("<script>alert('x')</script>\nSecond line", $notes->filter('p')->text(normalizeWhitespace: false));
     }
 
     public function testFitDetailsLinkTheGlossary(): void
@@ -101,7 +101,7 @@ final class SectionTemplateTest extends TestCase
             ],
         ]));
 
-        $this->assertSame(['glossary/vo2max'], $details->filter('td > a.window.left')->extract(['href']));
+        $this->assertSame(['glossary/vo2max'], $details->filter('dt > a.window')->extract(['href']));
         $this->assertCount(0, $details->filter('b'));
     }
 
@@ -111,7 +111,6 @@ final class SectionTemplateTest extends TestCase
     private function section(array $data): Crawler
     {
         return new Crawler('<body>' . $this->renderTemplate('activity/training_view/section.html.twig', $data + [
-            'is_first' => true,
             'header' => 'Header & more',
             'help_url' => '',
             'change_menu' => null,

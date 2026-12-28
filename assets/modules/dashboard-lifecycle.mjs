@@ -3,7 +3,7 @@ export function initializeDashboardStatistics($, runalyze) {
 
     $('[data-runalyze-statistics-reload]').off('click.statistics').on('click.statistics', function (event) {
         event.preventDefault();
-        runalyze.Statistics.reload();
+        runalyze.Training.reload();
     });
 
     const pluginReloadSelector = '[data-runalyze-plugin-reload]';

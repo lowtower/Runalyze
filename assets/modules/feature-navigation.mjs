@@ -50,10 +50,15 @@ export function createFeatureNavigation({ $, runalyze, browser }) {
         });
     }
 
+    function select(link) {
+        $('a.change[target=' + $(link).attr('target') + ']').removeAttr('aria-current').removeClass('triggered').parent().removeClass('triggered');
+        $(link).attr('aria-current', 'true').addClass('triggered').parent().addClass('triggered');
+    }
+
     function initChangeDiv() {
         $("a.change").each(function () {
             if ($("a.change[target="+$(this).attr("target")+"].triggered").length === 0) {
-                $("a.change[target="+$(this).attr("target")+"]:first").addClass('triggered').parent().addClass('triggered');
+                $("a.change[target="+$(this).attr("target")+"]:first").each((index, link) => select(link));
             } else {
                 $("a.change[target="+$(this).attr("target")+"].triggered").parent().addClass('triggered');
             }
@@ -62,8 +67,7 @@ export function createFeatureNavigation({ $, runalyze, browser }) {
 
             $(this).closest("li.with-submenu").find("span.link").text($(this).text());
 
-            $("a.change[target="+$(this).attr("target")+"]").removeClass('triggered').parent().removeClass('triggered');
-            $(this).addClass('triggered').parent().addClass('triggered');
+            select(this);
 
             const target = "#"+$(this).attr("target");
             const $target = $(target);

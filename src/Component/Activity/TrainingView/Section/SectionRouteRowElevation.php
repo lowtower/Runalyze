@@ -39,10 +39,6 @@ class SectionRouteRowElevation extends TrainingViewSectionRow
         $this->addElevation();
         $this->addClimbScore();
 
-        foreach ($this->BoxedValues as &$Value) {
-            $Value->defineAsFloatingBlock('w50');
-        }
-
         if ($this->Context->hasRoute()) {
             $this->addCourse();
 
@@ -102,7 +98,7 @@ class SectionRouteRowElevation extends TrainingViewSectionRow
 
         if ($routeName !== '') {
             $PathBox = new BoxedValue($routeName, '', $this->translator->trans('Course'));
-            $PathBox->defineAsFloatingBlock('w100 flexible-height');
+            $PathBox->useFullWidth();
 
             $this->BoxedValues[] = $PathBox;
         }

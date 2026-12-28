@@ -3,32 +3,35 @@
     tabbed variants.
 
     Variables:
-    - is_first, header, container_id
+    - header, container_id
     - help_url: glossary entry or external page, can be empty
     - change_menu: null or the tabs that can be selected (target, titles, show_all)
-    - rows: tab_id, hidden and data (see row.html.twig). tab_id is only set for
-      rows of a tabbed section (TrainingViewSectionTabbed).
+    - rows: tab_id, title, hidden and data (see row.html.twig). tab_id and title
+      are only set for rows of a tabbed section (TrainingViewSectionTabbed).
 #}
-<div class="panel-heading{% if not is_first %} panel-inner-heading{% endif %}">
-    {% if change_menu %}
-        <div class="change-menu">
-            {%- for key, title in change_menu.titles -%}
-                <a class="change" target="{{ change_menu.target }}" href="#{{ change_menu.target }}-{{ key }}">{{ title }}</a>
-            {%- endfor -%}
-            {%- if change_menu.show_all -%}
-                <a class="change" target="{{ change_menu.target }}" href="#{{ change_menu.target }}"><i class="fa fa-fw fa-bars"></i> {{ 'All'|trans }}</a>
-            {%- endif -%}
-        </div>
-    {% endif %}
-    <h2>
-        {{- header -}}
-        {%- if help_url %} <a {% if help_url starts with 'https://' %}target="_blank"{% else %}class="window"{% endif %} href="{{ help_url }}"><i class="fa fa-question-circle"></i></a>{% endif -%}
-    </h2>
-</div>
-<div{% if container_id %} id="{{ container_id }}"{% endif %}>
-    {% for row in rows %}
-        {% if row.tab_id %}<div class="change" id="{{ row.tab_id }}"{% if row.hidden %} style="display:none;"{% endif %}>{% endif %}
-        {% include 'activity/training_view/row.html.twig' with row.data %}
-        {% if row.tab_id %}</div>{% endif %}
-    {% endfor %}
-</div>
+<section class="min-w-0 rounded-box border border-base-300 bg-base-100 px-3 py-2">
+    <header class="mb-1 flex flex-wrap items-center gap-x-4">
+        <h2 class="font-display flex min-h-7 items-center gap-1 text-[0.9375rem]">
+            {{- header -}}
+            {%- if help_url %} <a {% if help_url starts with 'https://' %}target="_blank" class="{% else %}class="window {% endif %}inline-flex size-6 items-center justify-center text-sm text-muted no-underline" href="{{ help_url }}"><i class="fa fa-question-circle" aria-hidden="true"></i><span class="sr-only">{{ 'Help'|trans }}</span></a>{% endif -%}
+        </h2>
+        {% if change_menu %}
+            {# assets/modules/feature-navigation.mjs marks the selected link with "aria-current". #}
+            <nav aria-label="{{ header }}" class="flex max-w-full overflow-x-auto @3xl:ms-auto [&>a]:inline-flex [&>a]:min-h-7 [&>a]:shrink-0 [&>a]:items-center [&>a]:rounded-full [&>a]:px-2.5 [&>a]:text-xs [&>a]:font-semibold [&>a]:text-base-content [&>a]:no-underline pointer-coarse:[&>a]:min-h-11 hover:[&>a]:bg-base-200 [&>a[aria-current]]:bg-primary [&>a[aria-current]]:text-primary-content">
+                {%- for key, title in change_menu.titles -%}
+                    <a class="change" target="{{ change_menu.target }}" href="#{{ change_menu.target }}-{{ key }}">{{ title }}</a>
+                {%- endfor -%}
+                {%- if change_menu.show_all -%}
+                    <a class="change" target="{{ change_menu.target }}" href="#{{ change_menu.target }}">{{ 'All'|trans }}</a>
+                {%- endif -%}
+            </nav>
+        {% endif %}
+    </header>
+    <div{% if container_id %} id="{{ container_id }}"{% endif %} class="flex flex-col gap-3">
+        {% for row in rows %}
+            {% if row.tab_id %}<div class="change{{ row.hidden ? ' hidden' }}" id="{{ row.tab_id }}">{% endif %}
+            {{ include('activity/training_view/row.html.twig', row.data|merge({caption: row.title ?: header}), with_context=false) }}
+            {% if row.tab_id %}</div>{% endif %}
+        {% endfor %}
+    </div>
+</section>

@@ -4,17 +4,16 @@ declare(strict_types=1);
 
 namespace App\Tests\Component\Activity\TrainingView;
 
-use App\Tests\Component\Activity\RendersTemplatesTrait;
+use App\Tests\Component\Activity\RendersApplicationTemplatesTrait;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\TestWith;
-use PHPUnit\Framework\TestCase;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\DomCrawler\Crawler;
-use Twig\Markup;
 
-#[Group('default')]
-final class ToolbarTemplateTest extends TestCase
+#[Group('requiresKernel')]
+final class ToolbarTemplateTest extends KernelTestCase
 {
-    use RendersTemplatesTrait;
+    use RendersApplicationTemplatesTrait;
 
     #[TestWith(['splits', 'splits-info', 'big'])]
     #[TestWith(['vo2max', 'vo2max-info', 'small'])]
@@ -26,7 +25,7 @@ final class ToolbarTemplateTest extends TestCase
     {
         $links = $this->render([
             'tools' => [$tool],
-        ])->filterXPath('//li[span/i[contains(@class, "fa-magic")]]//a');
+        ])->filterXPath('//div[button/i[contains(@class, "fa-magic")]]//a');
 
         $this->assertSame([['activity/42/' . $path, $size]], $links->extract(['href', 'data-size']));
     }
@@ -62,14 +61,12 @@ final class ToolbarTemplateTest extends TestCase
         $this->assertCount(1, $button->filter('.' . $icon));
     }
 
-    public function testEditDeleteAndWeekLinksAreAlwaysAvailable(): void
+    public function testEditAndDeleteAreAlwaysAvailable(): void
     {
         $page = $this->render();
 
         $this->assertSame('Edit activity', $page->filter('a.window[data-size="small"][href="activity/42/edit"]')->text());
         $this->assertSame('Do you really want to delete this activity?', $page->filter('button[data-runalyze-activity-action="delete"]')->attr('data-confirm'));
-        $this->assertSame('<em>Show week</em><br>Wed, 15.01.2020', $page->filter('span[rel="tooltip"]')->attr('title'));
-        $this->assertCount(1, $page->filter('span[rel="tooltip"] > a.week'));
     }
 
     public function testExportersAndPublicLinkAreEscaped(): void
@@ -119,8 +116,6 @@ final class ToolbarTemplateTest extends TestCase
             'activity_id' => 42,
             'is_public' => false,
             'has_race_result' => false,
-            'week_link' => new Markup('<a class="week" href="#">Week</a>', 'UTF-8'),
-            'date' => 'Wed, 15.01.2020',
             ...$data,
         ]));
     }

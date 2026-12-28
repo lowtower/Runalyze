@@ -14,15 +14,15 @@ use App\Component\Activity\TrainingView\Table\TablePaceGoal;
 use App\Component\Activity\TrainingView\Table\TableSwimLaneAggregateInterval;
 use App\Component\Activity\Value\SignedDifference;
 use App\Component\Configuration\RunalyzeConfigurationList;
-use App\Tests\Component\Activity\RendersTemplatesTrait;
+use App\Tests\Component\Activity\RendersApplicationTemplatesTrait;
 use App\Tests\Fake\FakeTranslator;
 use PHPUnit\Framework\Attributes\Group;
-use PHPUnit\Framework\TestCase;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
-#[Group('default')]
-final class PaceTablesTest extends TestCase
+#[Group('requiresKernel')]
+final class PaceTablesTest extends KernelTestCase
 {
-    use RendersTemplatesTrait;
+    use RendersApplicationTemplatesTrait;
 
     public function testPaceGoalRowsRetainPacesAndSignedDifferences(): void
     {
@@ -59,10 +59,10 @@ final class PaceTablesTest extends TestCase
         $this->assertEquals(new SignedDifference(true, '+0:00/km'), $summary['cells'][9]['content']);
 
         $html = $this->renderTemplate('activity/training_view/table.html.twig', $data);
-        $this->assertStringContainsString('<th class="r"><i>Distance Goal</i></th>', $html);
-        $this->assertStringContainsString('Pace Δ <i class="fa fa-fw fa-info-circle atRight" rel="tooltip" title="Plus/green means you are faster/better than&lt;br/&gt;your goal.', $html);
-        $this->assertStringContainsString('<td><i>7:30/km</i></td>', $html);
-        $this->assertStringContainsString('<td style="padding-right: 20px;"><span class="minus">-0:50/km</span></td>', $html);
+        $this->assertStringContainsString('<i>Distance Goal</i></th>', $html);
+        $this->assertStringContainsString('Pace Δ <i class="fa fa-fw fa-info-circle" rel="tooltip" title="Plus/green means you are faster/better than&lt;br/&gt;your goal.', $html);
+        $this->assertStringContainsString('<i>7:30/km</i></td>', $html);
+        $this->assertStringContainsString('<span class="minus text-error">-0:50/km</span></td>', $html);
     }
 
     public function testPaceGoalWithZeroRecordedDistanceAndTimeDoesNotDivideByZero(): void
@@ -87,7 +87,7 @@ final class PaceTablesTest extends TestCase
         $this->assertEquals([RowMessage::warning('Pace-Goal values do not contain a valid recorded distance and duration.')], $data['messages']);
         $this->assertSame('-:--/km', $data['bodies'][0]['rows'][0]['cells'][8]['content']);
         $this->assertNull($data['bodies'][0]['rows'][0]['cells'][9]['content']);
-        $this->assertStringContainsString('</table><p class="warning">Pace-Goal values', $this->renderTemplate('activity/training_view/table.html.twig', $data));
+        $this->assertStringContainsString('Pace-Goal values', $this->renderTemplate('activity/training_view/table.html.twig', $data));
     }
 
     public function testPaceGoalWarnsIfTheActivityWasChangedAfterTheImport(): void
@@ -145,7 +145,7 @@ final class PaceTablesTest extends TestCase
         $this->assertEquals(new SignedDifference(true, '+25'), $rows[1]['cells'][9]['content']);
 
         $html = $this->renderTemplate('activity/training_view/table.html.twig', $data);
-        $this->assertStringContainsString('<span class="bar-chart-value" style="width:60px; top: 0px;"></span>', $html);
-        $this->assertStringContainsString('<td><span class="minus">-0:10/100m</span></td>', $html);
+        $this->assertStringContainsString('<svg width="60"', $html);
+        $this->assertStringContainsString('<span class="minus text-error">-0:10/100m</span></td>', $html);
     }
 }

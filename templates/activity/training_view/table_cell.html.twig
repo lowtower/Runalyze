@@ -1,0 +1,14 @@
+{#-
+    A cell has content (see value.html.twig) and optional italic, unit (small text
+    after the content), hint (tooltip of an info icon) and bar_width [px] (bar
+    instead of the content).
+-#}
+{%- if cell.bar_width is defined -%}
+    <svg width="{{ cell.bar_width }}" height="8" class="block text-primary" aria-hidden="true"><rect width="100%" height="100%" rx="4" fill="currentColor" /></svg>
+{%- else -%}
+    {%- if cell.italic ?? false %}<i>{% endif -%}
+    {{- include('activity/value.html.twig', {value: cell.content}, with_context=false) -}}
+    {%- if cell.unit ?? false %}<small class="text-muted">{{ cell.unit }}</small>{% endif -%}
+    {%- if cell.hint ?? false %} <i class="fa fa-fw fa-info-circle" rel="tooltip" title="{{ cell.hint }}"></i>{% endif -%}
+    {%- if cell.italic ?? false %}</i>{% endif -%}
+{%- endif -%}

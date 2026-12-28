@@ -1,39 +1,49 @@
 {#
     Content-only template: it is included in the shared activity page
     (shared/activity/base.html.twig), the dashboard and the activity window
-    (activity/training_view_window.html.twig).
+    (activity/training_view_window.html.twig). The layout depends on the width
+    of this element, not on the width of the window.
 
-    The content of the sections (boxed values, tables, plots) is still built in
-    PHP and will be ported to twig templates step by step.
+    See TrainingView::templateData() for the variables.
 #}
-<div class="panel-heading">
-    <div class="panel-menu">
-        <ul>
-            {% if is_shared %}
-                <li><a href="{{ activityUrl }}" target="_blank"><i class="fa fa-fw fa-link"></i></a></li>
-                <li><a href="{{ path('shared-athlete', {username: username}) }}" target="_blank"><i class="fa fa-fw fa-table"></i></a></li>
-            {% else %}
-                {{ include('activity/training_view/toolbar.html.twig', toolbar, with_context=false) }}
+<article class="ui @container text-[0.8125rem] leading-snug">
+    <div class="flex flex-col gap-2 p-2 @3xl:gap-3 @3xl:p-3">
+        <header class="flex flex-wrap items-center gap-x-2 gap-y-1">
+            {% if show_navigation %}
+                <nav class="flex" aria-label="{{ 'Activities'|trans }}">
+                    {{ _self.navigation_link(previous_activity_id, 'left', 'Previous activity'|trans) }}
+                    {{ _self.navigation_link(next_activity_id, 'right', 'Next activity'|trans) }}
+                </nav>
             {% endif %}
-        </ul>
-    </div>
-    {% if show_navigation %}
-        {{- _self.navigation_link(previous_activity_id, 'left') -}}
-        {{- _self.navigation_link(next_activity_id, 'right') -}}
-    {% endif %}
-    <h1>{{ title }}</h1>
-    {% if not is_shared %}
-        <div class="hover-icons"><span class="link" data-runalyze-statistics-reload><i class="fa fa-fw fa-redo"></i></span></div>
-    {% endif %}
-</div>
-{% for section in sections %}
-    {% include 'activity/training_view/section.html.twig' with section %}
-{% endfor %}
+            <div class="min-w-0 @max-3xl:order-last @max-3xl:basis-full @3xl:grow">
+                <h1 class="font-display text-xl leading-tight wrap-anywhere @3xl:text-2xl">{{ title }}</h1>
+                {% set date = time|local_date(has_time_of_day ? 'EEEEyMMMMdjm' : 'EEEEyMMMMd') %}
+                <p class="text-muted">
+                    {%- if week_url %}<a href="{{ week_url }}" rel="week-link" title="{{ 'Show week'|trans }}" class="inline-flex items-center pointer-coarse:min-h-6">{{ date }}</a>{% else %}{{ date }}{% endif -%}
+                </p>
+            </div>
+            <div class="ms-auto flex flex-wrap items-center gap-1">
+                {% if is_shared %}
+                    <twig:Button href="{{ activityUrl }}" target="_blank" variant="ghost" icon="link" small>{{ 'Public link'|trans }}</twig:Button>
+                    <twig:Button href="{{ path('shared-athlete', {username: username}) }}" target="_blank" variant="ghost" icon="table" small>{{ username }}</twig:Button>
+                {% else %}
+                    {{ include('activity/training_view/toolbar.html.twig', toolbar, with_context=false) }}
+                {% endif %}
+            </div>
+        </header>
 
-{% macro navigation_link(activity_id, direction) %}
+        {{ include('activity/training_view/overview.html.twig', {values: overview}, with_context=false) }}
+
+        {% for section in sections %}
+            {{ include('activity/training_view/section.html.twig', section, with_context=false) }}
+        {% endfor %}
+    </div>
+</article>
+
+{% macro navigation_link(activity_id, direction, label) %}
     {%- if activity_id is null -%}
-        <i class="transparent-70 fa-grey fa fa-fw fa-chevron-{{ direction }}"></i>
+        <twig:Button variant="ghost" icon="{{ 'chevron-' ~ direction }}" small disabled class="d-btn-square"><span class="sr-only">{{ label }}</span></twig:Button>
     {%- else -%}
-        <a class="training" href="activity/{{ activity_id }}" rel="{{ activity_id }}"><i class="fa fa-fw fa-chevron-{{ direction }}"></i></a>
+        <twig:Button href="{{ 'activity/' ~ activity_id }}" rel="{{ activity_id }}" variant="ghost" icon="{{ 'chevron-' ~ direction }}" small class="training d-btn-square"><span class="sr-only">{{ label }}</span></twig:Button>
     {%- endif -%}
 {% endmacro %}

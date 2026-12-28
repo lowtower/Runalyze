@@ -33,7 +33,7 @@ test('shows the dashboard and an activity', async ({ page }) => {
     await expect(page.locator('#headline')).toHaveCSS('font-size', '16px');
 
     await page.locator('#data-browser tr.training').getByText(/(Imported|Edited) run/).click();
-    await expect(page.locator('#statistics-inner svg').first()).toBeVisible();
+    await expect(page.locator('#statistics-inner h1')).toBeVisible();
 });
 
 test('new styles override the legacy styles', async ({ page }) => {
