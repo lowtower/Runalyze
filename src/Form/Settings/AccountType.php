@@ -45,6 +45,7 @@ class AccountType extends AbstractType
             ])
             ->add('language', ChoiceType::class, [
                 'choices' => $this->supportedLocales->getChoices(),
+                'choice_translation_domain' => false,
                 'label' => 'Language',
             ])
             ->add('timezone', ChoiceType::class, [

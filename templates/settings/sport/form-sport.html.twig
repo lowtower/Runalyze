@@ -49,7 +49,7 @@
             </p>
 
             <div id="hrZoneBounds" class="zonebounds w100 with50erLabel">
-                {{ form_label(form.hrZoneBounds, 'Heart rate zones', {'help': 'You can create your own heart-rate zones for this sport and override the default zones.'}) }}
+                {{ form_label(form.hrZoneBounds, 'Heart rate zones', {'help': 'You can create your own heart-rate zones for this sport and override the default zones.'|trans}) }}
 
                 <div class="full-size left">
                     <ol class="bounds">
@@ -61,7 +61,7 @@
                             </li>
                         {% endfor %}
                     </ol>
-                    <p><span class="link zonebound-add">add new zone</span></p>
+                    <p><span class="link zonebound-add">{% trans %}add new zone{% endtrans %}</span></p>
                     <div class="hide bound-prototype">
                         <div class="inline zonebound-bpm">{{ form_widget(form.hrZoneBounds.vars.prototype, {'attr': {'class': 'full-size'}}) }}</div>
                         <span class="link zonebound-remove"><i class="fa fa-fw fa-times"></i></span>
@@ -70,10 +70,10 @@
                 </div>
             </div>
             <p class="info margin-bottom">
-                A zone has the format [text:]bpm[:color]. <i>bpm</i> is the mandatory heart-rate (in bpm's) of the lower bound for this zone.
-                Optional <i>text</i> is limited to 25 chars. If no optional <i>color</i> is set, the default is used.
-                You must not create the lowest bound <i>0</i> or a highest like <i>190</i>.<br />
-                Examples are: <i>165</i> or <i>165:#ff0000</i> or <i>Anarob:165:#ff0000</i> or <i>Anarob:165</i>.
+                {{ 'A zone has the format [text:]bpm[:color]. <i>bpm</i> is the mandatory heart rate of the lower bound for this zone.'|trans|raw }}
+                {{ 'The optional <i>text</i> is limited to 25 characters. Without the optional <i>color</i> the default color is used.'|trans|raw }}
+                {{ 'You must not create the lowest bound <i>0</i> or a highest one like <i>190</i>.'|trans|raw }}<br />
+                {{ 'Examples: %examples%'|trans({'%examples%': '<i>165</i>, <i>165:#ff0000</i>, <i>Anarob:165:#ff0000</i>, <i>Anarob:165</i>'})|raw }}
             </p>
             {{ form_errors(form.hrZoneBounds) }}
             {% do form.hrZoneBounds.setRendered() %}
@@ -111,7 +111,7 @@
                 </p>
             {% endif %}
 
-            {{ form_row(form.kcal, {'div_class': 'w100 block with50erLabel', 'help': 'Average energy turnover in kilocalories per hour'}) }}
+            {{ form_row(form.kcal, {'div_class': 'w100 block with50erLabel', 'help': 'Average energy turnover in kilocalories per hour'|trans}) }}
             {% if config_list.computingEnergyActivated %}
             <p class="info margin-bottom">
                 {% trans %}Energy turnover will be calculated based on this value when changing sport or duration.{% endtrans %}
@@ -127,8 +127,8 @@
                 {% trans %}Average heart rate will be used as fallback for calculations like TRIMP if no heart rate data is available.{% endtrans %}
             </p>
 
-            {{ form_row(form.power, {'div_class': 'w100 block checkbox-first', 'help': 'Power is recorded or calculated.'}) }}
-            {{ form_row(form.outside, {'div_class': 'w100 block checkbox-first', 'help': 'Sport is performed outdoor: activate route, weather, ...'}) }}
+            {{ form_row(form.power, {'div_class': 'w100 block checkbox-first', 'help': 'Power is recorded or calculated.'|trans}) }}
+            {{ form_row(form.outside, {'div_class': 'w100 block checkbox-first', 'help': 'Sport is performed outdoor: activate route, weather, ...'|trans}) }}
             {{ form_row(form.distances, {'div_class': 'w100 block checkbox-first margin-bottom'}) }}
         </fieldset>
 
@@ -137,10 +137,10 @@
 
             {{ form_row(form.speed, {'div_class': 'w100 block with50erLabel' ~ (form.vars.data.distances ? '' : ' hide')}) }}
 
-            {{ form_row(form.short, {'div_class': 'w100 block with50erLabel', 'help': 'Mode for displaying activities in calendar'}) }}
+            {{ form_row(form.short, {'div_class': 'w100 block with50erLabel', 'help': 'Mode for displaying activities in calendar'|trans}) }}
 
             {% if form.mainEquipmenttype is defined %}
-                {{ form_row(form.mainEquipmenttype, {'div_class': 'w100 block with50erLabel', 'help': 'Objects of main equipment type can be shown in the activity overview.'}) }}
+                {{ form_row(form.mainEquipmenttype, {'div_class': 'w100 block with50erLabel', 'help': 'Objects of main equipment type can be shown in the activity overview.'|trans}) }}
             {% endif %}
         </fieldset>
 

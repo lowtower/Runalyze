@@ -186,7 +186,7 @@ class TableSwimLane extends TableLapsAbstract
                 $this->cell(''),
                 $this->cell('Ø ' . ($intervalLanes !== 0 ? round($swolfs / $intervalLanes) : '-')),
                 $this->cell('Ø ' . ($intervalLanes !== 0 ? round($strokes / $intervalLanes) : '-')),
-                $this->cell('Summary'),
+                $this->cell($this->translator->trans('Summary')),
             ],
         ];
     }

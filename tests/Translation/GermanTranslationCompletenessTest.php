@@ -1,0 +1,44 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Translation;
+
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\TestWith;
+use Symfony\Bundle\FrameworkBundle\Console\Application;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Console\Tester\CommandTester;
+use Symfony\Contracts\Translation\TranslatorInterface;
+
+#[Group('requiresKernel')]
+final class GermanTranslationCompletenessTest extends KernelTestCase
+{
+    #[TestWith(['messages'])]
+    #[TestWith(['validators'])]
+    public function testEveryExtractedMessageHasAGermanTranslation(string $domain): void
+    {
+        $command = new CommandTester(new Application(self::bootKernel())->find('debug:translation'));
+
+        $command->execute([
+            'locale' => 'de',
+            '--domain' => $domain,
+            '--only-missing' => true,
+        ]);
+
+        preg_match_all('/^\s+missing\s+.*$/m', $command->getDisplay(), $missingMessages);
+        $this->assertSame([], $missingMessages[0]);
+    }
+
+    #[TestWith(['Fatigue', 'messages', 'Müdigkeit'])]
+    #[TestWith(['Rest days', 'messages', 'Ruhetage'])]
+    #[TestWith(['This username is already in use', 'validators', 'Dieser Nutzername wird bereits verwendet.'])]
+    #[TestWith(['Running Effectiveness', 'messages', 'Laufeffektivität'])]
+    public function testMessageIsTranslatedIntoGerman(string $message, string $domain, string $expected): void
+    {
+        $translator = self::getContainer()->get('translator');
+
+        $this->assertInstanceOf(TranslatorInterface::class, $translator);
+        $this->assertSame($expected, $translator->trans($message, [], $domain, 'de'));
+    }
+}
