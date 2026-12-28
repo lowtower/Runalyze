@@ -183,7 +183,7 @@ final class DashboardWeekTest extends AbstractFixturesAwareWebTestCase
     public function testTheMonthsAreComparedWithTheGoal(): void
     {
         $this->setGoal('ziel_mon', '100');
-        $this->addActivity($this->running, '2019-05-31', 'Before the first month', 50.0);
+        $this->addActivity($this->running, '2019-03-31', 'Before the first month', 50.0);
         $this->addActivity($this->running, '2020-02-29', 'Leap day', 60.0);
         $this->addActivity($this->running, '2020-02-01', 'First of February', 50.0);
         $this->addActivity($this->running, '2020-03-31', 'Last of March', 30.0);
@@ -194,13 +194,13 @@ final class DashboardWeekTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertSame('March 2020', $month->filter('h2')->text());
         $this->assertStringContainsString("30.0\u{00a0}km of 100\u{00a0}km", $month->text());
-        $this->assertCount(10, $month->filter('li a'));
-        $this->assertStringContainsString('June 2019: 0', $month->filter('li a')->first()->text());
-        $this->assertStringContainsString('February 2020: 110', $month->filter('li a')->eq(8)->text());
+        $this->assertCount(12, $month->filter('li a'));
+        $this->assertStringContainsString('April 2019: 0', $month->filter('li a')->first()->text());
+        $this->assertStringContainsString('February 2020: 110', $month->filter('li a')->eq(10)->text());
         $this->assertStringContainsString('March 2020: 30', $month->filter('li a')->last()->text());
         $this->assertSame(
             '/calendar?start=' . strtotime('2020-02-01 UTC') . '&end=' . strtotime('2020-02-29 23:59:59 UTC'),
-            $month->filter('li a')->eq(8)->attr('href')
+            $month->filter('li a')->eq(10)->attr('href')
         );
         $this->assertStringNotContainsString('per day', $month->text());
     }

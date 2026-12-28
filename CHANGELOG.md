@@ -44,7 +44,7 @@ the background image.
 - The overview starts with one week instead of the calendar: progress towards the
   weekly goal of the Goals panel, one card for each day with a sketch of the
   route, and the latest activities. Without a goal it shows the main sport.
-- The overview compares the last ten months with the monthly goal. The statistics
+- The overview compares the last twelve months with the monthly goal. The statistics
   are only on the page "Analysis" now, their weeks and months open the calendar.
 - The panels are beside the week on wide screens and below it, in one or two
   columns, on smaller ones.

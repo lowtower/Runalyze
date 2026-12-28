@@ -3,7 +3,8 @@
 {% block content %}
     {# Below the week there is only the activity that was opened from it. #}
     <div id="container" class="grid min-w-0 grid-cols-1 items-start xl:grid-cols-[minmax(0,1fr)_21.5rem]">
-        <div id="main" class="min-w-0">
+        {# On wide screens the heading of the week is in the same row as the buttons of the page header. #}
+        <div id="main" class="min-w-0 xl:-mt-16">
             <div id="data-browser">
                 <div id="data-browser-inner">
                     {{ include('dashboard/week/overview.html.twig', {week: week, month: month, latest_activities: latest_activities}, with_context: false) }}
