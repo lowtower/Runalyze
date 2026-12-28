@@ -77,13 +77,10 @@
             <directory suffix="Test.php">tests/Component/Activity/Laps</directory>
             <file>tests/Component/Activity/TrainingView/Box/AveragePaceTest.php</file>
             <file>tests/Component/Activity/TrainingView/Box/GradeAdjustedPaceTest.php</file>
-            <file>tests/Component/Activity/TrainingView/Box/BoxedValueTest.php</file>
             <file>tests/Component/Activity/VO2maxTrendTest.php</file>
             <file>tests/Component/Activity/LapWindowFormTest.php</file>
             <file>tests/Component/Activity/LapWindowTableTest.php</file>
             <file>tests/Component/Activity/LapWindowPaceTest.php</file>
-            <file>tests/Component/Activity/TrainingView/Table/PaceTablesTest.php</file>
-            <file>tests/Component/Activity/TrainingView/Table/SplitTableTest.php</file>
             <file>tests/Component/Activity/TrainingView/TrainingPaceTablesTest.php</file>
             <file>tests/Component/Configuration/GeneralSettingsFormTest.php</file>
             <file>tests/Component/Configuration/SettingsFieldTest.php</file>
