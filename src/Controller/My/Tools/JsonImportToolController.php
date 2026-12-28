@@ -85,7 +85,7 @@ class JsonImportToolController extends AbstractController
 
         if (! $backupFile instanceof UploadedFile) {
             return $this->json([
-                'error' => 'File upload did not work.',
+                'error' => $this->translator->trans('File upload did not work.'),
             ]);
         }
 
@@ -97,13 +97,13 @@ class JsonImportToolController extends AbstractController
 
         if ($filename === null) {
             return $this->json([
-                'error' => 'Invalid file name.',
+                'error' => $this->translator->trans('Invalid file name.'),
             ]);
         }
 
         if (! FilenameHandler::validateImportFileExtension($filename)) {
             return $this->json([
-                'error' => 'Wrong file extension.',
+                'error' => $this->translator->trans('Wrong file extension.'),
             ]);
         }
 
@@ -122,7 +122,7 @@ class JsonImportToolController extends AbstractController
             ]);
 
             return $this->json([
-                'error' => 'Moving file did not work.',
+                'error' => $this->translator->trans('Moving file did not work.'),
             ]);
         }
 

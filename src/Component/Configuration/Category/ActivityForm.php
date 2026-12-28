@@ -125,8 +125,8 @@ class ActivityForm extends AbstractFormCategory
                 ),
                 $this->createCheckbox(
                     'IMPORT_MAX_HR_USER',
-                    'Import max heart-rate',
-                    'If the imported (FIT) activity has a general maximal HR of the user it will set the users max HR'
+                    $this->translator->trans('Import max heart-rate'),
+                    $this->translator->trans('If the imported (FIT) activity has a general maximal HR of the user it will set the users max HR')
                 ),
                 $this->createCheckbox(
                     'TRAINING_LOAD_WEATHER',

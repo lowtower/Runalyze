@@ -210,7 +210,7 @@ final class TrainingPaceTablesTest extends TestCase
         $recordedZones = $recordedTable->templateData();
         $this->assertNotNull($recordedZones);
         $this->assertStringContainsString('134 -152 bpm', (string) $recordedZones['rows'][0]['zone']);
-        $this->assertStringContainsString('190 from the activity', $recordedTable->footerHint());
+        $this->assertSame('Shows the default zones with a maximum user heart rate of 190 from the activity.', $recordedTable->footerHint());
 
         $owner->set('data.HF_MAX', '0');
         $invalidTable = new TableZonesHeartrate($ownerContext, $translator);

@@ -161,7 +161,10 @@ class TablePauses
                         'italic' => false,
                     ],
                     [
-                        'content' => round(100 / $fullTime * $allPause) . '% of ' . Duration::format($fullTime),
+                        'content' => $this->translator->trans('%percent%% of %duration%', [
+                            '%percent%' => round(100 / $fullTime * $allPause),
+                            '%duration%' => Duration::format($fullTime),
+                        ]),
                         'style' => '',
                         'colspan' => 0,
                         'italic' => false,

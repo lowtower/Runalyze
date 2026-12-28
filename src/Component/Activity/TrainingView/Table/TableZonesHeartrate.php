@@ -78,23 +78,11 @@ class TableZonesHeartrate extends TableZonesAbstract
     {
         $hrMax = $this->Context->activity()->maxHrUser();
 
-        if ($hrMax !== null) {
-            $footerHintMaxHr = sprintf(
-                'with a maximum user heart rate of %d from the activity.',
-                $hrMax
-            );
-        } else {
-            $hrMax = $this->Context->viewSettings()->athlete()->maximalHR ?? 0;
-            $footerHintMaxHr = sprintf(
-                'with a maximum user heart rate of %d from the user body data.',
-                $hrMax
-            );
-        }
+        $isMaximumOfActivity = $hrMax !== null;
+        $hrMax ??= $this->Context->viewSettings()->athlete()->maximalHR ?? 0;
 
         if ($hrMax <= 0) {
-            $this->footerHint
-                = 'Heart-rate zones cannot be calculated because no valid '
-                . 'maximum heart rate is available.';
+            $this->footerHint = $this->translator->trans('Heart-rate zones cannot be calculated because no valid maximum heart rate is available.');
 
             return [];
         }
@@ -114,9 +102,7 @@ class TableZonesHeartrate extends TableZonesAbstract
         $histogram = $distribution->histogram();
 
         if ($histogram === []) {
-            $this->footerHint
-                = 'Heart-rate zones cannot be calculated because no '
-                . 'heart-rate data is available.';
+            $this->footerHint = $this->translator->trans('Heart-rate zones cannot be calculated because no heart-rate data is available.');
 
             return [];
         }
@@ -125,17 +111,13 @@ class TableZonesHeartrate extends TableZonesAbstract
         $maxHr = array_key_last($histogram);
 
         if (! is_int($minHr) && ! ctype_digit((string) $minHr)) {
-            $this->footerHint
-                = 'Heart-rate zones cannot be calculated because the '
-                . 'heart-rate data contains invalid values.';
+            $this->footerHint = $this->translator->trans('Heart-rate zones cannot be calculated because the heart-rate data contains invalid values.');
 
             return [];
         }
 
         if (! is_int($maxHr) && ! ctype_digit((string) $maxHr)) {
-            $this->footerHint
-                = 'Heart-rate zones cannot be calculated because the '
-                . 'heart-rate data contains invalid values.';
+            $this->footerHint = $this->translator->trans('Heart-rate zones cannot be calculated because the heart-rate data contains invalid values.');
 
             return [];
         }
@@ -144,7 +126,7 @@ class TableZonesHeartrate extends TableZonesAbstract
             (int) $minHr,
             (int) $maxHr,
             $hrMax,
-            $footerHintMaxHr
+            $isMaximumOfActivity
         );
 
         foreach ($histogram as $bpm => $seconds) {
@@ -206,10 +188,16 @@ class TableZonesHeartrate extends TableZonesAbstract
     /**
      * @return array<int, array{hr: int, t?: string, c?: string}>
      */
-    private function getZones(int $minHr, int $maxHr, int $hrMaxUser, string $footerHintMaxHr): array
+    private function getZones(int $minHr, int $maxHr, int $hrMaxUser, bool $isMaximumOfActivity): array
     {
         $zones = new HeartRateZones($this->Context->activity()->hrZoneBounds(), $this->Context->sport()->hrZoneBounds, $hrMaxUser);
-        $this->footerHint = 'Shows the ' . $zones->source . ' ' . $footerHintMaxHr;
+        $parameters = [
+            '%zones%' => $zones->source->trans($this->translator),
+            '%bpm%' => $hrMaxUser,
+        ];
+        $this->footerHint = $isMaximumOfActivity
+            ? $this->translator->trans('Shows the %zones% with a maximum user heart rate of %bpm% from the activity.', $parameters)
+            : $this->translator->trans('Shows the %zones% with a maximum user heart rate of %bpm% from the user body data.', $parameters);
 
         return $zones->between($minHr, $maxHr);
     }
