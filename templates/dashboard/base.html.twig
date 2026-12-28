@@ -3,9 +3,9 @@
 {% block content %}
     <div id="container">
         <div id="main">
-            <div id="data-browser" class="panel">
+            <div id="data-browser">
                 <div id="data-browser-inner">
-                    {{ include('my/data_browser.html.twig', data_browser, with_context: false) }}
+                    {{ include('dashboard/week/overview.html.twig', {week: week, latest_activities: latest_activities}, with_context: false) }}
                 </div>
             </div>
 

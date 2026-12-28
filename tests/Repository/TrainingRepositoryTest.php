@@ -1688,6 +1688,64 @@ final class TrainingRepositoryTest extends AbstractRepositoryTestCase
         $this->assertStringEndsWith(': Intervals', new ActivityPreview($activities[0])->getTitle());
     }
 
+    public function testSummariesOfAPeriodAreChronologicalAndContainTheRoute(): void
+    {
+        $from = LocalTime::fromString('2016-06-06')->getTimestamp();
+        $until = LocalTime::fromString('2016-06-13')->getTimestamp();
+        $this->insertActivityForDefaultAccount($from - 1);
+        $last = $this->insertActivityForDefaultAccount($until - 1);
+        $first = $this->getActivityForDefaultAccount($from, 3000.0, 10.0);
+        $first->setTitle('Morning run')->setPulseAvg(140)->setElevation(120);
+        $route = new Route();
+        $route->setAccount($this->Account);
+        $route->setGeohashes(['u33dc0cpke7v', 'u33dc0cpke7w']);
+        $first->setRoute($route);
+        $this->TrainingRepository->save($first);
+        $this->insertActivityForDefaultAccount($until);
+
+        $summaries = $this->TrainingRepository->findSummariesBetween($this->Account, $from, $until);
+
+        $this->assertSame([$first->getId(), $last->getId()], array_column($summaries, 'id'));
+        $this->assertSame('Morning run', $summaries[0]->title);
+        $this->assertSame($from, $summaries[0]->time->getTimestamp());
+        $this->assertEqualsWithDelta(300.0, $summaries[0]->pace(), 1e-9);
+        $this->assertSame(140, $summaries[0]->heartRate);
+        $this->assertSame(120, $summaries[0]->elevation);
+        $this->assertSame($first->getTrimp(), $summaries[0]->trimp);
+        $this->assertSame(['u33dc0cpke7v', 'u33dc0cpke7w'], $summaries[0]->geohashes);
+        $this->assertNull($summaries[1]->pace());
+        $this->assertNull($summaries[1]->geohashes);
+    }
+
+    public function testTheLatestSummariesBelongToTheAccount(): void
+    {
+        $this->insertActivityForDefaultAccount(LocalTime::fromString('2016-06-01')->getTimestamp());
+        $second = $this->insertActivityForDefaultAccount(LocalTime::fromString('2016-06-02')->getTimestamp());
+        $third = $this->insertActivityForDefaultAccount(LocalTime::fromString('2016-06-03')->getTimestamp());
+
+        $this->assertSame([$third->getId(), $second->getId()], array_column($this->TrainingRepository->findLatestSummaries($this->Account, 2), 'id'));
+        $this->assertSame([], $this->TrainingRepository->findLatestSummaries($this->getEmptyAccount(), 2));
+    }
+
+    public function testASummaryWithoutTitleIsNamedAfterItsTypeOrSport(): void
+    {
+        $sport = $this->getDefaultAccountsRunningSport();
+        $this->insertActivityForDefaultAccount(LocalTime::fromString('2016-06-01')->getTimestamp(), sport: $sport);
+
+        $this->assertSame($sport->getName(), $this->TrainingRepository->findLatestSummaries($this->Account, 1)[0]->title);
+
+        $type = new Type();
+        $type->setAccount($this->Account);
+        $type->setSport($sport);
+        $type->setName('Tempo run');
+        $this->getEntityManager()->persist($type);
+        $activity = $this->getActivityForDefaultAccount(LocalTime::fromString('2016-06-02')->getTimestamp(), sport: $sport);
+        $activity->setType($type);
+        $this->TrainingRepository->save($activity);
+
+        $this->assertSame('Tempo run', $this->TrainingRepository->findLatestSummaries($this->Account, 1)[0]->title);
+    }
+
     public function testLatestActivitiesOrderAndLimit(): void
     {
         $this->assertEquals([], $this->TrainingRepository->getLatestActivities($this->Account));

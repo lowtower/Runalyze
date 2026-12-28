@@ -27,7 +27,7 @@ test('imports an activity file', async ({ page }) => {
 
 test('shows and edits the activity', async ({ page }) => {
     await signIn(page);
-    await page.locator('#data-browser').getByText('Imported run').click();
+    await page.locator('#data-browser tr.training').getByText('Imported run').click();
     await expect(page.locator('#statistics-inner svg').first()).toBeVisible();
 
     await page.locator('#statistics-inner .fa-wrench').hover();
