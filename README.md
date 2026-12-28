@@ -3,7 +3,7 @@
 [![Development CI](https://github.com/lowtower/Runalyze/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/lowtower/Runalyze/actions/workflows/ci.yml)
 [![Stable CI](https://github.com/lowtower/Runalyze/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/lowtower/Runalyze/actions/workflows/ci.yml)
 
-See the [development and release workflow](docker/README.md#branch-and-release-workflow) for branch policy and container development.
+See the [development and release workflow](deploy/docker/README.md#branch-and-release-workflow) for branch policy and container development.
 
 This fork of Runalyze is a release fork with all needed dependencies and can be used directly with [Docker](https://github.com/2er0/runalyze-docker).
 I have done some small fixes/imporvements.
@@ -341,7 +341,7 @@ Please notice:
 
 ## Setup
 
-- Development: [Docker Compose](docker/README.md)
+- Development: [Docker Compose](deploy/docker/README.md)
 - Production: [LAMP server](docs/lamp-installation.md)
 
 ## Database migration

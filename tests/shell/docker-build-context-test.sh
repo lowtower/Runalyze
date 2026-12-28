@@ -40,7 +40,7 @@ included=(
     data/email/disposable-domains.txt
     config/secrets/prod/prod.encrypt.public.php
     public/index.php
-    docker/runalyze-entrypoint.sh
+    deploy/docker/runalyze-entrypoint.sh
 )
 
 for path in "${excluded[@]}" "${included[@]}"; do
