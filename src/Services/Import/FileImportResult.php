@@ -105,6 +105,7 @@ class FileImportResult
 
         if ($lastException instanceof ParserException) {
             $this->Exception = $lastException;
+            $filter->logFailure($this->OriginalFileName, $lastException);
 
             foreach ($indicesToRemove as $index) {
                 unset($this->Container[$index]);

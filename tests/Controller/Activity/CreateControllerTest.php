@@ -630,7 +630,7 @@ final class CreateControllerTest extends AbstractFixturesAwareWebTestCase
         $this->Client->request('GET', '/activity/upload?file=' . $fileName);
 
         $this->assertStatusCode(200, $this->Client);
-        $this->assertStringContainsString($fileName, $this->responseContent());
+        $this->assertStringContainsString($fileName . ': The file format is not supported, or the file contains no activity data.', $this->responseContent());
         $this->assertStringNotContainsString('id="activity"', $this->responseContent());
         $this->assertSame(0, $this->activityCount());
     }

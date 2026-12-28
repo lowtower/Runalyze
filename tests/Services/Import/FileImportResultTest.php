@@ -148,7 +148,10 @@ final class FileImportResultTest extends TestCase
         $result = new FileImportResult([$keptContainer, $removedContainer], 'file.gpx', 'file.gpx');
 
         $filterException = new ParserException('invalid data');
-        $filter = $this->createStub(ActivityDataContainerFilter::class);
+        $filter = $this->createMock(ActivityDataContainerFilter::class);
+        $filter->expects($this->once())
+            ->method('logFailure')
+            ->with('file.gpx', $filterException);
         $filter->method('filter')
             ->willReturnCallback(function (ActivityDataContainer $container) use ($removedContainer, $filterException): void {
                 if ($container === $removedContainer) {
