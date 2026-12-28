@@ -26,7 +26,6 @@ use App\Component\Activity\TrainingView\Section\SectionRouteOnlyMap;
 use App\Component\Activity\TrainingView\Section\SectionRunningDynamics;
 use App\Component\Activity\TrainingView\Section\SectionRunScribeData;
 use App\Component\Activity\TrainingView\Section\SectionSwimLane;
-use App\Component\Activity\TrainingView\Section\TrainingViewSectionRow;
 use App\Component\Activity\TrainingView\Table\TableLaps;
 use App\Component\Activity\TrainingView\Table\TableLapsComputed;
 use App\Component\Activity\TrainingView\Table\TablePauses;
@@ -123,31 +122,6 @@ final class TrainingPaceTablesTest extends TestCase
     {
         yield 'pace' => [PaceUnit::SecondsPerKilometer, ['Interval faster than 3:20/km', '5:00 - 3:20/km', 'slower than 5:00/km']];
         yield 'speed' => [PaceUnit::KilometerPerHour, ["Interval faster than 18,0\u{A0}km/h", "12,0 - 18,0\u{A0}km/h", "slower than 12,0\u{A0}km/h"]];
-    }
-
-    public function testRowUsesContextPlotSettings(): void
-    {
-        $translator = new FakeTranslator();
-        $configuration = new RunalyzeConfigurationList($translator, [
-            'activity-view.SHOW_SECTIONS_FULLHEIGHT' => 'false',
-        ]);
-        $context = $this->createStub(ActivityPresentationContext::class);
-        $context->method('activityPlotSettings')->willReturn($configuration->getActivityView());
-
-        $row = new class($context) extends TrainingViewSectionRow {
-            protected function setContent(): void
-            {
-                $this->hasLongTable = true;
-            }
-
-            protected function setPlot(): void {}
-        };
-
-        $this->assertTrue($row->templateData()['info']['scrolls']);
-
-        $configuration->set('activity-view.SHOW_SECTIONS_FULLHEIGHT', 'true');
-
-        $this->assertFalse($row->templateData()['info']['scrolls']);
     }
 
     public function testZoneTablesUseExplicitAccountSettingsAndPreserveRecordedMaximum(): void

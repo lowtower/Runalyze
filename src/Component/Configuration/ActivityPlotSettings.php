@@ -31,6 +31,4 @@ interface ActivityPlotSettings
     public function ignorePaceOutliers(): bool;
 
     public function startSplitsAtZero(): bool;
-
-    public function showSectionsFullheight(): bool;
 }

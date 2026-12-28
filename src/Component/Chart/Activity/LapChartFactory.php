@@ -9,6 +9,7 @@ use App\Component\Activity\Data\TrackSeries;
 use App\Component\Activity\DemandedPace;
 use App\Component\Activity\Laps\Laps;
 use App\Component\Activity\PaceFormatter;
+use App\Component\Chart\ChartColor;
 use App\Component\Chart\ChartDefinition;
 use App\Component\Configuration\Parameter\DistanceUnitSystem;
 use App\Component\Unit\PaceUnit;
@@ -160,7 +161,7 @@ final readonly class LapChartFactory
             $markings[] = [
                 'axis' => 'y',
                 'from' => round($unit->fromBaseUnit($demanded) * ($isTime ? 1000 : 1)),
-                'color' => 'rgb(180,0,0)',
+                'color' => ChartColor::Orange,
             ];
         }
 
@@ -169,14 +170,13 @@ final readonly class LapChartFactory
             $markings[] = [
                 'axis' => 'y',
                 'from' => $average,
-                'color' => 'rgb(0,180,0)',
+                'color' => ChartColor::Text,
             ];
             $annotations[] = [
                 'x' => 0,
                 'y' => $average,
                 'text' => $this->translator->trans('avg:') . ' ' . new PaceFormatter($unit)->value($achieved),
-                'offsetX' => -40,
-                'offsetY' => -7,
+                'align' => 'left',
             ];
         }
 
@@ -202,6 +202,7 @@ final readonly class LapChartFactory
             [[
                 'name' => $name,
                 'type' => 'bar',
+                'color' => ChartColor::Blue,
                 'data' => $data,
                 'markings' => $markings,
                 'annotations' => $annotations,

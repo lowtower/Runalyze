@@ -94,7 +94,7 @@ function axisOptions(axis) {
         if (!Array.isArray(axis.categories) || !axis.categories.every(label => typeof label === 'string')) {
             throw new TypeError('Category axes require a list of labels');
         }
-        return { type, data: axis.categories.slice(), axisLabel: { fontSize: 10 }, show: axis.show !== false };
+        return { type, data: axis.categories.slice(), axisLabel: { fontSize: 11 }, show: axis.show !== false };
     }
 
     const lower = transformChartValue(transform === 'reciprocal' ? max ?? null : min ?? null, transform);
@@ -111,6 +111,7 @@ function axisOptions(axis) {
         ...(axis.name === undefined ? {} : { name: axis.name, nameLocation: 'middle', nameGap: 25 }),
         ...(lower === null ? {} : { min: lower }),
         ...(upper === null ? {} : { max: upper }),
+        ...(axis.endsWithData === true ? { max: 'dataMax' } : {}),
         ...(axis.position === undefined ? {} : { position: axis.position }),
         ...(axis.offset === undefined ? {} : { offset: axis.offset }),
         ...(axis.minInterval === undefined ? {} : { minInterval: axis.minInterval }),
@@ -123,8 +124,8 @@ function axisOptions(axis) {
         ...(axis.splitLine === undefined ? {} : { splitLine: { show: axis.splitLine } }),
         ...(ticks === undefined ? {} : { axisTick: { show: true, customValues: ticks }, splitLine: { show: false } }),
         axisLabel: {
-            fontSize: 10,
-            ...(type === 'time' ? { hideOverlap: true } : {}),
+            fontSize: 11,
+            ...(type === 'time' || axis.endsWithData === true ? { hideOverlap: true } : {}),
             ...(ticks === undefined ? {} : { customValues: ticks, hideOverlap: true }),
             formatter: value => formatChartValue(transformChartValue(value, transform), formatter)
         }
@@ -179,12 +180,13 @@ function activityLineTooltip({ xAxis, yAxes, series }) {
     };
 }
 
-export function buildChartOptions(specification) {
+// Colors can be names of theme colors, colorOf returns their values.
+export function buildChartOptions(specification, colorOf = color => color) {
     if (specification.kind === 'boxplot') {
         return buildBoxplotOptions(specification, formatChartValue);
     }
     if (specification.kind === 'trend') {
-        return buildTrendOptions(specification, buildChartOptions, formatChartValue);
+        return buildTrendOptions(specification, base => buildChartOptions(base, colorOf), formatChartValue);
     }
 
     const { xAxis, yAxes, series } = specification;
@@ -204,6 +206,7 @@ export function buildChartOptions(specification) {
 
     const result = series.map(item => {
         const { name, type = 'line', axis = 0, data } = item;
+        const seriesColor = item.color === undefined ? undefined : colorOf(item.color);
         if (typeof name !== 'string' || name === '' || names.has(name)
             || !['line', 'scatter', 'bar'].includes(type)
             || !Number.isInteger(axis) || !yAxes[axis] || !Array.isArray(data)) {
@@ -231,10 +234,13 @@ export function buildChartOptions(specification) {
                 continue;
             }
             if (from === to) {
-                lines.push({ [key]: from, lineStyle: { color: marking.color ?? '#000' } });
+                lines.push({ [key]: from, lineStyle: { color: colorOf(marking.color ?? 'base-content') } });
             } else {
                 areas.push([
-                    { [key]: Math.min(from, to), itemStyle: { color: marking.color ?? 'rgba(255,255,255,0.2)' } },
+                    { [key]: Math.min(from, to), itemStyle: {
+                        color: colorOf(marking.color ?? 'rgba(255,255,255,0.2)'),
+                        ...(marking.opacity === undefined ? {} : { opacity: marking.opacity })
+                    } },
                     { [key]: Math.max(from, to) }
                 ]);
             }
@@ -251,7 +257,10 @@ export function buildChartOptions(specification) {
             return {
                 name: annotation.text,
                 coord: [annotation.x, y],
-                label: { offset: [annotation.offsetX ?? 0, annotation.offsetY ?? 0] }
+                label: {
+                    offset: [annotation.offsetX ?? 0, annotation.offsetY ?? 0],
+                    ...(annotation.align === undefined ? {} : { align: annotation.align })
+                }
             };
         }).filter(annotation => annotation !== null);
 
@@ -270,9 +279,9 @@ export function buildChartOptions(specification) {
                 }
                 const color = item.pointColorThresholds.find(threshold => point[1] > threshold.above)?.color
                     ?? item.pointColorFallback ?? item.color;
-                return { value, itemStyle: { color } };
+                return { value, itemStyle: { color: colorOf(color) } };
             }),
-            ...(item.color === undefined ? {} : { itemStyle: { color: item.color } }),
+            ...(seriesColor === undefined ? {} : { itemStyle: { color: seriesColor } }),
             ...(item.symbolSize === undefined ? {} : { symbolSize: item.symbolSize }),
             ...(type !== 'bar' || item.barWidth === undefined ? {} : { barWidth: item.barWidth }),
             ...(item.z === undefined ? {} : { z: item.z }),
@@ -285,7 +294,7 @@ export function buildChartOptions(specification) {
                     areaStyle: { opacity: item.fillOpacity },
                     emphasis: {
                         areaStyle: { color: 'inherit' },
-                        ...(item.color === undefined ? {} : { lineStyle: { color: item.color } })
+                        ...(seriesColor === undefined ? {} : { lineStyle: { color: seriesColor } })
                     }
                 })
             } : {}),
@@ -293,13 +302,13 @@ export function buildChartOptions(specification) {
                 showSymbol: false,
                 silent: true,
                 lineStyle: { opacity: 0 },
-                itemStyle: { opacity: 0, color: item.color },
+                itemStyle: { opacity: 0, color: seriesColor },
                 emphasis: { disabled: true }
             } : {}),
             ...(item.stack === undefined ? {} : { stack: item.stack }),
             ...(lines.length === 0 ? {} : {
                 markLine: { silent: true, symbol: 'none', label: { show: false },
-                    lineStyle: { color: '#000', type: 'solid' }, data: lines }
+                    lineStyle: { color: colorOf('base-content'), type: 'solid' }, data: lines }
             }),
             ...(areas.length === 0 ? {} : {
                 markArea: { silent: true, itemStyle: { color: 'rgba(255,255,255,0.2)' }, data: areas }
@@ -313,10 +322,10 @@ export function buildChartOptions(specification) {
                     label: {
                         show: true,
                         position: 'top',
-                        color: '#fff',
-                        backgroundColor: '#000',
+                        color: colorOf('base-100'),
+                        backgroundColor: colorOf('base-content'),
                         padding: [1, 3],
-                        fontSize: 10,
+                        fontSize: 11,
                         formatter: params => params.name
                     },
                     data: annotations
@@ -352,9 +361,8 @@ export function buildChartOptions(specification) {
             padding: 2,
             itemHeight: 10,
             pageIconSize: 10,
-            pageTextStyle: { fontSize: 10 },
-            inactiveColor: '#777',
-            textStyle: { fontSize: 10 },
+            pageTextStyle: { fontSize: 11 },
+            textStyle: { fontSize: 11 },
             data: legendSeries.map(item => item.name),
             selected: Object.fromEntries(legendSeries.map(item => [item.name, item.visible !== false]))
         },

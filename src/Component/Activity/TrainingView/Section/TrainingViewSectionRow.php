@@ -42,8 +42,6 @@ abstract class TrainingViewSectionRow extends TrainingViewSectionRowAbstract
     /**
      * Long tables scroll next to the plot, unless the user wants to see complete sections.
      */
-    protected bool $hasLongTable = false;
-
     public function __construct(ActivityPresentationContext $Context)
     {
         parent::__construct($Context);
@@ -75,7 +73,6 @@ abstract class TrainingViewSectionRow extends TrainingViewSectionRowAbstract
     protected function infoTemplateData(): array
     {
         return [
-            'scrolls' => $this->hasLongTable && ! $this->Context->activityPlotSettings()->showSectionsFullheight(),
             'boxed_values' => $this->boxedValuesTemplateData(),
             'header_messages' => $this->HeaderMessages,
             'table' => $this->TableData,

@@ -69,3 +69,21 @@ test('the privacy of an activity changes without leaving the page', async ({ pag
     await expect(privacy).not.toHaveText(before);
     await Promise.all([page.waitForEvent('load'), privacy.click()]);
 });
+
+test.describe('with a touchscreen', () => {
+    test.use({ hasTouch: true });
+
+    test('a tap on a chart shows the values', async ({ page }) => {
+        await page.setViewportSize({ width: 390, height: 800 });
+        await showLatestActivity(page);
+        const chart = page.locator('.runalyze-chart:has(canvas)').first();
+        await chart.scrollIntoViewIfNeeded();
+        const before = await chart.screenshot();
+
+        await chart.tap();
+
+        await expect(async () => {
+            expect((await chart.screenshot()).equals(before)).toBe(false);
+        }).toPass({ timeout: 5000 });
+    });
+});
