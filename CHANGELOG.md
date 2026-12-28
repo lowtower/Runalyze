@@ -40,8 +40,10 @@ the background image.
   screens, a bar at the bottom and a menu on small ones. The upload is always
   one or two clicks away. The content of the pages looks the same as before.
 - The calendar, the list of all activities and the analysis have their own pages
-  in the navigation. An activity opens below the calendar or the list. The
-  overview still contains the calendar and the statistics.
+  in the navigation. An activity opens below the calendar or the list.
+- The overview starts with one week instead of the calendar: progress towards the
+  weekly goal of the Goals panel, one card for each day with a sketch of the
+  route, and the latest activities. Without a goal it shows the main sport.
 - The panels of the overview are cards of the new design. The menu of a panel
   contains its functions, its configuration and the buttons for the order.
 - Failed imports show a short translated reason instead of the English message

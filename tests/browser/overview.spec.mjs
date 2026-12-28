@@ -67,3 +67,42 @@ test('the panels fit on a small screen', async ({ page }) => {
     await page.getByRole('link', { name: 'Show shape' }).click();
     await expect(page.locator('#ajax')).toContainText(/shape/i);
 });
+
+test('the week is accessible', async ({ page }) => {
+    const { violations } = await new AxeBuilder({ page }).include('#data-browser').analyze();
+
+    expect(violations).toEqual([]);
+});
+
+test('the week changes without reloading the page and stays selected', async ({ page }) => {
+    const heading = page.locator('#data-browser h1');
+    await expect(heading).toHaveText('This week');
+
+    await page.getByRole('link', { name: 'Previous week' }).press('Enter');
+    await expect(heading).toHaveText(/^Week \d+$/);
+    const week = await heading.textContent();
+
+    await page.evaluate(() => globalThis.Runalyze.DataBrowser.reload());
+    await page.waitForLoadState('networkidle');
+    await expect(heading).toHaveText(week);
+
+    await page.getByRole('link', { name: 'This week' }).click();
+    await expect(heading).toHaveText('This week');
+});
+
+test('an activity opens below the week', async ({ page }) => {
+    const activity = page.locator('#data-browser tr.training a').first();
+    const title = await activity.textContent();
+
+    await activity.click();
+
+    await expect(page.locator('#statistics-inner h1').first()).toContainText(title);
+    expect(new URL(page.url()).pathname).toBe('/dashboard');
+});
+
+test('the week fits on a small phone', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 700 });
+
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    await expect(page.locator('#data-browser ol > li')).toHaveCount(7);
+});
