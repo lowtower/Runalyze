@@ -41,6 +41,7 @@
              them with a 500 whenever overpass-api.de throttles or times out.
              An empty URL makes RouteNameEvalOsm skip the request entirely. -->
         <env name="OSM_OVERPASS_URL" value="" force="true" />
+        <env name="TERRAIN_TILES_DOWNLOAD" value="false" force="true" />
     </php>
 
     <testsuites>

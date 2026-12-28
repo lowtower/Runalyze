@@ -49,7 +49,9 @@ Set `DATABASE_PREFIX` if the old installation did not use `runalyze_`. See [Conf
 
 Copy your own notification templates from `data/views/notifications` to the same directory of the new installation. The notification page fails if a template is missing.
 
-If you use local elevation data, also copy the files in `data/srtm`. Then give the files to the web server:
+Files in `data/srtm` are no longer used. The server downloads elevation data itself, see [Configuration](Configuration.md).
+
+Then give the files to the web server:
 
 ```sh
 sudo chown -R www-data:www-data data

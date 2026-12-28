@@ -16,6 +16,11 @@ final readonly class SensitiveUrlParameterProcessor
 {
     private const string PATTERN = '/([?&](?:appid|username|lats?|lon|lngs?|latitude|longitude)=)[^&#\s"\']+/i';
 
+    /**
+     * Terrain tiles are named after their south-west corner.
+     */
+    private const string TILE_PATTERN = '~(?:[NS]\d{2}/)?[NS]\d{2}[EW]\d{3}(?=\.hgt)~';
+
     #[AsMonologProcessor]
     public function processRecord(LogRecord $record): LogRecord
     {
@@ -54,6 +59,6 @@ final readonly class SensitiveUrlParameterProcessor
 
     private function redact(string $text): string
     {
-        return preg_replace(self::PATTERN, '$1[redacted]', $text) ?? $text;
+        return preg_replace([self::PATTERN, self::TILE_PATTERN], ['$1[redacted]', '[redacted]'], $text) ?? $text;
     }
 }
