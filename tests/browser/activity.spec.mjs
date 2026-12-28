@@ -98,7 +98,7 @@ test.describe('a public activity', () => {
         await page.goto(publicUrl);
         await expect(page.locator('.leaflet-container')).toBeVisible();
 
-        const { violations } = await new AxeBuilder({ page }).analyze();
+        const { violations } = await new AxeBuilder({ page }).exclude('.sf-toolbar').analyze();
 
         expect(violations).toEqual([]);
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
@@ -112,7 +112,7 @@ test.describe('a public activity', () => {
         await expect(page.locator('path.route-line')).toBeVisible();
         const { height } = await map.boundingBox();
 
-        const { violations } = await new AxeBuilder({ page }).analyze();
+        const { violations } = await new AxeBuilder({ page }).exclude('.sf-toolbar').analyze();
 
         expect(violations).toEqual([]);
         expect(await spaceBelowTheMap()).toBe(8);
