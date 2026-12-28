@@ -70,6 +70,58 @@ test('the privacy of an activity changes without leaving the page', async ({ pag
     await Promise.all([page.waitForEvent('load'), privacy.click()]);
 });
 
+test.describe('a public activity', () => {
+    const changePrivacy = async (page, name) => {
+        await page.getByRole('button', { name: 'Edit', exact: true }).click();
+        const privacy = page.getByRole('button', { name });
+        if (await privacy.count()) {
+            await Promise.all([page.waitForEvent('load'), privacy.click()]);
+        }
+    };
+    let activityUrl;
+    let publicUrl;
+
+    test.beforeEach(async ({ page }) => {
+        await showLatestActivity(page);
+        activityUrl = page.url();
+        await changePrivacy(page, 'Make public');
+        publicUrl = await page.getByRole('link', { name: 'Public link', includeHidden: true }).getAttribute('href');
+    });
+
+    test.afterEach(async ({ page }) => {
+        await page.goto(activityUrl);
+        await changePrivacy(page, 'Make private');
+    });
+
+    test('is accessible and fits on a small phone', async ({ page }) => {
+        await page.setViewportSize({ width: 320, height: 700 });
+        await page.goto(publicUrl);
+        await expect(page.locator('.leaflet-container')).toBeVisible();
+
+        const { violations } = await new AxeBuilder({ page }).analyze();
+
+        expect(violations).toEqual([]);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    });
+
+    test('has a map that fills the rest of an embedded page', async ({ page }) => {
+        await page.setViewportSize({ width: 500, height: 500 });
+        await page.goto(`${publicUrl}?mode=iframe`);
+        const map = page.locator('.leaflet-container');
+        const spaceBelowTheMap = () => map.evaluate((element) => window.innerHeight - element.getBoundingClientRect().bottom);
+        await expect(page.locator('path.route-line')).toBeVisible();
+        const { height } = await map.boundingBox();
+
+        const { violations } = await new AxeBuilder({ page }).analyze();
+
+        expect(violations).toEqual([]);
+        expect(await spaceBelowTheMap()).toBe(8);
+        await page.setViewportSize({ width: 500, height: 700 });
+        await expect.poll(async () => (await map.boundingBox()).height).toBe(height + 200);
+        expect(await spaceBelowTheMap()).toBe(8);
+    });
+});
+
 test.describe('with a touchscreen', () => {
     test.use({ hasTouch: true });
 

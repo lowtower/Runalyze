@@ -63,10 +63,9 @@ export function prepareRoute(data, leaflet, routes) {
     return route;
 }
 
-export function createMapLifecycle({ $, browser, leaflet, runtime }) {
+export function createMapLifecycle({ browser, leaflet, runtime }) {
     const initialized = new WeakSet();
     const observed = new Set();
-    let iframeContainer = null;
 
     function hasSize(container) {
         return container.clientWidth > 0 && container.clientHeight > 0;
@@ -99,17 +98,6 @@ export function createMapLifecycle({ $, browser, leaflet, runtime }) {
         }
     });
 
-    function resizeIframe() {
-        if (!iframeContainer?.isConnected || runtime.map()?.getContainer() !== iframeContainer) {
-            return;
-        }
-
-        const map = $(iframeContainer);
-        map.height($(browser).innerHeight() - $('body').outerHeight() + map.height() - 20);
-        runtime.map().invalidateSize();
-        runtime.Routes.fitTo(runtime.Routes.routeid);
-    }
-
     function mount(container) {
         const data = JSON.parse(container.getAttribute('data-runalyze-map'));
         const routes = runtime.Routes;
@@ -140,20 +128,9 @@ export function createMapLifecycle({ $, browser, leaflet, runtime }) {
         if (data.activeRoute !== undefined && data.activeRoute !== null) {
             routes.routeid = data.activeRoute;
         }
-
-        if (data.resizeIframe && prepared.some(([id]) => id === data.activeRoute)) {
-            iframeContainer = container;
-            browser.addEventListener('resize', resizeIframe);
-            resizeIframe();
-        }
     }
 
     function initializeMaps() {
-        if (iframeContainer && (!iframeContainer.isConnected || runtime.map()?.getContainer() !== iframeContainer)) {
-            browser.removeEventListener('resize', resizeIframe);
-            iframeContainer = null;
-        }
-
         for (const container of observed) {
             if (!container.isConnected || (initialized.has(container) && runtime.map()?.getContainer() !== container)) {
                 stopObserving(container);

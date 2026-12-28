@@ -1109,7 +1109,6 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertTrue($map['scroll']);
         $this->assertFalse($map['boundsBeforeRoutes']);
         $this->assertSame([16, 16], $map['boundsPadding']);
-        $this->assertFalse($map['resizeIframe']);
         [[$south, $west], [$north, $east]] = $map['bounds'];
         $this->assertEqualsWithDelta(48.10, $south, 0.000001);
         $this->assertEqualsWithDelta(52.5018, $north, 0.000001);

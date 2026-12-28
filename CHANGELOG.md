@@ -54,6 +54,9 @@ the background image, `Version20261228220000` the one for scrolling tables,
 - The tables of laps have a bar for each lap instead of a separate chart. It shows how
   much faster or slower the lap was than the goal or the average. The setting for the
   axis of the chart is obsolete. The tables of zones fit on phones.
+- The public page of an activity and the widget for other websites (iframe) have
+  the new design. The widget leaves out values that are missing, and its map uses
+  the space that is left.
 - Maps draw routes in the color of the theme. A tap on the route shows distance and
   time. On touchscreens, one finger scrolls the page and two fingers move the map;
   in fullscreen, one finger moves it.

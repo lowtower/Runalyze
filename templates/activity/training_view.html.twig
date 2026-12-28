@@ -22,14 +22,17 @@
                     {%- if week_url %}<a href="{{ week_url }}" rel="week-link" title="{{ 'Show week'|trans }}" class="inline-flex items-center pointer-coarse:min-h-6">{{ date }}</a>{% else %}{{ date }}{% endif -%}
                 </p>
             </div>
-            <div class="ms-auto flex flex-wrap items-center gap-1">
-                {% if is_shared %}
-                    <twig:Button href="{{ activityUrl }}" target="_blank" variant="ghost" icon="link" small>{{ 'Public link'|trans }}</twig:Button>
-                    <twig:Button href="{{ path('shared-athlete', {username: username}) }}" target="_blank" variant="ghost" icon="table" small>{{ username }}</twig:Button>
-                {% else %}
-                    {{ include('activity/training_view/toolbar.html.twig', toolbar, with_context=false) }}
-                {% endif %}
-            </div>
+            {# The public page has the link to the athlete in its header. #}
+            {% if toolbar or activityUrl is defined %}
+                <div class="ms-auto flex flex-wrap items-center gap-1">
+                    {% if toolbar %}
+                        {{ include('activity/training_view/toolbar.html.twig', toolbar, with_context=false) }}
+                    {% else %}
+                        <twig:Button href="{{ activityUrl }}" target="_blank" variant="ghost" icon="link" small>{{ 'Public link'|trans }}</twig:Button>
+                        <twig:Button href="{{ path('shared-athlete', {username: username}) }}" target="_blank" variant="ghost" icon="table" small>{{ username }}</twig:Button>
+                    {% endif %}
+                </div>
+            {% endif %}
         </header>
 
         {{ include('activity/training_view/overview.html.twig', {values: overview}, with_context=false) }}
