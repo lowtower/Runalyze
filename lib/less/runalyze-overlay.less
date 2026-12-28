@@ -156,3 +156,23 @@ form#training {
 		margin: 0;
 	}
 }
+
+// A window that was opened directly is an ordinary page.
+#page #ajax-outer {
+	display: block;
+	position: static;
+}
+
+#page #ajax:not(.fullscreen) {
+	display: block;
+	position: static;
+	width: auto;
+	height: auto;
+	max-width: @overlay-width;
+	margin: 0 auto 10px !important;
+
+	&.small-window { max-width: @overlay-width-small; }
+	&.big-window { max-width: none; }
+
+	#close { display: none; }
+}

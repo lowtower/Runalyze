@@ -9,7 +9,7 @@
 } %}
 <{{ tag }} {{ attributes.defaults({
     type: tag == 'button' ? 'button' : null,
-    class: 'd-btn rounded-full text-base ' ~ variants[variant],
+    class: 'd-btn no-underline rounded-full text-base ' ~ variants[variant],
 }) }}>
     {%- if icon %}<i class="fa fa-{{ icon }}" aria-hidden="true"></i> {% endif -%}
     {%- block content %}{% endblock -%}
