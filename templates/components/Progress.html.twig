@@ -1,5 +1,5 @@
 {% props label, value, max = 100, text = null, color = 'primary' %}
-<label {{ attributes.defaults({class: 'flex flex-col gap-2'}) }}>
+<label {{ attributes.defaults({class: 'flex flex-col gap-1'}) }}>
     <span class="flex flex-wrap justify-between gap-x-4">
         <span class="font-semibold">{{ label }}</span>
         {% if text %}<span class="text-muted tabular-nums">{{ text }}</span>{% endif %}

@@ -16,10 +16,10 @@
             {% for row in panel_data.rows %}
                 {% set label = row.label|replace({'&nbsp;': ' '}) ~ (row.abbreviation ? ' (' ~ row.abbreviation ~ ')') %}
                 <tr>
-                    <th scope="row" class="py-1 text-start font-normal">
-                        {% if row.glossary is not null %}<a class="window inline-block py-1.5 text-base-content decoration-dotted underline-offset-4" href="glossary/{{ row.glossary }}">{{ label }}</a>{% else %}<span class="inline-block py-1.5">{{ label }}</span>{% endif %}
+                    <th scope="row" class="text-start font-normal">
+                        {% if row.glossary is not null %}<a class="window inline-block py-1 text-base-content decoration-dotted underline-offset-4" href="glossary/{{ row.glossary }}">{{ label }}</a>{% else %}<span class="inline-block py-1">{{ label }}</span>{% endif %}
                     </th>
-                    <td class="w-2/5 px-3"><twig:Progress:Bar :value="row.percent" :color="colors[row.tone]" aria-hidden="true" class="block" /></td>
+                    <td class="w-2/5 px-3"><twig:Progress:Bar :value="row.percent" :color="colors[row.tone]" aria-hidden="true" class="block h-1.5" /></td>
                     <td class="text-end font-semibold whitespace-nowrap tabular-nums">{{ row.value }}</td>
                 </tr>
             {% endfor %}

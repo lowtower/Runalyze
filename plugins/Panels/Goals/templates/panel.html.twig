@@ -4,27 +4,27 @@
 
 {% block panelContent %}
     {% if panel_data.ranges is not empty %}
-        <div class="flex flex-col gap-4" data-runalyze-chart-group>
+        <div class="flex flex-col gap-2" data-runalyze-chart-group>
             <twig:Switcher label="{{ 'Time range'|trans }}" :options="panel_data.ranges|column('name', 'key')" :selected="panel_data.ranges[0].key" />
 
             {% for range in panel_data.ranges %}
                 <div data-runalyze-chart-panel="{{ range.key }}"{% if not loop.first %} hidden{% endif %}>
                     <dl class="tabular-nums">
                         {% for row in range.rows|filter(row => row.type != 'bar') %}
-                            <div class="flex justify-between gap-4 py-1{{ row.sep ? ' border-t border-base-300' }}{{ row.lvl == 1 ? ' font-semibold' : ' ps-3' }}">
+                            <div class="flex justify-between gap-4 py-0.5{{ row.sep ? ' border-t border-base-300' }}{{ row.lvl == 1 ? ' font-semibold' : ' ps-3' }}">
                                 <dt>{{ row.name }}</dt>
                                 <dd class="text-end">
-                                    {% if row.anz > 0 %}<span class="text-sm font-normal text-muted">({{ row.anz|round(1) }}x)</span>{% endif %}
+                                    {% if row.anz > 0 %}<span class="text-xs font-normal text-muted">({{ row.anz|round(1) }}x)</span>{% endif %}
                                     {% if row.km > 0 %}{{ distance(row.km, null, 1) }}{% endif %}
                                 </dd>
                             </div>
                         {% endfor %}
                     </dl>
-                    <div class="flex flex-col gap-3 pt-2">
+                    <div class="flex flex-col gap-2 pt-1">
                         {% for row in range.rows|filter(row => row.type == 'bar') %}
                             <twig:Progress label="{{ row.name|replace({'&nbsp;': ' '}) }}" :value="row.val" :max="row.max" text="{{ min(100, 100 * row.val / row.max)|round(1) }} %" :color="row.color" />
                         {% endfor %}
-                        <p class="text-sm text-muted">{{ '%s to %s (%d days)'|trans|format(range.start, range.end, range.duration_days) }}</p>
+                        <p class="text-xs text-muted">{{ '%s to %s (%d days)'|trans|format(range.start, range.end, range.duration_days) }}</p>
                     </div>
                 </div>
             {% endfor %}
