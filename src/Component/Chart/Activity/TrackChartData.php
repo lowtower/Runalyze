@@ -45,12 +45,14 @@ final readonly class TrackChartData
         return match ($axisType) {
             DataCollector::X_AXIS_TIME => [
                 'tooltipLabel' => $this->translator->trans('at'),
+                'endsWithData' => true,
                 'formatter' => [
                     'kind' => 'duration',
                 ],
             ],
             DataCollector::X_AXIS_DISTANCE => [
                 'tooltipLabel' => $this->translator->trans('at'),
+                'endsWithData' => true,
                 'formatter' => [
                     'factor' => $distanceUnit->distanceToPreferredUnitFactor(),
                     'unit' => $distanceUnit->distanceUnit(),

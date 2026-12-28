@@ -43,7 +43,7 @@ final class PowerChartFactoryTest extends TestCase
         $this->assertSame(['Elevation', 'Gradient', 'Power', 'Time', 'Distance'], array_column($spec['series'], 'name'));
         $this->assertSame([0, 1, 2, 3, 4], array_column($spec['series'], 'axis'));
         $this->assertSame([[10000, 110.0], [20000, 140.0], [30000, 160.0]], $spec['series'][0]['data']);
-        $this->assertEqualsWithDelta(0.7, $spec['series'][0]['fillOpacity'], PHP_FLOAT_EPSILON);
+        $this->assertEqualsWithDelta(0.25, $spec['series'][0]['fillOpacity'], PHP_FLOAT_EPSILON);
         $this->assertLessThanOrEqual(110.0, $spec['yAxes'][0]['min']);
         $this->assertGreaterThanOrEqual(160.0, $spec['yAxes'][0]['max']);
         $this->assertTrue($spec['series'][1]['auxiliary']);

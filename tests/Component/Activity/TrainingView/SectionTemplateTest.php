@@ -53,6 +53,49 @@ final class SectionTemplateTest extends KernelTestCase
         $this->assertCount(0, $this->section([])->filter('h2 a, nav'));
     }
 
+    /**
+     * @param list<string> $expected
+     */
+    #[TestWith([14, ['1 2 3 4 5 6 7 8 9 10 11 12 13 14 Total']])]
+    #[TestWith([15, ['1 2 3 4 5 6 7 8', '9 10 11 12 13 14 15 Total']])]
+    public function testLongTablesAreShownInTwoHalves(int $rows, array $expected): void
+    {
+        $row = static fn (string $text): array => [
+            'cells' => [[
+                'content' => $text,
+            ]],
+        ];
+        $tables = new Crawler('<body>' . $this->renderTemplate('activity/training_view/row.html.twig', [
+            'caption' => 'Laps',
+            'kind' => 'row',
+            'info' => [
+                'boxed_values' => [],
+                'header_messages' => [],
+                'footer_messages' => [],
+                'table' => [
+                    'header' => [[
+                        'content' => 'Lap',
+                    ]],
+                    'bodies' => [
+                        [
+                            'rows' => array_map(static fn (int $number): array => $row((string) $number), range(1, $rows)),
+                        ],
+                        [
+                            'rows' => [$row('Total')],
+                        ],
+                    ],
+                ],
+            ],
+            'plot' => [
+                'kind' => 'plot',
+                'plot' => null,
+            ],
+        ]) . '</body>')->filter('table');
+
+        $this->assertSame($expected, $tables->each(static fn (Crawler $table): string => implode(' ', $table->filter('tbody td')->each(static fn (Crawler $cell): string => $cell->text()))));
+        $this->assertCount(count($expected), $tables->filter('thead'));
+    }
+
     public function testMessagesAreEscapedAndCanOpenAWindow(): void
     {
         $messages = new Crawler('<body>' . $this->renderTemplate('activity/training_view/messages.html.twig', [

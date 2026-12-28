@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Component\Chart\Activity;
 
 use App\Component\Chart\Activity\Collector\DataCollector;
+use App\Component\Chart\ChartColor;
 use App\Component\Chart\ChartDefinition;
 use App\Component\Configuration\Parameter\DistanceUnitSystem;
 use App\Component\Configuration\Parameter\TemperatureUnit;
@@ -67,18 +68,19 @@ final readonly class TemperatureChartFactory
             ],
         ]], [[
             'name' => $this->translator->trans('Temperature'),
-            'color' => 'rgb(100,0,200)',
+            'color' => ChartColor::Purple,
             'smooth' => $smooth,
             'data' => $points,
             'markings' => [[
                 'axis' => 'y',
                 'from' => $average,
-                'color' => 'rgba(0,0,0,0.5)',
+                'color' => ChartColor::Muted,
             ]],
             'annotations' => [[
                 'x' => $points[0][0],
                 'y' => $average,
                 'text' => $this->translator->trans('avg:') . ' ' . $average . ' ' . $unit,
+                'align' => 'left',
             ]],
         ]], showLegend: false, selection: true, route: $route));
     }

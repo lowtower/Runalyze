@@ -22,8 +22,8 @@ preceding fork [codeproducer198/Runalyze](https://github.com/codeproducer198/Run
 
 ### 2026-12-28
 
-**Migration required:** `Version20261228180000`. It deletes the stored setting for
-the background image.
+**Migrations required:** `Version20261228180000` deletes the stored setting for
+the background image, `Version20261228220000` the one for scrolling tables.
 
 #### Added
 
@@ -84,6 +84,8 @@ the background image.
   their redistribution.
 - The setting for the background image and the images themselves. The new design
   has a plain background.
+- The setting to show the rows of an activity in full height. The tables no longer
+  scroll and always show all laps.
 
 ### 2026-12-27
 

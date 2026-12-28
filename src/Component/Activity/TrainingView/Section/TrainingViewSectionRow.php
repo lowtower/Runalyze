@@ -15,7 +15,7 @@ use App\Component\Chart\Activity\ActivityChart;
  */
 abstract class TrainingViewSectionRow extends TrainingViewSectionRowAbstract
 {
-    protected ?ActivityChart $Plot = null;
+    protected ActivityChart $Plot;
 
     /**
      * Boxed values
@@ -38,11 +38,6 @@ abstract class TrainingViewSectionRow extends TrainingViewSectionRowAbstract
      * @var list<RowMessage>
      */
     protected array $FooterMessages = [];
-
-    /**
-     * Long tables scroll next to the plot, unless the user wants to see complete sections.
-     */
-    protected bool $hasLongTable = false;
 
     public function __construct(ActivityPresentationContext $Context)
     {
@@ -75,7 +70,6 @@ abstract class TrainingViewSectionRow extends TrainingViewSectionRowAbstract
     protected function infoTemplateData(): array
     {
         return [
-            'scrolls' => $this->hasLongTable && ! $this->Context->activityPlotSettings()->showSectionsFullheight(),
             'boxed_values' => $this->boxedValuesTemplateData(),
             'header_messages' => $this->HeaderMessages,
             'table' => $this->TableData,
@@ -90,13 +84,6 @@ abstract class TrainingViewSectionRow extends TrainingViewSectionRowAbstract
      */
     protected function plotTemplateData(): array
     {
-        if (! $this->Plot instanceof ActivityChart) {
-            return [
-                'kind' => 'plot',
-                'plot' => null,
-            ];
-        }
-
         return [
             'kind' => 'plot',
             'plot' => $this->Plot->templateData(),
