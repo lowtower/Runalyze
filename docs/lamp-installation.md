@@ -2,7 +2,7 @@
 
 RUNALYZE runs in production on Apache, PHP-FPM and MariaDB without Docker, Redis or a permanent worker process. A cron job creates backups and posters. CI installs RUNALYZE on Ubuntu 26.04 with the files from [`deploy/lamp`](../deploy/lamp) and the steps below (`tests/shell/lamp-installation-test.sh`).
 
-The license of the combined application is unresolved. Read [#648](https://github.com/lowtower/Runalyze/pull/648) before you distribute it or run it for other people.
+The license of the combined application is unresolved. Read [LICENSING.md](../LICENSING.md#distributing-or-hosting-the-application) before you distribute it or run it for other people.
 
 ## Requirements
 
@@ -40,7 +40,7 @@ The license of the combined application is unresolved. Read [#648](https://githu
    sudo chown -R www-data:www-data data var
    ```
 
-4. Create the configuration and fill in the empty values. `.env` lists all other settings, such as keys for weather and map services:
+4. Create the configuration, fill in the empty values and replace `runalyze.example.org` with your host name, also in `SYMFONY_TRUSTED_HOSTS`. `.env` lists all other settings, such as keys for weather and map services:
 
    ```sh
    sudo install -m 640 -g www-data .env.dist .env.local
@@ -96,7 +96,7 @@ Do not install `libapache2-mod-php8.5`. It runs PHP inside the web server, which
 
 ## Reverse proxy
 
-If another server terminates HTTPS, add these lines to `.env.local` and use the address from which the proxy connects:
+If another server terminates HTTPS, it has to pass on the original host name and to connect to port 443 of this server, because port 80 only redirects to HTTPS. Add these lines to `.env.local` and use the address from which the proxy connects:
 
 ```dotenv
 SYMFONY_TRUSTED_PROXIES=192.0.2.10
@@ -236,6 +236,13 @@ All users have to sign in again. Before the next update, return to the branch wi
    sudo cp deploy/lamp/crontab /etc/cron.d/runalyze
    sudo rm /root/runalyze.cron
    ```
+
+If `deploy/lamp/backup.sh` does not exist, because the installation is older than 2026-12-25, get it before step 1:
+
+```sh
+sudo git fetch
+sudo git checkout origin/develop -- deploy/lamp/backup.sh
+```
 
 The first update to a version with `tools/fit-decoder` also needs `sudo apt install golang-go` before step 2.
 
