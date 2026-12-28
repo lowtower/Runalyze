@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Statistics\Wettkampf;
 
-use App\Component\Activity\DataBrowserLinker;
 use App\Component\Activity\PaceFormatter;
 use App\Component\Activity\RaceResultDataview;
 use App\Component\Activity\Value\Distance;
@@ -14,6 +13,7 @@ use App\Component\Activity\Weather\WeatherCondition;
 use App\Component\Chart\ChartDefinition;
 use App\Component\Configuration\Parameter\DistanceUnitSystem;
 use App\Component\Configuration\RunalyzeConfigurationList;
+use App\Component\Date\LocalTime;
 use App\Entity\Account;
 use App\Entity\Plugin;
 use App\Entity\Sport;
@@ -199,12 +199,14 @@ final readonly class RaceStatisticsPresenter implements StatisticsInterface, Sta
 
         $ageStandard = $grade?->getAgeStandard();
         $openStandard = $grade?->getOpenStandard();
+        $time = new LocalTime($race['time']);
 
         return [
             'id' => $race['id'],
             'name' => $race['name'],
             'date' => gmdate('d.m.Y', $race['time']),
-            'weekLink' => new DataBrowserLinker(weekStart: $general->getWeekStart())->week($race['time']),
+            'weekStart' => $time->startOfWeek($general->getWeekStart())->getTimestamp(),
+            'weekEnd' => $time->endOfWeek($general->getWeekStart())->getTimestamp(),
             'distance' => $race['officialDistance'] > 0
                 ? ($race['isTrack'] ? $distance->stringMeter() : $distance->string(true, (int) $configuration->get('activity-view.TRAINING_DECIMALS')))
                 : '',

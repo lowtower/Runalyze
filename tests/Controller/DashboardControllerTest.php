@@ -126,6 +126,7 @@ final class DashboardControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertCount(0, $page->filter('#data-browser, #panels'));
     }
 
+    #[TestWith(['/dashboard'])]
     #[TestWith(['/calendar'])]
     #[TestWith(['/activities'])]
     #[TestWith(['/analysis'])]

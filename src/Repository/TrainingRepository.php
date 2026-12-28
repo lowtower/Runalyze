@@ -1126,6 +1126,32 @@ class TrainingRepository extends ServiceEntityRepository
         return array_map($this->createSummary(...), array_values($rows));
     }
 
+    /**
+     * The months are determined here, because the time zone of the database does not fit to the stored times.
+     *
+     * @param int $from first second in the storage's timezone-neutral format
+     * @param int $until first second after the period
+     * @return array<string, float> [km] by month as Y-m
+     */
+    public function findMonthlyDistances(Account $account, int $sportId, int $from, int $until): array
+    {
+        $rows = $this->activityPeriodQuery($account, $from, $until)
+            ->select('t.time AS time, t.distance AS distance')
+            ->andWhere('t.sport = :sport')
+            ->andWhere('t.distance > 0')
+            ->setParameter('sport', $sportId)
+            ->getQuery()
+            ->toIterable();
+        $distances = [];
+
+        foreach ($rows as $row) {
+            $month = gmdate('Y-m', (int) $row['time']);
+            $distances[$month] = ($distances[$month] ?? 0.0) + (float) $row['distance'];
+        }
+
+        return $distances;
+    }
+
     private function summaryQuery(QueryBuilder $query): QueryBuilder
     {
         return $query

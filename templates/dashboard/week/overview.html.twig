@@ -16,6 +16,7 @@
 
     {{ include('dashboard/week/summary.html.twig', {week: week}, with_context: false) }}
     {{ include('dashboard/week/days.html.twig', {days: week.days}, with_context: false) }}
+    {{ include('dashboard/week/month.html.twig', {month: month}, with_context: false) }}
     {{ include('dashboard/week/latest_activities.html.twig', {activities: latest_activities}, with_context: false) }}
 </div>
 
