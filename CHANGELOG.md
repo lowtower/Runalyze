@@ -22,6 +22,12 @@ preceding fork [codeproducer198/Runalyze](https://github.com/codeproducer198/Run
 
 ### 2026-12-28
 
+#### Added
+
+- The statistics plugin "Eddington number" shows the number of each sport in
+  total, per year and per season, and the days per distance as a chart.
+  **Existing accounts have to install it in the plugin settings.**
+
 #### Changed
 
 - The remaining English texts of the interface have a German translation,
