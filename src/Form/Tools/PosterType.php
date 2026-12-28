@@ -69,6 +69,7 @@ class PosterType extends AbstractType
                 'constraints' => [new NotBlank()],
                 'data' => $options['default_year'],
                 'choices' => $this->TrainingRepository->getActiveYearsFor($account, null, 2),
+                'choice_translation_domain' => false,
                 'choice_label' => static fn (int|string $year): string => (string) $year,
             ])
             ->add('title', TextType::class, [
@@ -81,6 +82,7 @@ class PosterType extends AbstractType
             ->add('sport', ChoiceType::class, [
                 'constraints' => [new NotBlank()],
                 'choices' => $this->SportRepository->findWithDistancesFor($account),
+                'choice_translation_domain' => false,
                 'choice_label' => static fn (Sport $sport): string => $sport->getName(),
                 'choice_value' => 'getId',
             ])

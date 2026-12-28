@@ -18,13 +18,15 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[Route(path: '/_internal/upload')]
 class UploadController extends AbstractController
 {
     public function __construct(
         private readonly ActivityUploadDirectory $uploadDirectory,
-        private readonly LoggerInterface $logger
+        private readonly LoggerInterface $logger,
+        private readonly TranslatorInterface $translator
     ) {}
 
     /**
@@ -38,7 +40,7 @@ class UploadController extends AbstractController
 
         if (! $file instanceof UploadedFile) {
             return new JsonResponse([
-                'error' => 'No file given.',
+                'error' => $this->translator->trans('No file given.'),
             ]);
         }
 
@@ -50,21 +52,21 @@ class UploadController extends AbstractController
 
         if ($newFileName === null) {
             return new JsonResponse([
-                'error' => 'The given file name is not valid.',
+                'error' => $this->translator->trans('The given file name is not valid.'),
             ]);
         }
 
         $newFileName = UploadFilename::normalize($newFileName);
         if ($newFileName === null) {
             return new JsonResponse([
-                'error' => 'The given file name is not valid UTF-8 and could not be normalized.',
+                'error' => $this->translator->trans('The given file name is not valid UTF-8 and could not be normalized.'),
             ]);
         }
 
         try {
             if (! $this->uploadDirectory->store($account, $file, $newFileName)) {
                 return new JsonResponse([
-                    'error' => 'An upload with this name is already pending.',
+                    'error' => $this->translator->trans('An upload with this name is already pending.'),
                 ]);
             }
 
@@ -77,7 +79,7 @@ class UploadController extends AbstractController
             ]);
 
             return new JsonResponse([
-                'error' => 'Moving file did not work.',
+                'error' => $this->translator->trans('Moving file did not work.'),
             ]);
         }
     }
