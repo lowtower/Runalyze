@@ -22,6 +22,12 @@ preceding fork [codeproducer198/Runalyze](https://github.com/codeproducer198/Run
 
 ### 2026-12-28
 
+#### Added
+
+- Tailwind CSS, daisyUI, the font Archivo and the colors of the new design are
+  part of the frontend build. The pages do not use them yet and look the same as
+  before. Runalyze now needs at least Chrome 111, Safari 16.4 or Firefox 128.
+
 #### Changed
 
 - Failed imports show a short translated reason instead of the English message
