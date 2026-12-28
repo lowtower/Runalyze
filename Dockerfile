@@ -91,7 +91,7 @@ WORKDIR /var/www/html
 COPY --from=composer /usr/bin/composer /usr/bin/composer
 COPY --from=fit-decoder /fit-decoder /usr/local/bin/fit-decoder
 
-COPY docker/php/runalyze.ini /usr/local/etc/php/conf.d/98-runalyze.ini
+COPY deploy/docker/php/runalyze.ini /usr/local/etc/php/conf.d/98-runalyze.ini
 
 ###############################################################################
 # Development image for the web server and the worker. ENTRYPOINT_ROLE and the
@@ -107,7 +107,7 @@ RUN set -eux; \
     composer install --no-interaction --no-progress --prefer-dist --no-scripts --no-autoloader
 
 # Poster tools
-COPY docker/python/poster.lock /tmp/runalyze-poster.lock
+COPY deploy/docker/python/poster.lock /tmp/runalyze-poster.lock
 RUN set -eux; \
     apt-get update; \
     apt-get install -y --no-install-recommends python3-venv; \
@@ -119,8 +119,8 @@ RUN set -eux; \
     /opt/venv/bin/python3 -c "import gpxtrackposter.cli"
 ENV PATH="/opt/venv/bin:$PATH"
 
-COPY docker/apache/runalyze.conf /etc/apache2/sites-available/000-default.conf
-COPY --chmod=755 docker/runalyze-entrypoint.sh /usr/local/bin/
+COPY deploy/docker/apache/runalyze.conf /etc/apache2/sites-available/000-default.conf
+COPY --chmod=755 deploy/docker/runalyze-entrypoint.sh /usr/local/bin/
 
 # The class map of the autoloader needs the sources.
 COPY . ./

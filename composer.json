@@ -278,7 +278,7 @@
             "@cache:test:warmup",
             "@cache:test_empty:warmup"
         ],
-        "test:setup": "bash docker/setup-test-db.sh",
+        "test:setup": "bash deploy/docker/setup-test-db.sh",
         "test:unit": "XDEBUG_MODE=off php vendor/bin/phpunit -c phpunit.unit.xml.dist --display-all",
         "test": "XDEBUG_MODE=off php vendor/bin/phpunit -c phpunit.xml.dist --display-warnings",
         "test:parallel": "XDEBUG_MODE=off php vendor/bin/paratest -c phpunit.xml.dist --cache-directory var/cache/paratest",

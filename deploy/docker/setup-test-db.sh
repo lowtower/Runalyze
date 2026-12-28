@@ -11,7 +11,7 @@
 # The test database lives in RAM (service "db-test"), so run this again after it was restarted.
 set -euo pipefail
 
-cd "$(dirname "${BASH_SOURCE[0]}")/.."
+cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 
 export DB_TEST_HOST="${DB_TEST_HOST:-db-test}"
 export DB_TEST_PORT="${DB_TEST_PORT:-3306}"

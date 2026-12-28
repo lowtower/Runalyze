@@ -5,8 +5,8 @@ project_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 
-mkdir -p "$tmp/project/docker" "$tmp/project/migrations" "$tmp/bin"
-cp "$project_dir/docker/setup-test-db.sh" "$tmp/project/docker/"
+mkdir -p "$tmp/project/deploy/docker" "$tmp/project/migrations" "$tmp/bin"
+cp "$project_dir/deploy/docker/setup-test-db.sh" "$tmp/project/deploy/docker/"
 touch "$tmp/project/migrations/structure.sql"
 
 cat > "$tmp/bin/mock" <<'MOCK'
@@ -30,7 +30,7 @@ chmod +x "$tmp/bin/nproc"
 run_setup() {
     : > "$tmp/calls"
     env -i PATH="$tmp/bin:$PATH" CALL_LOG="$tmp/calls" "$@" \
-        bash "$tmp/project/docker/setup-test-db.sh" > "$tmp/output" 2>&1
+        bash "$tmp/project/deploy/docker/setup-test-db.sh" > "$tmp/output" 2>&1
 }
 
 assert_rejected() {

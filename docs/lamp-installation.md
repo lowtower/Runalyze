@@ -110,7 +110,7 @@ The poster tool stays hidden until its programs are installed:
 ```sh
 sudo apt install python3-venv librsvg2-bin
 sudo python3 -m venv /opt/venv
-sudo /opt/venv/bin/pip install --no-deps -r docker/python/poster.lock vendor/runalyze/gpxtrackposter/.
+sudo /opt/venv/bin/pip install --no-deps -r deploy/docker/python/poster.lock vendor/runalyze/gpxtrackposter/.
 ```
 
 `PYTHON3_PATH` and `RSVG_PATH` in `.env.local` change the paths.
