@@ -131,7 +131,7 @@ def check_vite_application(entries, manifest):
 
 def check_vite_ui(entries):
     resources = check_css_entry(entries, "ui")
-    expected = {path.read_bytes() for path in ARCHIVO_FONTS.glob("archivo-*-wght-normal.woff2")}
+    expected = {path.read_bytes() for path in ARCHIVO_FONTS.glob("archivo-*-wdth-normal.woff2")}
     assert expected and {resource.read_bytes() for resource in resources} == expected, (
         "Vite UI stylesheet does not reference the Archivo fonts"
     )
