@@ -40,7 +40,7 @@
                 {% set label = name|humanize %}
             {%- endif -%}
         {%- endif -%}
-        <label{% for attrname, attrvalue in label_attr %} {{ attrname }}="{{ attrvalue }}"{% endfor %}>{% if translation_domain is same as(false) %}{{ label }}{% else %}{% set label = label|trans({}, translation_domain) %}{% if label_html %}{{ label|raw }}{% else %}{{ label }}{% endif %}{% endif %}
+        <label{% for attrname, attrvalue in label_attr %} {{ attrname }}="{{ attrvalue }}"{% endfor %}>{% if translation_domain is not same as(false) %}{% set label = label|trans({}, translation_domain) %}{% endif %}{% if label_html %}{{ label|raw }}{% else %}{{ label }}{% endif %}
         {% if help is not empty %}
             <span rel="tooltip" title="{{ help }}"><i class="fa fa-fw fa-question-circle"></i></span>
         {% endif %}
