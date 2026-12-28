@@ -2,9 +2,12 @@
 
 namespace App\Repository;
 
+use App\Component\Activity\ActivitySummary;
 use App\Component\Configuration\Category\BasicEndurance;
 use App\Component\Configuration\Category\VO2max;
+use App\Component\Date\LocalTime;
 use App\Component\Running\MarathonShape;
+use App\Component\Unit\PaceUnit;
 use App\Entity\Account;
 use App\Entity\Hrv;
 use App\Entity\Raceresult;
@@ -1088,6 +1091,70 @@ class TrainingRepository extends ServiceEntityRepository
             ->setParameter('accountid', $account->getId())
             ->getQuery()
             ->getOneOrNullResult(AbstractQuery::HYDRATE_SCALAR) !== null;
+    }
+
+    /**
+     * @param int $from first second in the storage's timezone-neutral format
+     * @param int $until first second after the period
+     * @return list<ActivitySummary> in chronological order, with routes
+     */
+    public function findSummariesBetween(Account $account, int $from, int $until): array
+    {
+        $rows = $this->summaryQuery($this->activityPeriodQuery($account, $from, $until))
+            ->leftJoin('t.route', 'r', 'WITH', 'r.account = :account')
+            ->addSelect('r.geohashes AS geohashes')
+            ->orderBy('t.time', \SortDirection::Ascending)
+            ->addOrderBy('t.id', \SortDirection::Ascending)
+            ->getQuery()
+            ->getResult();
+
+        return array_map($this->createSummary(...), array_values($rows));
+    }
+
+    /**
+     * @return list<ActivitySummary> newest first, without routes
+     */
+    public function findLatestSummaries(Account $account, int $limit): array
+    {
+        $rows = $this->summaryQuery($this->activityPeriodQuery($account, null, null))
+            ->orderBy('t.time', \SortDirection::Descending)
+            ->addOrderBy('t.id', \SortDirection::Descending)
+            ->setMaxResults($limit)
+            ->getQuery()
+            ->getResult();
+
+        return array_map($this->createSummary(...), array_values($rows));
+    }
+
+    private function summaryQuery(QueryBuilder $query): QueryBuilder
+    {
+        return $query
+            ->select('t.id AS id, t.title AS title, t.time AS time, t.s AS duration, t.distance AS distance')
+            ->addSelect('t.pulseAvg AS heartRate, t.elevation AS elevation, t.trimp AS trimp')
+            ->addSelect('s.id AS sportId, s.name AS sportName, s.speed AS paceUnit, y.name AS typeName')
+            ->innerJoin('t.sport', 's', 'WITH', 's.account = :account')
+            ->leftJoin('t.type', 'y', 'WITH', 'y.account = :account');
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     */
+    private function createSummary(array $row): ActivitySummary
+    {
+        return new ActivitySummary(
+            (int) $row['id'],
+            (string) ($row['title'] ?: ($row['typeName'] ?: $row['sportName'])),
+            new LocalTime((int) $row['time']),
+            (int) $row['sportId'],
+            (string) $row['sportName'],
+            PaceUnit::tryFrom((int) $row['paceUnit']) ?? PaceUnit::KilometerPerHour,
+            (float) $row['duration'],
+            $row['distance'] === null ? null : (float) $row['distance'],
+            $row['heartRate'] === null ? null : (int) $row['heartRate'],
+            $row['elevation'] === null ? null : (int) $row['elevation'],
+            $row['trimp'] === null ? null : (int) $row['trimp'],
+            $row['geohashes'] ?? null
+        );
     }
 
     /**

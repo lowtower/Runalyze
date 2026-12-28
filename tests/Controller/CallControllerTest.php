@@ -137,7 +137,7 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStatusCode(404, $this->Client);
     }
 
-    public function testDataBrowserAndDashboardRenderOnlyActivitiesOfTheAccount(): void
+    public function testDataBrowserAndCalendarRenderOnlyActivitiesOfTheAccount(): void
     {
         $otherAccount = $this->registerUniqueAccount();
         $entityManager = $this->getEntityManager();
@@ -194,13 +194,16 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
                 $this->assertSame('databrowser' . $query, $page->filter('.panel-heading h1 a[rel="week-link"]')->attr('href'));
             }
 
+            $calendar = $this->Client->request('GET', '/calendar' . $query);
+            $this->assertStatusCode(200, $this->Client);
+            $this->assertCount(1, $calendar->filter('#data-browser-container #training_' . $activityId));
+            $this->assertCount(0, $calendar->filter('#data-browser-container #training_' . $foreignActivityId));
+
             foreach (['/dashboard', '/'] as $path) {
                 $page = $path === '/dashboard'
                     ? $this->Client->request('GET', $path . $query)
                     : $this->Client->xmlHttpRequest('GET', $path . $query);
                 $this->assertStatusCode(200, $this->Client);
-                $this->assertCount(1, $page->filter('#data-browser-container #training_' . $activityId));
-                $this->assertCount(0, $page->filter('#data-browser-container #training_' . $foreignActivityId));
                 $this->assertCount(1, $page->filter('#panels #sports_3'));
                 $this->assertCount(1, $page->filter('#statistics-inner .summary-month'));
                 $this->assertCount($path === '/dashboard' ? 1 : 0, $page->filter('#headline'));
@@ -315,7 +318,7 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
     public static function datasetPages(): iterable
     {
         yield 'activity browser' => ['GET', '/databrowser'];
-        yield 'dashboard' => ['GET', '/dashboard'];
+        yield 'calendar' => ['GET', '/calendar'];
         yield 'search results' => ['POST', '/my/search'];
     }
 

@@ -1,0 +1,62 @@
+{% set latest = week.latestActivity %}
+<section aria-label="{{ 'Weekly summary'|trans }}" class="flex flex-col gap-4 rounded-box bg-neutral p-4 text-white sm:p-5">
+    <div class="flex flex-wrap justify-between gap-x-8 gap-y-4">
+        <div class="flex min-w-0 flex-col gap-3">
+            <div>
+                <p class="font-display text-5xl leading-none tabular-nums">{{ distance(week.distance, decimals: 1).value }}<span class="text-xl"> {{ distance(0).unit }}</span></p>
+                <p class="mt-1.5 text-neutral-content">
+                    {%- if week.goal is null -%}
+                        {{ week.sportName }}
+                    {%- elseif week.remainingDistance > 0 -%}
+                        {{ '%percent%% of your weekly goal of %goal%, %remaining% to go'|trans({
+                            '%percent%': week.goalPercentage,
+                            '%goal%': distance(week.goal, decimals: 0),
+                            '%remaining%': distance(week.remainingDistance, decimals: 1),
+                        }) }}
+                    {%- else -%}
+                        {{ 'Weekly goal of %goal% reached (%percent%%)'|trans({'%percent%': week.goalPercentage, '%goal%': distance(week.goal, decimals: 0)}) }}
+                    {%- endif -%}
+                </p>
+            </div>
+            <dl class="flex flex-wrap gap-x-6 gap-y-2">
+                <twig:Metric label="{{ 'Time'|trans }}" value="{{ week.duration|duration }}" compact inverted />
+                <twig:Metric label="{{ 'Activities'|trans }}" value="{{ week.sportActivities|length }}" compact inverted />
+                <twig:Metric label="{{ 'Elevation'|trans }}" value="{{ elevation(week.elevation).value }}" unit="{{ elevation(0).unit }}" compact inverted />
+                <twig:Metric label="{{ 'TRIMP'|trans }}" value="{{ week.trimp }}" compact inverted />
+            </dl>
+            {% if week.hasOtherSports %}
+                <p class="text-xs text-neutral-content">{{ 'All sports'|trans }}: {{ week.activities|length }}x, {{ week.duration(true)|duration }}, {{ 'TRIMP'|trans }} {{ week.trimp(true) }}</p>
+            {% endif %}
+        </div>
+
+        {% if latest %}
+            {% set sketch = route_sketch(latest.geohashes) %}
+            <div class="flex min-w-0 items-center gap-4 max-sm:hidden">
+                <div class="min-w-0">
+                    <h2 class="font-display text-[0.9375rem] wrap-anywhere">{{ latest.title }}</h2>
+                    <p class="text-neutral-content">{{ latest.time|local_date('EEEMMMd') }}</p>
+                    <p class="mt-1 tabular-nums">
+                        {%- if latest.hasDistance %}{{ distance(latest.distance, decimals: 1) }}, {% endif %}{{ latest.duration|duration }}
+                        {%- if latest.pace %}, {{ pace(latest.pace, latest.paceUnit) }}{% endif -%}
+                    </p>
+                    <a class="training mt-1 inline-flex min-h-7 items-center gap-1 font-semibold text-white no-underline hover:underline pointer-coarse:min-h-11" rel="{{ latest.id }}" href="{{ path('ActivityShow', {id: latest.id}) }}">{{ 'Open activity'|trans }} <i class="fa fa-chevron-right text-xs" aria-hidden="true"></i></a>
+                </div>
+                {% if sketch %}
+                    <svg viewBox="-6 -6 112 112" class="size-32 shrink-0" aria-hidden="true"><path d="{{ sketch }}" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                {% endif %}
+            </div>
+        {% endif %}
+    </div>
+
+    {% if week.goal is not null %}
+        {% set total = max(week.goal, week.distance) %}
+        {% set offset = 0 %}
+        <svg class="h-3 w-full rounded-full bg-white/20 text-white" role="img" aria-label="{{ '%percent% of the weekly goal'|trans({'%percent%': week.goalPercentage ~ '%'}) }}">
+            {% for activity in week.sportActivities|filter(activity => activity.hasDistance) %}
+                {% set width = 100 * activity.distance / total %}
+                <rect x="{{ offset|round(2) }}%" width="{{ width|round(2) }}%" height="100%" class="fill-current stroke-neutral" stroke-width="2"><title>{{ activity.time|local_date('EEE') }}: {{ distance(activity.distance, decimals: 1) }}</title></rect>
+                {% set offset = offset + width %}
+            {% endfor %}
+        </svg>
+    {% endif %}
+</section>
