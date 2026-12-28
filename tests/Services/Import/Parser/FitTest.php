@@ -989,6 +989,34 @@ final class FitTest extends AbstractActivityParserTestCase
         $this->assertSame($expectedName, $this->Container->Metadata->getSportName());
     }
 
+    #[DataProvider('titleProvider')]
+    public function testTitle(string $messages, string $expectedTitle): void
+    {
+        $this->parseConvertedFit("= TYPE=0 NAME=file_id NUMBER=0\n--- time_created=0=2026-01-10T09:00:00Z\n--- type=4=activity\n==\n" . $messages);
+
+        $this->assertSame($expectedTitle, $this->Container->Metadata->getDescription());
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function titleProvider(): iterable
+    {
+        $workout = "= TYPE=0 NAME=workout NUMBER=26\n--- wkt_name=\"Intervals\"\n==\n";
+        $session = static fn (string $field): string => "= TYPE=0 NAME=session NUMBER=18\n--- timestamp=0=2026-01-10T09:10:00Z\n--- start_time=0=2026-01-10T09:00:00Z\n" . $field . "==\n";
+
+        yield 'no title' => [$session(''), ''];
+        yield 'developer field' => [$session("--- 0_0_UUID=\"cf993e0f\"\n--- 0_1_Title=\"Paris Classic\"\n--- 0_2_CurrentRouteId=133=133\n"), 'Paris Classic'];
+        yield 'other index and lower case' => [$session("--- 2_14_title=\"Paris Classic\"\n"), 'Paris Classic'];
+        yield 'equals sign and quotes' => [$session("--- 0_1_Title=\"5 km = \"easy\"\"\n"), '5 km = "easy"'];
+        yield 'several equals signs' => [$session("--- 0_1_Title=\"a=b=c\"\n"), 'a=b=c'];
+        yield 'other field that contains the word' => [$session("--- 0_1_Subtitle=\"Paris Classic\"\n"), ''];
+        yield 'workout' => [$workout . $session(''), 'Intervals'];
+        yield 'empty developer field after workout' => [$workout . $session("--- 0_1_Title=\"\"\n"), 'Intervals'];
+        yield 'developer field after workout' => [$workout . $session("--- 0_1_Title=\"Paris Classic\"\n"), 'Paris Classic'];
+        yield 'developer field before workout' => [$session("--- 0_1_Title=\"Paris Classic\"\n") . $workout, 'Paris Classic'];
+    }
+
     public function testExercisesOfStrengthTrainingSets(): void
     {
         $this->parseConvertedFit(
