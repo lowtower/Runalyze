@@ -6,6 +6,7 @@ namespace App\Controller;
 
 use App\Component\Account\AccountLocalDate;
 use App\Component\Activity\ActivityPresentationNotFoundException;
+use App\Component\Activity\ActivitySummary;
 use App\Component\Activity\TrainingView\TrainingView;
 use App\Component\Date\LocalTime;
 use App\Component\Search\SearchResultsFactory;
@@ -20,6 +21,8 @@ use App\Services\Activity\SharedActivityUrlGenerator;
 use App\Services\Dashboard\DashboardStatistics;
 use App\Services\Dashboard\DashboardStatisticsProvider;
 use App\Services\Dashboard\DataBrowserFactory;
+use App\Services\Dashboard\WeekOverview;
+use App\Services\Dashboard\WeekOverviewFactory;
 use App\Services\PluginInstallationManager;
 use App\Services\PluginSettingsProvider;
 use DateInvalidTimeZoneException;
@@ -37,6 +40,8 @@ use Twig\Markup;
 
 class DashboardController extends AbstractPluginsAwareController
 {
+    private const int LATEST_ACTIVITIES = 5;
+
     public function __construct(
         PluginInstallationManager $pluginInstallationManager,
         PluginSettingsProvider $pluginSettingsProvider,
@@ -52,7 +57,8 @@ class DashboardController extends AbstractPluginsAwareController
         private readonly DataBrowserFactory $dataBrowserFactory,
         private readonly ActivityPresentationContextFactory $activityPresentationContextFactory,
         private readonly DashboardStatisticsProvider $statisticsProvider,
-        private readonly SearchResultsFactory $searchResultsFactory
+        private readonly SearchResultsFactory $searchResultsFactory,
+        private readonly WeekOverviewFactory $weekOverviewFactory
     ) {
         parent::__construct(
             $pluginInstallationManager,
@@ -90,11 +96,21 @@ class DashboardController extends AbstractPluginsAwareController
         $statistics = $this->statisticsProvider->getStatistics($request);
 
         return $this->render('dashboard/base.html.twig', [
-            'data_browser' => $this->dataBrowserFactory->create($account, $request->query->all())->templateData($this->sharedActivityUrls),
+            ...$this->weekOverview($request, $account),
             'panels' => $this->enabledPanels($request, $account),
             'statistics_navigation' => $statistics->navigation,
             'statistics_content' => $this->renderStatistics($statistics, $request, $account),
         ]);
+    }
+
+    /**
+     * @throws DateInvalidTimeZoneException if the timezone of the account is unavailable
+     */
+    #[Route(path: '/dashboard/week', name: 'dashboard-week', methods: ['GET'])]
+    #[IsGranted('ROLE_USER')]
+    public function weekAction(Request $request, #[CurrentUser] Account $account): Response
+    {
+        return $this->render('dashboard/week/window.html.twig', $this->weekOverview($request, $account));
     }
 
     /**
@@ -152,6 +168,19 @@ class DashboardController extends AbstractPluginsAwareController
             'statistics_navigation' => $statistics->navigation,
             'statistics_content' => $this->renderStatistics($statistics, $request, $account),
         ]);
+    }
+
+    /**
+     * @return array{week: WeekOverview, latest_activities: list<ActivitySummary>}
+     *
+     * @throws DateInvalidTimeZoneException if the timezone of the account is unavailable
+     */
+    private function weekOverview(Request $request, Account $account): array
+    {
+        return [
+            'week' => $this->weekOverviewFactory->create($account, $request->query->has('start') ? $request->query->getInt('start') : null),
+            'latest_activities' => $this->trainingRepository->findLatestSummaries($account, self::LATEST_ACTIVITIES),
+        ];
     }
 
     /**

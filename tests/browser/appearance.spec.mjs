@@ -32,7 +32,7 @@ test('shows the dashboard and an activity', async ({ page }) => {
     await expect(page.locator('body')).toHaveCSS('font-size', '11px');
     await expect(page.locator('#headline')).toHaveCSS('font-size', '16px');
 
-    await page.locator('#data-browser').getByText(/(Imported|Edited) run/).click();
+    await page.locator('#data-browser tr.training').getByText(/(Imported|Edited) run/).click();
     await expect(page.locator('#statistics-inner svg').first()).toBeVisible();
 });
 
