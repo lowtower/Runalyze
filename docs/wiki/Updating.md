@@ -17,6 +17,7 @@ If a migration fails, keep `MAINTENANCE=true` and [restore the backup](Backup-an
 
 ## Updating to the state of 2026-12-28 or later
 
+- Copy the files in `data/srtm` before updating if you use them for elevation correction. The update deletes the last five tiles of the repository.
 - Build the program `ttbincnv` if you import `*.ttbin` files from [TomTom watches](../lamp-installation.md#tomtom-files), and remove `TTBIN_PATH` from `.env.local`. It is no longer part of the repository.
 - In a development setup, rebuild the image with `docker compose build app`. Compose overrides of your own have to use `deploy/docker/` instead of `docker/`.
 
