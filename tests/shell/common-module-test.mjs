@@ -269,7 +269,7 @@ test('declarative routes resolve only known marker and formatter descriptors', (
     assert.deepEqual(route.segmentsInfoLabels, ['Distance', false]);
     assert.equal(route.segmentsInfoFunctions[0](4), '2.00&nbsp;mi');
     assert.equal(route.segmentsInfoFunctions[1](90061), '01:01:01');
-    assert.deepEqual(route.markertopush[0].options, { icon: ['distance', 1], tooltip: '<strong>1</strong>' });
+    assert.deepEqual(route.markertopush[0].options, { icon: ['distance', 1], keyboard: false, tooltip: '<strong>1</strong>' });
     assert.equal(route.markertopush[1].options.icon, 'end');
     assert.equal(route.autofit, false);
     assert.deepEqual(route.options, { color: '#FF5500' });

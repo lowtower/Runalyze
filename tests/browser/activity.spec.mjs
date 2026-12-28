@@ -17,7 +17,7 @@ test.beforeEach(async ({ page }) => {
 test('an activity is accessible', async ({ page }) => {
     await showLatestActivity(page);
 
-    const { violations } = await new AxeBuilder({ page }).include('article').exclude('.leaflet-container').analyze();
+    const { violations } = await new AxeBuilder({ page }).include('article').analyze();
 
     expect(violations).toEqual([]);
 });
@@ -85,5 +85,44 @@ test.describe('with a touchscreen', () => {
         await expect(async () => {
             expect((await chart.screenshot()).equals(before)).toBe(false);
         }).toPass({ timeout: 5000 });
+    });
+
+    test('a tap on the route shows distance and time', async ({ page }) => {
+        await page.setViewportSize({ width: 390, height: 800 });
+        await showLatestActivity(page);
+        const map = page.locator('.leaflet-container');
+        await map.scrollIntoViewIfNeeded();
+        const besideTheLine = await page.locator('path.route-line').evaluate((line) => {
+            const matrix = line.getScreenCTM();
+            const positions = Array.from({ length: 50 }, (_, index) => {
+                const { x, y } = line.getPointAtLength(line.getTotalLength() * index / 50).matrixTransform(matrix);
+
+                return { x: x + 6, y };
+            });
+
+            return positions.find(({ x, y }) => document.elementFromPoint(x, y)?.matches('path'));
+        });
+
+        await page.touchscreen.tap(besideTheLine.x, besideTheLine.y);
+
+        await expect(map.locator('.leaflet-tooltip')).toContainText('Distance:');
+        await expect(map.locator('.polyline-marker-pos')).toBeVisible();
+    });
+
+    test('one finger moves the map only in fullscreen', async ({ page }) => {
+        await page.addInitScript(() => {
+            const matchMedia = window.matchMedia.bind(window);
+            window.matchMedia = (query) => query === '(pointer: coarse)' ? { matches: true } : matchMedia(query);
+        });
+        await showLatestActivity(page);
+        const map = page.locator('.leaflet-container');
+        const fullscreen = map.locator('.leaflet-control-zoom-full');
+        await expect(map).not.toHaveClass(/leaflet-touch-drag/);
+
+        await fullscreen.click();
+        await expect(map).toHaveClass(/leaflet-touch-drag/);
+
+        await fullscreen.click();
+        await expect(map).not.toHaveClass(/leaflet-touch-drag/);
     });
 });

@@ -9,6 +9,8 @@ export function createLeaflet({ $, leaflet, runalyze }) {
     let object = null;
     let defaultLayer = 'OpenStreetMap';
     let mapOptions = {scrollWheelZoom: false};
+    // One finger scrolls the page, two fingers move and zoom the map.
+    const isTouchscreen = globalThis.matchMedia('(pointer: coarse)').matches;
 
     function container() {
         return $(object.getContainer());
@@ -34,18 +36,6 @@ export function createLeaflet({ $, leaflet, runalyze }) {
         });
     }
 
-    function initTooltip() {
-        object.on('mouseover', () => {
-            const target = container();
-            if (!target.find('#polyline-info').length) {
-                $('<div id="polyline-info" class="tooltip right" style="display:none;"><div class="tooltip-arrow"></div><div class="tooltip-inner"></div></div>').appendTo(target);
-            }
-        });
-        object.on('mouseout', () => {
-            container().find('#polyline-info').remove();
-        });
-    }
-
     self.init = function (newId, options) {
         if (object !== null) {
             self.Routes.removeAllRoutes();
@@ -59,12 +49,11 @@ export function createLeaflet({ $, leaflet, runalyze }) {
         }
 
         self.Layers = self.getNewLayers();
-        mapOptions = $.extend({scrollWheelZoom: false}, options);
+        mapOptions = $.extend({scrollWheelZoom: false, dragging: !isTouchscreen}, options);
         id = newId;
         object = leaflet.map(id, mapOptions).addLayer(self.Layers[defaultLayer] || self.Layers[Object.keys(self.Layers)[0]]);
 
         initControls();
-        initTooltip();
 
         return self;
     };
@@ -88,6 +77,7 @@ export function createLeaflet({ $, leaflet, runalyze }) {
     self.enterFullscreen = function () {
         container().addClass('fullscreen').find('.leaflet-control-zoom-full > i').removeClass('fa-expand').addClass('fa-compress');
         object.scrollWheelZoom.enable();
+        object.dragging.enable();
         object.invalidateSize({debounceMoveend: true});
     };
 
@@ -95,6 +85,9 @@ export function createLeaflet({ $, leaflet, runalyze }) {
         container().removeClass('fullscreen').find('.leaflet-control-zoom-full > i').addClass('fa-expand').removeClass('fa-compress');
         if (!mapOptions.scrollWheelZoom) {
             object.scrollWheelZoom.disable();
+        }
+        if (!mapOptions.dragging) {
+            object.dragging.disable();
         }
         object.invalidateSize({debounceMoveend: true});
     };
