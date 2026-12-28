@@ -23,6 +23,9 @@
                         <td class="b l"><i class="{{ sport.img }}"></i> {{ sport.name }}</td>
                         {% for numbers in overview %}
                             <td>
+                                {% if loop.last and currentSeasonLabels[id] is defined %}
+                                    <span class="small">{{ currentSeasonLabels[id] }}</span><br>
+                                {% endif %}
                                 {% if numbers[id] is defined %}
                                     <strong>{{ numbers[id].value }}</strong><br>
                                     <span class="small">{{ '%count% more day for %next%|%count% more days for %next%'|trans({'%count%': numbers[id].missingDaysForNext, '%next%': numbers[id].value + 1}) }}</span>
@@ -48,7 +51,9 @@
 
         {{ include('@Eddington/period_table.html.twig', {id: 'eddington-years', title: 'Year'|trans, periods: years, labels: {}, sports: sports}, with_context=false) }}
         {% if seasons is not empty %}
-            {{ include('@Eddington/period_table.html.twig', {id: 'eddington-seasons', title: 'Season'|trans, periods: seasons, labels: seasonLabels, sports: sports}, with_context=false) }}
+            {{ include('@Eddington/period_table.html.twig', {id: 'eddington-seasons', title: 'Season'|trans, periods: seasons, labels: seasonLabels, sports: sportsWithSeason}, with_context=false) }}
+        {% else %}
+            <p class="info">{{ 'You can choose the first month of the season in the settings of each sport.'|trans }}</p>
         {% endif %}
     {% endif %}
 {% endblock %}

@@ -48,6 +48,11 @@
                 {% trans %}Default privacy setting for all new created activities of this sport type.{% endtrans %}
             </p>
 
+            {{ form_row(form.seasonStart, {'div_class': 'w100 block with50erLabel'}) }}
+            <p class="info margin-bottom">
+                {% trans %}Statistics per season start with this month. January means that the season is the calendar year.{% endtrans %}
+            </p>
+
             <div id="hrZoneBounds" class="zonebounds w100 with50erLabel">
                 {{ form_label(form.hrZoneBounds, 'Heart rate zones', {'help': 'You can create your own heart-rate zones for this sport and override the default zones.'|trans}) }}
 

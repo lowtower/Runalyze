@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace Runalyze\Plugins\Statistics\Eddington\Tests;
+namespace App\Tests\Component\Date;
 
+use App\Component\Date\Season;
 use DateTimeImmutable;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
-use Runalyze\Plugins\Statistics\Eddington\Season;
 
-#[Group('plugin')]
+#[Group('default')]
 final class SeasonTest extends TestCase
 {
     #[DataProvider('provideDates')]

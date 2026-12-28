@@ -306,6 +306,7 @@ CREATE TABLE IF NOT EXISTS `runalyze_sport` (
   `default_privacy` tinyint(1) unsigned NOT NULL DEFAULT '1',
   `hr_zone_bounds` VARCHAR(200) DEFAULT NULL,
   `pace_zones` JSON DEFAULT NULL,
+  `season_start` tinyint(2) unsigned NOT NULL DEFAULT '1',
   `main_equipmenttypeid` int(10) unsigned DEFAULT NULL,
   `default_typeid` int(10) unsigned DEFAULT NULL,
   `is_main` tinyint(1) unsigned NOT NULL DEFAULT '0',

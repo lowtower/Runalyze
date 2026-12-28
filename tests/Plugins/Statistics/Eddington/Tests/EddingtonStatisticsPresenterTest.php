@@ -13,7 +13,6 @@ use App\Entity\Training;
 use App\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
 use DateTimeImmutable;
 use InvalidArgumentException;
-use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use Runalyze\Plugins\Statistics\Eddington\EddingtonNumber;
 use Runalyze\Plugins\Statistics\Eddington\EddingtonStatisticsPresenter;
@@ -52,7 +51,7 @@ final class EddingtonStatisticsPresenterTest extends AbstractFixturesAwareWebTes
 
     public function testSeparatesYearsAndSeasons(): void
     {
-        $running = $this->sport(InternalSport::Running);
+        $running = $this->sport(InternalSport::Running)->setSeasonStart(10);
         foreach (['2024-12-31 23:59:59', '2025-01-01 00:00:00', '2025-09-30 23:59:59', '2025-10-01 00:00:00'] as $time) {
             $this->addActivity($running, $time, 10.0);
         }
@@ -70,7 +69,7 @@ final class EddingtonStatisticsPresenterTest extends AbstractFixturesAwareWebTes
         $this->assertSame([
             'Total' => 4,
             2025 => 3,
-            '2025/26' => 1,
+            'Season' => 1,
         ], $this->valuesOf($data['overview'], $running));
     }
 
@@ -162,46 +161,47 @@ final class EddingtonStatisticsPresenterTest extends AbstractFixturesAwareWebTes
         $this->assertSame(10, $this->overview('Total', $running)?->value);
     }
 
-    public function testShowsNoSeasonsIfTheSeasonIsTheCalendarYear(): void
+    public function testEachSportHasItsOwnSeason(): void
+    {
+        $running = $this->sport(InternalSport::Running)->setSeasonStart(3);
+        $skiing = $this->sport(InternalSport::CrossCountrySkiing)->setSeasonStart(12);
+        foreach ([$running, $skiing] as $sport) {
+            $this->addActivity($sport, '2025-03-01 08:00:00', 10.0);
+            $this->addActivity($sport, '2025-04-01 08:00:00', 10.0);
+        }
+
+        $data = $this->present();
+
+        $this->assertSame([2025], array_keys($this->periodsWith($data['seasons'], $running)));
+        $this->assertSame([2024], array_keys($this->periodsWith($data['seasons'], $skiing)));
+        $this->assertSame(['2025/26', '2024/25'], array_values($data['currentSeasonLabels']));
+        $this->assertSame(2, $this->overview('Season', $running)?->value);
+        $this->assertSame(2, $this->overview('Season', $skiing)?->value);
+    }
+
+    public function testShowsOnlySportsWithAnOwnSeasonInTheSeasons(): void
+    {
+        $running = $this->sport(InternalSport::Running)->setSeasonStart(3);
+        $cycling = $this->sport(InternalSport::Cycling);
+        $this->addActivity($running, '2025-04-01 08:00:00', 5.0);
+        $this->addActivity($cycling, '2025-04-01 08:00:00', 5.0);
+
+        $data = $this->present();
+
+        $this->assertSame([$running->getId()], array_keys($data['sportsWithSeason']));
+        $this->assertSame([$running->getId()], array_keys($data['overview']['Season']));
+        $this->assertSame([$running->getId()], array_keys($data['seasons'][2025]));
+    }
+
+    public function testShowsNoSeasonsIfAllSeasonsAreCalendarYears(): void
     {
         $running = $this->sport(InternalSport::Running);
         $this->addActivity($running, '2025-03-01 08:00:00', 5.0);
-        $this->presenter()->updateConfiguration($this->account, $this->installation, [
-            'season_start' => '1',
-        ]);
 
         $data = $this->present();
 
         $this->assertSame([], $data['seasons']);
         $this->assertSame(['Total', 2025], array_keys($data['overview']));
-    }
-
-    #[DataProvider('provideInvalidMonths')]
-    public function testKeepsTheFirstMonthOfTheSeasonForInvalidInput(mixed $month): void
-    {
-        $presenter = $this->presenter();
-        $this->assertSame(10, $presenter->getConfigurationData($this->account, $this->installation)['seasonStart']);
-        $presenter->updateConfiguration($this->account, $this->installation, [
-            'season_start' => '4',
-        ]);
-
-        $presenter->updateConfiguration($this->account, $this->installation, [
-            'season_start' => $month,
-        ]);
-
-        $this->assertSame(4, $presenter->getConfigurationData($this->account, $this->installation)['seasonStart']);
-    }
-
-    /**
-     * @return iterable<string, array{mixed}>
-     */
-    public static function provideInvalidMonths(): iterable
-    {
-        yield 'missing' => [null];
-        yield 'below January' => ['0'];
-        yield 'above December' => ['13'];
-        yield 'text' => ['May'];
-        yield 'list' => [['5']];
     }
 
     public function testRejectsTheInstallationOfAnotherAccount(): void
@@ -211,9 +211,9 @@ final class EddingtonStatisticsPresenterTest extends AbstractFixturesAwareWebTes
         $this->presenter()->present($this->getDefaultAccount(), $this->installation, new InputBag());
     }
 
-    public function testRendersTheStatisticsAndItsConfiguration(): void
+    public function testRendersTheStatistics(): void
     {
-        $running = $this->sport(InternalSport::Running);
+        $running = $this->sport(InternalSport::Running)->setSeasonStart(10);
         $this->addActivity($running, '2025-03-01 08:00:00', 5.0);
         $this->loginClient($this->Client, $this->account, 'default');
 
@@ -223,14 +223,21 @@ final class EddingtonStatisticsPresenterTest extends AbstractFixturesAwareWebTes
         $overview = $page->filter('#eddington-overview tbody tr td');
         $this->assertStringContainsString($running->getName(), $overview->eq(0)->text());
         $this->assertSame('1 1 more day for 2', $overview->eq(1)->text());
-        $this->assertSame('–', $overview->eq(3)->text());
+        $this->assertSame('2025/26 –', $overview->eq(3)->text());
         $this->assertSame(['2025', '1'], $page->filter('#eddington-years tbody td')->each(static fn ($cell): string => $cell->text()));
         $this->assertCount(1, $page->filter('#eddington-charts [data-runalyze-chart]'));
         $this->assertSame(['2024/25', '1'], $page->filter('#eddington-seasons tbody td')->each(static fn ($cell): string => $cell->text()));
+    }
 
-        $configuration = $this->Client->request('GET', '/settings/plugins/config?id=' . $this->installation->getId());
-        $this->assertStatusCode(200, $this->Client);
-        $this->assertSame('October', $configuration->filter('#eddington-season-start option[selected]')->text());
+    public function testExplainsWhereToChooseTheSeason(): void
+    {
+        $this->addActivity($this->sport(InternalSport::Running), '2025-03-01 08:00:00', 5.0);
+        $this->loginClient($this->Client, $this->account, 'default');
+
+        $page = $this->Client->request('GET', '/my/plugin/' . $this->installation->getId());
+
+        $this->assertCount(0, $page->filter('#eddington-seasons'));
+        $this->assertStringContainsString('first month of the season', $page->filter('.statistics-container p.info')->text());
     }
 
     public function testRendersAnEmptyState(): void
@@ -279,6 +286,15 @@ final class EddingtonStatisticsPresenterTest extends AbstractFixturesAwareWebTes
     private function valuesOf(array $periods, Sport $sport): array
     {
         return array_map(static fn (array $numbers): int => $numbers[(int) $sport->getId()]->value, $periods);
+    }
+
+    /**
+     * @param array<array<int, EddingtonNumber>> $periods
+     * @return array<array<int, EddingtonNumber>>
+     */
+    private function periodsWith(array $periods, Sport $sport): array
+    {
+        return array_filter($periods, static fn (array $numbers): bool => isset($numbers[(int) $sport->getId()]));
     }
 
     private function installFor(Account $account): Plugin

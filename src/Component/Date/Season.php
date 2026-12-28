@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Runalyze\Plugins\Statistics\Eddington;
+namespace App\Component\Date;
 
 use DateTimeInterface;
 
@@ -11,8 +11,6 @@ use DateTimeInterface;
  */
 final readonly class Season
 {
-    public const int DEFAULT_FIRST_MONTH = 10;
-
     private function __construct(
         public int $firstYear,
         private int $firstMonth

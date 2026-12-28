@@ -27,6 +27,9 @@ preceding fork [codeproducer198/Runalyze](https://github.com/codeproducer198/Run
 - The statistics plugin "Eddington number" shows the number of each sport in
   total, per year and per season, and the days per distance as a chart.
   **Existing accounts have to install it in the plugin settings.**
+- Each sport can have its own first month of the season, for example November for
+  skiing. Without a choice, the season is the calendar year. **Run the database
+  migrations.**
 
 #### Changed
 

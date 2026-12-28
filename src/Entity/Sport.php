@@ -96,6 +96,15 @@ class Sport implements IdentifiableEntityInterface, NamedEntityInterface, Accoun
     #[ORM\Column(name: 'pace_zones', type: \Doctrine\DBAL\Types\Types::JSON, nullable: true)]
     private ?array $paceZones = null;
 
+    /**
+     * @var int first month of the season, 1 for seasons that are equal to the calendar year
+     */
+    #[ORM\Column(name: 'season_start', type: 'tinyint', options: [
+        'unsigned' => true,
+        'default' => 1,
+    ])]
+    private int $seasonStart = 1;
+
     #[ORM\JoinColumn(name: 'main_equipmenttypeid', referencedColumnName: 'id', onDelete: 'SET NULL')]
     #[ORM\ManyToOne(targetEntity: EquipmentType::class)]
     private ?EquipmentType $mainEquipmenttype = null;
@@ -364,6 +373,29 @@ class Sport implements IdentifiableEntityInterface, NamedEntityInterface, Accoun
     public function getPaceZones(): ?array
     {
         return $this->paceZones;
+    }
+
+    /**
+     * @param int $month [1 .. 12]
+     */
+    public function setSeasonStart(int $month): self
+    {
+        $this->seasonStart = $month;
+
+        return $this;
+    }
+
+    /**
+     * @return int [1 .. 12]
+     */
+    public function getSeasonStart(): int
+    {
+        return $this->seasonStart;
+    }
+
+    public function hasOwnSeason(): bool
+    {
+        return $this->seasonStart !== 1;
     }
 
     public function setMainEquipmenttype(?EquipmentType $mainEquipmenttype = null): self

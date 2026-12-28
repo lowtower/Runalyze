@@ -563,6 +563,8 @@ final class SportControllerTest extends AbstractFixturesAwareWebTestCase
         $form[$this->findFieldName($form, '[img]')] = 'icons8-Running';
         $form[$this->findFieldName($form, '[short]')] = '1';
         $form[$this->findFieldName($form, '[isMain]')] = '1';
+        $this->assertSame('January', $crawler->filter('#sport_seasonStart option[selected]')->text());
+        $form[$this->findFieldName($form, '[seasonStart]')] = '11';
 
         $formName = $form->getName();
         $values = $form->getPhpValues();
@@ -579,6 +581,7 @@ final class SportControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertSame('icons8-Running', $reloaded->getImg());
         $this->assertTrue($reloaded->getShort());
         $this->assertTrue($reloaded->isMain());
+        $this->assertSame(11, $reloaded->getSeasonStart());
 
         $crawler = $this->Client->request('GET', '/settings/sport');
         $this->assertStringContainsString('only icon', $crawler->filter('tr:contains("Updated Sport Name")')->text());
