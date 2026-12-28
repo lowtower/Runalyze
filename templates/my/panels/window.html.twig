@@ -1,5 +1,9 @@
 {% extends 'base_logged_in.twig' %}
 
 {% block content %}
-    {{ include(panel_template) }}
+    {% if app.request.xmlHttpRequest %}
+        {{ include(panel_template) }}
+    {% else %}
+        <twig:Panel :id="plugin_id">{{ include(panel_template) }}</twig:Panel>
+    {% endif %}
 {% endblock %}

@@ -18,8 +18,8 @@ export default defineConfig({
     },
     projects: [
         { name: 'application', use: chrome, testMatch: 'application.spec.mjs' },
-        // The appearance tests show the activity that the application tests have imported.
+        // These tests need the activity that the application tests have imported.
         ...Object.entries({ chrome, firefox: { browserName: 'firefox' }, webkit: { browserName: 'webkit' } })
-            .map(([name, use]) => ({ name, use, testMatch: 'appearance.spec.mjs', dependencies: ['application'] })),
+            .map(([name, use]) => ({ name, use, testMatch: /(appearance|navigation|overview)\.spec\.mjs$/, dependencies: ['application'] })),
     ],
 });

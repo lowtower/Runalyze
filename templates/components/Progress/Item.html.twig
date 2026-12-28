@@ -1,0 +1,9 @@
+{# Belongs into a list. The attributes are those of the link. #}
+{% props label, text, value, max = 100 %}
+<li class="flex flex-col gap-1 py-1">
+    <span class="flex items-baseline justify-between gap-4">
+        <a {{ attributes.defaults({class: 'min-w-0 py-1 font-semibold wrap-anywhere'}) }}>{{ label }}</a>
+        <span class="shrink-0 tabular-nums">{{ text }}</span>
+    </span>
+    <twig:Progress:Bar :value :max aria-hidden="true" class="h-1.5" />
+</li>

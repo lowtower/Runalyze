@@ -1,47 +1,35 @@
 {% extends 'my/panels/base.html.twig' %}
 
-{% from '_macro/utilities.html.twig' import boxedValue, boxedValueFor %}
-
-{% set panel_content_no_padding = true %}
-
-{% block pluginTitle %}
-    {{ 'Sports'|trans }}
-{% endblock %}
-
-{% block panelHeadingMenu %}
-    <ul>
-        <li class="with-submenu">
-            <span class="link">{{ 'Month'|trans }}</span>
-            <ul class="submenu">
-                <li><a class="change" target="sports" href="#sports_0">{{ 'Week'|trans }}</a></li>
-                <li class="triggered"><a class="triggered change" target="sports" href="#sports_1">{{ 'Month'|trans }}</a></li>
-                <li><a class="change" target="sports" href="#sports_2">{{ 'Year'|trans }}</a></li>
-                <li><a class="change" target="sports" href="#sports_3">{{ 'Total'|trans }}</a></li>
-            </ul>
-        </li>
-    </ul>
-{% endblock %}
+{% block pluginTitle %}{{ 'Sports'|trans }}{% endblock %}
 
 {% block panelContent %}
-    <div id="sports">
-    {% for stats in [panel_data.week_statistics, panel_data.month_statistics, panel_data.year_statistics, panel_data.total_statistics] %}
-        {# @var stats \App\Model\Sport\SportStatistics #}
-        <div id="sports_{{ loop.index0 }}" class="change"{% if loop.index0 != 1 %} style="display:none;"{% endif %}>
-        {% if stats.count > 0 %}
-            <div class="boxed-values at-bottom">
-            {% for stat in stats.statistics %}
-                {# @var stat \App\Model\Sport\SportStatistic #}
-                {% if stat.sport.distances and stat.areMostActivitiesWithDistance %}
-                    {{ boxedValueFor(distance(stat.totalDistance), stat.sport.name, '50%', stat.sport.img) }}
+    <div id="sports" class="flex flex-col gap-4" data-runalyze-chart-group>
+        <twig:Switcher label="{{ 'Time range'|trans }}" :options="{
+            sports_0: 'Week'|trans,
+            sports_1: 'Month'|trans,
+            sports_2: 'Year'|trans,
+            sports_3: 'Total'|trans,
+        }" selected="sports_1" />
+
+        {% for stats in [panel_data.week_statistics, panel_data.month_statistics, panel_data.year_statistics, panel_data.total_statistics] %}
+            {# @var stats \App\Model\Sport\SportStatistics #}
+            <div id="sports_{{ loop.index0 }}" data-runalyze-chart-panel="sports_{{ loop.index0 }}"{% if loop.index0 != 1 %} hidden{% endif %}>
+                {% if stats.count > 0 %}
+                    <dl class="grid grid-cols-2 gap-4">
+                        {% for stat in stats.statistics %}
+                            {# @var stat \App\Model\Sport\SportStatistic #}
+                            {% if stat.sport.distances and stat.areMostActivitiesWithDistance %}
+                                {% set total = distance(stat.totalDistance) %}
+                                <twig:Metric compact :label="stat.sport.name" :icon="stat.sport.img" value="{{ total.zero ? '-' : total.value }}" :unit="total.unit" />
+                            {% else %}
+                                <twig:Metric compact :label="stat.sport.name" :icon="stat.sport.img" value="{{ stat.totalDuration|duration }}" />
+                            {% endif %}
+                        {% endfor %}
+                    </dl>
                 {% else %}
-                    {{ boxedValue(stat.totalDuration|duration, '', stat.sport.name, '50%', stat.sport.img) }}
+                    <p class="text-muted">{{ stats.startDate ? 'No data available since %date%.'|trans({'%date%': stats.startDate.format('d.m.Y')}) : 'No data available.'|trans }}</p>
                 {% endif %}
-            {% endfor %}
             </div>
-        {% else %}
-            <div class="panel-content"><p><em>{{ stats.startDate ? 'No data available since %date%.'|trans({'%date%': stats.startDate.format('d.m.Y')}) : 'No data available.'|trans }}</em></p></div>
-        {% endif %}
-        </div>
-    {% endfor %}
+        {% endfor %}
     </div>
 {% endblock %}

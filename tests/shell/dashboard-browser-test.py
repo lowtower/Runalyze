@@ -35,8 +35,8 @@ FIXTURE = """
         </td></tr></tbody></table>
     </div></div>
     <div id="panels">
-        <div class="panel" id="panel-1"><span class="clap" rel="1">Toggle</span><span class="down" rel="1">Down</span><span data-runalyze-plugin-reload="1"><i>Reload panel</i></span><div class="panel-content">Panel one</div></div>
-        <div class="panel skip" id="panel-2"><span class="up" rel="2">Up</span><div class="panel-content">Panel two</div></div>
+        <div class="panel" id="panel-1"><button data-runalyze-panel-action="toggle" aria-expanded="true">Toggle</button><div class="panel-heading"><button data-bs-toggle="dropdown">Menu</button></div><button data-runalyze-panel-action="move-down">Down</button><span data-runalyze-plugin-reload="1"><i>Reload panel</i></span><div class="panel-content">Panel one</div></div>
+        <div class="panel skip" id="panel-2"><button data-runalyze-panel-action="move-up">Up</button><div class="panel-content">Panel two</div></div>
     </div>
 </div>
 <pre id="result">pending</pre>
@@ -556,41 +556,43 @@ try {
         panelRequests.push({settings, response});
         return response.promise();
     };
-    $('#panel-1 .clap').trigger('click');
+    $('#panel-1 [data-runalyze-panel-action="toggle"]').trigger('click');
     equal(panelRequests.at(-1).settings.url, '/subdir/_internal/plugin/toggle/1');
     equal(panelRequests.at(-1).settings.type, 'POST');
     equal(panelRequests.at(-1).settings.data._token, 'panel-token');
     equal($('#panel-1 .panel-content').is(':visible'), true);
-    $('#panel-1 .clap').trigger('click');
+    $('#panel-1 [data-runalyze-panel-action="toggle"]').trigger('click');
     equal(panelRequests.length, 1);
     panelRequests.at(-1).response.reject();
     equal($('#panel-1 .panel-content').is(':visible'), true);
-    $('#panel-1 .clap').trigger('click');
+    $('#panel-1 [data-runalyze-panel-action="toggle"]').trigger('click');
     panelRequests.at(-1).response.resolve();
     equal($('#panel-1 .panel-content').is(':visible'), false);
+    equal($('#panel-1 [data-runalyze-panel-action="toggle"]').attr('aria-expanded'), 'false');
     // Delegated handlers also work after a panel has been replaced without a load hook.
     $('#panel-1').replaceWith($('#panel-1').clone());
     $('#panel-1 .panel-content').append('<div class="panel-content">Nested content</div>');
-    $('#panel-1 .clap').trigger('click');
+    $('#panel-1 [data-runalyze-panel-action="toggle"]').trigger('click');
     equal(panelRequests.length, 3);
     panelRequests.at(-1).response.resolve();
     equal($('#panel-1 > .panel-content').is(':visible'), true);
     equal($('#panel-1 > .panel-content > .panel-content').is(':visible'), true);
-    $('#panel-1 .down').trigger('click');
+    $('#panel-1 [data-runalyze-panel-action="move-down"]').trigger('click');
     equal(panelRequests.at(-1).settings.url, '/subdir/_internal/plugin/move/1/down');
     equal($('#panels .panel').first().attr('id'), 'panel-1');
     panelRequests.at(-1).response.reject();
     equal($('#panels .panel').first().attr('id'), 'panel-1');
-    $('#panel-1 .down').trigger('click');
+    $('#panel-1 [data-runalyze-panel-action="move-down"]').trigger('click');
     panelRequests.at(-1).response.resolve();
     equal($('#panels .panel').first().attr('id'), 'panel-2');
+    equal(document.activeElement, $('#panel-1 [data-bs-toggle="dropdown"]')[0]);
     const beforeBlocked = panelRequests.length;
     $('meta[name="runalyze-panel-write-token"]').removeAttr('content');
-    $('#panel-2 .up').trigger('click');
+    $('#panel-2 [data-runalyze-panel-action="move-up"]').trigger('click');
     equal(panelRequests.length, beforeBlocked);
     $('meta[name="runalyze-panel-write-token"]').attr('content', 'panel-token');
     Runalyze.Options.setSharedView(true);
-    $('#panel-2 .up, #panel-1 .clap').trigger('click');
+    $('#panel-2 [data-runalyze-panel-action="move-up"], #panel-1 [data-runalyze-panel-action="toggle"]').trigger('click');
     equal(panelRequests.length, beforeBlocked);
     Runalyze.Options.setSharedView(false);
     Panels.load(1);

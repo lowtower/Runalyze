@@ -31,6 +31,7 @@ final class GoalsProgressCalculatorTest extends TestCase
         $this->assertSame(['Current', 'avg. Day', 'avg. Week', 'Prognosis'], array_column($rows, 'name'));
         $this->assertSame([
             'name' => 'Current',
+            'type' => 'line',
             'lvl' => 1,
             'sep' => false,
             'km' => 28.0,
@@ -62,21 +63,20 @@ final class GoalsProgressCalculatorTest extends TestCase
 
         $me = $rows[count($rows) - 2];
         $bunny = $rows[count($rows) - 1];
-        $this->assertSame('#f99', $me['color']);
+        $this->assertSame('error', $me['color']);
         $this->assertEqualsWithDelta(28.0, $me['val'], PHP_FLOAT_EPSILON);
         $this->assertEqualsWithDelta(100.0, $me['max'], PHP_FLOAT_EPSILON);
-        $this->assertSame('#ccf', $bunny['color']);
-        $this->assertSame('#ddf', $bunny['addcolor']);
-        $this->assertEqualsWithDelta(100.0 / 30.0, $bunny['add'], 0.00001);
+        $this->assertSame('info', $bunny['color']);
+        $this->assertEqualsWithDelta(100.0 / 30.0 * 14.0, $bunny['val'], 0.00001);
     }
 
-    public function testGoalReachedUsesAheadColorAndKeepsBothBars(): void
+    public function testGoalReachedUsesTheSuccessColorAndKeepsBothBars(): void
     {
         $rows = $this->calculate(distanceSum: 120.0, activityCount: 12, goal: 100.0, showDetails: true);
 
         $this->assertContains('Goal reached.', array_column($rows, 'name'));
         $this->assertContains('Ahead', array_column($rows, 'name'));
-        $this->assertSame('#9f9', $rows[count($rows) - 2]['color']);
+        $this->assertSame('success', $rows[count($rows) - 2]['color']);
         $this->assertCount(2, array_filter($rows, static fn (array $row): bool => ($row['type'] ?? '') === 'bar'));
     }
 
