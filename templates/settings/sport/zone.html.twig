@@ -1,0 +1,12 @@
+{% form_theme zone 'form/ui.html.twig' %}
+<div class="flex items-start gap-1">
+    {% if zone.vars.compound %}
+        {% for field, label in {name: 'Name'|trans, pace: 'Pace'|trans} %}
+            <div class="min-w-0 flex-1">{{ form_widget(zone[field], {attr: {placeholder: label, 'aria-label': label}}) }}{{ form_errors(zone[field]) }}</div>
+        {% endfor %}
+    {% else %}
+        <div class="min-w-0 flex-1">{{ form_widget(zone, {attr: {'aria-label': 'Heart rate zones'|trans}}) }}{{ form_errors(zone) }}</div>
+    {% endif %}
+    <button type="button" class="zonebound-copy d-btn d-btn-ghost d-btn-sm d-btn-square pointer-coarse:min-h-11 pointer-coarse:min-w-11" title="{{ 'Copy'|trans }}" aria-label="{{ 'Copy'|trans }}"><i class="fa fa-copy" aria-hidden="true"></i></button>
+    <button type="button" class="zonebound-remove d-btn d-btn-ghost d-btn-sm d-btn-square pointer-coarse:min-h-11 pointer-coarse:min-w-11" title="{{ 'Remove'|trans }}" aria-label="{{ 'Remove'|trans }}"><i class="fa fa-times" aria-hidden="true"></i></button>
+</div>

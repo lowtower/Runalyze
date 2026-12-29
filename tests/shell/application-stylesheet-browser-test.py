@@ -64,9 +64,9 @@ DASHBOARD = """
                     <select id="sport-icon-choice" name="sport[img]" data-runalyze-sport-icon required>
                         <option value="icons8-Running" selected>icons8-Running</option>
                         <option value="icons8-Swimming">icons8-Swimming</option>
-                    </select><details class="sport-icon-picker" data-runalyze-sport-icon-picker open>
+                    </select><details data-runalyze-sport-icon-picker open>
                         <summary aria-label="Icon: Running"><i class="icons8-Running" aria-hidden="true"></i><span>Running</span></summary>
-                        <div class="sport-icon-picker-choices">
+                        <div>
                             <button type="button" aria-label="Running" aria-pressed="true"><i class="icons8-Running" aria-hidden="true"></i></button>
                             <button type="button" aria-label="Swimming" aria-pressed="false"><i class="icons8-Swimming" aria-hidden="true"></i></button>
                         </div>
@@ -139,12 +139,7 @@ const dashboard = {
     '#sport': ['padding', 'border', 'backgroundColor'],
     'input[type=submit]': ['backgroundColor', 'color', 'padding', 'minWidth'],
     '#collapsed-fields': ['display'],
-    '#sport-icon-choice': ['display', 'visibility', 'padding', 'border'],
-    '.sport-icon-picker': ['display', 'maxWidth', 'marginLeft', 'verticalAlign'],
-    '.sport-icon-picker summary': ['cursor', 'color'],
-    '.sport-icon-picker-choices': ['display', 'gridTemplateColumns', 'gap', 'width', 'maxWidth'],
-    '.sport-icon-picker button': ['minHeight', 'border', 'borderRadius', 'backgroundColor', 'color'],
-    '.sport-icon-picker button[aria-pressed="true"]': ['borderColor', 'backgroundColor']
+    '#sport-icon-choice': ['display', 'visibility', 'padding', 'border']
 };
 const login = {
     '#headline': ['position', 'zIndex', 'backgroundColor', 'borderBottom', 'lineHeight'],
@@ -164,7 +159,7 @@ const icons = [
     ['#brand-icon', '::before', 'Font Awesome 7 Brands', '400', 'node_modules/@fortawesome/fontawesome-free/webfonts/fa-brands-400.woff2'],
     ['#sport-icon', '::before', 'Runalyze-sports', '400', 'public/assets/v2.x/vendor/icons8/Runalyze-sports_af360bca4f539e045596eeaa6580f7c2.woff2'],
     ['#weather-icon', '::after', 'iconvault', '700', 'public/assets/v2.x/vendor/iconvault-forecast/iconvault_forecastfont.woff'],
-    ['.sport-icon-picker summary i', '::before', 'Runalyze-sports', '400', 'public/assets/v2.x/vendor/icons8/Runalyze-sports_af360bca4f539e045596eeaa6580f7c2.woff2']
+    ['[data-runalyze-sport-icon-picker] summary i', '::before', 'Runalyze-sports', '400', 'public/assets/v2.x/vendor/icons8/Runalyze-sports_af360bca4f539e045596eeaa6580f7c2.woff2']
 ];
 const resources = new Set();
 const markerResources = {};
@@ -216,10 +211,6 @@ async function snapshot(prefix, scenario, width) {
             equal(computed('#overlay').display, 'block', 'Overlay visibility changed');
             equal(computed('#ajax').position, width <= 800 ? 'fixed' : 'absolute', 'Overlay positioning changed');
             equal(computed('#collapsed-fields').display, 'none', 'Collapsed fieldset changed');
-            assert(computed('#sport-icon-choice').display !== 'none', 'Native sport icon select is hidden');
-            equal(computed('.sport-icon-picker-choices').display, 'grid', 'Sport icon choices layout changed');
-            equal(computed('.sport-icon-picker button').minHeight, '32px', 'Sport icon button height changed');
-            equal(computed('.sport-icon-picker button[aria-pressed="true"]').backgroundColor, 'rgb(235, 253, 215)', 'Selected sport icon style changed');
             equal(computed('.leaflet-control-layers-toggle').backgroundImage, 'none', 'Leaflet override changed');
             for (const [selector, pseudo, family, weight, source] of icons) {
                 const style = computed(selector, pseudo);

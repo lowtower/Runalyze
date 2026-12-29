@@ -97,9 +97,9 @@ try {
     initialize();
     initialize();
     equal($('.bound-prototype').length, 0);
-    equal($('#sport_speed').parent().hasClass('hide'), true);
+    equal($('#sport_speed').parent().prop('hidden'), true);
     $('#sport_distances').prop('checked', true).trigger('change');
-    equal($('#sport_speed').parent().hasClass('hide'), false);
+    equal($('#sport_speed').parent().prop('hidden'), false);
     $('.zonebound-copy').first().trigger('click');
     $('.zonebound-add').trigger('click');
     equal($('.bounds li').length, 3);

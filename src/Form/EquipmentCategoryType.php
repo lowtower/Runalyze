@@ -63,8 +63,8 @@ class EquipmentCategoryType extends AbstractType
                 if (! $equipmentType || $equipmentType->getId() === null) {
                     $form->add('input', ChoiceType::class, [
                         'choices' => [
-                            'Single choice' => EntityEquipmentType::CHOICE_SINGLE,
-                            'Multiple Choice' => EntityEquipmentType::CHOICE_MULTIPLE,
+                            $this->translator->trans('Single choice') => EntityEquipmentType::CHOICE_SINGLE,
+                            $this->translator->trans('Multiple choice') => EntityEquipmentType::CHOICE_MULTIPLE,
                         ],
                         'choice_translation_domain' => false,
                         'label' => 'Mode',
