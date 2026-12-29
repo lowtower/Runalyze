@@ -44,7 +44,20 @@ worker="$("${compose[@]}" ps -q worker)"
 [[ "$(docker inspect --format '{{.State.Running}} {{.RestartCount}}' "$worker")" == 'true 0' ]]
 "${compose[@]}" exec -T worker sh -c 'tr "\0" " " < /proc/1/cmdline' | grep -Fq 'messenger:consume backup poster'
 
-npx playwright test
+if [[ -n "${RUNALYZE_PLAYWRIGHT_IMAGE:-}" ]]; then
+    # Keep application and Mailpit URLs unchanged.
+    docker run --rm --init --ipc=host --network host \
+        --user "$(id -u):$(id -g)" \
+        --env HOME=/tmp \
+        --env RUNALYZE_USERNAME \
+        --env RUNALYZE_PASSWORD \
+        --env RUNALYZE_URL \
+        --env RUNALYZE_PLAYWRIGHT_BUNDLED_CHROMIUM=1 \
+        --mount "type=bind,source=$PWD,target=/workspace" --workdir /workspace \
+        "$RUNALYZE_PLAYWRIGHT_IMAGE" npx --no-install playwright test "$@"
+else
+    npx playwright test "$@"
+fi
 
 "${compose[@]}" exec -T app composer test:setup
 
