@@ -695,15 +695,15 @@ document.addEventListener('DOMContentLoaded', () => {
         const overlay = $('#ajax');
         const continueLabel = 'Save & "continue"';
         const makeNavigation = () => {
-            const nav = $('<div id="ajax-navigation" class="hide" data-multi-editor="true">')
+            const nav = $('<div id="ajax-navigation" data-multi-editor="true" hidden>')
                 .attr('data-multi-editor-continue-label', continueLabel);
-            const table = $('<table>').appendTo(nav);
-            const tbody = $('<tbody>').appendTo(table);
+            const details = $('<details open><summary><span class="multi-edit-position"></span></summary></details>').appendTo(nav);
+            const list = $('<ol>').appendTo(details);
             for (const id of [10, 20, 30]) {
-                $('<tr>').addClass(id === 10 ? 'link highlight' : 'link')
+                $('<li>').addClass(id === 10 ? 'highlight' : '')
                     .attr({'data-activity': id, 'data-edit-url': '/activity/' + id + '/edit'})
-                    .append('<td><span class="multi-edit-remove-link">Remove</span></td>')
-                    .appendTo(tbody);
+                    .append('<button type="button" class="multi-edit-open">Open</button><button type="button" class="multi-edit-remove-link">Remove</button>')
+                    .appendTo(list);
             }
             return nav;
         };
@@ -735,23 +735,25 @@ document.addEventListener('DOMContentLoaded', () => {
 
             Runalyze.reinit();
             equal(requestedUrls.length, 1);
-            $('#ajax-navigation tr[data-activity="20"]').trigger('click');
+            $('#ajax-navigation li[data-activity="20"] .multi-edit-open').trigger('click');
             equal(requestedUrls.join(','), '/activity/10/edit,/activity/20/edit');
-            equal($('#ajax-navigation tr[data-activity="10"]').hasClass('edited'), true);
-            equal($('#ajax-navigation tr.highlight').attr('data-activity'), '20');
+            equal($('#ajax-navigation li[data-activity="10"]').hasClass('edited'), true);
+            equal($('#ajax-navigation li.highlight').attr('data-activity'), '20');
+            equal($('#ajax-navigation [aria-current]').closest('li').attr('data-activity'), '20');
+            equal($('.multi-edit-position').text(), '2 / 3');
             equal($('#activity_next-multi-editor').val(), '30');
 
-            $('#ajax-navigation tr[data-activity="10"] .multi-edit-remove-link').trigger('click');
+            $('#ajax-navigation li[data-activity="10"] .multi-edit-remove-link').trigger('click');
             equal(requestedUrls.length, 2);
-            equal($('#ajax-navigation tr[data-activity="10"]').length, 0);
-            $('#ajax-navigation tr[data-activity="30"]').trigger('click');
+            equal($('#ajax-navigation li[data-activity="10"]').length, 0);
+            $('#ajax-navigation li[data-activity="30"] .multi-edit-open').trigger('click');
             equal(requestedUrls.join(','), '/activity/10/edit,/activity/20/edit,/activity/30/edit');
             equal($('#activity_next-multi-editor').val(), '');
             equal($('#activity input[type=submit]').val(), 'Save');
             equal($('#ajax-prev, #ajax-next').length, 0);
 
             $('#ajax-navigation').remove();
-            overlay.html(makeNavigation().find('tbody').empty().end());
+            overlay.html(makeNavigation().find('ol').empty().end());
             Runalyze.reinit();
             equal(requestedUrls.length, 3);
             equal($('#ajax-outer > #ajax-navigation').length, 1);
@@ -760,13 +762,13 @@ document.addEventListener('DOMContentLoaded', () => {
             Runalyze.reinit();
             equal(requestedUrls.length, 4);
             $('#activity_kcal').val('123');
-            $('#ajax-navigation tr[data-activity="20"] .multi-edit-remove-link').trigger('click');
+            $('#ajax-navigation li[data-activity="20"] .multi-edit-remove-link').trigger('click');
             equal(requestedUrls.length, 4);
             equal($('#activity_next-multi-editor').val(), '30');
             equal($('#activity input[type=submit]').val(), continueLabel);
             equal($('#activity_kcal').val(), '123');
 
-            $('#ajax-navigation tr[data-activity="30"] .multi-edit-remove-link').trigger('click');
+            $('#ajax-navigation li[data-activity="30"] .multi-edit-remove-link').trigger('click');
             equal(requestedUrls.length, 4);
             equal($('#activity_next-multi-editor').val(), '');
             equal($('#activity input[type=submit]').val(), 'Save');
@@ -777,9 +779,9 @@ document.addEventListener('DOMContentLoaded', () => {
             Runalyze.reinit();
             equal(requestedUrls.length, 5);
             $('#activity_kcal').val('456');
-            $('#ajax-navigation tr[data-activity="10"] .multi-edit-remove-link').trigger('click');
+            $('#ajax-navigation li[data-activity="10"] .multi-edit-remove-link').trigger('click');
             equal(requestedUrls.length, 5);
-            equal($('#ajax-navigation tr.highlight').length, 0);
+            equal($('#ajax-navigation li.highlight').length, 0);
             equal($('#activity_next-multi-editor').val(), '');
             equal($('#activity input[type=submit]').val(), 'Save');
             equal($('#activity_kcal').val(), '456');
@@ -805,7 +807,7 @@ document.addEventListener('DOMContentLoaded', () => {
             $('#ajax-navigation').remove();
             overlay.html(makeNavigation());
             Runalyze.reinit();
-            $('#ajax-navigation tr[data-activity="20"]').trigger('click');
+            $('#ajax-navigation li[data-activity="20"] .multi-edit-open').trigger('click');
             equal(pending.length, 2);
             const first = pending.shift();
             const second = pending.shift();
@@ -814,16 +816,16 @@ document.addEventListener('DOMContentLoaded', () => {
             second.resolve();
             const currentForm = $('#activity')[0];
             equal($('#activity').attr('data-fixture-url'), second.url);
-            equal($('#ajax-navigation tr.highlight').attr('data-activity'), '20');
+            equal($('#ajax-navigation li.highlight').attr('data-activity'), '20');
             equal($('#activity_next-multi-editor').val(), '30');
             first.resolve();
             equal($('#activity')[0] === currentForm, true);
             equal(window.executedActivityResponses.length, 0);
             equal(overlay.find('script').length, 0);
-            equal($('#ajax-navigation tr.highlight').attr('data-activity'), '20');
+            equal($('#ajax-navigation li.highlight').attr('data-activity'), '20');
 
-            $('#ajax-navigation tr[data-activity="10"]').trigger('click');
-            $('#ajax-navigation tr[data-activity="30"]').trigger('click');
+            $('#ajax-navigation li[data-activity="10"] .multi-edit-open').trigger('click');
+            $('#ajax-navigation li[data-activity="30"] .multi-edit-open').trigger('click');
             pending.shift().reject();
             equal($('#activity')[0] === currentForm, true);
             equal(overlay.hasClass(Runalyze.Options.loadingClass()), true);
@@ -833,15 +835,15 @@ document.addEventListener('DOMContentLoaded', () => {
             equal(window.executedActivityResponses.length, 0);
             equal(overlay.hasClass(Runalyze.Options.loadingClass()), false);
 
-            $('#ajax-navigation tr[data-activity="10"]').trigger('click');
-            $('#ajax-navigation tr[data-activity="20"]').trigger('click');
+            $('#ajax-navigation li[data-activity="10"] .multi-edit-open').trigger('click');
+            $('#ajax-navigation li[data-activity="20"] .multi-edit-open').trigger('click');
             const staleSuccess = pending.shift();
             pending.shift().reject();
             equal(overlay.find('.error').text().includes('Fixture failure'), true);
             staleSuccess.resolve();
             equal(overlay.find('.error').text().includes('Fixture failure'), true);
 
-            $('#ajax-navigation tr[data-activity="30"]').trigger('click');
+            $('#ajax-navigation li[data-activity="30"] .multi-edit-open').trigger('click');
             const closingRequest = pending.shift();
             Runalyze.Overlay.close();
             closingRequest.resolve();

@@ -1,12 +1,21 @@
 import { postConfigurationPreference } from './config-preferences.mjs';
 import { setFieldsetExpanded } from './fieldset-controls.mjs';
 
+export function markCurrentActivity(navigation, current) {
+    navigation.find('.highlight').removeClass('highlight').addClass('edited').find('[aria-current]').removeAttr('aria-current');
+    current.removeClass('edited').addClass('highlight').find('.multi-edit-open').attr('aria-current', 'true');
+}
+
 export function updateMultiEditorContinuation(form, navigation, continueLabel) {
+    const activities = navigation.find('[data-activity]');
+    const position = activities.index(activities.filter('.highlight')) + 1;
+    navigation.find('.multi-edit-position').text(position > 0 ? `${position} / ${activities.length}` : String(activities.length));
+
     if (!form.length) {
         return;
     }
 
-    const next = navigation.find('tr.link.highlight').next('tr[data-activity]');
+    const next = activities.filter('.highlight').next('[data-activity]');
     form.find('#activity_next-multi-editor').val(next.length ? next.data('activity') : '');
     form.find('input[type=submit]').val(next.length ? continueLabel : form[0].dataset.activityFormSaveLabel);
 }
@@ -30,10 +39,9 @@ export function initializeActivityForm({ $, activityForm }) {
 
     if (activityFormMultiId) {
         const navigation = $('#ajax-navigation');
-        navigation.find('tr.link.highlight').removeClass('highlight').addClass('edited');
-        navigation.find('tr[data-activity]').filter(function () {
+        markCurrentActivity(navigation, navigation.find('[data-activity]').filter(function () {
             return this.dataset.activity === activityFormMultiId;
-        }).removeClass('edited').addClass('highlight');
+        }));
 
         updateMultiEditorContinuation(form, navigation, activityFormContinueLabel);
     }

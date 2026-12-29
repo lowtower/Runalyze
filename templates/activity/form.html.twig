@@ -4,9 +4,9 @@
     {% form_theme form 'form/ui.html.twig' %}
     {% set form_config = config().activityForm %}
     {# @var form_config \App\Component\Configuration\Category\ActivityForm #}
-    {% set grid = 'grid grid-cols-2 items-start gap-x-3 gap-y-2 sm:grid-cols-4' %}
+    {% set grid = 'grid grid-cols-2 items-start gap-x-3 gap-y-2 @xl:grid-cols-4' %}
     {% set full = 'col-span-full' %}
-    {% set lap_class = "flex flex-wrap items-center gap-1 [counter-increment:lap] before:w-5 before:text-muted before:content-[counter(lap)_'.'] max-[22rem]:before:hidden" %}
+    {% set lap_class = "flex flex-wrap items-center gap-1 [counter-increment:lap] before:w-5 before:text-muted before:content-[counter(lap)_'.'] @max-[22rem]:before:hidden" %}
 
     <div class="ui @container p-3 text-[0.8125rem] leading-snug sm:p-4">
         <header class="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1 pe-8">
@@ -20,15 +20,11 @@
                 {%- if isNew %}{{ 'Add activity'|trans }}{% else %}{{ decorator.title }}, {{ decorator.dateTime|date('d.m.Y H:i', false) }}{% endif -%}
             </h1>
             {% if isNew %}
-                <nav class="flex gap-0.5" aria-label="{{ 'Add activity'|trans }}">
-                    {% for route, label in {'activity-upload': 'Upload'|trans, 'activity-new': 'Form'|trans} %}
-                        <a class="window inline-flex min-h-7 items-center rounded-full px-2.5 text-xs font-semibold text-base-content no-underline hover:bg-base-300 aria-[current=page]:bg-primary aria-[current=page]:text-primary-content pointer-coarse:min-h-11" data-size="small" href="{{ url(route) }}"{% if route == 'activity-new' %} aria-current="page"{% endif %}>{{ label }}</a>
-                    {% endfor %}
-                </nav>
+                {{ include('activity/form/create_navigation.html.twig', {current: 'activity-new'}, with_context=false) }}
             {% endif %}
         </header>
 
-        {% include 'flashmessages.html.twig' %}
+        {{ include('_include/flash_messages.html.twig') }}
 
         {% if isDuplicate|default(false) %}
             <twig:Alert type="warning" class="mb-2">{{ 'It seems that you already have imported this activity'|trans }}.</twig:Alert>
@@ -63,9 +59,9 @@
         <input type="hidden" name="distance-to-km-factor" value="{{ unitSystem().distanceUnit.toBaseUnit(1) }}">
 
         <twig:FormSection id="fieldset-sports" key="SPORT" title="{{ 'Sport'|trans }}" :expanded="not form_config.fieldSetIsCollapsed('SPORT') or not form.sport.vars.valid or not form.type.vars.valid or not form.is_race.vars.valid or not form.is_public.vars.valid">
-            <div class="{{ grid }} sm:items-end">
-                {{ form_row(form.sport, {row_attr: {class: 'max-[22rem]:col-span-full'}}) }}
-                {{ form_row(form.type, {row_attr: {class: 'max-[22rem]:col-span-full'}}) }}
+            <div class="{{ grid }} @xl:items-end">
+                {{ form_row(form.sport, {row_attr: {class: '@max-[22rem]:col-span-full'}}) }}
+                {{ form_row(form.type, {row_attr: {class: '@max-[22rem]:col-span-full'}}) }}
                 {{ form_row(form.is_race, {help: 'Race results are treated in a special way to show your personal bests and are independent of the chosen activity type. You can add some details below.'|trans, help_tooltip: true}) }}
                 {{ form_row(form.is_public, {help: 'Public activities will be visible for everybody.'|trans, help_tooltip: true}) }}
             </div>
@@ -98,7 +94,7 @@
             <p class="mb-1 text-xs text-muted">{{ 'Defining some laps as \'resting\' will hide them in the respective plot.'|trans }}</p>
             {{ form_errors(form.splits) }}
 
-            <ol class="splits flex [counter-reset:lap] flex-col gap-x-4 gap-y-1 sm:grid sm:grid-cols-2">
+            <ol class="splits flex [counter-reset:lap] flex-col gap-x-4 gap-y-1 @2xl:grid @2xl:grid-cols-2">
                 {% for split_field in form.splits %}
                     <li class="{{ lap_class }}">
                         {{ include('activity/form/lap.html.twig', {lap: split_field}, with_context=false) }}
@@ -172,7 +168,7 @@
 
         <twig:FormSection id="fieldset-equipment" title="{{ 'Equipment'|trans }}">
             {{ form_errors(form.equipment) }}
-            <div id="{{ form.equipment.vars.id }}" class="depends-on-date grid gap-x-3 gap-y-2 sm:grid-cols-2">
+            <div id="{{ form.equipment.vars.id }}" class="depends-on-date grid gap-x-3 gap-y-2 @xl:grid-cols-2">
                 {% for category in form.equipment %}
                     {{ form_row(category, {row_attr: {class: category.vars.expanded ? 'col-span-full' : ''}}) }}
                 {% endfor %}
