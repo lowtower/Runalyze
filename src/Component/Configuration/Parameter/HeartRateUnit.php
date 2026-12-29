@@ -31,8 +31,8 @@ class HeartRateUnit extends Select
     {
         parent::__construct(self::HRMAX, [
             self::BPM => $translator->trans('absolute value'),
-            self::HRMAX => $translator->trans('&#37; HRmax'),
-            self::HRRESERVE => $translator->trans('&#37; HRreserve'),
+            self::HRMAX => $translator->trans('% HRmax'),
+            self::HRRESERVE => $translator->trans('% HRreserve'),
         ]);
     }
 

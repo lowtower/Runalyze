@@ -39,7 +39,7 @@
     {%- set class = [
         is_option ? '' : 'font-semibold',
         compound ? 'mb-0.5' : '',
-        required ? "after:ms-1 after:text-error after:content-['*']" : '',
+        required and not disabled ? "after:ms-1 after:text-error after:content-['*']" : '',
         label_attr.class|default(''),
     ]|filter(name => name)|join(' ') -%}
     {%- set label_attr = label_attr|merge({class}) -%}
@@ -88,7 +88,7 @@
 
 {%- block choice_widget_collapsed -%}
     {# Tom Select copies the classes to its own element. #}
-    {%- set classes = attr['data-runalyze-multi-select'] is defined ? 'w-full ' : 'd-select d-select-sm pointer-coarse:min-h-11 w-full text-[0.8125rem] pointer-coarse:text-base ' ~ (errors|length > 0 ? 'border-error' : 'border-outline') ~ (multiple ? ' h-auto' : '') ~ ' ' -%}
+    {%- set classes = attr['data-runalyze-multi-select'] is defined ? 'w-full ' : 'd-select d-select-sm pointer-coarse:min-h-11 w-full text-[0.8125rem] pointer-coarse:text-base ' ~ (errors|length > 0 ? 'border-error' : 'border-outline') ~ (multiple ? ' h-auto' : ' appearance-none truncate') ~ ' ' -%}
     {%- set attr = attr|merge({class: (classes ~ attr.class|default(''))|trim}) -%}
     {{- parent() -}}
 {%- endblock choice_widget_collapsed -%}

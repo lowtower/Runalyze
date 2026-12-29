@@ -57,6 +57,10 @@ the background image, `Version20261228220000` the one for scrolling tables,
 - The upload, the selection of activities after an upload and the multi editor have the new
   design. Files can be dropped on the upload form. On phones the list of the multi editor is
   above the form and no longer covers it.
+- The general settings, the account, the privacy settings, the API tokens and the
+  two-factor authentication have the new design. Long explanations open with a
+  button beside the field. After saving, notes such as a recalculated value stay
+  visible instead of disappearing after a few seconds.
 - The form of an activity has the new design. It needs less space, works better on
   phones, and a collapsed section opens if one of its fields has an error.
 - Fields with several values, such as tags and equipment, use
@@ -90,6 +94,10 @@ the background image, `Version20261228220000` the one for scrolling tables,
 - TomTom files (`*.ttbin`) can be imported again. The bundled program did not
   start any more. Servers have to build it, see
   [TomTom files](docs/lamp-installation.md#tomtom-files).
+- An empty mail address in the account settings shows a message instead of an error
+  page.
+- The setting for the heart rate unit shows "% HRmax" instead of "&#37; HRmax". The
+  link to the sports configuration after changing the unit of distances works again.
 - Activities can be saved again after laps were added, copied or removed in the form. The
   form also shows errors that do not belong to a single field.
 - The labels of the database cleanup no longer show HTML tags.
