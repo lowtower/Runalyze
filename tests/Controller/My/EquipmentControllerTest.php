@@ -154,11 +154,15 @@ final class EquipmentControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStatusCode(200, $client);
         $row = $page->filter('#list-of-all-equipment tbody tr');
         $this->assertCount(1, $row);
-        $this->assertSame('Test Equipment', $row->filter('td.b')->text());
+        $this->assertSame('Test Equipment', $row->filter('td')->first()->text());
         $this->assertSame('1x', $row->filter('td')->eq(1)->text());
+        $this->assertSame(
+            ['x', 'germandate', 'distance-en', 'distance-en', 'resulttime', 'distance-en', 'false'],
+            $page->filter('#list-of-all-equipment th[data-sorter]')->extract(['data-sorter'])
+        );
     }
 
-    public function testCategoryTableActionRendersStatisticsForSingleAssignedSport(): void
+    public function testCategoryTableActionRendersHintWithoutUsedEquipment(): void
     {
         $equipmentType = $this->insertEquipmentTypeFor($this->Account);
         $equipmentType->addSport($this->getDefaultAccountsRunningSport());
@@ -169,11 +173,7 @@ final class EquipmentControllerTest extends AbstractFixturesAwareWebTestCase
         $crawler = $client->request('GET', '/my/equipment/category/' . $equipmentType->getId() . '/table');
 
         $this->assertStatusCode(200, $client);
-        $this->assertSame(
-            ['false', 'x', 'germandate', 'distance-en', 'distance-en', 'resulttime', 'distance-en'],
-            $crawler->filter('#list-of-all-equipment th[data-sorter]')->extract(['data-sorter'])
-        );
-        $this->assertCount(3, $crawler->filter('#list-of-all-equipment th.small[data-sorter]'));
+        $this->assertStringContainsString('There are no equipment objects for this category.', $crawler->text());
     }
 
     public function testTypeAddActionSavesValidSubmissionAndRedirectsToEdit(): void

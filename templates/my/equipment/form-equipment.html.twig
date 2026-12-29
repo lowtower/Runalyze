@@ -1,81 +1,26 @@
-{% extends "base_logged_in.twig" %}
+{% extends 'settings/base.html.twig' %}
 
-{% from '_macro/form.html.twig' import dangerZoneDelete %}
+{% set page_title = (form.vars.data.id is null ? 'Add an equipment object' : 'Edit equipment')|trans %}
+{% set back = {url: category_id is null ? url('equipment-overview') : url('equipment-category-edit', {id: category_id}), label: 'back to list'|trans} %}
 
-{% block content %}
-    <div class="panel-heading">
-        {% if form.vars.data.id is null %}
-            <h1>{{ 'Add an equipment object'|trans }}</h1>
-        {% else %}
-            <h1>{{ 'Edit equipment'|trans }}</h1>
-        {% endif %}
-    </div>
-
-    <div class="panel-content">
-        {% include 'flashmessages.html.twig' %}
-
-        {{ form_start(form, {'attr': {'class': 'ajax no-automatic-reload'}}) }}
-
-        <fieldset class="without-legend">
-            {{ form_row(form.name, {'div_class': 'w100 block with50erLabel'}) }}
-
-            {% if form.type is defined %}
-                {# TODO: @mipapo This should not be visible, as we should not allow to change this value and adding a new object must always happen for a known category. #}
-                {{ form_row(form.type, {'div_class': 'w100 block with50erLabel'}) }}
-            {% endif %}
-
-            {{ form_row(form.additionalKm, {'div_class': 'w100 block with50erLabel'}) }}
-            <p class="info margin-bottom">
-                {% trans %}To correctly estimate its lifetime you can specify a previous distance which is added to its calculated distance, e.g. if you used your running shoes for 200 km before tracking them.{% endtrans %}
-            </p>
-
-            {% set calendar_icon %}<i class="fa fa-fw fa-calendar"></i>{% endset %}
-            {{ form_row(form.dateStart, {'div_class': 'w100 block with50erLabel', 'input_unit': calendar_icon}) }}
-            {{ form_row(form.dateEnd, {'div_class': 'w100 block with50erLabel', 'input_unit': calendar_icon}) }}
-            <p class="info margin-bottom">
-                {% trans %}Objects will be displayed as inactive as soon as they have reached their end date.{% endtrans %}
-                <br/>
-                {% trans %}The bulk import only assigns equipment that was in use at the date of the activity.{% endtrans %}
-            </p>
-
-            {{ form_row(form.notes, {'div_class': 'w100 block with50erLabel'}) }}
-
-            <br/>
-
-            {{ form_row(form.sport, {'div_class': 'w100 block with50erLabel'}) }}
-            <p class="info margin-bottom">
-                {% trans %}The bulk import assigns this equipment to activities of the sports selected here. Only sports of the category are available. Without a sport, the bulk import ignores the equipment.{% endtrans %}
-            </p>
-
-            {{ form_rest(form) }}
-
-            <div class="c margin-top">
-                {% if form.vars.data.id is null %}
-                    <input type="submit" value="{% trans %}Add{% endtrans %}" name="submit">
-                {% else %}
-                    <input type="submit" value="{% trans %}Update{% endtrans %}" name="submit">
-                {% endif %}
-            </div>
-        </fieldset>
-
-        {{ form_end(form) }}
-    </div>
-
-    <div class="panel-content">
-        <p class="text margin-top">
-            {% if category_id is not null %}
-                <a class="window" href="{{ url('equipment-category-edit', {'id': category_id}) }}">&laquo; {% trans %}back to list{% endtrans %}</a>
-            {% else %}
-                <a class="window" href="{{ url('equipment-overview') }}">&laquo; {% trans %}back to list{% endtrans %}</a>
-            {% endif %}
-        </p>
-    </div>
+{% block settings_content %}
+    {% form_theme form 'form/ui.html.twig' %}
+    {{ form_start(form, {attr: {class: 'ajax no-automatic-reload rounded-box border border-base-300 bg-base-100 p-3'}}) }}
+        {{ form_errors(form) }}
+        <div class="grid grid-cols-1 gap-x-4 gap-y-2 @md:grid-cols-2">
+            {{ form_row(form.name) }}
+            {% if form.type is defined %}{{ form_row(form.type) }}{% endif %}
+            {{ form_row(form.additionalKm, {help: 'To correctly estimate its lifetime you can specify a previous distance which is added to its calculated distance, e.g. if you used your running shoes for 200 km before tracking them.'|trans, help_tooltip: true}) }}
+            {{ form_row(form.dateStart, {help: 'The bulk import only assigns equipment that was in use at the date of the activity.'|trans, help_tooltip: true}) }}
+            {{ form_row(form.dateEnd, {help: 'Objects will be displayed as inactive as soon as they have reached their end date.'|trans, help_tooltip: true}) }}
+            {{ form_row(form.sport, {help: 'The bulk import assigns this equipment to activities of the sports selected here. Only sports of the category are available. Without a sport, the bulk import ignores the equipment.'|trans, help_tooltip: true, row_attr: {class: '@md:col-span-2'}}) }}
+            {{ form_row(form.notes, {row_attr: {class: '@md:col-span-2'}}) }}
+        </div>
+        {{ form_rest(form) }}
+        <twig:Button type="submit" name="submit" small class="mt-3 px-6">{{ (form.vars.data.id is null ? 'Add' : 'Update')|trans }}</twig:Button>
+    {{ form_end(form) }}
 
     {% if form.vars.data.id is not null %}
-        {{ dangerZoneDelete(
-            url('equipment-delete', {'id': form.vars.data.id}),
-            'deleteEquipment',
-            messages: ['If you delete an equipment object all relations between your activities and this object will be deleted.'|trans]
-        ) }}
+        <twig:DangerZone :action="url('equipment-delete', {id: form.vars.data.id})" token="deleteEquipment" message="{{ 'If you delete an equipment object all relations between your activities and this object will be deleted.'|trans }}" />
     {% endif %}
 {% endblock %}

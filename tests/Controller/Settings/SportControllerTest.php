@@ -29,11 +29,11 @@ final class SportControllerTest extends AbstractFixturesAwareWebTestCase
     }
 
     /**
-     * @throws RuntimeException if the page does not contain exactly one form
+     * @throws RuntimeException if the page does not contain exactly one form to edit
      */
     private function getSingleForm(Crawler $crawler): Form
     {
-        $forms = $crawler->filter('form');
+        $forms = $crawler->filter('form:not([action$="/delete"])');
 
         if ($forms->count() !== 1) {
             throw new RuntimeException(sprintf('Expected exactly one form on the page, found %d.', $forms->count()));
@@ -47,7 +47,7 @@ final class SportControllerTest extends AbstractFixturesAwareWebTestCase
      */
     private function getFormByName(Crawler $crawler, string $partialFormName): Form
     {
-        $forms = $crawler->filter('form');
+        $forms = $crawler->filter('form:not([action$="/delete"])');
 
         for ($i = 0; $i < $forms->count(); $i++) {
             $formNode = $forms->eq($i);
@@ -295,7 +295,7 @@ final class SportControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertSame(CalendarView::OnlyIcon, $reloaded->getDisplayMode());
 
         $crawler = $this->Client->request('GET', '/settings/sport/' . $sport->getId() . '/edit');
-        $this->assertStringContainsString('only icon', $crawler->filter('tr:contains("Updated Name")')->text());
+        $this->assertStringContainsString('only icon', $crawler->filter('#assigned-sport-types li:contains("Updated Name")')->text());
     }
 
     public function testSubmittingTypeFormWithBlankAbbrShowsValidationErrorInsteadOfCrashing(): void
@@ -581,7 +581,7 @@ final class SportControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertTrue($reloaded->isMain());
 
         $crawler = $this->Client->request('GET', '/settings/sport');
-        $this->assertStringContainsString('only icon', $crawler->filter('tr:contains("Updated Sport Name")')->text());
+        $this->assertStringContainsString('only icon', $crawler->filter('#sports li:contains("Updated Sport Name")')->text());
     }
 
     public function testPaceZonesAreSavedInSecondsPerKilometerAndShownInTheUnitOfTheSport(): void

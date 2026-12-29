@@ -50,7 +50,7 @@ export function createSport({ $, document }) {
 
         const distances = form.find('#sport_distances');
         const updateSpeedVisibility = () => {
-            form.find('#sport_speed').parent().toggleClass('hide', !distances.is(':checked'));
+            form.find('#sport_speed').parent().prop('hidden', !distances.is(':checked'));
         };
         if (distances.length) {
             distances.on('change.runalyzeSport', updateSpeedVisibility);
