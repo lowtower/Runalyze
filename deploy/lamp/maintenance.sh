@@ -130,6 +130,24 @@ scheduled_backup() (
     done
 )
 
+backup_marker() {
+    printf '\n# Safety backup pending: %s\n' "$1"
+}
+
+can_resume() {
+    [[ ! -e "$cron" && -f "$paused" && ! -L "$paused" ]] &&
+        { cat deploy/lamp/crontab && backup_marker "$1"; } | cmp -s - "$paused"
+}
+
+start_installation() {
+    console doctrine:migrations:up-to-date
+    service php8.5-fpm start 9<&-
+    service apache2 start 9<&-
+    install -m 644 deploy/lamp/crontab "$cron"
+    rm "$paused"
+    echo "Running revision $1"
+}
+
 show_status() {
     local current recorded
     current="$(git rev-parse HEAD)"
@@ -140,6 +158,10 @@ show_status() {
     fi
     [[ -f "$paused" && ! -e "$cron" ]] || fail "Check $cron and $paused. Expected exactly one schedule."
     echo 'Schedule: paused'
+    if can_resume "$current"; then
+        echo 'Safety backup interrupted. Resume available.'
+        return
+    fi
     recorded="$(sed -n 's/^# Pre-update backup: //p' "$paused")"
     if [[ -z "$recorded" ]]; then
         echo 'No pre-update backup recorded.'
@@ -202,6 +224,13 @@ main() {
     [[ ! -e .env.local.php && ! -e .env.prod.local ]] || fail 'Use only .env.local for overrides.'
     check_configuration .env.local
     case "${1:-}" in
+        resume)
+            [[ $# == 1 ]] || fail 'Expected resume without arguments.'
+            revision="$(git rev-parse HEAD)"
+            can_resume "$revision" || fail 'Cannot resume this installation. Check the maintenance status.'
+            start_installation "$revision"
+            return
+            ;;
         update)
             [[ $# == 2 && ! -e "$paused" ]] || fail 'Expected update RELEASE on a running installation.'
             select_release "$2"
@@ -213,12 +242,15 @@ main() {
             chown root:www-data "$stage/.env.local"
             chmod 640 "$stage/.env.local"
             ;;
-        *) fail 'Use status, backup --keep COUNT, verify BACKUP, update RELEASE or restore BACKUP --confirm-restore.' ;;
+        *) fail 'Use status, resume, backup --keep COUNT, verify BACKUP, update RELEASE or restore BACKUP --confirm-restore.' ;;
     esac
 
     if [[ -f "$cron" ]]; then
         [[ ! -e "$paused" ]] && cmp -s deploy/lamp/crontab "$cron" || fail 'Check the installed cron file.'
+        local previous
+        previous="$(git rev-parse HEAD)"
         mv "$cron" "$paused"
+        backup_marker "$previous" >> "$paused"
     else
         [[ -f "$paused" ]] || fail 'Missing RUNALYZE cron file.'
     fi
@@ -230,6 +262,8 @@ main() {
         # The paused schedule survives restore attempts and is removed on success.
         printf '\n# Pre-update backup: %s\n' "$safety" >> "$paused"
     fi
+    # Revoke permission to resume before any code or database changes, even for a same-revision restore.
+    sed -i '/^# Safety backup pending: /d' "$paused"
     echo "Safety backup: $safety"
     git switch --detach "$revision"
     composer install --no-dev --no-scripts --optimize-autoloader --no-interaction --no-progress
@@ -247,12 +281,7 @@ main() {
         console doctrine:migrations:migrate
         console messenger:setup-transports
     fi
-    console doctrine:migrations:up-to-date
-    service php8.5-fpm start 9<&-
-    service apache2 start 9<&-
-    install -m 644 deploy/lamp/crontab "$cron"
-    rm "$paused"
-    echo "Running revision $revision"
+    start_installation "$revision"
 }
 
 # Read all functions before switching the checkout that contains this script.

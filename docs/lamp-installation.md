@@ -251,9 +251,25 @@ cd /var/www/runalyze
 sudo deploy/lamp/maintenance.sh status
 ```
 
-With `Schedule: paused`, look for `Pre-update backup`. The update records this path in the disabled cron file after checking the backup and before switching revisions. It survives failed restore attempts. A newer backup can contain the partially migrated database.
+If `status` reports `Resume available`, follow [Resume after an interrupted safety backup](#resume-after-an-interrupted-safety-backup). Otherwise, with `Schedule: paused`, look for `Pre-update backup`. The update records this path in the disabled cron file after checking the backup and before switching revisions. It survives failed restore attempts. A newer backup can contain the partially migrated database.
 
 [Verify the recorded backup](#check-a-backup) before using it for [recovery](#recover-from-a-backup). If the path is missing or unavailable, stop and identify a known good backup from before the update. A successful update or restore removes the record and keeps the backup.
+
+### Resume after an interrupted safety backup
+
+If the safety backup fails before the update or restore changes the installation, the services can stay stopped. Check the original error and fix the cause, such as a full backup disk. To bring the previous installation back online, run the second command only if the first reports `Safety backup interrupted. Resume available.`
+
+```sh
+sudo /var/www/runalyze/deploy/lamp/maintenance.sh status
+```
+
+```sh
+sudo /var/www/runalyze/deploy/lamp/maintenance.sh resume
+```
+
+The command checks the original Git revision, the paused schedule and the migration status before starting PHP-FPM, Apache and the scheduled jobs. It leaves the database and application files in place. Check that you can sign in. Retry the update or restore separately when ready.
+
+Once the script starts switching revisions, `resume` is disabled, even for a restore of the same revision. After a failed migration, keep the site offline and [recover from the pre-update backup](#recover-from-a-backup).
 
 ### Recover from a backup
 
@@ -264,7 +280,7 @@ cd /var/www/runalyze
 sudo deploy/lamp/maintenance.sh restore /var/backups/runalyze/2026-12-25-024500 --confirm-restore
 ```
 
-The script verifies the checksums, the revision and the archived files before taking the site offline. It saves the current state separately and checks that safety backup before replacing anything. If this check fails, the site stays offline with the original code and database. Keep the original backup if recovery fails. Check the error before restarting services. After recovery, sign in again, open an activity and test a FIT import.
+The script verifies the checksums, the revision and the archived files before taking the site offline. It saves the current state separately and checks that safety backup before replacing anything. If this check fails, the site stays offline. Check whether [resuming the original installation](#resume-after-an-interrupted-safety-backup) is available. Keep the original backup if recovery fails. Check the error before restarting services. After recovery, sign in again, open an activity and test a FIT import.
 
 Use the [manual restore](#manual-restore) for a new server, for backups without `SHA256SUMS`, or if the current database cannot be backed up.
 

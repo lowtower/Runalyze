@@ -239,6 +239,25 @@ reject update HEAD
 reject restore "$saved"
 reject update "$initial"
 expect 'the site after rejected commands' 200 "$(page --output /dev/null "$url/en/login")"
+reject resume
+ln -s missing data/unsupported-link
+reject update lamp-release
+grep -Fq 'Expected regular files and directories in the backup.' /tmp/maintenance.log
+rm data/unsupported-link
+"$maintenance" status > /tmp/paused-status
+grep -Fxq 'Safety backup interrupted. Resume available.' /tmp/paused-status
+expect 'the revision after a failed safety backup' "$initial" "$(git rev-parse HEAD)"
+git switch --detach "$release"
+reject resume
+grep -Fq 'Cannot resume this installation.' /tmp/maintenance.log
+git switch --detach "$initial"
+reject resume extra
+"$maintenance" resume
+cmp deploy/lamp/crontab /etc/cron.d/runalyze
+cmp /root/before-verify.env .env.local
+expect 'the activities after resuming' 3 "$(activities)"
+expect 'the site after resuming' 200 "$(page --output /dev/null "$url/en/login")"
+
 "$maintenance" update lamp-release
 "$maintenance" status > /tmp/updated-status
 grep -Fxq 'Schedule: installed' /tmp/updated-status
@@ -284,6 +303,8 @@ expect 'the revision after an unusable safety backup' "$broken" "$(git rev-parse
 expect 'the database after an unusable safety backup' 0 "$(activities)"
 expect 'temporary directories after a rejected safety backup' '' "$(find . -maxdepth 1 -name '.restore.*')"
 rm data/unsupported-link
+reject resume
+grep -Fq 'Cannot resume this installation.' /tmp/maintenance.log
 "$maintenance" status > /tmp/retry-status
 cmp /tmp/interrupted-status /tmp/retry-status
 "$maintenance" restore "$before_failure" --confirm-restore

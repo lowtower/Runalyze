@@ -24,9 +24,12 @@ Use `sudo -u www-data php bin/console runalyze:install:check` only during fresh 
 
 ## An automated update stopped
 
-Keep the site offline. Run `sudo deploy/lamp/maintenance.sh status` to [find the pre-update backup](../lamp-installation.md#find-the-pre-update-backup). Use the recorded path even if a failed restore created a newer backup. Check that the backup is available and [verify it](../lamp-installation.md#check-a-backup) before recovery.
+Run `sudo deploy/lamp/maintenance.sh status` before restarting any services.
 
-`Schedule: installed` means the cron file is in place. Check the services separately.
+- **Safety backup interrupted. Resume available.** Fix the backup error and [resume the previous installation](../lamp-installation.md#resume-after-an-interrupted-safety-backup). Retry the update separately.
+- **Pre-update backup.** After a failed migration, keep the site offline. [Verify the recorded backup](../lamp-installation.md#check-a-backup) before recovery. A newer backup can contain the failed migration.
+- **No pre-update backup recorded.** Keep the site offline until you have identified a [known good backup](../lamp-installation.md#find-the-pre-update-backup).
+- **Schedule installed.** The cron file is in place. Check the services separately.
 
 ## The site does not open or sign-in fails
 
