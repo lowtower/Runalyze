@@ -492,7 +492,7 @@ final class CreateControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStringContainsString('id="fieldset-weather"', $this->responseContent());
         $this->assertStringContainsString('data-activity-fieldset-toggle="SPORT"', $this->responseContent());
         $this->assertStringContainsString('aria-controls="fieldset-sports"', $this->responseContent());
-        $this->assertStringContainsString('<button type="button" aria-expanded="true" aria-controls="fieldset-equipment">', $this->responseContent());
+        $this->assertSame('true', $this->Client->getCrawler()->filter('#fieldset-equipment > legend > button')->attr('aria-expanded'));
         $this->assertStringContainsString('data-activity-fieldset-toggle="WEATHER"', $this->responseContent());
         $this->assertStringContainsString('data-activity-fieldset-toggle=""', $this->responseContent());
         $this->assertStringNotContainsString('Runalyze.toggleFieldset(', $this->responseContent());
@@ -584,6 +584,24 @@ final class CreateControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertStringContainsString('This form should not contain extra fields.', $page->filter('form#activity')->text());
         $this->assertSame(0, $this->activityCount());
+    }
+
+    public function testCollapsedSectionIsOpenedIfItContainsAnError(): void
+    {
+        $this->loginClient($this->Client, $this->Account, 'default');
+        $this->getEntityManager()
+            ->getRepository(Conf::class)
+            ->updateOrInsert($this->Account, 'activity-form', 'FORMULAR_SHOW_GENERAL', 'false');
+        $page = $this->Client->request('GET', '/activity/new');
+
+        $this->assertSame('false', $page->filter('#fieldset-general > legend > button')->attr('aria-expanded'));
+
+        $page = $this->Client->submit($this->activityFormFrom($page), [
+            'activity[s]' => 'invalid',
+        ]);
+
+        $this->assertSame('true', $page->filter('#fieldset-general > legend > button')->attr('aria-expanded'));
+        $this->assertCount(1, $page->filter('#fieldset-general #activity_s_error1'));
     }
 
     public function testMultiImportCanContinueWithTheMultiEditor(): void

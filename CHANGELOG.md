@@ -54,6 +54,8 @@ the background image, `Version20261228220000` the one for scrolling tables,
 - The tables of laps have a bar for each lap instead of a separate chart. It shows how
   much faster or slower the lap was than the goal or the average. The setting for the
   axis of the chart is obsolete. The tables of zones fit on phones.
+- The form of an activity has the new design. It needs less space, works better on
+  phones, and a collapsed section opens if one of its fields has an error.
 - Fields with several values, such as tags and equipment, use
   [Tom Select](https://tom-select.js.org/) instead of Chosen. They work better
   with the keyboard and on touchscreens.
