@@ -80,7 +80,8 @@ for (const [path, name] of [['/calendar', 'Calendar'], ['/activities', 'Activiti
     test(`${name} opens an activity below the list on a small screen`, async ({ page }) => {
         await page.setViewportSize(phone);
         await page.getByRole('navigation', { name: 'Quick navigation' }).getByRole('link', { name }).click();
-        await expect(page).toHaveURL(new RegExp(`${path}$`));
+        // A click has no effect before the scripts are loaded.
+        await page.waitForURL(new RegExp(`${path}$`));
         await expect(page.getByText('Select an activity to see its details.')).toBeAttached();
 
         await page.locator('#data-browser tr.training').first().locator('a.training, td').first().click();
@@ -92,6 +93,7 @@ for (const [path, name] of [['/calendar', 'Calendar'], ['/activities', 'Activiti
 
 test('the analysis switches between the statistics', async ({ page }) => {
     await navigation(page).getByRole('link', { name: 'Analysis', exact: true }).click();
+    await page.waitForURL('**/analysis');
     await page.locator('#statistics-nav').getByRole('link', { name: 'Race Results' }).click();
 
     await expect(page.locator('#statistics-nav .active')).toHaveText(/Race Results/i);
