@@ -13,8 +13,9 @@
 @source "../../templates/_include/{add_menu_items,bottom_navigation,header,logo,navigation}.html.twig";
 @source "../../templates/dashboard/{base,statistics}.html.twig";
 @source "../../templates/dashboard/week";
-@source "../../templates/activity/{training_view,training_view_window,value}.html.twig";
+@source "../../templates/activity/{form,training_view,training_view_window,value}.html.twig";
 @source "../../templates/activity/training_view";
+@source "../../templates/activity/form";
 @source "../../templates/shared/{base,activity/base,widget/iframe/base}.html.twig";
 @source "../../templates/my/panels";
 @source "../../plugins/Panels/*/templates/panel.html.twig";
@@ -202,6 +203,12 @@
 @layer components {
     .ui.loading {
         opacity: 0.5;
+    }
+
+    /* Overlay with a converted page */
+    #ajax:has(> .ui) {
+        border: 0;
+        background: var(--color-base-200);
     }
 
     /* Tom Select, also on pages with the legacy styles */

@@ -43,5 +43,7 @@ export function initializeMultiSelects(document, text) {
                 no_results: canCreate ? null : ({ input }, escape) => `<div class="no-results">${escape(text('noResults'))}: <strong>${escape(input)}</strong></div>`
             }
         }));
+        // The label now belongs to the new field, the select only keeps the values.
+        select.ariaHidden = 'true';
     }
 }
