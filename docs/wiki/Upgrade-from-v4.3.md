@@ -5,6 +5,8 @@ These steps move an installation of v4.3 to version 5.0. The database is migrate
 The steps were tested with generated data for two versions: the original [v4.3.0](https://github.com/Runalyze/Runalyze/releases/tag/v4.3.0) and the tag `v4.3.0_modernised` of this fork. Both databases ran on MariaDB 11.8. All steps were carried out on a new server with Ubuntu 26.04. Dumps from MySQL were not tested.
 
 > [!CAUTION]
+> [Choose a stable 5.0 release](../lamp-installation.md#choose-a-release) before stopping v4.3. If no release is available, leave v4.3 running.
+>
 > **Keep the old installation and a full backup until you have checked the new one.** The migrations cannot be undone. Version 4.3 does not work with a migrated database.
 
 Install version 5.0 in a new directory or on a new server. It needs other versions of PHP and MariaDB than v4.3, see the [requirements](../lamp-installation.md#requirements).
