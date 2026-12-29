@@ -44,7 +44,7 @@ worker="$("${compose[@]}" ps -q worker)"
 [[ "$(docker inspect --format '{{.State.Running}} {{.RestartCount}}' "$worker")" == 'true 0' ]]
 "${compose[@]}" exec -T worker sh -c 'tr "\0" " " < /proc/1/cmdline' | grep -Fq 'messenger:consume backup poster'
 
-npx playwright test
+npx playwright test "$@"
 
 "${compose[@]}" exec -T app composer test:setup
 
