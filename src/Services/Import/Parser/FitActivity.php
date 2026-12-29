@@ -298,7 +298,7 @@ final class FitActivity extends AbstractSingleParser
 
     private function readFieldDescription(): void
     {
-        switch ($this->Values['native_mesg_num'][1]) {
+        switch ($this->Values['native_mesg_num'][1] ?? null) {
             case 'record':
                 $this->readFieldDescriptionFor($this->NativeFieldMappingForRecord, $this->DeveloperFieldMappingForRecord);
                 break;
