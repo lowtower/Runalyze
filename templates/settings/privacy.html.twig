@@ -12,9 +12,8 @@
         <twig:FormSection id="privacy-athlete-page" title="{{ 'Public athlete page'|trans }}">
             <div class="flex flex-col gap-1">
                 {{ form_row(form.AthletePageActive, {help: 'If activated: Everyone can see a list of all your (public) activities.'|trans}) }}
-                <p id="athlete-page-link" class="wrap-anywhere"><a target="_blank" rel="noopener" href="{{ athlete_page }}">{{ athlete_page }}</a></p>
-
-                <div id="athlete-page-details" class="flex flex-col gap-1 [&.disabled]:pointer-events-none [&.disabled]:opacity-50">
+                <div id="athlete-page-details" class="flex flex-col gap-1">
+                    <p class="wrap-anywhere"><a target="_blank" rel="noopener" href="{{ athlete_page }}">{{ athlete_page }}</a></p>
                     {{ form_row(form.ShowPrivateInList, {help: 'If activated: Display a summary for each private activity in the public activity list.'|trans}) }}
                     {{ form_row(form.ShowStatisticsInList, {help: 'Show some general statistics above the activity list. Private activities are only included if they are displayed in the list.'|trans}) }}
                 </div>
