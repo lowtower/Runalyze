@@ -12,6 +12,7 @@ export function createOptions() {
         fullscreen: 'Fullscreen',
         loadError: 'There was an error',
         noResults: 'No results match',
+        remove: 'Remove',
         selectOptions: 'Select some options'
     };
 

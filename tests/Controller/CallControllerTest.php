@@ -1315,9 +1315,9 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
 
         $form = $this->Client->getCrawler()->filter('#search');
         $this->assertStringStartsWith('Sport', $form->filter('label[for="sportid"]')->text());
-        $this->assertCount(1, $form->filter('.chosen-select-all[data-target="sportid"]'));
-        $this->assertCount(1, $form->filter('.chosen-select-none[data-target="sportid"]'));
-        $this->assertCount(1, $form->filter('.chosen-select-all'));
+        $this->assertCount(1, $form->filter('[data-runalyze-select-all="sportid"]'));
+        $this->assertCount(1, $form->filter('[data-runalyze-select-none="sportid"]'));
+        $this->assertCount(1, $form->filter('[data-runalyze-select-all]'));
         $this->assertStringContainsString('multi editor is limited', (string) $form->filter('label[for="send-to-multi-editor"] [rel="tooltip"]')->attr('title'));
     }
 

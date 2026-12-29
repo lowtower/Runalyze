@@ -62,7 +62,8 @@ class PosterType extends AbstractType
                     'Heatmap' => 'heatmap',
                 ],
                 'attr' => [
-                    'class' => 'chosen-select full-size',
+                    'class' => 'full-size',
+                    'data-runalyze-multi-select' => '',
                 ],
             ])
             ->add('year', ChoiceType::class, [

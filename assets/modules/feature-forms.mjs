@@ -1,27 +1,19 @@
 /* Derived from Runalyze Feature (c) 2014 Hannes Christiansen. */
+import { initializeMultiSelects, refreshMultiSelect } from './multi-select.mjs';
 import { initializeSportIconPickers } from './sport-icon-picker.mjs';
 
 export function createFeatureForms({ $, runalyze, browser }) {
     function initFormularElements() {
-        const placeholder = {placeholder_text_multiple: runalyze.Options.text('selectOptions')};
-        const config = {
-            '.chosen-select-create': {...placeholder, width: "auto", create_option: true, skip_no_results: true, create_option_text: runalyze.Options.text('addTag')},
-            '.chosen-select': {...placeholder, width: "auto", no_results_text: runalyze.Options.text('noResults')}
-        };
+        initializeMultiSelects(browser.document, runalyze.Options.text);
 
-        for (const selector in config) {
-            $(selector).chosen(config[selector]);
-        }
-
-        $(".chosen-select-all").off('click').on('click', function() {
-            const target = $(this).data('target');
-            $("#"+target+" option:not(:disabled)").prop('selected', true);
-            $("#"+target).change().trigger('chosen:updated');
-        });
-        $(".chosen-select-none").off('click').on('click', function() {
-            const target = $(this).data('target');
-            $("#"+target+" option").prop('selected', false);
-            $("#"+target).change().trigger('chosen:updated');
+        $('[data-runalyze-select-all], [data-runalyze-select-none]').off('click.runalyzeMultiSelect').on('click.runalyzeMultiSelect', function () {
+            const { runalyzeSelectAll, runalyzeSelectNone } = this.dataset;
+            const select = browser.document.getElementById(runalyzeSelectAll ?? runalyzeSelectNone);
+            for (const option of select.options) {
+                option.selected = runalyzeSelectAll !== undefined && !option.disabled;
+            }
+            refreshMultiSelect(select);
+            $(select).trigger('change');
         });
 
         initializeSportIconPickers(browser.document);

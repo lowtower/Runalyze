@@ -85,7 +85,8 @@ class TrendAnalysisType extends AbstractType
                 'choice_translation_domain' => false,
                 'attr' => [
                     'data-placeholder' => $this->translator->trans('Choose sport(s)'),
-                    'class' => 'chosen-select full-size',
+                    'class' => 'full-size',
+                    'data-runalyze-multi-select' => '',
                 ],
                 'choice_attr' => function ($sport, $key, $index): array {
                     /** @var Sport $sport */
@@ -105,7 +106,8 @@ class TrendAnalysisType extends AbstractType
                 'choice_translation_domain' => false,
                 'attr' => [
                     'data-placeholder' => $this->translator->trans('Choose activity type(s)'),
-                    'class' => 'chosen-select full-size',
+                    'class' => 'full-size',
+                    'data-runalyze-multi-select' => '',
                 ],
                 'choice_attr' => function ($type, $key, $index): array {
                     /** @var Type $type */
