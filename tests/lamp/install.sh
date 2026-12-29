@@ -280,3 +280,36 @@ cmp /root/expected.env .env.local
 cmp deploy/lamp/crontab /etc/cron.d/runalyze
 console doctrine:migrations:up-to-date
 expect 'the sign-in page after recovery' 200 "$(page --output /dev/null "$url/en/login")"
+
+scheduled_backup() {
+    "$maintenance" backup --keep "$1" > /tmp/rotation.log
+    sed -n 's/^Scheduled backup: //p' /tmp/rotation.log
+}
+
+reject backup --keep 0
+reject backup --keep -1
+reject backup --keep 18446744073709551617
+reject backup --keep 1 --unknown
+first="$(scheduled_backup 2)"
+second="$(scheduled_backup 2)"
+[[ -f "$first/.scheduled" && -f "$second/.scheduled" ]]
+"$maintenance" backup --keep 2 --dry-run > /tmp/preview
+grep -Fxq "Would remove $first" /tmp/preview
+[[ -d "$first" && -d "$second" ]]
+
+ln -s missing data/unsupported-link
+reject backup --keep 1
+grep -Fq 'Expected regular files and directories in the backup.' /tmp/maintenance.log
+rm data/unsupported-link
+[[ -d "$first" && -d "$second" ]]
+
+latest="$(scheduled_backup 2)"
+[[ ! -e "$first" && -d "$second" && -f "$latest/.scheduled" ]]
+[[ -f "$saved/SHA256SUMS" && -f "$before_failure/SHA256SUMS" ]]
+"$maintenance" verify "$latest"
+rm "$second/.scheduled"
+touch "$latest/.keep"
+protected="$(scheduled_backup 1)"
+[[ -f "$second/SHA256SUMS" && -f "$latest/.keep" && -f "$protected/.scheduled" ]]
+expect 'the activities after backup rotation' 3 "$(activities)"
+expect 'the sign-in page after backup rotation' 200 "$(page --output /dev/null "$url/en/login")"

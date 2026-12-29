@@ -68,6 +68,64 @@ verify_backup() (
     echo "Verified backup for revision $revision"
 )
 
+is_scheduled() {
+    local dir="$1" file
+    [[ "${dir##*/}" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}-[0-9]{6}(-[0-9]{9})?$ ]] || return 1
+    [[ -d "$dir" && ! -L "$dir" && "$(stat -c %u:%a "$dir")" == 0:700 ]] || return 1
+    local entries=("$dir"/*)
+    [[ ${#entries[@]} == 5 ]] || return 1
+    for file in .scheduled revision database.sql.gz files.tar.gz SHA256SUMS; do
+        [[ -f "$dir/$file" && ! -L "$dir/$file" ]] || return 1
+    done
+    [[ "$(<"$dir/.scheduled")" == "${dir##*/}" ]]
+}
+
+scheduled_backup() (
+    [[ ( $# == 2 || ( $# == 3 && "$3" == --dry-run ) ) && "$1" == --keep &&
+        "$2" =~ ^[1-9][0-9]*$ && "$2" == "$((10#$2))" ]] ||
+        fail 'Expected backup --keep COUNT [--dry-run] with a positive count.'
+    local keep="$2" dir new
+    local -a previous=()
+    local LC_ALL=C
+    shopt -s nullglob dotglob
+    [[ ! -e "$paused" ]] || fail 'Finish maintenance before rotating backups.'
+    if [[ $# == 3 ]]; then
+        echo 'Would create and verify one backup.'
+        [[ -e "$backups" ]] || return 0
+    else
+        mkdir -p -m 700 "$backups"
+    fi
+    [[ "$(realpath -e "$backups")" == "$backups" && "$(stat -c %u:%a "$backups")" == 0:700 ]] ||
+        fail "Expected a root-only directory at $backups."
+    exec 8<"$backups"
+    flock -n 8 || fail 'Another backup or verification is running.'
+
+    # The timestamp names sort oldest first. Reserve one place for the new backup.
+    for dir in "$backups"/*; do
+        if is_scheduled "$dir"; then
+            previous+=("$dir")
+        fi
+    done
+    if [[ $# == 2 ]]; then
+        new="$(create_backup "$backups")"
+        verify_backup "$new"
+        printf '%s\n' "${new##*/}" > "$new/.scheduled"
+        echo "Scheduled backup: $new"
+    fi
+    local remove=$((${#previous[@]} - keep + 1))
+    (( remove > 0 )) || return 0
+    for dir in "${previous[@]:0:remove}"; do
+        if [[ $# == 3 ]]; then
+            echo "Would remove $dir"
+        else
+            is_scheduled "$dir" || fail "Backup changed during rotation: $dir"
+            rm -- "$dir"/{.scheduled,revision,database.sql.gz,files.tar.gz,SHA256SUMS}
+            rmdir -- "$dir"
+            echo "Removed $dir"
+        fi
+    done
+)
+
 finish() {
     if [[ -n "$stage" ]]; then
         if [[ -d "$stage/previous" && ! -d data ]]; then
@@ -90,12 +148,22 @@ main() {
     paused=/etc/cron.d/runalyze.disabled
     stage=
     exec 9<.
-    if [[ "${1:-}" == verify ]]; then
-        [[ $# == 2 ]] || fail 'Expected verify BACKUP.'
-        flock -n -s 9 || fail 'Maintenance is in progress.'
-        verify_backup "$2"
-        return
-    fi
+    case "${1:-}" in
+        backup)
+            flock -n -s 9 || fail 'Maintenance is in progress.'
+            shift
+            scheduled_backup "$@"
+            return
+            ;;
+        verify)
+            [[ $# == 2 ]] || fail 'Expected verify BACKUP.'
+            flock -n -s 9 || fail 'Maintenance is in progress.'
+            exec 8<"$backups"
+            flock -n -s 8 || fail 'Backup rotation is in progress.'
+            verify_backup "$2"
+            return
+            ;;
+    esac
 
     flock -w 120 9 || fail 'Another job is running.'
     trap finish EXIT
@@ -115,7 +183,7 @@ main() {
             chown root:www-data "$stage/.env.local"
             chmod 640 "$stage/.env.local"
             ;;
-        *) fail 'Use verify BACKUP, update RELEASE or restore BACKUP --confirm-restore.' ;;
+        *) fail 'Use backup --keep COUNT, verify BACKUP, update RELEASE or restore BACKUP --confirm-restore.' ;;
     esac
 
     if [[ -f "$cron" ]]; then

@@ -15,7 +15,7 @@ Run this command as root. It prints the name of the new directory:
 sudo /var/www/runalyze/deploy/lamp/backup.sh /var/backups/runalyze
 ```
 
-The name of an unfinished backup ends with `.incomplete`. The script does not delete old backups. The [installation guide](../lamp-installation.md#back-up) shows how to create a backup every day.
+The name of an unfinished backup ends with `.incomplete`. Manual backups and safety backups stay in place until you remove them. For daily backups, [set a retention count in the root crontab](../lamp-installation.md#schedule-backups-and-limit-retention). Only scheduled backups created with `--keep` count towards the limit.
 
 [Check the backup](../lamp-installation.md#check-a-backup) with `maintenance.sh verify` while the site is online. This checks the files without importing the database. Keep testing a full restore on a separate server.
 

@@ -189,15 +189,29 @@ This command saves the database, the directory `data`, the file `.env.local` and
 sudo /var/www/runalyze/deploy/lamp/backup.sh /var/backups/runalyze
 ```
 
-Only root can read the backups, because they contain secrets and health data. Copy them to another machine, and delete old ones yourself. For a daily backup, add this line to the crontab of root (`sudo crontab -e`):
-
-```crontab
-45 2 * * * /var/www/runalyze/deploy/lamp/backup.sh /var/backups/runalyze > /dev/null
-```
+Only root can read the backups, because they contain secrets and health data. Keep an encrypted copy on another machine. The command above keeps every backup.
 
 `APP_SECRET` in `.env.local` encrypts the secrets of [two-factor authentication](two-factor-authentication.md#storage-and-app_secret) and signs queued messages. Keep it when you restore or move an installation.
 
 The backups that users create under **Tools** only contain their own account and do not replace this one.
+
+### Schedule backups and limit retention
+
+To keep the latest 14 scheduled backups, add this line to the root crontab (`sudo crontab -e`). Replace any existing daily `backup.sh` entry. Choose a positive number of backups to keep, including the new one.
+
+```crontab
+45 2 * * * /var/www/runalyze/deploy/lamp/maintenance.sh backup --keep 14 > /dev/null
+```
+
+Preview the next run before lowering the count. This command lists the directories that would be removed without creating or deleting backups.
+
+```sh
+sudo /var/www/runalyze/deploy/lamp/maintenance.sh backup --keep 14 --dry-run
+```
+
+The job creates a backup in `/var/backups/runalyze`, [checks it](#check-a-backup) and marks it with `.scheduled`. Only then does it remove the oldest marked backups by timestamp. Allow space for one more backup and its temporary extraction. A failed backup or check leaves the previous backups in place.
+
+Manual backups, backups from earlier cron entries, safety backups from updates and restores, and incomplete directories stay outside this limit. To keep a scheduled backup indefinitely, remove its `.scheduled` file before the next run. Monitor free space and review unmarked backups separately. `BACKUP_STORAGE_PERIOD` only affects account exports.
 
 ### Check a backup
 
