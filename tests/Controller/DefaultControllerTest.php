@@ -131,7 +131,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         $page = $this->Client->request('GET', '/' . $locale . '/login');
 
         $this->assertSame($locale, $page->attr('lang'));
-        $this->assertCount(1, $page->filter('img[alt="RUNALYZE"]'));
+        $this->assertCount(1, $page->filter('img[alt="Runalyze Next"]'));
     }
 
     public function testLoginActionUsesApplicationAssetsBelowWebRoot(): void
@@ -571,7 +571,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertEmailAddressContains($email, 'To', $account->getMail());
         $this->assertEmailHtmlBodyContains($email, (string) $account->getActivationHash());
         $this->assertEmailHtmlBodyContains($email, '<html lang="en"');
-        $this->assertEmailHtmlBodyContains($email, 'alt="RUNALYZE"');
+        $this->assertEmailHtmlBodyContains($email, 'alt="Runalyze Next"');
     }
 
     #[WithEnvironmentVariable('USER_DISABLE_ACCOUNT_ACTIVATION', 'true')]

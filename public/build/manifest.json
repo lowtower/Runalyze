@@ -1,6 +1,6 @@
 {
-  "build/application.css": "/build/application-BGlA2yQ2.css",
-  "build/installer.css": "/build/installer-Do0Q4qFF.css",
+  "build/application.css": "/build/application-CfAx1-Ev.css",
+  "build/installer.css": "/build/installer-CigmAfS2.css",
   "build/leaflet/images/marker-icon-2x.png": "/build/leaflet/images/marker-icon-2x.png",
   "build/leaflet/images/marker-icon.png": "/build/leaflet/images/marker-icon.png",
   "build/leaflet/images/marker-shadow.png": "/build/leaflet/images/marker-shadow.png",
@@ -17,8 +17,8 @@
   "build/node_modules/leaflet/dist/images/marker-icon-2x.png": "/build/marker-icon-2x-_ZA0WGCc.png",
   "build/node_modules/leaflet/dist/images/marker-icon.png": "/build/marker-icon-hN30_KVU.png",
   "build/node_modules/leaflet/dist/images/marker-shadow.png": "/build/marker-shadow-f7SaPCxT.png",
-  "build/public/assets/images/runalyze-header-swoosh.png": "/build/runalyze-header-swoosh-B7cXpMMd.png",
-  "build/public/assets/images/runalyze.png": "/build/runalyze-D7dvmgZw.png",
+  "build/public/assets/images/runalyze-logo-dark.svg": "/build/runalyze-logo-dark-BEAW2Ppl.svg",
+  "build/public/assets/images/runalyze.png": "/build/runalyze-Cs8ibKId.png",
   "build/public/assets/v2.x/img/wait.gif": "/build/wait-Dyt6ofQo.gif",
   "build/public/assets/v2.x/vendor/icons8/Runalyze-sports_af360bca4f539e045596eeaa6580f7c2.eot": "/build/Runalyze-sports_af360bca4f539e045596eeaa6580f7c2-BAGdo0Bu.eot",
   "build/public/assets/v2.x/vendor/icons8/Runalyze-sports_af360bca4f539e045596eeaa6580f7c2.svg": "/build/Runalyze-sports_af360bca4f539e045596eeaa6580f7c2-B90QVfMR.svg",
@@ -31,5 +31,5 @@
   "build/public/assets/v2.x/vendor/iconvault-forecast/iconvault_forecastfont.woff": "/build/iconvault_forecastfont-qwh18hXI.woff",
   "build/runtime-full.js": "/build/runtime-full-BaARxLq7.js",
   "build/third-party-notices.json": "/build/third-party-notices.json",
-  "build/ui.css": "/build/ui-DfbPwLUZ.css"
+  "build/ui.css": "/build/ui-BtqfYlAX.css"
 }
