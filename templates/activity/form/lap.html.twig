@@ -1,0 +1,6 @@
+{% set icon_button = 'd-btn d-btn-ghost d-btn-sm d-btn-square pointer-coarse:h-11 pointer-coarse:w-8' %}
+<div class="split-distance min-w-0 w-20 grow max-[22rem]:w-12 [&>label]:px-2 max-[22rem]:[&>label>span]:hidden">{{ form_widget(lap.distance, {attr: {'aria-label': 'Distance'|trans}}) }}</div>
+<div class="split-duration min-w-0 w-14 grow max-[22rem]:w-12">{{ form_widget(lap.duration, {attr: {class: 'px-2', 'aria-label': 'Duration'|trans}}) }}</div>
+<div class="split-intensity min-w-0 w-22 grow max-[22rem]:w-18">{{ form_widget(lap.intensity, {attr: {class: 'ps-2 pe-5 bg-position-[calc(100%-0.75rem)_calc(1px+50%),calc(100%-0.5rem)_calc(1px+50%)]', 'aria-label': 'Intensity'|trans}}) }}</div>
+<button type="button" class="split-copy {{ icon_button }}" title="{{ 'Copy lap'|trans }}"><i class="fa fa-copy" aria-hidden="true"></i><span class="sr-only">{{ 'Copy lap'|trans }}</span></button>
+<button type="button" class="split-remove {{ icon_button }}" title="{{ 'Remove lap'|trans }}"><i class="fa fa-times" aria-hidden="true"></i><span class="sr-only">{{ 'Remove lap'|trans }}</span></button>

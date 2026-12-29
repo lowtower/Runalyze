@@ -60,10 +60,6 @@ export function createActivityForm({ $ = globalThis.jQuery, common = commonModul
     }
 
     function initialUpdates() {
-        var emptyType = findId('type').find('option[value=""]');
-        emptyType.text('---- ' + emptyType.text());
-
-        initLayoutForEquipment();
         updateRaceDependentVisibilities();
         updateAvailableEquipmentWithRespectToDate();
         updateVisibilitiesAndDefaultValuesForSport(findId('sport').find(':selected:first'), true);
@@ -213,7 +209,7 @@ export function createActivityForm({ $ = globalThis.jQuery, common = commonModul
 
     function initSingleSplitHandlers() {
         splits.find(".split-copy").unbind('click').click(function(){
-            var $p = $(this).parent();
+            var $p = $(this).closest('li');
             $p.clone().insertAfter($p);
 
             reIndexSplits();
@@ -221,7 +217,7 @@ export function createActivityForm({ $ = globalThis.jQuery, common = commonModul
         });
 
         splits.find(".split-remove").unbind('click').click(function(){
-            $(this).parent().remove();
+            $(this).closest('li').remove();
 
             reIndexSplits();
             initSingleSplitHandlers();
@@ -254,8 +250,8 @@ export function createActivityForm({ $ = globalThis.jQuery, common = commonModul
         });
 
         weather.find('.weatherdata-button-edit').click(function() {
-            weather.find('.w50, .weatherdata-source, .weatherdata-button-remove').removeClass('hide');
-            weather.find('.weatherdata-none-text, .weatherdata-button-edit').addClass('hide');
+            weather.find('.weatherdata-fields, .weatherdata-source, .weatherdata-button-remove').prop('hidden', false);
+            weather.find('.weatherdata-none-text, .weatherdata-button-edit').prop('hidden', true);
         });
 
         weather.find('.weatherdata-button-remove').click(function(){
@@ -330,7 +326,7 @@ export function createActivityForm({ $ = globalThis.jQuery, common = commonModul
         updateDefaultType(elemType, elem.attr('data-activity-type'));
 
         if (equipmentTypes.length) {
-            equipment.find('#' + options.baseId + '_equipment > div').hide();
+            equipment.find('#' + options.baseId + '_equipment > *').hide();
 
             equipmentTypes.forEach(function (id) {
                 equipment.find('#' + options.baseId + '_equipment_' + id).parent().show();
@@ -347,23 +343,6 @@ export function createActivityForm({ $ = globalThis.jQuery, common = commonModul
             elemType.find('option:selected').attr('selected', false);
             elemType.find('option[value="' + defaultId + '"]').prop('selected', true);
         }
-    }
-
-    function initLayoutForEquipment() {
-        equipment.find('.depends-on-date > label').hide();
-        equipment.find('.w100').addClass('with50erLabel');
-        equipment.find('select').addClass('full-size');
-        equipment.find('.w100 > div').each(function() {
-            $(this).addClass('full-size left checkbox-collection');
-            var id = $(this).attr('id');
-            $(this).find('label').each(function(i) {
-                $(this).addClass(id + '-' + i);
-            });
-            $(this).find('input').each(function(i) {
-                $(this).addClass(id + '-' + i);
-                equipment.find('.' + id + '-' + i).wrapAll('<div class="inline small w25" />');
-            });
-        });
     }
 
     function updateAvailableEquipmentWithRespectToDate() {
@@ -483,8 +462,8 @@ export function createActivityForm({ $ = globalThis.jQuery, common = commonModul
         const requestVersion = ++weatherRequestVersion;
         clearWeatherDiagnostics();
 
-        weather.find('.weatherdata-loading-text').removeClass('hide');
-        weather.find('.weatherdata-none-text').addClass('hide');
+        weather.find('.weatherdata-loading-text').prop('hidden', false);
+        weather.find('.weatherdata-none-text').prop('hidden', true);
 
         var args = [];
 
@@ -518,10 +497,10 @@ export function createActivityForm({ $ = globalThis.jQuery, common = commonModul
             if (!data.empty) {
                 updateWeatherDataFrom(data);
 
-                weather.find('.weatherdata-none-text, .weatherdata-button-edit, .weatherdata-loading-text').addClass('hide');
-                weather.find('.w50, .weatherdata-source, .weatherdata-button-remove').removeClass('hide');
+                weather.find('.weatherdata-none-text, .weatherdata-button-edit, .weatherdata-loading-text').prop('hidden', true);
+                weather.find('.weatherdata-fields, .weatherdata-source, .weatherdata-button-remove').prop('hidden', false);
             } else {
-                weather.find('.weatherdata-loading-text').addClass('hide');
+                weather.find('.weatherdata-loading-text').prop('hidden', true);
 
                 const diagnostics = buildWeatherDiagnostics(data.sources);
                 if (diagnostics) {
@@ -529,8 +508,8 @@ export function createActivityForm({ $ = globalThis.jQuery, common = commonModul
                 }
 
                 if (hideIfRequestFails) {
-                    weather.find('.weatherdata-none-text, .weatherdata-button-edit').removeClass('hide');
-                    weather.find('.w50, .weatherdata-source, .weatherdata-button-remove').addClass('hide');
+                    weather.find('.weatherdata-none-text, .weatherdata-button-edit').prop('hidden', false);
+                    weather.find('.weatherdata-fields, .weatherdata-source, .weatherdata-button-remove').prop('hidden', true);
                 }
             }
         }).fail(function(){
@@ -538,11 +517,11 @@ export function createActivityForm({ $ = globalThis.jQuery, common = commonModul
                 return;
             }
 
-            weather.find('.weatherdata-loading-text').addClass('hide');
+            weather.find('.weatherdata-loading-text').prop('hidden', true);
 
             if (hideIfRequestFails) {
-                weather.find('.weatherdata-none-text, .weatherdata-button-edit').removeClass('hide');
-                weather.find('.w50, .weatherdata-source, .weatherdata-button-remove').addClass('hide');
+                weather.find('.weatherdata-none-text, .weatherdata-button-edit').prop('hidden', false);
+                weather.find('.weatherdata-fields, .weatherdata-source, .weatherdata-button-remove').prop('hidden', true);
             }
         });
     }
@@ -550,9 +529,9 @@ export function createActivityForm({ $ = globalThis.jQuery, common = commonModul
     function hideAndUnsetWeatherInputs() {
         ++weatherRequestVersion;
         clearWeatherDiagnostics();
-        weather.find('.weatherdata-loading-text').addClass('hide');
-        weather.find('.w50, .weatherdata-source, .weatherdata-button-remove').addClass('hide');
-        weather.find('.weatherdata-none-text, .weatherdata-button-edit').removeClass('hide');
+        weather.find('.weatherdata-loading-text').prop('hidden', true);
+        weather.find('.weatherdata-fields, .weatherdata-source, .weatherdata-button-remove').prop('hidden', true);
+        weather.find('.weatherdata-none-text, .weatherdata-button-edit').prop('hidden', false);
 
         findId('weatherid', weather).val('1');
         weather.find('input').val('');
@@ -594,7 +573,7 @@ export function createActivityForm({ $ = globalThis.jQuery, common = commonModul
         weather = elem.find('#fieldset-weather');
         equipment = elem.find('#fieldset-equipment');
         const splitPrototype = splits.find('.split-prototype');
-        defaultSplit = $('<li>').append(splitPrototype.contents().clone());
+        defaultSplit = $('<li>').addClass(splitPrototype.data('lap-class')).append(splitPrototype.contents().clone());
         splitPrototype.remove();
 
         self.setOptions(opt);
