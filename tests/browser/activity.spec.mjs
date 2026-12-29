@@ -1,8 +1,11 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, signIn, test } from './support.mjs';
+import { editedRunTitle, expect, signIn, test } from './support.mjs';
 
-const showLatestActivity = async (page) => {
-    const link = page.locator('#data-browser tr.training a').first();
+const showImportedRun = async (page) => {
+    const run = page.locator('#data-browser tr.training').filter({ hasText: editedRunTitle });
+    await expect(run).toHaveCount(1);
+
+    const link = run.locator('a').first();
     const title = await link.textContent();
     await page.goto(await link.evaluate((element) => element.href));
 
@@ -15,7 +18,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('an activity is accessible', async ({ page }) => {
-    await showLatestActivity(page);
+    await showImportedRun(page);
 
     const { violations } = await new AxeBuilder({ page }).include('article').analyze();
 
@@ -24,7 +27,7 @@ test('an activity is accessible', async ({ page }) => {
 
 test('the title is in the row of the page header on wide screens', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    const title = await showLatestActivity(page);
+    const title = await showImportedRun(page);
 
     await expect(page.locator('article h1')).toContainText(title);
     const bottom = (selector) => page.locator(selector).evaluate((element) => element.getBoundingClientRect().bottom);
@@ -33,7 +36,7 @@ test('the title is in the row of the page header on wide screens', async ({ page
 
 test('an activity fits on a small phone', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 700 });
-    await showLatestActivity(page);
+    await showImportedRun(page);
 
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     await page.getByRole('button', { name: 'Edit', exact: true }).click();
@@ -41,7 +44,7 @@ test('an activity fits on a small phone', async ({ page }) => {
 });
 
 test('the tabs of a section can be used with the keyboard', async ({ page }) => {
-    await showLatestActivity(page);
+    await showImportedRun(page);
     const notes = page.locator('#training-view-tabbed-misc-notes');
     const details = page.locator('#training-view-tabbed-misc-fitdetails');
     await expect(page.getByRole('link', { name: 'Additional notes' })).toHaveAttribute('aria-current', 'true');
@@ -55,7 +58,7 @@ test('the tabs of a section can be used with the keyboard', async ({ page }) => 
 });
 
 test('the privacy of an activity changes without leaving the page', async ({ page }) => {
-    await showLatestActivity(page);
+    await showImportedRun(page);
     const address = page.url();
     const edit = page.getByRole('button', { name: 'Edit', exact: true });
     const privacy = page.getByRole('button', { name: /^Make (public|private)$/ });
@@ -82,7 +85,7 @@ test.describe('a public activity', () => {
     let publicUrl;
 
     test.beforeEach(async ({ page }) => {
-        await showLatestActivity(page);
+        await showImportedRun(page);
         activityUrl = page.url();
         await changePrivacy(page, 'Make public');
         publicUrl = await page.getByRole('link', { name: 'Public link', includeHidden: true }).getAttribute('href');
@@ -127,7 +130,7 @@ test.describe('with a touchscreen', () => {
 
     test('a tap on a chart shows the values', async ({ page }) => {
         await page.setViewportSize({ width: 390, height: 800 });
-        await showLatestActivity(page);
+        await showImportedRun(page);
         const chart = page.locator('.runalyze-chart:has(canvas)').first();
         await chart.scrollIntoViewIfNeeded();
         const before = await chart.screenshot();
@@ -141,7 +144,7 @@ test.describe('with a touchscreen', () => {
 
     test('a tap on the route shows distance and time', async ({ page }) => {
         await page.setViewportSize({ width: 390, height: 800 });
-        await showLatestActivity(page);
+        await showImportedRun(page);
         const map = page.locator('.leaflet-container');
         await map.scrollIntoViewIfNeeded();
         const besideTheLine = await page.locator('path.route-line').evaluate((line) => {
@@ -166,7 +169,7 @@ test.describe('with a touchscreen', () => {
             const matchMedia = window.matchMedia.bind(window);
             window.matchMedia = (query) => query === '(pointer: coarse)' ? { matches: true } : matchMedia(query);
         });
-        await showLatestActivity(page);
+        await showImportedRun(page);
         const map = page.locator('.leaflet-container');
         const fullscreen = map.locator('.leaflet-control-zoom-full');
         await expect(map).not.toHaveClass(/leaflet-touch-drag/);
