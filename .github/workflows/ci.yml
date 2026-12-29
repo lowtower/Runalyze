@@ -609,7 +609,9 @@ jobs:
             version="$(node -p "require('./package-lock.json').packages['node_modules/@playwright/test'].version")"
             image="mcr.microsoft.com/playwright:v${version}-noble"
             docker pull "$image"
-            echo "RUNALYZE_PLAYWRIGHT_IMAGE=$image" >> "$GITHUB_ENV"          fi
+            echo "RUNALYZE_PLAYWRIGHT_IMAGE=$image" >> "$GITHUB_ENV"
+          fi
+
 
       - name: Start the development setup and test it in the browser
         run: bash tests/shell/development-startup-test.sh --project='${{ matrix.browser }}'
