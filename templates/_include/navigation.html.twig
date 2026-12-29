@@ -1,6 +1,6 @@
 <aside id="navigation" tabindex="-1" aria-label="{{ 'Menu'|trans }}" class="ui offcanvas-xl z-[1100] flex w-60 shrink-0 flex-col gap-6 overflow-y-auto bg-neutral px-3 py-6 text-neutral-content max-xl:not-[.show,.showing]:hidden max-xl:fixed max-xl:inset-y-0 max-xl:start-0 xl:sticky xl:top-0 xl:h-dvh">
     <div class="flex items-center justify-between ps-4">
-        {{ include('_include/logo.html.twig', {class: 'text-white'}, with_context: false) }}
+        {{ include('_include/logo.html.twig', {dark: true}, with_context: false) }}
         <button type="button" data-bs-dismiss="offcanvas" class="grid size-11 cursor-pointer place-items-center rounded-field hover:bg-white/10 xl:hidden">
             <i class="fa fa-times" aria-hidden="true"></i><span class="sr-only">{{ 'Close menu'|trans }}</span>
         </button>
