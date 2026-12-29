@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" fill="none" stroke-width="4" stroke-linecap="round">
+    <title>Runalyze Next</title>
+    <style>
+        @media (prefers-color-scheme: dark) {
+            .primary { stroke: #99B8FD; }
+            .secondary { stroke: #FF8A6C; }
+        }
+    </style>
+    <path class="primary" stroke="#1734AA" d="M7.8 19.2C14.5 26 21.1 3.5 29.8 12.7"/>
+    <path class="secondary" stroke="#FF7A59" d="M2.2 20.4C7.3 14.2 10.2 7.9 17.7 15.9S26.7 22.1 29.8 19.1"/>
+</svg>

@@ -1,5 +1,5 @@
 <header id="headline" class="ui flex min-h-16 items-center gap-2 px-4 py-2">
-    {{ include('_include/logo.html.twig', {class: 'text-primary xl:hidden'}, with_context: false) }}
+    {{ include('_include/logo.html.twig', {class: 'xl:hidden'}, with_context: false) }}
 
     {% if is_granted('ROLE_USER') %}
         <div class="ms-auto flex items-center gap-2">

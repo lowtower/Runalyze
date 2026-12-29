@@ -15,7 +15,8 @@
                 {{ reprise_entry_link_tags('ui') }}
             {% endblock %}
 
-            <link rel="shortcut icon" type="image/x-icon" href="{{ asset('favicon.ico') }}">
+            <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="32x32">
+            <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
             <link rel="manifest" href="{{ asset('assets/appmanifest.json') }}">
 
             {% block html_head_locales %}
@@ -28,13 +29,6 @@
 
             {% block html_head_apple_touch_icons %}
                 <link rel="apple-touch-icon" href="{{ asset('apple-touch-icon.png') }}">
-                <link rel="apple-touch-icon" href="{{ asset('apple-touch-icon-57x57.png') }}" sizes="57x57">
-                <link rel="apple-touch-icon" href="{{ asset('apple-touch-icon-72x72.png') }}" sizes="72x72">
-                <link rel="apple-touch-icon" href="{{ asset('apple-touch-icon-76x76.png') }}" sizes="76x76">
-                <link rel="apple-touch-icon" href="{{ asset('apple-touch-icon-114x114.png') }}" sizes="114x114">
-                <link rel="apple-touch-icon" href="{{ asset('apple-touch-icon-120x120.png') }}" sizes="120x120">
-                <link rel="apple-touch-icon" href="{{ asset('apple-touch-icon-144x144.png') }}" sizes="144x144">
-                <link rel="apple-touch-icon" href="{{ asset('apple-touch-icon-152x152.png') }}" sizes="152x152">
             {% endblock %}
         {% endblock %}
 
