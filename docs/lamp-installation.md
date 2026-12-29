@@ -190,17 +190,25 @@ These steps replace the database and all files in `data` with the backup. On a n
    sudo rm -r data
    sudo tar --extract --gzip --preserve-permissions --file=$backup/files.tar.gz
    sudo composer install --no-dev --no-scripts --optimize-autoloader
-   sudo -u www-data php bin/console cache:clear
    ```
 
-3. Remove `MAINTENANCE=true` from `.env.local` if the backup was created during an update. Then start everything again:
+3. Rebuild the FIT decoder from the restored revision. The backup does not include the executable in `/usr/local/bin`. Skip this command if the restored revision has no `tools/fit-decoder` directory or if you use the Perl reader (`FIT_DECODER_PATH=` in `.env.local`).
 
    ```sh
+   sudo env GOBIN=/usr/local/bin CGO_ENABLED=0 go install -C tools/fit-decoder -trimpath .
+   ```
+
+   If you use a custom `FIT_DECODER_PATH`, install the rebuilt executable at that path.
+
+4. If the backup was created during an update, remove `MAINTENANCE=true` from `.env.local`. Clear the cache and restart the cron jobs and Apache.
+
+   ```sh
+   sudo -u www-data php bin/console cache:clear
    sudo mv /root/runalyze.cron /etc/cron.d/runalyze
    sudo systemctl start apache2
    ```
 
-All users have to sign in again. Before the next update, return to the branch with `sudo git switch develop`.
+All users have to sign in again. When testing a restore on a separate server, import a sample FIT file to check the decoder. Before the next update, return to the branch with `sudo git switch develop`.
 
 ## Update
 
