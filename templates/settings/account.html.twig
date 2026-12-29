@@ -1,73 +1,60 @@
-{% extends "base_logged_in.twig" %}
+{% extends "settings/base.html.twig" %}
 
-{% block content %}
-<div class="panel-heading">
-    <h1>{% trans %}Account settings{% endtrans %}</h1>
-</div>
-<div class="panel-content">
-    <div class="panel-content">
-        {% include 'flashmessages.html.twig' %}
+{% set page_title = 'Account settings'|trans %}
 
-        {{ form_start(form, {'attr': {'class': 'ajax no-automatic-reload'}}) }}
+{% block settings_content %}
+    {% form_theme form 'form/ui.html.twig' %}
+    {% set grid = 'grid grid-cols-2 items-start gap-x-3 gap-y-2 @xl:grid-cols-4' %}
 
-        <fieldset id="legend0">
-            <legend data-runalyze-fieldset-toggle=""><button type="button" aria-expanded="true" aria-controls="legend0">{% trans %}Your acccount{% endtrans %}</button></legend>
-            {{ form_row(form.username, {'div_class': 'w100 block'}) }}
-            {{ form_row(form.name, {'div_class': 'w100 block'}) }}
-            {{ form_row(form.mail, {'div_class': 'w100 block'}) }}
-            {{ form_row(form.language, {'div_class': 'w100 block'}) }}
-            {{ form_row(form.timezone, {'div_class': 'w100 block'}) }}
-            {{ form_row(form.gender, {'info': 'Used for calculating energy consumption and age grading.'|trans, 'div_class': 'w100 block'}) }}
-            {{ form_row(form.birthyear, {'info': 'Used for age grading and to estimate calories from the heart rate.'|trans, 'div_class': 'w100 block'}) }}
-            {{ form_row(form.allow_support, {'info': 'Allow admins in case of support requests to have a look at your data.'|trans, 'div_class': 'w100 block'}) }}
-        </fieldset>
+    {{ form_start(form, {attr: {class: 'ajax no-automatic-reload rounded-box border border-base-300 bg-base-100 px-3 pb-3 [&>fieldset:first-of-type]:border-t-0'}}) }}
+        {{ form_errors(form) }}
 
-        <fieldset id="legend1">
-            <legend data-runalyze-fieldset-toggle=""><button type="button" aria-expanded="true" aria-controls="legend1">{% trans %}E-Mail{% endtrans %}</button></legend>
-            {{ form_row(form.allow_mails, {'info': 'At irregular intervals we are sending mails to you. We will never send you spam or advertisement.'|trans}) }}
-            <div class="fieldset-messages">
-                <p class="info"><a class="window" href="{{ path('settings-mail') }}">{% trans %}Change your mail address{% endtrans %} &raquo;</a></p>
+        <twig:FormSection id="legend0" title="{{ 'Your account'|trans }}">
+            <div class="{{ grid }}">
+                {{ form_row(form.username) }}
+                {{ form_row(form.name) }}
+                {{ form_row(form.mail, {row_attr: {class: 'col-span-2'}}) }}
+                {{ form_row(form.language) }}
+                {{ form_row(form.gender, {help: 'Used for calculating energy consumption and age grading.'|trans, help_tooltip: true}) }}
+                {{ form_row(form.birthyear, {help: 'Used for age grading and to estimate calories from the heart rate.'|trans, help_tooltip: true}) }}
+                {{ form_row(form.allow_support, {help: 'Allow admins in case of support requests to have a look at your data.'|trans, help_tooltip: true}) }}
+                {{ form_row(form.timezone, {row_attr: {class: 'col-span-full'}}) }}
             </div>
-        </fieldset>
+        </twig:FormSection>
 
-        <fieldset id="legend2" class="collapsed">
-            <legend data-runalyze-fieldset-toggle=""><button type="button" aria-expanded="false" aria-controls="legend2">{% trans %}Change your password{% endtrans %}</button></legend>
-            <div class="fieldset-messages">
-                <p class="info"><a class="window" href="{{ path('settings-password') }}">{% trans %}Change your password{% endtrans %} &raquo;</a></p>
+        <twig:FormSection id="legend1" title="{{ 'E-Mail'|trans }}">
+            <div class="{{ grid }}">
+                {{ form_row(form.allow_mails, {help: 'At irregular intervals we are sending mails to you. We will never send you spam or advertisement.'|trans, help_tooltip: true}) }}
+                <div class="self-end @xl:col-span-3"><twig:Button variant="outline" small class="window h-auto min-h-8" href="{{ path('settings-mail') }}">{{ 'Change your mail address'|trans }}</twig:Button></div>
+            </div>
+        </twig:FormSection>
+
+        <twig:FormSection id="legend2" title="{{ 'Security'|trans }}">
+            <div class="flex flex-wrap gap-2">
+                <twig:Button variant="outline" small class="window h-auto min-h-8" href="{{ path('settings-password') }}">{{ 'Change your password'|trans }}</twig:Button>
                 {% if not is_granted('IS_IMPERSONATOR') %}
-                    <p class="info"><a href="{{ path('settings-two-factor') }}">{% trans %}Two-factor authentication{% endtrans %} &raquo;</a></p>
-                    <p class="info"><a href="{{ path('settings-api-tokens') }}">{% trans %}API tokens{% endtrans %} &raquo;</a></p>
+                    <twig:Button variant="outline" small class="h-auto min-h-8" href="{{ path('settings-two-factor') }}">{{ 'Two-factor authentication'|trans }}</twig:Button>
+                    <twig:Button variant="outline" small class="h-auto min-h-8" href="{{ path('settings-api-tokens') }}">{{ 'API tokens'|trans }}</twig:Button>
                 {% endif %}
             </div>
-        </fieldset>
+        </twig:FormSection>
 
-        <fieldset id="legend3" class="collapsed">
-            <legend data-runalyze-fieldset-toggle=""><button type="button" aria-expanded="false" aria-controls="legend3">{% trans %}Backup your data{% endtrans %}</button></legend>
-            <div class="fieldset-messages">
-                <p class="info">{% trans %}Please use the plugin{% endtrans %} '<strong><a data-size="big" class="window" href="{{ url('tools-backup') }}">{% trans %}Database import/export{% endtrans %}</a></strong>'.</p>
-            </div>
-        </fieldset>
+        <twig:FormSection id="legend3" title="{{ 'Backup your data'|trans }}" :expanded="false">
+            <p>{{ 'Please use the plugin'|trans }} <a class="window font-semibold" data-size="big" href="{{ url('tools-backup') }}">{{ 'Database import/export'|trans }}</a>.</p>
+        </twig:FormSection>
 
-        <fieldset id="legend4" class="collapsed">
-            <legend data-runalyze-fieldset-toggle=""><button type="button" aria-expanded="false" aria-controls="legend4">{% trans %}Reset configuration{% endtrans %}</button></legend>
-            {{ form_row(form.reset_configuration, {'info': 'This will not touch any general settings like gender or main sport.'|trans}) }}
-        </fieldset>
+        <twig:FormSection id="legend4" title="{{ 'Reset configuration'|trans }}" :expanded="false">
+            {{ form_row(form.reset_configuration, {help: 'This will not touch any general settings like gender or main sport.'|trans}) }}
+        </twig:FormSection>
 
-        <fieldset id="legend5" class="collapsed">
-            <legend data-runalyze-fieldset-toggle=""><button type="button" aria-expanded="false" aria-controls="legend5">{% trans %}Delete your account{% endtrans %}</button></legend>
-            <div class="fieldset-messages">
-                <p class="warning">
-                    <strong><a class="window" href="{{ path('settings-account-delete') }}">{% trans %}Delete your account{% endtrans %} »</a></strong>
-                    <br />
-                    {% trans %}You'll receive an email with a link to confirm the deletion.{% endtrans %}<br />
-                    {% trans %}The deletion is permanent and cannot be reversed. Therefore, you should backup your data.{% endtrans %}
-                </p>
-            </div>
-        </fieldset>
+        <twig:FormSection id="legend5" title="{{ 'Delete your account'|trans }}" :expanded="false">
+            <twig:Alert type="warning">
+                <p>{{ "You'll receive an email with a link to confirm the deletion."|trans }}</p>
+                <p>{{ 'The deletion is permanent and cannot be reversed. Therefore, you should backup your data.'|trans }}</p>
+            </twig:Alert>
+            <twig:Button variant="error" small class="window mt-2 h-auto min-h-8" href="{{ path('settings-account-delete') }}">{{ 'Delete your account'|trans }}</twig:Button>
+        </twig:FormSection>
 
-        <input type="submit" value="{% trans %}Save{% endtrans %}" />
-
-        {{ form_end(form) }}
-    </div>
-</div>
+        <twig:Button type="submit" small class="mt-2 px-6">{{ 'Save'|trans }}</twig:Button>
+    {{ form_end(form) }}
 {% endblock %}

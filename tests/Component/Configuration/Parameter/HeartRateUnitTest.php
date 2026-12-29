@@ -46,8 +46,8 @@ final class HeartRateUnitTest extends TestCase
 
         $this->assertSame([
             HeartRateUnit::BPM => 'translated: absolute value',
-            HeartRateUnit::HRMAX => 'translated: &#37; HRmax',
-            HeartRateUnit::HRRESERVE => 'translated: &#37; HRreserve',
+            HeartRateUnit::HRMAX => 'translated: % HRmax',
+            HeartRateUnit::HRRESERVE => 'translated: % HRreserve',
         ], $parameter->options());
     }
 }

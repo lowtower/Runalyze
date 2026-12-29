@@ -105,7 +105,7 @@ class CallController extends AbstractController
             : [];
         $generalToken = $tab instanceof GeneralSettingsForm ? $csrfTokenManager->getToken('general_settings')->getValue() : null;
 
-        return new Response($generalSettingsRenderer->render($account, $tab, $submitted, $showContainer, $generalSettings, $generalToken));
+        return new Response($generalSettingsRenderer->render($account, $tab, $submitted, $generalSettings, $generalToken));
     }
 
     #[Route(path: '/my/activity-sum', name: 'activity-sum', methods: ['GET'])]

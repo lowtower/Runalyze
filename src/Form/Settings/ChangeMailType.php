@@ -11,6 +11,7 @@ use Symfony\Component\Form\Extension\Core\Type\PasswordType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Security\Core\Validator\Constraints\UserPassword;
+use Symfony\Component\Validator\Constraints\NotBlank;
 
 /**
  * @extends AbstractType<Account>
@@ -31,8 +32,9 @@ class ChangeMailType extends AbstractType
                 ],
             ])
             ->add('mail', EmailType::class, [
-                'required' => false,
                 'data' => '',
+                'empty_data' => '',
+                'constraints' => new NotBlank(),
             ])
         ;
     }

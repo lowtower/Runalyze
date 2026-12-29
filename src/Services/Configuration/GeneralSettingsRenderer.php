@@ -23,7 +23,7 @@ final readonly class GeneralSettingsRenderer
      *
      * @throws Throwable
      */
-    public function render(Account $account, ?GeneralSettingsForm $tab, bool $submitted, bool $showContainer, array $settings, ?string $csrfToken): string
+    public function render(Account $account, ?GeneralSettingsForm $tab, bool $submitted, array $settings, ?string $csrfToken): string
     {
         $submitted = $submitted && $tab instanceof GeneralSettingsForm;
         $result = $submitted && $tab instanceof GeneralSettingsForm
@@ -37,7 +37,6 @@ final readonly class GeneralSettingsRenderer
         return $this->twig->render('settings/general/tab.html.twig', [
             'has_tab' => $tab instanceof GeneralSettingsForm,
             'submitted' => $submitted,
-            'show_container' => $showContainer,
             'csrf_token' => $csrfToken,
             'calendar_range' => $result['calendar_range'],
             'messages' => $result['messages'],
