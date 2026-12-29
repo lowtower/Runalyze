@@ -9,7 +9,6 @@ export function registerLeafletRuntime({ browser, leaflet }) {
     });
     browser.RunalyzeLeaflet = runtime;
     browser.Runalyze.addLoadHook('init-maps', createMapLifecycle({
-        $: browser.jQuery,
         browser,
         leaflet,
         runtime
