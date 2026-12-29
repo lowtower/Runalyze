@@ -91,14 +91,13 @@ final class GeneralSettingsFormTest extends TestCase
             [
                 'value' => '1',
                 'label' => 'Running',
-                'selected' => false,
             ],
             [
                 'value' => '2',
                 'label' => 'Cycling',
-                'selected' => true,
             ],
         ], $this->getField($form, 'MAINSPORT')->getChoices());
+        $this->assertSame('2', $this->getField($form, 'MAINSPORT')->getValue());
     }
 
     public function testFormsAreIndependent(): void
