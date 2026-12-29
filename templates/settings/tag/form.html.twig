@@ -1,45 +1,18 @@
-{% extends "base_logged_in.twig" %}
+{% extends 'settings/base.html.twig' %}
 
-{% from '_macro/form.html.twig' import dangerZoneDelete %}
+{% set page_title = (form.vars.data.id is null ? 'Add activity tag' : 'Edit activity tag')|trans %}
+{% set back = {url: url('settings-tags'), label: 'back to list'|trans} %}
 
-{% block content %}
-    <div class="panel-heading">
-
-        {% if form.vars.data.id is null %}
-            <h1>{{ 'Add activity tag'|trans }}</h1>
-        {% else %}
-            <h1>{{ 'Edit activity tag'|trans }}</h1>
-        {% endif %}
-
-    </div>
-
-    <div class="panel-content margin-bottom-2x">
-        {% include 'flashmessages.html.twig' %}
-
-        {{ form_start(form, {'attr': {'class': 'ajax no-automatic-reload'}}) }}
-
-        <fieldset class="without-legend">
-            {{ form_row(form.tag, {'div_class': 'w100 block with50erLabel', 'attr': {'class': 'full-size'}}) }}
-            {{ form_rest(form) }}
-
-            <div class="c margin-top">
-                {% if form.vars.data.id is null %}
-                    <input type="submit" value="{% trans %}Add{% endtrans %}" name="submit">
-                {% else %}
-                    <input type="submit" value="{% trans %}Update{% endtrans %}" name="submit">
-                {% endif %}
-            </div>
-        </fieldset>
-
+{% block settings_content %}
+    {% form_theme form 'form/ui.html.twig' %}
+    {{ form_start(form, {attr: {class: 'ajax no-automatic-reload rounded-box border border-base-300 bg-base-100 p-3'}}) }}
+        {{ form_errors(form) }}
+        {{ form_row(form.tag) }}
         {{ form_rest(form) }}
-        {{ form_end(form) }}
-
-        <p class="text margin-top">
-            <a class="window" href="{{ url('settings-tags') }}">&laquo; {% trans %}back to list{% endtrans %}</a>
-        </p>
-    </div>
+        <twig:Button type="submit" name="submit" small class="mt-3 px-6">{{ (form.vars.data.id is null ? 'Add' : 'Update')|trans }}</twig:Button>
+    {{ form_end(form) }}
 
     {% if form.vars.data.id is not null %}
-        {{ dangerZoneDelete(url('settings-tags-delete', {'id': form.vars.data.id}), 'deleteTag') }}
+        <twig:DangerZone :action="url('settings-tags-delete', {id: form.vars.data.id})" token="deleteTag" />
     {% endif %}
 {% endblock %}

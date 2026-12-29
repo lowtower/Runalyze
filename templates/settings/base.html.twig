@@ -4,12 +4,11 @@
 {% block content %}
     <div class="ui @container max-w-4xl p-3 text-[0.8125rem] leading-snug sm:p-4"{% if dashboard_url|default %} data-runalyze-dashboard-url="{{ dashboard_url }}"{% endif %}>
         <header class="mb-2 flex items-center gap-2 pe-8">
-            {% if back_to_plugins|default(false) %}
-                <a class="window d-btn d-btn-ghost d-btn-sm d-btn-square no-underline pointer-coarse:min-h-11 pointer-coarse:min-w-11" href="settings?key=config_tab_plugins&amp;external=true"><i class="fa fa-chevron-left" aria-hidden="true"></i><span class="sr-only">{{ 'Plugins'|trans }}</span></a>
-            {% elseif back_to_account|default(false) %}
-                <a class="{{ dashboard_url|default ? '' : 'window ' }}d-btn d-btn-ghost d-btn-sm d-btn-square no-underline pointer-coarse:min-h-11 pointer-coarse:min-w-11" href="{{ path('settings-account') }}"><i class="fa fa-chevron-left" aria-hidden="true"></i><span class="sr-only">{{ 'Account settings'|trans }}</span></a>
+            {% if back is defined %}
+                <a class="{{ dashboard_url|default ? '' : 'window ' }}d-btn d-btn-ghost d-btn-sm d-btn-square no-underline pointer-coarse:min-h-11 pointer-coarse:min-w-11" href="{{ back.url }}"><i class="fa fa-chevron-left" aria-hidden="true"></i><span class="sr-only">{{ back.label }}</span></a>
             {% endif %}
             <h1 class="min-w-0 font-display text-lg leading-tight break-words hyphens-auto">{{ page_title }}</h1>
+            {% block page_action %}{% endblock %}
         </header>
 
         {{ include('_include/flash_messages.html.twig') }}
