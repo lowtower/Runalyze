@@ -327,7 +327,7 @@ final class SettingsControllerTest extends AbstractFixturesAwareWebTestCase
 
         for ($i = 0; $i < 6; ++$i) {
             $id = 'legend' . $i;
-            $expanded = $i < 2 ? 'true' : 'false';
+            $expanded = $i < 3 ? 'true' : 'false';
             $legend = $crawler->filter('#' . $id . ' > legend[data-runalyze-fieldset-toggle=""]');
             $this->assertCount(1, $legend);
             $this->assertNull($legend->attr('onclick'));
@@ -630,6 +630,21 @@ final class SettingsControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertInstanceOf(\App\Entity\Account::class, $reloadedAccount);
 
         $this->assertSame('new-address@example.test', $reloadedAccount->getMail());
+    }
+
+    public function testAnEmptyMailAddressIsRejected(): void
+    {
+        $this->loginClient($this->Client, $this->Account, 'default');
+        $form = $this->getSingleForm($this->Client->request('GET', '/settings/mail'));
+
+        $page = $this->Client->submit($form, [
+            'change_mail[password]' => 'defaultPassword',
+            'change_mail[mail]' => '',
+        ]);
+
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertSame('This value should not be blank.', $page->filter('#change_mail_mail_error1')->text());
+        $this->assertCount(0, $page->filter('.flash-messages .d-alert'));
     }
 
     public function testWindowDeleteActionRequiresAuthentication(): void

@@ -45,7 +45,7 @@ final class TwoFactorControllerTest extends AbstractFixturesAwareWebTestCase
         $page = $this->Client->request('GET', self::PATH);
         $this->assertStatusCode(200, $this->Client);
         $this->assertStringContainsString('no-store', (string) $this->Client->getResponse()->headers->get('Cache-Control'));
-        $this->assertStringStartsWith('data:image/svg+xml;base64,', (string) $page->filter('.panel-content img')->attr('src'));
+        $this->assertStringStartsWith('data:image/svg+xml;base64,', (string) $page->filter('img[width="180"]')->attr('src'));
 
         $page = $this->submitEnrolment($this->currentCode($this->displayedSecret($page)));
 

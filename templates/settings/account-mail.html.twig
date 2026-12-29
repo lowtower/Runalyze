@@ -1,30 +1,17 @@
-{% extends "base_logged_in.twig" %}
+{% extends "settings/base.html.twig" %}
 
-{% block content %}
-<div class="panel-heading">
-    <h1>{% trans %}Change mail address{% endtrans %}</h1>
-</div>
-<div class="panel-content">
-    {% include 'flashmessages.html.twig' %}
+{% set page_title = 'Change mail address'|trans %}
+{% set back_to_account = true %}
 
-    {{ form_start(form, {'attr': {'class': 'ajax no-automatic-reload'}}) }}
+{% block settings_content %}
+    {% form_theme form 'form/ui.html.twig' %}
 
-    <fieldset>
-        <legend>{% trans %}Change mail address{% endtrans %}</legend>
-
-        {{ form_row(form.password) }}
-        {{ form_row(form.mail) }}
-        {{ form_rest(form) }}
-
-        <div class="c">
-            <input type="submit" value="{% trans %}Change{% endtrans %}" name="submit">
+    {{ form_start(form, {attr: {class: 'ajax no-automatic-reload flex flex-col gap-2 rounded-box border border-base-300 bg-base-100 px-3 pb-3 pt-2'}}) }}
+        {{ form_errors(form) }}
+        <div class="flex max-w-sm flex-col gap-2">
+            {{ form_row(form.password) }}
+            {{ form_row(form.mail) }}
         </div>
-    </fieldset>
-
+        <div><twig:Button type="submit" small class="px-6">{{ 'Change'|trans }}</twig:Button></div>
     {{ form_end(form) }}
-
-    <p class="text">
-        <a class="window" href="{{ path('settings-account') }}">&laquo; {% trans %}go back{% endtrans %}</a>
-    </p>
-</div>
 {% endblock %}

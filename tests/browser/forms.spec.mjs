@@ -76,3 +76,50 @@ for (const [device, width, isListOpen] of [['phones', 390, false], ['wide screen
         expect(violations).toEqual([]);
     });
 }
+
+test('the general settings can be saved', async ({ page }) => {
+    await page.goto('/settings?key=config_tab_general');
+    await page.getByRole('button', { name: 'Activity form', exact: true }).click();
+    await expect(page.getByLabel('Heart rate unit')).toBeHidden();
+    await expect(page.getByRole('checkbox', { name: 'Calculate energy' })).toBeVisible();
+
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(page.getByText('The settings have been saved.')).toBeVisible();
+});
+
+test('a wrong password is rejected when changing the mail address', async ({ page }) => {
+    await page.goto('/settings/account');
+    await page.getByRole('link', { name: 'Change your mail address' }).click();
+    await page.getByLabel('Enter your current password').fill('wrong password');
+    await page.getByLabel('Mail', { exact: true }).fill('new-address@example.org');
+    await page.getByRole('button', { name: 'Change', exact: true }).click();
+
+    await expect(page.getByLabel('Enter your current password')).toHaveAccessibleDescription('Please enter your current password');
+
+    await page.getByRole('link', { name: 'Account settings' }).last().click();
+    await expect(page.getByRole('heading', { name: 'Account settings' })).toBeVisible();
+});
+
+test('the options of the public athlete page only show up when it is enabled', async ({ page }) => {
+    await page.goto('/settings/privacy');
+    const option = page.getByRole('checkbox', { name: 'Show private activities in list' });
+
+    await page.getByRole('checkbox', { name: 'Enable public athlete page' }).check();
+    await expect(option).toBeVisible();
+    await page.getByRole('checkbox', { name: 'Enable public athlete page' }).uncheck();
+    await expect(option).toBeHidden();
+});
+
+for (const path of ['/settings?key=config_tab_general', '/settings/account', '/settings/password', '/settings/account/delete', '/settings/privacy', '/settings/api-tokens', '/settings/two-factor']) {
+    test(`${path} fits on a small screen`, async ({ page }) => {
+        await page.setViewportSize({ width: 320, height: 640 });
+        await page.goto(path);
+        const content = page.locator('.ui:has(> header h1)').last();
+        await expect(content).toBeVisible();
+        await content.locator('fieldset.collapsed').evaluateAll(sections => sections.forEach(section => section.classList.remove('collapsed')));
+
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+        const { violations } = await new AxeBuilder({ page }).include('.ui:has(> header h1)').analyze();
+        expect(violations).toEqual([]);
+    });
+}

@@ -1,32 +1,20 @@
-{% extends "base_logged_in.twig" %}
+{% extends "settings/base.html.twig" %}
 
-{% block content %}
-<div class="panel-heading">
-    <h1>{% trans %}Delete your account{% endtrans %}</h1>
-</div>
-<div class="panel-content">
-    {{ form_start(form, {'attr': {'class': 'ajax no-automatic-reload'}}) }}
+{% set page_title = 'Delete your account'|trans %}
+{% set back_to_account = true %}
 
-    <fieldset>
-        <legend>{% trans %}Delete your account{% endtrans %}</legend>
+{% block settings_content %}
+    {% form_theme form 'form/ui.html.twig' %}
 
-        <p class="warning">
-            {% trans %}You'll receive an email with a link to confirm the deletion.{% endtrans %}<br>
-            {% trans %}The deletion is permanent and cannot be reversed. Therefore, you should backup your data.{% endtrans %}
-        </p>
-
-        {{ form_row(form.password) }}
-        {{ form_rest(form) }}
-
-        <div class="c">
-            <input type="submit" value="{% trans %}Request deletion{% endtrans %}">
+    {{ form_start(form, {attr: {class: 'ajax no-automatic-reload flex flex-col gap-2 rounded-box border border-base-300 bg-base-100 px-3 pb-3 pt-2'}}) }}
+        {{ form_errors(form) }}
+        <twig:Alert type="warning">
+            <p>{{ "You'll receive an email with a link to confirm the deletion."|trans }}</p>
+            <p>{{ 'The deletion is permanent and cannot be reversed. Therefore, you should backup your data.'|trans }}</p>
+        </twig:Alert>
+        <div class="flex max-w-sm flex-col gap-2">
+            {{ form_row(form.password) }}
         </div>
-    </fieldset>
-
+        <div><twig:Button type="submit" variant="error" small class="px-6">{{ 'Request deletion'|trans }}</twig:Button></div>
     {{ form_end(form) }}
-
-    <p class="text">
-        <a class="window" href="{{ path('settings-account') }}">&laquo; {% trans %}go back{% endtrans %}</a>
-    </p>
-</div>
 {% endblock %}

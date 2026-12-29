@@ -58,7 +58,7 @@
 
         <input type="hidden" name="distance-to-km-factor" value="{{ unitSystem().distanceUnit.toBaseUnit(1) }}">
 
-        <twig:FormSection id="fieldset-sports" key="SPORT" title="{{ 'Sport'|trans }}" :expanded="not form_config.fieldSetIsCollapsed('SPORT') or not form.sport.vars.valid or not form.type.vars.valid or not form.is_race.vars.valid or not form.is_public.vars.valid">
+        <twig:FormSection scope="activity" id="fieldset-sports" key="SPORT" title="{{ 'Sport'|trans }}" :expanded="not form_config.fieldSetIsCollapsed('SPORT') or not form.sport.vars.valid or not form.type.vars.valid or not form.is_race.vars.valid or not form.is_public.vars.valid">
             <div class="{{ grid }} @xl:items-end">
                 {{ form_row(form.sport, {row_attr: {class: '@max-[22rem]:col-span-full'}}) }}
                 {{ form_row(form.type, {row_attr: {class: '@max-[22rem]:col-span-full'}}) }}
@@ -67,7 +67,7 @@
             </div>
         </twig:FormSection>
 
-        <twig:FormSection id="fieldset-general" key="GENERAL" title="{{ 'General information'|trans }}" :expanded="not form_config.fieldSetIsCollapsed('GENERAL') or not form.time.vars.valid or not form.s.vars.valid or not form.kcal.vars.valid or not form.pulseAvg.vars.valid or not form.pulseMax.vars.valid">
+        <twig:FormSection scope="activity" id="fieldset-general" key="GENERAL" title="{{ 'General information'|trans }}" :expanded="not form_config.fieldSetIsCollapsed('GENERAL') or not form.time.vars.valid or not form.s.vars.valid or not form.kcal.vars.valid or not form.pulseAvg.vars.valid or not form.pulseMax.vars.valid">
             <div class="{{ grid }}">
                 {{ form_row(form.time.date, {attr: {class: 'px-2'}}) }}
                 {{ form_row(form.time.time, {attr: {class: 'px-2'}}) }}
@@ -79,7 +79,7 @@
             </div>
         </twig:FormSection>
 
-        <twig:FormSection id="fieldset-distance" key="DISTANCE" title="{{ 'Distance'|trans }}" :expanded="not form_config.fieldSetIsCollapsed('DISTANCE') or not form.distance.vars.valid or not form.is_track.vars.valid or not form.elevation.vars.valid or not form.cadence.vars.valid or not form.power.vars.valid" class="only-distances">
+        <twig:FormSection scope="activity" id="fieldset-distance" key="DISTANCE" title="{{ 'Distance'|trans }}" :expanded="not form_config.fieldSetIsCollapsed('DISTANCE') or not form.distance.vars.valid or not form.is_track.vars.valid or not form.elevation.vars.valid or not form.cadence.vars.valid or not form.power.vars.valid" class="only-distances">
             <div class="{{ grid }}">
                 {{ form_row(form.distance) }}
                 {{ form_row(form.pace, {attr: {disabled: 'disabled'}}) }}
@@ -90,7 +90,7 @@
             </div>
         </twig:FormSection>
 
-        <twig:FormSection id="fieldset-splits" key="SPLITS" title="{{ 'Laps'|trans }}" :expanded="not form_config.fieldSetIsCollapsed('SPLITS') or not form.splits.vars.valid" class="{{ form.splits|length > 0 ? '' : 'only-distances' }}">
+        <twig:FormSection scope="activity" id="fieldset-splits" key="SPLITS" title="{{ 'Laps'|trans }}" :expanded="not form_config.fieldSetIsCollapsed('SPLITS') or not form.splits.vars.valid" class="{{ form.splits|length > 0 ? '' : 'only-distances' }}">
             <p class="mb-1 text-xs text-muted">{{ 'Defining some laps as \'resting\' will hide them in the respective plot.'|trans }}</p>
             {{ form_errors(form.splits) }}
 
@@ -124,7 +124,7 @@
             </div>
         </twig:FormSection>
 
-        <twig:FormSection id="fieldset-other" key="OTHER" title="{{ 'Miscellaneous'|trans }}" :expanded="not form_config.fieldSetIsCollapsed('OTHER') or not form.use_vo2max.vars.valid or not form.rpe.vars.valid or not form.title.vars.valid or not form.tag.vars.valid or not form.partner.vars.valid or not form.routename.vars.valid">
+        <twig:FormSection scope="activity" id="fieldset-other" key="OTHER" title="{{ 'Miscellaneous'|trans }}" :expanded="not form_config.fieldSetIsCollapsed('OTHER') or not form.use_vo2max.vars.valid or not form.rpe.vars.valid or not form.title.vars.valid or not form.tag.vars.valid or not form.partner.vars.valid or not form.routename.vars.valid">
             <div class="{{ grid }}">
                 {{ form_row(form.title, {row_attr: {class: full}}) }}
                 {{ form_row(form.tag, {row_attr: {class: full}}) }}
@@ -141,11 +141,11 @@
             </div>
         </twig:FormSection>
 
-        <twig:FormSection id="fieldset-notes" key="NOTES" title="{{ 'Notes'|trans }}" :expanded="not form_config.fieldSetIsCollapsed('NOTES') or not form.notes.vars.valid">
+        <twig:FormSection scope="activity" id="fieldset-notes" key="NOTES" title="{{ 'Notes'|trans }}" :expanded="not form_config.fieldSetIsCollapsed('NOTES') or not form.notes.vars.valid">
             {{ form_row(form.notes, {label: false, attr: {rows: 4, 'aria-label': 'Notes'|trans}}) }}
         </twig:FormSection>
 
-        <twig:FormSection id="fieldset-weather" key="WEATHER" title="{{ 'Weather'|trans }}" :expanded="not form_config.fieldSetIsCollapsed('WEATHER') or not form.weatherid.vars.valid or not form.temperature.vars.valid or not form.wind_speed.vars.valid or not form.wind_deg.vars.valid or not form.humidity.vars.valid or not form.pressure.vars.valid" class="only-outside">
+        <twig:FormSection scope="activity" id="fieldset-weather" key="WEATHER" title="{{ 'Weather'|trans }}" :expanded="not form_config.fieldSetIsCollapsed('WEATHER') or not form.weatherid.vars.valid or not form.temperature.vars.valid or not form.wind_speed.vars.valid or not form.wind_deg.vars.valid or not form.humidity.vars.valid or not form.pressure.vars.valid" class="only-outside">
             <div class="mb-1 flex flex-wrap items-center gap-1">
                 <twig:Button class="weatherdata-button-load h-auto min-h-8 max-w-full text-start whitespace-normal" variant="outline" icon="cloud-sun" small>{{ 'Load weather data'|trans }}</twig:Button>
                 <twig:Button class="weatherdata-button-edit h-auto min-h-8 max-w-full text-start whitespace-normal" variant="ghost" small hidden>{{ 'Add weather data'|trans }}</twig:Button>
@@ -166,7 +166,7 @@
             <p class="weatherdata-source mt-1 text-end text-xs text-muted"></p>
         </twig:FormSection>
 
-        <twig:FormSection id="fieldset-equipment" title="{{ 'Equipment'|trans }}">
+        <twig:FormSection scope="activity" id="fieldset-equipment" title="{{ 'Equipment'|trans }}">
             {{ form_errors(form.equipment) }}
             <div id="{{ form.equipment.vars.id }}" class="depends-on-date grid gap-x-3 gap-y-2 @xl:grid-cols-2">
                 {% for category in form.equipment %}
@@ -177,14 +177,14 @@
 
         {% if not isNew %}
             {% if showElevationCorrectionLink|default(false) %}
-                <twig:FormSection id="fieldset-elevation-correction" title="{{ 'Use elevation correction'|trans }}" :expanded="false">
+                <twig:FormSection scope="activity" id="fieldset-elevation-correction" title="{{ 'Use elevation correction'|trans }}" :expanded="false">
                     <twig:Button variant="outline" small data-runalyze-post-url="{{ url('activity-elevation-correction', {'id': activity_id}) }}" data-target="gps-results" data-csrf-token="{{ csrf_token('activity-elevation') }}">{{ 'Correct elevation data'|trans }}</twig:Button>
                     <p id="gps-results" class="mt-1 text-muted">{{ 'Elevation data via GPS is very inaccurate. Therefore you can correct it via some satellite data.'|trans }}</p>
                 </twig:FormSection>
             {% endif %}
 
             {% if form.children.data_series_remover is defined %}
-                <twig:FormSection id="fieldset-remove-data-series" title="{{ 'Remove data series'|trans }}" :expanded="not form.data_series_remover.vars.valid">
+                <twig:FormSection scope="activity" id="fieldset-remove-data-series" title="{{ 'Remove data series'|trans }}" :expanded="not form.data_series_remover.vars.valid">
                     <p>{{ 'You may want to remove a data series if a sensor, e.g. your heart rate strap, produced unusable data.'|trans }}</p>
                     <p class="font-semibold text-error">{{ 'Attention: This operation cannot be undone.'|trans }}</p>
                     {{ form_errors(form.data_series_remover) }}
