@@ -2,7 +2,10 @@ import { defineConfig } from '@playwright/test';
 
 const baseURL = process.env.RUNALYZE_URL ?? 'http://127.0.0.1:8080';
 
-const chrome = { browserName: 'chromium', channel: 'chrome' };
+// The official Playwright image includes Chromium, but not Google Chrome.
+const chrome = process.env.RUNALYZE_PLAYWRIGHT_BUNDLED_CHROMIUM === '1'
+    ? { browserName: 'chromium' }
+    : { browserName: 'chromium', channel: 'chrome' };
 
 export default defineConfig({
     testDir: 'tests/browser',
