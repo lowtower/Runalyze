@@ -88,10 +88,13 @@ SQL
 }
 
 write_configuration() {
-    local line secret escaped_host
+    local line secret escaped_host key
     secret=$(openssl rand -hex 32)
     db_password=$(openssl rand -hex 32)
     escaped_host=${host//./\\.}
+    for key in APP_SECRET DATABASE_PASSWORD DATABASE_SERVER_VERSION MAIL_LOCALDOMAIN MAIL_SENDER SYMFONY_TRUSTED_HOSTS; do
+        [[ "$(grep -cx "$key=.*" .env.dist)" == 1 ]] || fail "$key must appear exactly once in .env.dist."
+    done
     while IFS= read -r line; do
         case "$line" in
             APP_SECRET=*) line="APP_SECRET=$secret" ;;
@@ -115,27 +118,35 @@ install_application() {
     write_configuration
 
     local -a admin
+    local status
     console cache:clear
     install -m 640 -g www-data /dev/null "$tmp/password"
     while true; do
         printf '%s\n' "$password" > "$tmp/password"
         unset password
         admin=(runalyze:install:admin "--username=$username" "--email=$email" "--password-file=$tmp/password")
-        if console "${admin[@]}" --validate-only; then
-            break
+        status=0
+        console "${admin[@]}" --validate-only || status=$?
+        # Symfony returns INVALID (2) for credential errors.
+        if [[ $status == 2 ]]; then
+            echo 'Check the administrator details and try again.' >&2
+            read_admin
+        elif [[ $status != 0 ]]; then
+            fail 'Administrator validation failed.'
         else
-            # Symfony returns INVALID (2) for credential errors.
-            [[ $? == 2 ]] || fail 'Administrator validation failed.'
+            break
         fi
-        echo 'Check the administrator details and try again.' >&2
-        read_admin
     done
     env GOBIN=/usr/local/bin CGO_ENABLED=0 go install -C tools/fit-decoder -trimpath .
-    mariadb 2>"$tmp/database-error" <<SQL || fail 'Could not create the database and user. Check the MariaDB configuration.'
+    if ! mariadb 2>"$tmp/database-error" <<SQL
 CREATE DATABASE runalyze CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 CREATE USER runalyze@127.0.0.1 IDENTIFIED BY '$db_password';
 GRANT ALL PRIVILEGES ON runalyze.* TO runalyze@127.0.0.1;
 SQL
+    then
+        cat "$tmp/database-error" >&2
+        fail 'Could not create the database and user. Check the MariaDB configuration.'
+    fi
     unset db_password
     console runalyze:install:check
     console runalyze:install:database --prepare-admin
@@ -148,7 +159,7 @@ enable_services() {
     install -m 644 deploy/lamp/runalyze.ini /etc/php/8.5/mods-available/runalyze.ini
     phpenmod runalyze
     service php8.5-fpm restart 9<&-
-    sed "s/runalyze\.example\.org/$host/g" deploy/lamp/apache.conf > /etc/apache2/sites-available/runalyze.conf
+    sed "s/runalyze\\.example\\.org/$host/g" deploy/lamp/apache.conf > /etc/apache2/sites-available/runalyze.conf
     a2enmod --quiet headers http2 proxy_fcgi rewrite setenvif ssl
     a2enconf --quiet php8.5-fpm
     a2ensite --quiet runalyze
