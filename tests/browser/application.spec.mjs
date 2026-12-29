@@ -1,5 +1,5 @@
 import { DateTime } from 'luxon';
-import { expect, signIn, test } from './support.mjs';
+import { editedRunTitle, expect, signIn, test } from './support.mjs';
 
 const activityFile = 'tests/testfiles/fit/Fenix-2.fit';
 const today = DateTime.now().setZone('UTC').toISODate();
@@ -33,10 +33,10 @@ test('shows and edits the activity', async ({ page }) => {
 
     await page.locator('#statistics-inner').getByRole('button', { name: 'Edit', exact: true }).click();
     await page.getByRole('link', { name: 'Edit activity' }).click();
-    await page.getByLabel('Title').fill('Edited run');
+    await page.getByLabel('Title').fill(editedRunTitle);
     await page.getByRole('button', { name: 'Save', exact: true }).click();
 
-    await expect(page.locator('#data-browser')).toContainText('Edited run');
+    await expect(page.locator('#data-browser')).toContainText(editedRunTitle);
     await expect(page.locator('#data-browser')).not.toContainText('Imported run');
 });
 

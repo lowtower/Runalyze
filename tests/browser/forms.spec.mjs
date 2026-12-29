@@ -151,15 +151,22 @@ test('body values can be added and deleted on a phone', async ({ page }) => {
     await page.goto('/my/body-values/add');
     await page.getByLabel('Date').fill('2020-02-03');
     await page.getByLabel('Weight').fill('71.5');
+
+    const saved = page.waitForResponse(response =>
+        response.request().method() === 'POST' && new URL(response.url()).pathname === '/my/body-values/add'
+    );
     await page.getByRole('button', { name: 'Save', exact: true }).click();
+    expect((await saved).status()).toBe(302);
     await page.goto('/my/body-values/table');
 
     const table = page.locator('#list-of-all-body-values');
+    const entry = table.getByRole('link', { name: '03.02.2020' });
+    await expect(entry).toBeVisible();
     expect(await table.evaluate(element => element.scrollWidth <= element.parentElement.clientWidth)).toBe(true);
     await page.getByRole('combobox', { name: 'per page' }).selectOption('50');
     page.once('dialog', dialog => dialog.accept());
     await table.getByRole('button', { name: 'Delete: 03.02.2020' }).click();
-    await expect(table.getByRole('link', { name: '03.02.2020' })).toHaveCount(0);
+    await expect(entry).toHaveCount(0);
 });
 
 test('a wrong password is rejected when changing the mail address', async ({ page }) => {

@@ -2,6 +2,8 @@ import { expect, test as base } from '@playwright/test';
 
 export { expect };
 
+export const editedRunTitle = 'Edited run';
+
 export const test = base.extend({
     page: async ({ page, baseURL }, use) => {
         // Map tiles come from other servers.
