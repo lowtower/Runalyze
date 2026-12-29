@@ -37,6 +37,38 @@ select_release() {
     [[ "$revision" != "$(git rev-parse HEAD)" ]] || fail 'Release already installed.'
 }
 
+check_prerequisites() {
+    local tool file
+    for tool in composer go php sudo service mariadb mariadb-dump gzip tar sha256sum; do
+        command -v "$tool" > /dev/null || fail "Missing command: $tool"
+    done
+    for file in composer.json composer.lock bin/console tools/fit-decoder/go.mod deploy/lamp/crontab; do
+        [[ "$(git cat-file -t "$revision:$file" 2> /dev/null)" == blob ]] ||
+            fail "Missing release file: $file"
+    done
+    if [[ -e "$backups" || -L "$backups" ]]; then
+        [[ -d "$backups" && "$(realpath -e "$backups")" == "$backups" ]] ||
+            fail "Expected a backup directory at $backups."
+    fi
+    if [[ -f "$cron" ]]; then
+        [[ ! -e "$paused" ]] && cmp -s deploy/lamp/crontab "$cron" || fail 'Check the installed cron file.'
+    elif [[ "$1" != restore || ! -f "$paused" ]]; then
+        fail 'Missing RUNALYZE cron file.'
+    fi
+    mariadb --execute='SELECT 1' runalyze > /dev/null || fail 'Cannot open the local runalyze database as root.'
+}
+
+preview_update() {
+    local current
+    current="$(git rev-parse HEAD)"
+    echo "Current revision: $current"
+    echo "Target revision: $revision"
+    echo 'Changed deployment, configuration, dependency and migration files:'
+    git --no-pager diff --name-status "$current" "$revision" -- \
+        deploy/lamp .env .env.dist composer.json composer.lock tools/fit-decoder migrations
+    echo 'Preview complete. No backup, checkout or migrations were run.'
+}
+
 stage_backup() {
     local backup="$1" file
     [[ "$backup" == "$backups/"* && "$backup" != *.incomplete && "$(dirname "$backup")" == "$backups" &&
@@ -217,7 +249,13 @@ main() {
             ;;
     esac
 
-    flock -w 120 9 || fail 'Another job is running.'
+    local preview=false
+    if [[ "${1:-}" == update && $# == 3 && "$3" == --dry-run ]]; then
+        preview=true
+        flock -n -s 9 || fail 'Maintenance is in progress.'
+    else
+        flock -w 120 9 || fail 'Another job is running.'
+    fi
     trap finish EXIT
     git diff --quiet HEAD -- || fail 'Commit or discard tracked changes before maintenance.'
     [[ -d data && ! -L data && -d var && ! -L var ]] || fail 'Expected data and var directories.'
@@ -232,7 +270,8 @@ main() {
             return
             ;;
         update)
-            [[ $# == 2 && ! -e "$paused" ]] || fail 'Expected update RELEASE on a running installation.'
+            [[ ( $# == 2 || "$preview" == true ) && "$2" != -* && ! -e "$paused" ]] ||
+                fail 'Expected update RELEASE [--dry-run] on a running installation.'
             select_release "$2"
             ;;
         restore)
@@ -242,17 +281,20 @@ main() {
             chown root:www-data "$stage/.env.local"
             chmod 640 "$stage/.env.local"
             ;;
-        *) fail 'Use status, resume, backup --keep COUNT, verify BACKUP, update RELEASE or restore BACKUP --confirm-restore.' ;;
+        *) fail 'Use status, resume, backup --keep COUNT, verify BACKUP, update RELEASE [--dry-run] or restore BACKUP --confirm-restore.' ;;
     esac
 
+    check_prerequisites "$1"
+    if [[ "$preview" == true ]]; then
+        preview_update
+        return
+    fi
+
     if [[ -f "$cron" ]]; then
-        [[ ! -e "$paused" ]] && cmp -s deploy/lamp/crontab "$cron" || fail 'Check the installed cron file.'
         local previous
         previous="$(git rev-parse HEAD)"
         mv "$cron" "$paused"
         backup_marker "$previous" >> "$paused"
-    else
-        [[ -f "$paused" ]] || fail 'Missing RUNALYZE cron file.'
     fi
     service apache2 stop
     service php8.5-fpm stop

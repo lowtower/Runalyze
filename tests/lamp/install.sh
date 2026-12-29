@@ -209,7 +209,10 @@ sed -e 's/20990101/20990102/' -e 's/lamp_release/lamp_partial/' \
 git add migrations/Version20990102000000.php
 git commit --quiet --message='Fail after MariaDB commits a schema change'
 broken="$(git rev-parse HEAD)"
-git branch -f main "$broken"
+git rm --quiet tools/fit-decoder/go.mod
+git commit --quiet --message='Omit the FIT decoder module'
+incomplete="$(git rev-parse HEAD)"
+git branch -f main "$incomplete"
 git commit --quiet --allow-empty --message='Unreleased changes'
 unreleased="$(git rev-parse HEAD)"
 git switch --detach "$initial"
@@ -233,6 +236,26 @@ expect 'temporary directories after verification' '' "$(find . -maxdepth 1 -name
 
 reject update "$unreleased"
 grep -Fq 'Release is not on origin/main.' /tmp/maintenance.log
+
+reject update --dry-run
+reject update lamp-release --unknown
+reject update "$incomplete" --dry-run
+grep -Fq 'Missing release file: tools/fit-decoder/go.mod' /tmp/maintenance.log
+reject update "$incomplete"
+grep -Fq 'Missing release file: tools/fit-decoder/go.mod' /tmp/maintenance.log
+
+find /var/backups/runalyze -mindepth 1 -maxdepth 1 | sort > /tmp/before-preview
+flock -s . "$maintenance" update lamp-release --dry-run > /tmp/update-preview
+grep -Fxq "Current revision: $initial" /tmp/update-preview
+grep -Fxq "Target revision: $release" /tmp/update-preview
+grep -Fq 'migrations/Version20990101000000.php' /tmp/update-preview
+expect 'the revision after the update preview' "$initial" "$(git rev-parse HEAD)"
+expect 'the pending migration after the preview' '' "$(mariadb -N runalyze -e "SHOW TABLES LIKE 'lamp_release'")"
+cmp /tmp/before-preview <(find /var/backups/runalyze -mindepth 1 -maxdepth 1 | sort)
+cmp /root/before-verify.env .env.local
+cmp deploy/lamp/crontab /etc/cron.d/runalyze
+[[ ! -e /etc/cron.d/runalyze.disabled ]]
+expect 'the site after the update preview' 200 "$(page --output /dev/null "$url/en/login")"
 
 reject status extra
 reject update HEAD

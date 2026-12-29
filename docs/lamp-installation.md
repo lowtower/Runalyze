@@ -229,9 +229,22 @@ Use `deploy/lamp/maintenance.sh` for updates within 5.0 and for recovery on the 
 
 The script expects the checkout in `/var/www/runalyze`, the local database and user `runalyze`, the settings from step 4 in `.env.local` and the matching cron file from step 7. Allow space for a safety backup and its temporary extraction. Recovery also needs space for the extracted backup you selected. Pause any additional writers. The script waits up to two minutes for the scheduled jobs and other backups to finish.
 
+### Preview an update
+
+Read the [update notes](wiki/Updating.md) and [choose a stable release](#choose-a-release). Use an exact tag or a full commit ID on `origin/main` that includes your current revision.
+
+```sh
+cd /var/www/runalyze
+sudo deploy/lamp/maintenance.sh update RELEASE_TAG_OR_COMMIT --dry-run
+```
+
+The preview fetches Git tags and updates `origin/main`. It checks the release history, required files and commands, local configuration, cron file, backup path and root access to the database. It prints both revisions and lists changes to deployment files, configuration, dependencies and migrations. Apache, PHP-FPM and cron keep running. The preview creates no backup and leaves the checkout and database unchanged.
+
+The preview does not build the release or run migrations. Test the update on a restored copy before changing production.
+
 ### Install a release
 
-Read the [update notes](wiki/Updating.md) and [choose a stable release](#choose-a-release). Apply any required changes to your server configuration. The command accepts an exact tag or a full commit ID on `origin/main` that includes your current revision.
+Apply any required changes to your server configuration. The update repeats the [preview checks](#preview-an-update) before taking the site offline.
 
 ```sh
 cd /var/www/runalyze
@@ -400,7 +413,7 @@ The first update to a version with `tools/fit-decoder` also needs `sudo apt inst
 
 `ttbincnv` is no longer part of the repository. To keep importing `*.ttbin` files, build it as described under [TomTom files](#tomtom-files) and remove an old `TTBIN_PATH` from `.env.local`.
 
-MariaDB cannot roll back schema changes, and some migrations are irreversible. If one fails, [restore](#restore) the backup from step 1. `--dry-run` is no safe trial, because the data migrations of 2016 and 2017 write to the database even then.
+MariaDB cannot roll back schema changes, and some migrations are irreversible. If one fails, [restore](#restore) the backup from step 1. Do not run `doctrine:migrations:migrate --dry-run` on production. The data migrations of 2016 and 2017 write to the database even then. The [update preview](#preview-an-update) never invokes Doctrine.
 
 ## Administrators
 

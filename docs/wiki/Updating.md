@@ -9,7 +9,7 @@ This page is about updates of version 5.0. To move from v4.3 to 5.0, follow [Upg
 > The backup tool inside the application only exports the data of one account and is not enough.
 
 1. [Choose a stable release](../lamp-installation.md#choose-a-release) and read its [changelog](../../CHANGELOG.md) for required migrations and other steps.
-2. Try the update on a [restored copy](Backup-and-Restore.md#restore) first if the changelog lists a migration.
+2. [Preview the update](../lamp-installation.md#preview-an-update) on the running LAMP server. Try the update on a [restored copy](Backup-and-Restore.md#restore) first if the changelog lists a migration.
 3. Follow the [update instructions](../lamp-installation.md#update). They stop the background jobs, close the application during the update, create the backup, run the migrations and install the current cron file.
 4. Sign in, open an activity, import a file and request an account backup under **Tools** to check the background jobs.
 
