@@ -1,68 +1,61 @@
 {% extends "base_logged_in.twig" %}
 
 {% block content %}
-    <div class="panel-menu panel-menu-floated">
-        <ul>
-            <li><a class="window" data-size="small" href="{{ url('activity-upload') }}">{% trans %}Upload{% endtrans %}</a></li>{#-
-            -#}<li><a class="window" data-size="small" href="{{ url('activity-new') }}">{% trans %}Form{% endtrans %}</a></li>
-        </ul>
-    </div>
+    {% form_theme form 'form/ui.html.twig' %}
 
-    <div class="panel-heading">
-        <h1>{{ 'Add activity'|trans }}</h1>
-    </div>
+    <div class="ui p-3 text-[0.8125rem] leading-snug sm:p-4">
+        <header class="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1 pe-8">
+            <h1 class="min-w-0 grow font-display text-lg leading-tight">{{ 'Choose activities'|trans }}</h1>
+            {{ include('activity/form/create_navigation.html.twig', {current: null}, with_context=false) }}
+        </header>
 
-    <div class="panel-content">
-        {{ form_start(form, {'attr': {'novalidate': 'novalidate', 'class': 'ajax no-automatic-reload', 'id': 'activity'}}) }}
+        {{ include('_include/flash_messages.html.twig') }}
 
-        <fieldset id="fieldset-sports">
-            <legend>{% trans %}Choose activities{% endtrans %}</legend>
+        {{ form_start(form, {attr: {novalidate: 'novalidate', class: 'ajax no-automatic-reload rounded-box border border-base-300 bg-base-100 p-3', id: 'activity'}}) }}
+            {{ form_errors(form) }}
+            <p class="mb-1 text-muted">{{ 'Found %s activities.'|trans({'%s': previews|length}) }}</p>
 
-            <p class="info">{% trans with {'%s': previews|length} %}Found %s activities.{% endtrans %}</p>
-
-            <table class="fullwidth multi-import-table zebra-style c" id="multi-import-table" data-runalyze-multi-import>
+            <twig:Table caption="{{ 'Choose activities'|trans }}" compact id="multi-import-table" data-runalyze-multi-import>
                 <thead>
                     <tr>
-                        <th colspan="2">{% trans %}Import{% endtrans %}</th>
-                        <th>{% trans %}Date{% endtrans %}</th>
-                        <th>{% trans %}Duration{% endtrans %}</th>
-                        <th>{% trans %}Distance{% endtrans %}</th>
-                        <th colspan="4"></th>
+                        <th scope="col"><span class="sr-only">{{ 'Import'|trans }}</span></th>
+                        <th scope="col">{{ 'Activity'|trans }}</th>
+                        <th scope="col" class="text-end">{{ 'Duration'|trans }}</th>
+                        <th scope="col" class="text-end">{{ 'Distance'|trans }}</th>
                     </tr>
                 </thead>
                 <tbody>
-                {% for activity in form.activity %}
-                    {# @var preview \App\Component\Activity\ActivityPreview #}
-                    {% set preview = previews[loop.index0] %}
-                    <tr{% if preview.possibleDuplicate %} class="possible-duplicate"{% endif %}>
-                        <td>{% if preview.possibleDuplicate %}<i class="fa fa-fw fa-exclamation-triangle" rel="tooltip" title="{% trans %}It seems that you already have imported this activity{% endtrans %}."></i>{% endif %}</td>
-                        <td>{{ form_widget(activity) }}</td>
-                        <td>{{ preview.dateTime|date('d.m.Y', false) }} - <small>{{ preview.dateTime|date('H:i', false) }}</small></td>
-                        <td>{{ preview.duration|duration }}</td>
-                        <td>{{ preview.distance > 0 ? distance(preview.distance) : '' }}</td>
-                        <td>{% if preview.sportIcon %}<i class="{{ preview.sportIcon }}" rel="tooltip" title="{{ preview.sportName }}"></i>{% else %}{{ preview.sportName }}{% endif %}</td>
-                        <td>{% if preview.hasHeartRate %}<i class="fa fa-fw fa-heart"></i>{% endif %}</td>
-                        <td>{% if preview.hasRoute %}<i class="fa fa-fw fa-location-arrow"></i>{% endif %}</td>
-                        <td>{% if preview.hasRounds %}<i class="fa fa-fw fa-clock"></i>{% endif %}</td>
-                    </tr>
-                {% endfor %}
+                    {% for activity in form.activity %}
+                        {# @var preview \App\Component\Activity\ActivityPreview #}
+                        {% set preview = previews[loop.index0] %}
+                        {% set date = preview.dateTime|date('d.m.Y H:i', false) %}
+                        <tr class="{{ preview.possibleDuplicate ? 'possible-duplicate' }}">
+                            <td class="w-0">{{ form_widget(activity, {attr: {'aria-label': date}}) }}</td>
+                            <td>
+                                {{ preview.dateTime|date('d.m.Y', false) }} <span class="text-muted">{{ preview.dateTime|date('H:i', false) }}</span>
+                                <span class="flex flex-wrap items-center gap-1">
+                                    {% if preview.sportIcon %}<span rel="tooltip" title="{{ preview.sportName }}"><i class="{{ preview.sportIcon }}" aria-hidden="true"></i><span class="sr-only">{{ preview.sportName }}</span></span>{% else %}{{ preview.sportName }}{% endif %}
+                                    {{ include('activity/form/preview_icons.html.twig', {preview}, with_context=false) }}
+                                </span>
+                                {% if preview.possibleDuplicate %}
+                                    <span class="block text-xs text-warning">{{ 'It seems that you already have imported this activity'|trans }}.</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-end">{{ preview.duration|duration }}</td>
+                            <td class="text-end whitespace-nowrap">{{ preview.distance > 0 ? distance(preview.distance) : '' }}</td>
+                        </tr>
+                    {% endfor %}
                 </tbody>
-            </table>
-
+            </twig:Table>
+            {{ form_errors(form.activity) }}
             {% do form.activity.setRendered() %}
 
-            {{ form_row(form.show_multi_editor, {'div_class': 'w100 checkbox-first'}) }}
-        </fieldset>
+            {{ form_row(form.show_multi_editor) }}
+            {{ form_rest(form) }}
 
-        {{ form_rest(form) }}
-
-        <div class="c">
-            <input type="submit" value="{% trans %}Import selected activities{% endtrans %}">
-        </div>
-
-        {% include 'flashmessages.html.twig' %}
-
+            <div class="mt-2 flex justify-center border-t border-base-300 pt-3">
+                <input type="submit" value="{{ 'Import selected activities'|trans }}" class="d-btn d-btn-primary min-h-9 max-w-full cursor-pointer rounded-full text-[0.8125rem] pointer-coarse:min-h-11">
+            </div>
         {{ form_end(form) }}
-
     </div>
 {% endblock %}

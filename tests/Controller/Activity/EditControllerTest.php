@@ -381,8 +381,8 @@ final class EditControllerTest extends AbstractFixturesAwareWebTestCase
         $page = $this->Client->request('GET', '/activity/multi-editor?ids=' . $own->getId() . ',' . $foreign->getId());
 
         $this->assertStatusCode(200, $this->Client);
-        $this->assertCount(1, $page->filter('.multi-edit-table tr[data-activity]'));
-        $this->assertSame((string) $own->getId(), $page->filter('.multi-edit-table tr[data-activity]')->attr('data-activity'));
+        $this->assertCount(1, $page->filter('.multi-edit-list > [data-activity]'));
+        $this->assertSame((string) $own->getId(), $page->filter('.multi-edit-list > [data-activity]')->attr('data-activity'));
     }
 
     /**
@@ -672,7 +672,7 @@ final class EditControllerTest extends AbstractFixturesAwareWebTestCase
         ]);
 
         $this->assertStatusCode(200, $this->Client);
-        $this->assertSame('Elevation data could not be retrieved.', $page->filter('.flash-messages .error')->text());
+        $this->assertSame('Elevation data could not be retrieved.', $page->filter('.flash-messages [role="alert"]')->text());
     }
 
     /**

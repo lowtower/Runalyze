@@ -1,0 +1,19 @@
+{# Messages for pages with the new design, the parent needs the class "ui". #}
+{% set types = {success: 'success', notice: 'info', warning: 'warning', error: 'error'} %}
+<div class="flash-messages flex flex-col gap-1 not-empty:mb-2 empty:hidden">
+    {%- for key, type in types -%}
+        {%- for message in app.session.flashBag.get(key) -%}
+            <twig:Alert type="{{ type }}">{{ message }}</twig:Alert>
+        {%- endfor -%}
+    {%- endfor -%}
+    {%- for failures in app.session.flashBag.get('elevation_correction_failures') -%}
+        <twig:Alert type="error">
+            <p>{{ 'Elevation data could not be retrieved.'|trans }}</p>
+            <ul>
+                {% for failure in failures %}
+                    <li><strong>{{ failure.source }}</strong>: {{ failure.reason }}</li>
+                {% endfor %}
+            </ul>
+        </twig:Alert>
+    {%- endfor -%}
+</div>
