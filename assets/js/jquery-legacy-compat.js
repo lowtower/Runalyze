@@ -1,6 +1,5 @@
-/* Temporary jQuery 4 compatibility for the retained Chosen and
- * Tablesorter plugins. Remove when these vendor consumers are retired or
- * upgraded. New application code should use native JavaScript equivalents.
+/* Temporary jQuery 4 compatibility for the Tablesorter plugin.
+ * Remove when it is retired or upgraded. New application code should use native JavaScript equivalents.
  */
 (function ($) {
     'use strict';

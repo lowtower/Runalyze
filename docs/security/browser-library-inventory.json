@@ -9,15 +9,6 @@
       "versionEvidence": "unresolved",
       "advisoryStatus": "unresolved-identity-or-version",
       "npmPackage": null
-    },
-    {
-      "name": "chosen",
-      "version": null,
-      "path": "lib/jquery.chosen.min.js",
-      "evidence": "lib/jquery.chosen.min.js",
-      "versionEvidence": "unresolved",
-      "advisoryStatus": "unresolved-identity-or-version",
-      "npmPackage": null
     }
   ]
 }
