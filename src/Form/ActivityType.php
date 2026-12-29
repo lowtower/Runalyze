@@ -87,7 +87,8 @@ class ActivityType extends AbstractType
             'choice_label' => 'tag',
             'label' => 'Assigned tags',
             'attr' => [
-                'class' => 'chosen-select-create full-size',
+                'class' => 'full-size',
+                'data-runalyze-multi-select' => 'create',
                 'data-placeholder' => $this->translator->trans('Choose tag(s)'),
             ],
             'multiple' => true,

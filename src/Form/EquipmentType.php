@@ -102,7 +102,8 @@ class EquipmentType extends AbstractType
                 'choice_label' => 'name',
                 'label' => 'Assigned sports',
                 'attr' => [
-                    'class' => 'chosen-select full-size',
+                    'class' => 'full-size',
+                    'data-runalyze-multi-select' => '',
                     'data-placeholder' => $this->translator->trans('Choose sport(s)'),
                 ],
                 'multiple' => true,

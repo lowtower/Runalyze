@@ -16,8 +16,8 @@
                     {% for field in fields %}
                         {% if field.kind == 'multiselect' %}
                             <div class="{{ field.layout }}">
-                                <label for="{{ field.name }}">{{ field.label }}{% if field.hasSelectAllLinks|default(false) %}<span class="right small"><span class="link chosen-select-all" data-target="{{ field.name }}">{{ 'all'|trans }}</span> | <span class="link chosen-select-none" data-target="{{ field.name }}">{{ 'none'|trans }}</span>&nbsp;</span>{% endif %}</label>
-                                <select name="{{ field.name }}[]" id="{{ field.name }}" class="chosen-select full-size" multiple="multiple" data-placeholder="{{ field.placeholder }}">
+                                <label for="{{ field.name }}">{{ field.label }}{% if field.hasSelectAllLinks|default(false) %}<span class="right small"><button type="button" class="link" data-runalyze-select-all="{{ field.name }}">{{ 'all'|trans }}</button> | <button type="button" class="link" data-runalyze-select-none="{{ field.name }}">{{ 'none'|trans }}</button>&nbsp;</span>{% endif %}</label>
+                                <select name="{{ field.name }}[]" id="{{ field.name }}" class="full-size" multiple data-runalyze-multi-select data-placeholder="{{ field.placeholder }}">
                                     {% for value, label in field.options %}
                                         <option value="{{ value }}"{% if value in field.selected %} selected{% endif %}>{{ label }}</option>
                                     {% endfor %}
