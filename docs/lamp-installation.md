@@ -240,7 +240,20 @@ sudo deploy/lamp/maintenance.sh update RELEASE_TAG_OR_COMMIT
 
 Keep the path printed after `Safety backup`. The script saves the current installation and [checks the safety backup](#check-a-backup) before switching revisions. It installs dependencies, builds the FIT decoder, runs migrations and sets up the queues. It checks the migration status before starting the services and installing the new cron file.
 
-If a migration fails, Apache and PHP-FPM stay stopped and the schedule stays in `/etc/cron.d/runalyze.disabled`. Do not reboot or restart services. MariaDB may already have committed changes. Use the **pre-update** backup below. The script never rolls back automatically.
+If a migration fails, Apache and PHP-FPM stay stopped and the schedule stays in `/etc/cron.d/runalyze.disabled`. Do not reboot or restart services. MariaDB may already have committed changes. The script never rolls back automatically.
+
+### Find the pre-update backup
+
+If you lost the terminal output, run the following command on the server. It reads the current Git revision and the state of the cron file without starting services or accessing the database.
+
+```sh
+cd /var/www/runalyze
+sudo deploy/lamp/maintenance.sh status
+```
+
+With `Schedule: paused`, look for `Pre-update backup`. The update records this path in the disabled cron file after checking the backup and before switching revisions. It survives failed restore attempts. A newer backup can contain the partially migrated database.
+
+[Verify the recorded backup](#check-a-backup) before using it for [recovery](#recover-from-a-backup). If the path is missing or unavailable, stop and identify a known good backup from before the update. A successful update or restore removes the record and keeps the backup.
 
 ### Recover from a backup
 
@@ -263,12 +276,14 @@ For the standard installation, use [automated recovery](#recover-from-a-backup).
 
 These steps replace the database and all files in `data` with the backup. On a new server, first follow steps 1 to 5, 7 and 8 of the installation, and give the database user the password from the saved `.env.local`.
 
-1. Stop the web server and the cron jobs, and wait for a running job:
+1. Stop the web server and pause the cron jobs. If automated maintenance already paused the schedule, keep the disabled file until recovery succeeds. If both cron files exist, stop and resolve the conflict first.
 
    ```sh
    cd /var/www/runalyze
    sudo systemctl stop apache2
-   sudo mv /etc/cron.d/runalyze /root/runalyze.cron
+   if [ ! -f /etc/cron.d/runalyze.disabled ]; then
+       sudo mv /etc/cron.d/runalyze /root/runalyze.cron
+   fi
    sudo -u www-data flock var/worker.lock true
    ```
 
@@ -292,12 +307,18 @@ These steps replace the database and all files in `data` with the backup. On a n
 
    If you use a custom `FIT_DECODER_PATH`, install the rebuilt executable at that path.
 
-4. If the backup was created during an update, remove `MAINTENANCE=true` from `.env.local`. Clear the cache and restart the cron jobs and Apache.
+4. If the backup was created during an update, remove `MAINTENANCE=true` from `.env.local`. Clear the cache and check the migration status. Stop if the check fails. Start PHP-FPM and Apache and restore the schedule.
 
    ```sh
-   sudo -u www-data php bin/console cache:clear
-   sudo mv /root/runalyze.cron /etc/cron.d/runalyze
-   sudo systemctl start apache2
+   sudo -u www-data php bin/console cache:clear &&
+   sudo -u www-data php bin/console --no-interaction doctrine:migrations:up-to-date &&
+   sudo systemctl start php8.5-fpm apache2 &&
+   if [ -f /etc/cron.d/runalyze.disabled ]; then
+       sudo install -m 644 deploy/lamp/crontab /etc/cron.d/runalyze &&
+           sudo rm /etc/cron.d/runalyze.disabled
+   else
+       sudo mv /root/runalyze.cron /etc/cron.d/runalyze
+   fi
    ```
 
 All users have to sign in again. When testing a restore on a separate server, import a sample FIT file to check the decoder. Keep the saved revision checked out until the [next update](#update).

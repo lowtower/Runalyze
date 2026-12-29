@@ -13,7 +13,7 @@ This page is about updates of version 5.0. To move from v4.3 to 5.0, follow [Upg
 3. Follow the [update instructions](../lamp-installation.md#update). They stop the background jobs, close the application during the update, create the backup, run the migrations and install the current cron file.
 4. Sign in, open an activity, import a file and request an account backup under **Tools** to check the background jobs.
 
-If a migration fails, leave the site offline and [restore the pre-update backup](../lamp-installation.md#recover-from-a-backup) together with the previous revision of the code. For a manual update, keep `MAINTENANCE=true` until you restore the backup.
+If a migration fails, leave the site offline. For automated updates, [find the original backup](../lamp-installation.md#find-the-pre-update-backup) with `sudo deploy/lamp/maintenance.sh status`. Then [restore the pre-update backup](../lamp-installation.md#recover-from-a-backup) together with the previous revision of the code. For a manual update, keep `MAINTENANCE=true` until you restore the backup.
 
 ## Updating to the state of 2026-12-28 or later
 

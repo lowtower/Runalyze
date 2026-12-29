@@ -68,9 +68,13 @@ verify_backup() (
     echo "Verified backup for revision $revision"
 )
 
+is_backup_path() {
+    [[ "$1" =~ ^"$backups"/[0-9]{4}-[0-9]{2}-[0-9]{2}-[0-9]{6}(-[0-9]{9})?$ ]]
+}
+
 is_scheduled() {
     local dir="$1" file
-    [[ "${dir##*/}" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}-[0-9]{6}(-[0-9]{9})?$ ]] || return 1
+    is_backup_path "$dir" || return 1
     [[ -d "$dir" && ! -L "$dir" && "$(stat -c %u:%a "$dir")" == 0:700 ]] || return 1
     local entries=("$dir"/*)
     [[ ${#entries[@]} == 5 ]] || return 1
@@ -126,6 +130,26 @@ scheduled_backup() (
     done
 )
 
+show_status() {
+    local current recorded
+    current="$(git rev-parse HEAD)"
+    echo "Checked out: $current"
+    if [[ -f "$cron" && ! -e "$paused" ]]; then
+        echo 'Schedule: installed'
+        return
+    fi
+    [[ -f "$paused" && ! -e "$cron" ]] || fail "Check $cron and $paused. Expected exactly one schedule."
+    echo 'Schedule: paused'
+    recorded="$(sed -n 's/^# Pre-update backup: //p' "$paused")"
+    if [[ -z "$recorded" ]]; then
+        echo 'No pre-update backup recorded.'
+        return
+    fi
+    is_backup_path "$recorded" || fail 'Invalid pre-update backup record.'
+    echo "Pre-update backup: $recorded"
+    [[ -d "$recorded" && ! -L "$recorded" ]] || fail 'The recorded backup directory is unavailable.'
+}
+
 finish() {
     if [[ -n "$stage" ]]; then
         if [[ -d "$stage/previous" && ! -d data ]]; then
@@ -134,7 +158,7 @@ finish() {
         rm -rf -- "$stage"
     fi
     if [[ -f "$paused" ]]; then
-        echo 'Maintenance is incomplete. Check the error before restarting services.' >&2
+        echo 'Maintenance is incomplete. Run sudo deploy/lamp/maintenance.sh status and check the error before restarting services.' >&2
     fi
 }
 
@@ -149,6 +173,12 @@ main() {
     stage=
     exec 9<.
     case "${1:-}" in
+        status)
+            [[ $# == 1 ]] || fail 'Expected status without arguments.'
+            flock -n -s 9 || fail 'Maintenance is in progress.'
+            show_status
+            return
+            ;;
         backup)
             flock -n -s 9 || fail 'Maintenance is in progress.'
             shift
@@ -183,7 +213,7 @@ main() {
             chown root:www-data "$stage/.env.local"
             chmod 640 "$stage/.env.local"
             ;;
-        *) fail 'Use backup --keep COUNT, verify BACKUP, update RELEASE or restore BACKUP --confirm-restore.' ;;
+        *) fail 'Use status, backup --keep COUNT, verify BACKUP, update RELEASE or restore BACKUP --confirm-restore.' ;;
     esac
 
     if [[ -f "$cron" ]]; then
@@ -196,6 +226,10 @@ main() {
     service php8.5-fpm stop
     safety="$(create_backup "$backups")"
     verify_backup "$safety"
+    if [[ "$1" == update ]]; then
+        # The paused schedule survives restore attempts and is removed on success.
+        printf '\n# Pre-update backup: %s\n' "$safety" >> "$paused"
+    fi
     echo "Safety backup: $safety"
     git switch --detach "$revision"
     composer install --no-dev --no-scripts --optimize-autoloader --no-interaction --no-progress

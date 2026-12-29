@@ -22,6 +22,12 @@ mariadb --protocol=TCP -h 127.0.0.1 -P 3306 -u runalyze -p runalyze -e 'SELECT V
 
 Use `sudo -u www-data php bin/console runalyze:install:check` only during fresh setup. It expects the database prefix to be unused. For a failed migration, keep the site in maintenance mode and follow [the recovery instructions](Updating.md).
 
+## An automated update stopped
+
+Keep the site offline. Run `sudo deploy/lamp/maintenance.sh status` to [find the pre-update backup](../lamp-installation.md#find-the-pre-update-backup). Use the recorded path even if a failed restore created a newer backup. Check that the backup is available and [verify it](../lamp-installation.md#check-a-backup) before recovery.
+
+`Schedule: installed` means the cron file is in place. Check the services separately.
+
 ## The site does not open or sign-in fails
 
 ```sh

@@ -234,11 +234,14 @@ expect 'temporary directories after verification' '' "$(find . -maxdepth 1 -name
 reject update "$unreleased"
 grep -Fq 'Release is not on origin/main.' /tmp/maintenance.log
 
+reject status extra
 reject update HEAD
 reject restore "$saved"
 reject update "$initial"
 expect 'the site after rejected commands' 200 "$(page --output /dev/null "$url/en/login")"
 "$maintenance" update lamp-release
+"$maintenance" status > /tmp/updated-status
+grep -Fxq 'Schedule: installed' /tmp/updated-status
 expect 'the selected release' "$release" "$(git rev-parse HEAD)"
 expect 'the migrated table' lamp_release "$(mariadb -N runalyze -e "SHOW TABLES LIKE 'lamp_release'")"
 expect 'the site after the update' 200 "$(page --output /dev/null "$url/en/login")"
@@ -252,7 +255,17 @@ if curl --silent --insecure "$url/en/login" > /dev/null; then
     echo 'Apache still accepts requests after a failed migration.' >&2
     exit 1
 fi
-before_failure="$(sed -n 's/^Safety backup: //p' /tmp/maintenance.log)"
+reported="$(sed -n 's/^Safety backup: //p' /tmp/maintenance.log)"
+"$maintenance" status > /tmp/interrupted-status
+grep -Fxq "Checked out: $broken" /tmp/interrupted-status
+grep -Fxq 'Schedule: paused' /tmp/interrupted-status
+before_failure="$(sed -n 's/^Pre-update backup: //p' /tmp/interrupted-status)"
+expect 'the recorded pre-update backup' "$reported" "$before_failure"
+mv "$before_failure" "$before_failure.unavailable"
+reject status
+grep -Fq 'The recorded backup directory is unavailable.' /tmp/maintenance.log
+mv "$before_failure.unavailable" "$before_failure"
+"$maintenance" verify "$before_failure"
 expect 'the saved revision before the failure' "$release" "$(cat "$before_failure/revision")"
 
 mariadb runalyze -e 'DELETE FROM runalyze_training'
@@ -271,7 +284,11 @@ expect 'the revision after an unusable safety backup' "$broken" "$(git rev-parse
 expect 'the database after an unusable safety backup' 0 "$(activities)"
 expect 'temporary directories after a rejected safety backup' '' "$(find . -maxdepth 1 -name '.restore.*')"
 rm data/unsupported-link
+"$maintenance" status > /tmp/retry-status
+cmp /tmp/interrupted-status /tmp/retry-status
 "$maintenance" restore "$before_failure" --confirm-restore
+"$maintenance" status > /tmp/restored-status
+cmp /tmp/updated-status /tmp/restored-status
 expect 'the restored release' "$release" "$(git rev-parse HEAD)"
 expect 'the removed schema change' '' "$(mariadb -N runalyze -e "SHOW TABLES LIKE 'lamp_partial'")"
 expect 'the activities before the failure' 3 "$(activities)"
