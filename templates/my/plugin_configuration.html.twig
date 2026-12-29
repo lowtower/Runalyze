@@ -1,15 +1,30 @@
-{% extends 'base_logged_in.twig' %}
+{# Settings of a plugin. Its template overrides "configurationFields" with "Field" components. #}
+{% extends 'settings/base.html.twig' %}
 
-{% block content %}
-    <div class="panel-heading">
-        <div class="panel-menu">
-            <ul><li><a class="window" href="settings?key=config_tab_plugins&amp;external=true">{{ 'back to overview'|trans }}</a></li></ul>
+{% set page_title = 'Plugin configuration'|trans ~ ': ' ~ name %}
+{% set back_to_plugins = true %}
+
+{% block settings_content %}
+    <div class="flex flex-col gap-2">
+        <div class="flex flex-col gap-1">{% block pluginDescription %}<p>{{ description }}</p>{% endblock %}</div>
+        {% if inactive %}
+            <twig:Alert type="warning">{{ 'The plugin is deactivated.'|trans }}</twig:Alert>
+        {% endif %}
+
+        <div class="rounded-box border border-base-300 bg-base-100 p-3">
+            {% if config_data is defined %}
+                <form class="ajax no-automatic-reload" action="{{ path('plugin-config', {id: plugin_id}) }}" method="post">
+                    <input type="hidden" name="edit" value="true">
+                    <input type="hidden" name="_token" value="{{ csrf_token('panel-write') }}">
+                    {% block configurationFields %}{% endblock %}
+                    <twig:Button type="submit" small class="mt-2 px-6">{{ 'Save'|trans }}</twig:Button>
+                </form>
+            {% else %}
+                <p class="text-muted">{{ 'There are no settings.'|trans }}</p>
+            {% endif %}
         </div>
-        <h1>{{ 'Plugin configuration'|trans }}: {% block pluginTitle %}{% endblock %}</h1>
-    </div>
-    <div class="panel-content">
-        {% block configurationContent %}{% endblock %}
-        {{ include('my/_plugin_activation.html.twig') }}
+
+        <div><twig:Button variant="outline" small data-runalyze-post-url="{{ path('plugin-config', {id: plugin_id, active: inactive ? 1 : 0}) }}" data-target="ajax" data-csrf-token="{{ csrf_token('panel-write') }}">{{ inactive ? 'Activate plugin'|trans : 'Deactivate plugin'|trans }}</twig:Button></div>
     </div>
     {{ reload_command }}
 {% endblock %}

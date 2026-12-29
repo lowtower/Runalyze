@@ -1,39 +1,28 @@
 {% if plugins is empty %}
-    <p class="info">{% trans %}No plugins available.{% endtrans %}</p>
+    <p class="text-muted">{{ 'No plugins available.'|trans }}</p>
 {% else %}
-    <table class="zebra-style fullwidth more-padding">
-        <thead>
-            <tr class="top b">
-                <th colspan="3">{{ is_panel ? 'Panel'|trans : 'Statistics'|trans }}</th>
-                <th>{% trans %}Mode{% endtrans %}</th>
-                <th>{% trans %}Order{% endtrans %}</th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for plugin in plugins %}
-                <tr id="{{ plugin.id }}_tr" class="a{{ plugin.active == inactive_state ? ' unimportant' : '' }}">
-                    <td>{% if plugin.is_configurable %}<a data-size="small" class="window" href="{{ path('plugin-config', {id: plugin.id}) }}"><i class="fa fa-fw fa-cog"></i></a>{% endif %}</td>
-                    <td class="b">{{ plugin.name }}</td>
-                    <td>{{ plugin.description }}</td>
-                    <td>
-                        <select name="plugin_modus_{{ plugin.id }}">
-                            <option value="{{ active_state }}"{% if plugin.active == active_state %} selected="selected"{% endif %}>{% trans %}enabled{% endtrans %}</option>
-                            <option value="{{ hidden_state }}"{% if plugin.active == hidden_state %} selected="selected"{% endif %}>{% trans %}hidden*{% endtrans %}</option>
-                            <option value="{{ inactive_state }}"{% if plugin.active == inactive_state %} selected="selected"{% endif %}>{% trans %}not enabled{% endtrans %}</option>
-                        </select>
-                    </td>
-                    <td style="white-space:nowrap;">
-                        <input class="plugin-position" data-runalyze-row-position type="text" name="plugin_order_{{ plugin.id }}" size="3" value="{{ loop.index }}">
-                        <span class="link" data-runalyze-row-move="up"><i class="fa fa-fw fa-arrow-up"></i></span>
-                        <span class="link" data-runalyze-row-move="down"><i class="fa fa-fw fa-arrow-down"></i></span>
-                    </td>
-                </tr>
-            {% endfor %}
-        </tbody>
-    </table>
-    {% if is_panel %}
-        <p class="info">{% trans %}* Hidden plugins only show their headings.{% endtrans %}</p>
-    {% else %}
-        <p class="info">{% trans %}* Hidden plugins are grouped as 'Miscellaneous'.{% endtrans %}</p>
-    {% endif %}
+    <p class="mb-1 text-xs text-muted">{{ (is_panel ? "* Hidden plugins only show their headings." : "* Hidden plugins are grouped as 'Miscellaneous'.")|trans }}</p>
+    <ul>
+        {% for plugin in plugins %}
+            <li id="{{ plugin.id }}_tr" class="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-field px-2 py-1 odd:bg-base-200">
+                <div class="min-w-0 flex-1 basis-60 {{ plugin.active == inactive_state ? 'text-muted' : '' }}">
+                    <p class="font-semibold">{{ plugin.name }}</p>
+                    <p class="text-xs text-muted">{{ plugin.description }}</p>
+                </div>
+                <div class="flex items-center gap-1">
+                    <select name="plugin_modus_{{ plugin.id }}" aria-label="{{ 'Mode'|trans }}: {{ plugin.name }}" class="d-select d-select-sm w-32 appearance-none truncate border-outline text-[0.8125rem] pointer-coarse:min-h-11 pointer-coarse:text-base @max-[22rem]:w-26">
+                        {% for state, name in {(active_state): 'enabled'|trans, (hidden_state): 'hidden*'|trans, (inactive_state): 'not enabled'|trans} %}
+                            <option value="{{ state }}"{% if plugin.active == state %} selected{% endif %}>{{ name }}</option>
+                        {% endfor %}
+                    </select>
+                    <twig:RowOrder name="plugin_order_{{ plugin.id }}" :position="loop.index" label="{{ plugin.name }}" />
+                    {% if plugin.is_configurable %}
+                        <a class="window d-btn d-btn-ghost d-btn-sm d-btn-square pointer-coarse:min-h-11 pointer-coarse:min-w-11" data-size="small" href="{{ path('plugin-config', {id: plugin.id}) }}"><i class="fa fa-cog" aria-hidden="true"></i><span class="sr-only">{{ 'Configuration'|trans }}: {{ plugin.name }}</span></a>
+                    {% else %}
+                        <span class="w-[2.2rem] pointer-coarse:w-11"></span>
+                    {% endif %}
+                </div>
+            </li>
+        {% endfor %}
+    </ul>
 {% endif %}
