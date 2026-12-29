@@ -108,7 +108,7 @@ final class CreateControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStatusCode(200, $this->Client);
         $this->assertStringContainsString('id="upload-container"', $this->responseContent());
         $this->assertStringContainsString('data-runalyze-activity-upload', $this->responseContent());
-        $this->assertStringContainsString('<input type="file" data-extensions=".csv,.fit,', $this->responseContent());
+        $this->assertCount(1, $this->Client->getCrawler()->filter('#file-upload input[type="file"][multiple][data-extensions^=".csv,.fit,"]'));
     }
 
     public function testCreateActionFallsBackToUploadFormWhenModeIsGarmin(): void
@@ -121,7 +121,7 @@ final class CreateControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStatusCode(200, $this->Client);
         $this->assertStringContainsString('id="upload-container"', $this->responseContent());
         $this->assertStringContainsString('data-runalyze-activity-upload', $this->responseContent());
-        $this->assertStringContainsString('<input type="file" data-extensions=".csv,.fit,', $this->responseContent());
+        $this->assertCount(1, $this->Client->getCrawler()->filter('#file-upload input[type="file"][multiple][data-extensions^=".csv,.fit,"]'));
     }
 
     public function testCreateActionForwardsToNewActionWhenModeIsForm(): void
@@ -165,7 +165,7 @@ final class CreateControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStringContainsString('id="upload-container"', $this->responseContent());
         $this->assertStringContainsString('data-upload-endpoint=', $this->responseContent());
         $this->assertStringContainsString('data-import-url=', $this->responseContent());
-        $this->assertStringContainsString('<input type="file" data-extensions=".csv,.fit,', $this->responseContent());
+        $this->assertCount(1, $this->Client->getCrawler()->filter('#file-upload input[type="file"][multiple][data-extensions^=".csv,.fit,"]'));
         $this->assertStringContainsString('*.fit', $this->responseContent());
         $this->assertStringContainsString('*.gpx', $this->responseContent());
         $this->assertStringContainsString('*.zip', $this->responseContent());
@@ -227,7 +227,7 @@ final class CreateControllerTest extends AbstractFixturesAwareWebTestCase
         $this->requestImportForm('/activity/upload?files=' . $firstFile . ';' . $secondFile);
 
         $this->assertStatusCode(200, $this->Client);
-        $this->assertStringContainsString('id="multi-import-table" data-runalyze-multi-import', $this->responseContent());
+        $this->assertCount(2, $this->Client->getCrawler()->filter('#multi-import-table[data-runalyze-multi-import] tbody input[type="checkbox"][aria-label]'));
         $this->assertStringNotContainsString('var $table =', $this->responseContent());
     }
 

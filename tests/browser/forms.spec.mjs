@@ -1,4 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
+import { fileURLToPath } from 'node:url';
 import { expect, signIn, test } from './support.mjs';
 
 test.beforeEach(async ({ page }) => {
@@ -45,3 +46,33 @@ test('an activity with a new lap can be saved', async ({ page }) => {
     await page.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(page.getByText('The activity has been successfully created.')).toBeVisible();
 });
+
+test('several uploaded files are listed for the import', async ({ page }) => {
+    await page.goto('/activity/upload');
+    await page.locator('#file-upload input').setInputFiles(['FR265-with-self-evaluation.fit', 'FR630-with-lth.fit'].map(
+        name => fileURLToPath(new URL(`../testfiles/fit/${name}`, import.meta.url))
+    ));
+
+    await expect(page.getByRole('heading', { name: 'Choose activities' })).toBeVisible();
+    await expect(page.locator('#multi-import-table tbody').getByRole('checkbox')).toHaveCount(2);
+
+    const { violations } = await new AxeBuilder({ page }).include('#ajax').analyze();
+    expect(violations).toEqual([]);
+});
+
+for (const [device, width, isListOpen] of [['phones', 390, false], ['wide screens', 1280, true]]) {
+    test(`the list of the multi editor does not cover the form on ${device}`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 800 });
+        await page.goto('/activity/multi-editor');
+        const list = page.locator('#ajax-navigation');
+        const form = page.locator('#activity');
+        await expect(form).toBeVisible();
+        await expect(list.getByRole('list')).toBeVisible({ visible: isListOpen });
+
+        const [listBox, formBox] = [await list.boundingBox(), await form.boundingBox()];
+        expect(listBox.x + listBox.width <= formBox.x || listBox.y + listBox.height <= formBox.y).toBe(true);
+
+        const { violations } = await new AxeBuilder({ page }).include('#ajax-outer').analyze();
+        expect(violations).toEqual([]);
+    });
+}
