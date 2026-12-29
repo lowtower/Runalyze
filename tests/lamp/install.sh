@@ -168,3 +168,91 @@ expect 'the owner of the restored files' www-data "$(stat --format=%U "$backup")
 expect 'the access rights of the restored configuration' '640 root www-data' "$(stat --format='%a %U %G' .env.local)"
 expect 'an import into the restored installation' 200 "$(api_status "$password" fit/FR630-with-lth.fit)"
 expect 'the number of activities after the import' 3 "$(activities)"
+
+maintenance=deploy/lamp/maintenance.sh
+reject() {
+    if "$maintenance" "$@" > /tmp/maintenance.log 2>&1; then
+        echo "Unexpected success: $*" >&2
+        exit 1
+    fi
+    cat /tmp/maintenance.log
+}
+
+# Use local releases so the test never fetches code from the project.
+initial="$(git rev-parse HEAD)"
+git config user.name CI
+git config user.email ci@example.org
+git remote add origin .
+cat > migrations/Version20990101000000.php <<'PHP'
+<?php
+
+namespace Runalyze\Migrations;
+
+use Doctrine\DBAL\Schema\Schema;
+use Doctrine\Migrations\AbstractMigration;
+
+final class Version20990101000000 extends AbstractMigration
+{
+    public function up(Schema $schema): void
+    {
+        $this->addSql('CREATE TABLE lamp_release (id INT PRIMARY KEY)');
+    }
+}
+PHP
+git add migrations/Version20990101000000.php
+git commit --quiet --message='Add a pending migration'
+git tag lamp-release
+release="$(git rev-parse HEAD)"
+sed -e 's/20990101/20990102/' -e 's/lamp_release/lamp_partial/' \
+    -e "/CREATE TABLE/a\\        \$this->addSql('INSERT INTO lamp_partial VALUES (1), (1)');" \
+    migrations/Version20990101000000.php > migrations/Version20990102000000.php
+git add migrations/Version20990102000000.php
+git commit --quiet --message='Fail after MariaDB commits a schema change'
+broken="$(git rev-parse HEAD)"
+git branch -f main "$broken"
+git commit --quiet --allow-empty --message='Unreleased changes'
+unreleased="$(git rev-parse HEAD)"
+git switch --detach "$initial"
+
+reject update "$unreleased"
+grep -Fq 'Release is not on origin/main.' /tmp/maintenance.log
+
+reject update HEAD
+reject restore "$saved"
+reject update "$initial"
+expect 'the site after rejected commands' 200 "$(page --output /dev/null "$url/en/login")"
+"$maintenance" update lamp-release
+expect 'the selected release' "$release" "$(git rev-parse HEAD)"
+expect 'the migrated table' lamp_release "$(mariadb -N runalyze -e "SHOW TABLES LIKE 'lamp_release'")"
+expect 'the site after the update' 200 "$(page --output /dev/null "$url/en/login")"
+reject update "$initial"
+
+cp .env.local /root/expected.env
+reject update "$broken"
+expect 'the partially committed migration' lamp_partial "$(mariadb -N runalyze -e "SHOW TABLES LIKE 'lamp_partial'")"
+expect 'the disabled schedule' no "$(test -f /etc/cron.d/runalyze && echo yes || echo no)"
+if curl --silent --insecure "$url/en/login" > /dev/null; then
+    echo 'Apache still accepts requests after a failed migration.' >&2
+    exit 1
+fi
+before_failure="$(sed -n 's/^Safety backup: //p' /tmp/maintenance.log)"
+expect 'the saved revision before the failure' "$release" "$(cat "$before_failure/revision")"
+
+mariadb runalyze -e 'DELETE FROM runalyze_training'
+rm "$backup"
+echo 'TEST_ONLY=changed' >> .env.local
+cp -a "$before_failure" /var/backups/runalyze/corrupt
+truncate -s 10 /var/backups/runalyze/corrupt/database.sql.gz
+reject restore /var/backups/runalyze/corrupt --confirm-restore
+grep -Fq 'Backup checksums do not match.' /tmp/maintenance.log
+expect 'the revision after a rejected backup' "$broken" "$(git rev-parse HEAD)"
+expect 'the unchanged database after a rejected backup' 0 "$(activities)"
+"$maintenance" restore "$before_failure" --confirm-restore
+expect 'the restored release' "$release" "$(git rev-parse HEAD)"
+expect 'the removed schema change' '' "$(mariadb -N runalyze -e "SHOW TABLES LIKE 'lamp_partial'")"
+expect 'the activities before the failure' 3 "$(activities)"
+expect 'the recovered file' www-data "$(stat --format=%U "$backup")"
+cmp /root/expected.env .env.local
+cmp deploy/lamp/crontab /etc/cron.d/runalyze
+console doctrine:migrations:up-to-date
+expect 'the sign-in page after recovery' 200 "$(page --output /dev/null "$url/en/login")"

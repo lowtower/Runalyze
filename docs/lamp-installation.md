@@ -179,7 +179,43 @@ Only root can read the backups, because they contain secrets and health data. Co
 
 The backups that users create under **Tools** only contain their own account and do not replace this one.
 
+## Automated maintenance
+
+Use `deploy/lamp/maintenance.sh` for updates within 5.0 and for recovery on the **same dedicated server**. Both commands stop Apache and PHP-FPM for every site. On shared servers, arrange a maintenance window for all affected sites. Use the manual steps below for custom setups or when the installed release lacks the script.
+
+The script expects the checkout in `/var/www/runalyze`, the local database and user `runalyze`, the settings from step 4 in `.env.local` and the matching cron file from step 7. Keep enough free space for another backup and for the extracted files. Pause any additional writers. The script waits up to two minutes for the scheduled jobs and other backups to finish.
+
+### Install a release
+
+Read the [update notes](wiki/Updating.md) and [choose a stable release](#choose-a-release). Apply any required changes to your server configuration. The command accepts an exact tag or a full commit ID on `origin/main` that includes your current revision.
+
+```sh
+cd /var/www/runalyze
+sudo deploy/lamp/maintenance.sh update RELEASE_TAG_OR_COMMIT
+```
+
+Keep the path printed after `Safety backup`. The script saves the current installation before switching revisions. It installs dependencies, builds the FIT decoder, runs migrations and sets up the queues. It checks the migration status before starting the services and installing the new cron file.
+
+If a migration fails, Apache and PHP-FPM stay stopped and the schedule stays in `/etc/cron.d/runalyze.disabled`. Do not reboot or restart services. MariaDB may already have committed changes. Use the **pre-update** backup below. The script never rolls back automatically.
+
+### Recover from a backup
+
+**This replaces the database, `data` and `.env.local`.** Use only a trusted backup created by this installation. Checksums detect damaged files but cannot prove who created them. Use the exact directory printed by the backup command, without a trailing slash.
+
+```sh
+cd /var/www/runalyze
+sudo deploy/lamp/maintenance.sh restore /var/backups/runalyze/2026-12-25-024500 --confirm-restore
+```
+
+The script verifies the checksums, the revision and the archived files before taking the site offline. It saves the current state separately before replacing it. Keep the original backup if recovery fails. Check the error before restarting services. After recovery, sign in again, open an activity and test a FIT import.
+
+Use the [manual restore](#manual-restore) for a new server, for backups without `SHA256SUMS`, or if the current database cannot be backed up.
+
 ## Restore
+
+For the standard installation, use [automated recovery](#recover-from-a-backup).
+
+### Manual restore
 
 These steps replace the database and all files in `data` with the backup. On a new server, first follow steps 1 to 5, 7 and 8 of the installation, and give the database user the password from the saved `.env.local`.
 
@@ -223,6 +259,10 @@ These steps replace the database and all files in `data` with the backup. On a n
 All users have to sign in again. When testing a restore on a separate server, import a sample FIT file to check the decoder. Keep the saved revision checked out until the [next update](#update).
 
 ## Update
+
+For the standard installation, use [the update command](#install-a-release).
+
+### Manual update
 
 [Choose the target release](#choose-a-release) before you start maintenance. Check that the release is on `main` and includes the installed revision. Continue only if the checks print `Release history checked`.
 
