@@ -17,6 +17,26 @@ Replace `RELEASE_TAG_OR_COMMIT` in the commands below with the published value. 
 - A host name with an HTTPS certificate. Browsers do not send the session cookie without HTTPS.
 - Root access. The commands use `sudo` and the web server user `www-data`.
 
+## Automated installation
+
+Use this installer only on a fresh, dedicated Ubuntu 26.04 server (amd64). For an existing installation use [Update](#update) or [Upgrade from v4.3](wiki/Upgrade-from-v4.3.md). The [manual steps](#install) cover other layouts.
+
+1. Point the host name at the server. Provide the HTTPS certificate chain at `/etc/ssl/certs/runalyze.pem` and the matching unencrypted private key at `/etc/ssl/private/runalyze.key`. Keep the private key readable only by root. The installer checks the host name and key. You manage certificate issuance and renewal.
+2. Use a reviewed release. Replace `RELEASE_TAG` with its published tag. Until the first stable 5.0 release is available, use an isolated test server only. Stop if any command fails.
+
+   ```sh
+   sudo apt-get update
+   sudo apt-get install -y git openssl ca-certificates
+   sudo git clone --branch RELEASE_TAG https://github.com/lowtower/Runalyze.git /var/www/runalyze
+   cd /var/www/runalyze
+   sudo ./deploy/lamp/install.sh
+   ```
+
+3. Enter the host name in lowercase, the administrator username, email and password. Confirm with `yes`. The installer installs system packages, builds the FIT decoder and creates a local MariaDB database and user named `runalyze`. It generates separate application and database secrets in `.env.local`, sets up the first administrator and configures Apache, PHP-FPM and cron. It restarts PHP-FPM and Apache.
+4. Sign in at the printed address, import an activity and check a backup under **Tools**. Make a [full backup](#back-up) before relying on the installation. Registration and email delivery are off by default. [Weather and map services](wiki/Configuration.md) are optional.
+
+The installer stops if it finds an existing database or user named `runalyze`, local changes or Runalyze configuration files. A failure can leave installed packages, files or a partially initialized database. Keep the error message and `.env.local` private. Inspect the failed step and continue manually after correcting it. Never delete existing data or secrets to bypass a check.
+
 ## Install
 
 1. Install the packages:
