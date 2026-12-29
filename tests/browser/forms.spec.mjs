@@ -87,6 +87,39 @@ test('the general settings can be saved', async ({ page }) => {
     await expect(page.getByText('The settings have been saved.')).toBeVisible();
 });
 
+test('plugins can be reordered and configured with the keyboard', async ({ page }) => {
+    await page.goto('/settings?key=config_tab_plugins');
+    const names = page.locator('#_legend_1 li p:first-child');
+    const [first, second] = await names.allTextContents();
+
+    const moveDown = page.getByRole('button', { name: `Move down: ${first}`, exact: true });
+    await moveDown.press('Enter');
+    await expect(names.nth(0)).toHaveText(second);
+    await expect(names.nth(1)).toHaveText(first);
+    await expect(moveDown).toBeFocused();
+    await expect(page.getByRole('textbox', { name: `Order: ${first}`, exact: true })).toHaveValue('2');
+
+    await page.getByRole('button', { name: 'Panels', exact: true }).press('Enter');
+    await page.getByRole('link', { name: 'Configuration: Prognosis', exact: true }).press('Enter');
+    await expect(page.getByRole('heading', { name: 'Plugin configuration: Prognosis' })).toBeVisible();
+    await expect(page.getByRole('checkbox', { name: 'Use marathon shape' })).toHaveAccessibleDescription(/adapt prognosis for long distances/);
+    const { violations } = await new AxeBuilder({ page }).include('#ajax').analyze();
+    expect(violations).toEqual([]);
+    await page.getByRole('link', { name: 'Plugins', exact: true }).last().click();
+    await expect(page.getByRole('heading', { name: 'Plugins', exact: true })).toBeVisible();
+});
+
+test('the styles of the dataset only show up on demand', async ({ page }) => {
+    await page.goto('/settings/dataset');
+    const style = page.getByRole('textbox', { name: 'CSS-Style: Distance', exact: true });
+    await expect(style).toBeHidden();
+    await page.getByRole('checkbox', { name: 'CSS-Style', exact: true }).check();
+    await expect(style).toBeVisible();
+
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Dataset' })).toBeVisible();
+});
+
 test('a wrong password is rejected when changing the mail address', async ({ page }) => {
     await page.goto('/settings/account');
     await page.getByRole('link', { name: 'Change your mail address' }).click();
@@ -110,7 +143,7 @@ test('the options of the public athlete page only show up when it is enabled', a
     await expect(option).toBeHidden();
 });
 
-for (const path of ['/settings?key=config_tab_general', '/settings/account', '/settings/password', '/settings/account/delete', '/settings/privacy', '/settings/api-tokens', '/settings/two-factor']) {
+for (const path of ['/settings?key=config_tab_general', '/settings/account', '/settings/password', '/settings/account/delete', '/settings/privacy', '/settings/api-tokens', '/settings/two-factor', '/settings/dataset', '/settings?key=config_tab_plugins']) {
     test(`${path} fits on a small screen`, async ({ page }) => {
         await page.setViewportSize({ width: 320, height: 640 });
         await page.goto(path);

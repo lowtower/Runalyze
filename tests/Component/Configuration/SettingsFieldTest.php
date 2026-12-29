@@ -26,12 +26,10 @@ final class SettingsFieldTest extends TestCase
             [
                 'value' => '1',
                 'label' => 'Running',
-                'selected' => false,
             ],
             [
                 'value' => '2',
                 'label' => 'Cycling & hiking',
-                'selected' => true,
             ],
         ], $field->getChoices());
     }

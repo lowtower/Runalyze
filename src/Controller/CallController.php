@@ -66,9 +66,7 @@ class CallController extends AbstractController
     ): Response {
         $key = (string) ($request->query->get('key') ?? $request->request->get('key') ?? '');
         $form = ($request->query->get('form') ?? $request->request->get('form')) === 'true';
-        $external = ($request->query->get('external') ?? $request->request->get('external')) === 'true';
         $submitted = $request->isMethod('POST') && $form;
-        $showContainer = $key === '' || $form || $external;
 
         $postData = $request->request->all();
 
@@ -81,7 +79,6 @@ class CallController extends AbstractController
 
             return $this->render('settings/plugins/tab.html.twig', [
                 'submitted' => $submitted,
-                'show_container' => $showContainer,
                 'reload_command' => ReloadCommand::render($reloadFlag),
                 'csrf_token' => $csrfTokenManager->getToken('plugin_settings')->getValue(),
                 'panels' => $this->pluginSettingsProvider->getInstalledPluginAdminEntries(Plugin::TYPE_PANEL),

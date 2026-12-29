@@ -81,7 +81,7 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
         yield 'general settings' => ['/settings?key=config_tab_general', '#config_tab_general'];
         yield 'plugin settings' => ['/settings?key=config_tab_plugins', '#config_tab_plugins'];
         yield 'sum chart' => ['/my/activity-sum?type=month', '.panel-content'];
-        yield 'plugin configuration without id' => ['/settings/plugins/config', 'p.error'];
+        yield 'plugin configuration without id' => ['/settings/plugins/config', '.ui [role="alert"]'];
         yield 'prognosis calculator' => ['/plugin/prognosis/calculator', '#prognosis-calculator'];
         yield 'prognosis trend' => ['/plugin/prognosis/trend', '.panel-content'];
         yield 'calculations explanation' => ['/plugin/rechenspiele/explanation', '#rechenspiele-calculator'];
@@ -467,7 +467,7 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertCount(17, $form->filter('input[type="hidden"][name$="_sent"]'));
         $this->assertCount(0, $form->filter('[name="RUNNINGSPORT"]'));
         $this->assertCount(21, $form->filter('select'));
-        $this->assertCount(1, $form->filter('label[for="PLZ"] + button[rel="tooltip"][aria-label="Help: for weather: Location"]'));
+        $this->assertCount(1, $form->filter('button[rel="tooltip"][aria-label="Help: for weather: Location"]'));
         $this->assertSame('m', $form->filter('#VO2MAX_CORRECTION_POSITIVE_ELEVATION + span')->text());
 
         $values = $form->filter('button[type="submit"]')->form([
@@ -1095,7 +1095,7 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertSame('settings?key=config_tab_plugins&form=true', $form->attr('action'));
         $this->assertCount(1, $form->filter('input[name="configTabKey"][value="config_tab_plugins"]'));
         $this->assertCount(3, $form->filter('legend[data-runalyze-fieldset-exclusive]'));
-        $this->assertCount(1, $form->filter('input[name="submit"][type="submit"]'));
+        $this->assertCount(1, $form->filter('button[name="submit"][type="submit"]'));
         $this->assertCount(2, $form->filter('fieldset.collapsed'));
         $this->assertCount(2, $form->filter('legend button[aria-expanded="false"]'));
         $this->assertCount(1, $form->filter('legend button[aria-expanded="true"]'));
@@ -1108,9 +1108,9 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
         $id = (int) substr((string) $select->attr('name'), strlen('plugin_modus_'));
         $this->assertGreaterThan(0, $id);
         $row = $form->filter('[id="' . $id . '_tr"]');
-        $this->assertCount(1, $row->filter('input[name="plugin_order_' . $id . '"].plugin-position[data-runalyze-row-position]'));
-        $this->assertCount(1, $row->filter('[data-runalyze-row-move="up"]'));
-        $this->assertCount(1, $row->filter('[data-runalyze-row-move="down"]'));
+        $this->assertCount(1, $row->filter('input[name="plugin_order_' . $id . '"][data-runalyze-row-position]'));
+        $this->assertCount(1, $row->filter('button[data-runalyze-row-move="up"][aria-label^="Move up: "]'));
+        $this->assertCount(1, $row->filter('button[data-runalyze-row-move="down"][aria-label^="Move down: "]'));
         $this->assertSame(['1', '2', '0'], $select->filter('option')->each(
             static fn (Crawler $option): ?string => $option->attr('value')
         ));
@@ -1209,7 +1209,7 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertStatusCode(200, $this->Client);
         $this->assertCount(1, $page->filter('#headline'));
-        $this->assertCount(1, $page->filter('#config-tabs form#config_tab_plugins'));
+        $this->assertCount(1, $page->filter('form#config_tab_plugins'));
         $this->assertCount(1, $page->filter('form#config_tab_plugins input[name="_token"]'));
         $this->assertCount(0, $page->filter('#submit-info'));
     }
@@ -1218,7 +1218,6 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
     public function testWindowConfigActionSelectsAndSubmitsTabs(
         string $method,
         string $query,
-        bool $showContainer,
         bool $showPlugins,
         bool $showSaved
     ): void {
@@ -1231,7 +1230,6 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
         $page = $this->Client->xmlHttpRequest($method, '/settings?' . $query, $parameters);
 
         $this->assertStatusCode(200, $this->Client);
-        $this->assertCount((int) $showContainer, $page->filter('#config-tabs'));
         $this->assertCount((int) $showPlugins, $page->filter('#config_tab_plugins'));
         $this->assertCount((int) $showSaved, $page->filter('#submit-info'));
         $this->assertCount(1, $page->filter('template[data-runalyze-command="reset-overlay-classes"]'));
@@ -1239,15 +1237,15 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
     }
 
     /**
-     * @return iterable<string, array{string, string, bool, bool, bool}>
+     * @return iterable<string, array{string, string, bool, bool}>
      */
     public static function settingsTabRequests(): iterable
     {
-        yield 'tab fragment' => ['GET', 'key=config_tab_plugins', false, true, false];
-        yield 'external tab' => ['GET', 'key=config_tab_plugins&external=true', true, true, false];
-        yield 'form URL in a GET' => ['GET', 'key=config_tab_plugins&form=true', true, true, false];
-        yield 'submitted tab' => ['POST', 'key=config_tab_plugins&form=true', true, true, true];
-        yield 'unknown submitted tab' => ['POST', 'key=unknown&form=true', false, false, false];
+        yield 'tab fragment' => ['GET', 'key=config_tab_plugins', true, false];
+        yield 'external tab' => ['GET', 'key=config_tab_plugins&external=true', true, false];
+        yield 'form URL in a GET' => ['GET', 'key=config_tab_plugins&form=true', true, false];
+        yield 'submitted tab' => ['POST', 'key=config_tab_plugins&form=true', true, true];
+        yield 'unknown submitted tab' => ['POST', 'key=unknown&form=true', false, false];
     }
 
     #[DataProvider('retiredConfigurationRequests')]

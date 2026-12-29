@@ -791,14 +791,14 @@ final class SettingsControllerTest extends AbstractFixturesAwareWebTestCase
 
         $page = $this->Client->request('GET', '/settings/dataset');
         $this->assertStatusCode(200, $this->Client);
-        $rows = $page->filter('#conf-tab-dataset tbody tr');
+        $rows = $page->filter('#conf-tab-dataset > li');
         $this->assertCount(count(DatasetKey::cases()), $rows);
         $examples = [];
 
         foreach ($rows as $node) {
             $row = new Crawler($node);
             $keyId = (int) $row->filter('input[name$="[keyId]"]')->attr('value');
-            $examples[$keyId] = $row->filter('td')->last()->text();
+            $examples[$keyId] = $row->filter('.dataset-example')->text();
         }
 
         $this->assertCount(count(DatasetKey::cases()), $examples);
@@ -809,7 +809,7 @@ final class SettingsControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertSame('43.00', $examples[DatasetKey::FitVO2maxEstimate->value]);
         $this->assertSame('#own-preview', $examples[DatasetKey::Tags->value]);
         $this->assertStringNotContainsString('foreign-preview', $page->filter('#conf-tab-dataset')->text());
-        $this->assertCount(1, $page->filter('#conf-tab-dataset tbody i.fa-cubes'));
+        $this->assertCount(1, $page->filter('#conf-tab-dataset i.fa-cubes'));
     }
 
     public function testDatasetPostActionRequiresAuthentication(): void
