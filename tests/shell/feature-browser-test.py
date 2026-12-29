@@ -54,9 +54,9 @@ FIXTURE = """
         </tbody></table>
         <table><tbody><tr id="import-unrelated"><td><input type="checkbox"></td><td>Unrelated</td></tr></tbody></table>
     </div>
-    <select id="tags" class="chosen-select" multiple><option value="1">One</option><option value="2">Two</option></select>
-    <button class="chosen-select-all" data-target="tags">All</button>
-    <button class="chosen-select-none" data-target="tags">None</button>
+    <select id="tags" data-runalyze-multi-select multiple><option value="1">One</option><option value="2">Two</option></select>
+    <button data-runalyze-select-all="tags">All</button>
+    <button data-runalyze-select-none="tags">None</button>
     <div id="progress"><div class="inset"></div><div class="fill"></div><div class="fill fix"></div></div>
 </div>
 <pre id="result">pending</pre>
@@ -375,9 +375,9 @@ try {
         $('#analysis-controls').html(
             '<input id="' + prefix + '_dateFrom"><input id="' + prefix + '_dateTo">' +
             '<select id="' + prefix + '_range" data-runalyze-range-from="#' + prefix + '_dateFrom" data-runalyze-range-to="#' + prefix + '_dateTo"><option value="01.01.2026-31.12.2026">Year</option></select>' +
-            '<select multiple class="chosen-select" id="' + prefix + '_sport" data-runalyze-type-target="#' + prefix + '_type"><option data-id="10" value="a" selected>Run</option><option data-id="20" value="b">Bike</option></select>' +
-            '<select multiple class="chosen-select" id="' + prefix + '_type"><option data-sportid="10" value="r" selected>Race</option><option data-sportid="20" value="b" selected>Tour</option></select>' +
-            '<span class="chosen-select-all" data-target="' + prefix + '_type">All</span>'
+            '<select multiple data-runalyze-multi-select id="' + prefix + '_sport" data-runalyze-type-target="#' + prefix + '_type"><option data-id="10" value="a" selected>Run</option><option data-id="20" value="b">Bike</option></select>' +
+            '<select multiple data-runalyze-multi-select id="' + prefix + '_type"><option data-sportid="10" value="r" selected>Race</option><option data-sportid="20" value="b" selected>Tour</option></select>' +
+            '<button type="button" data-runalyze-select-all="' + prefix + '_type">All</button>'
         );
         initialize();
         const sport = $('#' + prefix + '_sport');
@@ -387,8 +387,12 @@ try {
         sport.val(['b']).trigger('change');
         equal(type.find('[value=r]').prop('disabled'), true);
         equal(type.find('[value=b]').prop('disabled'), false);
-        $('#analysis-controls .chosen-select-all').trigger('click');
+        equal(type[0].tomselect.options.r.disabled, true);
+        equal(type[0].tomselect.options.b.disabled, false);
+        equal(type[0].tomselect.items.length, 0);
+        $('#analysis-controls [data-runalyze-select-all]').trigger('click');
         equal(type.val().join(','), 'b');
+        equal(type.next('.ts-wrapper').find('.item').length, 1);
         $('#' + prefix + '_range').trigger('change');
         equal($('#' + prefix + '_dateFrom').val(), '01.01.2026');
         equal($('#' + prefix + '_dateTo').val(), '31.12.2026');
@@ -431,9 +435,9 @@ try {
     equal(visible('#first-tab'), false);
     equal(visible('#second-tab'), true);
 
-    $('.chosen-select-all').trigger('click');
+    $('[data-runalyze-select-all]').trigger('click');
     equal($('#tags').val().join(','), '1,2');
-    $('.chosen-select-none').trigger('click');
+    $('[data-runalyze-select-none]').trigger('click');
     equal($('#tags').val().length, 0);
     Runalyze.Feature.radialProgress($('#progress'), 0.25, 12.34);
     equal($('#progress .inset').text(), '12.3');
@@ -737,27 +741,20 @@ try {
     };
     equal(window.$, $);
     equal($.fn.jquery, '4.1.0');
-    const chosen = $.fn.chosen;
-    equal(typeof chosen, 'function');
-
-    const select = $('#tags');
-    select.chosen({width: '200px'});
-    const instance = select.data('chosen');
+    const select = document.getElementById('tags');
+    Runalyze.Feature.init();
+    const instance = select.tomselect;
     equal(Boolean(instance), true);
-    equal($('#tags_chosen').length, 1);
-    select.chosen({width: '200px'});
-    equal(select.data('chosen'), instance);
-    equal($('#tags_chosen').length, 1);
-    select.val(['1', '2']).trigger('chosen:updated');
-    equal($('#tags_chosen .search-choice').length, 2);
-    select.val(['2']).trigger('chosen:updated');
-    equal($('#tags_chosen .search-choice').length, 1);
-    equal(select.val().join(','), '2');
-    select.chosen('destroy');
-    equal($('#tags_chosen').length, 0);
-    equal(select.is(':visible'), true);
+    Runalyze.Feature.init();
+    equal(select.tomselect, instance);
+    equal($('.ts-wrapper').length, 1);
+    instance.addItem('1');
+    equal($(select).val().join(','), '1');
+    $('.ts-wrapper .remove').trigger('click');
+    select.remove();
+    Runalyze.Feature.init();
+    equal(select.tomselect, undefined);
 
-    equal($.fn.chosen, chosen);
     equal(window.jQuery, $);
     equal(window.L.version, '1.9.4');
     equal(typeof window.RunalyzeLeaflet.Routes.addRoute, 'function');

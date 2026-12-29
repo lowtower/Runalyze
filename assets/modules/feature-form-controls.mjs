@@ -1,3 +1,5 @@
+import { refreshMultiSelect } from './multi-select.mjs';
+
 const initializedImportTables = new WeakSet();
 
 function initializeMultiImportTables($) {
@@ -147,7 +149,7 @@ export function initializeFeatureFormControls($) {
                 this.selected = false;
             }
         });
-        types.trigger('chosen:updated');
+        refreshMultiSelect(types[0]);
     }
 
     $('select[data-runalyze-type-target]').off('change.runalyzeFeature')

@@ -537,7 +537,7 @@ jobs:
             echo 'Direct references to the retired classic Feature source remain.' >&2
             exit 1
           fi
-          if git grep -InE '(Runalyze\.Feature\.|datasetMove\(|pluginMove\(|\.chosen\(\))' -- inc src plugins templates assets/js; then
+          if git grep -InE '(Runalyze\.Feature\.|datasetMove\(|pluginMove\()' -- inc src plugins templates assets/js; then
             echo 'Direct calls to migrated Feature UI consumers remain.' >&2
             exit 1
           fi

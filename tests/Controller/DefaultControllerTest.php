@@ -614,6 +614,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
                 'fullscreen' => 'Fullscreen',
                 'loadError' => 'There was an error',
                 'noResults' => 'No results match',
+                'remove' => 'Remove',
                 'selectOptions' => 'Select some options',
             ],
             json_decode((string) $crawler->filter('[data-runalyze-options]')->attr('data-texts'), true, flags: JSON_THROW_ON_ERROR)

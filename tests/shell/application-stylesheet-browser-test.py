@@ -60,12 +60,6 @@ DASHBOARD = """
                 <div class="w50"><label for="distance">Distance</label><input id="distance" class="full-size" value="10"></div>
                 <div class="w50"><label for="sport">Sport</label><select id="sport"><option>Run</option></select></div>
                 <div class="w100">
-                    <div class="chosen-container chosen-container-multi chosen-container-active chosen-with-drop">
-                        <ul class="chosen-choices"><li class="search-choice">Run<a class="search-choice-close"></a></li></ul>
-                        <div class="chosen-drop"><ul class="chosen-results"><li class="active-result highlighted">Ride</li></ul></div>
-                    </div>
-                </div>
-                <div class="w100">
                     <label for="sport-icon-choice">Icon</label>
                     <select id="sport-icon-choice" name="sport[img]" data-runalyze-sport-icon required>
                         <option value="icons8-Running" selected>icons8-Running</option>
@@ -145,10 +139,6 @@ const dashboard = {
     '#sport': ['padding', 'border', 'backgroundColor'],
     'input[type=submit]': ['backgroundColor', 'color', 'padding', 'minWidth'],
     '#collapsed-fields': ['display'],
-    '.chosen-container': ['display', 'width', 'backgroundColor', 'position'],
-    '.chosen-choices': ['backgroundColor', 'border', 'overflow'],
-    '.chosen-drop': ['position', 'left', 'width', 'zIndex', 'border'],
-    '.chosen-results .highlighted': ['display', 'backgroundColor'],
     '#sport-icon-choice': ['display', 'visibility', 'padding', 'border'],
     '.sport-icon-picker': ['display', 'maxWidth', 'marginLeft', 'verticalAlign'],
     '.sport-icon-picker summary': ['cursor', 'color'],
@@ -225,8 +215,6 @@ async function snapshot(prefix, scenario, width) {
             equal(computed('#activities').borderCollapse, 'collapse', 'Table borders changed');
             equal(computed('#overlay').display, 'block', 'Overlay visibility changed');
             equal(computed('#ajax').position, width <= 800 ? 'fixed' : 'absolute', 'Overlay positioning changed');
-            equal(computed('.chosen-container').display, 'inline-block', 'Chosen display changed');
-            equal(computed('.chosen-drop').position, 'absolute', 'Chosen dropdown positioning changed');
             equal(computed('#collapsed-fields').display, 'none', 'Collapsed fieldset changed');
             assert(computed('#sport-icon-choice').display !== 'none', 'Native sport icon select is hidden');
             equal(computed('.sport-icon-picker-choices').display, 'grid', 'Sport icon choices layout changed');
