@@ -18,21 +18,36 @@ Stop on failure. Wait for `RUNALYZE started` in the app log. Rebuild after chang
 
 ## Initialize the database
 
-Only for a **new, empty** application database, run once:
+### New database
+
+Run these commands once on an empty database. The worker restarts until the database is initialized.
 
 ```sh
 docker compose exec app php bin/console runalyze:install:database
 docker compose exec app php bin/console messenger:setup-transports
 ```
 
-For an existing development database, **create a backup first**, then review pending migrations instead:
+Open [RUNALYZE](http://localhost:8080), register and follow the activation link in [Mailpit](http://localhost:8025).
+
+### Existing development database
+
+For a v4.3 database, follow [Upgrade from v4.3](Upgrade-from-v4.3.md).
+
+Back up the development database and verify that you can restore it. Check the migration status and list the versions without running any migrations.
 
 ```sh
 docker compose exec app php bin/console doctrine:migrations:status
-docker compose exec app php bin/console doctrine:migrations:migrate --dry-run
+docker compose exec app php bin/console doctrine:migrations:list
 ```
 
-After reviewing, repeat the migration command without `--dry-run`. The worker restarts until the database is initialized. Open [RUNALYZE](http://localhost:8080), register and follow the activation link in [Mailpit](http://localhost:8025).
+> [!WARNING]
+> Some [data migrations from 2016 and 2017](Database.md#migrations) write directly to the database even with `--dry-run`. To test an upgrade, run it on an isolated copy restored from the backup.
+
+Review the pending versions in the [changelog](../../CHANGELOG.md). When you are ready to apply them to the development database, run the following command.
+
+```sh
+docker compose exec app php bin/console doctrine:migrations:migrate
+```
 
 ## Configure and test
 
