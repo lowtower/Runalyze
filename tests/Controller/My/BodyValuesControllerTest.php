@@ -47,13 +47,6 @@ final class BodyValuesControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStatusCode(200, $client);
 
         $this->assertSame('2026-06-15', $crawler->filter('input[name="body_values[time]"]')->attr('value'));
-
-        foreach (['body_general', 'body_analysis', 'body_heartrate', 'body_sleep', 'body_notes'] as $id) {
-            $legend = $crawler->filter('#' . $id . ' > legend[data-runalyze-fieldset-toggle=""]');
-            $this->assertCount(1, $legend);
-            $this->assertNull($legend->attr('onclick'));
-            $this->assertCount(1, $legend->filter('button[type="button"][aria-expanded="true"][aria-controls="' . $id . '"]'));
-        }
     }
 
     public function testAddActionUsesClockDateInsteadOfLatestEntryDate(): void
@@ -129,7 +122,7 @@ final class BodyValuesControllerTest extends AbstractFixturesAwareWebTestCase
         );
     }
 
-    public function testTableShowsValuesWithUnitsAndPlaceholdersForMissingValues(): void
+    public function testTableShowsValuesWithUnitsAndLeavesMissingValuesEmpty(): void
     {
         $account = $this->registerUniqueAccount();
         foreach ([
@@ -146,12 +139,12 @@ final class BodyValuesControllerTest extends AbstractFixturesAwareWebTestCase
         $cells = [];
         foreach (['14.11.2023', '16.11.2023'] as $date) {
             $row = $page->filter('#list-of-all-body-values tbody tr')->reduce(static fn (Crawler $row): bool => str_contains($row->text(), $date));
-            $cells[] = $row->filter('td')->slice(3, 7)->each(static fn (Crawler $cell): string => $cell->html());
+            $cells[] = $row->filter('td')->slice(1, 7)->each(static fn (Crawler $cell): string => $cell->text());
         }
 
         $this->assertSame([
-            ["80.0\u{A0}<small>kg</small>", '-', "50\u{A0}<small>bpm</small>", "190\u{A0}<small>bpm</small>", "20\u{A0}<small>%</small>", "55\u{A0}<small>%</small>", "40\u{A0}<small>%</small>"],
-            ['-', '-', '-', '-', '-', '-', '-'],
+            ['80.0 kg', '', '50 bpm', '190 bpm', '20 %', '55 %', '40 %'],
+            ['', '', '', '', '', '', ''],
         ], $cells);
     }
 
@@ -340,13 +333,15 @@ final class BodyValuesControllerTest extends AbstractFixturesAwareWebTestCase
 
     public function testTableAction(): void
     {
+        $this->insertBodyValuesFor($this->Account);
+
         $client = $this->makeAuthenticatedClient();
         $page = $client->request('GET', '/my/body-values/table');
 
         $this->assertStatusCode(200, $client);
         $this->assertCount(1, $page->filter('template[data-runalyze-command="reload-content"]'));
         $this->assertSame(
-            ['false', 'false', 'germandate'],
+            ['germandate', 'false'],
             $page->filter('#list-of-all-body-values th[data-sorter]')->extract(['data-sorter'])
         );
         $this->assertStringNotContainsString('Runalyze.reloadContent();', (string) $client->getResponse()->getContent());

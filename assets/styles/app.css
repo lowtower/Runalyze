@@ -9,6 +9,7 @@
 @source "../../templates/components";
 @source "../../templates/form/ui.html.twig";
 @source "../../templates/ui";
+@source "../modules/sport-icon-picker.mjs";
 @source "../../templates/base_logged_in.twig";
 @source "../../templates/_include/{add_menu_items,bottom_navigation,flash_messages,header,logo,navigation}.html.twig";
 @source "../../templates/dashboard/{base,statistics}.html.twig";
@@ -18,7 +19,9 @@
 @source "../../templates/activity/form";
 @source "../../templates/util/{close_overlay,flashmessages_only}.html.twig";
 @source "../../templates/settings/{base,account,account-delete,account-delete-requested,account-mail,account-password,api-tokens,dataset,privacy}.html.twig";
-@source "../../templates/settings/{general,plugins,two-factor}";
+@source "../../templates/settings/{general,plugins,sport,tag,two-factor}";
+@source "../../templates/my/{body-values,equipment}";
+@source "../../templates/my/raceresult/{deleted,form}.html.twig";
 @source "../../templates/my/{plugin_configuration,plugin_message}.html.twig";
 @source "../../templates/shared/{base,activity/base,widget/iframe/base}.html.twig";
 @source "../../templates/my/panels";

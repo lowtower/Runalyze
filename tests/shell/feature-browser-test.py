@@ -119,7 +119,7 @@ try {
     equal(iconForm.querySelectorAll('[data-runalyze-sport-icon-picker]').length, 1);
     equal(select.labels[0].textContent, 'Icon');
     equal(select.required, true);
-    equal(visible('#sport-icon'), true);
+    equal(select.hidden, true);
     equal(new FormData(iconForm).get('sport[img]'), 'icons8-Running');
     const summary = picker.querySelector('summary');
     const buttons = picker.querySelectorAll('button');

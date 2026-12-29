@@ -72,6 +72,9 @@ the background image, `Version20261228220000` the one for scrolling tables,
 - The dataset, the list of plugins and the configuration of each plugin have the new design.
   The position of a row can be changed with the keyboard. The fields for CSS in the dataset
   are hidden until they are needed.
+- The sports, activity types, tags, equipment, body values and the details of a race have
+  the new design. The lists show the details of an entry below its name instead of in a wide
+  table, and the icon of a sport is chosen from a grid.
 - The form of an activity has the new design. It needs less space, works better on
   phones, and a collapsed section opens if one of its fields has an error.
 - Fields with several values, such as tags and equipment, use
@@ -111,6 +114,8 @@ the background image, `Version20261228220000` the one for scrolling tables,
   link to the sports configuration after changing the unit of distances works again.
 - Activities can be saved again after laps were added, copied or removed in the form. The
   form also shows errors that do not belong to a single field.
+- The list of sports marks only main sports as such, and the activity types only quality sessions.
+  Before, all of them were marked.
 - The names of the training effect, such as "Tempo", are easier to read because of darker
   colors. The description of the panel "Calculations" no longer shows HTML tags.
 - The labels of the database cleanup no longer show HTML tags.

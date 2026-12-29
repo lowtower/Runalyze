@@ -1,7 +1,7 @@
 {% extends 'settings/base.html.twig' %}
 
 {% set page_title = 'Plugins'|trans %}
-{% set back_to_plugins = true %}
+{% set back = {url: 'settings?key=config_tab_plugins&external=true', label: 'Plugins'|trans} %}
 
 {% block settings_content %}
     <twig:Alert type="{{ type }}">{{ message }}</twig:Alert>

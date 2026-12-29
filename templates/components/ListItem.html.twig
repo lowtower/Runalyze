@@ -1,0 +1,16 @@
+{# Row of a list: the name opens the form, details are below it, buttons are at the end. #}
+{% props name, edit, icon = '', search = '', muted = false %}
+<li {{ attributes.defaults({class: 'flex items-center gap-2 rounded-field px-2 py-1 odd:bg-base-200'}) }}>
+    {% if icon %}<i class="{{ icon }} text-xl" aria-hidden="true"></i>{% endif %}
+    <div class="min-w-0 flex-1">
+        <a class="window inline-flex items-center font-semibold break-words pointer-coarse:min-h-8 {{ muted ? 'text-muted' }}" href="{{ edit }}">{{ name }}</a>
+        {% set details %}{% block details %}{% endblock %}{% endset %}
+        {% if details|trim is not empty %}<div class="flex flex-wrap gap-x-3 text-xs text-muted">{{ details }}</div>{% endif %}
+    </div>
+    <div class="flex shrink-0 items-center">
+        {% if search %}
+            <a class="window d-btn d-btn-ghost d-btn-sm d-btn-square no-underline pointer-coarse:min-h-11 pointer-coarse:min-w-11" href="{{ search }}" data-size="big" title="{{ 'Search activities'|trans }}" aria-label="{{ 'Search activities'|trans }}: {{ name }}"><i class="fa fa-search" aria-hidden="true"></i></a>
+        {% endif %}
+        {% block actions %}{% endblock %}
+    </div>
+</li>

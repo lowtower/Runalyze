@@ -117,7 +117,7 @@ final class RaceResultControllerTest extends AbstractFixturesAwareWebTestCase
         $crawler = $client->request('GET', '/my/raceresult/' . $activity->getId());
 
         $this->assertStatusCode(200, $client);
-        $this->assertStringContainsString($expectedPace, $crawler->filter('p.file')->text());
+        $this->assertStringContainsString($expectedPace, $crawler->filter('p:contains("This race result is linked")')->text());
     }
 
     /**

@@ -120,6 +120,48 @@ test('the styles of the dataset only show up on demand', async ({ page }) => {
     await expect(page.getByRole('heading', { name: 'Dataset' })).toBeVisible();
 });
 
+test('zones and the icon of a sport can be changed', async ({ page }) => {
+    await page.goto('/settings/sport');
+    await page.getByRole('link', { name: 'Running', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Edit sport' })).toBeVisible();
+
+    const zones = page.getByRole('group', { name: 'Pace zones' });
+    const count = await zones.getByRole('listitem').count();
+    await zones.getByRole('button', { name: 'Add pace zone' }).click();
+    await zones.getByRole('textbox', { name: 'Name' }).last().fill('Tempo');
+    await zones.getByRole('button', { name: 'Copy' }).last().click();
+    await expect(zones.getByRole('textbox', { name: 'Name' }).last()).toHaveValue('Tempo');
+    await expect(zones.getByRole('listitem')).toHaveCount(count + 2);
+    await zones.getByRole('button', { name: 'Remove' }).last().click();
+    await expect(zones.getByRole('listitem')).toHaveCount(count + 1);
+
+    const icon = page.locator('summary[aria-label^="Icon"]');
+    await icon.press('Enter');
+    await page.getByRole('button', { name: 'Trekking', exact: true }).press('Enter');
+    await expect(icon).toHaveAccessibleName(/Trekking/);
+    await expect(icon).toBeFocused();
+
+    await expect(page.getByLabel('Speed unit')).toBeVisible();
+    await page.getByRole('checkbox', { name: 'Has a distance' }).uncheck();
+    await expect(page.getByLabel('Speed unit')).toBeHidden();
+});
+
+test('body values can be added and deleted on a phone', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 800 });
+    await page.goto('/my/body-values/add');
+    await page.getByLabel('Date').fill('2020-02-03');
+    await page.getByLabel('Weight').fill('71.5');
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await page.goto('/my/body-values/table');
+
+    const table = page.locator('#list-of-all-body-values');
+    expect(await table.evaluate(element => element.scrollWidth <= element.parentElement.clientWidth)).toBe(true);
+    await page.getByRole('combobox', { name: 'per page' }).selectOption('50');
+    page.once('dialog', dialog => dialog.accept());
+    await table.getByRole('button', { name: 'Delete: 03.02.2020' }).click();
+    await expect(table.getByRole('link', { name: '03.02.2020' })).toHaveCount(0);
+});
+
 test('a wrong password is rejected when changing the mail address', async ({ page }) => {
     await page.goto('/settings/account');
     await page.getByRole('link', { name: 'Change your mail address' }).click();
@@ -143,7 +185,7 @@ test('the options of the public athlete page only show up when it is enabled', a
     await expect(option).toBeHidden();
 });
 
-for (const path of ['/settings?key=config_tab_general', '/settings/account', '/settings/password', '/settings/account/delete', '/settings/privacy', '/settings/api-tokens', '/settings/two-factor', '/settings/dataset', '/settings?key=config_tab_plugins']) {
+for (const path of ['/settings?key=config_tab_general', '/settings/account', '/settings/password', '/settings/account/delete', '/settings/privacy', '/settings/api-tokens', '/settings/two-factor', '/settings/dataset', '/settings?key=config_tab_plugins', '/settings/sport', '/settings/sport/add/custom', '/settings/tags', '/my/equipment/overview', '/my/equipment/category/add', '/my/body-values/add', '/my/body-values/table']) {
     test(`${path} fits on a small screen`, async ({ page }) => {
         await page.setViewportSize({ width: 320, height: 640 });
         await page.goto(path);

@@ -2,7 +2,7 @@
 {% extends 'settings/base.html.twig' %}
 
 {% set page_title = 'Plugin configuration'|trans ~ ': ' ~ name %}
-{% set back_to_plugins = true %}
+{% set back = {url: 'settings?key=config_tab_plugins&external=true', label: 'Plugins'|trans} %}
 
 {% block settings_content %}
     <div class="flex flex-col gap-2">
