@@ -546,6 +546,17 @@ final class FitTest extends AbstractActivityParserTestCase
         $this->checkThatTimeIsStrictIncreasing();
     }
 
+    public function testRecordIsImportedWhenDeveloperFieldHasNoNativeMessageNumber(): void
+    {
+        $this->parseConvertedFit(
+            "= TYPE=0 NAME=file_id NUMBER=0\n--- time_created=0=2026-01-10T09:00:00Z\n--- type=4=activity\n==\n"
+            . "= TYPE=0 NAME=field_description NUMBER=206\n--- developer_data_index=0=0\n--- field_definition_number=3=3\n--- field_name=\"draft_percent\"\n==\n"
+            . "= TYPE=0 NAME=record NUMBER=20\n--- timestamp=0=2026-01-10T09:00:05Z\n--- power=180=180 watts\n--- 0_3_draft_percent=12=12\n==\n"
+        );
+
+        $this->assertSame([180], $this->Container->ContinuousData->Power);
+    }
+
     /**
      * @see https://github.com/Runalyze/Runalyze/issues/1919
      */
