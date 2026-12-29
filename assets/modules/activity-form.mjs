@@ -242,7 +242,7 @@ export function createActivityForm({ $ = globalThis.jQuery, common = commonModul
             $(this).find('.split-distance input').attr('id', idByIndex('distance', index)).attr('name', nameByIndex('distance', index));
             $(this).find('.split-distance label').attr('for', idByIndex('distance', index));
             $(this).find('.split-duration input').attr('id', idByIndex('duration', index)).attr('name', nameByIndex('duration', index));
-            $(this).find('.split-intensity select').attr('id', idByIndex('isActive', index)).attr('name', nameByIndex('isActive', index));
+            $(this).find('.split-intensity select').attr('id', idByIndex('intensity', index)).attr('name', nameByIndex('intensity', index));
 
             ++index;
         });

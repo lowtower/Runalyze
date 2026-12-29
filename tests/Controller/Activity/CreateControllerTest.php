@@ -569,6 +569,23 @@ final class CreateControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertSame(10.0, $activity->getRaceresult()->getOfficialDistance());
     }
 
+    public function testUnexpectedFieldIsReportedInsteadOfSilentlyDiscardingTheActivity(): void
+    {
+        $this->loginClient($this->Client, $this->Account, 'default');
+        $values = $this->activityFormFrom($this->Client->request('GET', '/activity/new'))->getPhpValues();
+        $values['activity']['s'] = '50:00';
+        $values['activity']['splits'] = [[
+            'distance' => '1.00',
+            'duration' => '6:00',
+            'unexpected' => 'R',
+        ]];
+
+        $page = $this->Client->request('POST', '/activity/new', $values);
+
+        $this->assertStringContainsString('This form should not contain extra fields.', $page->filter('form#activity')->text());
+        $this->assertSame(0, $this->activityCount());
+    }
+
     public function testMultiImportCanContinueWithTheMultiEditor(): void
     {
         $this->loginClient($this->Client, $this->Account, 'default');

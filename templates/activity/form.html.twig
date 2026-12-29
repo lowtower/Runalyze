@@ -55,6 +55,8 @@
             'data-activity-form-continue-label': isMulti ? 'Save and continue'|trans : ''
         }}) }}
 
+        {{ form_errors(form) }}
+
         <input type="hidden" name="distance-to-km-factor" value="{{ unitSystem().distanceUnit.toBaseUnit(1) }}">
 
         <fieldset id="fieldset-sports"{{ form_config.fieldSetIsCollapsed('SPORT') ? collapsed : '' }}>

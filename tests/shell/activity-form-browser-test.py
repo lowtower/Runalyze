@@ -132,6 +132,8 @@ try {
     equal($('.splits li').length, 1);
     equal($('.splits li:first')[0] === secondSplit[0], true);
     equal(secondSplit.find('.split-distance input').attr('name'), 'activity[splits][0][distance]');
+    equal(secondSplit.find('.split-duration input').attr('name'), 'activity[splits][0][duration]');
+    equal(secondSplit.find('.split-intensity select').attr('name'), 'activity[splits][0][intensity]');
     $('.split-copy').trigger('click');
     equal($('.splits li').length, 2);
     equal($('.splits li:last .split-distance input').attr('name'), 'activity[splits][1][distance]');
