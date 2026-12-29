@@ -17,11 +17,13 @@ sudo /var/www/runalyze/deploy/lamp/backup.sh /var/backups/runalyze
 
 The name of an unfinished backup ends with `.incomplete`. The script does not delete old backups. The [installation guide](../lamp-installation.md#back-up) shows how to create a backup every day.
 
+[Check the backup](../lamp-installation.md#check-a-backup) with `maintenance.sh verify` while the site is online. This checks the files without importing the database. Keep testing a full restore on a separate server.
+
 ## Restore
 
 Follow the [steps in the installation guide](../lamp-installation.md#restore). They describe the same server and a new one, and they replace the current database and all files in `data`.
 
-Practice this on a separate server before you need it. Set `MAILER_DSN=null://null` in `.env.local` there before you start the cron jobs, so that the copy sends no mail.
+When testing on a separate server, set `MAILER_DSN=null://null` in `.env.local` there before you start the cron jobs, so that the copy sends no mail.
 
 Afterwards, check signing in, the activity history and stored files. All users have to sign in again.
 

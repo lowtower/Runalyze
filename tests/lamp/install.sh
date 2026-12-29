@@ -214,6 +214,23 @@ git commit --quiet --allow-empty --message='Unreleased changes'
 unreleased="$(git rev-parse HEAD)"
 git switch --detach "$initial"
 
+cp .env.local /root/before-verify.env
+flock -s . "$maintenance" verify "$saved"
+expect 'the revision after verification' "$initial" "$(git rev-parse HEAD)"
+expect 'the activities after verification' 3 "$(activities)"
+cmp /root/before-verify.env .env.local
+cmp deploy/lamp/crontab /etc/cron.d/runalyze
+
+invalid=/var/backups/runalyze/invalid
+cp -a "$saved" "$invalid"
+gzip -c /dev/null > "$invalid/database.sql.gz"
+(cd "$invalid" && sha256sum revision database.sql.gz files.tar.gz > SHA256SUMS)
+reject verify "$invalid"
+grep -Fq 'Cannot read the database dump or it contains no table definitions.' /tmp/maintenance.log
+reject restore "$invalid" --confirm-restore
+grep -Fq 'Cannot read the database dump or it contains no table definitions.' /tmp/maintenance.log
+expect 'temporary directories after verification' '' "$(find . -maxdepth 1 -name '.restore.*')"
+
 reject update "$unreleased"
 grep -Fq 'Release is not on origin/main.' /tmp/maintenance.log
 
@@ -247,6 +264,13 @@ reject restore /var/backups/runalyze/corrupt --confirm-restore
 grep -Fq 'Backup checksums do not match.' /tmp/maintenance.log
 expect 'the revision after a rejected backup' "$broken" "$(git rev-parse HEAD)"
 expect 'the unchanged database after a rejected backup' 0 "$(activities)"
+ln -s missing data/unsupported-link
+reject restore "$before_failure" --confirm-restore
+grep -Fq 'Expected regular files and directories in the backup.' /tmp/maintenance.log
+expect 'the revision after an unusable safety backup' "$broken" "$(git rev-parse HEAD)"
+expect 'the database after an unusable safety backup' 0 "$(activities)"
+expect 'temporary directories after a rejected safety backup' '' "$(find . -maxdepth 1 -name '.restore.*')"
+rm data/unsupported-link
 "$maintenance" restore "$before_failure" --confirm-restore
 expect 'the restored release' "$release" "$(git rev-parse HEAD)"
 expect 'the removed schema change' '' "$(mariadb -N runalyze -e "SHOW TABLES LIKE 'lamp_partial'")"

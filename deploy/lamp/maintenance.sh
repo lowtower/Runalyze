@@ -37,7 +37,7 @@ select_release() {
     [[ "$revision" != "$(git rev-parse HEAD)" ]] || fail 'Release already installed.'
 }
 
-prepare_restore() {
+stage_backup() {
     local backup="$1" file
     [[ "$backup" == "$backups/"* && "$backup" != *.incomplete && "$(dirname "$backup")" == "$backups" &&
         "$(realpath -e "$backup")" == "$backup" && "$(stat -c %u:%a "$backup")" == 0:700 ]] ||
@@ -50,16 +50,23 @@ prepare_restore() {
     revision="$(cat "$backup/revision")"
     [[ "$revision" =~ ^[0-9a-f]{40}$ ]] && git merge-base --is-ancestor "$revision" HEAD ||
         fail 'Backup revision is not in the installed history.'
-    gzip -t "$backup/database.sql.gz"
+    # Read the entire stream so gzip also checks the trailer.
+    gzip -dc "$backup/database.sql.gz" | LC_ALL=C awk '/^CREATE TABLE / { found = 1 } END { exit !found }' ||
+        fail 'Cannot read the database dump or it contains no table definitions.'
     stage="$(mktemp -d .restore.XXXXXXXX)"
     tar --extract --gzip --file="$backup/files.tar.gz" --directory="$stage" --no-same-owner
     [[ -d "$stage/data" && -z "$(find "$stage" ! -type d ! -type f -print -quit)" ]] ||
         fail 'Expected regular files and directories in the backup.'
     check_configuration "$stage/.env.local"
-    chown -R www-data:www-data "$stage/data"
-    chown root:www-data "$stage/.env.local"
-    chmod 640 "$stage/.env.local"
 }
+
+# A safety check must preserve the selected revision and any staged restore.
+verify_backup() (
+    stage=
+    trap 'if [[ -n "$stage" ]]; then rm -rf -- "$stage"; fi' EXIT
+    stage_backup "$1"
+    echo "Verified backup for revision $revision"
+)
 
 finish() {
     if [[ -n "$stage" ]]; then
@@ -83,6 +90,13 @@ main() {
     paused=/etc/cron.d/runalyze.disabled
     stage=
     exec 9<.
+    if [[ "${1:-}" == verify ]]; then
+        [[ $# == 2 ]] || fail 'Expected verify BACKUP.'
+        flock -n -s 9 || fail 'Maintenance is in progress.'
+        verify_backup "$2"
+        return
+    fi
+
     flock -w 120 9 || fail 'Another job is running.'
     trap finish EXIT
     git diff --quiet HEAD -- || fail 'Commit or discard tracked changes before maintenance.'
@@ -96,9 +110,12 @@ main() {
             ;;
         restore)
             [[ $# == 3 && "$3" == --confirm-restore ]] || fail 'Expected restore BACKUP --confirm-restore.'
-            prepare_restore "$2"
+            stage_backup "$2"
+            chown -R www-data:www-data "$stage/data"
+            chown root:www-data "$stage/.env.local"
+            chmod 640 "$stage/.env.local"
             ;;
-        *) fail 'Use update RELEASE or restore BACKUP --confirm-restore.' ;;
+        *) fail 'Use verify BACKUP, update RELEASE or restore BACKUP --confirm-restore.' ;;
     esac
 
     if [[ -f "$cron" ]]; then
@@ -110,6 +127,7 @@ main() {
     service apache2 stop
     service php8.5-fpm stop
     safety="$(create_backup "$backups")"
+    verify_backup "$safety"
     echo "Safety backup: $safety"
     git switch --detach "$revision"
     composer install --no-dev --no-scripts --optimize-autoloader --no-interaction --no-progress
