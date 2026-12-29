@@ -20,7 +20,8 @@ modernized to PHP 8.5 and Symfony 8.2.
 - [Two-factor authentication and API tokens](Two-Factor-Authentication.md) —
   protect an account and connect upload scripts
 - [Database](Database.md) — irreversible migrations and repair snippets
-- [FAQ](FAQ.md) — known issues, troubleshooting and backup hints
+- [Troubleshooting](Troubleshooting.md) for installation, imports and background jobs
+- [FAQ](FAQ.md) for account and feature questions
 - [Licensing](Licensing.md) — current licensing status
 
 ## Quick links

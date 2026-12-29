@@ -9,6 +9,8 @@ Before preparing the server, [choose a stable 5.0 release](../lamp-installation.
 3. Optionally add [weather and map keys](Configuration.md). Importing local files works without them.
 4. Sign in, import an activity and test a [backup and its restoration](Backup-and-Restore.md) before you rely on the installation.
 
+If a step fails, start with [Troubleshooting](Troubleshooting.md) before repeating the installation.
+
 Public registration is closed by default. Set `USER_CAN_REGISTER=true` in `.env.local` if other people should create accounts themselves. This also requires working mail delivery through `MAILER_DSN`.
 
 > [!IMPORTANT]

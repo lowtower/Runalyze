@@ -157,7 +157,9 @@ The limits for registrations, password recovery, backups and posters are stored 
 
 ## Logs
 
-RUNALYZE writes its errors to `var/log/symfony-<date>.log` and to the system log. The other files in `var/log` cover the job queues, console commands, weather and map services, and activity uploads. All of them are deleted after seven days. Apache writes to `/var/log/apache2/runalyze_error.log`.
+For checks by symptom, see [Troubleshooting](wiki/Troubleshooting.md).
+
+RUNALYZE writes its errors to `var/log/symfony-<date>.log` and to the system log. The other files in `var/log` cover the job queues, console commands, weather and map services, and activity uploads. Each rotating file handler keeps up to seven log files. Apache writes to `/var/log/apache2/runalyze_error.log`.
 
 ## Back up
 

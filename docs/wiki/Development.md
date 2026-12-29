@@ -14,7 +14,7 @@ docker compose ps -a
 docker compose logs --tail=100 app
 ```
 
-Stop on failure. Wait for `RUNALYZE started` in the app log. Rebuild after changes to image inputs.
+Stop on failure. Wait for `RUNALYZE started` in the app log. Rebuild after changes to image inputs. If startup fails, check the [container logs](Troubleshooting.md#docker-development).
 
 ## Initialize the database
 

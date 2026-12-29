@@ -1,5 +1,7 @@
 # FAQ
 
+See [Troubleshooting](Troubleshooting.md) for installation errors, failed imports and stalled background jobs.
+
 ## General
 
 **Is this fork production-ready for my installation?**
