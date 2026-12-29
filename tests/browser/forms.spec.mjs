@@ -100,6 +100,16 @@ test('a wrong password is rejected when changing the mail address', async ({ pag
     await expect(page.getByRole('heading', { name: 'Account settings' })).toBeVisible();
 });
 
+test('the options of the public athlete page only show up when it is enabled', async ({ page }) => {
+    await page.goto('/settings/privacy');
+    const option = page.getByRole('checkbox', { name: 'Show private activities in list' });
+
+    await page.getByRole('checkbox', { name: 'Enable public athlete page' }).check();
+    await expect(option).toBeVisible();
+    await page.getByRole('checkbox', { name: 'Enable public athlete page' }).uncheck();
+    await expect(option).toBeHidden();
+});
+
 for (const path of ['/settings?key=config_tab_general', '/settings/account', '/settings/password', '/settings/account/delete', '/settings/privacy', '/settings/api-tokens', '/settings/two-factor']) {
     test(`${path} fits on a small screen`, async ({ page }) => {
         await page.setViewportSize({ width: 320, height: 640 });

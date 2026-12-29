@@ -38,8 +38,8 @@ FIXTURE = """
         data-runalyze-visibility-target="#rounds-info-window tr.unimportant">
     <table id="rounds-info-window"><tbody><tr id="active-lap"><td>Active</td></tr>
         <tr id="rest-lap" class="unimportant"><td>Rest</td></tr></tbody></table>
-    <input id="privacy-active" type="checkbox" data-runalyze-visibility-target="#privacy-link" data-runalyze-disabled-target="#privacy-details">
-    <div id="privacy-link">Public link</div><div id="privacy-details">Details</div>
+    <input id="privacy-active" type="checkbox" data-runalyze-visibility-target="#privacy-details">
+    <div id="privacy-details">Details</div>
     <table id="row-order"><tbody>
         <tr id="row-a"><td><input data-runalyze-row-position value="1"><span data-runalyze-row-move="up">Up</span><span data-runalyze-row-move="down">Down</span></td></tr>
         <tr id="row-b"><td><input data-runalyze-row-position value="2"><span data-runalyze-row-move="up">Up</span><span data-runalyze-row-move="down">Down</span></td></tr>
@@ -350,11 +350,9 @@ try {
     otherPrognosis.remove();
     unrelatedModel.remove();
 
-    equal(visible('#privacy-link'), false);
-    equal($('#privacy-details').hasClass('disabled'), true);
+    equal(visible('#privacy-details'), false);
     $('#privacy-active').prop('checked', true).trigger('change');
-    equal(visible('#privacy-link'), true);
-    equal($('#privacy-details').hasClass('disabled'), false);
+    equal(visible('#privacy-details'), true);
 
     const rowOrder = () => $('#row-order tr').map(function () { return this.id; }).get().join(',');
     const rowPosition = id => $(id).find('[data-runalyze-row-position]').val();

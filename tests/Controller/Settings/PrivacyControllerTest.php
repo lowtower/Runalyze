@@ -78,7 +78,7 @@ final class PrivacyControllerTest extends AbstractFixturesAwareWebTestCase
         $crawler = $this->Client->request('GET', '/settings/privacy');
 
         $this->assertStatusCode(200, $this->Client);
-        $this->assertCount(1, $crawler->filter('input[data-runalyze-visibility-target="#athlete-page-link"][data-runalyze-disabled-target="#athlete-page-details"]'));
+        $this->assertCount(1, $crawler->filter('input[data-runalyze-visibility-target="#athlete-page-details"]'));
     }
 
     public function testSubmittingValidPrivacyFormPersistsValuesAndPrefillsFormOnNextLoad(): void
