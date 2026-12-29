@@ -39,17 +39,17 @@ FIXTURE = """
 <fieldset id="fieldset-weather"><legend data-activity-fieldset-toggle="WEATHER"><button type="button" aria-expanded="true" aria-controls="fieldset-weather"><span>Weather</span></button></legend>
 <select id="activity_weatherid"><option value="1">Unknown</option></select>
 <input id="activity_weatherSource" name="activity[weatherSource]">
-<div class="w50"><input id="activity_temperature" data-is-fahrenheit="0"></div>
+<div class="weatherdata-fields"><input id="activity_temperature" data-is-fahrenheit="0"></div>
 <span class="weatherdata-source"></span>
 <button type="button" class="weatherdata-button-edit">Edit</button>
 <button type="button" class="weatherdata-button-remove">Remove</button>
 <button type="button" class="weatherdata-button-load">Load</button>
-<span class="weatherdata-loading-text hide"></span>
-<div class="weatherdata-none-text hide"><p><em>No weather data present</em></p></div>
+<span class="weatherdata-loading-text" hidden></span>
+<div class="weatherdata-none-text" hidden><p><em>No weather data present</em></p></div>
 </fieldset>
 <fieldset id="fieldset-splits">
 <ul class="splits"></ul>
-<div class="split-prototype">
+<div class="split-prototype" data-lap-class="flex">
 <div class="split-distance"><label>Distance</label><input></div>
 <div class="split-duration"><input></div>
 <div class="split-intensity"><select><option value="">Active</option><option value="R">Rest</option></select></div>
@@ -86,7 +86,7 @@ try {
     $('#activity_temperature').val('  ');
     initialize();
     equal($('#activity_temperature').val(), '');
-    equal($('.weatherdata-none-text').hasClass('hide'), false);
+    equal($('.weatherdata-none-text').prop('hidden'), false);
     equal($('#activity_pace').val(), '5:00');
     equal($('#pace-unit').text(), '/km');
     equal($('#activity_kcal').val(), '500');
@@ -173,7 +173,7 @@ try {
         response = emptyResponse;
         $('.weatherdata-button-load').trigger('click');
         equal($('.weatherdata-diagnostics').length, 0);
-        equal($('.weatherdata-none-text').hasClass('hide'), false);
+        equal($('.weatherdata-none-text').prop('hidden'), false);
         checkPlaceholder();
     }
 
@@ -183,7 +183,7 @@ try {
     networkFailure = true;
     $('.weatherdata-button-load').trigger('click');
     equal($('.weatherdata-diagnostics').length, 0);
-    equal($('.weatherdata-none-text').hasClass('hide'), false);
+    equal($('.weatherdata-none-text').prop('hidden'), false);
     checkPlaceholder();
     networkFailure = false;
 
@@ -191,7 +191,7 @@ try {
     equal($('.weatherdata-diagnostics li').length, 1);
     $('.weatherdata-button-remove').trigger('click');
     equal($('.weatherdata-diagnostics').length, 0);
-    equal($('.weatherdata-none-text').hasClass('hide'), false);
+    equal($('.weatherdata-none-text').prop('hidden'), false);
     checkPlaceholder();
 
     const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -260,7 +260,7 @@ try {
     equal($('.weatherdata-source').text(), 'via ' + markup + ' (' + markup + ')');
     equal($('[data-weather-test]').length, 0);
     equal($('#activity_temperature').val(), '18');
-    equal($('.weatherdata-source').hasClass('hide'), false);
+    equal($('.weatherdata-source').prop('hidden'), false);
     equal($('.weatherdata-diagnostics').length, 0);
     checkPlaceholder();
 
@@ -284,13 +284,13 @@ try {
     for (const fail of [false, true]) {
         networkFailure = fail;
         $('#activity_time_date').trigger('change');
-        equal($('.weatherdata-source').hasClass('hide'), false);
+        equal($('.weatherdata-source').prop('hidden'), false);
         equal($('#activity_temperature').val(), '18');
-        equal($('.weatherdata-loading-text').hasClass('hide'), true);
+        equal($('.weatherdata-loading-text').prop('hidden'), true);
     }
     $('.weatherdata-button-load').trigger('click');
-    equal($('.weatherdata-source').hasClass('hide'), true);
-    equal($('.weatherdata-button-edit').hasClass('hide'), false);
+    equal($('.weatherdata-source').prop('hidden'), true);
+    equal($('.weatherdata-button-edit').prop('hidden'), false);
     equal($('.weatherdata-diagnostics').length, 0);
     checkPlaceholder();
     const originalPost = $.post;
@@ -337,8 +337,8 @@ try {
     const checkWeather = (temperature, name) => {
         equal($('#activity_temperature').val(), String(temperature));
         equal($('.weatherdata-source').text(), 'via ' + name);
-        equal($('.weatherdata-source').hasClass('hide'), false);
-        equal($('.weatherdata-loading-text').hasClass('hide'), true);
+        equal($('.weatherdata-source').prop('hidden'), false);
+        equal($('.weatherdata-loading-text').prop('hidden'), true);
         equal($('.weatherdata-diagnostics').length, 0);
     };
 
@@ -351,8 +351,8 @@ try {
     older = loadWeather();
     newer = loadWeather();
     older.reject();
-    equal($('.weatherdata-loading-text').hasClass('hide'), false);
-    equal($('.weatherdata-none-text').hasClass('hide'), true);
+    equal($('.weatherdata-loading-text').prop('hidden'), false);
+    equal($('.weatherdata-none-text').prop('hidden'), true);
     newer.resolve(weatherResponse(22, 'Latest'));
     checkWeather(22, 'Latest');
 
@@ -372,18 +372,18 @@ try {
     newer = loadWeather();
     newer.reject();
     older.resolve(weatherResponse(10, 'Older'));
-    equal($('.weatherdata-source').hasClass('hide'), true);
-    equal($('.weatherdata-none-text').hasClass('hide'), false);
-    equal($('.weatherdata-loading-text').hasClass('hide'), true);
+    equal($('.weatherdata-source').prop('hidden'), true);
+    equal($('.weatherdata-none-text').prop('hidden'), false);
+    equal($('.weatherdata-loading-text').prop('hidden'), true);
     equal($('#activity_temperature').val(), '24');
 
     const checkRemovedWeather = () => {
         equal($('#activity_temperature').val(), '');
         equal($('#activity_weatherSource').val(), '');
         equal($('.weatherdata-source').text(), '');
-        equal($('.weatherdata-source').hasClass('hide'), true);
-        equal($('.weatherdata-none-text').hasClass('hide'), false);
-        equal($('.weatherdata-loading-text').hasClass('hide'), true);
+        equal($('.weatherdata-source').prop('hidden'), true);
+        equal($('.weatherdata-none-text').prop('hidden'), false);
+        equal($('.weatherdata-loading-text').prop('hidden'), true);
         equal($('.weatherdata-diagnostics').length, 0);
         checkPlaceholder();
     };
@@ -404,7 +404,7 @@ try {
     $('.weatherdata-button-remove').trigger('click');
     newer = loadWeather();
     older.resolve(weatherResponse(13, 'Removed'));
-    equal($('.weatherdata-loading-text').hasClass('hide'), false);
+    equal($('.weatherdata-loading-text').prop('hidden'), false);
     equal($('#activity_temperature').val(), '');
     newer.resolve(weatherResponse(26, 'After removal'));
     checkWeather(26, 'After removal');
@@ -425,7 +425,7 @@ try {
         complete(outstanding);
         checkWeather(33, 'openweathermap.org');
         equal($('#activity_weatherSource').val(), '1');
-        equal($('.weatherdata-none-text').hasClass('hide'), true);
+        equal($('.weatherdata-none-text').prop('hidden'), true);
     }
     loadWeather().resolve(weatherResponse(34, 'Current activity'));
     checkWeather(34, 'Current activity');
@@ -727,7 +727,7 @@ document.addEventListener('DOMContentLoaded', () => {
             Runalyze.reinit();
             equal(requestedUrls.join(','), '/activity/10/edit');
             equal($('#ajax-outer > #ajax-navigation').length, 1);
-            equal($('#ajax-navigation').hasClass('hide'), false);
+            equal($('#ajax-navigation').prop('hidden'), false);
             equal($('#activity_next-multi-editor').val(), '20');
             equal($('#activity input[type=submit]').val(), continueLabel);
             equal($('#ajax-prev, #ajax-next').length, 0);
