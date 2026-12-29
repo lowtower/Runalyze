@@ -20,17 +20,11 @@ export function createFeatureWidgets({ $, browser }) {
     }
 
     function updateCheckboxTargets(checkbox) {
-        const { runalyzeVisibilityTarget, runalyzeDisabledTarget } = checkbox.dataset;
-        if (runalyzeVisibilityTarget) {
-            $(runalyzeVisibilityTarget).toggle(checkbox.checked);
-        }
-        if (runalyzeDisabledTarget) {
-            $(runalyzeDisabledTarget).toggleClass('disabled', !checkbox.checked);
-        }
+        $(checkbox.dataset.runalyzeVisibilityTarget).toggle(checkbox.checked);
     }
 
     function initDeclarativeControls() {
-        $('input[type=checkbox][data-runalyze-visibility-target], input[type=checkbox][data-runalyze-disabled-target]')
+        $('input[type=checkbox][data-runalyze-visibility-target]')
             .off('change.runalyzeFeature').on('change.runalyzeFeature', function () {
                 updateCheckboxTargets(this);
             }).each(function () {

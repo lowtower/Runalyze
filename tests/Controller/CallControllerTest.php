@@ -352,14 +352,14 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStringNotContainsString('Runalyze.Overlay.removeClasses();', $content);
         $this->assertStringContainsString('id="headline"', $content);
         $page = new Crawler($content);
-        $form = $page->filter('#config-tabs form#config_tab_general');
+        $form = $page->filter('form#config_tab_general');
         $this->assertCount(1, $form);
         $this->assertSame('settings?key=config_tab_general&form=true', $form->attr('action'));
         $this->assertSame('post', $form->attr('method'));
-        $this->assertSame('ajax no-automatic-reload', $form->attr('class'));
+        $this->assertStringStartsWith('ajax no-automatic-reload ', (string) $form->attr('class'));
         $this->assertCount(1, $form->filter('input[name="configTabKey"][value="config_tab_general"]'));
         $this->assertCount(1, $form->filter('input[name="_token"]'));
-        $this->assertCount(1, $form->filter('input[name="submit"][type="submit"]'));
+        $this->assertCount(1, $form->filter('button[name="submit"][type="submit"]'));
         $this->assertCount(7, $form->filter('legend[data-runalyze-fieldset-exclusive]'));
         $this->assertCount(6, $form->filter('fieldset.collapsed'));
         $this->assertCount(1, $form->filter('legend button[aria-expanded="true"]'));
@@ -408,7 +408,7 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
         $page = $this->Client->request('GET', '/settings?key=config_tab_general&external=true');
         $this->assertStatusCode(200, $this->Client);
         $this->assertCount(1, $page->filter('#headline'));
-        $this->assertCount(7, $page->filter('#config-tabs form#config_tab_general fieldset'));
+        $this->assertCount(7, $page->filter('form#config_tab_general fieldset'));
 
         $page = $this->Client->xmlHttpRequest('GET', '/settings?key=config_tab_general');
         $this->assertStatusCode(200, $this->Client);
@@ -428,14 +428,14 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
         $page = $this->Client->xmlHttpRequest('POST', '/settings?key=config_tab_general&form=true', $settings);
         $this->assertStatusCode(200, $this->Client);
         $this->assertSame('imperial', $page->filter('select[name="DISTANCE_UNIT_SYSTEM"] option[selected]')->attr('value'));
-        $this->assertCount(2, $page->filter('#submit-info .warning'));
-        $this->assertCount(4, $page->filter('#submit-info .info > strong'));
-        $this->assertCount(1, $page->filter('#submit-info .info > sub'));
+        $this->assertCount(2, $page->filter('#settings-messages .d-alert-warning'));
+        $this->assertCount(4, $page->filter('#settings-messages .d-alert-info strong'));
+        $this->assertCount(1, $page->filter('#settings-messages .d-alert-info sub'));
         $this->assertCount(1, $page->filter('template[data-runalyze-command="change-data-browser-range"]'));
 
         $page = $this->Client->xmlHttpRequest('POST', '/settings?key=config_tab_general&form=true', $settings);
         $this->assertStatusCode(200, $this->Client);
-        $this->assertCount(0, $page->filter('#submit-info .warning, #submit-info .info'));
+        $this->assertCount(0, $page->filter('#settings-messages .d-alert'));
         $this->assertCount(0, $page->filter('template[data-runalyze-command="change-data-browser-range"]'));
 
         $this->getEntityManager()->clear();
@@ -467,11 +467,10 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertCount(17, $form->filter('input[type="hidden"][name$="_sent"]'));
         $this->assertCount(0, $form->filter('[name="RUNNINGSPORT"]'));
         $this->assertCount(21, $form->filter('select'));
-        $this->assertCount(1, $form->filter('div.w100.block input.middle-size[name="PLZ"]'));
-        $this->assertCount(1, $form->filter('label[for="PLZ"] span[rel="tooltip"]'));
-        $this->assertCount(1, $form->filter('.input-with-unit label.input-unit[for="VO2MAX_CORRECTION_POSITIVE_ELEVATION"]'));
+        $this->assertCount(1, $form->filter('label[for="PLZ"] + button[rel="tooltip"][aria-label="Help: for weather: Location"]'));
+        $this->assertSame('m', $form->filter('#VO2MAX_CORRECTION_POSITIVE_ELEVATION + span')->text());
 
-        $values = $form->filter('input[type="submit"]')->form([
+        $values = $form->filter('button[type="submit"]')->form([
             'PLZ' => 'Berlin, de',
         ])->getPhpValues();
         $page = $this->Client->xmlHttpRequest('POST', '/settings?key=config_tab_general&form=true', $values);
@@ -500,7 +499,7 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertStatusCode(200, $this->Client);
         $this->assertCount(1, $page->filter('#submit-info'));
-        $this->assertCount(1, $page->filter('#submit-info a[href="settings?key=config_tab_sports"]'));
+        $this->assertCount(1, $page->filter('#settings-messages a.window[href="/settings/sport"]'));
         $this->assertCount(1, $page->filter('template[data-runalyze-command="reload-content"]'));
         $this->assertSame('imperial', $page->filter('select[name="DISTANCE_UNIT_SYSTEM"] option[selected]')->attr('value'));
 
@@ -847,12 +846,12 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
         ];
         $page = $this->Client->xmlHttpRequest('POST', '/settings?key=config_tab_general&form=true', $settings);
         $this->assertStatusCode(200, $this->Client);
-        $this->assertCount(2, $page->filter('#submit-info .info'));
-        $this->assertStringContainsString('42.0', $page->filter('#submit-info .info')->eq(0)->text());
-        $this->assertStringContainsString('85', $page->filter('#submit-info .info')->eq(1)->text());
-        $this->assertSame('2', $page->filter('#submit-info .info sub')->text());
-        $this->assertSame('0.0', $page->filter('#submit-info .info')->eq(0)->filter('strong')->text());
-        $this->assertSame('0 %', $page->filter('#submit-info .info')->eq(1)->filter('strong')->text());
+        $this->assertCount(2, $page->filter('#settings-messages .d-alert-info'));
+        $this->assertStringContainsString('42.0', $page->filter('#settings-messages .d-alert-info')->eq(0)->text());
+        $this->assertStringContainsString('85', $page->filter('#settings-messages .d-alert-info')->eq(1)->text());
+        $this->assertSame('2', $page->filter('#settings-messages .d-alert-info sub')->text());
+        $this->assertSame('0.0', $page->filter('#settings-messages .d-alert-info')->eq(0)->filter('strong')->text());
+        $this->assertSame('0 %', $page->filter('#settings-messages .d-alert-info')->eq(1)->filter('strong')->text());
 
         $this->getEntityManager()->clear();
         $repository = self::getContainer()->get(ConfRepository::class);
@@ -863,20 +862,20 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
 
         $page = $this->Client->xmlHttpRequest('POST', '/settings?key=config_tab_general&form=true', $settings);
         $this->assertStatusCode(200, $this->Client);
-        $this->assertCount(0, $page->filter('#submit-info .info'));
+        $this->assertCount(0, $page->filter('#settings-messages .d-alert-info'));
 
         $settings['VO2MAX_DAYS'] = '32';
         $page = $this->Client->xmlHttpRequest('POST', '/settings?key=config_tab_general&form=true', $settings);
         $this->assertStatusCode(200, $this->Client);
-        $this->assertCount(2, $page->filter('#submit-info .info'));
+        $this->assertCount(2, $page->filter('#settings-messages .d-alert-info'));
 
         $page = $this->Client->xmlHttpRequest('POST', '/settings?key=config_tab_general&form=true', [
             '_token' => $token,
             'VO2MAX_MANUAL_VALUE' => '45,5',
         ]);
         $this->assertStatusCode(200, $this->Client);
-        $this->assertCount(1, $page->filter('#submit-info .info'));
-        $this->assertStringContainsString('Marathon shape', $page->filter('#submit-info .info')->text());
+        $this->assertCount(1, $page->filter('#settings-messages .d-alert-info'));
+        $this->assertStringContainsString('Marathon shape', $page->filter('#settings-messages .d-alert-info')->text());
     }
 
     public function testGeneralSettingsRecalculateTrimpMaximaOncePerChangedSubmission(): void
@@ -903,11 +902,11 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
 
         $page = $this->Client->xmlHttpRequest('POST', '/settings?key=config_tab_general&form=true', $settings);
         $this->assertStatusCode(200, $this->Client);
-        $this->assertCount(2, $page->filter('#submit-info .info'));
-        $this->assertStringContainsString('45', $page->filter('#submit-info .info')->eq(0)->text());
-        $this->assertStringContainsString('67', $page->filter('#submit-info .info')->eq(1)->text());
-        $this->assertSame('1', $page->filter('#submit-info .info')->eq(0)->filter('strong')->text());
-        $this->assertSame('1', $page->filter('#submit-info .info')->eq(1)->filter('strong')->text());
+        $this->assertCount(2, $page->filter('#settings-messages .d-alert-info'));
+        $this->assertStringContainsString('45', $page->filter('#settings-messages .d-alert-info')->eq(0)->text());
+        $this->assertStringContainsString('67', $page->filter('#settings-messages .d-alert-info')->eq(1)->text());
+        $this->assertSame('1', $page->filter('#settings-messages .d-alert-info')->eq(0)->filter('strong')->text());
+        $this->assertSame('1', $page->filter('#settings-messages .d-alert-info')->eq(1)->filter('strong')->text());
 
         $this->getEntityManager()->clear();
         $repository = self::getContainer()->get(ConfRepository::class);
@@ -920,12 +919,12 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
 
         $page = $this->Client->xmlHttpRequest('POST', '/settings?key=config_tab_general&form=true', $settings);
         $this->assertStatusCode(200, $this->Client);
-        $this->assertCount(0, $page->filter('#submit-info .info'));
+        $this->assertCount(0, $page->filter('#settings-messages .d-alert-info'));
 
         $settings['ATL_DAYS'] = '6';
         $page = $this->Client->xmlHttpRequest('POST', '/settings?key=config_tab_general&form=true', $settings);
         $this->assertStatusCode(200, $this->Client);
-        $this->assertCount(2, $page->filter('#submit-info .info'));
+        $this->assertCount(2, $page->filter('#settings-messages .d-alert-info'));
     }
 
     public function testGeneralSettingsRejectInternalAndInvalidFieldsBeforeWriting(): void
@@ -985,8 +984,8 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
         $page = $this->Client->xmlHttpRequest('POST', '/settings?key=config_tab_general&form=true', $settings);
         $this->assertStatusCode(200, $this->Client);
         $this->assertCount(1, $page->filter('template[data-runalyze-command="change-data-browser-range"][data-runalyze-range="month"]'));
-        $this->assertStringContainsString('Database cleanup', $page->filter('#submit-info')->text());
-        $this->assertSame('Database cleanup', $page->filter('#submit-info .warning em')->text());
+        $this->assertStringContainsString('Database cleanup', $page->filter('#settings-messages')->text());
+        $this->assertSame('Database cleanup', $page->filter('#settings-messages .d-alert-warning em')->text());
 
         $this->getEntityManager()->clear();
         $repository = self::getContainer()->get(ConfRepository::class);
@@ -996,8 +995,8 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
         $page = $this->Client->xmlHttpRequest('POST', '/settings?key=config_tab_general&form=true', $settings);
         $this->assertStatusCode(200, $this->Client);
         $this->assertCount(0, $page->filter('template[data-runalyze-command="change-data-browser-range"]'));
-        $this->assertStringNotContainsString('Database cleanup', $page->filter('#submit-info')->text());
-        $this->assertCount(0, $page->filter('#submit-info .warning'));
+        $this->assertStringNotContainsString('Database cleanup', $page->filter('#settings-messages')->text());
+        $this->assertCount(0, $page->filter('#settings-messages .d-alert-warning'));
 
         $settings['DB_DISPLAY_MODE'] = 'week';
         $page = $this->Client->xmlHttpRequest('POST', '/settings?key=config_tab_general&form=true', $settings);
@@ -1248,7 +1247,7 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
         yield 'external tab' => ['GET', 'key=config_tab_plugins&external=true', true, true, false];
         yield 'form URL in a GET' => ['GET', 'key=config_tab_plugins&form=true', true, true, false];
         yield 'submitted tab' => ['POST', 'key=config_tab_plugins&form=true', true, true, true];
-        yield 'unknown submitted tab' => ['POST', 'key=unknown&form=true', true, false, false];
+        yield 'unknown submitted tab' => ['POST', 'key=unknown&form=true', false, false, false];
     }
 
     #[DataProvider('retiredConfigurationRequests')]
