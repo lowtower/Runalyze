@@ -1,5 +1,8 @@
-{% extends 'base_logged_in.twig' %}
+{% extends 'settings/base.html.twig' %}
 
-{% block content %}
-    <p class="{{ type }}">{{ message }}</p>
+{% set page_title = 'Plugins'|trans %}
+{% set back_to_plugins = true %}
+
+{% block settings_content %}
+    <twig:Alert type="{{ type }}">{{ message }}</twig:Alert>
 {% endblock %}

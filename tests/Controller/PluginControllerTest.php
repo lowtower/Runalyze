@@ -221,7 +221,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
 
         $overview = $this->Client->request('GET', '/settings?key=config_tab_plugins&external=true');
         $this->assertStatusCode(200, $this->Client);
-        $this->assertCount(1, $overview->filter('tr[id="' . $id . '_tr"] ' . $link));
+        $this->assertCount(1, $overview->filter('li[id="' . $id . '_tr"] ' . $link));
 
         $configuration = $this->Client->request('GET', $href);
         $this->assertStatusCode(200, $this->Client);
@@ -414,7 +414,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
 
         $options = $this->postWithToken($config . '&active=0', xhr: true);
         $this->assertStatusCode(200, $this->Client);
-        $this->assertStringContainsString('Activate plugin', $options->filter('.panel-content')->text());
+        $this->assertSame('Activate plugin', $options->filter('button[data-runalyze-post-url]')->text());
         $this->assertSame(['Intervals', 'Trail & <Hill>'], $options->filter('select[name=tag] option')->each(static fn ($option): string => $option->text()));
         $this->assertSame((string) $intervals->getId(), $options->filter('select[name=tag] option[selected]')->attr('value'));
         $this->assertCount(1, $options->filter('template[data-runalyze-command="reload-content"]'));
@@ -1737,7 +1737,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
 
         $page = $this->Client->xmlHttpRequest('GET', '/settings/plugins/config?id=' . $plugin->getId());
         $this->assertStatusCode(200, $this->Client);
-        $this->assertSame('This plugin has no configurable options.', $page->filter('p.info')->text());
+        $this->assertSame('This plugin has no configurable options.', $page->filter('.ui [role="status"]')->text());
 
         $page = $this->Client->request('GET', '/my/plugin/' . $plugin->getId());
         $this->assertStatusCode(200, $this->Client);
@@ -1776,11 +1776,11 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
 
         $page = $this->Client->xmlHttpRequest('POST', $url . '&active=0', $token);
         $this->assertStatusCode(200, $this->Client);
-        $this->assertStringContainsString('Activate plugin', $page->filter('.panel-content')->text());
+        $this->assertSame('Activate plugin', $page->filter('button[data-runalyze-post-url]')->text());
 
         $page = $this->Client->xmlHttpRequest('POST', $url . '&active=1', $token);
         $this->assertStatusCode(200, $this->Client);
-        $this->assertStringContainsString('Deactivate plugin', $page->filter('.panel-content')->text());
+        $this->assertSame('Deactivate plugin', $page->filter('button[data-runalyze-post-url]')->text());
 
         $page = $this->Client->xmlHttpRequest('GET', '/my/plugin/' . $id);
         $this->assertStatusCode(200, $this->Client);
@@ -1801,16 +1801,16 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
 
         $page = $this->Client->xmlHttpRequest('GET', $url);
         $this->assertStatusCode(200, $this->Client);
-        $this->assertSame('There are no settings.', $page->filter('p.info')->text());
+        $this->assertSame('There are no settings.', $page->filter('.ui .rounded-box p')->text());
 
         $page = $this->Client->xmlHttpRequest('POST', $url . '&active=0', $token);
         $this->assertStatusCode(200, $this->Client);
-        $this->assertStringContainsString('Activate plugin', $page->filter('.panel-content')->text());
+        $this->assertSame('Activate plugin', $page->filter('button[data-runalyze-post-url]')->text());
         $this->assertCount(1, $page->filter('template[data-runalyze-command="reload-content"]'));
 
         $page = $this->Client->xmlHttpRequest('POST', $url . '&active=2', $token);
         $this->assertStatusCode(200, $this->Client);
-        $this->assertStringContainsString('Deactivate plugin', $page->filter('.panel-content')->text());
+        $this->assertSame('Deactivate plugin', $page->filter('button[data-runalyze-post-url]')->text());
 
         $page = $this->Client->xmlHttpRequest('GET', '/my/plugin/' . $plugin->getId() . '?sport=all&dat=km');
         $this->assertStatusCode(200, $this->Client);
@@ -2016,7 +2016,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
     {
         $page = $this->Client->request('POST', '/settings/plugins/install?key=' . $key, $token);
         $this->assertStatusCode(200, $this->Client);
-        $this->assertStringContainsString('The plugin has been successfully installed.', $page->filter('p.okay')->text());
+        $this->assertStringContainsString('The plugin has been successfully installed.', $page->filter('.ui [role="status"]')->text());
 
         return $page;
     }
@@ -2418,7 +2418,6 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStringContainsString('name="wunschgewicht"', $content);
         $this->assertStringContainsString('name="plot_points"', $content);
         $this->assertStringContainsString('name="plot_timerange"', $content);
-        $this->assertStringContainsString('<div class="w100 block">', $content);
 
         $this->postWithToken('/settings/plugins/config?id=' . $pluginId, [
             'edit' => 'true',
@@ -2573,7 +2572,6 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStringContainsString('name="model"', $content);
         $this->assertStringContainsString('name="use_be"', $content);
         $this->assertStringNotContainsString('VO&lt;sub&gt;2&lt;/sub&gt;max', $content);
-        $this->assertStringContainsString('<div class="w100 block">', $content);
 
         $this->postWithToken('/settings/plugins/config?id=' . $id, [
             'edit' => 'true',

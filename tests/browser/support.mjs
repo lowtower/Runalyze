@@ -9,7 +9,9 @@ export const test = base.extend({
 
         const errors = [];
         page.on('pageerror', (error) => errors.push(error.message));
-        page.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
+        // The debug toolbar asks again until Symfony has written the profile of a large page.
+        const isToolbarRetry = (message) => message.location().url.includes('/_wdt/') && message.text().includes('404');
+        page.on('console', (message) => message.type() === 'error' && !isToolbarRetry(message) && errors.push(message.text()));
 
         await use(page);
 
