@@ -4,6 +4,12 @@ RUNALYZE runs in production on Apache, PHP-FPM and MariaDB without Docker, Redis
 
 The license of the combined application is unresolved. Read [LICENSING.md](../LICENSING.md#distributing-or-hosting-the-application) before you distribute it or run it for other people.
 
+## Choose a release
+
+Use the exact tag or full commit ID of a stable 5.0 release on `main`. Check [the release roadmap](https://github.com/lowtower/Runalyze/issues/448) for the first release. Until it is available, keep v4.3 in production and use the [development setup](wiki/Development.md) for testing.
+
+Replace `RELEASE_TAG_OR_COMMIT` in the commands below with the published value. Use the instructions and changelog from that revision. Run the steps in the same shell and stop if a command fails. Git calls the checkout of a specific revision a detached HEAD.
+
 ## Requirements
 
 - PHP 8.5, preferably 8.5.14 or later, because earlier releases contain known bugs. Ubuntu 26.04 has 8.5.4 with backported security fixes. RUNALYZE runs with it, but `runalyze:install:check` shows a warning. Debian 13 has PHP 8.4. Both can get a newer version from another package source.
@@ -30,11 +36,15 @@ The license of the combined application is unresolved. Read [LICENSING.md](../LI
    SQL
    ```
 
-3. Get the code. Only `data` and `var` belong to the web server:
+3. Check out the [selected release](#choose-a-release). Stop unless Git reports the selected revision. Only `data` and `var` belong to the web server:
 
    ```sh
-   sudo git clone https://github.com/lowtower/Runalyze.git /var/www/runalyze
+   release='RELEASE_TAG_OR_COMMIT'
+   sudo git clone --branch main --no-checkout https://github.com/lowtower/Runalyze.git /var/www/runalyze
    cd /var/www/runalyze
+   sudo git merge-base --is-ancestor "$release" origin/main &&
+       sudo git switch --detach "$release" &&
+       sudo git log -1 --oneline
    sudo mkdir -p data/{backup-tool/{backup,import},cache,import,poster,sessions,views} \
        var/{cache,email,log,poster,queue,sessions,tmp}
    sudo chown -R www-data:www-data data var
@@ -180,11 +190,11 @@ These steps replace the database and all files in `data` with the backup. On a n
    sudo -u www-data flock var/worker.lock true
    ```
 
-2. Restore the code, the database and the files. Replace the name of the directory with that of your backup:
+2. Restore the code, the database and the files. Replace the directory name with that of your backup. If Git cannot check out the saved revision, stop before dropping the database.
 
    ```sh
    backup=/var/backups/runalyze/2026-12-25-024500
-   sudo git checkout "$(sudo cat $backup/revision)"
+   sudo git switch --detach "$(sudo cat "$backup/revision")"
    sudo mariadb --execute='DROP DATABASE runalyze; CREATE DATABASE runalyze CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci'
    sudo zcat $backup/database.sql.gz | sudo mariadb runalyze
    sudo rm -r data
@@ -208,9 +218,27 @@ These steps replace the database and all files in `data` with the backup. On a n
    sudo systemctl start apache2
    ```
 
-All users have to sign in again. When testing a restore on a separate server, import a sample FIT file to check the decoder. Before the next update, return to the branch with `sudo git switch develop`.
+All users have to sign in again. When testing a restore on a separate server, import a sample FIT file to check the decoder. Keep the saved revision checked out until the [next update](#update).
 
 ## Update
+
+[Choose the target release](#choose-a-release) before you start maintenance. Check that the release is on `main` and includes the installed revision. Continue only if the checks print `Release history checked`.
+
+```sh
+cd /var/www/runalyze
+release='RELEASE_TAG_OR_COMMIT'
+sudo git fetch origin --tags
+previous=$(sudo git rev-parse HEAD)
+sudo git merge-base --is-ancestor "$release" origin/main &&
+    sudo git merge-base --is-ancestor "$previous" "$release" &&
+    echo "Release history checked"
+```
+
+If the installation predates 2026-12-25 and lacks `deploy/lamp/backup.sh`, get the script from the selected release before step 1.
+
+```sh
+sudo git checkout "$release" -- deploy/lamp/backup.sh
+```
 
 1. Set `MAINTENANCE=true` in `.env.local`. Stop the cron jobs, wait for a running job and create a backup:
 
@@ -224,7 +252,7 @@ All users have to sign in again. When testing a restore on a separate server, im
 2. Update the code and the database:
 
    ```sh
-   sudo git pull --ff-only
+   sudo git switch --detach "$release"
    sudo composer install --no-dev --no-scripts --optimize-autoloader
    sudo env GOBIN=/usr/local/bin CGO_ENABLED=0 go install -C tools/fit-decoder -trimpath .
    sudo -u www-data php bin/console cache:clear
@@ -235,7 +263,7 @@ All users have to sign in again. When testing a restore on a separate server, im
 3. Look for changes that belong into your own configuration, such as new settings or headers:
 
    ```sh
-   sudo git diff ORIG_HEAD -- deploy/lamp .env .env.dist
+   sudo git diff "$previous" HEAD -- deploy/lamp .env .env.dist
    ```
 
 4. Remove `MAINTENANCE=true` and start the cron jobs with the current version of the file:
@@ -244,13 +272,6 @@ All users have to sign in again. When testing a restore on a separate server, im
    sudo cp deploy/lamp/crontab /etc/cron.d/runalyze
    sudo rm /root/runalyze.cron
    ```
-
-If `deploy/lamp/backup.sh` does not exist, because the installation is older than 2026-12-25, get it before step 1:
-
-```sh
-sudo git fetch
-sudo git checkout origin/develop -- deploy/lamp/backup.sh
-```
 
 The first update to a version with `tools/fit-decoder` also needs `sudo apt install golang-go` before step 2.
 
