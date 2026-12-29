@@ -586,9 +586,13 @@ jobs:
         run: bash tests/shell/lamp-installation-test.sh
 
   development-setup:
-    name: Development setup
+    name: Development setup (${{ matrix.browser }})
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chrome, firefox, webkit]
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -601,16 +605,18 @@ jobs:
       - name: Install the browser test runner
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
-          npx playwright install --with-deps firefox webkit
+          if [[ '${{ matrix.browser }}' != chrome ]]; then
+            npx playwright install --with-deps '${{ matrix.browser }}'
+          fi
 
       - name: Start the development setup and test it in the browser
-        run: bash tests/shell/development-startup-test.sh
+        run: bash tests/shell/development-startup-test.sh --project='${{ matrix.browser }}'
 
       - name: Upload screenshots of failed browser tests
         if: ${{ failure() }}
         uses: actions/upload-artifact@v7
         with:
-          name: browser-test-screenshots
+          name: browser-test-screenshots-${{ matrix.browser }}
           path: test-results/
           if-no-files-found: ignore
           retention-days: 7
