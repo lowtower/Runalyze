@@ -20,6 +20,14 @@ preceding fork [codeproducer198/Runalyze](https://github.com/codeproducer198/Run
 > irreversible database migrations, see
 > [Back up and restore](docs/wiki/Backup-and-Restore.md).
 
+### 2026-12-29
+
+#### Changed
+
+- Runalyze has a new logo in the colors of the new design, with a version for dark
+  backgrounds. Its curves follow the dots of the old logo. The browser tab, the
+  home screen of phones, the sign-in page and the emails use it as well.
+
 ### 2026-12-28
 
 **Migrations required:** `Version20261228180000` deletes the stored setting for

@@ -67,6 +67,30 @@ final class NavigationTest extends AbstractFixturesAwareWebTestCase
         $this->assertNotContains('/admin', $links);
     }
 
+    public function testTheLogoSuitsTheBackground(): void
+    {
+        $page = $this->Client->request('GET', '/dashboard');
+
+        $this->assertSame('/assets/images/runalyze-logo-dark.svg', $page->filter('#navigation .logo img')->attr('src'));
+        $this->assertSame('/assets/images/runalyze-logo.svg', $page->filter('#headline .logo img')->attr('src'));
+    }
+
+    public function testAllIconsExist(): void
+    {
+        $public = dirname(__DIR__, 2) . '/public';
+        $page = $this->Client->request('GET', '/dashboard');
+        $icons = $page->filter('link[rel="icon"], link[rel="apple-touch-icon"]')->each(static fn ($link): string => $public . $link->attr('href'));
+
+        $this->assertCount(3, $icons);
+
+        $manifest = $public . $page->filter('link[rel="manifest"]')->attr('href');
+        $content = json_decode((string) file_get_contents($manifest), true, flags: JSON_THROW_ON_ERROR);
+
+        foreach ([...$icons, ...array_map(static fn (string $icon): string => dirname($manifest) . '/' . $icon, array_column($content['icons'], 'src'))] as $icon) {
+            $this->assertFileExists($icon);
+        }
+    }
+
     public function testNewDataCanBeAddedFromTheHeaderAndTheBottomNavigation(): void
     {
         foreach (['#headline', 'nav.fixed'] as $selector) {

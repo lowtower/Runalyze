@@ -193,7 +193,7 @@ async function snapshot(prefix, scenario, width) {
         const computed = (selector, pseudo) => browser.getComputedStyle(page.querySelector(selector), pseudo);
         const images = scenario === 'dashboard'
             ? [['#loading', 'public/assets/v2.x/img/wait.gif']]
-            : [['#headline .logo', 'public/assets/images/runalyze-header-swoosh.png']];
+            : [['#headline .logo', 'public/assets/images/runalyze-logo-dark.svg']];
         for (const [selector, source] of images) {
             const background = /^url\("([^"]+)"\)$/.exec(computed(selector).backgroundImage);
             assert(background, 'Missing background: ' + selector);

@@ -15,7 +15,7 @@
                 <p class="text-xs text-muted">{{ activity.time|date('d.m.Y, H:i', 'UTC') }}</p>
             </div>
             {% set link_title = hasPublicList ? 'Athlete page of %username%'|trans({'%username%': username}) : 'Runalyze' %}
-            {{ include('_include/logo.html.twig', {class: 'shrink-0 text-primary', compact: true, url: hasPublicList ? url('shared-athlete', {username: username}) : url('base_url'), title: link_title}, with_context: false) }}
+            {{ include('_include/logo.html.twig', {class: 'shrink-0', compact: true, url: hasPublicList ? url('shared-athlete', {username: username}) : url('base_url'), title: link_title}, with_context: false) }}
         </header>
 
         {{ include('activity/training_view/overview.html.twig', {values: overview|map(value => value|merge({glossary: ''}))}, with_context: false) }}
