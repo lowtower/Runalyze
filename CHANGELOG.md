@@ -28,6 +28,11 @@ preceding fork [codeproducer198/Runalyze](https://github.com/codeproducer198/Run
   backgrounds. Its curves follow the dots of the old logo. The browser tab, the
   home screen of phones, the sign-in page and the emails use it as well.
 
+#### Fixed
+
+- FIT files from Biketerra now import even when a developer field such as
+  `draft_percent` has no native message number.
+
 ### 2026-12-28
 
 **Migrations required:** `Version20261228180000` deletes the stored setting for
