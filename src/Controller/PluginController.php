@@ -186,7 +186,7 @@ class PluginController extends AbstractPluginsAwareController
             }
         }
 
-        $template = 'my/statistics/configuration.html.twig';
+        $template = 'my/plugin_configuration.html.twig';
         $view = [
             'plugin_id' => $id,
             'name' => $statistic->getName(),

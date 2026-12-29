@@ -108,9 +108,9 @@ export function initializeFeatureFormControls($) {
 
     $('[data-runalyze-row-move]').off('click.runalyzeFeature').on('click.runalyzeFeature', function (event) {
         event.preventDefault();
-        const row = $(this).closest('tr');
+        const row = $(this).closest('tr, li');
         const direction = this.dataset.runalyzeRowMove;
-        const neighbor = direction === 'up' ? row.prev('tr') : row.next('tr');
+        const neighbor = direction === 'up' ? row.prev() : row.next();
         const position = row.find('[data-runalyze-row-position]');
         const neighborPosition = neighbor.find('[data-runalyze-row-position]');
         if (!position.length || !neighborPosition.length || !['up', 'down'].includes(direction)) {
@@ -120,11 +120,11 @@ export function initializeFeatureFormControls($) {
         const currentValue = position.val();
         position.val(neighborPosition.val());
         neighborPosition.val(currentValue);
-        row.add(neighbor).toggleClass('swapped');
+        // The button keeps the focus, because the neighbor moves in the document instead of its own row.
         if (direction === 'up') {
-            neighbor.before(row);
+            row.after(neighbor);
         } else {
-            neighbor.after(row);
+            row.before(neighbor);
         }
     });
 

@@ -891,7 +891,7 @@ final class TrainingViewTest extends KernelTestCase
 
         $page = $this->renderedSections(new RunalyzeConfigurationList(new FakeTranslator(), []), false);
 
-        $this->assertSame('color:#f27019;', $page->filter('dd span:contains("Threshold")')->attr('style'));
+        $this->assertSame('color:#c2410c;', $page->filter('dd span:contains("Threshold")')->attr('style'));
         $this->assertStringNotContainsString('<span', $page->filter('dl')->last()->text());
     }
 

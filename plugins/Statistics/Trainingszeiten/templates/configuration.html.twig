@@ -1,20 +1,5 @@
-{% extends 'my/statistics/configuration.html.twig' %}
+{% extends 'my/plugin_configuration.html.twig' %}
 
-{% block pluginConfiguration %}
-    <form class="ajax no-automatic-reload" action="{{ path('plugin-config', {id: plugin_id}) }}" method="post">
-        <input type="hidden" name="edit" value="true">
-        <input type="hidden" name="_token" value="{{ csrf_token('panel-write') }}">
-        <fieldset>
-            <legend>{{ 'Configuration'|trans }}</legend>
-            <div class="w100 block">
-                <label for="training-times-show-nights">
-                    <input type="checkbox" id="training-times-show-nights" name="show_extreme_times" value="1"{% if config_data.showNights %} checked{% endif %}>
-                    {{ config_data.label }}
-                </label>
-            </div>
-            <div class="w100 block">
-                <input type="submit" value="{{ 'Save'|trans }}">
-            </div>
-        </fieldset>
-    </form>
+{% block configurationFields %}
+    <twig:Field name="show_extreme_times" id="training-times-show-nights" label="{{ config_data.label }}" type="checkbox" value="1" :checked="config_data.showNights" />
 {% endblock %}

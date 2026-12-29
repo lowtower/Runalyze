@@ -40,10 +40,10 @@ FIXTURE = """
         <tr id="rest-lap" class="unimportant"><td>Rest</td></tr></tbody></table>
     <input id="privacy-active" type="checkbox" data-runalyze-visibility-target="#privacy-details">
     <div id="privacy-details">Details</div>
-    <table id="row-order"><tbody>
-        <tr id="row-a"><td><input data-runalyze-row-position value="1"><span data-runalyze-row-move="up">Up</span><span data-runalyze-row-move="down">Down</span></td></tr>
-        <tr id="row-b"><td><input data-runalyze-row-position value="2"><span data-runalyze-row-move="up">Up</span><span data-runalyze-row-move="down">Down</span></td></tr>
-    </tbody></table>
+    <ol id="row-order">
+        <li id="row-a"><input data-runalyze-row-position value="1"><button data-runalyze-row-move="up">Up</button><button data-runalyze-row-move="down">Down</button></li>
+        <li id="row-b"><input data-runalyze-row-position value="2"><button data-runalyze-row-move="up">Up</button><button data-runalyze-row-move="down">Down</button></li>
+    </ol>
     <table id="other-order"><tbody><tr><td><input data-runalyze-row-position value="1"></td></tr></tbody></table>
     <div id="analysis-controls"></div>
     <div id="multi-import-fixture">
@@ -354,7 +354,7 @@ try {
     $('#privacy-active').prop('checked', true).trigger('change');
     equal(visible('#privacy-details'), true);
 
-    const rowOrder = () => $('#row-order tr').map(function () { return this.id; }).get().join(',');
+    const rowOrder = () => $('#row-order li').map(function () { return this.id; }).get().join(',');
     const rowPosition = id => $(id).find('[data-runalyze-row-position]').val();
     $('#row-a [data-runalyze-row-move=up]').trigger('click');
     equal(rowOrder(), 'row-a,row-b');

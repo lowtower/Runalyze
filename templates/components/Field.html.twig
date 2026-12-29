@@ -1,0 +1,31 @@
+{# Row with a label and a form control for forms without a form type. The help opens with a button, the note is always visible. #}
+{# Choices are a list with the keys "value" and "label". Other attributes belong to the control. #}
+{% props name, label, id = name, type = 'text', value = '', checked = false, choices = [], unit = '', help = '', note = '', wide = false %}
+{% set control = 'border-outline text-[0.8125rem] pointer-coarse:min-h-11 pointer-coarse:text-base' %}
+{% set width = 'ms-auto shrink-0 ' ~ (wide or type == 'select' ? 'w-1/2' : (unit is empty ? 'w-24' : 'w-32')) %}
+<div class="flex min-h-8 items-center gap-x-1.5 py-0.5 pointer-coarse:min-h-11">
+    <div class="min-w-0">
+        <label for="{{ id }}" class="font-semibold">{{ label }}</label>
+        {% if note is not empty %}<p id="{{ id }}_note" class="text-xs text-muted">{{ note }}</p>{% endif %}
+    </div>
+    {% if help is not empty %}
+        <button type="button" rel="tooltip" title="{{ help }}" aria-label="{{ 'Help'|trans }}: {{ label|striptags }}" class="relative inline-flex cursor-help text-muted pointer-coarse:after:absolute pointer-coarse:after:-inset-3 pointer-coarse:after:content-['']"><i class="fa fa-question-circle" aria-hidden="true"></i></button>
+    {% endif %}
+    {% set described_by = note is not empty ? id ~ '_note' : null %}
+    {% if type == 'select' %}
+        <select {{ attributes.defaults({name, id, 'aria-describedby': described_by, class: 'd-select d-select-sm appearance-none truncate ' ~ width ~ ' ' ~ control}) }}>
+            {% for choice in choices %}
+                <option value="{{ choice.value }}"{% if choice.value ~ '' == value ~ '' %} selected{% endif %}>{{ choice.label }}</option>
+            {% endfor %}
+        </select>
+    {% elseif type == 'checkbox' %}
+        <input {{ attributes.defaults({type, name, id, value: value ?: null, checked: checked ? true : false, 'aria-describedby': described_by, class: 'd-checkbox d-checkbox-sm d-checkbox-primary ms-auto shrink-0 border-outline'}) }}>
+    {% elseif unit is not empty %}
+        <span class="d-input d-input-sm gap-1 {{ width }} {{ control }}">
+            <input {{ attributes.defaults({type, name, id, value: value ~ '', 'aria-describedby': described_by}) }}>
+            <span class="text-xs text-muted">{{ unit }}</span>
+        </span>
+    {% else %}
+        <input {{ attributes.defaults({type, name, id, value: value ~ '', 'aria-describedby': described_by, class: 'd-input d-input-sm ' ~ width ~ ' ' ~ control}) }}>
+    {% endif %}
+</div>

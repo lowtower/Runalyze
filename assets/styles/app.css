@@ -17,8 +17,9 @@
 @source "../../templates/activity/training_view";
 @source "../../templates/activity/form";
 @source "../../templates/util/{close_overlay,flashmessages_only}.html.twig";
-@source "../../templates/settings/{base,account,account-delete,account-delete-requested,account-mail,account-password,api-tokens,privacy}.html.twig";
-@source "../../templates/settings/{general,two-factor}";
+@source "../../templates/settings/{base,account,account-delete,account-delete-requested,account-mail,account-password,api-tokens,dataset,privacy}.html.twig";
+@source "../../templates/settings/{general,plugins,two-factor}";
+@source "../../templates/my/{plugin_configuration,plugin_message}.html.twig";
 @source "../../templates/shared/{base,activity/base,widget/iframe/base}.html.twig";
 @source "../../templates/my/panels";
 @source "../../plugins/Panels/*/templates/panel.html.twig";
