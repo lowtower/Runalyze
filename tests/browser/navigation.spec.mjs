@@ -55,6 +55,7 @@ test('the menu opens and closes on a small screen', async ({ page }) => {
     await button.press('Enter');
     await expect(navigation(page)).toBeVisible();
     await expect(navigation(page)).toHaveAttribute('role', 'dialog');
+    await expect(navigation(page)).toBeFocused();
     await page.keyboard.press('Escape');
     await expect(navigation(page)).toBeHidden();
     await expect(button).toBeFocused();

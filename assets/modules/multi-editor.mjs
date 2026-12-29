@@ -1,4 +1,4 @@
-import { updateMultiEditorContinuation } from './activity-form-initializer.mjs';
+import { markCurrentActivity, updateMultiEditorContinuation } from './activity-form-initializer.mjs';
 
 export function registerMultiEditorLifecycle() {
     const initialized = new WeakSet();
@@ -18,7 +18,15 @@ export function registerMultiEditorLifecycle() {
         }
 
         initialized.add(navigation[0]);
-        navigation.appendTo(outer).removeClass('hide');
+        navigation.appendTo(outer).prop('hidden', false);
+
+        // Above the form, the open list would push the form out of the screen.
+        const closeListOnSmallScreens = () => {
+            if (globalThis.matchMedia('(width < 64rem)').matches) {
+                navigation.find('details').prop('open', false);
+            }
+        };
+        closeListOnSmallScreens();
 
         const updateContinuation = () => {
             updateMultiEditorContinuation(
@@ -34,18 +42,18 @@ export function registerMultiEditorLifecycle() {
         };
 
         navigation.on('click', '.multi-edit-remove-link', function (event) {
-            $(this).closest('tr').remove();
+            $(this).closest('[data-activity]').remove();
             event.stopPropagation();
             updateContinuation();
         });
 
-        navigation.on('click', 'tr.link[data-edit-url]', function () {
-            navigation.find('tr.link.highlight').removeClass('highlight').addClass('edited');
-            $(this).removeClass('edited').addClass('highlight');
+        navigation.on('click', '[data-edit-url]', function () {
+            markCurrentActivity(navigation, $(this));
+            closeListOnSmallScreens();
             overlay.load(this.dataset.editUrl, { success: onSuccess, latestOnly: true });
         });
 
-        const first = navigation.find('tr.link[data-edit-url]').first();
+        const first = navigation.find('[data-edit-url]').first();
         if (first.length) {
             container.append($('<div>').addClass('panel-content').css('min-height', '400px'));
             overlay.load(first[0].dataset.editUrl, { success: onSuccess, size: 'small', latestOnly: true });
