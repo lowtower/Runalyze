@@ -293,9 +293,13 @@ cd /var/www/runalyze
 sudo deploy/lamp/maintenance.sh restore /var/backups/runalyze/2026-12-25-024500 --dry-run
 ```
 
-The preview [checks the backup](#check-a-backup) and the requirements for restoring it on this server, including root access to the current database. It shows the current and saved revisions and reports whether `.env.local` differs without printing credentials. It warns if the backup contains the manual update setting `MAINTENANCE=true`.
+The preview [checks the backup](#check-a-backup) and the requirements for restoring it on this server, including root access to the current database. It also checks that the application user `runalyze` can open the local database with the password in the saved `.env.local`. It shows the current and saved revisions and reports whether `.env.local` differs without printing credentials. It warns if the backup contains the manual update setting `MAINTENANCE=true`.
 
-The preview extracts the files temporarily. It leaves the site and scheduled jobs in their current state, even after an interrupted update. It does not import the dump or test the saved database password. Practice a full restore on a separate server.
+The preview extracts the files temporarily. It leaves the site and scheduled jobs in their current state, even after an interrupted update. It does not import the dump. Practice a full restore on a separate server.
+
+If the saved login fails, the preview and the confirmed restore both stop before taking the site offline. Restoring the database does not reset the MariaDB user's password. Check whether it changed after the backup. Keep the original backup intact. If you need to use a different password, follow the [manual restore](#manual-restore) and set the current `DATABASE_PASSWORD` in the restored `.env.local` before clearing the cache.
+
+Use one literal `DATABASE_PASSWORD` assignment on a single line. The installer generates a password that the check can read even if Composer failed. Quoted values require the installed Symfony Dotenv component. The check rejects command substitutions.
 
 ### Recover from a backup
 

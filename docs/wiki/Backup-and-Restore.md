@@ -21,7 +21,7 @@ The name of an unfinished backup ends with `.incomplete`. Manual backups and saf
 
 ## Restore
 
-On the original server, [preview the restore](../lamp-installation.md#preview-a-restore) with `maintenance.sh restore BACKUP --dry-run`. This also checks the server and compares the saved revision and configuration with the installed ones. Follow the [recovery steps](../lamp-installation.md#recover-from-a-backup) to replace the database, `data` and `.env.local`.
+On the original server, [preview the restore](../lamp-installation.md#preview-a-restore) with `maintenance.sh restore BACKUP --dry-run`. This checks the server, compares revisions and tests the saved application password against the local database. A full backup does not reset the MariaDB account password. Follow the [recovery steps](../lamp-installation.md#recover-from-a-backup) to replace the database, `data` and `.env.local`.
 
 On a new server, follow the [manual restore steps](../lamp-installation.md#manual-restore).
 

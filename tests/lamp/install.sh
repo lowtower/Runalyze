@@ -236,6 +236,49 @@ reject restore "$invalid" --confirm-restore
 grep -Fq 'Cannot read the database dump or it contains no table definitions.' /tmp/maintenance.log
 expect 'temporary directories after verification' '' "$(find . -maxdepth 1 -name '.restore.*')"
 
+login_backup=/var/backups/runalyze/login-check
+cp -a "$saved" "$login_backup"
+mkdir /root/login-check
+tar -xzf "$saved/files.tar.gz" -C /root/login-check
+login_fixture() (
+    cd /root/login-check
+    sed -i '/^DATABASE_PASSWORD=/d' .env.local
+    printf '%s\n' "$@" >> .env.local
+    tar -czf "$login_backup/files.tar.gz" data .env.local
+    cd "$login_backup"
+    sha256sum revision database.sql.gz files.tar.gz > SHA256SUMS
+)
+
+login_fixture "DATABASE_PASSWORD='$password'"
+"$maintenance" restore "$login_backup" --dry-run > /tmp/quoted-preview
+login_fixture 'DATABASE_PASSWORD=expired-fixture-password'
+"$maintenance" verify "$login_backup"
+for mode in --dry-run --confirm-restore; do
+    reject restore "$login_backup" "$mode"
+    grep -Fq 'Cannot connect with the saved database credentials.' /tmp/maintenance.log
+    if grep -Fq 'expired-fixture-password' /tmp/maintenance.log; then
+        echo 'The restore check exposed the saved password.' >&2
+        exit 1
+    fi
+done
+login_fixture
+reject restore "$login_backup" --dry-run
+login_fixture 'DATABASE_PASSWORD='
+reject restore "$login_backup" --dry-run
+login_fixture 'DATABASE_PASSWORD="unclosed-fixture-password'
+reject restore "$login_backup" --dry-run
+if grep -Fq 'unclosed-fixture-password' /tmp/maintenance.log; then
+    echo 'The restore check exposed the malformed password.' >&2
+    exit 1
+fi
+login_fixture 'DATABASE_PASSWORD=unused' "DATABASE_PASSWORD=$password"
+reject restore "$login_backup" --dry-run
+expect 'the activities after a rejected database login' 3 "$(activities)"
+expect 'the site after a rejected database login' 200 "$(page --output /dev/null "$url/en/login")"
+expect 'temporary directories after a rejected login' '' "$(find . -maxdepth 1 -name '.restore.*')"
+cmp /root/before-verify.env .env.local
+cmp deploy/lamp/crontab /etc/cron.d/runalyze
+
 reject update "$unreleased"
 grep -Fq 'Release is not on origin/main.' /tmp/maintenance.log
 

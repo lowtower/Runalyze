@@ -56,6 +56,11 @@ check_prerequisites() {
         fail 'Missing RUNALYZE cron file.'
     fi
     mariadb --execute='SELECT 1' runalyze > /dev/null || fail 'Cannot open the local runalyze database as root.'
+    if [[ "$1" == restore ]]; then
+        grep -E '^[[:blank:]]*(export[[:blank:]]+)?DATABASE_PASSWORD[[:blank:]]*=' "$stage/.env.local" |
+            sudo -u www-data php deploy/lamp/check-restore-login.php ||
+            fail 'Cannot connect with the saved database credentials.'
+    fi
 }
 
 preview_changes() {
