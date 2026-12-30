@@ -13,14 +13,15 @@ use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Process\Process;
+use Symfony\Contracts\HttpClient\Exception\ExceptionInterface;
 use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 final readonly class DataFileDownloader
 {
-    private const string DISPOSABLE_DOMAINS_REVISION = 'd9061a985d51fe0d38c9d3d3c984899d9c057551';
+    private const string DOMAIN_SOURCE = 'disposable/disposable-email-domains';
 
-    private const string DISPOSABLE_DOMAINS_SHA256 = 'c9e982f1bc75c5944aaec076ea8491d356f4c6b069b30741747314988c435549';
+    private const string DOMAIN_API = 'https://api.github.com/repos/' . self::DOMAIN_SOURCE;
 
     public function __construct(
         private HttpClientInterface $client,
@@ -56,15 +57,95 @@ final readonly class DataFileDownloader
     public function updateDisposableDomains(OutputInterface $output): bool
     {
         $target = 'data/email/disposable-domains.txt';
-        if ($this->validDomainList($this->projectDirectory . '/' . $target)) {
-            $output->writeln('Using existing validated ' . $target);
+        $path = $this->projectDirectory . '/' . $target;
+        try {
+            $reference = $this->fetchDomainMetadata(self::DOMAIN_API . '/git/ref/heads/master');
+            $object = $reference['object'] ?? null;
+            $revision = is_array($object) ? $object['sha'] ?? null : null;
+            if (! is_string($revision) || preg_match('/^[a-f0-9]{40}$/D', $revision) !== 1) {
+                throw new RuntimeException('Invalid upstream revision.');
+            }
+            $files = $this->fetchDomainMetadata(self::DOMAIN_API . '/contents?ref=' . $revision);
+            $domains = $this->domainSourceBlob($files, 'domains.txt');
+            $license = $this->domainSourceBlob($files, 'LICENSE');
+            if ($this->gitBlobSha($this->projectDirectory . '/data/email/LICENSE-disposable-domains.txt') !== $license) {
+                throw new RuntimeException('The upstream license has changed or the local notice is missing.');
+            }
+        } catch (RuntimeException|ExceptionInterface $exception) {
+            $output->writeln('Could not resolve the disposable-domain source: ' . $exception->getMessage() . ' Existing files were left unchanged.');
 
-            return true;
+            return false;
         }
 
-        $url = 'https://raw.githubusercontent.com/disposable/disposable-email-domains/' . self::DISPOSABLE_DOMAINS_REVISION . '/domains.txt';
+        $validate = fn (string $file): bool => $this->gitBlobSha($file) === $domains && $this->validDomainList($file);
+        if (! $validate($path)) {
+            $url = 'https://raw.githubusercontent.com/' . self::DOMAIN_SOURCE . '/' . $revision . '/domains.txt';
+            if (! $this->download($target, $url, $validate, $output)) {
+                return false;
+            }
+        }
 
-        return $this->download($target, $url, $this->validDomainList(...), $output);
+        $checksum = @hash_file('sha256', $path);
+        if ($checksum === false) {
+            $output->writeln('Could not record the disposable-domain checksum.');
+
+            return false;
+        }
+        try {
+            $this->filesystem->dumpFile($this->projectDirectory . '/data/email/disposable-domains.source.json', json_encode([
+                'repository' => self::DOMAIN_SOURCE,
+                'revision' => $revision,
+                'sha256' => $checksum,
+                'license_blob' => $license,
+            ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . "\n");
+        } catch (RuntimeException) {
+            $output->writeln('The validated domain list is available, but its source record could not be written.');
+
+            return false;
+        }
+        $output->writeln('Disposable domains: ' . $revision . ' (SHA-256 ' . $checksum . ')');
+
+        return true;
+    }
+
+    /**
+     * @return array<mixed>
+     */
+    private function fetchDomainMetadata(string $url): array
+    {
+        return $this->client->request('GET', $url, [
+            'headers' => [
+                'Accept' => 'application/vnd.github+json',
+                'User-Agent' => 'Runalyze',
+            ],
+            'max_redirects' => 0,
+            'timeout' => 15.0,
+            'max_duration' => 15.0,
+        ])->toArray();
+    }
+
+    /**
+     * @param array<mixed> $files
+     */
+    private function domainSourceBlob(array $files, string $name): string
+    {
+        foreach ($files as $file) {
+            if (is_array($file) && ($file['name'] ?? null) === $name && ($file['type'] ?? null) === 'file') {
+                $sha = $file['sha'] ?? null;
+                if (is_string($sha) && preg_match('/^[a-f0-9]{40}$/D', $sha) === 1) {
+                    return $sha;
+                }
+            }
+        }
+
+        throw new RuntimeException('Missing upstream blob for ' . $name . '.');
+    }
+
+    private function gitBlobSha(string $path): ?string
+    {
+        $contents = @file_get_contents($path);
+
+        return $contents === false ? null : sha1('blob ' . strlen($contents) . "\0" . $contents);
     }
 
     /**
@@ -179,6 +260,10 @@ final readonly class DataFileDownloader
 
     private function validDomainList(string $path): bool
     {
-        return is_file($path) && @hash_file('sha256', $path) === self::DISPOSABLE_DOMAINS_SHA256;
+        $list = @file_get_contents($path);
+        if ($list === false || $list === '') {
+            return false;
+        }
+        return array_all(explode("\n", rtrim($list, "\r\n")), static fn (string $domain): bool => preg_match('/^[a-zA-Z0-9_-]+(?:\.[a-zA-Z0-9_-]+)+\r?$/D', $domain) === 1);
     }
 }

@@ -132,7 +132,7 @@ docker compose exec app composer download:timezone-database
 docker compose exec app composer download:disposable-domains-list
 ```
 
-Each download is checked before it replaces the existing file. The disposable-domain list is pinned to the revision and SHA-256 recorded in the [component inventory](../../docs/licensing/components.md#data-fonts-and-remote-services). A valid bundled list is reused without a download. The first startup downloads a pinned 50 MiB archive and builds the [timezone index](../../tools/timezone/README.md) locally. Later starts reuse a valid current index. The old database is incompatible. Rebuild the app image after upgrading.
+Each download is checked before it replaces the existing file. The disposable-domain list is refreshed from the latest upstream commit. The installer verifies the Git blob and the retained license notice before using the data, and records the exact source revision and SHA-256 in `data/email/disposable-domains.source.json`. An unchanged list is reused; a failed refresh leaves the previous list in place. The first startup downloads a pinned 50 MiB archive and builds the [timezone index](../../tools/timezone/README.md) locally. Later starts reuse a valid current index. The old database is incompatible. Rebuild the app image after upgrading.
 
 ## Restart behavior
 
