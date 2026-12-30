@@ -599,14 +599,24 @@ async function checkAllSvgIcons(prefix) {
                 for (const classes of SPORT_CLASSES) {
                     const icon = add(classes);
                     const mask = await checkSvgMask(browser, icon, prefix);
+                    const selected = {'icons8-Running': 'directions_run', 'icons8-Regular-Biking': 'directions_bike'}[classes];
+                    if (selected) equal(mask, assetPath('lib/material-symbols-rounded/' + selected + '.svg', prefix),
+                        'Selected Material Symbols sport icon: ' + classes);
                     if (classes !== 'icons8-Sports-Mode') {
                         assert(mask !== fallback, 'Known sport unexpectedly uses fallback: ' + classes);
                     }
                 }
                 for (const classes of weather) {
                     const icon = add('weather ' + classes);
-                    await checkSvgMask(browser, icon, prefix);
-                    if (classes.endsWith(' weather-night')) await checkSvgMask(browser, icon, prefix, '::after');
+                    const mask = await checkSvgMask(browser, icon, prefix);
+                    const selected = {'weather-sun': 'sunny', 'weather-cloudy': 'cloud'}[classes];
+                    if (selected) equal(mask, assetPath('lib/material-symbols-rounded/' + selected + '.svg', prefix),
+                        'Selected Material Symbols weather icon: ' + classes);
+                    if (classes.endsWith(' weather-night') || ['weather-changeable', 'weather-changeable-night', 'weather-thunder-night'].includes(classes)) {
+                        const overlay = await checkSvgMask(browser, icon, prefix, '::after');
+                        const symbol = classes === 'weather-changeable' ? 'sunny' : 'bedtime';
+                        equal(overlay, assetPath('lib/material-symbols-rounded/' + symbol + '.svg', prefix), 'Day/night weather marker: ' + classes);
+                    }
                 }
                 const unknown = add('weather');
                 equal(browser.getComputedStyle(unknown, '::before').maskImage, 'none', 'Unknown weather should be blank');
@@ -714,7 +724,7 @@ def run(browser):
     resources = set(report["resources"])
     svg_assets = {
         built for source, built in assets.items()
-        if source.startswith(("build/node_modules/@tabler/icons/icons/outline/",
+        if source.startswith(("build/lib/material-symbols-rounded/",
                               "build/node_modules/@fortawesome/fontawesome-free/svgs/solid/"))
     }
     assert svg_assets, "Expected built sport and weather SVGs"

@@ -51,6 +51,6 @@ The page `/_ui` shows all components and the form theme, `/_ui?theme=dark` in th
 
 Browser libraries are npm packages, `npm ci` installs the versions of the lockfile. The only exceptions are the third-party sources committed under `lib`.
 
-The sport and weather icons use file-backed SVG masks from Tabler Icons and Font Awesome Free. The stored sport icon identifiers remain unchanged for compatibility with existing accounts and backups. The mask selectors are defined in `lib/less/runalyze-icon-masks.css`.
+The sport and weather icons use file-backed Material Symbols Rounded SVG masks from the pinned source in `lib/material-symbols-rounded`. Cross-country skiing uses the existing Font Awesome Free SVG. The stored sport icon identifiers remain unchanged for compatibility with existing accounts and backups. The mask selectors are defined in `lib/less/runalyze-icon-masks.css`.
 
 The [browser library inventory](security/browser-library-inventory.json) records manually retained third-party JavaScript in `lib/`. It is now empty. A successful npm audit covers the npm lockfile, not every distributed asset or code outside the package graph.

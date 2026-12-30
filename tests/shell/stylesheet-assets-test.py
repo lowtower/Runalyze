@@ -1,5 +1,6 @@
 """Verify local resources referenced by the generated CSS."""
 
+import hashlib
 import json
 import re
 from pathlib import Path
@@ -100,9 +101,16 @@ def check_vite_application(entries, manifest):
         for match in CSS_URL.finditer(icon_css.read_text(encoding="utf-8"))
     }
     assert icon_sources, "Expected SVG icon sources"
+    material = ROOT / "lib/material-symbols-rounded"
+    source_metadata = json.loads((material / "source.json").read_text(encoding="utf-8"))
+    material_sources = {source for source in icon_sources if source.is_relative_to(material)}
+    assert material_sources == set(material.glob("*.svg")), "Only selected Material Symbols may be retained"
+    assert material_sources == {material / name for name in source_metadata["sha256"] if name.endswith(".svg")}
+    for name, checksum in source_metadata["sha256"].items():
+        assert hashlib.sha256((material / name).read_bytes()).hexdigest() == checksum, f"Source bytes changed: {name}"
     for source in icon_sources:
         assert source.suffix == ".svg" and (
-            source.is_relative_to(ROOT / "node_modules/@tabler/icons/icons/outline")
+            source.is_relative_to(material)
             or source.is_relative_to(ROOT / "node_modules/@fortawesome/fontawesome-free/svgs/solid")
         ), f"Unexpected icon source: {source}"
         matches = [resource for resource in actual if resource.read_bytes() == source.read_bytes()]
