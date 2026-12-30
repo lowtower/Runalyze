@@ -11,15 +11,6 @@ export default defineConfig({
         application: './lib/less/runalyze-style.less',
         ui: './assets/styles/app.css',
     },
-    resolve: {
-        alias: [
-            { find: /^runalyze-geohash$/, replacement: resolve('lib/geohash.js') },
-        ],
-    },
-    optimizeDeps: {
-        // This CommonJS distribution is outside node_modules and needs dev pre-bundling.
-        include: ['runalyze-geohash'],
-    },
     experimental: {
         // CSS, imported assets and dynamic-import preloads must resolve relative
         // to their host file, including when the application is mounted below the web root.
