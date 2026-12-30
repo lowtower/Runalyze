@@ -88,7 +88,7 @@
         "symfony/phpunit-bridge": "8.2.*",
         "symfony/stopwatch": "8.2.*",
         "symfony/web-profiler-bundle": "8.2.*",
-        "symplify/easy-coding-standard": "^13.3"
+        "symplify/easy-coding-standard": "^13.4"
     },
     "suggest": {
         "ext-zip": "Imports activities from ZIP archives"
