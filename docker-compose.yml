@@ -21,7 +21,6 @@ x-environment: &environment
   DATABASE_NAME: ${DATABASE_NAME:-runalyze}
   DATABASE_USER: ${DATABASE_USER:-runalyze}
   DATABASE_PASSWORD: ${DATABASE_PASSWORD:-runalyze}
-  SQLITE_MOD_SPATIALITE: mod_spatialite.so
 
 # The version of Ubuntu 26.04, see docs/lamp-installation.md.
 x-mariadb: &mariadb

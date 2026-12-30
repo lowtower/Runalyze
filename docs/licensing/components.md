@@ -164,10 +164,13 @@ licenses. Check the notices in the specific binary wheels used.
 
 ## Data, fonts and remote services
 
-- [`data/timezone.sqlite`](../../data/timezone.sqlite) was obtained from the
-  original RUNALYZE download server. The exact upstream timezone dataset,
-  version and license have not been established. The repository copy is now the
-  download fallback; this does not establish a right to redistribute the data.
+- The [timezone index](../../tools/timezone/README.md) is a derived database
+  under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
+  [Timezone Boundary Builder 2026f](https://github.com/evansiroky/timezone-boundary-builder/releases/tag/2026f)
+  uses data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
+  The build instructions include the source checksum and conversion procedure.
+  The previous RUNALYZE database had no verified source license and is no longer
+  distributed with this revision.
 - [`data/email/disposable-domains.txt`](../../data/email/disposable-domains.txt)
   is obtained from [disposable-email-domains](https://github.com/disposable/disposable-email-domains),
   whose repository declares [MIT](https://github.com/disposable/disposable-email-domains/blob/master/LICENSE).

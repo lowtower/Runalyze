@@ -190,7 +190,6 @@ jobs:
           DB_TEST_PASSWORD=root
           DB_UNITTEST_NAME=runalyze_unittest
           DB_TEST_EMPTY_NAME=runalyze_test_empty
-          SQLITE_MOD_SPATIALITE=mod_spatialite.so
           MAILER_DSN=null://null
           EOF
 
@@ -283,7 +282,18 @@ jobs:
         env:
           # Older base revisions use different prefixes in .env.test and .env.test_empty.
           DATABASE_PREFIX: runalyze_
-        run: bash tests/shell/run-ci-phpunit.sh runalyze-ci-phpunit:dev coverage-baseline
+        run: |
+          image=runalyze-ci-phpunit:dev
+          # Only older baselines need the extension removed by the timezone migration.
+          if grep -q 'loadExtension' coverage-baseline/src/Services/Import/TimezoneLookup.php; then
+            docker build -t runalyze-ci-phpunit:legacy - <<'EOF'
+          FROM runalyze-ci-phpunit:dev
+          RUN apt-get update && apt-get install -y --no-install-recommends libsqlite3-mod-spatialite && \
+              echo "sqlite3.extension_dir=$(dirname "$(dpkg -L libsqlite3-mod-spatialite | grep '/mod_spatialite.so$')")" > /usr/local/etc/php/conf.d/legacy.ini
+          EOF
+            image=runalyze-ci-phpunit:legacy
+          fi
+          bash tests/shell/run-ci-phpunit.sh "$image" coverage-baseline
 
       - name: Compare code coverage
         if: ${{ matrix.check == 'phpunit' && (github.event_name == 'pull_request') }}

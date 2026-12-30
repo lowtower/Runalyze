@@ -43,7 +43,7 @@ The installer stops if it finds an existing database or user named `runalyze`, l
 
    ```sh
    sudo apt install apache2 php8.5-fpm mariadb-server composer git unzip golang-go cron \
-       php8.5-{bcmath,cli,curl,intl,mbstring,mysql,sqlite3,xml,zip} libsqlite3-mod-spatialite
+       php8.5-{bcmath,cli,curl,intl,mbstring,mysql,sqlite3,xml,zip} python3
    ```
 
 2. Create the database with a password of your own:
@@ -80,6 +80,7 @@ The installer stops if it finds an existing database or user named `runalyze`, l
 
    ```sh
    sudo composer install --no-dev --no-scripts --optimize-autoloader
+   sudo php bin/download-data.php timezone
    sudo env GOBIN=/usr/local/bin CGO_ENABLED=0 go install -C tools/fit-decoder -trimpath .
    ```
 
@@ -279,6 +280,7 @@ These steps replace the database and all files in `data`. On a new server, prepa
    sudo git switch --detach "$revision" &&
    test "$(sudo git rev-parse HEAD)" = "$revision" &&
    sudo composer install --no-dev --no-scripts --optimize-autoloader &&
+   sudo php bin/download-data.php timezone &&
    echo "Code restored"
    ```
 
@@ -348,11 +350,12 @@ sudo git checkout "$release" -- deploy/lamp/backup.sh
 
    Record the printed backup directory and [verify it](#check-a-backup) before continuing. If the backup fails, remain on the existing revision.
 
-2. Switch to the release and install the dependencies.
+2. Switch to the release and install the dependencies. Install Python 3.11 or later (`sudo apt install python3`) for the [timezone index](../tools/timezone/README.md). The application uses PHP SQLite3 with R*Tree support. It no longer loads SpatiaLite.
 
    ```sh
    sudo git switch --detach "$release" &&
-   sudo composer install --no-dev --no-scripts --optimize-autoloader
+   sudo composer install --no-dev --no-scripts --optimize-autoloader &&
+   sudo php bin/download-data.php timezone
    ```
 
    Install `golang-go` if needed and rebuild the FIT decoder. Install the executable at your configured path if it differs from the default. If you previously used the Perl reader, remove `PERL_PATH` and the empty `FIT_DECODER_PATH` from `.env.local`. An empty path now uses `/usr/local/bin/fit-decoder`.

@@ -20,6 +20,7 @@ excluded=(
     data/srtm/marker
     data/terrain-tiles/marker
     data/views/marker
+    data/timezone.sqlite
     data/timezone.sqlite.download.fixture
     data/email/disposable-domains.txt.download.fixture
     var/log/marker
@@ -37,7 +38,6 @@ included=(
     .env
     .env.dev
     data/static-marker.txt
-    data/timezone.sqlite
     data/email/disposable-domains.txt
     config/secrets/prod/prod.encrypt.public.php
     public/index.php

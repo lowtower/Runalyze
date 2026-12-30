@@ -109,7 +109,6 @@ return static function (ContainerConfigurator $containerConfigurator): void {
 
     $parameters->set('app.ttbin_path', '%env(string:TTBIN_PATH)%');
 
-    $parameters->set('app.sqlite_mod_spatialite', '%env(string:SQLITE_MOD_SPATIALITE)%');
 
     $parameters->set('app.data_directory', '%kernel.project_dir%/data');
 

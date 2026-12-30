@@ -66,7 +66,6 @@ final class ServiceParameterAutowiringTest extends TestCase
     {
         $container = new ContainerBuilder();
         $container->setParameter('app.data_directory', sys_get_temp_dir() . '/runalyze-missing-' . bin2hex(random_bytes(8)));
-        $container->setParameter('app.sqlite_mod_spatialite', 'missing-extension');
         $container->register(TimezoneLookup::class)
             ->setAutowired(true)
             ->setPublic(true)
