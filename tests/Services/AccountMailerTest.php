@@ -56,7 +56,7 @@ final class AccountMailerTest extends TestCase
 
     private function createMailerService(MailerInterface $mailer, Environment $twig, TranslatorInterface $translator): AccountMailer
     {
-        return new AccountMailer('https://runalyze.example.com', $mailer, $twig, $translator, 'noreply@runalyze.com', 'RUNALYZE');
+        return new AccountMailer('https://runalyze.example.com', $mailer, $twig, $translator, 'noreply@example.org', 'RUNALYZE');
     }
 
     /**
@@ -94,7 +94,7 @@ final class AccountMailerTest extends TestCase
 
         /** @var Email $captured */
         $this->assertCount(1, $captured->getFrom());
-        $this->assertSame('noreply@runalyze.com', $captured->getFrom()[0]->getAddress());
+        $this->assertSame('noreply@example.org', $captured->getFrom()[0]->getAddress());
         $this->assertSame('RUNALYZE', $captured->getFrom()[0]->getName());
     }
 
@@ -243,13 +243,13 @@ final class AccountMailerTest extends TestCase
 
         $service = $this->createMailerService($mailer, $twig, $this->createTranslator());
         $account = $this->createAccount(username: 'janedoe', mail: 'jane@example.com');
-        $service->sendCustomFeedbackToSystem($account, 'support@runalyze.com', 'Something is broken.');
+        $service->sendCustomFeedbackToSystem($account, 'support@example.org', 'Something is broken.');
 
         /** @var Email $captured */
         $this->assertSame('RUNALYZE - Customer feedback (translated)', $captured->getSubject());
-        $this->assertSame('noreply@runalyze.com', $captured->getFrom()[0]->getAddress());
+        $this->assertSame('noreply@example.org', $captured->getFrom()[0]->getAddress());
         $this->assertCount(1, $captured->getTo());
-        $this->assertSame('support@runalyze.com', $captured->getTo()[0]->getAddress());
+        $this->assertSame('support@example.org', $captured->getTo()[0]->getAddress());
 
         $body = $captured->getTextBody();
         $this->assertStringContainsString('Username: janedoe', (string) $body);
@@ -265,7 +265,7 @@ final class AccountMailerTest extends TestCase
 
         $service = $this->createMailerService($mailer, $twig, $this->createTranslator());
         $account = $this->createAccount(username: 'janedoe', mail: 'jane@example.com');
-        $service->sendCustomFeedbackToSystem($account, 'support@runalyze.com', 'Something is broken.');
+        $service->sendCustomFeedbackToSystem($account, 'support@example.org', 'Something is broken.');
 
         /** @var Email $captured */
         $replyTo = $captured->getReplyTo();

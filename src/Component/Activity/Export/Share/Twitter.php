@@ -30,7 +30,7 @@ class Twitter extends AbstractSocialSharer
             $urlPart = '';
         }
 
-        return 'https://twitter.com/intent/tweet?' . $urlPart . 'text=' . urlencode($this->text()) . '&via=RunalyzeDE';
+        return 'https://twitter.com/intent/tweet?' . $urlPart . 'text=' . urlencode($this->text());
     }
 
     public function name(): string
