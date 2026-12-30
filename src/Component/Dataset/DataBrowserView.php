@@ -269,6 +269,7 @@ class DataBrowserView
             'all_days_empty' => $this->AllDaysEmpty,
             'show_active_days_only' => $this->browserConfiguration->showActiveDaysOnly(),
             'summary_rows' => $this->summaryRows($Table, $Context),
+            'weather_attribution' => $Table->weatherAttribution(),
         ];
     }
 
@@ -359,7 +360,7 @@ class DataBrowserView
                 'sport' => $context->metadata()
                     ->sport((int) $data['sportid'])
                     ->name,
-                'cells' => $table->cells($context, [DatasetKey::Sport]),
+                'cells' => $table->cells($context, [DatasetKey::Sport], isSummary: true),
             ];
         }
 
@@ -373,6 +374,7 @@ class DataBrowserView
     private function shortLink(array $short, DatasetTable $table, DatasetContext $context): array
     {
         $context->setActivityData($short);
+        $table->includeWeatherSummarySource($context);
 
         return [
             ...$this->activityLink($context),
