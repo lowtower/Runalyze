@@ -33,7 +33,12 @@ final class DataFileDownloaderTest extends TestCase
     {
         $valid = $this->sqliteFixture('CREATE TABLE tz_world (tzid TEXT, geometry BLOB); INSERT INTO tz_world VALUES ("Europe/Berlin", X\'01\');');
         $invalid = $this->sqliteFixture('CREATE TABLE incorrect (value TEXT);');
-        $client = new MockHttpClient([new MockResponse($invalid), new MockResponse($valid)]);
+        $responses = [new MockResponse($invalid), new MockResponse($valid)];
+        $client = new MockHttpClient(function (string $method, string $url) use (&$responses): MockResponse {
+            $this->assertSame('https://raw.githubusercontent.com/lowtower/Runalyze/develop/data/timezone.sqlite', $url);
+
+            return array_shift($responses) ?? throw new \LogicException('Unexpected request');
+        });
         $output = new BufferedOutput();
         $downloader = $this->downloader($client);
 

@@ -1,7 +1,7 @@
 {
     "name": "runalyze/runalyze",
     "description": "RUNALYZE - training analysis for athletes",
-    "homepage": "https://runalyze.com",
+    "homepage": "https://github.com/lowtower/Runalyze",
     "version": "5.0.0",
     "minimum-stability": "dev",
     "prefer-stable": true,
@@ -48,6 +48,7 @@
         "symfony/flex": "^2.12",
         "symfony/form": "8.2.*",
         "symfony/framework-bundle": "8.2.*",
+        "symfony/html-sanitizer": "8.2.*",
         "symfony/http-client": "8.2.*",
         "symfony/lock": "8.2.*",
         "symfony/mailer": "8.2.*",
@@ -133,6 +134,7 @@
             "package": {
                 "name": "runalyze/age-grade",
                 "version": "v2.2.0",
+                "license": "MIT",
                 "source": {
                     "url": "https://github.com/lowtower/Runalyze_age-grade.git",
                     "type": "git",
@@ -145,6 +147,7 @@
             "package": {
                 "name": "runalyze/common",
                 "version": "v4.4.0",
+                "license": "MIT",
                 "source": {
                     "url": "https://github.com/lowtower/Runalyze_common.git",
                     "type": "git",
@@ -157,6 +160,7 @@
             "package": {
                 "name": "runalyze/devices",
                 "version": "v0.5.31",
+                "license": "MIT",
                 "source": {
                     "url": "https://github.com/lowtower/Runalyze_devices.git",
                     "type": "git",
@@ -169,6 +173,7 @@
             "package": {
                 "name": "runalyze/glossary",
                 "version": "dev-main",
+                "license": "MIT",
                 "source": {
                     "url": "https://github.com/lowtower/Runalyze_glossary.git",
                     "type": "git",
@@ -181,6 +186,7 @@
             "package": {
                 "name": "runalyze/gpxtrackposter",
                 "version": "dev-runalyze",
+                "license": "MIT",
                 "source": {
                     "url": "https://github.com/lowtower/GpxTrackPoster.git",
                     "type": "git",
@@ -193,10 +199,11 @@
             "package": {
                 "name": "runalyze/translations",
                 "version": "dev-main",
+                "license": "MIT",
                 "source": {
                     "url": "https://github.com/lowtower/Runalyze_translations.git",
                     "type": "git",
-                    "reference": "aa8d80d753eb84eac24e014373dffeb176d5dca5"
+                    "reference": "3d43a3f2bce201d811ad943d014f58a2b31f76ee"
                 }
             }
         }],

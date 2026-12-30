@@ -1,0 +1,28 @@
+{% extends "admin/base.html.twig" %}
+
+{% block admin_title %}{% trans %}Administration{% endtrans %} · {{ page_title }}{% endblock %}
+
+{% block admin_content %}
+    {% if is_terms %}
+        <p>{% trans %}Registration requires acceptance when terms are configured in any language.{% endtrans %}</p>
+    {% else %}
+        <p>{% trans %}The privacy policy is published for all visitors, without a separate acceptance checkbox.{% endtrans %}</p>
+    {% endif %}
+    <p>{% trans %}Leave the text empty for this language to use another published language. HTML allows basic formatting and links; unsafe elements and attributes are removed.{% endtrans %}</p>
+    <form id="legal-document-language-form" class="admin-filter" action="{{ path(admin_route) }}" method="get">
+        <label for="legal-document-language">{% trans %}Language{% endtrans %}</label>
+        <select id="legal-document-language" name="language">
+            {% for key, name in languages %}
+                <option value="{{ key }}"{% if key == language %} selected{% endif %}>{{ name }}</option>
+            {% endfor %}
+        </select>
+        <button type="submit" class="button">{% trans %}Edit{% endtrans %}</button>
+    </form>
+    {{ form_start(form) }}
+    {{ form_errors(form) }}
+    {{ form_row(form.format) }}
+    {{ form_row(form.content) }}
+    <p><a href="{{ path(public_route, {_locale: language}) }}" target="_blank" rel="noopener noreferrer">{% if is_terms %}{% trans %}View published terms{% endtrans %}{% else %}{% trans %}View published privacy policy{% endtrans %}{% endif %}</a></p>
+    <button type="submit" class="button">{% trans %}Save{% endtrans %}</button>
+    {{ form_end(form) }}
+{% endblock %}

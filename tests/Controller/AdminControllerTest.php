@@ -77,6 +77,8 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
 
     #[TestWith(['/admin/accounts'])]
     #[TestWith(['/admin/system'])]
+    #[TestWith(['/admin/terms'])]
+    #[TestWith(['/admin/privacy'])]
     #[TestWith(['/update'])]
     public function testAdministrationAsksForThePasswordAgainAfterHalfAnHour(string $url): void
     {

@@ -21,5 +21,8 @@
 
     {% if not app.request.xmlHttpRequest %}
         <br class="clear">
+        <footer>
+            {{ include('_include/legal_links.html.twig') }}
+        </footer>
     {% endif %}
 {% endblock %}

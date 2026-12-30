@@ -3,6 +3,10 @@ includes:
 
 parameters:
     level: 8
+    excludePaths:
+        analyse:
+            # Symfony generates this type reference for IDE completion. Analyse application configuration, not the generated file.
+            - config/reference.php
     paths:
         - bin/
         - bin/console
