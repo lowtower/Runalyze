@@ -151,12 +151,41 @@ the installed versions of `libc6`, `libcurl4t64` and `libprotobuf-c1`.
 
 ## Python poster dependencies
 
-[poster.lock](../../deploy/docker/python/poster.lock) pins the Python packages
-for the Docker poster environment. The existing [py-staticmaps fork](https://github.com/lowtower/py-staticmaps)
-is pinned to [commit `be463a0f9955a9f21938eff1cf4a119366ed9703`](https://github.com/lowtower/py-staticmaps/commit/be463a0f9955a9f21938eff1cf4a119366ed9703).
-GpxTrackPoster uses the fork's additional map rendering functions, including
-`Bounds`. The fork removes both slugify requirements and uses SHA-256 of the
-UTF-8 tile provider name for cache directory names. The resulting package
+[poster.lock](../../deploy/docker/python/poster.lock) and
+[poster-bootstrap.lock](../../deploy/docker/python/poster-bootstrap.lock)
+pin PyPI package versions and the SHA-256 hashes of the selected archives
+for the Docker and LAMP poster environments (CPython 3.13 and 3.14, Linux
+amd64 and arm64). CFFI and pycparser are installed with the bootstrap tools
+because the hash-pinned timezonefinder source may need them on ARM64,
+where no wheel is published. Only the exact approved source archive and
+wheels can be installed. The build does not use pip's isolated download
+of additional build dependencies. It removes setuptools, wheel and
+packaging after installation. Python build tools and their licenses are:
+[pip 26.3](https://pypi.org/project/pip/26.3/) (MIT),
+[setuptools 84.2.1](https://pypi.org/project/setuptools/84.2.1/) (MIT),
+[wheel 0.48.0](https://pypi.org/project/wheel/0.48.0/) (MIT), and
+[packaging 26.4](https://pypi.org/project/packaging/26.4/) (Apache-2.0 OR BSD-2-Clause).
+The version-specific PyPI license declarations and license files in the exact
+wheels were checked; the pip installer remains in the virtual environment.
+The pinned [timezonefinder 9.2.0 source archive](https://pypi.org/project/timezonefinder/9.2.0/#files)
+contains its MIT notice and is verified against the SHA-256 digest in the
+runtime lock. The separate timezonefinder-data license still applies.
+
+When updating a package, review its release and license changes. Select the
+non-yanked wheels compatible with the supported platforms and add the SHA-256
+digests from the exact PyPI release. Download and hash the selected files
+before updating a lock. Keep source archives out of the locks unless they are
+required and their build dependencies and license have been verified.
+Do not replace an unavailable archive with an unpinned source install.
+
+The existing [py-staticmaps fork](https://github.com/lowtower/py-staticmaps)
+is pinned in [poster-sources.lock](../../deploy/docker/python/poster-sources.lock) to [commit `be463a0f9955a9f21938eff1cf4a119366ed9703`](https://github.com/lowtower/py-staticmaps/commit/be463a0f9955a9f21938eff1cf4a119366ed9703).
+GpxTrackPoster comes from the lowtower/GpxTrackPoster Git commit pinned in
+`composer.lock` and uses the fork's additional map rendering functions,
+including `Bounds`. Both source packages are built separately without
+installing dependencies from the package index. The py-staticmaps fork removes
+both slugify requirements and uses SHA-256 of the UTF-8 tile provider name for
+cache directory names. The resulting package
 version is `0.5.0+runalyze.1`; the [MIT notice](https://github.com/lowtower/py-staticmaps/blob/be463a0f9955a9f21938eff1cf4a119366ed9703/LICENSE)
 is unchanged. The following entries are the declarations
 in PyPI release metadata for those exact versions, checked on 2026-12-30. These

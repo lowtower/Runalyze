@@ -129,14 +129,16 @@ RUN set -eux; \
     composer install --no-interaction --no-progress --prefer-dist --no-scripts --no-autoloader
 
 # Poster tools
-COPY deploy/docker/python/poster.lock /tmp/runalyze-poster.lock
+COPY deploy/docker/python/*.lock /tmp/runalyze-poster/
 RUN set -eux; \
     apt-get update; \
     apt-get install -y --no-install-recommends python3-venv; \
     rm -rf /var/lib/apt/lists/*; \
     python3 -m venv /opt/venv; \
-    /opt/venv/bin/python3 -m pip install --no-cache-dir --upgrade "pip==26.3"; \
-    /opt/venv/bin/python3 -m pip install --no-cache-dir --no-deps -r /tmp/runalyze-poster.lock vendor/runalyze/gpxtrackposter/.; \
+    /opt/venv/bin/python3 -m pip install --no-cache-dir --no-deps --require-hashes --only-binary=:all: --force-reinstall -r /tmp/runalyze-poster/poster-bootstrap.lock; \
+    /opt/venv/bin/python3 -m pip install --no-cache-dir --no-deps --require-hashes --prefer-binary --no-build-isolation --check-build-dependencies -r /tmp/runalyze-poster/poster.lock; \
+    /opt/venv/bin/python3 -m pip install --no-cache-dir --no-deps --no-index --no-build-isolation --check-build-dependencies -r /tmp/runalyze-poster/poster-sources.lock vendor/runalyze/gpxtrackposter/.; \
+    /opt/venv/bin/python3 -m pip uninstall -y setuptools wheel packaging; \
     /opt/venv/bin/python3 -m pip check; \
     /opt/venv/bin/python3 -c "import gpxtrackposter.cli"
 ENV PATH="/opt/venv/bin:$PATH"
