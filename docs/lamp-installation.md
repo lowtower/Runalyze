@@ -146,7 +146,15 @@ The poster tool stays hidden until its programs are installed:
 sudo apt install python3-venv librsvg2-bin
 sudo python3 -m venv /opt/venv
 sudo /opt/venv/bin/pip install --no-deps -r deploy/docker/python/poster.lock vendor/runalyze/gpxtrackposter/.
+sudo /opt/venv/bin/pip check
 ```
+
+The lock file pins the py-staticmaps fork to a Git commit. For an existing
+poster environment, create a fresh virtual environment at an unused path and
+run the same commands with that environment's pip. Update `PYTHON3_PATH`
+after verifying the new environment so that old, unused packages are not
+retained. The tile cache is rebuilt on demand; existing activity data and
+posters are not changed.
 
 `PYTHON3_PATH` and `RSVG_PATH` in `.env.local` change the paths.
 
