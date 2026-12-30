@@ -35,12 +35,14 @@ You can install RUNALYZE and import local files without provider keys. External 
 | Open-Meteo | `OPEN_METEO_ENABLED` | Historical weather without a key, set to `true` to enable; free for non-commercial use only |
 | Thunderforest | `THUNDERFOREST_API_KEY` | Map tiles |
 | Mapbox | `MAPBOX_API_KEY` | Map access token |
-| HERE | `NOKIA_HERE_APPID` and `NOKIA_HERE_TOKEN` | Map credentials of the old HERE interface |
+| CARTO | `CARTO_API_KEY` | [Basemaps API key](https://carto.com/basemaps/apikey/) for the Positron map |
 | Terrain Tiles | `TERRAIN_TILES_DOWNLOAD` and `TERRAIN_TILES_URL` | Elevation correction without a key, enabled by default. Set `TERRAIN_TILES_DOWNLOAD=false` to disable the download |
 | GeoNames | `GEONAMES_USERNAME` | Username for elevation correction where no terrain tile is available |
 | OpenStreetMap Overpass | `OSM_OVERPASS_URL` | Address for route names, peaks, waters and hiking ways during bulk import and in the edit form. `overpass.private.coffee` by default |
 
 These are [application settings](../../config/services.php). A configured variable alone does not establish that a provider still supports the integration. Weather sources are tried in the order OpenWeatherMap, Meteostat, Open-Meteo until one has data. The `GARMIN_API_KEY` entry in [the defaults](../../.env) is currently not used by the application; local FIT import does not need it.
+
+The default interactive maps are OpenStreetMap and OpenStreetMap (de). CARTO, Mapbox and Thunderforest maps require their own operator keys. These map keys are visible to the browser; use restricted public keys and review service terms. Unsupported old layers fall back to OpenStreetMap. See the [provider inventory](https://github.com/lowtower/Runalyze/blob/develop/docs/licensing/data-providers.md) for the applicable service policies and data sources.
 
 Add only the entries you need to the untracked `.env.local` of your installation or development checkout. Replace the empty values with credentials issued by the respective provider. Never commit secrets or share configuration dumps.
 
@@ -49,6 +51,7 @@ OPENWEATHERMAP_API_KEY=
 METEOSTAT_API_KEY=
 THUNDERFOREST_API_KEY=
 MAPBOX_API_KEY=
+CARTO_API_KEY=
 GEONAMES_USERNAME=
 ```
 

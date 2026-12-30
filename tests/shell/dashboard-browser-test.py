@@ -1362,7 +1362,7 @@ def run_vite_runtime(browser, prefix):
             + tags
             + '<div hidden data-runalyze-options data-shared-view="true" '
             + 'data-texts="{&quot;loadError&quot;:&quot;Fehler &amp;lt;1&amp;gt;&quot;}" '
-            + 'data-nokia-app-id="test-app" data-nokia-token="a&amp;b"></div>'
+            + 'data-carto-api-key="a&amp;b"></div>'
             + '<div id="target">Initial content</div>'
             + """
 <script>
@@ -1391,7 +1391,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         equal($.isFunction(() => {}), true, 'Compatibility isFunction');
         equal(runtime.isReady(), false, 'No automatic bootstrap on unmarked page');
         equal(runtime.Options.isSharedView(), true, 'Declarative shared view');
-        equal(runtime.Options.nokiaAuth().token, 'a&b', 'Declarative option decoding');
+        equal(runtime.Options.cartoAuth(), 'a&b', 'Declarative option decoding');
         equal(runtime.Options.text('loadError'), 'Fehler &lt;1&gt;', 'Declarative text');
         equal(runtime.Options.text('fullscreen'), 'Fullscreen', 'Default text');
         equal(runtime.Common.stringToSeconds('1:02:03'), 3723, 'Common duration');

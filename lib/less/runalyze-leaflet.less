@@ -53,6 +53,16 @@
     line-height: inherit;
     text-align: center;
 }
+// Official logo from Mapbox's attribution guide, displayed only on Mapbox layers.
+.leaflet-control-attribution .mapbox-attribution-logo {
+    display: inline-block;
+    width: 80px;
+    height: 20px;
+    vertical-align: middle;
+    overflow: hidden;
+    text-indent: -9999px;
+    background: url("../leaflet/mapbox-attribution-logo.svg") center / contain no-repeat;
+}
 .route-line {
     stroke: var(--color-chart-1);
 }

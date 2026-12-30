@@ -83,9 +83,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
 
     $parameters->set('app.open_meteo_enabled', '%env(bool:OPEN_METEO_ENABLED)%');
 
-    $parameters->set('app.nokia_here_appid', '%env(string:NOKIA_HERE_APPID)%');
-
-    $parameters->set('app.nokia_here_token', '%env(string:NOKIA_HERE_TOKEN)%');
+    $parameters->set('app.carto_api_key', '%env(string:CARTO_API_KEY)%');
 
     $parameters->set('app.thunderforest_api_key', '%env(string:THUNDERFOREST_API_KEY)%');
 
