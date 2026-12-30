@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Controller;
 
 use App\Component\Account\UserRole;
+use App\Component\Legal\LegalDocument;
 use App\Component\Sport\InternalSport;
 use App\Entity\Account;
 use App\Entity\Conf;
@@ -18,6 +19,7 @@ use App\Entity\Training;
 use App\Entity\User;
 use App\Services\Configuration\ConfigurationManager;
 use App\Services\Configuration\ConfigurationUpdater;
+use App\Services\LegalDocumentStore;
 use App\Services\PluginInstallationManager;
 use App\Services\UnsubscribeHashGenerator;
 use App\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
@@ -25,6 +27,7 @@ use DateTimeImmutable;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\Attributes\WithEnvironmentVariable;
 use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\DomCrawler\Field\ChoiceFormField;
 use Symfony\Component\DomCrawler\Form;
 use Symfony\Component\Mime\Email;
 
@@ -472,6 +475,8 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStatusCode(200, $this->Client);
         $this->assertApplicationAssets($crawler);
         $this->assertCount(1, $crawler->filter('form[name="registration"]'));
+        $this->assertCount(0, $crawler->filter('#registration_termsAccepted'));
+        $this->assertGreaterThan(0, $crawler->filter('a[href="/en/privacy"]')->count());
         $this->assertCount(1, $crawler->filter('input[type="hidden"][name="registration[textTimezone]"][data-registration-timezone]'));
         $this->assertCount(1, $crawler->filter('[data-password-reveal="registration_plainPassword"]'));
         $this->assertStringNotContainsString('moment.tz.guess()', (string) $this->Client->getResponse()->getContent());
@@ -487,17 +492,90 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertCount(0, $page->filter('form[name="registration"]'));
     }
 
-    private function registrationForm(): Form
+    public function testRegistrationRequiresAcceptanceOfConfiguredTerms(): void
     {
-        $page = $this->Client->request('GET', '/en/register');
+        $terms = self::getContainer()->get(LegalDocumentStore::class);
+        $this->assertInstanceOf(LegalDocumentStore::class, $terms);
+        $terms->save(LegalDocument::Terms, 'en', 'text', 'Terms of the local operator.');
+        try {
+            $page = $this->Client->request('GET', '/en/register');
+            $this->assertCount(1, $page->filter('#registration_termsAccepted'));
+            $this->assertSame('/en/terms', $page->filter('label[for="registration_termsAccepted"] a')->attr('href'));
+            $this->Client->submit($this->registrationForm(false));
+            $this->assertStatusCode(200, $this->Client);
+            $this->assertStringContainsString('You have to accept our terms of use', (string) $this->Client->getResponse()->getContent());
+            $this->assertNull($this->getEntityManager()->getRepository(Account::class)->findOneBy([
+                'username' => 'new_runner',
+            ]));
+            $this->assertEmailCount(0);
 
-        return $page->filter('form[name="registration"]')->form([
+            $form = $this->registrationForm();
+            $terms->save(LegalDocument::Terms, 'en', 'text', 'Changed terms.');
+            $this->Client->submit($form);
+            $this->assertStatusCode(200, $this->Client);
+            $this->assertStringContainsString('The terms of use have changed.', (string) $this->Client->getResponse()->getContent());
+            $this->assertNull($this->getEntityManager()->getRepository(Account::class)->findOneBy([
+                'username' => 'new_runner',
+            ]));
+            $this->assertEmailCount(0);
+
+            $this->submitRegistration();
+            $this->assertEmailCount(1);
+        } finally {
+            $terms->save(LegalDocument::Terms, 'en', 'text', '');
+        }
+    }
+
+    public function testPrivacyPolicyDoesNotRequireAcceptanceAndRegistrationUsesLocalizedTerms(): void
+    {
+        $store = self::getContainer()->get(LegalDocumentStore::class);
+        $this->assertInstanceOf(LegalDocumentStore::class, $store);
+        $store->save(LegalDocument::Privacy, 'de', 'text', 'Datenschutzerklärung.');
+        try {
+            $page = $this->Client->request('GET', '/de/register');
+            $this->assertCount(0, $page->filter('#registration_termsAccepted'));
+            $this->assertGreaterThan(0, $page->filter('a[href="/de/privacy"]')->count());
+            $store->save(LegalDocument::Terms, 'en', 'text', 'English terms.');
+            $page = $this->Client->request('GET', '/de/register');
+            $this->assertCount(1, $page->filter('#registration_termsAccepted'));
+            $this->assertSame('/de/terms', $page->filter('label[for="registration_termsAccepted"] a')->attr('href'));
+            $oldForm = $this->registrationForm(true, 'de');
+            $store->save(LegalDocument::Terms, 'de', 'text', 'Deutsche Nutzungsbedingungen.');
+            $this->Client->submit($oldForm);
+            $this->assertStatusCode(200, $this->Client);
+            $this->assertNull($this->getEntityManager()->getRepository(Account::class)->findOneBy([
+                'username' => 'new_runner',
+            ]));
+            $this->assertEmailCount(0);
+            $this->Client->submit($this->registrationForm(true, 'de'));
+            $this->assertStatusCode(200, $this->Client);
+            $this->assertInstanceOf(Account::class, $this->getEntityManager()->getRepository(Account::class)->findOneBy([
+                'username' => 'new_runner',
+            ]));
+        } finally {
+            $store->save(LegalDocument::Terms, 'en', 'text', '');
+            $store->save(LegalDocument::Terms, 'de', 'text', '');
+            $store->save(LegalDocument::Privacy, 'de', 'text', '');
+        }
+    }
+
+    private function registrationForm(bool $acceptTerms = true, string $language = 'en'): Form
+    {
+        $page = $this->Client->request('GET', '/' . $language . '/register');
+
+        $form = $page->filter('form[name="registration"]')->form([
             'registration[username]' => 'new_runner',
             'registration[mail]' => 'new_runner@example.test',
             'registration[plainPassword]' => self::KNOWN_PASSWORD,
-            'registration[termsAccepted]' => true,
             'registration[textTimezone]' => 'Europe/Berlin',
         ]);
+        if ($form->has('registration[termsAccepted]')) {
+            $field = $form->get('registration[termsAccepted]');
+            $this->assertInstanceOf(ChoiceFormField::class, $field);
+            $acceptTerms ? $field->tick() : $field->untick();
+        }
+
+        return $form;
     }
 
     private function submitRegistration(): Account

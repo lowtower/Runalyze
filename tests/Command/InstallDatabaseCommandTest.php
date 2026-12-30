@@ -358,7 +358,6 @@ final class InstallDatabaseCommandTest extends KernelTestCase
             'registration[username]' => 'dev-runner',
             'registration[mail]' => 'dev-runner@example.test',
             'registration[plainPassword]' => 'fixture-only-password',
-            'registration[termsAccepted]' => true,
             'registration[textTimezone]' => 'Europe/Berlin',
         ]);
         $this->assertSame(200, $client->getResponse()->getStatusCode());

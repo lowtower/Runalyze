@@ -9,7 +9,7 @@ Before preparing the server, [choose a stable 5.0 release](../lamp-installation.
 3. Check the [installation status](../lamp-installation.md#check-the-installation). Optionally add [weather and map keys](Configuration.md). Importing local files works without them.
 4. Sign in, import an activity and test a [backup and its restoration](Backup-and-Restore.md) before you rely on the installation.
 
-Public registration is closed by default. Set `USER_CAN_REGISTER=true` in `.env.local` if other people should create accounts themselves. This also requires working mail delivery through `MAILER_DSN`.
+Public registration is closed by default. Set `USER_CAN_REGISTER=true` in `.env.local` if other people should create accounts themselves. This also requires working mail delivery through `MAILER_DSN`. To require acceptance of the instance operator's terms, configure them in [Administration](Configuration.md#registration).
 
 > [!IMPORTANT]
 > The terms for distributing or hosting the complete application are unresolved. Read [Licensing](Licensing.md) before you offer it to other people.
