@@ -4,14 +4,20 @@ declare(strict_types=1);
 
 namespace App\Tests\Services\Import;
 
+use App\Services\Import\PolygonLookup;
 use App\Services\Import\TimezoneLookup;
 use App\Services\Import\TimezoneLookupException;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
+use RuntimeException;
+use SQLite3;
+use TypeError;
 
-#[\PHPUnit\Framework\Attributes\Group('dependsOn')]
-#[\PHPUnit\Framework\Attributes\Group('dependsOnTimezoneDatabase')]
-#[\PHPUnit\Framework\Attributes\Group('requiresSqlite')]
-final class TimezoneLookupTest extends \PHPUnit\Framework\TestCase
+#[Group('dependsOn')]
+#[Group('dependsOnTimezoneDatabase')]
+#[Group('requiresSqlite')]
+final class TimezoneLookupTest extends TestCase
 {
     private TimezoneLookup $Lookup;
 
@@ -105,9 +111,78 @@ final class TimezoneLookupTest extends \PHPUnit\Framework\TestCase
         $this->assertNull($this->Lookup->getTimezoneForCoordinate(1, -91));
     }
 
+    public function testHoleAndExactBoundaryAreOutsideThePolygon(): void
+    {
+        $database = new SQLite3(':memory:');
+        $this->createIndex($database);
+        $this->addSquare($database, 1, 0, 10);
+        $this->addSquare($database, 2, 4, 6);
+        $lookup = new PolygonLookup($database);
+
+        $this->assertSame(['Europe/Berlin'], $lookup->zones(3.999999, 5));
+        $this->assertSame([], $lookup->zones(4, 5));
+        $this->assertSame([], $lookup->zones(4.000001, 5));
+        $this->assertSame([], $lookup->zones(5, 6));
+        $this->assertSame([], $lookup->zones(10, 10));
+        $this->assertSame(['Europe/Berlin'], $lookup->zones(7, 7));
+    }
+
+    public function testUnexpectedSourceIsRejected(): void
+    {
+        $database = new SQLite3(':memory:');
+        $this->createIndex($database);
+        $database->exec("UPDATE source SET sha256 = 'outdated'");
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('Unexpected timezone source.');
+        new PolygonLookup($database);
+    }
+
+    public function testAmbiguousAndCorruptBlocksDoNotAssignAnOffset(): void
+    {
+        $path = tempnam(sys_get_temp_dir(), 'timezone-');
+        $this->assertIsString($path);
+        try {
+            $database = new SQLite3($path);
+            $this->createIndex($database);
+            $this->addSquare($database, 1, 0, 10);
+            $this->addSquare($database, 2, 1, 9);
+            $database->exec("UPDATE edges SET polygon = 2, tzid = 'Europe/London' WHERE id = 2");
+            $lookup = new TimezoneLookup($path);
+            $this->assertNull($lookup->getTimezoneForCoordinate(5, 5));
+
+            $database->exec("UPDATE edges SET points = X'00'");
+            $lookup->silentExceptions();
+            $this->assertNull($lookup->getTimezoneForCoordinate(5, 5));
+            $lookup->silentExceptions(false);
+            $this->expectException(TimezoneLookupException::class);
+            $this->expectExceptionMessage(TimezoneLookupException::INVALID_DATABASE);
+            $lookup->isPossible();
+        } finally {
+            unlink($path);
+        }
+    }
+
+    private function createIndex(SQLite3 $database): void
+    {
+        $database->exec('CREATE TABLE source(sha256 TEXT)');
+        $database->exec("INSERT INTO source VALUES ('" . PolygonLookup::DIGEST . "')");
+        $database->exec('CREATE TABLE edges(id INTEGER PRIMARY KEY, polygon INTEGER, tzid TEXT, points BLOB)');
+        $database->exec('CREATE VIRTUAL TABLE bounds USING rtree(id, west, east, south, north)');
+    }
+
+    private function addSquare(SQLite3 $database, int $id, int $min, int $max): void
+    {
+        $a = ($min + 180) * 1000000;
+        $b = ($max + 180) * 1000000;
+        $block = bin2hex(pack('V*', $a, $a, $b, $a, $b, $b, $a, $b, $a, $a));
+        $database->exec("INSERT INTO edges VALUES ($id, 1, 'Europe/Berlin', X'$block')");
+        $database->exec("INSERT INTO bounds VALUES ($id, 0, $max, $min, $max)");
+    }
+
     public function testInvalidLongitudeThrowsTypeError(): void
     {
-        $this->expectException(\TypeError::class);
+        $this->expectException(TypeError::class);
 
         // @phpstan-ignore argument.type (Intentionally invalid longitude to verify strict type enforcement.)
         $this->Lookup->getTimezoneForCoordinate('foo', 52.52);
@@ -115,7 +190,7 @@ final class TimezoneLookupTest extends \PHPUnit\Framework\TestCase
 
     public function testInvalidLatitudeThrowsTypeError(): void
     {
-        $this->expectException(\TypeError::class);
+        $this->expectException(TypeError::class);
 
         // @phpstan-ignore argument.type (Intentionally invalid latitude to verify strict type enforcement.)
         $this->Lookup->getTimezoneForCoordinate(13.41, 'bar');
@@ -123,7 +198,7 @@ final class TimezoneLookupTest extends \PHPUnit\Framework\TestCase
 
     public function testNumericStringLongitudeThrowsTypeError(): void
     {
-        $this->expectException(\TypeError::class);
+        $this->expectException(TypeError::class);
 
         // @phpstan-ignore argument.type (Intentionally invalid longitude to verify strict type enforcement.)
         $this->Lookup->getTimezoneForCoordinate('13.41', 52.52);
@@ -131,7 +206,7 @@ final class TimezoneLookupTest extends \PHPUnit\Framework\TestCase
 
     public function testNumericStringLatitudeThrowsTypeError(): void
     {
-        $this->expectException(\TypeError::class);
+        $this->expectException(TypeError::class);
 
         // @phpstan-ignore argument.type (Intentionally invalid latitude to verify strict type enforcement.)
         $this->Lookup->getTimezoneForCoordinate(13.41, '52.52');

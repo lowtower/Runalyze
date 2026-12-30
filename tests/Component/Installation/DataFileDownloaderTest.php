@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Tests\Component\Installation;
 
 use App\Component\Installation\DataFileDownloader;
+use App\Services\Import\PolygonLookup;
 use PHPUnit\Framework\Attributes\DataProvider;
-use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use SQLite3;
 use Symfony\Component\Clock\MockClock;
@@ -47,12 +47,19 @@ final class DataFileDownloaderTest extends TestCase
         $this->assertSame([], glob($target . '.download.*'));
     }
 
-    #[Group('dependsOnTimezoneDatabase')]
     public function testCurrentDatabaseWorksOffline(): void
     {
+        $database = new SQLite3($this->directory . '/data/timezone.sqlite');
+        $database->exec('CREATE TABLE source(sha256 TEXT)');
+        $database->exec("INSERT INTO source VALUES ('" . PolygonLookup::DIGEST . "')");
+        $database->exec('CREATE TABLE edges(id INTEGER PRIMARY KEY, polygon INTEGER, tzid TEXT, points BLOB)');
+        $database->exec('CREATE VIRTUAL TABLE bounds USING rtree(id, west, east, south, north)');
+        $database->exec('INSERT INTO bounds VALUES (1, 13, 14, 52, 53)');
+        $block = bin2hex(pack('V*', 194000000, 232000000, 194000000, 233000000));
+        $database->exec("INSERT INTO edges VALUES (1, 1, 'Europe/Berlin', X'$block')");
+        $database->close();
         $client = new MockHttpClient();
-        $downloader = new DataFileDownloader($client, new Filesystem(), new MockClock(), dirname(__DIR__, 3));
-        $this->assertTrue($downloader->updateTimezoneDatabase(new BufferedOutput()));
+        $this->assertTrue($this->downloader($client)->updateTimezoneDatabase(new BufferedOutput()));
         $this->assertSame(0, $client->getRequestsCount());
     }
 
