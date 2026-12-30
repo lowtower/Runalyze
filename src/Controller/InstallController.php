@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Component\Account\FirstAdministrator;
+use App\Component\Installation\InstallationRequirements;
 use App\Console\AnsiToHtmlConverter;
 use App\Console\ConsoleCommandRunner;
 use App\Entity\Account;
@@ -29,6 +30,7 @@ final class InstallController extends AbstractController
     public function __construct(
         private readonly ConsoleCommandRunner $commandRunner,
         private readonly FirstAdministrator $firstAdministrator,
+        private readonly InstallationRequirements $requirements,
         private readonly ClockInterface $clock,
         private readonly TranslatorInterface $translator,
     ) {}
@@ -114,7 +116,7 @@ final class InstallController extends AbstractController
     private function requireFreshSetup(): void
     {
         if (! $this->firstAdministrator->isWebSetupEnabled()
-            || (! $this->firstAdministrator->isPending() && ! $this->firstAdministrator->hasEmptyDatabase())) {
+            || (! $this->firstAdministrator->isPending() && ! $this->requirements->hasUnusedPrefix())) {
             throw $this->createNotFoundException('The first installation is unavailable.');
         }
     }

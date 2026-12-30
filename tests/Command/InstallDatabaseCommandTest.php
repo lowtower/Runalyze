@@ -7,8 +7,10 @@ namespace App\Tests\Command;
 use App\Command\InstallDatabaseCommand;
 use App\Component\Account\FirstAdministrator;
 use App\Component\Account\UserRole;
+use App\Component\Installation\InstallationRequirements;
 use App\Entity\Account;
 use App\Repository\AccountRepository;
+use App\Services\WritableDirectories;
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\WithEnvironmentVariable;
@@ -18,6 +20,7 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
+use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpKernel\KernelInterface;
 use Symfony\Component\Lock\LockFactory;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
@@ -40,6 +43,10 @@ final class InstallDatabaseCommandTest extends KernelTestCase
         $this->DatabasePrefix = self::getContainer()->getParameter('database_prefix');
 
         $this->dropAllTables();
+        $project = self::getContainer()->getParameter('kernel.project_dir');
+        foreach (WritableDirectories::REQUIRED as $directory) {
+            new Filesystem()->mkdir($project . '/' . $directory);
+        }
     }
 
     protected function tearDown(): void
@@ -82,6 +89,7 @@ final class InstallDatabaseCommandTest extends KernelTestCase
             __DIR__,
             'test_',
             self::getContainer()->get(FirstAdministrator::class),
+            self::getContainer()->get(InstallationRequirements::class),
             self::getContainer()->get(LockFactory::class),
         );
 
@@ -120,6 +128,28 @@ final class InstallDatabaseCommandTest extends KernelTestCase
 
         $this->assertSame(28, $tableCount);
         $this->assertStringContainsString('Database has been successfully initialized.', $commandTester->getDisplay());
+    }
+
+    public function testMariaDbPrefixCheckTreatsUnderscoresLiterallyAndProtectsViews(): void
+    {
+        $this->assertInstanceOf(KernelInterface::class, self::$kernel);
+        $application = new Application(self::$kernel);
+        $check = new CommandTester($application->get('runalyze:install:check'));
+        $database = new CommandTester($application->get('runalyze:install:database'));
+        $this->Connection->executeStatement('CREATE TABLE runalyzeXexample (id INT)');
+
+        try {
+            $this->assertSame(Command::SUCCESS, $check->execute([]));
+            $this->Connection->executeStatement('CREATE VIEW runalyze_example AS SELECT id FROM runalyzeXexample');
+            $this->assertSame(Command::FAILURE, $check->execute([]));
+            $this->assertSame(Command::FAILURE, $database->execute([
+                '--prepare-admin' => true,
+            ]));
+            $this->assertFalse($this->Connection->createSchemaManager()->tablesExist(['runalyze_account']));
+        } finally {
+            $this->Connection->executeStatement('DROP VIEW IF EXISTS runalyze_example');
+            $this->Connection->executeStatement('DROP TABLE runalyzeXexample');
+        }
     }
 
     public function testAdminValidationRejectsInvalidInputBeforeCreatingTables(): void
@@ -288,6 +318,7 @@ final class InstallDatabaseCommandTest extends KernelTestCase
             self::getContainer()->getParameter('kernel.project_dir'),
             $this->DatabasePrefix,
             self::getContainer()->get(FirstAdministrator::class),
+            self::getContainer()->get(InstallationRequirements::class),
             self::getContainer()->get(LockFactory::class),
         );
 

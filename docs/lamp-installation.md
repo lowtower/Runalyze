@@ -100,6 +100,8 @@ The installer stops if it finds an existing database or user named `runalyze`, l
    sudo rm /run/runalyze-password
    ```
 
+   The check stops if a table or view uses the configured prefix or a required directory is missing or unwritable. Fix the listed directories before retrying. An earlier PHP 8.5 patch produces a warning. A missing optional API key does not prevent setup.
+
 7. Enable the PHP settings and the cron jobs:
 
    ```sh

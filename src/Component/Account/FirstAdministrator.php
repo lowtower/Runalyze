@@ -8,9 +8,8 @@ use App\Entity\Account;
 use App\Entity\Installation;
 use App\Repository\AccountRepository;
 use Doctrine\DBAL\Exception\TableNotFoundException;
-use Doctrine\DBAL\Schema\Name\OptionallyQualifiedName;
-use Doctrine\DBAL\Schema\View;
 use Doctrine\ORM\EntityManagerInterface;
+use LogicException;
 use SensitiveParameter;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
@@ -28,24 +27,6 @@ final readonly class FirstAdministrator
         #[SensitiveParameter]
         private ?string $setupSecret,
     ) {}
-
-    public function hasEmptyDatabase(): bool
-    {
-        $schema = $this->entityManager->getConnection()->createSchemaManager();
-        $tableNames = array_map(
-            static fn (OptionallyQualifiedName $name): string => $name->getUnqualifiedName()->getValue(),
-            $schema->introspectTableNames(),
-        );
-        $viewNames = array_map(
-            static fn (View $view): string => $view->getObjectName()->getUnqualifiedName()->getValue(),
-            $schema->introspectViews(),
-        );
-
-        return array_all(
-            array_merge($tableNames, $viewNames),
-            fn (string $schemaObject): bool => ! str_starts_with($schemaObject, $this->databasePrefix),
-        );
-    }
 
     public function isPending(): bool
     {
@@ -101,6 +82,9 @@ final readonly class FirstAdministrator
             && $this->validator->validateProperty($account, 'plainPassword')->count() === 0;
     }
 
+    /**
+     * @throws LogicException if an account appeared after preparation
+     */
     public function create(#[SensitiveParameter] Account $account, string $locale): bool
     {
         if (! $this->acceptsCredentials($account)) {
@@ -120,7 +104,7 @@ final readonly class FirstAdministrator
 
             // Roll back the claim if an account appeared since schema preparation.
             if ($this->accounts->count([]) !== 0) {
-                throw new \LogicException('First administrator setup requires an empty account table.');
+                throw new LogicException('First administrator setup requires an empty account table.');
             }
 
             $account->setRole(UserRole::Admin)->removeActivationHash();
