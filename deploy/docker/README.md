@@ -4,7 +4,7 @@ Docker is only for development and tests. For production, install RUNALYZE on a 
 
 ## Services
 
-`docker-compose.yml` mounts the checkout into the containers. Build the image before the first start and after changing the Dockerfile or the Composer dependencies:
+`docker-compose.yml` mounts the checkout into the containers. Build the image before the first start and after changing the Dockerfile or build-time dependencies (for example the PHP runtime, system libraries or poster tools):
 
 ```sh
 docker compose build app
@@ -135,6 +135,8 @@ docker compose exec app composer download:disposable-domains-list
 Each download is checked before it replaces the existing file. An existing valid timezone database is kept, so delete `data/timezone.sqlite` first to get a new one.
 
 ## Restart behavior
+
+The app and worker run the entrypoint from the mounted checkout. The app synchronizes the named Composer vendor volume with the checked-out lockfile before starting; the worker waits for the app to be healthy. Recreate both containers with `docker compose up -d --no-build --force-recreate app worker` after switching branches while they are running. No vendor or database volume deletion is required.
 
 The development app entrypoint clears only `data/cache/` and `var/cache/` during startup. Application logs in `var/log/` and session files in `data/sessions/` (Symfony's configured session path) and `var/sessions/` are no longer deleted by startup cleanup.
 

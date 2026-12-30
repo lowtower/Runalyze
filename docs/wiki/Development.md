@@ -14,13 +14,13 @@ docker compose ps -a
 docker compose logs --tail=100 app
 ```
 
-Stop on failure. Wait for `RUNALYZE started` in the app log. Rebuild after changes to image inputs.
+Stop on failure. Wait for `RUNALYZE started` in the app log. The app reads the startup script from the checkout and synchronizes the shared Composer vendor volume against the checked-out lockfile at startup. PHP dependency changes alone do not require a rebuild. Rebuild after changes to PHP, system libraries, image configuration or other build-time tools.
 
 ## Initialize the database
 
 ### New database
 
-Run these commands once on an empty database. The worker restarts until the database is initialized.
+Run these commands once on an empty database. The worker waits for the app to start and restarts until the database is initialized. The database must be initialized explicitly before opening the application in the browser.
 
 ```sh
 docker compose exec --user www-data app php bin/console runalyze:install --dry-run --skip=admin
@@ -67,6 +67,12 @@ docker compose stop
 
 `composer test:setup` recreates the test databases. They are separate from the development database. See [test infrastructure](../phpunit-test-infrastructure.md) for single tests and other commands.
 
-Resume with `docker compose up -d --no-build`. See [Docker configuration](../../deploy/docker/README.md) for the services, ports and browser tests, [frontend builds](../frontend-build.md) for asset changes and [translations](../translations.md) for new texts of the interface. Create feature branches from `develop` and target it in pull requests.
+Resume with `docker compose up -d --no-build`. After changing branches with different PHP dependencies while the containers are running, recreate the app and worker without deleting any data volumes:
+
+```sh
+docker compose up -d --no-build --force-recreate app worker
+```
+
+See [Docker configuration](../../deploy/docker/README.md) for the services, ports and browser tests, [frontend builds](../frontend-build.md) for asset changes and [translations](../translations.md) for new texts of the interface. Create feature branches from `develop` and target it in pull requests.
 
 See [Troubleshooting](Troubleshooting.md) for common installation and runtime errors.
