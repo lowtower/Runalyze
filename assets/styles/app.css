@@ -146,10 +146,10 @@
 
 /*
  * Converted pages and components are inside of an element with the class "ui". The legacy styles do not apply there,
- * the reset corresponds to Preflight. Icon fonts and charts are part of the legacy layer and keep their styles.
+ * the reset corresponds to Preflight. Icons and charts are part of the legacy layer and keep their styles.
  */
 @layer base {
-    :where(.ui, .ui *):where(:not(svg, svg *, img, [class*="fa-"], [class*="icons8"], [class*="runalyze-chart"], .runalyze-chart-frame *, [data-runalyze-map], .leaflet-container, .leaflet-container *)) {
+    :where(.ui, .ui *):where(:not(svg, svg *, img, [class*="fa-"], [class*="icons8"], .weather, [class*="runalyze-chart"], .runalyze-chart-frame *, [data-runalyze-map], .leaflet-container, .leaflet-container *)) {
         all: revert;
         box-sizing: border-box;
         margin: 0;
@@ -162,8 +162,8 @@
         display: none !important;
     }
 
-    :where(.ui *):where(:not([class*="fa-"], [class*="icons8"], .leaflet-container *))::before,
-    :where(.ui *):where(:not([class*="fa-"], [class*="icons8"], .leaflet-container *))::after {
+    :where(.ui *):where(:not([class*="fa-"], [class*="icons8"], .weather, .leaflet-container *))::before,
+    :where(.ui *):where(:not([class*="fa-"], [class*="icons8"], .weather, .leaflet-container *))::after {
         all: revert;
         box-sizing: border-box;
     }

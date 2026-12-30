@@ -21,9 +21,13 @@ export default defineConfig({
         },
     },
     build: {
-        // Keep public and Leaflet CSS image resources as files, including small assets.
-        assetsInlineLimit: filePath => [resolve('public'), resolve('node_modules/leaflet/dist/images')]
-            .some(directory => resolve(filePath).startsWith(directory + sep)) ? false : undefined,
+        // Keep CSS image resources as files, including small SVG icons.
+        assetsInlineLimit: filePath => [
+            resolve('public'),
+            resolve('node_modules/leaflet/dist/images'),
+            resolve('lib/material-symbols-rounded'),
+            resolve('node_modules/@fortawesome/fontawesome-free/svgs/solid'),
+        ].some(directory => resolve(filePath).startsWith(directory + sep)) ? false : undefined,
         license: { fileName: 'third-party-licenses.json' },
         rolldownOptions: {
             output: {
@@ -70,10 +74,16 @@ export default defineConfig({
 
                     return { name, version, identifier, path, text };
                 });
+                const materialRoot = 'lib/material-symbols-rounded/';
+                const { name, version, identifier, source } = JSON.parse(readFileSync(materialRoot + 'source.json', 'utf8'));
+                const text = readFileSync(materialRoot + 'LICENSE', 'utf8');
+                if (!text.trim()) {
+                    throw new Error('Empty Material Symbols license');
+                }
                 this.emitFile({
                     type: 'asset',
                     fileName: 'third-party-notices.json',
-                    source: JSON.stringify(notices, null, 2) + '\n',
+                    source: JSON.stringify([...notices, { name, version, identifier, path: 'LICENSE', text, source }], null, 2) + '\n',
                 });
             },
         },

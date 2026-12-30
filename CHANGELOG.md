@@ -31,6 +31,7 @@ preceding fork [codeproducer198/Runalyze](https://github.com/codeproducer198/Run
 #### Changed
 
 - Fresh MariaDB installations use the updated schema and migration history. Existing installations still need [the update procedure](docs/lamp-installation.md#update).
+- Sport and weather icons now use Material Symbols Rounded SVGs instead of the Icons8 and Forecast Font icon fonts. Existing sport icon choices remain compatible.
 
 #### Removed
 
