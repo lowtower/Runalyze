@@ -75,10 +75,13 @@ def check_css_entry(manifest, name):
 def check_vite_installer(manifest):
     resources = check_css_entry(manifest, "installer")
     expected_logo = (PUBLIC / "assets/images/runalyze.png").read_bytes()
-    assert {resource.read_bytes() for resource in resources} == {expected_logo}, (
-        "Vite installer stylesheet does not reference the original logo bytes"
+    fonts = {path.read_bytes() for path in ARCHIVO_FONTS.glob("archivo-*-wdth-normal.woff2")}
+    assert fonts and {resource.read_bytes() for resource in resources} == {expected_logo} | fonts, (
+        "Vite installer stylesheet does not reference the original logo and Archivo fonts"
     )
-    print("Vite installer CSS-only entry and logo verified")
+    template = (ROOT / "templates/system/base.html.twig").read_text(encoding="utf-8")
+    assert "fonts.googleapis.com" not in template, "Installer must not request a remote font"
+    print("Vite installer CSS-only entry, logo and Archivo fonts verified")
 
 
 def expected_application_resources():

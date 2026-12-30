@@ -18,6 +18,10 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 final readonly class DataFileDownloader
 {
+    private const string DISPOSABLE_DOMAINS_REVISION = 'd9061a985d51fe0d38c9d3d3c984899d9c057551';
+
+    private const string DISPOSABLE_DOMAINS_SHA256 = 'c9e982f1bc75c5944aaec076ea8491d356f4c6b069b30741747314988c435549';
+
     public function __construct(
         private HttpClientInterface $client,
         private Filesystem $filesystem,
@@ -51,7 +55,16 @@ final readonly class DataFileDownloader
 
     public function updateDisposableDomains(OutputInterface $output): bool
     {
-        return $this->download('data/email/disposable-domains.txt', 'https://raw.githubusercontent.com/disposable/disposable-email-domains/master/domains.txt', $this->validDomainList(...), $output);
+        $target = 'data/email/disposable-domains.txt';
+        if ($this->validDomainList($this->projectDirectory . '/' . $target)) {
+            $output->writeln('Using existing validated ' . $target);
+
+            return true;
+        }
+
+        $url = 'https://raw.githubusercontent.com/disposable/disposable-email-domains/' . self::DISPOSABLE_DOMAINS_REVISION . '/domains.txt';
+
+        return $this->download($target, $url, $this->validDomainList(...), $output);
     }
 
     /**
@@ -166,9 +179,6 @@ final readonly class DataFileDownloader
 
     private function validDomainList(string $path): bool
     {
-        $list = @file_get_contents($path);
-
-        return $list !== false && ! preg_match('/[<>]/', $list)
-            && preg_match('/^[a-zA-Z0-9_-]+(?:\.[a-zA-Z0-9_-]+)+\r?$/m', $list) === 1;
+        return is_file($path) && @hash_file('sha256', $path) === self::DISPOSABLE_DOMAINS_SHA256;
     }
 }

@@ -166,9 +166,10 @@ The import of `*.ttbin` files from TomTom watches needs the program `ttbincnv`:
 ```sh
 sudo apt install gcc libc6-dev libcurl4-openssl-dev libprotobuf-c-dev libusb-1.0-0-dev
 sudo tools/ttbincnv/build.sh /usr/local/bin/ttbincnv
+sudo install -Dm 644 tools/ttbincnv/LICENSE-ttwatch.txt /usr/local/share/doc/runalyze/ttbincnv/LICENSE-ttwatch.txt
 ```
 
-`TTBIN_PATH` in `.env.local` changes the path. Build the program again after an upgrade of the operating system, or when `tools/ttbincnv/build.sh` has changed. Other files can be imported without it.
+`TTBIN_PATH` in `.env.local` changes the path. Build the program again after an upgrade of the operating system, or when `tools/ttbincnv/build.sh` has changed. Other files can be imported without it. The program links against the system libraries; keep their package copyright files. Use `ldd /usr/local/bin/ttbincnv` and `dpkg-query -W libc6 libcurl4t64 libprotobuf-c1` to identify the installed versions.
 
 ## Check the installation
 
