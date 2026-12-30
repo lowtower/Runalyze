@@ -25,7 +25,7 @@ export default defineConfig({
         assetsInlineLimit: filePath => [
             resolve('public'),
             resolve('node_modules/leaflet/dist/images'),
-            resolve('node_modules/@tabler/icons/icons/outline'),
+            resolve('lib/material-symbols-rounded'),
             resolve('node_modules/@fortawesome/fontawesome-free/svgs/solid'),
         ].some(directory => resolve(filePath).startsWith(directory + sep)) ? false : undefined,
         license: { fileName: 'third-party-licenses.json' },
@@ -53,7 +53,6 @@ export default defineConfig({
                     ['daisyui', 'LICENSE'],
                     ['@fontsource-variable/archivo', 'LICENSE'],
                     ['@fortawesome/fontawesome-free', 'LICENSE.txt'],
-                    ['@tabler/icons', 'LICENSE'],
                     ['@orchidjs/sifter', 'README.md'],
                     // These Uppy dependencies state their license in the readme only.
                     ['mime-match', 'README.md'],
@@ -75,10 +74,16 @@ export default defineConfig({
 
                     return { name, version, identifier, path, text };
                 });
+                const materialRoot = 'lib/material-symbols-rounded/';
+                const { name, version, identifier, source } = JSON.parse(readFileSync(materialRoot + 'source.json', 'utf8'));
+                const text = readFileSync(materialRoot + 'LICENSE', 'utf8');
+                if (!text.trim()) {
+                    throw new Error('Empty Material Symbols license');
+                }
                 this.emitFile({
                     type: 'asset',
                     fileName: 'third-party-notices.json',
-                    source: JSON.stringify(notices, null, 2) + '\n',
+                    source: JSON.stringify([...notices, { name, version, identifier, path: 'LICENSE', text, source }], null, 2) + '\n',
                 });
             },
         },

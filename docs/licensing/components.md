@@ -46,12 +46,16 @@ through [the repository copy](../../assets/licenses/fontawesome-free-7.3.1.txt).
 Update this file when upgrading the package. Tablesorter uses the
 [MIT option](../../assets/licenses/tablesorter-MIT.txt) of its dual license.
 
-The sport and weather icons use SVGs from [Tabler Icons](https://github.com/tabler/tabler-icons)
-(MIT), with two skiing icons from the Font Awesome Free SVG collection
-(CC BY 4.0). Their exact versions and license notices are recorded in the npm
-lockfile and generated notices. The old sport identifiers remain as compatibility
-aliases for the SVG masks; related sports share a suitable icon where needed.
-The Icons8 and Forecast Font files are no longer distributed.
+The sport and weather icons use a selected set of 24 px
+[Material Symbols Rounded](https://github.com/google/material-design-icons/tree/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/symbols/web)
+from Google, distributed under [Apache-2.0](../../lib/material-symbols-rounded/LICENSE).
+The [source record](../../lib/material-symbols-rounded/source.json) pins the
+upstream commit and SHA-256 checksums of the unchanged SVGs and license file.
+Cross-country skiing uses the existing Font Awesome Free SVG (CC BY 4.0)
+because Material Symbols does not have a dedicated Nordic skiing symbol.
+The generated notices include both licenses. The old sport identifiers remain
+as compatibility aliases for the SVG masks; related sports share a suitable
+icon where needed. The Icons8 and Forecast Font files are no longer distributed.
 
 ## Retained sources and other executables
 
