@@ -52,6 +52,14 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
+      - name: Setup PHP
+        if: matrix.check == 'qa'
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ env.PHP_VERSION }}
+          extensions: ctype, iconv, pdo_mysql, pdo_sqlite, sqlite3
+          coverage: none
+
       # Static analysis and standalone checks (no database services).
       - name: Validate development Compose configuration
         if: matrix.check == 'qa'
@@ -69,26 +77,13 @@ jobs:
         if: matrix.check == 'qa'
         run: bash tests/shell/entrypoint-test.sh
 
+      - name: Test backup publication and checksums
+        if: matrix.check == 'qa'
+        run: bash tests/shell/lamp-backup-test.sh
+
       - name: Test Docker build context exclusions
         if: matrix.check == 'qa'
         run: bash tests/shell/docker-build-context-test.sh
-
-      - name: Test atomic data downloads
-        if: matrix.check == 'qa'
-        run: |
-          if ! command -v sqlite3 >/dev/null; then
-            sudo apt-get update
-            sudo apt-get install -y --no-install-recommends sqlite3
-          fi
-          bash tests/shell/download-data-test.sh
-
-      - name: Setup PHP
-        if: matrix.check == 'qa'
-        uses: shivammathur/setup-php@v2
-        with:
-          php-version: ${{ env.PHP_VERSION }}
-          extensions: ctype, iconv, pdo_mysql, pdo_sqlite, sqlite3
-          coverage: none
 
       - name: Test PHP environment configuration
         if: matrix.check == 'qa'

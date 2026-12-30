@@ -29,7 +29,7 @@ The schema smoke tests compare the fresh MariaDB snapshot with databases upgrade
 > **Create a full backup before every update, and check that you can restore it.**
 > Database migrations cannot be undone reliably: MariaDB does not roll back schema changes, and some migrations are irreversible. After a failed or completed migration, only the backup brings the previous state back.
 >
-> `--dry-run` is not a substitute: the data migrations of 2016 and 2017 write to the database even then.
+> Use `runalyze:update --dry-run` to list pending migrations without executing them. Avoid `doctrine:migrations:migrate --dry-run` because some migrations from 2016 and 2017 write directly to the database even in that mode.
 
 Irreversible migrations: `Version20260924120000`, `Version20261101120000`, `Version20261222120000` and `Version20261227180000`.
 

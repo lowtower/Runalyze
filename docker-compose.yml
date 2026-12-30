@@ -5,6 +5,8 @@ x-app: &app
   # One image for the web server and the worker, built by "docker compose build app".
   image: localhost/runalyze-full:dev
   pull_policy: never
+  # Run the checkout entrypoint even when the image predates a branch change.
+  entrypoint: ["bash", "/var/www/html/deploy/docker/runalyze-entrypoint.sh"]
   volumes:
     - .:/var/www/html
     - vendor:/var/www/html/vendor
@@ -45,6 +47,7 @@ services:
       context: .
       target: full
     container_name: runalyze-app
+    command: ["apache2-foreground"]
     environment:
       <<: *environment
       ENTRYPOINT_ROLE: app
@@ -83,6 +86,8 @@ services:
       ENTRYPOINT_ROLE: worker
     depends_on:
       db:
+        condition: service_healthy
+      app:
         condition: service_healthy
 
   db:

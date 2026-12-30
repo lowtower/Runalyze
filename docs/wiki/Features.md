@@ -20,11 +20,13 @@ Hawk (codeproducer198) developed most of these features in the preceding fork
   workouts, see [Devices](Devices.md#detection-of-activity-types).
 - Bulk imports with the API or the command also assign equipment and look up
   route names. The command can set the sport for all files.
-- REST endpoint `POST /api/import/activity` for programmatic bulk upload:
+- REST endpoint `POST /api/import/activity` for programmatic bulk upload.
+
+Replace `alice` and `runalyze.example.org` with your username and host. Enter the API token at the password prompt.
 
 ```sh
-curl -u "<username>:<api-token>" -H "Accept-Language: de,en" \
-  -X POST https://<domain>/api/import/activity \
+curl -u alice -H "Accept-Language: de,en" \
+  -X POST https://runalyze.example.org/api/import/activity \
   -F 'file1=@afile.fit' -F 'file2=@another.fit' -w 'HttpCode: %{http_code}\n'
 ```
 

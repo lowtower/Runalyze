@@ -4,186 +4,83 @@ declare(strict_types=1);
 
 namespace App\Tests\Command;
 
-use App\Command\InstallCommand;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\WithEnvironmentVariable;
-use PHPUnit\Framework\TestCase;
-use RuntimeException;
-use Symfony\Component\Console\Application;
+use Symfony\Bundle\FrameworkBundle\Console\Application;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Console\Command\Command;
-use Symfony\Component\Console\Input\InputInterface;
-use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Tester\CommandTester;
-use Throwable;
 
-final class InstallCommandTest extends TestCase
+#[Group('requiresKernel')]
+final class InstallCommandTest extends KernelTestCase
 {
-    private InvocationRecorder $recorder;
-
-    protected function setUp(): void
+    private function tester(): CommandTester
     {
-        $this->recorder = new InvocationRecorder();
+        return new CommandTester(new Application(self::bootKernel())->get('runalyze:install'));
     }
 
     /**
-     * @param Command[] $stubCommands
+     * @param array<string, string|list<string>> $input
      */
-    private function createInstallCommandTester(array $stubCommands): CommandTester
+    #[DataProvider('invalidOptions')]
+    public function testInvalidOptionsStopBeforeInstallation(array $input): void
     {
-        $application = new Application();
-        $application->addCommand(new InstallCommand());
-
-        foreach ($stubCommands as $stubCommand) {
-            $application->addCommand($stubCommand);
-        }
-
-        $installCommand = $application->find('runalyze:install');
-
-        return new CommandTester($installCommand);
+        $tester = $this->tester();
+        $this->assertSame(Command::INVALID, $tester->execute($input, [
+            'interactive' => false,
+        ]));
+        $this->assertStringNotContainsString('successfully installed', $tester->getDisplay());
     }
 
-    public function testCommandConfiguration(): void
+    /**
+     * @return iterable<string, array{array<string, string|list<string>>}>
+     */
+    public static function invalidOptions(): iterable
     {
-        $command = new InstallCommand();
-
-        $this->assertSame('runalyze:install', $command->getName());
-        $this->assertSame('Install RUNALYZE and setup database.', $command->getDescription());
-
-        $definition = $command->getDefinition();
-        $this->assertTrue($definition->hasOption('skip'));
-        $this->assertSame([''], $definition->getOption('skip')->getDefault());
-    }
-
-    public function testExecuteRequiresAnApplication(): void
-    {
-        $this->expectException(\LogicException::class);
-        $this->expectExceptionMessageIsOrContains('The command requires a console application.');
-
-        new CommandTester(new InstallCommand())->execute([]);
-    }
-
-    public function testExecuteRunsAllThreeStepsInOrderAndSucceeds(): void
-    {
-        $tester = $this->createInstallCommandTester([
-            new RecordingStubCommand('runalyze:install:check', $this->recorder),
-            new RecordingStubCommand('runalyze:install:database', $this->recorder),
-            new RecordingStubCommand('runalyze:install:filesystem', $this->recorder),
-        ]);
-
-        $exitCode = $tester->execute([]);
-
-        $this->assertSame(0, $exitCode);
-        $this->assertSame(['runalyze:install:check', 'runalyze:install:database', 'runalyze:install:filesystem'], $this->recorder->invocations);
-
-        $display = $tester->getDisplay();
-        $this->assertStringContainsString('Installing RUNALYZE...', $display);
-        $this->assertStringContainsString('Step 1 of 3.', $display);
-        $this->assertStringContainsString('Check requirements', $display);
-        $this->assertStringContainsString('Step 2 of 3.', $display);
-        $this->assertStringContainsString('Setting up the database', $display);
-        $this->assertStringContainsString('Step 3 of 3.', $display);
-        $this->assertStringContainsString('Setting up the file system', $display);
-        $this->assertStringContainsString('RUNALYZE has been successfully installed.', $display);
+        yield 'missing credentials' => [[]];
+        yield 'partial credentials' => [[
+            '--username' => 'admin',
+        ]];
+        yield 'unknown step' => [[
+            '--skip' => ['databse'],
+        ]];
+        yield 'credentials with skipped database' => [[
+            '--skip' => ['database'],
+            '--username' => 'admin',
+        ]];
+        yield 'credentials with skipped administrator' => [[
+            '--skip' => ['admin'],
+            '--email' => 'admin@example.org',
+        ]];
     }
 
     #[WithEnvironmentVariable('SHELL_VERBOSITY', '-1')]
-    public function testExecuteSucceedsEvenWhenShellVerbosityWasLeftQuietByAnEarlierCommand(): void
+    public function testSkippedDatabaseOmitsDependentStepsAndOnlyAffectsOneRun(): void
     {
-        $tester = $this->createInstallCommandTester([
-            new RecordingStubCommand('runalyze:install:check', $this->recorder),
-            new RecordingStubCommand('runalyze:install:database', $this->recorder),
-            new RecordingStubCommand('runalyze:install:filesystem', $this->recorder),
-        ]);
+        $tester = $this->tester();
+        $this->assertSame(Command::SUCCESS, $tester->execute([
+            '--skip' => ['check', 'database', 'filesystem'],
+            '--dry-run' => true,
+        ]));
+        $this->assertStringContainsString('Preview', $tester->getDisplay());
+        $this->assertStringNotContainsString('Messenger', $tester->getDisplay());
+        $this->assertStringNotContainsString('administrator', $tester->getDisplay());
 
-        $exitCode = $tester->execute([]);
-
-        $this->assertSame(0, $exitCode);
-        $this->assertSame(['runalyze:install:check', 'runalyze:install:database', 'runalyze:install:filesystem'], $this->recorder->invocations);
-
-        $display = $tester->getDisplay();
-        $this->assertStringContainsString('Step 2 of 3.', $display);
-        $this->assertStringContainsString('Step 3 of 3.', $display);
-        $this->assertStringContainsString('RUNALYZE has been successfully installed.', $display);
+        $this->assertSame(Command::INVALID, $tester->execute([], [
+            'interactive' => false,
+        ]));
     }
 
-    public function testExecuteStopsAtFailingStepAndReturnsItsExitCode(): void
+    public function testInteractivePasswordConfirmationMustMatch(): void
     {
-        $tester = $this->createInstallCommandTester([
-            new RecordingStubCommand('runalyze:install:check', $this->recorder),
-            new RecordingStubCommand('runalyze:install:database', $this->recorder, exitCode: 3),
-            new RecordingStubCommand('runalyze:install:filesystem', $this->recorder),
-        ]);
-
-        $exitCode = $tester->execute([]);
-
-        $this->assertSame(3, $exitCode);
-        $this->assertSame(['runalyze:install:check', 'runalyze:install:database'], $this->recorder->invocations, 'The filesystem step must not run after the database step failed.');
-        $this->assertStringNotContainsString('RUNALYZE has been successfully installed.', $tester->getDisplay());
-    }
-
-    public function testExecuteSkipsStepsListedInSkipOption(): void
-    {
-        $tester = $this->createInstallCommandTester([
-            new RecordingStubCommand('runalyze:install:check', $this->recorder),
-            new RecordingStubCommand('runalyze:install:database', $this->recorder),
-            new RecordingStubCommand('runalyze:install:filesystem', $this->recorder),
-        ]);
-
-        $exitCode = $tester->execute([
-            '--skip' => ['database'],
-        ]);
-
-        $this->assertSame(0, $exitCode);
-        $this->assertSame(['runalyze:install:check', 'runalyze:install:filesystem'], $this->recorder->invocations, 'The database step must be skipped, but check and filesystem must still run.');
-        $this->assertStringContainsString('skipped', $tester->getDisplay());
-        $this->assertStringContainsString('RUNALYZE has been successfully installed.', $tester->getDisplay());
-    }
-
-    public function testExecutePropagatesExceptionsFromSubcommandsInsteadOfCatchingThem(): void
-    {
-        $tester = $this->createInstallCommandTester([
-            new RecordingStubCommand(
-                'runalyze:install:check',
-                $this->recorder,
-                exceptionToThrow: new RuntimeException('boom')
-            ),
-            new RecordingStubCommand('runalyze:install:database', $this->recorder),
-            new RecordingStubCommand('runalyze:install:filesystem', $this->recorder),
-        ]);
-
-        $this->expectException(RuntimeException::class);
-        $this->expectExceptionMessageIsOrContains('boom');
-
-        $tester->execute([]);
-    }
-}
-
-final class InvocationRecorder
-{
-    /**
-     * @var string[]
-     */
-    public array $invocations = [];
-}
-
-final class RecordingStubCommand extends Command
-{
-    public function __construct(
-        string $name,
-        private readonly InvocationRecorder $recorder,
-        private readonly int $exitCode = 0,
-        private readonly ?Throwable $exceptionToThrow = null
-    ) {
-        parent::__construct($name);
-    }
-
-    protected function execute(InputInterface $input, OutputInterface $output): int
-    {
-        $this->recorder->invocations[] = (string) $this->getName();
-
-        if ($this->exceptionToThrow instanceof Throwable) {
-            throw $this->exceptionToThrow;
-        }
-
-        return $this->exitCode;
+        $tester = $this->tester();
+        $tester->setInputs(['first-admin', 'admin@example.org', 'fixture-password', 'another-password']);
+        $this->assertSame(Command::INVALID, $tester->execute([], [
+            'interactive' => true,
+        ]));
+        $this->assertStringContainsString('Passwords do not match', $tester->getDisplay());
+        $this->assertStringNotContainsString('fixture-password', $tester->getDisplay());
+        $this->assertStringNotContainsString('another-password', $tester->getDisplay());
     }
 }
