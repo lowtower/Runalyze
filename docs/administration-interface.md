@@ -36,9 +36,9 @@ Use one application service for both installation entry points. Run it after sch
 
 Permit account creation only in a verified fresh-install state. An empty account table is insufficient to identify a new installation. Treat database connection and schema verification errors as setup failures. Serialize competing setup requests and commit the account, its default data, and completion of the one-time setup together. A failed account transaction can be retried through the authorized setup flow after the schema has been verified. This retry starts at account creation because MariaDB schema changes may have committed already. After successful setup, subsequent attempts preserve the existing admin and credentials. Keep setup secrets and passwords out of command-line arguments, logs, installer output, and persisted session data. [LAMP installation](lamp-installation.md#install)
 
-For existing installations, `runalyze:admin:promote <username>` promotes an explicitly selected, enabled account. Repeated promotion makes no change. Operator recovery uses the same account access service as the administration but does not require an acting administrator account. The audit identifies operator actions as *System* (actor ID 0).
+For existing installations, `runalyze:admin:promote alice` (replace `alice` with the username) promotes an explicitly selected, enabled account. Repeated promotion makes no change. Operator recovery uses the same account access service as the administration but does not require an acting administrator account. The audit identifies operator actions as *System* (actor ID 0).
 
-An account that has lost its second factor is recovered with `runalyze:account:disable-two-factor <username>`, see [Two-factor authentication](two-factor-authentication.md#lost-device).
+An account that has lost its second factor is recovered with `runalyze:account:disable-two-factor alice` (replace `alice` with the username), see [Two-factor authentication](two-factor-authentication.md#lost-device).
 
 ## 2. Suspend and restore access
 
@@ -62,4 +62,4 @@ Use `GET /admin/system` for application version, whether registration is enabled
 - Exercise suspension with an active session, a remember-me cookie, and an API import request. Restore the account and verify that old browser authentication stays invalid. Cover rejected CSRF tokens, ineligible targets, concurrent submissions, audit rollback, and registration cleanup.
 - Simulate an unavailable status provider and verify that the system page reports degraded checks with no sensitive response details.
 
-Use the repository's PHPUnit and QA commands for the implementation changes. Develop against `develop` using the existing branch and CI workflow. [HTTP test fixtures](../tests/DataFixtures/AbstractFixturesAwareWebTestCase.php) · [Development and release workflow](../docker/README.md#branch-and-release-workflow)
+Use the repository's PHPUnit and QA commands for the implementation changes. Develop against `develop` using the existing branch and CI workflow. [HTTP test fixtures](../tests/DataFixtures/AbstractFixturesAwareWebTestCase.php) · [Development and release workflow](../deploy/docker/README.md#branch-and-release-workflow)

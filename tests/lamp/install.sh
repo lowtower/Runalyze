@@ -200,13 +200,15 @@ console_steps() {
 }
 
 # Update with a pending fixture migration that writes directly to the database.
-expect 'the changed files that would stop git pull' '' "$(git status --porcelain --untracked-files=no)"
+expect 'local changes before the update' '' "$(git status --porcelain --untracked-files=no)"
 echo 'MAINTENANCE=true' >> .env.local
 mv /etc/cron.d/runalyze /root/runalyze.cron
 sudo -u www-data flock var/worker.lock true
 saved="$(deploy/lamp/backup.sh /var/backups/runalyze)"
 (cd "$saved" && sha256sum --check SHA256SUMS)
 expect 'the page during maintenance' 503 "$(page --output /dev/null "$url/dashboard")"
+previous="$(cat "$saved/revision")"
+tar -xOzf "$saved/source.tar.gz" composer.lock | cmp - composer.lock
 cat > migrations/Version20990101000000.php <<'PHP'
 <?php
 
@@ -230,6 +232,12 @@ final class Version20990101000000 extends AbstractMigration
     }
 }
 PHP
+git add migrations/Version20990101000000.php
+git -c user.name=CI -c user.email=ci@example.org commit -qm Update
+release="$(git rev-parse HEAD)"
+git switch --quiet --detach "$previous"
+git merge-base --is-ancestor "$previous" "$release"
+git switch --quiet --detach "$release"
 console_steps
 database_before="$(mariadb-dump --single-transaction --skip-comments --skip-dump-date runalyze | sha256sum)"
 configuration_before="$(sha256sum .env.local)"
@@ -272,6 +280,8 @@ final class Version20990102000000 extends AbstractMigration
     }
 }
 PHP
+git add migrations/Version20990102000000.php
+git -c user.name=CI -c user.email=ci@example.org commit -qm "Fail after DDL"
 console cache:clear --quiet
 if console runalyze:update > /tmp/failed-update 2>&1; then
     echo 'The failing migration unexpectedly succeeded.' >&2
@@ -280,7 +290,6 @@ fi
 expect 'the partially committed migration' 1 "$(mariadb -N runalyze -e "SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'runalyze_failed_update_fixture'")"
 [[ ! -e /etc/cron.d/runalyze && -f /root/runalyze.cron ]]
 expect 'the page after a failed migration' 503 "$(page --output /dev/null "$url/dashboard")"
-rm migrations/Version20990101000000.php migrations/Version20990102000000.php
 expect 'the access rights of the backup' '700 root' "$(stat --format='%a %U' "$saved")"
 expect 'the sessions in the backup' 0 "$(tar --list --file="$saved/files.tar.gz" | grep -c 'sess_' || true)"
 
@@ -288,7 +297,9 @@ expect 'the sessions in the backup' 0 "$(tar --list --file="$saved/files.tar.gz"
 mariadb runalyze --execute='DELETE FROM runalyze_training'
 rm "$backup"
 service apache2 stop
-git checkout --quiet "$(cat "$saved/revision")"
+git switch --quiet --detach "$(cat "$saved/revision")"
+expect 'the restored revision' "$previous" "$(git rev-parse HEAD)"
+[[ ! -e migrations/Version20990101000000.php && ! -e migrations/Version20990102000000.php ]]
 mariadb --execute='DROP DATABASE runalyze; CREATE DATABASE runalyze CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci'
 zcat "$saved/database.sql.gz" | mariadb runalyze
 rm -r data

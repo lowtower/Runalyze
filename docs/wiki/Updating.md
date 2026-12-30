@@ -27,7 +27,7 @@ If a migration fails, keep `MAINTENANCE=true` and [restore the backup](Backup-an
 
 ## Updating to the state of 2026-12-27 or later
 
-- Install Go with `sudo apt install golang-go` before the update. The update instructions build the program that reads FIT files. Without it, set `FIT_DECODER_PATH=` in `.env.local` to keep using the older Perl script.
+- For the default FIT decoder, install Go with `sudo apt install golang-go` and rebuild the decoder during the update. To keep using Perl, skip both steps, set `FIT_DECODER_PATH=` in `.env.local` and check `PERL_PATH` (default `/usr/bin/perl`).
 - `Version20261227180000` converts all tables to `utf8mb4`, so that texts can contain emojis. It is irreversible.
 - Reload pages that were open during the update.
 

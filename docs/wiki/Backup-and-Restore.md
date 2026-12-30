@@ -3,7 +3,7 @@
 > [!IMPORTANT]
 > **A backup is mandatory before every update**, not optional. The backup also contains the revision of the code, because an older revision may not work with a database that has already been migrated.
 
-A full backup consists of the database, the directory `data`, the file `.env.local` and the revision of the code. It contains passwords and health data. Keep an encrypted copy on another machine.
+A full backup consists of the database, the directory `data`, the file `.env.local` and the Git revision with its source archive. The archive excludes uncommitted changes and installed dependencies. A full backup contains passwords and health data. Keep an encrypted copy on another machine.
 
 The backups that users create under **Tools** only contain their own account and do not replace a full backup.
 

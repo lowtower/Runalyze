@@ -1,5 +1,5 @@
 #!/bin/sh
-# Saves the database, the files and the revision of the code for docs/lamp-installation.md#back-up.
+# Saves the database, runtime files and the committed source for docs/lamp-installation.md#back-up.
 # Run it as root with the directory for all backups: backup.sh /var/backups/runalyze
 set -eu
 umask 077
@@ -16,7 +16,9 @@ if [ -e "$target" ] || [ -L "$target" ]; then
     exit 1
 fi
 mkdir "$target.incomplete"
-git rev-parse HEAD > "$target.incomplete/revision"
+revision="$(git rev-parse HEAD)"
+printf '%s\n' "$revision" > "$target.incomplete/revision"
+git archive --format=tar.gz --output="$target.incomplete/source.tar.gz" "$revision"
 mariadb-dump --single-transaction "${database:-runalyze}" > "$target.incomplete/database.sql"
 if [ ! -s "$target.incomplete/database.sql" ]; then
     echo 'The database dump is empty.' >&2
@@ -25,6 +27,6 @@ fi
 gzip "$target.incomplete/database.sql"
 tar --create --gzip --file="$target.incomplete/files.tar.gz" \
     --exclude='data/cache/*' --exclude='data/sessions/sess_*' data .env.local
-(cd "$target.incomplete" && sha256sum revision database.sql.gz files.tar.gz > SHA256SUMS)
+(cd "$target.incomplete" && sha256sum revision source.tar.gz database.sql.gz files.tar.gz > SHA256SUMS)
 mv -T "$target.incomplete" "$target"
 echo "$target"
