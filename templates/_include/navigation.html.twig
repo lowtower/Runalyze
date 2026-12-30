@@ -33,7 +33,7 @@
 
         <twig:Navigation:Group label="{{ 'Help'|trans }}" icon="question-circle">
             <twig:Navigation:Item href="{{ path('glossary-index') }}" icon="book" class="window">{{ 'Glossary'|trans }}</twig:Navigation:Item>
-            <twig:Navigation:Item href="https://github.com/lowtower/Runalyze/blob/develop/docs/wiki/Home.md" icon="book-open">{{ 'Documentation'|trans }}</twig:Navigation:Item>
+            <twig:Navigation:Item href="https://github.com/lowtower/Runalyze/wiki/Home" icon="book-open">{{ 'Documentation'|trans }}</twig:Navigation:Item>
             {% if feedback_mail is not empty %}
                 <twig:Navigation:Item href="{{ path('feedback') }}" icon="envelope" class="window">{{ 'Feedback'|trans }}</twig:Navigation:Item>
             {% endif %}
