@@ -10,18 +10,20 @@ use App\Component\Account\UserRole;
 use App\Entity\Account;
 use App\Repository\AccountRepository;
 use Doctrine\DBAL\Connection;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\WithEnvironmentVariable;
 use RuntimeException;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\HttpKernel\KernelInterface;
 use Symfony\Component\Lock\LockFactory;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
-#[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
-#[\PHPUnit\Framework\Attributes\Group('requiresDoctrine')]
+#[Group('requiresKernel')]
+#[Group('requiresDoctrine')]
 final class InstallDatabaseCommandTest extends KernelTestCase
 {
     protected Connection $Connection;
@@ -118,6 +120,48 @@ final class InstallDatabaseCommandTest extends KernelTestCase
 
         $this->assertSame(28, $tableCount);
         $this->assertStringContainsString('Database has been successfully initialized.', $commandTester->getDisplay());
+    }
+
+    public function testAdminValidationRejectsInvalidInputBeforeCreatingTables(): void
+    {
+        $this->assertInstanceOf(KernelInterface::class, self::$kernel);
+        $admin = new CommandTester(new Application(self::$kernel)->get('runalyze:install:admin'));
+        $input = [
+            '--validate-only' => true,
+            '--username' => 'first-admin',
+            '--email' => 'operator@example.org',
+        ];
+
+        $this->assertSame(Command::INVALID, $admin->execute($input));
+        $passwordFile = (string) tempnam(sys_get_temp_dir(), 'runalyze-admin-');
+        try {
+            file_put_contents($passwordFile, 'short42');
+            $this->assertSame(Command::INVALID, $admin->execute($input + [
+                '--password-file' => $passwordFile,
+            ]));
+            $this->assertStringNotContainsString('short42', $admin->getDisplay());
+            $this->assertSame([], $this->Connection->createSchemaManager()->listTableNames());
+        } finally {
+            unlink($passwordFile);
+        }
+    }
+
+    public function testConcurrentSetupStopsBeforeImportingTheSchema(): void
+    {
+        $this->assertInstanceOf(KernelInterface::class, self::$kernel);
+        $database = new CommandTester(new Application(self::$kernel)->get('runalyze:install:database'));
+        $lock = self::getContainer()->get(LockFactory::class)->createLock('runalyze-initialize-database');
+        $this->assertTrue($lock->acquire());
+
+        try {
+            $this->assertSame(Command::FAILURE, $database->execute([
+                '--prepare-admin' => true,
+            ]));
+            $this->assertStringContainsString('Another installation', $database->getDisplay());
+            $this->assertSame([], $this->Connection->createSchemaManager()->listTableNames());
+        } finally {
+            $lock->release();
+        }
     }
 
     public function testFreshSetupCreatesOneActiveAdministratorWithDefaults(): void
