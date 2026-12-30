@@ -120,6 +120,17 @@ def check_vite_application(entries, manifest):
         assert len(matches) == 1, f"Expected an unchanged built SVG for {source}: {matches}"
         expected[matches[0]] = {""}
 
+    mapbox_logo = ROOT / "lib/leaflet/mapbox-attribution-logo.svg"
+    assert hashlib.sha256(mapbox_logo.read_bytes()).hexdigest() == (
+        "5264953cff7019fac1291eb3e2220f8b52f0551ab652a0803484c537ec6eb438"
+    ), "Mapbox attribution logo changed"
+    matches = [
+        resource for resource in actual.keys() - expected.keys()
+        if resource.read_bytes() == mapbox_logo.read_bytes()
+    ]
+    assert len(matches) == 1, "Expected one unchanged built Mapbox logo"
+    expected[matches[0]] = {""}
+
     # npm resources may not have public-source manifest keys. Match the exact
     # installed package bytes against the generated stylesheet's local files.
     for name in LEAFLET_CSS_IMAGES:

@@ -9,8 +9,8 @@
          remove: 'Remove'|trans,
          selectOptions: 'Select some options'|trans
      }|json_encode }}"
-     {% if nokia_here_appid and nokia_here_token %}
-     data-nokia-app-id="{{ nokia_here_appid }}" data-nokia-token="{{ nokia_here_token }}"
+     {% if carto_api_key %}
+     data-carto-api-key="{{ carto_api_key }}"
      {% endif %}
      {% if thunderforest_api_key %}
      data-thunderforest-api-key="{{ thunderforest_api_key }}"

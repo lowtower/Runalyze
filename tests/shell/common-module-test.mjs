@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import vm from 'node:vm';
 import * as common from '../../assets/modules/common.mjs';
+import { createOptions, initializeOptions } from '../../assets/modules/options.mjs';
 import { createFormatter } from '../../assets/modules/formatter.mjs';
 import { createMapLifecycle, prepareRoute } from '../../assets/modules/map-lifecycle.mjs';
 import { createHookRegistry } from '../../assets/modules/hook-registry.mjs';
@@ -398,4 +399,46 @@ test('AJAX login redirect accepts a localized same-origin path exactly once', ()
     finish('/runalyze/de/login');
     finish('/runalyze/en/login');
     assert.deepEqual(calls, ['https://example.test/runalyze/de/login']);
+});
+
+
+test('map layers only use supported HTTPS endpoints and require provider keys', () => {
+    const options = createOptions();
+    const runtime = {};
+    const leaflet = { Browser: {retina: false}, tileLayer: (url, settings) => ({url, settings}) };
+    vm.runInNewContext(read('lib/leaflet/runalyze.leaflet.layers.js'), {
+        RunalyzeLeaflet: runtime, Runalyze: {Options: options}, L: leaflet
+    });
+
+    const defaults = runtime.getNewLayers();
+    assert.deepEqual(Object.keys(defaults), ['OpenStreetMap', 'OpenStreetMap (de)']);
+    assert.equal(defaults.OpenStreetMap.url, 'https://tile.openstreetmap.org/{z}/{x}/{y}.png');
+    assert.equal(defaults['OpenStreetMap (de)'].url, 'https://tile.openstreetmap.de/{z}/{x}/{y}.png');
+    assert.match(defaults['OpenStreetMap (de)'].settings.attribution, /CC BY-SA 2.0/);
+
+    initializeOptions(options, {querySelector: () => ({dataset: {
+        cartoApiKey: 'carto&key', thunderforestApiKey: 'forest&key', mapboxApiKey: 'map&key',
+        nokiaAppId: 'old-id', nokiaToken: 'old-token'
+    }})});
+    const layers = runtime.getNewLayers();
+    assert.deepEqual(Object.keys(layers), ['OpenStreetMap', 'OpenStreetMap (de)', 'Carto', 'MapboxOutdoor',
+        'OpenCycleMap', 'Thunderforest']);
+    assert.equal(layers.Carto.url, 'https://basemaps.cartocdn.com/rastertiles/light_all/{z}/{x}/{y}.png?key={apikey}');
+    assert.equal(layers.Carto.settings.apikey, 'carto%26key');
+    assert.match(layers.Carto.settings.attribution, /CARTO/);
+    assert.match(layers.MapboxOutdoor.url, /outdoors-v12/);
+    assert.equal(layers.MapboxOutdoor.settings.accesstoken, 'map%26key');
+    assert.match(layers.MapboxOutdoor.settings.attribution, /mapbox-attribution-logo/);
+    for (const layer of Object.values(layers)) {
+        assert.match(layer.url, /^https:\/\//);
+        assert.match(layer.settings.attribution, /OpenStreetMap/);
+    }
+    for (const name of ['OpenCycleMap', 'Thunderforest']) {
+        assert.equal(layers[name].settings.apikey, 'forest%26key');
+        assert.match(layers[name].settings.attribution, /Thunderforest/);
+    }
+    leaflet.Browser.retina = true;
+    const retina = runtime.getNewLayers();
+    assert.match(retina.Carto.url, /@2x\.png/);
+    assert.match(retina.MapboxOutdoor.url, /@2x\?access_token=/);
 });
