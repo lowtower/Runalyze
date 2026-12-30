@@ -76,5 +76,6 @@ else
 fi
 
 "${compose[@]}" exec -T app composer test:setup
+"${compose[@]}" exec -T --user www-data app /opt/venv/bin/python3 - < tests/shell/poster-runtime-test.py
 
 echo 'Development setup startup checks passed.'
