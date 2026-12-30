@@ -6,6 +6,8 @@ namespace App\Component\Installation;
 
 use App\Services\WritableDirectories;
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\Schema\Name\OptionallyQualifiedName;
+use Doctrine\DBAL\Schema\View;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 final readonly class InstallationRequirements
@@ -25,19 +27,13 @@ final readonly class InstallationRequirements
     public function hasUnusedPrefix(): bool
     {
         $schema = $this->connection->createSchemaManager();
-        foreach ($schema->introspectTableNames() as $name) {
-            if (str_starts_with($name->getUnqualifiedName()->getValue(), $this->databasePrefix)) {
-                return false;
-            }
-        }
-
-        foreach ($schema->introspectViews() as $view) {
-            if (str_starts_with($view->getObjectName()->getUnqualifiedName()->getValue(), $this->databasePrefix)) {
-                return false;
-            }
-        }
-
-        return true;
+        return array_all(
+            $schema->introspectTableNames(),
+            fn (OptionallyQualifiedName $name): bool => ! str_starts_with($name->getUnqualifiedName()->getValue(), $this->databasePrefix),
+        ) && array_all(
+            $schema->introspectViews(),
+            fn (View $view): bool => ! str_starts_with($view->getObjectName()->getUnqualifiedName()->getValue(), $this->databasePrefix),
+        );
     }
 
     public function check(bool $checkPrefix = true): InstallationReport

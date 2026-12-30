@@ -4,17 +4,19 @@ declare(strict_types=1);
 
 namespace App\Tests\Command;
 
-use App\Command\InstallDatabaseCommand;
 use App\Component\Account\FirstAdministrator;
 use App\Component\Account\UserRole;
+use App\Component\Installation\DatabaseInitializer;
+use App\Component\Installation\InstallationFailed;
 use App\Component\Installation\InstallationRequirements;
+use App\Component\Installation\SchemaSqlReader;
+use App\Console\ConsoleCommandRunner;
 use App\Entity\Account;
 use App\Repository\AccountRepository;
 use App\Services\WritableDirectories;
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\WithEnvironmentVariable;
-use RuntimeException;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -84,18 +86,59 @@ final class InstallDatabaseCommandTest extends KernelTestCase
     {
         $connection = $this->createMock(Connection::class);
         $connection->expects($this->never())->method('executeStatement');
-        $command = new InstallDatabaseCommand(
+        $initializer = $this->initializer($connection, __DIR__);
+
+        $this->expectException(InstallationFailed::class);
+        $this->expectExceptionMessageIsOrContains('contains no executable statements');
+        $initializer->initialize(false);
+    }
+
+    public function testIncompleteDumpIsRejectedBeforeExecutingTheFirstStatement(): void
+    {
+        $root = sys_get_temp_dir() . '/runalyze-incomplete-' . bin2hex(random_bytes(8));
+        $filesystem = new Filesystem();
+        $filesystem->dumpFile($root . '/' . DatabaseInitializer::DATABASE_STRUCTURE_FILE, "CREATE TABLE runalyze_first (id INT);\nCREATE TABLE runalyze_second (");
+        try {
+            $this->initializer($this->Connection, $root)->initialize(true);
+            $this->fail('An incomplete schema was accepted.');
+        } catch (InstallationFailed $failure) {
+            $this->assertStringContainsString('incomplete statement', $failure->getMessage());
+            $this->assertSame([], $this->Connection->createSchemaManager()->listTableNames());
+        } finally {
+            $filesystem->remove($root);
+        }
+    }
+
+    public function testFailureAfterCommittedDdlCannotResumeAsAnAdministratorSetup(): void
+    {
+        $root = sys_get_temp_dir() . '/runalyze-incomplete-' . bin2hex(random_bytes(8));
+        $filesystem = new Filesystem();
+        $filesystem->dumpFile($root . '/' . DatabaseInitializer::DATABASE_STRUCTURE_FILE, "CREATE TABLE runalyze_first (id INT);\nINSERT INTO runalyze_missing VALUES (1);");
+        try {
+            $this->initializer($this->Connection, $root)->initialize(true);
+            $this->fail('The schema import should have stopped.');
+        } catch (InstallationFailed $failure) {
+            $this->assertStringContainsString('import', $failure->getMessage());
+            $this->assertTrue($this->Connection->createSchemaManager()->tablesExist(['runalyze_first']));
+            $this->assertFalse(self::getContainer()->get(FirstAdministrator::class)->isPending());
+            $this->assertFalse(self::getContainer()->get(InstallationRequirements::class)->hasUnusedPrefix());
+        } finally {
+            $filesystem->remove($root);
+        }
+    }
+
+    private function initializer(Connection $connection, string $root): DatabaseInitializer
+    {
+        return new DatabaseInitializer(
             $connection,
-            __DIR__,
-            'test_',
+            $root,
+            $this->DatabasePrefix,
             self::getContainer()->get(FirstAdministrator::class),
             self::getContainer()->get(InstallationRequirements::class),
             self::getContainer()->get(LockFactory::class),
+            self::getContainer()->get(ConsoleCommandRunner::class),
+            new SchemaSqlReader(),
         );
-
-        $this->expectException(RuntimeException::class);
-        $this->expectExceptionMessageIsOrContains('contains no executable statements');
-        new CommandTester($command)->execute([]);
     }
 
     public function testStatementsWithUmlautsAreRead(): void
@@ -108,7 +151,7 @@ final class InstallDatabaseCommandTest extends KernelTestCase
         file_put_contents($file, str_replace('test_', 'runalyze_', implode(PHP_EOL, $statements)));
 
         try {
-            $this->assertSame($statements, self::getContainer()->get(InstallDatabaseCommand::class)->getSqlFileAsArray($file, 'test_'));
+            $this->assertSame($statements, new SchemaSqlReader()->read($file, 'test_'));
         } finally {
             unlink($file);
         }
@@ -188,6 +231,7 @@ final class InstallDatabaseCommandTest extends KernelTestCase
                 '--prepare-admin' => true,
             ]));
             $this->assertStringContainsString('Another installation', $database->getDisplay());
+            $this->assertSame(Command::FAILURE, $database->execute([]));
             $this->assertSame([], $this->Connection->createSchemaManager()->listTableNames());
         } finally {
             $lock->release();
@@ -231,7 +275,7 @@ final class InstallDatabaseCommandTest extends KernelTestCase
             $hasher = self::getContainer()->get(UserPasswordHasherInterface::class);
             $this->assertTrue($hasher->isPasswordValid($account, 'fixture-only-admin-password'));
 
-            $this->assertSame(1, $installAdmin->execute(array_replace($input, [
+            $this->assertSame(Command::FAILURE, $installAdmin->execute(array_replace($input, [
                 '--username' => 'second-admin',
             ])));
             $this->assertSame(1, $accounts->count([]));
@@ -311,20 +355,23 @@ final class InstallDatabaseCommandTest extends KernelTestCase
         }
     }
 
-    public function testExecuteRequiresAnApplication(): void
+    public function testExistingSchemaBlocksBothDatabaseModesAndReleasesTheLock(): void
     {
-        $command = new InstallDatabaseCommand(
-            $this->Connection,
-            self::getContainer()->getParameter('kernel.project_dir'),
-            $this->DatabasePrefix,
-            self::getContainer()->get(FirstAdministrator::class),
-            self::getContainer()->get(InstallationRequirements::class),
-            self::getContainer()->get(LockFactory::class),
-        );
+        $this->assertInstanceOf(KernelInterface::class, self::$kernel);
+        $database = new CommandTester(new Application(self::$kernel)->get('runalyze:install:database'));
+        $this->Connection->executeStatement('CREATE TABLE runalyze_incomplete (id INT)');
+        $this->Connection->executeStatement('INSERT INTO runalyze_incomplete VALUES (42)');
 
-        $this->expectException(\LogicException::class);
-        $this->expectExceptionMessageIsOrContains('The command requires a console application.');
+        $this->assertSame(Command::FAILURE, $database->execute([]));
+        $this->assertSame(Command::FAILURE, $database->execute([
+            '--prepare-admin' => true,
+        ]));
+        $this->assertSame(42, (int) $this->Connection->fetchOne('SELECT id FROM runalyze_incomplete'));
+        $this->assertFalse($this->Connection->createSchemaManager()->tablesExist(['runalyze_account']));
+        $this->assertFalse(self::getContainer()->get(FirstAdministrator::class)->isPending());
 
-        new CommandTester($command)->execute([]);
+        $this->Connection->executeStatement('DROP TABLE runalyze_incomplete');
+        $this->assertSame(Command::SUCCESS, $database->execute([]));
+        $this->assertFalse(self::getContainer()->get(FirstAdministrator::class)->isPending());
     }
 }
