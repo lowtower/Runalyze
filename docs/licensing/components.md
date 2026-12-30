@@ -94,7 +94,13 @@ their attribution.
 ## Python poster dependencies
 
 [poster.lock](../../deploy/docker/python/poster.lock) pins the Python packages
-for the Docker poster environment. The following entries are the declarations
+for the Docker poster environment. The existing [py-staticmaps fork](https://github.com/lowtower/py-staticmaps)
+is pinned to [commit `be463a0f9955a9f21938eff1cf4a119366ed9703`](https://github.com/lowtower/py-staticmaps/commit/be463a0f9955a9f21938eff1cf4a119366ed9703).
+GpxTrackPoster uses the fork's additional map rendering functions, including
+`Bounds`. The fork removes both slugify requirements and uses SHA-256 of the
+UTF-8 tile provider name for cache directory names. The resulting package
+version is `0.5.0+runalyze.1`; the [MIT notice](https://github.com/lowtower/py-staticmaps/blob/be463a0f9955a9f21938eff1cf4a119366ed9703/LICENSE)
+is unchanged. The following entries are the declarations
 in PyPI release metadata for those exact versions, checked on 2026-12-30. These
 are not an audit of every source or binary wheel. Package-specific license files,
 including notices for bundled native libraries, are the relevant evidence for
@@ -110,7 +116,7 @@ an installed distribution.
 | [charset-normalizer](https://pypi.org/project/charset-normalizer/3.5.3/) | 3.5.3 | MIT |
 | [colour](https://pypi.org/project/colour/0.1.5/) | 0.1.5 | BSD 3-Clause License |
 | [flatbuffers](https://pypi.org/project/flatbuffers/25.12.19/) | 25.12.19 | Apache 2.0 |
-| [flexcache](https://pypi.org/project/flexcache/0.3/) | 0.3 | BSD (variant unspecified) |
+| [flexcache](https://pypi.org/project/flexcache/0.3/) | 0.3 | BSD-3-Clause (verified wheel) |
 | [flexparser](https://pypi.org/project/flexparser/0.4/) | 0.4 | BSD-3-Clause |
 | [future](https://pypi.org/project/future/1.0.0/) | 1.0.0 | MIT |
 | [geographiclib](https://pypi.org/project/geographiclib/2.1/) | 2.1 | MIT |
@@ -122,19 +128,16 @@ an installed distribution.
 | [pint](https://pypi.org/project/pint/0.26.2/) | 0.26.2 | BSD-3-Clause |
 | [platformdirs](https://pypi.org/project/platformdirs/4.14.9/) | 4.14.9 | MIT |
 | [polyline](https://pypi.org/project/polyline/2.0.5/) | 2.0.5 | MIT (license text in metadata) |
-| [py-staticmaps](https://pypi.org/project/py-staticmaps/0.5.0/) | 0.5.0 | MIT (classifier) |
+| [py-staticmaps](https://github.com/lowtower/py-staticmaps/tree/be463a0f9955a9f21938eff1cf4a119366ed9703) | 0.5.0+runalyze.1 | MIT (pinned fork source and notice) |
 | [pycparser](https://pypi.org/project/pycparser/3.12/) | 3.12 | BSD-3-Clause |
 | [pydantic-core](https://pypi.org/project/pydantic-core/2.50.5/) | 2.50.5 | MIT |
 | [pydantic](https://pypi.org/project/pydantic/2.14.4/) | 2.14.4 | MIT |
 | [python-dateutil](https://pypi.org/project/python-dateutil/4.0.0/) | 4.0.0 | BSD-3-Clause |
-| [python-slugify](https://pypi.org/project/python-slugify/9.2.0/) | 9.2.0 | MIT |
 | [pytz](https://pypi.org/project/pytz/2026.6/) | 2026.6 | MIT |
 | [requests](https://pypi.org/project/requests/2.34.2/) | 2.34.2 | Apache-2.0 |
 | [s2sphere](https://pypi.org/project/s2sphere/0.2.5/) | 0.2.5 | MIT |
-| [slugify](https://pypi.org/project/slugify/0.0.1/) | 0.0.1 | UNKNOWN (no license specified) |
 | [stravalib](https://pypi.org/project/stravalib/2.6.0/) | 2.6.0 | Apache-2.0 |
 | [svgwrite](https://pypi.org/project/svgwrite/1.4.3/) | 1.4.3 | MIT License |
-| [text-unidecode](https://pypi.org/project/text-unidecode/1.3/) | 1.3 | Artistic License; GPL and GPLv2+ also listed as classifiers (review license files) |
 | [timezonefinder-data](https://pypi.org/project/timezonefinder-data/4.2026.6/) | 4.2026.6 | ODbL 1.0 (database license text in metadata) |
 | [timezonefinder](https://pypi.org/project/timezonefinder/9.2.0/) | 9.2.0 | MIT (license text in metadata) |
 | [types-requests](https://pypi.org/project/types-requests/2.33.0.20261030/) | 2.33.0.20261030 | Apache-2.0 |
@@ -154,13 +157,49 @@ above reports metadata, which can be less specific than the license files.
 | [arrow-1.4.0-py3-none-any.whl](https://files.pythonhosted.org/packages/ed/c9/d7977eaacb9df673210491da99e6a247e93df98c715fc43fd136ce1d3d33/arrow-1.4.0-py3-none-any.whl#sha256=749f0769958ebdc79c173ff0b0670d59051a535fa26e8eba02953dc19eb43205) | `arrow-1.4.0.dist-info/licenses/LICENSE` | Apache-2.0 |
 | [flexcache-0.3-py3-none-any.whl](https://files.pythonhosted.org/packages/27/cd/c883e1a7c447479d6e13985565080e3fea88ab5a107c21684c813dba1875/flexcache-0.3-py3-none-any.whl#sha256=d43c9fea82336af6e0115e308d9d33a185390b8346a017564611f1466dcd2e32) | `flexcache-0.3.dist-info/LICENSE` | BSD-3-Clause |
 | [polyline-2.0.5-py3-none-any.whl](https://files.pythonhosted.org/packages/48/40/2440f2e5dc845fc6b980c8c1b956f8bb19ffa8454bd2fef86fae93b7ef90/polyline-2.0.5-py3-none-any.whl#sha256=dc3f4dbd83bbd7b2e6aec3d2980757f262c300fb739d68d43984da663d72bcc9) | `polyline-2.0.5.dist-info/licenses/LICENSE` | MIT |
-| [py_staticmaps-0.5.0.tar.gz](https://files.pythonhosted.org/packages/ae/ec/bebf8868b28c0add54e85c791264a84b18c142a4c872d7da18bc5ef4334b/py_staticmaps-0.5.0.tar.gz#sha256=ea4790ed09442c0404aa4fadd43037adf96b7401c34ab5dec14eb3d47a14cc0d) | `py_staticmaps-0.5.0/LICENSE` | MIT |
-| [text_unidecode-1.3-py2.py3-none-any.whl](https://files.pythonhosted.org/packages/a6/a5/c0b6468d3824fe3fde30dbb5e1f687b291608f9473681bbf7dabbf5a87d7/text_unidecode-1.3-py2.py3-none-any.whl#sha256=1311f10e8b895935241623731c2ba64f4c455287888b18189350b67134a822e8) | `text_unidecode-1.3.dist-info/LICENSE.txt` | Artistic License or GPL options (GPL or GPLv2+ as written in the file) |
-| [slugify-0.0.1.tar.gz](https://files.pythonhosted.org/packages/7b/89/fbb7391d777b60c82d4e1376bb181b98e75adf506b3f7ffe837eca64570b/slugify-0.0.1.tar.gz#sha256=c5703cc11c1a6947536f3ce8bb306766b8bb5a84a53717f5a703ce0f18235e4c) | None found | Unresolved. No license file in this source archive. This is a separate package from `python-slugify`. |
+| [py_staticmaps-0.5.0.tar.gz](https://files.pythonhosted.org/packages/ae/ec/bebf8868b28c0add54e85c791264a84b18c142a4c872d7da18bc5ef4334b/py_staticmaps-0.5.0.tar.gz#sha256=ea4790ed09442c0404aa4fadd43037adf96b7401c34ab5dec14eb3d47a14cc0d) | `py_staticmaps-0.5.0/LICENSE` | MIT; previous PyPI release |
+| [text_unidecode-1.3-py2.py3-none-any.whl](https://files.pythonhosted.org/packages/a6/a5/c0b6468d3824fe3fde30dbb5e1f687b291608f9473681bbf7dabbf5a87d7/text_unidecode-1.3-py2.py3-none-any.whl#sha256=1311f10e8b895935241623731c2ba64f4c455287888b18189350b67134a822e8) | `text_unidecode-1.3.dist-info/LICENSE.txt` | Artistic License or GPL options (GPL or GPLv2+ as written in the file); removed from current runtime |
+| [slugify-0.0.1.tar.gz](https://files.pythonhosted.org/packages/7b/89/fbb7391d777b60c82d4e1376bb181b98e75adf506b3f7ffe837eca64570b/slugify-0.0.1.tar.gz#sha256=c5703cc11c1a6947536f3ce8bb306766b8bb5a84a53717f5a703ce0f18235e4c) | None found | No license file in this source archive. This is a separate package from `python-slugify`; both packages are removed from the current runtime. |
 
 To compare a local archive, run `sha256sum FILE` and compare its output with
-the `sha256` fragment of the archive link. The NumPy declaration covers several
-licenses. Check the notices in the specific binary wheels used.
+the `sha256` fragment of the archive link. The two removed archives are shown
+for historical attribution only. `python-slugify` and its `text-unidecode`
+dependency are no longer installed by a fresh poster installation.
+
+### Native wheels (CPython 3.13, Linux amd64)
+
+The following six wheels were downloaded from PyPI, verified against the
+published SHA-256 digests, and compared byte-for-byte with the installed
+native libraries and license files. These are the wheel selections in the
+checked Python 3.13 environment; different platforms and Python versions may
+select different files. Keep the installed `.dist-info` license files intact.
+
+| Archive | License file in archive | Evidence |
+| --- | --- | --- |
+| [cffi-2.1.1-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.whl](https://files.pythonhosted.org/packages/95/95/86342356ff5953b3fb06f7ef7c5bee212d45e770abc7218d451b9148313c/cffi-2.1.1-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.whl#sha256=a931079504ecc49efed7744c476a5c343a92fabf66dec2db95edb1b2fdc770e2) | `cffi-2.1.1.dist-info/licenses/LICENSE` | MIT-0 |
+| [charset_normalizer-3.5.3-cp313-cp313-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl](https://files.pythonhosted.org/packages/21/59/0a22abdaa8c34c1daa886001c3f238e9b09dbaeaa75febf7f8f203520774/charset_normalizer-3.5.3-cp313-cp313-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl#sha256=656b9744bac4493561d28b56d7d646afd7a8471254ef7004d849aa8368020037) | `charset_normalizer-3.5.3.dist-info/licenses/LICENSE` | MIT |
+| [numpy-2.5.5-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl](https://files.pythonhosted.org/packages/40/d6/68dd5a83914bbcaf32b3165993f7955979916708cb0156d1e28231e18803/numpy-2.5.5-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl#sha256=824025655df929268bfe6b47ed91a00d14209a6f760847cf150be446829e1ce4) | `numpy-2.5.5.dist-info/licenses/LICENSE.txt` | NumPy and bundled library notices (see below) |
+| [pillow-13.0.0-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl](https://files.pythonhosted.org/packages/ef/fe/f5cdaa2d1c4086e757430f368c271a58ee29cfe7378e7ae7b9d964015c25/pillow-13.0.0-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl#sha256=5f56499c1a74d2b862beb0c33b8016f99d095858455df9d21583bbbc1c15b582) | `pillow-13.0.0.dist-info/licenses/LICENSE` | MIT-CMU plus bundled library notices (see below) |
+| [pydantic_core-2.50.5-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.whl](https://files.pythonhosted.org/packages/13/c2/62015187d0e986dafc530ea4df390fce3d3379c744959148806668d40ab9/pydantic_core-2.50.5-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.whl#sha256=cbfde3ad127786f1dea1a6cd89a5eb824a16203f24743ad2b4e07506f43bc844) | `pydantic_core-2.50.5.dist-info/licenses/LICENSE` | MIT |
+| [timezonefinder-9.2.0-cp312-abi3-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl](https://files.pythonhosted.org/packages/23/b2/9a8de20e3e8075a8f843c3be7edb8b409a06ebef1ed74306a73233674446/timezonefinder-9.2.0-cp312-abi3-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl#sha256=3da2fbb3dffc40f75291fabb471acf12e3bd7e179c0f25fdd4a4b8d6810135a9) | `timezonefinder-9.2.0.dist-info/licenses/LICENSE` | MIT; separate timezonefinder-data database license |
+
+The NumPy wheel includes OpenBLAS (BSD-3-Clause), LAPACK (BSD-3-Clause-Open-MPI)
+and GCC's libgfortran runtime (GPL-3.0-or-later with the GCC Runtime Library
+Exception 3.1). Its license directory also contains notices for individual
+NumPy sources and the full relevant GPL and exception texts. The Pillow wheel
+contains notices for Brotli, FreeType, HarfBuzz, Little CMS, libavif, libjpeg,
+liblzma, libpng, libtiff, libwebp, OpenJPEG, Xau, XCB, zlib and Zstandard.
+For FreeType, use the FreeType License option. Pillow reports FreeType
+2.14.3 in this wheel. Portions of this software are copyright © 2026 The
+[FreeType Project](https://freetype.org/). All rights reserved. The wheel's
+license file contains the notices and alternatives. Redistribution of native libraries requires applying their
+own terms; a package's top-level license does not cover every bundled library.
+The `timezonefinder-data` package has a separate ODbL database license. This is
+not the application's `data/timezone.sqlite` database.
+
+Pillow 13.0.0 remains the latest stable release as of 2026-12-30. Its
+[ImageMath advisory](https://github.com/advisories/GHSA-rr9w-vmjp-9cg9)
+remains tracked in [#448](https://github.com/lowtower/Runalyze/issues/448).
 
 ## Data, fonts and remote services
 
