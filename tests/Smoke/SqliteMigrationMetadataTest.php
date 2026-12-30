@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 namespace App\Tests\Smoke;
 
+use App\Entity\MigrationVersions;
+use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Doctrine\Migrations\DependencyFactory;
+use Doctrine\Migrations\Version\ExecutionResult;
+use Doctrine\Migrations\Version\Version;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
 use PHPUnit\Framework\Attributes\Group;
@@ -68,8 +72,22 @@ final class SqliteMigrationMetadataTest extends KernelTestCase
 
             $factory = $container->get('doctrine.migrations.dependency_factory');
             $this->assertInstanceOf(DependencyFactory::class, $factory);
-            $factory->getMetadataStorage()->ensureInitialized();
+            $storage = $factory->getMetadataStorage();
+            $storage->ensureInitialized();
             $this->assertSame($columns, $connection->fetchAllAssociative('PRAGMA table_info(' . $connection->quoteSingleIdentifier($table) . ')'));
+
+            // Doctrine Migrations writes the metadata; the ORM can read the stored values.
+            $version = new Version('Runalyze\\Migrations\\Version20990101000000');
+            $executedAt = new DateTimeImmutable('2026-12-30 12:00:00');
+            $result = new ExecutionResult($version, executedAt: $executedAt);
+            $result->setTime(1.25);
+            $storage->complete($result);
+
+            $record = $manager->find(MigrationVersions::class, (string) $version);
+            $this->assertInstanceOf(MigrationVersions::class, $record);
+            $this->assertSame((string) $version, $record->getVersion());
+            $this->assertEquals($executedAt, $record->getExecutedAt());
+            $this->assertSame(1250, $record->getExecutionTime());
         } finally {
             self::ensureKernelShutdown();
             new Filesystem()->remove($directory);
