@@ -235,13 +235,15 @@ remains tracked in [#448](https://github.com/lowtower/Runalyze/issues/448).
   The previous RUNALYZE database had no verified source license and is no longer
   distributed with this revision.
 - [`data/email/disposable-domains.txt`](../../data/email/disposable-domains.txt)
-  is byte-for-byte identical to [domains.txt at revision `d9061a985d51fe0d38c9d3d3c984899d9c057551`](https://github.com/disposable/disposable-email-domains/blob/d9061a985d51fe0d38c9d3d3c984899d9c057551/domains.txt),
-  published 2026-12-25 (SHA-256 `c9e982f1bc75c5944aaec076ea8491d356f4c6b069b30741747314988c435549`).
-  The exact [MIT notice](../../data/email/LICENSE-disposable-domains.txt) is
-  retained. The downloader validates the bundled or downloaded file against the
-  pinned digest. Update the list, revision, digest and notice together when
-  updating the dataset. The source repository aggregates domain data, so its
-  upstream attribution and source-specific terms still matter.
+  comes from [disposable-email-domains](https://github.com/disposable/disposable-email-domains).
+  Its exact upstream commit and SHA-256 are recorded in the accompanying
+  [source record](../../data/email/disposable-domains.source.json). The exact
+  [MIT notice](../../data/email/LICENSE-disposable-domains.txt) is retained.
+  The Composer download script resolves the latest upstream revision, compares
+  the expected Git blob and license notice with the downloaded and installed
+  files, validates the list, and records the resulting SHA-256. A changed
+  upstream license requires review. The source repository aggregates domain
+  data; upstream attribution and source-specific terms still matter.
 - Maps and elevation data use OpenStreetMap, terrain tiles and optional services.
   The application retains the selected tile provider's attribution and the
   Terrain Tiles credits on the About page. See [Configuration](https://github.com/lowtower/Runalyze/wiki/Configuration)
