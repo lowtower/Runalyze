@@ -1,0 +1,78 @@
+name: Synchronize Wiki
+
+on:
+  pull_request:
+    branches:
+      - develop
+    paths:
+      - 'docs/wiki/**'
+      - '.github/scripts/sync_wiki.py'
+      - '.github/scripts/test_sync_wiki.py'
+      - '.github/workflows/sync-wiki.yml'
+  push:
+    branches:
+      - develop
+    paths:
+      - 'docs/wiki/**'
+      - '.github/scripts/sync_wiki.py'
+      - '.github/scripts/test_sync_wiki.py'
+      - '.github/workflows/sync-wiki.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  REPOSITORY_URL: ${{ github.server_url }}/${{ github.repository }}
+
+jobs:
+  validate:
+    name: Validate Wiki pages
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout documentation
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Test synchronization and render pages
+        run: |
+          python3 -m unittest discover -s .github/scripts -p 'test_sync_wiki.py'
+          python3 .github/scripts/sync_wiki.py "$RUNNER_TEMP/wiki-preview" --repository-url "$REPOSITORY_URL"
+
+  publish:
+    name: Publish Wiki pages
+    needs: validate
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/develop'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    concurrency:
+      group: publish-wiki
+      cancel-in-progress: false
+    steps:
+      # Always publish the current develop branch, even if an earlier run was queued.
+      - name: Checkout documentation
+        uses: actions/checkout@v7
+        with:
+          ref: develop
+          persist-credentials: false
+      - name: Checkout Wiki
+        uses: actions/checkout@v7
+        with:
+          repository: ${{ github.repository }}.wiki
+          ref: master
+          path: wiki-checkout
+      - name: Synchronize and publish changed pages
+        run: |
+          python3 .github/scripts/sync_wiki.py wiki-checkout --repository-url "$REPOSITORY_URL"
+          git -C wiki-checkout add --all
+          if git -C wiki-checkout diff --cached --quiet; then
+            echo 'Wiki is already up to date.'
+            exit 0
+          fi
+          git -C wiki-checkout config user.name 'github-actions[bot]'
+          git -C wiki-checkout config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git -C wiki-checkout commit -m "Synchronize documentation from $(git rev-parse --short HEAD)"
+          git -C wiki-checkout push origin HEAD:refs/heads/master
