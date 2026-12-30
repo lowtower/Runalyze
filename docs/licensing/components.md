@@ -244,12 +244,10 @@ remains tracked in [#448](https://github.com/lowtower/Runalyze/issues/448).
   files, validates the list, and records the resulting SHA-256. A changed
   upstream license requires review. The source repository aggregates domain
   data; upstream attribution and source-specific terms still matter.
-- Maps and elevation data use OpenStreetMap, terrain tiles and optional services.
-  The application retains the selected tile provider's attribution and the
-  Terrain Tiles credits on the About page. See [Configuration](https://github.com/lowtower/Runalyze/wiki/Configuration)
-  for the configured services. Weather providers include OpenWeatherMap, Meteostat
-  and Open-Meteo, with Dark Sky retained as a historical data attribution.
-  Provider terms and data licenses are distinct from software dependency licenses.
+- The [external data-provider inventory](data-providers.md) records current
+  endpoints, provider terms, attribution, optional credentials and retired map
+  integrations. Access to hosted services has separate terms from software
+  dependency licenses.
 - The installer uses the same locally built Archivo Variable fonts as the
   application UI (`@fontsource-variable/archivo` 6.0.1, SIL OFL 1.1).
   It no longer requests Lato from Google Fonts. The existing frontend notice

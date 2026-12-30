@@ -4,7 +4,7 @@
 
 export function createOptions() {
     let sharedView = false;
-    const nokiaAuth = { app: 'YOUR-APP-ID', token: 'YOUR-APP-TOKEN' };
+    let cartoApiKey = '';
     let thunderforestApiKey = '';
     let mapboxApiKey = '';
     const texts = {
@@ -17,12 +17,11 @@ export function createOptions() {
     };
 
     const self = {
-        setNokiaLayerAuth(appId, token) {
-            nokiaAuth.app = appId;
-            nokiaAuth.token = token;
+        setCartoLayerAuth(apiKey) {
+            cartoApiKey = apiKey;
             return self;
         },
-        nokiaAuth: () => nokiaAuth,
+        cartoAuth: () => cartoApiKey,
         setThunderforestLayerAuth(apiKey) {
             thunderforestApiKey = apiKey;
             return self;
@@ -60,8 +59,8 @@ export function initializeOptions(options, document) {
     if (data.texts) {
         options.setTexts(JSON.parse(data.texts));
     }
-    if (data.nokiaAppId && data.nokiaToken) {
-        options.setNokiaLayerAuth(data.nokiaAppId, data.nokiaToken);
+    if (data.cartoApiKey) {
+        options.setCartoLayerAuth(data.cartoApiKey);
     }
     if (data.thunderforestApiKey) {
         options.setThunderforestLayerAuth(data.thunderforestApiKey);

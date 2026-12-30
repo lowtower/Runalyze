@@ -1,9 +1,10 @@
 {
-  "build/application.css": "/build/application-DKT5TlaJ.css",
+  "build/application.css": "/build/application-BZ2iXGJi.css",
   "build/installer.css": "/build/installer-WRZMjL8t.css",
   "build/leaflet/images/marker-icon-2x.png": "/build/leaflet/images/marker-icon-2x.png",
   "build/leaflet/images/marker-icon.png": "/build/leaflet/images/marker-icon.png",
   "build/leaflet/images/marker-shadow.png": "/build/leaflet/images/marker-shadow.png",
+  "build/lib/leaflet/mapbox-attribution-logo.svg": "/build/mapbox-attribution-logo-BvKIqfm_.svg",
   "build/lib/material-symbols-rounded/air.svg": "/build/air-CdxAWRvm.svg",
   "build/lib/material-symbols-rounded/bedtime.svg": "/build/bedtime-Dm1mitOn.svg",
   "build/lib/material-symbols-rounded/cloud.svg": "/build/cloud-DvGwwn1n.svg",
@@ -59,7 +60,7 @@
   "build/public/assets/images/runalyze-logo-dark.svg": "/build/runalyze-logo-dark-BEAW2Ppl.svg",
   "build/public/assets/images/runalyze.png": "/build/runalyze-Cs8ibKId.png",
   "build/public/assets/v2.x/img/wait.gif": "/build/wait-Dyt6ofQo.gif",
-  "build/runtime-full.js": "/build/runtime-full-T-dlL5fc.js",
+  "build/runtime-full.js": "/build/runtime-full-DJb9ukvs.js",
   "build/third-party-notices.json": "/build/third-party-notices.json",
   "build/ui.css": "/build/ui-YJOtFoCH.css"
 }

@@ -32,10 +32,12 @@ preceding fork [codeproducer198/Runalyze](https://github.com/codeproducer198/Run
 
 - Fresh MariaDB installations use the updated schema and migration history. Existing installations still need [the update procedure](docs/lamp-installation.md#update).
 - Sport and weather icons now use Material Symbols Rounded SVGs instead of the Icons8 and Forecast Font icon fonts. Existing sport icon choices remain compatible.
+- Interactive maps use current HTTPS endpoints and provider attribution. CARTO now requires `CARTO_API_KEY`. Mapbox Outdoors and Thunderforest use their supported APIs. See [Configuration](https://github.com/lowtower/Runalyze/wiki/Configuration).
 
 #### Removed
 
 - The unused browser Geohash library is no longer bundled. Server-side Geohash calculations and stored routes are unchanged.
+- Retired or unverified map tile endpoints have been removed, including the old HERE, Stamen, Google and Esri layers. A saved unavailable layer falls back to OpenStreetMap.
 - The legacy Perl FIT reader has been removed. Build the Go FIT decoder when updating if you previously used Perl. An empty `FIT_DECODER_PATH` uses the default Go executable.
 
 ### 2026-12-29
