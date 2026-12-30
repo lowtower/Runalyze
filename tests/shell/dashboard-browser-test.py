@@ -1241,6 +1241,9 @@ function runtimeDependencies() {
     if (typeof $.metadata !== 'undefined' || typeof $.fn.metadata !== 'undefined') {
         throw new Error('Retired Metadata plugin is still installed');
     }
+    if (typeof window.Geohash !== 'undefined') {
+        throw new Error('Retired Geohash library is still installed');
+    }
 
     const functions = {
         trim: $.trim,
@@ -1250,8 +1253,6 @@ function runtimeDependencies() {
         tablesorterPager: $.fn.tablesorterPager,
         tablesorterAutosort: $.fn.tablesorterAutosort,
         loadDiv: $.fn.loadDiv,
-        encodeGeohash: window.Geohash.encode,
-        decodeGeohash: window.Geohash.decode,
         onEvery: window.ifvisible.onEvery,
         map: window.L.map,
         layers: leaflet.getNewLayers,
@@ -1280,11 +1281,6 @@ function runtimeDependencies() {
 
 document.addEventListener('DOMContentLoaded', () => {
     const dependencies = runtimeDependencies();
-    const position = window.Geohash.decode(window.Geohash.encode(50, 8, 10));
-    if (Math.abs(position.lat - 50) > 0.00001 || Math.abs(position.lon - 8) > 0.00001
-) {
-        throw new Error('Unexpected vendor calculation result');
-    }
     let inits = 0;
     let loads = 0;
     Runalyze.addInitHook('fixture-bootstrap', () => { inits++; });
@@ -1413,15 +1409,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         equal(time[0].shadowRoot.textContent, '5 minutes ago', 'Relative time rendered');
         time.remove();
 
-        const geohash = window.Geohash;
-        equal(geohash.encode(52.205, 0.119, 7), 'u120fxw', 'Known geohash');
-        const hash = geohash.encode(50, 8, 10);
-        const position = geohash.decode(hash);
-        equal(Math.abs(position.lat - 50) < 0.00001, true, 'Latitude roundtrip');
-        equal(Math.abs(position.lon - 8) < 0.00001, true, 'Longitude roundtrip');
-        const bounds = geohash.bounds(hash);
-        equal(bounds.sw.lat <= 50 && bounds.ne.lat >= 50, true, 'Geohash latitude bounds');
-        equal(Object.keys(geohash.neighbours(hash)).length, 8, 'Geohash neighbours');
+        equal(typeof window.Geohash, 'undefined', 'Retired Geohash library is absent');
         const ifvisible = window.ifvisible;
         const states = [];
         const listener = event => states.push(event.status);
@@ -1467,7 +1455,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         equal(window.jQuery, $, 'jQuery identity after AJAX');
         equal(runtime.Options, options, 'Options identity after AJAX');
         equal($.fn.loadDiv, loadDiv, 'Transport identity after AJAX');
-        equal(window.Geohash, geohash, 'Geohash identity after AJAX');
+        equal(typeof window.Geohash, 'undefined', 'Retired Geohash library is absent after AJAX');
         equal(window.ifvisible, ifvisible, 'Visibility identity after AJAX');
         equal(window.L.version, '1.9.4', 'Leaflet version');
         equal(typeof window.RunalyzeLeaflet.Routes.addRoute, 'function', 'Route API');
