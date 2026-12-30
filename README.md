@@ -71,6 +71,8 @@ required database migrations.
 
 ## Development
 
+See the [contribution guide](CONTRIBUTING.md) for testing, licensing and pull requests.
+
 - Branch model: `develop` (integration) → `main` (stable release). Feature and
   fix branches start from `develop`, pull requests target `develop`; see the
   [branch and release workflow](deploy/docker/README.md#branch-and-release-workflow)
