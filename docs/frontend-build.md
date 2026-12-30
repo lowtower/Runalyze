@@ -41,7 +41,7 @@ The building blocks are anonymous [Twig components](https://symfony.com/bundles/
 </twig:Card>
 ```
 
-They need a parent with the class `ui`, on converted pages the `body` element. In `base_logged_in.twig`, only the navigation, the header, the activity and the panels of the overview have this class, because the other content still uses the legacy styles. Add every converted template to the `@source` list in `assets/styles/app.css`. The legacy styles do not apply inside of it, except for the icon fonts, the charts and the maps.
+They need a parent with the class `ui`, on converted pages the `body` element. In `base_logged_in.twig`, only the navigation, the header, the activity and the panels of the overview have this class, because the other content still uses the legacy styles. Add every converted template to the `@source` list in `assets/styles/app.css`. The legacy styles do not apply inside of it, except for the icons, the charts and the maps.
 
 Forms of converted pages use `{% form_theme form 'form/ui.html.twig' %}`. Rows with the variable `help_tooltip` show their help text behind a button instead of below the field. The theme `form/fields.html.twig` stays the default for all other forms.
 
@@ -50,5 +50,7 @@ The page `/_ui` shows all components and the form theme, `/_ui?theme=dark` in th
 ## Browser libraries
 
 Browser libraries are npm packages, `npm ci` installs the versions of the lockfile. The only exceptions are the third-party sources committed under `lib`.
+
+The sport and weather icons use file-backed SVG masks from Tabler Icons and Font Awesome Free. The stored sport icon identifiers remain unchanged for compatibility with existing accounts and backups. The mask selectors are defined in `lib/less/runalyze-icon-masks.css`.
 
 The [browser library inventory](security/browser-library-inventory.json) records manually retained third-party JavaScript in `lib/`. It is now empty. A successful npm audit covers the npm lockfile, not every distributed asset or code outside the package graph.

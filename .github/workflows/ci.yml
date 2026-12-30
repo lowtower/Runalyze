@@ -471,6 +471,7 @@ jobs:
               ['tailwindcss', 'LICENSE'],
               ['daisyui', 'LICENSE'],
               ['@fontsource-variable/archivo', 'LICENSE'],
+              ['@tabler/icons', 'LICENSE'],
               ['@orchidjs/sifter', 'README.md'],
               ['mime-match', 'README.md'],
               ['wildcard', 'README.md']

@@ -1,6 +1,7 @@
 """Verify Vite application stylesheet layout and resource delivery in Chromium."""
 
 import json
+import re
 import sys
 import tempfile
 from html import escape
@@ -40,7 +41,7 @@ DASHBOARD = """
                     <i class="far fa-clock" id="regular-icon"></i>
                     <i class="fa fab fa-github" id="brand-icon"></i>
                     <i class="icons8-Running" id="sport-icon"></i>
-                    <i class="weather-sunny" id="weather-icon"></i>
+                    <i class="weather weather-fair" id="weather-icon"></i>
                 </div>
                 <div class="loading" id="loading"></div>
             </div>
@@ -156,15 +157,29 @@ const pseudoProperties = ['content', 'fontFamily', 'fontWeight', 'fontSize', 'co
 const icons = [
     ['#solid-icon', '::before', 'Font Awesome 7 Free', '900', 'node_modules/@fortawesome/fontawesome-free/webfonts/fa-solid-900.woff2'],
     ['#regular-icon', '::before', 'Font Awesome 7 Free', '400', 'node_modules/@fortawesome/fontawesome-free/webfonts/fa-regular-400.woff2'],
-    ['#brand-icon', '::before', 'Font Awesome 7 Brands', '400', 'node_modules/@fortawesome/fontawesome-free/webfonts/fa-brands-400.woff2'],
-    ['#sport-icon', '::before', 'Runalyze-sports', '400', 'public/assets/v2.x/vendor/icons8/Runalyze-sports_af360bca4f539e045596eeaa6580f7c2.woff2'],
-    ['#weather-icon', '::after', 'iconvault', '700', 'public/assets/v2.x/vendor/iconvault-forecast/iconvault_forecastfont.woff'],
-    ['[data-runalyze-sport-icon-picker] summary i', '::before', 'Runalyze-sports', '400', 'public/assets/v2.x/vendor/icons8/Runalyze-sports_af360bca4f539e045596eeaa6580f7c2.woff2']
+    ['#brand-icon', '::before', 'Font Awesome 7 Brands', '400', 'node_modules/@fortawesome/fontawesome-free/webfonts/fa-brands-400.woff2']
 ];
 const resources = new Set();
 const markerResources = {};
 const assetPath = (source, prefix) => prefix + '/' + ASSETS['build/' + source].replace(/^\/+/, '');
 const styleSnapshot = (style, keys) => Object.fromEntries(keys.map(key => [key, style[key]]));
+
+async function checkSvgMask(browser, element, prefix, pseudo = '::before') {
+    const style = browser.getComputedStyle(element, pseudo);
+    const mask = /^url\("([^"]+)"\)$/.exec(style.maskImage);
+    assert(mask, 'SVG mask missing: ' + element.className + pseudo);
+    const url = new URL(mask[1]);
+    assert(url.origin === location.origin && url.pathname.startsWith(prefix + '/build/'),
+        'SVG mask must use a local build asset: ' + url);
+    assert(parseFloat(style.width) > 0 && parseFloat(style.height) > 0, 'SVG mask has no size: ' + element.className);
+    equal(style.backgroundColor, browser.getComputedStyle(element).color, 'Icon must inherit text color: ' + element.className);
+    const image = new Image();
+    image.src = url.href;
+    await image.decode();
+    assert(image.naturalWidth > 0 && image.naturalHeight > 0, 'SVG did not decode: ' + url);
+    resources.add(url.pathname);
+    return url.pathname;
+}
 
 async function snapshot(prefix, scenario, width) {
     const frame = document.createElement('iframe');
@@ -225,6 +240,12 @@ async function snapshot(prefix, scenario, width) {
                     'Expected font not requested: ' + expected);
                 resources.add(expected);
                 result[selector + pseudo] = styleSnapshot(style, pseudoProperties);
+            }
+            for (const selector of ['#sport-icon', '#weather-icon', '[data-runalyze-sport-icon-picker] summary i']) {
+                const element = page.querySelector(selector);
+                await checkSvgMask(browser, element, prefix);
+                result[selector + '::before'] = styleSnapshot(computed(selector, '::before'),
+                    ['content', 'width', 'height', 'backgroundColor', 'display', 'verticalAlign']);
             }
             for (const [selector, pseudo] of [['legend', '::before'], ['p.okay', '::before'],
                 ['#activities th div', '::after'], ['.leaflet-control-layers-toggle', '::before']]) {
@@ -542,6 +563,61 @@ async function checkActivityMap(prefix) {
     }
 }
 
+async function checkAllSvgIcons(prefix) {
+    const frame = document.createElement('iframe');
+    const loaded = new Promise((resolve, reject) => {
+        frame.onload = resolve;
+        frame.onerror = reject;
+    });
+    frame.src = prefix + '/svg-icons.html';
+    document.body.append(frame);
+    try {
+        await loaded;
+        const browser = frame.contentWindow;
+        const page = frame.contentDocument;
+        const weather = ['weather-sun', 'weather-moon', 'weather-fair', 'weather-fair-night',
+            'weather-cloudy', 'weather-cloudy weather-night', 'weather-changeable', 'weather-changeable-night',
+            'weather-drizzle', 'weather-drizzle weather-night', 'weather-snowy', 'weather-snowy weather-night',
+            'weather-showers', 'weather-showers weather-night', 'weather-mist', 'weather-thunder',
+            'weather-thunder-night', 'weather-windy'];
+        for (const mode of ['legacy', 'ui']) {
+            const container = page.createElement('div');
+            container.className = mode === 'ui' ? 'ui' : '';
+            page.body.append(container);
+            for (const theme of ['light', 'dark']) {
+                page.documentElement.dataset.theme = theme;
+                const color = theme === 'light' ? 'rgb(35, 40, 45)' : 'rgb(220, 225, 230)';
+                container.replaceChildren();
+                const add = classes => {
+                    const icon = page.createElement('i');
+                    icon.className = classes;
+                    icon.style.color = color;
+                    container.append(icon);
+                    return icon;
+                };
+                const fallback = await checkSvgMask(browser, add('icons8-Unknown'), prefix);
+                for (const classes of SPORT_CLASSES) {
+                    const icon = add(classes);
+                    const mask = await checkSvgMask(browser, icon, prefix);
+                    if (classes !== 'icons8-Sports-Mode') {
+                        assert(mask !== fallback, 'Known sport unexpectedly uses fallback: ' + classes);
+                    }
+                }
+                for (const classes of weather) {
+                    const icon = add('weather ' + classes);
+                    await checkSvgMask(browser, icon, prefix);
+                    if (classes.endsWith(' weather-night')) await checkSvgMask(browser, icon, prefix, '::after');
+                }
+                const unknown = add('weather');
+                equal(browser.getComputedStyle(unknown, '::before').maskImage, 'none', 'Unknown weather should be blank');
+            }
+            container.remove();
+        }
+    } finally {
+        frame.remove();
+    }
+}
+
 async function run() {
     try {
         for (const scenario of ['dashboard', 'login']) {
@@ -554,6 +630,8 @@ async function run() {
                 }
             }
         }
+        await checkAllSvgIcons('');
+        await checkAllSvgIcons('/runalyze');
         await checkLeafletMarkers('');
         await checkLeafletMarkers('/runalyze');
         await checkActivityMap('');
@@ -603,6 +681,13 @@ def run(browser):
                 + '<div id="marker-map" style="width:250px;height:200px"></div></div>',
                 encoding="utf-8",
             )
+            ui = "/" + (prefix + "/" if prefix else "") + manifest["entryPoints"]["ui"]["css"][0].lstrip("/")
+            (mount / "svg-icons.html").write_text(
+                '<!doctype html><meta charset="utf-8">'
+                + f'<link rel="stylesheet" href="{escape(href, quote=True)}">'
+                + f'<link rel="stylesheet" href="{escape(ui, quote=True)}"><body></body>',
+                encoding="utf-8",
+            )
             for scenario, body_id, markup in (("dashboard", "home", DASHBOARD), ("login", "installer", LOGIN)):
                 body_class = ' class="overlay"' if scenario == "dashboard" else ""
                 (mount / f"{scenario}.html").write_text(
@@ -613,8 +698,12 @@ def run(browser):
                     encoding="utf-8",
                 )
 
+        sport_type = (ROOT / "src/Form/Settings/SportType.php").read_text(encoding="utf-8")
+        sport_classes = re.findall(r"'(icons8-[A-Za-z0-9-]+)'", sport_type.split("private const array ICON_CLASSES = [", 1)[1].split("];", 1)[0])
+        assert len(sport_classes) == len(set(sport_classes)) == 35
         (directory / "index.html").write_text(
             '<!doctype html><meta charset="utf-8"><body><script>'
+            + "const SPORT_CLASSES = " + json.dumps(sport_classes) + ";\n"
             + "const STYLESHEET = " + json.dumps(stylesheet) + ";\n"
             + "const ASSETS = " + json.dumps(assets) + ";\n"
             + CHECKS + "</script>",
@@ -623,7 +712,15 @@ def run(browser):
         report, responses = run_browser_fixture(browser, directory, "Application stylesheet (Vite)")
 
     resources = set(report["resources"])
-    assert len(resources) == 22, resources
+    svg_assets = {
+        built for source, built in assets.items()
+        if source.startswith(("build/node_modules/@tabler/icons/icons/outline/",
+                              "build/node_modules/@fortawesome/fontawesome-free/svgs/solid/"))
+    }
+    assert svg_assets, "Expected built sport and weather SVGs"
+    expected_masks = {prefix + "/" + built.lstrip("/") for prefix in ("", "/runalyze") for built in svg_assets}
+    assert expected_masks <= resources, expected_masks - resources
+    assert len(resources) == 2 * (9 + len(svg_assets)), resources
     assert all((resource, 200) in responses for resource in resources), (resources, responses)
     markers = report["markerResources"]
     assert len(markers) == 6, markers
