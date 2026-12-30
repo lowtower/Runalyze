@@ -85,6 +85,10 @@ jobs:
         if: matrix.check == 'qa'
         run: bash tests/shell/docker-build-context-test.sh
 
+      - name: Test Docker inventory validation and license collection
+        if: matrix.check == 'qa'
+        run: python3 tests/shell/docker-inventory-test.py
+
       - name: Test PHP environment configuration
         if: matrix.check == 'qa'
         run: bash tests/shell/php-configuration-test.sh
@@ -620,6 +624,7 @@ jobs:
           persist-credentials: false
 
       - name: Build the development image
+        id: development-image
         run: docker compose build app
 
       - name: Install the browser test runner
@@ -644,6 +649,43 @@ jobs:
           path: test-results/
           if-no-files-found: ignore
           retention-days: 7
+
+      - name: Install Syft
+        if: ${{ matrix.browser == 'chrome' && !cancelled() && steps.development-image.outcome == 'success' }}
+        id: syft
+        uses: anchore/sbom-action/download-syft@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        with:
+          syft-version: v1.57.2
+
+      - name: Inventory the built development image
+        if: ${{ matrix.browser == 'chrome' && !cancelled() && steps.syft.outcome == 'success' }}
+        id: docker-inventory
+        env:
+          SYFT_CMD: ${{ steps.syft.outputs.cmd }}
+          SYFT_CHECK_FOR_APP_UPDATE: 'false'
+        run: |
+          image_id="$(docker image inspect --format '{{.Id}}' localhost/runalyze-full:dev)"
+          output="$RUNNER_TEMP/docker-inventory"
+          mkdir -p "$output"
+          "$SYFT_CMD" scan "docker:$image_id" --scope squashed \
+            -o "syft-json=$output/sbom.syft.json" -o "spdx-json=$output/sbom.spdx.json"
+          python3 .github/scripts/docker-sbom-review.py "$output" "$image_id"
+          docker run --rm --pull never --network none --read-only --entrypoint /usr/bin/python3 -i "$image_id" - \
+            < .github/scripts/docker-license-evidence.py > "$output/license-evidence.zip"
+          docker run --rm --pull never --network none --read-only -e XDEBUG_MODE=off --entrypoint php "$image_id" -r '
+            $extensions = get_loaded_extensions();
+            sort($extensions);
+            echo json_encode(["php" => PHP_VERSION, "extensions" => array_combine($extensions, array_map("phpversion", $extensions))], JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR), PHP_EOL;
+          ' > "$output/php-runtime.json"
+
+      - name: Upload Docker inventory
+        if: ${{ matrix.browser == 'chrome' && !cancelled() && steps.docker-inventory.outcome == 'success' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: docker-image-inventory
+          path: ${{ runner.temp }}/docker-inventory/
+          if-no-files-found: error
+          retention-days: 30
 
   coverage-comment:
     name: Publish coverage report

@@ -20,6 +20,12 @@ preceding fork [codeproducer198/Runalyze](https://github.com/codeproducer198/Run
 > irreversible database migrations, see
 > [Back up and restore](https://github.com/lowtower/Runalyze/wiki/Backup-and-Restore).
 
+### 2026-12-31
+
+#### Added
+
+- CI publishes an SPDX software bill of materials, license notices and PHP extension versions from the built development Docker image. See the [component inventory](docs/licensing/components.md#built-docker-image).
+
 ### 2026-12-30
 
 #### Added
