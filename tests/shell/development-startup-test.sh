@@ -21,11 +21,26 @@ if [[ -n "$("${compose[@]}" ps -a -q)" ]]; then
     exit 1
 fi
 
-"${compose[@]}" up -d app mailpit
+# Simulate a vendor volume seeded by an older image while keeping its autoloader.
+"${compose[@]}" run --rm --no-deps -T --entrypoint sh app -s <<'STALE_VENDOR'
+set -eu
+php -r '$path = "vendor/composer/installed.json";
+    $data = json_decode(file_get_contents($path), true, flags: JSON_THROW_ON_ERROR);
+    $before = count($data["packages"]);
+    $data["packages"] = array_values(array_filter($data["packages"], static fn ($package) => $package["name"] !== "symfony/ux-twig-component"));
+    if (count($data["packages"]) !== $before - 1) exit(1);
+    file_put_contents($path, json_encode($data, JSON_THROW_ON_ERROR));'
+rm -rf vendor/symfony/ux-twig-component
+test -f vendor/autoload.php
+php -r 'require "vendor/autoload.php"; exit(class_exists(Symfony\UX\TwigComponent\TwigComponentBundle::class) ? 1 : 0);'
+STALE_VENDOR
+"${compose[@]}" up -d --no-build app mailpit
 for _ in {1..60}; do
     "${compose[@]}" exec -T app test -f var/.entrypoint-cache-ready && break
     sleep 2
 done
+
+"${compose[@]}" exec -T app php -r 'require "vendor/autoload.php"; exit(class_exists(Symfony\UX\TwigComponent\TwigComponentBundle::class) ? 0 : 1);'
 
 console=("${compose[@]}" exec -T --user www-data app php bin/console --no-interaction)
 "${console[@]}" runalyze:install --dry-run
@@ -36,7 +51,7 @@ export RUNALYZE_USERNAME=browser RUNALYZE_PASSWORD=browser-test-password
 "${compose[@]}" exec -T --user www-data app rm /tmp/password
 "${console[@]}" runalyze:system:status
 
-timeout 240 "${compose[@]}" up -d --wait --wait-timeout 180
+timeout 240 "${compose[@]}" up -d --no-build --wait --wait-timeout 180
 curl --fail --silent --show-error --output /dev/null http://127.0.0.1:8080/en/login
 curl --fail --silent --show-error --output /dev/null http://127.0.0.1:8025/readyz
 

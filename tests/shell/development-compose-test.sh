@@ -26,10 +26,14 @@ assert app["build"]["target"] == "full"
 assert app["environment"]["APP_ENV"] == "dev"
 assert app["image"] == "localhost/runalyze-full:dev"
 assert app["environment"]["ENTRYPOINT_ROLE"] == "app"
+assert app["entrypoint"] == ["bash", "/var/www/html/deploy/docker/runalyze-entrypoint.sh"]
+assert app["command"] == ["apache2-foreground"]
 
 worker = services["worker"]
 assert worker["image"] == app["image"]
 assert worker["environment"]["ENTRYPOINT_ROLE"] == "worker"
+assert worker["entrypoint"] == app["entrypoint"]
+assert worker["depends_on"]["app"]["condition"] == "service_healthy"
 assert worker["command"][:5] == ["php", "bin/console", "messenger:consume", "backup", "poster"]
 assert app["pull_policy"] == worker["pull_policy"] == "never"
 

@@ -48,10 +48,9 @@ grant_runtime_permissions() {
 setup() {
     log "Got the setup lock (PID $$). Starting the initialization ..."
 
+    rm -f "${READY_FILE}"
     php bin/prepare-runtime-directories.php
     mkdir -p /tmp/composer-cache
-
-    rm -f "${READY_FILE}"
 
     # Keep persistent runtime state; only remove regenerable caches.
     log "Cleaning caches ..."
@@ -64,14 +63,13 @@ setup() {
 
     grant_runtime_permissions
 
-    if [ ! -f vendor/autoload.php ]; then
-        log "Installing development PHP dependencies with Composer ..."
-        composer install --no-interaction --ignore-platform-reqs
+    # The named vendor volume can outlive a branch change or the image that seeded it.
+    log "Synchronizing development PHP dependencies with Composer ..."
+    composer install --no-interaction --no-scripts --ignore-platform-reqs
 
-        if [ ! -f vendor/autoload.php ]; then
-            log "ERROR: Composer did not generate vendor/autoload.php." >&2
-            exit 1
-        fi
+    if [ ! -f vendor/autoload.php ] || [ ! -f vendor/autoload_runtime.php ]; then
+        log "ERROR: Composer did not generate vendor/autoload.php and vendor/autoload_runtime.php." >&2
+        exit 1
     fi
 
     # Show useful debugging info on startup.
@@ -143,8 +141,8 @@ initialize() {
         wait_for_cache_ready
     fi
 
-    if [ ! -f vendor/autoload.php ]; then
-        log "ERROR: Missing vendor/autoload.php. Rebuild the image with its Composer dependencies." >&2
+    if [ ! -f vendor/autoload.php ] || [ ! -f vendor/autoload_runtime.php ]; then
+        log "ERROR: Missing Composer autoloaders. Restart the app container to synchronize dependencies." >&2
         exit 1
     fi
 
