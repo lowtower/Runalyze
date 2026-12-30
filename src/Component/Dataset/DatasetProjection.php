@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Component\Dataset;
 
+use App\Component\Activity\Data\ActivityDetails;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -101,6 +102,15 @@ class DatasetProjection
             }
 
             $columns = [...$columns, ...$column->fields()];
+
+            if ($key->isWeatherColumn()) {
+                // Source IDs are row metadata, not values to be aggregated.
+                $columns[] = ActivityDetails::WEATHER_SOURCE;
+            }
+
+            if ($key === DatasetKey::Temperature) {
+                $columns[] = ActivityDetails::TIME_IN_SECONDS;
+            }
         }
 
         return array_values(array_unique($columns));
