@@ -15,24 +15,21 @@ final class TimezoneLookupTest extends \PHPUnit\Framework\TestCase
 {
     private TimezoneLookup $Lookup;
 
-    private string $spatialiteExtensionName;
-
     protected function setUp(): void
     {
-        $this->spatialiteExtensionName = getenv('SQLITE_MOD_SPATIALITE') ?: 'mod_spatialite.so';
-        $this->Lookup = new TimezoneLookup(__DIR__ . '/../../../data/timezone.sqlite', $this->spatialiteExtensionName);
+        $this->Lookup = new TimezoneLookup(__DIR__ . '/../../../data/timezone.sqlite');
     }
 
     public function testSilenceConstructor(): void
     {
-        $lookup = new TimezoneLookup('here/is/no/timezone/database.sqlite', $this->spatialiteExtensionName);
+        $lookup = new TimezoneLookup('here/is/no/timezone/database.sqlite');
         $lookup->silentExceptions();
 
         $this->assertFalse($lookup->isPossible());
         $this->assertNull($lookup->getTimezoneForCoordinate(13.41, 52.52));
     }
 
-    public function testSilencedFailureIsLoggedOnceForAMissingExtension(): void
+    public function testSilencedFailureIsLoggedOnceForAMissingDatabase(): void
     {
         $logger = $this->createMock(LoggerInterface::class);
         $logger->expects($this->once())
@@ -41,13 +38,13 @@ final class TimezoneLookupTest extends \PHPUnit\Framework\TestCase
                 'Timezone lookup is not available.',
                 $this->callback(function (array $context): bool {
                     $this->assertInstanceOf(TimezoneLookupException::class, $context['exception']);
-                    $this->assertSame(TimezoneLookupException::SPATIALITE_NOT_AVAILABLE, $context['exception']->getMessage());
+                    $this->assertSame(TimezoneLookupException::TIMEZONE_DB_NOT_AVAILABLE, $context['exception']->getMessage());
 
                     return true;
                 })
             );
 
-        $lookup = new TimezoneLookup(__DIR__ . '/../../../data/timezone.sqlite', 'non-existant-extension.so', true, $logger);
+        $lookup = new TimezoneLookup('missing.sqlite', true, $logger);
 
         $this->assertNull($lookup->getTimezoneForCoordinate(13.41, 52.52));
         $this->assertNull($lookup->getTimezoneForCoordinate(13.41, 52.52));
@@ -59,23 +56,24 @@ final class TimezoneLookupTest extends \PHPUnit\Framework\TestCase
         $logger->expects($this->never())
             ->method('warning');
 
-        $lookup = new TimezoneLookup(__DIR__ . '/../../../data/timezone.sqlite', $this->spatialiteExtensionName, true, $logger);
+        $lookup = new TimezoneLookup(__DIR__ . '/../../../data/timezone.sqlite', true, $logger);
 
         $this->assertSame('Europe/Berlin', $lookup->getTimezoneForCoordinate(13.41, 52.52));
     }
 
     public function testConstructorWithException(): void
     {
-        $lookup = new TimezoneLookup('here/is/no/timezone/database.sqlite', $this->spatialiteExtensionName);
+        $lookup = new TimezoneLookup('here/is/no/timezone/database.sqlite');
 
         $this->expectException(TimezoneLookupException::class);
 
         $lookup->isPossible();
     }
 
-    public function testConstructorWithWrongExtensionName(): void
+    public function testConstructorWithInvalidDatabase(): void
     {
-        $lookup = new TimezoneLookup(__DIR__ . '/../../../data/timezone.sqlite', 'non-existant-extension.so');
+        $lookup = new TimezoneLookup(__FILE__);
+        $this->expectExceptionMessage(TimezoneLookupException::INVALID_DATABASE);
 
         $this->expectException(TimezoneLookupException::class);
 
@@ -86,6 +84,25 @@ final class TimezoneLookupTest extends \PHPUnit\Framework\TestCase
     {
         $this->assertSame('Europe/Berlin', $this->Lookup->getTimezoneForCoordinate(13.41, 52.52));
         $this->assertSame('America/Los_Angeles', $this->Lookup->getTimezoneForCoordinate(-122.420706, 37.776685));
+    }
+
+    public function testBordersIslandsAndNonIntegralOffsets(): void
+    {
+        $this->assertSame('Europe/Lisbon', $this->Lookup->getTimezoneForCoordinate(-7.16, 38.88));
+        $this->assertSame('Europe/Madrid', $this->Lookup->getTimezoneForCoordinate(-6.97, 38.88));
+        $this->assertSame('Asia/Kathmandu', $this->Lookup->getTimezoneForCoordinate(85.324, 27.717));
+        $this->assertSame('Australia/Adelaide', $this->Lookup->getTimezoneForCoordinate(138.60, -34.93));
+        $this->assertSame('Atlantic/Canary', $this->Lookup->getTimezoneForCoordinate(-15.43, 28.12));
+        $this->assertSame('Europe/Amsterdam', $this->Lookup->getTimezoneForCoordinate(4.692764, 52.835472));
+    }
+
+    public function testNoGuessForOceanOrInvalidCoordinates(): void
+    {
+        $this->assertNull($this->Lookup->getTimezoneForCoordinate(0, 0));
+        $this->assertNull($this->Lookup->getTimezoneForCoordinate(NAN, 1));
+        $this->assertNull($this->Lookup->getTimezoneForCoordinate(0, INF));
+        $this->assertNull($this->Lookup->getTimezoneForCoordinate(181, 0));
+        $this->assertNull($this->Lookup->getTimezoneForCoordinate(1, -91));
     }
 
     public function testInvalidLongitudeThrowsTypeError(): void

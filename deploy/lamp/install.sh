@@ -70,7 +70,7 @@ install_packages() {
     export DEBIAN_FRONTEND=noninteractive
     apt-get update
     apt-get install -y --no-install-recommends apache2 php8.5-fpm mariadb-server composer git unzip golang-go cron \
-        php8.5-{bcmath,cli,curl,intl,mbstring,mysql,sqlite3,xml,zip} libsqlite3-mod-spatialite ca-certificates curl
+        php8.5-{bcmath,cli,curl,intl,mbstring,mysql,sqlite3,xml,zip} python3 ca-certificates curl
     service mariadb start
 }
 
@@ -96,6 +96,7 @@ write_configuration() {
 
 install_application() {
     composer install --no-dev --no-scripts --optimize-autoloader --no-interaction --no-progress </dev/null
+    php bin/download-data.php timezone
     php bin/prepare-runtime-directories.php
     chown -R www-data:www-data data var
     write_configuration

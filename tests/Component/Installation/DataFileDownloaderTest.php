@@ -6,6 +6,7 @@ namespace App\Tests\Component\Installation;
 
 use App\Component\Installation\DataFileDownloader;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use SQLite3;
 use Symfony\Component\Clock\MockClock;
@@ -29,25 +30,30 @@ final class DataFileDownloaderTest extends TestCase
         new Filesystem()->remove($this->directory);
     }
 
-    public function testTimezoneUsesOnlyAValidatedDatabase(): void
+    public function testUnverifiedDownloadsLeaveTheLegacyDatabaseUntouched(): void
     {
-        $valid = $this->sqliteFixture('CREATE TABLE tz_world (tzid TEXT, geometry BLOB); INSERT INTO tz_world VALUES ("Europe/Berlin", X\'01\');');
-        $invalid = $this->sqliteFixture('CREATE TABLE incorrect (value TEXT);');
-        $responses = [new MockResponse($invalid), new MockResponse($valid)];
-        $client = new MockHttpClient(function (string $method, string $url) use (&$responses): MockResponse {
-            $this->assertSame('https://raw.githubusercontent.com/lowtower/Runalyze/develop/data/timezone.sqlite', $url);
+        $legacy = $this->sqliteFixture('CREATE TABLE tz_world (tzid TEXT, geometry BLOB)');
+        $target = $this->directory . '/data/timezone.sqlite';
+        file_put_contents($target, $legacy);
+        $client = new MockHttpClient(function (string $method, string $url): MockResponse {
+            $this->assertSame('https://github.com/evansiroky/timezone-boundary-builder/releases/download/2026f/timezones.geojson.zip', $url);
 
-            return array_shift($responses) ?? throw new \LogicException('Unexpected request');
+            return new MockResponse('untrusted archive');
         });
-        $output = new BufferedOutput();
-        $downloader = $this->downloader($client);
 
-        $this->assertTrue($downloader->updateTimezoneDatabase($output));
-        $this->assertSame($valid, file_get_contents($this->directory . '/data/timezone.sqlite'));
-        $this->assertSame(2, $client->getRequestsCount());
+        $this->assertFalse($this->downloader($client)->updateTimezoneDatabase(new BufferedOutput()));
+        $this->assertSame($legacy, file_get_contents($target));
+        $this->assertSame(3, $client->getRequestsCount());
+        $this->assertSame([], glob($target . '.download.*'));
+    }
 
-        $this->assertTrue($downloader->updateTimezoneDatabase($output));
-        $this->assertSame(2, $client->getRequestsCount());
+    #[Group('dependsOnTimezoneDatabase')]
+    public function testCurrentDatabaseWorksOffline(): void
+    {
+        $client = new MockHttpClient();
+        $downloader = new DataFileDownloader($client, new Filesystem(), new MockClock(), dirname(__DIR__, 3));
+        $this->assertTrue($downloader->updateTimezoneDatabase(new BufferedOutput()));
+        $this->assertSame(0, $client->getRequestsCount());
     }
 
     #[DataProvider('failedDownloads')]

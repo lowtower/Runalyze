@@ -17,6 +17,7 @@ If a migration fails, keep `MAINTENANCE=true` and [restore the backup](Backup-an
 
 ## Updating to the state of 2026-12-30 or later
 
+- Rebuild the Docker image or install Python 3.11+ for the [timezone index](../../tools/timezone/README.md). Run `php bin/download-data.php timezone` after installing dependencies on LAMP. Remove obsolete `SQLITE_MOD_SPATIALITE` overrides. The index affects future lookups only. Keep the old extension available if you need to roll back.
 - FIT imports always use the Go decoder. If you previously used Perl, install Go with `sudo apt install golang-go`, rebuild the decoder during the [update](../lamp-installation.md#update) and remove `PERL_PATH` and the empty `FIT_DECODER_PATH` from `.env.local`. The default path is `/usr/local/bin/fit-decoder`.
 
 ## Updating to the state of 2026-12-28 or later

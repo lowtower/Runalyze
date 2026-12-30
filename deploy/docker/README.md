@@ -132,7 +132,7 @@ docker compose exec app composer download:timezone-database
 docker compose exec app composer download:disposable-domains-list
 ```
 
-Each download is checked before it replaces the existing file. An existing valid timezone database is kept, so delete `data/timezone.sqlite` first to get a new one.
+Each download is checked before it replaces the existing file. The first startup downloads a pinned 50 MiB archive and builds the [timezone index](../../tools/timezone/README.md) locally. Later starts reuse a valid current index. The old database is incompatible. Rebuild the app image after upgrading.
 
 ## Restart behavior
 
