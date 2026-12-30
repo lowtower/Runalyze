@@ -22,7 +22,7 @@ docker run --rm --network none --entrypoint bash "$image" -euo pipefail -c '
         }
     '"'"' | sort
     dpkg-query -W -f="\${Package} \${Version}\\n" |
-        grep -E "^(libsqlite3-|libspatialite|spatialite-bin |sqlite3 |libicu|libxml2|libmariadb|mariadb-client|tzdata )" |
+        grep -E "^(libsqlite3-|sqlite3 |libicu|libxml2|libmariadb|mariadb-client|tzdata )" |
         sort
     find /usr/local/etc/php -type f -print0 | sort -z | xargs -0 sha256sum
     composer --version 2>/dev/null | sed -E "s/^(Composer version [^ ]+).*/\1/"
