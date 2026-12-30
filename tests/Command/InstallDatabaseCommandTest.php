@@ -332,6 +332,9 @@ final class InstallDatabaseCommandTest extends KernelTestCase
         }
     }
 
+    #[WithEnvironmentVariable('USER_CAN_REGISTER', 'true')]
+    #[WithEnvironmentVariable('USER_DISABLE_ACCOUNT_ACTIVATION', 'true')]
+    #[WithEnvironmentVariable('INSTALL_SETUP_SECRET_FILE', '')]
     public function testDevelopmentInstallSkipsTheAdministratorWithoutLeavingSetupPending(): void
     {
         $this->assertInstanceOf(KernelInterface::class, self::$kernel);
@@ -343,7 +346,26 @@ final class InstallDatabaseCommandTest extends KernelTestCase
         ]));
         $this->assertTrue($this->Connection->createSchemaManager()->tablesExist(['messenger_messages']));
         $this->assertFalse(self::getContainer()->get(FirstAdministrator::class)->isPending());
-        $this->assertSame(0, self::getContainer()->get(AccountRepository::class)->count([]));
+        $accounts = self::getContainer()->get(AccountRepository::class);
+        $this->assertSame(0, $accounts->count([]));
+
+        $client = new KernelBrowser(self::$kernel);
+        $client->disableReboot();
+        $page = $client->request('GET', '/en/register');
+        $this->assertSame(200, $client->getResponse()->getStatusCode());
+        $client->submit($page->filter('form[name="registration"]')->form(), [
+            'registration[username]' => 'dev-runner',
+            'registration[mail]' => 'dev-runner@example.test',
+            'registration[plainPassword]' => 'fixture-only-password',
+            'registration[termsAccepted]' => true,
+            'registration[textTimezone]' => 'Europe/Berlin',
+        ]);
+        $this->assertSame(200, $client->getResponse()->getStatusCode());
+        $account = $accounts->findForUsername('dev-runner');
+        $this->assertInstanceOf(Account::class, $account);
+        $this->assertTrue($account->isEnabled());
+        $this->assertSame(UserRole::User, $account->getRole());
+        $this->assertSame(1, $accounts->count([]));
     }
 
     public function testFreshSetupCreatesOneActiveAdministratorWithDefaults(): void

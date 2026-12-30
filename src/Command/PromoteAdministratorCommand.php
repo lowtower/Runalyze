@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace App\Command;
 
-use App\Component\Account\UserRole;
+use App\Component\Account\AccountAccessManager;
+use App\Entity\Account;
 use App\Repository\AccountRepository;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -16,7 +17,8 @@ use Symfony\Component\Console\Output\OutputInterface;
 final class PromoteAdministratorCommand extends Command
 {
     public function __construct(
-        private readonly AccountRepository $accounts
+        private readonly AccountRepository $accounts,
+        private readonly AccountAccessManager $accessManager,
     ) {
         parent::__construct();
     }
@@ -30,14 +32,10 @@ final class PromoteAdministratorCommand extends Command
     {
         $username = $input->getArgument('username');
         $account = is_string($username) ? $this->accounts->findForUsername($username) : null;
-        if (! $account instanceof \App\Entity\Account || ! $account->isEnabled()) {
+        if (! $account instanceof Account || ! $this->accessManager->promoteForOperator($account)) {
             $output->writeln('<error>Choose an existing activated account.</error>');
 
             return Command::FAILURE;
-        }
-
-        if ($account->getRole() !== UserRole::Admin) {
-            $this->accounts->save($account->setRole(UserRole::Admin));
         }
 
         $output->writeln('<info>The account has administrator rights.</info>');

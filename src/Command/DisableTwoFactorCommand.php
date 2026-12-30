@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Command;
 
+use App\Component\Account\AccountAccessManager;
 use App\Entity\Account;
 use App\Repository\AccountRepository;
-use App\Security\TwoFactor\TwoFactorManager;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
@@ -18,7 +18,7 @@ final class DisableTwoFactorCommand extends Command
 {
     public function __construct(
         private readonly AccountRepository $accounts,
-        private readonly TwoFactorManager $twoFactorManager,
+        private readonly AccountAccessManager $accessManager,
     ) {
         parent::__construct();
     }
@@ -38,7 +38,7 @@ final class DisableTwoFactorCommand extends Command
             return Command::FAILURE;
         }
 
-        $output->writeln($this->twoFactorManager->disable($account)
+        $output->writeln($this->accessManager->disableTwoFactorForOperator($account)
             ? '<info>Two-factor authentication has been disabled.</info>'
             : '<info>Two-factor authentication was not enabled.</info>');
 
