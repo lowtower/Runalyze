@@ -330,6 +330,7 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
             $this->assertCount($isPublic ? 1 : 0, $page->filter('article header a[href="' . $sharedUrl . '"]'));
             $twitter = $page->filter('article header a[href^="https://twitter.com/intent/tweet?"]');
             parse_str((string) parse_url((string) $twitter->attr('href'), PHP_URL_QUERY), $tweet);
+            $this->assertArrayNotHasKey('via', $tweet);
             $tweetText = $tweet['text'] ?? null;
             $this->assertIsString($tweetText);
             $this->assertStringContainsString('Tempo & hills', $tweetText);
