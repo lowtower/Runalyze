@@ -4,123 +4,84 @@ declare(strict_types=1);
 
 namespace App\Tests\Smoke;
 
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
-use Symfony\Component\Console\Command\Command;
 
-#[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
+#[Group('requiresKernel')]
 final class CommandSmokeTest extends KernelTestCase
 {
-    private string $commandDir = __DIR__ . '/../../src/Command/';
-
-    private string $fullClassNamespace = 'App\\Command\\';
-
-    public function testAllCommandsInstantiateWithoutError(): void
+    /**
+     * @param array<string, bool> $arguments Argument names in order and whether each is required
+     * @param list<string> $options
+     */
+    #[DataProvider('commands')]
+    public function testRegisteredCommandDefinition(string $name, array $arguments, array $options): void
     {
-        $commandClasses = [];
+        $command = new Application(self::bootKernel())->get($name);
+        $this->assertSame($name, $command->getName());
+        $this->assertNotSame('', $command->getDescription());
 
-        if (is_dir($this->commandDir)) {
-            foreach (new \RecursiveIteratorIterator(
-                new \RecursiveDirectoryIterator($this->commandDir, \RecursiveDirectoryIterator::SKIP_DOTS)
-            ) as $file) {
-                if ($file->getExtension() !== 'php') {
-                    continue;
-                }
-
-                $class = $file->getBasename('.php');
-                $fullClass = $this->fullClassNamespace . $class;
-
-                if (class_exists($fullClass)) {
-                    $reflection = new \ReflectionClass($fullClass);
-                    if ($reflection->isSubclassOf(Command::class)) {
-                        $commandClasses[] = $fullClass;
-                    }
-                }
-            }
+        $definition = $command->getDefinition();
+        $this->assertSame(array_keys($arguments), array_keys($definition->getArguments()));
+        foreach ($arguments as $argument => $required) {
+            $this->assertSame($required, $definition->getArgument($argument)->isRequired(), $argument);
         }
 
-        if ($commandClasses === [] && self::getContainer()->has('console.command_collection')) {
-            $application = new Application(self::getContainer()->get('kernel'));
-            $application->setAutoExit(false);
-
-            foreach ($application->all() as $name => $command) {
-                if (str_contains($name, 'runalyze')) {
-                    $commandClasses[] = $command::class;
-                }
-            }
-        }
-
-        $this->assertGreaterThan(
-            0,
-            count($commandClasses),
-            'No commands found in container or src/'
-        );
-
-        foreach ($commandClasses as $commandClass) {
-            $command = self::getContainer()->get($commandClass);
-            $this->assertInstanceOf(
-                Command::class,
-                $command,
-                "Service {$commandClass} is not a valid Command"
-            );
+        foreach ($options as $option) {
+            $this->assertTrue($definition->hasOption($option), 'Missing --' . $option);
         }
     }
 
-    public function testCommandsDoNotThrowOnConfigure(): void
+    /**
+     * @return iterable<array{string, array<string, bool>, list<string>}>
+     */
+    public static function commands(): iterable
     {
-        $commandClasses = [];
+        yield ['runalyze:account:disable-two-factor', ['username' => true], []];
+        yield ['runalyze:activity:bulk-import', ['username' => true, 'path' => true], ['sport', 'move']];
+        yield ['runalyze:activity:bulk-routeval', ['username' => true, 'id' => true], ['nexted', 'override']];
+        yield ['runalyze:admin:promote', ['username' => true], []];
+        yield ['runalyze:cleanup:backups', ['days' => false], []];
+        yield ['runalyze:cleanup:imports', ['days' => true], []];
+        yield ['runalyze:cleanup:posters', ['days' => false], []];
+        yield ['runalyze:cleanup:registrations', ['days' => false], []];
+        yield ['runalyze:install', [], ['skip']];
+        yield ['runalyze:install:admin', [], ['username', 'email', 'password-file', 'validate-only']];
+        yield ['runalyze:install:check', [], []];
+        yield ['runalyze:install:database', [], ['prepare-admin']];
+        yield ['runalyze:install:filesystem', [], []];
 
-        if (is_dir($this->commandDir)) {
-            foreach (new \RecursiveIteratorIterator(
-                new \RecursiveDirectoryIterator($this->commandDir, \RecursiveDirectoryIterator::SKIP_DOTS)
-            ) as $file) {
-                if ($file->getExtension() !== 'php') {
-                    continue;
-                }
-
-                $class = $file->getBasename('.php');
-                $fullClass = $this->fullClassNamespace . $class;
-
-                if (class_exists($fullClass)) {
-                    $reflection = new \ReflectionClass($fullClass);
-                    if ($reflection->isSubclassOf(Command::class)) {
-                        $commandClasses[] = $fullClass;
-                    }
-                }
-            }
-        }
-
-        foreach ($commandClasses as $commandClass) {
-            $command = self::getContainer()->get($commandClass);
-            $this->assertInstanceOf(Command::class, $command);
-
-            $this->assertNotNull(
-                $command->getName(),
-                "Command {$commandClass} has no name after configure()"
-            );
-        }
+        $filters = [
+            'lang',
+            'exclude-lang',
+            'account',
+            'force',
+            'last-action-before',
+            'last-action-after',
+            'registration-before',
+            'registration-after',
+        ];
+        yield ['runalyze:mails:send', ['template' => true], ['subject', ...$filters]];
+        yield ['runalyze:notifications:clear', [], []];
+        yield ['runalyze:notifications:create', ['template' => true], ['lifetime', ...$filters]];
     }
 
-    public function testMethodBasedCleanupCommandsAreRegistered(): void
+    public function testInstallationOptionModes(): void
     {
-        $application = new Application(self::getContainer()->get('kernel'));
+        $application = new Application(self::bootKernel());
+        $skip = $application->get('runalyze:install')->getDefinition()->getOption('skip');
+        $this->assertTrue($skip->isArray());
+        $this->assertTrue($skip->isValueOptional());
 
-        foreach (['runalyze:cleanup:backups', 'runalyze:cleanup:posters', 'runalyze:cleanup:registrations'] as $name) {
-            $command = $application->find($name);
+        $database = $application->get('runalyze:install:database')->getDefinition();
+        $this->assertFalse($database->getOption('prepare-admin')->acceptValue());
 
-            $this->assertSame($name, $command->getName());
-            $this->assertTrue($command->getDefinition()->hasArgument('days'));
-            $this->assertFalse($command->getDefinition()->getArgument('days')->isRequired());
+        $admin = $application->get('runalyze:install:admin')->getDefinition();
+        $this->assertFalse($admin->getOption('validate-only')->acceptValue());
+        foreach (['username', 'email', 'password-file'] as $name) {
+            $this->assertTrue($admin->getOption($name)->isValueRequired(), $name);
         }
-    }
-
-    public function testInvokableNotificationCleanupCommandIsRegistered(): void
-    {
-        $application = new Application(self::getContainer()->get('kernel'));
-        $command = $application->find('runalyze:notifications:clear');
-
-        $this->assertSame('runalyze:notifications:clear', $command->getName());
-        $this->assertSame('Delete all expired notifications', $command->getDescription());
-        $this->assertSame([], $command->getDefinition()->getArguments());
     }
 }
