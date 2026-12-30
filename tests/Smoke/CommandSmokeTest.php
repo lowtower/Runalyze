@@ -89,6 +89,7 @@ final class CommandSmokeTest extends KernelTestCase
             'template' => true,
         ], ['lifetime', ...$filters]];
         yield ['runalyze:system:status', [], ['format']];
+        yield ['runalyze:update', [], ['dry-run']];
     }
 
     public function testInstallationOptionModes(): void
@@ -97,6 +98,9 @@ final class CommandSmokeTest extends KernelTestCase
         $skip = $application->get('runalyze:install')->getDefinition()->getOption('skip');
         $this->assertTrue($skip->isArray());
         $this->assertTrue($skip->isValueOptional());
+
+        $update = $application->get('runalyze:update')->getDefinition();
+        $this->assertFalse($update->getOption('dry-run')->acceptValue());
 
         $database = $application->get('runalyze:install:database')->getDefinition();
         $this->assertFalse($database->getOption('prepare-admin')->acceptValue());

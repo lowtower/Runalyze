@@ -149,16 +149,53 @@ console_steps() {
     console cache:clear --quiet
 }
 
-# "Update", without new code.
+# Update with a pending fixture migration that writes directly to the database.
 expect 'the changed files that would stop git pull' '' "$(git status --porcelain --untracked-files=no)"
 echo 'MAINTENANCE=true' >> .env.local
 mv /etc/cron.d/runalyze /root/runalyze.cron
 sudo -u www-data flock var/worker.lock true
 saved="$(deploy/lamp/backup.sh /var/backups/runalyze)"
 expect 'the page during maintenance' 503 "$(page --output /dev/null "$url/dashboard")"
+cat > migrations/Version20990101000000.php <<'PHP'
+<?php
+
+declare(strict_types=1);
+
+namespace Runalyze\Migrations;
+
+use Doctrine\DBAL\Schema\Schema;
+use Doctrine\Migrations\AbstractMigration;
+
+final class Version20990101000000 extends AbstractMigration
+{
+    public function isTransactional(): bool
+    {
+        return false;
+    }
+
+    public function up(Schema $schema): void
+    {
+        $this->connection->executeStatement('CREATE TABLE runalyze_update_preview_fixture (id INT NOT NULL)');
+    }
+}
+PHP
 console_steps
-console doctrine:migrations:migrate
-console messenger:setup-transports
+database_before="$(mariadb-dump --single-transaction --skip-comments --skip-dump-date runalyze | sha256sum)"
+configuration_before="$(sha256sum .env.local)"
+revision_before="$(git rev-parse HEAD)"
+console runalyze:update --dry-run > /tmp/update-preview
+grep -Fq 'Preview only' /tmp/update-preview
+grep -Fq 'Version20990101000000' /tmp/update-preview
+expect 'database password in the update preview' 0 "$(grep -Fc "$password" /tmp/update-preview || true)"
+expect 'the database after an update preview' "$database_before" "$(mariadb-dump --single-transaction --skip-comments --skip-dump-date runalyze | sha256sum)"
+expect 'the configuration after an update preview' "$configuration_before" "$(sha256sum .env.local)"
+expect 'the revision after an update preview' "$revision_before" "$(git rev-parse HEAD)"
+[[ ! -e /etc/cron.d/runalyze && -f /root/runalyze.cron ]]
+expect 'the page after an update preview' 503 "$(page --output /dev/null "$url/dashboard")"
+console runalyze:update
+expect 'the fixture migration was applied' 1 "$(mariadb -N runalyze -e "SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'runalyze_update_preview_fixture'")"
+console doctrine:migrations:up-to-date
+rm migrations/Version20990101000000.php
 expect 'the access rights of the backup' '700 root' "$(stat --format='%a %U' "$saved")"
 expect 'the sessions in the backup' 0 "$(tar --list --file="$saved/files.tar.gz" | grep -c 'sess_' || true)"
 
