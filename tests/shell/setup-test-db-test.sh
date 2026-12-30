@@ -54,6 +54,14 @@ assert_rejected 'must contain only letters' 'DB_TEST_EMPTY_NAME=invalid name'
 assert_rejected 'must be distinct' DB_UNITTEST_NAME=same DB_TEST_EMPTY_NAME=same
 assert_rejected 'must be distinct' DB_UNITTEST_NAME=runalyze
 assert_rejected 'must be distinct' DATABASE_NAME=custom DB_TEST_EMPTY_NAME=custom
+assert_rejected 'must be distinct' TEST_PROCESSES=1 DB_UNITTEST_NAME=custom DB_TEST_EMPTY_NAME=custom1
+assert_rejected 'must be distinct' TEST_PROCESSES=1 DATABASE_NAME=custom_unit1 DB_UNITTEST_NAME=custom_unit
+assert_rejected 'must be distinct' TEST_PROCESSES=1 DATABASE_NAME=CUSTOM_UNIT1 DB_UNITTEST_NAME=custom_unit
+assert_rejected 'must not exceed 64' TEST_PROCESSES=1 "DB_UNITTEST_NAME=$(printf '%064d' 0)"
+
+assert_rejected 'Test database user must contain only letters' "DB_TEST_USER=bad'user"
+assert_rejected 'Test process count' TEST_PROCESSES=-1
+
 
 if run_setup PING_EXIT=1 DB_WAIT_TIMEOUT=0 DB_HOST=db DB_PORT=3307; then
     echo 'Expected setup to fail when the test database is unavailable.' >&2

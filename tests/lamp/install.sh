@@ -42,8 +42,7 @@ cd /var/www/runalyze
 git init --quiet
 git add .
 git -c user.name=CI -c user.email=ci@example.org commit --quiet --message=Installation
-mkdir -p data/{backup-tool/{backup,import},cache,import,poster,sessions,views} \
-    var/{cache,email,log,poster,queue,sessions,tmp}
+php bin/prepare-runtime-directories.php
 chown -R www-data:www-data data var
 
 install -m 640 -g www-data .env.dist .env.local
@@ -206,6 +205,7 @@ echo 'MAINTENANCE=true' >> .env.local
 mv /etc/cron.d/runalyze /root/runalyze.cron
 sudo -u www-data flock var/worker.lock true
 saved="$(deploy/lamp/backup.sh /var/backups/runalyze)"
+(cd "$saved" && sha256sum --check SHA256SUMS)
 expect 'the page during maintenance' 503 "$(page --output /dev/null "$url/dashboard")"
 cat > migrations/Version20990101000000.php <<'PHP'
 <?php
@@ -246,7 +246,41 @@ expect 'the page after an update preview' 503 "$(page --output /dev/null "$url/d
 console runalyze:update
 expect 'the fixture migration was applied' 1 "$(mariadb -N runalyze -e "SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'runalyze_update_preview_fixture'")"
 console doctrine:migrations:up-to-date
-rm migrations/Version20990101000000.php
+
+# A non-transactional migration may commit DDL before a later statement fails.
+cat > migrations/Version20990102000000.php <<'PHP'
+<?php
+
+declare(strict_types=1);
+
+namespace Runalyze\Migrations;
+
+use Doctrine\DBAL\Schema\Schema;
+use Doctrine\Migrations\AbstractMigration;
+
+final class Version20990102000000 extends AbstractMigration
+{
+    public function isTransactional(): bool
+    {
+        return false;
+    }
+
+    public function up(Schema $schema): void
+    {
+        $this->connection->executeStatement('CREATE TABLE runalyze_failed_update_fixture (id INT PRIMARY KEY)');
+        $this->connection->executeStatement('INSERT INTO runalyze_failed_update_fixture VALUES (1), (1)');
+    }
+}
+PHP
+console cache:clear --quiet
+if console runalyze:update > /tmp/failed-update 2>&1; then
+    echo 'The failing migration unexpectedly succeeded.' >&2
+    exit 1
+fi
+expect 'the partially committed migration' 1 "$(mariadb -N runalyze -e "SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'runalyze_failed_update_fixture'")"
+[[ ! -e /etc/cron.d/runalyze && -f /root/runalyze.cron ]]
+expect 'the page after a failed migration' 503 "$(page --output /dev/null "$url/dashboard")"
+rm migrations/Version20990101000000.php migrations/Version20990102000000.php
 expect 'the access rights of the backup' '700 root' "$(stat --format='%a %U' "$saved")"
 expect 'the sessions in the backup' 0 "$(tar --list --file="$saved/files.tar.gz" | grep -c 'sess_' || true)"
 
@@ -265,6 +299,9 @@ mv /root/runalyze.cron /etc/cron.d/runalyze
 service apache2 start
 console doctrine:migrations:up-to-date
 expect 'the number of restored activities' 2 "$(activities)"
+expect 'the partially committed table after restore' 0 "$(mariadb -N runalyze -e "SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'runalyze_failed_update_fixture'")"
+cmp deploy/lamp/crontab /etc/cron.d/runalyze
+
 expect 'the owner of the restored files' www-data "$(stat --format=%U "$backup")"
 expect 'the access rights of the restored configuration' '640 root www-data' "$(stat --format='%a %U %G' .env.local)"
 expect 'an import into the restored installation' 200 "$(api_status "$password" fit/FR630-with-lth.fit)"

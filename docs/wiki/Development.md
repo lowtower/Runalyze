@@ -68,3 +68,5 @@ docker compose stop
 `composer test:setup` recreates the test databases. They are separate from the development database. See [test infrastructure](../phpunit-test-infrastructure.md) for single tests and other commands.
 
 Resume with `docker compose up -d --no-build`. See [Docker configuration](../../deploy/docker/README.md) for the services, ports and browser tests, [frontend builds](../frontend-build.md) for asset changes and [translations](../translations.md) for new texts of the interface. Create feature branches from `develop` and target it in pull requests.
+
+See [Troubleshooting](Troubleshooting.md) for common installation and runtime errors.

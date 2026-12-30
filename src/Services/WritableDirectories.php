@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use RuntimeException;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 final readonly class WritableDirectories
@@ -41,6 +42,19 @@ final readonly class WritableDirectories
         #[Autowire(param: 'kernel.project_dir')]
         private string $projectDirectory,
     ) {}
+
+    /**
+     * @throws RuntimeException if a directory cannot be created
+     */
+    public function createRuntimeDirectories(): void
+    {
+        foreach ([...self::REQUIRED, 'data/views/', 'var/email/', 'var/sessions/'] as $directory) {
+            $path = $this->projectDirectory . '/' . $directory;
+            if (! is_dir($path) && ! @mkdir($path, 0777, true) && ! is_dir($path)) {
+                throw new RuntimeException('Could not create runtime directory: ' . $directory);
+            }
+        }
+    }
 
     /**
      * @return list<string> directories, relative to the project, that are missing or that this process cannot write to

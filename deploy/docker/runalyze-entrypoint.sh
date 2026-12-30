@@ -28,29 +28,6 @@ log() {
     echo "[runalyze] $(date '+%Y-%m-%d %H:%M:%S') - $*"
 }
 
-runtime_directories=(
-    data
-    var
-    data/backup-tool/backup
-    data/backup-tool/import
-    data/cache
-    data/import
-    data/poster
-    data/sessions
-    data/views
-    var/cache
-    var/email
-    var/log
-    var/poster
-    var/queue
-    var/sessions
-    var/tmp
-)
-
-create_runtime_directories() {
-    mkdir -p "${runtime_directories[@]}"
-}
-
 grant_runtime_permissions() {
     # Only grant permissions to runtime paths, not to the web root or source assets.
     local -a writable_paths=(data var)
@@ -71,7 +48,7 @@ grant_runtime_permissions() {
 setup() {
     log "Got the setup lock (PID $$). Starting the initialization ..."
 
-    create_runtime_directories
+    php bin/prepare-runtime-directories.php
     mkdir -p /tmp/composer-cache
 
     rm -f "${READY_FILE}"
@@ -119,14 +96,12 @@ setup() {
     log "Cache marked as ready (${READY_FILE})."
 
     # Startup Scripts
-    if [ -f "/var/www/html/bin/download-timezone-sqlite.sh" ]; then
-        if ! bash /var/www/html/bin/download-timezone-sqlite.sh; then
+    if [ -f "/var/www/html/bin/download-data.php" ]; then
+        if ! php bin/download-data.php timezone; then
             log "WARNING: Timezone database could not be provisioned; continuing development startup."
         fi
-    fi
 
-    if [ -f "/var/www/html/bin/download-disposable-email-domains.sh" ]; then
-        if ! bash /var/www/html/bin/download-disposable-email-domains.sh; then
+        if ! php bin/download-data.php disposable-domains; then
             log "WARNING: Disposable email domains could not be updated; continuing development startup."
         fi
     fi

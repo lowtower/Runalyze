@@ -1,0 +1,23 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Component\Installation\DataFileDownloader;
+use Symfony\Component\Clock\NativeClock;
+use Symfony\Component\Console\Output\ConsoleOutput;
+use Symfony\Component\Filesystem\Filesystem;
+use Symfony\Component\HttpClient\HttpClient;
+
+require __DIR__ . '/../vendor/autoload.php';
+
+$output = new ConsoleOutput();
+$downloader = new DataFileDownloader(HttpClient::create(), new Filesystem(), new NativeClock(), dirname(__DIR__));
+$success = match ($argv[1] ?? null) {
+    'timezone' => $downloader->updateTimezoneDatabase($output),
+    'disposable-domains' => $downloader->updateDisposableDomains($output),
+    default => false,
+};
+if (! $success && ! in_array($argv[1] ?? null, ['timezone', 'disposable-domains'], true)) {
+    $output->getErrorOutput()->writeln('Select timezone or disposable-domains.');
+}
+exit($success ? 0 : 1);
