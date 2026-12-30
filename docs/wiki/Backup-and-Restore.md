@@ -23,6 +23,6 @@ Follow the [steps in the installation guide](../lamp-installation.md#restore). T
 
 Practice this on a separate server before you need it. Set `MAILER_DSN=null://null` in `.env.local` there before you start the cron jobs, so that the copy sends no mail.
 
-Afterwards, check signing in, the activity history and stored files. All users have to sign in again.
+Afterwards, run the [installation status check](../lamp-installation.md#check-the-installation) and check signing in, the activity history and stored files. Do not run the fresh installation command against a restored database. All users have to sign in again.
 
 Queued jobs and saved authenticator apps depend on `APP_SECRET`, so always restore the matching `.env.local`.

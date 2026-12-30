@@ -35,8 +35,10 @@ curl -u "<username>:<api-token>" -X POST https://<domain>/api/import/activity -F
 The user can log in with a recovery code and disable two-factor authentication. If the recovery codes are lost as well, verify the identity of the user and run:
 
 ```sh
-php bin/console runalyze:account:disable-two-factor <username>
+sudo -u www-data php bin/console runalyze:account:disable-two-factor <username>
 ```
+
+The operator command also works for an administrator account. It does not change the password, role or suspension state. The access audit records a change under *System*. Repeating the command after a successful recovery makes no further change.
 
 ## Storage and `APP_SECRET`
 

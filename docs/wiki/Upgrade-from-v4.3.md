@@ -74,7 +74,7 @@ sudo -u www-data php bin/console messenger:setup-transports
 ```
 
 - `doctrine:migrations:status` reports before the first migration that the metadata storage is not up to date. `doctrine:migrations:migrate` corrects this.
-- `runalyze:install:check` reports an error, because the database already contains tables. This check is only meant for new installations.
+- Do not run `runalyze:install` or `runalyze:install:check` on an imported database. They are for fresh setup. After the migrations and Messenger setup, run `sudo -u www-data php bin/console runalyze:system:status` to check the existing installation.
 - If a migration fails, create the database again and import the backup again before the next attempt.
 
 Version 5.0 has an administration area. Give your account access to it:

@@ -25,18 +25,18 @@ List the username, role, status, registration date, and last access. Show email 
 
 ### Create the first administrator during installation
 
-The browser installer currently checks prerequisites, prepares the database and filesystem, then directs the operator to public registration. A LAMP installation uses console commands instead. Public registration is disabled by default in production. [Browser installer](../src/Controller/InstallController.php) · [Installation finish page](../templates/system/install.html.twig) · [LAMP installation](lamp-installation.md)
+The browser and console installers use the same services to check prerequisites, prepare the database, set up Messenger and create the first administrator. Public registration is disabled by default in production. [Browser installer](../src/Controller/InstallController.php) · [Installation finish page](../templates/system/install.html.twig) · [LAMP installation](lamp-installation.md)
 
 Use one application service for both installation entry points. Run it after schema and runtime preparation. It validates the operator-selected username, email, and password and creates an active account with `ROLE_ADMIN`. Reuse Symfony password hashing and the existing account initialization for default settings, sports, and equipment. The operator can sign in through the normal login as soon as setup succeeds, even when public registration and mail delivery are disabled. [Account initialization](../src/Component/Account/Registration.php)
 
-| Installation entry point | Proposed flow |
+| Installation entry point | Flow |
 | --- | --- |
 | Browser installer | Authorize the operator with a deployment-provided, one-time setup secret. After the prerequisite checks, collect the first administrator's details in a CSRF-protected POST form. Redirect to normal sign-in on success. |
-| Console | Create the account with `runalyze:install:admin` after `runalyze:install:database --prepare-admin`. Supply the username and email as options and read the password from a private file. |
+| Console | Run `runalyze:install` interactively or supply the username, email and a private password file for unattended setup. Use `--dry-run` to preview or `--skip=admin` for the development database. |
 
 Permit account creation only in a verified fresh-install state. An empty account table is insufficient to identify a new installation. Treat database connection and schema verification errors as setup failures. Serialize competing setup requests and commit the account, its default data, and completion of the one-time setup together. A failed account transaction can be retried through the authorized setup flow after the schema has been verified. This retry starts at account creation because MariaDB schema changes may have committed already. After successful setup, subsequent attempts preserve the existing admin and credentials. Keep setup secrets and passwords out of command-line arguments, logs, installer output, and persisted session data. [LAMP installation](lamp-installation.md#install)
 
-For existing installations and admin recovery, provide a separate operator CLI command, provisionally `runalyze:admin:promote <username>`, that promotes an explicitly selected, activated account. Treat repeated promotion as a no-op.
+For existing installations, `runalyze:admin:promote <username>` promotes an explicitly selected, enabled account. Repeated promotion makes no change. Operator recovery uses the same account access service as the administration but does not require an acting administrator account. The audit identifies operator actions as *System* (actor ID 0).
 
 An account that has lost its second factor is recovered with `runalyze:account:disable-two-factor <username>`, see [Two-factor authentication](two-factor-authentication.md#lost-device).
 
