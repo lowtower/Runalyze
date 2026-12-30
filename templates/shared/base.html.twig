@@ -21,5 +21,6 @@
 
     {% if not app.request.xmlHttpRequest %}
         <br class="clear">
+        {{ include('_include/legal_links.html.twig') }}
     {% endif %}
 {% endblock %}

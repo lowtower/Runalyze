@@ -30,6 +30,7 @@
             {{ form_errors(form.termsRevision) }}
         </div>
     {% endif %}
+    <p class="small"><a href="{{ path('privacy_policy', {_locale: app.request.locale}) }}" target="_blank" rel="noopener noreferrer">{% trans %}Privacy policy{% endtrans %}</a></p>
     {% do form.plainPassword.setRendered %}
 
     {{ form_widget(form.textTimezone, {'attr': {'data-registration-timezone': ''}}) }}

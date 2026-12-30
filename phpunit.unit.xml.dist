@@ -17,7 +17,7 @@
             <directory suffix="Test.php">tests/Component/Installation</directory>
             <directory suffix="Test.php">tests/Component/Licensing</directory>
             <file>tests/Services/WritableDirectoriesTest.php</file>
-            <file>tests/Services/TermsOfUseStoreTest.php</file>
+            <file>tests/Services/LegalDocumentStoreTest.php</file>
             <directory suffix="Test.php">tests/Component/Math</directory>
             <file>tests/Fake/FakeTranslatorTest.php</file>
             <file>tests/Component/Activity/Export/File/AbstractFileExporterTest.php</file>
