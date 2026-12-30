@@ -159,6 +159,7 @@ jobs:
           test -z "$(gofmt -l .)"
           go vet ./...
           go test ./...
+          cmp "$(go list -m -f '{{.Dir}}' github.com/muktihari/fit)/LICENSE" LICENSE-muktihari-fit.txt
 
       - name: PHPStan tests (level 8)
         if: ${{ matrix.check == 'qa' && !cancelled() && steps.phpstan-warmup.outcome == 'success' }}

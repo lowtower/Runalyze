@@ -25,11 +25,7 @@ final class FitTest extends AbstractActivityParserTestCase
     protected function setUp(): void
     {
         $this->Parser = new Fit();
-        $this->Converter = new FitConverter(
-            '',
-            '',
-            $_SERVER['FIT_DECODER_PATH']
-        );
+        $this->Converter = new FitConverter($_SERVER['FIT_DECODER_PATH']);
     }
 
     /**
@@ -900,7 +896,7 @@ final class FitTest extends AbstractActivityParserTestCase
     public static function provideForerunner945Names(): iterable
     {
         yield 'name from the FIT decoder' => ['3113=fr945'];
-        yield 'number from the Perl script' => ['3113=3113'];
+        yield 'numeric device identifier' => ['3113=3113'];
     }
 
     public function testPerformanceConditionFromGarminForerunner735XT(): void
@@ -1066,11 +1062,11 @@ final class FitTest extends AbstractActivityParserTestCase
     {
         $file = (string) tempnam(sys_get_temp_dir(), 'fit');
         $this->FilesToClear[] = $file;
-        file_put_contents($file, "main::Garmin::FIT error\nsecond line\n");
+        file_put_contents($file, "fit-decoder: invalid file header\nsecond line\n");
         $this->Parser->setFileName($file);
 
         $this->expectException(UnsupportedFileException::class);
-        $this->expectExceptionMessageIsOrContains('First line was "main::Garmin::FIT error"');
+        $this->expectExceptionMessageIsOrContains('First line was "fit-decoder: invalid file header"');
 
         $this->Parser->parse();
     }
