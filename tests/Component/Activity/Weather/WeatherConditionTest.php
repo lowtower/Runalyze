@@ -36,15 +36,15 @@ final class WeatherConditionTest extends TestCase
     {
         yield 'unknown' => [WeatherCondition::Unknown, 'unknown', '<i class="weather"></i>', '<i class="weather"></i>'];
         yield 'sunny' => [WeatherCondition::Sunny, 'sunny', '<i class="weather weather-sun"></i>', '<i class="weather weather-moon"></i>'];
-        yield 'fair' => [WeatherCondition::Fair, 'fair', '<i class="weather"><i class="weather-cloudy weather-sunny"></i></i>', '<i class="weather"><i class="weather-cloudy weather-sunny weather-night"></i></i>'];
-        yield 'cloudy' => [WeatherCondition::Cloudy, 'cloudy', '<i class="weather weather-cloudy"></i>', '<i class="weather weather-cloudy"><i class="weather-night"></i></i>'];
-        yield 'changeable' => [WeatherCondition::Changeable, 'changeable', '<i class="weather weather-basecloud"><i class="weather-drizzle weather-sunny"></i></i>', '<i class="weather weather-basecloud"><i class="weather-drizzle weather-night"></i></i>'];
-        yield 'rainy' => [WeatherCondition::Rainy, 'rainy', '<i class="weather weather-basecloud"><i class="weather-drizzle"></i></i>', '<i class="weather weather-basecloud"><i class="weather-drizzle weather-night"></i></i>'];
-        yield 'snowing' => [WeatherCondition::Snowing, 'snowing', '<i class="weather weather-basecloud"><i class="weather-snowy"></i></i>', '<i class="weather weather-basecloud"><i class="weather-snowy weather-night"></i></i>'];
-        yield 'heavy rain' => [WeatherCondition::HeavyRain, 'heavy rain', '<i class="weather weather-basecloud"><i class="weather-showers"></i></i>', '<i class="weather weather-basecloud"><i class="weather-showers weather-night"></i></i>'];
-        yield 'foggy' => [WeatherCondition::Foggy, 'foggy', '<i class="weather"><i class="weather-mist"></i></i>', '<i class="weather"><i class="weather-mist"></i></i>'];
-        yield 'thunderstorm' => [WeatherCondition::Thunderstorm, 'thundery', '<i class="weather weather-basethundercloud"><i class="weather-thunder"></i></i>', '<i class="weather weather-basethundercloud"><i class="weather-thunder weather-night"></i></i>'];
-        yield 'windy' => [WeatherCondition::Windy, 'windy', '<i class="weather"><i class="weather-windy"></i></i>', '<i class="weather"><i class="weather-windy"></i></i>'];
+        yield 'fair' => [WeatherCondition::Fair, 'fair', '<i class="weather weather-fair"></i>', '<i class="weather weather-fair-night"></i>'];
+        yield 'cloudy' => [WeatherCondition::Cloudy, 'cloudy', '<i class="weather weather-cloudy"></i>', '<i class="weather weather-cloudy weather-night"></i>'];
+        yield 'changeable' => [WeatherCondition::Changeable, 'changeable', '<i class="weather weather-changeable"></i>', '<i class="weather weather-changeable-night"></i>'];
+        yield 'rainy' => [WeatherCondition::Rainy, 'rainy', '<i class="weather weather-drizzle"></i>', '<i class="weather weather-drizzle weather-night"></i>'];
+        yield 'snowing' => [WeatherCondition::Snowing, 'snowing', '<i class="weather weather-snowy"></i>', '<i class="weather weather-snowy weather-night"></i>'];
+        yield 'heavy rain' => [WeatherCondition::HeavyRain, 'heavy rain', '<i class="weather weather-showers"></i>', '<i class="weather weather-showers weather-night"></i>'];
+        yield 'foggy' => [WeatherCondition::Foggy, 'foggy', '<i class="weather weather-mist"></i>', '<i class="weather weather-mist"></i>'];
+        yield 'thunderstorm' => [WeatherCondition::Thunderstorm, 'thundery', '<i class="weather weather-thunder"></i>', '<i class="weather weather-thunder-night"></i>'];
+        yield 'windy' => [WeatherCondition::Windy, 'windy', '<i class="weather weather-windy"></i>', '<i class="weather weather-windy"></i>'];
     }
 
     public function testIconWithTooltip(): void
