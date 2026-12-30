@@ -53,9 +53,10 @@ date or time. The weather cache stores the provider source when known.
 The activity view and the activity edit form display the corresponding
 provider and license links. Credits appear alongside the weather values, including
 when cached data is reused; the activity list, search results and public athlete
-list mark weather values with numbered footnotes and display one combined line
-of source and license credits below the current table, including all providers
-contributing to temperature summaries. Unknown provider IDs are not attributed
+list mark each activity with a single numbered weather footnote, preferably
+next to the weather icon or otherwise beside its first visible weather value.
+They display one combined line of source and license credits below the current
+table, including all providers contributing to temperature summaries. Unknown provider IDs are not attributed
 to an assumed source. Historical records without provider metadata cannot
 establish their source. RUNALYZE maps weather conditions to its own codes, converts and
 rounds values for display, and allows manual edits. The displayed values may

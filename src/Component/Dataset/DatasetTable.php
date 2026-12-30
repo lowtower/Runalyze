@@ -70,50 +70,74 @@ class DatasetTable
      */
     public function cells(DatasetContext $context, array $hiddenKeys = [], bool $isSummary = false): array
     {
-        return array_map(
+        $cells = array_map(
             fn (DatasetKey $key): array => in_array($key, $hiddenKeys, true) ? [
                 'class' => '',
                 'style' => '',
                 'content' => '',
-            ] : $this->cell($key, $context, $isSummary),
+            ] : $this->cell($key, $context),
             $this->ActiveKeys
         );
+
+        $footnoteIndex = null;
+        $hasTemperature = false;
+        foreach ($this->ActiveKeys as $index => $key) {
+            $content = $cells[$index]['content'];
+            if (! $key->isWeatherColumn() || $content === '' || ($content instanceof Markup && (string) $content === '')) {
+                continue;
+            }
+
+            if ($key === DatasetKey::Temperature) {
+                $hasTemperature = true;
+            }
+
+            // Prefer the weather icon, even when it follows other weather values.
+            if ($footnoteIndex === null || $key === DatasetKey::Weather) {
+                $footnoteIndex = $index;
+            }
+        }
+
+        if ($footnoteIndex !== null) {
+            $footnotes = $this->weatherFootnotesForRow($context, $isSummary, $hasTemperature);
+            if ($footnotes !== []) {
+                $cell = $cells[$footnoteIndex];
+                $cells[$footnoteIndex] = [
+                    'class' => $cell['class'],
+                    'style' => $cell['style'],
+                    'content' => new CellTemplate('dataset/column/weather_footnote.html.twig', [
+                        'content' => $cell['content'],
+                        'footnotes' => $footnotes,
+                    ]),
+                ];
+            }
+        }
+
+        return $cells;
     }
 
     /**
      * @return array{class: string, style: string, content: string|Markup|CellTemplate}
      */
-    private function cell(DatasetKey $key, DatasetContext $context, bool $isSummary): array
+    private function cell(DatasetKey $key, DatasetContext $context): array
     {
         $column = $this->column($key);
         $valueStyle = $column->valueDependendCssStyle($context);
-        $content = $column->contentFor($context);
-
-        if ($key->isWeatherColumn() && $content !== '' && (! $content instanceof Markup || (string) $content !== '')) {
-            $footnotes = $this->weatherFootnotesForCell($key, $context, $isSummary);
-            if ($footnotes !== []) {
-                $content = new CellTemplate('dataset/column/weather_footnote.html.twig', [
-                    'content' => $content,
-                    'footnotes' => $footnotes,
-                ]);
-            }
-        }
 
         return [
             'class' => trim($column->cssClass() . ' ' . ($valueStyle['class'] ?? '')),
             'style' => $this->Configuration->getStyle($key) . ($valueStyle['style'] ?? ''),
-            'content' => $content,
+            'content' => $column->contentFor($context),
         ];
     }
 
     /**
      * @return list<int>
      */
-    private function weatherFootnotesForCell(DatasetKey $key, DatasetContext $context, bool $isSummary): array
+    private function weatherFootnotesForRow(DatasetContext $context, bool $isSummary, bool $hasTemperature): array
     {
         if ($isSummary) {
             $numbers = [];
-            if ($key === DatasetKey::Temperature) {
+            if ($hasTemperature) {
                 foreach ($this->temperatureSummarySources[$context->activity()->sportid()] ?? [] as $source) {
                     $numbers[] = $this->recordWeatherSource($source);
                 }
@@ -128,7 +152,7 @@ class DatasetTable
             return [];
         }
 
-        if ($key === DatasetKey::Temperature) {
+        if ($hasTemperature) {
             $this->includeTemperatureSource($context, $source);
         }
 

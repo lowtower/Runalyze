@@ -400,6 +400,53 @@ final class DatasetContextTest extends TestCase
         $this->assertStringContainsString('https://open-meteo.com/', (string) $table->weatherAttribution());
     }
 
+    #[TestWith([false, false, false, 1])]
+    #[TestWith([true, false, false, 0])]
+    #[TestWith([false, true, false, 0])]
+    #[TestWith([false, true, true, 2])]
+    public function testOneFootnotePerActivityPrefersTheVisibleWeatherIcon(bool $hideWeather, bool $unknownCondition, bool $hideTemperature, int $expectedIndex): void
+    {
+        $translator = new FakeTranslator();
+        $metadata = $this->createStub(DatasetMetadataProvider::class);
+        $metadata->method('sport')->willReturn(new SportDetails(isOutside: true));
+        $context = new DatasetContext([
+            ActivityDetails::SPORTID => 1,
+            ActivityDetails::WEATHERID => $unknownCondition ? WeatherCondition::Unknown->value : WeatherCondition::Sunny->value,
+            ActivityDetails::TEMPERATURE => 12,
+            ActivityDetails::WINDSPEED => 15,
+            ActivityDetails::WINDDEG => 90,
+            ActivityDetails::TIME_IN_SECONDS => 1800,
+            ActivityDetails::WEATHER_SOURCE => WeatherSource::OpenMeteo->value,
+        ], $translator, $metadata);
+        $configuration = DatasetConfiguration::fromRows(array_map(static fn (DatasetKey $key): array => [
+            'keyid' => $key->value,
+            'active' => 1,
+            'style' => '',
+            'privacy' => 1,
+        ], [DatasetKey::Temperature, DatasetKey::Weather, DatasetKey::Wind]), $translator);
+        $table = new DatasetTable($configuration, $translator);
+        $hidden = [];
+        if ($hideWeather) {
+            $hidden[] = DatasetKey::Weather;
+        }
+        if ($hideTemperature) {
+            $hidden[] = DatasetKey::Temperature;
+        }
+
+        $cells = $table->cells($context, $hidden);
+        foreach ($cells as $index => $cell) {
+            $this->assertSame($index === $expectedIndex, str_contains($this->renderCell($cell['content']), 'data-weather-footnote'));
+        }
+
+        // Even when the marker is placed at the icon, the temperature contributes to the summary.
+        $summary = $table->cells(new DatasetContext([
+            ActivityDetails::SPORTID => 1,
+            ActivityDetails::TEMPERATURE => 12,
+        ], $translator, $metadata), isSummary: true);
+        $this->assertSame(! $hideTemperature, str_contains($this->renderCell($summary[0]['content']), 'data-weather-footnote'));
+        $this->assertStringContainsString('https://open-meteo.com/', (string) $table->weatherAttribution());
+    }
+
     public function testDatasetWeatherCreditsRequireDisplayedWeatherAndKnownProvider(): void
     {
         $translator = new FakeTranslator();

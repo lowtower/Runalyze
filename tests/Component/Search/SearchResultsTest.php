@@ -587,8 +587,8 @@ final class SearchResultsTest extends KernelTestCase
             $credits[] = (string) $data['weatherAttribution'];
         }
 
-        $this->assertSame(1, substr_count(implode(' ', $credits), 'https://open-meteo.com/'));
-        $this->assertSame(1, substr_count(implode(' ', $credits), 'https://meteostat.net/'));
+        $this->assertSame(1, substr_count(implode(' ', $credits), 'href="https://open-meteo.com/"'));
+        $this->assertSame(1, substr_count(implode(' ', $credits), 'href="https://meteostat.net/"'));
         $this->assertNotSame($credits[0], $credits[1]);
     }
 
