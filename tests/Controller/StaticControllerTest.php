@@ -39,6 +39,9 @@ final class StaticControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStringContainsString('symfony/framework-bundle', $page->text());
         $this->assertStringContainsString('echarts', $page->text());
         $this->assertStringContainsString('@fortawesome/fontawesome-free', $page->text());
+        $this->assertStringContainsString('@tabler/icons', $page->text());
+        $this->assertStringNotContainsString('Icons8 Font', $page->text());
+        $this->assertStringNotContainsString('Forecast Font', $page->text());
         $this->assertStringNotContainsString('phpFastCache', $page->text());
         $this->assertCount(0, $page->filter('a[href*="runalyze.com"]'));
     }

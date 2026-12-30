@@ -21,9 +21,13 @@ export default defineConfig({
         },
     },
     build: {
-        // Keep public and Leaflet CSS image resources as files, including small assets.
-        assetsInlineLimit: filePath => [resolve('public'), resolve('node_modules/leaflet/dist/images')]
-            .some(directory => resolve(filePath).startsWith(directory + sep)) ? false : undefined,
+        // Keep CSS image resources as files, including small SVG icons.
+        assetsInlineLimit: filePath => [
+            resolve('public'),
+            resolve('node_modules/leaflet/dist/images'),
+            resolve('node_modules/@tabler/icons/icons/outline'),
+            resolve('node_modules/@fortawesome/fontawesome-free/svgs/solid'),
+        ].some(directory => resolve(filePath).startsWith(directory + sep)) ? false : undefined,
         license: { fileName: 'third-party-licenses.json' },
         rolldownOptions: {
             output: {
@@ -49,6 +53,7 @@ export default defineConfig({
                     ['daisyui', 'LICENSE'],
                     ['@fontsource-variable/archivo', 'LICENSE'],
                     ['@fortawesome/fontawesome-free', 'LICENSE.txt'],
+                    ['@tabler/icons', 'LICENSE'],
                     ['@orchidjs/sifter', 'README.md'],
                     // These Uppy dependencies state their license in the readme only.
                     ['mime-match', 'README.md'],

@@ -46,12 +46,17 @@ through [the repository copy](../../assets/licenses/fontawesome-free-7.3.1.txt).
 Update this file when upgrading the package. Tablesorter uses the
 [MIT option](../../assets/licenses/tablesorter-MIT.txt) of its dual license.
 
+The sport and weather icons use SVGs from [Tabler Icons](https://github.com/tabler/tabler-icons)
+(MIT), with two skiing icons from the Font Awesome Free SVG collection
+(CC BY 4.0). Their exact versions and license notices are recorded in the npm
+lockfile and generated notices. The old sport identifiers remain as compatibility
+aliases for the SVG masks; related sports share a suitable icon where needed.
+The Icons8 and Forecast Font files are no longer distributed.
+
 ## Retained sources and other executables
 
 | Component | Version or source | License evidence and open points |
 | --- | --- | --- |
-| Forecast Font | [iconvault-forecast files](../../public/assets/v2.x/vendor/iconvault-forecast) | CSS header: SIL Open Font License for font, MIT for code. Exact version and full notices not identified. |
-| Icons8 sport icons | [Runalyze-sports font](../../public/assets/v2.x/vendor/icons8) | Legacy attribution to Icons8 / VisualPharm. Exact source, version and license terms for these specific glyphs remain unresolved. |
 | Garmin::FIT | [Perl module](../../tools/perl/Garmin/FIT.pm), v0.33 | Module refers to LGPL v2.1 text in the [preceding Garmin-FIT repository](https://github.com/mrihtar/Garmin-FIT). The full referenced license text and the exact source revision of the local copy need verification. |
 | FIT decoder | [go.mod](../../tools/fit-decoder/go.mod), muktihari/fit v0.28.8 | [BSD-3-Clause](https://github.com/muktihari/fit/blob/5e474ea9cbc479ed0f03cb76660f1edf29655791/LICENSE). The upstream [README](https://github.com/muktihari/fit/blob/5e474ea9cbc479ed0f03cb76660f1edf29655791/README.md#license) also identifies the Garmin FIT protocol license and [FIT SDK license](https://github.com/muktihari/fit/blob/5e474ea9cbc479ed0f03cb76660f1edf29655791/LICENSE-FIT-SDK). SDK files are described as code-generation/test inputs, not runtime dependencies. The protocol terms require separate review. |
 | ttbincnv | [build script](../../tools/ttbincnv/build.sh), ttwatch f449ce6 | [MIT](https://github.com/ryanbinns/ttwatch/blob/f449ce60818454415a4a667b39654f0e5446a6b3/LICENSE.txt). Links against system libcurl and libprotobuf-c; review the versions and their notices in the target environment. |
