@@ -9,13 +9,15 @@
         <p>{% trans %}The privacy policy is published for all visitors, without a separate acceptance checkbox.{% endtrans %}</p>
     {% endif %}
     <p>{% trans %}Leave the text empty for this language to use another published language. HTML allows basic formatting and links; unsafe elements and attributes are removed.{% endtrans %}</p>
-    <p>
-        <strong>{% trans %}Language{% endtrans %}:</strong>
-        {% for key, name in languages %}
-            {% if not loop.first %} &middot; {% endif %}
-            <a href="{{ path(admin_route, {language: key}) }}"{% if key == language %} class="b" aria-current="page"{% endif %}>{{ name }}</a>
-        {% endfor %}
-    </p>
+    <form id="legal-document-language-form" class="admin-filter" action="{{ path(admin_route) }}" method="get">
+        <label for="legal-document-language">{% trans %}Language{% endtrans %}</label>
+        <select id="legal-document-language" name="language">
+            {% for key, name in languages %}
+                <option value="{{ key }}"{% if key == language %} selected{% endif %}>{{ name }}</option>
+            {% endfor %}
+        </select>
+        <button type="submit" class="button">{% trans %}Edit{% endtrans %}</button>
+    </form>
     {{ form_start(form) }}
     {{ form_errors(form) }}
     {{ form_row(form.format) }}
