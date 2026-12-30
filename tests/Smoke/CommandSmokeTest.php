@@ -39,14 +39,32 @@ final class CommandSmokeTest extends KernelTestCase
      */
     public static function commands(): iterable
     {
-        yield ['runalyze:account:disable-two-factor', ['username' => true], []];
-        yield ['runalyze:activity:bulk-import', ['username' => true, 'path' => true], ['sport', 'move']];
-        yield ['runalyze:activity:bulk-routeval', ['username' => true, 'id' => true], ['nexted', 'override']];
-        yield ['runalyze:admin:promote', ['username' => true], []];
-        yield ['runalyze:cleanup:backups', ['days' => false], []];
-        yield ['runalyze:cleanup:imports', ['days' => true], []];
-        yield ['runalyze:cleanup:posters', ['days' => false], []];
-        yield ['runalyze:cleanup:registrations', ['days' => false], []];
+        yield ['runalyze:account:disable-two-factor', [
+            'username' => true,
+        ], []];
+        yield ['runalyze:activity:bulk-import', [
+            'username' => true,
+            'path' => true,
+        ], ['sport', 'move']];
+        yield ['runalyze:activity:bulk-routeval', [
+            'username' => true,
+            'id' => true,
+        ], ['nexted', 'override']];
+        yield ['runalyze:admin:promote', [
+            'username' => true,
+        ], []];
+        yield ['runalyze:cleanup:backups', [
+            'days' => false,
+        ], []];
+        yield ['runalyze:cleanup:imports', [
+            'days' => true,
+        ], []];
+        yield ['runalyze:cleanup:posters', [
+            'days' => false,
+        ], []];
+        yield ['runalyze:cleanup:registrations', [
+            'days' => false,
+        ], []];
         yield ['runalyze:install', [], ['skip']];
         yield ['runalyze:install:admin', [], ['username', 'email', 'password-file', 'validate-only']];
         yield ['runalyze:install:check', [], []];
@@ -63,9 +81,13 @@ final class CommandSmokeTest extends KernelTestCase
             'registration-before',
             'registration-after',
         ];
-        yield ['runalyze:mails:send', ['template' => true], ['subject', ...$filters]];
+        yield ['runalyze:mails:send', [
+            'template' => true,
+        ], ['subject', ...$filters]];
         yield ['runalyze:notifications:clear', [], []];
-        yield ['runalyze:notifications:create', ['template' => true], ['lifetime', ...$filters]];
+        yield ['runalyze:notifications:create', [
+            'template' => true,
+        ], ['lifetime', ...$filters]];
         yield ['runalyze:system:status', [], ['format']];
     }
 
