@@ -128,7 +128,9 @@ final class SystemHealthProviderTest extends TestCase
         $this->assertStringContainsString('data/sessions/', $tester->getDisplay());
         $this->assertStringNotContainsString('secret database details', $tester->getDisplay());
 
-        $this->assertSame(Command::FAILURE, $tester->execute(['--format' => 'json']));
+        $this->assertSame(Command::FAILURE, $tester->execute([
+            '--format' => 'json',
+        ]));
         $this->assertStringNotContainsString('secret database details', $tester->getDisplay());
         $this->assertJsonStringEqualsJsonString(json_encode([
             'version' => '5.0.0',
@@ -169,7 +171,9 @@ final class SystemHealthProviderTest extends TestCase
             $this->assertSame($expected, $tester->execute([]));
             $this->assertStringContainsString('Pending migrations: ' . $pending, $tester->getDisplay());
             $this->assertStringContainsString('Failed jobs: ' . $failed, $tester->getDisplay());
-            $this->assertSame($expected, $tester->execute(['--format' => 'json']));
+            $this->assertSame($expected, $tester->execute([
+                '--format' => 'json',
+            ]));
             $this->assertJsonStringEqualsJsonString(json_encode($provider->getStatus() + [
                 'environment' => 'prod',
                 'phpVersion' => PHP_VERSION,
@@ -199,7 +203,9 @@ final class SystemHealthProviderTest extends TestCase
         $connection->expects($this->never())->method('fetchOne');
         $provider = new SystemHealthProvider($connection, $this->failedTransport(0), $this->migrations(0), $this->directories(), '5.0.0', false, null);
 
-        $this->assertSame(Command::INVALID, $this->statusCommand($provider)->execute(['--format' => 'xml']));
+        $this->assertSame(Command::INVALID, $this->statusCommand($provider)->execute([
+            '--format' => 'xml',
+        ]));
     }
 
     private function statusCommand(SystemHealthProvider $provider): CommandTester
