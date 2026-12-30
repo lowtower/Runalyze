@@ -5,19 +5,22 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Component\Account\FirstAdministrator;
+use App\Component\Installation\ApplicationInstaller;
+use App\Component\Installation\InstallationFailed;
 use App\Component\Installation\InstallationRequirements;
 use App\Console\AnsiToHtmlConverter;
-use App\Console\ConsoleCommandRunner;
+use App\Console\InstallationOutput;
 use App\Entity\Account;
 use App\Form\FirstAdministratorType;
+use SensitiveParameter;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Clock\ClockInterface;
-use Symfony\Component\Console\Input\StringInput;
 use Symfony\Component\Console\Output\BufferedOutput;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -28,7 +31,7 @@ final class InstallController extends AbstractController
     private const string SESSION_OUTPUT = 'installer/output';
 
     public function __construct(
-        private readonly ConsoleCommandRunner $commandRunner,
+        private readonly ApplicationInstaller $installer,
         private readonly FirstAdministrator $firstAdministrator,
         private readonly InstallationRequirements $requirements,
         private readonly ClockInterface $clock,
@@ -74,7 +77,7 @@ final class InstallController extends AbstractController
                 $form->addError(new FormError($this->translator->trans('The setup key is invalid.')));
             } elseif (! $this->firstAdministrator->acceptsCredentials($account)) {
                 $form->addError(new FormError($this->translator->trans('The administrator credentials are invalid.')));
-            } elseif ($this->prepareInstallation($output) && $this->firstAdministrator->create($account, $request->getLocale())) {
+            } elseif ($this->install($account, $request->getLocale(), $output)) {
                 $session->set(self::SESSION_SUCCESSFUL, true);
                 $session->set(self::SESSION_OUTPUT, $output->fetch());
 
@@ -113,6 +116,9 @@ final class InstallController extends AbstractController
         ]);
     }
 
+    /**
+     * @throws NotFoundHttpException if the one-time setup is unavailable
+     */
     private function requireFreshSetup(): void
     {
         if (! $this->firstAdministrator->isWebSetupEnabled()
@@ -121,19 +127,22 @@ final class InstallController extends AbstractController
         }
     }
 
-    private function prepareInstallation(BufferedOutput $output): bool
+    private function install(#[SensitiveParameter] Account $account, string $locale, BufferedOutput $output): bool
     {
-        if (! $this->firstAdministrator->isPending()
-            && ($this->runInstallerCommand('runalyze:install:check', $output) !== 0
-                || $this->runInstallerCommand('runalyze:install:database --prepare-admin', $output) !== 0)) {
+        try {
+            $plan = $this->installer->plan();
+            if ($plan->report !== null) {
+                InstallationOutput::writeRequirements($output, $plan->report);
+            }
+            $this->installer->install($plan, $account, $locale);
+        } catch (InstallationFailed $failure) {
+            $output->writeln('<error>' . $failure->getMessage() . '</error>');
+
             return false;
         }
 
-        return $this->runInstallerCommand('runalyze:install:filesystem', $output) === 0;
-    }
+        $output->writeln('<info>The first administrator is ready to sign in.</info>');
 
-    private function runInstallerCommand(string $commandLine, BufferedOutput $output): int
-    {
-        return $this->commandRunner->run(new StringInput($commandLine), $output);
+        return true;
     }
 }

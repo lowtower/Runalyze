@@ -56,16 +56,16 @@ composer install --no-dev --no-scripts --optimize-autoloader --no-interaction --
 env GOBIN=/usr/local/bin CGO_ENABLED=0 go install -C tools/fit-decoder -trimpath .
 
 console cache:clear
-console runalyze:install:check | tee /tmp/check
+console runalyze:install --dry-run | tee /tmp/check
+grep -Fq 'Preview only' /tmp/check
+expect 'the number of tables after a preview' 0 "$(mariadb -N runalyze -e 'SHOW TABLES' | wc -l)"
 # Ubuntu 26.04 has an older release of PHP 8.5, which only causes a warning.
 grep -Eq 'All requirements are fulfilled|There were some warnings' /tmp/check
 grep -Eq 'database prefix is not used \.\.\. info' /tmp/check
 grep -Eq 'are writable \.\.\. info' /tmp/check
-console runalyze:install:database --prepare-admin
-console messenger:setup-transports
 install -m 600 -o www-data /dev/null /run/runalyze-password
 echo "$password" > /run/runalyze-password
-console runalyze:install:admin --username=admin --email=admin@example.org --password-file=/run/runalyze-password
+console runalyze:install --username=admin --email=admin@example.org --password-file=/run/runalyze-password
 rm /run/runalyze-password
 
 console runalyze:system:status --format=json > /tmp/installation-status.json

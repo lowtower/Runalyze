@@ -28,13 +28,13 @@ for _ in {1..60}; do
 done
 
 console=("${compose[@]}" exec -T --user www-data app php bin/console --no-interaction)
-"${console[@]}" runalyze:install:database --prepare-admin
-"${console[@]}" messenger:setup-transports
-"${console[@]}" runalyze:system:status
+"${console[@]}" runalyze:install --dry-run
 
 export RUNALYZE_USERNAME=browser RUNALYZE_PASSWORD=browser-test-password
 "${compose[@]}" exec -T --user www-data app sh -c 'cat > /tmp/password' <<< "$RUNALYZE_PASSWORD"
-"${console[@]}" runalyze:install:admin --username="$RUNALYZE_USERNAME" --email=browser@example.org --password-file=/tmp/password
+"${console[@]}" runalyze:install --username="$RUNALYZE_USERNAME" --email=browser@example.org --password-file=/tmp/password
+"${compose[@]}" exec -T --user www-data app rm /tmp/password
+"${console[@]}" runalyze:system:status
 
 timeout 240 "${compose[@]}" up -d --wait --wait-timeout 180
 curl --fail --silent --show-error --output /dev/null http://127.0.0.1:8080/en/login
