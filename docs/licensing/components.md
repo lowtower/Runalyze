@@ -50,7 +50,6 @@ Update this file when upgrading the package. Tablesorter uses the
 
 | Component | Version or source | License evidence and open points |
 | --- | --- | --- |
-| Geohash | [lib/geohash.js](../../lib/geohash.js) | Header: Chris Veness, 2014, MIT. Exact upstream revision and complete notice not identified. |
 | Forecast Font | [iconvault-forecast files](../../public/assets/v2.x/vendor/iconvault-forecast) | CSS header: SIL Open Font License for font, MIT for code. Exact version and full notices not identified. |
 | Icons8 sport icons | [Runalyze-sports font](../../public/assets/v2.x/vendor/icons8) | Legacy attribution to Icons8 / VisualPharm. Exact source, version and license terms for these specific glyphs remain unresolved. |
 | Garmin::FIT | [Perl module](../../tools/perl/Garmin/FIT.pm), v0.33 | Module refers to LGPL v2.1 text in the [preceding Garmin-FIT repository](https://github.com/mrihtar/Garmin-FIT). The full referenced license text and the exact source revision of the local copy need verification. |

@@ -32,6 +32,10 @@ preceding fork [codeproducer198/Runalyze](https://github.com/codeproducer198/Run
 
 - Fresh MariaDB installations use the updated schema and migration history. Existing installations still need [the update procedure](docs/lamp-installation.md#update).
 
+#### Removed
+
+- The unused browser Geohash library is no longer bundled. Server-side Geohash calculations and stored routes are unchanged.
+
 ### 2026-12-29
 
 #### Changed

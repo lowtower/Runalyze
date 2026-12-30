@@ -51,4 +51,4 @@ The page `/_ui` shows all components and the form theme, `/_ui?theme=dark` in th
 
 Browser libraries are npm packages, `npm ci` installs the versions of the lockfile. The only exceptions are the third-party sources committed under `lib`.
 
-See the [browser library inventory](security/browser-library-inventory.json) for retained component versions and known evidence gaps. A successful npm audit covers the npm lockfile, not all manually vendored code; the inventory does not by itself establish upstream integrity or advisory coverage.
+The [browser library inventory](security/browser-library-inventory.json) records manually retained third-party JavaScript in `lib/`. It is now empty. A successful npm audit covers the npm lockfile, not every distributed asset or code outside the package graph.

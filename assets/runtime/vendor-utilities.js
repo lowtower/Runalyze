@@ -1,7 +1,5 @@
-import geohash from 'runalyze-geohash';
 import ifvisible from 'ifvisible.js';
 import '@github/relative-time-element';
 
-// Keep the established globals for the remaining application consumers.
-window.Geohash = geohash;
+// Keep the established global for the remaining application consumers.
 window.ifvisible = ifvisible;
