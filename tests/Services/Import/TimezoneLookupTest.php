@@ -176,8 +176,8 @@ final class TimezoneLookupTest extends TestCase
         $a = ($min + 180) * 1000000;
         $b = ($max + 180) * 1000000;
         $block = bin2hex(pack('V*', $a, $a, $b, $a, $b, $b, $a, $b, $a, $a));
-        $database->exec("INSERT INTO edges VALUES ($id, 1, 'Europe/Berlin', X'$block')");
-        $database->exec("INSERT INTO bounds VALUES ($id, 0, $max, $min, $max)");
+        $database->exec("INSERT INTO edges VALUES ({$id}, 1, 'Europe/Berlin', X'{$block}')");
+        $database->exec("INSERT INTO bounds VALUES ({$id}, 0, {$max}, {$min}, {$max})");
     }
 
     public function testInvalidLongitudeThrowsTypeError(): void
