@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[2]
 FIXTURE = """
 <!doctype html><meta charset="utf-8">
 <div hidden data-runalyze-options data-shared-view="true"
- data-nokia-app-id="test-app" data-nokia-token="a&amp;b"
+ data-carto-api-key="a&amp;b"
  data-thunderforest-api-key="forest" data-mapbox-api-key="map"></div>
 <div id="container">
     <div id="SportForm">
@@ -82,8 +82,7 @@ try {
     equal(typeof $.fn.tablesorterPager, 'function');
     const options = Runalyze.Options;
     equal(options.isSharedView(), true);
-    equal(options.nokiaAuth().app, 'test-app');
-    equal(options.nokiaAuth().token, 'a&b');
+    equal(options.cartoAuth(), 'a&b');
     equal(options.thunderforestAuth(), 'forest');
     equal(options.MapboxAuth(), 'map');
     equal(options.setSharedView(false), options);

@@ -378,7 +378,7 @@ async function checkActivityMap(prefix) {
         container.style.cssText = 'width:400px;height:250px';
         const positions = [[50, 8], [50.025, 8.035]];
         container.dataset.runalyzeMap = JSON.stringify({
-            layer: 'OpenStreetMap', scroll: false, bounds: [],
+            layer: 'Stamen', scroll: false, bounds: [],
             routes: [{id: 42, segments: [positions], routeOptions: {tooltip: '<strong>Course</strong>'}}],
             activeRoute: 42
         });
@@ -393,12 +393,25 @@ async function checkActivityMap(prefix) {
             }
         };
 
+        Runalyze.Options.setMapboxLayerAuth('fixture-key');
+        const mapbox = runtime.getNewLayers().MapboxOutdoor;
+        Runalyze.Options.setMapboxLayerAuth('');
+        mapbox.createTile = () => page.createElement('div');
         runtime.getNewLayers = () => ({OpenStreetMap: L.layerGroup()});
         Runalyze.init();
         assert(runtime.map() === null, 'Map mounted before its container was visible');
         host.style.display = 'block';
         await waitFor(() => runtime.map()?.getContainer() === container, 'Visible map did not initialize');
         const map = runtime.map();
+        assert(map.hasLayer(runtime.Layers.OpenStreetMap), 'Retired stored layer did not fall back to OpenStreetMap');
+        mapbox.addTo(map);
+        const logo = container.querySelector('.leaflet-control-attribution .mapbox-attribution-logo');
+        assert(logo, 'Mapbox attribution logo missing');
+        const logoStyle = browser.getComputedStyle(logo);
+        assert(logoStyle.backgroundImage.includes('mapbox-attribution-logo'), 'Mapbox logo asset not loaded');
+        assert(logo.getBoundingClientRect().width > 0 && logo.getBoundingClientRect().height > 0, 'Mapbox logo not visible');
+        mapbox.remove();
+        assert(!container.querySelector('.mapbox-attribution-logo'), 'Mapbox logo remained after layer removal');
         const size = map.getSize();
         equal([size.x, size.y], [400, 250], 'Wrong initial map dimensions');
         for (const position of positions) {
