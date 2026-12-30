@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Smoke;
 
-use App\Command\InstallDatabaseCommand;
+use App\Component\Installation\SchemaSqlReader;
 use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Component\Console\Input\ArrayInput;
@@ -64,8 +64,7 @@ trait MigratesHistoricalDatabaseTrait
     private function import(string $file): void
     {
         $projectDirectory = self::getContainer()->getParameter('kernel.project_dir');
-        $statements = self::getContainer()->get(InstallDatabaseCommand::class)
-            ->getSqlFileAsArray($projectDirectory . '/' . $file, $this->prefix);
+        $statements = new SchemaSqlReader()->read($projectDirectory . '/' . $file, $this->prefix);
 
         $this->assertNotEmpty($statements);
 
