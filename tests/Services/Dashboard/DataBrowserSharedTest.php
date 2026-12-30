@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Services\Dashboard;
 
+use App\Component\Activity\Weather\WeatherSource;
 use App\Component\Configuration\Parameter\DataBrowserMode;
 use App\Component\Configuration\RunalyzeConfigurationList;
 use App\Component\Dataset\DataBrowserView;
@@ -108,6 +109,32 @@ final class DataBrowserSharedTest extends KernelTestCase
         $this->assertCount(2, $page->filter('tr.training'));
         $this->assertCount(1, $page->filter('tr.training[data-runalyze-training-id]'));
         $this->assertCount(1, $page->filter('tr.training:not([data-runalyze-training-id]):not([id])'));
+    }
+
+    public function testWeatherAttributionFollowsPublicRowsAndTemperatureSummary(): void
+    {
+        $this->connection->executeStatement('INSERT INTO runalyze_dataset (keyid, accountid, position, privacy) VALUES (?, ?, ?, ?)', [DatasetKey::Temperature->value, self::ACCOUNT_ID, 1, 1]);
+        $this->connection->executeStatement('UPDATE runalyze_training SET temperature = 12, weather_source = ? WHERE id = ?', [WeatherSource::OpenMeteo->value, self::PUBLIC_TRAINING_ID]);
+        $this->connection->executeStatement('UPDATE runalyze_training SET temperature = 14, weather_source = ? WHERE id = ?', [WeatherSource::MeteostatNet->value, self::PRIVATE_TRAINING_ID]);
+
+        $public = $this->render($this->dataBrowser(false)->templateData($this->sharedActivityUrls()));
+        $this->assertCount(1, $public->filter('[data-weather-attribution] a[href="https://open-meteo.com/"]'));
+        $this->assertSame('[1]', $public->filter('tr.training sup[data-weather-footnote]')->text());
+        $this->assertCount(0, $public->filter('[data-weather-attribution] a[href="https://meteostat.net/"]'));
+
+        $withPrivate = $this->render($this->dataBrowser(true)->templateData($this->sharedActivityUrls()));
+        $this->assertCount(1, $withPrivate->filter('[data-weather-attribution] a[href="https://open-meteo.com/"]'));
+        $this->assertCount(1, $withPrivate->filter('[data-weather-attribution] a[href="https://meteostat.net/"]'));
+
+        $this->connection->executeStatement('UPDATE runalyze_sport SET short = 1 WHERE id = ?', [self::SPORT_ID]);
+        $summary = $this->render($this->dataBrowser(false)->templateData($this->sharedActivityUrls()));
+        $this->assertCount(0, $summary->filter('tr.training'));
+        $this->assertSame('[1]', $summary->filter('tr.no-zebra sup[data-weather-footnote]')->text());
+        $this->assertCount(1, $summary->filter('[data-weather-attribution] a[href="https://open-meteo.com/"]'));
+
+        $this->connection->executeStatement('UPDATE runalyze_dataset SET privacy = 0 WHERE accountid = ? AND keyid = ?', [self::ACCOUNT_ID, DatasetKey::Temperature->value]);
+        $hidden = $this->render($this->dataBrowser(false)->templateData($this->sharedActivityUrls()));
+        $this->assertCount(0, $hidden->filter('[data-weather-attribution]'));
     }
 
     public function testDatasetColumnsAndControlsFollowTheBrowserVisibility(): void

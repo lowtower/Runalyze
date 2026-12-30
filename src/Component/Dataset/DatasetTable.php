@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Component\Dataset;
 
+use App\Component\Activity\Weather\WeatherSource;
 use App\Component\Html\TooltipRenderer;
 use App\Component\Sport\SportDetails;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -23,6 +24,16 @@ class DatasetTable
      * @var array<int, AbstractDatasetColumn>
      */
     private array $columns = [];
+
+    /**
+     * @var list<WeatherSource>
+     */
+    private array $weatherSources = [];
+
+    /**
+     * @var array<int, array<int, WeatherSource>>
+     */
+    private array $temperatureSummarySources = [];
 
     public function __construct(
         protected DatasetConfiguration $Configuration,
@@ -57,14 +68,14 @@ class DatasetTable
      * @param list<DatasetKey> $hiddenKeys
      * @return list<array{class: string, style: string, content: string|Markup|CellTemplate}>
      */
-    public function cells(DatasetContext $context, array $hiddenKeys = []): array
+    public function cells(DatasetContext $context, array $hiddenKeys = [], bool $isSummary = false): array
     {
         return array_map(
             fn (DatasetKey $key): array => in_array($key, $hiddenKeys, true) ? [
                 'class' => '',
                 'style' => '',
                 'content' => '',
-            ] : $this->cell($key, $context),
+            ] : $this->cell($key, $context, $isSummary),
             $this->ActiveKeys
         );
     }
@@ -72,16 +83,102 @@ class DatasetTable
     /**
      * @return array{class: string, style: string, content: string|Markup|CellTemplate}
      */
-    private function cell(DatasetKey $key, DatasetContext $context): array
+    private function cell(DatasetKey $key, DatasetContext $context, bool $isSummary): array
     {
         $column = $this->column($key);
         $valueStyle = $column->valueDependendCssStyle($context);
+        $content = $column->contentFor($context);
+
+        if ($key->isWeatherColumn() && $content !== '' && (! $content instanceof Markup || (string) $content !== '')) {
+            $footnotes = $this->weatherFootnotesForCell($key, $context, $isSummary);
+            if ($footnotes !== []) {
+                $content = new CellTemplate('dataset/column/weather_footnote.html.twig', [
+                    'content' => $content,
+                    'footnotes' => $footnotes,
+                ]);
+            }
+        }
 
         return [
             'class' => trim($column->cssClass() . ' ' . ($valueStyle['class'] ?? '')),
             'style' => $this->Configuration->getStyle($key) . ($valueStyle['style'] ?? ''),
-            'content' => $column->contentFor($context),
+            'content' => $content,
         ];
+    }
+
+    /**
+     * @return list<int>
+     */
+    private function weatherFootnotesForCell(DatasetKey $key, DatasetContext $context, bool $isSummary): array
+    {
+        if ($isSummary) {
+            $numbers = [];
+            if ($key === DatasetKey::Temperature) {
+                foreach ($this->temperatureSummarySources[$context->activity()->sportid()] ?? [] as $source) {
+                    $numbers[] = $this->recordWeatherSource($source);
+                }
+            }
+            sort($numbers);
+
+            return $numbers;
+        }
+
+        $source = $context->weather()->source();
+        if (! $source instanceof WeatherSource) {
+            return [];
+        }
+
+        if ($key === DatasetKey::Temperature) {
+            $this->includeTemperatureSource($context, $source);
+        }
+
+        return [$this->recordWeatherSource($source)];
+    }
+
+    /**
+     * Short activities only show an icon, but their temperatures still contribute to the summary.
+     */
+    public function includeWeatherSummarySource(DatasetContext $context): void
+    {
+        if (in_array(DatasetKey::Temperature, $this->ActiveKeys, true)
+            && ! $context->weather()->temperature()->isEmpty()) {
+            $source = $context->weather()->source();
+            if ($source instanceof WeatherSource) {
+                $this->includeTemperatureSource($context, $source);
+            }
+        }
+    }
+
+    private function includeTemperatureSource(DatasetContext $context, WeatherSource $source): void
+    {
+        if ($context->activity()->duration() > 0) {
+            $this->temperatureSummarySources[$context->activity()->sportid()][$source->value] = $source;
+        }
+    }
+
+    private function recordWeatherSource(WeatherSource $source): int
+    {
+        $index = array_search($source, $this->weatherSources, true);
+        if ($index === false) {
+            $this->weatherSources[] = $source;
+            $index = count($this->weatherSources) - 1;
+        }
+
+        return $index + 1;
+    }
+
+    public function weatherAttribution(): ?Markup
+    {
+        if ($this->weatherSources === []) {
+            return null;
+        }
+
+        $credits = [];
+        foreach ($this->weatherSources as $index => $source) {
+            $credits[] = '<sup>[' . ($index + 1) . ']</sup> ' . $source->getAttribution($this->translator);
+        }
+
+        return new Markup(sprintf($this->translator->trans('Source of weather data: %s'), implode('; ', $credits)), 'UTF-8');
     }
 
     private function column(DatasetKey $key): AbstractDatasetColumn

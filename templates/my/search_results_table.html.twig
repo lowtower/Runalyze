@@ -16,3 +16,4 @@
         {% endfor %}
     </tbody>
 </table>
+{{ include('dataset/weather_attribution.html.twig', {weatherAttribution: results.weatherAttribution}, with_context=false) }}
