@@ -70,6 +70,11 @@ class FitConverter extends AbstractShellBasedFileTypeConverter
         );
     }
 
+    /**
+     * @throws UnexpectedContentException
+     * @throws InstallationSpecificException
+     * @throws ParserException
+     */
     protected function checkFirstLineOfOutput(string $firstLine): void
     {
         if (trim($firstLine) !== 'SUCCESS') {
@@ -80,7 +85,7 @@ class FitConverter extends AbstractShellBasedFileTypeConverter
             }
 
             if (str_starts_with($firstLine, self::PERL_GENERAL_MESSAGE_START)) {
-                $message .= PHP_EOL . PHP_EOL . 'See https://github.com/Runalyze/Runalyze/issues/1701';
+                $message .= PHP_EOL . PHP_EOL . 'See https://github.com/lowtower/Runalyze/wiki/Troubleshooting#an-import-fails-or-data-is-missing';
 
                 throw new InstallationSpecificException($message);
             }

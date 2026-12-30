@@ -64,6 +64,18 @@ final class FitConverterTest extends TestCase
         $this->import('Standard.fit', '/missing/fit-decoder');
     }
 
+    public function testPerlWarningPointsToTheImportGuide(): void
+    {
+        $script = $this->directory . '/warning.pl';
+        file_put_contents($script, 'print "perl: warning: Setting locale failed.\\n";');
+        $converter = new FitConverter('/usr/bin/perl', $script, '');
+
+        $this->expectException(InstallationSpecificException::class);
+        $this->expectExceptionMessageIsOrContains('https://github.com/lowtower/Runalyze/wiki/Troubleshooting#an-import-fails-or-data-is-missing');
+
+        $converter->convertFile($this->directory . '/activity.fit');
+    }
+
     public function testFileInAnotherFormatIsRejected(): void
     {
         $path = $this->directory . '/activity.fit';

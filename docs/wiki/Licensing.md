@@ -9,6 +9,15 @@ that grant. Check the notices for each component. The
 [component inventory](../licensing/components.md) records package licenses,
 vendored assets, executables, data sources and unresolved evidence gaps.
 
+**Where can I see the components of my installation?**
+
+Open **Help → About us**. Expand **PHP dependencies** to see production
+packages from your installation's Composer lockfile. **Frontend dependencies**
+combines the license and notice reports from the frontend build. The page also
+links to the [Python poster dependencies](../licensing/components.md#python-poster-dependencies).
+Use the inventory from the same Git revision as your installation when checking
+a specific version.
+
 **What did upstream say about forks?**
 
 In 2018 a main developer encouraged making a fork and sharing changes.
