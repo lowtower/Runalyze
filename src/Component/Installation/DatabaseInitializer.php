@@ -65,8 +65,8 @@ final readonly class DatabaseInitializer
             if ($prepareAdmin) {
                 $this->firstAdministrator->prepare();
             }
-        } catch (DatabaseException $exception) {
-            throw new InstallationFailed('Could not import the database. Check for a partial schema before retrying.', previous: $exception);
+        } catch (DatabaseException) {
+            throw new InstallationFailed('Could not import the database. Check for a partial schema before retrying.');
         } finally {
             $lock->release();
         }

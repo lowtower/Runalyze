@@ -23,6 +23,6 @@ If you prepared a new server manually and prefer to enter the first administrato
 3. Open `/install` on the new server and enter the setup key, username, email and password. The installer uses the same checks, database initialization and Messenger setup as the console command. Sign in with the created administrator.
 4. Set `UPDATE_DISABLED=yes` again, remove the setup key setting and file, and run the [installation status check](../lamp-installation.md#check-the-installation).
 
-If creation of the first administrator is interrupted after the schema was prepared, return to the installer with the same setup key and valid credentials. Do not initialize the database again. A partial schema import is not a pending administrator setup; inspect the error before continuing.
+If creation of the first administrator fails after the schema was prepared, the account and its default data are rolled back. Correct the database problem and return to the installer with the same setup key and valid credentials. If the installer cannot inspect the database, it responds with an unavailable-service error. Do not initialize the database again. A partial schema import is not a pending administrator setup; inspect the error before continuing.
 
 To try RUNALYZE on your own computer, use the [development setup](Development.md).

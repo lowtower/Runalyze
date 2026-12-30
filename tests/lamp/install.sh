@@ -74,6 +74,57 @@ php -r '
     exit($status["databaseAvailable"] === true && $status["pendingMigrations"] === 0
         && $status["failedJobs"] === 0 && $status["unwritableDirectories"] === [] ? 0 : 1);
 '
+# Use a separate database to exercise a failure after account and default-data writes.
+mariadb <<'SQL'
+CREATE DATABASE runalyze_setup_retry CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+GRANT ALL PRIVILEGES ON runalyze_setup_retry.* TO runalyze@127.0.0.1;
+SQL
+retry_console() {
+    sudo -u www-data env DATABASE_NAME=runalyze_setup_retry php bin/console --no-interaction "$@"
+}
+retry_console runalyze:install:database --prepare-admin
+mariadb runalyze_setup_retry <<'SQL'
+CREATE TABLE runalyze_retry_marker (id INT NOT NULL);
+INSERT INTO runalyze_retry_marker VALUES (42);
+CREATE TRIGGER reject_initial_sport BEFORE INSERT ON runalyze_sport
+FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'fixture-only-database-error';
+SQL
+retry_password=fixture-only-admin-retry-password
+install -m 600 -o www-data /dev/null /run/runalyze-retry-password
+echo "$retry_password" > /run/runalyze-retry-password
+status=0
+retry_console runalyze:install --skip=filesystem --username=retry-owner --email=retry-owner@example.org \
+    --password-file=/run/runalyze-retry-password > /tmp/failed-admin-setup 2>&1 || status=$?
+expect 'the exit code after a failed administrator transaction' 1 "$status"
+grep -Fq 'Could not create the first administrator' /tmp/failed-admin-setup
+expect 'the password in the failed setup output' 0 "$(grep -Fc "$retry_password" /tmp/failed-admin-setup || true)"
+expect 'database error details in the failed setup output' 0 "$(grep -Fc 'fixture-only-database-error' /tmp/failed-admin-setup || true)"
+expect 'setup remains pending after rollback' 1 "$(mariadb -N runalyze_setup_retry -e 'SELECT pending FROM runalyze_installation WHERE id = 1')"
+for table in account equipment_type plugin sport conf; do
+    expect "the number of ${table} rows after rollback" 0 "$(mariadb -N runalyze_setup_retry -e "SELECT COUNT(*) FROM runalyze_${table}")"
+done
+mariadb runalyze_setup_retry -e 'DROP TRIGGER reject_initial_sport'
+retry_console runalyze:install --skip=filesystem --username=retry-owner --email=retry-owner@example.org \
+    --password-file=/run/runalyze-retry-password
+rm /run/runalyze-retry-password
+expect 'the administrator after retry' 2 "$(mariadb -N runalyze_setup_retry -e "SELECT role FROM runalyze_account WHERE username = 'retry-owner'")"
+expect 'the marker after retry' 42 "$(mariadb -N runalyze_setup_retry -e 'SELECT id FROM runalyze_retry_marker')"
+expect 'the number of sports after retry' 5 "$(mariadb -N runalyze_setup_retry -e 'SELECT COUNT(*) FROM runalyze_sport')"
+expect 'the pending state after retry' 0 "$(mariadb -N runalyze_setup_retry -e 'SELECT pending FROM runalyze_installation WHERE id = 1')"
+expect 'the administrator in the original database' 1 "$(mariadb -N runalyze -e 'SELECT COUNT(*) FROM runalyze_account')"
+if grep -RFq -- "$retry_password" var/log || grep -RFq 'fixture-only-database-error' var/log; then
+    echo 'Sensitive details found in the application logs.' >&2
+    exit 1
+fi
+mariadb -e 'REVOKE ALL PRIVILEGES ON runalyze_setup_retry.* FROM runalyze@127.0.0.1; DROP DATABASE runalyze_setup_retry'
+
+status=0
+sudo -u www-data env DATABASE_NAME=runalyze_missing_installation php bin/console --no-interaction \
+    runalyze:install --dry-run > /tmp/unavailable-install 2>&1 || status=$?
+expect 'the exit code for an unavailable installation database' 1 "$status"
+grep -Fq 'Could not inspect the database' /tmp/unavailable-install
+expect 'connection details in the unavailable database output' 0 "$(grep -Fc 'runalyze_missing_installation' /tmp/unavailable-install || true)"
+
 chmod 0555 var/tmp
 status=0
 console runalyze:system:status > /tmp/unwritable-status || status=$?
