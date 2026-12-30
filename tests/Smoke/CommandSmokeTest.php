@@ -66,6 +66,7 @@ final class CommandSmokeTest extends KernelTestCase
         yield ['runalyze:mails:send', ['template' => true], ['subject', ...$filters]];
         yield ['runalyze:notifications:clear', [], []];
         yield ['runalyze:notifications:create', ['template' => true], ['lifetime', ...$filters]];
+        yield ['runalyze:system:status', [], ['format']];
     }
 
     public function testInstallationOptionModes(): void

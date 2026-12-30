@@ -68,6 +68,19 @@ echo "$password" > /run/runalyze-password
 console runalyze:install:admin --username=admin --email=admin@example.org --password-file=/run/runalyze-password
 rm /run/runalyze-password
 
+console runalyze:system:status --format=json > /tmp/installation-status.json
+php -r '
+    $status = json_decode(file_get_contents("/tmp/installation-status.json"), true, flags: JSON_THROW_ON_ERROR);
+    exit($status["databaseAvailable"] === true && $status["pendingMigrations"] === 0
+        && $status["failedJobs"] === 0 && $status["unwritableDirectories"] === [] ? 0 : 1);
+'
+chmod 0555 var/tmp
+status=0
+console runalyze:system:status > /tmp/unwritable-status || status=$?
+chmod 0755 var/tmp
+expect 'the exit code for an unwritable directory' 1 "$status"
+grep -Fq 'var/tmp/' /tmp/unwritable-status
+
 cp deploy/lamp/runalyze.ini /etc/php/8.5/mods-available/runalyze.ini
 phpenmod runalyze
 cp deploy/lamp/crontab /etc/cron.d/runalyze

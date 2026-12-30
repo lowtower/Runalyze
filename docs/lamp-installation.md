@@ -156,6 +156,25 @@ sudo tools/ttbincnv/build.sh /usr/local/bin/ttbincnv
 
 `TTBIN_PATH` in `.env.local` changes the path. Build the program again after an upgrade of the operating system, or when `tools/ttbincnv/build.sh` has changed. Other files can be imported without it.
 
+## Check the installation
+
+Run the check as the web server user so that it sees the same directory permissions as the application.
+
+```sh
+sudo -u www-data php bin/console runalyze:system:status
+sudo -u www-data php bin/console runalyze:system:status --format=json
+```
+
+The check reads the same data as *Administration > System*. It reports the application and PHP versions, environment, database connection, pending migrations, failed jobs, directory permissions, registration and host restrictions. It does not run migrations, retry jobs or contact optional providers. [Weather and map keys](wiki/Configuration.md#optional-services-and-api-keys) are optional.
+
+| Exit code | Meaning |
+| --- | --- |
+| `0` | The database is reachable, no migrations or failed jobs need attention and the required directories are writable. |
+| `1` | A check is unavailable, a count is positive or a directory is missing or unwritable. |
+| `2` | The requested format is invalid. Use `text` or `json`. |
+
+For monitoring, read the JSON output even when the command exits with `1`. A count of `0` means the check succeeded and found no entries. An unavailable count appears as `null` in JSON and `unavailable` in text. Registration and host restrictions are informational.
+
 ## Background jobs
 
 The first cron job handles the `backup` and `poster` queues every minute. Check them with:
