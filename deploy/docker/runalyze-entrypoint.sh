@@ -90,9 +90,6 @@ setup() {
     done
     log "Database is ready."
 
-    touch "${READY_FILE}"
-    log "Cache marked as ready (${READY_FILE})."
-
     # Startup Scripts
     if [ -f "/var/www/html/bin/download-data.php" ]; then
         if ! php bin/download-data.php timezone; then
@@ -103,6 +100,9 @@ setup() {
             log "WARNING: Disposable email domains could not be updated; continuing development startup."
         fi
     fi
+
+    touch "${READY_FILE}"
+    log "Cache marked as ready (${READY_FILE})."
 }
 
 # -----------------------------------------------------------------------------

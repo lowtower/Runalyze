@@ -280,7 +280,6 @@ These steps replace the database and all files in `data`. On a new server, prepa
    sudo git switch --detach "$revision" &&
    test "$(sudo git rev-parse HEAD)" = "$revision" &&
    sudo composer install --no-dev --no-scripts --optimize-autoloader &&
-   sudo php bin/download-data.php timezone &&
    echo "Code restored"
    ```
 
@@ -297,6 +296,9 @@ These steps replace the database and all files in `data`. On a new server, prepa
        sudo gzip -dc "$backup/database.sql.gz" | sudo mariadb runalyze
        sudo rm -r data
        sudo tar --extract --gzip --preserve-permissions --file="$backup/files.tar.gz"
+       if [ -f tools/timezone/build.py ]; then
+           sudo php bin/download-data.php timezone
+       fi
    )
    ```
 

@@ -7,6 +7,7 @@ trap 'rm -rf "$tmp"' EXIT
 
 php_bin="$(command -v php)"
 mkdir -p "$tmp/project/bin" "$tmp/project/src/Services" "$tmp/bin"
+touch "$tmp/project/bin/download-data.php"
 cp "$project_dir/bin/prepare-runtime-directories.php" "$tmp/project/bin/"
 cp "$project_dir/src/Services/WritableDirectories.php" "$tmp/project/src/Services/"
 sed -e "s|/var/www/html|$tmp/project|g" \
@@ -19,6 +20,9 @@ set -euo pipefail
 printf '%s %s\n' "${0##*/}" "$*" >> "$CALL_LOG"
 if [[ "${0##*/}" == php && "${1:-}" == bin/prepare-runtime-directories.php ]]; then
     exec "$PHP_BIN" "$@"
+fi
+if [[ "${0##*/}" == php && "${1:-}" == bin/download-data.php && "${2:-}" == timezone ]]; then
+    [[ ! -e var/.entrypoint-cache-ready ]] || touch var/worker-started-too-soon
 fi
 if [[ "${0##*/}" == composer && "${1:-}" == install ]]; then
     if [[ "${COMPOSER_FAIL:-0}" == 1 ]]; then exit 1; fi
@@ -69,6 +73,8 @@ assert_preserved
 [[ ! -e data/cache/marker && ! -e var/cache/marker ]]
 [[ -f data/cache/.gitignore && -f var/cache/.gitkeep ]]
 [[ -f var/.entrypoint-cache-ready ]]
+grep -Fxq 'php bin/download-data.php timezone' "$tmp/calls"
+[[ ! -e var/worker-started-too-soon ]]
 [[ -d var/tmp ]]
 
 grep -Fxq 'chown -R www-data:www-data data var' "$tmp/calls"
