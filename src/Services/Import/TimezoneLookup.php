@@ -36,7 +36,7 @@ class TimezoneLookup
      */
     public function isPossible(): bool
     {
-        if ($this->failure !== null) {
+        if ($this->failure instanceof TimezoneLookupException) {
             if (! $this->SilentExceptions) {
                 throw $this->failure;
             }

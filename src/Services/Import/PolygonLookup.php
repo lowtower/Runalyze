@@ -69,7 +69,7 @@ final readonly class PolygonLookup
                 $d = ($points[$i + 1] - 180000000) / 1000000;
                 if (($b <= $y && $y <= $d) || ($d <= $y && $y <= $b)) {
                     $cross = ($c - $a) * ($y - $b) - ($d - $b) * ($x - $a);
-                    if ($cross == 0.0 && min($a, $c) <= $x && $x <= max($a, $c)) {
+                    if ($cross === 0.0 && min($a, $c) <= $x && $x <= max($a, $c)) {
                         $boundary[$polygon] = true;
                         break;
                     }

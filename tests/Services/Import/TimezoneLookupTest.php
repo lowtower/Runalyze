@@ -79,7 +79,7 @@ final class TimezoneLookupTest extends TestCase
     public function testConstructorWithInvalidDatabase(): void
     {
         $lookup = new TimezoneLookup(__FILE__);
-        $this->expectExceptionMessage(TimezoneLookupException::INVALID_DATABASE);
+        $this->expectExceptionMessageIsOrContains(TimezoneLookupException::INVALID_DATABASE);
 
         $this->expectException(TimezoneLookupException::class);
 
@@ -134,7 +134,7 @@ final class TimezoneLookupTest extends TestCase
         $database->exec("UPDATE source SET sha256 = 'outdated'");
 
         $this->expectException(RuntimeException::class);
-        $this->expectExceptionMessage('Unexpected timezone source.');
+        $this->expectExceptionMessageIsOrContains('Unexpected timezone source.');
         new PolygonLookup($database);
     }
 
@@ -156,7 +156,7 @@ final class TimezoneLookupTest extends TestCase
             $this->assertNull($lookup->getTimezoneForCoordinate(5, 5));
             $lookup->silentExceptions(false);
             $this->expectException(TimezoneLookupException::class);
-            $this->expectExceptionMessage(TimezoneLookupException::INVALID_DATABASE);
+            $this->expectExceptionMessageIsOrContains(TimezoneLookupException::INVALID_DATABASE);
             $lookup->isPossible();
         } finally {
             unlink($path);
