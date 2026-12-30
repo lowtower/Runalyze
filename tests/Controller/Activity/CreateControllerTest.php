@@ -490,6 +490,8 @@ final class CreateControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStringContainsString('id="fieldset-general"', $this->responseContent());
         $this->assertStringContainsString('id="fieldset-notes"', $this->responseContent());
         $this->assertStringContainsString('id="fieldset-weather"', $this->responseContent());
+        $this->assertCount(5, $this->Client->getCrawler()->filter('#fieldset-weather template[data-weather-attribution]'));
+        $this->assertSame('', $this->Client->getCrawler()->filter('.weatherdata-source')->text());
         $this->assertStringContainsString('data-activity-fieldset-toggle="SPORT"', $this->responseContent());
         $this->assertStringContainsString('aria-controls="fieldset-sports"', $this->responseContent());
         $this->assertSame('true', $this->Client->getCrawler()->filter('#fieldset-equipment > legend > button')->attr('aria-expanded'));

@@ -472,8 +472,7 @@ final class TrainingViewTest extends KernelTestCase
         $this->assertSame('%', $values['Humidity']['unit']);
         $this->assertSame('1013', $values['Pressure']['value']);
         $this->assertSame('hpa', $values['Pressure']['unit']);
-        $tabs = array_column($data['plot']['tabs'], 'table', 'key');
-        $this->assertSame('Source of weather data: internal database', (string) $tabs['notes']['weather_source']);
+        $this->assertSame('Source of weather data: internal database', (string) $data['info']['footer_messages'][0]->text);
         $this->assertNull($weatherCache->getValue($context->activity()));
 
         $configuration->set('general.TEMPERATURE_UNIT', TemperatureUnit::CELSIUS);

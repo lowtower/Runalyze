@@ -77,12 +77,7 @@ export function createActivityForm({ $ = globalThis.jQuery, common = commonModul
                 hideAndUnsetWeatherInputs();
             }
         } else {
-            var sources = ['', 'openweathermap.org', '', 'Powered by Dark Sky'];
-            var source = sources[findId('weatherSource').val()];
-
-            if (source) {
-                weather.find('.weatherdata-source').text('via ' + source);
-            }
+            updateWeatherAttribution(findId('weatherSource').val());
         }
 
         hideSelectedDataSeriesAfterSubmit();
@@ -404,6 +399,18 @@ export function createActivityForm({ $ = globalThis.jQuery, common = commonModul
         elem.next().text(paceObject.shortAppendix);
     }
 
+    function updateWeatherAttribution(id, locationDetails = []) {
+        const target = weather.find('.weatherdata-source').empty();
+        const template = weather.find('template[data-weather-attribution]').toArray()
+            .find(element => element.dataset.weatherAttribution === String(id));
+        if (template) {
+            target.append(template.content.cloneNode(true));
+            if (locationDetails.length > 0) {
+                target.append(template.ownerDocument.createTextNode(' (' + locationDetails.join(', ') + ')'));
+            }
+        }
+    }
+
     function updateWeatherDataFrom(data) {
         if (data && !data.empty) {
             var locationDetails = [];
@@ -426,7 +433,7 @@ export function createActivityForm({ $ = globalThis.jQuery, common = commonModul
             findId('wind_deg', weather).val(data.wind_deg);
             findId('humidity', weather).val(data.humidity);
             findId('pressure', weather).val(data.pressure);
-            weather.find('.weatherdata-source').text('via ' + data.source.name + (locationDetails.length > 0 ? ' (' + locationDetails.join(', ') + ')' : ''));
+            updateWeatherAttribution(data.source.id, locationDetails);
             findId('weatherSource', weather).val(data.source.id);
         }
     }

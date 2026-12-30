@@ -10,6 +10,7 @@ use App\Entity\Account;
 use App\Entity\Weathercache;
 use App\Services\WeatherForecast\Strategy\OpenWeatherMap;
 use App\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
+use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
 
@@ -155,7 +156,14 @@ final class WeatherControllerTest extends AbstractFixturesAwareWebTestCase
         ], json_decode($content, true, flags: JSON_THROW_ON_ERROR)['sources'][0]);
     }
 
-    public function testFetchWeatherDataActionReturnsCachedWeatherData(): void
+    #[TestWith([WeatherSource::OpenWeatherMap->value, 'ODbL'])]
+    #[TestWith([WeatherSource::DatabaseCache->value, 'internal database'])]
+    #[TestWith([WeatherSource::DarkSky->value, 'Powered by Dark Sky'])]
+    #[TestWith([WeatherSource::MeteostatNet->value, 'https://meteostat.net/docs/providers'])]
+    #[TestWith([WeatherSource::OpenMeteo->value, 'https://open-meteo.com/'])]
+    #[TestWith([255, ''])]
+    #[TestWith([null, ''])]
+    public function testFetchWeatherDataActionReturnsCachedWeatherData(?int $source, string $credit): void
     {
         $cache = new Weathercache()
             ->setGeohash('u1xjn3n74zxv')
@@ -166,7 +174,7 @@ final class WeatherControllerTest extends AbstractFixturesAwareWebTestCase
             ->setHumidity(86)
             ->setPressure(1033)
             ->setWeatherid(WeatherCondition::Cloudy->value)
-            ->setWeatherSource(WeatherSource::OpenWeatherMap->value);
+            ->setWeatherSource($source);
 
         $this->getEntityManager()->persist($cache);
         $this->getEntityManager()->flush();
@@ -178,7 +186,12 @@ final class WeatherControllerTest extends AbstractFixturesAwareWebTestCase
         ]);
 
         $this->assertFalse($data['empty']);
-        $this->assertSame(WeatherSource::OpenWeatherMap->value, $data['source']['id']);
+        $this->assertSame($source, $data['source']['id']);
+        if ($credit === '') {
+            $this->assertSame('', $data['source']['name']);
+        } else {
+            $this->assertStringContainsString($credit, $data['source']['name']);
+        }
         $this->assertSame(WeatherCondition::Cloudy->value, $data['weatherid']);
         $this->assertSame(10, $data['temperature']);
         $this->assertSame(25, $data['wind_speed']);

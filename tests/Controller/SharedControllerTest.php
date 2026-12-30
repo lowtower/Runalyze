@@ -7,6 +7,7 @@ namespace App\Tests\Controller;
 use App\Component\Account\Gender;
 use App\Component\Account\TimezoneIds;
 use App\Component\Activity\Weather\WeatherCondition;
+use App\Component\Activity\Weather\WeatherSource;
 use App\Component\Configuration\Parameter\ActivityRoutePrivacy;
 use App\Component\Configuration\Parameter\TemperatureUnit;
 use App\Component\Dataset\DatasetKey;
@@ -445,6 +446,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
             $db->transactional(function (Connection $db) use ($activity): void {
                 $db->update($this->databasePrefix . 'training', [
                     'weatherid' => WeatherCondition::Sunny->value,
+                    'weather_source' => WeatherSource::OpenMeteo->value,
                     'temperature' => 10,
                     'wind_speed' => 12,
                     'humidity' => 60,
@@ -493,6 +495,9 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
 
                 $this->assertSame($visible, isset($chart['route']));
                 $this->assertStringContainsString('sunny', $page->text());
+                $this->assertCount(1, $page->filter('a[href="https://open-meteo.com/"]'));
+                $this->assertCount(1, $page->filter('a[href="https://creativecommons.org/licenses/by/4.0/"]'));
+                $this->assertCount(0, $page->filter('#training-view-tabbed-misc-notes a[href="https://open-meteo.com/"]'));
                 $this->assertCount(1, $page->filter('dl dd')->reduce(
                     static fn ($value): bool => $value->text() === '50 °F'
                 ));
