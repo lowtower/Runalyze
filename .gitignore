@@ -10,6 +10,7 @@ php.ini
 #Runalyze
 config/config_test.yml
 data/config.yml
+data/terms-of-use.json
 data/cache*/
 data/sessions/
 data/srtm/

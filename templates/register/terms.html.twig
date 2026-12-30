@@ -1,0 +1,15 @@
+{% extends "base_not_logged_in.html.twig" %}
+
+{% block content %}
+    <div id="terms-content">
+        {% if content is empty %}
+            {% trans %}No terms of use are configured.{% endtrans %}
+        {% elseif format == 'html' %}
+            {{ content|raw }}
+        {% else %}
+            {{ content|nl2br }}
+        {% endif %}
+    </div>
+{% endblock %}
+
+{% block showcase %}{% endblock %}

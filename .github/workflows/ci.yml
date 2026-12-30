@@ -471,6 +471,7 @@ jobs:
               ['tailwindcss', 'LICENSE'],
               ['daisyui', 'LICENSE'],
               ['@fontsource-variable/archivo', 'LICENSE'],
+              ['@orchidjs/sifter', 'README.md'],
               ['mime-match', 'README.md'],
               ['wildcard', 'README.md']
           ]) {
@@ -479,6 +480,12 @@ jobs:
               assert.ok(entry?.text?.trim(), 'Missing supplemental notice: ' + name + '/' + path);
               assert.equal(entry.text, readFileSync('node_modules/' + name + '/' + path, 'utf8'));
           }
+          const fontAwesome = notices.find(entry => entry.name === '@fortawesome/fontawesome-free'
+              && entry.version === lock.packages['node_modules/@fortawesome/fontawesome-free'].version
+              && entry.path === 'LICENSE.txt');
+          assert.equal(fontAwesome?.identifier, lock.packages['node_modules/@fortawesome/fontawesome-free'].license);
+          assert.ok(fontAwesome?.text?.trim(), 'Missing Font Awesome license');
+          assert.equal(fontAwesome.text, readFileSync('assets/licenses/fontawesome-free-' + fontAwesome.version + '.txt', 'utf8'));
           const tablesorter = notices.find(entry => entry.name === 'tablesorter'
               && entry.version === lock.packages['node_modules/tablesorter'].version && entry.path === 'MIT');
           assert.ok(tablesorter?.text?.trim(), 'Missing Tablesorter MIT license');

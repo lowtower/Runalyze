@@ -19,12 +19,14 @@ use App\Entity\User;
 use App\Services\Configuration\ConfigurationManager;
 use App\Services\Configuration\ConfigurationUpdater;
 use App\Services\PluginInstallationManager;
+use App\Services\TermsOfUseStore;
 use App\Services\UnsubscribeHashGenerator;
 use App\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
 use DateTimeImmutable;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\Attributes\WithEnvironmentVariable;
 use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\DomCrawler\Field\ChoiceFormField;
 use Symfony\Component\DomCrawler\Form;
 use Symfony\Component\Mime\Email;
 
@@ -472,6 +474,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStatusCode(200, $this->Client);
         $this->assertApplicationAssets($crawler);
         $this->assertCount(1, $crawler->filter('form[name="registration"]'));
+        $this->assertCount(0, $crawler->filter('#registration_termsAccepted'));
         $this->assertCount(1, $crawler->filter('input[type="hidden"][name="registration[textTimezone]"][data-registration-timezone]'));
         $this->assertCount(1, $crawler->filter('[data-password-reveal="registration_plainPassword"]'));
         $this->assertStringNotContainsString('moment.tz.guess()', (string) $this->Client->getResponse()->getContent());
@@ -487,17 +490,57 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertCount(0, $page->filter('form[name="registration"]'));
     }
 
-    private function registrationForm(): Form
+    public function testRegistrationRequiresAcceptanceOfConfiguredTerms(): void
+    {
+        $terms = self::getContainer()->get(TermsOfUseStore::class);
+        $this->assertInstanceOf(TermsOfUseStore::class, $terms);
+        $terms->save('text', 'Terms of the local operator.');
+        try {
+            $page = $this->Client->request('GET', '/en/register');
+            $this->assertCount(1, $page->filter('#registration_termsAccepted'));
+            $this->assertSame('/en/terms', $page->filter('label[for="registration_termsAccepted"] a')->attr('href'));
+            $this->Client->submit($this->registrationForm(false));
+            $this->assertStatusCode(200, $this->Client);
+            $this->assertStringContainsString('You have to accept our terms of use', (string) $this->Client->getResponse()->getContent());
+            $this->assertNull($this->getEntityManager()->getRepository(Account::class)->findOneBy([
+                'username' => 'new_runner',
+            ]));
+            $this->assertEmailCount(0);
+
+            $form = $this->registrationForm();
+            $terms->save('text', 'Changed terms.');
+            $this->Client->submit($form);
+            $this->assertStatusCode(200, $this->Client);
+            $this->assertStringContainsString('The terms of use have changed.', (string) $this->Client->getResponse()->getContent());
+            $this->assertNull($this->getEntityManager()->getRepository(Account::class)->findOneBy([
+                'username' => 'new_runner',
+            ]));
+            $this->assertEmailCount(0);
+
+            $this->submitRegistration();
+            $this->assertEmailCount(1);
+        } finally {
+            $terms->save('text', '');
+        }
+    }
+
+    private function registrationForm(bool $acceptTerms = true): Form
     {
         $page = $this->Client->request('GET', '/en/register');
 
-        return $page->filter('form[name="registration"]')->form([
+        $form = $page->filter('form[name="registration"]')->form([
             'registration[username]' => 'new_runner',
             'registration[mail]' => 'new_runner@example.test',
             'registration[plainPassword]' => self::KNOWN_PASSWORD,
-            'registration[termsAccepted]' => true,
             'registration[textTimezone]' => 'Europe/Berlin',
         ]);
+        if ($form->has('registration[termsAccepted]')) {
+            $field = $form->get('registration[termsAccepted]');
+            $this->assertInstanceOf(ChoiceFormField::class, $field);
+            $acceptTerms ? $field->tick() : $field->untick();
+        }
+
+        return $form;
     }
 
     private function submitRegistration(): Account

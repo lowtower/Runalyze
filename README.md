@@ -66,7 +66,8 @@ required database migrations.
 - [Wiki](docs/wiki/Home.md) — user guide,
   configuration reference, device notes and database snippets
 - [Licensing](LICENSING.md) — AGPL-3.0-only for independent work by lowtower,
-  [upstream licensing history](docs/licensing/upstream-952.md) and third-party terms
+  [upstream licensing history](docs/licensing/upstream-952.md) and the
+  [component inventory](docs/licensing/components.md)
 
 ## Development
 
