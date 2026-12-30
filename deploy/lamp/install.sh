@@ -124,9 +124,9 @@ install_application() {
     while true; do
         printf '%s\n' "$password" > "$tmp/password"
         unset password
-        admin=(runalyze:install:admin "--username=$username" "--email=$email" "--password-file=$tmp/password")
+        admin=("--username=$username" "--email=$email" "--password-file=$tmp/password")
         status=0
-        console "${admin[@]}" --validate-only || status=$?
+        console runalyze:install:admin "${admin[@]}" --validate-only || status=$?
         # Symfony returns INVALID (2) for credential errors.
         if [[ $status == 2 ]]; then
             echo 'Check the administrator details and try again.' >&2
@@ -148,10 +148,7 @@ SQL
         fail 'Could not create the database and user. Check the MariaDB configuration.'
     fi
     unset db_password
-    console runalyze:install:check
-    console runalyze:install:database --prepare-admin
-    console messenger:setup-transports
-    console "${admin[@]}"
+    console runalyze:install --skip=filesystem "${admin[@]}"
     rm "$tmp/password"
 }
 

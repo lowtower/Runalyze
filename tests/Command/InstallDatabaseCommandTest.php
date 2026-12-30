@@ -182,9 +182,11 @@ final class InstallDatabaseCommandTest extends KernelTestCase
         $this->Connection->executeStatement('CREATE TABLE runalyzeXexample (id INT)');
 
         try {
-            $this->assertSame(Command::SUCCESS, $check->execute([]));
+            $check->execute([]);
+            $check->assertCommandIsSuccessful();
             $this->Connection->executeStatement('CREATE VIEW runalyze_example AS SELECT id FROM runalyzeXexample');
-            $this->assertSame(Command::FAILURE, $check->execute([]));
+            $exitCode = $check->execute([]);
+            $this->assertSame(Command::FAILURE, $exitCode);
             $this->assertSame(Command::FAILURE, $database->execute([
                 '--prepare-admin' => true,
             ]));
@@ -231,11 +233,117 @@ final class InstallDatabaseCommandTest extends KernelTestCase
                 '--prepare-admin' => true,
             ]));
             $this->assertStringContainsString('Another installation', $database->getDisplay());
-            $this->assertSame(Command::FAILURE, $database->execute([]));
+            $exitCode = $database->execute([]);
+            $this->assertSame(Command::FAILURE, $exitCode);
             $this->assertSame([], $this->Connection->createSchemaManager()->listTableNames());
         } finally {
             $lock->release();
         }
+    }
+
+    public function testPreviewAndInvalidCredentialsLeaveAnEmptySchemaUntouched(): void
+    {
+        $this->assertInstanceOf(KernelInterface::class, self::$kernel);
+        $install = new CommandTester(new Application(self::$kernel)->get('runalyze:install'));
+        $this->assertSame(Command::SUCCESS, $install->execute([
+            '--dry-run' => true,
+        ]));
+        $this->assertStringContainsString('Initialize the database', $install->getDisplay());
+        $this->assertStringContainsString('Messenger', $install->getDisplay());
+        $this->assertStringContainsString('administrator', $install->getDisplay());
+        $this->assertSame([], $this->Connection->createSchemaManager()->listTableNames());
+
+        $file = (string) tempnam(sys_get_temp_dir(), 'runalyze-password-');
+        try {
+            file_put_contents($file, 'short42');
+            $this->assertSame(Command::INVALID, $install->execute([
+                '--username' => 'owner',
+                '--email' => 'owner@example.org',
+                '--password-file' => $file,
+            ]));
+            $this->assertStringNotContainsString('short42', $install->getDisplay());
+            $this->assertSame([], $this->Connection->createSchemaManager()->listTableNames());
+        } finally {
+            unlink($file);
+        }
+    }
+
+    public function testInteractiveInstallSetsUpMessengerAndCannotReplaceAnExistingAdministrator(): void
+    {
+        $this->assertInstanceOf(KernelInterface::class, self::$kernel);
+        $install = new CommandTester(new Application(self::$kernel)->get('runalyze:install'));
+        $install->setInputs(['owner', 'owner@example.org', 'fixture-only-password', 'fixture-only-password']);
+        $this->assertSame(Command::SUCCESS, $install->execute([
+            '--skip' => ['filesystem'],
+        ], [
+            'interactive' => true,
+        ]));
+        $this->assertStringNotContainsString('fixture-only-password', $install->getDisplay());
+        $this->assertTrue($this->Connection->createSchemaManager()->tablesExist(['messenger_messages']));
+        $accounts = self::getContainer()->get(AccountRepository::class);
+        $owner = $accounts->findForUsername('owner');
+        $this->assertInstanceOf(Account::class, $owner);
+        $this->assertSame(UserRole::Admin, $owner->getRole());
+        $this->assertTrue($owner->isEnabled());
+
+        $install->setInputs(['other', 'other@example.org', 'new-owner-password', 'new-owner-password']);
+        $this->assertSame(Command::FAILURE, $install->execute([
+            '--skip' => ['check', 'filesystem'],
+        ], [
+            'interactive' => true,
+        ]));
+        $this->assertSame(1, $accounts->count([]));
+        $this->assertNull($accounts->findForUsername('other'));
+    }
+
+    public function testUnattendedInstallResumesOnlyThePendingAdministratorSetup(): void
+    {
+        $this->assertInstanceOf(KernelInterface::class, self::$kernel);
+        $application = new Application(self::$kernel);
+        $database = new CommandTester($application->get('runalyze:install:database'));
+        $this->assertSame(Command::SUCCESS, $database->execute([
+            '--prepare-admin' => true,
+        ]));
+        $this->Connection->executeStatement('DROP TABLE messenger_messages');
+        $install = new CommandTester($application->get('runalyze:install'));
+        $this->assertSame(Command::SUCCESS, $install->execute([
+            '--dry-run' => true,
+        ]));
+        $this->assertStringNotContainsString('Initialize the database', $install->getDisplay());
+        $this->assertFalse($this->Connection->createSchemaManager()->tablesExist(['messenger_messages']));
+        $this->assertTrue(self::getContainer()->get(FirstAdministrator::class)->isPending());
+
+        $file = (string) tempnam(sys_get_temp_dir(), 'runalyze-password-');
+        try {
+            file_put_contents($file, "fixture-only-password\n");
+            $this->assertSame(Command::SUCCESS, $install->execute([
+                '--username' => 'owner',
+                '--email' => 'owner@example.org',
+                '--password-file' => $file,
+                '--skip' => ['filesystem'],
+            ], [
+                'interactive' => false,
+            ]));
+            $this->assertFalse(self::getContainer()->get(FirstAdministrator::class)->isPending());
+            $this->assertTrue($this->Connection->createSchemaManager()->tablesExist(['messenger_messages']));
+            $this->assertSame(1, self::getContainer()->get(AccountRepository::class)->count([]));
+        } finally {
+            unlink($file);
+        }
+    }
+
+    public function testDevelopmentInstallSkipsTheAdministratorWithoutLeavingSetupPending(): void
+    {
+        $this->assertInstanceOf(KernelInterface::class, self::$kernel);
+        $install = new CommandTester(new Application(self::$kernel)->get('runalyze:install'));
+        $this->assertSame(Command::SUCCESS, $install->execute([
+            '--skip' => ['admin', 'filesystem'],
+        ], [
+            'interactive' => false,
+        ]));
+        $this->assertTrue($this->Connection->createSchemaManager()->tablesExist(['messenger_messages']));
+        $this->assertFalse(self::getContainer()->get(FirstAdministrator::class)->isPending());
+        $this->assertSame(0, self::getContainer()->get(AccountRepository::class)->count([]));
     }
 
     public function testFreshSetupCreatesOneActiveAdministratorWithDefaults(): void
@@ -332,6 +440,7 @@ final class InstallDatabaseCommandTest extends KernelTestCase
             $this->assertSame(302, $client->getResponse()->getStatusCode());
             $this->assertSame('/install/finish', $client->getResponse()->headers->get('Location'));
 
+            $this->assertTrue($this->Connection->createSchemaManager()->tablesExist(['messenger_messages']));
             $finished = $client->followRedirect();
             $this->assertGreaterThan(0, $finished->filter('.console-output span[style^="color"]')->count());
             $login = $client->click($finished->filter('a[href$="/login"]')->link());
@@ -362,7 +471,8 @@ final class InstallDatabaseCommandTest extends KernelTestCase
         $this->Connection->executeStatement('CREATE TABLE runalyze_incomplete (id INT)');
         $this->Connection->executeStatement('INSERT INTO runalyze_incomplete VALUES (42)');
 
-        $this->assertSame(Command::FAILURE, $database->execute([]));
+        $exitCode = $database->execute([]);
+        $this->assertSame(Command::FAILURE, $exitCode);
         $this->assertSame(Command::FAILURE, $database->execute([
             '--prepare-admin' => true,
         ]));
@@ -371,7 +481,8 @@ final class InstallDatabaseCommandTest extends KernelTestCase
         $this->assertFalse(self::getContainer()->get(FirstAdministrator::class)->isPending());
 
         $this->Connection->executeStatement('DROP TABLE runalyze_incomplete');
-        $this->assertSame(Command::SUCCESS, $database->execute([]));
+        $database->execute([]);
+        $database->assertCommandIsSuccessful();
         $this->assertFalse(self::getContainer()->get(FirstAdministrator::class)->isPending());
     }
 }

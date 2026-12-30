@@ -65,7 +65,7 @@ final class CommandSmokeTest extends KernelTestCase
         yield ['runalyze:cleanup:registrations', [
             'days' => false,
         ], []];
-        yield ['runalyze:install', [], ['skip']];
+        yield ['runalyze:install', [], ['skip', 'dry-run', 'username', 'email', 'password-file']];
         yield ['runalyze:install:admin', [], ['username', 'email', 'password-file', 'validate-only']];
         yield ['runalyze:install:check', [], []];
         yield ['runalyze:install:database', [], ['prepare-admin']];

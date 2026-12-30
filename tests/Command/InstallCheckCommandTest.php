@@ -84,7 +84,8 @@ final class InstallCheckCommandTest extends TestCase
         new Filesystem()->remove($this->root . '/var/tmp');
         $tester = $this->tester('8.5.4');
 
-        $this->assertSame(Command::FAILURE, $tester->execute([]));
+        $exitCode = $tester->execute([]);
+        $this->assertSame(Command::FAILURE, $exitCode);
         $this->assertStringContainsString('var/tmp/', $tester->getDisplay());
         $this->assertStringContainsString('installation not possible', $tester->getDisplay());
         $this->assertDirectoryDoesNotExist($this->root . '/var/tmp');
@@ -94,16 +95,20 @@ final class InstallCheckCommandTest extends TestCase
     {
         $tester = $this->tester();
         $this->connection->executeStatement('CREATE TABLE runalyzeXexample (id INT)');
-        $this->assertSame(Command::SUCCESS, $tester->execute([]));
+        $tester->execute([]);
+        $tester->assertCommandIsSuccessful();
 
         $this->connection->executeStatement('CREATE VIEW runalyze_example AS SELECT id FROM runalyzeXexample');
-        $this->assertSame(Command::FAILURE, $tester->execute([]));
+        $exitCode = $tester->execute([]);
+        $this->assertSame(Command::FAILURE, $exitCode);
         $this->assertStringContainsString('Maybe RUNALYZE is already installed.', $tester->getDisplay());
 
         $this->connection->executeStatement('DROP VIEW runalyze_example');
-        $this->assertSame(Command::SUCCESS, $tester->execute([]));
+        $tester->execute([]);
+        $tester->assertCommandIsSuccessful();
         $this->connection->executeStatement('CREATE TABLE runalyze_example (id INT)');
-        $this->assertSame(Command::FAILURE, $tester->execute([]));
+        $exitCode = $tester->execute([]);
+        $this->assertSame(Command::FAILURE, $exitCode);
         $this->assertSame(Command::SUCCESS, $this->tester(prefix: 'other_')->execute([]));
     }
 }
