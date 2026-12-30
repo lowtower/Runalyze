@@ -244,6 +244,10 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
                 $HeatIndex = new BoxedValue($heatIndexValue === null ? '-' : (string) round($heatIndexValue, 1), $heatIndexObject->unit(), $heatIndexObject->label(), $heatIndexObject->getIcon());
                 $this->BoxedValues[] = $HeatIndex;
             }
+
+            if ($WeatherObject->sourceIsKnown()) {
+                $this->FooterMessages[] = RowMessage::info(new Markup(sprintf($this->translator->trans('Source of weather data: %s'), $WeatherObject->sourceAsString()), 'UTF-8'));
+            }
         }
     }
 
@@ -330,16 +334,12 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
     protected function notesTemplateData(): array
     {
         $creationAndModification = $this->creationAndModificationTemplateData();
-        $weather = $this->Context->dataview()->weather();
 
         return [
             'template' => 'activity/training_view/notes.html.twig',
             'race_result' => $this->raceResultTemplateData(),
             'notes_label' => $this->translator->trans('Notes') . ':',
             'notes' => $this->Context->activity()->notes(),
-            'weather_source' => $weather->sourceIsKnown()
-                ? new Markup(sprintf($this->translator->trans('Source of weather data: %s'), $weather->sourceAsString()), 'UTF-8')
-                : null,
             'created' => $creationAndModification['created'],
             'modified' => $creationAndModification['modified'],
         ];

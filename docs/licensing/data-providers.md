@@ -50,10 +50,13 @@ old Stamen styles require a separate supported integration if needed.
 Weather and enrichment requests are sent by the server, not the visitor's
 browser. Weather requests include a location and, for historical weather, a
 date or time. The weather cache stores the provider source when known.
-The activity view displays the corresponding attribution. The edit form still
-needs a consistent linked credit for all provider IDs, including Meteostat and
-Open-Meteo. Historical records without provider metadata cannot establish their
-source.
+The activity view and the activity edit form display the corresponding
+provider and license links. Credits appear alongside the weather values, including
+when cached data is reused; unknown provider IDs are not attributed to an
+assumed source. Historical records without provider metadata cannot establish
+their source. RUNALYZE maps weather conditions to its own codes, converts and
+rounds values for display, and allows manual edits. The displayed values may
+therefore differ from the original observations.
 
 | Provider | Purpose and evidence |
 | --- | --- |

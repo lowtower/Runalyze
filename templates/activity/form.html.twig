@@ -163,7 +163,10 @@
                 {{ form_row(form.pressure) }}
             </div>
             {{ form_widget(form.weatherSource) }}
-            <p class="weatherdata-source mt-1 text-end text-xs text-muted"></p>
+            <p class="weatherdata-source mt-1 text-end text-xs text-muted">{{ form.vars.weather_source_attributions[form.weatherSource.vars.value]|default('') }}</p>
+            {% for source_id, attribution in form.vars.weather_source_attributions %}
+                <template data-weather-attribution="{{ source_id }}">{{ attribution }}</template>
+            {% endfor %}
         </twig:FormSection>
 
         <twig:FormSection scope="activity" id="fieldset-equipment" title="{{ 'Equipment'|trans }}">
