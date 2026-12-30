@@ -41,6 +41,11 @@ FIXTURE = """
 <input id="activity_weatherSource" name="activity[weatherSource]">
 <div class="weatherdata-fields"><input id="activity_temperature" data-is-fahrenheit="0"></div>
 <span class="weatherdata-source"></span>
+<template data-weather-attribution="1">Source of weather data: © <a href="https://openweathermap.org/">OpenWeather</a> (ODbL)</template>
+<template data-weather-attribution="2">Source of weather data: internal database</template>
+<template data-weather-attribution="3">Source of weather data: Powered by Dark Sky</template>
+<template data-weather-attribution="4">Source of weather data: <a href="https://meteostat.net/">Meteostat</a> (CC BY 4.0)</template>
+<template data-weather-attribution="5">Source of weather data: <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0)</template>
 <button type="button" class="weatherdata-button-edit">Edit</button>
 <button type="button" class="weatherdata-button-remove">Remove</button>
 <button type="button" class="weatherdata-button-load">Load</button>
@@ -257,7 +262,7 @@ try {
     response = {empty: false, weatherid: 1, temperature: 18, source: {id: 2, name: markup},
         location: {name: markup}};
     $('.weatherdata-button-load').trigger('click');
-    equal($('.weatherdata-source').text(), 'via ' + markup + ' (' + markup + ')');
+    equal($('.weatherdata-source').text(), 'Source of weather data: internal database (' + markup + ')');
     equal($('[data-weather-test]').length, 0);
     equal($('#activity_temperature').val(), '18');
     equal($('.weatherdata-source').prop('hidden'), false);
@@ -276,7 +281,27 @@ try {
     ]) {
         response.location = location;
         $('.weatherdata-button-load').trigger('click');
-        equal($('.weatherdata-source').text(), 'via ' + markup + (expected ? ' (' + expected + ')' : ''));
+        equal($('.weatherdata-source').text(), 'Source of weather data: internal database' + (expected ? ' (' + expected + ')' : ''));
+    }
+
+    // The response provides only an ID to select the server-rendered credit.
+    for (const [id, label, url] of [
+        [1, '© OpenWeather (ODbL)', 'https://openweathermap.org/'],
+        [2, 'internal database', null],
+        [3, 'Powered by Dark Sky', null],
+        [4, 'Meteostat (CC BY 4.0)', 'https://meteostat.net/'],
+        [5, 'Open-Meteo (CC BY 4.0)', 'https://open-meteo.com/'],
+        [255, '', null],
+        [null, '', null],
+        ['5\"><img data-weather-test>', '', null]
+    ]) {
+        response.source = {id, name: markup};
+        response.location = {};
+        $('.weatherdata-button-load').trigger('click');
+        equal($('.weatherdata-source').text(), label ? 'Source of weather data: ' + label : '');
+        equal($('.weatherdata-source a').length, url ? 1 : 0);
+        if (url) equal($('.weatherdata-source a').attr('href'), url);
+        equal($('[data-weather-test]').length, 0);
     }
 
     activityForm.setOptions({loadWeather: true});
@@ -331,12 +356,12 @@ try {
         $('.weatherdata-button-load').trigger('click');
         return pending.shift();
     };
-    const weatherResponse = (temperature, name) => ({
-        empty: false, weatherid: 1, temperature, source: {id: 2, name}
+    const weatherResponse = (temperature, id) => ({
+        empty: false, weatherid: 1, temperature, source: {id, name: markup}
     });
     const checkWeather = (temperature, name) => {
         equal($('#activity_temperature').val(), String(temperature));
-        equal($('.weatherdata-source').text(), 'via ' + name);
+        equal($('.weatherdata-source').text(), 'Source of weather data: ' + name);
         equal($('.weatherdata-source').prop('hidden'), false);
         equal($('.weatherdata-loading-text').prop('hidden'), true);
         equal($('.weatherdata-diagnostics').length, 0);
@@ -344,34 +369,34 @@ try {
 
     let older = loadWeather();
     let newer = loadWeather();
-    newer.resolve(weatherResponse(21, 'Newer'));
-    older.resolve(weatherResponse(11, 'Older'));
-    checkWeather(21, 'Newer');
+    newer.resolve(weatherResponse(21, 5));
+    older.resolve(weatherResponse(11, 4));
+    checkWeather(21, 'Open-Meteo (CC BY 4.0)');
 
     older = loadWeather();
     newer = loadWeather();
     older.reject();
     equal($('.weatherdata-loading-text').prop('hidden'), false);
     equal($('.weatherdata-none-text').prop('hidden'), true);
-    newer.resolve(weatherResponse(22, 'Latest'));
-    checkWeather(22, 'Latest');
+    newer.resolve(weatherResponse(22, 4));
+    checkWeather(22, 'Meteostat (CC BY 4.0)');
 
     older = loadWeather();
     newer = loadWeather();
-    newer.resolve(weatherResponse(23, 'Latest'));
+    newer.resolve(weatherResponse(23, 5));
     older.resolve({empty: true, sources: [{source: 'darksky', reason: 'no_data'}]});
-    checkWeather(23, 'Latest');
+    checkWeather(23, 'Open-Meteo (CC BY 4.0)');
 
     older = loadWeather();
     newer = loadWeather();
-    newer.resolve(weatherResponse(24, 'Latest'));
+    newer.resolve(weatherResponse(24, 4));
     older.reject();
-    checkWeather(24, 'Latest');
+    checkWeather(24, 'Meteostat (CC BY 4.0)');
 
     older = loadWeather();
     newer = loadWeather();
     newer.reject();
-    older.resolve(weatherResponse(10, 'Older'));
+    older.resolve(weatherResponse(10, 5));
     equal($('.weatherdata-source').prop('hidden'), true);
     equal($('.weatherdata-none-text').prop('hidden'), false);
     equal($('.weatherdata-loading-text').prop('hidden'), true);
@@ -388,11 +413,11 @@ try {
         checkPlaceholder();
     };
     for (const complete of [
-        entry => entry.resolve(weatherResponse(12, 'Removed')),
+        entry => entry.resolve(weatherResponse(12, 4)),
         entry => entry.resolve({empty: true, sources: [{source: 'darksky', reason: 'no_data'}]}),
         entry => entry.reject()
     ]) {
-        loadWeather().resolve(weatherResponse(25, 'Before removal'));
+        loadWeather().resolve(weatherResponse(25, 5));
         const outstanding = loadWeather();
         $('.weatherdata-button-remove').trigger('click');
         checkRemovedWeather();
@@ -403,14 +428,14 @@ try {
     older = loadWeather();
     $('.weatherdata-button-remove').trigger('click');
     newer = loadWeather();
-    older.resolve(weatherResponse(13, 'Removed'));
+    older.resolve(weatherResponse(13, 4));
     equal($('.weatherdata-loading-text').prop('hidden'), false);
     equal($('#activity_temperature').val(), '');
-    newer.resolve(weatherResponse(26, 'After removal'));
-    checkWeather(26, 'After removal');
+    newer.resolve(weatherResponse(26, 5));
+    checkWeather(26, 'Open-Meteo (CC BY 4.0)');
 
     for (const complete of [
-        entry => entry.resolve(weatherResponse(12, 'Previous activity')),
+        entry => entry.resolve(weatherResponse(12, 4)),
         entry => entry.resolve({empty: true, sources: [{source: 'darksky', reason: 'no_data'}]}),
         entry => entry.reject()
     ]) {
@@ -421,14 +446,24 @@ try {
         $('#activity').replaceWith(replacementForm);
         activityForm.init(replacementForm, {isNew: false, loadWeather: false});
         equal(pending.length, 0);
-        checkWeather(33, 'openweathermap.org');
+        checkWeather(33, '© OpenWeather (ODbL)');
         complete(outstanding);
-        checkWeather(33, 'openweathermap.org');
+        checkWeather(33, '© OpenWeather (ODbL)');
         equal($('#activity_weatherSource').val(), '1');
         equal($('.weatherdata-none-text').prop('hidden'), true);
     }
-    loadWeather().resolve(weatherResponse(34, 'Current activity'));
-    checkWeather(34, 'Current activity');
+    loadWeather().resolve(weatherResponse(34, 5));
+    checkWeather(34, 'Open-Meteo (CC BY 4.0)');
+    for (const [id, label] of [[2, 'internal database'], [3, 'Powered by Dark Sky'],
+        [4, 'Meteostat (CC BY 4.0)'], [5, 'Open-Meteo (CC BY 4.0)']]) {
+        const replacementForm = activityFormTemplate.clone();
+        replacementForm.find('#activity_temperature').val('35');
+        replacementForm.find('#activity_weatherSource').val(String(id));
+        $('#activity').replaceWith(replacementForm);
+        activityForm.init(replacementForm, {isNew: false, loadWeather: false});
+        checkWeather(35, label);
+    }
+
 
     $('body').append('<table id="ajax-navigation"><tbody>' +
         '<tr class="link highlight" data-activity="10"></tr>' +

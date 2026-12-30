@@ -4,7 +4,6 @@
     Variables (see SectionMiscellaneousRow::notesTemplateData()):
     - race_result: optional; title and items (label, content) of the race result
     - notes_label, notes: optional user notes
-    - weather_source: optional info about the source of the weather data
     - created, modified: optional creation/modification times
 -#}
 <div class="flex flex-col gap-2">
@@ -20,9 +19,9 @@
             <p class="whitespace-pre-line wrap-anywhere">{{ notes }}</p>
         </div>
     {% endif %}
-    {% if weather_source or created or modified %}
+    {% if created or modified %}
         <div class="text-xs text-muted">
-            {% for text in [weather_source, created, modified]|filter(text => text is not empty) %}<p>{{ text }}</p>{% endfor %}
+            {% for text in [created, modified]|filter(text => text is not empty) %}<p>{{ text }}</p>{% endfor %}
         </div>
     {% endif %}
 </div>
