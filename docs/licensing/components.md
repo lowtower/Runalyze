@@ -5,6 +5,40 @@ this fork. See [the scope of the fork's license](../../LICENSING.md) for what
 is **not** covered by the dependency licenses. The inventory is not a grant of
 permission to distribute or host the combined application.
 
+## Built Docker image
+
+The CI workflow creates the `docker-image-inventory` artifact for pull requests
+and pushes to develop and main. It scans the existing full development image
+from the Chrome development-setup job by image ID, using
+[Syft 1.57.2](https://github.com/anchore/syft/releases/tag/v1.57.2). No additional
+image build is required. The artifact is retained for 30 days.
+
+- `sbom.spdx.json`: the SPDX software bill of materials, including detected
+  installed package versions and license information.
+- `sbom.syft.json`: the native Syft scan, including the image ID, architecture,
+  package locations and detected license evidence.
+- `license-evidence.zip`: the notice files actually present in the image,
+  including Debian package copyright files, common licenses, Python wheel
+  notices, Composer package license files, application asset notices and
+  decoder toolchain notices. The archive index records the image-relative
+  paths, sizes and SHA-256 digests. The collector does not extract image files
+  to the runner or start the application.
+- `php-runtime.json`: the PHP version and loaded extension versions, including
+  extensions not identified as packages by the scanner.
+- `license-review.json`: package entries without detected license information
+  for further review. The absence of detected metadata is not evidence that
+  a package lacks a license.
+
+CI verifies that the scan describes the local image and contains representative
+Debian, Composer, Python and Go packages. Required existing notices must be
+present. The inventory is evidence for manual review, not a license compliance
+verdict. It does not establish redistribution rights or guarantee complete
+discovery of statically linked libraries, all license text variants, or
+third-party data terms. The scope is the built RUNALYZE development image
+on the runner's architecture, not the database, mail, frontend-build or
+other separately pulled service images. The scanner is a CI tool; it is
+not installed in the application image.
+
 ## PHP packages
 
 [composer.lock](../../composer.lock) records the exact package versions and
