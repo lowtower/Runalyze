@@ -51,6 +51,12 @@ docker compose exec app php bin/console doctrine:migrations:migrate
 
 ## Configure and test
 
+Check the [installation status](../lamp-installation.md#check-the-installation) as the user that runs the application.
+
+```sh
+docker compose exec --user www-data app php bin/console runalyze:system:status
+```
+
 Use `.env.local` for [optional application settings](Configuration.md). For Compose overrides such as `APP_PORT=8088`, create `.env.compose.local` and use `docker compose --env-file .env.compose.local` consistently from the first start. Changing credentials after MariaDB initializes requires updating database accounts separately.
 
 ```sh

@@ -30,6 +30,7 @@ done
 console=("${compose[@]}" exec -T --user www-data app php bin/console --no-interaction)
 "${console[@]}" runalyze:install:database --prepare-admin
 "${console[@]}" messenger:setup-transports
+"${console[@]}" runalyze:system:status
 
 export RUNALYZE_USERNAME=browser RUNALYZE_PASSWORD=browser-test-password
 "${compose[@]}" exec -T --user www-data app sh -c 'cat > /tmp/password' <<< "$RUNALYZE_PASSWORD"
