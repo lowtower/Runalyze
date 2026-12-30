@@ -28,6 +28,8 @@ final class InstalledSchemaTest extends KernelTestCase
     {
         $this->import(InstallDatabaseCommand::DATABASE_STRUCTURE_FILE);
         $installedSchema = $this->describeSchema();
+        $this->assertCount(29, $installedSchema['tables']);
+        $this->assertCount(3, $installedSchema['checks']);
         $this->dropAllTables();
 
         foreach ($files as $file) {
@@ -128,6 +130,67 @@ final class InstalledSchemaTest extends KernelTestCase
         $this->assertSame($installedRules, $comparableRules);
     }
 
+    public function testAccountDeletionCleansLegacyRowsAndKeepsOtherAccounts(): void
+    {
+        $this->import('migrations/structure.sql');
+
+        foreach ([1, 2] as $accountId) {
+            $this->connection->insert('`' . $this->prefix . 'account`', [
+                'id' => $accountId,
+                'username' => 'account-' . $accountId,
+                'mail' => 'account-' . $accountId . '@example.invalid',
+            ]);
+            $rows = [
+                'conf' => [
+                    'category' => 'general',
+                    '`key`' => 'fixture',
+                    '`value`' => '1',
+                ],
+                'dataset' => [
+                    'keyid' => 1,
+                ],
+                'plugin' => [
+                    '`key`' => 'fixture',
+                ],
+                'sport' => [
+                    'id' => $accountId,
+                    'name' => 'Running',
+                ],
+                'type' => [
+                    'id' => $accountId,
+                    'name' => 'Training',
+                    'sportid' => $accountId,
+                ],
+                'training' => [
+                    'id' => $accountId,
+                    'sportid' => $accountId,
+                    'typeid' => $accountId,
+                    '`time`' => 1700000000,
+                    's' => 60,
+                ],
+                'user' => [
+                    '`time`' => 1700000000,
+                ],
+                'tag' => [
+                    'tag' => 'fixture',
+                ],
+            ];
+            foreach ($rows as $table => $row) {
+                $this->connection->insert($this->connection->quoteSingleIdentifier($this->prefix . $table), $row + [
+                    'accountid' => $accountId,
+                ]);
+            }
+        }
+
+        $this->connection->delete('`' . $this->prefix . 'account`', [
+            'id' => 1,
+        ]);
+        foreach (['conf', 'dataset', 'plugin', 'sport', 'type', 'training', 'user', 'tag'] as $table) {
+            $accounts = $this->connection->fetchFirstColumn('SELECT accountid FROM ' . $this->connection->quoteSingleIdentifier($this->prefix . $table));
+            $this->assertSame([2], array_map(intval(...), $accounts), $table);
+        }
+    }
+
     private function importInstalledDatabase(): void
     {
         $this->import(self::INSTALLED_2026 . 'structure.sql');
@@ -164,22 +227,29 @@ final class InstalledSchemaTest extends KernelTestCase
      */
     private function describeSchema(): array
     {
-        $parameters = [$this->prefix . '%', $this->prefix . 'migration_versions'];
+        $parameters = [$this->prefix . '%', 'messenger_messages'];
 
         return [
+            'tables' => $this->connection->fetchAllAssociative(
+                'SELECT TABLE_NAME, ENGINE, TABLE_COLLATION
+                    FROM information_schema.TABLES
+                    WHERE TABLE_SCHEMA = DATABASE() AND (TABLE_NAME LIKE ? OR TABLE_NAME = ?)
+                    ORDER BY TABLE_NAME',
+                $parameters
+            ),
             'columns' => $this->connection->fetchAllAssociative(
                 'SELECT TABLE_NAME, COLUMN_NAME, COLUMN_TYPE, IS_NULLABLE, COLUMN_DEFAULT, EXTRA, COLLATION_NAME
                     FROM information_schema.COLUMNS
-                    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME LIKE ? AND TABLE_NAME != ?
+                    WHERE TABLE_SCHEMA = DATABASE() AND (TABLE_NAME LIKE ? OR TABLE_NAME = ?)
                     ORDER BY TABLE_NAME, COLUMN_NAME',
                 $parameters
             ),
             'indexes' => $this->connection->fetchAllAssociative(
-                'SELECT TABLE_NAME, NON_UNIQUE, GROUP_CONCAT(COLUMN_NAME ORDER BY SEQ_IN_INDEX) AS COLUMN_NAMES
+                'SELECT TABLE_NAME, NON_UNIQUE, INDEX_NAME = "PRIMARY" AS IS_PRIMARY, GROUP_CONCAT(COLUMN_NAME ORDER BY SEQ_IN_INDEX) AS COLUMN_NAMES
                     FROM information_schema.STATISTICS
-                    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME LIKE ? AND TABLE_NAME != ?
+                    WHERE TABLE_SCHEMA = DATABASE() AND (TABLE_NAME LIKE ? OR TABLE_NAME = ?)
                     GROUP BY TABLE_NAME, INDEX_NAME, NON_UNIQUE
-                    ORDER BY TABLE_NAME, COLUMN_NAMES, NON_UNIQUE',
+                    ORDER BY TABLE_NAME, COLUMN_NAMES, NON_UNIQUE, IS_PRIMARY',
                 $parameters
             ),
             'foreign keys' => $this->connection->fetchAllAssociative(
@@ -187,14 +257,21 @@ final class InstalledSchemaTest extends KernelTestCase
                     FROM information_schema.KEY_COLUMN_USAGE k
                     INNER JOIN information_schema.REFERENTIAL_CONSTRAINTS r
                         ON r.CONSTRAINT_SCHEMA = k.CONSTRAINT_SCHEMA AND r.CONSTRAINT_NAME = k.CONSTRAINT_NAME AND r.TABLE_NAME = k.TABLE_NAME
-                    WHERE k.TABLE_SCHEMA = DATABASE() AND k.TABLE_NAME LIKE ? AND k.TABLE_NAME != ?
+                    WHERE k.TABLE_SCHEMA = DATABASE() AND (k.TABLE_NAME LIKE ? OR k.TABLE_NAME = ?)
                     ORDER BY k.TABLE_NAME, k.COLUMN_NAME',
+                $parameters
+            ),
+            'checks' => $this->connection->fetchAllAssociative(
+                'SELECT TABLE_NAME, CHECK_CLAUSE
+                    FROM information_schema.CHECK_CONSTRAINTS
+                    WHERE CONSTRAINT_SCHEMA = DATABASE() AND (TABLE_NAME LIKE ? OR TABLE_NAME = ?)
+                    ORDER BY TABLE_NAME, CHECK_CLAUSE',
                 $parameters
             ),
             'triggers' => $this->connection->fetchAllAssociative(
                 'SELECT TRIGGER_NAME, EVENT_OBJECT_TABLE, EVENT_MANIPULATION, ACTION_TIMING, ACTION_STATEMENT
                     FROM information_schema.TRIGGERS
-                    WHERE TRIGGER_SCHEMA = DATABASE() AND EVENT_OBJECT_TABLE LIKE ? AND EVENT_OBJECT_TABLE != ?
+                    WHERE TRIGGER_SCHEMA = DATABASE() AND (EVENT_OBJECT_TABLE LIKE ? OR EVENT_OBJECT_TABLE = ?)
                     ORDER BY TRIGGER_NAME',
                 $parameters
             ),

@@ -88,14 +88,11 @@ final class UpdateControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertStatusCode(200, $this->Client);
 
-        $content = (string) $this->Client->getResponse()
-            ->getContent();
-        $this->assertTrue(
-            str_contains($content, 'Already at latest version')
-                || str_contains($content, 'New migrations')
-                || str_contains($content, 'metadata storage is not up to date'),
-            'Expected either a real migration status table or the known metadata-storage error to appear in the response.'
-        );
+        $content = (string) $this->Client->getResponse()->getContent();
+        $this->assertStringContainsString('Migration Namespaces', $content);
+        $this->assertStringContainsString('Available', $content);
+        $this->assertStringContainsString(self::getContainer()->getParameter('app.database_prefix') . 'migration_versions', $content);
+        $this->assertStringNotContainsString('metadata storage is not up to date', $content);
     }
 
     #[WithEnvironmentVariable('SHELL_VERBOSITY', '-1')]
@@ -106,7 +103,9 @@ final class UpdateControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertStatusCode(200, $this->Client);
         $content = (string) $this->Client->getResponse()->getContent();
-        $this->assertStringContainsString('doctrine:migrations:status', $content);
+        $this->assertStringContainsString('Migration Namespaces', $content);
+        $this->assertStringContainsString('Available', $content);
+        $this->assertStringNotContainsString('metadata storage is not up to date', $content);
         $this->assertSame('-1', $_ENV['SHELL_VERBOSITY']);
     }
 
