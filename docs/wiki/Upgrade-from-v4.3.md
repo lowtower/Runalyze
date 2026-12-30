@@ -69,11 +69,10 @@ Import the backup into the empty database from step 2 of the installation guide,
 cd /var/www/runalyze
 zcat /path/to/runalyze-v4.3.sql.gz | sudo mariadb runalyze
 sudo -u www-data php bin/console cache:clear
-sudo -u www-data php bin/console doctrine:migrations:migrate
-sudo -u www-data php bin/console messenger:setup-transports
+sudo -u www-data php bin/console runalyze:update
 ```
 
-- `doctrine:migrations:status` reports before the first migration that the metadata storage is not up to date. `doctrine:migrations:migrate` corrects this.
+- If you run the optional `runalyze:update --dry-run` before the first migration, it may report that the metadata storage is not up to date. The update runs Doctrine Migrations, which corrects this, then sets up Messenger transports. Do not continue if the update fails.
 - Do not run `runalyze:install` or `runalyze:install:check` on an imported database. They are for fresh setup. After the migrations and Messenger setup, run `sudo -u www-data php bin/console runalyze:system:status` to check the existing installation.
 - If a migration fails, create the database again and import the backup again before the next attempt.
 

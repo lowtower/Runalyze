@@ -36,17 +36,16 @@ For a v4.3 database, follow [Upgrade from v4.3](Upgrade-from-v4.3.md).
 Back up the development database and verify that you can restore it. Check the migration status and list the versions without running any migrations.
 
 ```sh
-docker compose exec app php bin/console doctrine:migrations:status
-docker compose exec app php bin/console doctrine:migrations:list
+docker compose exec app php bin/console runalyze:update --dry-run
 ```
 
 > [!WARNING]
-> Some [data migrations from 2016 and 2017](Database.md#migrations) write directly to the database even with `--dry-run`. To test an upgrade, run it on an isolated copy restored from the backup.
+> Some [data migrations from 2016 and 2017](Database.md#migrations) write directly to the database even with `doctrine:migrations:migrate --dry-run`. To test an upgrade, run it on an isolated copy restored from the backup.
 
-Review the pending versions in the [changelog](../../CHANGELOG.md). When you are ready to apply them to the development database, run the following command.
+Review the pending versions in the [changelog](../../CHANGELOG.md). The application update runs migrations first and sets up Messenger transports only if migrations succeed. When you are ready to apply them to the development database, run the following command.
 
 ```sh
-docker compose exec app php bin/console doctrine:migrations:migrate
+docker compose exec app php bin/console runalyze:update
 ```
 
 ## Configure and test

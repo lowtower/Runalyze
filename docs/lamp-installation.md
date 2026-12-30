@@ -301,8 +301,8 @@ sudo git checkout "$release" -- deploy/lamp/backup.sh
    sudo composer install --no-dev --no-scripts --optimize-autoloader
    sudo env GOBIN=/usr/local/bin CGO_ENABLED=0 go install -C tools/fit-decoder -trimpath .
    sudo -u www-data php bin/console cache:clear
-   sudo -u www-data php bin/console doctrine:migrations:migrate
-   sudo -u www-data php bin/console messenger:setup-transports
+   sudo -u www-data php bin/console runalyze:update --dry-run
+   sudo -u www-data php bin/console runalyze:update
    ```
 
 3. Look for changes that belong into your own configuration, such as new settings or headers:
@@ -322,7 +322,9 @@ The first update to a version with `tools/fit-decoder` also needs `sudo apt inst
 
 `ttbincnv` is no longer part of the repository. To keep importing `*.ttbin` files, build it as described under [TomTom files](#tomtom-files) and remove an old `TTBIN_PATH` from `.env.local`.
 
-MariaDB cannot roll back schema changes, and some migrations are irreversible. If one fails, [restore](#restore) the backup from step 1. `--dry-run` is no safe trial, because the data migrations of 2016 and 2017 write to the database even then.
+The application update command asks for confirmation of the backup and maintenance steps in an interactive terminal. For a scripted application update, use `--no-interaction` only after the same preparation. The command runs Doctrine Migrations and then sets up Messenger transports. It returns a nonzero exit code if either step fails, the operator cancels, or another application update is running. The preview uses the migration status and list commands and does not execute migrations or set up transports. The database update under *Administration > System* uses the same application update service. Neither entry point replaces the backup or the host maintenance steps.
+
+MariaDB cannot roll back schema changes, and some migrations are irreversible. If an update fails, keep maintenance mode and the cron jobs stopped. Inspect the error and retain the verified backup from step 1. [Restore](#restore) the backup before retrying a failed migration. Do not use `doctrine:migrations:migrate --dry-run` as a trial, because the data migrations of 2016 and 2017 write to the database even then.
 
 ## Administrators
 

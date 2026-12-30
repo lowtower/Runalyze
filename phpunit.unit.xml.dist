@@ -12,6 +12,7 @@
         <testsuite name="Unit">
             <file>tests/Fixture/MariaDbAccountFixtureTest.php</file>
             <file>tests/Fixture/TestBootstrapTest.php</file>
+            <file>tests/Command/UpdateCommandTest.php</file>
             <directory suffix="Test.php">tests/Component/Math</directory>
             <file>tests/Fake/FakeTranslatorTest.php</file>
             <file>tests/Component/Activity/Export/File/AbstractFileExporterTest.php</file>
