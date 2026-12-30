@@ -7,6 +7,7 @@ namespace App\Controller;
 use App\Component\Account\FirstAdministrator;
 use App\Component\Installation\ApplicationInstaller;
 use App\Component\Installation\InstallationFailed;
+use App\Component\Installation\InstallationReport;
 use App\Component\Installation\InstallationRequirements;
 use App\Console\AnsiToHtmlConverter;
 use App\Console\InstallationOutput;
@@ -131,7 +132,7 @@ final class InstallController extends AbstractController
     {
         try {
             $plan = $this->installer->plan();
-            if ($plan->report !== null) {
+            if ($plan->report instanceof InstallationReport) {
                 InstallationOutput::writeRequirements($output, $plan->report);
             }
             $this->installer->install($plan, $account, $locale);

@@ -45,7 +45,7 @@ final readonly class FirstAdministratorInput
         }
 
         $file = $input->getOption('password-file');
-        if ($file === null && $prompt !== null) {
+        if ($file === null && $prompt instanceof SymfonyStyle) {
             $password = $this->askPassword($prompt, 'Administrator password');
             if ($password !== $this->askPassword($prompt, 'Confirm password')) {
                 throw new InvalidArgumentException('Passwords do not match.');
