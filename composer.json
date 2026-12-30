@@ -89,7 +89,7 @@
         "symfony/phpunit-bridge": "8.2.*",
         "symfony/stopwatch": "8.2.*",
         "symfony/web-profiler-bundle": "8.2.*",
-        "symplify/easy-coding-standard": "^13.3"
+        "symplify/easy-coding-standard": "^13.4"
     },
     "suggest": {
         "ext-zip": "Imports activities from ZIP archives"
@@ -134,6 +134,7 @@
             "package": {
                 "name": "runalyze/age-grade",
                 "version": "v2.2.0",
+                "license": "MIT",
                 "source": {
                     "url": "https://github.com/lowtower/Runalyze_age-grade.git",
                     "type": "git",
@@ -146,6 +147,7 @@
             "package": {
                 "name": "runalyze/common",
                 "version": "v4.4.0",
+                "license": "MIT",
                 "source": {
                     "url": "https://github.com/lowtower/Runalyze_common.git",
                     "type": "git",
@@ -158,6 +160,7 @@
             "package": {
                 "name": "runalyze/devices",
                 "version": "v0.5.31",
+                "license": "MIT",
                 "source": {
                     "url": "https://github.com/lowtower/Runalyze_devices.git",
                     "type": "git",
@@ -170,6 +173,7 @@
             "package": {
                 "name": "runalyze/glossary",
                 "version": "dev-main",
+                "license": "MIT",
                 "source": {
                     "url": "https://github.com/lowtower/Runalyze_glossary.git",
                     "type": "git",
@@ -182,6 +186,7 @@
             "package": {
                 "name": "runalyze/gpxtrackposter",
                 "version": "dev-runalyze",
+                "license": "MIT",
                 "source": {
                     "url": "https://github.com/lowtower/GpxTrackPoster.git",
                     "type": "git",
@@ -194,6 +199,7 @@
             "package": {
                 "name": "runalyze/translations",
                 "version": "dev-main",
+                "license": "MIT",
                 "source": {
                     "url": "https://github.com/lowtower/Runalyze_translations.git",
                     "type": "git",

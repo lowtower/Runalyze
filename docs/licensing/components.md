@@ -14,9 +14,8 @@ installs license files in the packages under `vendor/`. The application's
 About page lists the production packages from the lockfile. A missing license
 in the lockfile is not an assertion that the package is unlicensed.
 
-These six packages are declared in custom Composer repositories without license
-metadata in the lockfile. Their license files at the locked revisions declare
-MIT:
+These six packages are declared in custom Composer repositories with MIT license
+metadata. The license files at the locked revisions provide the evidence:
 
 | Package | Locked version | License evidence |
 | --- | --- | --- |
