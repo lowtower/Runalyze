@@ -230,6 +230,8 @@ gzip -c /dev/null > "$invalid/database.sql.gz"
 (cd "$invalid" && sha256sum revision database.sql.gz files.tar.gz > SHA256SUMS)
 reject verify "$invalid"
 grep -Fq 'Cannot read the database dump or it contains no table definitions.' /tmp/maintenance.log
+reject restore "$invalid" --dry-run
+grep -Fq 'Cannot read the database dump or it contains no table definitions.' /tmp/maintenance.log
 reject restore "$invalid" --confirm-restore
 grep -Fq 'Cannot read the database dump or it contains no table definitions.' /tmp/maintenance.log
 expect 'temporary directories after verification' '' "$(find . -maxdepth 1 -name '.restore.*')"
@@ -260,6 +262,26 @@ expect 'the site after the update preview' 200 "$(page --output /dev/null "$url/
 reject status extra
 reject update HEAD
 reject restore "$saved"
+reject restore "$saved" --dry-run --confirm-restore
+reject restore "$saved" --confirm-restore --dry-run
+if flock /var/backups/runalyze "$maintenance" restore "$saved" --dry-run > /tmp/busy-preview 2>&1; then
+    echo 'Restore preview ignored the backup rotation lock.' >&2
+    exit 1
+fi
+grep -Fq 'Backup rotation is in progress.' /tmp/busy-preview
+flock -s . "$maintenance" restore "$saved" --dry-run > /tmp/restore-preview 2>&1
+grep -Fxq "Target revision: $initial" /tmp/restore-preview
+grep -Fq 'The saved .env.local differs' /tmp/restore-preview
+grep -Fq 'MAINTENANCE=true' /tmp/restore-preview
+if grep -Fq "$password" /tmp/restore-preview; then
+    echo 'The restore preview exposed the database password.' >&2
+    exit 1
+fi
+expect 'the activities after the restore preview' 3 "$(activities)"
+expect 'temporary directories after the restore preview' '' "$(find . -maxdepth 1 -name '.restore.*')"
+cmp /tmp/before-preview <(find /var/backups/runalyze -mindepth 1 -maxdepth 1 | sort)
+cmp /root/before-verify.env .env.local
+cmp deploy/lamp/crontab /etc/cron.d/runalyze
 reject update "$initial"
 expect 'the site after rejected commands' 200 "$(page --output /dev/null "$url/en/login")"
 reject resume
@@ -313,6 +335,15 @@ expect 'the saved revision before the failure' "$release" "$(cat "$before_failur
 mariadb runalyze -e 'DELETE FROM runalyze_training'
 rm "$backup"
 echo 'TEST_ONLY=changed' >> .env.local
+"$maintenance" restore "$before_failure" --dry-run > /tmp/recovery-preview
+grep -Fxq "Current revision: $broken" /tmp/recovery-preview
+grep -Fxq "Target revision: $release" /tmp/recovery-preview
+"$maintenance" status > /tmp/after-preview
+cmp /tmp/interrupted-status /tmp/after-preview
+expect 'the unchanged database during recovery preview' 0 "$(activities)"
+[[ ! -e "$backup" ]]
+grep -Fxq 'TEST_ONLY=changed' .env.local
+
 cp -a "$before_failure" /var/backups/runalyze/corrupt
 truncate -s 10 /var/backups/runalyze/corrupt/database.sql.gz
 reject restore /var/backups/runalyze/corrupt --confirm-restore

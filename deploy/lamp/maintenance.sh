@@ -58,7 +58,7 @@ check_prerequisites() {
     mariadb --execute='SELECT 1' runalyze > /dev/null || fail 'Cannot open the local runalyze database as root.'
 }
 
-preview_update() {
+preview_changes() {
     local current
     current="$(git rev-parse HEAD)"
     echo "Current revision: $current"
@@ -66,7 +66,17 @@ preview_update() {
     echo 'Changed deployment, configuration, dependency and migration files:'
     git --no-pager diff --name-status "$current" "$revision" -- \
         deploy/lamp .env .env.dist composer.json composer.lock tools/fit-decoder migrations
-    echo 'Preview complete. No backup, checkout or migrations were run.'
+    if [[ "$1" == restore ]]; then
+        echo 'A confirmed restore would replace the runalyze database, data/ and .env.local.'
+        if cmp -s .env.local "$stage/.env.local"; then
+            echo 'The saved .env.local matches the current file.'
+        else
+            echo 'The saved .env.local differs from the current file.'
+        fi
+        echo 'Preview complete. No backup was created and no SQL dump was imported.'
+    else
+        echo 'Preview complete. No backup, checkout or migrations were run.'
+    fi
 }
 
 stage_backup() {
@@ -92,10 +102,21 @@ stage_backup() {
     check_configuration "$stage/.env.local"
 }
 
+lock_backups_for_reading() {
+    exec 8<"$backups"
+    flock -n -s 8 || fail 'Backup rotation is in progress.'
+}
+
+discard_stage() {
+    if [[ -n "$stage" ]]; then
+        rm -rf -- "$stage"
+    fi
+}
+
 # A safety check must preserve the selected revision and any staged restore.
 verify_backup() (
     stage=
-    trap 'if [[ -n "$stage" ]]; then rm -rf -- "$stage"; fi' EXIT
+    trap discard_stage EXIT
     stage_backup "$1"
     echo "Verified backup for revision $revision"
 )
@@ -205,12 +226,10 @@ show_status() {
 }
 
 finish() {
-    if [[ -n "$stage" ]]; then
-        if [[ -d "$stage/previous" && ! -d data ]]; then
-            mv "$stage/previous" data
-        fi
-        rm -rf -- "$stage"
+    if [[ -n "$stage" && -d "$stage/previous" && ! -d data ]]; then
+        mv "$stage/previous" data
     fi
+    discard_stage
     if [[ -f "$paused" ]]; then
         echo 'Maintenance is incomplete. Run sudo deploy/lamp/maintenance.sh status and check the error before restarting services.' >&2
     fi
@@ -242,21 +261,21 @@ main() {
         verify)
             [[ $# == 2 ]] || fail 'Expected verify BACKUP.'
             flock -n -s 9 || fail 'Maintenance is in progress.'
-            exec 8<"$backups"
-            flock -n -s 8 || fail 'Backup rotation is in progress.'
+            lock_backups_for_reading
             verify_backup "$2"
             return
             ;;
     esac
 
     local preview=false
-    if [[ "${1:-}" == update && $# == 3 && "$3" == --dry-run ]]; then
+    if [[ $# == 3 && ( "$1" == update || "$1" == restore ) && "$3" == --dry-run ]]; then
         preview=true
         flock -n -s 9 || fail 'Maintenance is in progress.'
+        trap discard_stage EXIT
     else
         flock -w 120 9 || fail 'Another job is running.'
+        trap finish EXIT
     fi
-    trap finish EXIT
     git diff --quiet HEAD -- || fail 'Commit or discard tracked changes before maintenance.'
     [[ -d data && ! -L data && -d var && ! -L var ]] || fail 'Expected data and var directories.'
     [[ ! -e .env.local.php && ! -e .env.prod.local ]] || fail 'Use only .env.local for overrides.'
@@ -275,19 +294,29 @@ main() {
             select_release "$2"
             ;;
         restore)
-            [[ $# == 3 && "$3" == --confirm-restore ]] || fail 'Expected restore BACKUP --confirm-restore.'
+            if [[ "$preview" == true ]]; then
+                lock_backups_for_reading
+            else
+                [[ $# == 3 && "$3" == --confirm-restore ]] ||
+                    fail 'Expected restore BACKUP --dry-run or restore BACKUP --confirm-restore.'
+            fi
             stage_backup "$2"
-            chown -R www-data:www-data "$stage/data"
-            chown root:www-data "$stage/.env.local"
-            chmod 640 "$stage/.env.local"
+            if grep -Fxq 'MAINTENANCE=true' "$stage/.env.local"; then
+                echo 'The saved .env.local sets MAINTENANCE=true. The site will remain in maintenance mode after recovery.' >&2
+            fi
             ;;
-        *) fail 'Use status, resume, backup --keep COUNT, verify BACKUP, update RELEASE [--dry-run] or restore BACKUP --confirm-restore.' ;;
+        *) fail 'Use status, resume, backup --keep COUNT, verify BACKUP, update RELEASE [--dry-run] or restore BACKUP (--dry-run | --confirm-restore).' ;;
     esac
 
     check_prerequisites "$1"
     if [[ "$preview" == true ]]; then
-        preview_update
+        preview_changes "$1"
         return
+    fi
+    if [[ "$1" == restore ]]; then
+        chown -R www-data:www-data "$stage/data"
+        chown root:www-data "$stage/.env.local"
+        chmod 640 "$stage/.env.local"
     fi
 
     if [[ -f "$cron" ]]; then

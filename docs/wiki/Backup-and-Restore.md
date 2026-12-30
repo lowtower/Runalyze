@@ -21,7 +21,9 @@ The name of an unfinished backup ends with `.incomplete`. Manual backups and saf
 
 ## Restore
 
-Follow the [steps in the installation guide](../lamp-installation.md#restore). They describe the same server and a new one, and they replace the current database and all files in `data`.
+On the original server, [preview the restore](../lamp-installation.md#preview-a-restore) with `maintenance.sh restore BACKUP --dry-run`. This also checks the server and compares the saved revision and configuration with the installed ones. Follow the [recovery steps](../lamp-installation.md#recover-from-a-backup) to replace the database, `data` and `.env.local`.
+
+On a new server, follow the [manual restore steps](../lamp-installation.md#manual-restore).
 
 When testing on a separate server, set `MAILER_DSN=null://null` in `.env.local` there before you start the cron jobs, so that the copy sends no mail.
 

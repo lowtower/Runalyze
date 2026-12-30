@@ -284,22 +284,35 @@ The command checks the original Git revision, the paused schedule and the migrat
 
 Once the script starts switching revisions, `resume` is disabled, even for a restore of the same revision. After a failed migration, keep the site offline and [recover from the pre-update backup](#recover-from-a-backup).
 
+### Preview a restore
+
+Use only a trusted backup created by this installation. Checksums detect damaged files but cannot prove who created them. Replace the example path with the exact directory printed by the backup command, without a trailing slash.
+
+```sh
+cd /var/www/runalyze
+sudo deploy/lamp/maintenance.sh restore /var/backups/runalyze/2026-12-25-024500 --dry-run
+```
+
+The preview [checks the backup](#check-a-backup) and the requirements for restoring it on this server, including root access to the current database. It shows the current and saved revisions and reports whether `.env.local` differs without printing credentials. It warns if the backup contains the manual update setting `MAINTENANCE=true`.
+
+The preview extracts the files temporarily. It leaves the site and scheduled jobs in their current state, even after an interrupted update. It does not import the dump or test the saved database password. Practice a full restore on a separate server.
+
 ### Recover from a backup
 
-**This replaces the database, `data` and `.env.local`.** Use only a trusted backup created by this installation. Checksums detect damaged files but cannot prove who created them. Use the exact directory printed by the backup command, without a trailing slash.
+**This replaces the database, `data` and `.env.local`.** Use the same backup directory you checked in the [restore preview](#preview-a-restore). Replace `--dry-run` with `--confirm-restore`.
 
 ```sh
 cd /var/www/runalyze
 sudo deploy/lamp/maintenance.sh restore /var/backups/runalyze/2026-12-25-024500 --confirm-restore
 ```
 
-The script verifies the checksums, the revision and the archived files before taking the site offline. It saves the current state separately and checks that safety backup before replacing anything. If this check fails, the site stays offline. Check whether [resuming the original installation](#resume-after-an-interrupted-safety-backup) is available. Keep the original backup if recovery fails. Check the error before restarting services. After recovery, sign in again, open an activity and test a FIT import.
+The script verifies the checksums, the revision and the archived files before taking the site offline. It saves the current state separately and checks that safety backup before replacing anything. If this check fails, the site stays offline. Check whether [resuming the original installation](#resume-after-an-interrupted-safety-backup) is available. Keep the original backup if recovery fails. Check the error before restarting services. If the preview warned about `MAINTENANCE=true`, remove that line from the restored `.env.local` with `sudoedit .env.local` when you are ready to reopen the site. After recovery, sign in again, open an activity and test a FIT import.
 
 Use the [manual restore](#manual-restore) for a new server, for backups without `SHA256SUMS`, or if the current database cannot be backed up.
 
 ## Restore
 
-For the standard installation, use [automated recovery](#recover-from-a-backup).
+For the standard installation, [preview the restore](#preview-a-restore) before [automated recovery](#recover-from-a-backup).
 
 ### Manual restore
 
