@@ -60,6 +60,7 @@ assert_preserved
 [[ ! -e data/cache/marker && ! -e var/cache/marker ]]
 [[ -f data/cache/.gitignore && -f var/cache/.gitkeep ]]
 [[ -f var/.entrypoint-cache-ready ]]
+[[ -d var/tmp ]]
 
 grep -Fxq 'chown -R www-data:www-data data var' "$tmp/calls"
 grep -Eq '^chmod 2775 .*data.*var' "$tmp/calls"

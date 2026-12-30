@@ -44,6 +44,7 @@ runtime_directories=(
     var/poster
     var/queue
     var/sessions
+    var/tmp
 )
 
 create_runtime_directories() {
