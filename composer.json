@@ -1,7 +1,7 @@
 {
     "name": "runalyze/runalyze",
     "description": "RUNALYZE - training analysis for athletes",
-    "homepage": "https://runalyze.com",
+    "homepage": "https://github.com/lowtower/Runalyze",
     "version": "5.0.0",
     "minimum-stability": "dev",
     "prefer-stable": true,
@@ -48,6 +48,7 @@
         "symfony/flex": "^2.12",
         "symfony/form": "8.2.*",
         "symfony/framework-bundle": "8.2.*",
+        "symfony/html-sanitizer": "8.2.*",
         "symfony/http-client": "8.2.*",
         "symfony/lock": "8.2.*",
         "symfony/mailer": "8.2.*",
@@ -196,7 +197,7 @@
                 "source": {
                     "url": "https://github.com/lowtower/Runalyze_translations.git",
                     "type": "git",
-                    "reference": "aa8d80d753eb84eac24e014373dffeb176d5dca5"
+                    "reference": "3d43a3f2bce201d811ad943d014f58a2b31f76ee"
                 }
             }
         }],

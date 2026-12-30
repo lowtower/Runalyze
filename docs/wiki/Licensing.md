@@ -5,7 +5,9 @@
 No. The [license grant](https://github.com/lowtower/Runalyze/blob/develop/LICENSING.md#independent-work-by-lowtower)
 covers independent software written for this fork by lowtower under
 AGPL-3.0-only. Upstream code, adaptations and other authors' work are outside
-that grant. Check the notices for each component.
+that grant. Check the notices for each component. The
+[component inventory](../licensing/components.md) records package licenses,
+vendored assets, executables, data sources and unresolved evidence gaps.
 
 **What did upstream say about forks?**
 

@@ -2,7 +2,7 @@
   "name": "Runalyze",
   "version": "5.0.0",
   "description": "Runalyze - training analysis for athletes",
-  "homepage": "https://runalyze.com/",
+  "homepage": "https://github.com/lowtower/Runalyze",
   "repository": {
     "type": "git",
     "url": "git://github.com/lowtower/Runalyze"

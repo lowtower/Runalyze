@@ -6,7 +6,7 @@ The license of the combined application is unresolved. Read [LICENSING.md](../LI
 
 ## Choose a release
 
-Use the exact tag or full commit ID of a stable 5.0 release on `main`. Check [the release roadmap](https://github.com/lowtower/Runalyze/issues/448) for the first release. Until it is available, keep v4.3 in production and use the [development setup](wiki/Development.md) for testing.
+Use the exact tag or full commit ID of a stable 5.0 release on `main`. Check [the release roadmap](https://github.com/lowtower/Runalyze/issues/448) for the first release. Until it is available, keep v4.3 in production and use the [development setup](https://github.com/lowtower/Runalyze/wiki/Development) for testing.
 
 Replace `RELEASE_TAG_OR_COMMIT` in the commands below with the published value. Use the instructions and changelog from that revision. Run the steps in the same shell and stop if a command fails. Git calls the checkout of a specific revision a detached HEAD.
 
@@ -19,7 +19,7 @@ Replace `RELEASE_TAG_OR_COMMIT` in the commands below with the published value. 
 
 ## Automated installation
 
-Use this installer only on a fresh, dedicated Ubuntu 26.04 server (amd64). For an existing installation use [Update](#update) or [Upgrade from v4.3](wiki/Upgrade-from-v4.3.md). The [manual steps](#install) cover other layouts.
+Use this installer only on a fresh, dedicated Ubuntu 26.04 server (amd64). For an existing installation use [Update](#update) or [Upgrade from v4.3](https://github.com/lowtower/Runalyze/wiki/Upgrade-from-v4.3). The [manual steps](#install) cover other layouts.
 
 1. Point the host name at the server. Provide the HTTPS certificate chain at `/etc/ssl/certs/runalyze.pem` and the matching unencrypted private key at `/etc/ssl/private/runalyze.key`. Keep the private key readable only by root. The installer checks the host name and key. You manage certificate issuance and renewal.
 2. Use a reviewed release. Replace `RELEASE_TAG` with its published tag. Until the first stable 5.0 release is available, use an isolated test server only. Stop if any command fails.
@@ -33,7 +33,7 @@ Use this installer only on a fresh, dedicated Ubuntu 26.04 server (amd64). For a
    ```
 
 3. Enter the host name in lowercase, the administrator username, email and password. Confirm with `yes`. The installer installs system packages, builds the FIT decoder and creates a local MariaDB database and user named `runalyze`. It generates separate application and database secrets in `.env.local`, sets up the first administrator and configures Apache, PHP-FPM and cron. It restarts PHP-FPM and Apache.
-4. Sign in at the printed address, import an activity and check a backup under **Tools**. Make a [full backup](#back-up) before relying on the installation. Registration and email delivery are off by default. [Weather and map services](wiki/Configuration.md) are optional.
+4. Sign in at the printed address, import an activity and check a backup under **Tools**. Make a [full backup](#back-up) before relying on the installation. Registration and email delivery are off by default. [Weather and map services](https://github.com/lowtower/Runalyze/wiki/Configuration) are optional.
 
 The installer stops if it finds an existing database or user named `runalyze`, local changes or Runalyze configuration files. A failure can leave installed packages, files or a partially initialized database. Keep the error message and `.env.local` private. Inspect the failed step and continue manually after correcting it. Never delete existing data or secrets to bypass a check.
 
@@ -170,7 +170,7 @@ sudo -u www-data php bin/console runalyze:system:status
 sudo -u www-data php bin/console runalyze:system:status --format=json
 ```
 
-The check reads the same data as *Administration > System*. It reports the application and PHP versions, environment, database connection, pending migrations, failed jobs, directory permissions, registration and host restrictions. It does not run migrations, retry jobs or contact optional providers. [Weather and map keys](wiki/Configuration.md#optional-services-and-api-keys) are optional.
+The check reads the same data as *Administration > System*. It reports the application and PHP versions, environment, database connection, pending migrations, failed jobs, directory permissions, registration and host restrictions. It does not run migrations, retry jobs or contact optional providers. [Weather and map keys](https://github.com/lowtower/Runalyze/wiki/Configuration#optional-services-and-api-keys) are optional.
 
 | Exit code | Meaning |
 | --- | --- |

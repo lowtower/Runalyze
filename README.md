@@ -23,17 +23,17 @@ by Hawk (codeproducer198), who developed most of the additions listed under
 
 **5.0 is in development.** Keep v4.3 in production until a [stable release](docs/lamp-installation.md#choose-a-release) is available. Use Docker Compose to test the current development branch.
 
-- **Self-hosting** — Use the [automated installer](docs/lamp-installation.md#automated-installation) on a fresh, dedicated Ubuntu 26.04 server (amd64) or follow the [manual and browser setup guide](docs/wiki/Installation.md).
-- **Diagnostics** — Check an existing installation with [`runalyze:system:status`](docs/lamp-installation.md#check-the-installation) and follow [Troubleshooting](docs/wiki/Troubleshooting.md).
-- **Development** — [Clone the repository and start the local stack](docs/wiki/Development.md) with Docker Compose.
-- **Optional integrations** — [API keys, map credentials and proxies](docs/wiki/Configuration.md). No provider key is needed for basic installation.
-- **Maintenance** — [Update](docs/wiki/Updating.md), [upgrade from v4.3](docs/wiki/Upgrade-from-v4.3.md) or [back up and restore](docs/wiki/Backup-and-Restore.md).
+- **Self-hosting** — Use the [automated installer](docs/lamp-installation.md#automated-installation) on a fresh, dedicated Ubuntu 26.04 server (amd64) or follow the [manual and browser setup guide](https://github.com/lowtower/Runalyze/wiki/Installation).
+- **Diagnostics** — Check an existing installation with [`runalyze:system:status`](docs/lamp-installation.md#check-the-installation) and follow [Troubleshooting](https://github.com/lowtower/Runalyze/wiki/Troubleshooting).
+- **Development** — [Clone the repository and start the local stack](https://github.com/lowtower/Runalyze/wiki/Development) with Docker Compose.
+- **Optional integrations** — [API keys, map credentials and proxies](https://github.com/lowtower/Runalyze/wiki/Configuration). No provider key is needed for basic installation.
+- **Maintenance** — [Update](https://github.com/lowtower/Runalyze/wiki/Updating), [upgrade from v4.3](https://github.com/lowtower/Runalyze/wiki/Upgrade-from-v4.3) or [back up and restore](https://github.com/lowtower/Runalyze/wiki/Backup-and-Restore).
 
 > [!CAUTION]
 > **Create a full backup before every update, and check that you can restore it.**
 > Database migrations cannot be undone reliably: MariaDB does not roll back schema changes, and some migrations are irreversible. After a failed or completed migration, only the backup brings the previous state back.
 >
-> See [Back up and restore](docs/wiki/Backup-and-Restore.md).
+> See [Back up and restore](https://github.com/lowtower/Runalyze/wiki/Backup-and-Restore).
 
 ## Highlights of this fork
 
@@ -48,7 +48,7 @@ by Hawk (codeproducer198), who developed most of the additions listed under
 - REST endpoint `POST /api/import/activity` for bulk activity upload, with
   revocable API tokens
 - Export of all activities as TCX or GPX files in one ZIP archive
-- Optional [two-factor authentication](docs/wiki/Two-Factor-Authentication.md)
+- Optional [two-factor authentication](https://github.com/lowtower/Runalyze/wiki/Two-Factor-Authentication)
 - Administration area for accounts, failed background jobs and the state of the
   system
 - Auto detection of training types (interval, regeneration, tempo, basic
@@ -63,10 +63,11 @@ required database migrations.
 - [Development setup with Docker and branch/release workflow](deploy/docker/README.md)
 - [docs/](docs/) — administration interface, frontend build, plugin
   architecture, tests, translations and modernization notes
-- [Wiki](docs/wiki/Home.md) — user guide,
+- [Wiki](https://github.com/lowtower/Runalyze/wiki/Home) — user guide,
   configuration reference, device notes and database snippets
 - [Licensing](LICENSING.md) — AGPL-3.0-only for independent work by lowtower,
-  [upstream licensing history](docs/licensing/upstream-952.md) and third-party terms
+  [upstream licensing history](docs/licensing/upstream-952.md) and the
+  [component inventory](docs/licensing/components.md)
 
 ## Development
 

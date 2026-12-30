@@ -1,0 +1,18 @@
+{% extends "base_not_logged_in.html.twig" %}
+
+{% block content %}
+    {% if content is not empty and language != app.request.locale %}
+        <p class="info">{% trans with {'%language%': content_language_name} %}This document is shown in %language% because no translation is available for your language.{% endtrans %}</p>
+    {% endif %}
+    <div id="{{ is_terms ? 'terms-content' : 'privacy-content' }}" lang="{{ language }}">
+        {% if content is empty %}
+            {% if is_terms %}{% trans %}No terms of use are configured.{% endtrans %}{% else %}{% trans %}No privacy policy is configured.{% endtrans %}{% endif %}
+        {% elseif format == 'html' %}
+            {{ content|raw }}
+        {% else %}
+            {{ content|nl2br }}
+        {% endif %}
+    </div>
+{% endblock %}
+
+{% block showcase %}{% endblock %}
