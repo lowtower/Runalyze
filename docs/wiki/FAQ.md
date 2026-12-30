@@ -40,7 +40,7 @@ wrong attempts, correct credentials are also rejected for a short time.
 
 **Why does the import of FIT or TTBIN files fail with a message about a program?**
 
-- For FIT, check that the web server user can run the [Go decoder](../lamp-installation.md#install) at `FIT_DECODER_PATH`. To use the Perl reader, set `FIT_DECODER_PATH=` in `.env.local` and check `PERL_PATH` (default `/usr/bin/perl`).
+- For FIT, check that the web server user can run the [Go decoder](../lamp-installation.md#install) at `FIT_DECODER_PATH`. An empty path uses the default executable at `/usr/local/bin/fit-decoder`.
 - For TTBIN, build [ttbincnv](../lamp-installation.md#tomtom-files) and check `TTBIN_PATH`.
 
 **Why is my activity type not detected?**

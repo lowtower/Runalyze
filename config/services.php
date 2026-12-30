@@ -103,8 +103,6 @@ return static function (ContainerConfigurator $containerConfigurator): void {
 
     $parameters->set('app.fit_decoder_path', '%env(string:FIT_DECODER_PATH)%');
 
-    $parameters->set('app.perl_path', '%env(string:PERL_PATH)%');
-
     $parameters->set('app.python3_path', '%env(string:PYTHON3_PATH)%');
 
     $parameters->set('app.rsvg_path', '%env(string:RSVG_PATH)%');

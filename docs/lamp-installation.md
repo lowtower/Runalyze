@@ -76,7 +76,7 @@ The installer stops if it finds an existing database or user named `runalyze`, l
    sudoedit .env.local
    ```
 
-5. Install the PHP libraries. For the default FIT decoder, also run the Go build. To use the Perl reader instead, skip the Go command and the `golang-go` package in step 1. Install `perl`, set `FIT_DECODER_PATH=` in `.env.local` and check `PERL_PATH` (default `/usr/bin/perl`).
+5. Install the PHP libraries and build the FIT decoder with Go.
 
    ```sh
    sudo composer install --no-dev --no-scripts --optimize-autoloader
@@ -298,7 +298,7 @@ These steps replace the database and all files in `data`. On a new server, prepa
    )
    ```
 
-3. Rebuild the FIT decoder from the restored revision. The backup does not include the executable in `/usr/local/bin`. Skip this command if the restored revision has no `tools/fit-decoder` directory or if you use the Perl reader (`FIT_DECODER_PATH=` in `.env.local`).
+3. Rebuild the FIT decoder from the restored revision. The backup does not include the executable in `/usr/local/bin`. Skip this command only if the restored older revision has no `tools/fit-decoder` directory or still supports and is configured to use its Perl reader.
 
    ```sh
    sudo env GOBIN=/usr/local/bin CGO_ENABLED=0 go install -C tools/fit-decoder -trimpath .
@@ -355,7 +355,7 @@ sudo git checkout "$release" -- deploy/lamp/backup.sh
    sudo composer install --no-dev --no-scripts --optimize-autoloader
    ```
 
-   If you use the Go FIT decoder, install `golang-go` if needed and rebuild it. Install the executable at your configured path if it differs from the default. **Skip this build** for the Perl reader (`FIT_DECODER_PATH=`). Check that `PERL_PATH` points to an executable Perl interpreter.
+   Install `golang-go` if needed and rebuild the FIT decoder. Install the executable at your configured path if it differs from the default. If you previously used the Perl reader, remove `PERL_PATH` and the empty `FIT_DECODER_PATH` from `.env.local`. An empty path now uses `/usr/local/bin/fit-decoder`.
 
    ```sh
    sudo env GOBIN=/usr/local/bin CGO_ENABLED=0 go install -C tools/fit-decoder -trimpath .

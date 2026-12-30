@@ -15,6 +15,10 @@ This page is about updates of version 5.0. To move from v4.3 to 5.0, follow [Upg
 
 If a migration fails, keep `MAINTENANCE=true` and [restore the backup](Backup-and-Restore.md#restore) together with the previous revision of the code.
 
+## Updating to the state of 2026-12-30 or later
+
+- FIT imports always use the Go decoder. If you previously used Perl, install Go with `sudo apt install golang-go`, rebuild the decoder during the [update](../lamp-installation.md#update) and remove `PERL_PATH` and the empty `FIT_DECODER_PATH` from `.env.local`. The default path is `/usr/local/bin/fit-decoder`.
+
 ## Updating to the state of 2026-12-28 or later
 
 - The server now downloads elevation data from AWS and keeps it in `data/terrain-tiles`. Set `TERRAIN_TILES_DOWNLOAD=false` in `.env.local` if you do not want this. See [Configuration](Configuration.md).
@@ -27,7 +31,7 @@ If a migration fails, keep `MAINTENANCE=true` and [restore the backup](Backup-an
 
 ## Updating to the state of 2026-12-27 or later
 
-- For the default FIT decoder, install Go with `sudo apt install golang-go` and rebuild the decoder during the update. To keep using Perl, skip both steps, set `FIT_DECODER_PATH=` in `.env.local` and check `PERL_PATH` (default `/usr/bin/perl`).
+- Go became the default FIT decoder; see the instructions for the 2026-12-30 update above.
 - `Version20261227180000` converts all tables to `utf8mb4`, so that texts can contain emojis. It is irreversible.
 - Reload pages that were open during the update.
 
