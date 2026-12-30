@@ -124,8 +124,8 @@ final readonly class FirstAdministrator
 
                 return true;
             });
-        } catch (DatabaseException|LogicException) {
-            throw new InstallationFailed('Could not create the first administrator. Check the database before retrying the pending setup.');
+        } catch (DatabaseException|LogicException $e) {
+            throw new InstallationFailed('Could not create the first administrator. Check the database before retrying the pending setup.', previous: $e);
         }
     }
 }
