@@ -205,13 +205,19 @@ RUNALYZE writes its errors to `var/log/symfony-<date>.log` and to the system log
 
 ## Back up
 
-This command saves the database, the directory `data`, the file `.env.local`, the Git revision and its source archive in a new directory below `/var/backups/runalyze`, and prints its name:
+The default backup saves the database, `data`, `.env.local` and the Git revision. It prints the new backup directory. To restore the code you need access to that revision in Git.
 
 ```sh
 sudo /var/www/runalyze/deploy/lamp/backup.sh /var/backups/runalyze
 ```
 
-`source.tar.gz` contains the files exported by `git archive` at the recorded commit. It excludes Git history, local changes and installed dependencies. Save local customizations separately. Reserve space for the source archive in each backup. A directory ending in `.incomplete` is never ready to restore.
+Before an update, we recommend including the committed source so you can recover it even if Git can no longer supply the revision.
+
+```sh
+sudo /var/www/runalyze/deploy/lamp/backup.sh --include-source /var/backups/runalyze
+```
+
+The optional `source.tar.gz` contains the files exported by `git archive` at the recorded commit. It excludes Git history, local changes and installed dependencies. Save local customizations separately. A directory ending in `.incomplete` is never ready to restore.
 
 Only root can read the backups, because they contain secrets and health data. Copy them to another machine, and delete old ones yourself. For a daily backup, add this line to the crontab of root (`sudo crontab -e`):
 
@@ -235,12 +241,15 @@ sudo sh -ec '
     sha256sum --check SHA256SUMS
     gzip -t database.sql.gz
     tar -tzf files.tar.gz >/dev/null
-    tar -tzf source.tar.gz >/dev/null
+    if [ -f source.tar.gz ]; then
+        grep -q "  source[.]tar[.]gz$" SHA256SUMS
+        tar -tzf source.tar.gz >/dev/null
+    fi
     echo "Backup checked"
 ' sh "$backup"
 ```
 
-Continue only after `Backup checked`. For older backups, omit the source archive test only if the original backup predates that archive. If it also predates `SHA256SUMS`, check the compressed files and verify the revision against an independent copy. Never skip a failed check. Checksums detect damage but cannot prove the origin of a backup. Test restoration on a separate server.
+Continue only after `Backup checked`. If you used `--include-source`, also look for `source.tar.gz: OK`. A missing archive listed in `SHA256SUMS` fails verification. For backups created before the script generated `SHA256SUMS`, check the compressed files and verify the revision against an independent copy. Never skip a failed check. Checksums detect damage but cannot prove the origin of a backup. Test restoration on a separate server.
 
 ## Restore
 
@@ -273,7 +282,7 @@ These steps replace the database and all files in `data`. On a new server, prepa
    echo "Code restored"
    ```
 
-   If Git cannot supply the revision, stop here. For emergency recovery, extract the verified `source.tar.gz` into a **new, empty** application directory. Keep the old checkout separate. Prepare the runtime directories and ownership as in installation step 3 and install the PHP dependencies from `composer.lock`. The archive has no `.git` directory. Restore a matching Git checkout before using Git updates or the backup script again.
+   If Git cannot supply the revision and the backup has no verified source archive, stop before replacing the database. Obtain the exact revision first. If you have the archive, you can recover without Git by extracting `source.tar.gz` into a **new, empty** application directory. Keep the old checkout separate. Prepare the runtime directories and ownership as in installation step 3 and install the PHP dependencies from `composer.lock`. The archive has no `.git` directory. Restore a matching Git checkout before using Git updates or the backup script again.
 
    After `Code restored` or successful emergency recovery, check the target database name and run this block in Bash from the restored application directory. On any failure keep Apache and the jobs stopped. Repeat the import from an empty database after correcting the cause.
 
@@ -321,20 +330,20 @@ sudo git merge-base --is-ancestor "$release" origin/main &&
     echo "Release history checked"
 ```
 
-If the installation predates 2026-12-25 and lacks `deploy/lamp/backup.sh`, get the script from the selected release before step 1.
+If `deploy/lamp/backup.sh` is missing or predates `--include-source`, get the script from the selected release before step 1.
 
 ```sh
 sudo git checkout "$release" -- deploy/lamp/backup.sh
 ```
 
-1. Set `MAINTENANCE=true` in `.env.local`. Stop the cron jobs, wait for a running job and create a backup:
+1. Set `MAINTENANCE=true` in `.env.local`. Stop the cron jobs, wait for a running job and create a backup. The example includes the recommended source archive.
 
    ```sh
    cd /var/www/runalyze &&
    sudo mv -n /etc/cron.d/runalyze /root/runalyze.cron &&
    sudo test ! -e /etc/cron.d/runalyze &&
    sudo -u www-data flock var/worker.lock true &&
-   sudo deploy/lamp/backup.sh /var/backups/runalyze
+   sudo deploy/lamp/backup.sh --include-source /var/backups/runalyze
    ```
 
    Record the printed backup directory and [verify it](#check-a-backup) before continuing. If the backup fails, remain on the existing revision.

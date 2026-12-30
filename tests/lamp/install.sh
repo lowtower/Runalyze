@@ -204,7 +204,7 @@ expect 'local changes before the update' '' "$(git status --porcelain --untracke
 echo 'MAINTENANCE=true' >> .env.local
 mv /etc/cron.d/runalyze /root/runalyze.cron
 sudo -u www-data flock var/worker.lock true
-saved="$(deploy/lamp/backup.sh /var/backups/runalyze)"
+saved="$(deploy/lamp/backup.sh --include-source /var/backups/runalyze)"
 (cd "$saved" && sha256sum --check SHA256SUMS)
 expect 'the page during maintenance' 503 "$(page --output /dev/null "$url/dashboard")"
 previous="$(cat "$saved/revision")"

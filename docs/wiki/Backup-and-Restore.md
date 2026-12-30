@@ -3,7 +3,7 @@
 > [!IMPORTANT]
 > **A backup is mandatory before every update**, not optional. The backup also contains the revision of the code, because an older revision may not work with a database that has already been migrated.
 
-A full backup consists of the database, the directory `data`, the file `.env.local` and the Git revision with its source archive. The archive excludes uncommitted changes and installed dependencies. A full backup contains passwords and health data. Keep an encrypted copy on another machine.
+Every server backup includes the database, the directory `data`, the file `.env.local` and the Git revision. By default, you need Git to recover the code at that revision. Backups contain passwords and health data. Keep an encrypted copy on another machine.
 
 The backups that users create under **Tools** only contain their own account and do not replace a full backup.
 
@@ -15,7 +15,13 @@ Run this command as root. It prints the name of the new directory:
 sudo /var/www/runalyze/deploy/lamp/backup.sh /var/backups/runalyze
 ```
 
-The name of an unfinished backup ends with `.incomplete`. The script does not delete old backups. The [installation guide](../lamp-installation.md#back-up) shows how to create a backup every day.
+Before an update, we recommend adding `--include-source` to save the committed code as `source.tar.gz`. The archive excludes Git history, local changes and installed dependencies.
+
+```sh
+sudo /var/www/runalyze/deploy/lamp/backup.sh --include-source /var/backups/runalyze
+```
+
+[Check the backup](../lamp-installation.md#check-a-backup) before continuing. The name of an unfinished backup ends with `.incomplete`. The script does not delete old backups. The [installation guide](../lamp-installation.md#back-up) shows how to create a backup every day.
 
 ## Restore
 

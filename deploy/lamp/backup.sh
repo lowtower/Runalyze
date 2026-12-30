@@ -1,10 +1,18 @@
 #!/bin/sh
-# Saves the database, runtime files and the committed source for docs/lamp-installation.md#back-up.
-# Run it as root with the directory for all backups: backup.sh /var/backups/runalyze
+# Run as root. See docs/lamp-installation.md#back-up.
 set -eu
 umask 077
 
-: "${1:?Name the directory for the backups.}"
+include_source=no
+if [ "${1:-}" = --include-source ]; then
+    include_source=yes
+    shift
+fi
+if [ "$#" -ne 1 ] || [ -z "$1" ] || [ "${1#-}" != "$1" ]; then
+    echo "Usage: $0 [--include-source] DIRECTORY" >&2
+    exit 2
+fi
+
 mkdir -p "$1"
 target="$(cd "$1" && pwd)/$(date +%Y-%m-%d-%H%M%S)"
 cd "$(dirname "$0")/../.."
@@ -18,7 +26,14 @@ fi
 mkdir "$target.incomplete"
 revision="$(git rev-parse HEAD)"
 printf '%s\n' "$revision" > "$target.incomplete/revision"
-git archive --format=tar.gz --output="$target.incomplete/source.tar.gz" "$revision"
+
+# Keep the checksum list in the positional parameters.
+set -- revision database.sql.gz files.tar.gz
+if [ "$include_source" = yes ]; then
+    git archive --format=tar.gz --output="$target.incomplete/source.tar.gz" "$revision"
+    set -- "$@" source.tar.gz
+fi
+
 mariadb-dump --single-transaction "${database:-runalyze}" > "$target.incomplete/database.sql"
 if [ ! -s "$target.incomplete/database.sql" ]; then
     echo 'The database dump is empty.' >&2
@@ -27,6 +42,6 @@ fi
 gzip "$target.incomplete/database.sql"
 tar --create --gzip --file="$target.incomplete/files.tar.gz" \
     --exclude='data/cache/*' --exclude='data/sessions/sess_*' data .env.local
-(cd "$target.incomplete" && sha256sum revision source.tar.gz database.sql.gz files.tar.gz > SHA256SUMS)
+(cd "$target.incomplete" && sha256sum "$@" > SHA256SUMS)
 mv -T "$target.incomplete" "$target"
 echo "$target"
