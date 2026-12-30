@@ -28,7 +28,7 @@ final readonly class ApplicationInstaller
     public function plan(bool $check = true, bool $database = true, bool $admin = true, bool $filesystem = true): InstallationPlan
     {
         $createAdmin = $database && $admin;
-        $initialize = $database && ! ($createAdmin && $this->firstAdministrator->isPending());
+        $initialize = $database && (! $createAdmin || ! $this->firstAdministrator->isPending());
 
         if (! $check && $initialize && ! $this->requirements->hasUnusedPrefix()) {
             throw new InstallationFailed('A table or view already uses this prefix.');
@@ -52,7 +52,7 @@ final readonly class ApplicationInstaller
             throw new InstallationFailed('Check the installation requirements before retrying.');
         }
 
-        if ($plan->createAdministrator && ($account === null || ! $this->firstAdministrator->acceptsCredentials($account))) {
+        if ($plan->createAdministrator && (! $account instanceof Account || ! $this->firstAdministrator->acceptsCredentials($account))) {
             throw new InstallationFailed('Invalid administrator credentials.');
         }
 
@@ -73,7 +73,7 @@ final readonly class ApplicationInstaller
             $this->files->installHtaccess();
         }
 
-        if ($plan->createAdministrator && $account !== null && ! $this->firstAdministrator->create($account, $locale)) {
+        if ($plan->createAdministrator && $account instanceof Account && ! $this->firstAdministrator->create($account, $locale)) {
             throw new InstallationFailed('First administrator setup is no longer pending.');
         }
     }

@@ -7,6 +7,7 @@ namespace App\Command;
 use App\Component\Installation\ApplicationInstaller;
 use App\Component\Installation\InstallationFailed;
 use App\Component\Installation\InstallationPlan;
+use App\Component\Installation\InstallationReport;
 use App\Console\FirstAdministratorInput;
 use App\Console\InstallationOutput;
 use InvalidArgumentException;
@@ -75,7 +76,7 @@ final class InstallCommand extends Command
                 admin: $admin,
                 filesystem: ! in_array('filesystem', $skip, true),
             );
-            if ($plan->report !== null) {
+            if ($plan->report instanceof InstallationReport) {
                 InstallationOutput::writeRequirements($output, $plan->report);
             }
             if (! $plan->canInstall()) {
