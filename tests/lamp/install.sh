@@ -52,6 +52,7 @@ sed -i \
     .env.local
 
 composer install --no-dev --no-scripts --optimize-autoloader --no-interaction --no-progress
+php bin/download-data.php timezone
 env GOBIN=/usr/local/bin CGO_ENABLED=0 go install -C tools/fit-decoder -trimpath .
 
 console cache:clear

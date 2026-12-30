@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Component\Installation;
 
+use App\Services\Import\PolygonLookup;
 use Closure;
 use RuntimeException;
 use SQLite3;
@@ -11,6 +12,7 @@ use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Filesystem\Filesystem;
+use Symfony\Component\Process\Process;
 use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
@@ -33,7 +35,18 @@ final readonly class DataFileDownloader
             return true;
         }
 
-        return $this->download('data/timezone.sqlite', 'https://raw.githubusercontent.com/lowtower/Runalyze/develop/data/timezone.sqlite', $this->validTimezoneDatabase(...), $output);
+        $url = 'https://github.com/evansiroky/timezone-boundary-builder/releases/download/' . PolygonLookup::RELEASE . '/timezones.geojson.zip';
+
+        return $this->download('data/timezone.sqlite', $url, $this->buildTimezoneDatabase(...), $output);
+    }
+
+    private function buildTimezoneDatabase(string $archive): bool
+    {
+        // The builder verifies the pinned SHA-256 before opening the ZIP.
+        $process = new Process(['python3', '-I', __DIR__ . '/../../../tools/timezone/build.py', $archive, $archive]);
+        $process->setTimeout(240);
+
+        return $process->run() === 0 && $this->validTimezoneDatabase($archive);
     }
 
     public function updateDisposableDomains(OutputInterface $output): bool
@@ -139,8 +152,10 @@ final readonly class DataFileDownloader
             $database = new SQLite3($path, SQLITE3_OPEN_READONLY);
             $database->enableExceptions(true);
             try {
+                $lookup = new PolygonLookup($database);
+
                 return $database->querySingle('PRAGMA quick_check;') === 'ok'
-                    && $database->querySingle('SELECT EXISTS(SELECT 1 FROM tz_world WHERE tzid IS NOT NULL AND geometry IS NOT NULL);') === 1;
+                    && $lookup->zones(13.41, 52.52) === ['Europe/Berlin'];
             } finally {
                 $database->close();
             }

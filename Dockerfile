@@ -58,8 +58,6 @@ RUN set -eux; \
       curl \
       mariadb-client \
       sqlite3 \
-      libsqlite3-mod-spatialite \
-      spatialite-bin \
       python3 \
       librsvg2-bin \
       libprotobuf-c1 \
