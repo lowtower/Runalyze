@@ -25,18 +25,51 @@ printf '# Uncommitted change\n' >> "$tmp/project/deploy/lamp/backup.sh"
 printf '#!/bin/sh\necho 2026-01-01-000000\n' > "$tmp/bin/date"
 chmod +x "$tmp/bin/"*
 backup() {
-    PATH="$tmp/bin:$PATH" "$tmp/project/deploy/lamp/backup.sh" "$1"
+    PATH="$tmp/bin:$PATH" "$tmp/project/deploy/lamp/backup.sh" "$@"
 }
 
 saved="$(backup "$tmp/backups")"
 (cd "$saved" && sha256sum --check SHA256SUMS)
 gzip -t "$saved/database.sql.gz"
 [[ "$(cat "$saved/revision")" == "$revision" ]]
+[[ ! -e "$saved/source.tar.gz" ]]
+[[ "$(wc -l < "$saved/SHA256SUMS")" -eq 3 ]]
+
+with_source="$(backup --include-source "$tmp/updates")"
+(cd "$with_source" && sha256sum --check SHA256SUMS)
+[[ "$(cat "$with_source/revision")" == "$revision" ]]
+[[ "$(wc -l < "$with_source/SHA256SUMS")" -eq 4 ]]
 mkdir "$tmp/restored"
-tar -xzf "$saved/source.tar.gz" -C "$tmp/restored"
+tar -xzf "$with_source/source.tar.gz" -C "$tmp/restored"
 cmp "$project_dir/deploy/lamp/backup.sh" "$tmp/restored/deploy/lamp/backup.sh"
 [[ ! -e "$tmp/restored/.env.local" ]]
-grep -q '  source.tar.gz$' "$saved/SHA256SUMS"
+rm "$with_source/source.tar.gz"
+if (cd "$with_source" && sha256sum --check SHA256SUMS >/dev/null 2>&1); then
+    echo 'Expected a missing requested source archive to fail verification.' >&2
+    exit 1
+fi
+
+reject_arguments() {
+    if backup "$@" 2>"$tmp/error" || ! grep -q '^Usage:' "$tmp/error"; then
+        echo "Expected a usage error for: $*" >&2
+        exit 1
+    fi
+}
+reject_arguments
+reject_arguments --include-source
+reject_arguments --unknown "$tmp/invalid"
+reject_arguments "$tmp/invalid" --include-source
+reject_arguments --include-source --include-source "$tmp/invalid"
+[[ ! -e "$tmp/invalid" ]]
+
+git -C "$tmp/project" config tar.tar.gz.command false
+if backup --include-source "$tmp/failed-archive" 2>"$tmp/error"; then
+    echo 'Expected an archive failure to stop publication.' >&2
+    exit 1
+fi
+[[ ! -e "$tmp/failed-archive/2026-01-01-000000" ]]
+backup "$tmp/without-archive" >/dev/null
+
 tar -tzf "$saved/files.tar.gz" | grep -Fxq 'data/marker'
 if tar -tzf "$saved/files.tar.gz" | grep -E 'cache/ignore|sessions/sess_ignore'; then
     echo 'Unexpected cached or session file in backup.' >&2

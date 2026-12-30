@@ -26,7 +26,7 @@ preceding fork [codeproducer198/Runalyze](https://github.com/codeproducer198/Run
 
 - The [LAMP installer](docs/lamp-installation.md#automated-installation) provisions a fresh Ubuntu 26.04 server. The console and browser share installation checks and first administrator setup.
 - Operators can check the installation with `runalyze:system:status`, preview migrations with `runalyze:update --dry-run` and run scheduled cleanup with `runalyze:cleanup`.
-- [Server backups](docs/lamp-installation.md#back-up) include the committed source and checksums for the database, runtime files, source and revision.
+- [Server backups](docs/lamp-installation.md#back-up) always record the Git revision. Use `--include-source` to add the committed code. Checksums cover all saved files.
 
 #### Changed
 
