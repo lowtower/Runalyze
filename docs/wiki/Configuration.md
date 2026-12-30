@@ -1,5 +1,20 @@
 # Configuration
 
+## Registration
+
+Set `USER_CAN_REGISTER=true` to allow public registration after creating an
+administrator. An administrator can set the instance operator's terms under
+Administration → Terms of use. Registration requires acceptance when terms are
+configured. When the terms are empty, the registration form has no terms
+checkbox. Enter plain text or HTML with basic formatting and links. The HTML
+sanitizer removes scripts, styles, embedded media and unsafe attributes. If
+the terms change while a registration form is open, the user must reload it
+and review the new terms. Existing accounts are not asked to accept changes.
+The application does not supply terms on behalf of the instance operator.
+
+Terms are stored in `data/terms-of-use.json`. The LAMP instance backup includes
+this file. It is not part of the source tree or container build context.
+
 ## Optional services and API keys
 
 You can install RUNALYZE and import local files without provider keys. External requests can disclose coordinates and activity times. Choose providers and review their usage limits before enabling them.

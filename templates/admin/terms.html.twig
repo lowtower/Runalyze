@@ -1,0 +1,14 @@
+{% extends "admin/base.html.twig" %}
+
+{% block admin_title %}{% trans %}Administration{% endtrans %} · {% trans %}Terms of use{% endtrans %}{% endblock %}
+
+{% block admin_content %}
+    <p>{% trans %}The terms below are shown to new users. Leave the text empty if registration does not require accepting terms. HTML allows basic formatting and links; unsafe elements and attributes are removed.{% endtrans %}</p>
+    {{ form_start(form) }}
+    {{ form_errors(form) }}
+    {{ form_row(form.format) }}
+    {{ form_row(form.content) }}
+    <p><a href="{{ path('terms_of_use') }}" target="_blank" rel="noopener noreferrer">{% trans %}View published terms{% endtrans %}</a></p>
+    <button type="submit" class="button">{% trans %}Save{% endtrans %}</button>
+    {{ form_end(form) }}
+{% endblock %}

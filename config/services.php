@@ -115,6 +115,10 @@ return static function (ContainerConfigurator $containerConfigurator): void {
 
     $parameters->set('app.data_directory', '%kernel.project_dir%/data');
 
+    $parameters->set('app.terms_of_use_path', in_array($containerConfigurator->env(), ['test', 'test_empty'], true)
+        ? '%kernel.cache_dir%/terms-of-use%env(string:default::TEST_TOKEN)%.json'
+        : '%app.data_directory%/terms-of-use.json');
+
     $services = $containerConfigurator->services();
 
     $services->defaults()

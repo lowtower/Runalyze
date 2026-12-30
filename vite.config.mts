@@ -57,6 +57,8 @@ export default defineConfig({
                     ['tailwindcss', 'LICENSE'],
                     ['daisyui', 'LICENSE'],
                     ['@fontsource-variable/archivo', 'LICENSE'],
+                    ['@fortawesome/fontawesome-free', 'LICENSE.txt'],
+                    ['@orchidjs/sifter', 'README.md'],
                     // These Uppy dependencies state their license in the readme only.
                     ['mime-match', 'README.md'],
                     ['wildcard', 'README.md'],
@@ -65,13 +67,17 @@ export default defineConfig({
                 ];
                 const notices = files.map(([name, path, source]) => {
                     const root = 'node_modules/' + name + '/';
-                    const { version } = JSON.parse(readFileSync(root + 'package.json', 'utf8'));
-                    const text = readFileSync(source ?? root + path, 'utf8');
+                    const { version, license: identifier } = JSON.parse(readFileSync(root + 'package.json', 'utf8'));
+                    // The npm package omits the license file from the tagged Font Awesome release.
+                    const licenseSource = name === '@fortawesome/fontawesome-free'
+                        ? 'assets/licenses/fontawesome-free-' + version + '.txt'
+                        : source ?? root + path;
+                    const text = readFileSync(licenseSource, 'utf8');
                     if (!text.trim()) {
                         throw new Error('Empty dependency notice: ' + root + path);
                     }
 
-                    return { name, version, path, text };
+                    return { name, version, identifier, path, text };
                 });
                 this.emitFile({
                     type: 'asset',
