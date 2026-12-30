@@ -20,13 +20,29 @@ Install version 5.0 in a new directory or on a new server. It needs other versio
    ```
 
 2. Stop the old web server and the old cron jobs, so that no data changes any more.
-3. Save the database and the directory of the old installation. Replace the names with those from `data/config.yml`:
+3. Save the database and application files on a private volume **outside** the old installation. Use the database name from `data/config.yml` and the absolute path to the old installation. Allow space for the uncompressed dump.
 
    ```sh
-   umask 077
-   mariadb-dump --single-transaction runalyze_old | gzip > runalyze-v4.3.sql.gz
-   tar --create --gzip --file=runalyze-v4.3-files.tar.gz /path/to/old/runalyze
+   (
+       set -e
+       umask 077
+       mkdir runalyze-v4.3.incomplete
+       cd runalyze-v4.3.incomplete
+       mariadb-dump --single-transaction runalyze_old > database.sql
+       test -s database.sql
+       gzip database.sql
+       gzip -t database.sql.gz
+       tar -czf files.tar.gz /path/to/old/runalyze
+       tar -tzf files.tar.gz >/dev/null
+       sha256sum database.sql.gz files.tar.gz > SHA256SUMS
+       cd ..
+       test ! -e runalyze-v4.3
+       mv -T runalyze-v4.3.incomplete runalyze-v4.3
+       echo "Backup ready"
+   )
    ```
+
+Continue only after `Backup ready`. A failed dump can contain partial SQL. Never use an `.incomplete` directory. Keep the old server intact and test the backup on an isolated server before switching over. Copy the complete `runalyze-v4.3` directory to the new server.
 
 Do not use the JSON backups from **Tools** for the upgrade. Version 5.0 only imports backups of the same version.
 
@@ -63,19 +79,22 @@ Do not copy `data/cache` and `data/sessions`.
 
 ## 4. Import and migrate the database
 
-Import the backup into the empty database from step 2 of the installation guide, then migrate it:
+Use Bash for the import. Replace the backup path and use the empty **new** database from step 2 of the installation guide. Both the decompressor and the database client must succeed before migrations start.
 
-```sh
-cd /var/www/runalyze
-zcat /path/to/runalyze-v4.3.sql.gz | sudo mariadb runalyze
-sudo -u www-data php bin/console cache:clear
-sudo -u www-data php bin/console doctrine:migrations:migrate
-sudo -u www-data php bin/console messenger:setup-transports
+```bash
+cd /var/www/runalyze && (
+    set -eo pipefail
+    backup=/path/to/runalyze-v4.3
+    (cd "$backup" && sha256sum --check SHA256SUMS && gzip -t database.sql.gz && tar -tzf files.tar.gz >/dev/null)
+    gzip -dc "$backup/database.sql.gz" | sudo mariadb runalyze
+    sudo -u www-data php bin/console cache:clear
+    sudo -u www-data php bin/console runalyze:update
+)
 ```
 
-- `doctrine:migrations:status` reports before the first migration that the metadata storage is not up to date. `doctrine:migrations:migrate` corrects this.
-- `runalyze:install:check` reports an error, because the database already contains tables. This check is only meant for new installations.
-- If a migration fails, create the database again and import the backup again before the next attempt.
+- If you run the optional `runalyze:update --dry-run` before the first migration, it may report that the metadata storage is not up to date. The update runs Doctrine Migrations, which corrects this, then sets up Messenger transports. Do not continue if the update fails.
+- Do not run `runalyze:install` or `runalyze:install:check` on an imported database. They are for fresh setup. After the migrations and Messenger setup, run `sudo -u www-data php bin/console runalyze:system:status` to check the existing installation.
+- If the import or a migration fails, stop. Fix the cause and start again with an empty target database and the verified backup. Keep the v4.3 database unchanged.
 
 Version 5.0 has an administration area. Give your account access to it:
 

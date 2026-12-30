@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Smoke;
 
-use App\Command\InstallDatabaseCommand;
+use App\Component\Installation\DatabaseInitializer;
 use App\Component\Unit\PaceUnit;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
@@ -26,7 +26,7 @@ final class InstalledSchemaTest extends KernelTestCase
     #[DataProvider('provideHistoricalDatabases')]
     public function testUpgradedDatabaseHasTheSchemaOfAFreshInstallation(array $files): void
     {
-        $this->import(InstallDatabaseCommand::DATABASE_STRUCTURE_FILE);
+        $this->import(DatabaseInitializer::DATABASE_STRUCTURE_FILE);
         $installedSchema = $this->describeSchema();
         $this->assertCount(29, $installedSchema['tables']);
         $this->assertCount(3, $installedSchema['checks']);
@@ -104,7 +104,7 @@ final class InstalledSchemaTest extends KernelTestCase
 
     public function testEntitiesUseTheDeleteRulesOfTheInstalledSchema(): void
     {
-        $this->import(InstallDatabaseCommand::DATABASE_STRUCTURE_FILE);
+        $this->import(DatabaseInitializer::DATABASE_STRUCTURE_FILE);
         $manager = self::getContainer()->get(EntityManagerInterface::class);
         $mappedSchema = new SchemaTool($manager)->getSchemaFromMetadata($manager->getMetadataFactory()->getAllMetadata());
         $mappedRules = [];

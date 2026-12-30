@@ -37,12 +37,35 @@ if [[ ! "${DB_UNITTEST_NAME}" =~ ^[a-zA-Z0-9_]+$ || ! "${DB_TEST_EMPTY_NAME}" =~
     exit 1
 fi
 
-if [[ "${DB_UNITTEST_NAME}" == "${DB_TEST_EMPTY_NAME}" ||
-      "${DB_UNITTEST_NAME}" == "${DATABASE_NAME:-runalyze}" ||
-      "${DB_TEST_EMPTY_NAME}" == "${DATABASE_NAME:-runalyze}" ]]; then
-    log "ERROR: Test database names must be distinct from each other and the application database." >&2
+if [[ ! "${DB_TEST_USER}" =~ ^[a-zA-Z0-9_]+$ ]]; then
+    log "ERROR: Test database user must contain only letters, digits and underscores." >&2
     exit 1
 fi
+
+if [[ ! "${TEST_PROCESSES}" =~ ^(0|[1-9][0-9]{0,3})$ ]] || (( TEST_PROCESSES > 1024 )); then
+    log "ERROR: Test process count must be between 0 and 1024." >&2
+    exit 1
+fi
+
+# Check every suffixed name before dropping any databases.
+application_database="${DATABASE_NAME:-runalyze}"
+declare -A names=(["${application_database,,}"]=1)
+for ((process = 0; process <= TEST_PROCESSES; process++)); do
+    token=""
+    if (( process != 0 )); then token="$process"; fi
+    for name in "${DB_UNITTEST_NAME}$token" "${DB_TEST_EMPTY_NAME}$token"; do
+        if (( ${#name} > 64 )); then
+            log "ERROR: Test database names must not exceed 64 characters." >&2
+            exit 1
+        fi
+        name="${name,,}"
+        if [[ -v 'names[$name]' ]]; then
+            log "ERROR: Test database names must be distinct from each other and the application database." >&2
+            exit 1
+        fi
+        names["$name"]=1
+    done
+done
 
 mysql_args=(-h"${DB_TEST_HOST}" -P"${DB_TEST_PORT}" -u"${DB_ROOT_USER}" -p"${DB_ROOT_PASSWORD}")
 

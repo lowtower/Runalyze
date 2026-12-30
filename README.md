@@ -21,7 +21,10 @@ by Hawk (codeproducer198), who developed most of the additions listed under
 
 ## Get started
 
-- **Self-hosting** — [Install RUNALYZE on a LAMP server](docs/wiki/Installation.md) with Apache, PHP-FPM and MariaDB.
+**5.0 is in development.** Keep v4.3 in production until a [stable release](docs/lamp-installation.md#choose-a-release) is available. Use Docker Compose to test the current development branch.
+
+- **Self-hosting** — Use the [automated installer](docs/lamp-installation.md#automated-installation) on a fresh, dedicated Ubuntu 26.04 server (amd64) or follow the [manual and browser setup guide](docs/wiki/Installation.md).
+- **Diagnostics** — Check an existing installation with [`runalyze:system:status`](docs/lamp-installation.md#check-the-installation) and follow [Troubleshooting](docs/wiki/Troubleshooting.md).
 - **Development** — [Clone the repository and start the local stack](docs/wiki/Development.md) with Docker Compose.
 - **Optional integrations** — [API keys, map credentials and proxies](docs/wiki/Configuration.md). No provider key is needed for basic installation.
 - **Maintenance** — [Update](docs/wiki/Updating.md), [upgrade from v4.3](docs/wiki/Upgrade-from-v4.3.md) or [back up and restore](docs/wiki/Backup-and-Restore.md).

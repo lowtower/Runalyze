@@ -4,13 +4,14 @@ declare(strict_types=1);
 
 namespace App\Component\Account;
 
+use App\Component\Installation\InstallationFailed;
 use App\Entity\Account;
 use App\Entity\Installation;
 use App\Repository\AccountRepository;
+use Doctrine\DBAL\Exception as DatabaseException;
 use Doctrine\DBAL\Exception\TableNotFoundException;
-use Doctrine\DBAL\Schema\Name\OptionallyQualifiedName;
-use Doctrine\DBAL\Schema\View;
 use Doctrine\ORM\EntityManagerInterface;
+use LogicException;
 use SensitiveParameter;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
@@ -29,33 +30,19 @@ final readonly class FirstAdministrator
         private ?string $setupSecret,
     ) {}
 
-    public function hasEmptyDatabase(): bool
-    {
-        $schema = $this->entityManager->getConnection()->createSchemaManager();
-        $tableNames = array_map(
-            static fn (OptionallyQualifiedName $name): string => $name->getUnqualifiedName()->getValue(),
-            $schema->introspectTableNames(),
-        );
-        $viewNames = array_map(
-            static fn (View $view): string => $view->getObjectName()->getUnqualifiedName()->getValue(),
-            $schema->introspectViews(),
-        );
-
-        return array_all(
-            array_merge($tableNames, $viewNames),
-            fn (string $schemaObject): bool => ! str_starts_with($schemaObject, $this->databasePrefix),
-        );
-    }
-
     public function isPending(): bool
     {
-        $schema = $this->entityManager->getConnection()->createSchemaManager();
-        if (! $schema->tablesExist([$this->databasePrefix . 'installation', $this->databasePrefix . 'account'])) {
-            return false;
-        }
+        try {
+            $schema = $this->entityManager->getConnection()->createSchemaManager();
+            if (! $schema->tablesExist([$this->databasePrefix . 'installation', $this->databasePrefix . 'account'])) {
+                return false;
+            }
 
-        return $this->entityManager->find(Installation::class, 1)?->isPending() === true
-            && $this->accounts->count([]) === 0;
+            return $this->entityManager->find(Installation::class, 1)?->isPending() === true
+                && $this->accounts->count([]) === 0;
+        } catch (DatabaseException) {
+            throw InstallationFailed::databaseInspectionFailed();
+        }
     }
 
     public function isWebSetupEnabled(): bool
@@ -101,37 +88,44 @@ final readonly class FirstAdministrator
             && $this->validator->validateProperty($account, 'plainPassword')->count() === 0;
     }
 
+    /**
+     * @throws InstallationFailed if the administrator cannot be created
+     */
     public function create(#[SensitiveParameter] Account $account, string $locale): bool
     {
         if (! $this->acceptsCredentials($account)) {
             return false;
         }
 
-        return $this->entityManager->wrapInTransaction(function () use ($account, $locale): bool {
-            // The conditional update claims the single installation row until commit.
-            // Rollback restores the pending state along with all account changes.
-            $claimed = $this->entityManager->createQuery(
-                'UPDATE ' . Installation::class . ' i SET i.pending = false WHERE i.id = 1 AND i.pending = true'
-            )->execute();
+        try {
+            return $this->entityManager->wrapInTransaction(function () use ($account, $locale): bool {
+                // The conditional update claims the single installation row until commit.
+                // Rollback restores the pending state along with all account changes.
+                $claimed = $this->entityManager->createQuery(
+                    'UPDATE ' . Installation::class . ' i SET i.pending = false WHERE i.id = 1 AND i.pending = true'
+                )->execute();
 
-            if ($claimed !== 1) {
-                return false;
-            }
+                if ($claimed !== 1) {
+                    return false;
+                }
 
-            // Roll back the claim if an account appeared since schema preparation.
-            if ($this->accounts->count([]) !== 0) {
-                throw new \LogicException('First administrator setup requires an empty account table.');
-            }
+                // Roll back the claim if an account appeared since schema preparation.
+                if ($this->accounts->count([]) !== 0) {
+                    throw new InstallationFailed('First administrator setup requires an empty account table.');
+                }
 
-            $account->setRole(UserRole::Admin)->removeActivationHash();
-            $this->registration->setAccount($account);
-            $this->registration->setLocale($locale);
-            $this->registration->setPassword($account->getPlainPassword());
+                $account->setRole(UserRole::Admin)->removeActivationHash();
+                $this->registration->setAccount($account);
+                $this->registration->setLocale($locale);
+                $this->registration->setPassword($account->getPlainPassword());
 
-            $account->setPlainPassword('');
-            $this->registration->registerAccount();
+                $account->setPlainPassword('');
+                $this->registration->registerAccount();
 
-            return true;
-        });
+                return true;
+            });
+        } catch (DatabaseException|LogicException) {
+            throw new InstallationFailed('Could not create the first administrator. Check the database before retrying the pending setup.');
+        }
     }
 }

@@ -13,12 +13,24 @@ part of **5.0.0**, the first fork release version. Upstream release history
 The entries up to 2026-06-11 describe the work of Hawk (codeproducer198) in the
 preceding fork [codeproducer198/Runalyze](https://github.com/codeproducer198/Runalyze).
 
-## 5.0.0
+## 5.0.0 (Unreleased)
 
 > [!CAUTION]
 > **Create a full backup before updating to 5.0.0.** The update contains
 > irreversible database migrations, see
 > [Back up and restore](docs/wiki/Backup-and-Restore.md).
+
+### 2026-12-30
+
+#### Added
+
+- The [LAMP installer](docs/lamp-installation.md#automated-installation) provisions a fresh Ubuntu 26.04 server. The console and browser share installation checks and first administrator setup.
+- Operators can check the installation with `runalyze:system:status`, preview migrations with `runalyze:update --dry-run` and run scheduled cleanup with `runalyze:cleanup`.
+- [Server backups](docs/lamp-installation.md#back-up) always record the Git revision. Use `--include-source` to add the committed code. Checksums cover all saved files.
+
+#### Changed
+
+- Fresh MariaDB installations use the updated schema and migration history. Existing installations still need [the update procedure](docs/lamp-installation.md#update).
 
 ### 2026-12-29
 
@@ -42,11 +54,10 @@ the background image, `Version20261228220000` the one for scrolling tables,
 #### Added
 
 - Tailwind CSS, daisyUI, the font Archivo and the colors of the new design are
-  part of the frontend build. The pages do not use them yet and look the same as
-  before. Runalyze now needs at least Chrome 111, Safari 16.4 or Firefox 128.
+  part of the frontend build. Runalyze now needs at least Chrome 111, Safari 16.4 or Firefox 128.
 - Cards, tables, forms and other components of the new design exist as Twig
   components. A sample page shows them at `/_ui`, only in the development
-  environment. The existing pages do not use them yet.
+  environment.
 
 #### Changed
 

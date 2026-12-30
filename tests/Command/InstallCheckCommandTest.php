@@ -5,266 +5,110 @@ declare(strict_types=1);
 namespace App\Tests\Command;
 
 use App\Command\InstallCheckCommand;
+use App\Component\Installation\InstallationRequirements;
+use App\Services\WritableDirectories;
 use Doctrine\DBAL\Connection;
-use Doctrine\DBAL\Result;
+use Doctrine\DBAL\DriverManager;
 use PHPUnit\Framework\Attributes\DataProvider;
-use PHPUnit\Framework\MockObject\Stub;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Console\Application;
+use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
+use Symfony\Component\Filesystem\Filesystem;
 
+#[Group('requiresSqlite')]
 final class InstallCheckCommandTest extends TestCase
 {
-    private Connection&Stub $connection;
+    private Connection $connection;
 
-    private string $tempRootDirectory;
-
-    private const array REQUIRED_WRITABLE_DIRECTORIES = [
-        'data/backup-tool/backup/',
-        'data/backup-tool/import/',
-        'data/cache/',
-        'data/import/',
-        'data/poster/',
-        'data/sessions/',
-        'var/cache/',
-        'var/log/',
-        'var/poster/',
-        'var/queue/',
-        'var/tmp/',
-    ];
+    private string $root;
 
     protected function setUp(): void
     {
-        $this->connection = $this->createStub(Connection::class);
-
-        $this->tempRootDirectory = sys_get_temp_dir() . '/install-check-command-test-' . bin2hex(random_bytes(8));
-        mkdir($this->tempRootDirectory, 0777, true);
-        mkdir($this->tempRootDirectory . '/app', 0777, true);
+        $this->connection = DriverManager::getConnection([
+            'driver' => 'pdo_sqlite',
+            'memory' => true,
+        ]);
+        $this->root = sys_get_temp_dir() . '/install-check-' . bin2hex(random_bytes(8));
+        foreach (WritableDirectories::REQUIRED as $directory) {
+            new Filesystem()->mkdir($this->root . '/' . $directory);
+        }
     }
 
     protected function tearDown(): void
     {
-        if (is_dir($this->tempRootDirectory)) {
-            $this->removeDirectoryRecursively($this->tempRootDirectory);
-        }
+        $this->connection->close();
+        new Filesystem()->remove($this->root);
     }
 
-    private function removeDirectoryRecursively(string $directory): void
+    private function tester(string $version = InstallationRequirements::RECOMMENDED_PHP_VERSION, string $prefix = 'runalyze_'): CommandTester
     {
-        $items = scandir($directory);
-        foreach ($items as $item) {
-            if ($item === '.' || $item === '..') {
-                continue;
-            }
+        $requirements = new InstallationRequirements($this->connection, new WritableDirectories($this->root), $prefix, $version);
 
-            $path = $directory . '/' . $item;
-            if (is_dir($path)) {
-                $this->removeDirectoryRecursively($path);
-            } else {
-                unlink($path);
-            }
-        }
+        $command = new InstallCheckCommand($requirements);
+        $application = new Application();
+        $application->addCommand($command->__invoke(...));
 
-        rmdir($directory);
+        return new CommandTester($application->get('runalyze:install:check'));
     }
 
-    /**
-     * @param string[] $directoriesToCreate
-     */
-    private function createRequiredDirectories(array $directoriesToCreate): void
+    public function testTheRunningPhpVersionIsSupported(): void
     {
-        foreach ($directoriesToCreate as $relativePath) {
-            mkdir($this->tempRootDirectory . '/app/' . $relativePath, 0777, true);
-        }
-    }
-
-    private function mockPrefixQuery(int $matchingTableCount): void
-    {
-        $result = $this->createStub(Result::class);
-        $result->method('rowCount')
-            ->willReturn($matchingTableCount);
-
-        $this->connection
-            ->method('executeQuery')
-            ->willReturn($result);
-    }
-
-    private function createCommand(?Connection $connection = null, string $databasePrefix = 'runalyze_'): InstallCheckCommandWithFixedPhpCheck
-    {
-        return new InstallCheckCommandWithFixedPhpCheck($this->tempRootDirectory . '/app', $databasePrefix, $connection ?? $this->connection);
-    }
-
-    public function testCommandConfiguration(): void
-    {
-        $command = new InstallCheckCommand($this->tempRootDirectory . '/app', 'runalyze_', $this->connection);
-
-        $this->assertSame('runalyze:install:check', $command->getName());
-        $this->assertSame('Check requirements for installing RUNALYZE.', $command->getDescription());
-    }
-
-    public function testExecuteAllChecksPassProducesSuccessMessageAndZeroExitCode(): void
-    {
-        $this->mockPrefixQuery(0);
-        $this->createRequiredDirectories(self::REQUIRED_WRITABLE_DIRECTORIES);
-
-        $tester = new CommandTester($this->createCommand());
-        $exitCode = $tester->execute([]);
-
-        $this->assertSame(0, $exitCode);
-        $display = $tester->getDisplay();
-        $this->assertStringContainsString('Check PHP version', $display);
-        $this->assertStringContainsString('Check that database prefix is not used', $display);
-        $this->assertStringContainsString('Check that directories for cache, log and import are writable', $display);
-        $this->assertStringContainsString('All requirements are fulfilled.', $display);
-    }
-
-    public function testExecuteReturnsFailureExitCodeWhenPrefixIsAlreadyUsed(): void
-    {
-        $this->mockPrefixQuery(2);
-        $this->createRequiredDirectories(self::REQUIRED_WRITABLE_DIRECTORIES);
-
-        $tester = new CommandTester($this->createCommand());
-        $exitCode = $tester->execute([]);
-
-        $this->assertSame(InstallCheckCommand::CHECK_FAILED, $exitCode);
-        $display = $tester->getDisplay();
-        $this->assertStringContainsString('Maybe RUNALYZE is already installed.', $display);
-        $this->assertStringContainsString('Not all requirements are fulfilled, installation not possible.', $display);
-    }
-
-    public function testExecuteReportsWarningButStillSucceedsWhenADirectoryIsMissing(): void
-    {
-        $this->mockPrefixQuery(0);
-
-        $directoriesMinusOne = self::REQUIRED_WRITABLE_DIRECTORIES;
-        array_pop($directoriesMinusOne);
-        $this->createRequiredDirectories($directoriesMinusOne);
-
-        $tester = new CommandTester($this->createCommand());
-        $exitCode = $tester->execute([]);
-
-        $this->assertSame(0, $exitCode);
-        $display = $tester->getDisplay();
-        $this->assertStringContainsString('Respective directories in data/ and var/ must be writable.', $display);
-        $this->assertStringContainsString('There were some warnings, installation may still be possible.', $display);
-    }
-
-    public function testExecutePrioritisesErrorMessageOverWarningWhenBothOccur(): void
-    {
-        $this->mockPrefixQuery(1);
-
-        $directoriesMinusOne = self::REQUIRED_WRITABLE_DIRECTORIES;
-        array_pop($directoriesMinusOne);
-        $this->createRequiredDirectories($directoriesMinusOne);
-
-        $tester = new CommandTester($this->createCommand());
-        $exitCode = $tester->execute([]);
-
-        $this->assertSame(InstallCheckCommand::CHECK_FAILED, $exitCode);
-        $display = $tester->getDisplay();
-        $this->assertStringContainsString('Not all requirements are fulfilled, installation not possible.', $display);
-        $this->assertStringNotContainsString('There were some warnings, installation may still be possible.', $display);
-    }
-
-    public function testRepeatedExecutionDoesNotRetainEarlierErrors(): void
-    {
-        $this->createRequiredDirectories(self::REQUIRED_WRITABLE_DIRECTORIES);
-
-        $used = $this->createStub(Result::class);
-        $used->method('rowCount')->willReturn(1);
-        $unused = $this->createStub(Result::class);
-        $unused->method('rowCount')->willReturn(0);
-        $this->connection->method('executeQuery')->willReturn($used, $unused);
-
-        $tester = new CommandTester($this->createCommand());
-
-        $this->assertSame(InstallCheckCommand::CHECK_FAILED, $tester->execute([]));
-        $this->assertSame(0, $tester->execute([]));
-        $this->assertStringContainsString('All requirements are fulfilled.', $tester->getDisplay());
-    }
-
-    public function testExecuteQueriesForTablesMatchingConfiguredDatabasePrefix(): void
-    {
-        $this->createRequiredDirectories(self::REQUIRED_WRITABLE_DIRECTORIES);
-
-        $result = $this->createStub(Result::class);
-        $result->method('rowCount')
-            ->willReturn(0);
-
-        // Stays a mock: it has expectations (once, with)
-        $connection = $this->createMock(Connection::class);
-        $connection
-            ->expects($this->once())
-            ->method('executeQuery')
-            ->with(self::stringContains('custom_prefix_%'))
-            ->willReturn($result);
-
-        $tester = new CommandTester($this->createCommand($connection, 'custom_prefix_'));
-        $tester->execute([]);
+        $this->assertSame(Command::SUCCESS, $this->tester(PHP_VERSION)->execute([]));
     }
 
     #[DataProvider('phpVersions')]
-    public function testPhpVersionIsEvaluated(int $expected, string $version): void
+    public function testPhpVersionIsEvaluated(string $version, int $exitCode, string $message): void
     {
-        $command = new TestableInstallCheckCommand($this->tempRootDirectory . '/app', 'runalyze_', $this->connection);
-
-        $this->assertSame($expected, $command->evaluatePhpVersionPublic($version));
+        $tester = $this->tester($version);
+        $this->assertSame($exitCode, $tester->execute([]));
+        $this->assertStringContainsString($message, $tester->getDisplay());
     }
 
     /**
-     * @return iterable<string, array{int, string}>
+     * @return iterable<string, array{string, int, string}>
      */
     public static function phpVersions(): iterable
     {
-        yield 'recommended release' => [InstallCheckCommand::OKAY, InstallCheckCommand::RECOMMENDED_PHP_VERSION];
-        yield 'later release' => [InstallCheckCommand::OKAY, '8.5.20'];
-        yield 'release with known bugs' => [InstallCheckCommand::WARNING, '8.5.4'];
-        yield 'older branch' => [InstallCheckCommand::ERROR, '8.4.30'];
-        yield 'newer branch' => [InstallCheckCommand::ERROR, '8.6.0'];
-        yield 'branch with the same prefix' => [InstallCheckCommand::ERROR, '8.50.0'];
+        yield 'recommended release' => ['8.5.14', Command::SUCCESS, 'All requirements are fulfilled.'];
+        yield 'later release' => ['8.5.20', Command::SUCCESS, 'All requirements are fulfilled.'];
+        yield 'earlier patch' => ['8.5.4', Command::SUCCESS, 'There were some warnings'];
+        yield 'older branch' => ['8.4.30', Command::FAILURE, 'installation not possible'];
+        yield 'newer branch' => ['8.6.0', Command::FAILURE, 'installation not possible'];
+        yield 'branch with the same prefix' => ['8.50.0', Command::FAILURE, 'installation not possible'];
     }
 
-    public function testRunningPhpVersionCanBeInstalled(): void
+    public function testMissingRequiredDirectoryBlocksInstallationAndIsNamed(): void
     {
-        $command = new TestableInstallCheckCommand($this->tempRootDirectory . '/app', 'runalyze_', $this->connection);
+        new Filesystem()->remove($this->root . '/var/tmp');
+        $tester = $this->tester('8.5.4');
 
-        $this->assertNotSame(InstallCheckCommand::ERROR, $command->checkPhpVersionPublic());
-    }
-
-    public function testExecuteFailsOverallWhenPhpVersionCheckReturnsError(): void
-    {
-        $this->mockPrefixQuery(0);
-        $this->createRequiredDirectories(self::REQUIRED_WRITABLE_DIRECTORIES);
-
-        $command = new InstallCheckCommandWithFixedPhpCheck($this->tempRootDirectory . '/app', 'runalyze_', $this->connection);
-        $command->phpCheckResult = InstallCheckCommand::ERROR;
-
-        $tester = new CommandTester($command);
         $exitCode = $tester->execute([]);
-
-        $this->assertSame(InstallCheckCommand::CHECK_FAILED, $exitCode);
-        $this->assertStringContainsString('Not all requirements are fulfilled, installation not possible.', $tester->getDisplay());
-    }
-}
-
-final class TestableInstallCheckCommand extends InstallCheckCommand
-{
-    public function evaluatePhpVersionPublic(string $runningVersion): int
-    {
-        return $this->evaluatePhpVersion($runningVersion);
+        $this->assertSame(Command::FAILURE, $exitCode);
+        $this->assertStringContainsString('var/tmp/', $tester->getDisplay());
+        $this->assertStringContainsString('installation not possible', $tester->getDisplay());
+        $this->assertDirectoryDoesNotExist($this->root . '/var/tmp');
     }
 
-    public function checkPhpVersionPublic(): int
+    public function testLiteralPrefixAppliesToTablesAndViewsOnEveryCheck(): void
     {
-        return $this->checkPhpVersion();
-    }
-}
+        $tester = $this->tester();
+        $this->connection->executeStatement('CREATE TABLE runalyzeXexample (id INT)');
+        $tester->execute([]);
+        $tester->assertCommandIsSuccessful();
 
-final class InstallCheckCommandWithFixedPhpCheck extends InstallCheckCommand
-{
-    public int $phpCheckResult = self::OKAY;
+        $this->connection->executeStatement('CREATE VIEW runalyze_example AS SELECT id FROM runalyzeXexample');
+        $exitCode = $tester->execute([]);
+        $this->assertSame(Command::FAILURE, $exitCode);
+        $this->assertStringContainsString('Maybe RUNALYZE is already installed.', $tester->getDisplay());
 
-    protected function checkPhpVersion(): int
-    {
-        return $this->phpCheckResult;
+        $this->connection->executeStatement('DROP VIEW runalyze_example');
+        $tester->execute([]);
+        $tester->assertCommandIsSuccessful();
+        $this->connection->executeStatement('CREATE TABLE runalyze_example (id INT)');
+        $exitCode = $tester->execute([]);
+        $this->assertSame(Command::FAILURE, $exitCode);
+        $this->assertSame(Command::SUCCESS, $this->tester(prefix: 'other_')->execute([]));
     }
 }

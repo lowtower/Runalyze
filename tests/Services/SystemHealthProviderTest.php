@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Services;
 
+use App\Command\SystemStatusCommand;
 use App\Services\SystemHealthProvider;
 use App\Services\WritableDirectories;
 use Doctrine\DBAL\Connection;
@@ -14,12 +15,17 @@ use Doctrine\Migrations\Metadata\AvailableMigrationsList;
 use Doctrine\Migrations\Version\MigrationStatusCalculator;
 use Doctrine\Migrations\Version\Version;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
+use Symfony\Component\Console\Application;
+use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Tester\CommandTester;
+use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Messenger\Transport\Receiver\MessageCountAwareInterface;
 use Symfony\Component\Messenger\Transport\TransportInterface;
 
-#[\PHPUnit\Framework\Attributes\Group('default')]
+#[Group('default')]
 final class SystemHealthProviderTest extends TestCase
 {
     public function testStatusContainsOnlyOperationalSummaryValues(): void
@@ -106,6 +112,109 @@ final class SystemHealthProviderTest extends TestCase
         yield 'empty list' => [[], false];
         yield 'pattern' => ['^example\.org$', true];
         yield 'list of patterns' => [['^example\.org$'], true];
+    }
+
+    public function testCommandDistinguishesUnavailableChecksFromZeroWithoutPrintingConnectionDetails(): void
+    {
+        $connection = $this->createStub(Connection::class);
+        $connection->method('fetchOne')->willThrowException(new RuntimeException('secret database details'));
+        $provider = new SystemHealthProvider($connection, $this->failedTransport(0), $this->migrations(0), $this->directories(), '5.0.0', false, null);
+        $tester = $this->statusCommand($provider);
+
+        $this->assertSame(Command::FAILURE, $tester->execute([]));
+        $this->assertStringContainsString('Database: unavailable', $tester->getDisplay());
+        $this->assertStringContainsString('Pending migrations: unavailable', $tester->getDisplay());
+        $this->assertStringContainsString('Failed jobs: unavailable', $tester->getDisplay());
+        $this->assertStringContainsString('data/sessions/', $tester->getDisplay());
+        $this->assertStringNotContainsString('secret database details', $tester->getDisplay());
+
+        $this->assertSame(Command::FAILURE, $tester->execute([
+            '--format' => 'json',
+        ]));
+        $this->assertStringNotContainsString('secret database details', $tester->getDisplay());
+        $this->assertJsonStringEqualsJsonString(json_encode([
+            'version' => '5.0.0',
+            'environment' => 'prod',
+            'phpVersion' => PHP_VERSION,
+            'databaseAvailable' => false,
+            'pendingMigrations' => null,
+            'failedJobs' => null,
+            'unwritableDirectories' => WritableDirectories::REQUIRED,
+            'registrationEnabled' => false,
+            'hostNamesRestricted' => false,
+        ], JSON_THROW_ON_ERROR), $tester->getDisplay());
+    }
+
+    #[DataProvider('operationalStates')]
+    public function testCommandReportsOperationalState(int $pending, int $failed, bool $missingDirectory, int $expected): void
+    {
+        $root = sys_get_temp_dir() . '/system-status-' . bin2hex(random_bytes(8));
+        $filesystem = new Filesystem();
+        try {
+            foreach (WritableDirectories::REQUIRED as $directory) {
+                $filesystem->mkdir($root . '/' . $directory);
+            }
+            if ($missingDirectory) {
+                $filesystem->remove($root . '/var/tmp');
+            }
+            $provider = new SystemHealthProvider(
+                $this->availableDatabase(),
+                $this->failedTransport($failed),
+                $this->migrations($pending),
+                new WritableDirectories($root),
+                '5.0.0',
+                false,
+                null,
+            );
+            $tester = $this->statusCommand($provider);
+
+            $this->assertSame($expected, $tester->execute([]));
+            $this->assertStringContainsString('Pending migrations: ' . $pending, $tester->getDisplay());
+            $this->assertStringContainsString('Failed jobs: ' . $failed, $tester->getDisplay());
+            $this->assertSame($expected, $tester->execute([
+                '--format' => 'json',
+            ]));
+            $this->assertJsonStringEqualsJsonString(json_encode($provider->getStatus() + [
+                'environment' => 'prod',
+                'phpVersion' => PHP_VERSION,
+            ], JSON_THROW_ON_ERROR), $tester->getDisplay());
+            if ($missingDirectory) {
+                $this->assertDirectoryDoesNotExist($root . '/var/tmp');
+            }
+        } finally {
+            $filesystem->remove($root);
+        }
+    }
+
+    /**
+     * @return iterable<string, array{int, int, bool, int}>
+     */
+    public static function operationalStates(): iterable
+    {
+        yield 'ready' => [0, 0, false, Command::SUCCESS];
+        yield 'pending migration' => [1, 0, false, Command::FAILURE];
+        yield 'failed job' => [0, 1, false, Command::FAILURE];
+        yield 'missing directory' => [0, 0, true, Command::FAILURE];
+    }
+
+    public function testInvalidFormatDoesNotQueryTheDatabase(): void
+    {
+        $connection = $this->createMock(Connection::class);
+        $connection->expects($this->never())->method('fetchOne');
+        $provider = new SystemHealthProvider($connection, $this->failedTransport(0), $this->migrations(0), $this->directories(), '5.0.0', false, null);
+
+        $this->assertSame(Command::INVALID, $this->statusCommand($provider)->execute([
+            '--format' => 'xml',
+        ]));
+    }
+
+    private function statusCommand(SystemHealthProvider $provider): CommandTester
+    {
+        $application = new Application();
+        $command = new SystemStatusCommand($provider, 'prod');
+        $application->addCommand($command->__invoke(...));
+
+        return new CommandTester($application->get('runalyze:system:status'));
     }
 
     private function migrations(int $pending): DependencyFactory

@@ -303,8 +303,8 @@
             "@test:setup",
             "@test:coverage-html"
         ],
-        "download:timezone-database": "bash bin/download-timezone-sqlite.sh",
-        "download:disposable-domains-list": "bash bin/download-disposable-email-domains.sh",
+        "download:timezone-database": "php bin/download-data.php timezone",
+        "download:disposable-domains-list": "php bin/download-data.php disposable-domains",
         "auto-scripts": {
             "cache:clear": "symfony-cmd",
             "assets:install %PUBLIC_DIR%": "symfony-cmd"

@@ -130,7 +130,9 @@ final class UpdateControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStatusCode(200, $this->Client);
         $this->assertSame($upToDate, str_contains($page->text(), 'No update needed'));
         $this->assertSame($executed, str_contains($page->text(), 'Migrations have been executed'));
-        $this->assertStringContainsString($output, $page->filter('pre')->text());
+        $dump = $page->filter('pre')->text();
+        $this->assertStringContainsString($output, $dump);
+        $this->assertSame($exitCode === Command::SUCCESS, str_contains($dump, 'Messenger setup'));
     }
 
     /**
@@ -141,6 +143,16 @@ final class UpdateControllerTest extends AbstractFixturesAwareWebTestCase
         yield 'executed' => ['Successfully migrated to version: App\Migrations\Version1', Command::SUCCESS, false, true];
         yield 'up to date' => ['Already at the latest version ("App\Migrations\Version1")', Command::SUCCESS, true, false];
         yield 'failed' => ['Migration App\Migrations\Version1 failed', Command::FAILURE, false, false];
+    }
+
+    public function testFailedMessengerSetupDoesNotReportAnUpToDateInstallation(): void
+    {
+        $page = $this->startUpdate('Already at the latest version', Command::SUCCESS, Command::FAILURE);
+
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertStringNotContainsString('No update needed', $page->text());
+        $this->assertStringNotContainsString('Migrations have been executed', $page->text());
+        $this->assertStringContainsString('Messenger setup', $page->filter('pre')->text());
     }
 
     public function testUpdateIsRejectedWhileAnotherOneIsRunning(): void
@@ -159,7 +171,7 @@ final class UpdateControllerTest extends AbstractFixturesAwareWebTestCase
         }
     }
 
-    private function startUpdate(string $output, int $exitCode): Crawler
+    private function startUpdate(string $output, int $exitCode, int $messengerExitCode = Command::SUCCESS): Crawler
     {
         $this->Client->disableReboot();
         self::getContainer()->set(ConsoleCommandRunner::class, new ConsoleCommandRunner($this->createKernelWithCommands([
@@ -168,6 +180,11 @@ final class UpdateControllerTest extends AbstractFixturesAwareWebTestCase
                 $console->writeln($output, OutputInterface::OUTPUT_RAW);
 
                 return $exitCode;
+            },
+            'messenger:setup-transports' => static function (OutputInterface $console) use ($messengerExitCode): int {
+                $console->writeln('Messenger setup');
+
+                return $messengerExitCode;
             },
         ])));
         $this->loginAsAdmin();

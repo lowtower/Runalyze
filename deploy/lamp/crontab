@@ -4,4 +4,4 @@
 * * * * * www-data cd /var/www/runalyze && flock -n var/worker.lock php bin/console messenger:consume backup poster --stop-when-empty --time-limit=50 --memory-limit=256M --quiet
 
 # Removes expired files, registrations, notifications and cache entries. Each command runs even if another one fails.
-15 3 * * * www-data cd /var/www/runalyze && for job in cleanup:backups cleanup:posters 'cleanup:imports 7' cleanup:registrations notifications:clear; do php bin/console runalyze:$job --quiet; done; php bin/console cache:pool:prune --quiet
+15 3 * * * www-data cd /var/www/runalyze && php bin/console runalyze:cleanup --quiet --no-interaction

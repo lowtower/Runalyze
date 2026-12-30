@@ -6,90 +6,67 @@ namespace App\Tests\Command;
 
 use App\Command\PromoteAdministratorCommand;
 use App\Component\Account\UserRole;
-use App\Entity\Account;
-use App\Repository\AccountRepository;
+use App\Entity\AccountAccessEvent;
+use App\Repository\AccountAccessEventRepository;
+use App\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
 use PHPUnit\Framework\Attributes\Group;
-use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
 
-#[Group('default')]
-final class PromoteAdministratorCommandTest extends TestCase
+#[Group('requiresKernel')]
+#[Group('requiresClient')]
+#[Group('requiresDoctrine')]
+final class PromoteAdministratorCommandTest extends AbstractFixturesAwareWebTestCase
 {
     public function testRejectsUnknownUsername(): void
     {
-        $accounts = $this->createMock(AccountRepository::class);
-        $accounts->expects($this->once())
-            ->method('findForUsername')
-            ->with('missing')
-            ->willReturn(null);
-        $tester = new CommandTester(new PromoteAdministratorCommand($accounts));
-
-        $exitCode = $tester->execute([
+        $tester = $this->tester();
+        $this->assertSame(Command::FAILURE, $tester->execute([
             'username' => 'missing',
-        ]);
-
-        $this->assertSame(Command::FAILURE, $exitCode);
+        ]));
         $this->assertStringContainsString('Choose an existing activated account.', $tester->getDisplay());
     }
 
-    public function testRejectsInactiveAccount(): void
+    public function testRejectsInactiveAndSuspendedAccounts(): void
     {
-        $account = (new Account(123))->setActivationHash('pending');
-        $accounts = $this->createMock(AccountRepository::class);
-        $accounts->expects($this->once())
-            ->method('findForUsername')
-            ->with('pending')
-            ->willReturn($account);
-        $accounts->expects($this->never())->method('save');
-        $tester = new CommandTester(new PromoteAdministratorCommand($accounts));
+        $account = $this->getEmptyAccount()->setActivationHash('pending');
+        $this->getEntityManager()->flush();
+        $tester = $this->tester();
+        $this->assertSame(Command::FAILURE, $tester->execute([
+            'username' => $account->getUsername(),
+        ]));
 
-        $exitCode = $tester->execute([
-            'username' => 'pending',
-        ]);
-
-        $this->assertSame(Command::FAILURE, $exitCode);
-        $this->assertStringContainsString('Choose an existing activated account.', $tester->getDisplay());
+        $account = $this->getEmptyAccount()->setActivationHash(null)->setSuspended(true);
+        $this->getEntityManager()->flush();
+        $this->assertSame(Command::FAILURE, $tester->execute([
+            'username' => $account->getUsername(),
+        ]));
+        $this->assertSame(UserRole::User, $this->getEmptyAccount()->getRole());
+        $this->assertSame([], self::getContainer()->get(AccountAccessEventRepository::class)->findLatestForAccount($account->requireId()));
     }
 
-    public function testPromotesActivatedUser(): void
+    public function testPromotesActivatedUserWithoutAnAdministratorAndRecordsOneEvent(): void
     {
-        $account = new Account(123);
-        $accounts = $this->createMock(AccountRepository::class);
-        $accounts->expects($this->once())
-            ->method('findForUsername')
-            ->with('runner')
-            ->willReturn($account);
-        $accounts->expects($this->once())
-            ->method('save')
-            ->with($account);
-        $tester = new CommandTester(new PromoteAdministratorCommand($accounts));
-
-        $exitCode = $tester->execute([
-            'username' => 'runner',
-        ]);
-
-        $this->assertSame(Command::SUCCESS, $exitCode);
-        $this->assertSame(UserRole::Admin, $account->getRole());
+        $account = $this->getEmptyAccount();
+        $tester = $this->tester();
+        $this->assertSame(Command::SUCCESS, $tester->execute([
+            'username' => $account->getUsername(),
+        ]));
+        $this->assertSame(UserRole::Admin, $this->getEmptyAccount()->getRole());
         $this->assertStringContainsString('The account has administrator rights.', $tester->getDisplay());
+
+        $this->assertSame(Command::SUCCESS, $tester->execute([
+            'username' => $account->getUsername(),
+        ]));
+        $this->getEntityManager()->clear();
+        $events = self::getContainer()->get(AccountAccessEventRepository::class)->findLatestForAccount($account->requireId());
+        $this->assertSame([AccountAccessEvent::ACTION_PROMOTED], array_column($events, 'action'));
+        $this->assertSame([AccountAccessEvent::ACTOR_OPERATOR], array_column($events, 'actorId'));
+        $this->assertSame([null], array_column($events, 'actorName'));
     }
 
-    public function testDoesNotSaveAnExistingAdministratorAgain(): void
+    private function tester(): CommandTester
     {
-        $account = (new Account(123))->setRole(UserRole::Admin);
-        $accounts = $this->createMock(AccountRepository::class);
-        $accounts->expects($this->once())
-            ->method('findForUsername')
-            ->with('admin')
-            ->willReturn($account);
-        $accounts->expects($this->never())->method('save');
-        $tester = new CommandTester(new PromoteAdministratorCommand($accounts));
-
-        $exitCode = $tester->execute([
-            'username' => 'admin',
-        ]);
-
-        $this->assertSame(Command::SUCCESS, $exitCode);
-        $this->assertStringContainsString('The account has administrator rights.', $tester->getDisplay());
+        return new CommandTester(self::getContainer()->get(PromoteAdministratorCommand::class));
     }
 }

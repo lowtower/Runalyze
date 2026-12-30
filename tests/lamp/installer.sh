@@ -80,6 +80,8 @@ done
 cmp deploy/lamp/crontab /etc/cron.d/runalyze
 service cron status
 sudo -u www-data php bin/console doctrine:migrations:up-to-date
+sudo -u www-data php bin/console runalyze:system:status
+sudo -u www-data php bin/console runalyze:cleanup --no-interaction
 curl --silent --show-error --fail --cacert /etc/ssl/certs/runalyze.pem \
     --user "owner:$password" --form 'file1=@/source/tests/testfiles/fit/Fenix-2.fit' \
     "https://$host/api/import/activity" >/dev/null

@@ -586,6 +586,21 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStringContainsString('Administrator rights revoked', $audit);
     }
 
+    public function testOperatorEventAppearsInTheAccessAuditWithoutAnAccountLink(): void
+    {
+        $admin = $this->getDefaultAccount()->setRole(UserRole::Admin);
+        $target = $this->getEmptyAccount();
+        $this->getEntityManager()->flush();
+        $this->assertTrue(self::getContainer()->get(AccountAccessManager::class)->promoteForOperator($target));
+        $this->loginClient($this->Client, $admin, 'default');
+
+        $audit = $this->Client->request('GET', '/admin/accounts/' . $target->requireId())->filter('.account-access-events');
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertStringContainsString('Administrator rights granted', $audit->text());
+        $this->assertStringContainsString('System', $audit->text());
+        $this->assertCount(0, $audit->filter('a'));
+    }
+
     public function testRevokedAdministratorLosesAccessToTheAdministration(): void
     {
         $admin = $this->getDefaultAccount()->setRole(UserRole::Admin);

@@ -28,6 +28,25 @@ final class WritableDirectoriesTest extends TestCase
         new Filesystem()->remove($this->projectDirectory);
     }
 
+    public function testBootstrapCreatesRequiredAndLegacyDirectoriesWithoutRewritingFiles(): void
+    {
+        new Filesystem()->remove($this->projectDirectory);
+        $directories = new WritableDirectories($this->projectDirectory);
+        $directories->createRuntimeDirectories();
+
+        $this->assertSame([], $directories->findUnwritable());
+        foreach (['data/views', 'var/email', 'var/sessions'] as $directory) {
+            $this->assertDirectoryExists($this->projectDirectory . '/' . $directory);
+        }
+        $this->assertDirectoryDoesNotExist($this->projectDirectory . '/public/uploads');
+        $this->assertDirectoryDoesNotExist($this->projectDirectory . '/var/lock');
+
+        $file = $this->projectDirectory . '/data/sessions/marker';
+        file_put_contents($file, 'keep');
+        $directories->createRuntimeDirectories();
+        $this->assertSame('keep', file_get_contents($file));
+    }
+
     public function testDirectoriesCreatedOnDemandMayBeMissing(): void
     {
         $this->assertSame([], new WritableDirectories($this->projectDirectory)->findUnwritable());

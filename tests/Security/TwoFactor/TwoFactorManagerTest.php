@@ -5,8 +5,12 @@ declare(strict_types=1);
 namespace App\Tests\Security\TwoFactor;
 
 use App\Command\DisableTwoFactorCommand;
+use App\Component\Account\AccountAccessManager;
+use App\Component\Account\UserRole;
 use App\Entity\Account;
+use App\Entity\AccountAccessEvent;
 use App\Entity\AccountTwoFactor;
+use App\Repository\AccountAccessEventRepository;
 use App\Repository\AccountRepository;
 use App\Security\TwoFactor\RecoveryCodes;
 use App\Security\TwoFactor\SecretCipher;
@@ -151,6 +155,8 @@ final class TwoFactorManagerTest extends AbstractFixturesAwareWebTestCase
 
     public function testOperatorCanDisableTwoFactorAuthentication(): void
     {
+        $this->account->setRole(UserRole::Admin);
+        $this->getEntityManager()->flush();
         $this->enableTwoFactor($this->account);
         $command = $this->createCommandTester();
 
@@ -164,6 +170,9 @@ final class TwoFactorManagerTest extends AbstractFixturesAwareWebTestCase
             'username' => $this->account->getUsername(),
         ]));
         $this->assertStringContainsString('was not enabled', $command->getDisplay());
+        $events = self::getContainer()->get(AccountAccessEventRepository::class)->findLatestForAccount($this->account->requireId());
+        $this->assertSame([AccountAccessEvent::ACTION_TWO_FACTOR_DISABLED], array_column($events, 'action'));
+        $this->assertSame([AccountAccessEvent::ACTOR_OPERATOR], array_column($events, 'actorId'));
     }
 
     public function testOperatorIsToldAboutUnknownAccounts(): void
@@ -190,7 +199,7 @@ final class TwoFactorManagerTest extends AbstractFixturesAwareWebTestCase
     {
         return new CommandTester(new DisableTwoFactorCommand(
             self::getContainer()->get(AccountRepository::class),
-            $this->twoFactorManager()
+            self::getContainer()->get(AccountAccessManager::class)
         ));
     }
 }

@@ -88,32 +88,15 @@ SQL
 }
 
 write_configuration() {
-    local line secret escaped_host key
-    secret=$(openssl rand -hex 32)
     db_password=$(openssl rand -hex 32)
-    escaped_host=${host//./\\.}
-    for key in APP_SECRET DATABASE_PASSWORD DATABASE_SERVER_VERSION MAIL_LOCALDOMAIN MAIL_SENDER SYMFONY_TRUSTED_HOSTS; do
-        [[ "$(grep -cx "$key=.*" .env.dist)" == 1 ]] || fail "$key must appear exactly once in .env.dist."
-    done
-    while IFS= read -r line; do
-        case "$line" in
-            APP_SECRET=*) line="APP_SECRET=$secret" ;;
-            DATABASE_PASSWORD=*) line="DATABASE_PASSWORD=$db_password" ;;
-            DATABASE_SERVER_VERSION=*) line="DATABASE_SERVER_VERSION=$db_version" ;;
-            MAIL_LOCALDOMAIN=*) line="MAIL_LOCALDOMAIN=https://$host" ;;
-            MAIL_SENDER=*) line="MAIL_SENDER=runalyze@$host" ;;
-            SYMFONY_TRUSTED_HOSTS=*) line="SYMFONY_TRUSTED_HOSTS='^${escaped_host}$'" ;;
-        esac
-        printf '%s\n' "$line"
-    done < .env.dist > "$tmp/config"
+    printf '%s' "$db_password" | php bin/generate-lamp-configuration.php "$host" "$db_version" > "$tmp/config"
     install -m 640 -g www-data "$tmp/config" .env.local
     rm "$tmp/config"
 }
 
 install_application() {
     composer install --no-dev --no-scripts --optimize-autoloader --no-interaction --no-progress </dev/null
-    mkdir -p data/{backup-tool/{backup,import},cache,import,poster,sessions,views} \
-        var/{cache,email,log,poster,queue,sessions,tmp}
+    php bin/prepare-runtime-directories.php
     chown -R www-data:www-data data var
     write_configuration
 
@@ -124,9 +107,9 @@ install_application() {
     while true; do
         printf '%s\n' "$password" > "$tmp/password"
         unset password
-        admin=(runalyze:install:admin "--username=$username" "--email=$email" "--password-file=$tmp/password")
+        admin=("--username=$username" "--email=$email" "--password-file=$tmp/password")
         status=0
-        console "${admin[@]}" --validate-only || status=$?
+        console runalyze:install:admin "${admin[@]}" --validate-only || status=$?
         # Symfony returns INVALID (2) for credential errors.
         if [[ $status == 2 ]]; then
             echo 'Check the administrator details and try again.' >&2
@@ -144,14 +127,10 @@ CREATE USER runalyze@127.0.0.1 IDENTIFIED BY '$db_password';
 GRANT ALL PRIVILEGES ON runalyze.* TO runalyze@127.0.0.1;
 SQL
     then
-        cat "$tmp/database-error" >&2
         fail 'Could not create the database and user. Check the MariaDB configuration.'
     fi
     unset db_password
-    console runalyze:install:check
-    console runalyze:install:database --prepare-admin
-    console messenger:setup-transports
-    console "${admin[@]}"
+    console runalyze:install --skip=filesystem "${admin[@]}"
     rm "$tmp/password"
 }
 
