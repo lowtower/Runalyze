@@ -34,6 +34,10 @@ preceding fork [codeproducer198/Runalyze](https://github.com/codeproducer198/Run
 - Sport and weather icons now use Material Symbols Rounded SVGs instead of the Icons8 and Forecast Font icon fonts. Existing sport icon choices remain compatible.
 - Interactive maps use current HTTPS endpoints and provider attribution. CARTO now requires `CARTO_API_KEY`. Mapbox Outdoors and Thunderforest use their supported APIs. See [Configuration](https://github.com/lowtower/Runalyze/wiki/Configuration).
 
+#### Fixed
+
+- Weather values in the activity view and edit form now display consistent linked data-source and license credits for known providers, including cached values. Historical sources and existing weather values remain unchanged.
+
 #### Removed
 
 - The unused browser Geohash library is no longer bundled. Server-side Geohash calculations and stored routes are unchanged.

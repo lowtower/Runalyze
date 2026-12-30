@@ -4,8 +4,13 @@ declare(strict_types=1);
 
 namespace App\Tests\Component\Activity\TrainingView;
 
+use App\Component\Activity\Data\ActivityDetails;
 use App\Component\Activity\TrainingView\Section\RowMessage;
+use App\Component\Activity\TrainingView\Section\SectionMiscellaneousRow;
+use App\Component\Activity\Weather\WeatherSource;
 use App\Tests\Component\Activity\RendersApplicationTemplatesTrait;
+use App\Tests\Fake\FakeContext;
+use App\Tests\Fake\FakeTranslator;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -141,13 +146,41 @@ final class SectionTemplateTest extends KernelTestCase
         $this->assertSame('Not corrected', $messages->filter('li.text-warning')->text());
     }
 
+    #[TestWith([WeatherSource::OpenMeteo->value, 12, 'https://open-meteo.com/', true])]
+    #[TestWith([WeatherSource::MeteostatNet->value, 12, 'https://meteostat.net/', true])]
+    #[TestWith([WeatherSource::OpenWeatherMap->value, 12, 'https://openweathermap.org/', true])]
+    #[TestWith([WeatherSource::DatabaseCache->value, 12, null, true])]
+    #[TestWith([WeatherSource::DarkSky->value, 12, null, true])]
+    #[TestWith([255, 12, null, false])]
+    #[TestWith([null, 12, null, false])]
+    #[TestWith([WeatherSource::OpenMeteo->value, null, null, false])]
+    public function testWeatherCreditIsVisibleNextToValues(?int $source, ?int $temperature, ?string $url, bool $hasCredit): void
+    {
+        $translator = new FakeTranslator();
+        $activity = new ActivityDetails([
+            ActivityDetails::TEMPERATURE => $temperature,
+            ActivityDetails::WEATHER_SOURCE => $source,
+        ], $translator);
+        $context = FakeContext::withDefaultSport($activity);
+        $data = new SectionMiscellaneousRow($context, false, $translator)->templateData();
+
+        $this->assertCount($hasCredit ? 1 : 0, $data['info']['footer_messages']);
+        $row = new Crawler($this->renderTemplate('activity/training_view/row.html.twig', $data + [
+            'caption' => 'Weather',
+        ]));
+        $this->assertSame($hasCredit, str_contains($row->text(), 'Source of weather data:'));
+
+        if ($url !== null) {
+            $this->assertCount(1, $row->filter('a[href="' . $url . '"]'));
+        }
+    }
+
     public function testNotesAreEscapedAndKeepLineBreaks(): void
     {
         $notes = new Crawler('<body>' . $this->renderTemplate('activity/training_view/notes.html.twig', [
             'race_result' => null,
             'notes_label' => 'Notes:',
             'notes' => "<script>alert('x')</script>\nSecond line",
-            'weather_source' => null,
             'created' => null,
             'modified' => null,
         ]) . '</body>');

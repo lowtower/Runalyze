@@ -6,6 +6,7 @@ namespace App\Tests\Controller\Activity;
 
 use App\Component\Activity\Laps\LapIntensity;
 use App\Component\Activity\Round\RoundCollection;
+use App\Component\Activity\Weather\WeatherSource;
 use App\Component\Sport\InternalSport;
 use App\Entity\Account;
 use App\Entity\Equipment;
@@ -187,6 +188,23 @@ final class EditControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStringContainsString('data-activity-form="true"', $content);
         $this->assertStringContainsString('data-activity-form-save-label="', $content);
         $this->assertStringNotContainsString('Runalyze.initializeActivityForm()', $content);
+    }
+
+    #[TestWith([WeatherSource::OpenWeatherMap, 'https://openweathermap.org/'])]
+    #[TestWith([WeatherSource::MeteostatNet, 'https://meteostat.net/'])]
+    #[TestWith([WeatherSource::OpenMeteo, 'https://open-meteo.com/'])]
+    public function testWeatherAttributionIsRenderedForStoredProvider(WeatherSource $source, string $url): void
+    {
+        $activity = $this->createTrainingForAccount($this->Account, time());
+        $activity->setTemperature(12)->setWeatherSource($source->value);
+        $this->getTrainingRepository()->save($activity);
+        $this->loginClient($this->Client, $this->Account, 'default');
+
+        $crawler = $this->Client->request('GET', '/activity/' . $activity->getId() . '/edit');
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertSame((string) $source->value, $crawler->filter('#activity_weatherSource')->attr('value'));
+        $this->assertSame($url, $crawler->filter('.weatherdata-source a')->first()->attr('href'));
+        $this->assertStringContainsString('Source of weather data:', $crawler->filter('.weatherdata-source')->text());
     }
 
     #[\PHPUnit\Framework\Attributes\TestWith([EquipmentType::CHOICE_SINGLE])]
