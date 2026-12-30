@@ -88,10 +88,22 @@ final class DataFileDownloaderTest extends TestCase
         yield ['<html>error</html>', 200];
         yield ['example.net', 503];
         yield ['', 200];
+        yield ["example.net\nmail.example.org\n", 200];
+    }
+
+    public function testPinnedDomainListWorksOffline(): void
+    {
+        $target = $this->directory . '/data/email/disposable-domains.txt';
+        file_put_contents($target, $this->pinnedDomains());
+        $client = new MockHttpClient();
+
+        $this->assertTrue($this->downloader($client)->updateDisposableDomains(new BufferedOutput()));
+        $this->assertSame(0, $client->getRequestsCount());
     }
 
     public function testFollowsOnlyHttpsRedirects(): void
     {
+        $domains = $this->pinnedDomains();
         $responses = [
             new MockResponse('', [
                 'http_code' => 302,
@@ -101,7 +113,7 @@ final class DataFileDownloaderTest extends TestCase
                 'http_code' => 302,
                 'response_headers' => ['location: https://example.org/domains'],
             ]),
-            new MockResponse("example.net\r\nmail.example.org\n"),
+            new MockResponse($domains),
         ];
         $urls = [];
         $client = new MockHttpClient(static function (string $method, string $url) use (&$urls, &$responses): MockResponse {
@@ -112,9 +124,15 @@ final class DataFileDownloaderTest extends TestCase
 
         $this->assertTrue($this->downloader($client)->updateDisposableDomains(new BufferedOutput()));
         $this->assertSame(3, $client->getRequestsCount());
+        $this->assertSame('https://raw.githubusercontent.com/disposable/disposable-email-domains/d9061a985d51fe0d38c9d3d3c984899d9c057551/domains.txt', $urls[0]);
         $this->assertSame($urls[0], $urls[1]);
         $this->assertSame('https://example.org/domains', $urls[2]);
-        $this->assertSame("example.net\r\nmail.example.org\n", file_get_contents($this->directory . '/data/email/disposable-domains.txt'));
+        $this->assertSame($domains, file_get_contents($this->directory . '/data/email/disposable-domains.txt'));
+    }
+
+    private function pinnedDomains(): string
+    {
+        return new Filesystem()->readFile(dirname(__DIR__, 3) . '/data/email/disposable-domains.txt');
     }
 
     private function downloader(MockHttpClient $client): DataFileDownloader

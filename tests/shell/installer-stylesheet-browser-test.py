@@ -90,6 +90,21 @@ async function snapshot(prefix, width) {
         await decoded.decode();
         assert(decoded.naturalWidth > 0 && decoded.naturalHeight > 0, 'Logo did not decode');
         resources.push(stylesheet, image.pathname);
+        const fontFamily = browser.getComputedStyle(page.body).fontFamily;
+        assert(fontFamily.startsWith('"Archivo Variable"'), 'Unexpected installer font: ' + fontFamily);
+        await page.fonts.load('400 16px "Archivo Variable"', 'Installation Łódź');
+        await page.fonts.ready;
+        assert(page.fonts.check('400 16px "Archivo Variable"', 'Installation Łódź'), 'Archivo was not loaded');
+        const fontResources = browser.performance.getEntriesByType('resource')
+            .map(entry => new URL(entry.name))
+            .filter(url => url.pathname.endsWith('.woff2'));
+        assert(fontResources.some(url => url.pathname.includes('archivo-latin-wdth-normal-')), 'Missing Latin font');
+        assert(fontResources.some(url => url.pathname.includes('archivo-latin-ext-wdth-normal-')), 'Missing extended Latin font');
+        for (const url of fontResources) {
+            assert(url.origin === location.origin && url.pathname.startsWith(prefix + '/build/archivo-'),
+                'Unexpected font resource: ' + url.href);
+            resources.push(url.pathname);
+        }
 
         equal(logo.width, '200px', 'Logo width changed');
         equal(logo.height, '200px', 'Logo height changed');
@@ -184,7 +199,9 @@ def main():
         report, responses = run_browser_fixture(browser, directory, "Installer")
 
     resources = set(report["resources"])
-    assert len(resources) == 4, resources
+    root_resources = {path for path in resources if not path.startswith("/runalyze/")}
+    mounted_resources = {path.removeprefix("/runalyze") for path in resources if path.startswith("/runalyze/")}
+    assert root_resources == mounted_resources and len(root_resources) >= 4, resources
     assert all((resource, 200) in responses for resource in resources), (resources, responses)
     print("Installer styles, responsive layout and HTTP resources match in Chromium at root and /runalyze.")
 
