@@ -3,6 +3,7 @@
 namespace App\Command;
 
 use App\Component\Account\FirstAdministrator;
+use App\Component\Installation\InstallationRequirements;
 use Doctrine\DBAL\Connection;
 use LogicException;
 use RuntimeException;
@@ -27,6 +28,7 @@ class InstallDatabaseCommand extends Command
         #[Autowire(param: 'app.database_prefix')]
         private readonly string $databasePrefix,
         private readonly FirstAdministrator $firstAdministrator,
+        private readonly InstallationRequirements $requirements,
         private readonly LockFactory $lockFactory,
     ) {
         parent::__construct();
@@ -51,7 +53,7 @@ class InstallDatabaseCommand extends Command
         }
 
         try {
-            if (! $this->firstAdministrator->hasEmptyDatabase()) {
+            if (! $this->requirements->hasUnusedPrefix()) {
                 $output->writeln('<error>Installation requires an entirely empty database.</error>');
 
                 return Command::FAILURE;
