@@ -11,18 +11,27 @@ use PHPUnit\Framework\TestCase;
 use SQLite3;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Console\Output\BufferedOutput;
+use Symfony\Component\Filesystem\Exception\IOException;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpClient\MockHttpClient;
+use Symfony\Component\HttpClient\Response\JsonMockResponse;
 use Symfony\Component\HttpClient\Response\MockResponse;
 
 final class DataFileDownloaderTest extends TestCase
 {
+    private const string DOMAIN_REVISION = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
+
+    private const string DOMAIN_LIST = "example.net\nmail.example.org\n";
+
+    private const string DOMAIN_LICENSE = "Test license notice\n";
+
     private string $directory;
 
     protected function setUp(): void
     {
         $this->directory = sys_get_temp_dir() . '/installation-data-' . bin2hex(random_bytes(8));
         new Filesystem()->mkdir($this->directory . '/data/email');
+        file_put_contents($this->directory . '/data/email/LICENSE-disposable-domains.txt', self::DOMAIN_LICENSE);
     }
 
     protected function tearDown(): void
@@ -68,14 +77,25 @@ final class DataFileDownloaderTest extends TestCase
     {
         $target = $this->directory . '/data/email/disposable-domains.txt';
         file_put_contents($target, "example.org\n");
-        $client = new MockHttpClient(static fn (): MockResponse => new MockResponse($body, [
-            'http_code' => $status,
-        ]));
+        file_put_contents($this->directory . '/data/email/disposable-domains.source.json', 'previous source');
+        $client = new MockHttpClient([
+            ...$this->domainMetadata(),
+            new MockResponse($body, [
+                'http_code' => $status,
+            ]),
+            new MockResponse($body, [
+                'http_code' => $status,
+            ]),
+            new MockResponse($body, [
+                'http_code' => $status,
+            ]),
+        ]);
         $output = new BufferedOutput();
 
         $this->assertFalse($this->downloader($client)->updateDisposableDomains($output));
-        $this->assertSame(3, $client->getRequestsCount());
+        $this->assertSame(5, $client->getRequestsCount());
         $this->assertSame("example.org\n", file_get_contents($target));
+        $this->assertSame('previous source', file_get_contents($this->directory . '/data/email/disposable-domains.source.json'));
         $this->assertStringContainsString('left unchanged', $output->fetch());
         $this->assertSame([], glob($target . '.download.*'));
     }
@@ -88,11 +108,24 @@ final class DataFileDownloaderTest extends TestCase
         yield ['<html>error</html>', 200];
         yield ['example.net', 503];
         yield ['', 200];
+        yield ["different.net\nmail.example.org\n", 200];
+    }
+
+    public function testAlreadyCurrentDomainListDoesNotNeedAnotherDownload(): void
+    {
+        $target = $this->directory . '/data/email/disposable-domains.txt';
+        file_put_contents($target, self::DOMAIN_LIST);
+        $client = new MockHttpClient($this->domainMetadata());
+
+        $this->assertTrue($this->downloader($client)->updateDisposableDomains(new BufferedOutput()));
+        $this->assertSame(2, $client->getRequestsCount());
+        $this->assertCurrentSource();
     }
 
     public function testFollowsOnlyHttpsRedirects(): void
     {
         $responses = [
+            ...$this->domainMetadata(),
             new MockResponse('', [
                 'http_code' => 302,
                 'response_headers' => ['location: http://example.org/insecure'],
@@ -101,7 +134,7 @@ final class DataFileDownloaderTest extends TestCase
                 'http_code' => 302,
                 'response_headers' => ['location: https://example.org/domains'],
             ]),
-            new MockResponse("example.net\r\nmail.example.org\n"),
+            new MockResponse(self::DOMAIN_LIST),
         ];
         $urls = [];
         $client = new MockHttpClient(static function (string $method, string $url) use (&$urls, &$responses): MockResponse {
@@ -111,10 +144,213 @@ final class DataFileDownloaderTest extends TestCase
         });
 
         $this->assertTrue($this->downloader($client)->updateDisposableDomains(new BufferedOutput()));
-        $this->assertSame(3, $client->getRequestsCount());
-        $this->assertSame($urls[0], $urls[1]);
-        $this->assertSame('https://example.org/domains', $urls[2]);
-        $this->assertSame("example.net\r\nmail.example.org\n", file_get_contents($this->directory . '/data/email/disposable-domains.txt'));
+        $this->assertSame(5, $client->getRequestsCount());
+        $this->assertSame('https://api.github.com/repos/disposable/disposable-email-domains/git/ref/heads/master', $urls[0]);
+        $this->assertSame('https://api.github.com/repos/disposable/disposable-email-domains/contents?ref=' . self::DOMAIN_REVISION, $urls[1]);
+        $this->assertSame('https://raw.githubusercontent.com/disposable/disposable-email-domains/' . self::DOMAIN_REVISION . '/domains.txt', $urls[2]);
+        $this->assertSame($urls[2], $urls[3]);
+        $this->assertSame('https://example.org/domains', $urls[4]);
+        $this->assertSame(self::DOMAIN_LIST, file_get_contents($this->directory . '/data/email/disposable-domains.txt'));
+        $this->assertCurrentSource();
+    }
+
+    public function testChangedLicenseLeavesExistingDataAndSourceUntouched(): void
+    {
+        $target = $this->directory . '/data/email/disposable-domains.txt';
+        $source = $this->directory . '/data/email/disposable-domains.source.json';
+        file_put_contents($target, "original.org\n");
+        file_put_contents($source, 'original');
+        $client = new MockHttpClient($this->domainMetadata(license: 'new license'));
+
+        $this->assertFalse($this->downloader($client)->updateDisposableDomains(new BufferedOutput()));
+        $this->assertSame(2, $client->getRequestsCount());
+        $this->assertSame("original.org\n", file_get_contents($target));
+        $this->assertSame('original', file_get_contents($source));
+    }
+
+    public function testMalformedRevisionLeavesExistingDataUntouched(): void
+    {
+        $target = $this->directory . '/data/email/disposable-domains.txt';
+        file_put_contents($target, "original.org\n");
+        $client = new MockHttpClient([
+            new JsonMockResponse([
+                'object' => [
+                    'sha' => '../master',
+                ],
+            ])]);
+
+        $this->assertFalse($this->downloader($client)->updateDisposableDomains(new BufferedOutput()));
+        $this->assertSame(1, $client->getRequestsCount());
+        $this->assertSame("original.org\n", file_get_contents($target));
+    }
+
+    public function testInvalidUpstreamListEvenWithMatchingBlobIsRejected(): void
+    {
+        $invalid = "example.net\n<html>error</html>\n";
+        $client = new MockHttpClient([
+            ...$this->domainMetadata(domains: $invalid),
+            new MockResponse($invalid),
+            new MockResponse($invalid),
+            new MockResponse($invalid),
+        ]);
+
+        $this->assertFalse($this->downloader($client)->updateDisposableDomains(new BufferedOutput()));
+        $this->assertFileDoesNotExist($this->directory . '/data/email/disposable-domains.txt');
+    }
+
+    public function testMissingUpstreamDomainBlobKeepsPreviousSnapshot(): void
+    {
+        $target = $this->directory . '/data/email/disposable-domains.txt';
+        $source = $this->directory . '/data/email/disposable-domains.source.json';
+        file_put_contents($target, "original.org\n");
+        file_put_contents($source, 'original');
+        $client = new MockHttpClient([
+            $this->domainMetadata()[0],
+            new JsonMockResponse([]),
+        ]);
+        $output = new BufferedOutput();
+
+        $this->assertFalse($this->downloader($client)->updateDisposableDomains($output));
+        $this->assertSame(2, $client->getRequestsCount());
+        $this->assertSame("original.org\n", file_get_contents($target));
+        $this->assertSame('original', file_get_contents($source));
+        $this->assertStringContainsString('Missing upstream blob for domains.txt', $output->fetch());
+    }
+
+    public function testEmptyUpstreamListEvenWithMatchingBlobIsRejected(): void
+    {
+        $target = $this->directory . '/data/email/disposable-domains.txt';
+        file_put_contents($target, "original.org\n");
+        $client = new MockHttpClient([
+            ...$this->domainMetadata(domains: ''),
+            new MockResponse(''),
+            new MockResponse(''),
+            new MockResponse(''),
+        ]);
+
+        $this->assertFalse($this->downloader($client)->updateDisposableDomains(new BufferedOutput()));
+        $this->assertSame(5, $client->getRequestsCount());
+        $this->assertSame("original.org\n", file_get_contents($target));
+        $this->assertFileDoesNotExist($this->directory . '/data/email/disposable-domains.source.json');
+    }
+
+    public function testDisappearingDomainListDoesNotPublishSourceRecord(): void
+    {
+        $target = $this->directory . '/data/email/disposable-domains.txt';
+        $source = $this->directory . '/data/email/disposable-domains.source.json';
+        file_put_contents($source, 'previous source');
+        $client = new MockHttpClient([
+            ...$this->domainMetadata(),
+            new MockResponse(self::DOMAIN_LIST),
+        ]);
+        // Simulate another process removing the validated file before its checksum is recorded.
+        $output = new class($target) extends BufferedOutput {
+            public function __construct(
+                private readonly string $target
+            ) {
+                parent::__construct();
+            }
+
+            protected function doWrite(string $message, bool $newline): void
+            {
+                parent::doWrite($message, $newline);
+                if ($message === 'Updated data/email/disposable-domains.txt') {
+                    new Filesystem()->remove($this->target);
+                }
+            }
+        };
+
+        $this->assertFalse($this->downloader($client)->updateDisposableDomains($output));
+        $this->assertFileDoesNotExist($target);
+        $this->assertSame('previous source', file_get_contents($source));
+        $this->assertStringContainsString('Could not record the disposable-domain checksum', $output->fetch());
+    }
+
+    public function testDownloadTemporaryFileFailureKeepsPreviousSnapshot(): void
+    {
+        $target = $this->directory . '/data/email/disposable-domains.txt';
+        $source = $this->directory . '/data/email/disposable-domains.source.json';
+        file_put_contents($target, "original.org\n");
+        file_put_contents($source, 'previous source');
+        $client = new MockHttpClient($this->domainMetadata());
+        $filesystem = $this->createPartialMock(Filesystem::class, ['tempnam']);
+        $filesystem->expects($this->once())->method('tempnam')->willThrowException(new IOException('Cannot create a temporary file.'));
+        $downloader = new DataFileDownloader($client, $filesystem, new MockClock(), $this->directory);
+        $output = new BufferedOutput();
+
+        $this->assertFalse($downloader->updateDisposableDomains($output));
+        $this->assertSame(2, $client->getRequestsCount());
+        $this->assertSame("original.org\n", file_get_contents($target));
+        $this->assertSame('previous source', file_get_contents($source));
+        $this->assertStringContainsString('left unchanged', $output->fetch());
+    }
+
+    public function testSourceRecordWriteFailureKeepsValidatedData(): void
+    {
+        $target = $this->directory . '/data/email/disposable-domains.txt';
+        $source = $this->directory . '/data/email/disposable-domains.source.json';
+        new Filesystem()->mkdir($source);
+        file_put_contents($source . '/sentinel', 'do not overwrite');
+        file_put_contents($target, self::DOMAIN_LIST);
+        $client = new MockHttpClient($this->domainMetadata());
+        $output = new BufferedOutput();
+
+        $this->assertFalse($this->downloader($client)->updateDisposableDomains($output));
+        $this->assertSame(2, $client->getRequestsCount());
+        $this->assertSame(self::DOMAIN_LIST, file_get_contents($target));
+        $this->assertSame('do not overwrite', file_get_contents($source . '/sentinel'));
+        $this->assertStringContainsString('source record could not be written', $output->fetch());
+    }
+
+    public function testBundledDomainSourceMatchesData(): void
+    {
+        $root = dirname(__DIR__, 3) . '/data/email/';
+        $source = json_decode(new Filesystem()->readFile($root . 'disposable-domains.source.json'), true, flags: JSON_THROW_ON_ERROR);
+        $this->assertIsArray($source);
+        $this->assertSame(hash_file('sha256', $root . 'disposable-domains.txt'), $source['sha256']);
+        $this->assertSame($this->blobSha(new Filesystem()->readFile($root . 'LICENSE-disposable-domains.txt')), $source['license_blob']);
+    }
+
+    /**
+     * @return list<MockResponse>
+     */
+    private function domainMetadata(string $domains = self::DOMAIN_LIST, string $license = self::DOMAIN_LICENSE): array
+    {
+        return [
+            new JsonMockResponse([
+                'object' => [
+                    'sha' => self::DOMAIN_REVISION,
+                ],
+            ]),
+            new JsonMockResponse([
+                [
+                    'name' => 'domains.txt',
+                    'type' => 'file',
+                    'sha' => $this->blobSha($domains),
+                ],
+                [
+                    'name' => 'LICENSE',
+                    'type' => 'file',
+                    'sha' => $this->blobSha($license),
+                ],
+            ]),
+        ];
+    }
+
+    private function blobSha(string $contents): string
+    {
+        return sha1('blob ' . strlen($contents) . "\0" . $contents);
+    }
+
+    private function assertCurrentSource(): void
+    {
+        $source = json_decode(new Filesystem()->readFile($this->directory . '/data/email/disposable-domains.source.json'), true, flags: JSON_THROW_ON_ERROR);
+        $this->assertSame([
+            'repository' => 'disposable/disposable-email-domains',
+            'revision' => self::DOMAIN_REVISION,
+            'sha256' => hash('sha256', self::DOMAIN_LIST),
+            'license_blob' => $this->blobSha(self::DOMAIN_LICENSE),
+        ], $source);
     }
 
     private function downloader(MockHttpClient $client): DataFileDownloader

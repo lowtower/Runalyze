@@ -62,7 +62,7 @@ icon where needed. The Icons8 and Forecast Font files are no longer distributed.
 | Component | Version or source | License evidence and open points |
 | --- | --- | --- |
 | FIT decoder | [go.mod](../../tools/fit-decoder/go.mod), muktihari/fit v0.28.8 | [BSD-3-Clause](https://github.com/muktihari/fit/blob/5e474ea9cbc479ed0f03cb76660f1edf29655791/LICENSE), [repository copy](../../tools/fit-decoder/LICENSE-muktihari-fit.txt). See the separate FIT protocol terms below. |
-| ttbincnv | [build script](../../tools/ttbincnv/build.sh), ttwatch f449ce6 | [MIT](https://github.com/ryanbinns/ttwatch/blob/f449ce60818454415a4a667b39654f0e5446a6b3/LICENSE.txt). Links against system libcurl and libprotobuf-c; review the versions and their notices in the target environment. |
+| ttbincnv | [build script](../../tools/ttbincnv/build.sh), ttwatch f449ce6 | [MIT notice](../../tools/ttbincnv/LICENSE-ttwatch.txt), verified against the pinned source. Retained for native TomTom TTBIN imports. See system library notices below. |
 | GpxTrackPoster | Composer source above, Python package 0.1 | MIT for the poster source; Python dependencies have separate terms below. |
 
 ### FIT protocol and decoder notices
@@ -90,6 +90,30 @@ Its local copy differed from [upstream v0.33](https://github.com/mrihtar/Garmin-
 the exact base revision remains unverified. Those files are no longer
 distributed in the current source tree. Historical revisions retain
 their attribution.
+
+### TomTom TTBIN converter
+
+[`ttbincnv`](https://github.com/ryanbinns/ttwatch/tree/f449ce60818454415a4a667b39654f0e5446a6b3)
+reads TomTom watch files and converts them to TCX. It is still required for
+native `.ttbin` uploads, including treadmill activities without GPS, lap and heart
+rate data. The available alternatives were not shown to preserve both existing
+import fixtures without adding a separate runtime or service. Runalyze passes
+`-t -E` to disable the converter's external elevation requests.
+
+The [MIT license](../../tools/ttbincnv/LICENSE-ttwatch.txt) is identical to
+`LICENSE.txt` at the pinned ttwatch revision (SHA-256
+`f0ac75e6f6229e9688d5e918b5478d92c22bc8f603a86c1d9dbb4df22d7c5184`).
+The build verifies this notice and the development image installs it next to
+the system-library version record in `/usr/local/share/doc/runalyze/ttbincnv/`.
+On Debian 13, the compiled converter directly links to `libcurl.so.4`,
+`libprotobuf-c.so.1`, `libm.so.6` and `libc.so.6`. The Debian `libcurl4t64`
+package declares curl and additional component licenses; `libprotobuf-c1`
+1.5.1-1 declares BSD-2-Clause for the runtime, with separate notices for
+other files. libc/libm are supplied by glibc. USB headers are required for
+compilation but libusb is not linked by this converter. Keep the specific
+installed package notices under `/usr/share/doc/` (including transitive
+libraries) and consult them for redistribution. The Docker image records
+the installed versions of `libc6`, `libcurl4t64` and `libprotobuf-c1`.
 
 ## Python poster dependencies
 
@@ -211,18 +235,25 @@ remains tracked in [#448](https://github.com/lowtower/Runalyze/issues/448).
   The previous RUNALYZE database had no verified source license and is no longer
   distributed with this revision.
 - [`data/email/disposable-domains.txt`](../../data/email/disposable-domains.txt)
-  is obtained from [disposable-email-domains](https://github.com/disposable/disposable-email-domains),
-  whose repository declares [MIT](https://github.com/disposable/disposable-email-domains/blob/master/LICENSE).
-  The download uses a moving revision; the precise revision of an existing local
-  copy is not recorded.
+  comes from [disposable-email-domains](https://github.com/disposable/disposable-email-domains).
+  Its exact upstream commit and SHA-256 are recorded in the accompanying
+  [source record](../../data/email/disposable-domains.source.json). The exact
+  [MIT notice](../../data/email/LICENSE-disposable-domains.txt) is retained.
+  The Composer download script resolves the latest upstream revision, compares
+  the expected Git blob and license notice with the downloaded and installed
+  files, validates the list, and records the resulting SHA-256. A changed
+  upstream license requires review. The source repository aggregates domain
+  data; upstream attribution and source-specific terms still matter.
 - Maps and elevation data use OpenStreetMap, terrain tiles and optional services.
   The application retains the selected tile provider's attribution and the
   Terrain Tiles credits on the About page. See [Configuration](https://github.com/lowtower/Runalyze/wiki/Configuration)
   for the configured services. Weather providers include OpenWeatherMap, Meteostat
   and Open-Meteo, with Dark Sky retained as a historical data attribution.
   Provider terms and data licenses are distinct from software dependency licenses.
-- The installer also requests the Lato font from Google Fonts; the hosted font's
-  exact served version is not pinned in this repository.
+- The installer uses the same locally built Archivo Variable fonts as the
+  application UI (`@fontsource-variable/archivo` 6.0.1, SIL OFL 1.1).
+  It no longer requests Lato from Google Fonts. The existing frontend notice
+  includes the font license.
 
 The operating system, PHP extensions, database, web server, system libraries and
 other image packages depend on the target installation. Their licenses are
