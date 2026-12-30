@@ -480,6 +480,13 @@ jobs:
               assert.ok(entry?.text?.trim(), 'Missing supplemental notice: ' + name + '/' + path);
               assert.equal(entry.text, readFileSync('node_modules/' + name + '/' + path, 'utf8'));
           }
+          const material = require('./lib/material-symbols-rounded/source.json');
+          const materialNotice = notices.find(entry => entry.name === material.name
+              && entry.version === material.version && entry.path === 'LICENSE');
+          assert.equal(materialNotice?.identifier, 'Apache-2.0');
+          assert.equal(materialNotice?.source, material.source);
+          assert.equal(materialNotice.text, readFileSync('lib/material-symbols-rounded/LICENSE', 'utf8'));
+          assert.ok(!lock.packages['node_modules/@tabler/icons'], 'Unused Tabler Icons dependency remains');
           const fontAwesome = notices.find(entry => entry.name === '@fortawesome/fontawesome-free'
               && entry.version === lock.packages['node_modules/@fortawesome/fontawesome-free'].version
               && entry.path === 'LICENSE.txt');
