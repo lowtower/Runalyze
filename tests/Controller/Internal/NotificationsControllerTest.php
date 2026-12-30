@@ -242,7 +242,7 @@ final class NotificationsControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertEquals(
             json_encode([[
                 'id' => $id,
-                'link' => 'http://runalyze.com/',
+                'link' => 'https://github.com/lowtower/Runalyze',
                 'text' => 'foobar',
                 'size' => 'external',
                 'createdAt' => 10,

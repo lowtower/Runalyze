@@ -10,7 +10,7 @@
             <div class="panel-content">
                 <p class="margin-bottom">
                     {% trans %}We are happy to hear your thoughts and ideas about our service. We will review every feedback and discuss topics internally.{% endtrans %}
-                    {% trans %}Please use the forum for any support question.{% endtrans %}
+                    <a href="https://github.com/lowtower/Runalyze/wiki/Troubleshooting">{{ 'Help and Support'|trans }}</a>
                 </p>
                 {{ form_start(form, {'attr': {'novalidate': 'novalidate', 'class': 'ajax no-automatic-reload'}, 'action': url('feedback')}) }}
 

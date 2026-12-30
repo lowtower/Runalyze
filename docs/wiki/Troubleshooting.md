@@ -46,6 +46,7 @@ sudo ls -lt var/log/
 | Symptom | Next step |
 | --- | --- |
 | FIT imports fail | Try a known working FIT file. If all fail, check `FIT_DECODER_PATH` and whether `www-data` can execute the decoder. If only one fails, check `var/log/activity_uploads-<date>.log` for that upload. |
+| The Perl FIT reader reports `perl: warning: Setting locale failed` | Run `sudo -u www-data locale -a` and compare the available locales with `LANG` and `LC_*` in the PHP worker environment. Configure an installed locale and retry the import. |
 | Only TomTom files fail | Check the [TTBIN converter](../lamp-installation.md#tomtom-files) and `TTBIN_PATH`. |
 | The upload API returns HTTP 401 | With two-factor authentication, use an [API token](Two-Factor-Authentication.md#api-tokens). |
 | Weather or route names are missing | Check the [provider settings](Configuration.md#optional-services-and-api-keys) and `var/log/external_services-<date>.log`. After a connection failure, wait at least 60 seconds before retrying. |

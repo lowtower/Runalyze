@@ -22,9 +22,9 @@ final class MailFooterTranslationTest extends KernelTestCase
             'username' => 'runner',
         ]));
 
-        $this->assertSame('Folge Runalyze auf Twitter, Facebook oder Instagram.', $mail->filter('.footer')->text());
+        $this->assertSame('RUNALYZE · Dokumentation', $mail->filter('.footer')->text());
         $this->assertSame(
-            ['https://twitter.com/runalyzede', 'https://www.facebook.com/Runalyze', 'https://www.instagram.com/Runalyze'],
+            ['https://github.com/lowtower/Runalyze', 'https://github.com/lowtower/Runalyze/wiki/Home'],
             $mail->filter('.footer a')->extract(['href'])
         );
         $this->assertSame($mail->filter('title')->text(), $mail->filter('meta[itemprop="name"]')->attr('content'));

@@ -36,6 +36,7 @@ final class StaticControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertCount(1, $page->filter('a[href="https://github.com/lowtower/Runalyze/blob/develop/LICENSING.md"]'));
         $this->assertCount(1, $page->filter('a[href="/build/third-party-licenses.json"]'));
         $this->assertCount(1, $page->filter('a[href="/build/third-party-notices.json"]'));
+        $this->assertCount(1, $page->filter('a[href="https://github.com/lowtower/Runalyze/blob/develop/docs/licensing/components.md#python-poster-dependencies"]'));
         $this->assertStringContainsString('symfony/framework-bundle', $page->text());
         $this->assertStringContainsString('echarts', $page->text());
         $this->assertStringContainsString('@fortawesome/fontawesome-free', $page->text());

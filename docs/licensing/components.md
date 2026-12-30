@@ -52,7 +52,7 @@ Update this file when upgrading the package. Tablesorter uses the
 | --- | --- | --- |
 | Forecast Font | [iconvault-forecast files](../../public/assets/v2.x/vendor/iconvault-forecast) | CSS header: SIL Open Font License for font, MIT for code. Exact version and full notices not identified. |
 | Icons8 sport icons | [Runalyze-sports font](../../public/assets/v2.x/vendor/icons8) | Legacy attribution to Icons8 / VisualPharm. Exact source, version and license terms for these specific glyphs remain unresolved. |
-| Garmin::FIT | [Perl module](../../tools/perl/Garmin/FIT.pm), v0.33 | Module refers to LGPL v2.1 text in the [preceding Garmin-FIT repository](https://github.com/mrihtar/Garmin-FIT). The full referenced license text and the exact source revision of the local copy need verification. |
+| Garmin::FIT | [Perl module](../../tools/perl/Garmin/FIT.pm), v0.33 | The module references [LGPL 2.1](https://github.com/mrihtar/Garmin-FIT/blob/f6ecc545ffb18a1ac3047ec9803000a4a010c8da/LICENSE_LGPL_v2.1.txt). The local copy differs from [upstream v0.33](https://github.com/mrihtar/Garmin-FIT/blob/f6ecc545ffb18a1ac3047ec9803000a4a010c8da/Garmin/FIT.pm). Its exact base revision remains unverified. |
 | FIT decoder | [go.mod](../../tools/fit-decoder/go.mod), muktihari/fit v0.28.8 | [BSD-3-Clause](https://github.com/muktihari/fit/blob/5e474ea9cbc479ed0f03cb76660f1edf29655791/LICENSE). The upstream [README](https://github.com/muktihari/fit/blob/5e474ea9cbc479ed0f03cb76660f1edf29655791/README.md#license) also identifies the Garmin FIT protocol license and [FIT SDK license](https://github.com/muktihari/fit/blob/5e474ea9cbc479ed0f03cb76660f1edf29655791/LICENSE-FIT-SDK). SDK files are described as code-generation/test inputs, not runtime dependencies. The protocol terms require separate review. |
 | ttbincnv | [build script](../../tools/ttbincnv/build.sh), ttwatch f449ce6 | [MIT](https://github.com/ryanbinns/ttwatch/blob/f449ce60818454415a4a667b39654f0e5446a6b3/LICENSE.txt). Links against system libcurl and libprotobuf-c; review the versions and their notices in the target environment. |
 | GpxTrackPoster | Composer source above, Python package 0.1 | MIT for the poster source; Python dependencies have separate terms below. |
@@ -109,9 +109,24 @@ an installed distribution.
 | [tzdata](https://pypi.org/project/tzdata/2026.6/) | 2026.6 | Apache-2.0 |
 | [urllib3](https://pypi.org/project/urllib3/2.8.0/) | 2.8.0 | MIT |
 
-In particular, the metadata of `slugify`, `text-unidecode` and `flexcache`
-needs confirmation from the actual package license files. The NumPy declaration
-covers several licenses. Check the notices in the specific binary wheels used.
+### Verified distribution files
+
+For the files below, the SHA-256 digest matched the digest published by PyPI
+for the exact release. These checks cover only the named archives. The table
+above reports metadata, which can be less specific than the license files.
+
+| Archive | License file in archive | Evidence |
+| --- | --- | --- |
+| [arrow-1.4.0-py3-none-any.whl](https://files.pythonhosted.org/packages/ed/c9/d7977eaacb9df673210491da99e6a247e93df98c715fc43fd136ce1d3d33/arrow-1.4.0-py3-none-any.whl#sha256=749f0769958ebdc79c173ff0b0670d59051a535fa26e8eba02953dc19eb43205) | `arrow-1.4.0.dist-info/licenses/LICENSE` | Apache-2.0 |
+| [flexcache-0.3-py3-none-any.whl](https://files.pythonhosted.org/packages/27/cd/c883e1a7c447479d6e13985565080e3fea88ab5a107c21684c813dba1875/flexcache-0.3-py3-none-any.whl#sha256=d43c9fea82336af6e0115e308d9d33a185390b8346a017564611f1466dcd2e32) | `flexcache-0.3.dist-info/LICENSE` | BSD-3-Clause |
+| [polyline-2.0.5-py3-none-any.whl](https://files.pythonhosted.org/packages/48/40/2440f2e5dc845fc6b980c8c1b956f8bb19ffa8454bd2fef86fae93b7ef90/polyline-2.0.5-py3-none-any.whl#sha256=dc3f4dbd83bbd7b2e6aec3d2980757f262c300fb739d68d43984da663d72bcc9) | `polyline-2.0.5.dist-info/licenses/LICENSE` | MIT |
+| [py_staticmaps-0.5.0.tar.gz](https://files.pythonhosted.org/packages/ae/ec/bebf8868b28c0add54e85c791264a84b18c142a4c872d7da18bc5ef4334b/py_staticmaps-0.5.0.tar.gz#sha256=ea4790ed09442c0404aa4fadd43037adf96b7401c34ab5dec14eb3d47a14cc0d) | `py_staticmaps-0.5.0/LICENSE` | MIT |
+| [text_unidecode-1.3-py2.py3-none-any.whl](https://files.pythonhosted.org/packages/a6/a5/c0b6468d3824fe3fde30dbb5e1f687b291608f9473681bbf7dabbf5a87d7/text_unidecode-1.3-py2.py3-none-any.whl#sha256=1311f10e8b895935241623731c2ba64f4c455287888b18189350b67134a822e8) | `text_unidecode-1.3.dist-info/LICENSE.txt` | Artistic License or GPL options (GPL or GPLv2+ as written in the file) |
+| [slugify-0.0.1.tar.gz](https://files.pythonhosted.org/packages/7b/89/fbb7391d777b60c82d4e1376bb181b98e75adf506b3f7ffe837eca64570b/slugify-0.0.1.tar.gz#sha256=c5703cc11c1a6947536f3ce8bb306766b8bb5a84a53717f5a703ce0f18235e4c) | None found | Unresolved. No license file in this source archive. This is a separate package from `python-slugify`. |
+
+To compare a local archive, run `sha256sum FILE` and compare its output with
+the `sha256` fragment of the archive link. The NumPy declaration covers several
+licenses. Check the notices in the specific binary wheels used.
 
 ## Data, fonts and remote services
 
