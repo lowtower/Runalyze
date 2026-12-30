@@ -349,6 +349,7 @@ final class InstallDatabaseCommandTest extends KernelTestCase
         $accounts = self::getContainer()->get(AccountRepository::class);
         $this->assertSame(0, $accounts->count([]));
 
+        $this->assertInstanceOf(KernelInterface::class, self::$kernel);
         $client = new KernelBrowser(self::$kernel);
         $client->disableReboot();
         $page = $client->request('GET', '/en/register');
