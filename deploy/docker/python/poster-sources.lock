@@ -1,0 +1,2 @@
+# Git revision verified by pip. Install separately with --no-index --no-deps --no-build-isolation.
+py-staticmaps @ git+https://github.com/lowtower/py-staticmaps.git@be463a0f9955a9f21938eff1cf4a119366ed9703
