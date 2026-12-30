@@ -76,14 +76,14 @@ The installer stops if it finds an existing database or user named `runalyze`, l
    sudoedit .env.local
    ```
 
-5. Install the PHP libraries and build the program that reads FIT files:
+5. Install the PHP libraries. For the default FIT decoder, also run the Go build. To use the Perl reader instead, skip the Go command and the `golang-go` package in step 1. Install `perl`, set `FIT_DECODER_PATH=` in `.env.local` and check `PERL_PATH` (default `/usr/bin/perl`).
 
    ```sh
    sudo composer install --no-dev --no-scripts --optimize-autoloader
    sudo env GOBIN=/usr/local/bin CGO_ENABLED=0 go install -C tools/fit-decoder -trimpath .
    ```
 
-   `FIT_DECODER_PATH` in `.env.local` changes the path. If it is empty, RUNALYZE reads FIT files with the older Perl script, which needs the package `perl` but not Go.
+   If you set a custom `FIT_DECODER_PATH`, install the built executable at that path.
 
 6. Set up the database and the first administrator:
 
@@ -205,11 +205,13 @@ RUNALYZE writes its errors to `var/log/symfony-<date>.log` and to the system log
 
 ## Back up
 
-This command saves the database, the directory `data`, the file `.env.local` and the revision of the code in a new directory below `/var/backups/runalyze`, and prints its name:
+This command saves the database, the directory `data`, the file `.env.local`, the Git revision and its source archive in a new directory below `/var/backups/runalyze`, and prints its name:
 
 ```sh
 sudo /var/www/runalyze/deploy/lamp/backup.sh /var/backups/runalyze
 ```
+
+`source.tar.gz` contains the files exported by `git archive` at the recorded commit. It excludes Git history, local changes and installed dependencies. Save local customizations separately. Reserve space for the source archive in each backup. A directory ending in `.incomplete` is never ready to restore.
 
 Only root can read the backups, because they contain secrets and health data. Copy them to another machine, and delete old ones yourself. For a daily backup, add this line to the crontab of root (`sudo crontab -e`):
 
@@ -223,37 +225,68 @@ The backups that users create under **Tools** only contain their own account and
 
 ### Check a backup
 
-New backups contain a `SHA256SUMS` file. Before changing the installed revision or restoring data, check the backup using its actual directory:
+Use the actual backup directory. Run these commands in Bash and keep the same shell for the restore.
 
 ```sh
-sudo sh -c 'cd /var/backups/runalyze/2026-12-25-024500 && sha256sum --check SHA256SUMS && gzip -t database.sql.gz && tar -tzf files.tar.gz >/dev/null'
+backup=/var/backups/runalyze/2026-12-25-024500
+sudo sh -ec '
+    cd "$1"
+    test -s revision
+    sha256sum --check SHA256SUMS
+    gzip -t database.sql.gz
+    tar -tzf files.tar.gz >/dev/null
+    tar -tzf source.tar.gz >/dev/null
+    echo "Backup checked"
+' sh "$backup"
 ```
 
-All checks must succeed. For older backups without a checksum file, test the compressed database and archive, then verify the saved revision. A checksum check detects damaged files but does not prove that a backup came from a trusted source. Test restoration on a separate server.
+Continue only after `Backup checked`. For older backups, omit the source archive test only if the original backup predates that archive. If it also predates `SHA256SUMS`, check the compressed files and verify the revision against an independent copy. Never skip a failed check. Checksums detect damage but cannot prove the origin of a backup. Test restoration on a separate server.
 
 ## Restore
 
-These steps replace the database and all files in `data` with the backup. On a new server, first follow steps 1 to 5, 7 and 8 of the installation, and give the database user the password from the saved `.env.local`.
+These steps replace the database and all files in `data`. On a new server, prepare the packages, database, checkout and host configuration as in steps 1 to 5, 7 and 8 of the installation. Use the database password from the saved `.env.local`. Keep the server isolated from traffic and the system cron service stopped until the restore is complete.
 
-1. [Check the backup](#check-a-backup) before stopping the web server and cron jobs. Then stop them and wait for a running job:
+1. [Check the backup](#check-a-backup) first. Stop Apache and pause the schedule. After a failed update the schedule is already in `/root/runalyze.cron`. Leave it there. If both files exist or neither exists, check the host configuration before proceeding.
 
    ```sh
-   cd /var/www/runalyze
-   sudo systemctl stop apache2
-   sudo mv /etc/cron.d/runalyze /root/runalyze.cron
-   sudo -u www-data flock var/worker.lock true
+   cd /var/www/runalyze &&
+   sudo systemctl stop apache2 &&
+   sudo sh -ec '
+       active=$1
+       paused=$2
+       if [ -f "$active" ] && [ ! -e "$paused" ]; then
+           mv -n "$active" "$paused"
+       fi
+       test ! -e "$active" && test -f "$paused" || exit 1
+   ' sh /etc/cron.d/runalyze /root/runalyze.cron &&
+   sudo -u www-data flock var/worker.lock true &&
+   echo "Jobs paused"
    ```
 
-2. Restore the code, the database and the files. Replace the directory name with that of your backup. If Git cannot check out the saved revision, stop before dropping the database.
+2. Continue only after `Jobs paused`. Use the verified `backup` path from the check above. Restore the code and dependencies **before** replacing the database.
 
    ```sh
-   backup=/var/backups/runalyze/2026-12-25-024500
-   sudo git switch --detach "$(sudo cat "$backup/revision")"
-   sudo mariadb --execute='DROP DATABASE runalyze; CREATE DATABASE runalyze CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci'
-   sudo zcat $backup/database.sql.gz | sudo mariadb runalyze
-   sudo rm -r data
-   sudo tar --extract --gzip --preserve-permissions --file=$backup/files.tar.gz
-   sudo composer install --no-dev --no-scripts --optimize-autoloader
+   revision=$(sudo cat "${backup:?Set the verified backup directory}/revision") &&
+   sudo git switch --detach "$revision" &&
+   test "$(sudo git rev-parse HEAD)" = "$revision" &&
+   sudo composer install --no-dev --no-scripts --optimize-autoloader &&
+   echo "Code restored"
+   ```
+
+   If Git cannot supply the revision, stop here. For emergency recovery, extract the verified `source.tar.gz` into a **new, empty** application directory. Keep the old checkout separate. Prepare the runtime directories and ownership as in installation step 3 and install the PHP dependencies from `composer.lock`. The archive has no `.git` directory. Restore a matching Git checkout before using Git updates or the backup script again.
+
+   After `Code restored` or successful emergency recovery, check the target database name and run this block in Bash from the restored application directory. On any failure keep Apache and the jobs stopped. Repeat the import from an empty database after correcting the cause.
+
+   ```bash
+   (
+       set -eo pipefail
+       sudo gzip -t "${backup:?Set the verified backup directory}/database.sql.gz"
+       sudo tar -tzf "$backup/files.tar.gz" >/dev/null
+       sudo mariadb --execute='DROP DATABASE runalyze; CREATE DATABASE runalyze CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci'
+       sudo gzip -dc "$backup/database.sql.gz" | sudo mariadb runalyze
+       sudo rm -r data
+       sudo tar --extract --gzip --preserve-permissions --file="$backup/files.tar.gz"
+   )
    ```
 
 3. Rebuild the FIT decoder from the restored revision. The backup does not include the executable in `/usr/local/bin`. Skip this command if the restored revision has no `tools/fit-decoder` directory or if you use the Perl reader (`FIT_DECODER_PATH=` in `.env.local`).
@@ -267,12 +300,12 @@ These steps replace the database and all files in `data` with the backup. On a n
 4. If the backup was created during an update, remove `MAINTENANCE=true` from `.env.local`. Clear the cache and restart the cron jobs and Apache.
 
    ```sh
-   sudo -u www-data php bin/console cache:clear
-   sudo mv /root/runalyze.cron /etc/cron.d/runalyze
+   sudo -u www-data php bin/console cache:clear &&
+   sudo mv /root/runalyze.cron /etc/cron.d/runalyze &&
    sudo systemctl start apache2
    ```
 
-All users have to sign in again. When testing a restore on a separate server, import a sample FIT file to check the decoder. Keep the saved revision checked out until the [next update](#update).
+On a new server, start the cron service with `sudo systemctl start cron`. All users have to sign in again. When testing a restore on a separate server, import a sample FIT file to check the decoder. Keep the saved revision checked out until the [next update](#update).
 
 ## Update
 
@@ -297,22 +330,33 @@ sudo git checkout "$release" -- deploy/lamp/backup.sh
 1. Set `MAINTENANCE=true` in `.env.local`. Stop the cron jobs, wait for a running job and create a backup:
 
    ```sh
-   cd /var/www/runalyze
-   sudo mv /etc/cron.d/runalyze /root/runalyze.cron
-   sudo -u www-data flock var/worker.lock true
+   cd /var/www/runalyze &&
+   sudo mv -n /etc/cron.d/runalyze /root/runalyze.cron &&
+   sudo test ! -e /etc/cron.d/runalyze &&
+   sudo -u www-data flock var/worker.lock true &&
    sudo deploy/lamp/backup.sh /var/backups/runalyze
    ```
 
    Record the printed backup directory and [verify it](#check-a-backup) before continuing. If the backup fails, remain on the existing revision.
 
-2. Update the code and the database:
+2. Switch to the release and install the dependencies.
 
    ```sh
-   sudo git switch --detach "$release"
+   sudo git switch --detach "$release" &&
    sudo composer install --no-dev --no-scripts --optimize-autoloader
+   ```
+
+   If you use the Go FIT decoder, install `golang-go` if needed and rebuild it. Install the executable at your configured path if it differs from the default. **Skip this build** for the Perl reader (`FIT_DECODER_PATH=`). Check that `PERL_PATH` points to an executable Perl interpreter.
+
+   ```sh
    sudo env GOBIN=/usr/local/bin CGO_ENABLED=0 go install -C tools/fit-decoder -trimpath .
-   sudo -u www-data php bin/console cache:clear
-   sudo -u www-data php bin/console runalyze:update --dry-run
+   ```
+
+   Clear the cache, preview the update and run it only after a successful preview.
+
+   ```sh
+   sudo -u www-data php bin/console cache:clear &&
+   sudo -u www-data php bin/console runalyze:update --dry-run &&
    sudo -u www-data php bin/console runalyze:update
    ```
 
@@ -325,11 +369,9 @@ sudo git checkout "$release" -- deploy/lamp/backup.sh
 4. Remove `MAINTENANCE=true` and start the cron jobs with the current version of the file:
 
    ```sh
-   sudo cp deploy/lamp/crontab /etc/cron.d/runalyze
+   sudo cp deploy/lamp/crontab /etc/cron.d/runalyze &&
    sudo rm /root/runalyze.cron
    ```
-
-The first update to a version with `tools/fit-decoder` also needs `sudo apt install golang-go` before step 2.
 
 `ttbincnv` is no longer part of the repository. To keep importing `*.ttbin` files, build it as described under [TomTom files](#tomtom-files) and remove an old `TTBIN_PATH` from `.env.local`.
 
