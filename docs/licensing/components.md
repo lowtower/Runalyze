@@ -128,7 +128,7 @@ covers several licenses. Check the notices in the specific binary wheels used.
   copy is not recorded.
 - Maps and elevation data use OpenStreetMap, terrain tiles and optional services.
   The application retains the selected tile provider's attribution and the
-  Terrain Tiles credits on the About page. See [Configuration](../wiki/Configuration.md)
+  Terrain Tiles credits on the About page. See [Configuration](https://github.com/lowtower/Runalyze/wiki/Configuration)
   for the configured services. Weather providers include OpenWeatherMap, Meteostat
   and Open-Meteo, with Dark Sky retained as a historical data attribution.
   Provider terms and data licenses are distinct from software dependency licenses.
