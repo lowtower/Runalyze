@@ -160,6 +160,7 @@
             <file>tests/Services/SumPlotFactoryTest.php</file>
             <file>tests/Services/PrivacyGuardTest.php</file>
             <directory suffix="Test.php">tests/Component/Unit</directory>
+            <file>tests/Smoke/SchemaSnapshotTest.php</file>
         </testsuite>
     </testsuites>
 
