@@ -56,7 +56,7 @@ final class DataFileDownloaderTest extends TestCase
         $database->exec('CREATE VIRTUAL TABLE bounds USING rtree(id, west, east, south, north)');
         $database->exec('INSERT INTO bounds VALUES (1, 13, 14, 52, 53)');
         $block = bin2hex(pack('V*', 194000000, 232000000, 194000000, 233000000));
-        $database->exec("INSERT INTO edges VALUES (1, 1, 'Europe/Berlin', X'$block')");
+        $database->exec("INSERT INTO edges VALUES (1, 1, 'Europe/Berlin', X'{$block}')");
         $database->close();
         $client = new MockHttpClient();
         $this->assertTrue($this->downloader($client)->updateTimezoneDatabase(new BufferedOutput()));
