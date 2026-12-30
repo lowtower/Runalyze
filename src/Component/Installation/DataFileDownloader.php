@@ -33,7 +33,7 @@ final readonly class DataFileDownloader
             return true;
         }
 
-        return $this->download('data/timezone.sqlite', 'https://cdn.runalyze.com/update/timezone.sqlite', $this->validTimezoneDatabase(...), $output);
+        return $this->download('data/timezone.sqlite', 'https://raw.githubusercontent.com/lowtower/Runalyze/develop/data/timezone.sqlite', $this->validTimezoneDatabase(...), $output);
     }
 
     public function updateDisposableDomains(OutputInterface $output): bool

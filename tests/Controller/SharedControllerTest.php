@@ -234,6 +234,8 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
             $this->assertSame($activityUrl, $crawler->filter('meta[property="og:url"]')->attr('content'));
             $this->assertCount(1, $crawler->filter('link[rel="stylesheet"][href^="' . $basePath . '/build/application-"][href$=".css"]'));
             $this->assertCount(0, $crawler->filter('link[href*="runalyze-style.css"]'));
+            $this->assertCount(1, $crawler->filter('a[href^="' . $basePath . '/"][href$="/privacy"]'));
+            $this->assertCount(1, $crawler->filter('a[href^="' . $basePath . '/"][href$="/terms"]'));
             $athleteUrl = $basePath . '/athlete/' . $this->Account->getUsername();
             $this->assertCount(0, $crawler->filter('a[href$="' . $athleteUrl . '"]'));
             $this->assertStringContainsString('Activity view of ' . $this->Account->getUsername(), $crawler->filter('body > header')->text());

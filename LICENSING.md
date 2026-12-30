@@ -46,7 +46,9 @@ license grant above does not include it.
 Keep existing copyright and license notices. Other contributors license their
 own work under the terms they provide. Libraries, bundled assets and other
 third-party materials keep their own terms. Check the relevant files, package
-metadata and third-party notices for the version you use.
+metadata and third-party notices for the version you use. The
+[component inventory](docs/licensing/components.md) records dependency sources,
+license declarations and unresolved evidence gaps.
 
 ## Distributing or hosting the application
 

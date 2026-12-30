@@ -18,7 +18,7 @@ preceding fork [codeproducer198/Runalyze](https://github.com/codeproducer198/Run
 > [!CAUTION]
 > **Create a full backup before updating to 5.0.0.** The update contains
 > irreversible database migrations, see
-> [Back up and restore](docs/wiki/Backup-and-Restore.md).
+> [Back up and restore](https://github.com/lowtower/Runalyze/wiki/Backup-and-Restore).
 
 ### 2026-12-30
 
@@ -162,7 +162,7 @@ the background image, `Version20261228220000` the one for scrolling tables,
 - TCX, GPX and FITLOG exports contain the sport and the notes, GPX and FITLOG
   also the title, and TCX the energy. The import reads the sport of GPX files
   and the title and notes of FITLOG files.
-- The guide [Upgrade from v4.3](docs/wiki/Upgrade-from-v4.3.md) describes how
+- The guide [Upgrade from v4.3](https://github.com/lowtower/Runalyze/wiki/Upgrade-from-v4.3) describes how
   to move an installation of v4.3 to version 5.0.
 
 **Migrations required:** `Version20261227120000` and `Version20261227180000`. The
@@ -415,7 +415,7 @@ last one converts all tables to `utf8mb4` and is irreversible.
 
 - Optional two-factor authentication with an authenticator app and recovery
   codes, see
-  [Two-factor authentication](docs/wiki/Two-Factor-Authentication.md).
+  [Two-factor authentication](https://github.com/lowtower/Runalyze/wiki/Two-Factor-Authentication).
 - API tokens that upload scripts use instead of the password. Accounts with
   two-factor authentication need one for `/api/import/activity`; their
   password is rejected there.
@@ -779,7 +779,7 @@ before production use.
   window shows whether data come from a barometric device and whether they
   are corrected, and displays the device's ascent/descent for comparison.
   Existing routes default to `route.altitude_barometric = 0`; see the
-  [database snippets](docs/wiki/Database.md)
+  [database snippets](https://github.com/lowtower/Runalyze/wiki/Database)
   for the migration SQL.
 
 **Migration required:** `20221212190000`.
@@ -916,7 +916,7 @@ before production use.
   `null`; calculations and displays handle `null` values correctly (mostly
   affecting round details of running dynamics). Repair SQL for existing data
   (GroundContactTime, VerticalOscillation, GroundContactBalance) is in the
-  [database snippets](docs/wiki/Database.md).
+  [database snippets](https://github.com/lowtower/Runalyze/wiki/Database).
 
 ### 2021-12-20
 
@@ -953,7 +953,7 @@ before production use.
   newest watches; shown as a value between -20/+20 in the "fit detail"
   section. Supported watches: Forerunner 640, 645, 935, 945, 735 and Fenix 3,
   5, 6. Values are stored in `runalyze_training.fit_hrv_analysis`; see the
-  [database snippets](docs/wiki/Database.md) for
+  [database snippets](https://github.com/lowtower/Runalyze/wiki/Database) for
   the SQL to move existing values to `fit_performance_condition`.
 
 #### Changed
