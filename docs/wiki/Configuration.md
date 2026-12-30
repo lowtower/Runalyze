@@ -64,8 +64,7 @@ In the development setup, restart the worker after changes with `docker compose 
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `FIT_DECODER_PATH` | `/usr/local/bin/fit-decoder` | Reads FIT files. If it is empty, a Perl script reads them |
-| `PERL_PATH` | `/usr/bin/perl` | Runs this Perl script |
+| `FIT_DECODER_PATH` | `/usr/local/bin/fit-decoder` | Reads FIT files. An empty path uses the default executable |
 | `TTBIN_PATH` | `/usr/local/bin/ttbincnv` | Converts `*.ttbin` files of TomTom watches |
 | `PYTHON3_PATH`, `RSVG_PATH` | `/opt/venv/bin/python3`, `/usr/bin/rsvg-convert` | Create posters |
 

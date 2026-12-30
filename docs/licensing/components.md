@@ -61,10 +61,35 @@ icon where needed. The Icons8 and Forecast Font files are no longer distributed.
 
 | Component | Version or source | License evidence and open points |
 | --- | --- | --- |
-| Garmin::FIT | [Perl module](../../tools/perl/Garmin/FIT.pm), v0.33 | The module references [LGPL 2.1](https://github.com/mrihtar/Garmin-FIT/blob/f6ecc545ffb18a1ac3047ec9803000a4a010c8da/LICENSE_LGPL_v2.1.txt). The local copy differs from [upstream v0.33](https://github.com/mrihtar/Garmin-FIT/blob/f6ecc545ffb18a1ac3047ec9803000a4a010c8da/Garmin/FIT.pm). Its exact base revision remains unverified. |
-| FIT decoder | [go.mod](../../tools/fit-decoder/go.mod), muktihari/fit v0.28.8 | [BSD-3-Clause](https://github.com/muktihari/fit/blob/5e474ea9cbc479ed0f03cb76660f1edf29655791/LICENSE). The upstream [README](https://github.com/muktihari/fit/blob/5e474ea9cbc479ed0f03cb76660f1edf29655791/README.md#license) also identifies the Garmin FIT protocol license and [FIT SDK license](https://github.com/muktihari/fit/blob/5e474ea9cbc479ed0f03cb76660f1edf29655791/LICENSE-FIT-SDK). SDK files are described as code-generation/test inputs, not runtime dependencies. The protocol terms require separate review. |
+| FIT decoder | [go.mod](../../tools/fit-decoder/go.mod), muktihari/fit v0.28.8 | [BSD-3-Clause](https://github.com/muktihari/fit/blob/5e474ea9cbc479ed0f03cb76660f1edf29655791/LICENSE), [repository copy](../../tools/fit-decoder/LICENSE-muktihari-fit.txt). See the separate FIT protocol terms below. |
 | ttbincnv | [build script](../../tools/ttbincnv/build.sh), ttwatch f449ce6 | [MIT](https://github.com/ryanbinns/ttwatch/blob/f449ce60818454415a4a667b39654f0e5446a6b3/LICENSE.txt). Links against system libcurl and libprotobuf-c; review the versions and their notices in the target environment. |
 | GpxTrackPoster | Composer source above, Python package 0.1 | MIT for the poster source; Python dependencies have separate terms below. |
+
+### FIT protocol and decoder notices
+
+The Go decoder uses muktihari/fit v0.28.8. The build does not link a separate
+Garmin SDK package. The library's [README](https://github.com/muktihari/fit/blob/5e474ea9cbc479ed0f03cb76660f1edf29655791/README.md#license)
+states that its upstream Profile.xlsx and official SDK test files are licensed
+under the [FIT SDK license](https://github.com/muktihari/fit/blob/5e474ea9cbc479ed0f03cb76660f1edf29655791/LICENSE-FIT-SDK)
+and are used for code generation and tests, not as runtime inputs. The
+generated profile is part of the Go library. The [Garmin FIT protocol license](https://github.com/garmin/fit-sdk-tools/blob/4d9736ccd104e9df508a6af02eee84cb8387497f/LICENSE.txt)
+has separate restrictions, including on redistribution of SDK material and its
+derivatives and on licensing Garmin intellectual property under copyleft terms.
+The BSD library license alone does not establish that the protocol or SDK
+terms permit redistribution of the combined application. This remains an
+open point for the maintainer to review with the rights holder.
+
+The development image carries the library license and Go toolchain license
+and patents notice in `/usr/local/share/doc/runalyze/fit-decoder/`. For binary
+distributions, retain the corresponding notices for the Go version used.
+
+The former Perl reader was based on fittorunalyze by Hannes Christiansen (2014)
+and Garmin::FIT v0.33 by Kiyokazu SUTO. The historical module references
+[LGPL 2.1](https://github.com/mrihtar/Garmin-FIT/blob/f6ecc545ffb18a1ac3047ec9803000a4a010c8da/LICENSE_LGPL_v2.1.txt).
+Its local copy differed from [upstream v0.33](https://github.com/mrihtar/Garmin-FIT/blob/f6ecc545ffb18a1ac3047ec9803000a4a010c8da/Garmin/FIT.pm);
+the exact base revision remains unverified. Those files are no longer
+distributed in the current source tree. Historical revisions retain
+their attribution.
 
 ## Python poster dependencies
 

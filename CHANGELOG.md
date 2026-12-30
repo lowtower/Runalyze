@@ -36,6 +36,7 @@ preceding fork [codeproducer198/Runalyze](https://github.com/codeproducer198/Run
 #### Removed
 
 - The unused browser Geohash library is no longer bundled. Server-side Geohash calculations and stored routes are unchanged.
+- The legacy Perl FIT reader has been removed. Build the Go FIT decoder when updating if you previously used Perl. An empty `FIT_DECODER_PATH` uses the default Go executable.
 
 ### 2026-12-29
 

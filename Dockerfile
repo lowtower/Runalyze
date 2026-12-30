@@ -105,6 +105,8 @@ WORKDIR /var/www/html
 
 COPY --from=composer /usr/bin/composer /usr/bin/composer
 COPY --from=fit-decoder /fit-decoder /usr/local/bin/fit-decoder
+COPY --from=fit-decoder /src/LICENSE-muktihari-fit.txt /usr/local/share/doc/runalyze/fit-decoder/
+COPY --from=fit-decoder /usr/local/go/LICENSE /usr/local/go/PATENTS /usr/local/share/doc/runalyze/fit-decoder/
 COPY --from=ttbincnv /ttbincnv /usr/local/bin/ttbincnv
 
 COPY deploy/docker/php/runalyze.ini /usr/local/etc/php/conf.d/98-runalyze.ini
