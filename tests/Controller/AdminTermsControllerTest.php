@@ -99,8 +99,23 @@ final class AdminTermsControllerTest extends AbstractFixturesAwareWebTestCase
         $this->saveTerms('text', 'Deutsche Bedingungen.', 'de');
         $this->saveTerms('text', 'English privacy policy.', 'en', 'privacy');
         $editor = $this->Client->request('GET', '/admin/privacy?language=de');
-        $this->assertCount(8, $editor->filter('a[href^="/admin/privacy?language="]'));
+        $this->assertCount(8, $editor->filter('#legal-document-language option'));
+        $this->assertSame('de', $editor->filter('#legal-document-language option[selected]')->attr('value'));
         $this->assertSame('', $editor->filter('textarea[name="form[content]"]')->text());
+        $editor = $this->Client->submit($editor->filter('#legal-document-language-form')->form([
+            'language' => 'en',
+        ]));
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertSame('en', $editor->filter('#legal-document-language option[selected]')->attr('value'));
+        $this->assertSame('English privacy policy.', $editor->filter('textarea[name="form[content]"]')->text());
+        $this->assertSame('', $this->terms()->load(LegalDocument::Privacy, 'de')['content']);
+        $editor = $this->Client->request('GET', '/admin/terms?language=en');
+        $editor = $this->Client->submit($editor->filter('#legal-document-language-form')->form([
+            'language' => 'de',
+        ]));
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertSame('de', $editor->filter('#legal-document-language option[selected]')->attr('value'));
+        $this->assertSame('Deutsche Bedingungen.', $editor->filter('textarea[name="form[content]"]')->text());
         $this->saveTerms('html', '<h2>Datenschutz</h2><script>alert(1)</script><p>Informationen.</p>', 'de', 'privacy');
 
         $visitor = $this->makeClient();
