@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Tests\Component\Search;
 
+use App\Component\Activity\Weather\WeatherSource;
 use App\Component\Configuration\RunalyzeConfigurationList;
+use App\Component\Dataset\DatasetKey;
 use App\Component\Search\SearchResults;
 use App\Tests\Fake\FakeTranslator;
 use DateTimeImmutable;
@@ -555,6 +557,39 @@ final class SearchResultsTest extends KernelTestCase
         $this->assertSame($expectedPage, $data['page']);
         $this->assertCount(2, $data['rows']);
         $this->assertSame($expectedPage < 2, $data['showNext']);
+    }
+
+    public function testWeatherCreditsUseOnlyActivitiesOnTheCurrentSearchPage(): void
+    {
+        $this->DB->insert($this->databasePrefix . 'dataset', [
+            'accountid' => self::ACCOUNT_ID,
+            'keyid' => DatasetKey::Temperature->value,
+        ]);
+        foreach ([WeatherSource::MeteostatNet, WeatherSource::MeteostatNet, WeatherSource::OpenMeteo, WeatherSource::OpenMeteo] as $i => $source) {
+            $this->DB->insert($this->databasePrefix . 'training', [
+                'accountid' => self::ACCOUNT_ID,
+                'sportid' => 765432,
+                'time' => 1_700_000_000 + $i,
+                's' => 600,
+                'temperature' => 12,
+                'weather_source' => $source->value,
+            ]);
+        }
+
+        $translator = new FakeTranslator();
+        $credits = [];
+        foreach ([1, 2] as $page) {
+            $data = new SearchResults($this->DB, new RunalyzeConfigurationList($translator), self::ACCOUNT_ID, $this->databasePrefix, [
+                'sportid' => 765432,
+                'resultsPerPage' => 2,
+            ], $translator, $this->clock->now()->getTimestamp(), $page)->templateData();
+            $this->assertCount(2, $data['rows']);
+            $credits[] = (string) $data['weatherAttribution'];
+        }
+
+        $this->assertSame(1, substr_count(implode(' ', $credits), 'href="https://open-meteo.com/"'));
+        $this->assertSame(1, substr_count(implode(' ', $credits), 'href="https://meteostat.net/"'));
+        $this->assertNotSame($credits[0], $credits[1]);
     }
 
     /**

@@ -36,7 +36,7 @@ preceding fork [codeproducer198/Runalyze](https://github.com/codeproducer198/Run
 
 #### Fixed
 
-- Weather values in the activity view and edit form now display consistent linked data-source and license credits for known providers, including cached values. Historical sources and existing weather values remain unchanged.
+- Weather values in the activity view and edit form now display consistent linked data-source and license credits for known providers, including cached values. Historical sources and existing weather values remain unchanged. Compact activity, search and public athlete tables use one weather footnote per activity, preferably next to the weather icon, with distinct source credits below the table.
 
 #### Removed
 

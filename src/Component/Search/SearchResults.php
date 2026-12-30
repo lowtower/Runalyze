@@ -680,6 +680,7 @@ class SearchResults
             'foundText' => sprintf($this->translator->trans('Found %s activities'), $this->totalNumberOfTrainings),
             'columnLabels' => $table->columnLabels(),
             'rows' => $this->rowsForTemplate($table, $sharedActivityUrls),
+            'weatherAttribution' => $table->weatherAttribution(),
         ];
     }
 

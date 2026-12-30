@@ -146,6 +146,7 @@
                 {% endfor %}
             </tbody>
         </table>
+        {{ include('dataset/weather_attribution.html.twig', {weatherAttribution: weather_attribution}, with_context=false) }}
     </div>
 </div>
 
