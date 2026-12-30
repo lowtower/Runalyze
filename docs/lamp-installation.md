@@ -90,17 +90,21 @@ The installer stops if it finds an existing database or user named `runalyze`, l
 
    ```sh
    sudo -u www-data php bin/console cache:clear
-   sudo -u www-data php bin/console runalyze:install:check
-   sudo -u www-data php bin/console runalyze:install:database --prepare-admin
-   sudo -u www-data php bin/console messenger:setup-transports
+   sudo -u www-data php bin/console runalyze:install --dry-run --skip=filesystem
    sudo install -m 600 -o www-data /dev/null /run/runalyze-password
    sudoedit /run/runalyze-password
-   sudo -u www-data php bin/console runalyze:install:admin \
+   sudo -u www-data php bin/console runalyze:install --no-interaction --skip=filesystem \
        --username=admin --email=admin@example.org --password-file=/run/runalyze-password
    sudo rm /run/runalyze-password
    ```
 
+   The preview lists the steps without importing the schema, setting up Messenger, creating an administrator or copying a file. The installation checks the requirements and prepares the schema, Messenger transports and the first administrator. LAMP uses the Apache virtual host instead of copying `.htaccess`.
+
+   Alternatively, run `sudo -u www-data php bin/console runalyze:install --skip=filesystem` in a terminal to enter the credentials interactively. The password prompt hides input and asks for confirmation.
+
    The check stops if a table or view uses the configured prefix or a required directory is missing or unwritable. Fix the listed directories before retrying. An earlier PHP 8.5 patch produces a warning. A missing optional API key does not prevent setup.
+
+   Exit code `0` means the selected steps completed or the preview succeeded, `1` means setup failed, and `2` means the options or credentials were invalid. If schema preparation finished but creation of the first administrator failed, rerun the installation with valid credentials. A pending setup resumes without importing the schema again. If the schema import did not finish, setup refuses to overwrite the tables. Inspect the error and the incomplete schema before continuing. Never use `--skip=check` to bypass an existing schema or delete tables to retry on an installation with data.
 
 7. Enable the PHP settings and the cron jobs:
 
@@ -327,3 +331,7 @@ Give an existing, activated account administrator rights with:
 ```sh
 sudo -u www-data php bin/console runalyze:admin:promote username
 ```
+
+The command requires an enabled account and makes no further change if the account is already an administrator. The server operator does not need a browser session. The access audit records a successful role change under *System* instead of the name of an acting administrator.
+
+To recover an account whose second factor and recovery codes are lost, see [Two-factor authentication](two-factor-authentication.md#lost-device).

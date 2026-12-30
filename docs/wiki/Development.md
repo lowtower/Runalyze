@@ -23,11 +23,11 @@ Stop on failure. Wait for `RUNALYZE started` in the app log. Rebuild after chang
 Run these commands once on an empty database. The worker restarts until the database is initialized.
 
 ```sh
-docker compose exec app php bin/console runalyze:install:database
-docker compose exec app php bin/console messenger:setup-transports
+docker compose exec --user www-data app php bin/console runalyze:install --dry-run --skip=admin
+docker compose exec --user www-data app php bin/console runalyze:install --skip=admin
 ```
 
-Open [RUNALYZE](http://localhost:8080), register and follow the activation link in [Mailpit](http://localhost:8025).
+The command prepares the database and Messenger without creating an administrator. Do not run it on an existing database; use the update instructions below. Open [RUNALYZE](http://localhost:8080), register and follow the activation link in [Mailpit](http://localhost:8025).
 
 ### Existing development database
 
