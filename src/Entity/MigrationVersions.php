@@ -37,18 +37,8 @@ class MigrationVersions
         return $this->executedAt;
     }
 
-    public function setExecutedAt(?DateTimeImmutable $executedAt): void
-    {
-        $this->executedAt = $executedAt;
-    }
-
     public function getExecutionTime(): ?int
     {
         return $this->executionTime;
-    }
-
-    public function setExecutionTime(?int $executionTime): void
-    {
-        $this->executionTime = $executionTime;
     }
 }
