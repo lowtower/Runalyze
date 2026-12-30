@@ -22,6 +22,7 @@ use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+use Symfony\Component\HttpKernel\Exception\ServiceUnavailableHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -119,12 +120,20 @@ final class InstallController extends AbstractController
 
     /**
      * @throws NotFoundHttpException if the one-time setup is unavailable
+     * @throws ServiceUnavailableHttpException if the database cannot be inspected
      */
     private function requireFreshSetup(): void
     {
-        if (! $this->firstAdministrator->isWebSetupEnabled()
-            || (! $this->firstAdministrator->isPending() && ! $this->requirements->hasUnusedPrefix())) {
+        if (! $this->firstAdministrator->isWebSetupEnabled()) {
             throw $this->createNotFoundException('The first installation is unavailable.');
+        }
+
+        try {
+            if (! $this->firstAdministrator->isPending() && ! $this->requirements->hasUnusedPrefix()) {
+                throw $this->createNotFoundException('The first installation is unavailable.');
+            }
+        } catch (InstallationFailed $failure) {
+            throw new ServiceUnavailableHttpException(message: $failure->getMessage(), previous: $failure, code: $failure->getCode());
         }
     }
 

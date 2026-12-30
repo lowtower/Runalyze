@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Command;
 
 use App\Component\Account\FirstAdministrator;
+use App\Component\Installation\InstallationFailed;
 use App\Console\FirstAdministratorInput;
 use InvalidArgumentException;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -46,8 +47,14 @@ final class InstallAdminCommand extends Command
             return Command::SUCCESS;
         }
 
-        if (! $this->firstAdministrator->isPending() || ! $this->firstAdministrator->create($account, $this->locale)) {
-            $output->writeln('<error>First administrator setup is not pending.</error>');
+        try {
+            if (! $this->firstAdministrator->isPending() || ! $this->firstAdministrator->create($account, $this->locale)) {
+                $output->writeln('<error>First administrator setup is not pending.</error>');
+
+                return Command::FAILURE;
+            }
+        } catch (InstallationFailed $failure) {
+            $output->writeln('<error>' . $failure->getMessage() . '</error>');
 
             return Command::FAILURE;
         }
