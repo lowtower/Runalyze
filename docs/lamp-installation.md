@@ -146,13 +146,29 @@ The poster tool stays hidden until its programs are installed:
 ```sh
 sudo apt install python3-venv librsvg2-bin
 sudo python3 -m venv /opt/venv
-sudo /opt/venv/bin/pip install --no-deps -r deploy/docker/python/poster.lock vendor/runalyze/gpxtrackposter/.
-sudo /opt/venv/bin/pip check
+sudo /opt/venv/bin/python3 -m pip install --no-cache-dir --no-deps --require-hashes \
+    --only-binary=:all: --force-reinstall -r deploy/docker/python/poster-bootstrap.lock
+sudo /opt/venv/bin/python3 -m pip install --no-cache-dir --no-deps --require-hashes \
+    --prefer-binary --no-build-isolation --check-build-dependencies -r deploy/docker/python/poster.lock
+sudo /opt/venv/bin/python3 -m pip install --no-cache-dir --no-deps --no-index \
+    --no-build-isolation --check-build-dependencies -r deploy/docker/python/poster-sources.lock vendor/runalyze/gpxtrackposter/.
+sudo /opt/venv/bin/python3 -m pip uninstall -y setuptools wheel packaging
+sudo /opt/venv/bin/python3 -m pip check
 ```
 
-The lock file pins the py-staticmaps fork to a Git commit. For an existing
-poster environment, create a fresh virtual environment at an unused path and
-run the same commands with that environment's pip. Update `PYTHON3_PATH`
+The PyPI locks require SHA-256 verification of the archives for CPython 3.13
+(Debian 13) and 3.14 (Ubuntu 26.04) on Linux amd64 and arm64. The
+`timezonefinder` source archive is also pinned: the package publishes no
+ARM64 wheel for this version and can fall back to its Python implementation
+if the optional C extension cannot be compiled. The installation uses pinned
+build tools instead of downloading build dependencies in isolated environments.
+It removes the build-only tools afterwards. CFFI and pycparser remain installed
+for runtime use.
+`poster-sources.lock` pins the py-staticmaps fork to a Git commit;
+GpxTrackPoster is installed from the source pinned in `composer.lock`.
+For an existing poster environment, create a fresh virtual environment at an
+unused path and run the same commands with that environment's Python.
+Update `PYTHON3_PATH`
 after verifying the new environment so that old, unused packages are not
 retained. The tile cache is rebuilt on demand; existing activity data and
 posters are not changed.

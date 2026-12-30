@@ -3,9 +3,10 @@
 from contextlib import chdir
 import hashlib
 import io
-from importlib.metadata import PackageNotFoundError, version
+from importlib.metadata import PackageNotFoundError, distribution, version
 import json
 import os
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -20,6 +21,35 @@ from staticmaps.tile_downloader import TileDownloader
 
 
 class PosterRuntimeTest(unittest.TestCase):
+    def test_locked_versions_and_source(self) -> None:
+        lock_dir = Path("deploy/docker/python")
+        build_only = {"setuptools", "wheel", "packaging"}
+        for lock in ("poster-bootstrap.lock", "poster.lock"):
+            pins = re.findall(r"^([a-z0-9-]+)==([^\s]+)", (lock_dir / lock).read_text(), re.M)
+            self.assertTrue(pins)
+            for name, expected in pins:
+                with self.subTest(package=name):
+                    if name in build_only:
+                        with self.assertRaises(PackageNotFoundError):
+                            version(name)
+                    else:
+                        self.assertEqual(expected, version(name))
+
+        source = (lock_dir / "poster-sources.lock").read_text()
+        match = re.search(r"^py-staticmaps @ git\+https://github\.com/lowtower/py-staticmaps\.git@([0-9a-f]{40})$", source, re.M)
+        self.assertIsNotNone(match)
+        provenance = json.loads(distribution("py-staticmaps").read_text("direct_url.json"))
+        self.assertEqual(match.group(1), provenance["vcs_info"]["commit_id"])
+        self.assertEqual("https://github.com/lowtower/py-staticmaps.git", provenance["url"])
+
+        poster_provenance = json.loads(distribution("gpxtrackposter").read_text("direct_url.json"))
+        self.assertTrue(poster_provenance["url"].endswith("/vendor/runalyze/gpxtrackposter"))
+
+    def test_timezone_lookup(self) -> None:
+        from timezonefinder import TimezoneFinder
+
+        self.assertEqual("Europe/Berlin", TimezoneFinder().timezone_at(lng=13.405, lat=52.52))
+
     def test_removed_dependencies(self) -> None:
         self.assertEqual("0.5.0+runalyze.1", version("py-staticmaps"))
         for package in ("slugify", "python-slugify", "text-unidecode"):
