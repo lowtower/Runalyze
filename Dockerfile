@@ -21,7 +21,7 @@ RUN set -eux; \
       libusb-1.0-0-dev \
     ; \
     rm -rf /var/lib/apt/lists/*
-COPY tools/ttbincnv/build.sh /tmp/
+COPY tools/ttbincnv/build.sh tools/ttbincnv/LICENSE-ttwatch.txt /tmp/
 RUN bash /tmp/build.sh /ttbincnv
 
 ###############################################################################
@@ -106,6 +106,12 @@ COPY --from=fit-decoder /fit-decoder /usr/local/bin/fit-decoder
 COPY --from=fit-decoder /src/LICENSE-muktihari-fit.txt /usr/local/share/doc/runalyze/fit-decoder/
 COPY --from=fit-decoder /usr/local/go/LICENSE /usr/local/go/PATENTS /usr/local/share/doc/runalyze/fit-decoder/
 COPY --from=ttbincnv /ttbincnv /usr/local/bin/ttbincnv
+COPY --from=ttbincnv /tmp/LICENSE-ttwatch.txt /usr/local/share/doc/runalyze/ttbincnv/
+RUN set -eux; \
+    dpkg-query -W libc6 libcurl4t64 libprotobuf-c1 > /usr/local/share/doc/runalyze/ttbincnv/runtime-packages.txt; \
+    test -s /usr/share/doc/libc6/copyright; \
+    test -s /usr/share/doc/libcurl4t64/copyright; \
+    test -s /usr/share/doc/libprotobuf-c1/copyright
 
 COPY deploy/docker/php/runalyze.ini /usr/local/etc/php/conf.d/98-runalyze.ini
 
