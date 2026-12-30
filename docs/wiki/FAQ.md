@@ -85,3 +85,5 @@ See [Database](Database.md).
 **May I redistribute or host this fork publicly?**
 The permission for the complete application remains unresolved. The AGPL grant
 covers independent work by lowtower. See [Licensing](Licensing.md).
+
+See [Troubleshooting](Troubleshooting.md) for common installation and runtime errors.

@@ -65,8 +65,7 @@ The installer stops if it finds an existing database or user named `runalyze`, l
    sudo git merge-base --is-ancestor "$release" origin/main &&
        sudo git switch --detach "$release" &&
        sudo git log -1 --oneline
-   sudo mkdir -p data/{backup-tool/{backup,import},cache,import,poster,sessions,views} \
-       var/{cache,email,log,poster,queue,sessions,tmp}
+   sudo php bin/prepare-runtime-directories.php
    sudo chown -R www-data:www-data data var
    ```
 
@@ -194,7 +193,7 @@ Administrators can also retry or remove failed jobs under *Administration > Syst
 
 The same *System* page shows pending database migrations and directories that the web server cannot write to. It can also send a test mail to the administrator.
 
-The second cron job runs every night. It deletes user backups and posters after five days, and uploads that were not imported and registrations that were not activated after seven days. `BACKUP_STORAGE_PERIOD` and `POSTER_STORAGE_PERIOD` in `.env.local` change the first two periods.
+The second cron job runs every night using `runalyze:cleanup`. It runs each cleanup even if another fails and returns a failure exit code if any job fails. It deletes user backups and posters after five days, and uploads that were not imported and registrations that were not activated after seven days. `BACKUP_STORAGE_PERIOD` and `POSTER_STORAGE_PERIOD` in `.env.local` change the first two periods.
 
 Always run the console as `www-data`. Files that belong to another user in `var` can stop the application.
 
@@ -222,11 +221,21 @@ Only root can read the backups, because they contain secrets and health data. Co
 
 The backups that users create under **Tools** only contain their own account and do not replace this one.
 
+### Check a backup
+
+New backups contain a `SHA256SUMS` file. Before changing the installed revision or restoring data, check the backup using its actual directory:
+
+```sh
+sudo sh -c 'cd /var/backups/runalyze/2026-12-25-024500 && sha256sum --check SHA256SUMS && gzip -t database.sql.gz && tar -tzf files.tar.gz >/dev/null'
+```
+
+All checks must succeed. For older backups without a checksum file, test the compressed database and archive, then verify the saved revision. A checksum check detects damaged files but does not prove that a backup came from a trusted source. Test restoration on a separate server.
+
 ## Restore
 
 These steps replace the database and all files in `data` with the backup. On a new server, first follow steps 1 to 5, 7 and 8 of the installation, and give the database user the password from the saved `.env.local`.
 
-1. Stop the web server and the cron jobs, and wait for a running job:
+1. [Check the backup](#check-a-backup) before stopping the web server and cron jobs. Then stop them and wait for a running job:
 
    ```sh
    cd /var/www/runalyze
@@ -293,6 +302,8 @@ sudo git checkout "$release" -- deploy/lamp/backup.sh
    sudo -u www-data flock var/worker.lock true
    sudo deploy/lamp/backup.sh /var/backups/runalyze
    ```
+
+   Record the printed backup directory and [verify it](#check-a-backup) before continuing. If the backup fails, remain on the existing revision.
 
 2. Update the code and the database:
 

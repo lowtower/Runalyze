@@ -36,3 +36,5 @@ modernized to PHP 8.5 and Symfony 8.2.
 This fork is maintained by a single maintainer for personal use and provided
 as-is, without warranty. Version 5.0.0 is in development and has not been
 released yet.
+
+See [Troubleshooting](Troubleshooting.md) for common installation and runtime errors.

@@ -5,7 +5,10 @@ project_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 
-mkdir -p "$tmp/project" "$tmp/bin"
+php_bin="$(command -v php)"
+mkdir -p "$tmp/project/bin" "$tmp/project/src/Services" "$tmp/bin"
+cp "$project_dir/bin/prepare-runtime-directories.php" "$tmp/project/bin/"
+cp "$project_dir/src/Services/WritableDirectories.php" "$tmp/project/src/Services/"
 sed -e "s|/var/www/html|$tmp/project|g" \
     -e "s|/tmp/composer-cache|$tmp/composer-cache|g" \
     "$project_dir/deploy/docker/runalyze-entrypoint.sh" > "$tmp/runalyze-entrypoint.sh"
@@ -14,6 +17,9 @@ cat > "$tmp/bin/mock" <<'MOCK'
 #!/usr/bin/env bash
 set -euo pipefail
 printf '%s %s\n' "${0##*/}" "$*" >> "$CALL_LOG"
+if [[ "${0##*/}" == php && "${1:-}" == bin/prepare-runtime-directories.php ]]; then
+    exec "$PHP_BIN" "$@"
+fi
 if [[ "${0##*/}" == composer && "${1:-}" == install ]]; then
     if [[ "${COMPOSER_SKIP_AUTOLOAD:-0}" == 0 ]]; then
         mkdir -p vendor
@@ -39,7 +45,7 @@ seed_files() {
 }
 
 run_entrypoint() {
-    env -i PATH="$tmp/bin:$PATH" CALL_LOG="$tmp/calls" ENTRYPOINT_ROLE="$1" APP_ENV=dev \
+    env -i PATH="$tmp/bin:$PATH" CALL_LOG="$tmp/calls" PHP_BIN="$php_bin" ENTRYPOINT_ROLE="$1" APP_ENV=dev \
         bash "$tmp/runalyze-entrypoint.sh" true > "$tmp/output" 2>&1 || {
         cat "$tmp/output" >&2
         exit 1
@@ -93,7 +99,7 @@ grep -Fxq 'composer install --no-interaction --ignore-platform-reqs' "$tmp/calls
 [[ -f vendor/autoload.php ]]
 
 rm vendor/autoload.php
-if env -i PATH="$tmp/bin:$PATH" CALL_LOG="$tmp/calls" ENTRYPOINT_ROLE=app APP_ENV=dev COMPOSER_SKIP_AUTOLOAD=1 \
+if env -i PATH="$tmp/bin:$PATH" CALL_LOG="$tmp/calls" PHP_BIN="$php_bin" ENTRYPOINT_ROLE=app APP_ENV=dev COMPOSER_SKIP_AUTOLOAD=1 \
     bash "$tmp/runalyze-entrypoint.sh" true > "$tmp/output" 2>&1; then
     echo 'Expected startup to fail if Composer does not generate an autoloader.' >&2
     exit 1

@@ -53,6 +53,7 @@ final class CommandSmokeTest extends KernelTestCase
         yield ['runalyze:admin:promote', [
             'username' => true,
         ], []];
+        yield ['runalyze:cleanup', [], []];
         yield ['runalyze:cleanup:backups', [
             'days' => false,
         ], []];

@@ -26,3 +26,5 @@ If you prepared a new server manually and prefer to enter the first administrato
 If creation of the first administrator fails after the schema was prepared, the account and its default data are rolled back. Correct the database problem and return to the installer with the same setup key and valid credentials. If the installer cannot inspect the database, it responds with an unavailable-service error. Do not initialize the database again. A partial schema import is not a pending administrator setup; inspect the error before continuing.
 
 To try RUNALYZE on your own computer, use the [development setup](Development.md).
+
+See [Troubleshooting](Troubleshooting.md) for common installation and runtime errors.

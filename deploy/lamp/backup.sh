@@ -11,11 +11,20 @@ cd "$(dirname "$0")/../.."
 database="$(sed -n 's/^DATABASE_NAME=//p' .env.local | tr -d "'\"")"
 
 # The final name only appears after all parts have been saved.
+if [ -e "$target" ] || [ -L "$target" ]; then
+    echo 'A backup with this name already exists. Retry in a new second.' >&2
+    exit 1
+fi
 mkdir "$target.incomplete"
 git rev-parse HEAD > "$target.incomplete/revision"
 mariadb-dump --single-transaction "${database:-runalyze}" > "$target.incomplete/database.sql"
+if [ ! -s "$target.incomplete/database.sql" ]; then
+    echo 'The database dump is empty.' >&2
+    exit 1
+fi
 gzip "$target.incomplete/database.sql"
 tar --create --gzip --file="$target.incomplete/files.tar.gz" \
     --exclude='data/cache/*' --exclude='data/sessions/sess_*' data .env.local
-mv "$target.incomplete" "$target"
+(cd "$target.incomplete" && sha256sum revision database.sql.gz files.tar.gz > SHA256SUMS)
+mv -T "$target.incomplete" "$target"
 echo "$target"
