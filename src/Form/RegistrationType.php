@@ -4,8 +4,9 @@ declare(strict_types=1);
 
 namespace App\Form;
 
+use App\Component\Legal\LegalDocument;
 use App\Entity\Account;
-use App\Services\TermsOfUseStore;
+use App\Services\LegalDocumentStore;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\EmailType;
@@ -14,6 +15,7 @@ use Symfony\Component\Form\Extension\Core\Type\PasswordType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
+use Symfony\Component\Translation\LocaleSwitcher;
 use Symfony\Component\Validator\Constraints\IdenticalTo;
 use Symfony\Component\Validator\Constraints\IsTrue;
 use Symfony\Component\Validator\Constraints\NotBlank;
@@ -24,7 +26,8 @@ use Symfony\Component\Validator\Constraints\NotBlank;
 class RegistrationType extends AbstractType
 {
     public function __construct(
-        private readonly TermsOfUseStore $termsOfUse
+        private readonly LegalDocumentStore $legalDocuments,
+        private readonly LocaleSwitcher $localeSwitcher
     ) {}
 
     public function buildForm(FormBuilderInterface $builder, array $options): void
@@ -49,9 +52,9 @@ class RegistrationType extends AbstractType
             ])
         ;
 
-        $terms = $this->termsOfUse->load();
+        $terms = $this->legalDocuments->resolve(LegalDocument::Terms, $this->localeSwitcher->getLocale());
         if ($terms['content'] !== '') {
-            $revision = hash('sha256', $terms['format'] . "\0" . $terms['content']);
+            $revision = hash('sha256', $terms['language'] . "\0" . $terms['format'] . "\0" . $terms['content']);
             $builder
                 ->add('termsAccepted', CheckboxType::class, [
                     'mapped' => false,

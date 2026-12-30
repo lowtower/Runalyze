@@ -25,7 +25,7 @@ MIT:
 | runalyze/devices | v0.5.31 | [MIT](https://github.com/lowtower/Runalyze_devices/blob/84733e5461d80a96fd50bc895bb50121d783ef1e/LICENSE) |
 | runalyze/glossary | dev-main | [MIT](https://github.com/lowtower/Runalyze_glossary/blob/9e7bd966405ef630e12d7368ef9ff07d41c6587d/LICENSE.md) |
 | runalyze/gpxtrackposter | dev-runalyze | [MIT](https://github.com/lowtower/GpxTrackPoster/blob/289d51e5fe3daccf2f65a3c2f0ba8a6f49b96930/LICENSE) |
-| runalyze/translations | dev-main | [MIT](https://github.com/lowtower/Runalyze_translations/blob/3115daee15bd979f7d6c3f3320c57d9a29a7bb56/LICENSE) |
+| runalyze/translations | dev-main | [MIT](https://github.com/lowtower/Runalyze_translations/blob/3d43a3f2bce201d811ad943d014f58a2b31f76ee/LICENSE) |
 
 ## Frontend packages
 

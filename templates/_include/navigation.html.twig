@@ -40,6 +40,8 @@
             <twig:Navigation:Item href="https://github.com/lowtower/Runalyze/issues" icon="comments">{{ 'Issues'|trans }}</twig:Navigation:Item>
             <twig:Navigation:Item href="https://github.com/lowtower/Runalyze/blob/develop/CHANGELOG.md" icon="rss">{{ 'Changelog'|trans }}</twig:Navigation:Item>
             <twig:Navigation:Item href="{{ path('help') }}" icon="circle-info" class="window">{{ 'About us'|trans }}</twig:Navigation:Item>
+            <twig:Navigation:Item href="{{ path('terms_of_use', {_locale: app.request.locale}) }}" icon="file-lines">{{ 'Terms of use'|trans }}</twig:Navigation:Item>
+            <twig:Navigation:Item href="{{ path('privacy_policy', {_locale: app.request.locale}) }}" icon="shield">{{ 'Privacy policy'|trans }}</twig:Navigation:Item>
         </twig:Navigation:Group>
 
         <twig:Navigation:Group label="{{ app.user.username }}" icon="user" class="mt-auto">

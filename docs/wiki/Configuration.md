@@ -1,19 +1,28 @@
 # Configuration
 
-## Registration
+## Registration and legal documents
 
 Set `USER_CAN_REGISTER=true` to allow public registration after creating an
-administrator. An administrator can set the instance operator's terms under
-Administration → Terms of use. Registration requires acceptance when terms are
-configured. When the terms are empty, the registration form has no terms
-checkbox. Enter plain text or HTML with basic formatting and links. The HTML
-sanitizer removes scripts, styles, embedded media and unsafe attributes. If
-the terms change while a registration form is open, the user must reload it
-and review the new terms. Existing accounts are not asked to accept changes.
-The application does not supply terms on behalf of the instance operator.
+administrator. Maintain the instance operator's terms and privacy policy under
+Administration → Terms of use and Administration → Privacy policy. Both editors
+support all eight interface languages, plain text and HTML with basic formatting
+and links. The HTML sanitizer removes scripts, styles, embedded media and unsafe
+attributes.
 
-Terms are stored in `data/terms-of-use.json`. The LAMP instance backup includes
-this file. It is not part of the source tree or container build context.
+The public pages at `/{locale}/terms` and `/{locale}/privacy` choose the requested
+language if published, otherwise the instance language, English, or another
+published language. The page identifies the language shown when it falls back.
+Leaving one language empty does not disable a document in other languages.
+Registration requires accepting the terms if any language contains published
+terms. If the selected terms change while a registration form is open, the user
+must reload and review them. Existing accounts are not asked to accept changes.
+The privacy policy is publicly linked, including in the registration form, and
+does not have a separate acceptance checkbox. The operator supplies the legal text.
+
+The language catalogs are stored in `data/terms-of-use.json` and
+`data/privacy-policy.json`. An existing single-language terms file is assigned
+to the instance's default language when the next edit is saved. The LAMP instance
+backup includes both files. They are excluded from Git and the image build context.
 
 ## Optional services and API keys
 

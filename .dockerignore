@@ -24,6 +24,7 @@ public/uploads
 .env.local.php
 data/config.yml
 data/terms-of-use.json
+data/privacy-policy.json
 config/config_test.yml
 config/secrets/*/*.decrypt.private.php
 auth.json
