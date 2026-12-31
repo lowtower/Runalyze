@@ -16,4 +16,11 @@
     {% endif %}
 {% endblock %}
 
-{% block page_content %}{% endblock %}
+{# Pages with text only need a title and a body. In a window the button to close it is next to the title. #}
+{% block page_content %}
+    <div class="ui @container flex max-w-4xl flex-col gap-2 py-2 text-[0.8125rem] leading-snug{{ app.request.xmlHttpRequest ? ' p-3' }}">
+        <h1 class="font-display text-[0.9375rem] font-semibold{{ app.request.xmlHttpRequest ? ' pe-8' }}">{% block page_title %}{% endblock %}</h1>
+        {{ include('_include/flash_messages.html.twig') }}
+        {% block page_body %}{% endblock %}
+    </div>
+{% endblock %}

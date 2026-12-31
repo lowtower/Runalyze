@@ -222,10 +222,13 @@ class DefaultController extends AbstractController
 
         if (is_string($message)) {
             $this->accountMailer->sendCustomFeedbackToSystem($account, $feedbackMail, $message);
+            $this->addFlash('success', $this->translator->trans('Thanks for sharing your thoughts!'));
+
+            return $this->redirectToRoute('feedback', status: Response::HTTP_SEE_OTHER);
         }
 
         return $this->render('feedback.html.twig', [
-            'form' => $form->createView(),
+            'form' => $form,
         ]);
     }
 }

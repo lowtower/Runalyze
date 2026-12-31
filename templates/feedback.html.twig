@@ -1,34 +1,14 @@
 {% extends 'dashboard/page.html.twig' %}
 
-{% block page_content %}
-    <div class="panel-heading">
-        <h1><a {% if app.request.xmlHttpRequest %}class="ajax" target="ajax"{% endif %} href="{{ url('feedback') }}">{% trans %}Share your thoughts{% endtrans %}</a></h1>
-    </div>
+{% block page_title %}{% trans %}Share your thoughts{% endtrans %}{% endblock %}
 
-    <div class="panel-content">
-        {% if form.vars.submitted == false %}
-            <div class="panel-content">
-                <p class="margin-bottom">
-                    {% trans %}We are happy to hear your thoughts and ideas about our service. We will review every feedback and discuss topics internally.{% endtrans %}
-                    <a href="https://github.com/lowtower/Runalyze/wiki/Troubleshooting">{{ 'Help and Support'|trans }}</a>
-                </p>
-                {{ form_start(form, {'attr': {'novalidate': 'novalidate', 'class': app.request.xmlHttpRequest ? 'ajax no-automatic-reload' : ''}, 'action': url('feedback')}) }}
-
-                <fieldset class="c">
-
-                    {{ form_widget(form.message, {'attr': {'style': 'width: 100%; max-width: 30rem; height: 150px;'}}) }}
-
-                    <div class="c">
-                        <input type="submit" value="{% trans %}Send feedback{% endtrans %}">
-                    </div>
-                </fieldset>
-
-                {{ form_end(form) }}
-            </div>
-            {% else %}
-            <p class="info">{% trans %}Thanks for sharing your thoughts!{% endtrans %}</p>
-        {% endif %}
-
-    </div>
-
+{% block page_body %}
+    <p>
+        {% trans %}We are happy to hear your thoughts and ideas about our service. We will review every feedback and discuss topics internally.{% endtrans %}
+        <a class="underline" href="https://github.com/lowtower/Runalyze/wiki/Troubleshooting">{{ 'Help and Support'|trans }}</a>
+    </p>
+    {{ form_start(form, {attr: {class: 'flex max-w-xl flex-col items-start gap-2' ~ (app.request.xmlHttpRequest ? ' ajax no-automatic-reload')}, action: path('feedback')}) }}
+        {{ form_row(form.message, {label: 'Feedback', row_attr: {class: 'w-full'}, attr: {rows: 6}}) }}
+        <twig:Button type="submit" small>{% trans %}Send feedback{% endtrans %}</twig:Button>
+    {{ form_end(form) }}
 {% endblock %}

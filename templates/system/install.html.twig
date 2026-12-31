@@ -11,7 +11,6 @@
 
     {% if form is defined %}
         <h2 class="font-semibold">{% trans %}Create the first administrator{% endtrans %}</h2>
-        {% form_theme form 'form/ui.html.twig' %}
         {{ form_start(form, {attr: {class: 'flex flex-col gap-4'}}) }}
         {{ form_widget(form, {attr: {class: 'flex flex-col gap-3'}}) }}
         <div class="flex flex-col items-start gap-3">

@@ -5,7 +5,6 @@
 {% block admin_title %}{% trans %}Administration{% endtrans %} · {% trans %}Notifications{% endtrans %}{% endblock %}
 
 {% block admin_content %}
-    {% form_theme form 'form/ui.html.twig' %}
     <h2>{% trans %}Send notification{% endtrans %}</h2>
     <p>{% trans %}All activated accounts that are not suspended receive the notification in their menu. Accounts registered later do not see it.{% endtrans %}</p>
     {{ form_start(form) }}

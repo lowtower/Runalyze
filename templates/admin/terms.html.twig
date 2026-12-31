@@ -3,7 +3,6 @@
 {% block admin_title %}{% trans %}Administration{% endtrans %} · {{ page_title }}{% endblock %}
 
 {% block admin_content %}
-    {% form_theme form 'form/ui.html.twig' %}
     {% if is_terms %}
         <p>{% trans %}Registration requires acceptance when terms are configured in any language.{% endtrans %}</p>
     {% else %}

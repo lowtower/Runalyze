@@ -3,7 +3,6 @@
 {% set page_title = 'Account settings'|trans %}
 
 {% block settings_content %}
-    {% form_theme form 'form/ui.html.twig' %}
     {% set grid = 'grid grid-cols-2 items-start gap-x-3 gap-y-2 @xl:grid-cols-4' %}
 
     {{ form_start(form, {attr: {class: settings_form_class ~ 'rounded-box border border-base-300 bg-base-100 px-3 pb-3 [&>fieldset:first-of-type]:border-t-0'}}) }}
