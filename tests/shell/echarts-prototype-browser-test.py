@@ -4,32 +4,12 @@ import subprocess
 import sys
 import tempfile
 from functools import partial
-from html.parser import HTMLParser
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Event, Thread
 from time import monotonic
 
 ROOT = Path(__file__).resolve().parents[2]
-
-
-class ResultParser(HTMLParser):
-    def __init__(self):
-        super().__init__()
-        self.active = False
-        self.result = ""
-
-    def handle_starttag(self, tag, attrs):
-        if tag == "pre" and dict(attrs).get("id") == "result":
-            self.active = True
-
-    def handle_endtag(self, tag):
-        if tag == "pre":
-            self.active = False
-
-    def handle_data(self, data):
-        if self.active:
-            self.result += data
 
 
 PRODUCTION_SETUP = r"""
@@ -406,18 +386,34 @@ def main():
             encoding="utf-8",
         )
         completed = subprocess.run(
-            [browser, "--headless", "--disable-gpu", "--no-sandbox",
-             "--allow-file-access-from-files", "--user-data-dir=" + str(directory / "profile"),
-             "--dump-dom", page.as_uri()],
-            capture_output=True, text=True, timeout=120, check=True,
+            ["node", "--input-type=module", "-e", """
+                import { chromium } from '@playwright/test';
+                const browser = await chromium.launch({
+                    executablePath: process.argv[1],
+                    args: ['--disable-gpu', '--no-sandbox', '--allow-file-access-from-files'],
+                });
+                try {
+                    const page = await browser.newPage();
+                    page.on('pageerror', error => console.error(error));
+                    await page.goto(process.argv[2]);
+                    await page.waitForFunction(() => {
+                        const result = document.getElementById('result');
+                        return result && result.textContent !== 'pending';
+                    }, undefined, { timeout: 60000 });
+                    console.log(await page.locator('#result').textContent());
+                } finally {
+                    await browser.close();
+                }
+            """, browser, page.as_uri()],
+            cwd=ROOT, capture_output=True, text=True, timeout=120,
         )
-        parser = ResultParser()
-        parser.feed(completed.stdout)
+        if completed.returncode:
+            raise AssertionError(f"Prototype browser failed:\n{completed.stdout}\n{completed.stderr}")
         try:
-            result = json.loads(parser.result)
+            result = json.loads(completed.stdout)
         except json.JSONDecodeError as error:
             raise AssertionError(
-                f"Invalid prototype result: {parser.result!r}\n{completed.stdout}\n{completed.stderr}"
+                f"Invalid prototype result: {completed.stdout!r}\n{completed.stderr}"
             ) from error
         if "error" in result:
             raise AssertionError(result["error"] + "\n" + completed.stderr)
