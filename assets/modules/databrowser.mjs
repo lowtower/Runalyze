@@ -19,7 +19,7 @@ export function createDataBrowser({ $, runalyze }) {
     }
 
     function initInlineDropdownLinksForActivities() {
-        $('#data-browser').find('.submenu .link').off('click').on('click', function (e){
+        $('#data-browser').find('.submenu [data-action]').off('click').on('click', function (e){
             e.stopPropagation();
 
             if ($(this).data('action') == 'delete') {

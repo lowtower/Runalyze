@@ -116,7 +116,7 @@ export function createTraining({ $, runalyze, browser }) {
     };
 
     self.removeHighlighting = function () {
-        $("#data-browser").find("tr.training").removeClass( options.highlightClass );
+        $("#data-browser").find("tr.training, li.training").removeClass( options.highlightClass );
     };
 
     self.addHighlighting = function (id) {
