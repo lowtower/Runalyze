@@ -72,7 +72,8 @@ console runalyze:system:status --format=json > /tmp/installation-status.json
 php -r '
     $status = json_decode(file_get_contents("/tmp/installation-status.json"), true, flags: JSON_THROW_ON_ERROR);
     exit($status["databaseAvailable"] === true && $status["pendingMigrations"] === 0
-        && $status["failedJobs"] === 0 && $status["unwritableDirectories"] === [] ? 0 : 1);
+        && $status["failedJobs"] === 0 && $status["unwritableDirectories"] === []
+        && $status["timezoneIndexAvailable"] === true ? 0 : 1);
 '
 # Use a separate database to exercise a failure after account and default-data writes.
 mariadb <<'SQL'

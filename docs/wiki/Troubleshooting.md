@@ -1,6 +1,6 @@
 # Troubleshoot RUNALYZE 5.0
 
-For a LAMP installation, run the commands below from `/var/www/runalyze`. If you can sign in as an administrator, open **Administration → System** first. It shows pending migrations, directories that need write access and failed jobs. From the command line, run `sudo -u www-data php bin/console runalyze:system:status` for the same checks.
+For a LAMP installation, run the commands below from `/var/www/runalyze`. If you can sign in as an administrator, open **Administration → System** first. It shows pending migrations, directories that need write access and failed jobs. From the command line, run `sudo -u www-data php bin/console runalyze:system:status` for the same checks. It also reports a missing or outdated timezone index. Without the index, imports cannot derive the timezone from the start position.
 
 For [Docker development](#docker-development), use the commands at the end of this page. For an existing 4.3 installation, follow [Upgrade from v4.3](Upgrade-from-v4.3.md) on a separate copy.
 
