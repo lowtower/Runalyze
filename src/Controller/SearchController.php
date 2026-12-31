@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Controller\My;
+namespace App\Controller;
 
 use App\Component\Account\AccountLocalDate;
 use App\Component\Search\SearchFormFields;

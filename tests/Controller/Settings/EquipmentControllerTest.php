@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Controller\My;
+namespace App\Tests\Controller\Settings;
 
 use App\Entity\Account;
 use App\Entity\Equipment;

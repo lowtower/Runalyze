@@ -1,5 +1,5 @@
 import { DateTime } from 'luxon';
-import { editedRunTitle, expect, signIn, test } from './support.mjs';
+import { editedRunTitle, expect, signIn, test, waitForApplication } from './support.mjs';
 
 const activityFile = 'tests/testfiles/fit/Fenix-2.fit';
 const today = DateTime.now().setZone('UTC').toISODate();
@@ -14,6 +14,8 @@ test('rejects a wrong password', async ({ page }) => {
 
 test('imports an activity file', async ({ page }) => {
     await signIn(page);
+    await page.waitForURL('**/dashboard');
+    await waitForApplication(page);
     await page.locator('#headline a[href$="/activity/upload"]').click();
     await page.locator('input[type=file]').setInputFiles(activityFile);
 
@@ -27,6 +29,8 @@ test('imports an activity file', async ({ page }) => {
 
 test('shows and edits the activity', async ({ page }) => {
     await signIn(page);
+    await page.waitForURL('**/dashboard');
+    await waitForApplication(page);
     await page.locator('#data-browser tr.training').getByText('Imported run').click();
     await expect(page.locator('#statistics-inner h1')).toBeVisible();
     await expect(page.locator('#statistics-inner .runalyze-chart-frame canvas').first()).toBeVisible();

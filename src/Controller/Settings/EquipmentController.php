@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Controller\My;
+namespace App\Controller\Settings;
 
 use App\Entity\Account;
 use App\Entity\Equipment;
