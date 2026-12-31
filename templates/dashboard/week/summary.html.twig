@@ -13,7 +13,7 @@
             {% set sketch = route_sketch(latest.geohashes) %}
             <div class="ms-auto flex min-w-0 items-center gap-3 max-sm:hidden">
                 <div class="min-w-0">
-                    <h2 class="font-display text-[0.9375rem] leading-tight wrap-anywhere"><a class="training inline-flex items-center gap-1.5 text-white no-underline hover:underline pointer-coarse:min-h-11" rel="{{ latest.id }}" href="{{ path('ActivityShow', {id: latest.id}) }}">{{ latest.title }} <i class="fa fa-chevron-right text-xs" aria-hidden="true"></i></a></h2>
+                    <h2 class="wrap-anywhere"><a class="training inline-flex items-center gap-1.5 text-white no-underline hover:underline pointer-coarse:min-h-11" rel="{{ latest.id }}" href="{{ path('ActivityShow', {id: latest.id}) }}">{{ latest.title }} <i class="fa fa-chevron-right text-xs" aria-hidden="true"></i></a></h2>
                     <p class="text-xs text-neutral-content">{{ latest.time|local_date('EEEMMMd') }}</p>
                     <p class="text-xs tabular-nums">
                         {%- if latest.hasDistance %}{{ distance(latest.distance, decimals: 1) }}, {% endif %}{{ latest.duration|duration }}

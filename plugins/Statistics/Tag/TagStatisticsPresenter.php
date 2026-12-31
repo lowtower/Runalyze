@@ -37,6 +37,11 @@ final readonly class TagStatisticsPresenter implements StatisticsInterface, Stat
         return $this->translator->trans('Tag analysis');
     }
 
+    public function getIcon(): string
+    {
+        return 'tag';
+    }
+
     public function getDescription(?Account $account = null): string
     {
         return $this->translator->trans('How often have you tagged your activities with tag x?');

@@ -1,9 +1,17 @@
-{% extends "base_logged_in.twig" %}
+{% extends 'dashboard/page.html.twig' %}
 
-{% block content %}
-    <div class="admin-area mx-auto max-w-6xl min-w-0 px-3 py-3 wrap-anywhere" data-runalyze-dashboard-url="{{ dashboardAvailable ? path('dashboard') : '' }}">
+{% block main_attributes %}{% endblock %}
+
+{% block panels %}
+    {% if dashboardAvailable %}{{ parent() }}{% endif %}
+{% endblock %}
+
+{% block page_content %}
+    <div class="admin-area min-w-0 pb-3 text-[0.8125rem] leading-snug" data-runalyze-dashboard-url="{{ dashboardAvailable ? path('dashboard') : '' }}">
+        {% set title %}{% block admin_title %}{% trans %}Administration{% endtrans %}{% endblock %}{% endset %}
+        <twig:PageHeader :title="title" />
         {{ include('_include/flash_messages.html.twig') }}
-        <nav class="mb-3" aria-label="{{ 'Administration'|trans }}">
+        <nav class="mb-2" aria-label="{{ 'Administration'|trans }}">
             <ul class="flex flex-wrap gap-1">
                 {% set sections = [
                     {route: 'admin_overview', label: 'Overview'|trans},
@@ -22,11 +30,8 @@
                 {% endfor %}
             </ul>
         </nav>
-        <section class="rounded-box border border-base-300 bg-base-100 p-3 sm:p-6">
-            <h1 class="font-display text-xl">{% block admin_title %}{% trans %}Administration{% endtrans %}{% endblock %}</h1>
-            <div class="panel-content @container mt-4 flex min-w-0 flex-col gap-3">
-                {% block admin_content %}{% endblock %}
-            </div>
+        <section class="panel-content @container flex min-w-0 flex-col gap-3 rounded-box border border-base-300 bg-base-100 p-3">
+            {% block admin_content %}{% endblock %}
         </section>
     </div>
 {% endblock %}

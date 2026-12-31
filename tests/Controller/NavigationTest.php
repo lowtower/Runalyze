@@ -8,6 +8,8 @@ use App\Component\Account\UserRole;
 use App\Entity\Account;
 use App\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\TestWith;
+use Symfony\Component\BrowserKit\Cookie;
 use Symfony\Component\Filesystem\Filesystem;
 
 #[Group('requiresKernel')]
@@ -69,7 +71,7 @@ final class NavigationTest extends AbstractFixturesAwareWebTestCase
     {
         $links = $this->linksIn('#navigation');
 
-        $this->assertSame([], array_diff([...self::WINDOWS, ...self::TOOL_PAGES, ...self::CONFIGURATION_PAGES, '/dashboard', '/calendar', '/activities', '/analysis', '/search', '/logout'], $links), implode("\n", $links));
+        $this->assertSame([], array_diff([...self::WINDOWS, ...self::TOOL_PAGES, ...self::CONFIGURATION_PAGES, '/dashboard', '/calendar', '/activities', '/search', '/logout'], $links), implode("\n", $links));
         $this->assertNotContains('/admin', $links);
     }
 
@@ -88,7 +90,9 @@ final class NavigationTest extends AbstractFixturesAwareWebTestCase
     {
         $page = $this->Client->request('GET', '/dashboard');
 
-        $this->assertSame('/assets/images/runalyze-logo-dark.svg', $page->filter('#navigation .logo img')->attr('src'));
+        $this->assertSame(['curves', 'runalyze', 'next'], $page->filter('#navigation .logo use')->each(
+            static fn ($part): string => str_replace('/assets/images/runalyze-logo-dark.svg#', '', (string) $part->attr('href'))
+        ));
         $this->assertSame('/assets/images/runalyze-logo.svg', $page->filter('#headline .logo img')->attr('src'));
     }
 
@@ -127,10 +131,25 @@ final class NavigationTest extends AbstractFixturesAwareWebTestCase
 
     public function testTheCurrentPageIsMarked(): void
     {
-        foreach (['/dashboard', '/calendar', '/activities', '/analysis', '/search'] as $path) {
+        foreach (['/dashboard', '/calendar', '/activities', '/search'] as $path) {
             $page = $this->Client->request('GET', $path);
 
             $this->assertSame([$path], $page->filter('#navigation [aria-current="page"]')->extract(['href']));
+        }
+    }
+
+    public function testTheStatisticsAreEntriesOfTheAnalysis(): void
+    {
+        $links = $this->linksIn('#navigation #statistics-nav');
+        $this->assertGreaterThan(9, count($links));
+
+        $last = (string) array_last($links);
+
+        foreach ([['/analysis', $links[0]], [$last, $last]] as [$path, $current]) {
+            $page = $this->Client->request('GET', $path);
+
+            $this->assertSame([$current], $page->filter('#statistics-nav[open] [aria-current="page"]')->extract(['href']));
+            $this->assertCount(0, $page->filter('#main nav'));
         }
     }
 
@@ -180,6 +199,40 @@ final class NavigationTest extends AbstractFixturesAwareWebTestCase
         }
     }
 
+    #[TestWith(['/dashboard'])]
+    #[TestWith(['/calendar'])]
+    #[TestWith(['/activities'])]
+    #[TestWith(['/activity-sum'])]
+    #[TestWith(['/analysis'])]
+    #[TestWith(['/search'])]
+    #[TestWith(['/tools'])]
+    #[TestWith(['/activity/new'])]
+    #[TestWith(['/settings/general'])]
+    #[TestWith(['/dashboard/help'])]
+    #[TestWith(['/glossary/'])]
+    #[TestWith(['/notifications'])]
+    public function testPagesHaveOneTitleAndThePanelsNextToIt(string $path): void
+    {
+        $page = $this->Client->request('GET', $path);
+
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertCount(1, $page->filter('main#page #main h1'));
+        $this->assertCount(1, $page->filter('main#page #main + #panels'));
+    }
+
+    public function testCollapsedPanelsAreRememberedInACookie(): void
+    {
+        $page = $this->Client->request('GET', '/calendar');
+        $this->assertCount(0, $page->filter('[data-panels-collapsed]'));
+        $this->assertSame('true', $page->filter('button[aria-controls="panels"]')->attr('aria-expanded'));
+
+        $this->Client->getCookieJar()->set(new Cookie('panels', 'collapsed'));
+
+        $page = $this->Client->request('GET', '/calendar');
+        $this->assertCount(1, $page->filter('[data-panels-collapsed] > #panels'));
+        $this->assertSame('false', $page->filter('button[aria-controls="panels"]')->attr('aria-expanded'));
+    }
+
     public function testFullSettingsPagesUseTheDashboardPanels(): void
     {
         $dashboard = $this->Client->request('GET', '/dashboard');
@@ -197,7 +250,7 @@ final class NavigationTest extends AbstractFixturesAwareWebTestCase
             $page = $this->Client->request('GET', $path);
 
             $this->assertStatusCode(200, $this->Client);
-            $this->assertCount(1, $page->filter('main#page #main > [data-runalyze-dashboard-url="/dashboard"]'));
+            $this->assertCount(1, $page->filter('main#page #main[data-runalyze-dashboard-url="/dashboard"]'));
             $this->assertCount(1, $page->filter('main#page #panels > template[data-runalyze-command="reload-plugins"]'), $path);
             $this->assertCount(0, $page->filter('main#page #panels > .panel'), $path);
         }

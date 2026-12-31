@@ -50,6 +50,11 @@ final readonly class TrainingTimeStatisticsPresenter implements StatisticsInterf
         return $this->translator->trans('Training times');
     }
 
+    public function getIcon(): string
+    {
+        return 'clock';
+    }
+
     public function getDescription(?Account $account = null): string
     {
         return $this->translator->trans('Plot all your activity times by daytime/weekday and list your nightly activities.');
