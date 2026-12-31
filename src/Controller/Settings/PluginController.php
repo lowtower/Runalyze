@@ -53,6 +53,12 @@ class PluginController extends AbstractPluginsAwareController
         if ($submitted) {
             $settings = $settingsSubmissionValidator->parsePluginSettingsSubmission($request->request->all());
             $reloadFlag = $this->pluginInstallationManager->updateInstalledPluginSettings($settings) ? ReloadFlag::ALL : ReloadFlag::NONE;
+
+            if (! $request->isXmlHttpRequest()) {
+                $this->addSavedFlash();
+
+                return $this->redirectToRoute('settings-plugins', status: Response::HTTP_SEE_OTHER);
+            }
         }
 
         return $this->render('settings/plugins/tab.html.twig', [
@@ -87,13 +93,37 @@ class PluginController extends AbstractPluginsAwareController
         }
 
         $installed = $this->pluginInstallationManager->install($pluginKey);
+        $configurablePluginId = $installed ? $this->findConfigurablePluginId($pluginKey) : null;
+
+        if (! $request->isXmlHttpRequest()) {
+            $this->addFlash(
+                $installed ? 'success' : 'error',
+                $this->translator->trans($installed ? 'The plugin has been successfully installed.' : 'There was a problem, the plugin could not be installed.')
+            );
+
+            return $configurablePluginId !== null
+                ? $this->redirectToConfiguration($configurablePluginId)
+                : $this->redirectToRoute('settings-plugins', status: Response::HTTP_SEE_OTHER);
+        }
 
         return $this->render('settings/plugins/installation.html.twig', [
             'plugin_key' => $pluginKey,
             'installed' => $installed,
-            'configurable_plugin_id' => $installed ? $this->findConfigurablePluginId($pluginKey) : null,
+            'configurable_plugin_id' => $configurablePluginId,
             'reload_command' => ReloadCommand::render(ReloadFlag::ALL),
         ]);
+    }
+
+    private function redirectToConfiguration(int $pluginId): Response
+    {
+        return $this->redirectToRoute('plugin-config', [
+            'id' => $pluginId,
+        ], Response::HTTP_SEE_OTHER);
+    }
+
+    private function addSavedFlash(): void
+    {
+        $this->addFlash('success', $this->translator->trans('The settings have been saved.'));
     }
 
     private function findConfigurablePluginId(string $pluginKey): ?int
@@ -162,6 +192,12 @@ class PluginController extends AbstractPluginsAwareController
                         $reloadRequired = true;
                     }
 
+                    if ($request->isMethod('POST') && ! $request->isXmlHttpRequest()) {
+                        $this->addSavedFlash();
+
+                        return $this->redirectToConfiguration((int) $id);
+                    }
+
                     return $this->render($panel->getConfigurationTemplate(), [
                         'plugin_id' => $installation->getId(),
                         'inactive' => $installation->isInactive(),
@@ -214,12 +250,20 @@ class PluginController extends AbstractPluginsAwareController
         ];
         $reloadFlag = $active !== null ? ReloadFlag::ALL : ReloadFlag::NONE;
 
-        if ($statistic instanceof StatisticsConfigurationInterface) {
-            if ($request->isMethod('POST') && $request->request->get('edit') === 'true') {
-                $statistic->updateConfiguration($account, $installation, $request->request->all());
-                $reloadFlag = ReloadFlag::combine($reloadFlag, ReloadFlag::PLUGINS);
-            }
+        if ($statistic instanceof StatisticsConfigurationInterface
+            && $request->isMethod('POST') && $request->request->get('edit') === 'true'
+        ) {
+            $statistic->updateConfiguration($account, $installation, $request->request->all());
+            $reloadFlag = ReloadFlag::combine($reloadFlag, ReloadFlag::PLUGINS);
+        }
 
+        if ($request->isMethod('POST') && ! $request->isXmlHttpRequest()) {
+            $this->addSavedFlash();
+
+            return $this->redirectToConfiguration($id);
+        }
+
+        if ($statistic instanceof StatisticsConfigurationInterface) {
             $template = $statistic->getConfigurationTemplate();
             $view['config_data'] = $statistic->getConfigurationData($account, $installation);
         }

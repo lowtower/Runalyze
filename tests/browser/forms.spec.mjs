@@ -194,7 +194,7 @@ test('the general settings can be saved', async ({ page }) => {
     await expect(page.getByText('The settings have been saved.')).toBeVisible();
     await waitForApplication(page);
     await expect(page.locator('#ajax form#config_tab_general')).toHaveCount(0);
-    await page.goto('/settings/general');
+    expect((await page.reload()).request().method()).toBe('GET');
     await waitForApplication(page);
     await expect(weekStart).toHaveValue(changed);
     await weekStart.selectOption(original);

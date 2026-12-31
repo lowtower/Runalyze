@@ -71,7 +71,18 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
             ->filter('meta[name="runalyze-panel-write-token"]')
             ->attr('content');
 
-        return $xhr ? $this->Client->xmlHttpRequest('POST', $uri, $data) : $this->Client->request('POST', $uri, $data);
+        if ($xhr) {
+            return $this->Client->xmlHttpRequest('POST', $uri, $data);
+        }
+
+        $page = $this->Client->request('POST', $uri, $data);
+        if (! $this->Client->getResponse()->isRedirection()) {
+            return $page;
+        }
+
+        $this->assertStatusCode(303, $this->Client);
+
+        return $this->Client->followRedirect();
     }
 
     #[\PHPUnit\Framework\Attributes\Group('plugin')]
@@ -136,8 +147,12 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertCount(1, $page->filter('button[type="submit"][form="' . $form->attr('id') . '"]'));
 
         $this->Client->submit($form->form());
+        $this->assertStatusCode(303, $this->Client);
+        $this->assertSame($overview, $this->Client->getResponse()->headers->get('Location'));
+        $confirmation = $this->Client->followRedirect();
+        $this->assertStringContainsString('successfully installed', $confirmation->filter('main#page .flash-messages')->text());
+        $this->Client->reload();
         $this->assertStatusCode(200, $this->Client);
-        $this->assertStringContainsString('successfully installed', (string) $this->Client->getResponse()->getContent());
 
         $plugin = $this->getEntityManager()->getRepository(Plugin::class)->findOneBy([
             'account' => $this->Account,
@@ -210,7 +225,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $entityManager->flush();
 
         $this->loginClient($this->Client, $this->Account, 'default');
-        $confirmation = $this->postWithToken('/settings/plugins/install?key=' . $key);
+        $configuration = $this->postWithToken('/settings/plugins/install?key=' . $key);
         $this->assertStatusCode(200, $this->Client);
 
         $installed = $repository->findOneBy($criteria);
@@ -218,15 +233,13 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertSame(Plugin::TYPE_STAT, $installed->getType());
         $id = $this->idOf($installed);
         $href = '/settings/plugins/config?id=' . $id;
-        $link = 'main#page a:not(.window)[data-size="small"][href="' . $href . '"]';
-        $this->assertCount(1, $confirmation->filter($link));
+        $this->assertStringEndsWith($href, $this->Client->getRequest()->getUri());
+        $this->assertStringContainsString('successfully installed', $configuration->filter('main#page .flash-messages')->text());
 
         $overview = $this->Client->request('GET', '/settings/plugins');
         $this->assertStatusCode(200, $this->Client);
         $this->assertCount(1, $overview->filter('li[id="' . $id . '_tr"] a:not(.window)[href="' . $href . '"]'));
 
-        $configuration = $this->Client->request('GET', $href);
-        $this->assertStatusCode(200, $this->Client);
         $this->assertCount(1, $configuration->filter('input[name="show_extreme_times"]'));
     }
 
@@ -1674,6 +1687,19 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
     }
 
     #[\PHPUnit\Framework\Attributes\Group('plugin')]
+    public function testInstallingAPluginInTheOverlayReloadsThePageBehindIt(): void
+    {
+        $this->loginClient($this->Client, $this->Account, 'default');
+
+        $fragment = $this->postWithToken('/settings/plugins/install?key=RunalyzePluginPanel_TagsSummary', xhr: true);
+
+        $this->assertStatusCode(200, $this->Client);
+        $id = $this->idOf($this->findPluginOf($this->Account, 'RunalyzePluginPanel_TagsSummary'));
+        $this->assertCount(1, $fragment->filter('a.window[href="/settings/plugins/config?id=' . $id . '"]'));
+        $this->assertCount(1, $fragment->filter('template[data-runalyze-command="reload-content"]'));
+    }
+
+    #[\PHPUnit\Framework\Attributes\Group('plugin')]
     public function testSportsPanelCanBeInstalledAndConfiguredWithoutLegacyClass(): void
     {
         $repository = $this->getEntityManager()->getRepository(Plugin::class);
@@ -1731,7 +1757,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
 
         $page = $this->installPlugin('RunalyzePluginPanel_Sports', $token);
         $this->assertCount(0, $page->filter('template[data-runalyze-command="reload-content"]'));
-        $this->assertCount(1, $page->filter('main#page a[href="/settings/plugins"]:not(.window)'));
+        $this->assertCount(1, $page->filter('main#page form#config_tab_plugins'));
 
         $plugin = $this->findPluginOf($this->Account, 'RunalyzePluginPanel_Sports');
         $this->assertSame(Plugin::TYPE_PANEL, $plugin->getType());
@@ -2016,7 +2042,9 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
      */
     private function installPlugin(string $key, array $token): Crawler
     {
-        $page = $this->Client->request('POST', '/settings/plugins/install?key=' . $key, $token);
+        $this->Client->request('POST', '/settings/plugins/install?key=' . $key, $token);
+        $this->assertStatusCode(303, $this->Client);
+        $page = $this->Client->followRedirect();
         $this->assertStatusCode(200, $this->Client);
         $this->assertStringContainsString('The plugin has been successfully installed.', $page->filter('.ui [role="status"]')->text());
 
@@ -2133,7 +2161,10 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertCount(1, $form);
         $this->Client->submit($form->form());
 
+        $this->assertStatusCode(303, $this->Client);
+        $page = $this->Client->followRedirect();
         $this->assertStatusCode(200, $this->Client);
+        $this->assertStringContainsString('The settings have been saved.', $page->filter('main#page .flash-messages')->text());
         $plugin = $this->getEntityManager()->getRepository(Plugin::class)->find($plugin->getId());
         $this->assertInstanceOf(Plugin::class, $plugin);
         $this->assertSame(Plugin::STATE_INACTIVE, $plugin->getActive());
