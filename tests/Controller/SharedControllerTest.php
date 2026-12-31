@@ -916,26 +916,25 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
             ]);
 
             $this->assertStatusCode(200, $this->Client);
-            $rows = $crawler->filter('#data-browser-container tr.training');
+            $rows = $crawler->filter('#data-browser-container li.training');
             $this->assertCount($showPrivateActivities ? 2 : 1, $rows);
             $this->assertCount(0, $rows->filter('[onclick]'));
-            $this->assertCount(1, $rows->filter('[data-runalyze-training-id]'));
+            $this->assertCount(1, $rows->filter('a.training[rel]'));
             $this->assertCount(1, $rows->filter('[data-runalyze-training-url]'));
 
             $publicRow = $rows->filter('#training_' . $publicActivity->getId());
-            $this->assertSame((string) $publicActivity->getId(), $publicRow->attr('data-runalyze-training-id'));
+            $this->assertSame((string) $publicActivity->getId(), $publicRow->filter('a.training')->attr('rel'));
             $this->assertSame(
                 $base . '/shared/' . $this->encodeActivityHash($this->idOf($publicActivity)),
-                $publicRow->attr('data-runalyze-training-url')
+                $publicRow->filter('a.training')->attr('data-runalyze-training-url')
             );
-            $this->assertCount(0, $rows->filter('#training_' . $privateActivity->getId() . '[data-runalyze-training-id]'));
-            $this->assertCount(0, $rows->filter('#training_' . $privateActivity->getId() . '[data-runalyze-training-url]'));
+            $this->assertCount(0, $rows->filter('#training_' . $privateActivity->getId()));
 
             $freshPage = $this->requestAsVisitor('/athlete/' . $this->Account->getUsername() . '?start=' . ($time - 86400) . '&end=' . ($time + 86400));
-            $freshRows = $freshPage->filter('#data-browser-container tr.training');
+            $freshRows = $freshPage->filter('#data-browser-container li.training');
             $this->assertCount($showPrivateActivities ? 2 : 1, $freshRows);
-            $this->assertCount(1, $freshRows->filter('#training_' . $publicId . '[data-runalyze-training-url]'));
-            $this->assertCount(0, $freshRows->filter('#training_' . $privateId . '[data-runalyze-training-url]'));
+            $this->assertCount(1, $freshRows->filter('#training_' . $publicId . ' [data-runalyze-training-url]'));
+            $this->assertCount(0, $freshRows->filter('#training_' . $privateId . ' [data-runalyze-training-url]'));
 
             foreach ([$crawler, $freshPage] as $page) {
                 $browser = $page->filter('#data-browser-container');
@@ -944,8 +943,8 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
                 $this->assertStringContainsString('3.11', $publicRow->text());
                 $this->assertStringContainsString('mi', $publicRow->text());
                 $this->assertStringNotContainsString('177', $publicRow->text());
-                $this->assertStringNotContainsString('188', $browser->filter('tr.training')->text());
-                $this->assertCount(0, $browser->filter('td[style*="color:rgb(17, 18, 19)"]'));
+                $this->assertStringNotContainsString('188', $browser->filter('li.training')->text());
+                $this->assertCount(0, $browser->filter('dd[style*="color:rgb(17, 18, 19)"]'));
                 if ($showPrivateActivities) {
                     $this->assertStringContainsString('Private browser run', $browser->text());
                 } else {

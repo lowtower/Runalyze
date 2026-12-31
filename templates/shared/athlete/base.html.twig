@@ -13,7 +13,7 @@
     {% set config_object = config(account) %}
 
     {% if not app.request.xmlHttpRequest %}
-        <main class="mx-auto flex w-full max-w-6xl min-w-0 flex-col gap-3 px-2 py-3">
+        <main class="mx-auto box-border flex w-full max-w-6xl min-w-0 flex-col gap-3 px-2 py-3">
             <section id="public-tabs" class="ui min-w-0 rounded-box border border-base-300 bg-base-100 p-3 sm:p-5">
                 <header class="flex items-center justify-between gap-3">
                     <h1 class="font-display text-xl wrap-anywhere">{% trans with {'%username%': account.username} %}Activity data of %username%{% endtrans %}</h1>
@@ -52,7 +52,7 @@
                 {% endif %}
             </section>
 
-            <div id="data-browser" class="panel min-w-0">
+            <div id="data-browser" class="min-w-0">
                 <div id="publicList">
     {% endif %}
 

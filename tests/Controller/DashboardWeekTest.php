@@ -145,7 +145,7 @@ final class DashboardWeekTest extends AbstractFixturesAwareWebTestCase
         $page = $this->Client->request('GET', '/dashboard');
         $this->assertSame('This week', $page->filter('#data-browser h1')->text());
 
-        $previous = $page->filter('#data-browser header a.ajax[target="data-browser-inner"]')->first();
+        $previous = $page->filter('#data-browser header a.ajax[data-target="data-browser-inner"]')->first();
         $week = $this->Client->xmlHttpRequest('GET', (string) $previous->attr('href'));
 
         $this->assertStatusCode(200, $this->Client);
