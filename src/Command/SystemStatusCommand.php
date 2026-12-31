@@ -47,13 +47,14 @@ final readonly class SystemStatusCommand
                 'Pending migrations: ' . ($status['pendingMigrations'] ?? 'unavailable'),
                 'Failed jobs: ' . ($status['failedJobs'] ?? 'unavailable'),
                 'Unwritable directories: ' . ($status['unwritableDirectories'] === [] ? 'none' : implode(', ', $status['unwritableDirectories'])),
+                'Timezone index: ' . ($status['timezoneIndexAvailable'] ? 'available' : 'missing or outdated, run php bin/download-data.php timezone'),
                 'Public registration: ' . ($status['registrationEnabled'] ? 'enabled' : 'disabled'),
                 'Host names: ' . ($status['hostNamesRestricted'] ? 'restricted' : 'unrestricted'),
             ], OutputInterface::OUTPUT_RAW);
         }
 
         return $status['databaseAvailable'] && $status['pendingMigrations'] === 0
-            && $status['failedJobs'] === 0 && $status['unwritableDirectories'] === []
+            && $status['failedJobs'] === 0 && $status['unwritableDirectories'] === [] && $status['timezoneIndexAvailable']
             ? Command::SUCCESS
             : Command::FAILURE;
     }
