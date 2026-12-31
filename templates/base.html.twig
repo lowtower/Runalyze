@@ -42,6 +42,7 @@
 {% endblock %}
 
 <body{% block body_attributes %}{% endblock %}>
+{{ include('_include/impersonation_marker.html.twig', with_context: false) }}
 {% endif %}
 
 {% block body %}
@@ -50,7 +51,6 @@
 {% include 'analytics.html.twig' %}
 
 {% if not app.request.xmlHttpRequest %}
-{% include '_include/impersonation_marker.html.twig' %}
 </body>
 </html>
 {% endif %}

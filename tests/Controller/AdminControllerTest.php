@@ -235,7 +235,7 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertEmailAddressContains($mail, 'To', $admin->getMail());
         $this->assertStringContainsString(
             'The test mail to ' . $admin->getMail() . ' has been sent.',
-            $this->Client->followRedirect()->filter('.flash-messages .okay')->text()
+            $this->Client->followRedirect()->filter('.flash-messages .d-alert-success')->text()
         );
     }
 
@@ -246,7 +246,7 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertStringContainsString(
             'The test mail could not be sent: Connection could not be established',
-            $this->Client->followRedirect()->filter('.flash-messages .error')->text()
+            $this->Client->followRedirect()->filter('.flash-messages .d-alert-error')->text()
         );
     }
 
@@ -257,7 +257,7 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertStringContainsString(
             'The test mail could not be sent: Email "invalid"',
-            $this->Client->followRedirect()->filter('.flash-messages .error')->text()
+            $this->Client->followRedirect()->filter('.flash-messages .d-alert-error')->text()
         );
     }
 
@@ -1017,7 +1017,7 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertEmailHtmlBodyContains($mail, 'http://localhost/de/account/activate/' . $hash);
 
         $details = $this->Client->followRedirect();
-        $this->assertStringContainsString('The activation mail has been sent.', $details->filter('.flash-messages .okay')->text());
+        $this->assertStringContainsString('The activation mail has been sent.', $details->filter('.flash-messages .d-alert-success')->text());
         $this->assertStringContainsString('Activation mail resent', $details->filter('.account-access-events tbody tr')->text());
         $this->assertSame($hash, $this->reloadAccount($target)->getActivationHash());
 
@@ -1043,7 +1043,7 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
         $this->resendActivationMail($this->getEmptyAccount()->setActivationHash(str_repeat('a1', 16)));
 
         $details = $this->Client->followRedirect();
-        $this->assertStringContainsString('The activation mail could not be sent: ' . $error, $details->filter('.flash-messages .error')->text());
+        $this->assertStringContainsString('The activation mail could not be sent: ' . $error, $details->filter('.flash-messages .d-alert-error')->text());
         $this->assertCount(0, $details->filter('.account-access-events'));
     }
 
@@ -1063,7 +1063,7 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertEmailCount(0);
         $this->assertStringContainsString(
             'The account cannot be activated by mail.',
-            $this->Client->followRedirect()->filter('.flash-messages .error')->text()
+            $this->Client->followRedirect()->filter('.flash-messages .d-alert-error')->text()
         );
 
         $this->getEmptyAccount()->setSuspended(false)->setActivationHash(null);
@@ -1114,7 +1114,7 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
             new Filesystem()->remove($dataDirectory);
         }
 
-        $this->assertStringContainsString('The account empty has been deleted.', $this->Client->followRedirect()->filter('.flash-messages .okay')->text());
+        $this->assertStringContainsString('The account empty has been deleted.', $this->Client->followRedirect()->filter('.flash-messages .d-alert-success')->text());
         $this->getEntityManager()->clear();
         $this->assertNull($this->getEntityManager()->find(Account::class, $id));
         $this->Client->request('GET', '/admin/accounts/' . $id);
@@ -1135,7 +1135,7 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->submitDeletion($target, $target->getUsername());
 
-        $warning = $this->Client->followRedirect()->filter('.flash-messages .warning')->text();
+        $warning = $this->Client->followRedirect()->filter('.flash-messages .d-alert-warning')->text();
         $this->assertStringContainsString('but not all of its files', $warning);
         $this->assertStringContainsString('"' . $id . '-"', $warning);
         $this->assertStringNotContainsString('/secret/path', $warning);
@@ -1149,7 +1149,7 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->submitDeletion($target, 'default');
 
-        $this->assertStringContainsString('The username does not match.', $this->Client->followRedirect()->filter('.flash-messages .error')->text());
+        $this->assertStringContainsString('The username does not match.', $this->Client->followRedirect()->filter('.flash-messages .d-alert-error')->text());
         $this->assertSame('empty', $this->reloadAccount($target)->getUsername());
     }
 
