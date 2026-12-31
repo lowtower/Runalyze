@@ -16,7 +16,7 @@
 {% endblock %}
 
 {% block search_content %}
-    <div class="ui @container py-2 text-[0.8125rem]">
+    <div class="@container py-2 text-[0.8125rem]">
         {% if form %}
             <h1 class="font-display text-[0.9375rem] font-semibold">{{ 'Search for activities'|trans }}</h1>
             <form action="{{ url('search') }}{{ app.request.xmlHttpRequest ? '' : '#searchResult' }}" method="post" id="search" class="mt-1 rounded-box border border-base-300 bg-base-100 p-2 sm:px-3{{ app.request.xmlHttpRequest ? ' ajax' }}">

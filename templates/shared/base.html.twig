@@ -6,7 +6,7 @@
     {% if not app.request.xmlHttpRequest %}
         {{ include('_include/js_init.html.twig', {'sharedView': true}) }}
 
-        <header class="ui flex min-h-14 flex-wrap items-center gap-x-4 px-3 py-1">
+        <header class="flex min-h-14 flex-wrap items-center gap-x-4 px-3 py-1">
             {{ include('_include/logo.html.twig', with_context: false) }}
             {% if username and hasPublicList %}
                 <twig:Button href="{{ url('shared-athlete', {username: username}) }}" variant="ghost" icon="user" small class="ms-auto">{% trans with {'%username%': username} %}Athlete page of %username%{% endtrans %}</twig:Button>
@@ -20,7 +20,6 @@
     {% endblock %}
 
     {% if not app.request.xmlHttpRequest %}
-        <br class="clear">
         <footer>
             {{ include('_include/legal_links.html.twig') }}
         </footer>

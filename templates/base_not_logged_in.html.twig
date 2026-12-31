@@ -2,8 +2,6 @@
 
 {% block html_head_scripts %}{% endblock %}
 
-{% block body_attributes %} class="ui"{% endblock %}
-
 {% block body %}
     {% if not app.request.xmlHttpRequest %}
         <header class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-6">
@@ -25,7 +23,7 @@
         </header>
     {% endif %}
 
-    <main class="ui public-page mx-auto w-full max-w-5xl px-3 pb-6 wrap-anywhere">
+    <main class="public-page mx-auto w-full max-w-5xl px-3 pb-6 wrap-anywhere">
         <div class="mx-auto flex {% block width %}max-w-xl{% endblock %} flex-col gap-5">
             <section id="login-window" class="rounded-box border border-base-300 bg-base-100 p-4 sm:p-6">
                 {% block content %}{% endblock %}

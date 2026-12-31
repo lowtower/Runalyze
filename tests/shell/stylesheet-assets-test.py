@@ -8,9 +8,6 @@ from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[2]
 PUBLIC = ROOT / "public"
-APPLICATION_IMAGES = (
-    "public/assets/v2.x/img/wait.gif",
-)
 LEAFLET_CSS_IMAGES = ("layers.png", "layers-2x.png", "marker-icon.png")
 LEAFLET_MARKER_IMAGES = ("marker-icon.png", "marker-icon-2x.png", "marker-shadow.png")
 LEAFLET_IMAGES = ROOT / "node_modules/leaflet/dist/images"
@@ -71,21 +68,16 @@ def check_css_entry(manifest, name):
     return check_stylesheet(stylesheet)
 
 
-def expected_application_resources():
-    resources = {path: {""} for path in APPLICATION_IMAGES + FONT_AWESOME_FONTS}
-    return resources
-
-
-def check_vite_application(entries, manifest):
+def check_vite_stylesheet(entries, manifest):
     expected = {}
-    for source, fragments in expected_application_resources().items():
+    for source in FONT_AWESOME_FONTS:
         built = (PUBLIC / manifest["build/" + source].lstrip("/")).resolve()
-        assert built.is_relative_to(PUBLIC / "build"), f"Unexpected application resource: {built}"
+        assert built.is_relative_to(PUBLIC / "build"), f"Unexpected resource: {built}"
         assert built.read_bytes() == (ROOT / source).read_bytes(), f"Resource bytes changed: {source}"
-        expected[built] = fragments
+        expected[built] = {""}
 
-    actual = check_css_entry(entries, "application")
-    icon_css = ROOT / "lib/less/runalyze-icon-masks.css"
+    actual = check_css_entry(entries, "ui")
+    icon_css = ROOT / "assets/styles/icons.css"
     icon_sources = {
         (icon_css.parent / next(group for group in match.groups() if group is not None)).resolve()
         for match in CSS_URL.finditer(icon_css.read_text(encoding="utf-8"))
@@ -129,25 +121,21 @@ def check_vite_application(entries, manifest):
         assert len(matches) == 1, f"Expected one built CSS resource for Leaflet {name}: {matches}"
         expected[matches[0]] = {""}
 
+    archivo = {path.read_bytes() for path in ARCHIVO_FONTS.glob("archivo-*-wdth-normal.woff2")}
+    fonts = [resource for resource in actual.keys() - expected.keys() if resource.read_bytes() in archivo]
+    assert archivo and len(fonts) == len(archivo), f"Expected the Archivo fonts: {fonts}"
+    expected.update((font, {""}) for font in fonts)
+
     for name in LEAFLET_MARKER_IMAGES:
         built = PUBLIC / "build/leaflet/images" / name
         assert built.read_bytes() == (LEAFLET_IMAGES / name).read_bytes(), f"Leaflet marker bytes changed: {name}"
 
     assert actual == expected, (
-        f"Application CSS resource paths or fragments differ: "
+        f"CSS resource paths or fragments differ: "
         f"missing={expected.keys() - actual.keys()}, unexpected={actual.keys() - expected.keys()}, "
         f"changed={sorted(str(path) for path in expected.keys() & actual.keys() if expected[path] != actual[path])}"
     )
-    print("Vite application CSS-only entry references all expected original resource bytes and URL fragments")
-
-
-def check_vite_ui(entries):
-    resources = check_css_entry(entries, "ui")
-    expected = {path.read_bytes() for path in ARCHIVO_FONTS.glob("archivo-*-wdth-normal.woff2")}
-    assert expected and {resource.read_bytes() for resource in resources} == expected, (
-        "Vite UI stylesheet does not reference the Archivo fonts"
-    )
-    print("Vite UI CSS-only entry and fonts verified")
+    print("Vite CSS-only entry references all expected original resource bytes and URL fragments")
 
 
 def main():
@@ -163,8 +151,7 @@ def main():
     entries = json.loads((PUBLIC / "build/entrypoints.json").read_text(encoding="utf-8"))
     manifest = json.loads((PUBLIC / "build/manifest.json").read_text(encoding="utf-8"))
     assert entries["isProd"] is True, "Expected production entrypoints"
-    check_vite_application(entries, manifest)
-    check_vite_ui(entries)
+    check_vite_stylesheet(entries, manifest)
 
 
 if __name__ == "__main__":

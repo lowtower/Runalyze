@@ -1,6 +1,6 @@
 {# A list of activities. The date is the link to the activity. #}
 {% set highlightable = highlightable|default(false) %}
-<div class="ui text-[0.8125rem]">
+<div class="text-[0.8125rem]">
     {% set rows %}
         {%- for row in results.rows %}
             <li data-activity-result{% if highlightable %} id="training_{{ row.activityId }}"{% endif %} class="flex flex-wrap items-center gap-x-3 gap-y-0.5 rounded-field px-2 py-1{{ highlightable ? ' training [&.highlight]:bg-info/20' }}">

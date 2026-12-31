@@ -1,4 +1,4 @@
-<aside id="navigation" tabindex="-1" aria-label="{{ 'Menu'|trans }}" class="ui flex w-60 shrink-0 flex-col gap-6 overflow-y-auto bg-neutral px-3 py-6 text-neutral-content xl:sticky xl:top-0 xl:h-dvh">
+<aside id="navigation" tabindex="-1" aria-label="{{ 'Menu'|trans }}" class="flex w-60 shrink-0 flex-col gap-6 overflow-y-auto bg-neutral px-3 py-6 text-neutral-content xl:sticky xl:top-0 xl:h-dvh">
     <div class="flex items-center justify-between gap-2 xl:justify-center">
         {{ include('_include/logo.html.twig', {dark: true}, with_context: false) }}
         <button type="button" hidden data-runalyze-navigation-close class="grid size-11 cursor-pointer place-items-center rounded-field hover:bg-white/10 xl:hidden">
@@ -85,4 +85,4 @@
     <p class="ps-4 text-xs">v{{ RUNALYZE_VERSION }}#{{ RUNALYZE_DATE }}</p>
 </aside>
 
-<dialog id="navigation-dialog" aria-label="{{ 'Menu'|trans }}" class="ui bg-neutral text-neutral-content"></dialog>
+<dialog id="navigation-dialog" aria-label="{{ 'Menu'|trans }}" class="bg-neutral text-neutral-content"></dialog>

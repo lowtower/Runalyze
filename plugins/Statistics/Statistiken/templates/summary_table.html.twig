@@ -14,7 +14,7 @@
 {% endfor %}
 {% set columns = table.columns|filter((column, index) => index in used) %}
 {# A narrow container keeps the wrapped rows if there are too many columns for a table. #}
-<div class="ui bg-transparent text-[0.8125rem]{{ columns|length > 13 ? ' max-w-4xl' }}">
+<div class="text-[0.8125rem]{{ columns|length > 13 ? ' max-w-4xl' }}">
 <twig:Section :title="table.title" class="summary-{{ table.period }}">
     {# Without enough space the values of a row wrap instead of a scrollbar. #}
     <table class="zebra w-full tabular-nums @max-4xl:block [&_:is(thead,tbody)]:@max-4xl:block">

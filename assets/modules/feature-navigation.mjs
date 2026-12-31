@@ -37,12 +37,6 @@ export function createFeatureNavigation({ $, runalyze, browser }) {
         });
     }
 
-    function initToolbars() {
-        $(".toolbar-opener").off('click').on('click', function () {
-            $(this).parent().parent().toggleClass('open');
-        });
-    }
-
     function select(link) {
         $('a.change[target=' + $(link).attr('target') + ']').removeAttr('aria-current').removeClass('triggered').parent().removeClass('triggered');
         $(link).attr('aria-current', 'true').addClass('triggered').parent().addClass('triggered');
@@ -57,8 +51,6 @@ export function createFeatureNavigation({ $, runalyze, browser }) {
             }
         }).off('click').on('click', function (e) {
             e.preventDefault();
-
-            $(this).closest("li.with-submenu").find("span.link").text($(this).text());
 
             select(this);
 
@@ -88,5 +80,5 @@ export function createFeatureNavigation({ $, runalyze, browser }) {
         });
     }
 
-    return { initAjaxLinks, initPostButtons, initToggle, initToolbars, initChangeDiv };
+    return { initAjaxLinks, initPostButtons, initToggle, initChangeDiv };
 }
