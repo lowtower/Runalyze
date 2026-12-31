@@ -26,18 +26,8 @@
 		background-position: 9px center;
 		background-repeat: no-repeat;
 
-		&:hover,
-		&.triggered {
+		&:hover {
 			background-color: @blocklist-bg-color-hover;
-		}
-
-		&.triggered {
-			color: #000;
-		}
-
-		&.nopadding {
-			width: 120px;
-			padding: 5px;
 		}
 
 		&.w100 {
@@ -55,13 +45,6 @@
 			font-size: (@blocklist-height + 2*@blocklist-padding-top-bottom)/2;
 			text-align: center;
 		}
-	}
-
-	&.blocklist-width-auto a,
-	&.blocklist-width-auto button {
-		display: inline-block;
-		width: auto;
-		padding-right: (2*@blocklist-padding-top-bottom);
 	}
 }
 
