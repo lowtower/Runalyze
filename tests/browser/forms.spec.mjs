@@ -78,12 +78,25 @@ for (const [device, width, isListOpen] of [['phones', 390, false], ['wide screen
 }
 
 test('the general settings can be saved', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
     await page.goto('/settings?key=config_tab_general');
+    const form = page.locator('main#page form#config_tab_general');
+    await expect(form).toBeVisible();
+    const weekStart = form.getByLabel('Beginning of the week');
+    const original = await weekStart.inputValue();
+    const changed = original === '1' ? '0' : '1';
+    await weekStart.selectOption(changed);
     await page.getByRole('button', { name: 'Activity form', exact: true }).click();
     await expect(page.getByLabel('Heart rate unit')).toBeHidden();
     await expect(page.getByRole('checkbox', { name: 'Calculate energy' })).toBeVisible();
 
     await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(page.getByText('The settings have been saved.')).toBeVisible();
+    await expect(page.locator('#ajax form#config_tab_general')).toHaveCount(0);
+    await page.goto('/settings?key=config_tab_general');
+    await expect(weekStart).toHaveValue(changed);
+    await weekStart.selectOption(original);
+    await form.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(page.getByText('The settings have been saved.')).toBeVisible();
 });
 

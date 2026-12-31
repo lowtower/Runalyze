@@ -1,21 +1,26 @@
 {% extends 'settings/base.html.twig' %}
 
 {% set page_title = 'General settings'|trans %}
+{% if has_tab and not app.request.xmlHttpRequest %}
+    {% set dashboard_url = path('dashboard') %}
+{% endif %}
 
 {% block content %}
     {{ parent() }}
-    {% if submitted %}
+    {% if app.request.xmlHttpRequest and submitted %}
         {% if calendar_range is not null %}
             <template data-runalyze-command="change-data-browser-range" data-runalyze-range="{{ calendar_range }}"></template>
         {% endif %}
         {{ reload_command }}
     {% endif %}
-    <template data-runalyze-command="reset-overlay-classes"></template>
+    {% if app.request.xmlHttpRequest %}
+        <template data-runalyze-command="reset-overlay-classes"></template>
+    {% endif %}
 {% endblock %}
 
 {% block settings_content %}
     {% if submitted %}
-        {# The script fades out the element "submit-info", the other messages stay readable. #}
+        {# In the legacy overlay only, the script fades out the success message. #}
         <twig:Alert type="success" id="submit-info" class="mb-2">{{ 'The settings have been saved.'|trans }}</twig:Alert>
         <div id="settings-messages" class="flex flex-col gap-1 not-empty:mb-2">
             {%- for message in messages -%}
@@ -33,7 +38,7 @@
         </div>
     {% endif %}
     {% if has_tab %}
-        <form action="settings?key=config_tab_general&amp;form=true" method="post" id="config_tab_general" class="ajax no-automatic-reload rounded-box border border-base-300 bg-base-100 px-3 pb-3 [&>fieldset:first-of-type]:border-t-0">
+        <form action="{{ path('settings', {key: 'config_tab_general', form: 'true'}) }}" method="post" id="config_tab_general" class="{{ app.request.xmlHttpRequest ? 'ajax no-automatic-reload ' : '' }}rounded-box border border-base-300 bg-base-100 px-3 pb-3 [&>fieldset:first-of-type]:border-t-0">
             <input type="hidden" name="configTabKey" value="config_tab_general">
             <input type="hidden" name="_token" value="{{ csrf_token }}">
             {% for fieldset in fieldsets %}

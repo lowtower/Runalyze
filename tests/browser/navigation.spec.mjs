@@ -27,6 +27,24 @@ test('the sidebar opens a window beside the dashboard', async ({ page }) => {
     await expect(page.locator('#data-browser')).toBeVisible();
 });
 
+for (const [device, size] of [['phones', phone], ['wide screens', { width: 1280, height: 800 }]]) {
+    test(`general settings open as a page on ${device}`, async ({ page }) => {
+        await page.setViewportSize(size);
+        if (device === 'phones') {
+            await page.getByRole('button', { name: 'Menu', exact: true }).click();
+        }
+        await navigation(page).getByText('Configuration').click();
+        await navigation(page).getByRole('link', { name: 'General settings' }).click();
+        await expect(page).toHaveURL(/\/settings\?key=config_tab_general$/);
+        await expect(page.locator('main#page form#config_tab_general')).toBeVisible();
+        await expect(page.locator('#ajax form#config_tab_general')).toHaveCount(0);
+        await expect(page.locator('#overlay')).toBeHidden();
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(size.width);
+        await page.goBack();
+        await expect(page).toHaveURL(/\/dashboard$/);
+    });
+}
+
 test('the sidebar works with the keyboard', async ({ page }) => {
     await navigation(page).locator('summary', { hasText: 'Tools' }).press('Enter');
     await page.keyboard.press('Tab');

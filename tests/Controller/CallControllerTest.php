@@ -348,15 +348,15 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
 
         $content = (string) $this->Client->getResponse()->getContent();
 
-        $this->assertStringContainsString('<template data-runalyze-command="reset-overlay-classes"></template>', $content);
+        $this->assertStringNotContainsString('<template data-runalyze-command="reset-overlay-classes"></template>', $content);
         $this->assertStringNotContainsString('Runalyze.Overlay.removeClasses();', $content);
         $this->assertStringContainsString('id="headline"', $content);
         $page = new Crawler($content);
-        $form = $page->filter('form#config_tab_general');
+        $form = $page->filter('main#page [data-runalyze-dashboard-url="/dashboard"] form#config_tab_general');
         $this->assertCount(1, $form);
-        $this->assertSame('settings?key=config_tab_general&form=true', $form->attr('action'));
+        $this->assertSame('/settings?key=config_tab_general&form=true', $form->attr('action'));
         $this->assertSame('post', $form->attr('method'));
-        $this->assertStringStartsWith('ajax no-automatic-reload ', (string) $form->attr('class'));
+        $this->assertCount(0, $page->filter('form#config_tab_general.ajax'));
         $this->assertCount(1, $form->filter('input[name="configTabKey"][value="config_tab_general"]'));
         $this->assertCount(1, $form->filter('input[name="_token"]'));
         $this->assertCount(1, $form->filter('button[name="submit"][type="submit"]'));
@@ -367,6 +367,40 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
             static fn (Crawler $fieldset): ?string => $fieldset->attr('id')
         ));
         $this->assertCount(1, $form->filter('input[name="TRAINING_MAP_SHOW_FIRST_sent"][value="true"]'));
+        $this->assertCount(0, $page->filter('#submit-info'));
+
+        $fragment = $this->Client->xmlHttpRequest('GET', '/settings?key=config_tab_general');
+        $this->assertCount(1, $fragment->filter('form#config_tab_general.ajax.no-automatic-reload'));
+        $this->assertCount(1, $fragment->filter('template[data-runalyze-command="reset-overlay-classes"]'));
+        $this->assertCount(0, $fragment->filter('[data-runalyze-dashboard-url]'));
+    }
+
+    public function testGeneralSettingsCanBeSavedOnThePageWithoutOverlayCommands(): void
+    {
+        $this->loginClient($this->Client, $this->Account, 'default');
+
+        $page = $this->Client->request('GET', '/settings?key=config_tab_general');
+        $token = (string) $page->filter('form#config_tab_general input[name="_token"]')->attr('value');
+        $this->assertNotSame('', $token);
+        $page = $this->Client->request('POST', '/settings?key=config_tab_general&form=true', [
+            '_token' => $token,
+            'WEEK_START' => '0',
+            'DISTANCE_UNIT_SYSTEM' => 'imperial',
+            'DB_DISPLAY_MODE' => 'month',
+        ]);
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertCount(1, $page->filter('main#page #submit-info'));
+        $this->assertCount(1, $page->filter('main#page #settings-messages .d-alert-warning'));
+        $this->assertCount(0, $page->filter('template[data-runalyze-command]'));
+        $this->assertSame('0', $page->filter('select[name="WEEK_START"] option[selected]')->attr('value'));
+        $this->assertSame('imperial', $page->filter('select[name="DISTANCE_UNIT_SYSTEM"] option[selected]')->attr('value'));
+        $this->assertSame('month', $page->filter('select[name="DB_DISPLAY_MODE"] option[selected]')->attr('value'));
+
+        $page = $this->Client->request('GET', '/settings?key=config_tab_general');
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertSame('0', $page->filter('select[name="WEEK_START"] option[selected]')->attr('value'));
+        $this->assertSame('imperial', $page->filter('select[name="DISTANCE_UNIT_SYSTEM"] option[selected]')->attr('value'));
+        $this->assertSame('month', $page->filter('select[name="DB_DISPLAY_MODE"] option[selected]')->attr('value'));
         $this->assertCount(0, $page->filter('#submit-info'));
     }
 
