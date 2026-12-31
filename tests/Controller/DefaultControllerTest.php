@@ -478,7 +478,8 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertCount(0, $crawler->filter('#registration_termsAccepted'));
         $this->assertGreaterThan(0, $crawler->filter('a[href="/en/privacy"]')->count());
         $this->assertCount(1, $crawler->filter('input[type="hidden"][name="registration[textTimezone]"][data-registration-timezone]'));
-        $this->assertCount(1, $crawler->filter('[data-password-reveal="registration_plainPassword"]'));
+        $this->assertCount(1, $crawler->filter('button[type="button"][data-password-reveal="registration_plainPassword"]'));
+        $this->assertCount(1, $crawler->filter('main.ui #registration_plainPassword[autocomplete="new-password"]'));
         $this->assertStringNotContainsString('moment.tz.guess()', (string) $this->Client->getResponse()->getContent());
     }
 
