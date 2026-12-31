@@ -41,7 +41,7 @@
 
     {% if hasFiles %}
         {% set prefix = app.user.id ~ '-runalyze-backup-' %}
-        <h2 class="mt-3 font-display text-[0.9375rem] font-semibold">{% trans %}Available exports{% endtrans %}</h2>
+        <h2 class="mt-3">{% trans %}Available exports{% endtrans %}</h2>
         {{ include('tools/file_list.html.twig', {id: 'backup-list', files: files|map(file => {
             name: file.filename|replace({(prefix): ''}),
             url: url('tools-backup-download', {filename: file.filename|replace({(prefix): ''})}),

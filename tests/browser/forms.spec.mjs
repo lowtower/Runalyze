@@ -303,7 +303,7 @@ test('race statistics sort on a phone without loading Tablesorter', async ({ pag
     await page.setViewportSize({ width: 390, height: 800 });
     await page.goto('/analysis');
     await waitForApplication(page);
-    const raceUrl = await page.locator('#statistics-nav > details').getByRole('link', { name: 'Race results', includeHidden: true }).getAttribute('href');
+    const raceUrl = await page.locator('#statistics-nav').getByRole('link', { name: 'Race results', includeHidden: true }).getAttribute('href');
     const allUrl = new URL(raceUrl, page.url());
     allUrl.searchParams.set('view', 'all');
     await page.goto(allUrl.href);
@@ -484,6 +484,7 @@ test('a sport can be created and deleted on a phone without an overlay', async (
     await page.locator('main#page form[name="sport"]').getByRole('button', { name: 'Add', exact: true }).click();
     await expect(page.locator('main#page').getByRole('heading', { name: 'Edit sport' })).toBeVisible();
     await page.locator('main#page').getByRole('link', { name: 'back to list' }).click();
+    await waitForApplication(page);
     const sport = page.getByRole('link', { name: 'Mobile test sport', exact: true });
     await expect(sport).toBeVisible();
     const remove = page.getByRole('button', { name: 'Delete: Mobile test sport', exact: true });

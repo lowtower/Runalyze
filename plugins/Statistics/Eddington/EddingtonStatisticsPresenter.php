@@ -48,6 +48,11 @@ final readonly class EddingtonStatisticsPresenter implements StatisticsInterface
         return $this->translator->trans('Eddington number');
     }
 
+    public function getIcon(): string
+    {
+        return 'ranking-star';
+    }
+
     public function getDescription(?Account $account = null): string
     {
         return $this->translator->trans('Your Eddington numbers for distance, duration, elevation and TRIMP.');

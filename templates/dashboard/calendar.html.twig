@@ -1,21 +1,7 @@
-{% extends 'base_logged_in.twig' %}
+{% extends 'dashboard/activity_browser.html.twig' %}
 
-{% block content %}
-    <div id="container" data-runalyze-content-url="{{ path('calendar') }}">
-        <div id="main" class="min-w-0">
-            <div id="data-browser" class="px-2 sm:px-3">
-                <div id="data-browser-inner">
-                    {{ include('dashboard/data_browser/index.html.twig', data_browser, with_context: false) }}
-                </div>
-            </div>
+{% block container_attributes %}{{ parent() }} data-runalyze-content-url="{{ path('calendar') }}"{% endblock %}
 
-            {# The space stays, because opening an activity scrolls to it. #}
-            <div class="has-[#statistics-inner>em]:invisible has-[#statistics-inner>em]:h-0 has-[#statistics-inner>em]:overflow-hidden">
-                {{ include('dashboard/statistics.html.twig', {
-                    content: statistics_content,
-                    placeholder: 'Select an activity to see its details.'|trans,
-                }, with_context: false) }}
-            </div>
-        </div>
-    </div>
+{% block data_browser %}
+    {{ include('dashboard/data_browser/index.html.twig', data_browser, with_context: false) }}
 {% endblock %}

@@ -1,26 +1,19 @@
-{% extends 'base_logged_in.twig' %}
+{% extends 'dashboard/page.html.twig' %}
 
-{% block content %}
+{% block page_content %}
     {% if app.request.xmlHttpRequest %}
         {{ block('tool_page_content') }}
     {% else %}
-        <div class="grid min-w-0 grid-cols-1 items-start xl:grid-cols-[minmax(0,1fr)_21.5rem]">
-            <div id="main" class="min-w-0" data-runalyze-dashboard-url="{{ path('dashboard') }}">
-                <div id="tools-page" class="px-2 sm:px-3" data-runalyze-tool-page>
-                    {{ block('tool_page_content') }}
-                </div>
-            </div>
-
-            {# Load the panels separately from the tool request and its form processing. #}
-            {{ include('dashboard/panels-sidebar.html.twig', {}, with_context: false) }}
+        <div id="tools-page" data-runalyze-tool-page>
+            {{ block('tool_page_content') }}
         </div>
-        {% do automaticReloadCommand(app.session.flashBag) %}
     {% endif %}
 {% endblock %}
 
 {% block tool_page_content %}
-    <div class="@container py-2 text-[0.8125rem]">
-        <h1 class="font-display text-[0.9375rem] font-semibold">{% block tool_title %}{% endblock %}</h1>
+    <div class="@container pb-2 text-[0.8125rem]">
+        {% set title %}{% block tool_title %}{% endblock %}{% endset %}
+        <twig:PageHeader :title="title" />
         {{ include('_include/flash_messages.html.twig') }}
         {% block tool_content %}{% endblock %}
     </div>

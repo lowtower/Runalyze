@@ -161,13 +161,10 @@ class DashboardController extends AbstractPluginsAwareController
     public function analysisAction(Request $request, #[CurrentUser] Account $account): Response
     {
         $pluginId = $this->statisticsProvider->selectPlugin($request->query->has('pluginid') ? $request->query->getInt('pluginid') : null);
-        $navigation = $this->statisticsProvider->navigation($pluginId);
 
         return $pluginId === null
-            ? $this->render('dashboard/analysis.html.twig', [
-                'navigation' => $navigation,
-            ])
-            : $this->getResponseFor($pluginId, $request, $account, $navigation);
+            ? $this->render('dashboard/analysis.html.twig')
+            : $this->getResponseFor($pluginId, $request, $account);
     }
 
     /**

@@ -1,26 +1,13 @@
-{% extends 'base_logged_in.twig' %}
+{% extends 'dashboard/page.html.twig' %}
 
-{% block content %}
-    {% if app.request.xmlHttpRequest %}
-        {{ block('statistic') }}
-    {% else %}
-        <div id="main" class="box-border min-w-0 px-2 sm:px-3" data-runalyze-dashboard-url="{{ path('dashboard') }}">
-            {{ include('plugins/statistics/navigation.html.twig', {navigation: navigation|default([])}, with_context: false) }}
-            {{ block('statistic') }}
-        </div>
-    {% endif %}
-{% endblock %}
-
-{% block statistic %}
+{% block page_content %}
     <div id="statistic" class="min-w-0">
-        <header class="relative z-10 flex min-h-8 flex-wrap items-center gap-x-3 gap-y-1 py-1.5">
-            <h1 class="min-w-0 flex-1 font-display text-[0.9375rem] font-semibold">{% block pluginTitle %}{% endblock %}</h1>
-            <twig:Button variant="ghost" small icon="cog" class="d-btn-square sm:order-last" href="{{ path('plugin-config', {id: pluginId}) }}" aria-label="{{ 'Configuration'|trans }}" />
-            <div class="flex flex-wrap items-center gap-1 max-sm:w-full">
-                {% block filters %}{% endblock %}
-                {% block actions %}{% endblock %}
-            </div>
-        </header>
+        {% set title %}{% block pluginTitle %}{% endblock %}{% endset %}
+        {% set controls %}{% block filters %}{% endblock %}{% block actions %}{% endblock %}{% endset %}
+        <twig:PageHeader :title="title">
+            {{ controls }}
+            <twig:Button variant="ghost" small icon="cog" class="d-btn-square" href="{{ path('plugin-config', {id: pluginId}) }}" aria-label="{{ 'Configuration'|trans }}" />
+        </twig:PageHeader>
         <div class="statistics-container grid grid-cols-1 gap-2 text-[0.8125rem]">
             {% block statistic_content %}{% endblock %}
         </div>

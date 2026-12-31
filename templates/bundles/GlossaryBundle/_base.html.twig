@@ -9,11 +9,10 @@
 {% endblock %}
 
 {% block page_content %}
-    <div class="@container max-w-4xl{{ app.request.xmlHttpRequest ? ' p-3' : ' py-2' }} text-[0.8125rem] leading-snug">
+    <div class="@container max-w-4xl{{ app.request.xmlHttpRequest ? ' p-3' : ' pb-2' }} text-[0.8125rem] leading-snug">
         <div class="glossary text-content">
-            <h1 class="font-display text-[0.9375rem] font-semibold{{ app.request.xmlHttpRequest ? ' pe-8' }}">
-                <a {{ urlClass|raw }} href="{{ path('glossary-index') }}">{% trans %}Glossary{% endtrans %}</a>
-            </h1>
+            {% set title %}<a {{ urlClass|raw }} href="{{ path('glossary-index') }}">{% trans %}Glossary{% endtrans %}</a>{% endset %}
+            <twig:PageHeader :title="title" />
             <h2>{% block glossaryHeadline %}{% endblock %}</h2>
 
             {% block glossaryContent %}{% endblock %}

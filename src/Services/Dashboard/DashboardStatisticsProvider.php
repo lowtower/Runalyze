@@ -12,10 +12,11 @@ use InvalidArgumentException;
 use LogicException;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
+use Twig\Attribute\AsTwigFunction;
 
 /**
- * @phpstan-type StatisticsLink array{label: string, href: string, active: bool}
- * @phpstan-type StatisticsNavigation list<array{label: string, href: string, active: bool, children: list<StatisticsLink>}>
+ * @phpstan-type StatisticsLink array{label: string, icon: string, href: string, active: bool}
+ * @phpstan-type StatisticsNavigation list<array{label: string, icon: string, href: string, active: bool, children: list<StatisticsLink>}>
  */
 final readonly class DashboardStatisticsProvider
 {
@@ -43,23 +44,25 @@ final readonly class DashboardStatisticsProvider
             }
         }
 
-        return array_key_first($this->names(PluginInstallation::STATE_ACTIVE));
+        return array_key_first($this->statistics(PluginInstallation::STATE_ACTIVE));
     }
 
     /**
      * @return StatisticsNavigation
      * @throws LogicException if there is no authenticated account
      */
+    #[AsTwigFunction(name: 'statistics_navigation')]
     public function navigation(?int $selectedId): array
     {
         $navigation = array_map(static fn (array $link): array => $link + [
             'children' => [],
-        ], $this->links($this->names(PluginInstallation::STATE_ACTIVE), $selectedId));
-        $miscellaneous = $this->links($this->names(PluginInstallation::STATE_HIDDEN), $selectedId);
+        ], $this->links($this->statistics(PluginInstallation::STATE_ACTIVE), $selectedId));
+        $miscellaneous = $this->links($this->statistics(PluginInstallation::STATE_HIDDEN), $selectedId);
 
         if ($miscellaneous !== []) {
             $navigation[] = [
                 'label' => $this->translator->trans('Miscellaneous'),
+                'icon' => 'ellipsis',
                 'href' => '',
                 'active' => array_any($miscellaneous, static fn (array $link): bool => $link['active']),
                 'children' => $miscellaneous,
@@ -70,36 +73,37 @@ final readonly class DashboardStatisticsProvider
     }
 
     /**
-     * @return array<int, string> names of the installed statistics by plugin id
+     * @return array<int, StatisticsInterface> installed statistics by plugin id
      */
-    private function names(int $state): array
+    private function statistics(int $state): array
     {
-        $names = [];
+        $statistics = [];
         foreach ($this->pluginSettingsProvider->getInstalledPluginData() as $plugin) {
             $statistic = $plugin['type'] === PluginInstallation::TYPE_STAT && $plugin['active'] === $state
                 ? $this->statisticsRegistry->find($plugin['key'])
                 : null;
 
             if ($statistic instanceof StatisticsInterface) {
-                $names[$plugin['id']] = $statistic->getName();
+                $statistics[$plugin['id']] = $statistic;
             }
         }
 
-        return $names;
+        return $statistics;
     }
 
     /**
-     * @param array<int, string> $names
+     * @param array<int, StatisticsInterface> $statistics
      * @return list<StatisticsLink>
      */
-    private function links(array $names, ?int $selectedId): array
+    private function links(array $statistics, ?int $selectedId): array
     {
-        return array_map(fn (int $id, string $name): array => [
-            'label' => $name,
+        return array_map(fn (int $id, StatisticsInterface $statistic): array => [
+            'label' => $statistic->getName(),
+            'icon' => $statistic->getIcon(),
             'href' => $this->urlGenerator->generate('plugin-display', [
                 'id' => $id,
             ]),
             'active' => $id === $selectedId,
-        ], array_keys($names), $names);
+        ], array_keys($statistics), $statistics);
     }
 }

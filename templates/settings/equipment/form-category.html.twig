@@ -28,7 +28,7 @@
     {{ form_end(form) }}
 
     {% if form.vars.data.id is not null %}
-        <h2 class="mt-3 mb-1 text-[0.9375rem] font-semibold">{{ 'Assigned equipment'|trans }}</h2>
+        <h2 class="mt-3 mb-1">{{ 'Assigned equipment'|trans }}</h2>
         {% if equipment is not empty %}
             <twig:Section class="mb-2">
                 <ul id="assigned-equipment" class="zebra">

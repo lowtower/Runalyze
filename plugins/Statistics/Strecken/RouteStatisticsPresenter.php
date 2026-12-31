@@ -38,6 +38,11 @@ final readonly class RouteStatisticsPresenter implements StatisticsInterface, St
         return $this->translator->trans('Routes');
     }
 
+    public function getIcon(): string
+    {
+        return 'route';
+    }
+
     public function getDescription(?Account $account = null): string
     {
         return $this->translator->trans('Some statistics for your most frequent routes.');

@@ -54,6 +54,11 @@ final readonly class AnalysisStatisticsPresenter implements StatisticsInterface,
         return $this->translator->trans('Analysis');
     }
 
+    public function getIcon(): string
+    {
+        return 'chart-pie';
+    }
+
     public function getDescription(?Account $account = null): string
     {
         return $this->translator->trans('Analyze your training (only running) by means of pace, heart rate and different types.');
