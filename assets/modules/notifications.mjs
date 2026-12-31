@@ -205,7 +205,7 @@ export function createNotifications({ $, overlay, document, onEvery, now, getNot
         updatePermissionControl();
         const startedAt = Math.floor(now() / 1000);
         const elapsed = startedAt - lastPollStartedAt;
-        if (pollInFlight || readAllPending || pendingReadIds.size || (lastPollStartedAt !== null && elapsed >= 0 && elapsed < 30)) {
+        if (document.hidden || pollInFlight || readAllPending || pendingReadIds.size || (lastPollStartedAt !== null && elapsed >= 0 && elapsed < 30)) {
             return;
         }
 
