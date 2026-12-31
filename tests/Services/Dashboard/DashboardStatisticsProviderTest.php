@@ -33,7 +33,7 @@ final class DashboardStatisticsProviderTest extends TestCase
         $this->assertSame([
             [
                 'label' => 'Test statistics',
-                'href' => 'my/plugin/17',
+                'href' => 'plugin/17',
                 'active' => true,
                 'children' => [],
             ],
@@ -122,7 +122,7 @@ final class DashboardStatisticsProviderTest extends TestCase
                 'children' => [
                     [
                         'label' => 'Test statistics',
-                        'href' => 'my/plugin/31',
+                        'href' => 'plugin/31',
                     ],
                 ],
             ],

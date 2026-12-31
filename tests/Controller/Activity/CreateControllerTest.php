@@ -108,6 +108,8 @@ final class CreateControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStatusCode(200, $this->Client);
         $this->assertStringContainsString('id="upload-container"', $this->responseContent());
         $this->assertStringContainsString('data-runalyze-activity-upload', $this->responseContent());
+        $this->assertCount(1, $this->Client->getCrawler()->filter('#main #upload-container'));
+        $this->assertCount(1, $this->Client->getCrawler()->filter('#panels'));
         $this->assertCount(1, $this->Client->getCrawler()->filter('#file-upload input[type="file"][multiple][data-extensions^=".csv,.fit,"]'));
     }
 
@@ -278,7 +280,7 @@ final class CreateControllerTest extends AbstractFixturesAwareWebTestCase
         $form['activity[temporaryHash]'] = $ownerHash;
         $this->Client->submit($form);
 
-        $this->assertStatusCode(200, $this->Client);
+        $this->assertSame('/dashboard', $this->Client->getResponse()->headers->get('Location'));
         $this->assertSame(1, $this->activityCount());
         $this->assertNull($this->activityCache()->get($this->Account, $ownerHash));
         $this->assertInstanceOf(Training::class, $this->activityCache()->get($foreignAccount, $foreignHash));
@@ -286,7 +288,9 @@ final class CreateControllerTest extends AbstractFixturesAwareWebTestCase
         $this->activityCache()->remove($foreignAccount, $foreignHash);
     }
 
-    public function testMultiImportValidatesAllTokensBeforeSavingAndConsumingAnActivity(): void
+    #[TestWith([false])]
+    #[TestWith([true])]
+    public function testMultiImportValidatesAllTokensBeforeSavingAndConsumingAnActivity(bool $ajax): void
     {
         $foreignAccount = $this->getDefaultAccount();
         $this->loginClient($this->Client, $this->Account, 'default');
@@ -332,9 +336,17 @@ final class CreateControllerTest extends AbstractFixturesAwareWebTestCase
                 '_token' => $token,
                 'activity' => [$ownerHash],
             ],
-        ]);
+        ], [], $ajax ? [
+            'HTTP_X-Requested-With' => 'XMLHttpRequest',
+        ] : []);
 
-        $this->assertStatusCode(200, $this->Client);
+        if ($ajax) {
+            $this->assertStatusCode(200, $this->Client);
+            $this->assertCount(1, $this->Client->getCrawler()->filter('template[data-runalyze-command="close-overlay"]'));
+        } else {
+            $this->assertStatusCode(302, $this->Client);
+            $this->assertSame('/dashboard', $this->Client->getResponse()->headers->get('Location'));
+        }
         $this->assertSame(1, $this->activityCount());
         $this->assertNull($this->activityCache()->get($this->Account, $ownerHash));
         $this->assertInstanceOf(Training::class, $this->activityCache()->get($foreignAccount, $foreignHash));
@@ -545,6 +557,31 @@ final class CreateControllerTest extends AbstractFixturesAwareWebTestCase
         );
     }
 
+    #[TestWith([false])]
+    #[TestWith([true])]
+    public function testSuccessfulActivityCreationReturnsToTheAppropriateLayout(bool $ajax): void
+    {
+        $this->loginClient($this->Client, $this->Account, 'default');
+        $form = $this->activityFormFrom($this->Client->request('GET', '/activity/new'));
+        $this->Client->submit($form, [
+            'activity[s]' => '30:00',
+        ], $ajax ? [
+            'HTTP_X-Requested-With' => 'XMLHttpRequest',
+        ] : []);
+
+        $this->assertSame(1, $this->activityCount());
+        if ($ajax) {
+            $this->assertStatusCode(200, $this->Client);
+            $this->assertCount(1, $this->Client->getCrawler()->filter('template[data-runalyze-command="close-overlay"]'));
+        } else {
+            $this->assertStatusCode(302, $this->Client);
+            $this->assertSame('/dashboard', $this->Client->getResponse()->headers->get('Location'));
+            $this->assertStringContainsString('The activity has been successfully created.', $this->Client->followRedirect()->text());
+            $week = $this->Client->xmlHttpRequest('GET', '/dashboard/week');
+            $this->assertCount(0, $week->filter('template[data-runalyze-command="reload-content"]'));
+        }
+    }
+
     public function testNewActivityIsSavedWithRouteAndRaceResult(): void
     {
         $this->loginClient($this->Client, $this->Account, 'default');
@@ -559,7 +596,7 @@ final class CreateControllerTest extends AbstractFixturesAwareWebTestCase
             'activity[is_race]' => '1',
         ]);
 
-        $this->assertStatusCode(200, $this->Client);
+        $this->assertSame('/dashboard', $this->Client->getResponse()->headers->get('Location'));
         $activity = $this->getEntityManager()->getRepository(Training::class)->findOneBy([
             'account' => $this->Account,
         ]);

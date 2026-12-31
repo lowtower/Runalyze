@@ -1,0 +1,22 @@
+<div id="searchResult">
+    {% if results.withResults %}
+        <p class="c">
+            {% if results.showBack %}
+                {% if app.request.xmlHttpRequest %}
+                    <span id="search-back" class="link" data-runalyze-search-page="{{ results.page - 1 }}"><i class="fa fa-fw fa-chevron-left"></i></span>
+                {% else %}
+                    <button id="search-back" form="search" type="submit" name="page" value="{{ results.page - 1 }}" class="link" aria-label="{{ 'Previous page'|trans }}"><i class="fa fa-fw fa-chevron-left" aria-hidden="true"></i></button>
+                {% endif %}
+            {% endif %}
+            {{ results.foundText }}
+            {% if results.showNext %}
+                {% if app.request.xmlHttpRequest %}
+                    <span id="search-next" class="link" data-runalyze-search-page="{{ results.page + 1 }}"><i class="fa fa-fw fa-chevron-right"></i></span>
+                {% else %}
+                    <button id="search-next" form="search" type="submit" name="page" value="{{ results.page + 1 }}" class="link" aria-label="{{ 'Next page'|trans }}"><i class="fa fa-fw fa-chevron-right" aria-hidden="true"></i></button>
+                {% endif %}
+            {% endif %}
+        </p>
+        {{ include('search/results_table.html.twig', {results: results, native_search: not app.request.xmlHttpRequest}, with_context: false) }}
+    {% endif %}
+</div>

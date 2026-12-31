@@ -606,6 +606,11 @@ final class SettingsControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertInstanceOf(\App\Entity\Account::class, $reloadedAccount);
 
         $this->assertSame($originalMail, $reloadedAccount->getMail());
+
+        $this->Client->xmlHttpRequest('GET', '/_internal/plugin/all-panels');
+        $this->assertStatusCode(200, $this->Client);
+        $this->getEntityManager()->clear();
+        $this->assertSame($originalMail, $this->getEntityManager()->getRepository(Account::class)->find($this->Account->getId())?->getMail());
     }
 
     public function testSubmittingMailFormWithCorrectPasswordChangesTheMailAddress(): void
@@ -753,9 +758,10 @@ final class SettingsControllerTest extends AbstractFixturesAwareWebTestCase
     public function testDatasetActionIsAccessibleForLoggedInUser(): void
     {
         $this->loginClient($this->Client, $this->Account, 'default');
-        $this->Client->request('GET', '/settings/dataset');
+        $page = $this->Client->request('GET', '/settings/dataset');
 
         $this->assertStatusCode(200, $this->Client);
+        $this->assertCount(1, $page->filter('main#page form[action="/settings/dataset"]:not(.ajax)'));
     }
 
     public function testDatasetPreviewUsesOneClockTimestamp(): void
@@ -846,6 +852,14 @@ final class SettingsControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertInstanceOf(\App\Entity\Dataset::class, $persisted);
         $this->assertTrue($persisted->getActive());
         $this->assertSame('my-custom-style', $persisted->getStyle());
+
+        $page = $this->Client->followRedirect();
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertCount(count(DatasetKey::cases()), $page->filter('#conf-tab-dataset > li'));
+        $row = $page->filter('#conf-tab-dataset > li')->reduce(static fn (Crawler $row): bool => (int) $row->filter('input[name$="[keyId]"]')->attr('value') === $keyId);
+        $this->assertCount(1, $row);
+        $this->assertCount(1, $row->filter('input[name$="[active]"][checked]'));
+        $this->assertSame('my-custom-style', $row->filter('input[name$="[style]"]')->attr('value'));
     }
 
     public function testSubmittingDatasetFormWithNonNumericPositionDoesNotPersistChanges(): void

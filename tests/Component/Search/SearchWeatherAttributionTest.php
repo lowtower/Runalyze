@@ -48,7 +48,7 @@ final class SearchWeatherAttributionTest extends TestCase
                 $results = new SearchResults($db, new RunalyzeConfigurationList($translator), 1, 'custom_', [
                     'resultsPerPage' => 2,
                 ], $translator, 1_767_052_900, $page)->templateData();
-                $crawler = new Crawler($this->renderTemplate('my/search_results_table.html.twig', [
+                $crawler = new Crawler($this->renderTemplate('search/results_table.html.twig', [
                     'results' => $results,
                 ]));
 

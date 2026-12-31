@@ -13,7 +13,7 @@ final readonly class DataBrowserLinker
     ) {}
 
     /**
-     * @return array{href: string, target: string, rel: string, restarts_pace: bool} data for templates/my/data_browser/link_attributes.html.twig
+     * @return array{href: string, target: string, rel: string, restarts_pace: bool} data for templates/dashboard/data_browser/link_attributes.html.twig
      */
     public function range(int $startTimestampInNoTimezone, int $endTimestampInNoTimezone, ?int $sportId = null, string $rel = ''): array
     {

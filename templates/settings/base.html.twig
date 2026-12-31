@@ -3,7 +3,7 @@
 
 {% block content %}
     <div class="ui @container max-w-4xl p-3 text-[0.8125rem] leading-snug sm:p-4"{% if dashboard_url|default %} data-runalyze-dashboard-url="{{ dashboard_url }}"{% endif %}>
-        <header class="mb-2 flex items-center gap-2 pe-8">
+        <header class="mb-2 flex items-center gap-2{{ dashboard_url|default ? '' : ' pe-8' }}">
             {% if back is defined %}
                 <a class="{{ dashboard_url|default ? '' : 'window ' }}d-btn d-btn-ghost d-btn-sm d-btn-square no-underline pointer-coarse:min-h-11 pointer-coarse:min-w-11" href="{{ back.url }}"><i class="fa fa-chevron-left" aria-hidden="true"></i><span class="sr-only">{{ back.label }}</span></a>
             {% endif %}

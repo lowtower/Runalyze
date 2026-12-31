@@ -1,15 +1,15 @@
-{% extends 'settings/base.html.twig' %}
+{% extends 'settings/page.html.twig' %}
 
 {% set page_title = 'Install'|trans ~ ' ' ~ plugin_key %}
-{% set back = {url: 'settings?key=config_tab_plugins&external=true', label: 'Plugins'|trans} %}
+{% set back = {url: path('settings-plugins'), label: 'Plugins'|trans} %}
 
 {% block settings_content %}
     {% if installed %}
         <twig:Alert type="success">{{ 'The plugin has been successfully installed.'|trans }}</twig:Alert>
         {% if configurable_plugin_id is not null %}
-            <twig:Button variant="outline" small icon="cog" class="window mt-2" data-size="small" href="{{ path('plugin-config', {id: configurable_plugin_id}) }}">{{ 'Configuration'|trans }}</twig:Button>
+            <twig:Button variant="outline" small icon="cog" class="{{ app.request.xmlHttpRequest ? 'window ' : '' }}mt-2" data-size="small" href="{{ path('plugin-config', {id: configurable_plugin_id}) }}">{{ 'Configuration'|trans }}</twig:Button>
         {% endif %}
-        {{ reload_command }}
+        {% if app.request.xmlHttpRequest %}{{ reload_command }}{% endif %}
     {% else %}
         <twig:Alert type="error">{{ 'There was a problem, the plugin could not be installed.'|trans }}</twig:Alert>
     {% endif %}

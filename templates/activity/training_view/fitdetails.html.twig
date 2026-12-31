@@ -9,7 +9,7 @@
 <dl class="grid gap-x-6 @xl:grid-cols-2 @5xl:grid-cols-3">
     {% for row in rows %}
         <div class="flex min-h-6 items-center justify-between gap-2 border-b border-base-300">
-            <dt class="text-muted">{{ row.desc }}{% if row.glossary ?? '' %} <a class="window inline-flex min-h-6 min-w-6 items-center justify-center text-muted no-underline" href="glossary/{{ row.glossary }}"><i class="fa fa-question-circle" aria-hidden="true"></i><span class="sr-only">{{ 'Glossary'|trans }}: {{ row.desc }}</span></a>{% endif %}</dt>
+            <dt class="text-muted">{{ row.desc }}{% if row.glossary ?? '' %} <a class="inline-flex min-h-6 min-w-6 items-center justify-center text-muted no-underline" href="glossary/{{ row.glossary }}"><i class="fa fa-question-circle" aria-hidden="true"></i><span class="sr-only">{{ 'Glossary'|trans }}: {{ row.desc }}</span></a>{% endif %}</dt>
             <dd class="min-w-0 text-end tabular-nums wrap-anywhere">{{ row.value }}</dd>
         </div>
     {% endfor %}

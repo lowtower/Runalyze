@@ -1,4 +1,4 @@
-{% extends "settings/base.html.twig" %}
+{% extends "settings/page.html.twig" %}
 
 {% set page_title = 'Dataset'|trans %}
 
@@ -13,7 +13,7 @@
                         activities.<br />This does not influence the detailed activity view, the form or any
                         plugin.{% endtrans %}</p>
 
-    {{ form_start(form, {attr: {class: 'ajax no-automatic-reload rounded-box border border-base-300 bg-base-100 p-3'}}) }}
+    {{ form_start(form, {attr: {class: settings_form_class ~ 'rounded-box border border-base-300 bg-base-100 p-3'}}) }}
         {{ form_errors(form) }}
 
         <div class="flex flex-wrap items-center gap-x-4 px-2 text-xs text-muted">

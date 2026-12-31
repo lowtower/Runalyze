@@ -35,7 +35,13 @@ export function executeResponseCommands({ runalyze, document }) {
                 runalyze.reloadPage();
                 break;
             case 'refresh-activity-overlay':
-                runalyze.Overlay.refreshActivity(source, runalyzeEditUrl, runalyzeElevationUrl);
+                if (source?.closest('#multi-editor-form')) {
+                    globalThis.jQuery('#multi-editor-form').loadDiv(runalyzeEditUrl + '?multi=1', null, {latestOnly: true});
+                } else if (source?.closest('#main[data-runalyze-dashboard-url]') && source.closest('#gps-results')) {
+                    document.defaultView.location.reload();
+                } else {
+                    runalyze.Overlay.refreshActivity(source, runalyzeEditUrl, runalyzeElevationUrl);
+                }
                 break;
             case 'change-data-browser-range':
                 if (runalyzeRange === 'week' || runalyzeRange === 'month') {

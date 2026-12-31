@@ -45,7 +45,7 @@ final class SectionTemplateTest extends KernelTestCase
         $this->assertSame($titles, $links->each(static fn (Crawler $link): string => $link->text()));
     }
 
-    #[TestWith(['glossary/hrv', 'a.window:not([target])'])]
+    #[TestWith(['glossary/hrv', 'a:not(.window):not([target])'])]
     #[TestWith(['https://example.test/', 'a[target="_blank"]:not(.window)'])]
     public function testHeaderLinksTheHelp(string $url, string $selector): void
     {
@@ -156,7 +156,7 @@ final class SectionTemplateTest extends KernelTestCase
         $this->assertSame(['slower', 'faster'], $table->filter('thead [class*="sr-only"]')->each(static fn (Crawler $label): string => $label->text()));
     }
 
-    public function testMessagesAreEscapedAndCanOpenAWindow(): void
+    public function testMessagesAreEscapedAndLinkToPages(): void
     {
         $messages = new Crawler('<body>' . $this->renderTemplate('activity/training_view/messages.html.twig', [
             'messages' => [
@@ -166,8 +166,8 @@ final class SectionTemplateTest extends KernelTestCase
             ],
         ]) . '</body>');
 
-        $this->assertSame('More & <b>more</b>', $messages->filter('li > a.window[data-size="big"][href="activity/1/splits-info"]')->text());
-        $this->assertCount(1, $messages->filter('li > a.window:not([data-size])[href="activity/1/vo2max-info"] > sub'));
+        $this->assertSame('More & <b>more</b>', $messages->filter('li > a:not(.window):not([data-size])[href="activity/1/splits-info"]')->text());
+        $this->assertCount(1, $messages->filter('li > a:not(.window):not([data-size])[href="activity/1/vo2max-info"] > sub'));
         $this->assertSame('Not corrected', $messages->filter('li.text-warning')->text());
     }
 
@@ -232,7 +232,7 @@ final class SectionTemplateTest extends KernelTestCase
             ],
         ]));
 
-        $this->assertSame(['glossary/vo2max'], $details->filter('dt > a.window')->extract(['href']));
+        $this->assertSame(['glossary/vo2max'], $details->filter('dt > a:not(.window)')->extract(['href']));
         $this->assertCount(0, $details->filter('b'));
     }
 

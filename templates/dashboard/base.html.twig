@@ -5,6 +5,9 @@
     <div id="container" class="grid min-w-0 grid-cols-1 items-start xl:grid-cols-[minmax(0,1fr)_21.5rem]">
         {# On wide screens the heading of the week is in the same row as the buttons of the page header. #}
         <div id="main" class="min-w-0 xl:-mt-16">
+            {% if app.session.flashBag.peek('success') is not empty %}
+                <div class="ui px-2 sm:px-3 xl:mt-16">{{ include('_include/flash_messages.html.twig') }}</div>
+            {% endif %}
             <div id="data-browser">
                 <div id="data-browser-inner">
                     {{ include('dashboard/week/overview.html.twig', {week: week, month: month, latest_activities: latest_activities}, with_context: false) }}
@@ -21,8 +24,10 @@
             </div>
         </div>
 
-        <div id="panels" class="px-2 sm:px-3 md:columns-2 md:gap-3 xl:columns-1 [&>.panel]:break-inside-avoid">
-            {{ include('dashboard/panels.html.twig', {panels: panels}, with_context: false) }}
-        </div>
+        {{ include('dashboard/panels-sidebar.html.twig', {panels: panels}, with_context: false) }}
     </div>
+    {% if not app.request.xmlHttpRequest %}
+        {# The native page already contains all changes from the preceding request. #}
+        {% do automaticReloadCommand(app.session.flashBag) %}
+    {% endif %}
 {% endblock %}

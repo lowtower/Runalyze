@@ -31,7 +31,7 @@ final class SplitsTest extends TestCase
 
     public function testSplitsOfAStoredActivityAreLinkedWithTheAnalysis(): void
     {
-        $this->assertStringStartsWith('<a class="window large" data-size="big" href="activity/9/splits-info"><i ', $this->splitsFor(null, 9));
+        $this->assertStringStartsWith('<a class="large" href="activity/9/splits-info"><i ', $this->splitsFor(null, 9));
     }
 
     private function splitsFor(?float $distance, ?int $id = null): string

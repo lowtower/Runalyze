@@ -280,7 +280,9 @@ class CreateController extends AbstractController
 
             $this->addFlash('success', $this->translator->trans('The activities have been successfully imported.'));
 
-            return $this->render('util/close_overlay.html.twig');
+            return $request->isXmlHttpRequest()
+                ? $this->render('util/close_overlay.html.twig')
+                : $this->redirectToRoute('dashboard');
         }
 
         return $this->redirectToRoute('activity-upload');
@@ -330,7 +332,9 @@ class CreateController extends AbstractController
             $this->addFlash('success', $this->translator->trans('The activity has been successfully created.'));
             $this->automaticReloadFlagSetter->set(AutomaticReloadFlagSetter::FLAG_ALL);
 
-            return $this->render('util/close_overlay.html.twig');
+            return $request->isXmlHttpRequest()
+                ? $this->render('util/close_overlay.html.twig')
+                : $this->redirectToRoute('dashboard');
         }
 
         if (! $form->isSubmitted() && $setCache) {

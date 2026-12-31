@@ -47,6 +47,10 @@ export function createTraining({ $, runalyze, browser }) {
         });
 
         $('[data-runalyze-training-id]').off('click.training').on('click.training', function (event) {
+            const control = event.target.closest('a, button, input, select, textarea');
+            if (control && control !== this) {
+                return;
+            }
             browser.Pace?.restart();
             self.load(this.dataset.runalyzeTrainingId, this.dataset.runalyzeTrainingUrl, event);
         });
@@ -84,8 +88,8 @@ export function createTraining({ $, runalyze, browser }) {
             }, 1000);
         }
 
-        if (activityPage()) {
-            browser.location.assign(new URL(self.url(id), browser.document.baseURI).href);
+        if (activityPage() || !$inner.length) {
+            browser.location.assign(new URL(sharedUrl || self.url(id), browser.document.baseURI).href);
             return;
         }
 

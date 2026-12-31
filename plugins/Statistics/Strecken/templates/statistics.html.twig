@@ -1,16 +1,16 @@
-{% extends 'my/statistics/base.html.twig' %}
+{% extends 'plugins/statistics/base.html.twig' %}
 
 {% macro cityLink(city) %}
-    <a class="window" data-size="big" href="{{ path('my-search', {get: 'true', route: city, opt: {route: 'like'}}) }}">{{ city }}</a>
+    <a href="{{ path('search', {get: 'true', route: city, opt: {route: 'like'}}) }}">{{ city }}</a>
 {% endmacro %}
 
 {% block pluginTitle %}{{ title }}{% endblock %}
 
 {% block panelHeadingMenu %}
     <ul>
-        <li><a class="window" data-size="big" href="{{ path('statistics-route-network', {sport: filter.sport, y: filter.year}) }}"><i class="fa fa-map-marker"></i> {{ 'Open route network'|trans }}</a></li>
+        <li><a href="{{ path('statistics-route-network', {sport: filter.sport, y: filter.year}) }}"><i class="fa fa-map-marker"></i> {{ 'Open route network'|trans }}</a></li>
     </ul>
-    {% include 'my/statistics/_sport_and_year_menu.html.twig' with {pluginId: pluginId, filter: filter, yearLabel: yearLabel} only %}
+    {% include 'plugins/statistics/_sport_and_year_menu.html.twig' with {pluginId: pluginId, filter: filter, yearLabel: yearLabel} only %}
 {% endblock %}
 
 {% block panelContent %}
@@ -21,7 +21,7 @@
                 <tr>
                     <td>{{ route.count }}x</td>
                     <td class="l">
-                        <a class="window" data-size="big" href="{{ path('my-search', {get: 'true', route: route.name}) }}" title="{{ route.name }}">{{ route.name|length >= 100 ? route.name|slice(0, 97) ~ '...' : route.name }}</a>
+                        <a href="{{ path('search', {get: 'true', route: route.name}) }}" title="{{ route.name }}">{{ route.name|length >= 100 ? route.name|slice(0, 97) ~ '...' : route.name }}</a>
                     </td>
                     <td>{{ distance(route.distance).getWithUnit }}</td>
                 </tr>

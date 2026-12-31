@@ -1,4 +1,4 @@
-{% extends 'my/statistics/base.html.twig' %}
+{% extends 'plugins/statistics/base.html.twig' %}
 
 {% macro counts(months, counts) %}
     {% for month in months|keys %}
@@ -11,7 +11,7 @@
 {% block panelHeadingMenu %}
     <ul>
         <li>
-            <a class="window" href="{{ path('statistics-temperature-window') }}" title="{{ 'Show temperature plots'|trans }}" aria-label="{{ 'Show temperature plots'|trans }}"><i class="fa fa-chart-line" aria-hidden="true"></i></a>
+            <a href="{{ path('statistics-temperature-window') }}" title="{{ 'Show temperature plots'|trans }}" aria-label="{{ 'Show temperature plots'|trans }}"><i class="fa fa-chart-line" aria-hidden="true"></i></a>
         </li>
         {% if types|length > 1 %}
             <li class="with-submenu">
@@ -25,7 +25,7 @@
                 </ul>
             </li>
         {% endif %}
-        {% include 'my/statistics/_sport_and_year_menu.html.twig' with {pluginId: pluginId, filter: filter, yearLabel: yearLabel, wrapped: false} only %}
+        {% include 'plugins/statistics/_sport_and_year_menu.html.twig' with {pluginId: pluginId, filter: filter, yearLabel: yearLabel, wrapped: false} only %}
     </ul>
 {% endblock %}
 

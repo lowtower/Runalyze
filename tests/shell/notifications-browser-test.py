@@ -310,6 +310,18 @@ try {
     equal(shown.length, 1);
     equal(menuItem(35).length, 1);
 
+    clock += 60000;
+    poll();
+    pending.shift().resolve([{id: 36, link: '#native-tools', text: 'Tools page', size: 'page', createdAt: 10}]);
+    const oldOverlayCount = overlays.length;
+    const nativeReadIndex = requests.length;
+    menuItem(36).find('a').trigger('click');
+    check(nativeReadIndex, '36');
+    equal(overlays.length, oldOverlayCount);
+    pendingWrites.shift().resolve();
+    equal(window.location.hash, '#native-tools');
+    equal(menuItem(36).hasClass('is-new'), false);
+
     document.getElementById('result').textContent = 'passed';
 } catch (error) {
     document.getElementById('result').textContent = error.stack || String(error);

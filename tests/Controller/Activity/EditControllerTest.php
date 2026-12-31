@@ -384,10 +384,26 @@ final class EditControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStringContainsString('data-activity="' . $first->getId() . '"', $content);
         $this->assertStringContainsString('data-activity="' . $second->getId() . '"', $content);
         $this->assertStringContainsString('data-multi-editor="true"', $content);
+        $this->assertCount(1, $this->Client->getCrawler()->filter('#main #multi-editor-form'));
+        $this->assertCount(1, $this->Client->getCrawler()->filter('#main #multi-editor-navigation'));
+        $this->assertCount(1, $this->Client->getCrawler()->filter('#panels'));
         $this->assertStringContainsString('data-multi-editor-continue-label="', $content);
         $this->assertStringContainsString('data-edit-url="/activity/' . $first->getId() . '/edit"', $content);
         $this->assertStringContainsString('data-edit-url="/activity/' . $second->getId() . '/edit"', $content);
         $this->assertStringNotContainsString('Runalyze.Overlay.load', $content);
+    }
+
+    public function testMultiEditorFragmentKeepsTheMultiModeWhenSaving(): void
+    {
+        $activity = $this->createTrainingForAccount($this->Account, time());
+        $this->loginClient($this->Client, $this->Account, 'default');
+
+        $page = $this->Client->xmlHttpRequest('GET', '/activity/' . $activity->getId() . '/edit?multi=1');
+
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertCount(1, $page->filter('form#activity.ajax'));
+        $this->assertSame('/activity/' . $activity->getId() . '/edit?multi=1', $page->filter('form#activity')->attr('action'));
+        $this->assertCount(0, $page->filter('#main'));
     }
 
     public function testMultiEditorActionExcludesActivitiesBelongingToAnotherAccount(): void

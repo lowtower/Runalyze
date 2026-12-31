@@ -15,19 +15,20 @@ final class ToolbarTemplateTest extends KernelTestCase
 {
     use RendersApplicationTemplatesTrait;
 
-    #[TestWith(['splits', 'splits-info', 'big'])]
-    #[TestWith(['vo2max', 'vo2max-info', 'small'])]
-    #[TestWith(['elevation', 'elevation-info', 'normal'])]
-    #[TestWith(['climb_score', 'climb-score', 'normal'])]
-    #[TestWith(['time_series', 'time-series-info', 'big'])]
-    #[TestWith(['sub_segments', 'sub-segments-info', 'big'])]
-    public function testOnlyAvailableToolsAreLinked(string $tool, string $path, string $size): void
+    #[TestWith(['splits', 'splits-info'])]
+    #[TestWith(['vo2max', 'vo2max-info'])]
+    #[TestWith(['elevation', 'elevation-info'])]
+    #[TestWith(['climb_score', 'climb-score'])]
+    #[TestWith(['time_series', 'time-series-info'])]
+    #[TestWith(['sub_segments', 'sub-segments-info'])]
+    public function testOnlyAvailableToolsAreLinked(string $tool, string $path): void
     {
         $links = $this->render([
             'tools' => [$tool],
         ])->filterXPath('//div[button/i[contains(@class, "fa-magic")]]//a');
 
-        $this->assertSame([['activity/42/' . $path, $size]], $links->extract(['href', 'data-size']));
+        $this->assertSame(['activity/42/' . $path], $links->extract(['href']));
+        $this->assertCount(0, $links->filter('a.window, a[data-size]'));
     }
 
     public function testToolsAndShareMenuAreHiddenWithoutEntries(): void
@@ -46,7 +47,7 @@ final class ToolbarTemplateTest extends KernelTestCase
             'has_race_result' => $hasRaceResult,
         ]);
 
-        $this->assertSame($label, $page->filter('a[href="my/raceresult/42"]')->text());
+        $this->assertSame($label, $page->filter('a[href="race-results/42"]')->text());
     }
 
     #[TestWith([true, 'Make private', 'fa-lock'])]
@@ -65,7 +66,7 @@ final class ToolbarTemplateTest extends KernelTestCase
     {
         $page = $this->render();
 
-        $this->assertSame('Edit activity', $page->filter('a.window[data-size="small"][href="activity/42/edit"]')->text());
+        $this->assertSame('Edit activity', $page->filter('a:not(.window):not([data-size])[href="activity/42/edit"]')->text());
         $this->assertSame('Do you really want to delete this activity?', $page->filter('button[data-runalyze-activity-action="delete"]')->attr('data-confirm'));
     }
 
@@ -100,7 +101,7 @@ final class ToolbarTemplateTest extends KernelTestCase
 
         $this->assertSame('https://example.test/shared/1?a=1&b="2"', $page->filterXPath('//a[i[contains(@class, "fa-link")]]')->attr('href'));
         $this->assertSame('<b>Social</b>', $page->filter('a[href="https://social.example.test"][target="_blank"]:not(.window)')->text());
-        $this->assertSame('HTML', $page->filter('a.window[href="activity/42/export/social/1"]:not([target])')->text());
+        $this->assertSame('HTML', $page->filter('a:not(.window)[href="activity/42/export/social/1"]:not([target])')->text());
         $this->assertSame('as TCX', $page->filter('a[href="activity/42/export/file/1"]')->text());
     }
 

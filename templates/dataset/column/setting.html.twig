@@ -15,7 +15,7 @@
                         <li><span class="link">{{ public_link_label }}</span></li>
                     {% endif %}
                 {% else %}
-                    <li><a data-size="small" class="window" href="activity/{{ activity_id }}/edit">{{ edit_label }}</a></li>
+                    <li><a href="activity/{{ activity_id }}/edit">{{ edit_label }}</a></li>
                     <li><span class="link" data-action="privacy" data-activityid="{{ activity_id }}">{{ privacy_label }}</span></li>
                     <li><span class="link" data-action="delete" data-activityid="{{ activity_id }}" data-confirm="{{ 'Do you really want to delete this activity?'|trans }}">{{ delete_label }}</span></li>
                     {% if public_url is not null %}

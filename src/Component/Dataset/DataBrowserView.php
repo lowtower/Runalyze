@@ -241,7 +241,7 @@ class DataBrowserView
     }
 
     /**
-     * Data for templates/my/data_browser.html.twig
+     * Data for templates/dashboard/data_browser/index.html.twig
      *
      * @return array<string, mixed>
      */

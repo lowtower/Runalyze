@@ -1,4 +1,4 @@
-{% extends 'settings/base.html.twig' %}
+{% extends 'settings/page.html.twig' %}
 
 {% set page_title = 'Activity tags'|trans %}
 
@@ -10,8 +10,8 @@
         {% else %}
             <ul id="tags">
                 {% for tag in tags %}
-                    <twig:ListItem :name="tag.tag" :edit="url('settings-tags-edit', {id: tag.id})" :search="url('my-search', {get: 'true', tagid: tag.id})">
-                        <twig:block name="actions"><twig:DeleteButton :action="url('settings-tags-delete', {id: tag.id})" token="deleteTag" :name="tag.tag" /></twig:block>
+                    <twig:ListItem :edit_in_overlay="app.request.xmlHttpRequest" :name="tag.tag" :edit="url('settings-tags-edit', {id: tag.id})" :search="url('search', {get: 'true', tagid: tag.id})">
+                        <twig:block name="actions"><twig:DeleteButton :ajax="app.request.xmlHttpRequest" :action="url('settings-tags-delete', {id: tag.id})" token="deleteTag" :name="tag.tag" /></twig:block>
                     </twig:ListItem>
                 {% endfor %}
             </ul>

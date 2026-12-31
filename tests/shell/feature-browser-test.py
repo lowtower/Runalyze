@@ -542,6 +542,23 @@ try {
     equal(requests.at(-1).url, '/search');
     equal(reloads, 1);
 
+    $('#ajax').empty();
+    const nativeSearch = $('<div><form id="search" action="/search"><input type="submit"></form><div id="searchResult"><table><tbody><tr><td><div class="submenu"><span id="native-privacy-action" class="link" data-action="privacy" data-activityid="42">Privacy</span><span id="native-delete-action" class="link" data-action="delete" data-activityid="42" data-confirm="Delete?">Delete</span></div></td></tr></tbody></table></div></div>').appendTo('body');
+    let nativeSearchRefreshes = 0;
+    nativeSearch.find('form').on('submit', event => {
+        event.preventDefault();
+        nativeSearchRefreshes++;
+    });
+    initialize();
+    initialize();
+    $('#native-privacy-action').trigger('click');
+    equal(privacyChanges, 2);
+    equal(nativeSearchRefreshes, 1);
+    $('#native-delete-action').trigger('click');
+    equal(deletions, 2);
+    equal(nativeSearchRefreshes, 2);
+    nativeSearch.remove();
+
     $('#ajax').html('<form class="ajax" id="tool" action="/tool"><input type="submit"></form><div id="pluginTool"></div>');
     initialize();
     $('#tool').trigger('submit');

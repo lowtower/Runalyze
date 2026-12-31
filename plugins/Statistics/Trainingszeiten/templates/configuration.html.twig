@@ -1,4 +1,4 @@
-{% extends 'my/plugin_configuration.html.twig' %}
+{% extends 'settings/plugins/configuration.html.twig' %}
 
 {% block configurationFields %}
     <twig:Field name="show_extreme_times" id="training-times-show-nights" label="{{ config_data.label }}" type="checkbox" value="1" :checked="config_data.showNights" />

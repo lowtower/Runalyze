@@ -1,0 +1,21 @@
+{% extends 'settings/base.html.twig' %}
+
+{% set dashboard_url = app.request.xmlHttpRequest ? null : path('dashboard') %}
+{% set settings_form_class = app.request.xmlHttpRequest ? 'ajax no-automatic-reload ' : '' %}
+
+{% block content %}
+    {% if dashboard_url %}
+        <div class="grid min-w-0 grid-cols-1 items-start xl:grid-cols-[minmax(0,1fr)_21.5rem]">
+            <div id="main" class="min-w-0">
+                {{ parent() }}
+            </div>
+
+            {# The panel request must not share the settings form's request or query parameters. #}
+            {{ include('dashboard/panels-sidebar.html.twig', {}, with_context: false) }}
+        </div>
+        {# A full page already reflects changes. Do not replay old reload commands in the next overlay. #}
+        {% do automaticReloadCommand(app.session.flashBag) %}
+    {% else %}
+        {{ parent() }}
+    {% endif %}
+{% endblock %}

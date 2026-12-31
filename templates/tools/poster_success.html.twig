@@ -8,6 +8,6 @@
     <p class="text"></p>
 
     <p class="text">
-        <a class="ajax" href="{{ url("poster") }}" target="ajax">&laquo; {% trans %}back to form{% endtrans %}</a>
+        <a {% if app.request.xmlHttpRequest %}class="ajax" target="ajax" {% endif %}href="{{ url("poster") }}">&laquo; {% trans %}back to form{% endtrans %}</a>
     </p>
 {% endblock %}

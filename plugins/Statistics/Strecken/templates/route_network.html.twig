@@ -1,4 +1,4 @@
-{% extends 'base_logged_in.twig' %}
+{% extends 'dashboard/page.html.twig' %}
 
 {% import '_macro/leaflet.html.twig' as leaflet %}
 
@@ -12,7 +12,7 @@
     {% endif %}
 {% endmacro %}
 
-{% block content %}
+{% block page_content %}
     <div class="panel-heading">
         <div class="panel-menu">
             {% set parameters = {posint: interval, sport: filter.sport, y: filter.year} %}
@@ -29,7 +29,7 @@
                         <ul class="submenu">
                             {% for value, label in menu.options %}
                                 <li{% if value is same as(parameters[menu.key]) %} class="active"{% endif %}>
-                                    <a class="window" data-size="big" href="{{ path('statistics-route-network', parameters|merge({(menu.key): value})) }}">{{ label }}</a>
+                                    <a class="{{ app.request.xmlHttpRequest ? 'window' : '' }}" href="{{ path('statistics-route-network', parameters|merge({(menu.key): value})) }}">{{ label }}</a>
                                 </li>
                             {% endfor %}
                         </ul>
