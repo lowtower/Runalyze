@@ -743,9 +743,9 @@ final class EditControllerTest extends AbstractFixturesAwareWebTestCase
      */
     public static function routeNameResults(): iterable
     {
-        yield 'name found' => [new RouteNameEvalResult('Garmisch - Kramerspitz', 'Info: Hut'), [
+        yield 'name found' => [new RouteNameEvalResult('Garmisch - Kramerspitz', 'Verpflegung: Hut'), [
             'routeName' => 'Garmisch - Kramerspitz',
-            'notes' => "My note\n\nStrecken-Info>>\nInfo: Hut\n<<Strecken-Info",
+            'notes' => "My note\n\nStrecken-Info>>\nVerpflegung: Hut\n<<Strecken-Info",
             'message' => 'The route name has been filled in. It is saved together with the form.',
         ]];
         yield 'no name found' => [null, [

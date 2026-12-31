@@ -60,9 +60,9 @@ curl -u alice -H "Accept-Language: de,en" \
 ## Routes and maps
 
 - Route enrichment via OpenStreetMap Overpass: peaks, saddles, places, huts,
-  waters, forests, hiking ways and tourism information are appended to the
-  route name, cities and notes during bulk import (see
-  [Configuration](Configuration.md)).
+  waters, forests and hiking ways are added to the route name and notes during
+  bulk import (see [Configuration](Configuration.md)). Tourist information is
+  only used as the route name if there is nothing else.
 - For existing activities, use the button "Find route name" in the edit form, or
   this command. `--nexted` continues with all later activities, `--override`
   replaces existing route names:
