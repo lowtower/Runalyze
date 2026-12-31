@@ -196,12 +196,12 @@ sudo -u www-data php bin/console runalyze:system:status
 sudo -u www-data php bin/console runalyze:system:status --format=json
 ```
 
-The check reads the same data as *Administration > System*. It reports the application and PHP versions, environment, database connection, pending migrations, failed jobs, directory permissions, registration and host restrictions. It does not run migrations, retry jobs or contact optional providers. [Weather and map keys](https://github.com/lowtower/Runalyze/wiki/Configuration#optional-services-and-api-keys) are optional.
+The check reads the same data as *Administration > System*, which does not show the timezone index. It reports the application and PHP versions, environment, database connection, pending migrations, failed jobs, directory permissions, the [timezone index](../tools/timezone/README.md), registration and host restrictions. It does not run migrations, retry jobs or contact optional providers. [Weather and map keys](https://github.com/lowtower/Runalyze/wiki/Configuration#optional-services-and-api-keys) are optional.
 
 | Exit code | Meaning |
 | --- | --- |
-| `0` | The database is reachable, no migrations or failed jobs need attention and the required directories are writable. |
-| `1` | A check is unavailable, a count is positive or a directory is missing or unwritable. |
+| `0` | The database is reachable, no migrations or failed jobs need attention, the required directories are writable and the timezone index is current. |
+| `1` | A check is unavailable, a count is positive, a directory is missing or unwritable, or the timezone index is missing or outdated. |
 | `2` | The requested format is invalid. Use `text` or `json`. |
 
 For monitoring, read the JSON output even when the command exits with `1`. A count of `0` means the check succeeded and found no entries. An unavailable count appears as `null` in JSON and `unavailable` in text. Registration and host restrictions are informational.
@@ -221,6 +221,12 @@ The same *System* page shows pending database migrations and directories that th
 
 The second cron job runs every night using `runalyze:cleanup`. It runs each cleanup even if another fails and returns a failure exit code if any job fails. It deletes user backups and posters after five days, and uploads that were not imported and registrations that were not activated after seven days. `BACKUP_STORAGE_PERIOD` and `POSTER_STORAGE_PERIOD` in `.env.local` change the first two periods.
 
+The third cron job downloads the current list of disposable email domains every Monday. It stores the list in `var/email`, where it takes precedence over the list of the release and does not change the Git checkout. If the download fails, the previous list stays in use. To update the list immediately, run:
+
+```sh
+sudo -u www-data php bin/download-data.php server-disposable-domains
+```
+
 Always run the console as `www-data`. Files that belong to another user in `var` can stop the application.
 
 The limits for registrations, password recovery, backups and posters are stored in `var`. They and the sessions in `data/sessions` are local files, so an installation cannot be spread over several web servers.
@@ -231,7 +237,7 @@ RUNALYZE writes its errors to `var/log/symfony-<date>.log` and to the system log
 
 ## Back up
 
-The default backup saves the database, `data`, `.env.local` and the Git revision. It prints the new backup directory. To restore the code you need access to that revision in Git.
+The default backup saves the database, `data`, `.env.local` and the Git revision. It leaves out the timezone index and downloaded terrain tiles, because the application can create them again. If you set `TERRAIN_TILES_DOWNLOAD=false`, it includes your terrain tiles. It prints the new backup directory. To restore the code you need access to that revision in Git.
 
 ```sh
 sudo /var/www/runalyze/deploy/lamp/backup.sh /var/backups/runalyze
@@ -326,6 +332,8 @@ These steps replace the database and all files in `data`. On a new server, prepa
        fi
    )
    ```
+
+   The last command downloads the timezone data from GitHub, because the backup does not contain the index. If only that step fails, the restored data is complete. Repeat `sudo php bin/download-data.php timezone` later.
 
 3. Rebuild the FIT decoder from the restored revision. The backup does not include the executable in `/usr/local/bin`. Skip this command only if the restored older revision has no `tools/fit-decoder` directory or still supports and is configured to use its Perl reader.
 

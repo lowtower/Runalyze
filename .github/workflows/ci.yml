@@ -650,8 +650,9 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+      # The image is not published, so pull requests do not need an inventory of it.
       - name: Install Syft
-        if: ${{ matrix.browser == 'chrome' && !cancelled() && steps.development-image.outcome == 'success' }}
+        if: ${{ github.event_name != 'pull_request' && matrix.browser == 'chrome' && !cancelled() && steps.development-image.outcome == 'success' }}
         id: syft
         uses: anchore/sbom-action/download-syft@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
         with:

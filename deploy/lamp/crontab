@@ -5,3 +5,6 @@
 
 # Removes expired files, registrations, notifications and cache entries. Each command runs even if another one fails.
 15 3 * * * www-data cd /var/www/runalyze && php bin/console runalyze:cleanup --quiet --no-interaction
+
+# Updates the list of disposable email domains. Prints the output only after a failure.
+45 3 * * 1 www-data cd /var/www/runalyze && { output=$(php bin/download-data.php server-disposable-domains 2>&1) || { echo "$output"; false; }; }

@@ -7,8 +7,8 @@ permission to distribute or host the combined application.
 
 ## Built Docker image
 
-The CI workflow creates the `docker-image-inventory` artifact for pull requests
-and pushes to develop and main. It scans the existing full development image
+The CI workflow creates the `docker-image-inventory` artifact for pushes to
+develop and main and for manual runs, but not for pull requests. It scans the existing full development image
 from the Chrome development-setup job by image ID, using
 [Syft 1.57.2](https://github.com/anchore/syft/releases/tag/v1.57.2). No additional
 image build is required. The artifact is retained for 30 days.
@@ -305,7 +305,8 @@ remains tracked in [#448](https://github.com/lowtower/Runalyze/issues/448).
   The Composer download script resolves the latest upstream revision, compares
   the expected Git blob and license notice with the downloaded and installed
   files, validates the list, and records the resulting SHA-256. A changed
-  upstream license requires review. The source repository aggregates domain
+  upstream license requires review. A workflow proposes an update every week, and
+  LAMP servers download their own copy to `var/email` every week. The source repository aggregates domain
   data; upstream attribution and source-specific terms still matter.
 - The [external data-provider inventory](data-providers.md) records current
   endpoints, provider terms, attribution, optional credentials and retired map

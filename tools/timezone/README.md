@@ -33,10 +33,13 @@ Archive, previous index and temporary output can coexist during an update.
 SQLite file bytes may vary with the SQLite version.
 
 The R*Tree selects blocks of up to 128 consecutive segments that could cross
-an eastward ray. PHP counts crossings by polygon, including holes. Exact edges,
-overlapping zones and uncovered water can leave a lookup without a unique
-result. In that case the application leaves the offset unset. Existing offsets
-are preserved. PHP applies the time rules for the activity date to the zone
+an eastward ray. PHP counts crossings by polygon, including holes. Exact edges
+and uncovered water can leave a lookup without a result. Then the application
+leaves the offset unset. Where zones overlap, such as in areas claimed by two
+countries, it sets the offset only if all zones have the same offset at the
+time of the activity. In Xinjiang, the data contains Asia/Shanghai and
+Asia/Urumqi, and the application uses the official Asia/Shanghai. Existing
+offsets are preserved. PHP applies the time rules for the activity date to the zone
 at its start location. The map describes current boundaries, not all past
 territorial changes.
 

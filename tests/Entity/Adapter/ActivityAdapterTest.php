@@ -244,6 +244,40 @@ final class ActivityAdapterTest extends \PHPUnit\Framework\TestCase
     #[DataProvider('localTimesCloseToAClockChange')]
     public function testTimezoneOffsetFromCoordinatesIsTheOffsetAtTheLocalTime(string $localTime, string $timezone, int $offset): void
     {
+        $this->guessTimezone($localTime, [$timezone]);
+
+        $this->assertSame($offset, $this->Activity->getTimezoneOffset());
+        $this->assertSame($localTime, gmdate('Y-m-d H:i:s', $this->Activity->getTime()));
+    }
+
+    /**
+     * @param list<string> $timezones
+     */
+    #[DataProvider('overlappingTimezones')]
+    public function testOverlappingTimezonesNeedTheSameOffset(string $localTime, array $timezones, ?int $offset): void
+    {
+        $this->guessTimezone($localTime, $timezones);
+
+        $this->assertSame($offset, $this->Activity->getTimezoneOffset());
+    }
+
+    /**
+     * @return iterable<string, array{string, list<string>, int|null}>
+     */
+    public static function overlappingTimezones(): iterable
+    {
+        yield 'no timezone' => ['2026-07-01 12:00:00', [], null];
+        yield 'same offset' => ['2026-07-01 12:00:00', ['Africa/Juba', 'Africa/Khartoum'], 120];
+        yield 'different offsets' => ['2026-07-01 12:00:00', ['Asia/Tbilisi', 'Europe/Moscow'], null];
+        yield 'same summer time' => ['2026-07-01 12:00:00', ['Asia/Hebron', 'Asia/Jerusalem'], 180];
+        yield 'only one of them in summer time' => ['2026-03-27 12:00:00', ['Asia/Hebron', 'Asia/Jerusalem'], null];
+    }
+
+    /**
+     * @param list<string> $timezones
+     */
+    private function guessTimezone(string $localTime, array $timezones): void
+    {
         $route = new Route();
         $route->setGeohashes(['u0v90mey4wr9', 'u0v90rp9092c']);
 
@@ -252,12 +286,9 @@ final class ActivityAdapterTest extends \PHPUnit\Framework\TestCase
 
         $timezoneLookup = $this->createStub(TimezoneLookup::class);
         $timezoneLookup->method('isPossible')->willReturn(true);
-        $timezoneLookup->method('getTimezoneForCoordinate')->willReturn($timezone);
+        $timezoneLookup->method('getTimezonesForCoordinate')->willReturn($timezones);
 
         $this->Adapter->guessTimezoneBasedOnCoordinates($timezoneLookup);
-
-        $this->assertSame($offset, $this->Activity->getTimezoneOffset());
-        $this->assertSame($localTime, gmdate('Y-m-d H:i:s', $this->Activity->getTime()));
     }
 
     /**
