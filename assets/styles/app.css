@@ -33,7 +33,7 @@
 @source "../../templates/dataset/column";
 @source "../../templates/shared/{base,activity/base,widget/iframe/base}.html.twig";
 @source "../../templates/plugins/{panels,statistics}";
-@source "../../plugins/Statistics/{Statistiken,MonthlyStats}/templates";
+@source "../../plugins/Statistics/*/templates/*.html.twig";
 @source "../../plugins/Panels/*/templates/{panel,calculator_form,explanation-window}.html.twig";
 @source "../../templates/activity/tool/{best_sub_segments,climb_score,time_series_statistics}.html.twig";
 @source "../../templates/tools";

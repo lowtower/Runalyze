@@ -1,9 +1,5 @@
 {% extends 'plugins/statistics/base.html.twig' %}
 
-{% macro cityLink(city) %}
-    <a href="{{ path('search', {get: 'true', route: city, opt: {route: 'like'}}) }}">{{ city }}</a>
-{% endmacro %}
-
 {% block pluginTitle %}{{ title }}{% endblock %}
 
 {% block filters %}
@@ -14,52 +10,46 @@
     <twig:Button variant="outline" small icon="map-marker" href="{{ path('statistics-route-network', {sport: filter.sport, y: filter.year}) }}">{{ 'Open route network'|trans }}</twig:Button>
 {% endblock %}
 
-{% block panelContent %}
-    <table class="zebra-style {{ showCities ? 'left' : 'fullwidth' }}"{% if showCities %} style="width:70%"{% endif %}>
-        <thead><tr><th colspan="3">{{ 'Most frequent routes'|trans }}</th></tr></thead>
-        <tbody class="r">
-            {% for route in routes %}
-                <tr>
-                    <td>{{ route.count }}x</td>
-                    <td class="l">
-                        <a href="{{ path('search', {get: 'true', route: route.name}) }}" title="{{ route.name }}">{{ route.name|length >= 100 ? route.name|slice(0, 97) ~ '...' : route.name }}</a>
-                    </td>
-                    <td>{{ distance(route.distance).getWithUnit }}</td>
-                </tr>
+{% block statistic_content %}
+    <div class="grid items-start gap-2{{ showCities ? ' lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]' }}">
+        <twig:Section title="{{ 'Most frequent routes'|trans }}">
+            {% if routes is empty %}
+                <p class="p-1.5 text-muted">{{ 'There are no routes.'|trans }}</p>
             {% else %}
-                <tr><td colspan="3" class="c"><em>{{ 'There are no routes.'|trans }}</em></td></tr>
-            {% endfor %}
-        </tbody>
-    </table>
-    {% if showCities %}
-        <table class="right zebra-style" style="width:25%">
-            <thead><tr><th colspan="2">{{ 'Most frequent places'|trans }}</th></tr></thead>
-            <tbody>
-                {% for city, count in frequentCities %}
-                    <tr><td>{{ count }}x</td><td>{{ _self.cityLink(city) }}</td></tr>
+                <table id="frequent-routes" class="zebra w-full tabular-nums">
+                    <caption class="sr-only">{{ 'Most frequent routes'|trans }}</caption>
+                    <tbody>
+                        {% for route in routes %}
+                            <tr>
+                                <td class="w-px px-1.5 py-1 text-end align-top font-semibold whitespace-nowrap">{{ route.count }}x</td>
+                                <td class="px-1.5 py-1 whitespace-normal"><a class="wrap-anywhere" href="{{ path('search', {get: 'true', route: route.name}) }}" title="{{ route.name }}">{{ route.name|length >= 100 ? route.name|slice(0, 97) ~ '...' : route.name }}</a></td>
+                                <td class="px-1.5 py-1 text-end align-top whitespace-nowrap">{{ distance(route.distance).getWithUnit }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% endif %}
+        </twig:Section>
+        {% if showCities %}
+            <twig:Section title="{{ 'Most frequent places'|trans }}">
+                {% if frequentCities is empty %}
+                    <p class="p-1.5 text-muted">{{ 'There are no routes.'|trans }}</p>
                 {% else %}
-                    <tr><td colspan="2"><em>{{ 'There are no routes.'|trans }}</em></td></tr>
-                {% endfor %}
-            </tbody>
-        </table>
-        <br class="clear">
-        <br class="clear">
-        <table class="margin-5 fullwidth zebra-style">
-            <thead><tr><th colspan="2">{{ 'Rare places'|trans }}</th></tr></thead>
-            <tbody>
-                {% for count, cities in rareCities %}
-                    <tr>
-                        <td class="b">{{ count }}x</td>
-                        <td>
-                            {%- for city in cities -%}
-                                {{ _self.cityLink(city) }}{{ not loop.last ? ', ' : '' }}
-                            {%- endfor -%}
-                        </td>
-                    </tr>
-                {% endfor %}
-                <tr class="no-zebra"><td colspan="2" class="c">{{ 'You have visited %s different places.'|trans|format(cityCount) }}</td></tr>
-            </tbody>
-        </table>
-        <p class="c"><em>{{ "Everything seperated by a ' - ' is considered as an individual place."|trans }}</em></p>
+                    {{ include('plugins/statistics/counted_links.html.twig', {
+                        caption: 'Most frequent places'|trans, field: 'route', rows: frequentCities|map((count, city) => {count, names: [city]}),
+                    }, with_context: false) }}
+                {% endif %}
+            </twig:Section>
+        {% endif %}
+    </div>
+    {% if showCities and cityCount > 0 %}
+        {% if rareCities is not empty %}
+            <twig:Section title="{{ 'Rare places'|trans }}">
+                {{ include('plugins/statistics/counted_links.html.twig', {
+                    caption: 'Rare places'|trans, field: 'route', rows: rareCities|map((names, count) => {count, names}),
+                }, with_context: false) }}
+            </twig:Section>
+        {% endif %}
+        <p class="px-1.5 text-xs text-muted"><span class="city-count">{{ 'You have visited %s different places.'|trans|format(cityCount) }}</span> {{ "Everything seperated by a ' - ' is considered as an individual place."|trans }}</p>
     {% endif %}
 {% endblock %}

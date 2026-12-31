@@ -1,7 +1,5 @@
 {% extends 'plugins/statistics/base.html.twig' %}
 
-{% from '_macro/utilities.html.twig' import tableHeadMonths %}
-
 {% block pluginTitle %}
     {{ title }}
 {% endblock %}
@@ -14,25 +12,20 @@
     {{ include('plugins/statistics/filter.html.twig', {label: 'Sport'|trans, key: 'sport', options: filter.sports, parameters}, with_context: false) }}
 {% endblock %}
 
-{% block panelContent %}
+{% block statistic_content %}
     {% if selectedTagId is null %}
-        <p class="warning"><em>{{ chooseTag }}</em></p>
+        <twig:Alert type="warning">{{ chooseTag }}</twig:Alert>
     {% else %}
-        <p><strong>{{ tagLabel }}:</strong> {{ tags[selectedTagId] }}</p>
-        <table class="fullwidth zebra-style r">
-            <thead>{{ tableHeadMonths(8, 1) }}</thead>
-            <tbody>
-                {% for year, months in counts %}
-                    <tr>
-                        <td class="b l">{{ year }}</td>
-                        {% for month in 1..12 %}
-                            <td>{% if months[month] is defined %}{{ months[month] }}x{% else %}&nbsp;{% endif %}</td>
-                        {% endfor %}
-                    </tr>
-                {% else %}
-                    <tr><td colspan="13" class="c"><em>{{ emptyMessage }}</em></td></tr>
-                {% endfor %}
-            </tbody>
-        </table>
+        <twig:Section title="{{ tagLabel }}: {{ tags[selectedTagId] }}">
+            {% if counts is empty %}
+                <p class="p-1.5 text-muted">{{ emptyMessage }}</p>
+            {% else %}
+                {{ include('plugins/statistics/period_table.html.twig', {
+                    caption: tagLabel ~ ': ' ~ tags[selectedTagId],
+                    row_name: 'Year'|trans,
+                    rows: counts|map((months, year) => {label: year, cells: months|map(count => {text: count ~ 'x'})}),
+                }, with_context: false) }}
+            {% endif %}
+        </twig:Section>
     {% endif %}
 {% endblock %}

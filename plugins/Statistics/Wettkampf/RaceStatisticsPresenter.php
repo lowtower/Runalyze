@@ -155,10 +155,11 @@ final readonly class RaceStatisticsPresenter implements StatisticsInterface, Sta
             ? $settings['mainDistance']
             : ($plots[0]['km'] ?? null);
         $weather = [];
-        foreach ($this->races->countWeatherConditionsForStatistics($account) as $condition => $count) {
+        foreach ($this->races->countWeatherConditionsForStatistics($account) as $id => $count) {
+            $condition = WeatherCondition::fromId($id);
             $weather[] = [
                 'count' => $count,
-                'icon' => new Markup(WeatherCondition::fromId($condition)->icon(), 'UTF-8'),
+                'label' => new Markup($condition->icon() . ' ' . htmlspecialchars($condition->trans($this->translator)), 'UTF-8'),
             ];
         }
 
