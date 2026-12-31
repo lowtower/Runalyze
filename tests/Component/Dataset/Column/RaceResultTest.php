@@ -28,7 +28,7 @@ final class RaceResultTest extends TestCase
     {
         $html = $this->renderCell($this->column()->contentFor($this->context(self::RACE)));
 
-        $this->assertStringStartsWith('<a href="my/raceresult/9">', $html);
+        $this->assertStringStartsWith('<a href="race-results/9">', $html);
         $this->assertStringContainsString('City Run', $html);
         $this->assertStringContainsString('Official distance: 10', $html);
         $this->assertStringContainsString('Official time: 40:00', $html);

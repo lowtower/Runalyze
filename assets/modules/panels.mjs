@@ -60,7 +60,7 @@ export function createPanels({ $, runalyze }) {
     };
 
     self.load = function (id) {
-        $('#panel-' + id).loadDiv('my/plugin/' + id);
+        $('#panel-' + id).loadDiv('plugin/' + id);
     };
 
     self.reloadAll = function (dontclass) {

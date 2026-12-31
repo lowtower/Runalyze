@@ -42,7 +42,7 @@ final class NavigationTest extends AbstractFixturesAwareWebTestCase
     private const array ADDITIONS = [
         '/activity/new',
         '/settings/equipment',
-        '/my/body-values/add',
+        '/body-values/add',
     ];
 
     private Account $account;
@@ -137,14 +137,11 @@ final class NavigationTest extends AbstractFixturesAwareWebTestCase
         }
 
         foreach ([
-            '/settings' => '/settings/general',
-            '/settings?key=config_tab_general' => '/settings/general',
-            '/settings?key=config_tab_plugins' => '/settings/plugins',
+            '/settings/general' => '/settings/general',
+            '/settings/plugins' => '/settings/plugins',
             '/settings/sport/add/custom' => '/settings/sport',
-            '/my/equipment/overview' => '/settings/equipment',
             '/settings/equipment/category/add' => '/settings/equipment',
-            '/my/equipment/category/add' => '/settings/equipment',
-            '/my/equipment' => '/settings/equipment',
+            '/settings/equipment' => '/settings/equipment',
         ] as $path => $expected) {
             $page = $this->Client->request('GET', $path);
             $this->assertSame([$expected], $page->filter('#navigation details[open] [aria-current="page"]')->extract(['href']));
@@ -156,14 +153,13 @@ final class NavigationTest extends AbstractFixturesAwareWebTestCase
         new Filesystem()->mkdir(self::getContainer()->getParameter('app.data_directory') . '/backup-tool/backup');
         foreach ([
             ...array_combine(self::TOOL_PAGES, self::TOOL_PAGES),
-            '/tools/tables/general-pace' => '/tools/tables',
             '/tools/tables/vo2max-pace' => '/tools/tables',
             '/tools/tables/vo2max' => '/tools/tables',
-            '/my/tools/tables/general-pace' => '/tools/tables',
+            '/tools/tables/general-pace' => '/tools/tables',
             '/tools/backup' => '/tools',
             '/tools/backup-import' => '/tools',
             '/tools/cleanup' => '/tools',
-            '/my/tools/anova' => '/tools/anova',
+            '/tools/anova' => '/tools/anova',
         ] as $path => $active) {
             $page = $this->Client->request('GET', $path);
 

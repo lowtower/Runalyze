@@ -98,6 +98,14 @@ final class RouteSmokeTest extends WebTestCase
         $this->assertNotEquals(500, $statusCode, "{$label} ({$method} {$resolvedPath}): server error");
     }
 
+    public function testRetiredInternalPathsAreNotRegistered(): void
+    {
+        $router = self::getContainer()->get(\Symfony\Component\Routing\RouterInterface::class);
+        $paths = array_map(static fn (\Symfony\Component\Routing\Route $route): string => $route->getPath(), $router->getRouteCollection()->all());
+        $this->assertNotContains('/settings', $paths);
+        $this->assertSame([], array_values(array_filter($paths, static fn (string $path): bool => str_starts_with($path, '/my/'))));
+    }
+
     public static function routesProvider(): \Generator
     {
         yield ['account_delete_confirmed', '/{_locale}/account/delete/{hash}/confirmed', 'POST', 404, false];
@@ -127,14 +135,11 @@ final class RouteSmokeTest extends WebTestCase
         yield ['activity-tool-sub-segments-info', '/activity/{id}/sub-segments-info', 'GET', 302, true];
         yield ['activity-tool-climb-score', '/activity/{id}/climb-score', 'GET', 404, true];
         yield ['databrowser', '/databrowser', 'GET', 302, false];
-        yield ['settings', '/settings', 'GET', 302, true];
         yield ['settings-general', '/settings/general', 'GET', 302, true];
         yield ['settings-plugins', '/settings/plugins', 'GET', 302, true];
-        yield ['my-search', '/search', 'GET', 302, true];
-        yield ['my-search_post', '/search', 'POST', 302, true];
-        yield ['my-search-legacy', '/my/search', 'GET', 302, true];
-        yield ['my-search-legacy_post', '/my/search', 'POST', 302, true];
-        yield ['activity-sum', '/my/activity-sum', 'GET', 302, false];
+        yield ['search', '/search', 'GET', 302, true];
+        yield ['search_post', '/search', 'POST', 302, true];
+        yield ['activity-sum', '/activity-sum', 'GET', 302, false];
         yield ['activities', '/activities', 'GET', 302, false];
         yield ['activities-list', '/activities/list', 'GET', 302, false];
         yield ['analysis', '/analysis', 'GET', 302, false];
@@ -164,59 +169,41 @@ final class RouteSmokeTest extends WebTestCase
         yield ['internal-plugin-all-panels', '/_internal/plugin/all-panels', 'GET', 302, true];
         yield ['internal-service-weather', '/_internal/service/weather', 'GET', 302, true];
         yield ['internal-activity-upload', '/_internal/upload', 'POST', 302, true];
-        yield ['body-values-add', '/my/body-values/add', 'GET', 302, true];
-        yield ['body-values-edit', '/my/body-values/{id}/edit', 'GET', 302, true];
-        yield ['body-values-delete', '/my/body-values/{id}/delete', 'GET', 405, true];
-        yield ['body-values-table', '/my/body-values/table', 'GET', 302, true];
+        yield ['body-values-add', '/body-values/add', 'GET', 302, true];
+        yield ['body-values-edit', '/body-values/{id}/edit', 'GET', 302, true];
+        yield ['body-values-delete', '/body-values/{id}/delete', 'GET', 405, true];
+        yield ['body-values-table', '/body-values/table', 'GET', 302, true];
         yield ['equipment-category-table', '/settings/equipment/category/{typeid}/table', 'GET', 302, true];
         yield ['equipment-overview', '/settings/equipment', 'GET', 302, true];
-        yield ['equipment-overview-legacy', '/my/equipment/overview', 'GET', 302, true];
         yield ['equipment-category-add', '/settings/equipment/category/add', 'GET', 302, true];
         yield ['equipment-category-edit', '/settings/equipment/category/{id}/edit', 'GET', 302, true];
         yield ['equipment-category-delete', '/settings/equipment/category/{id}/delete', 'POST', 302, true];
         yield ['equipment-add', '/settings/equipment/add/{id}', 'GET', 302, true];
         yield ['equipment-edit', '/settings/equipment/{id}/edit', 'GET', 302, true];
         yield ['equipment-delete', '/settings/equipment/{id}/delete', 'POST', 302, true];
-        yield ['raceresult-form', '/my/raceresult/{activityId}', 'GET', 302, true];
-        yield ['raceresult-delete', '/my/raceresult/{activityId}/delete', 'GET', 405, true];
-        yield ['race-results-performance-chart', '/my/raceresult/performance-chart', 'GET', 302, true];
+        yield ['raceresult-form', '/race-results/{activityId}', 'GET', 302, true];
+        yield ['raceresult-delete', '/race-results/{activityId}/delete', 'GET', 405, true];
+        yield ['race-results-performance-chart', '/race-results/performance-chart', 'GET', 302, true];
         yield ['tools-backup-download', '/tools/backup/download/{filename}', 'GET', 302, true];
-        yield ['tools-backup-download-legacy-path', '/my/tools/backup/download/{filename}', 'GET', 302, true];
         yield ['tools-backup', '/tools/backup', 'GET', 302, true];
-        yield ['tools-backup-legacy-path', '/my/tools/backup', 'GET', 302, true];
         yield ['tools-backup-json-upload', '/tools/backup-import/upload', 'POST', 302, true];
-        yield ['tools-backup-json-upload-legacy-path', '/my/tools/backup-import/upload', 'POST', 302, true];
         yield ['tools-backup-json-import', '/tools/backup-import/import', 'GET', 302, true];
-        yield ['tools-backup-json-import-legacy-path', '/my/tools/backup-import/import', 'GET', 302, true];
         yield ['tools-backup-json-import-do', '/tools/backup-import/import/do', 'POST', 302, true];
-        yield ['tools-backup-json-import-do-legacy-path', '/my/tools/backup-import/import/do', 'POST', 302, true];
         yield ['tools-backup-json', '/tools/backup-import', 'GET', 302, true];
-        yield ['tools-backup-json-legacy-path', '/my/tools/backup-import', 'GET', 302, true];
         yield ['tools-cleanup', '/tools/cleanup', 'GET', 302, true];
-        yield ['tools-cleanup-legacy-path', '/my/tools/cleanup', 'GET', 302, true];
         yield ['tools-tables-vo2max-pace', '/tools/tables/vo2max-pace', 'GET', 302, true];
-        yield ['tools-tables-vo2max-pace-legacy-path', '/my/tools/tables/vo2max-pace', 'GET', 302, true];
         yield ['tools-tables-general-pace', '/tools/tables/general-pace', 'GET', 302, true];
-        yield ['tools-tables-general-pace-legacy-path', '/my/tools/tables/general-pace', 'GET', 302, true];
         yield ['tools-tables-vo2max', '/tools/tables/vo2max', 'GET', 302, true];
-        yield ['tools-tables-vo2max-legacy-path', '/my/tools/tables/vo2max', 'GET', 302, true];
         yield ['tools-tables', '/tools/tables', 'GET', 302, true];
-        yield ['tools-tables-legacy-path', '/my/tools/tables', 'GET', 302, true];
         yield ['tools-vo2max-analysis', '/tools/vo2max-analysis', 'GET', 302, true];
-        yield ['tools-vo2max-analysis-legacy-path', '/my/tools/vo2max-analysis', 'GET', 302, true];
         yield ['tools-anova', '/tools/anova', 'GET', 302, true];
-        yield ['tools-anova-legacy-path', '/my/tools/anova', 'GET', 302, true];
         yield ['tools-trend-analysis', '/tools/trend-analysis', 'GET', 302, true];
-        yield ['tools-trend-analysis-legacy-path', '/my/tools/trend-analysis', 'GET', 302, true];
         yield ['poster', '/tools/poster', 'GET', 302, true];
-        yield ['poster-legacy-path', '/my/tools/poster', 'GET', 302, true];
         yield ['poster-download', '/tools/poster/{name}', 'GET', 302, true];
-        yield ['poster-download-legacy-path', '/my/tools/poster/{name}', 'GET', 302, true];
         yield ['tools', '/tools', 'GET', 302, true];
-        yield ['tools-legacy-path', '/my/tools', 'GET', 302, true];
         yield ['notifications-list', '/notifications', 'GET', 302, true];
         yield ['plugin-install', '/settings/plugins/install', 'POST', 302, true];
-        yield ['plugin-display', '/my/plugin/{id}', 'GET', 302, true];
+        yield ['plugin-display', '/plugin/{id}', 'GET', 302, true];
         yield ['plugin-config', '/settings/plugins/config', 'GET', 302, true];
         yield ['settings-privacy', '/settings/privacy', 'GET', 302, true];
         yield ['settings-account', '/settings/account', 'GET', 302, true];

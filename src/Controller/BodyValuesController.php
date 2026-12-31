@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Controller\My;
+namespace App\Controller;
 
 use App\Component\Unit\HeartRateUnit;
 use App\Entity\Account;
@@ -19,7 +19,7 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
-#[Route(path: '/my/body-values')]
+#[Route(path: '/body-values')]
 #[IsGranted('ROLE_USER')]
 class BodyValuesController extends AbstractController
 {
@@ -52,7 +52,7 @@ class BodyValuesController extends AbstractController
             return $this->redirectToRoute('body-values-table');
         }
 
-        return $this->render('my/body-values/form.html.twig', [
+        return $this->render('body-values/form.html.twig', [
             'form' => $form->createView(),
             'isNew' => true,
             'reloadRequested' => true,
@@ -80,7 +80,7 @@ class BodyValuesController extends AbstractController
             return $this->redirectToRoute('body-values-table');
         }
 
-        return $this->render('my/body-values/form.html.twig', [
+        return $this->render('body-values/form.html.twig', [
             'form' => $form->createView(),
             'isNew' => false,
             'reloadRequested' => true,
@@ -111,7 +111,7 @@ class BodyValuesController extends AbstractController
     #[Route(path: '/table', name: 'body-values-table', methods: ['GET'])]
     public function tableAction(#[CurrentUser] Account $account): Response
     {
-        return $this->render('my/body-values/table.html.twig', [
+        return $this->render('body-values/table.html.twig', [
             'values' => $this->userRepository
                 ->findAllFor($account),
             'unitWeight' => $this->configurationManager

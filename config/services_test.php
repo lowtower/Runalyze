@@ -7,7 +7,7 @@ use App\Component\Dataset\DatasetConfigurationLoader;
 use App\Component\Search\SearchResultsFactory;
 use App\Component\Tool\DatabaseCleanup\EquipmentStatisticsUpdater;
 use App\Controller\AccountController;
-use App\Controller\My\BodyValuesController;
+use App\Controller\BodyValuesController;
 use App\Controller\SearchController;
 use App\Controller\Settings\EquipmentController;
 use App\Controller\Settings\SettingsController;

@@ -46,7 +46,7 @@ final readonly class DashboardStatisticsProvider
 
             $link = [
                 'label' => $statistic->getName(),
-                'href' => 'my/plugin/' . $id,
+                'href' => 'plugin/' . $id,
             ];
 
             if ($installation['active'] === PluginInstallation::STATE_HIDDEN) {

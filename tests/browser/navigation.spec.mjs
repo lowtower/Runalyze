@@ -88,8 +88,8 @@ test('the sidebar works with the keyboard', async ({ page }) => {
     await expect(page.locator('#overlay')).toBeHidden();
 });
 
-test('a legacy tools URL opens the main page and keeps navigation', async ({ page }) => {
-    await page.goto('/my/tools');
+test('the tools URL opens the main page and keeps navigation', async ({ page }) => {
+    await page.goto('/tools');
 
     await expect(page.locator('#page')).toContainText('Trend analysis');
     await expect(navigation(page)).toBeVisible();
@@ -245,7 +245,7 @@ test('a week of the analysis opens the calendar', async ({ page }) => {
 test('panel analysis pages use the dashboard layout', async ({ page }) => {
     test.setTimeout(120_000);
     await page.setViewportSize(phone);
-    for (const path of ['/plugin/prognosis/calculator', '/plugin/prognosis/trend', '/plugin/rechenspiele/shape', '/plugin/rechenspiele/explanation', '/plugin/weather/temperatures', '/plugin/routes/network', '/my/activity-sum?type=month', '/my/raceresult/performance-chart']) {
+    for (const path of ['/plugin/prognosis/calculator', '/plugin/prognosis/trend', '/plugin/rechenspiele/shape', '/plugin/rechenspiele/explanation', '/plugin/weather/temperatures', '/plugin/routes/network', '/activity-sum?type=month', '/race-results/performance-chart']) {
         await page.goto(path);
         await waitForApplication(page);
         await expect(page.locator('#main h1').first(), path).toBeVisible();

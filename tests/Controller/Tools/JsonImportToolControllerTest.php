@@ -858,7 +858,7 @@ final class JsonImportToolControllerTest extends AbstractFixturesAwareWebTestCas
             $this->uploadBackupFile($client, $localPath, $originalFilename);
 
             $token = $this->previewImport($client);
-            $client->xmlHttpRequest('POST', '/my/tools/backup-import/import/do', [
+            $client->xmlHttpRequest('POST', '/tools/backup-import/import/do', [
                 '_token' => $token,
                 'delete_trainings' => 'false',
                 'delete_user_data' => 'off',

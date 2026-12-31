@@ -62,9 +62,6 @@ class BackupToolController extends AbstractController
     #[Route(path: '/tools/backup/download/{filename}', name: 'tools-backup-download', requirements: [
         'filename' => \Symfony\Component\Routing\Requirement\Requirement::CATCH_ALL,
     ], methods: ['GET'])]
-    #[Route(path: '/my/tools/backup/download/{filename}', name: 'tools-backup-download-legacy-path', requirements: [
-        'filename' => \Symfony\Component\Routing\Requirement\Requirement::CATCH_ALL,
-    ], methods: ['GET'])]
     public function downloadBackupAction(string $filename, #[CurrentUser] Account $account): BinaryFileResponse
     {
         $fileSystem = new Filesystem();
@@ -95,7 +92,6 @@ class BackupToolController extends AbstractController
      * @throws TooManyRequestsHttpException if the account's backup generation quota is exhausted
      */
     #[Route(path: '/tools/backup', name: 'tools-backup', methods: ['GET', 'POST'])]
-    #[Route(path: '/my/tools/backup', name: 'tools-backup-legacy-path', methods: ['GET', 'POST'])]
     public function backupAction(
         Request $request,
         #[Target('backup_generation_account')]

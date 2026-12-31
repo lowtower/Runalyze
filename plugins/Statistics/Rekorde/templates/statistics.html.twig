@@ -1,4 +1,4 @@
-{% extends 'my/statistics/base.html.twig' %}
+{% extends 'plugins/statistics/base.html.twig' %}
 
 {% block pluginTitle %}
     {{ title }}
@@ -6,7 +6,7 @@
 
 {% block panelHeadingMenu %}
     <ul>
-        {% include 'my/statistics/_year_menu_item.html.twig' with {pluginId: pluginId, sport: -1, period: period, yearLabel: yearLabel} only %}
+        {% include 'plugins/statistics/_year_menu_item.html.twig' with {pluginId: pluginId, sport: -1, period: period, yearLabel: yearLabel} only %}
     </ul>
 {% endblock %}
 

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Controller\My;
+namespace App\Tests\Controller;
 
 use App\Entity\Account;
 use App\Entity\User;
@@ -42,7 +42,7 @@ final class BodyValuesControllerTest extends AbstractFixturesAwareWebTestCase
     public function testAddAction(): void
     {
         $client = $this->makeAuthenticatedClient();
-        $crawler = $client->request('GET', '/my/body-values/add');
+        $crawler = $client->request('GET', '/body-values/add');
 
         $this->assertStatusCode(200, $client);
 
@@ -60,7 +60,7 @@ final class BodyValuesControllerTest extends AbstractFixturesAwareWebTestCase
         $id = $this->idOf($oldUser);
 
         $client = $this->makeAuthenticatedClient();
-        $crawler = $client->request('GET', '/my/body-values/add');
+        $crawler = $client->request('GET', '/body-values/add');
 
         $this->assertStatusCode(200, $client);
         $this->assertSame('2026-06-15', $crawler->filter('input[name="body_values[time]"]')->attr('value'));
@@ -75,7 +75,7 @@ final class BodyValuesControllerTest extends AbstractFixturesAwareWebTestCase
     public function testAddActionSavesValidSubmissionAndLeavesWeightEmptyWhenNotProvided(): void
     {
         $client = $this->makeAuthenticatedClient();
-        $crawler = $client->request('GET', '/my/body-values/add');
+        $crawler = $client->request('GET', '/body-values/add');
         $token = $crawler->filter('input[name="body_values[_token]"]')
             ->attr('value');
 
@@ -84,7 +84,7 @@ final class BodyValuesControllerTest extends AbstractFixturesAwareWebTestCase
             $this->UserRepository->findAllFor($this->Account)
         );
 
-        $client->request('POST', '/my/body-values/add', [
+        $client->request('POST', '/body-values/add', [
             'body_values' => [
                 '_token' => $token,
                 'time' => new \DateTime()->format('Y-m-d'),
@@ -133,7 +133,7 @@ final class BodyValuesControllerTest extends AbstractFixturesAwareWebTestCase
         }
 
         $this->loginClient($this->Client, $account, 'default');
-        $page = $this->Client->request('GET', '/my/body-values/table');
+        $page = $this->Client->request('GET', '/body-values/table');
 
         $this->assertStatusCode(200, $this->Client);
         $cells = [];
@@ -151,7 +151,7 @@ final class BodyValuesControllerTest extends AbstractFixturesAwareWebTestCase
     public function testEditActionThrowsNotFoundForUnknownId(): void
     {
         $client = $this->makeAuthenticatedClient();
-        $client->request('GET', '/my/body-values/314159/edit');
+        $client->request('GET', '/body-values/314159/edit');
 
         $this->assertStatusCode(404, $client);
     }
@@ -161,7 +161,7 @@ final class BodyValuesControllerTest extends AbstractFixturesAwareWebTestCase
         $id = $this->insertBodyValuesFor($this->getEmptyAccount());
 
         $client = $this->makeAuthenticatedClient();
-        $client->request('GET', '/my/body-values/' . $id . '/edit');
+        $client->request('GET', '/body-values/' . $id . '/edit');
 
         $this->assertStatusCode(404, $client);
     }
@@ -171,7 +171,7 @@ final class BodyValuesControllerTest extends AbstractFixturesAwareWebTestCase
         $id = $this->insertBodyValuesFor($this->Account);
 
         $client = $this->makeAuthenticatedClient();
-        $client->request('GET', '/my/body-values/' . $id . '/edit');
+        $client->request('GET', '/body-values/' . $id . '/edit');
 
         $this->assertStatusCode(200, $client);
     }
@@ -181,11 +181,11 @@ final class BodyValuesControllerTest extends AbstractFixturesAwareWebTestCase
         $id = $this->insertBodyValuesFor($this->Account);
 
         $client = $this->makeAuthenticatedClient();
-        $crawler = $client->request('GET', '/my/body-values/' . $id . '/edit');
+        $crawler = $client->request('GET', '/body-values/' . $id . '/edit');
         $token = $crawler->filter('input[name="body_values[_token]"]')
             ->attr('value');
 
-        $client->request('POST', '/my/body-values/' . $id . '/edit', [
+        $client->request('POST', '/body-values/' . $id . '/edit', [
             'body_values' => [
                 '_token' => $token,
                 'time' => new \DateTime()->format('Y-m-d'),
@@ -220,10 +220,10 @@ final class BodyValuesControllerTest extends AbstractFixturesAwareWebTestCase
 
     private function deleteForm(KernelBrowser $client, int $id): Crawler
     {
-        $page = $client->request('GET', '/my/body-values/table');
+        $page = $client->request('GET', '/body-values/table');
         $this->assertStatusCode(200, $client);
 
-        $form = $page->filter('form[action$="/my/body-values/' . $id . '/delete"]');
+        $form = $page->filter('form[action$="/body-values/' . $id . '/delete"]');
         $this->assertCount(1, $form);
         $this->assertSame('post', $form->attr('method'));
 
@@ -242,7 +242,7 @@ final class BodyValuesControllerTest extends AbstractFixturesAwareWebTestCase
     {
         $id = $this->insertBodyValuesFor($this->Account);
         $client = $this->makeClient();
-        $client->request('POST', '/my/body-values/' . $id . '/delete');
+        $client->request('POST', '/body-values/' . $id . '/delete');
 
         $this->isSuccessful($client->getResponse(), false);
         $this->assertInstanceOf(User::class, $this->findFresh(User::class, $id));
@@ -253,7 +253,7 @@ final class BodyValuesControllerTest extends AbstractFixturesAwareWebTestCase
         $id = $this->insertBodyValuesFor($this->Account);
         $client = $this->makeAuthenticatedClient();
         $token = $this->deleteToken($client, $id);
-        $client->request('POST', '/my/body-values/314159/delete', [
+        $client->request('POST', '/body-values/314159/delete', [
             '_token' => $token,
         ]);
 
@@ -267,7 +267,7 @@ final class BodyValuesControllerTest extends AbstractFixturesAwareWebTestCase
 
         $client = $this->makeAuthenticatedClient();
         $token = $this->deleteToken($client, $ownId);
-        $client->request('POST', '/my/body-values/' . $id . '/delete', [
+        $client->request('POST', '/body-values/' . $id . '/delete', [
             '_token' => $token,
         ]);
 
@@ -282,7 +282,7 @@ final class BodyValuesControllerTest extends AbstractFixturesAwareWebTestCase
         $client = $this->makeClient();
         $this->loginClient($client, $this->Account, 'default');
         $token = $this->deleteToken($client, $id);
-        $path = '/my/body-values/' . $id . '/delete';
+        $path = '/body-values/' . $id . '/delete';
         $query = $path . '?_token=' . rawurlencode($token);
 
         foreach (['GET', 'HEAD'] as $method) {
@@ -327,7 +327,7 @@ final class BodyValuesControllerTest extends AbstractFixturesAwareWebTestCase
         $client->submit($this->deleteForm($client, $id)->form());
 
         $this->assertStatusCode(302, $client);
-        $this->assertSame('/my/body-values/table', $client->getResponse()->headers->get('Location'));
+        $this->assertSame('/body-values/table', $client->getResponse()->headers->get('Location'));
         $this->assertNull($this->findFresh(User::class, $id));
     }
 
@@ -336,7 +336,7 @@ final class BodyValuesControllerTest extends AbstractFixturesAwareWebTestCase
         $this->insertBodyValuesFor($this->Account);
 
         $client = $this->makeAuthenticatedClient();
-        $page = $client->request('GET', '/my/body-values/table');
+        $page = $client->request('GET', '/body-values/table');
 
         $this->assertStatusCode(200, $client);
         $this->assertCount(1, $page->filter('#main #list-of-all-body-values'));
@@ -348,7 +348,7 @@ final class BodyValuesControllerTest extends AbstractFixturesAwareWebTestCase
         );
         $this->assertStringNotContainsString('Runalyze.reloadContent();', (string) $client->getResponse()->getContent());
 
-        $fragment = $client->xmlHttpRequest('GET', '/my/body-values/table');
+        $fragment = $client->xmlHttpRequest('GET', '/body-values/table');
 
         $this->assertStatusCode(200, $client);
         $this->assertCount(1, $fragment->filter('template[data-runalyze-command="reload-content"]'));

@@ -22,7 +22,7 @@
         </div>
 
         <div class="panel-content">
-            <form action="{{ url('my-search') }}{{ app.request.xmlHttpRequest ? '' : '#searchResult' }}" method="post" id="search" class="{{ app.request.xmlHttpRequest ? 'ajax' : 'search-page-form' }}">
+            <form action="{{ url('search') }}{{ app.request.xmlHttpRequest ? '' : '#searchResult' }}" method="post" id="search" class="{{ app.request.xmlHttpRequest ? 'ajax' : 'search-page-form' }}">
                 {% if app.request.xmlHttpRequest %}<input type="hidden" name="page" value="1">{% endif %}
 
                 <fieldset id="search_legend_0">
@@ -118,5 +118,5 @@
         </div>
     {% endif %}
 
-    <div class="overflow-x-auto">{% include 'my/search_results.html.twig' %}</div>
+    <div class="overflow-x-auto">{% include 'search/results.html.twig' %}</div>
 {% endblock %}

@@ -54,7 +54,7 @@ final class RaceResult extends AbstractDatasetColumn
             $this->nullableInt($context, 'participants_ageclass')
         ));
 
-        return $context->isShared() ? $icon : CellTemplate::pageLink('my/raceresult/' . $context->activity()->id(), $icon);
+        return $context->isShared() ? $icon : CellTemplate::pageLink('race-results/' . $context->activity()->id(), $icon);
     }
 
     public function exampleFor(DatasetContext $context): CellTemplate

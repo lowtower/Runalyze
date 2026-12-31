@@ -61,12 +61,12 @@ final class SearchControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStringNotContainsString('Runalyze.toggleFieldset(', $content);
     }
 
-    public function testLegacySearchRouteUsesTheCanonicalForm(): void
+    public function testSearchRouteUsesTheCanonicalForm(): void
     {
         $this->loginClient($this->Client, $this->Account, 'default');
-        $legacy = $this->Client->request('GET', '/my/search');
-        $this->assertCount(1, $legacy->filter('#main form#search[action$="/search#searchResult"]'));
-        $fragment = $this->Client->xmlHttpRequest('GET', '/my/search');
+        $page = $this->Client->request('GET', '/search');
+        $this->assertCount(1, $page->filter('#main form#search[action$="/search#searchResult"]'));
+        $fragment = $this->Client->xmlHttpRequest('GET', '/search');
         $this->assertCount(1, $fragment->filter('form#search.ajax'));
         $this->assertCount(0, $fragment->filter('#panels'));
     }
@@ -114,7 +114,7 @@ final class SearchControllerTest extends AbstractFixturesAwareWebTestCase
     {
         $this->loginClient($this->Client, $this->Account, 'default');
 
-        $this->Client->xmlHttpRequest('POST', '/my/search', [
+        $this->Client->xmlHttpRequest('POST', '/search', [
             'resultsPerPage' => 10,
         ]);
 

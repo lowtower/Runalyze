@@ -11,9 +11,9 @@
         <twig:Navigation:Item href="{{ path('calendar') }}" icon="calendar" :active="app.current_route == 'calendar'">{{ 'Calendar'|trans }}</twig:Navigation:Item>
         <twig:Navigation:Item href="{{ path('activities') }}" icon="list" :active="app.current_route == 'activities'">{{ 'Activities'|trans }}</twig:Navigation:Item>
         <twig:Navigation:Item href="{{ path('analysis') }}" icon="chart-simple" :active="app.current_route == 'analysis'">{{ 'Analysis'|trans }}</twig:Navigation:Item>
-        <twig:Navigation:Item href="{{ path('my-search') }}" icon="search" :active="app.current_route in ['my-search', 'my-search-legacy']">{{ 'Search'|trans }}</twig:Navigation:Item>
+        <twig:Navigation:Item href="{{ path('search') }}" icon="search" :active="app.current_route == 'search'">{{ 'Search'|trans }}</twig:Navigation:Item>
 
-        {% set tool_route = app.current_route|default('')|replace({'-legacy-path': ''}) %}
+        {% set tool_route = app.current_route|default('') %}
         {% if tool_route starts with 'tools-tables' %}
             {% set tool_route = 'tools-tables' %}
         {% elseif tool_route starts with 'tools-backup' or tool_route == 'tools-cleanup' %}
@@ -29,10 +29,7 @@
         </twig:Navigation:Group>
 
         {% set configuration_route = app.current_route %}
-        {% if configuration_route == 'settings' %}
-            {% set tab = app.request.query.get('key', '') %}
-            {% set configuration_route = tab == 'config_tab_plugins' ? 'settings-plugins' : (tab in ['', 'config_tab_general'] ? 'settings-general' : configuration_route) %}
-        {% elseif configuration_route starts with 'sport-' %}
+        {% if configuration_route starts with 'sport-' %}
             {% set configuration_route = 'settings-sports' %}
         {% elseif configuration_route starts with 'equipment-' %}
             {% set configuration_route = 'equipment-overview' %}

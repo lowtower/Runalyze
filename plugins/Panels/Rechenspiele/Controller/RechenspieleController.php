@@ -24,7 +24,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Throwable;
 
 #[IsGranted('ROLE_USER')]
-final class RechenspieleWindowController extends AbstractController
+final class RechenspieleController extends AbstractController
 {
     public function __construct(
         private readonly PluginRepository $pluginRepository,

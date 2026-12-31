@@ -17,6 +17,6 @@
                 {% endif %}
             {% endif %}
         </p>
-        {{ include('my/search_results_table.html.twig', {results: results, native_search: not app.request.xmlHttpRequest}, with_context: false) }}
+        {{ include('search/results_table.html.twig', {results: results, native_search: not app.request.xmlHttpRequest}, with_context: false) }}
     {% endif %}
 </div>

@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Controller\My;
+namespace App\Controller;
 
 use App\Component\Running\DanielsGilbertFormula;
 use App\Entity\Account;
@@ -20,7 +20,7 @@ use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
-#[Route(path: '/my/raceresult')]
+#[Route(path: '/race-results')]
 #[IsGranted('ROLE_USER')]
 class RaceResultController extends AbstractController
 {
@@ -69,7 +69,7 @@ class RaceResultController extends AbstractController
                 ->save($raceResult);
         }
 
-        return $this->render('my/raceresult/form.html.twig', [
+        return $this->render('race-results/form.html.twig', [
             'form' => $form->createView(),
             'isNew' => $isNew,
             'activity' => $activity,
@@ -100,7 +100,7 @@ class RaceResultController extends AbstractController
             throw $this->createAccessDeniedException();
         }
 
-        return $this->render('my/raceresult/deleted.html.twig');
+        return $this->render('race-results/deleted.html.twig');
     }
 
     #[Route(path: '/performance-chart', name: 'race-results-performance-chart', methods: ['GET'])]
@@ -115,7 +115,7 @@ class RaceResultController extends AbstractController
         $ageStandardTimes = array_map($ageGradeLookup->getAgeStandard(...), $distances);
         $ageStandardVO2max = array_map($danielsGilbertFormula->estimateFromRaceResult(...), $distances, $ageStandardTimes);
 
-        return $this->render('my/raceresult/performance_chart.html.twig', [
+        return $this->render('race-results/performance_chart.html.twig', [
             'runningSportId' => $this->sportRepository
                 ->findRunningFor($account, true)
                 ?->getId(),

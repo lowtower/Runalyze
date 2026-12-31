@@ -30,7 +30,7 @@
                         {% set equipment = row.equipment %}
                         {# @var equipment \App\Entity\Equipment #}
                         <tr{% if not equipment.active %} class="text-muted"{% endif %}>
-                            <td class="font-semibold @max-2xl:min-w-0 @max-2xl:flex-1 @max-2xl:basis-3/4"><a href="{{ url('my-search', {get: 'true', equipmentid: equipment.id}) }}">{{ equipment.name }}</a></td>
+                            <td class="font-semibold @max-2xl:min-w-0 @max-2xl:flex-1 @max-2xl:basis-3/4"><a href="{{ url('search', {get: 'true', equipmentid: equipment.id}) }}">{{ equipment.name }}</a></td>
                             <td class="@max-2xl:order-1">{{ row.numberOfActivities }}x</td>
                             <td class="whitespace-nowrap @max-2xl:order-1" data-label="{{ 'since'|trans }}">{{ equipment.dateStart ? equipment.dateStart|date('d.m.Y') : '-' }}</td>
                             <td class="whitespace-nowrap @max-2xl:order-1" data-label="Ø">{{ row.numberOfActivities > 0 ? distance(equipment.distance / row.numberOfActivities, unitSystem.distanceUnit) : '-' }}</td>

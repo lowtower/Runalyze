@@ -99,7 +99,6 @@ final class SecurityConfigurationTest extends TestCase
         yield 'web debug toolbar' => ['/_wdt/abc123', 'dev'];
         yield 'stylesheet' => ['/css/style.css', 'dev'];
         yield 'tools page' => ['/tools', 'default'];
-        yield 'legacy tools page' => ['/my/tools', 'default'];
         yield 'settings page' => ['/settings/account', 'default'];
         yield 'login page' => ['/login', 'default'];
         yield 'path that only contains api' => ['/my/api', 'default'];
