@@ -278,7 +278,7 @@ final class DataBrowserSharedTest extends KernelTestCase
         $this->assertSame($start, $data['timestamp_start']);
         $this->assertSame($end, $data['timestamp_end']);
         $page = $this->render($data);
-        $this->assertCount(3, $page->filter('.icons-left a.ajax[href^="databrowser?start="][data-runalyze-restart-pace]'));
+        $this->assertCount(3, $page->filter('.icons-left a.ajax[href^="databrowser?start="][target="data-browser-inner"]'));
         $this->assertCount(1, $page->filter('#calendar-link'));
         $this->assertCount(1, $page->filter('a:not(.window):not(.ajax)[href="/activity-sum?type=month"]'));
         $this->assertCount(1, $page->filter('a:not(.window):not(.ajax)[href="/activity-sum?type=week"]'));

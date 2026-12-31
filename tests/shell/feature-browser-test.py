@@ -25,8 +25,8 @@ FIXTURE = """
         </div>
     </div>
     <a id="ajax-link" class="ajax" href="/statistics" target="statistics-inner" data-size="big" data-confirm="Continue?">Load</a>
-    <a id="noop" class="ajax" href="#" target="statistics-inner" data-runalyze-restart-pace>No request</a>
-    <a id="calendar-navigation" class="ajax" href="/fixture/calendar" target="data-browser-inner" data-confirm="Continue?" data-runalyze-restart-pace>Calendar</a>
+    <a id="noop" class="ajax" href="#" target="statistics-inner">No request</a>
+    <a id="calendar-navigation" class="ajax" href="/fixture/calendar" target="data-browser-inner" data-confirm="Continue?">Calendar</a>
     <a id="public-navigation" class="ajax" href="/fixture/public" target="publicList">Public calendar</a>
     <div id="publicList"></div>
     <ul><li><a class="change" target="feature-tabs" href="#first-tab">First</a></li>
@@ -369,25 +369,19 @@ try {
     equal(JSON.stringify(requests[2].data), JSON.stringify({_token: 'secret'}));
     $('#post-button').remove();
 
-    let paceRestarts = 0;
-    window.Pace = {restart: () => { paceRestarts++; }};
     const beforeNavigation = requests.length;
     allow = false;
     $('#calendar-navigation').trigger('click');
-    equal(paceRestarts, 0);
     equal(requests.length, beforeNavigation);
     allow = true;
     initialize();
     initialize();
     $('#calendar-navigation').trigger('click');
-    equal(paceRestarts, 1);
     equal(requests.at(-1).target, 'data-browser-inner');
     equal(requests.at(-1).url, '/fixture/calendar');
     $('#public-navigation').trigger('click');
-    equal(paceRestarts, 1);
     equal(requests.at(-1).target, 'publicList');
     $('#noop').trigger('click');
-    equal(paceRestarts, 1);
     equal(requests.length, beforeNavigation + 2);
     equal(reloads, 1);
     $('#feature-form').addClass('no-automatic-reload').trigger('submit');
@@ -846,7 +840,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const $ = window.jQuery;
             $.fx.off = true;
             assert(Runalyze.isReady(), 'Bootstrap not ready');
-            assert(typeof window.Pace?.start === 'function', 'Pace not loaded');
+            assert(typeof window.Pace === 'undefined', 'Retired Pace library still loaded');
             Runalyze.Overlay.load('fixture/upload-form', {size: 'small'});
             await waitFor(() => document.querySelector('#file-upload input[type=file]'),
                 'Real upload input missing after AJAX');

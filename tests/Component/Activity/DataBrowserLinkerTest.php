@@ -14,23 +14,21 @@ use PHPUnit\Framework\TestCase;
 #[Group('default')]
 final class DataBrowserLinkerTest extends TestCase
 {
-    public function testPrivateLinkOpensTheDataBrowserAndRestartsTheProgress(): void
+    public function testPrivateLinkOpensTheDataBrowserWithRel(): void
     {
         $this->assertSame([
             'href' => 'databrowser?start=100&end=200&sport=42',
             'target' => 'data-browser-inner',
             'rel' => 'week-link',
-            'restarts_pace' => true,
         ], new DataBrowserLinker()->range(100, 200, 42, 'week-link'));
     }
 
-    public function testPublicLinkOpensThePublicListWithoutRelAndProgress(): void
+    public function testPublicLinkOpensThePublicListWithoutRel(): void
     {
         $this->assertSame([
             'href' => '/athlete/example?start=100&end=200',
             'target' => 'publicList',
             'rel' => '',
-            'restarts_pace' => false,
         ], new DataBrowserLinker('/athlete/example')->range(100, 200, rel: 'week-link'));
     }
 
