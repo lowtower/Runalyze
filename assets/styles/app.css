@@ -25,7 +25,7 @@
 @source "../../templates/settings/{general,plugins,sport,tag,two-factor}";
 @source "../../templates/body-values";
 @source "../../templates/settings/equipment";
-@source "../../templates/race-results/{deleted,form}.html.twig";
+@source "../../templates/race-results/{deleted,form,performance_chart}.html.twig";
 @source "../../templates/settings/plugins/configuration.html.twig";
 @source "../../templates/plugins/message.html.twig";
 @source "../../templates/{notifications,dashboard/data_browser/index}.html.twig";
@@ -34,7 +34,7 @@
 @source "../../templates/shared/{base,activity/base,widget/iframe/base}.html.twig";
 @source "../../templates/plugins/{panels,statistics}";
 @source "../../plugins/Statistics/*/templates/*.html.twig";
-@source "../../plugins/Panels/*/templates/{panel,calculator_form,explanation-window}.html.twig";
+@source "../../plugins/Panels/*/templates/*.html.twig";
 @source "../../templates/activity/tool/{best_sub_segments,climb_score,time_series_statistics}.html.twig";
 @source "../../templates/tools";
 @source "../modules/charts/analysis-form.mjs";

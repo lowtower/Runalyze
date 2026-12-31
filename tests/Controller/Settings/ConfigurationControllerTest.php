@@ -131,13 +131,13 @@ final class ConfigurationControllerTest extends AbstractFixturesAwareWebTestCase
 
         $page = $this->Client->request('GET', '/activity-sum');
         $this->assertStatusCode(200, $this->Client);
-        $this->assertStringContainsString('Monthly chart:', $page->filter('.panel-heading h1')->text());
-        $this->assertGreaterThan(0, $page->filter('.panel-menu li.active')->count());
+        $this->assertStringContainsString('Monthly chart:', $page->filter('h1')->text());
+        $this->assertGreaterThan(0, $page->filter('details a[aria-current="true"]')->count());
 
         $page = $this->Client->xmlHttpRequest('GET', '/activity-sum?type=week');
         $this->assertStatusCode(200, $this->Client);
-        $this->assertStringContainsString('Weekly chart:', $page->filter('.panel-heading h1')->text());
-        $this->assertGreaterThan(0, $page->filter('.panel-menu li.active')->count());
+        $this->assertStringContainsString('Weekly chart:', $page->filter('h1')->text());
+        $this->assertGreaterThan(0, $page->filter('details a[aria-current="true"]')->count());
 
         $page = $this->Client->request('GET', '/settings/general');
         $this->assertStatusCode(200, $this->Client);

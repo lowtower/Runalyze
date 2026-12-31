@@ -170,6 +170,7 @@ try {
     const race = document.createElement('section');
     race.innerHTML = '<input type="checkbox" data-runalyze-race-pb>'
         + '<input type="checkbox" data-runalyze-race-standard checked>'
+        + '<select data-runalyze-race-value><option value="agegrade">Age grade</option></select>'
         + '<select data-runalyze-race-year><option value="all">All</option><option value="2025">2025</option></select>'
         + '<div data-runalyze-race-plot class="loading"></div>';
     race.setAttribute('data-runalyze-race-performance', JSON.stringify({

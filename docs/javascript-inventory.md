@@ -234,3 +234,11 @@ The obsolete Offcanvas import, dismiss attributes and backdrop styles
 are removed. Bootstrap Dropdown, Tooltip and Popper remain for their
 other consumers. No package or license changes. Registration stays
 1101 bytes. These are build sizes, not network timings.
+
+### Integration after #955
+
+Rebuilding after the parallel prognosis, calculation and chart changes
+in develop `bd1973e0` gives 230982 bytes (gzip 75959, Brotli 72553),
+compared with 239154 bytes on that develop revision. The reduction from
+Bundle 7 remains 8172 bytes. The design and translation changes in #955
+are preserved.

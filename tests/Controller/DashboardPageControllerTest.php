@@ -78,12 +78,12 @@ final class DashboardPageControllerTest extends AbstractFixturesAwareWebTestCase
         yield 'data browser' => ['/databrowser', '#data-browser-container'];
         yield 'general settings' => ['/settings/general', '#config_tab_general'];
         yield 'plugin settings' => ['/settings/plugins', '#config_tab_plugins'];
-        yield 'sum chart' => ['/activity-sum?type=month', '.panel-content'];
+        yield 'sum chart' => ['/activity-sum?type=month', '.framed-rows'];
         yield 'plugin configuration without id' => ['/settings/plugins/config', '.ui [role="alert"]'];
         yield 'prognosis calculator' => ['/plugin/prognosis/calculator', '#prognosis-calculator'];
-        yield 'prognosis trend' => ['/plugin/prognosis/trend', '.panel-content'];
+        yield 'prognosis trend' => ['/plugin/prognosis/trend', '.framed-rows'];
         yield 'calculations explanation' => ['/plugin/rechenspiele/explanation', '#rechenspiele-calculator'];
-        yield 'calculations shape' => ['/plugin/rechenspiele/shape', '.panel-content'];
+        yield 'calculations shape' => ['/plugin/rechenspiele/shape', '.framed-rows'];
     }
 
     #[\PHPUnit\Framework\Attributes\DataProvider('windows')]
@@ -382,8 +382,8 @@ final class DashboardPageControllerTest extends AbstractFixturesAwareWebTestCase
         $page = $this->Client->request('GET', '/activity-sum');
 
         $this->assertStatusCode(200, $this->Client);
-        $this->assertStringContainsString('Monthly chart:', $page->filter('.panel-heading h1')->text());
-        $this->assertGreaterThan(0, $page->filter('.panel-menu li.active a[href^="/activity-sum?type=month&y=last12months"]')->count());
+        $this->assertStringContainsString('Monthly chart:', $page->filter('header.ui h1')->text());
+        $this->assertGreaterThan(0, $page->filter('details a[aria-current="true"][href^="/activity-sum?type=month&y=last12months"]')->count());
         $this->assertStringNotContainsString(
             'Failed to start the session',
             (string) $this->Client->getResponse()

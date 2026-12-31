@@ -19,67 +19,33 @@
         ageStandardTimes: ageStandardTimes,
         ageStandardVO2max: ageStandardVO2max
     } %}
+    {% set start_year = config().getData().getStartTime()|date('Y') %}
+    {% set current_year = 'now'|date('Y') %}
+    {% set years = config().getData().getStartTime() > 0 and start_year <= current_year ? current_year..start_year : [] %}
+
     <div data-runalyze-race-performance="{{ race_performance_data|json_encode|e('html_attr') }}"
          data-runalyze-race-error="{{ race_performance_data.errorMessage|e('html_attr') }}">
-    <div class="panel-heading">
-        <h1>{% trans %}Race results{% endtrans %}: {% trans %}Performance chart{% endtrans %}</h1>
+        <twig:PageHeader title="{{ 'Race results'|trans }}: {{ 'Performance chart'|trans }}" />
+        <div class="ui grid grid-cols-1 gap-2 bg-transparent pb-2 text-[0.8125rem]">
+            <twig:Section>
+                <noscript><twig:Alert type="warning">{{ 'This analysis requires JavaScript.'|trans }}</twig:Alert></noscript>
+                <div class="grid grid-cols-1 gap-x-6 px-1.5 @xl:grid-cols-2">
+                    <twig:Field type="select" name="race-value" label="{{ 'Value'|trans }}" autocomplete="off" data-runalyze-race-value :choices="[
+                        {value: 'agegrade', label: race_performance_data.labels.ageGrade},
+                        {value: 'vo2max', label: 'VO2max'},
+                        {value: 'pace', label: race_performance_data.labels.pace},
+                    ]" />
+                    <twig:Field type="select" name="race-year" label="{{ 'Year'|trans }}" autocomplete="off" data-runalyze-race-year :choices="[{value: 'all', label: 'Show all years'|trans}]|merge(years|map(year => {value: year, label: year}))" />
+                    <twig:Field type="checkbox" name="race-personal-bests" label="{{ 'Show only personal bests'|trans }}" autocomplete="off" data-runalyze-race-pb />
+                    <twig:Field type="checkbox" name="race-age-standards" label="{{ 'Compare with age standards'|trans }}" autocomplete="off" checked data-runalyze-race-standard />
+                </div>
+                <div id="races-plot" class="race-performance-chart scatterplot loading min-h-[27.5rem]" data-runalyze-race-plot></div>
+                <p class="p-1.5 text-xs text-muted">
+                    {% trans %}Age standards and personal bests are only considered for the following official distances{% endtrans %}:
+                    {{ mainDistances|map(km => km <= 3 ? (km * 1000) ~ ' m' : km|number_format(1, '.') ~ ' km')|join(', ') }}.
+                    {% trans %}Effective VO2max values are only available for distances of at least one kilometer.{% endtrans %}
+                </p>
+            </twig:Section>
+        </div>
     </div>
-
-    <div class="panel-content">
-        <fieldset class="without-legend" style="line-height: 21px;">
-            <div class="w25 checkbox-first">
-                <label>
-                    <input id="checkbox-only-pb" data-runalyze-race-pb type="checkbox"> {% trans %}Show only personal bests{% endtrans %}
-                </label>
-            </div>
-            <div class="w25 checkbox-first">
-                <label>
-                    <input id="checkbox-age-standards" data-runalyze-race-standard type="checkbox" checked> {% trans %}Compare with age standards{% endtrans %}
-                </label>
-            </div>
-            <div class="w25">
-                <label></label>
-            </div>
-            <div class="w25">
-                <label for="select-year">{% trans %}Year{% endtrans %}:</label>
-                <select id="select-year" name="select-year" data-runalyze-race-year>
-                    <option value="all">{% trans %}Show all years{% endtrans %}</option>
-                    {% set start_time = config().getData().getStartTime() %}
-                    {% set current_year = date('now')|date('Y') %}
-                    {% if start_time != 0 and start_time|date('Y') <= current_year %}
-                        {% for year in current_year..(start_time|date('Y')) %}
-                            <option value="{{ year }}">{{ year }}</option>
-                        {% endfor %}
-                    {% endif %}
-                </select>
-            </div>
-        </fieldset>
-    </div>
-
-    <div class="panel-content race-performance-chart">
-        <div id="races-plot" data-runalyze-race-plot class="scatterplot loading" style="min-height:440px;position:relative;"></div>
-    </div>
-
-    <div class="panel-content margin-top">
-        <p class="info">
-            {% trans %}Age standards and personal bests are only considered for the following official distances{% endtrans %}:<br />
-            {% for km in mainDistances %}
-                {{- km <= 3 ? ((km * 1000) ~ "m") : (km|number_format(1, '.') ~ " km") -}}{% if not loop.last %}, {% endif %}
-            {% endfor %}
-        </p>
-        <p class="info">
-            {% trans %}Effective VO2max values are only available for distances of at least one kilometer.{% endtrans %}
-        </p>
-    </div>
-
-    </div>
-
-    <style>
-#races-plot .no-data-message {
-    position: absolute;
-    top: 50%;
-    left: 0;
-    right: 0;
-}
-    </style>
 {% endblock %}

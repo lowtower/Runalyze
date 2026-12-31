@@ -10,27 +10,22 @@ use App\Entity\Account;
 use App\Repository\RaceresultRepository;
 use App\Repository\TrainingRepository;
 use App\Tests\Fake\FakeTranslator;
-use App\Twig\AutomaticReloadFlagExtension;
 use PHPUnit\Framework\Attributes\Group;
-use PHPUnit\Framework\TestCase;
 use Runalyze\Plugins\Panels\Prognose\PrognoseCalculatorFormInput;
 use Runalyze\Plugins\Panels\Prognose\PrognoseCalculatorModelFactory;
 use Runalyze\Plugins\Panels\Prognose\PrognoseCalculatorModelHints;
 use Runalyze\Plugins\Panels\Prognose\PrognoseCalculatorPersonalBestProvider;
 use Runalyze\Plugins\Panels\Prognose\PrognoseCalculatorPredictionRows;
 use Runalyze\Plugins\Panels\Prognose\PrognoseCalculatorWindowRenderer;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 use Twig\Environment;
-use Twig\Loader\ArrayLoader;
-use Twig\Loader\ChainLoader;
-use Twig\Loader\FilesystemLoader;
-use Twig\TwigFilter;
-use Twig\TwigFunction;
 
 #[Group('plugin')]
-final class PrognoseCalculatorWindowRendererTest extends TestCase
+final class PrognoseCalculatorWindowRendererTest extends KernelTestCase
 {
     public function testGetRendersDefaultValuesAndDeclarativeModelControls(): void
     {
@@ -46,27 +41,21 @@ final class PrognoseCalculatorWindowRendererTest extends TestCase
             PaceUnit::SecondsPerKilometer
         );
 
-        $this->assertStringContainsString('id="main"', $html);
-        $this->assertStringContainsString('id="panels"', $html);
         $this->assertStringContainsString('id="prognosis-calculator"', $html);
-        $this->assertStringNotContainsString('class="ajax no-automatic-reload"', $html);
         $this->assertStringContainsString('action="/plugin/prognosis/calculator"', $html);
         $this->assertStringContainsString('value="5, 10"', $html);
         $this->assertStringContainsString('value="50"', $html);
-        $this->assertStringContainsString('name="endurance" value="1" checked', $html);
+        $this->assertStringContainsString('id="prognosis-endurance" value="1" checked', $html);
         $this->assertStringContainsString('Your two best results:', $html);
         $this->assertStringContainsString('Your current effective VO2max: 50. Your current marathon shape: 80 %.', $html);
         $this->assertStringContainsString('none', $html);
-        $this->assertStringContainsString('only-vo2max', $html);
-        $this->assertStringContainsString('data-runalyze-prognosis-form', $html);
         $this->assertStringNotContainsString('<script', $html);
         $this->assertStringContainsString('value="vo2max" selected', $html);
-        $this->assertStringContainsString('hide-on-model-change only-robert-bock only-herbert-steffny only-david-cameron', $html);
     }
 
     public function testSubmittedBockModelPreservesFieldsAndDisplaysReferenceResults(): void
     {
-        $html = $this->renderer(xmlHttpRequest: true)->render(
+        $html = $this->renderer()->render(
             $this->account(),
             3,
             [
@@ -98,16 +87,14 @@ final class PrognoseCalculatorWindowRendererTest extends TestCase
 
         $this->assertStringNotContainsString('id="main"', $html);
         $this->assertStringNotContainsString('id="panels"', $html);
-        $this->assertStringContainsString('class="ajax no-automatic-reload"', $html);
+        $this->assertStringContainsString(' ajax no-automatic-reload"', $html);
         $this->assertStringContainsString('value="robert-bock" selected', $html);
         $this->assertStringContainsString('value="5,00"', $html);
         $this->assertStringContainsString('value="10,00"', $html);
         $this->assertStringContainsString('Your two best results:', $html);
         $this->assertStringContainsString(' and ', $html);
-        $this->assertStringContainsString('20:00 <small>(', $html);
-        $this->assertStringContainsString('<p class="info">The results give the constants K = 199.294875 and e = 1.115477.</p>', $html);
-        $this->assertStringContainsString('only-robert-bock', $html);
-        $this->assertStringContainsString('data-runalyze-prognosis-form', $html);
+        $this->assertStringContainsString('20:00 (', $html);
+        $this->assertStringContainsString('The results give the constants K = 199.294875 and e = 1.115477.', $html);
         $this->assertStringNotContainsString('<script', $html);
     }
 
@@ -148,43 +135,22 @@ final class PrognoseCalculatorWindowRendererTest extends TestCase
             PaceUnit::SecondsPerMile
         );
 
-        $this->assertStringContainsString('name="distances" value="3.11"', $html);
-        $this->assertStringContainsString('class="input-unit">mi</label>', $html);
+        $this->assertStringContainsString('id="prognosis-distances" value="3.11"', $html);
+        $this->assertStringContainsString('>mi</span>', $html);
     }
 
-    private function renderer(bool $xmlHttpRequest = false): PrognoseCalculatorWindowRenderer
+    private function renderer(): PrognoseCalculatorWindowRenderer
     {
-        $loader = new FilesystemLoader(dirname(__DIR__, 5) . '/templates');
-        $loader->addPath(dirname(__DIR__, 5) . '/plugins/Panels/Prognose/templates', 'Prognose');
-
-        $twig = new Environment(new ChainLoader([
-            new ArrayLoader([
-                'base_logged_in.twig' => '{% block content %}{% endblock %}',
-            ]),
-            $loader,
-        ]));
         $request = Request::create('/plugin/prognosis/calculator');
-        if ($xmlHttpRequest) {
-            $request->headers->set('X-Requested-With', 'XMLHttpRequest');
-        }
-        $session = new Session(new MockArraySessionStorage());
-        $request->setSession($session);
-        $twig->addGlobal('app', [
-            'request' => $request,
-            'session' => $session,
-        ]);
-        $twig->addFunction(new TwigFunction('automaticReloadCommand', new AutomaticReloadFlagExtension()->automaticReloadCommand(...)));
-        $twig->addFilter(new TwigFilter('trans', static fn (string $value): string => $value));
-        $twig->addFunction(new TwigFunction(
-            'path',
-            static fn (string $name): string => $name === 'dashboard' ? '/dashboard' : '/plugin/prognosis/calculator'
-        ));
+        $request->headers->set('X-Requested-With', 'XMLHttpRequest');
+        $request->setSession(new Session(new MockArraySessionStorage()));
+        self::getContainer()->get(RequestStack::class)->push($request);
 
         $raceResults = $this->createStub(RaceresultRepository::class);
         $raceResults->method('findPersonalBestDetailsForDistances')->willReturn([]);
         $trainings = $this->createStub(TrainingRepository::class);
 
-        return new PrognoseCalculatorWindowRenderer(new PrognoseCalculatorFormInput(), new PrognoseCalculatorModelFactory(), new PrognoseCalculatorPredictionRows(new PrognoseCalculatorPersonalBestProvider($raceResults, $trainings), new FakeTranslator()), new PrognoseCalculatorModelHints(new FakeTranslator()), $twig, new FakeTranslator());
+        return new PrognoseCalculatorWindowRenderer(new PrognoseCalculatorFormInput(), new PrognoseCalculatorModelFactory(), new PrognoseCalculatorPredictionRows(new PrognoseCalculatorPersonalBestProvider($raceResults, $trainings), new FakeTranslator()), new PrognoseCalculatorModelHints(new FakeTranslator()), self::getContainer()->get(Environment::class), new FakeTranslator());
     }
 
     private function account(): Account

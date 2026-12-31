@@ -7,34 +7,25 @@
         'lastyear': 'Last year'|trans
     } %}
     {% set model_labels = {'tsb': 'TSB'|trans, 'banister': 'Banister'} %}
-    <div class="panel-heading">
-        <div class="panel-menu">
-            <ul>
-                <li class="with-submenu">
-                    <span class="link">{{ model_labels[model] }}</span>
-                    <ul class="submenu">
-                        {% for key in models %}
-                            <li{% if key == model %} class="active"{% endif %}><a class="{{ app.request.xmlHttpRequest ? 'window' : '' }}" href="{{ path('rechenspiele-shape-window', {y: range, m: key}) }}">{{ model_labels[key] }}</a></li>
-                        {% endfor %}
-                    </ul>
-                </li>
-                <li class="with-submenu">
-                    <span class="link">{{ range_labels[range] ?? range }}</span>
-                    <ul class="submenu">
-                        {% for key in ranges %}
-                            <li{% if key == range %} class="active"{% endif %}><a class="{{ app.request.xmlHttpRequest ? 'window' : '' }}" href="{{ path('rechenspiele-shape-window', {y: key, m: model}) }}">{{ range_labels[key] ?? key }}</a></li>
-                        {% endfor %}
-                    </ul>
-                </li>
-            </ul>
-        </div>
-        <h1>{{ 'Shape'|trans }}</h1>
-    </div>
-    <div class="panel-content">
-        {% if plot.chart is not null %}
-            {{ include('_include/chart.html.twig', {chart: plot.chart}, with_context=false) }}
-        {% else %}
-            <p id="{{ plot.plot_id }}" class="text c">{{ 'No data available.'|trans }}</p>
-        {% endif %}
+    <twig:PageHeader title="{{ 'Shape'|trans }}">
+        <twig:LinkMenu label="{{ 'Model'|trans }}" :current="model_labels[model]" :links="models|map(key => {
+            label: model_labels[key],
+            url: path('rechenspiele-shape-window', {y: range, m: key}),
+            active: key == model,
+        })" />
+        <twig:LinkMenu label="{{ 'Time range'|trans }}" :current="range_labels[range] ?? range" :links="ranges|map(key => {
+            label: range_labels[key] ?? key,
+            url: path('rechenspiele-shape-window', {y: key, m: model}),
+            active: key == range,
+        })" />
+    </twig:PageHeader>
+    <div class="ui bg-transparent pb-2 text-[0.8125rem]">
+        <twig:Section>
+            {% if plot.chart is not null %}
+                {{ include('_include/chart.html.twig', {chart: plot.chart, full_width: true}, with_context: false) }}
+            {% else %}
+                <p id="{{ plot.plot_id }}" class="p-1.5 text-muted">{{ 'No data available.'|trans }}</p>
+            {% endif %}
+        </twig:Section>
     </div>
 {% endblock %}
