@@ -137,7 +137,8 @@ class ActivityBulkRouteNameEvaluationCommand extends Command
                     $output->writeln('<fg=yellow>skip id=' . $activityId . ' / ' . $activity->getTitle() . '</>');
                 }
             } else {
-                $output->writeln('<fg=yellow>skip id=' . $activityId . ' / ' . $activity->getTitle() . '</>');
+                $output->writeln('<fg=yellow>skip id=' . $activityId . ' / ' . $activity->getTitle()
+                    . ' (has the route name "' . $activity->getRouteName() . '", use --override to replace it)</>');
             }
         }
 

@@ -237,7 +237,7 @@ final class ActivityBulkRouteNameEvaluationCommandTest extends TestCase
         ]);
 
         $this->assertSame(0, $exitCode);
-        $this->assertStringContainsString('skip id=123 / Morning Run', $tester->getDisplay());
+        $this->assertStringContainsString('skip id=123 / Morning Run (has the route name "Existing Route", use --override to replace it)', $tester->getDisplay());
     }
 
     public function testExecuteWithNextedOptionProcessesUntilNoNextActivityExists(): void
