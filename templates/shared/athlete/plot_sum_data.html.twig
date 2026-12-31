@@ -1,26 +1,18 @@
-{# Weekly/monthly activity totals, shared by the authenticated window and public athlete page. #}
-<div class="ui panel-heading p-3">
-    <h1 class="font-display text-xl">{{ title }}</h1>
-    <div class="panel-menu flex flex-wrap gap-2">
-        {% for menu in navigation_menus %}
-            <details>
-                <summary class="cursor-pointer py-3 font-semibold text-primary">{{ menu.title }}</summary>
-                <ul class="flex flex-wrap gap-2">
-                    {% for link in menu.links %}
-                        <li{% if link.active %} class="active"{% endif %}><a class="d-btn rounded-full {{ link.active ? 'd-btn-primary' : 'd-btn-outline' }}" href="{{ link.url }}"{% if link.active %} aria-current="page"{% endif %}>{{ link.label }}</a></li>
-                    {% endfor %}
-                </ul>
-            </details>
-        {% endfor %}
-    </div>
-</div>
-<div class="panel-content">
-    {% if chart is not null %}
-        {% include '_include/chart.html.twig' with {chart: chart} only %}
-    {% else %}
-        <p class="info">{{ error }}</p>
-    {% endif %}
-    {% if shows_target %}
-        <p class="info">{{ 'Target is based on current marathon shape calculations.'|trans }}</p>
-    {% endif %}
+{# Weekly/monthly activity totals, shared by the authenticated page and public athlete page. #}
+<twig:PageHeader :title="title">
+    {% for menu in navigation_menus %}
+        <twig:LinkMenu :current="menu.title" :links="menu.links" />
+    {% endfor %}
+</twig:PageHeader>
+<div class="ui bg-transparent pb-2 text-[0.8125rem]">
+    <twig:Section>
+        {% if chart is not null %}
+            {{ include('_include/chart.html.twig', {chart, full_width: true}, with_context: false) }}
+        {% else %}
+            <p class="p-1.5 text-muted">{{ error }}</p>
+        {% endif %}
+        {% if shows_target %}
+            <p class="p-1.5 text-xs text-muted">{{ 'Target is based on current marathon shape calculations.'|trans }}</p>
+        {% endif %}
+    </twig:Section>
 </div>
