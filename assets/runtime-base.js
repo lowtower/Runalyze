@@ -1,4 +1,3 @@
-import './runtime/pace.js';
 import './runtime/jquery.js';
 import './js/jquery-legacy-compat.js';
 import 'tablesorter/dist/js/jquery.tablesorter.js';

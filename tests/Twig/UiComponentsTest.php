@@ -86,6 +86,17 @@ final class UiComponentsTest extends KernelTestCase
         $this->assertSame('12', $progress->attr('max'));
     }
 
+    public function testProgressWithoutValueIsIndeterminate(): void
+    {
+        $progress = $this->renderTwigComponent('Progress:Bar', [
+            'aria-label' => 'Loading',
+        ])->crawler()->filter('progress');
+
+        $this->assertNull($progress->attr('value'));
+        $this->assertSame('Loading', $progress->attr('aria-label'));
+        $this->assertStringContainsString('d-progress-primary', (string) $progress->attr('class'));
+    }
+
     public function testTableCanBeScrolledWithTheKeyboard(): void
     {
         $table = $this->renderTwigComponent('Table', [

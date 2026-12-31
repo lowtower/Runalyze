@@ -622,8 +622,6 @@ try {
     equal(loads.at(-1).url, 'activity/42?tab=details');
     let overlayCloses = 0;
     Runalyze.Overlay.close = () => { overlayCloses++; };
-    let paceRestarts = 0;
-    window.Pace = { restart: () => { paceRestarts++; } };
     $('#statistics-inner').append('<div id="shared-row" data-runalyze-training-id="43" data-runalyze-training-url="shared/43"><a id="close-overlay-training" class="training" rel="42" data-runalyze-close-overlay>Run</a></div>');
     Runalyze.reinit();
     Runalyze.reinit();
@@ -637,7 +635,6 @@ try {
     editPage.find('i').trigger(editClick);
     equal(editClick.isDefaultPrevented(), false);
     equal(loads.length, beforeNewTab);
-    equal(paceRestarts, 0);
     editPage.remove();
     for (const selector of ['#open-tab i', '#public-link']) {
         const click = $.Event('click');
@@ -646,7 +643,6 @@ try {
         equal(click.isDefaultPrevented(), false);
     }
     equal(loads.length, beforeNewTab);
-    equal(paceRestarts, 0);
     $('#public-link').replaceWith('<a id="public-link" href="/shared/44" target="_blank" data-runalyze-stop-propagation>Replacement</a>');
     Runalyze.reinit();
     const replacementClick = $.Event('click');
@@ -656,11 +652,9 @@ try {
     equal(loads.length, beforeNewTab);
     $('#shared-row').trigger('click');
     equal(loads.at(-1).url, 'shared/43');
-    equal(paceRestarts, 1);
     $('#close-overlay-training').trigger('click');
     equal(loads.at(-1).url, 'activity/42');
     equal(overlayCloses, 1);
-    equal(paceRestarts, 1);
     const reloadDashboard = Runalyze.reloadContent;
     let dashboardReloads = 0;
     Runalyze.reloadContent = () => { dashboardReloads++; };
@@ -1391,7 +1385,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         equal(typeof $.fn.loadDiv, 'function', 'AJAX fragment API');
 
         equal(runtime.Formatter.formatRaceDuration(3723), '1:02:03', 'Runalyze race duration');
-        equal(typeof window.Pace.restart, 'function', 'Progress bar API');
+        equal(typeof window.Pace, 'undefined', 'Retired Pace library is absent');
         const time = $('<relative-time lang="en" tense="past">Original time</relative-time>').attr(
             'datetime', new Date(Date.now() - 5 * 60000).toISOString()
         ).appendTo(document.body);
