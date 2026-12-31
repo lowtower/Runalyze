@@ -145,6 +145,16 @@ final class OverpassClientTest extends TestCase
         }
     }
 
+    public function testIncompleteAnswerIsReplacedByTheNextServerWithoutAPause(): void
+    {
+        $client = $this->createClient([new MockResponse('aborted'), new MockResponse('ok'), new MockResponse('ok')]);
+        $isComplete = static fn (string $content): bool => $content === 'ok';
+
+        $this->assertSame('ok', $client->query('query', isComplete: $isComplete));
+        $this->assertSame('ok', $client->query('query', isComplete: $isComplete));
+        $this->assertSame([self::FIRST, self::SECOND, self::FIRST], $this->requestedUrls);
+    }
+
     public function testServersShareTheTimeOfAWaitingUser(): void
     {
         $client = $this->createClient([self::failure(504), new MockResponse('ok')], secondsPerRequest: 5);

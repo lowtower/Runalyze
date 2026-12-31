@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use Closure;
 use Monolog\Attribute\WithMonologChannel;
 use Psr\Log\LoggerInterface;
 use Psr\Log\LogLevel;
@@ -14,6 +15,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Contracts\HttpClient\Exception\ExceptionInterface;
 use Symfony\Contracts\HttpClient\Exception\HttpExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
+use UnexpectedValueException;
 
 /**
  * Requests the configured Overpass servers in their order until one of them answers.
@@ -69,9 +71,11 @@ final readonly class OverpassClient
     /**
      * Only the last available server gets several attempts, because the next server answers sooner than a retry.
      *
+     * @param (Closure(string): bool)|null $isComplete recognizes answers of a query that a server aborted, because their status is 200
+     *
      * @throws RuntimeException when all servers fail or are paused, or when a server rejects the query
      */
-    public function query(string $payload, bool $isUserWaiting = false): string
+    public function query(string $payload, bool $isUserWaiting = false, ?Closure $isComplete = null): string
     {
         $urls = $this->availableUrls();
         if ($urls === []) {
@@ -90,15 +94,21 @@ final readonly class OverpassClient
             }
 
             try {
-                return $this->request($url, $payload, $timeout, $isUserWaiting, $remainingUrls === 1 && ! $isUserWaiting ? self::RETRY_DELAYS : []);
-            } catch (ExceptionInterface $exception) {
+                $content = $this->request($url, $payload, $timeout, $isUserWaiting, $remainingUrls === 1 && ! $isUserWaiting ? self::RETRY_DELAYS : []);
+                if ($isComplete instanceof Closure && ! $isComplete($content)) {
+                    throw new UnexpectedValueException('The server aborted the query.');
+                }
+
+                return $content;
+            } catch (ExceptionInterface|UnexpectedValueException $exception) {
                 $this->logger->log($remainingUrls === 1 ? LogLevel::ERROR : LogLevel::WARNING, 'Request to Overpass server {host} failed.', [
                     'host' => $this->providerPause->host($url),
                     'exception' => $exception,
                 ]);
 
                 $status = $this->statusOf($exception);
-                if ($status === null || $status === Response::HTTP_TOO_MANY_REQUESTS || $status >= Response::HTTP_INTERNAL_SERVER_ERROR) {
+                $isUnavailable = $exception instanceof ExceptionInterface && ($status === null || $status === Response::HTTP_TOO_MANY_REQUESTS || $status >= Response::HTTP_INTERNAL_SERVER_ERROR);
+                if ($isUnavailable) {
                     $this->providerPause->start($url);
                 }
 
@@ -149,7 +159,7 @@ final readonly class OverpassClient
         }
     }
 
-    private function statusOf(ExceptionInterface $exception): ?int
+    private function statusOf(ExceptionInterface|UnexpectedValueException $exception): ?int
     {
         return $exception instanceof HttpExceptionInterface ? $exception->getResponse()->getStatusCode() : null;
     }
