@@ -3,7 +3,7 @@
 {% block page_content %}
     {% set link = 'text-primary underline' %}
     <twig:PageHeader title="{{ 'Explanation: How are these experimental values calculated?'|trans }}" />
-    <div id="rechenspiele-calculator" class="ui grid grid-cols-1 gap-2 bg-transparent pb-2 text-[0.8125rem] [&_p]:px-1.5 [&_p]:py-0.5">
+    <div id="rechenspiele-calculator" class="grid grid-cols-1 gap-2 pb-2 text-[0.8125rem] [&_p]:px-1.5 [&_p]:py-0.5">
         <twig:Section title="ATL/CTL/TSB">
             <p>{{ 'ATL/CTL are based on the TRIMP-concept, which adresses an impulse value to every activity. ATL and CTL are averaged values over a given time range.'|trans }}</p>
             <twig:Table compact stacked="wide" caption="ATL/CTL/TSB">

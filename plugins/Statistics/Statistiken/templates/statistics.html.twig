@@ -19,7 +19,7 @@
             {{ include('@Statistiken/summary_table.html.twig', {table: overview}, with_context: false) }}
         {% endif %}
         {% if streak is not empty %}
-            <p class="summary-streak ui bg-transparent px-2 text-[0.8125rem]">{{ streak }}</p>
+            <p class="summary-streak px-2 text-[0.8125rem]">{{ streak }}</p>
         {% endif %}
         {% if weeks is not null %}
             {{ include('@Statistiken/summary_table.html.twig', {table: weeks}, with_context: false) }}

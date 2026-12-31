@@ -13,68 +13,35 @@ ROOT = Path(__file__).resolve().parents[2]
 PUBLIC = ROOT / "public"
 
 DASHBOARD = """
-<div id="main">
-    <div id="container">
-        <div id="data-browser" class="panel">
-            <div id="data-browser-inner">
-                <h1>Activities <span class="right">December</span></h1>
-                <div id="data-browser-container">
-                    <table class="zebra-style sortable" id="activities">
-                        <thead><tr><th class="tablesorter-header"><div>Sport</div></th><th>Distance</th></tr></thead>
-                        <tbody><tr><td>Run</td><td>10 km</td></tr><tr class="highlight"><td>Ride</td><td>20 km</td></tr></tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
-        <div id="statistics" class="panel">
-            <div id="statistics-inner" class="panel-content">
-                <p class="okay">Saved</p>
-                <div class="leaflet-container" id="map" style="width: 200px; height: 100px">
-                    <div class="leaflet-top leaflet-left">
-                        <div class="leaflet-control leaflet-bar"><a href="#zoom">+</a></div>
-                        <div class="leaflet-control"><a class="leaflet-control-layers-toggle" href="#layers"></a></div>
-                    </div>
-                </div>
-                <div id="icons">
-                    <i class="fa fa-check" id="solid-icon"></i>
-                    <i class="far fa-clock" id="regular-icon"></i>
-                    <i class="fa fab fa-github" id="brand-icon"></i>
-                    <i class="icons8-Running" id="sport-icon"></i>
-                    <i class="weather weather-fair" id="weather-icon"></i>
-                </div>
-                <div class="loading" id="loading"></div>
-            </div>
-        </div>
-        <div id="panels">
-            <div class="panel"><div class="panel-heading"><h1>Calendar</h1></div><div class="panel-content">Panel content</div></div>
+<main id="page">
+    <a id="link" href="#page">Link</a>
+    <table class="zebra" id="activities"><tbody><tr><td>Run</td></tr><tr><td>Ride</td></tr></tbody></table>
+    <div class="leaflet-container" id="map" style="width: 200px; height: 100px">
+        <div class="leaflet-top leaflet-left">
+            <div class="leaflet-control leaflet-bar"><a href="#zoom">+</a></div>
+            <div class="leaflet-control"><a class="leaflet-control-layers-toggle" href="#layers"></a></div>
         </div>
     </div>
-</div>
+    <div id="icons">
+        <i class="fa fa-check" id="solid-icon"></i>
+        <i class="far fa-clock" id="regular-icon"></i>
+        <i class="fa fab fa-github" id="brand-icon"></i>
+        <i class="icons8-Running" id="sport-icon"></i>
+        <i class="weather weather-fair" id="weather-icon"></i>
+    </div>
+    <div class="loading" id="loading"></div>
+</main>
 <div id="overlay"></div>
 <div id="ajax-outer">
     <div id="ajax" class="panel" style="display: block">
-        <a id="close" class="black-rounded-icon">x</a>
+        <a id="close">x</a>
         <form>
             <fieldset>
-                <legend data-runalyze-fieldset-toggle><button type="button">Search</button></legend>
-                <div class="w50"><label for="distance">Distance</label><input id="distance" class="full-size" value="10"></div>
-                <div class="w50"><label for="sport">Sport</label><select id="sport"><option>Run</option></select></div>
-                <div class="w100">
-                    <label for="sport-icon-choice">Icon</label>
-                    <select id="sport-icon-choice" name="sport[img]" data-runalyze-sport-icon required>
-                        <option value="icons8-Running" selected>icons8-Running</option>
-                        <option value="icons8-Swimming">icons8-Swimming</option>
-                    </select><details data-runalyze-sport-icon-picker open>
-                        <summary aria-label="Icon: Running"><i class="icons8-Running" aria-hidden="true"></i><span>Running</span></summary>
-                        <div>
-                            <button type="button" aria-label="Running" aria-pressed="true"><i class="icons8-Running" aria-hidden="true"></i></button>
-                            <button type="button" aria-label="Swimming" aria-pressed="false"><i class="icons8-Swimming" aria-hidden="true"></i></button>
-                        </div>
-                    </details>
-                </div>
+                <legend><button type="button">Search</button></legend>
+                <input id="distance" class="d-input" value="10">
+                <select id="sport" class="d-select"><option>Run</option></select>
+                <button id="submit" class="d-btn d-btn-primary">Search</button>
             </fieldset>
-            <fieldset class="collapsed"><legend>Advanced</legend><div id="collapsed-fields">Hidden</div></fieldset>
-            <input type="submit" value="Search">
         </form>
     </div>
 </div>
@@ -89,39 +56,25 @@ const equal = (actual, expected, message) => {
         throw new Error(message + '\n' + JSON.stringify({actual, expected}));
     }
 };
-const common = {
-    body: ['margin', 'padding', 'minWidth', 'fontFamily', 'fontSize', 'lineHeight', 'color', 'backgroundSize']
-};
-const dashboard = {
-    '#container': ['position', 'minWidth'],
-    '.panel': ['position', 'backgroundColor', 'margin', 'border'],
-    '.panel-heading': ['padding', 'borderBottom', 'lineHeight'],
-    '.panel-heading h1': ['display', 'fontSize', 'textTransform', 'color'],
-    '#activities': ['borderCollapse', 'borderSpacing', 'whiteSpace'],
-    '#activities th': ['padding', 'backgroundColor', 'border', 'cursor'],
-    '#activities tbody td': ['padding', 'verticalAlign'],
-    '#activities tbody tr': ['backgroundColor'],
-    '#activities .highlight': ['backgroundColor'],
-    'p.okay': ['padding', 'color', 'backgroundColor'],
-    '#loading': ['minHeight', 'backgroundPosition', 'backgroundRepeat'],
+const checked = {
+    body: ['margin', 'fontFamily', 'fontSize', 'lineHeight', 'color', 'backgroundColor'],
+    '#link': ['color', 'textDecorationLine'],
+    '#activities': ['borderCollapse'],
+    '#activities tr:nth-child(2)': ['backgroundColor'],
+    '#loading': ['minHeight', 'position'],
     '#map': ['position', 'overflow', 'fontFamily'],
     '.leaflet-control': ['position', 'zIndex'],
-    '.leaflet-bar a': ['width', 'height', 'lineHeight', 'backgroundColor', 'borderBottom'],
+    '.leaflet-bar a': ['width', 'height', 'lineHeight', 'backgroundColor', 'borderBottom', 'textDecorationLine'],
     '.leaflet-control-layers-toggle': ['width', 'height', 'backgroundImage'],
     '#overlay': ['display', 'position', 'backgroundColor', 'zIndex'],
     '#ajax-outer': ['display', 'position', 'overflowY', 'zIndex'],
-    '#ajax': ['position', 'width', 'margin', 'overflowY', 'zIndex'],
+    '#ajax': ['position', 'width', 'backgroundColor'],
     '#close': ['position', 'top', 'right', 'borderRadius', 'backgroundColor', 'color'],
-    'fieldset': ['padding', 'borderTop'],
-    'legend': ['color', 'margin', 'cursor'],
+    fieldset: ['padding', 'border'],
     'legend button': ['backgroundColor', 'fontFamily', 'color', 'padding', 'border'],
-    'fieldset .w50': ['display', 'float', 'width', 'minHeight'],
-    'fieldset label': ['display', 'float', 'width', 'fontWeight'],
-    '#distance': ['padding', 'margin', 'border', 'borderRadius', 'backgroundColor', 'fontSize'],
+    '#distance': ['padding', 'border', 'borderRadius', 'backgroundColor', 'fontSize'],
     '#sport': ['padding', 'border', 'backgroundColor'],
-    'input[type=submit]': ['backgroundColor', 'color', 'padding', 'minWidth'],
-    '#collapsed-fields': ['display'],
-    '#sport-icon-choice': ['display', 'visibility', 'padding', 'border']
+    '#submit': ['backgroundColor', 'color', 'padding']
 };
 const pseudoProperties = ['content', 'fontFamily', 'fontWeight', 'fontSize', 'color', 'display', 'lineHeight'];
 const icons = [
@@ -171,28 +124,16 @@ async function snapshot(prefix, width) {
         equal(new URL(link.href).pathname, stylesheet, 'Incorrect stylesheet URL');
         resources.add(stylesheet);
         const computed = (selector, pseudo) => browser.getComputedStyle(page.querySelector(selector), pseudo);
-        const images = [['#loading', 'public/assets/v2.x/img/wait.gif']];
-        for (const [selector, source] of images) {
-            const background = /^url\("([^"]+)"\)$/.exec(computed(selector).backgroundImage);
-            assert(background, 'Missing background: ' + selector);
-            const url = new URL(background[1]);
-            assert(url.origin === location.origin, 'Unexpected image origin: ' + url);
-            equal(url.pathname, assetPath(source, prefix), 'Incorrect background URL: ' + selector);
-            const image = new Image();
-            image.src = url.href;
-            await image.decode();
-            assert(image.naturalWidth > 0 && image.naturalHeight > 0, 'Image did not decode: ' + url);
-            resources.add(url.pathname);
-        }
-
         const result = {};
-        equal(computed('body').fontSize, '11px', 'Dashboard font size changed');
-        equal(computed('body').paddingTop, '0px', 'Header spacing changed');
-        equal(computed('.panel').position, 'relative', 'Panel positioning changed');
-        equal(computed('#activities').borderCollapse, 'collapse', 'Table borders changed');
+        equal(computed('body').margin, '0px', 'Preflight does not apply');
+        assert(computed('body').fontFamily.includes('Archivo Variable'), 'Font of the design is missing');
+        equal(computed('#link').textDecorationLine, 'underline', 'Links are not recognizable');
+        equal(computed('.leaflet-bar a').textDecorationLine, 'none', 'Links override the map controls');
+        assert(computed('#activities tr:nth-child(2)').backgroundColor !== computed('#activities tr').backgroundColor,
+            'Rows of tables are not striped');
         equal(computed('#overlay').display, 'block', 'Overlay visibility changed');
-        equal(computed('#ajax').position, width <= 800 ? 'fixed' : 'absolute', 'Overlay positioning changed');
-        equal(computed('#collapsed-fields').display, 'none', 'Collapsed fieldset changed');
+        equal(computed('#ajax').width, Math.min(width, width <= 800 ? width : 820) + 'px', 'Window width changed');
+        assert(computed('#loading', '::after').maskImage !== 'none', 'Loading indicator is missing');
         equal(computed('.leaflet-control-layers-toggle').backgroundImage, 'none', 'Leaflet override changed');
         for (const [selector, pseudo, family, weight, source] of icons) {
             const style = computed(selector, pseudo);
@@ -203,25 +144,29 @@ async function snapshot(prefix, width) {
             const faces = await page.fonts.load(weight + ' 16px "' + family + '"', style.content.slice(1, -1));
             assert(faces.length > 0 && faces.every(face => face.status === 'loaded'), 'Font failed to load: ' + family);
             const expected = assetPath(source, prefix);
-            assert(browser.performance.getEntriesByType('resource').some(entry => new URL(entry.name).pathname === expected),
+            const requested = () => browser.performance.getEntriesByType('resource')
+                .some(entry => new URL(entry.name).pathname === expected);
+            // The timing entry can follow the loaded font.
+            for (let attempt = 0; !requested() && attempt < 40; attempt++) {
+                await new Promise(resolve => setTimeout(resolve, 25));
+            }
+            assert(requested(),
                 'Expected font not requested: ' + expected);
             resources.add(expected);
             result[selector + pseudo] = styleSnapshot(style, pseudoProperties);
         }
-        for (const selector of ['#sport-icon', '#weather-icon', '[data-runalyze-sport-icon-picker] summary i']) {
+        for (const selector of ['#sport-icon', '#weather-icon']) {
             const element = page.querySelector(selector);
             await checkSvgMask(browser, element, prefix);
             result[selector + '::before'] = styleSnapshot(computed(selector, '::before'),
                 ['content', 'width', 'height', 'backgroundColor', 'display', 'verticalAlign']);
         }
-        for (const [selector, pseudo] of [['legend', '::before'], ['p.okay', '::before'],
-            ['#activities th div', '::after'], ['.leaflet-control-layers-toggle', '::before']]) {
-            result[selector + pseudo] = styleSnapshot(computed(selector, pseudo), pseudoProperties);
-        }
+        result['.leaflet-control-layers-toggle::before'] = styleSnapshot(
+            computed('.leaflet-control-layers-toggle', '::before'), pseudoProperties);
 
         await page.fonts.ready;
         await new Promise(resolve => browser.requestAnimationFrame(resolve));
-        for (const [selector, keys] of Object.entries({...common, ...dashboard})) {
+        for (const [selector, keys] of Object.entries(checked)) {
             const element = page.querySelector(selector);
             assert(element, 'Missing fixture element ' + selector);
             const rect = element.getBoundingClientRect();
@@ -229,14 +174,6 @@ async function snapshot(prefix, width) {
                 styles: styleSnapshot(browser.getComputedStyle(element), keys),
                 rect: [rect.x, rect.y, rect.width, rect.height]
             };
-            if (selector === '#activities') {
-                // Chromium can serialize auto table margins as either zero or the used pixel value.
-                // Compare the computed CSS values and the actual rectangle instead.
-                const margins = ['margin-top', 'margin-right', 'margin-bottom', 'margin-left']
-                    .map(property => element.computedStyleMap().get(property).toString());
-                equal(margins, ['5px', 'auto', '10px', 'auto'], 'Table margins changed');
-                result[selector].styles.margin = margins;
-            }
         }
         return result;
     } finally {
@@ -578,49 +515,46 @@ async function checkAllSvgIcons(prefix) {
             'weather-drizzle', 'weather-drizzle weather-night', 'weather-snowy', 'weather-snowy weather-night',
             'weather-showers', 'weather-showers weather-night', 'weather-mist', 'weather-thunder',
             'weather-thunder-night', 'weather-windy'];
-        for (const mode of ['legacy', 'ui']) {
-            const container = page.createElement('div');
-            container.className = mode === 'ui' ? 'ui' : '';
-            page.body.append(container);
-            for (const theme of ['light', 'dark']) {
-                page.documentElement.dataset.theme = theme;
-                const color = theme === 'light' ? 'rgb(35, 40, 45)' : 'rgb(220, 225, 230)';
-                container.replaceChildren();
-                const add = classes => {
-                    const icon = page.createElement('i');
-                    icon.className = classes;
-                    icon.style.color = color;
-                    container.append(icon);
-                    return icon;
-                };
-                const fallback = await checkSvgMask(browser, add('icons8-Unknown'), prefix);
-                for (const classes of SPORT_CLASSES) {
-                    const icon = add(classes);
-                    const mask = await checkSvgMask(browser, icon, prefix);
-                    const selected = {'icons8-Running': 'directions_run', 'icons8-Regular-Biking': 'directions_bike'}[classes];
-                    if (selected) equal(mask, assetPath('lib/material-symbols-rounded/' + selected + '.svg', prefix),
-                        'Selected Material Symbols sport icon: ' + classes);
-                    if (classes !== 'icons8-Sports-Mode') {
-                        assert(mask !== fallback, 'Known sport unexpectedly uses fallback: ' + classes);
-                    }
+        const container = page.createElement('div');
+        page.body.append(container);
+        for (const theme of ['light', 'dark']) {
+            page.documentElement.dataset.theme = theme;
+            const color = theme === 'light' ? 'rgb(35, 40, 45)' : 'rgb(220, 225, 230)';
+            container.replaceChildren();
+            const add = classes => {
+                const icon = page.createElement('i');
+                icon.className = classes;
+                icon.style.color = color;
+                container.append(icon);
+                return icon;
+            };
+            const fallback = await checkSvgMask(browser, add('icons8-Unknown'), prefix);
+            for (const classes of SPORT_CLASSES) {
+                const icon = add(classes);
+                const mask = await checkSvgMask(browser, icon, prefix);
+                const selected = {'icons8-Running': 'directions_run', 'icons8-Regular-Biking': 'directions_bike'}[classes];
+                if (selected) equal(mask, assetPath('lib/material-symbols-rounded/' + selected + '.svg', prefix),
+                    'Selected Material Symbols sport icon: ' + classes);
+                if (classes !== 'icons8-Sports-Mode') {
+                    assert(mask !== fallback, 'Known sport unexpectedly uses fallback: ' + classes);
                 }
-                for (const classes of weather) {
-                    const icon = add('weather ' + classes);
-                    const mask = await checkSvgMask(browser, icon, prefix);
-                    const selected = {'weather-sun': 'sunny', 'weather-cloudy': 'cloud'}[classes];
-                    if (selected) equal(mask, assetPath('lib/material-symbols-rounded/' + selected + '.svg', prefix),
-                        'Selected Material Symbols weather icon: ' + classes);
-                    if (classes.endsWith(' weather-night') || ['weather-changeable', 'weather-changeable-night', 'weather-thunder-night'].includes(classes)) {
-                        const overlay = await checkSvgMask(browser, icon, prefix, '::after');
-                        const symbol = classes === 'weather-changeable' ? 'sunny' : 'bedtime';
-                        equal(overlay, assetPath('lib/material-symbols-rounded/' + symbol + '.svg', prefix), 'Day/night weather marker: ' + classes);
-                    }
-                }
-                const unknown = add('weather');
-                equal(browser.getComputedStyle(unknown, '::before').maskImage, 'none', 'Unknown weather should be blank');
             }
-            container.remove();
+            for (const classes of weather) {
+                const icon = add('weather ' + classes);
+                const mask = await checkSvgMask(browser, icon, prefix);
+                const selected = {'weather-sun': 'sunny', 'weather-cloudy': 'cloud'}[classes];
+                if (selected) equal(mask, assetPath('lib/material-symbols-rounded/' + selected + '.svg', prefix),
+                    'Selected Material Symbols weather icon: ' + classes);
+                if (classes.endsWith(' weather-night') || ['weather-changeable', 'weather-changeable-night', 'weather-thunder-night'].includes(classes)) {
+                    const overlay = await checkSvgMask(browser, icon, prefix, '::after');
+                    const symbol = classes === 'weather-changeable' ? 'sunny' : 'bedtime';
+                    equal(overlay, assetPath('lib/material-symbols-rounded/' + symbol + '.svg', prefix), 'Day/night weather marker: ' + classes);
+                }
+            }
+            const unknown = add('weather');
+            equal(browser.getComputedStyle(unknown, '::before').maskImage, 'none', 'Unknown weather should be blank');
         }
+        container.remove();
     } finally {
         frame.remove();
     }
@@ -654,7 +588,7 @@ run();
 def run(browser):
     manifest = json.loads((PUBLIC / "build/entrypoints.json").read_text(encoding="utf-8"))
     assert manifest["isProd"] is True
-    entry = manifest["entryPoints"]["application"]
+    entry = manifest["entryPoints"]["ui"]
     assert entry["js"] == [] and len(entry["css"]) == 1, entry
     stylesheet = entry["css"][0].lstrip("/")
     assets = json.loads((PUBLIC / "build/manifest.json").read_text(encoding="utf-8"))
@@ -685,11 +619,9 @@ def run(browser):
                 + '<div id="marker-map" style="width:250px;height:200px"></div></div>',
                 encoding="utf-8",
             )
-            ui = "/" + (prefix + "/" if prefix else "") + manifest["entryPoints"]["ui"]["css"][0].lstrip("/")
             (mount / "svg-icons.html").write_text(
                 '<!doctype html><meta charset="utf-8">'
-                + f'<link rel="stylesheet" href="{escape(href, quote=True)}">'
-                + f'<link rel="stylesheet" href="{escape(ui, quote=True)}"><body></body>',
+                + f'<link rel="stylesheet" href="{escape(href, quote=True)}"><body></body>',
                 encoding="utf-8",
             )
             (mount / "dashboard.html").write_text(
@@ -722,7 +654,7 @@ def run(browser):
     assert svg_assets, "Expected built sport and weather SVGs"
     expected_masks = {prefix + "/" + built.lstrip("/") for prefix in ("", "/runalyze") for built in svg_assets}
     assert expected_masks <= resources, expected_masks - resources
-    assert len(resources) == 2 * (8 + len(svg_assets)), resources
+    assert len(resources) == 2 * (7 + len(svg_assets)), resources
     assert all((resource, 200) in responses for resource in resources), (resources, responses)
     markers = report["markerResources"]
     assert len(markers) == 6, markers

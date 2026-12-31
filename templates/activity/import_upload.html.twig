@@ -1,7 +1,7 @@
 {% extends 'dashboard/page.html.twig' %}
 
 {% block page_content %}
-    <div class="ui p-3 text-[0.8125rem] leading-snug sm:p-4">
+    <div class="p-3 text-[0.8125rem] leading-snug sm:p-4">
         <header class="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1 pe-8">
             <h1 class="min-w-0 grow font-display text-lg leading-tight">{{ 'Upload'|trans }}</h1>
             {{ include('activity/form/create_navigation.html.twig', {current: 'activity-upload'}, with_context=false) }}
