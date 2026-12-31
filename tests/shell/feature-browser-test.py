@@ -631,12 +631,15 @@ TOOLTIP_FIXTURE = """
 <!doctype html><meta charset="utf-8">
 <div id="container" style="padding: 100px 300px">
     <p id="plain">Plain text</p>
-    <span id="formatted" rel="tooltip" title="First&lt;br /&gt;&lt;strong&gt;second&lt;/strong&gt;&lt;img src=x&gt;">Formatted</span>
-    <span id="left" class="atLeft" rel="tooltip" title="Left">Left</span>
-    <span id="right" class="atRight" rel="tooltip" title="Right">Right</span>
-    <span id="empty" rel="tooltip" title="">Empty</span>
-    <span id="corner" rel="tooltip" title="A tooltip at the corner" style="position: fixed; top: 0; left: 0">C</span>
-    <a id="link" href="#" rel="tooltip" title="Edit activity"><i class="fa fa-edit"></i></a>
+    <span id="existing-description">Existing description</span>
+    <span id="formatted" aria-describedby="existing-description" data-runalyze-tooltip title="First&lt;br /&gt;&lt;strong&gt;second&lt;/strong&gt;&lt;img src=x&gt;">Formatted</span>
+    <span id="left" class="atLeft" data-runalyze-tooltip title="Left">Left</span>
+    <span id="right" class="atRight" data-runalyze-tooltip title="Right">Right</span>
+    <span id="empty" data-runalyze-tooltip title="">Empty</span>
+    <span id="corner" data-runalyze-tooltip title="A tooltip at the corner" style="position: fixed; top: 0; left: 0">C</span>
+    <a id="link" href="#" data-runalyze-tooltip title="Edit activity"><i class="fa fa-edit"></i></a>
+    <button id="help" type="button" aria-label="Help" data-runalyze-tooltip title="More help">?</button>
+    <div id="scroll" style="width: 80px; height: 24px; overflow: auto"><span id="scroll-tip" data-runalyze-tooltip title="Visible outside the scrolling cell">Content</span></div>
     <form><label id="clipped" style="display: block; width: 40px; overflow: hidden; white-space: nowrap">A very long form label</label></form>
 </div>
 <pre id="result">pending</pre>
@@ -650,9 +653,9 @@ TOOLTIP_CHECKS = """
     };
     const element = id => document.getElementById(id);
     const settle = () => new Promise(resolve => setTimeout(resolve, 20));
-    const tips = () => document.querySelectorAll('body > .tooltip.show');
+    const tips = () => document.querySelectorAll('body > [role=tooltip]');
     const tip = () => tips()[0];
-    const texts = () => [...tips()].map(item => item.querySelector('.tooltip-inner').textContent).join();
+    const texts = () => [...tips()].map(item => item.textContent).join();
     let hovered = document.body;
     const hover = async id => {
         const next = element(id);
@@ -678,14 +681,19 @@ TOOLTIP_CHECKS = """
     equal(tip().querySelectorAll('br, strong').length, 2);
     equal(tip().querySelectorAll('img').length, 0);
     equal(tip().getAttribute('role'), 'tooltip');
-    equal(tip().getAttribute('data-popper-placement'), 'top');
     equal(getComputedStyle(tip()).opacity, '1');
     equal(box(tip()).bottom <= box(element('formatted')).top, true);
     equal(element('formatted').hasAttribute('title'), false);
-    equal(element('formatted').getAttribute('aria-describedby'), tip().id);
-    await hover('plain');
+    equal(element('formatted').getAttribute('aria-describedby'), 'existing-description ' + tip().id);
+    const formattedTip = tip();
+    element('formatted').dispatchEvent(new MouseEvent('mouseout', {bubbles: true, relatedTarget: formattedTip}));
+    formattedTip.dispatchEvent(new MouseEvent('mouseover', {bubbles: true, relatedTarget: element('formatted')}));
+    equal(texts(), 'Firstsecond<img src=x>');
+    formattedTip.dispatchEvent(new MouseEvent('mouseout', {bubbles: true, relatedTarget: element('plain')}));
+    hovered = element('plain');
     equal(texts(), '');
-    equal(element('formatted').hasAttribute('aria-describedby'), false);
+    equal(element('formatted').getAttribute('aria-describedby'), 'existing-description');
+    equal(element('formatted').getAttribute('title'), 'First<br /><strong>second</strong><img src=x>');
 
     await hover('left');
     equal(box(tip()).right <= box(element('left')).left, true);
@@ -705,13 +713,29 @@ TOOLTIP_CHECKS = """
     equal(texts(), '');
     equal(element('left').getAttribute('title'), 'Left');
     await hover('plain');
-    element('plain').insertAdjacentHTML('afterend', '<span id="dynamic" rel="tooltip" title="Dynamic">Dynamic</span>');
+    element('plain').insertAdjacentHTML('afterend', '<span id="dynamic" data-runalyze-tooltip title="Dynamic">Dynamic</span>');
     await hover('dynamic');
     equal(texts(), 'Dynamic');
     element('dynamic').remove();
     hovered = document.body;
+    await settle();
+    equal(texts(), '');
     Runalyze.reinit();
     equal(texts(), '');
+
+    await hover('scroll-tip');
+    equal(texts(), 'Visible outside the scrolling cell');
+    const scroll = box(element('scroll'));
+    const tooltip = box(tip());
+    equal(tooltip.width > scroll.width, true);
+    equal(document.elementFromPoint(tooltip.left + tooltip.width / 2, tooltip.top + tooltip.height / 2), tip());
+    await hover('plain');
+    element('help').click();
+    equal(texts(), 'More help');
+    equal(element('help').getAttribute('aria-label'), 'Help');
+    element('plain').click();
+    equal(texts(), '');
+    equal(element('help').getAttribute('title'), 'More help');
 
     let escapes = 0;
     document.addEventListener('keyup', () => escapes++);

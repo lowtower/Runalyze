@@ -1,7 +1,7 @@
 {# Zones that can be added, copied and removed. The prototype becomes the template of new rows. #}
 <fieldset id="{{ id }}" class="zonebounds min-w-0">
     <legend class="flex items-center gap-1 font-semibold">{{ label }}
-        {% if help is defined %}<button type="button" rel="tooltip" title="{{ help|escape('html_attr') }}" aria-label="{{ 'Help'|trans }}: {{ label }}" class="relative inline-flex cursor-help text-muted pointer-coarse:after:absolute pointer-coarse:after:-inset-3 pointer-coarse:after:content-['']"><i class="fa fa-question-circle" aria-hidden="true"></i></button>{% endif %}
+        {% if help is defined %}<button type="button" data-runalyze-tooltip title="{{ help|escape('html_attr') }}" aria-label="{{ 'Help'|trans }}: {{ label }}" class="relative inline-flex cursor-help text-muted pointer-coarse:after:absolute pointer-coarse:after:-inset-3 pointer-coarse:after:content-['']"><i class="fa fa-question-circle" aria-hidden="true"></i></button>{% endif %}
     </legend>
     <div class="text-xs text-muted">{{ note }}</div>
     {{ form_errors(zones) }}

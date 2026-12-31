@@ -9,7 +9,7 @@
         {% if note is not empty %}<p id="{{ id }}_note" class="text-xs text-muted">{{ note }}</p>{% endif %}
     </div>
     {% if help is not empty %}
-        <button type="button" rel="tooltip" title="{{ help }}" aria-label="{{ 'Help'|trans }}: {{ label|striptags }}" class="relative inline-flex cursor-help text-muted pointer-coarse:after:absolute pointer-coarse:after:-inset-3 pointer-coarse:after:content-['']"><i class="fa fa-question-circle" aria-hidden="true"></i></button>
+        <button type="button" data-runalyze-tooltip title="{{ help }}" aria-label="{{ 'Help'|trans }}: {{ label|striptags }}" class="relative inline-flex cursor-help text-muted pointer-coarse:after:absolute pointer-coarse:after:-inset-3 pointer-coarse:after:content-['']"><i class="fa fa-question-circle" aria-hidden="true"></i></button>
     {% endif %}
     {% set described_by = note is not empty ? id ~ '_note' : null %}
     {% if type == 'select' %}

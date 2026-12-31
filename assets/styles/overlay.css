@@ -149,54 +149,18 @@ body.overlay {
     position: relative;
 }
 
-/* Bootstrap creates and positions the tooltips. */
-.tooltip {
-    position: absolute;
-    z-index: 1990;
-    padding: 5px;
-    font-size: 0.75rem;
-    line-height: 1.4;
-    opacity: 0;
+/* A single hoverable tooltip uses daisyUI theme colors outside scrolling containers. */
+.runalyze-tooltip {
+    @apply fixed rounded-field bg-neutral px-2 py-1 text-center text-sm font-normal text-neutral-content;
+    z-index: 3010;
+    width: max-content;
+    max-width: min(25rem, calc(100vw - 8px));
+    max-height: calc(100vh - 8px);
+    overflow: auto;
+    overflow-wrap: anywhere;
+    white-space: normal;
 
-    &.show { opacity: 1; }
-
-    :is(.overlay, .fullscreen) & { z-index: 3010; }
-}
-
-.tooltip-inner {
-    max-width: 25rem;
-    padding: 0.25rem 0.5rem;
-    border-radius: var(--radius-selector);
-    background: var(--color-neutral);
-    color: var(--color-base-100);
-    text-align: center;
-}
-
-.tooltip-arrow {
-    position: absolute;
-    border: 5px solid transparent;
-
-    [data-popper-placement="top"] > & {
-        bottom: 0;
-        border-top-color: var(--color-neutral);
-        border-bottom-width: 0;
-    }
-
-    [data-popper-placement="bottom"] > & {
-        top: 0;
-        border-top-width: 0;
-        border-bottom-color: var(--color-neutral);
-    }
-
-    [data-popper-placement="left"] > & {
-        right: 0;
-        border-right-width: 0;
-        border-left-color: var(--color-neutral);
-    }
-
-    [data-popper-placement="right"] > & {
-        left: 0;
-        border-right-color: var(--color-neutral);
-        border-left-width: 0;
+    @media (forced-colors: active) {
+        outline: 1px solid;
     }
 }

@@ -17,16 +17,16 @@ final class CellTemplateTest extends TestCase
     use RendersTemplatesTrait;
 
     #[TestWith(['abcd', 'abcd'])]
-    #[TestWith(['äbcde', '<span rel="tooltip" title="äbcde">äb...</span>'])]
+    #[TestWith(['äbcde', '<span data-runalyze-tooltip title="äbcde">äb...</span>'])]
     #[TestWith(['<b>', '&lt;b&gt;'])]
-    #[TestWith(['<b>bold', '<span rel="tooltip" title="&lt;b&gt;bold">&lt;b...</span>'])]
+    #[TestWith(['<b>bold', '<span data-runalyze-tooltip title="&lt;b&gt;bold">&lt;b...</span>'])]
     public function testOnlyTextsOfAtLeastTheGivenLengthAreShortened(string $text, string $expected): void
     {
         $this->assertSame($expected, $this->renderCell(CellTemplate::shortened($text, 5)));
     }
 
     #[TestWith(['', '<i class="fa fa-fw fa-cubes"></i>'])]
-    #[TestWith(['"Shoes" & <u>', '<i class="fa fa-fw fa-cubes" rel="tooltip" title="&quot;Shoes&quot; &amp; &lt;u&gt;"></i>'])]
+    #[TestWith(['"Shoes" & <u>', '<i class="fa fa-fw fa-cubes" data-runalyze-tooltip title="&quot;Shoes&quot; &amp; &lt;u&gt;"></i>'])]
     public function testIconHasAnEscapedTooltip(string $tooltip, string $expected): void
     {
         $this->assertSame($expected, $this->renderCell(CellTemplate::icon('fa-cubes', $tooltip)));

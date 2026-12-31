@@ -30,7 +30,7 @@
 {# Long help texts are shown on demand if the row gets "help_tooltip". #}
 {%- block help_button -%}
     {%- if help_tooltip|default(false) and help is not empty -%}
-        <button type="button" id="{{ id }}_help" rel="tooltip" title="{{ translation_domain is same as(false) ? help : help|trans(help_translation_parameters|default({}), translation_domain) }}" class="relative inline-flex cursor-help text-muted pointer-coarse:after:absolute pointer-coarse:after:-inset-3 pointer-coarse:after:content-['']"><i class="fa fa-question-circle" aria-hidden="true"></i></button>
+        <button type="button" id="{{ id }}_help" data-runalyze-tooltip title="{{ translation_domain is same as(false) ? help : help|trans(help_translation_parameters|default({}), translation_domain) }}" class="relative inline-flex cursor-help text-muted pointer-coarse:after:absolute pointer-coarse:after:-inset-3 pointer-coarse:after:content-['']"><i class="fa fa-question-circle" aria-hidden="true"></i></button>
     {%- endif -%}
 {%- endblock help_button -%}
 

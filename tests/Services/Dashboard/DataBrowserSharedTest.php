@@ -171,7 +171,7 @@ final class DataBrowserSharedTest extends KernelTestCase
         $data = $this->dataBrowser(true)->templateData($this->sharedActivityUrls());
         $page = $this->render($data);
 
-        $this->assertCount(2, $page->filter('li[class] span[rel="tooltip"][title="Running: 30:00"]'));
+        $this->assertCount(2, $page->filter('li[class] span[data-runalyze-tooltip][title="Running: 30:00"]'));
         $this->assertSame([[(string) self::PUBLIC_TRAINING_ID, $this->expectedPublicActivityUrl()]], $page->filter('ol a.training')->extract(['rel', 'data-runalyze-training-url']));
     }
 

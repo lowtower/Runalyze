@@ -35,7 +35,7 @@ final class VO2maxTrendTest extends TestCase
     {
         $this->assertSame('<i class="fa fa-fw vo2max-icon small fa-arrow-right"></i>', VO2maxTrend::Equal->icon());
         $this->assertSame(
-            '<i class="fa fa-fw vo2max-icon small fa-arrow-down unimportant" rel="tooltip" title="46.00"></i>',
+            '<i class="fa fa-fw vo2max-icon small fa-arrow-down unimportant" data-runalyze-tooltip title="46.00"></i>',
             VO2maxTrend::MuchLower->icon('46.00', true)
         );
     }

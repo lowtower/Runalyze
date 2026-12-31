@@ -448,6 +448,66 @@ test('the styles of the dataset only show up on demand', async ({ page }) => {
     await waitForApplication(page);
 });
 
+test('form help can be opened and dismissed on a small screen', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto('/settings/sport');
+    await page.getByRole('link', { name: 'Running', exact: true }).click();
+    await waitForApplication(page);
+
+    const help = page.locator('#sport_seasonStart_help');
+    const tip = page.getByRole('tooltip');
+    await expect(help).toHaveAttribute('title', /Statistics per season/);
+    await help.focus();
+    await expect(tip).toContainText('Statistics per season');
+    await expect(tip).toBeInViewport();
+    await expect(help).toHaveAttribute('aria-describedby', 'runalyze-tooltip');
+    await page.keyboard.press('Escape');
+    await expect(tip).toHaveCount(0);
+    await expect(help).toBeFocused();
+    await expect(help).toHaveAttribute('title', /Statistics per season/);
+
+    await help.click();
+    await expect(tip).toContainText('Statistics per season');
+    await expect(tip).toBeInViewport();
+    await page.locator('#headline').click({ position: { x: 1, y: 1 } });
+    await expect(tip).toHaveCount(0);
+    await expect(page.locator('#overlay')).toBeHidden();
+});
+
+test('a help icon works on a touchscreen and retains a native title without JavaScript', async ({ page, browser }) => {
+    await page.goto('/settings/sport');
+    await page.getByRole('link', { name: 'Running', exact: true }).click();
+    await waitForApplication(page);
+    const url = page.url();
+    const settings = { viewport: { width: 320, height: 640 }, storageState: await page.context().storageState() };
+
+    const touch = await browser.newContext({ ...settings, hasTouch: true });
+    try {
+        const mobile = await touch.newPage();
+        await mobile.goto(url);
+        await waitForApplication(mobile);
+        await mobile.locator('#sport_seasonStart_help').tap();
+        const tip = mobile.getByRole('tooltip');
+        await expect(tip).toContainText('Statistics per season');
+        await expect(tip).toBeInViewport();
+        await mobile.locator('#headline').tap({ position: { x: 1, y: 1 } });
+        await expect(tip).toHaveCount(0);
+        await expect(mobile).toHaveURL(url);
+    } finally {
+        await touch.close();
+    }
+
+    const noScripts = await browser.newContext({ ...settings, javaScriptEnabled: false });
+    try {
+        const plain = await noScripts.newPage();
+        await plain.goto(url);
+        await expect(plain.locator('#sport_seasonStart_help')).toHaveAttribute('title', /Statistics per season/);
+        await expect(plain.getByRole('tooltip')).toHaveCount(0);
+    } finally {
+        await noScripts.close();
+    }
+});
+
 test('zones and the icon of a sport can be changed', async ({ page }) => {
     await page.goto('/settings/sport');
     await page.getByRole('link', { name: 'Running', exact: true }).click();
