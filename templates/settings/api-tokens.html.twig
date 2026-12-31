@@ -1,8 +1,7 @@
-{% extends "settings/base.html.twig" %}
+{% extends "settings/page.html.twig" %}
 
 {% set page_title = 'API tokens'|trans %}
 {% set back = {url: path('settings-account'), label: 'Account settings'|trans} %}
-{% set dashboard_url = path('dashboard') %}
 
 {% block settings_content %}
     {% form_theme form 'form/ui.html.twig' %}

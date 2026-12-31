@@ -28,17 +28,19 @@
             {% set configuration_route = tab == 'config_tab_plugins' ? 'settings-plugins' : (tab in ['', 'config_tab_general'] ? 'settings-general' : configuration_route) %}
         {% elseif configuration_route starts with 'sport-' %}
             {% set configuration_route = 'settings-sports' %}
+        {% elseif configuration_route starts with 'equipment-' %}
+            {% set configuration_route = 'equipment-overview' %}
         {% elseif configuration_route starts with 'settings-tags-' %}
             {% set configuration_route = 'settings-tags' %}
         {% elseif configuration_route in ['plugin-config', 'plugin-install'] %}
             {% set configuration_route = 'settings-plugins' %}
         {% endif %}
-        <twig:Navigation:Group label="{{ 'Configuration'|trans }}" icon="cog" :open="configuration_route in ['settings-general', 'settings-plugins', 'settings-dataset', 'settings-sports', 'settings-tags']">
+        <twig:Navigation:Group label="{{ 'Configuration'|trans }}" icon="cog" :open="configuration_route in ['settings-general', 'settings-plugins', 'settings-dataset', 'settings-sports', 'settings-tags', 'equipment-overview']">
             <twig:Navigation:Item href="{{ path('settings-general') }}" icon="sliders" :active="configuration_route == 'settings-general'">{{ 'General settings'|trans }}</twig:Navigation:Item>
             <twig:Navigation:Item href="{{ path('settings-plugins') }}" icon="puzzle-piece" :active="configuration_route == 'settings-plugins'">{{ 'Plugins'|trans }}</twig:Navigation:Item>
             <twig:Navigation:Item href="{{ path('settings-dataset') }}" icon="list-check" :active="configuration_route == 'settings-dataset'">{{ 'Dataset'|trans }}</twig:Navigation:Item>
             <twig:Navigation:Item href="{{ path('settings-sports') }}" icon="person-running" :active="configuration_route == 'settings-sports'">{{ 'Sport types'|trans }}</twig:Navigation:Item>
-            <twig:Navigation:Item href="{{ path('equipment-overview') }}" icon="shoe-prints" class="window">{{ 'Equipment'|trans }}</twig:Navigation:Item>
+            <twig:Navigation:Item href="{{ path('equipment-overview') }}" icon="shoe-prints" :active="configuration_route == 'equipment-overview'">{{ 'Equipment'|trans }}</twig:Navigation:Item>
             <twig:Navigation:Item href="{{ path('settings-tags') }}" icon="tags" :active="configuration_route == 'settings-tags'">{{ 'Activity tags'|trans }}</twig:Navigation:Item>
         </twig:Navigation:Group>
 
@@ -55,14 +57,16 @@
             <twig:Navigation:Item href="{{ path('privacy_policy', {_locale: app.request.locale}) }}" icon="shield">{{ 'Privacy policy'|trans }}</twig:Navigation:Item>
         </twig:Navigation:Group>
 
-        <twig:Navigation:Group label="{{ app.user.username }}" icon="user" class="mt-auto">
+        {% set account_settings_active = app.current_route in ['settings-account', 'settings-password', 'settings-mail', 'settings-account-delete'] or app.current_route starts with 'settings-api-tokens' or app.current_route starts with 'settings-two-factor' %}
+        {% set privacy_settings_active = app.current_route == 'settings-privacy' %}
+        <twig:Navigation:Group label="{{ app.user.username }}" icon="user" class="mt-auto" :open="account_settings_active or privacy_settings_active">
             {% if 'true' == configVar('privacy.TRAINING_LIST_PUBLIC') %}
                 <twig:Navigation:Item href="{{ path('shared-athlete', {username: app.user.username}) }}" icon="address-card" target="_blank">{{ 'Public athlete page'|trans }}</twig:Navigation:Item>
             {% else %}
                 <p class="px-4 py-2">{{ 'Your public athlete page is deactivated'|trans }}</p>
             {% endif %}
-            <twig:Navigation:Item href="{{ path('settings-account') }}" icon="user-cog" class="window">{{ 'Account settings'|trans }}</twig:Navigation:Item>
-            <twig:Navigation:Item href="{{ path('settings-privacy') }}" icon="unlock-alt" class="window">{{ 'Privacy settings'|trans }}</twig:Navigation:Item>
+            <twig:Navigation:Item href="{{ path('settings-account') }}" icon="user-cog" :active="account_settings_active">{{ 'Account settings'|trans }}</twig:Navigation:Item>
+            <twig:Navigation:Item href="{{ path('settings-privacy') }}" icon="unlock-alt" :active="privacy_settings_active">{{ 'Privacy settings'|trans }}</twig:Navigation:Item>
             {% if is_granted('ROLE_ADMIN') and not is_granted('IS_IMPERSONATOR') %}
                 <twig:Navigation:Item href="{{ path('admin_overview') }}" icon="screwdriver-wrench">{{ 'Administration'|trans }}</twig:Navigation:Item>
             {% endif %}

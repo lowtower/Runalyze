@@ -1650,7 +1650,10 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
 
             $content = (string) $this->Client->getResponse()->getContent();
 
-            $this->assertCount(1, $this->Client->getCrawler()->filter('#panel-' . $plugin->getId() . '.panel:not(.dont-reload-for-training)'));
+            $panel = $this->Client->getCrawler()->filter('#panel-' . $plugin->getId() . '.panel:not(.dont-reload-for-training)');
+            $this->assertCount(1, $panel);
+            $this->assertCount(1, $panel->filter('a[href="/my/equipment"]:not(.window)'));
+            $this->assertCount(1, $panel->filter('a[href="/my/equipment/category/' . $firstTypeId . '/table"]:not(.window)'));
             $this->assertStringContainsString('Trail shoes', $content);
             $this->assertStringContainsString('Show/Hide unused equipment', $content);
             $this->assertStringContainsString('Old shoes', $content);

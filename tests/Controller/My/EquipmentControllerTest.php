@@ -44,7 +44,7 @@ final class EquipmentControllerTest extends AbstractFixturesAwareWebTestCase
 
         $client = $this->makeAuthenticatedClient();
 
-        $crawler = $client->request('GET', '/my/equipment/overview');
+        $crawler = $client->request('GET', '/my/equipment');
         $input = $crawler->filter('form[action*="/equipment/category/"] input[name="_token"]')
             ->first();
 
@@ -102,17 +102,30 @@ final class EquipmentControllerTest extends AbstractFixturesAwareWebTestCase
     public function testOverviewAction(): void
     {
         $client = $this->makeAuthenticatedClient();
-        $client->request('GET', '/my/equipment/overview');
+        $page = $client->request('GET', '/my/equipment');
 
         $this->assertStatusCode(200, $client);
+        $this->assertCount(1, $page->filter('main#page [data-runalyze-dashboard-url="/dashboard"]'));
+        $this->assertCount(1, $page->filter('main#page a[href$="/my/equipment/category/add"]:not(.window)'));
+
+        $legacy = $client->request('GET', '/my/equipment/overview');
+        $this->assertStatusCode(200, $client);
+        $this->assertCount(1, $legacy->filter('main#page [data-runalyze-dashboard-url="/dashboard"]'));
+
+        $fragment = $client->xmlHttpRequest('GET', '/my/equipment/overview');
+        $this->assertStatusCode(200, $client);
+        $this->assertCount(1, $fragment->filter('a.window[href$="/my/equipment/category/add"]'));
+        $this->assertCount(0, $fragment->filter('[data-runalyze-dashboard-url]'));
     }
 
     public function testCategoryAction(): void
     {
         $client = $this->makeAuthenticatedClient();
-        $client->request('GET', '/my/equipment/category/add');
+        $page = $client->request('GET', '/my/equipment/category/add');
 
         $this->assertStatusCode(200, $client);
+        $this->assertCount(1, $page->filter('main#page form[name="equipment_category"]:not(.ajax)'));
+        $this->assertCount(1, $page->filter('main#page a[href$="/my/equipment"]:not(.window)'));
     }
 
     public function testCategoryTableActionRedirectsToOverviewForUnknownType(): void
@@ -122,7 +135,7 @@ final class EquipmentControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertStatusCode(302, $client);
         $this->assertSame(
-            '/my/equipment/overview',
+            '/my/equipment',
             $client->getResponse()
                 ->headers->get('Location')
         );
@@ -135,7 +148,7 @@ final class EquipmentControllerTest extends AbstractFixturesAwareWebTestCase
         $client->request('GET', '/my/equipment/category/' . $category->getId() . '/table');
 
         $this->assertStatusCode(302, $client);
-        $this->assertSame('/my/equipment/overview', $client->getResponse()->headers->get('Location'));
+        $this->assertSame('/my/equipment', $client->getResponse()->headers->get('Location'));
     }
 
     public function testCategoryTableCountsOnlyActivitiesOfTheEquipmentOwner(): void
@@ -152,7 +165,8 @@ final class EquipmentControllerTest extends AbstractFixturesAwareWebTestCase
         $page = $client->request('GET', '/my/equipment/category/' . $category->getId() . '/table');
 
         $this->assertStatusCode(200, $client);
-        $row = $page->filter('#list-of-all-equipment tbody tr');
+        $row = $page->filter('main#page #list-of-all-equipment tbody tr');
+        $this->assertCount(1, $row->filter('a[href$="/edit"]:not(.window)'));
         $this->assertCount(1, $row);
         $this->assertSame('Test Equipment', $row->filter('td')->first()->text());
         $this->assertSame('1x', $row->filter('td')->eq(1)->text());
@@ -282,7 +296,7 @@ final class EquipmentControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertStatusCode(302, $client);
         $this->assertSame(
-            '/my/equipment/overview',
+            '/my/equipment',
             $client->getResponse()
                 ->headers->get('Location')
         );
@@ -325,7 +339,7 @@ final class EquipmentControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertStatusCode(302, $client);
         $this->assertSame(
-            '/my/equipment/overview',
+            '/my/equipment',
             $client->getResponse()
                 ->headers->get('Location')
         );
@@ -357,6 +371,7 @@ final class EquipmentControllerTest extends AbstractFixturesAwareWebTestCase
 
         $client = $this->makeAuthenticatedClient();
         $crawler = $client->request('GET', '/my/equipment/add/' . $typeId);
+        $this->assertCount(1, $crawler->filter('main#page form[name="equipment"]:not(.ajax)'));
         $this->assertSame('2027-01-01', $crawler->filter('input[name="equipment[dateStart]"]')->attr('value'));
         $token = $crawler->filter('input[name="equipment[_token]"]')
             ->attr('value');
@@ -527,7 +542,7 @@ final class EquipmentControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertStatusCode(302, $client);
         $this->assertSame(
-            '/my/equipment/overview',
+            '/my/equipment',
             $client->getResponse()
                 ->headers->get('Location')
         );

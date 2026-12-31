@@ -21,11 +21,8 @@ final class NavigationTest extends AbstractFixturesAwareWebTestCase
         '/my/tools/vo2max-analysis',
         '/my/tools/tables',
         '/my/tools/poster',
-        '/my/equipment/overview',
         '/glossary/',
         '/dashboard/help',
-        '/settings/account',
-        '/settings/privacy',
     ];
 
     private const array CONFIGURATION_PAGES = [
@@ -34,11 +31,14 @@ final class NavigationTest extends AbstractFixturesAwareWebTestCase
         '/settings/dataset',
         '/settings/sport',
         '/settings/tags',
+        '/my/equipment',
+        '/settings/account',
+        '/settings/privacy',
     ];
 
     private const array ADDITIONS = [
         '/activity/new',
-        '/my/equipment/overview?key=config_tab_equipment',
+        '/my/equipment',
         '/my/body-values/add',
     ];
 
@@ -131,10 +131,41 @@ final class NavigationTest extends AbstractFixturesAwareWebTestCase
             '/settings?key=config_tab_general' => '/settings/general',
             '/settings?key=config_tab_plugins' => '/settings/plugins',
             '/settings/sport/add/custom' => '/settings/sport',
+            '/my/equipment/overview' => '/my/equipment',
+            '/my/equipment/category/add' => '/my/equipment',
         ] as $path => $expected) {
             $page = $this->Client->request('GET', $path);
             $this->assertSame([$expected], $page->filter('#navigation details[open] [aria-current="page"]')->extract(['href']));
         }
+    }
+
+    public function testFullSettingsPagesUseTheDashboardPanels(): void
+    {
+        $dashboard = $this->Client->request('GET', '/dashboard');
+        $panels = $dashboard->filter('#panels > .panel')->extract(['id']);
+        $this->assertNotEmpty($panels);
+
+        foreach ([
+            ...self::CONFIGURATION_PAGES,
+            '/settings/password',
+            '/settings/mail',
+            '/settings/account/delete',
+            '/settings/api-tokens',
+            '/settings/two-factor',
+        ] as $path) {
+            $page = $this->Client->request('GET', $path);
+
+            $this->assertStatusCode(200, $this->Client);
+            $this->assertCount(1, $page->filter('main#page #main > [data-runalyze-dashboard-url="/dashboard"]'));
+            $this->assertCount(1, $page->filter('main#page #panels > template[data-runalyze-command="reload-plugins"]'), $path);
+            $this->assertCount(0, $page->filter('main#page #panels > .panel'), $path);
+        }
+
+        $fragment = $this->Client->xmlHttpRequest('GET', '/settings/general');
+        $this->assertCount(0, $fragment->filter('#main, #panels'));
+        $panelFragment = $this->Client->xmlHttpRequest('GET', '/_internal/plugin/all-panels');
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertSame($panels, $panelFragment->filter('.panel')->extract(['id']));
     }
 
     public function testAdministratorsReachTheAdministration(): void

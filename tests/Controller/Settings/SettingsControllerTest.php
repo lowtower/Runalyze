@@ -606,6 +606,11 @@ final class SettingsControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertInstanceOf(\App\Entity\Account::class, $reloadedAccount);
 
         $this->assertSame($originalMail, $reloadedAccount->getMail());
+
+        $this->Client->xmlHttpRequest('GET', '/_internal/plugin/all-panels');
+        $this->assertStatusCode(200, $this->Client);
+        $this->getEntityManager()->clear();
+        $this->assertSame($originalMail, $this->getEntityManager()->getRepository(Account::class)->find($this->Account->getId())?->getMail());
     }
 
     public function testSubmittingMailFormWithCorrectPasswordChangesTheMailAddress(): void

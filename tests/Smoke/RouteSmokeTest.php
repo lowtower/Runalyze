@@ -128,6 +128,8 @@ final class RouteSmokeTest extends WebTestCase
         yield ['activity-tool-climb-score', '/activity/{id}/climb-score', 'GET', 404, true];
         yield ['databrowser', '/databrowser', 'GET', 302, false];
         yield ['settings', '/settings', 'GET', 302, true];
+        yield ['settings-general', '/settings/general', 'GET', 302, true];
+        yield ['settings-plugins', '/settings/plugins', 'GET', 302, true];
         yield ['my-search', '/my/search', 'GET', 302, true];
         yield ['my-search_post', '/my/search', 'POST', 302, true];
         yield ['activity-sum', '/my/activity-sum', 'GET', 302, false];
@@ -165,7 +167,8 @@ final class RouteSmokeTest extends WebTestCase
         yield ['body-values-delete', '/my/body-values/{id}/delete', 'GET', 405, true];
         yield ['body-values-table', '/my/body-values/table', 'GET', 302, true];
         yield ['equipment-category-table', '/my/equipment/category/{typeid}/table', 'GET', 302, true];
-        yield ['equipment-overview', '/my/equipment/overview', 'GET', 302, true];
+        yield ['equipment-overview', '/my/equipment', 'GET', 302, true];
+        yield ['equipment-overview-legacy', '/my/equipment/overview', 'GET', 302, true];
         yield ['equipment-category-add', '/my/equipment/category/add', 'GET', 302, true];
         yield ['equipment-category-edit', '/my/equipment/category/{id}/edit', 'GET', 302, true];
         yield ['equipment-category-delete', '/my/equipment/category/{id}/delete', 'POST', 302, true];

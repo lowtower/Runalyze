@@ -1,11 +1,11 @@
-{% extends 'settings/base.html.twig' %}
+{% extends 'settings/page.html.twig' %}
 
 {% set page_title = (form.vars.data.id is null ? 'Add an equipment category' : 'Edit equipment category')|trans %}
 {% set back = {url: url('equipment-overview'), label: 'back to list'|trans} %}
 
 {% block settings_content %}
     {% form_theme form 'form/ui.html.twig' %}
-    {{ form_start(form, {attr: {class: 'ajax no-automatic-reload rounded-box border border-base-300 bg-base-100 p-3'}}) }}
+    {{ form_start(form, {attr: {class: settings_form_class ~ 'rounded-box border border-base-300 bg-base-100 p-3'}}) }}
         {{ form_errors(form) }}
         <div class="grid grid-cols-1 gap-x-4 gap-y-2 @md:grid-cols-2">
             {{ form_row(form.name, {row_attr: {class: form.input is defined ? '' : '@md:col-span-2'}}) }}
@@ -34,7 +34,7 @@
             <ul id="assigned-equipment" class="mb-2 rounded-box border border-base-300 bg-base-100 p-3">
                 {% for entry in equipment %}
                     {# @var entry \App\Entity\Equipment #}
-                    <twig:ListItem :name="entry.name" :edit="url('equipment-edit', {id: entry.id})" :muted="not entry.active">
+                    <twig:ListItem :edit_in_overlay="app.request.xmlHttpRequest" :name="entry.name" :edit="url('equipment-edit', {id: entry.id})" :muted="not entry.active">
                         <twig:block name="details">
                             {% if entry.additionalKm > 0 %}<span>{{ 'prev. distance'|trans }}: {{ distance(entry.additionalKm, unitSystem.distanceUnit, 0) }}</span>{% endif %}
                             {% if entry.dateStart %}<span>{{ 'Start of use'|trans }}: {{ entry.dateStart|date('d.m.Y') }}</span>{% endif %}
@@ -42,13 +42,13 @@
                             {% if entry.sport is not empty %}<span>{{ entry.sport|map(sport => sport.name)|join(', ') }}</span>{% endif %}
                             {% if entry.notes %}<span class="min-w-0 break-words">{{ entry.notes }}</span>{% endif %}
                         </twig:block>
-                        <twig:block name="actions"><twig:DeleteButton :action="url('equipment-delete', {id: entry.id})" token="deleteEquipment" :name="entry.name" /></twig:block>
+                        <twig:block name="actions"><twig:DeleteButton :ajax="app.request.xmlHttpRequest" :action="url('equipment-delete', {id: entry.id})" token="deleteEquipment" :name="entry.name" /></twig:block>
                     </twig:ListItem>
                 {% endfor %}
             </ul>
         {% endif %}
-        <twig:Button variant="outline" small icon="plus" class="window" href="{{ url('equipment-add', {id: form.vars.data.id}) }}">{{ 'Add an equipment object'|trans }}</twig:Button>
+        <twig:Button variant="outline" small icon="plus" class="{{ app.request.xmlHttpRequest ? 'window' : '' }}" href="{{ url('equipment-add', {id: form.vars.data.id}) }}">{{ 'Add an equipment object'|trans }}</twig:Button>
 
-        <twig:DangerZone :action="url('equipment-category-delete', {id: form.vars.data.id})" token="deleteEquipmentCategory" message="{{ 'If you delete an equipment category all objects in this category and all relations between your activities and these objects will be deleted.'|trans }}" />
+        <twig:DangerZone :ajax="app.request.xmlHttpRequest" :action="url('equipment-category-delete', {id: form.vars.data.id})" token="deleteEquipmentCategory" message="{{ 'If you delete an equipment category all objects in this category and all relations between your activities and these objects will be deleted.'|trans }}" />
     {% endif %}
 {% endblock %}

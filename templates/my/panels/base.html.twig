@@ -9,7 +9,7 @@
     </h2>
     <twig:Menu label="{{ 'Menu'|trans }}: {{ title|trim }}" icon="ellipsis" variant="ghost" iconOnly small>
         {{ panel_menu }}
-        <twig:Menu:Item class="window" href="{{ path('plugin-config', {id: plugin_id}) }}" data-size="small" icon="cog">{{ 'Configuration'|trans }}</twig:Menu:Item>
+        <twig:Menu:Item href="{{ path('plugin-config', {id: plugin_id}) }}" icon="cog">{{ 'Configuration'|trans }}</twig:Menu:Item>
         <twig:Menu:Item data-runalyze-panel-action="move-up" icon="arrow-up">{{ 'Move up'|trans }}</twig:Menu:Item>
         <twig:Menu:Item data-runalyze-panel-action="move-down" icon="arrow-down">{{ 'Move down'|trans }}</twig:Menu:Item>
         <twig:Menu:Item data-runalyze-plugin-reload="{{ plugin_id }}" icon="redo">{{ 'Update'|trans }}</twig:Menu:Item>

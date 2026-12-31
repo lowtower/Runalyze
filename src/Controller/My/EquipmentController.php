@@ -62,7 +62,8 @@ class EquipmentController extends AbstractController
         ]);
     }
 
-    #[Route(path: '/overview', name: 'equipment-overview', methods: ['GET'])]
+    #[Route(path: '', name: 'equipment-overview', methods: ['GET'])]
+    #[Route(path: '/overview', name: 'equipment-overview-legacy', methods: ['GET'])]
     public function overviewAction(#[CurrentUser] Account $account): Response
     {
         return $this->render('my/equipment/overview.html.twig', [
