@@ -133,6 +133,8 @@ for (const [device, width, isListOpen] of [['phones', 390, false], ['wide screen
         const list = page.locator('#multi-editor-navigation');
         const form = page.locator('#activity');
         await expect(form).toBeVisible();
+        // The loaded form fades in, until then its contrast is too low.
+        await expect(page.locator('#multi-editor-form')).toHaveCSS('opacity', '1');
         await expect(page.locator('#overlay')).toBeHidden();
         await expect(list.getByRole('list')).toBeVisible({ visible: isListOpen });
 
