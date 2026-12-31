@@ -187,6 +187,7 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
 
         $accounts = $this->Client->request('GET', '/admin/accounts');
         $this->assertCount(1, $accounts->filter('.admin-area[data-runalyze-dashboard-url="/dashboard"]'));
+        $this->assertCount(1, $accounts->filter('#main + #panels'));
         $this->assertCount(1, $accounts->filter('.admin-area nav li.active a[aria-current="page"]'));
         $system = $this->Client->click($accounts->filter('nav a[href="/admin/system"]')->link());
 
@@ -297,6 +298,7 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
         $system = $this->Client->request('GET', '/admin/system');
         $this->assertStatusCode(200, $this->Client);
         $this->assertCount(1, $system->filter('.admin-area[data-runalyze-dashboard-url=""]'));
+        $this->assertCount(0, $system->filter('#panels'));
     }
 
     #[WithEnvironmentVariable('UPDATE_DISABLED', 'yes')]

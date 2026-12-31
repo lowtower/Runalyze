@@ -1,6 +1,10 @@
-{# Title of a page. The content are menus and actions next to it. #}
-{% props title %}
-<header {{ attributes.defaults({class: 'relative z-10 flex min-h-8 flex-wrap items-center gap-x-3 gap-y-1 py-1.5'}) }}>
-    <h1 class="min-w-0 flex-1 font-display text-[0.9375rem] font-semibold">{{ title }}</h1>
+{# Title of a page. The content are menus and actions next to it.
+   On wide screens the title of a page is in the row of the page header, in a window next to the button to close it. #}
+{% props title, back = null %}
+<header {{ attributes.defaults({class: 'relative z-10 flex min-h-8 flex-wrap items-center gap-x-3 gap-y-1 py-1.5 in-[#main]:xl:min-h-16 in-[#ajax]:pe-8'}) }}>
+    {% if back %}
+        <a class="{{ app.request.xmlHttpRequest ? 'window ' }}d-btn d-btn-ghost d-btn-sm d-btn-square no-underline pointer-coarse:min-h-11 pointer-coarse:min-w-11" href="{{ back.url }}"><i class="fa fa-chevron-left" aria-hidden="true"></i><span class="sr-only">{{ back.label }}</span></a>
+    {% endif %}
+    <h1 class="min-w-0 grow break-words hyphens-auto">{{ title }}</h1>
     <div class="flex flex-wrap items-center gap-1 empty:hidden max-sm:w-full">{% block content %}{% endblock %}</div>
 </header>

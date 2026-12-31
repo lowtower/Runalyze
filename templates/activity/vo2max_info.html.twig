@@ -46,7 +46,7 @@
                 {% for step in steps %}
                     <li class="flex items-center gap-3 rounded-field px-1.5 py-1.5{{ step.unused ?? false ? ' text-muted' }}">
                         <div class="min-w-0 flex-1">
-                            <h2 class="font-semibold">{{ step.title }}</h2>
+                            <h2>{{ step.title }}</h2>
                             <p class="flex flex-wrap gap-x-3 tabular-nums">
                                 {% for label, value in step.values %}
                                     <span><span class="text-xs text-muted">{{ label }}</span> {{ value }}</span>

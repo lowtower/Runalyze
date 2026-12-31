@@ -142,6 +142,11 @@
         color: var(--color-base-content);
     }
 
+    /* The same headings on all pages: page, section and part of a section. */
+    h1 { @apply font-display text-xl leading-tight; }
+    h2 { @apply font-display text-[0.9375rem]; }
+    h3 { @apply font-semibold; }
+
     a:any-link {
         color: var(--color-primary);
         text-decoration: underline;
@@ -157,7 +162,7 @@
     /* Text of the glossary, the help and the legal documents, which has no classes of its own. */
     .text-content {
         > :is(p, ul, ol, table, details, div) { @apply mt-2; }
-        h2 { @apply mt-4 text-[0.9375rem] font-semibold; }
+        h2 { @apply mt-4; }
         :is(ul, ol) { @apply list-outside ps-5; }
         ul { @apply list-disc; }
         ol { @apply list-decimal; }
@@ -394,8 +399,7 @@
         @apply flex min-w-0 flex-col gap-4;
     }
 
-    .public-page :where(h1, legend),
-    .admin-area h2 {
+    .public-page legend {
         @apply font-display text-xl;
     }
 
@@ -427,11 +431,11 @@
     p.okay { @apply text-success; }
 
     .admin-area nav a {
-        @apply inline-flex min-h-11 items-center rounded-full px-3 text-sm font-semibold hover:bg-base-100;
+        @apply inline-flex min-h-8 items-center rounded-full px-3 font-semibold text-base-content no-underline hover:bg-base-100 pointer-coarse:min-h-11;
     }
 
     .admin-area nav a[aria-current] {
-        @apply bg-primary text-primary-content;
+        @apply bg-primary text-primary-content hover:bg-primary;
     }
 
     .admin-area .admin-details {

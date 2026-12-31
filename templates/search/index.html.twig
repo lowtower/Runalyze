@@ -1,24 +1,9 @@
-{% extends "base_logged_in.twig" %}
+{% extends 'dashboard/page.html.twig' %}
 
-{% block content %}
-    {% if app.request.xmlHttpRequest %}
-        {{ block('search_content') }}
-    {% else %}
-        <div class="grid min-w-0 grid-cols-1 items-start xl:grid-cols-[minmax(0,1fr)_21.5rem]">
-            <div id="main" class="min-w-0" data-runalyze-dashboard-url="{{ path('dashboard') }}">
-                <div class="px-2 sm:px-3">
-                    {{ block('search_content') }}
-                </div>
-            </div>
-            {{ include('dashboard/panels-sidebar.html.twig', {}, with_context: false) }}
-        </div>
-    {% endif %}
-{% endblock %}
-
-{% block search_content %}
-    <div class="@container py-2 text-[0.8125rem]">
+{% block page_content %}
+    <div class="@container pb-2 text-[0.8125rem]">
         {% if form %}
-            <h1 class="font-display text-[0.9375rem] font-semibold">{{ 'Search for activities'|trans }}</h1>
+            <twig:PageHeader title="{{ 'Search for activities'|trans }}" />
             <form action="{{ url('search') }}{{ app.request.xmlHttpRequest ? '' : '#searchResult' }}" method="post" id="search" class="mt-1 rounded-box border border-base-300 bg-base-100 p-2 sm:px-3{{ app.request.xmlHttpRequest ? ' ajax' }}">
                 {% if app.request.xmlHttpRequest %}<input type="hidden" name="page" value="1">{% endif %}
                 {% set grid = 'grid grid-cols-1 gap-x-6 @xl:grid-cols-2' %}

@@ -8,6 +8,7 @@ use App\Component\Account\UserRole;
 use App\Entity\Account;
 use App\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Component\Filesystem\Filesystem;
 
 #[Group('requiresKernel')]
@@ -180,6 +181,27 @@ final class NavigationTest extends AbstractFixturesAwareWebTestCase
         }
     }
 
+    #[TestWith(['/dashboard'])]
+    #[TestWith(['/calendar'])]
+    #[TestWith(['/activities'])]
+    #[TestWith(['/activity-sum'])]
+    #[TestWith(['/analysis'])]
+    #[TestWith(['/search'])]
+    #[TestWith(['/tools'])]
+    #[TestWith(['/activity/new'])]
+    #[TestWith(['/settings/general'])]
+    #[TestWith(['/dashboard/help'])]
+    #[TestWith(['/glossary/'])]
+    #[TestWith(['/notifications'])]
+    public function testPagesHaveOneTitleAndThePanelsNextToIt(string $path): void
+    {
+        $page = $this->Client->request('GET', $path);
+
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertCount(1, $page->filter('main#page #main h1'));
+        $this->assertCount(1, $page->filter('main#page #main + #panels'));
+    }
+
     public function testFullSettingsPagesUseTheDashboardPanels(): void
     {
         $dashboard = $this->Client->request('GET', '/dashboard');
@@ -197,7 +219,7 @@ final class NavigationTest extends AbstractFixturesAwareWebTestCase
             $page = $this->Client->request('GET', $path);
 
             $this->assertStatusCode(200, $this->Client);
-            $this->assertCount(1, $page->filter('main#page #main > [data-runalyze-dashboard-url="/dashboard"]'));
+            $this->assertCount(1, $page->filter('main#page #main[data-runalyze-dashboard-url="/dashboard"]'));
             $this->assertCount(1, $page->filter('main#page #panels > template[data-runalyze-command="reload-plugins"]'), $path);
             $this->assertCount(0, $page->filter('main#page #panels > .panel'), $path);
         }
