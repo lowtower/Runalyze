@@ -1456,7 +1456,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStringStartsWith($url . '?start=', (string) $page->filter('#publicList #refreshDataBrowser')->attr('href'));
         $this->assertCount(0, $page->filter('#publicList .panel-menu .fa-address-card'));
         $year = $page->filter('#statistics-years .summary-year tbody tr')->reduce(static fn ($row): bool => $row->filter('a')->text() === '2025');
-        $this->assertSame('publicList', $year->filter('a')->attr('target'));
+        $this->assertSame('publicList', $year->filter('a')->attr('data-target'));
         $this->assertStringContainsString($url, (string) $year->filter('a')->attr('href'));
         $this->assertSame('2x', $year->filter('td')->eq(0)->text());
         $this->assertCount(3, $year->filter('td'));

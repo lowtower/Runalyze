@@ -64,7 +64,7 @@ export function executeResponseCommands({ runalyze, document }) {
 
     // The former ready callback ran after the synchronous reload commands.
     for (const range of rangeChanges) {
-        for (const link of document.querySelectorAll('#data-browser .panel-heading a[rel="' + range + '-link"]')) {
+        for (const link of document.querySelectorAll('#data-browser a[rel="' + range + '-link"]')) {
             link.click();
         }
     }
