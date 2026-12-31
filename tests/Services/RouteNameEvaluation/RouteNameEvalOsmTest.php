@@ -623,9 +623,19 @@ final class RouteNameEvalOsmTest extends TestCase
             $this->assertIsInt($distanceCheck);
             $this->assertLessThan($distanceCheck, $candidates);
         }
-        $this->assertSame(3, substr_count($payload, 'around:'));
+        $this->assertSame(3, substr_count($payload, 'around:20.00,'));
         $this->assertStringContainsString('node["name"]["natural"~"peak|saddle"];', $payload);
-        $this->assertStringEndsWith(');out qt;out count;', $payload);
+        $this->assertStringEndsWith('.found out qt;.found out count;', $payload);
+    }
+
+    public function testSettlementsAreOnlySearchedInAWiderAreaWhenNothingIsFoundAtTheTrack(): void
+    {
+        $service = $this->createService(new MockHttpClient());
+
+        $payload = $this->invokeCreateOsmPayload($service, $this->createRouteWithCoordinates(20), 5.0);
+
+        $this->assertSame(1, substr_count($payload, 'around:250.00,'));
+        $this->assertMatchesRegularExpression('/if\(found\.count\(nwr\)==0\)\{node\["name"\]\["place"~"[^"]+village[^"]+"\]\(around:250\.00,/', $payload);
     }
 
     public function testCreateOsmPayloadReducesAStraightTrackToItsEndPoints(): void
