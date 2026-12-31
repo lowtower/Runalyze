@@ -190,7 +190,7 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
         $page = $client->request('GET', '/tools/tables/vo2max-pace');
 
         $this->assertStatusCode(200, $client);
-        $this->assertStringContainsString('All paces are in mph.', $page->filter('p.info')->text());
+        $this->assertStringContainsString('All paces are in mph.', $page->filter('#pace-unit')->text());
     }
 
     public function testVo2maxPaceTableIgnoresAnotherAccountsConfiguredSport(): void
@@ -213,7 +213,7 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
         $page = $client->request('GET', '/tools/tables/vo2max-pace');
 
         $this->assertStatusCode(200, $client);
-        $this->assertStringContainsString('All paces are in km/h.', $page->filter('p.info')->text());
+        $this->assertStringContainsString('All paces are in km/h.', $page->filter('#pace-unit')->text());
     }
 
     public function testAnovaActionRequiresAuthentication(): void
@@ -401,10 +401,10 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
         $options = $crawler->filter('#' . $selector . ' option[value]')->extract(['value']);
         $this->assertCount(6, $options);
         $this->assertSame([
-            '01.01.' . ($year + 2) . '-31.12.' . ($year + 2),
-            '01.01.' . ($year + 1) . '-31.12.' . ($year + 1),
-            '01.01.' . $year . '-31.12.' . $year,
-            '15.06.' . $year . '-' . date('d.m.Y'),
+            ($year + 2) . '-01-01/' . ($year + 2) . '-12-31',
+            ($year + 1) . '-01-01/' . ($year + 1) . '-12-31',
+            $year . '-01-01/' . $year . '-12-31',
+            $year . '-06-15/' . date('Y-m-d'),
         ], array_slice($options, 2));
     }
 
@@ -491,7 +491,7 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
 
         $crawler = $this->makeAuthenticatedClient()->request('GET', '/tools/poster');
 
-        $this->assertSame(['heatmap'], $crawler->filter('#poster_postertype option[selected]')->extract(['value']));
+        $this->assertSame(['heatmap'], $crawler->filter('input[name="poster[postertype][]"][checked]')->extract(['value']));
         $this->assertSame((string) $previousYear, $crawler->filter('#poster_year option[selected]')->text());
     }
 
@@ -514,7 +514,8 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
 
         $client->request('POST', '/tools/poster', $this->posterFormData($token, $yearOptionValue, $sportOptionValue));
 
-        $this->assertStatusCode(200, $client);
+        $this->assertStatusCode(303, $client);
+        $this->assertStringContainsString('has been queued', $client->followRedirect()->filter('.flash-messages')->text());
 
         $this->assertQueuedMessageCount(1, 'poster');
         $message = $this->getQueuedMessages('poster')[0]->getMessage();
@@ -560,7 +561,7 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
 
         for ($attempt = 0; $attempt < 10; ++$attempt) {
             $client->request('POST', '/tools/poster', $this->posterFormData($token, $yearOptionValue, $sportOptionValue));
-            $this->assertStatusCode(200, $client);
+            $this->assertStatusCode(303, $client);
             $this->assertQueuedMessageCount($attempt + 1, 'poster');
         }
 
@@ -606,7 +607,7 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
         $crawler = $client->request('GET', '/tools/poster');
 
         $this->assertStatusCode(200, $client);
-        $this->assertStringContainsString('no posters so far', $crawler->filter('.panel-content')->last()->text());
+        $this->assertStringContainsString('no posters so far', $crawler->filter('#main #tools-page')->text());
     }
 
     public function testPosterActionListsPreviouslyGeneratedPosterFile(): void
@@ -624,7 +625,7 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
             $crawler = $client->request('GET', '/tools/poster');
 
             $this->assertStatusCode(200, $client);
-            $this->assertStringContainsString($residualFilename, $crawler->filter('.panel-content')->last()->text());
+            $this->assertStringContainsString($residualFilename, $crawler->filter('#poster-list')->text());
         } finally {
             $filesystem->remove($posterPath . $internalFilename);
         }
@@ -704,12 +705,9 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertStatusCode(200, $client);
         $this->assertCount(0, $page->filter('template[data-runalyze-command="set-overlay-big-size"]'));
-        $this->assertCount(1, $page->filter('#main #vo2maxAnalysisTable'));
+        $this->assertCount(0, $page->filter('#vo2maxAnalysisTable'));
+        $this->assertStringContainsString('You did not run any races.', $page->filter('#main #tools-page')->text());
         $this->assertCount(1, $page->filter('#panels'));
-        $this->assertSame(
-            ['germandate', 'distance'],
-            $page->filter('#vo2maxAnalysisTable th[data-sorter]')->extract(['data-sorter'])
-        );
 
         $fragment = $client->xmlHttpRequest('GET', '/tools/vo2max-analysis');
 
@@ -739,9 +737,41 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStatusCode(200, $client);
         $rows = $page->filter('#vo2maxAnalysisTable tbody tr');
         $this->assertCount(1, $rows);
-        $this->assertSame('Own race', $rows->filter('td')->eq(1)->text());
-        $this->assertSame("10,000\u{A0}km", $rows->filter('td')->eq(2)->text());
-        $this->assertSame('160', $rows->filter('td')->eq(5)->text());
+        $this->assertSame("Own race 14.11.2023 · 10,000\u{A0}km · 160 bpm", $rows->filter('td')->first()->text());
+    }
+
+    public function testVo2maxAnalysisSortsTheRacesAndSplitsThemIntoPages(): void
+    {
+        foreach (range(1, 21) as $kilometers) {
+            $activity = $this->getActivityForDefaultAccount(1700000000 - 86400 * $kilometers, 300 * $kilometers, $kilometers)
+                ->setTitle('Race ' . $kilometers)
+                ->setPulseAvg(160);
+            $this->getEntityManager()->persist($activity);
+            $this->getEntityManager()->flush();
+            $this->getEntityManager()->persist(new Raceresult()->fillFromActivity($activity)->setAccount($this->Account));
+        }
+        $this->getEntityManager()->flush();
+
+        $client = $this->makeAuthenticatedClient();
+        $names = static fn (Crawler $page): array => $page->filter('#vo2maxAnalysisTable tbody strong:first-child')->reduce(
+            static fn (Crawler $node): bool => str_starts_with($node->text(), 'Race')
+        )->extract(['_text']);
+
+        $page = $client->request('GET', '/tools/vo2max-analysis');
+        $this->assertSame('Race 1', $names($page)[0]);
+        $this->assertCount(20, $names($page));
+
+        $page = $client->request('GET', '/tools/vo2max-analysis?sort=distance');
+        $this->assertSame('Race 21', $names($page)[0]);
+
+        $page = $client->click($page->selectLink('Distance (descending)')->link());
+        $this->assertSame('Race 1', $names($page)[0]);
+
+        $page = $client->click($page->filter('a[aria-label="Next page"]')->link());
+        $this->assertSame(['Race 21'], $names($page));
+
+        $client->request('GET', '/tools/vo2max-analysis?sort=unknown');
+        $this->assertStatusCode(404, $client);
     }
 
     public function testCleanupActionRequiresAuthentication(): void
@@ -758,19 +788,17 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
         $page = $client->request('GET', '/tools/cleanup');
 
         $this->assertStatusCode(200, $client);
-        $form = $page->filter('form[data-runalyze-database-cleanup]');
+        $form = $page->filter('#main form#database-cleanup:not(.ajax)');
         $this->assertCount(1, $form);
-        $this->assertCount(1, $form->filter('input[name="database_cleanup[mode]"][value="general"][checked]'));
         $this->assertCount(3, $form->filter('label sub'));
-        $this->assertCount(6, $form->filter('[data-radio="general"] input[type="checkbox"]'));
-        $this->assertCount(4, $form->filter('[data-radio="loop"] input[type="checkbox"]'));
-        $this->assertCount(1, $form->filter('input[type="submit"]'));
-        $this->assertStringNotContainsString('function updateCheckboxes()', (string) $client->getResponse()->getContent());
+        $this->assertCount(10, $form->filter('input[type="checkbox"]:not([disabled])'));
+        $this->assertCount(1, $form->filter('button[type="submit"]:not([disabled])'));
 
         $fragment = $client->xmlHttpRequest('GET', '/tools/cleanup');
 
         $this->assertStatusCode(200, $client);
-        $this->assertCount(1, $fragment->filter('form[data-runalyze-database-cleanup]'));
+        $this->assertCount(1, $fragment->filter('form#database-cleanup.ajax'));
+        $this->assertCount(0, $fragment->filter('#main'));
     }
 
     #[\PHPUnit\Framework\Attributes\Group('dependsOnOldDatabase')]
@@ -786,10 +814,9 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
         $token = (string) $page->filter('input[name="database_cleanup[_token]"]')->attr('value');
         $this->assertNotSame('', $token);
 
-        $page = $this->Client->request('POST', '/tools/cleanup', [
+        $this->Client->request('POST', '/tools/cleanup', [
             'database_cleanup' => [
                 '_token' => $token,
-                'mode' => 'general',
                 'internals' => '1',
                 'vo2maxCorrector' => '1',
                 'vo2max' => '1',
@@ -797,17 +824,8 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
                 'trimp' => '1',
             ],
         ]);
-        $this->assertStatusCode(200, $this->Client);
-        $this->assertCount(7, $page->filter('#cleanup-job-result p.okay'));
-
-        $page = $this->Client->request('POST', '/tools/cleanup', [
-            'database_cleanup' => [
-                '_token' => $token,
-                'mode' => 'loop',
-            ],
-        ]);
-        $this->assertStatusCode(200, $this->Client);
-        $this->assertCount(0, $page->filter('#cleanup-job-result p.okay'));
+        $this->assertStatusCode(303, $this->Client);
+        $this->assertCount(7, $this->Client->followRedirect()->filter('#cleanup-job-result li'));
 
         $connection = self::getContainer()->get('doctrine.dbal.unittest_connection');
         $runningSport = self::getContainer()->get(ConfigurationManager::class)->getList($this->Account)->getGeneral()->getRunningSport();
@@ -853,18 +871,17 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
                 $activities[$ownerId] = (int) $connection->lastInsertId();
             }
 
-            $page = $this->Client->request('POST', '/tools/cleanup', [
+            $this->Client->request('POST', '/tools/cleanup', [
                 'database_cleanup' => [
                     '_token' => $token,
-                    'mode' => 'loop',
                     'activityElevation' => '1',
                     'activityElevationOverwrite' => '1',
                     'activityVO2max' => '1',
                     'activityTrimp' => '1',
                 ],
             ]);
-            $this->assertStatusCode(200, $this->Client);
-            $this->assertCount(2, $page->filter('#cleanup-job-result p.okay'));
+            $this->assertStatusCode(303, $this->Client);
+            $this->assertCount(2, $this->Client->followRedirect()->filter('#cleanup-job-result li'));
 
             $route = $connection->fetchNumeric('SELECT elevation, elevation_up, elevation_down FROM runalyze_route WHERE id = ?', [$routes[$accountId]]);
             $this->assertIsArray($route);
@@ -911,16 +928,15 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
         $crawler = $client->request('GET', '/tools/cleanup');
         $token = $crawler->filter('input[name="database_cleanup[_token]"]')->attr('value');
 
-        $crawler = $client->request('POST', '/tools/cleanup', [
+        $client->request('POST', '/tools/cleanup', [
             'database_cleanup' => [
                 '_token' => $token,
-                'mode' => 'general',
                 'internals' => '1',
             ],
         ]);
 
-        $this->assertStatusCode(200, $client);
-        $this->assertCount(1, $crawler->filter('#cleanup-job-result p.okay'));
+        $this->assertStatusCode(303, $client);
+        $this->assertCount(1, $client->followRedirect()->filter('#cleanup-job-result li'));
         $data = self::getContainer()->get(ConfigurationManager::class)->getList($this->Account)->getData();
         $this->assertSame(123456789, $data->getStartTime());
         $this->assertSame(200, $data->getMaximalHeartRate());
@@ -965,16 +981,15 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
         $crawler = $client->request('GET', '/tools/cleanup');
         $token = $crawler->filter('input[name="database_cleanup[_token]"]')->attr('value');
 
-        $crawler = $client->request('POST', '/tools/cleanup', [
+        $client->request('POST', '/tools/cleanup', [
             'database_cleanup' => [
                 '_token' => $token,
-                'mode' => 'general',
                 'internals' => '1',
             ],
         ]);
 
-        $this->assertStatusCode(200, $client);
-        $this->assertCount(1, $crawler->filter('#cleanup-job-result p.okay'));
+        $this->assertStatusCode(303, $client);
+        $this->assertCount(1, $client->followRedirect()->filter('#cleanup-job-result li'));
         $data = self::getContainer()->get(ConfigurationManager::class)->getList($this->Account)->getData();
         $this->assertSame(195, $data->getMaximalHeartRate());
         $this->assertSame(48, $data->getRestingHeartRate());
@@ -1095,34 +1110,40 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
         );
     }
 
-    /**
-     * @return iterable<string, array{string}>
-     */
-    public static function cleanupModes(): iterable
-    {
-        yield 'general mode' => ['general'];
-        yield 'loop mode' => ['loop'];
-    }
-
-    #[\PHPUnit\Framework\Attributes\DataProvider('cleanupModes')]
-    public function testCleanupActionRendersResultsForModeWithNoOptionsSelected(string $mode): void
+    public function testCleanupAsksForATaskWhenNothingIsSelected(): void
     {
         $client = $this->makeAuthenticatedClient();
-        $crawler = $client->request('GET', '/tools/cleanup');
+        $token = $client->request('GET', '/tools/cleanup')->filter('input[name="database_cleanup[_token]"]')->attr('value');
 
-        $token = $crawler->filter('input[name="database_cleanup[_token]"]')
-            ->attr('value');
-
-        $result = $client->request('POST', '/tools/cleanup', [
+        $client->request('POST', '/tools/cleanup', [
             'database_cleanup' => [
                 '_token' => $token,
-                'mode' => $mode,
+            ],
+        ]);
+
+        $this->assertStatusCode(303, $client);
+        $result = $client->followRedirect();
+        $this->assertCount(0, $result->filter('#cleanup-job-result'));
+        $this->assertStringContainsString('Please select at least one task.', $result->filter('.flash-messages')->text());
+    }
+
+    public function testCleanupInAnOverlayAnswersWithTheResults(): void
+    {
+        $client = $this->makeAuthenticatedClient();
+        $token = $client->xmlHttpRequest('GET', '/tools/cleanup')->filter('input[name="database_cleanup[_token]"]')->attr('value');
+
+        $result = $client->xmlHttpRequest('POST', '/tools/cleanup', [
+            'database_cleanup' => [
+                '_token' => $token,
+                'endurance' => '1',
+                'activityTrimp' => '1',
             ],
         ]);
 
         $this->assertStatusCode(200, $client);
-        $this->assertCount(1, $result->filter('#cleanup-job-result .progress-bar[style="width: 100%;"]'));
-        $this->assertStringNotContainsString('$("#cleanup-job-result")', (string) $client->getResponse()->getContent());
+        $messages = $result->filter('#cleanup-job-result li');
+        $this->assertCount(2, $messages);
+        $this->assertStringContainsString('Marathon shape', $messages->last()->text());
     }
 
     #[DataProvider('provideToolsWithRequiredSelection')]

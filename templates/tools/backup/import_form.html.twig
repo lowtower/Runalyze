@@ -1,56 +1,29 @@
-{% extends 'tools/backup/base_import.html.twig' %}
+{% extends 'tools/page.html.twig' %}
 
-{% block toolContent %}
-    <div class="panel-content">
-        <form action="{{ url('tools-backup-json-import-do') }}" method="post"{% if app.request.xmlHttpRequest %} class="ajax no-automatic-reload"{% endif %}>
-            <input type="hidden" name="_token" value="{{ csrf_token('backup-import-' ~ file.filename) }}">
-            <fieldset>
-                <legend>
-                    {% trans %}Import backup{% endtrans %}
-                </legend>
+{% block tool_title %}{% trans %}Database import{% endtrans %}{% endblock %}
 
-                <p class="file">
-                    {% trans %}Uploaded file{% endtrans %}:
-                    <strong>{{ file.filename }}</strong> ({{ file.size|filesize }})
-                </p>
-
-                <div class="w100 block">
-                    <label class="checkable" for="overwrite_config">{% trans %}Overwrite general configuration{% endtrans %}</label>
-                    <input type="checkbox" name="overwrite_config" checked="checked" id="overwrite_config">
-                </div>
-
-                <div class="w100 block">
-                    <label class="checkable" for="overwrite_dataset">{% trans %}Overwrite dataset configuration{% endtrans %}</label>
-                    <input type="checkbox" name="overwrite_dataset" checked="checked" id="overwrite_dataset">
-                </div>
-
-                <div class="w100 block">
-                    <label class="checkable" for="overwrite_plugin">{% trans %}Overwrite plugins{% endtrans %}</label>
-                    <input type="checkbox" name="overwrite_plugin" checked="checked" id="overwrite_plugin">
-                </div>
-
-                <div class="w100 block">
-                    <label class="checkable" for="delete_trainings">{% trans %}Delete all old activities{% endtrans %}</label>
-                    <input type="checkbox" name="delete_trainings" id="delete_trainings">
-                </div>
-
-                <div class="w100 block">
-                    <label class="checkable" for="delete_user_data">{% trans %}Delete all old body values{% endtrans %}</label>
-                    <input type="checkbox" name="delete_user_data" id="delete_user_data">
-                </div>
-
-                <div class="fieldset-messages">
-                    <p class="file">
-                        {% trans with {'%numActivities%': num_activities} %}There are <strong>%numActivities%</strong> activities in this file.{% endtrans %}
-                    </p>
-
-                    <p class="file">
-                        {% trans with {'%numBodyValues%': num_body_values} %}There are <strong>%numBodyValues%</strong> body values in this file.{% endtrans %}
-                    </p>
-                </div>
-
-                <input type="submit" name="submit" value="{% trans %}Import{% endtrans %}">
-            </fieldset>
-        </form>
-    </div>
+{% block tool_content %}
+    <form action="{{ url('tools-backup-json-import-do') }}" method="post" class="{{ app.request.xmlHttpRequest ? 'ajax no-automatic-reload ' }}mt-1 rounded-box border border-base-300 bg-base-100 p-2 sm:px-3">
+        <input type="hidden" name="_token" value="{{ csrf_token('backup-import-' ~ file.filename) }}">
+        <p class="wrap-anywhere">{% trans %}Uploaded file{% endtrans %}: <strong>{{ file.filename }}</strong> ({{ file.size|filesize }})</p>
+        <p class="text-xs text-muted">
+            {% trans with {'%numActivities%': num_activities} %}There are <strong>%numActivities%</strong> activities in this file.{% endtrans %}
+            {% trans with {'%numBodyValues%': num_body_values} %}There are <strong>%numBodyValues%</strong> body values in this file.{% endtrans %}
+        </p>
+        <div class="my-2 grid grid-cols-1 gap-x-6 border-y border-base-300 py-1 @xl:grid-cols-2">
+            {% for name, option in {
+                overwrite_config: {label: 'Overwrite general configuration'|trans, checked: true},
+                overwrite_dataset: {label: 'Overwrite dataset configuration'|trans, checked: true},
+                overwrite_plugin: {label: 'Overwrite plugins'|trans, checked: true},
+                delete_trainings: {label: 'Delete all old activities'|trans, checked: false},
+                delete_user_data: {label: 'Delete all old body values'|trans, checked: false},
+            } %}
+                <label class="flex min-h-8 items-center gap-2 pointer-coarse:min-h-11">
+                    <input type="checkbox" name="{{ name }}" id="{{ name }}"{{ option.checked ? ' checked' }} class="d-checkbox d-checkbox-sm d-checkbox-primary border-outline">
+                    {{ option.label }}
+                </label>
+            {% endfor %}
+        </div>
+        <twig:Button type="submit" name="submit" small>{{ 'Import'|trans }}</twig:Button>
+    </form>
 {% endblock %}

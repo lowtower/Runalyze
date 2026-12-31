@@ -149,7 +149,7 @@ final class RaceAnalysisTest extends TestCase
 
         $race = new RaceAnalysis($activity, 1.0, 0.0, new FakeTranslator());
 
-        $this->assertSame('-', $race->getShapeDeviation());
+        $this->assertNull($race->getShapeDeviation());
     }
 
     public function testGetPrognosisByHeartRateReturnsFallbackWhenActivitysVO2maxIsOutOfRange(): void
@@ -236,6 +236,6 @@ final class RaceAnalysisTest extends TestCase
 
         $race = new RaceAnalysis($activity, 1.0, 50.0, new FakeTranslator());
 
-        $this->assertSame('-', $race->getShapeDeviation());
+        $this->assertNull($race->getShapeDeviation());
     }
 }

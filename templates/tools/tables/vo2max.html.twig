@@ -1,19 +1,18 @@
 {% extends 'tools/tables/base.html.twig' %}
 
 {% block table %}
-    <div class="overflow-x-auto">
-        <table class="zebra-style c" style="width: 700px;">
+    <twig:Table dense caption="{{ 'VO2max values with equivalent race results'|trans }}">
         <thead>
             <tr>
-                <th>{{ 'Effective VO2max'|trans }}</th>
+                <th scope="col">VO<sub>2</sub><wbr>max</th>
                 {% for km in distances %}
-                    <th>{{ distance(km) }}</th>
+                    <th scope="col">{{ include('tools/tables/distance.html.twig', {km}, with_context: false) }}</th>
                 {% endfor %}
             </tr>
         </thead>
         <tbody>
-            <tr class="highlight bottom-spacer">
-                <td class="b">{{ currentVo2max|round }}</td>
+            <tr class="bg-primary/15 font-semibold">
+                <th scope="row">{{ currentVo2max|round }}</th>
                 {% for seconds in currentTimes %}
                     <td>{{ (seconds ?: 0)|duration }}</td>
                 {% endfor %}
@@ -22,17 +21,16 @@
         <tbody>
             {% for vo2max, times in timesByVo2max %}
                 <tr>
-                    <td class="b">{{ vo2max }}</td>
+                    <th scope="row">{{ vo2max }}</th>
                     {% for seconds in times %}
                         <td>{{ seconds|duration }}</td>
                     {% endfor %}
                 </tr>
             {% endfor %}
         </tbody>
-    </table>
-        </div>
+    </twig:Table>
 
-    <p class="info">
+    <p class="px-1 text-xs text-muted">
         {% trans %}This table does <strong>not</strong> use a correction based on your current marathon shape.{% endtrans %}
     </p>
 {% endblock %}

@@ -1,96 +1,15 @@
 {% extends 'tools/page.html.twig' %}
 
-{% block tool_page_content %}
-    <div class="panel-heading">
-        <h1><a {% if app.request.xmlHttpRequest %}class="ajax" target="ajax" {% endif %}href="{{ url('tools-trend-analysis') }}">{% trans %}Trend analysis{% endtrans %}</a></h1>
-    </div>
+{% block tool_title %}{% trans %}Trend analysis{% endtrans %}{% endblock %}
 
-    <div class="panel-content">
-        {{ form_start(form, {'attr': {'novalidate': 'novalidate', 'id': 'trend-analysis-form', 'data-runalyze-trend': ''}}) }}
+{% block tool_content %}
+    {{ include('tools/analysis_form.html.twig', {form_id: 'trend-analysis-form', form_attribute: 'data-runalyze-trend'}) }}
 
-            <fieldset>
-                <legend>{% trans %}Data selection{% endtrans %}</legend>
-
-                <div class="w100 with33erLabel">
-                    <label>{% trans %}Time range{% endtrans %}</label>
-
-                    <div class="full-size left">
-                        <span class="input-with-unit">
-                            {{ form_widget(form.dateFrom) }}
-                            <label for="trend_analysis_dateFrom" class="input-unit"><i class="fa fa-fw fa-calendar"></i></label>
-                        </span>
-
-                        {% trans %}to{% endtrans %}
-
-                        <span class="input-with-unit">
-                            {{ form_widget(form.dateTo) }}
-                            <label for="trend_analysis_dateTo" class="input-unit"><i class="fa fa-fw fa-calendar"></i></label>
-                        </span>
-
-                        {% trans %}or{% endtrans %}
-
-                        {% set start_time = config().getData().getStartTime() %}
-                        <select id="trend_analysis_dateSelect" name="trend_analysis_dateSelect" data-runalyze-range-from="#trend_analysis_dateFrom" data-runalyze-range-to="#trend_analysis_dateTo">
-                            <option disabled selected>{{ 'choose a specific period'|trans }}</option>
-                            <option value="{{ date('-6months')|date('d.m.Y') ~ '-' ~ date('now')|date('d.m.Y') }}">{{ 'last 6 months'|trans }}</option>
-                            <option value="{{ date('-12months')|date('d.m.Y') ~ '-' ~ date('now')|date('d.m.Y') }}">{{ 'last 12 months'|trans }}</option>
-                            {% if start_time != 0 and start_time < date('now')|date('Y-01-01')|date('U') %}
-                                {% for year in (date('now')|date('Y'))..(start_time|date('Y')) %}
-                                    <option value="{{ '01.01.' ~ year ~ '-31.12.' ~ year }}">{{ year }}</option>
-                                {% endfor %}
-                                <option value="{{ start_time|date('d.m.Y') ~ '-' ~ date('now')|date('d.m.Y') }}">{{ 'entire period'|trans }}</option>
-                            {% endif %}
-                        </select>
-                    </div>
-                </div>
-
-                <div class="w100 with33erLabel">
-                    <label for="trend_analysis_sport">
-                        {% trans %}Sport{% endtrans %}
-                        <span class="right small">
-                            <button type="button" class="link" data-runalyze-select-all="trend_analysis_sport">{% trans %}all{% endtrans %}</button>|
-                            <button type="button" class="link" data-runalyze-select-none="trend_analysis_sport">{% trans %}none{% endtrans %}</button>&nbsp;
-                        </span>
-                    </label>
-
-                    {{ form_widget(form.sport, {'attr': {'data-runalyze-type-target': '#trend_analysis_type'}}) }}
-                </div>
-
-                <div class="w100 with33erLabel">
-                    <label for="trend_analysis_type">
-                        {% trans %}Activity type{% endtrans %}
-                        <span class="right small">
-                            <button type="button" class="link" data-runalyze-select-all="trend_analysis_type">{% trans %}all{% endtrans %}</button>|
-                            <button type="button" class="link" data-runalyze-select-none="trend_analysis_type">{% trans %}none{% endtrans %}</button>&nbsp;
-                        </span>
-                    </label>
-
-                    {{ form_widget(form.type) }}
-                </div>
-            </fieldset>
-
-            <fieldset>
-                <legend>{% trans %}Value{% endtrans %}</legend>
-
-                <div class="w100 with33erLabel">
-                    {{ form_label(form.valueToLookAt) }}
-                    {{ form_widget(form.valueToLookAt) }}
-                </div>
-            </fieldset>
-
-            <div class="c">
-                <input type="submit" class="submit" value="{% trans %}Start analysis{% endtrans %}">
-            </div>
-
-        {{ form_end(form) }}
-
-        <div id="trend-analysis-plot" class="margin-top-2x" data-runalyze-trend-result
-             data-empty="{{ 'No results.'|trans }}"
-             data-plot-error="{{ 'There was a problem.'|trans }} ({{ 'Plotting failed'|trans }})"
-             data-request-error="{{ 'There was a problem.'|trans }} ({{ 'Request failed'|trans }})"
-             data-median="{{ 'Median'|trans }}"
-             data-measurements="{{ 'Activities'|trans }}"
-             data-trend="{{ 'Trend'|trans }}"></div>
-
-    </div>
+    <div id="trend-analysis-plot" role="status" class="mt-2 rounded-box border border-base-300 bg-base-100 p-2 empty:hidden" data-runalyze-trend-result
+         data-empty="{{ 'No results.'|trans }}"
+         data-plot-error="{{ 'There was a problem.'|trans }} ({{ 'Plotting failed'|trans }})"
+         data-request-error="{{ 'There was a problem.'|trans }} ({{ 'Request failed'|trans }})"
+         data-median="{{ 'Median'|trans }}"
+         data-measurements="{{ 'Activities'|trans }}"
+         data-trend="{{ 'Trend'|trans }}"></div>
 {% endblock %}

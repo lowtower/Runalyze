@@ -589,8 +589,8 @@ function checkAnalysisCharts() {
         const boxData = boxChart.getModel().getSeriesByIndex(0).getData();
         assert(boxData.getItemGraphicEl(0), 'First box was not rendered');
         assert(boxData.getItemGraphicEl(1), 'Last box was not rendered');
-        equal(boxData.getVisual('style').fill, '#59B144');
-        equal(boxChart.getOption().series[0].emphasis.itemStyle.color, '#328593');
+        equal(boxData.getVisual('style').fill, 'zone-2');
+        equal(boxChart.getOption().series[0].emphasis.itemStyle.color, 'zone-3');
         const [minimum, maximum] = boxChart.getModel().getComponent('xAxis', 0).axis.scale.getExtent();
         assert(minimum > 0 && minimum < 5 && maximum > 15, 'Boxplot axis lost its measured extent or an outlier');
         const plotLeft = boxChart.convertToPixel({ xAxisIndex: 0 }, minimum);

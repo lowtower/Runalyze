@@ -183,10 +183,10 @@ function activityLineTooltip({ xAxis, yAxes, series }) {
 // Colors can be names of theme colors, colorOf returns their values.
 export function buildChartOptions(specification, colorOf = color => color) {
     if (specification.kind === 'boxplot') {
-        return buildBoxplotOptions(specification, formatChartValue);
+        return buildBoxplotOptions(specification, formatChartValue, colorOf);
     }
     if (specification.kind === 'trend') {
-        return buildTrendOptions(specification, base => buildChartOptions(base, colorOf), formatChartValue);
+        return buildTrendOptions(specification, base => buildChartOptions(base, colorOf), formatChartValue, colorOf);
     }
 
     const { xAxis, yAxes, series } = specification;
