@@ -29,20 +29,11 @@ const colorOf = (page, name) => page.evaluate(
 test('shows the dashboard and an activity', async ({ page }) => {
     await signIn(page);
 
-    await expect(page.locator('body')).toHaveCSS('font-size', '11px');
-    await expect(page.locator('#headline')).toHaveCSS('font-size', '16px');
+    await expect(page.locator('body')).toHaveCSS('font-size', '16px');
 
     await page.waitForFunction(() => window.Runalyze?.isReady());
     await page.locator('#data-browser tr.training').getByText(editedRunTitle, { exact: true }).click();
     await expect(page.locator('#statistics-inner h1')).toBeVisible();
-});
-
-test('new styles override the legacy styles', async ({ page }) => {
-    await page.goto('/en/login');
-    await page.addStyleTag({ content: '@layer utilities { .new-style { padding: 16px; } }' });
-    await page.locator('#login-window').evaluate((element) => element.classList.add('new-style'));
-
-    await expect(page.locator('#login-window')).toHaveCSS('padding', '16px');
 });
 
 for (const [theme, surface] of [['runalyze', '#fff'], ['runalyze-dark', '#0f1a42']]) {
@@ -97,14 +88,6 @@ test('the components fit on a small screen', async ({ page }) => {
     await page.goto('/_ui');
 
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
-});
-
-test('the legacy styles do not apply to the components', async ({ page }) => {
-    await page.goto('/_ui');
-
-    await expect(page.locator('body')).toHaveCSS('font-size', '16px');
-    await expect(page.locator('body')).toHaveCSS('padding-top', '0px');
-    expect(await page.locator('legend').evaluate((legend) => getComputedStyle(legend, '::before').content)).toBe('none');
 });
 
 test('the menu works with the keyboard', async ({ page }) => {

@@ -1,7 +1,7 @@
 {% extends "base_logged_in.twig" %}
 
 {% block content %}
-    <div class="ui p-3 text-[0.8125rem] leading-snug">{{ include('_include/flash_messages.html.twig') }}</div>
+    <div class="p-3 text-[0.8125rem] leading-snug">{{ include('_include/flash_messages.html.twig') }}</div>
 
     {% if app.request.xmlHttpRequest %}
         <template data-runalyze-command="close-overlay"></template>

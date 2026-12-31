@@ -515,13 +515,13 @@ class TrainingRepository extends ServiceEntityRepository
 
     /**
      * @param list<int> $sportIds
-     * @return iterable<array{sport: int, dayStart: int, distance: float}> one row per sport and calendar day with a distance
+     * @return iterable<array{sport: int, dayStart: int, distance: float, duration: float, elevation: float, trimp: float}> [km], [s] and [m], one row per sport and calendar day
      */
-    public function findDailyDistancesFor(Account $account, array $sportIds): iterable
+    public function findDailyTotalsFor(Account $account, array $sportIds): iterable
     {
         $rows = $this->activityPeriodQuery($account, null, null)
-            ->select('IDENTITY(t.sport) AS sport, t.time - MOD(MOD(t.time, 86400) + 86400, 86400) AS dayStart, SUM(t.distance) AS distance')
-            ->andWhere('t.sport IN (:sports) AND t.distance > 0')
+            ->select('IDENTITY(t.sport) AS sport, t.time - MOD(MOD(t.time, 86400) + 86400, 86400) AS dayStart, SUM(t.distance) AS distance, SUM(t.s) AS duration, SUM(t.elevation) AS elevation, SUM(t.trimp) AS trimp')
+            ->andWhere('t.sport IN (:sports)')
             ->setParameter('sports', $sportIds)
             ->groupBy('t.sport, dayStart')
             ->getQuery()
@@ -532,6 +532,9 @@ class TrainingRepository extends ServiceEntityRepository
                 'sport' => (int) $row['sport'],
                 'dayStart' => (int) $row['dayStart'],
                 'distance' => (float) $row['distance'],
+                'duration' => (float) $row['duration'],
+                'elevation' => (float) $row['elevation'],
+                'trimp' => (float) $row['trimp'],
             ];
         }
     }

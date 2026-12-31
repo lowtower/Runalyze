@@ -26,7 +26,7 @@
     <div data-runalyze-race-performance="{{ race_performance_data|json_encode|e('html_attr') }}"
          data-runalyze-race-error="{{ race_performance_data.errorMessage|e('html_attr') }}">
         <twig:PageHeader title="{{ 'Race results'|trans }}: {{ 'Performance chart'|trans }}" />
-        <div class="ui grid grid-cols-1 gap-2 bg-transparent pb-2 text-[0.8125rem]">
+        <div class="grid grid-cols-1 gap-2 pb-2 text-[0.8125rem]">
             <twig:Section>
                 <noscript><twig:Alert type="warning">{{ 'This analysis requires JavaScript.'|trans }}</twig:Alert></noscript>
                 <div class="grid grid-cols-1 gap-x-6 px-1.5 @xl:grid-cols-2">

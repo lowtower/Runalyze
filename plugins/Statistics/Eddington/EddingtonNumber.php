@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Plugins\Statistics\Eddington;
 
 /**
- * The largest number E with a distance of at least E on at least E days.
+ * The largest number E with a value of at least E on at least E days.
  */
 final readonly class EddingtonNumber
 {
@@ -14,18 +14,18 @@ final readonly class EddingtonNumber
     public int $missingDaysForNext;
 
     /**
-     * @param array<float> $distances one total per day
+     * @param array<float> $values one total per day
      */
-    public function __construct(array $distances)
+    public function __construct(array $values)
     {
-        rsort($distances);
-        $value = 0;
-        while (isset($distances[$value]) && $distances[$value] >= $value + 1) {
-            ++$value;
+        rsort($values);
+        $number = 0;
+        while (isset($values[$number]) && $values[$number] >= $number + 1) {
+            ++$number;
         }
 
-        $next = $value + 1;
-        $this->value = $value;
-        $this->missingDaysForNext = $next - count(array_filter($distances, static fn (float $distance): bool => $distance >= $next));
+        $next = $number + 1;
+        $this->value = $number;
+        $this->missingDaysForNext = $next - count(array_filter($values, static fn (float $value): bool => $value >= $next));
     }
 }

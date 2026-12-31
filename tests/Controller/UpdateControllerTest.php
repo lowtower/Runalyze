@@ -64,7 +64,7 @@ final class UpdateControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertCount(1, $page->filter('a[href="/admin/system"]'));
         $this->assertCount(1, $page->filter('link[rel="stylesheet"][href^="/build/ui-"][href$=".css"]'));
         $this->assertCount(0, $page->filter('link[href*="runalyze-installer.css"]'));
-        $this->assertCount(1, $page->filter('body.ui main h1'));
+        $this->assertCount(1, $page->filter('body main h1'));
         $this->assertCount(0, $page->filter('meta[name="viewport"][content*="user-scalable=no"]'));
         $this->assertCount(0, $page->filter('script'));
     }
@@ -80,7 +80,7 @@ final class UpdateControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStatusCode(200, $this->Client);
         $this->assertCount(1, $page->filter('link[rel="stylesheet"][href^="/runalyze/build/ui-"][href$=".css"]'));
         $this->assertCount(0, $page->filter('link[href*="runalyze-installer.css"]'));
-        $this->assertCount(1, $page->filter('body.ui main h1'));
+        $this->assertCount(1, $page->filter('body main h1'));
         $this->assertCount(0, $page->filter('meta[name="viewport"][content*="user-scalable=no"]'));
         $this->assertCount(0, $page->filter('script'));
     }

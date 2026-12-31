@@ -15,7 +15,7 @@
     <div data-runalyze-climb-score="{{ climb_score_data|json_encode|e('html_attr') }}"
          data-runalyze-climb-error="{{ climb_score_data.error_message|e('html_attr') }}">
         <twig:PageHeader title="{{ context.activity.time|date('d.m.Y') }}: {{ decorator.title }}" />
-        <div class="ui grid grid-cols-1 gap-2 bg-transparent pb-2 text-[0.8125rem]">
+        <div class="grid grid-cols-1 gap-2 pb-2 text-[0.8125rem]">
             <twig:Section title="{{ 'Climb Score'|trans }}">
                 <noscript><twig:Alert type="warning">{{ 'This analysis requires JavaScript.'|trans }}</twig:Alert></noscript>
                 <div class="flex flex-wrap items-center gap-x-6 gap-y-2 p-1.5 tabular-nums">

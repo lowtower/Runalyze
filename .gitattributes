@@ -10,7 +10,6 @@ tests export-ignore
 # These files are text and should be normalized (Convert crlf => lf)
 *.php text
 *.css text
-*.less text
 *.scss text
 *.js text
 *.txt text

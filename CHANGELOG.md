@@ -30,7 +30,7 @@ preceding fork [codeproducer198/Runalyze](https://github.com/codeproducer198/Run
 - `runalyze:system:status` reports a missing or outdated timezone index and then returns exit code 1.
 - LAMP servers download the current list of disposable email domains every week. Existing servers get the job with the crontab of the [update procedure](docs/lamp-installation.md#update).
 - `runalyze:system:status` shows if the place index is available. A missing place index does not change the exit code.
-- The statistics plugin "Eddington number" shows the number of each sport in total, per year and per season, and the days per distance as a bar chart. **Existing accounts have to install it in the plugin settings.**
+- The statistics plugin "Eddington number" shows the numbers of a sport for distance, duration, elevation and TRIMP: in total with a bar chart, per year and per season. **Existing accounts have to install it in the plugin settings.**
 - Each sport can have its own first month of the season, for example November for skiing. Without a choice, the season is the calendar year. Migration: `Version20261228160000`.
 
 #### Changed
@@ -51,6 +51,7 @@ preceding fork [codeproducer198/Runalyze](https://github.com/codeproducer198/Run
 
 #### Changed
 
+- Tooltips and the loading indicator have the colors of the new design (#706). The columns of sortable tables show the current direction.
 - The search has a new design (#706): the conditions are grouped by topic, and a group is open if one of its filters is used. The results are a list without horizontal scrolling. It shows date, sport, title, distance, duration, pace, elevation, energy, heart rate, VO2max and TRIMP. All other values open with a button, and empty values are left out. The list of activities uses the same rows and no longer depends on the configured dataset.
 - The menu of an activity in lists opens with a click instead of hovering, so it works with touch and the keyboard.
 - The tools overview has a new design, the heading "Gimmick" is only shown if the poster generator is available.

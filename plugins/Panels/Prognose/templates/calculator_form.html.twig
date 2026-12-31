@@ -8,7 +8,7 @@
     {% set only_robert_bock = 'hidden group-has-[option[value=robert-bock]:checked]/calculator:block' %}
 
     <twig:PageHeader title="{{ 'Prognosis calculator'|trans }}" />
-    <form id="prognosis-calculator" class="ui group/calculator grid grid-cols-1 gap-2 pb-2 bg-transparent text-[0.8125rem]{{ app.request.xmlHttpRequest ? ' ajax no-automatic-reload' }}" action="{{ path('prognosis-calculator-window') }}" method="post">
+    <form id="prognosis-calculator" class="group/calculator grid grid-cols-1 gap-2 pb-2 text-[0.8125rem]{{ app.request.xmlHttpRequest ? ' ajax no-automatic-reload' }}" action="{{ path('prognosis-calculator-window') }}" method="post">
         <twig:Section>
             <div class="grid grid-cols-1 gap-x-6 px-1.5 @xl:grid-cols-2">
                 <twig:Field type="select" name="model" id="prognosis-model" label="{{ 'Model'|trans }}" :value="input.model" :choices="models|map((label, value) => {value, label})" />

@@ -4,7 +4,7 @@
         <twig:LinkMenu :current="menu.title" :links="menu.links" />
     {% endfor %}
 </twig:PageHeader>
-<div class="ui bg-transparent pb-2 text-[0.8125rem]">
+<div class="pb-2 text-[0.8125rem]">
     <twig:Section>
         {% if chart is not null %}
             {{ include('_include/chart.html.twig', {chart, full_width: true}, with_context: false) }}

@@ -20,7 +20,7 @@
     {% endfor %}
 
     <twig:PageHeader title="{{ 'Best sub segments'|trans }}" />
-    <div class="ui grid grid-cols-1 gap-2 bg-transparent pb-2 text-[0.8125rem]">
+    <div class="grid grid-cols-1 gap-2 pb-2 text-[0.8125rem]">
         {% for table in [
             {title: 'Distance'|trans, result: 'Duration'|trans, rows: by_distance},
             {title: 'Duration'|trans, result: 'Distance'|trans, rows: by_time},
