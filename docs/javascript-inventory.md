@@ -389,3 +389,12 @@ chart and zebra color changes. The combined build has a 224153-byte
 initial runtime (gzip 73947, Brotli 71131) versus 228962 (gzip 75338,
 Brotli 71964) on that develop revision. The raw reduction remains
 4809 bytes. No dependency changes.
+
+The browser CI exposed three tests using the old button selector, a
+search test with an ambiguous summary selector, and a panel test checking
+the order before the asynchronous response had been applied. The native
+menu enhancement retains ArrowUp and ArrowDown navigation in addition
+to Tab, Enter and Escape. Tests select the relevant summary and wait for
+the resulting panel order before checking focus. The corrected build has
+224677 raw bytes (gzip 74121, Brotli 71287), 4285 raw bytes below develop
+after #972.

@@ -83,6 +83,45 @@ document.addEventListener('focusin', event => {
     }
 });
 
+// Keep the previous arrow-key navigation in addition to the native Tab sequence.
+document.addEventListener('keydown', event => {
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') {
+        return;
+    }
+
+    const menu = event.target.closest?.(selector);
+    if (!menu) {
+        return;
+    }
+
+    const trigger = summary(menu);
+    const list = content(menu);
+    const target = event.target;
+    if (target !== trigger && !target.matches('a[href], button')) {
+        return;
+    }
+
+    if (!menu.open) {
+        menu.open = true;
+        position(menu);
+    }
+
+    const items = [...list.querySelectorAll('a[href], button:not(:disabled)')]
+        .filter(item => item.getClientRects().length > 0 && !item.closest('[hidden]'));
+    if (items.length === 0) {
+        return;
+    }
+
+    const index = items.indexOf(target);
+    const down = event.key === 'ArrowDown';
+    const next = index === -1
+        ? (down ? 0 : items.length - 1)
+        : Math.max(0, Math.min(items.length - 1, index + (down ? 1 : -1)));
+
+    event.preventDefault();
+    items[next].focus();
+});
+
 let escaped = false;
 window.addEventListener('keydown', event => {
     if (event.key === 'Escape' && !event.repeat) {
