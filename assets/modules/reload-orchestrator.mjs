@@ -55,8 +55,6 @@ export function createReloadOrchestrator({ $, runalyze, browser }) {
 
         if (runalyze.Statistics.showsTraining()) {
             url = url + 'id=' + runalyze.Statistics.currentId();
-        } else if (runalyze.Statistics.currentId()) {
-            url = url + 'pluginid=' + runalyze.Statistics.currentId();
         }
 
         if (db.start && db.end) {
@@ -113,11 +111,7 @@ export function createReloadOrchestrator({ $, runalyze, browser }) {
     }
 
     function reloadPlugin(id) {
-        if (runalyze.Statistics.shows(id)) {
-            runalyze.Statistics.reload();
-        } else {
-            runalyze.Panels.load(id);
-        }
+        runalyze.Panels.load(id);
     }
 
     return {

@@ -35,7 +35,7 @@
                     {% endif %}
                 {% endif %}
             {% endfor %}
-            <li data-activity-result{% if highlightable %} id="training_{{ row.activityId }}"{% endif %} class="flex flex-wrap items-center gap-x-3 gap-y-0.5 rounded-field px-2 py-1 odd:bg-base-200{{ highlightable ? ' training [&.highlight]:bg-info/20' }}">
+            <li data-activity-result{% if highlightable %} id="training_{{ row.activityId }}"{% endif %} class="flex flex-wrap items-center gap-x-3 gap-y-0.5 rounded-field px-2 py-1 odd:bg-zebra{{ highlightable ? ' training [&.highlight]:bg-info/20' }}">
                 <a href="activity/{{ row.activityId }}" class="inline-flex items-center font-semibold pointer-coarse:min-h-8{{ native_search|default(false) ? '' : ' training' }}"{% if not native_search|default(false) %} rel="{{ row.activityId }}" data-runalyze-close-overlay{% endif %}>{{ row.date }}</a>
                 <dl class="contents">{% for item in primary|sort((a, b) => a.position <=> b.position) %}{{ _self.value(item) }}{% endfor %}</dl>
                 <div class="ms-auto flex items-center gap-x-3 has-[details[open]]:basis-full has-[details[open]]:items-start">
