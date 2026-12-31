@@ -1322,7 +1322,7 @@ document.addEventListener('DOMContentLoaded', () => {
 def run_vite_runtime(browser, prefix):
     public = ROOT / "public"
     manifest = json.loads((public / "build/entrypoints.json").read_text(encoding="utf-8"))
-    assert set(manifest["entryPoints"]) == {"application", "installer", "runtime-full", "ui"}, manifest
+    assert set(manifest["entryPoints"]) == {"application", "installer", "registration", "runtime-full", "ui"}, manifest
     entry = manifest["entryPoints"]["runtime-full"]
     assert entry["js"] and not entry["css"], entry
     tags = "".join(
