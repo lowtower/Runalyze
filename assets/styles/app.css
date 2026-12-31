@@ -445,12 +445,51 @@
         }
     }
 
-    /* Bootstrap adds this element behind the open navigation. */
-    .offcanvas-backdrop {
+}
+
+#navigation-dialog {
+    position: fixed;
+    inset-block: 0;
+    inset-inline: 0 auto;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    width: min(15rem, 100vw);
+    max-width: 100vw;
+    height: 100dvh;
+    max-height: 100dvh;
+    overflow: hidden;
+}
+
+#navigation-dialog::backdrop {
+    background: rgb(0 0 0 / 0.5);
+}
+
+#navigation-dialog > #navigation {
+    width: 100%;
+    height: 100%;
+}
+
+:root:has(#navigation-dialog[open]) {
+    overflow: hidden;
+}
+
+@media (width < 80rem) {
+    #navigation {
+        display: none;
+    }
+
+    #navigation[data-navigation-open],
+    #navigation:not([data-navigation-enhanced]):target {
+        display: flex;
+    }
+
+    #navigation:not([data-navigation-enhanced]):target {
         position: fixed;
-        inset: 0;
-        z-index: 1050;
-        background: rgb(0 0 0 / 0.5);
+        inset-block: 0;
+        inset-inline-start: 0;
+        max-width: 100vw;
+        z-index: 1100;
     }
 }
 

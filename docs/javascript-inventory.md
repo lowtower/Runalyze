@@ -165,7 +165,7 @@ remain in place.
 | Area | Remaining consumers and next step |
 | --- | --- |
 | Sorting and pagination | Tablesorter is still used by equipment, race results and lap tables, and the pager accepts legacy selectors. The Twig Table and TablePager components already render native tables and buttons. Bundle 6 loads the existing enhancement only for those consumers. Migrate each consumer with its numeric sort, page-size and keyboard tests; evaluate server pagination for large lists rather than replacing the library globally. |
-| Navigation | The sidebar uses native details groups, but Twig Menu opens through Bootstrap Dropdown and the mobile sidebar opens through Offcanvas. Replace these with accessible native or daisyUI controls when the design work has settled; the current tests cover mobile navigation, focus, keyboard and links. |
+| Navigation | The sidebar uses native details groups and Bundle 7 replaces its Bootstrap Offcanvas with a native modal dialog on small screens. Twig Menu and the dataset menu still use Bootstrap Dropdown; migrate those separately with keyboard, focus and positioning tests. |
 | Dialogs | Confirmation and short overlays still use the legacy overlay adapter. Most full forms have already moved to native pages. Keep confirmations and short dialogs until native dialog focus, Escape and cancellation behavior is tested; do not reintroduce full-page overlays. |
 | Forms | Symfony renders fields, constraints and submission targets; the editor and select enhancements load only when needed. Keep native controls and actual form posts. The upload and chart forms have local loading and error feedback. |
 | Dashboard | Statistics navigation and filters from #949 already render links and forms that can work without JavaScript. Partial reloads still use the shared jQuery transport. Keep the existing behavior and replace obsolete handlers per component as the remaining panels are converted. |
@@ -206,3 +206,39 @@ No dependency versions or license notices change. Replacing the
 remaining sortable table consumers with native or server-side controls
 is separate work; do not remove their functionality while the design
 changes in #706 are still being integrated.
+
+
+## Bundle 7: native mobile navigation
+
+Production build on develop `4c5bd4e` (after #956), using Node 22.23.5,
+gzip 6 and Brotli 5. All sizes are bytes.
+
+| Chunk | Raw | gzip | Brotli |
+| --- | ---: | ---: | ---: |
+| runtime-full (before) | 239516 | 77878 | 74368 |
+| runtime-full (after) | 231344 | 76065 | 72641 |
+
+The initial runtime is 8172 bytes smaller (3.4%). The mobile navigation
+uses `dialog.showModal()` instead of Bootstrap Offcanvas. The same
+sidebar is moved into the dialog on a small screen and restored to its
+original position on close or desktop resize. No duplicate navigation
+markup is needed. The browser manages modality, inert background and
+Escape; the close button receives initial focus, focus is returned to
+the opener, and the menu closes when a link or the backdrop is selected.
+The current page, link targets and desktop details groups are unchanged.
+Without JavaScript, ordinary links in the mobile bar and sidebar use
+same-document fragments on the current request URI, with a CSS target
+fallback. There is no modal focus trap in the no-script fallback.
+
+The obsolete Offcanvas import, dismiss attributes and backdrop styles
+are removed. Bootstrap Dropdown, Tooltip and Popper remain for their
+other consumers. No package or license changes. Registration stays
+1101 bytes. These are build sizes, not network timings.
+
+### Integration after #955
+
+Rebuilding after the parallel prognosis, calculation and chart changes
+in develop `bd1973e0` gives 230982 bytes (gzip 75959, Brotli 72553),
+compared with 239154 bytes on that develop revision. The reduction from
+Bundle 7 remains 8172 bytes. The design and translation changes in #955
+are preserved.
