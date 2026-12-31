@@ -382,7 +382,6 @@ try {
     equal(requests[0].target, 'statistics-inner');
     equal(requests[0].url, '/statistics');
     equal(requests[0].data, 'big');
-    equal(Runalyze.Statistics.currentUrl(), '/statistics');
     $('#noop').trigger('click');
     equal(requests.length, 1);
 

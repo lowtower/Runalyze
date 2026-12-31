@@ -207,7 +207,6 @@ test('reload orchestration delegates to the selected plugin or all plugins in or
     const calls = [];
     const runalyze = {
         Statistics: {
-            shows: id => id === 2,
             reload: () => calls.push('statistics')
         },
         Panels: {
@@ -220,7 +219,7 @@ test('reload orchestration delegates to the selected plugin or all plugins in or
     runalyze.reloadAllPlugins('');
     runalyze.reloadAllPlugins(2);
     runalyze.reloadPlugin(3);
-    assert.deepEqual(calls, ['statistics', 'panels', 'statistics', 'panels', 'statistics', ['panel', 3]]);
+    assert.deepEqual(calls, ['statistics', 'panels', 'statistics', 'panels', ['panel', 2], ['panel', 3]]);
 });
 
 test('reload orchestration resolves the current runtime dependencies and public overrides', () => {

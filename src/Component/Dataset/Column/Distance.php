@@ -40,7 +40,7 @@ final class Distance extends AbstractDatasetColumn
 
         return new CellTemplate('dataset/column/distance_comparison.html.twig', [
             'distance' => $distance,
-            'difference' => $Percentage !== 0 ? sprintf('%+d', $Percentage) . "\u{A0}%" : '-',
+            'difference' => $Percentage !== 0 ? sprintf('%+d', $Percentage) . "\u{A0}%" : '',
             'color' => StressColor::forValue(100 * $Percentage / 30),
         ]);
     }

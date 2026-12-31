@@ -15,7 +15,7 @@
 @source "../modules/sport-icon-picker.mjs";
 @source "../../templates/base_logged_in.twig";
 @source "../../templates/_include/{add_menu_items,bottom_navigation,flash_messages,header,logo,navigation}.html.twig";
-@source "../../templates/dashboard/{base,page,panels-sidebar,statistics}.html.twig";
+@source "../../templates/dashboard/{analysis,base,page,panels-sidebar,statistics}.html.twig";
 @source "../../templates/dashboard/week";
 @source "../../templates/activity/{form,import_upload,multi_editor_navigation,multi_importer,training_view,training_view_window,value}.html.twig";
 @source "../../templates/activity/training_view";
@@ -32,7 +32,8 @@
 @source "../../templates/search";
 @source "../../templates/dataset/column";
 @source "../../templates/shared/{base,activity/base,widget/iframe/base}.html.twig";
-@source "../../templates/plugins/panels";
+@source "../../templates/plugins/{panels,statistics}";
+@source "../../plugins/Statistics/{Statistiken,MonthlyStats}/templates";
 @source "../../plugins/Panels/*/templates/{panel,calculator_form,explanation-window}.html.twig";
 @source "../../templates/activity/tool/{best_sub_segments,climb_score,time_series_statistics}.html.twig";
 @source "../../templates/tools";
@@ -53,6 +54,7 @@
     --color-base-100: #ffffff;
     --color-base-200: #f3f6fd;
     --color-base-300: #d3dcef;
+    --color-zebra: #e4eaf7;
     --color-base-content: #0b1538;
     --color-muted: #4c5877;
     --color-outline: #6f7da3;
@@ -99,6 +101,7 @@
     --color-base-100: #0f1a42;
     --color-base-200: #080f2a;
     --color-base-300: #26366f;
+    --color-zebra: #080f2a;
     --color-base-content: #eef3ff;
     --color-muted: #aebbdf;
     --color-outline: #6f7da3;
@@ -141,6 +144,7 @@
 
 @theme inline reference {
     --color-muted: var(--color-muted);
+    --color-zebra: var(--color-zebra);
     --color-outline: var(--color-outline);
     --color-nav-active: var(--color-nav-active);
     --color-nav-active-content: var(--color-nav-active-content);
@@ -219,6 +223,10 @@
 }
 
 @layer components {
+    .zebra tbody tr:nth-child(even) {
+        background: var(--color-zebra);
+    }
+
     .ui.loading {
         opacity: 0.5;
     }

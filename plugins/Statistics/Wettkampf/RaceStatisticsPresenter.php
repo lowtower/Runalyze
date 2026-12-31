@@ -37,6 +37,10 @@ final readonly class RaceStatisticsPresenter implements StatisticsInterface, Sta
 {
     public const string KEY = 'RunalyzePluginStat_Wettkampf';
 
+    private const string VIEW_BESTS = 'bests';
+
+    private const string VIEW_ALL = 'all';
+
     public function __construct(
         private StatisticsFilterFactory $filters,
         private SportRepository $sports,
@@ -161,7 +165,15 @@ final readonly class RaceStatisticsPresenter implements StatisticsInterface, Sta
         return [
             'pluginId' => $installation->getId(),
             'sport' => $sport,
-            'sports' => $sports,
+            'sports' => array_combine(
+                array_map(static fn (Sport $sport): int => (int) $sport->getId(), $sports),
+                array_map(static fn (Sport $sport): string => $sport->getName(), $sports)
+            ),
+            'views' => [
+                self::VIEW_BESTS => $this->translator->trans('Personal bests'),
+                self::VIEW_ALL => $this->translator->trans('All race results'),
+            ],
+            'view' => ($query->all()['view'] ?? null) === self::VIEW_ALL ? self::VIEW_ALL : self::VIEW_BESTS,
             'races' => $rows,
             'bests' => $bests,
             'comparison' => RaceYearComparison::table($this->translator, $races, $settings['distances'], $units),

@@ -21,8 +21,7 @@ FIXTURE = """
 <meta name="runalyze-activity-privacy-token" content="privacy-token">
 <div hidden data-runalyze-options data-shared-view="false"></div>
 <div id="container">
-    <ul id="statistics-nav"><li id="stat-one"><a href="plugin/1">One</a></li><li id="stat-two"><a href="plugin/2">Two</a></li></ul>
-    <div id="statistics"><div id="statistics-inner"><span id="statistics-refresh" data-runalyze-statistics-reload>Refresh</span><span id="statistics-plugin-refresh" data-runalyze-plugin-reload="2"><i>Reload plugin</i></span><button id="toolbar-privacy" data-runalyze-activity-action="privacy" data-activityid="42">Privacy</button><button id="toolbar-delete" data-runalyze-activity-action="delete" data-activityid="42" data-confirm="Delete?">Delete</button></div></div>
+    <div id="statistics"><div id="statistics-inner"><span id="statistics-refresh" data-runalyze-statistics-reload>Refresh</span><button id="toolbar-privacy" data-runalyze-activity-action="privacy" data-activityid="42">Privacy</button><button id="toolbar-delete" data-runalyze-activity-action="delete" data-activityid="42" data-confirm="Delete?">Delete</button></div></div>
     <div id="data-browser"><div id="data-browser-inner">
         <a id="refreshDataBrowser" href="databrowser?start=100&end=200">Refresh</a>
         <table><tbody><tr class="training" id="training_42"><td><a class="training" rel="42" href="activity/42">Run</a>
@@ -464,22 +463,14 @@ try {
 
     const { DataBrowser, Panels, Statistics, Training } = Runalyze;
     equal(Runalyze.Options.isSharedView(), false);
-    equal(Statistics.currentUrl(), 'plugin/1');
-    equal(Statistics.shows(1), true);
-    equal(Statistics.currentId(), '1');
-    $('#stat-two a').trigger('click');
+    equal(Statistics.currentUrl(), '');
+    equal(Statistics.currentId(), '');
+    $('a.training').trigger('click');
     equal(loads.length, 1);
     equal(loads.at(-1).target, 'statistics-inner');
-    equal(loads.at(-1).url, 'plugin/2');
-    equal(Statistics.currentId(), '2');
-    equal($('#stat-two').hasClass('active'), true);
-    equal($('#stat-one').hasClass('active'), false);
-    $('a.training').trigger('click');
-    equal(loads.length, 2);
     equal(Statistics.showsTraining(), true);
     equal(Statistics.currentId(), '42');
     equal($('#training_42').hasClass('highlight'), true);
-    equal($('#statistics-nav .active').length, 0);
     $('#statistics-refresh').trigger('click');
     equal(loads.at(-1).url, 'activity/42');
     $('#training_42').replaceWith($('#training_42').clone().removeClass('highlight'));
@@ -604,48 +595,31 @@ try {
     Panels.reloadAll();
     equal(loads.at(-1).target, 'panels');
     equal(loads.at(-1).url, '_internal/plugin/all-panels');
-    Statistics.load('app_dev.php/plugin/2?period=week');
-    equal(Statistics.currentUrl(), 'plugin/2?period=week');
-    equal(Statistics.currentId(), '2');
-    equal(Statistics.shows(2), true);
-    equal($('#stat-two').hasClass('active'), true);
-    equal($('#training_42').hasClass('highlight'), false);
     Runalyze.reinit();
     Runalyze.reinit();
     const beforePluginReload = loads.length;
-    $('#statistics-plugin-refresh i').trigger('click');
-    equal(loads.length, beforePluginReload + 1);
-    equal(loads.at(-1).target, 'statistics-inner');
-    equal(loads.at(-1).url, 'plugin/2?period=week');
     $('#panel-1 [data-runalyze-plugin-reload] i').trigger('click');
-    equal(loads.length, beforePluginReload + 2);
+    equal(loads.length, beforePluginReload + 1);
     equal(loads.at(-1).target, 'panel-1');
     equal(loads.at(-1).url, 'plugin/1');
-    const replacementReload = $('<span data-runalyze-plugin-reload="2">Reload</span>');
-    $('#statistics-plugin-refresh').replaceWith(replacementReload);
+    const replacementReload = $('<span data-runalyze-plugin-reload="1">Reload</span>');
+    $('#panel-1 [data-runalyze-plugin-reload]').replaceWith(replacementReload);
     replacementReload.trigger('click');
-    equal(loads.length, beforePluginReload + 3);
-    equal(loads.at(-1).url, 'plugin/2?period=week');
+    equal(loads.length, beforePluginReload + 2);
+    equal(loads.at(-1).target, 'panel-1');
     for (const id of ['', '0', '-1', '1.5', 'invalid', '9007199254740992']) {
         replacementReload.attr('data-runalyze-plugin-reload', id).trigger('click');
     }
-    equal(loads.length, beforePluginReload + 3);
-    $('#statistics-nav').replaceWith('<ul id="statistics-nav"><li id="new-stat-two"><a href="plugin/2">Two</a></li></ul>');
+    equal(loads.length, beforePluginReload + 2);
     $('#statistics-inner').replaceWith('<div id="statistics-inner"></div>');
     Runalyze.reinit();
     Runalyze.reinit();
     equal(Runalyze.Statistics, Statistics);
-    equal($('#new-stat-two').hasClass('active'), true);
-    const beforeNewNav = loads.length;
-    $('#new-stat-two a').trigger('click');
-    equal(loads.length, beforeNewNav + 1);
-    Statistics.setUrl('plugin/2?period=week');
-    Statistics.reload();
-    equal(loads.at(-1).target, 'statistics-inner');
-    equal(loads.at(-1).url, 'plugin/2?period=week');
     Statistics.load('activity/42?tab=details');
     equal(Statistics.currentId(), '42');
-    equal($('#statistics-nav .active').length, 0);
+    Statistics.reload();
+    equal(loads.at(-1).target, 'statistics-inner');
+    equal(loads.at(-1).url, 'activity/42?tab=details');
     let overlayCloses = 0;
     Runalyze.Overlay.close = () => { overlayCloses++; };
     let paceRestarts = 0;
@@ -694,9 +668,9 @@ try {
     Runalyze.reinit();
     Runalyze.reinit();
     equal($('#multi-edit-42').length, 0);
-    equal(Statistics.currentUrl(), 'plugin/2');
+    equal(Statistics.currentUrl(), '');
     equal(dashboardReloads, 1);
-    $('#statistics-nav, #statistics-inner, #refreshDataBrowser').remove();
+    $('#statistics-inner, #refreshDataBrowser').remove();
     Statistics.resetUrl();
     Statistics.init();
     const beforeMissing = loads.length;
@@ -704,7 +678,6 @@ try {
     Statistics.load(undefined);
     equal(loads.length, beforeMissing);
     equal(Statistics.showsTraining(), false);
-    equal(Statistics.shows(2), false);
     equal(Statistics.currentId(), '');
     equal(Training.isUrl(undefined), false);
     equal(DataBrowser.currentTimes().start, undefined);
@@ -725,7 +698,8 @@ try {
         return response.promise();
     };
     $('#container').append('<a id="refreshDataBrowser" href="?start=100&end=200">Refresh</a>');
-    Statistics.setUrl('activity/42');
+    $('#container').append('<div id="statistics-inner"></div>');
+    Statistics.load('activity/42');
     Runalyze.reloadContent();
     equal(dashboardRequests.at(-1).settings.url, 'dashboard?id=42&start=100&end=200#container > *');
     equal($('#container').hasClass(Runalyze.Options.loadingClass()), true);
@@ -746,13 +720,13 @@ try {
 
     Runalyze.reloadContent();
     const staleDashboard = dashboardRequests.at(-1);
-    Statistics.setUrl('plugin/2');
+    Statistics.resetUrl();
     Runalyze.reloadContent();
-    equal(dashboardRequests.at(-1).settings.url, 'dashboard?pluginid=2&start=100&end=200#container > *');
+    equal(dashboardRequests.at(-1).settings.url, 'dashboard?&start=100&end=200#container > *');
     $('#container').data('runalyze-content-url', '/activities');
     $('#refreshDataBrowser').attr('href', '/activities/list?page=3');
     Runalyze.reloadContent();
-    equal(dashboardRequests.at(-1).settings.url, '/activities?pluginid=2&page=3#container > *');
+    equal(dashboardRequests.at(-1).settings.url, '/activities?&page=3#container > *');
     $('#container').removeData('runalyze-content-url');
     $('#refreshDataBrowser').attr('href', 'databrowser?start=100&end=200');
     dashboardRequests.at(-1).response.reject({status: 503, statusText: '<b>Unavailable</b>'});

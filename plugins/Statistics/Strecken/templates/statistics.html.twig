@@ -6,11 +6,12 @@
 
 {% block pluginTitle %}{{ title }}{% endblock %}
 
-{% block panelHeadingMenu %}
-    <ul>
-        <li><a href="{{ path('statistics-route-network', {sport: filter.sport, y: filter.year}) }}"><i class="fa fa-map-marker"></i> {{ 'Open route network'|trans }}</a></li>
-    </ul>
-    {% include 'plugins/statistics/_sport_and_year_menu.html.twig' with {pluginId: pluginId, filter: filter, yearLabel: yearLabel} only %}
+{% block filters %}
+    {{ include('plugins/statistics/sport_and_period_filters.html.twig', {pluginId, filter, yearLabel}, with_context: false) }}
+{% endblock %}
+
+{% block actions %}
+    <twig:Button variant="outline" small icon="map-marker" href="{{ path('statistics-route-network', {sport: filter.sport, y: filter.year}) }}">{{ 'Open route network'|trans }}</twig:Button>
 {% endblock %}
 
 {% block panelContent %}

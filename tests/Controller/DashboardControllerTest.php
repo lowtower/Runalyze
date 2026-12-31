@@ -122,14 +122,13 @@ final class DashboardControllerTest extends AbstractFixturesAwareWebTestCase
         $page = $this->Client->request('GET', '/analysis');
 
         $this->assertStatusCode(200, $this->Client);
-        $this->assertCount(1, $page->filter('#statistics-inner'));
+        $this->assertCount(1, $page->filter('#statistic'));
         $this->assertCount(0, $page->filter('#data-browser, #panels'));
     }
 
     #[TestWith(['/dashboard'])]
     #[TestWith(['/calendar'])]
     #[TestWith(['/activities'])]
-    #[TestWith(['/analysis'])]
     public function testAnActivityCanBeOpenedDirectly(string $path): void
     {
         $id = $this->addActivity($this->account, $this->addSport($this->account), '2023-11-14', 'Own run');

@@ -18,10 +18,6 @@ export function createFeatureNavigation({ $, runalyze, browser }) {
                     browser.Pace?.restart();
                 }
 
-                if (target === 'statistics-inner') {
-                    runalyze.Statistics.setUrl( href );
-                }
-
                 $('#'+target).loadDiv(href, $(this).attr("data-size"));
             }
 

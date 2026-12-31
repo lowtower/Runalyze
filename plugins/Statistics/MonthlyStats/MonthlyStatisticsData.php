@@ -15,6 +15,8 @@ use RuntimeException;
 
 final class MonthlyStatisticsData
 {
+    private const int LEVELS = 5;
+
     private float $maximum = 1.0;
 
     /**
@@ -94,7 +96,7 @@ final class MonthlyStatisticsData
     }
 
     /**
-     * @return list<int>
+     * @return list<int> years with activities, the latest one first
      * @throws RuntimeException
      */
     public function getYears(): array
@@ -103,9 +105,10 @@ final class MonthlyStatisticsData
             throw new RuntimeException('MonthlyStatisticsData::getYears() called with no data available; check isEmpty() first.');
         }
 
-        $allYears = array_keys($this->data);
+        $years = array_keys($this->data);
+        rsort($years);
 
-        return range(max($allYears), min($allYears));
+        return $years;
     }
 
     /**
@@ -113,7 +116,7 @@ final class MonthlyStatisticsData
      */
     public function getValue(int $year, int $month): DisplayableValue|DisplayableTime
     {
-        if (! $this->valueExtension instanceof \App\Twig\ValueExtension) {
+        if (! $this->valueExtension instanceof ValueExtension) {
             throw new RuntimeException('Value extension must be set');
         }
 
@@ -135,6 +138,14 @@ final class MonthlyStatisticsData
         }
 
         return 0.0;
+    }
+
+    /**
+     * @return int from 0 for a month without a value to LEVELS for the highest value
+     */
+    public function getLevel(int $year, int $month): int
+    {
+        return (int) ceil(self::LEVELS * max(0.0, $this->getRawValue($year, $month)) / $this->maximum);
     }
 
     public function getMaximum(): float

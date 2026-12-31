@@ -4,7 +4,7 @@
     <p class="mb-1 text-xs text-muted">{{ (is_panel ? "* Hidden plugins only show their headings." : "* Hidden plugins are grouped as 'Miscellaneous'.")|trans }}</p>
     <ul>
         {% for plugin in plugins %}
-            <li id="{{ plugin.id }}_tr" class="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-field px-2 py-1 odd:bg-base-200">
+            <li id="{{ plugin.id }}_tr" class="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-field px-2 py-1 odd:bg-zebra">
                 <div class="min-w-0 flex-1 basis-60 {{ plugin.active == inactive_state ? 'text-muted' : '' }}">
                     <p class="font-semibold">{{ plugin.name }}</p>
                     <p class="text-xs text-muted">{{ plugin.description }}</p>
