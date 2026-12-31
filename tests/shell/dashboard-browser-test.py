@@ -1138,7 +1138,7 @@ def run(browser, *, animation=False, response_commands=False):
             (directory / "build").symlink_to(ROOT / "public/build", target_is_directory=True)
             tags = "".join(f'<script type="module" src="/{path.lstrip("/")}"></script>' for path in scripts)
         entries = json.loads((ROOT / "public/build/entrypoints.json").read_text())
-        stylesheet_path = entries["entryPoints"]["application"]["css"][0].lstrip("/")
+        stylesheet_path = entries["entryPoints"]["ui"]["css"][0].lstrip("/")
         stylesheet = (ROOT / "public" / stylesheet_path).as_uri()
         styles = f'<link rel="stylesheet" href="{stylesheet}">' if animation else ""
         checks = ANIMATION_CHECKS if animation else RESPONSE_CHECKS if response_commands else CHECKS
@@ -1299,7 +1299,7 @@ document.addEventListener('DOMContentLoaded', () => {
 def run_vite_runtime(browser, prefix):
     public = ROOT / "public"
     manifest = json.loads((public / "build/entrypoints.json").read_text(encoding="utf-8"))
-    assert set(manifest["entryPoints"]) == {"application", "registration", "runtime-full", "ui"}, manifest
+    assert set(manifest["entryPoints"]) == {"registration", "runtime-full", "ui"}, manifest
     entry = manifest["entryPoints"]["runtime-full"]
     assert entry["js"] and not entry["css"], entry
     tags = "".join(
@@ -1438,7 +1438,7 @@ def run_admin_menu(browser):
     public = ROOT / "public"
     manifest = json.loads((public / "build/entrypoints.json").read_text(encoding="utf-8"))
     entries = manifest["entryPoints"]
-    assets = "".join(f'<link rel="stylesheet" href="/runalyze/{path.lstrip("/")}">' for path in entries["application"]["css"])
+    assets = "".join(f'<link rel="stylesheet" href="/runalyze/{path.lstrip("/")}">' for path in entries["ui"]["css"])
     assets += "".join(f'<script type="module" src="/runalyze/{path.lstrip("/")}"></script>' for path in entries["runtime-full"]["js"])
     shell = (
         '<!doctype html><meta charset="utf-8"><base href="/runalyze/">'

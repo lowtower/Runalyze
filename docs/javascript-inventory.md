@@ -312,3 +312,10 @@ Production build on develop `5a0daad1` (after #968), using Node 22.23.5:
 
 Race result pages no longer request the deferred sorting chunk.
 No dependency or license notice changes.
+
+Integration after #967 (develop `6585f053`) preserves the LESS-to-CSS
+migration. With Node 22.23.5 and the new lockfile, the initial runtime
+remains 229181 bytes and the deferred sorting chunk decreases from 46642
+to 46433 bytes. The local CI dependency and clean frontend checks pass.
+The internal comparison value is named separately from the removed
+legacy sorter metadata keys.

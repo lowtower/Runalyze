@@ -1854,7 +1854,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
 
         $page = $this->Client->xmlHttpRequest('GET', '/settings/plugins/config?id=' . $plugin->getId());
         $this->assertStatusCode(200, $this->Client);
-        $this->assertSame('This plugin has no configurable options.', $page->filter('.ui [role="status"]')->text());
+        $this->assertSame('This plugin has no configurable options.', $page->filter('[role="status"]')->text());
 
         $page = $this->Client->request('GET', '/plugin/' . $plugin->getId());
         $this->assertStatusCode(200, $this->Client);
@@ -1918,7 +1918,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
 
         $page = $this->Client->xmlHttpRequest('GET', $url);
         $this->assertStatusCode(200, $this->Client);
-        $this->assertSame('There are no settings.', $page->filter('.ui .rounded-box p')->text());
+        $this->assertSame('There are no settings.', $page->filter('.rounded-box p')->text());
 
         $page = $this->Client->xmlHttpRequest('POST', $url . '&active=0', $token);
         $this->assertStatusCode(200, $this->Client);
@@ -2139,7 +2139,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStatusCode(303, $this->Client);
         $page = $this->Client->followRedirect();
         $this->assertStatusCode(200, $this->Client);
-        $this->assertStringContainsString('The plugin has been successfully installed.', $page->filter('.ui [role="status"]')->text());
+        $this->assertStringContainsString('The plugin has been successfully installed.', $page->filter('[role="status"]')->text());
 
         return $page;
     }

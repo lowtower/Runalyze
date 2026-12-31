@@ -47,7 +47,7 @@ enum RaceStatisticsSorting: string
     }
 
     /**
-     * @template T of array{sortValue: int|float|string|null, ...}
+     * @template T of array{comparisonValue: int|float|string|null, ...}
      * @param array<int, T> $rows
      * @return array<int, T>
      */
@@ -58,8 +58,8 @@ enum RaceStatisticsSorting: string
         }
 
         uasort($rows, static function (array $a, array $b) use ($ascending): int {
-            $left = $a['sortValue'];
-            $right = $b['sortValue'];
+            $left = $a['comparisonValue'];
+            $right = $b['comparisonValue'];
             if ($left === null || $right === null) {
                 return ($left === null) <=> ($right === null);
             }

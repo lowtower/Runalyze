@@ -233,7 +233,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
             $this->assertStringContainsString($this->Account->getUsername(), $crawler->filter('title')->text());
             $this->assertStringContainsString('Owner running', (string) $crawler->filter('meta[property="og:title"]')->attr('content'));
             $this->assertSame($activityUrl, $crawler->filter('meta[property="og:url"]')->attr('content'));
-            $this->assertCount(1, $crawler->filter('link[rel="stylesheet"][href^="' . $basePath . '/build/application-"][href$=".css"]'));
+            $this->assertCount(1, $crawler->filter('link[rel="stylesheet"][href^="' . $basePath . '/build/ui-"][href$=".css"]'));
             $this->assertCount(0, $crawler->filter('link[href*="runalyze-style.css"]'));
             $this->assertCount(1, $crawler->filter('a[href^="' . $basePath . '/"][href$="/privacy"]'));
             $this->assertCount(1, $crawler->filter('a[href^="' . $basePath . '/"][href$="/terms"]'));
@@ -326,7 +326,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
             $this->assertCount(1, $crawler->filter('#shared-iframe #training-overview'));
             $this->assertSame('15.06.2010, 00:15', $crawler->filter('#shared-iframe header p')->text());
             $this->assertStringEndsWith(' mi', $crawler->filter('#training-overview dd')->first()->text());
-            $this->assertCount(1, $crawler->filter('link[rel="stylesheet"][href^="/build/application-"][href$=".css"]'));
+            $this->assertCount(1, $crawler->filter('link[rel="stylesheet"][href^="/build/ui-"][href$=".css"]'));
             $this->assertCount(0, $crawler->filter('link[href*="runalyze-style.css"]'));
             $this->assertCount(0, $crawler->filter('[data-runalyze-map]'));
             $this->assertSame(
@@ -751,7 +751,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
         ]);
 
         $this->assertStatusCode(200, $this->Client);
-        $this->assertStringContainsString($title, $crawler->filter('header.ui h1')->text());
+        $this->assertStringContainsString($title, $crawler->filter('header h1')->text());
         $this->assertGreaterThan(0, $crawler->filter('details a[aria-current="true"][href="' . $url . $query . '"]')->count());
         $this->assertCount(0, $crawler->filter('details a[href*="y=' . ($year - 1) . '&"]'));
         $chart = $crawler->filter('[data-runalyze-chart]');
@@ -765,7 +765,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
 
         $publicUrl = '/athlete/' . $this->Account->getUsername();
         $freshPage = $this->requestAsVisitor($publicUrl . $query);
-        $this->assertStringContainsString($title, $freshPage->filter('header.ui h1')->text());
+        $this->assertStringContainsString($title, $freshPage->filter('header h1')->text());
         $this->assertGreaterThan(0, $freshPage->filter('details a[aria-current="true"][href="' . $publicUrl . $query . '"]')->count());
         $this->assertCount(0, $freshPage->filter('details a[href*="y=' . ($year - 1) . '&"]'));
         $freshChart = $freshPage->filter('[data-runalyze-chart]');
